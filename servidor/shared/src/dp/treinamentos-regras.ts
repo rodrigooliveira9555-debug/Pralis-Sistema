@@ -15,6 +15,7 @@ export const ENUNCIADO_MAX = 300;
 export const ALTERNATIVA_MAX = 200;
 export const CARGOS_MAX = 100;
 
+/** correta: o índice da alternativa certa; -1 na leitura de quem só vê (semGabarito). */
 export type Pergunta = { id: string; enunciado: string; alternativas: string[]; correta: number };
 export type TreinamentoEnvio = {
   titulo: string;
@@ -142,15 +143,44 @@ export type RegistroLinha = {
   registradoEm: string;
 };
 
-/** GET /api/dp/treinamentos: o cadastro e quem fez (a mais recente primeiro). */
+/** Quantos lançamentos a lista de quem fez traz (os mais recentes); o resumo (`ultimas`) conta todos. */
+export const LIMITE_REGISTROS = 1000;
+
+/** A última nota de uma pessoa num treinamento, de todos os lançamentos (o resumo calculado no servidor, 11/12/2026). */
+export type UltimaNota = { treinamentoId: string; colaboradorId: string; nota: number; data: string };
+
+/** GET /api/dp/treinamentos: o cadastro, quem fez (a mais recente primeiro, até LIMITE_REGISTROS) e o resumo de todos. */
 export type TreinamentosResposta = {
   treinamentos: TreinamentoLinha[];
   registros: RegistroLinha[];
+  /** A última nota de cada pessoa em cada treinamento, sem limite: quem fez, quem falta e a nota média saem daqui. */
+  ultimas: UltimaNota[];
+  /** Quantos lançamentos existem ao todo (a lista `registros` traz até LIMITE_REGISTROS). */
+  totalRegistros: number;
   podeEditar: boolean;
   hoje: string;
 };
 
+/**
+ * As últimas notas a partir da lista de quem fez (mais recente primeiro). Só para a tela que fala com uma API anterior a `ultimas`
+ * (o site sobe na Vercel antes da API no Coolify): aí o resumo fica limitado aos lançamentos que vieram.
+ */
+export function ultimasDosRegistros(registros: readonly Pick<RegistroLinha, "treinamentoId" | "colaboradorId" | "nota" | "data">[]): UltimaNota[] {
+  const vistas = new Set<string>();
+  const saida: UltimaNota[] = [];
+  for (const r of registros) {
+    const k = r.treinamentoId + "|" + r.colaboradorId;
+    if (vistas.has(k)) continue;
+    vistas.add(k);
+    saida.push({ treinamentoId: r.treinamentoId, colaboradorId: r.colaboradorId, nota: r.nota, data: r.data });
+  }
+  return saida;
+}
+
 /** GET /api/dp/colaboradores/:id/treinamentos: a seção Capacitação da pasta do colaborador. */
 export type DoColaboradorResposta = { registros: RegistroLinha[] };
+
+/** O treinamento sem a alternativa certa (correta = -1) para quem só vê (GET /api/dp/treinamentos). */
+export const semGabarito = (t: TreinamentoLinha): TreinamentoLinha => ({ ...t, perguntas: t.perguntas.map((p) => ({ ...p, correta: -1 })) });
 
 export const textoDaNota = (r: Pick<RegistroLinha, "acertos" | "total" | "nota">) => `${r.nota} (${r.acertos} de ${r.total})`;

@@ -216,8 +216,9 @@ form.onsubmit=async e=>{e.preventDefault();formError.textContent='';formStatus.t
 function editMovement(m){if(m.status==='CANCELADO')return;selectTab('launch');draft={editingId:m.id,items:new Map(m.items.map(i=>[i.uniformId,{quantity:String(i.quantity),price:moneyInput(i.unitPrice),estado:i.estado||null,destino:i.destino||null,motivo:i.motivo||null,contestacao:i.contestacao||null}]))};formTitle.textContent='Editar lançamento de '+dateBR(m.date);dateInput.value=m.date;collabSearch.node.value='';collab.node.value='';renderCollaborators();collab.node.value=m.collaboratorId;if(collab.node.value!==m.collaboratorId){collab.node.add(new Option(m.collaboratorName+' (preservado)',m.collaboratorId));collab.node.value=m.collaboratorId}typeField.node.value=m.type;excecaoCampo.node.value=m.excecaoMotivo||'';renderForm();if(m.type==='DEVOLVIDO'){origin.node.value=m.returnOf||'';renderPicker();renderItems()}formError.textContent='';formStatus.textContent='Editando: ao salvar, o lançamento fica marcado como corrigido e a versão anterior é preservada nos detalhes.';openEditor(form,formTitle.textContent,resetForm);dateInput.focus({preventScroll:true})}
 
 /* ---------- Seção 1: histórico ---------- */
-const historyStatus=el('p','profiles-note');historyStatus.setAttribute('role','status');const historyTable=el('div','uniforms-table-wrap');
-const pintarQuadro=quadroHistorico(history,'Lançamento de Uniforme','Novo lançamento de entrega, venda, devolução ou descarte',()=>novoLancamento(),[historyStatus,historyTable]);
+/* Desde 10/12/2026 (telas do DP mais ricas, pedido do Marco) o resumo, o colaborador em destaque (bonequinho e histórico da pessoa) e
+   o histórico com filtros são React (servidor/telas-site, src/telas/uniformes/Entrega.tsx, dentro de .uniforms-history); as janelas
+   (lançamento, detalhes, comprovante e cancelar) continuam daqui, publicadas em window.CicluzUniformLancamento. */
 function collaboratorActive(m){const c=collaboratorById(m.collaboratorId);return c?c.active:m.collaboratorActive!==false}
 const RECEIPT_TYPES=new Set(['ENTREGUE','VENDIDO','DEVOLVIDO']),RECEIPT_ICON='M7 3h10v18l-2.5-1.5L12 21l-2.5-1.5L7 21zM10 8h4M10 12h4';
 /* Bloco 07b: a entrega vira termo de responsabilidade (ESP §3 e §4.3): peças, quantidades, valor de venda e a autorização de desconto.
@@ -247,18 +248,7 @@ function termoAssinado(m,box){const area=el('div','uniforms-termo'),aviso=el('p'
  async function enviar(atual,dataAssinatura){aviso.textContent='';const r=await API().marcarTermo(atual,dataAssinatura);if(r.erro){aviso.textContent=r.erro;return}aplicar(r.estado);renderHistory();
   const novo=data.movements.find(x=>x.id===atual.id)||atual;box.replaceChildren(...receiptLines(novo).map(l=>el('p',null,l)));pintar(novo)}
  pintar(m);return area}
-function renderHistory(){historyTable.replaceChildren();pintarQuadro(data.movements.length);
- const list=[...data.movements].sort((a,b)=>b.date.localeCompare(a.date)||String(b.createdAt).localeCompare(String(a.createdAt)));
- historyStatus.textContent=list.length?list.length+' lançamento(s), do mais recente ao mais antigo.':'Nenhum lançamento registrado.';
- if(!list.length)return;
- const table=el('table','uniforms-table'),thead=el('thead'),hr=el('tr');for(const h of ['Data','Colaborador','Situação','Cargo','Tipo','Uniforme','Qtd.','Valor da venda','Status','Ações'])hr.append(el('th',null,h));thead.append(hr);table.append(thead);const tbody=el('tbody');
- for(const m of list){const tr=el('tr');if(m.status==='CANCELADO')tr.classList.add('is-cancelled');const active=collaboratorActive(m);
-  const pill=(text,cls)=>{const td=el('td');td.append(el('span','pill '+cls,text));return td};
-  const uniformsCell=el('td','uniforms-lines'),qtyCell=el('td','uniforms-lines uniforms-num');for(const i of m.items){uniformsCell.append(el('span',null,uniformName(i.uniformId)));qtyCell.append(el('span',null,String(i.quantity)))}
-  const [statusText,statusCls]=STATUS[m.status]||[m.status,''];
-  tr.append(el('td',null,dateBR(m.date)),el('td',null,m.collaboratorName),pill(active?'Ativo':'Inativo',active?'p-green':'p-red'),el('td',null,m.jobName||'—'),el('td',null,typeLabel(m.type)),uniformsCell,qtyCell,el('td','uniforms-num',m.type==='VENDIDO'?money(S.saleTotal(m)):'—'),pill(statusText,statusCls));if(m.type==='ENTREGUE'&&m.status!=='CANCELADO')tr.lastChild.append(' ',el('span','pill '+(m.termoAssinadoEm?'p-green':'p-yellow'),m.termoAssinadoEm?'Termo assinado':'Termo pendente'));
-  const actions=el('td','uniforms-row-actions');actions.append(iconButton('Visualizar detalhes',ICON.eye,()=>showDetails(m)));if(RECEIPT_TYPES.has(m.type))actions.append(iconButton('Comprovante de '+m.collaboratorName,RECEIPT_ICON,()=>receiptDialog(m)));if(m.status!=='CANCELADO'&&data.podeEditar)actions.append(iconButton('Editar lançamento',ICON.edit,()=>editMovement(m),'is-accent'),iconButton('Cancelar lançamento',ICON.ban,()=>cancelMovement(m)));tr.append(actions);tbody.append(tr)}
- table.append(tbody);historyTable.append(table)}
+function renderHistory(){const t=window.CicluzUniformesTelas;if(!t){loadNote.textContent='A tela não carregou por completo. Recarregue a página.';return}t.entrega()}
 function describe(m){return dateBR(m.date)+' · '+m.collaboratorName+' · '+m.type+' · '+m.items.map(i=>uniformName(i.uniformId)+' ×'+i.quantity).join(', ')}
 /* Lançamento não se exclui (bloco 07a): cancelar mantém o registro no histórico e o servidor guarda quem cancelou e quando. */
 function cancelMovement(m){confirmDialog('Cancelar lançamento?','O lançamento '+describe(m)+' continuará no histórico como cancelado e deixará de afetar o estoque.','Confirmar cancelamento',async()=>{const r=await API().cancelarMovimento(m);if(r.erro)return r.erro;aplicar(r.estado);if(draft.editingId===m.id)resetForm();formStatus.textContent='Lançamento cancelado; estoque recalculado.';return null})}
@@ -269,31 +259,23 @@ function showDetails(m){dialog('Detalhes do lançamento',(f,form)=>{const dl=el(
  if(m.type==='VENDIDO')form.append(el('p','uniforms-total','Valor total da venda: '+money(S.saleTotal(m))));
  form.append(el('p','profiles-note','Cada correção e cancelamento fica registrado no servidor, com quem fez e quando.'))})}
 
-/* ---------- Seção 2: controle de estoque ---------- */
-const stockPanel=tabPanels.stock;
-/* 56 items: one simple name search behind the shared magnifier, no filter panel. */
-const sText=field('Buscar uniforme',el('input'),'uniforms-simple-search');sText.node.type='search';sText.node.placeholder='Nome do uniforme…';sText.node.addEventListener('input',()=>renderStock());
-const stockStatus=el('p','profiles-note');stockStatus.setAttribute('role','status');const stockTable=el('div','uniforms-table-wrap');
-stockPanel.append(el('h3','uniforms-heading','Controle de estoque'),el('p','profiles-note','Saldo = estoque inicial + compras + devoluções − vendas − entregas − descartes. Da devolução, só a peça com destino "Volta ao estoque" soma. Lançamentos e compras cancelados não entram no cálculo.'),sText.label,stockStatus,stockTable);
-let stockFlash='';
-function renderStock(){stockTable.replaceChildren();const t=currentTotals(),q=fold(sText.node.value);
- const list=D.uniforms.filter(u=>!q||fold(u.name).includes(q));
- const configured=D.uniforms.filter(u=>t[u.id].configured).length,total=D.uniforms.reduce((n,u)=>n+t[u.id].balance,0);stockStatus.textContent=(stockFlash?stockFlash+' ':'')+list.length+' de '+D.uniforms.length+' uniformes · '+configured+' com estoque inicial configurado · saldo total '+total+' peça(s).';stockFlash='';
- const table=el('table','uniforms-table'),thead=el('thead'),hr=el('tr');for(const h of ['Uniforme','Categoria','Estoque inicial','Comprados','Vendidos','Entregues','Devolvidos','Descartados','Saldo atual','Valor unitário',''])hr.append(el('th',null,h));thead.append(hr);table.append(thead);const tbody=el('tbody');
- for(const u of list){const x=t[u.id],tr=el('tr');const initial=el('td','uniforms-num');if(x.configured)initial.textContent=String(x.initial);else initial.append(el('span','uniforms-unset','Não configurado'));const price=el('td','uniforms-num');if(Number.isInteger(data.stock[u.id]?.price))price.textContent=money(data.stock[u.id].price);else price.append(el('span','uniforms-unset','Não configurado'));
-  const balance=el('td','uniforms-num uniforms-balance',String(x.balance));if(x.balance<=0)balance.classList.add('is-empty');
-  tr.append(el('td',null,u.name),EPI()?EPI().celula(u,data.stock[u.id]?.ca,data.hoje||today()):el('td',null,u.category),initial,el('td','uniforms-num',String(x.COMPRADO)),el('td','uniforms-num',String(x.VENDIDO)),el('td','uniforms-num',String(x.ENTREGUE)),el('td','uniforms-num',String(x.DEVOLVIDO)),el('td','uniforms-num',String(x.DESCARTADO)),balance,price);
-  const actions=el('td','uniforms-row-actions');actions.append(iconButton('Configurar '+u.name,ICON.edit,()=>configureStock(u),'is-accent'));tr.append(actions);tbody.append(tr)}
- table.append(tbody);stockTable.append(table);if(!list.length)stockTable.append(el('p','profiles-empty','Nenhum uniforme corresponde à busca.'))}
+/* ---------- Seção 2: controle de estoque ----------
+   Desde 10/12/2026 (telas do DP mais ricas, pedido do Marco) o resumo, os filtros e a tabela são React (servidor/telas-site,
+   src/telas/uniformes/Estoque.tsx, dentro de #uniforms-panel-stock); aqui fica só a janela "Configurar" da peça. A tela React
+   publica window.CicluzUniformesTelas.estoque(aviso), que esta tela chama para redesenhar. */
+
+function renderStock(aviso){const t=window.CicluzUniformesTelas;if(!t){loadNote.textContent='A tela não carregou por completo. Recarregue a página.';return}t.estoque(aviso||'')}
 /* Por peça (bloco 07a): estoque inicial, custo unitário (custo da peça para a empresa, CONV L623) e valor unitário de venda (base do
    desconto, ESP §2.7). Grava no servidor, que confere se o novo estoque inicial não deixa o saldo negativo. */
 function configureStock(u){dialog('Configurar '+u.name,f=>{const current=data.stock[u.id]||{};const initial=f('Estoque inicial',el('input'));initial.type='number';initial.min='0';initial.step='1';initial.inputMode='numeric';initial.placeholder='Não configurado';initial.value=Number.isInteger(current.initial)?String(current.initial):'';
  const cost=f('Custo unitário',el('input'));cost.type='text';cost.inputMode='numeric';cost.dataset.money='true';cost.placeholder='Não configurado';cost.value=moneyInput(current.cost);
- const price=f('Valor unitário de venda',el('input'));price.type='text';price.inputMode='numeric';price.dataset.money='true';price.placeholder='Não configurado';price.value=moneyInput(current.price);return {initial,cost,price,ca:EPI()?.campos(f,u,current.ca)||null}},async({initial,cost,price,ca})=>{
+ const price=f('Valor unitário de venda',el('input'));price.type='text';price.inputMode='numeric';price.dataset.money='true';price.placeholder='Não configurado';price.value=moneyInput(current.price);
+ const minimo=f('Estoque mínimo',el('input'));minimo.type='number';minimo.min='0';minimo.step='1';minimo.inputMode='numeric';minimo.placeholder='Sem mínimo';minimo.value=Number.isInteger(current.minimo)?String(current.minimo):'';const notaMin=el('small','uniforms-ref-note','Com o saldo atual igual ou abaixo deste número, o estoque avisa Estoque baixo. Vazio: sem mínimo, sem aviso.');notaMin.id='uniformes-minimo-nota-'+String(u.id).replace(/\W/g,'');minimo.setAttribute('aria-describedby',notaMin.id);(minimo.closest('label')||minimo).after(notaMin);return {initial,cost,price,minimo,ca:EPI()?.campos(f,u,current.ca)||null}},async({initial,cost,price,minimo,ca})=>{
  const raw=initial.value.trim();if(raw!==''&&!/^\d+$/.test(raw))return 'Estoque inicial deve ser um número inteiro a partir de 0, ou vazio para não configurado.';const value=raw===''?null:Number(raw),custo=cost.value.trim()?cents(cost.value):null,unit=price.value.trim()?cents(price.value):null;
  if(cost.value.trim()&&!custo)return 'Informe um custo unitário maior que zero, ou deixe vazio.';if(price.value.trim()&&!unit)return 'Informe um valor unitário maior que zero, ou deixe vazio.';
+ const rawMin=minimo.value.trim();if(rawMin!==''&&!/^\d+$/.test(rawMin))return 'Estoque mínimo deve ser um número inteiro a partir de 0, ou vazio para sem mínimo.';
  const lido=ca?EPI().ler(ca):{ca:undefined};if(lido.erro)return lido.erro;
- const r=await API().gravarPeca(u.id,{initial:value,cost:custo,price:unit,ca:lido.ca,versao:data.stock[u.id]?.versao});if(r.erro)return r.erro;aplicar(r.estado);stockFlash='Estoque de '+u.name+' atualizado.';return null})}
+ const r=await API().gravarPeca(u.id,{initial:value,cost:custo,price:unit,minimo:rawMin===''?null:Number(rawMin),ca:lido.ca,versao:data.stock[u.id]?.versao});if(r.erro)return r.erro;aplicar(r.estado);renderStock('Estoque de '+u.name+' atualizado.');return null},'Salvar',()=>{})}
 
 /* Cargos para o vínculo cargo × peça (DES - Tipos de Uniforme): os do cadastro e os que só existem no vínculo ("cargo preservado"). */
 function jobsWithStored(){const list=jobCatalog();for(const [key,ref] of Object.entries(data.references))if(!list.some(j=>j.key===key))list.push({key,name:(ref.jobName||key)+' (cargo preservado)',full:ref.jobName||'',cbo:''});return list}
@@ -310,7 +292,13 @@ function pecasComColaborador(personId){load();return D.uniforms.reduce((a,u)=>a+
 /* A ficha do colaborador, os comprovantes e os checklists leem a cópia em memória: ela é pedida assim que o cadastro de pessoas
    chega (sessão aberta), para já estar pronta quando essas telas abrirem. */
 window.addEventListener('cicluz-pessoas-atualizadas',()=>{if(!carregado)load()});
-window.CicluzUniformStore={load,carregar,aplicar,get:()=>data,failed:()=>loadError,carregado:()=>carregado,podeEditar:()=>!!data.podeEditar,jobs:()=>jobsWithStored(),previstoDoColaborador,pecasComColaborador}
+window.CicluzUniformStore={load,carregar,aplicar,get:()=>data,failed:()=>loadError,carregado:()=>carregado,podeEditar:()=>!!data.podeEditar,jobs:()=>jobsWithStored(),previstoDoColaborador,pecasComColaborador,configurarPeca:id=>{const u=uniformById.get(id);if(u)configureStock(u)}}
 window.CicluzUniformReceipt={types:RECEIPT_TYPES,lines:m=>receiptLines(m),open:id=>{load();const m=data.movements.find(x=>x.id===id);if(m)receiptDialog(m)}};;
+/* Para a parte React da Entrega (src/telas/uniformes): as ações de cada linha do histórico e o bonequinho só para ver (sem entregar). */
+function bonecoDe(personId){load();const c=collaboratorById(personId);if(!c||!window.CicluzUniformBoneco)return null;const job=jobFor(c);
+ return window.CicluzUniformBoneco.painel({pessoaId:c.id,cargoNome:job?.name||c.jobName||'',vinculo:vinculoDe(c),movements:data.movements,pecas:D.uniforms,skipId:null,selecao:new Map(),podeEntregar:false,podeAutorizar:false,icone:u=>window.CicluzUniformTypes?.iconeDaPeca(u)||ICON.shirt,aoEscolher:()=>{}})}
+const doId=id=>data.movements.find(x=>x.id===id);
+window.CicluzUniformLancamento={novo:()=>{selectTab('launch');novoLancamento()},novoPara:id=>showUniforms('launch',{collaboratorId:id}),colaboradores:()=>collaborators(),ativo:m=>collaboratorActive(m),boneco:bonecoDe,
+ detalhes:id=>{const m=doId(id);if(m)showDetails(m)},comprovante:id=>{const m=doId(id);if(m)receiptDialog(m)},temComprovante:t=>RECEIPT_TYPES.has(t),editar:id=>{const m=doId(id);if(m)editMovement(m)},cancelar:id=>{const m=doId(id);if(m)cancelMovement(m)}};
 window.CicluzUniformUI={openExternal,el,button,iconButton,svg,ICON,fold,newId,money,moneyInput,cents,dateBR,today,enumField,dialog,confirmDialog,openEditor,closeEditor,blocoIcone,previaIcone,botaoSituacao,soJanela,quadroHistorico,unitPicker,padronizarCampos,campoSituacao,iconize,iconizeActions,uniformName,STATUS};
 })();

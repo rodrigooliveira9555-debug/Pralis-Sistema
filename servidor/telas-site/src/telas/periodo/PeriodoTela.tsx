@@ -1,19 +1,27 @@
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { site, type Pessoa } from "../../site/globais.ts";
-import { dataBR } from "../../site/formato.ts";
+import { dataBR, hoje } from "../../site/formato.ts";
 import { useLoja } from "../../site/loja.ts";
 import { Botao, BotaoIcone } from "../../componentes/Basicos.tsx";
 import { Tabela } from "../../componentes/Campos.tsx";
 import { Janela } from "../../componentes/Janela.tsx";
 import { QuadroHistorico } from "../../componentes/QuadroHistorico.tsx";
+import { Barra, Mostrar } from "../pessoas/Pecas.tsx";
+import * as RP from "../pessoas/regras.ts";
 import type { ControlePeriodo } from "./controle.ts";
 import * as R from "./regras.ts";
+import { ResumoPeriodo } from "./Resumo.tsx";
+import { AvisosDeExperiencia, SecaoExperiencia } from "./Experiencia.tsx";
+import { experiencias } from "./experiencia.ts";
 
 // Corpo do Período de Teste (antes dist/trial.js): a explicação, os alertas de prazo, o quadro do histórico e as janelas de detalhes
-// e de decisão. O formulário não está aqui: tem raiz própria (Formulario.tsx) e o montar o põe entre os alertas e o histórico.
+// e de decisão. O formulário não está aqui: tem raiz própria (Formulario.tsx) e o montar o põe entre os alertas e o histórico. Desde
+// 10/12/2026 (pedido do Marco: "mais ricas, fáceis de usar") abre com o resumo em números, o histórico tem o "Mostrar" e cada linha
+// mostra em barra os dias já passados do período. Desde 11/12/2026 (P-89) mostra também os prazos do contrato de experiência e o aviso
+// de vencimento (os dias são registrados em DES - Contrato de Trabalho).
 
 const NOTA =
-  "Etapa de acompanhamento definida pelo DP, entre o Exame Admissional (APTO) e o Cadastro Completo com Dependente. Não gera contrato de experiência, folha, vínculo ou descontos. O prazo encerrado não aprova o candidato: a decisão é sempre do DP.";
+  "Etapa de acompanhamento definida pelo DP, entre o Exame Admissional (APTO) e o Cadastro Completo com Dependente. Não gera folha, vínculo ou descontos. Os prazos do contrato de experiência aparecem abaixo, na seção própria. O prazo encerrado não aprova o candidato: a decisão é sempre do DP.";
 const SEM_SAUDE =
   'Seu acesso não inclui dado de saúde (exames e ASO). Peça a quem cuida das permissões para ligar "Dado de saúde" na sua conta, em Configurações › Usuários › Pessoas com Acesso. Sem esse acesso, quem tem exame APTO não aparece para o período de teste.';
 const QUADRO = "Lançamento de Período de Teste";
@@ -22,9 +30,14 @@ const DICA_NOVO = "Registrar período de teste de um candidato";
 export function PeriodoTela({ ctl }: { ctl: ControlePeriodo }) {
   const { P } = ctl;
   useLoja(ctl.loja);
+  const todos = P.get().people.filter((p) => p.trial);
+  const r = RP.resumoDoPeriodo(todos, (p) => P.trialInfo(p), hoje());
+  const avisoDias = P.avisoExperiencia();
+  const exp = experiencias(P.get().people, hoje(), avisoDias);
   return (
     <>
       <div className="form-note">{NOTA}</div>
+      <ResumoPeriodo P={P} r={r} todos={todos} exp={exp} />
       <div className="people-alerts" role="status">
         {P.podeVerSaude() ? null : <p className="people-alert">{SEM_SAUDE}</p>}
         {P.trialAlerts().map(({ p, info }) => (
@@ -36,31 +49,60 @@ export function PeriodoTela({ ctl }: { ctl: ControlePeriodo }) {
             </Botao>
           </div>
         ))}
+        <AvisosDeExperiencia linhas={exp} />
       </div>
-      <Historico ctl={ctl} />
+      <Historico ctl={ctl} todos={todos} r={r} />
+      <SecaoExperiencia linhas={exp} avisoDias={avisoDias} />
       <JanelaDoPeriodo ctl={ctl} />
     </>
   );
 }
 
-/** Quadro do histórico: os períodos de teste registrados. */
-function Historico({ ctl }: { ctl: ControlePeriodo }) {
-  const { P } = ctl;
-  const todos = P.get().people.filter((p) => p.trial);
+const MOSTRAR: { valor: RP.FiltroPeriodo; texto: string }[] = [
+  { valor: "todos", texto: "Todos" },
+  { valor: "decidir", texto: "Aguardando decisão" },
+  { valor: "terminando", texto: "Terminam em até " + RP.PERTO + " dias" },
+  { valor: "andamento", texto: "Em andamento ou aguardando início" },
+  { valor: "decididos", texto: "Decididos ou cancelados" },
+];
+
+/** Quadro do histórico: os períodos de teste registrados, com o "Mostrar". */
+function Historico({ ctl, todos, r }: { ctl: ControlePeriodo; todos: Pessoa[]; r: RP.ResumoPeriodo }) {
+  const [filtro, setFiltro] = useState<RP.FiltroPeriodo>("todos");
   const n = todos.length;
+  const lista = RP.filtrarPeriodo(R.ordenar(todos), filtro, r);
   return (
     <div className="uniforms-history">
       <QuadroHistorico rotulo={QUADRO} dica={DICA_NOVO} aoNovo={ctl.novo} total={n}>
         <p className="profiles-note" role="status">
           {R.fraseDoHistorico(n)}
         </p>
+        {n > 1 ? (
+          <div className="dp-filtros">
+            <Mostrar
+              rotulo="Mostrar"
+              valor={filtro}
+              opcoes={MOSTRAR.map((o) => ({ ...o, total: RP.filtrarPeriodo(todos, o.valor, r).length }))}
+              aoMudar={setFiltro}
+            />
+          </div>
+        ) : null}
         <div className="uniforms-table-wrap">
-          {n ? (
+          {n && lista.length ? (
             <Tabela cabecalho={["Candidato", "Cargo", "Início", "Fim", "Dias", "Status", "Prazo", "Ações"]}>
-              {R.ordenar(todos).map((p) => (
+              {lista.map((p) => (
                 <Linha key={p.id} ctl={ctl} p={p} />
               ))}
             </Tabela>
+          ) : n ? (
+            <div className="compras-vazio">
+              <b>Nenhum período com este filtro.</b>
+              <p>
+                <button className="btn secondary" type="button" onClick={() => setFiltro("todos")}>
+                  Mostrar todos
+                </button>
+              </p>
+            </div>
           ) : null}
         </div>
       </QuadroHistorico>
@@ -83,7 +125,18 @@ function Linha({ ctl, p }: { ctl: ControlePeriodo; p: Pessoa }) {
       <td>{p.jobName || "—"}</td>
       <td>{dataBR(t.start)}</td>
       <td>{dataBR(t.end)}</td>
-      <td className="uniforms-num">{String(t.days)}</td>
+      <td>
+        {t.decision || t.status === "Cancelado" ? (
+          <span className="uniforms-num">{String(t.days)}</span>
+        ) : (
+          <Barra
+            feitos={RP.diasPassados(t, hoje())}
+            total={t.days}
+            rotulo={"Dias do período de teste de " + p.name}
+            texto={RP.diasPassados(t, hoje()) + " de " + t.days}
+          />
+        )}
+      </td>
       <td>
         <span className={"pill " + R.PILL[t.status]}>{t.status}</span>
       </td>

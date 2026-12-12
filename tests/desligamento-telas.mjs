@@ -36,9 +36,13 @@ const daPessoa = (id) => colaboradores.find((c) => c.id === id);
 
 function atender(metodo, url, corpo) {
   const partes = url.pathname.split('/').filter(Boolean); // api, dp, colaboradores|exames|checklist, id, desligamento|checklist, ato|processo, item
-  if (partes[2] === 'colaboradores' && metodo === 'GET') return [200, { ok: true, data: lista() }];
+  if (partes[2] === 'colaboradores' && !partes[3] && metodo === 'GET') return [200, { ok: true, data: lista() }];
+  // Seção Capacitação da pasta (GET /api/dp/colaboradores/:id/treinamentos): ninguém fez treinamento.
+  if (partes[2] === 'colaboradores' && partes[4] === 'treinamentos' && metodo === 'GET') return [200, { ok: true, data: { registros: [] } }];
   if (partes[2] === 'exames' && metodo === 'GET') return [200, { ok: true, data: { hoje: HOJE, exames } }];
   if (partes[2] === 'checklist' && metodo === 'GET') return [200, { ok: true, data: { itens: itens.filter((i) => i.processo === url.searchParams.get('processo')), responsaveis } }];
+  // Outra leitura não fingida responde 404 (a tela mostra o aviso), nunca a lista no formato errado.
+  if (metodo === 'GET') return erro(404, 'NOT_FOUND', 'Rota não fingida.');
   pedidos.push({ metodo, caminho: url.pathname, corpo });
   if (partes[4] === 'desligamento' && metodo === 'POST') {
     const c = daPessoa(partes[3]), d = c.admissao.desligamento, ato = partes[5];
@@ -108,28 +112,28 @@ try {
   // Davi: situação de cada item vem da fonte.
   await tela.locator('tbody tr', { hasText: 'Davi Teste' }).getByRole('button', { name: 'Ver checklist de Davi Teste' }).click();
   const ficha = tela.locator('table').first();
-  const linhas = await ficha.locator('tbody tr').allInnerTexts();
+  const linhas = await ficha.locator('tbody tr:not(.dp-grupo)').allInnerTexts();
   const linha = (nome) => linhas.find((t) => t.startsWith(nome)) || '';
-  ok(linhas.length === 6, '6 itens no checklist da demissão');
+  ok(linhas.length === 7, '7 itens no checklist da demissão (com Crachá, chave e EPI)');
   ok(/Agendado/.test(linha('Exame Demissional')), 'exame demissional vem de Exames: ' + linha('Exame Demissional'));
   ok(/Nenhuma peça com o colaborador/.test(linha('Uniformes devolvidos')), 'uniformes vêm dos lançamentos de uniforme');
   ok(/Em andamento/.test(linha('Desligamento concluído')), 'conclusão vem do desligamento');
-  ok(/Pendente/.test(linha('Patrimônio e crachá devolvidos')), 'item manual começa pendente');
+  ok(/Pendente/.test(linha('Patrimônio devolvido')), 'item manual começa pendente');
 
   // Patrimônio feito: grava no processo demissao.
-  await ficha.getByRole('button', { name: 'Editar Patrimônio e crachá devolvidos' }).click();
-  const pat = s.locator('dialog[open]', { hasText: 'Patrimônio e crachá devolvidos — Davi Teste' });
+  await ficha.getByRole('button', { name: 'Editar Patrimônio devolvido' }).click();
+  const pat = s.locator('dialog[open]', { hasText: 'Patrimônio devolvido — Davi Teste' });
   await pat.getByLabel('Situação').selectOption('entregue');
   await pat.getByLabel('Data em que foi feito').fill(br(HOJE));
   await pat.getByRole('button', { name: 'Salvar', exact: true }).first().click();
-  await tela.getByText('Patrimônio e crachá devolvidos de Davi Teste salvo.').waitFor();
+  await tela.getByText('Patrimônio devolvido de Davi Teste salvo.').waitFor();
   ok(pedidos.at(-1).caminho === '/api/dp/colaboradores/c2/checklist/demissao/patrimonio' && pedidos.at(-1).corpo.situacao === 'entregue', 'PUT do patrimônio no processo demissao');
 
   // Concluir: avisa exame pendente e checklist em aberto; sem a ciência não grava.
   await tela.getByRole('button', { name: 'Concluir desligamento', exact: true }).click();
   const con = s.locator('dialog[open]', { hasText: 'Concluir desligamento — Davi Teste' });
   const aviso = await con.locator('.people-alert').innerText();
-  ok(/ainda está pendente/.test(aviso) && /Checklist em aberto: Lançamentos conferidos, Dados da rescisão ao contador\./.test(aviso), 'avisa o exame pendente e os itens em aberto: ' + aviso.replace(/\s+/g, ' '));
+  ok(/ainda está pendente/.test(aviso) && /Checklist em aberto: Crachá, chave e EPI devolvidos, Lançamentos conferidos, Dados da rescisão ao contador\./.test(aviso), 'avisa o exame pendente e os itens em aberto: ' + aviso.replace(/\s+/g, ' '));
   const antes = pedidos.length;
   await con.getByRole('button', { name: 'Concluir Desligamento', exact: true }).first().click();
   await con.getByText('Marque que o DP analisou a situação antes de concluir.').waitFor();
@@ -144,7 +148,7 @@ try {
   ok(await s.evaluate(() => window.CicluzPeople.byId('c2').status === 'INATIVO'), 'Davi fica inativo (relido do servidor)');
 
   // Carla: iniciar e cancelar.
-  await s.evaluate(() => window.showDismissal({ personId: 'c1' }));
+  await s.evaluate(() => { window.showDismissal({ personId: 'c1' }); });
   await s.waitForFunction(() => !document.querySelector('#dismissal-view [role=status]').textContent);
   ok((await ficha.getByRole('button', { name: /^Editar / }).count()) === 0, 'sem desligamento, o checklist não se edita');
   await tela.getByRole('button', { name: 'Iniciar desligamento', exact: true }).click();
@@ -161,6 +165,8 @@ try {
   await s.evaluate(() => window.showCollaborators({ personId: 'c1' }));
   const fichaCol = s.locator('#collaborators-view, .view.show').first();
   ok((await s.getByRole('button', { name: /Concluir Desligamento|Cancelar desligamento|Iniciar desligamento/ }).filter({ visible: true }).count()) === 0, 'a ficha não tem mais os atos do desligamento');
+  await fichaCol.getByText('Nenhum treinamento registrado.').waitFor();
+  ok(true, 'a seção Capacitação da ficha abre (lida do servidor) sem derrubar a tela');
   await fichaCol.getByRole('button', { name: 'Desligar colaborador', exact: true }).click();
   await s.waitForFunction(() => document.getElementById('dismissal-view').classList.contains('show') && document.querySelector('#dismissal-view select').value === 'c1');
   ok(true, '"Desligar colaborador" abre o cartão Demissão com a pessoa escolhida');

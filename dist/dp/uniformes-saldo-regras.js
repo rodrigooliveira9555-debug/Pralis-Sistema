@@ -33,6 +33,8 @@ var regras = (() => {
     emptyState: () => emptyState,
     held: () => held,
     integrity: () => integrity,
+    lowStock: () => lowStock,
+    minimumOf: () => minimumOf,
     returnOrigins: () => returnOrigins,
     returnable: () => returnable,
     saleTotal: () => saleTotal,
@@ -121,6 +123,13 @@ var regras = (() => {
         }
       }
     return out;
+  }
+  function minimumOf(stock, id) {
+    const v = stock?.[id]?.minimo;
+    return Number.isInteger(v) && v >= 0 ? v : null;
+  }
+  function lowStock(t, minimo) {
+    return minimo !== null && t.balance <= minimo;
   }
   function returnedAgainst(movements, originId, uniformId, skipId) {
     let n = 0;

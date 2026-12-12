@@ -58,8 +58,8 @@ export async function trocarEquipe(executor: Executor, empresaId: string, equipe
 }
 
 /** A parte do documento já foi trazida para a tabela nesta empresa? */
-export async function copiaFeita(empresaId: string, parte: string): Promise<boolean> {
-  const [l] = await banco
+export async function copiaFeita(empresaId: string, parte: string, executor: Executor = banco): Promise<boolean> {
+  const [l] = await executor
     .select({ parte: producaoCopiasDocumento.parte })
     .from(producaoCopiasDocumento)
     .where(and(eq(producaoCopiasDocumento.empresaId, empresaId), eq(producaoCopiasDocumento.parte, parte)))

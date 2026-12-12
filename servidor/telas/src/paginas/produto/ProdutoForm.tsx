@@ -9,19 +9,21 @@ import {
   MAX_LOCAIS_VENDA,
   rotuloDaSituacao,
   type FichaResposta,
+  type NivelCascata,
   type ProdutoResposta,
 } from "@cicluz/shared";
 import { useEffect, useMemo, useState } from "react";
 import { chamarApi, ErroApi } from "../../api/cliente";
 import { EscolhaNaArvore, VariosNaArvore, type NoArvore } from "../../componentes/Arvore";
-import { Campo, EscolhaUnica, Interruptor } from "../../componentes/Campos";
+import { Campo, EscolhaUnica, Interruptor, lerNumero } from "../../componentes/Campos";
 import { ArredondamentoPreco } from "./ArredondamentoPreco";
 import { ComoSeCompra, legendaCompra } from "./ComoSeCompra";
-import { EtapaComoSePede, hojeIso } from "./ComoSePede";
+import { EtapaComoSePede, hojeIso, unidadeDoPedido } from "./ComoSePede";
+import { EstoqueCascata } from "./EstoqueCascata";
 import { Linha, Secao, Select } from "./Partes";
 import { reduzirFoto } from "../../componentes/foto";
 import { Tela } from "../../moldura/Tela";
-import { TELA_FICHA_TECNICA, voltaSegura } from "../../navegacao";
+import { voltaSegura } from "../../navegacao";
 import { LerCodigo } from "./LerCodigo";
 import { BlocoSaneante, useSaneante } from "./Saneante";
 import {
@@ -64,6 +66,12 @@ import { Promocoes, comAgendada } from "./Promocoes";
 
 type Carga = { situacao: "carregando" } | { situacao: "erro"; mensagem: string } | { situacao: "pronta" };
 
+/** Bloco D: os níveis do estoque em cascata do fabricado (o base é quem tem). Sem conseguir ler, a tela não abre (não grava por cima). */
+const niveisDoBase = (p: ProdutoResposta | null): Promise<NivelCascata[]> =>
+  p?.origem === "fabricado"
+    ? chamarApi<NivelCascata[]>(`/estoque-cascata/produto/${encodeURIComponent(p.id)}`)
+    : Promise.resolve([]);
+
 export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
   const [carga, setCarga] = useState<Carga>({ situacao: "carregando" });
   const [op, setOp] = useState<Opcoes | null>(null);
@@ -99,13 +107,19 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
       produtoId ? chamarApi<ProdutoResposta>(`/produtos/item/${encodeURIComponent(produtoId)}`) : null,
     ])
       .then(async ([opcoes, p]) => {
-        const f =
-          p?.origem === "fabricado" ? await chamarApi<FichaResposta>(`/fichas/item/${encodeURIComponent(p.id)}`) : null;
+        const [f, niveis] = await Promise.all([
+          p?.origem === "fabricado" ? chamarApi<FichaResposta>(`/fichas/item/${encodeURIComponent(p.id)}`) : null,
+          niveisDoBase(p),
+        ]);
         if (!ativo) return;
         setOp(opcoes);
         setProduto(p);
         setFicha(f);
-        const rasc = p ? deProduto(p, opcoes, f) : origemNova === "fabricacao" ? vazioFabricado(opcoes) : vazio(opcoes);
+        const rasc = p
+          ? deProduto(p, opcoes, f, niveis)
+          : origemNova === "fabricacao"
+            ? vazioFabricado(opcoes)
+            : vazio(opcoes);
         const inicial = { ...rasc, promocoes: rasc.promocoes.map(comAgendada) };
         setR(inicial);
         setSalvoR(JSON.stringify(inicial));
@@ -275,12 +289,12 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
       const ag = salvo.agenda;
       setProduto(salvo);
       // O fabricado relê o Como se pede gravado (a situação da ficha pode ter mudado; as bases da lista também).
-      const f =
-        salvo.origem === "fabricado"
-          ? await chamarApi<FichaResposta>(`/fichas/item/${encodeURIComponent(salvo.id)}`)
-          : null;
+      const [f, niveis] = await Promise.all([
+        salvo.origem === "fabricado" ? chamarApi<FichaResposta>(`/fichas/item/${encodeURIComponent(salvo.id)}`) : null,
+        niveisDoBase(salvo),
+      ]);
       setFicha(f);
-      const rs = deProduto(salvo, op!, f);
+      const rs = deProduto(salvo, op!, f, niveis);
       const depois = { ...rs, promocoes: rs.promocoes.map(comAgendada) };
       setR(depois);
       setSalvoR(JSON.stringify(depois));
@@ -1110,11 +1124,12 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
   const linhasPedido: [string, string][] = [
     [
       "Como fica pronto",
-      pedidoR.montagem
-        ? "Só montagem"
-        : [op.ficha?.tiposProcesso.find((t) => t.id === pedidoR.processoId)?.nome, eqPedido?.nome]
-            .filter(Boolean)
-            .join(" · "),
+      [
+        pedidoR.processoIds.map((p) => op.ficha?.tiposProcesso.find((t) => t.id === p)?.nome ?? "").filter(Boolean).join(" → "),
+        pedidoR.montagem ? "Só montagem" : eqPedido?.nome,
+      ]
+        .filter(Boolean)
+        .join(" · "),
     ],
     [
       "Pedido mínimo e máximo",
@@ -1261,6 +1276,26 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
     </>
   );
 
+  // Bloco D: a unidade da cascata é a do pedido (com o Como se pede) ou a de estoque; o peso da unidade converte a capacidade do bem (D4).
+  // (a de estoque manda: o último nível é o saldo do Compras; o servidor recusa a cascata se o Como se pede for em outra unidade).
+  const estoqueUn = rasc.unidadeEstoque.toUpperCase();
+  const unidadeCascata: "un" | "kg" =
+    estoqueUn === "KG"
+      ? "kg"
+      : estoqueUn === "UN"
+        ? "un"
+        : temRegra
+          ? unidadeDoPedido(rasc.pedido, op.ficha)
+          : rasc.medida === "KG"
+            ? "kg"
+            : "un";
+  const gramaturaNum = lerNumero(rasc.gramatura) ?? 0;
+  const pesoUnidadeKg =
+    gramaturaNum > 0 && rasc.medida === "KG"
+      ? gramaturaNum
+      : gramaturaNum > 0 && rasc.medida === "G"
+        ? gramaturaNum / 1000
+        : null;
   const pedido = (
     <EtapaComoSePede
       op={op.ficha}
@@ -1284,6 +1319,30 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
       }}
       aviso={(campo) => avisoDe("pedido." + campo)}
       temRegra={temRegra}
+      cascata={
+        rasc.papel === "base" ? (
+          <EstoqueCascata
+            niveis={rasc.cascata}
+            mudar={(cascata) => mudar("cascata", cascata)}
+            estoqueMin={rasc.estoqueMin}
+            estoqueMax={rasc.estoqueMax}
+            mudarProduto={(patch) => {
+              setR((x) => (x ? { ...x, ...patch } : x));
+              setAviso("");
+            }}
+            unidade={unidadeCascata}
+            bens={op.bens}
+            setores={nosLocais}
+            porUtensilio={(id) =>
+              rasc.pedido.unidadesUtensilio[id] === unidadeCascata && rasc.pedido.utensilios[id] != null
+                ? lerNumero(rasc.pedido.utensilios[id] ?? "")
+                : null
+            }
+            pesoUnidadeKg={pesoUnidadeKg}
+            aviso={(campo) => avisoDe("pedido." + campo)}
+          />
+        ) : null
+      }
     />
   );
   const conteudo = [geral, producao, pedido, loja, promocao, fiscalEtapa, revisao][etapaAtual];
@@ -1359,11 +1418,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
                   encodeURIComponent(window.location.pathname + window.location.search)
                 }
               >
-                Ver a Ficha
-              </a>
-              {" · "}
-              <a className="link" href={TELA_FICHA_TECNICA}>
-                Ficha técnica (processo produtivo)
+                Ver a Ficha (e as fichas técnicas)
               </a>
             </>
           )}

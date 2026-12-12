@@ -1,5 +1,5 @@
 import { and, asc, eq, sql } from "drizzle-orm";
-import { documentos, produtos, produtosRegraPedido, produtosUtensilios, tiposProcesso } from "@cicluz/db/schema";
+import { documentos, produtos, produtosProcessos, produtosRegraPedido, produtosUtensilios, tiposProcesso } from "@cicluz/db/schema";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
 export type LinhaRegra = typeof produtosRegraPedido.$inferSelect;
@@ -42,6 +42,19 @@ export async function trocarUtensilios(tx: TransacaoBanco, empresaId: string, pr
   }
 }
 
+/** Os processos do produto, na ordem da produção (Como se pede com vários processos, 0077). */
+export async function processosDoProduto(empresaId: string, produtoId: string, executor: Executor = banco): Promise<string[]> {
+  const linhas = await executor
+    .select({ processoId: produtosProcessos.processoId })
+    .from(produtosProcessos)
+    .where(and(eq(produtosProcessos.empresaId, empresaId), eq(produtosProcessos.produtoId, produtoId)))
+    .orderBy(asc(produtosProcessos.ordem));
+  return linhas.map((l) => l.processoId);
+}
+export async function trocarProcessos(tx: TransacaoBanco, empresaId: string, produtoId: string, processoIds: string[]) {
+  await tx.delete(produtosProcessos).where(and(eq(produtosProcessos.empresaId, empresaId), eq(produtosProcessos.produtoId, produtoId)));
+  if (processoIds.length) await tx.insert(produtosProcessos).values(processoIds.map((processoId, ordem) => ({ empresaId, produtoId, processoId, ordem })));
+}
 /** Produtos fabricados da empresa, com a marca de quem já tem o Como se pede (a regra de pedido). */
 export async function listarFabricados(empresaId: string) {
   return banco
@@ -79,12 +92,6 @@ export async function tiposProcessoAtivos(empresaId: string) {
 }
 
 /* ---------- Ficha completa (RN02; Zé, 02/12/2026: Etapa 1 + ficha técnica padrão ativa, até existir a Etapa 5) ---------- */
-/** Produtos com ficha técnica ativa no documento da Produção (cicluz-producao-v1 › fichas). */
-export function produtosComFichaTecnica(documento: unknown): Set<string> {
-  const fichas = (documento as { fichas?: unknown } | null)?.fichas;
-  const lista = (Array.isArray(fichas) ? fichas : []) as { produtoId?: unknown; ativa?: unknown }[];
-  return new Set(lista.filter((f) => f.ativa !== false && typeof f.produtoId === "string").map((f) => f.produtoId as string));
-}
 export async function documentoDaProducao(empresaId: string, executor: Executor = banco): Promise<unknown> {
   const [linha] = await executor
     .select({ valor: documentos.valor })

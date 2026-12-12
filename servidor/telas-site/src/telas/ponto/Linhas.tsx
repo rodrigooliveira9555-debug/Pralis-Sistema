@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { PessoaNoDia } from "@cicluz/shared/dp/ponto-respostas.ts";
 import { BotaoIcone } from "../../componentes/Basicos.tsx";
 import * as R from "./regras.ts";
+import * as S from "./resumo.ts";
 
 // As três linhas de um dia (ESP §5): Previsto (horário do posto), Realizado (as batidas brutas, como vieram do arquivo) e Ajustado
 // (o que vale em cada posição: o encaixe automático ou o ajuste, que é uma camada à parte). Mesmo HTML da tabela antiga do ponto
@@ -81,7 +82,7 @@ export function LinhasDoDia({
         <td className="ponto-estado ponto-grupo-ini" rowSpan={3}>
           <div className="ponto-estado-miolo">
             <span className="ponto-estado-texto">
-              <span>{R.textoSituacao(p)}</span>
+              <span className={"pill " + S.corDaSituacao(p.dia.situacao)}>{R.textoSituacao(p)}</span>
               {p.dia.motivo ? <small>{p.dia.motivo}</small> : null}
               {sobras ? <small>{"Batida a mais: " + sobras}</small> : null}
             </span>

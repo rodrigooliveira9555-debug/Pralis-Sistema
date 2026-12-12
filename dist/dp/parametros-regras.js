@@ -29,11 +29,14 @@ var regras = (() => {
   var parametros_definicoes_exports = {};
   __export(parametros_definicoes_exports, {
     GRUPOS_PARAMETRO_DP: () => GRUPOS_PARAMETRO_DP,
+    ONDE_VALE_GRUPO: () => ONDE_VALE_GRUPO,
     PARAMETROS_DP: () => PARAMETROS_DP,
     comUnidade: () => comUnidade,
     dataBr: () => dataBr,
     definicaoParametroDp: () => definicaoParametroDp,
     ehChaveParametroDp: () => ehChaveParametroDp,
+    pedeConfirmacao: () => pedeConfirmacao,
+    resumoDosParametros: () => resumoDosParametros,
     situacaoVigencia: () => situacaoVigencia
   });
   var GRUPOS_PARAMETRO_DP = [
@@ -41,7 +44,8 @@ var regras = (() => {
     ["aviso", "Aviso de ausência"],
     ["reincidencia", "Reincidência de ocorrências"],
     ["uniforme", "Uniformes"],
-    ["exames", "Exames ocupacionais"]
+    ["exames", "Exames ocupacionais"],
+    ["experiencia", "Contrato de experiência"]
   ];
   var PARAMETROS_DP = [
     {
@@ -178,6 +182,17 @@ var regras = (() => {
       minimo: 1,
       maximo: 180,
       fonte: "Configuração da Gestão de Pessoas (antes só no aparelho)"
+    },
+    {
+      chave: "aviso_experiencia_dias",
+      grupo: "experiencia",
+      rotulo: "Aviso do fim da experiência",
+      ajuda: "Quantos dias antes do fim da etapa (1ª etapa ou prorrogação) o contrato de experiência aparece como vencendo em DES - Período de Teste.",
+      unidade: "dias",
+      padrao: 10,
+      minimo: 1,
+      maximo: 45,
+      fonte: "Configuração da Gestão de Pessoas (antes só no aparelho, em DES - Contrato de Trabalho)"
     }
   ];
   var porChave = new Map(PARAMETROS_DP.map((item) => [item.chave, item]));
@@ -197,6 +212,25 @@ var regras = (() => {
     if (vigenteDesde > hoje) return `agendada para ${dataBr(vigenteDesde)}`;
     if (vigenteDesde === valendoDesde) return `valendo desde ${dataBr(vigenteDesde)}`;
     return `valeu desde ${dataBr(vigenteDesde)}`;
+  }
+  var ONDE_VALE_GRUPO = {
+    ponto: "Vale no DES - Ponto Eletrônico Importação, na conta das marcações de cada dia.",
+    aviso: "Vale no DES - Ocorrências: quando o atraso ou a falta viram aviso, e o prazo do atestado.",
+    reincidencia: "Vale no DES - Ocorrências: a escada de medidas conta só o que está dentro destes prazos.",
+    uniforme: "Vale no DES - Uniformes Entrega (-) Recebimento (+), no desconto da devolução.",
+    exames: "Vale no DES - Exames Ocupacionais: com quantos dias de antecedência o periódico avisa.",
+    experiencia: "Vale no DES - Período de Teste: com quantos dias de antecedência o contrato de experiência aparece como vencendo."
+  };
+  function pedeConfirmacao(chave, vigenteDesde) {
+    if (vigenteDesde) return false;
+    const def = definicaoParametroDp(chave);
+    return !!def.contador || /a definir|a confirmar/i.test(def.fonte);
+  }
+  function resumoDosParametros(parametros) {
+    const mudados = parametros.filter((p) => p.atual.vigenteDesde).length;
+    const agendadas = parametros.filter((p) => p.proxima).map((p) => definicaoParametroDp(p.chave).rotulo);
+    const paraConfirmar = parametros.filter((p) => pedeConfirmacao(p.chave, p.atual.vigenteDesde)).map((p) => definicaoParametroDp(p.chave).rotulo);
+    return { total: parametros.length, mudados, noPadrao: parametros.length - mudados, agendadas, paraConfirmar };
   }
   return __toCommonJS(parametros_definicoes_exports);
 })();

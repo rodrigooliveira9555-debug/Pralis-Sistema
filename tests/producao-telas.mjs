@@ -66,22 +66,39 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   const c = JSON.parse(localStorage.getItem(k)); c.regras = c.regras.map((r) => (r.produtoId === id ? { ...r, ...m } : r));
   localStorage.setItem(k, JSON.stringify(c)); document.dispatchEvent(new CustomEvent('cicluz-producao-mudou'));
 }, [CHAVE_REGRAS, produtoId, mudanca]);
+/*
+ * Fichas técnicas: moram no servidor desde a Ficha Técnica nova (Bloco C, C2, 11/12/2026; a tela e a gravação são conferidas em
+ * tests/ficha-tecnica-navegador.mjs). Sem servidor, a Produção lê a cópia que a porta producao/fichas-tecnicas-api.js guarda no aparelho
+ * (formato do servidor). As fichas do teste são escritas no formato antigo e convertidas pela mesma regra da cópia do servidor
+ * (CicluzFichaTecnica.fichaDeAntes), com as etapas automáticas no lugar.
+ */
+const gravarFichas = (p, antigas) => p.evaluate((lista) => {
+  const FT = CicluzFichaTecnica; const S = CicluzProducaoDados;
+  const fichas = lista.map((a) => {
+    const f = FT.fichaDeAntes(a, { catalogo: S.processos(), produtoExiste: () => true, bemExiste: () => true, localExiste: () => true });
+    f.etapas = FT.sincronizarAutomaticas(f.etapas, f.estrutura, (id) => ({ id, nome: S.nomeProduto(id), base: false }), (t) => f.id + '-' + t);
+    return { ...f, versao: 1 };
+  });
+  localStorage.setItem(CicluzFichasTecnicasApi.CHAVE, JSON.stringify({ em: new Date().toISOString(), empresaId: null, fichas }));
+  document.dispatchEvent(new CustomEvent('cicluz-producao-mudou'));
+}, antigas);
 
 /* ---------- 1) Fluxo pela interface ---------- */
 {
   const p = await abrirPagina(1024);
+  let fichaPao = null; // a ficha técnica do pão (formato antigo), montada quando o cargo e a masseira existem
   await criarPao(p);
   // Lugar de cada tela pela lógica do vídeo do Rodrigo (06/11), igual ao Compras
   const cardsDe = async (sub) => { await p.evaluate((x) => menuBack(3, x)(), sub); return (await p.locator('#sector-content .section-card b').allTextContents()).join('|'); };
   let c = await cardsDe('Lançamentos Produção');
-  ok(c === 'MER - Agenda de Produção|MER - Pedidos de Produção|MER - Mapa de Produção|MER - Abastecimento|MER - Estoque de Horário do Dia', 'Lançamentos Produção: agenda → pedidos → mapa → abastecimento → estoque de horário do dia (P-76): ' + c);
+  ok(c === 'MER - Agenda de Produção|MER - Pedidos de Produção|MER - Mapa de Produção|MER - Abastecimento|MER - Estoque de Horário do Dia|MER - Estoque em Cascata', 'Lançamentos Produção: agenda → pedidos → mapa → abastecimento → estoque de horário do dia (P-76) → estoque em cascata (Bloco D): ' + c);
   c = await cardsDe('Relatórios');
   ok(c === 'MER - Mercadorias|MER - Pedidos|MER - Produção', 'Relatórios de Mercadorias com MER - Produção: ' + c);
   c = await cardsDe('Cadastros Geral Produção');
   // P-76: sem o cartão "MER - Ficha do Produto" (o fabricado nasce em MER - Produtos › Novo produto; os fabricados são um filtro de lá).
   ok(c === 'MER - Produção do Produto|MER - Estoques de Horário|MER - Ficha Técnica de Produtos|MER - Parâmetros de Custo|MER - Locais de Produção|MER - Ingredientes Ficha Técnica / Tabela TACO', 'Cadastros Geral Produção: ' + c);
   ok((await p.locator('#sector-content .section-card', { hasText: 'MER - Produção do Produto' }).textContent()).includes('Cozinha, local do estoque, conferência e por unidade'), 'O cartão antigo virou MER - Produção do Produto, só com os extras');
-  for (const [sub, titulo, id] of [['Lançamentos Produção', 'MER - Agenda de Produção', 'agendamento'], ['Lançamentos Produção', 'MER - Pedidos de Produção', 'pedidos'], ['Lançamentos Produção', 'MER - Mapa de Produção', 'mapa'], ['Lançamentos Produção', 'MER - Abastecimento', 'abastecimento'], ['Relatórios', 'MER - Produção', 'relatorios'], ['Cadastros Geral Produção', 'MER - Ficha Técnica de Produtos', 'fichas']]) {
+  for (const [sub, titulo, id] of [['Lançamentos Produção', 'MER - Agenda de Produção', 'agendamento'], ['Lançamentos Produção', 'MER - Pedidos de Produção', 'pedidos'], ['Lançamentos Produção', 'MER - Mapa de Produção', 'mapa'], ['Lançamentos Produção', 'MER - Abastecimento', 'abastecimento'], ['Relatórios', 'MER - Produção', 'relatorios']]) {
     // (MER - Locais de Produção também abre tela nova, em React: tests/locais-producao-navegador.mjs)
     // (MER - Parâmetros de Custo abre a tela nova, em React: tests/parametros-custo-navegador.mjs)
     await p.evaluate((x) => menuBack(3, x)(), sub);
@@ -124,7 +141,8 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
 
   // MER - Produção do Produto e Estoques de Horário (03/12/2026): telas novas (React), com os dados no servidor. Os cartões levam até elas
   // (a ida é barrada aqui, com 204, para o teste seguir nesta página).
-  for (const [titulo, caminho] of [['MER - Produção do Produto', '/novo/producao-produto?volta='], ['MER - Estoques de Horário', '/novo/estoques-horario?volta=']]) {
+  // MER - Ficha Técnica de Produtos (Bloco C, C2): a ficha técnica mora na Ficha do Produto (tela nova); o cartão abre a lista dos fabricados.
+  for (const [titulo, caminho] of [['MER - Produção do Produto', '/novo/producao-produto?volta='], ['MER - Estoques de Horário', '/novo/estoques-horario?volta='], ['MER - Ficha Técnica de Produtos', '/novo/fichas?volta=']]) {
     await p.evaluate(() => menuBack(3, 'Cadastros Geral Produção')());
     await p.route('**/novo/**', (r) => r.fulfill({ status: 204 }));
     const [pedido] = await Promise.all([p.waitForRequest((r) => r.url().includes(caminho), { timeout: 15000 }), p.locator('#sector-content .section-card', { hasText: titulo }).click()]);
@@ -140,72 +158,27 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   ok(await p.evaluate(() => CicluzProducaoDados.config('p-pao-teste').conferencia === 'nenhuma'), 'A Produção lê a Produção do Produto do resumo do servidor');
   let dados = await prod(p);
   ok(dados.produtos.length === 1 && dados.produtos[0].formato.colunas === 6 && dados.produtos[0].producaoMax === 54 && dados.produtos[0].conferencia === '2', 'A configuração antiga fica no documento como estava (sem apagar)');
-  // Ficha técnica pela interface
-  await p.evaluate(() => CicluzProducao.abrir('fichas', 'p-pao-teste'));
-  ok(await p.locator('#producao-fichas.show').count() === 1 && (await p.locator('#producao-fichas').textContent()).includes('Ficha do Produto: pedido em múltiplos de 18 un · ASSADEIRA 58X68 (6 TIRAS) com 36 un'), 'As fichas técnicas mostram como se pede, pela Ficha do Produto');
-  await mais(p);
-  let d = dialogo(p);
-  ok((await d.getByLabel('Ingredientes para quantas unidades?', { exact: true }).inputValue()) === '18', 'Quantidade-base começa no pedido mínimo da Ficha (18)');
-  await d.getByLabel('Ingredientes para quantas unidades?', { exact: true }).fill('36');
-  await d.getByLabel('Nome da ficha', { exact: true }).fill('Do zero');
-  const etapa = (n) => d.locator('[data-etapa]').nth(n);
-  await etapa(0).getByLabel('Processo', { exact: true }).selectOption('proc-pre-pesar');
-  await etapa(0).getByRole('button', { name: 'Adicionar ingrediente', exact: true }).click();
-  await etapa(0).getByLabel('Ingrediente 1', { exact: true }).selectOption('p-farinha');
-  await etapa(0).getByLabel('Quantidade do ingrediente 1', { exact: true }).fill('30');
-  await etapa(0).getByLabel('Unidade do ingrediente 1', { exact: true }).selectOption('KG');
-  await etapa(0).getByRole('button', { name: 'Adicionar equipamento / tempo', exact: true }).click();
-  await etapa(0).getByLabel('Tempo em minutos 1', { exact: true }).fill('15');
-  await etapa(0).getByLabel('Nível profissional 1', { exact: true }).selectOption('ajudante');
-  const cargoSel = etapa(0).getByLabel('Cargo 1', { exact: true });
-  const padeiro = await cargoSel.evaluate((s) => [...s.options].find((o) => /^padeiro$/i.test(o.textContent.trim()))?.value);
-  ok(Boolean(padeiro), 'Lista de cargos vem do cadastro de Cargos (tem Padeiro)');
-  await cargoSel.selectOption(padeiro);
-  // Cargo "um OU outro" (P-71 F3): um cargo alternativo na mesma linha.
-  const cargoOu = etapa(0).getByLabel('Cargo alternativo 1', { exact: true });
-  const outroCargo = await cargoOu.evaluate((s, pd) => [...s.options].find((o) => o.value && o.value !== pd)?.value, padeiro);
-  await cargoOu.selectOption(outroCargo);
-  await d.getByRole('button', { name: 'Adicionar etapa', exact: true }).click();
-  await etapa(1).getByLabel('Processo', { exact: true }).selectOption('proc-misturar');
-  await etapa(1).getByRole('button', { name: 'Adicionar ingrediente', exact: true }).click();
-  await etapa(1).getByLabel('Ingrediente 1', { exact: true }).selectOption('p-farinha');
-  await etapa(1).getByLabel('Quantidade do ingrediente 1', { exact: true }).fill('30');
-  await etapa(1).getByLabel('Unidade do ingrediente 1', { exact: true }).selectOption('KG');
-  await etapa(1).getByRole('button', { name: 'Adicionar equipamento / tempo', exact: true }).click();
-  await etapa(1).getByLabel('Equipamento ou utensílio 1', { exact: true }).selectOption(masseiraId);
-  // A ficha lê o ciclo do equipamento (P-71 F3) e o principal (gargalo) diz quanto sai por ciclo.
-  ok(await etapa(1).locator('.transferencia-linha-valor', { hasText: 'Batida/fornada: 3 a 40 kg · 12 min por ciclo' }).count() === 1, 'Ao escolher a masseira, a ficha mostra o ciclo dela');
-  await d.getByLabel('Peso por unidade, cru (g)', { exact: true }).fill('65');
-  await etapa(1).locator('.transferencia-linha:has-text("Equipamento principal (gargalo)") .account-status-switch, .transferencia-linha:has-text("Equipamento principal (gargalo)") [role=switch]').first().click();
-  ok((await d.locator('.producao-ciclos').textContent()).includes('Equipamento principal (MASSEIRA 40 KG): 615 un por ciclo'), 'Principal em peso: 40 kg ÷ 65 g = 615 un por ciclo');
-  ok((await d.locator('.producao-avisos').textContent()).includes('abaixo do mínimo (3 kg)'), '36 un × 65 g = 2,34 kg: avisa que fica abaixo do mínimo da masseira');
-  await etapa(1).getByLabel('Tempo em minutos 1', { exact: true }).fill('20');
-  await etapa(1).getByLabel('Acompanhamento 1', { exact: true }).selectOption('0');
-  ok((await etapa(1).locator('.producao-etapa-resumo').textContent()).includes('Tempo 20 min · equipe 0 min'), 'Masseira sem acompanhamento: tempo de equipe zero');
-  await d.getByRole('button', { name: 'Adicionar etapa', exact: true }).click();
-  await etapa(2).getByLabel('Processo', { exact: true }).selectOption('proc-assar');
-  await etapa(2).getByRole('button', { name: 'Adicionar equipamento / tempo', exact: true }).click();
-  await etapa(2).getByLabel('Tempo em minutos 1', { exact: true }).fill('25');
-  await etapa(2).getByLabel('Acompanhamento 1', { exact: true }).selectOption('0.2');
-  ok((await d.locator('.compras-texto-auto').last().textContent()).includes('tempo total 1 h · tempo de equipe 20 min'), 'Resumo da ficha: 60 min no total, 20 min de equipe');
-  await salvar(p); await fechado(p);
-  dados = await prod(p);
-  ok(dados.fichas.length === 1 && dados.fichas[0].padrao && dados.fichas[0].etapas.length === 3, 'Ficha salva como padrão, com 3 etapas');
-  ok(/^padeiro$/i.test(dados.fichas[0].etapas[0].recursos[0].cargoNome) && /^(ref|local):/.test(dados.fichas[0].etapas[0].recursos[0].cargoKey), 'Etapa guarda o cargo (chave + nome) e o nível');
-  ok(dados.fichas[0].pesoUnitarioG === 65 && dados.fichas[0].etapas[1].recursos[0].principal === true && dados.fichas[0].etapas[0].recursos[0].cargosAlternativos.length === 1, 'Ficha guarda o peso, o equipamento principal e o cargo alternativo');
-  ok(await p.locator('#producao-fichas .compras-situacao', { hasText: 'Padrão' }).count() === 1, 'Lista marca a ficha padrão');
-  // Custos: sem parâmetros o custo sai parcial; com eles, só falta o que não tem cargo
-  ok((await p.locator('#producao-fichas .compras-linha small').first().textContent()).includes('parcial: falta'), 'Sem parâmetros, a ficha mostra custo parcial e o que falta');
-  // Parâmetros de custo: a tela é a nova (React) e grava no servidor (tests/parametros-custo-navegador.mjs confere a tela e a regra).
-  // Aqui, sem servidor, entra a cópia que a Produção guarda no aparelho (producao/parametros-custo-api.js), que é o que o custo lê.
-  // A masseira do teste é a gás (3,5 kg/h): desde 16/11/2026 o bem elétrico só guarda a potência (W), que não gera custo.
-  await p.evaluate(() => localStorage.setItem(CicluzParametrosCustoApi.CHAVE, JSON.stringify({ em: new Date().toISOString(), empresaId: null, parametros: { horasMes: 220, encargosPct: 0, precoKwh: 1, precoGasKg: 1 } })));
-  ok(await p.evaluate(() => typeof CicluzProducaoServico.salvarParametros === 'undefined' && !document.getElementById('producao-custos')), 'A tela antiga dos parâmetros e o salvar dela saíram (um caminho só)');
-  const custo = await p.evaluate(() => { const f = CicluzProducaoDados.producao.dados.fichas[0]; return CicluzProducaoServico.custoDaFicha(f); });
-  ok(custo.ingredientes === 235.2, 'C1: 2 × 30 kg = 2,4 sacos × R$ 98 = R$ 235,20 (' + custo.ingredientes + ')');
-  ok(custo.energia === 1.17, 'C3: masseira a gás 20 min × 3,5 kg/h × R$ 1/kg = R$ 1,17 (' + custo.energia + ')');
-  ok(custo.maoDeObra > 0 && custo.faltas.join() === 'salário do cargo ou horas por mês', 'C2 calculado para a etapa com cargo; a etapa sem cargo fica como falta');
-  ok(custo.total === Math.round((custo.ingredientes + custo.maoDeObra + custo.energia) * 100) / 100 && custo.unitario === Math.round(custo.total / 36 * 100) / 100, 'C4: total e custo por unidade');
+  // Ficha técnica: a tela é a nova (React, na Ficha do Produto). Sem servidor, entra a cópia que a porta guarda no aparelho, que é o que
+  // o motor de pedidos, o custo e o cronograma leem. O cargo vem do cadastro de Cargos (chave + nome), com um alternativo (P-71 F3).
+  const cargosTeste = await p.evaluate(() => { const l = CicluzProducaoDados.cargos(); const pd = l.find((c) => /^padeiro$/i.test(c.nome)); return { padeiro: pd || null, outro: l.find((c) => pd && c.key !== pd.key) || null }; });
+  ok(Boolean(cargosTeste.padeiro && cargosTeste.outro), 'Lista de cargos vem do cadastro de Cargos (tem Padeiro)');
+  fichaPao = (extra = {}) => ({ id: 'ft-pao-do-zero', produtoId: 'p-pao-teste', nome: 'Do zero', padrao: true, quantidadeBase: 36, pesoUnitarioG: 65, etapas: [
+    { id: 'et-a', processo: 'proc-pre-pesar', ingredientes: [{ produtoId: 'p-farinha', quantidade: 30, unidade: 'KG' }], recursos: [{ patrimonioId: '', tempoMin: 15, acompanhamento: 1, nivel: 'ajudante', cargoKey: cargosTeste.padeiro.key, cargoNome: cargosTeste.padeiro.nome, cargosAlternativos: [{ cargoKey: cargosTeste.outro.key, cargoNome: cargosTeste.outro.nome }] }] },
+    { id: 'et-b', processo: 'proc-misturar', ingredientes: [{ produtoId: 'p-farinha', quantidade: 30, unidade: 'KG' }], recursos: [{ patrimonioId: masseiraId, tempoMin: 20, acompanhamento: 0, principal: true }] },
+    { id: 'et-c', processo: 'proc-assar', ingredientes: [], recursos: [{ patrimonioId: '', tempoMin: 25, acompanhamento: 0.2 }] },
+  ], ...extra });
+  await gravarFichas(p, [fichaPao()]);
+  const plano = await p.evaluate(() => {
+    const f = CicluzProducaoDados.fichaPadrao('p-pao-teste');
+    const pl = CicluzProducaoDominio.planoDaFicha(f, 36, CicluzProducaoDados.bem);
+    return { tempo: pl.tempo, equipe: pl.tempoEquipe, etapas: f.etapas.map((e) => e.automatica || e.processo).join(), principal: f.etapas.some((e) => e.recursos.some((r) => r.principal && r.patrimonioId)), peso: f.pesoUnitarioG, cargo: f.etapas[0].recursos[0].cargoNome, alternativos: f.etapas[0].recursos[0].cargosAlternativos.length };
+  });
+  ok(plano.tempo === 60 && plano.equipe === 20, 'A ficha da tabela no motor: 60 min no total, 20 min de equipe (' + plano.tempo + ', ' + plano.equipe + ')');
+  ok(plano.etapas === 'pre_pesagem,proc-misturar,proc-assar' && plano.principal && plano.peso === 65 && /^padeiro$/i.test(plano.cargo) && plano.alternativos === 1, 'A pré-pesagem de antes virou a automática; o motor tem o peso, o equipamento principal e os cargos: ' + JSON.stringify(plano));
+  ok(await p.evaluate(() => !document.getElementById('producao-fichas') && typeof CicluzProducaoServico.salvarFicha === 'undefined'), 'A tela antiga das fichas e o salvar dela saíram (um caminho só)');
+  // Custo, valor de venda e nutrição da ficha técnica: calculados no servidor (Bloco C, C3; servidor/tests/unidade/producao-ficha-tecnica-contas.test.ts
+  // prova a mesma conta de antes). O site não tem mais essas contas nem a cópia dos parâmetros de custo e da TACO.
+  ok(await p.evaluate(() => typeof CicluzProducaoServico.custoDaFicha === 'undefined' && typeof CicluzProducaoServico.nutricaoDaFicha === 'undefined' && typeof window.CicluzParametrosCustoApi === 'undefined' && typeof window.CicluzTaco === 'undefined' && typeof CicluzProducaoServico.salvarParametros === 'undefined' && !document.getElementById('producao-custos')), 'Custo, nutrição, parâmetros de custo e TACO saíram do site (as contas são do servidor; um caminho só)');
   // Locais de produção e regra por vínculo (P-71 F2, 01/12/2026). Duas empresas fictícias: a matriz e uma franquia.
   await p.evaluate(() => CicluzComprasDados.transacao((x) => { x.empresas = [{ id: 'emp-m', vinculo: 'matriz', nomeFantasia: 'Loja Matriz Teste', razaoSocial: 'Matriz Teste Ltda' }, { id: 'emp-f', vinculo: 'franquia', nomeFantasia: 'Franquia Teste', razaoSocial: 'Franquia Teste Ltda' }]; }));
   // A tela é a nova (React) e grava no servidor (tests/locais-producao-navegador.mjs confere a tela e a regra). Aqui, sem servidor,
@@ -218,38 +191,7 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   // O produto diz onde é produzido (gravado pela tela nova no servidor; chega no resumo da Ficha).
   await mudarRegra(p, 'p-pao-teste', { producao: { localProducaoId: lp.id, localEstoqueId: null, conferencia: 'nenhuma', porUnidade: {} } });
   ok(await p.evaluate((id) => CicluzProducaoDados.config('p-pao-teste').localProducaoId === id, lp.id), 'Produto ligado ao local de produção');
-  await p.evaluate(() => CicluzProducao.abrir('fichas'));
-  await p.locator('#producao-fichas button.btn', { hasText: 'Duplicar' }).click();
-  ok((await prod(p)).fichas.length === 2 && !(await prod(p)).fichas[1].padrao, 'Duplicar cria uma variante que não é padrão');
-  // Cadastro não se exclui, se inativa (30/11/2026): ficha já usada em ordem não sai; inativa, a padrão passa para outra ativa.
-  const usoFicha = await p.evaluate(() => {
-    const SV = CicluzProducaoServico; const P = CicluzProducaoDados.producao;
-    const [a, b] = P.dados.fichas;
-    P.transacao((d) => { d.ordens.push({ id: 'op-teste-uso', numero: 999, fichaId: a.id, produtoId: a.produtoId, itens: [], concluidaEm: new Date().toISOString() }); });
-    const excluir = SV.excluirFicha(a.id);
-    const inativar = SV.salvarFicha({ ...a, ativa: false });
-    const depois = P.dados.fichas;
-    P.transacao((d) => { d.ordens = d.ordens.filter((o) => o.id !== 'op-teste-uso'); });
-    SV.salvarFicha({ ...depois.find((x) => x.id === a.id), ativa: true, padrao: true });
-    return { erro: excluir.erro || '', inativa: depois.find((x) => x.id === a.id).ativa, padraoA: depois.find((x) => x.id === a.id).padrao, padraoB: depois.find((x) => x.id === b.id).padrao, ok: Boolean(inativar.ok) };
-  });
-  ok(usoFicha.erro.includes('inative-a'), 'Ficha usada em ordem não se exclui (' + usoFicha.erro + ')');
-  ok(usoFicha.ok && usoFicha.inativa === false && !usoFicha.padraoA && usoFicha.padraoB, 'Ficha inativada deixa de ser padrão; a outra ativa vira padrão');
-  // P-31: o produto ligado a um ingrediente da TACO dá a estimativa nutricional da ficha (só consulta).
-  const nutri = await p.evaluate(() => {
-    const P = CicluzProducaoDados.producao; const f = P.dados.fichas[0];
-    const linha = f.etapas.flatMap((e) => e.ingredientes).find((x) => x.produtoId && ['KG', 'G'].includes(x.unidade)) || f.etapas.flatMap((e) => e.ingredientes)[0];
-    const alimento = CicluzTaco.itensDe(CicluzProducaoServico.tacoEmUso())[0];
-    P.transacao((d) => { d.ingredientes.push({ id: 'ing-teste-nutri', nome: 'Ingrediente de teste', tacoCodigo: alimento.codigo, ativo: true, produtoIds: [linha.produtoId] }); });
-    return CicluzProducaoServico.nutricaoDaFicha(f);
-  });
-  ok(nutri.por100g && typeof nutri.por100g.kcal === 'number', 'Produto ligado ao ingrediente da TACO: a ficha calcula a estimativa por 100 g');
-  await p.locator('#producao-fichas button.btn', { hasText: 'Editar' }).first().click();
-  ok((await dialogo(p).textContent()).includes('Estimativa nutricional por 100 g (consulta, não é rótulo oficial)'), 'A ficha mostra a estimativa nutricional no Resumo');
-  // Tabela por porção (P-71, item 3.1): com a porção preenchida, a estimativa sai também por porção.
-  await dialogo(p).getByLabel('Porção para a tabela nutricional (g)', { exact: true }).fill('50');
-  ok((await dialogo(p).locator('.producao-nutricao').textContent()).includes('Por porção de 50 g'), 'A ficha mostra a estimativa por porção');
-  await dialogo(p).evaluate((d) => d.close());
+  // Duplicar, tornar padrão, inativar e o "não exclui a ficha usada em ordem" são do servidor: servidor/tests/integracao/producao-fichas-tecnicas.test.ts.
   // MER - Ingredientes Ficha Técnica / Tabela TACO é tela nova (React, /novo/ingredientes, migração entrega 5; testada em
   // tests/ingredientes-navegador.mjs, com a marca principal): o cartão leva até ela (a ida é barrada aqui).
   await p.route('**/novo/**', (r) => r.fulfill({ status: 204 }));
@@ -262,7 +204,7 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   // ordem automática (reposição automática e semiautomática, pedido fixo do estoque de horário, massa do base) espera a ficha completa.
   await p.evaluate(() => CicluzProducao.abrir('pedidos'));
   await mais(p);
-  d = dialogo(p);
+  let d = dialogo(p);
   ok(!(await d.getByLabel('Quantidade de PÃO DE SAL', { exact: true }).isDisabled()) && (await d.locator('.compras-produto-celula small').filter({ hasText: 'pedido manual segue' }).count()) >= 1, 'B7: ficha pendente, o campo do pedido manual fica livre e a tela avisa');
   await p.locator('dialog.compras-dialog[open] .people-close-control').click(); await fechado(p);
   await p.evaluate(() => CicluzProducao.abrir('agendamento'));
@@ -489,11 +431,10 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
 
   // Massa base junto com o pedido (pendência i; P-72 resposta 1): o produto BASE da Ficha nunca é vendido; o pedido de pão gera antes a
   // ordem da massa (kg somados) — sempre para o papel 'base', sem interruptor — e só com a ficha do base completa (RN02).
-  const massa = await p.evaluate(([masseira, k]) => {
+  await gravarFichas(p, [fichaPao({ massaBaseId: 'p-massa-teste' }), { id: 'ft-massa', produtoId: 'p-massa-teste', nome: 'Massa', padrao: true, quantidadeBase: 10, etapas: [{ id: 'et-m', processo: 'proc-misturar', ingredientes: [], recursos: [{ patrimonioId: masseiraId, tempoMin: 10, acompanhamento: 1 }] }] }]);
+  const massa = await p.evaluate(([k]) => {
     const SV = CicluzProducaoServico; const P = CicluzProducaoDados.producao;
     CicluzComprasDados.transacao((d) => { d.produtos.push(CicluzComprasDados.normalizarProduto({ id: 'p-massa-teste', descricao: 'MASSA PÃO DE SAL', nomeCatalogo: 'MASSA PÃO DE SAL', tipo: 'revenda', grupoId: 'g10', subgrupoId: 'g10s0', unidade: 'KG', status: 'ativo', liberadoCompra: false, saldo: 0 })); });
-    const ficha = SV.salvarFicha({ produtoId: 'p-massa-teste', nome: 'Massa', padrao: true, quantidadeBase: 10, etapas: [{ processo: 'misturar', ingredientes: [], recursos: [{ patrimonioId: masseira, tempoMin: 10, acompanhamento: 1 }] }] });
-    P.transacao((d) => { d.fichas.filter((f) => f.produtoId === 'p-pao-teste').forEach((f) => { f.massaBaseId = 'p-massa-teste'; }); });
     CicluzComprasDados.transacao((d) => { d.produtos.find((x) => x.id === 'p-pao-teste').saldo = 0; });
     const c0 = JSON.parse(localStorage.getItem(k));
     const base = { ...c0.regras[0], produtoId: 'p-massa-teste', nome: 'MASSA PÃO DE SAL', papel: 'base', unidade: 'kg', minimo: null, multiplo: false, utensilioPadraoId: null, porUtensilio: null, equipamentoId: null, utensiliosPorCiclo: null, modelo: null };
@@ -503,16 +444,21 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
     const pendente = pedir('17:00', '18:00');
     gravar([...c0.regras, base]);
     const completa = pedir('18:00', '19:00');
+    // D1: a base que trabalha com estoque sai do estoque (a reposição a produz); a produzida direto sai junto, como acima.
+    gravar([...c0.regras, { ...base, modelo: 'estoque' }]);
+    const comEstoque = pedir('19:00', '20:00');
+    const motivoEstoque = SV.motivoSemPedido('p-massa-teste');
     const naoSeVende = SV.motivoSemPedido('p-massa-teste');
     // Volta ao normal para os passos seguintes.
     gravar(c0.regras);
-    P.transacao((d) => { d.fichas.filter((f) => f.produtoId === 'p-pao-teste').forEach((f) => { delete f.massaBaseId; }); });
-    return { ficha: ficha.ok || ficha.erro, pendente, completa, naoSeVende, semConfig: !P.dados.produtos.some((x) => x.produtoId === 'p-massa-teste') };
-  }, [masseiraId, CHAVE_REGRAS]);
+    return { comEstoque, motivoEstoque, pendente, completa, naoSeVende, semConfig: !P.dados.produtos.some((x) => x.produtoId === 'p-massa-teste') };
+  }, [CHAVE_REGRAS]);
+  await gravarFichas(p, [fichaPao()]);
   const ordsMassa = massa.completa.ords;
   ok(ordsMassa.length === 2 && ordsMassa[0][0] === 'massa_base' && ordsMassa[0][1] === 'p-massa-teste' && ordsMassa[0][2] === 4.68 && ordsMassa[1][1] === 'p-pao-teste' && massa.semConfig, 'Produto base da Ficha: o pedido gera antes a ordem da massa (72 × 65 g = 4,68 kg), sem interruptor nem configuração: ' + JSON.stringify(massa));
   ok(massa.pendente.erro === '' && massa.pendente.ords.length === 1 && massa.pendente.ords[0][1] === 'p-pao-teste', 'Base com a ficha pendente: a ordem da massa não sai (RN02); o pão segue');
   ok(massa.naoSeVende.includes('é produto base'), 'O produto base não é pedido à produção (P-72 resposta 1)');
+  ok(massa.comEstoque.erro === '' && massa.comEstoque.ords.length === 1 && massa.comEstoque.ords[0][1] === 'p-pao-teste' && massa.motivoEstoque.includes('a produção o repõe pelo estoque'), 'D1: a base que trabalha com estoque não sai junto do pedido do pão (a reposição a produz): ' + JSON.stringify(massa.comEstoque));
 
   // Achados da revisão (01/12/2026), com o serviço de verdade.
   const rev = await p.evaluate((k) => {
@@ -591,32 +537,34 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   await p.evaluate(() => CicluzProducaoServico.salvarBem({ nome: 'Forno elétrico teste', categoria: 'MAC', energia: 'eletrica', potenciaW: 2000, consumoHora: 2.5 }));
   const bem = await p.evaluate(() => JSON.parse(localStorage.getItem('cicluz-patrimonio-v1')).bens.find((b) => b.nome === 'FORNO ELÉTRICO TESTE'));
   ok(bem && bem.energia === 'eletrica' && bem.consumoHora === 2.5 && bem.potenciaW === 2000, 'Bem elétrico grava o consumo (2,5 kWh/h) e a potência (2000 W) separados');
-  // Custo: 30 min × 2,5 kWh/h × R$ 0,80 = R$ 1,00 (a fórmula é a mesma de antes; só faltava o campo).
-  const energia = await p.evaluate((id) => CicluzProducaoDominio.custoDoPlano({ etapas: [{ ingredientes: [], recursos: [{ tempoEquipe: 0, tempo: 30, bem: CicluzProducaoDados.patrimonio.dados.bens.find((b) => b.id === id) }] }] }, { custoIngrediente: () => 0, custoMinuto: () => 0, precoEnergia: (t) => (t === 'eletrica' ? 0.8 : null) }).energia, bem.id);
-  ok(energia === 1, 'Custo de energia elétrica entra na conta: 30 min × 2,5 kWh/h × R$ 0,80 = R$ 1,00 (' + energia + ')');
+  // A energia entra no custo da ficha técnica, calculado no servidor (Bloco C, C3): servidor/tests/unidade/producao-ficha-tecnica-contas.test.ts.
   await p.close();
 }
 
 async function semear(p) {
   await criarPao(p);
-  await p.evaluate(([k, base]) => {
+  const masseira = await p.evaluate(([k, base]) => {
     const SV = CicluzProducaoServico;
     const b = SV.salvarBem({ nome: 'Assadeira 58x68', categoria: 'utensilio', medidas: { largura: 58, comprimento: 68 } });
     const m = SV.salvarBem({ nome: 'Masseira 40 kg', categoria: 'maquina', capacidade: { valor: 40, unidade: 'KG' }, energia: 'eletrica', consumoHora: 3 });
     // Regra da Ficha do Produto (resumo do servidor guardado no aparelho): pedido de 18 em 18, assadeira com 36, 2 assadeiras por ciclo.
     // A Produção do Produto (sem conferência) vem junto no resumo, como o servidor manda.
     localStorage.setItem(k, JSON.stringify({ em: new Date().toISOString(), regras: [{ ...base, produtoId: 'p-pao-teste', minimo: 18, multiplo: true, utensilioPadraoId: b.id, porUtensilio: 36, equipamentoId: m.id, utensiliosPorCiclo: 2, producao: { localProducaoId: null, localEstoqueId: null, conferencia: 'nenhuma', porUnidade: {} } }] }));
-    SV.salvarFicha({ produtoId: 'p-pao-teste', nome: 'Do zero', quantidadeBase: 36, etapas: [
-      { processo: 'pre-pesar', ingredientes: [{ produtoId: 'p-farinha', quantidade: 5, unidade: 'KG' }], recursos: [{ patrimonioId: '', tempoMin: 15, acompanhamento: 1, nivel: 'ajudante' }] },
-      { processo: 'misturar', ingredientes: [], recursos: [{ patrimonioId: m.id, tempoMin: 20, acompanhamento: 0 }] },
-    ] });
+    return m.id;
+  }, [CHAVE_REGRAS, regraTeste({})]);
+  // A ficha técnica do pão (cópia do servidor no aparelho), antes do pedido: o pedido à produção pede a ficha técnica.
+  await gravarFichas(p, [{ id: 'ft-pao', produtoId: 'p-pao-teste', nome: 'Do zero', padrao: true, quantidadeBase: 36, etapas: [
+    { id: 'et-a', processo: 'pre-pesar', ingredientes: [{ produtoId: 'p-farinha', quantidade: 5, unidade: 'KG' }], recursos: [{ patrimonioId: '', tempoMin: 15, acompanhamento: 1, nivel: 'ajudante' }] },
+    { id: 'et-b', processo: 'misturar', ingredientes: [], recursos: [{ patrimonioId: masseira, tempoMin: 20, acompanhamento: 0 }] },
+  ] }]);
+  await p.evaluate(() => {
+    const SV = CicluzProducaoServico;
     SV.salvarAgenda({ produtoIds: ['p-pao-teste'], quantidades: {}, inicio: CicluzComprasDominio.isoData(CicluzComprasDominio.somarDias(new Date(), 1)), hora: '18:00', regra: { tipo: 'diaria' }, termino: { tipo: 'nunca' }, janelaDe: '06:00', janelaAte: '08:00', entrega: 'seguinte', responsavelId: 'conta-jose' });
     SV.pedidoExtra({ dataEntrega: CicluzProducaoDados.hojeIso(), janelaDe: '06:00', janelaAte: '08:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 54 }], responsavelId: 'conta-jose', observacao: 'Teste' });
-  }, [CHAVE_REGRAS, regraTeste({})]);
-}
-// MER - Produção do Produto é tela nova (React): as larguras dela são conferidas em tests/producao-produto-navegador.mjs.
+  });
+}// MER - Produção do Produto é tela nova (React): as larguras dela são conferidas em tests/producao-produto-navegador.mjs.
 // MER - Parâmetros de Custo também é tela nova (React, 08/12/2026): larguras em tests/parametros-custo-navegador.mjs.
-const telas = ['fichas', 'agendamento', 'pedidos', 'mapa', 'abastecimento', 'relatorios']; // RET - Patrimônios é tela nova: matriz em tests/patrimonios-navegador.mjs
+const telas = ['agendamento', 'pedidos', 'mapa', 'abastecimento', 'relatorios']; // RET - Patrimônios é tela nova: matriz em tests/patrimonios-navegador.mjs
 let combinacoes = 0;
 const medir = (p) => p.evaluate(() => {
   const v = document.querySelector('.view.show');
@@ -655,14 +603,7 @@ for (const largura of [320, 390, 1024]) {
     ok(mp.lateral <= 0 && mp.dialogoLateral <= 1 && await dialogo(p).locator('.producao-motor').count() === 1, 'Pedido extra com o motor sem rolagem lateral: ' + largura + 'px ' + (escuro ? 'escuro' : 'claro') + ' (' + mp.dialogoLateral + 'px)');
     await p.locator('dialog.compras-dialog[open] .people-close-control').click();
     await fechado(p);
-    // Editor da ficha (o diálogo mais largo)
-    await p.evaluate(() => CicluzProducao.abrir('fichas'));
-    await p.locator('#producao-fichas button.btn', { hasText: 'Editar' }).first().click();
-    await p.waitForTimeout(150);
-    const m = await medir(p);
-    ok(m.lateral <= 0 && m.dialogoLateral <= 1, 'Editor de ficha sem rolagem lateral: ' + largura + 'px ' + (escuro ? 'escuro' : 'claro') + ' (' + m.dialogoLateral + 'px)');
-    await p.locator('dialog.compras-dialog[open] .people-close-control').click();
-    await fechado(p);
+    // O editor da ficha técnica é a tela nova: larguras em tests/ficha-tecnica-navegador.mjs.
   }
   await p.close();
 }

@@ -137,8 +137,12 @@ const assadeira = await bemNoServidor((b) => b.id === 'bem-assadeira');
 ok(forno.utensilioIds.includes('bem-assadeira') && assadeira.dados.medidas.largura === 60, 'O utensílio entra no forno (gravado no equipamento) e as medidas ficam no utensílio');
 
 /* ---------- 3b) Catálogo único de processos (A2) e o aviso das fichas quando o ciclo muda (A6), 10/12/2026 ---------- */
-// Uma ficha técnica do site antigo usa a masseira numa etapa (documento da Produção, no servidor).
-const docProducao = { versao: 1, produtos: [], pedidos: [], fichas: [{ id: 'ft-1', produtoId: 'p-x', nome: 'Massa do pão', etapas: [{ processo: 'misturar', recursos: [{ patrimonioId: masseira.id }] }] }] };
+// Uma ficha técnica do site antigo usa a masseira numa etapa (documento da Produção, no servidor), de um produto que existe e com a
+// quantidade-base, como a ficha antiga sempre gravava (a ficha sem produto ou sem quantidade fica só no documento: Bloco C).
+const criouProduto = await contexto.request.post(api.url + '/api/produtos', { data: { id: 'p-x', nome: 'Pao teste', descricao: 'PAO TESTE', tipo: 'revenda', status: 'ativo', liberadoCompra: false, calculoAutomatico: false, dados: {} }, headers: { origin: api.url } });
+if (!criouProduto.ok()) throw new Error('Produto de teste não entrou: ' + criouProduto.status() + ' ' + (await criouProduto.text()));
+const produtoX = (await criouProduto.json()).data.id;
+const docProducao = { versao: 1, produtos: [], pedidos: [], fichas: [{ id: 'ft-1', produtoId: produtoX, nome: 'Massa do pão', quantidadeBase: 10, etapas: [{ processo: 'misturar', recursos: [{ patrimonioId: masseira.id }] }] }] };
 const gravouDoc = await contexto.request.put(api.url + '/api/documentos', { data: { itens: [{ chave: 'cicluz-producao-v1', valor: JSON.stringify(docProducao), versaoBase: 0 }] }, headers: { origin: api.url } });
 if (!gravouDoc.ok()) throw new Error('Documento da Produção de teste não entrou: ' + gravouDoc.status() + ' ' + (await gravouDoc.text()));
 await p.goto(api.url + '/novo/patrimonios/' + masseira.id, { waitUntil: 'load' });

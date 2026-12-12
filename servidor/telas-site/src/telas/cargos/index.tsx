@@ -37,5 +37,6 @@ export function montarCargos() {
     const caminho = pecas.menuCrumb(2, GRUPO, TITULO);
     document.getElementById("crumb")!.textContent = janela().rotuloMenu?.(caminho) ?? caminho;
     ctl.desenhar();
+    void ctl.carregarVagas();
   };
 }

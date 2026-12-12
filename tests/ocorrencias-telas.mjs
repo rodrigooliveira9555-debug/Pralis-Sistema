@@ -50,7 +50,7 @@ const semMedico = (o) => (saude ? o : (({ dadosMedicos, ...resto }) => resto)(o)
 const estado = () => ({ podeEditar: true, podeVerSaude: saude, ocorrencias: srv.map(semMedico) });
 const agora = () => new Date().toISOString();
 // WhatsApp da empresa (fingido): mensagens recebidas da Ana e a resposta do envio ('evolution' ou 'fora' da lista de teste).
-const RECEBIDAS = [{ id: 'm1', chegouEm: HOJE + 'T06:50', texto: 'Bom dia, hoje não consigo ir' }];
+const RECEBIDAS = [{ id: 'm1', chegouEm: HOJE + 'T06:50', texto: 'Bom dia, hoje não consigo ir', textoOculto: false }];
 let zapModo = 'evolution';
 function gravada(id, c, historico) {
   // Com a mensagem recebida, o servidor fixa a hora da chegada e o canal WhatsApp.
@@ -157,7 +157,7 @@ try {
   ok(local.audio.loc1?.id === 'aud-1', 'o áudio continua ligado à ocorrência neste aparelho');
   ok(/transferidas ao servidor: 1\./.test(await tela.locator('[role=status]', { hasText: 'transferidas ao servidor' }).innerText()), 'o sucesso da transferência é um aviso de status');
   ok(/^1 ocorrência do navegador não entrou no servidor.*cópia de segurança/.test(await tela.locator('[role=alert]', { hasText: 'não entrou' }).innerText()), 'o que ficou de fora é avisado como alerta, com o que fazer');
-  const nomes = await tela.locator('select').first().evaluate((s) => [...s.options].map((o) => o.text));
+  const nomes = await tela.locator('form select').first().evaluate((s) => [...s.options].map((o) => o.text));
   ok(nomes.includes('Bia Período (em período de teste)') && !nomes.some((n) => n.startsWith('Caio')), 'candidato em período de teste aparece para receber ocorrência; sem período, não ' + JSON.stringify(nomes));
   // A falta que veio do aparelho (Não justificada); a falta com aviso do 09a, de hoje, fica acima dela na lista.
   const linhaLoc = tela.locator('tbody tr', { hasText: 'FALTA INJUSTIFICADA' }).filter({ hasText: 'Não justificada' }).first();
@@ -281,7 +281,7 @@ try {
   });
   const postAt = ultimo('/api/dp/ocorrencias')?.corpo;
   ok(postAt?.atestadoCienciaEm === dCiencia + 'T09:00' && postAt.atestadoCienciaCanal === 'ligacao' && postAt.atestadoEntregueEm === null && !('atestadoPrazoEm' in postAt), 'a ciência vai ao servidor; o prazo não (é do servidor) ' + JSON.stringify(postAt && { c: postAt.atestadoCienciaEm }));
-  ok(await tela.getByText(/ocorrência\(s\), da mais recente à mais antiga\. 1 atestado com prazo vencido\./).count() === 1, 'o topo da lista conta o atestado vencido');
+  ok(await tela.locator('.dp-painel').getByText('Vencido', { exact: true }).count() === 1, 'o painel do alto mostra o atestado vencido (o topo da tabela não repete)');
   const linhaAt = tela.locator('tbody tr', { hasText: 'atestado vencido' }).first();
   ok(await linhaAt.count() === 1, 'a linha mostra "atestado vencido"');
   await linhaAt.getByRole('button', { name: 'Editar ocorrência' }).click();
@@ -294,15 +294,18 @@ try {
   await j.getByRole('button', { name: 'Salvar Ocorrência' }).click();
   await s.getByText(/Ocorrência atualizada: FALTA INJUSTIFICADA/).first().waitFor({ timeout: 5000 });
   ok(ultimo('/api/dp/ocorrencias/')?.corpo?.atestadoEntregueEm === menosDias(HOJE, 2) + 'T10:00', 'a entrega vai ao servidor');
-  ok(await tela.locator('tbody tr', { hasText: 'atestado entregue' }).count() >= 1 && await tela.getByText(/atestado com prazo vencido/).count() === 0, 'a linha mostra "atestado entregue" e o topo não conta mais o vencido');
+  ok(await tela.locator('tbody tr', { hasText: 'atestado entregue' }).count() >= 1 && await tela.locator('.dp-painel').getByText('Vencido', { exact: true }).count() === 0, 'a linha mostra "atestado entregue" e o painel não mostra mais o vencido');
 
   // 2e. WhatsApp da empresa ligado (Evolution, TESTE). Até aqui a situação não respondia (canal desligado: wa.me, como antes).
   const PASTA = process.argv[2];
   if (PASTA) mkdirSync(PASTA, { recursive: true });
   const json = (data) => ({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data }) });
   const pedidasRecebidas = [];
+  // Sem "Dado de saúde" o servidor manda só a hora (P-88): textoOculto e texto null.
+  let recebidasOcultas = false;
+  const recebidasDaVez = () => (recebidasOcultas ? RECEBIDAS.map((m) => ({ ...m, texto: null, textoOculto: true })) : RECEBIDAS);
   await s.route('**/api/whatsapp/situacao', (r) => r.fulfill(json({ ativo: true })));
-  await s.route('**/api/whatsapp/recebidas**', (r) => { pedidasRecebidas.push(new URL(r.request().url()).search); return r.fulfill(json({ ativo: true, mensagens: RECEBIDAS })); });
+  await s.route('**/api/whatsapp/recebidas**', (r) => { pedidasRecebidas.push(new URL(r.request().url()).search); return r.fulfill(json({ ativo: true, mensagens: recebidasDaVez() })); });
   j = await preencher(s, { tipo: 'FALTA INJUSTIFICADA', dias: 1, comunicado: 'SIM' });
   await j.getByRole('button', { name: 'Usar mensagem recebida' }).waitFor({ timeout: 3000 });
   await j.getByLabel(/^Data do aviso/).fill(diaBR(HOJE));
@@ -327,6 +330,15 @@ try {
   await linhaMsg.getByRole('button', { name: 'Editar ocorrência' }).click();
   j = janela(s);
   ok(await j.getByLabel('Hora do aviso', { exact: true }).isDisabled() && await j.getByRole('button', { name: 'Não usar a mensagem' }).isVisible(), 'ao editar, o aviso pela mensagem volta travado, com "Não usar a mensagem"');
+  recebidasOcultas = true;
+  await j.getByRole('button', { name: 'Não usar a mensagem' }).click();
+  await j.getByRole('button', { name: 'Usar mensagem recebida' }).click();
+  const oculta = j.locator('.occurrences-recebidas .compras-linha', { hasText: 'Texto visível só com' });
+  await oculta.waitFor({ timeout: 3000 });
+  ok(!/Bom dia/.test(await j.locator('.occurrences-recebidas').innerText()), 'sem Dado de saúde a lista mostra só a hora, sem o texto');
+  await oculta.getByRole('button', { name: 'Usar esta' }).click();
+  ok((await j.getByLabel('Hora do aviso', { exact: true }).inputValue()) === '06:50', 'escolhida pela hora, a mensagem trava o aviso do mesmo jeito');
+  recebidasOcultas = false;
   const idMsg = postMsg && srv.find((x) => x.avisoMensagemId === 'm1')?.id;
   await j.getByRole('button', { name: 'Confirmar pelo WhatsApp' }).click();
   await j.getByText(/Enviado pelo WhatsApp da empresa às \d\d:\d\d\./).waitFor({ timeout: 3000 }).catch(() => {});

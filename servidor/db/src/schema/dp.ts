@@ -332,6 +332,45 @@ export const colaboradorPeriodoTeste = pgTable(
   ]
 );
 
+// Contrato de experiência (0074, 11/12/2026, P-89): um por colaborador, registrado em DES - Contrato de Trabalho e acompanhado em
+// DES - Período de Teste. Começa na admissão; 1ª etapa e uma prorrogação só, no máximo 90 dias somados (CLT art. 445, parágrafo único, e
+// art. 451). As datas de fim saem do início e dos dias (shared/src/dp/experiencia.ts); o aviso de vencimento é o parâmetro do DP
+// aviso_experiencia_dias. Antes ficava só no aparelho (localStorage de dist/contracts.js).
+export const colaboradorContratoExperiencia = pgTable(
+  "colaborador_contrato_experiencia",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    colaboradorId: text("colaborador_id").notNull(),
+    inicio: date("inicio", { mode: "string" }).notNull(),
+    primeiraEtapaDias: integer("primeira_etapa_dias").notNull(),
+    prorrogacaoDias: integer("prorrogacao_dias").notNull().default(0),
+    observacoes: text("observacoes"),
+    versao: integer("versao").notNull().default(1),
+    criadoPor: text("criado_por").notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    atualizadoPor: text("atualizado_por").notNull(),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (tabela) => [
+    primaryKey({ name: "colaborador_contrato_experiencia_pk", columns: [tabela.empresaId, tabela.colaboradorId] }),
+    foreignKey({
+      columns: [tabela.empresaId, tabela.colaboradorId],
+      foreignColumns: [colaboradores.empresaId, colaboradores.id],
+      name: "colaborador_contrato_experiencia_colaborador_fk"
+    }),
+    check("colaborador_contrato_experiencia_primeira_check", sql`${tabela.primeiraEtapaDias} BETWEEN 1 AND 90`),
+    check("colaborador_contrato_experiencia_prorrogacao_check", sql`${tabela.prorrogacaoDias} BETWEEN 0 AND 89`),
+    check(
+      "colaborador_contrato_experiencia_total_check",
+      sql`${tabela.primeiraEtapaDias} + ${tabela.prorrogacaoDias} <= 90`
+    ),
+    check(
+      "colaborador_contrato_experiencia_observacoes_check",
+      sql`${tabela.observacoes} IS NULL OR length(${tabela.observacoes}) <= 2000`
+    )
+  ]
+);
+
 // Checklist de admissão e de demissão (bloco 05b, 0038; o 05c usa a mesma tabela com processo 'demissao'). A situação de cada item
 // sai da fonte dele (exame, período, Cadastro Completo, ativação no servidor; documentos, contrato e uniforme nas telas de sempre);
 // aqui fica só o que é manual: quem responde pela pendência, o prazo, a observação e, nos itens sem fonte (capacitação) ou sem
@@ -367,6 +406,53 @@ export const colaboradorChecklist = pgTable(
     check("colaborador_checklist_concluido_check", sql`(${tabela.situacao} IS NOT DISTINCT FROM 'entregue') = (${tabela.concluidoEm} IS NOT NULL)`),
     check("colaborador_checklist_motivo_check", sql`${tabela.situacao} IS DISTINCT FROM 'nao_aplicavel' OR ${tabela.observacao} IS NOT NULL`),
     check("colaborador_checklist_observacao_check", sql`${tabela.observacao} IS NULL OR length(${tabela.observacao}) <= 500`)
+  ]
+);
+
+// Devolução no desligamento (0076, 11/12/2026, P-91): crachá, chave e EPI que ficam fora do DES - Uniformes (o uniforme e o EPI entregues
+// por lá já entram em "Uniformes devolvidos"). O DP lista o que a pessoa tem a devolver e registra a devolução; o item "Crachá, chave
+// e EPI devolvidos" do checklist da demissão sai daqui. Item lançado por engano é retirado (removido_em), nunca apagado.
+export const colaboradorDevolucoes = pgTable(
+  "colaborador_devolucoes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    empresaId: uuid("empresa_id").notNull(),
+    colaboradorId: text("colaborador_id").notNull(),
+    tipo: text("tipo").notNull(),
+    descricao: text("descricao").notNull(),
+    identificacao: text("identificacao"),
+    situacao: text("situacao").notNull().default("pendente"),
+    devolvidoEm: date("devolvido_em", { mode: "string" }),
+    observacao: text("observacao"),
+    removidoPor: text("removido_por"),
+    removidoEm: timestamp("removido_em", { withTimezone: true }),
+    versao: integer("versao").notNull().default(1),
+    criadoPor: text("criado_por").notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    atualizadoPor: text("atualizado_por").notNull(),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (tabela) => [
+    foreignKey({
+      columns: [tabela.empresaId, tabela.colaboradorId],
+      foreignColumns: [colaboradores.empresaId, colaboradores.id],
+      name: "colaborador_devolucoes_colaborador_fk"
+    }),
+    index("colaborador_devolucoes_pessoa_idx").on(tabela.empresaId, tabela.colaboradorId),
+    check("colaborador_devolucoes_tipo_check", sql`${tabela.tipo} IN ('cracha','chave','epi','outro')`),
+    check("colaborador_devolucoes_descricao_check", sql`length(${tabela.descricao}) BETWEEN 1 AND 120`),
+    check(
+      "colaborador_devolucoes_identificacao_check",
+      sql`${tabela.identificacao} IS NULL OR length(${tabela.identificacao}) <= 60`
+    ),
+    check("colaborador_devolucoes_situacao_check", sql`${tabela.situacao} IN ('pendente','devolvido','nao_devolvido')`),
+    check("colaborador_devolucoes_devolvido_check", sql`(${tabela.situacao} = 'devolvido') = (${tabela.devolvidoEm} IS NOT NULL)`),
+    check(
+      "colaborador_devolucoes_motivo_check",
+      sql`${tabela.situacao} <> 'nao_devolvido' OR ${tabela.observacao} IS NOT NULL`
+    ),
+    check("colaborador_devolucoes_observacao_check", sql`${tabela.observacao} IS NULL OR length(${tabela.observacao}) <= 500`),
+    check("colaborador_devolucoes_removido_check", sql`(${tabela.removidoEm} IS NULL) = (${tabela.removidoPor} IS NULL)`)
   ]
 );
 

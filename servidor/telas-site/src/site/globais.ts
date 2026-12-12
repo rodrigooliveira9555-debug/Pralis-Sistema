@@ -1,5 +1,6 @@
 import type { ExamesDoCargo, Prestadores } from "../telas/exames/tipos.ts";
 import type { Ficha, Jornada, Unidade } from "../telas/fichas/tipos.ts";
+import type { EstadoCatalogo } from "../telas/ocorrencias-painel/regras.ts";
 
 /** window.CicluzJobCards: a ficha de cada cargo, lida pelas outras telas (Escalas, Contratos, Horas extras, Avaliações, Caixa). */
 export type FichasDeCargo = {
@@ -45,6 +46,8 @@ export type Pessoa = {
   history?: { at: string; text: string }[];
   /** Período de Teste como people.js monta a partir do servidor (dist/dp/admissao-api.js, periodoDoServidor). */
   trial?: Periodo;
+  /** Contrato de experiência (0074, P-89), do servidor (admissao-api.js, experienciaDoServidor). */
+  experience?: ExperienciaSite;
   dismissal?: {
     status: "andamento" | "concluido" | string;
     startedDay?: string;
@@ -62,6 +65,14 @@ export type Periodo = {
   versao?: number;
   decision?: "aprovado" | "reprovado";
   decidedAt?: string;
+};
+export type ExperienciaSite = {
+  start: string;
+  stage1Days: number;
+  stage2Days: number;
+  notes: string;
+  versao: number;
+  updatedAt: string;
 };
 /** Prazo do período (P.trialInfo): kind dá a cor; alert é o aviso quando o prazo pede decisão. */
 export type InfoPeriodo = { kind: string; text: string; alert?: string };
@@ -110,6 +121,8 @@ export type CicluzPeople = {
     dados: { inicio: string; fim: string; cancelado: boolean; observacoes: string; versao: number | null },
   ): Promise<{ erro?: string; primeiro?: boolean }>;
   decidirPeriodo(id: string, aprovado: boolean): Promise<string | null>;
+  /** Antecedência do aviso do fim da experiência (parâmetro do DP aviso_experiencia_dias, P-89). */
+  avisoExperiencia(): number;
   anotar(id: string, texto: string): void;
   completeReady(p: Pessoa): boolean;
   inAdmission(p: Pessoa): boolean;
@@ -138,7 +151,48 @@ export type CicluzUniformStore = {
   ): { referencia: unknown; entregue: number; previsto: number } | null | undefined;
   pecasComColaborador(pessoaId: string): number;
   load(): void;
-  get(): { movements: MovimentoUniforme[] };
+  carregar(): Promise<void>;
+  carregado(): boolean;
+  /** A última leitura do servidor falhou (o aviso fica no topo da tela, em dist/uniforms.js). */
+  failed?(): boolean;
+  /** A cópia em memória da última leitura de /api/dp/uniformes (dist/dp/uniformes-api.js, estadoDoServidor). */
+  get(): DadosUniformes;
+  /** Cargos para o vínculo (os do cadastro e os que só existem no vínculo). */
+  jobs(): { key: string; name: string; full: string; cbo: string }[];
+  /** Abre a janela "Configurar" da peça no Controle de estoque (dist/uniforms.js, configureStock). */
+  configurarPeca?(pecaId: string): void;
+};
+export type DadosUniformes = {
+  hoje?: string | null;
+  podeEditar?: boolean;
+  movements: MovimentoUniforme[];
+  purchases: {
+    id: string;
+    status: string;
+    items: { uniformId: string; quantity: number; unitPrice?: number | null }[];
+  }[];
+  stock: Record<
+    string,
+    | {
+        initial?: number | null;
+        price?: number | null;
+        cost?: number | null;
+        /** Estoque mínimo (11/12/2026); null = sem mínimo. */
+        minimo?: number | null;
+        ca?: { caNumero: string | null; caValidade: string | null } | null;
+      }
+    | undefined
+  >;
+  references: Record<string, { jobName?: string; items: { uniformId: string; quantity: number }[] } | undefined>;
+};
+/** Peça de uniforme do cadastro DES - Tipos de Uniforme (dist/uniforms-data.js). */
+export type PecaUniforme = {
+  id: string;
+  name: string;
+  category: string;
+  family: string;
+  active?: boolean;
+  icon?: string;
 };
 export type RegistroDocumento = {
   label?: string;
@@ -149,12 +203,17 @@ export type RegistroDocumento = {
   state?: string;
 };
 export type MovimentoUniforme = {
+  id: string;
   collaboratorId: string;
+  collaboratorName?: string;
+  jobName?: string;
   date: string;
   type: string;
   status: string;
   createdAt?: string;
-  items: { uniformId: string; quantity: number; unitPrice?: number }[];
+  returnOf?: string | null;
+  termoAssinadoEm?: string | null;
+  items: { uniformId: string; quantity: number; unitPrice?: number | null }[];
 };
 export type Ocorrencia = {
   id: string;
@@ -199,6 +258,9 @@ type Janela = Window & {
   CicluzDocuments?: CicluzDocuments;
   CicluzUniformStore?: CicluzUniformStore;
   CicluzUniformUI?: CicluzUniformUI;
+  CicluzUniformData?: { readonly uniforms: PecaUniforme[] };
+  /** Saldo de cada peça com a pessoa (dist/dp/uniformes-saldo-regras.js). */
+  CicluzUniformStock?: { held(movimentos: MovimentoUniforme[], pessoaId: string, pecaId: string): number };
   CicluzPaymentRefs?: {
     current(setor: string, tipo: string): { valueCents: number; from: string; source: string } | null | undefined;
   };
@@ -238,6 +300,12 @@ type Janela = Window & {
     list(): Ocorrencia[];
     attachments(id: string): Anexo[];
     show(o: { collaboratorId: string }): void;
+    /** Abre "Detalhes da ocorrência" (painel de Ocorrências, 10/12/2026). */
+    detalhes?(id: string): void;
+    /** Se a lista do servidor já chegou (o painel mostra "Carregando…" até lá). */
+    pronto?(): boolean;
+    erro?(): boolean;
+    podeEditar?(): boolean;
   };
   CicluzExamFlow?: {
     historyRows(pessoaId: string): LinhaDeExame[];
@@ -295,6 +363,10 @@ type Janela = Window & {
   };
   /** Módulo de Compras (compras/modulo.js): abrir("produtos") abre o MER - Produtos. */
   CicluzCompras?: { abrir(nome: string): void };
+  /** Endereço de cada tela (dist/rotas.js): abre a tela repetindo os cliques do menu. */
+  CicluzRotas?: { abrir(endereco: string): Promise<void> };
+  /** A ajuda da tela (o "?", src/ajuda/), publicada para o "Ajuda" de Mais atalhos (dist/people-header-pilot.js). */
+  CicluzAjudaTela?: { abrir(view?: Element | null): boolean; tem(view?: Element | null): boolean };
   showDismissal?: Abrir;
   showQuadroLotacao?: () => void;
   /** DES - Mapa da Loja (bloco 11, provisório, src/telas/mapa). */
@@ -307,6 +379,16 @@ type Janela = Window & {
   /** Cadastro Simples de uma pessoa (dist/people.js): onde se troca o posto. */
   CicluzSimpleForm?: { edit(id: string): void };
   showPontoEletronico?: () => void;
+  /** DES - Ocorrências e DES - Tipos de Ocorrência (dist/occurrences.js e dist/occurrence-catalog.js): os painéis só leem. */
+  showOccurrences?: () => void;
+  showOccurrenceCatalog?: () => void;
+  CicluzOccurrenceCatalog?: {
+    estado(): EstadoCatalogo | null;
+    /** Abre o painel "Escada por reincidência" da tela de Tipos (painel de Tipos, 10/12/2026). */
+    abrirEscada?(): void;
+  };
+  /** Painéis em React dentro das telas em JavaScript de Ocorrências e de Tipos (src/telas/ocorrencias-painel). */
+  CicluzPaineisDp?: { ocorrencias(caixa: HTMLElement): void; tipos(caixa: HTMLElement): void };
   /** Cadastro de produtos de Compras (dist/compras/dados.js): só a unidade do estoque. */
   CicluzComprasDados?: { produto(id: string): { unidade?: string } | null | undefined };
   /** Avaliações › Avaliação do setor (bloco 14c, src/telas/avaliacao-setor). */
@@ -319,12 +401,17 @@ type Janela = Window & {
     ): void;
   };
   CicluzAgendaRotina?: { integracaoDoColaborador(d: { colaboradorId: string; nome: string; inicio: string }): void };
+  /** Agenda (dist/agenda/telas.js): abrir(listaId) abre a Agenda numa lista (ex.: "lista-rotina-do-setor"). */
+  CicluzAgenda?: { abrir(listaId?: string): void };
   showExams?: Abrir;
   showExamsReport?: () => void;
   showJobProfiles?: () => void;
   showTrial?: Abrir;
+  /** DES - Contrato de Trabalho (dist/contracts.js); { personId } abre na pessoa. */
+  showContracts?: Abrir;
   showCollaborators?: Abrir;
-  showUniforms?: (aba: string, opcoes?: Record<string, unknown>) => void;
+  showUniforms?: (aba?: string, opcoes?: Record<string, unknown>) => void;
+  showUniformTypes?: () => void;
 };
 
 // Moldura das telas: menuCrumb e menuBack são "const" do script do dist/index.html (escopo global, mas fora do window);

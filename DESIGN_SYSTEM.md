@@ -51,6 +51,91 @@
   - **Escolha em níveis (MER, DES, RET) na folha:** mesmo desenho da lista da UF: busca e botão de expandir na mesma linha, parados; embaixo, o quadro branco das opções (só ele rola), tudo a 12 px da borda, alinhado com o X e o check.
   - **Enviar da lista de clientes em duas folhas:** a primeira (Enviar link de cadastro) tem o tipo de envio (WhatsApp, E-mail, SMS) em linhas com a marca redonda; escolher abre a segunda (Enviar por …) com Tipo de cliente, Prazo de resposta, Mensagem, Copiar link e Visualizar formulário. Na segunda, X volta à primeira e o check envia. A segunda folha usa as linhas do cadastro (ícone, nome dentro do quadro, data no calendário/roleta e hora na roleta, que abrem em folha), sem a faixa colorida à esquerda (classe compras-sem-faixa). O nome dentro do quadro é a peça U.rotuloNoCampo (cadastro de cliente e Enviar). A data e a hora do Prazo de resposta passaram a ser campoData e campoHora em todos os Enviar. As escolhas do Enviar (Tipo de cliente, Prazo de resposta) usam a lista do sistema, nunca a do navegador: na folha do piloto abrem na folha de baixo, no painel flutuante abrem embaixo do campo (11/12/2026). Fornecedores, RET e Colaboradores continuam com o painel flutuante até a aprovação do piloto.
 - **Levado aos outros cadastros (Rodrigo, 11/12/2026 — roteiro do Design System, onda 1):** o escopo do piloto passou a ter nome geral, `.padrao-cadastro` (antes `.cliente-rotulo-no-campo`), e é ligado pela peça `U.rotuloNoCampo(form)`, que também faz o "tocar na linha liga a chave". Cada cadastro levado ao padrão chama `U.rotuloNoCampo`, `CicluzStepper.create({ layout: 'cartao' })`, `U.topoDoCartao` no formulário e na lista, e marca a seção da lista com `secao-faixa`. Escolha em cartões (PF/PJ, categoria) usa `.compras-tipo-pessoa`: nome em cima, cartões lado a lado. **Já no padrão:** VND - Clientes, MER/DES - Fornecedores, Dados da Empresa (Configurações), Pastas de Contratos (DES/MER/VND), os Tipos de contrato (lista e editor), Unidades de Medida (lista e cadastro), VND - Horário de Funcionamento (lista e cadastro) e as janelas do Organograma Multifuncional (cargo no lugar, horário / escala). **MER - Produtos** fica fora: é tela React (/novo/produtos), com o tema dela. **Onda 2 — Grupos (groups.js, showFinancialGroup; Rodrigo escolheu remontar o cadastro, 11/12/2026):** VND - Grupos de Vendas, Tipos de Venda, Bandeiras, Operadoras, Computadores e DES/MER/RET - Grupos. Lista: cabeçalho de ponta a ponta, cartão claro com o Novo em pílula e a contagem na ponta (sai a contagem do cabeçalho), a árvore num quadro próprio. Cadastro: Dados, Horário, Equipamento e Fechamento nos quadros do cliente (nome dentro do quadro, chips descem para a linha de baixo no celular), Cancelar e Salvar em pílula; **o Identificador (escolha do ícone, biblioteca), as Taxas da bandeira e as Máquinas e Custos da operadora continuam nas peças da Transferência**, num bloco .transferencia-tela próprio (as regras delas são muitas e específicas; reescrever seria duplicar CSS). Operadora: cartão de etapas. A janela é a compartilhada dos menus (#sector-view): U.desfazerTopoDoCartao tira o cabeçalho novo ao sair. Formato gravado igual (cicluz grupos, sem migração). **Onda 3 — Compras (11/12/2026):** MER - Agenda de Pedidos, Pedido de Compra, Cotação por Fornecedor, Pedidos a Receber, Grupo Mercadorias (estoque) e Contagem de Estoque. Lista: U.topoDoCartao(view) e **U.faixaDaLista(sec, { botoes, quantidade, descricao })** — o cartão claro com o botão de criar (Novo Agendamento, Pedido Urgente, Agendar Conferência, Extrato Completo) ou as abas, a busca ao lado, a quantidade na ponta; filtros, tabela e linhas no quadro da lista; a explicação vai para o ⓘ (infoDaLista). Janelas: **U.dialogo({ padrao: true, … })** liga o nome dentro do quadro e o cabeçalho de ponta a ponta numa linha só; o confirmar aberto de dentro delas sobe como folha. Folha só nasce dentro de janela **aberta** (quem fecha uma janela e abre outra abre a nova solta). Botão de árvore (Área, Setor) e a grade de itens sem caixa própria dentro do quadro. Formato gravado igual. **Janela sem cartão de etapas:** o cabeçalho de ponta a ponta fecha embaixo com o canto dos quadros e o caminho não se repete embaixo. **Letra do cabeçalho pelo contraste (11/12/2026):** o nome e o caminho ficam no cinza do cabeçalho no amarelo e no verde, e em branco no laranja, vermelho, azul e roxo, nos dois temas, escolhidos por `corEscura` em `U.topoDoCartao` (classe `cabecalho-cartao-cor-escura`). **"Selecione…" da escolha na linha** (`U.escolhaNaLinha`) em 16 px, igual ao das outras escolhas.
+## MER - Ficha Técnica de Produtos: a ficha técnica mora na Ficha do Produto (11/12/2026, Ficha do Produto — Estrutura e Processos, Bloco C)
+**Regra:** a ficha técnica é editada em React dentro da Ficha do Produto (`/novo/fichas/<produto>` lista as fichas técnicas do produto;
+`/novo/fichas/<produto>/tecnica/<ficha | nova>` abre uma), na ordem do PDF: 1. Produto (do cadastro, só leitura) · 2. Estoque (Bloco D) ·
+3. Estrutura (componente + item + quantidade + unidade) · 4. Etapas (cartão por etapa: processo do catálogo, componente que trabalha,
+ingredientes da etapa, equipamentos filtrados pelo processo, utensílios do equipamento, capacidade e tempo por ciclo preenchidos pelo ciclo do
+bem, acompanhamento com/sem/parcial com os minutos presos, tarefas de apoio, nível, cargo, local, instrução, faixa, gargalo) · 5. Rendimento
+(peso bruto calculado, perda = bruto − final) · 6. Resumo e Custo e valor de venda (contas do servidor, da ficha salva). Pré-pesagem e
+"separar as bases" aparecem sozinhas e só deixam mudar tempo, acompanhamento, nível, cargo e apoio. Listas de marcar em cartões (as mesmas
+classes da escolha única); excluir pede o segundo toque (`botao-perigo`).
+**Quem decidiu:** Zé (plano aprovado em 10/12/2026; SQL 0072 e fórmulas em 11/12/2026).
+**Substitui:** a tela do site `producao/telas-fichas.js` (diálogo largo com etapas, ingredientes e "equipamento / tempo" por linha), que saiu.
+**Motivo:** PDF "Ficha do Produto — Estrutura e Processos" (09/12/2026) e a migração React (entrega 6).
+## Estoque da base em cascata: bloco no Como se pede e MER - Estoque em Cascata (11/12/2026, Ficha do Produto — Bloco D)
+Plano: `docs/ficha-produto/estrutura-e-processos.md` (seção 5.2). Nenhum estilo novo: só peças que já existem no tema React.
+- **MER - Produtos › produto base › Como se pede:** depois de "O produto base não é pedido pela loja.", o bloco **Estoque da base**
+  (`Secao`). Sem cascata: nota "Sem cascata: …" + botão **Usar estoque em cascata**. Com cascata: um quadro por nível
+  (`.bloco-bem-item`, `role="group"` "Nível N", como os ciclos do Patrimônio) com o título "Nível 1 · abastecido pela produção" /
+  "Nível N · estoque do produto", **Nome do nível N \***, **Mínimo / Máximo (kg ou un)** em `.campo-linha` (no último nível são os
+  campos de sempre do produto), **Onde fica (Patrimônio)** (select dos bens que não são utensílio), **Setor** (`EscolhaNaArvore`),
+  **Tempo de alimentação (horas)** (do nível 2 em diante), o aviso de capacidade em **amarelo** (`.aviso-alerta`) e **Tirar o nível N**
+  / **Tirar a cascata**. Embaixo, **+ Nível antes do <último>** e a nota do que cada nível pede.
+- **MER - Estoque em Cascata** (`/novo/estoque-cascata`, cartão em Lançamentos Produção): um bloco por produto; `.lista/.item` com
+  "1. Congelado · Saldo 40 kg · chegando … · mínimo · máximo · abaixo do mínimo" e, nos níveis de cima, **Contagem do <nível>** +
+  **Gravar a contagem**; cada transferência pedida num quadro `.bloco-bem-item` com **Quanto passou para o <nível>?** e **Transferi**
+  (`botao-cheio`); a ordem do nível 1 em `.aviso-alerta`. Em MER - Pedidos de Produção (site), a seção **Transferir entre níveis** usa
+  `U.linhaLista` com **Registrar**.
+- Conferido em 320/390/1024, claro e escuro, sem rolagem lateral (`tests/estoque-cascata-navegador.mjs`).
+
+## Capacitação, Avaliação do setor e Rotina do setor na Agenda: passo a passo, resumo e quem falta (10/12/2026, pedido do Marco)
+Pedido do Marco: telas do DP "muito simples e sem conteúdo" → "mais ricas, profissionais, com mais elementos e fáceis de usar". Modelo:
+o DES - PGR / Riscos e o Quadro de Lotação. Mesmas peças (seção `compras-secao` com contagem, linha da lista de 52 px agora em
+`componentes/LinhaLista.tsx` — a mesma do PGR, que passou a usá-la —, âmbar para o que pede atenção, vazio centrado que ensina, tabela
+`uniforms-table`, selo `.pill`), sem visual novo. CSS próprio só o bloco do fim de `dist/dp/dp.css`. Só dados que a API já devolve.
+- **DES - Capacitação / Desenvolvimento:** **Como funciona** (3 passos: cadastrar o treinamento → lançar quem fez → acompanhar quem
+  falta, com **Abrir os colaboradores**; aberto enquanto não há treinamento, `aria-expanded`) → **Resumo** (Treinamentos ativos "x de
+  y" · Pessoas que já fizeram · Treinamentos por fazer, em âmbar · Nota média) → **Treinamentos** (filtros Cargo e Situação; colunas
+  Treinamento com "N perguntas · Abrir o vídeo" · Para · **Quem fez** com selo "Todos (4)" verde, "2 de 5" amarelo, "Ninguém com o
+  cargo" neutro, "Cargo fora do cadastro" vermelho e neutro no treinamento inativo · Nota média · Situação: "Ativo" em texto, selo só no
+  Inativo · Ações; **Lançar quem fez** é o botão principal, **Novo treinamento** o secundário) → **Quem falta** (colaborador, cargo, o que falta; desde 11/12/2026 conta todos os lançamentos pelo resumo do servidor; **Lançar** abre o "Lançar quem fez" com a
+  pessoa e o treinamento já escolhidos; **Abrir a pasta**) → **Quem fez** (busca, filtro por treinamento, Ver respostas, Abrir a pasta; com mais de 1000 lançamentos, a nota "A lista mostra os
+  1000 lançamentos mais recentes de N. Quem fez, Quem falta e a nota média contam todos").
+  Vazio: "Nenhum treinamento cadastrado ainda." com exemplo e **Cadastrar o primeiro treinamento** (sem "Novo treinamento" e sem
+  "Lançar quem fez" enquanto vazio: um botão só para o mesmo ato). "Lançar quem fez" some (não fica desligado) sem treinamento ativo.
+  **Quem deve fazer** = colaborador **ativo** cujo posto é de um cargo do treinamento (sem cargo marcado = todos os ativos); inativo e
+  treinamento inativo não entram. A nota média usa a última nota de cada pessoa. Nada aprova ou reprova.
+- **Avaliações › Avaliação do setor:** **Como funciona** (avaliar → o DP ou o gerente confirma → acompanhar os prazos, com **Abrir
+  RET - Patrimônios** só para quem confirma; aberto para quem confirma enquanto não há pendência, fechado para quem só avalia) →
+  **Resumo** só para quem confirma (Pendências para confirmar, âmbar · Bens
+  com problema em aberto "Funciona parcialmente n · Não funciona n · Está faltando n" · Manutenções abertas · Aquisições em andamento, com o próximo
+  prazo de manutenção ou aquisição · Prazos vencidos, âmbar) → Avaliar o setor (igual) → **Pendências para confirmar** (filtros **Filtrar por setor** e **Filtrar por
+  tipo**: Equipamento parado ou parcial · Bem faltando · Insumo faltando; o item mostra o tipo embaixo do nome) → **Em andamento** (a
+  vencida primeiro, depois o prazo mais perto; coluna Prazo e Decidido por; **Mostrar** só o que está em aberto ou também o resolvido;
+  **Abrir no Patrimônio** no bem com manutenção; o filtro de setor e tipo vale aqui também e avisa "mostrando N de M"). O resumo conta as pendentes e as 200 confirmadas mais recentes que a API devolve.
+- **Ficha de Cargos › Rotina do setor na Agenda:** a linha de números ("Na Agenda em 2 de 3 setores · 5 pessoas recebem todo dia · 8
+  atividades na ficha"), o **selo** de cada setor (Em dia verde · Desatualizada amarelo · Fora da Agenda neutro · Saiu da ficha
+  vermelho), **Ver as N atividades da rotina** (`details` nativo, lista numerada) e **Abrir a Agenda** (lista "Rotina do setor"),
+  também para quem só vê. **Progresso de hoje** (11/12/2026): a linha "Hoje, 11/12: 3 de 5 pessoas concluíram · 1 atrasada · 1 em
+  andamento" num `details` (âmbar com atrasada; uma pessoa só, como na vaga: "Hoje, 11/12: Ana · Em andamento"); aberto, uma linha
+  por pessoa com o setor, "2 de 5 atividades" ou "concluiu às 09:42" e o selo (Feita verde · Em andamento amarelo · Não começou
+  neutro · Atrasada desde 10/12 vermelho), a atrasada primeiro. O mesmo `ProgressoDoDia.tsx` no bloco do cargo e no da vaga.
+- No toque (até 768 px), os botões das seções e "Ver as N atividades" têm 44 px de altura. Adiado (revisão de design, P2): pôr o
+  formulário "Avaliar o setor" numa seção com contagem e texto nos botões de decisão das pendências (hoje só ícone com nome acessível).
+- Conferido em 390/768/1024/1440, claro e escuro, sem rolagem lateral, teclado nos filtros (Limpar os filtros devolve o foco)
+  (`tests/capacitacao-telas.mjs`, `tests/avaliacao-setor-telas.mjs`, `tests/fichas-rotina-telas.mjs`).
+## Ajuda das telas: o "?" no cabeçalho (10/12/2026, pedido do Marco: "cada página tenha um ? ensinando para que serve")
+Toda tela do DP tem um **"?"** no canto direito do cabeçalho na cor da origem. Ele abre a **janela padrão do site**
+(`CicluzComprasUI.dialogo`: cabeçalho com o caminho, Fechar, Esc) com quatro seções nas peças de lista do site (as do "Como funciona"
+do PGR), sem visual novo:
+1. **Para que serve** — 2 a 3 frases leigas;
+2. **Como usar** — passos numerados (número no círculo tingido da origem);
+3. **Dicas e regras importantes** — só o que o sistema faz de verdade (código e PROJECT_BRAIN), com a lâmpada;
+4. **Telas ligadas** — links com o endereço da tela (`dist/rotas.js`); tocar fecha a ajuda e abre a tela.
+- **Uma peça só** para as telas React e as antigas em JavaScript: `servidor/telas-site/src/ajuda/` (`botao.ts` olha a
+  `.view.show` e põe o botão no `.head` padrão; `JanelaAjuda.tsx` desenha a janela). O botão fica num `<span class="ajuda-tela">`
+  fora de `.shortcut-actions` (os botões de lá viram atalhos da barra de baixo, e um `<button>` solto no `.head` seria levado para lá
+  pelo `header-normalize.js`). Cor do título do cabeçalho (`--theme-surface`: branco no claro, escuro no Sombra), 32 px, foco visível.
+- **Não há segundo caminho:** o "Ajuda" que já existia em **Mais atalhos** (`people-header-pilot.js`, antes "ação ainda não
+  disponível") abre o mesmo painel; em tela sem ajuda avisa "esta tela ainda não tem ajuda". O "Habilitar ajuda" do produto
+  (`.compras-dica`, dicas por campo) e o "Como funciona" do PGR (passo a passo dentro da tela) continuam: são outra coisa.
+- **O texto mora num arquivo por tela:** `servidor/telas-site/src/ajuda/telas/<id>.ts` (formato em `tipos.ts`). O registro junta
+  sozinho tudo o que estiver na pasta; tela nova com ajuda = arquivo novo. Quem muda uma tela atualiza o arquivo dela na mesma entrega.
+  A view dividida entre telas (Uniformes estoque × entrega, `uniforms-view`; Área / Setor na `sector-view`) separa pelo título.
+- Acessibilidade: `aria-haspopup="dialog"` e nome "Ajuda: para que serve e como usar <tela>"; a janela tem nome (o título) e
+  descrição (Para que serve); o foco começa no texto, Esc fecha e o foco volta ao "?". Conferido em 1440/1024/768/390, claro e
+  escuro, sem rolagem lateral (`tests/ajuda-telas.mjs`); formato e links do texto em `src/ajuda/registro.test.ts`.
 
 ## MER - Produtos e Ficha do Produto: o fabricado nasce no cadastro (Bloco B da Ficha, 10/12/2026)
 **Substitui**, para o fabricado, o "modo Ficha" do cadastro (Etapas 2 a 4 abertas pela Ficha) e a Etapa 1 editável da Ficha (`/novo/fichas/<id>` com "Produto e como se pede" / "Estoque e pedido"). Plano: `docs/ficha-produto/estrutura-e-processos.md`.
@@ -249,6 +334,46 @@ Quadro de Lotação, com ícone de casinha (a loja). Mesma moldura e mesmas peç
   enviado). Reserva sem número mostra "Sem WhatsApp".
 - Conferido em 390/768/1024/1280/1440, claro e escuro, sem rolagem lateral, e a janela a 390 (`tests/mapa-loja-telas.mjs`).
 
+## Exames Ocupacionais e Uniformes mais ricos: resumo, filtros, linha do tempo e bonequinho em destaque (10/12/2026, pedido do Marco)
+Pedido do Marco: as telas do DP "muito simples e sem conteúdo" ficam "mais ricas, profissionais, com mais elementos e fáceis de usar",
+no modelo do DES - PGR / Riscos e do Quadro de Lotação. Mesma moldura e mesmas peças (seção com contagem, linha de 52 px
+`componentes/LinhaLista.tsx`, número em âmbar quando pede atenção, botão **Ver** que leva à lista já filtrada, vazio centrado com
+**Limpar os filtros**, "Mostrando N de M" anunciado), sem visual novo. Sem "Como funciona" nestas telas: a explicação mora no botão
+"?" de ajuda (um caminho só). Nenhuma fórmula muda: o saldo é o do shared e o vencimento é o do servidor.
+- **DES - Exames Ocupacionais:** **Resumo** (Exames vencidos · A vencer em até N dias, N = aviso de exames de DES - Parâmetros do DP · Periódico
+  já lançado, só quando há · Em dia · Sem vencimento definido), da mesma conta dos alertas do ASO (`exames/vencimento.ts`: último exame
+  com vencimento de cada pessoa ativa ou em admissão; um periódico lançado depois resolve). O histórico ganhou **Buscar**, **Tipo** e
+  **Andamento**. Seção nova **Vencimento por colaborador** (logo depois do Resumo, antes do histórico; o **Ver** do Resumo foca o filtro Situação): uma linha por pessoa, do que pede ação ao que
+  está em dia, com o selo da situação e o botão **Linha do tempo** (`aria-expanded`), que abre embaixo os exames da pessoa do mais
+  antigo ao mais novo (fio vertical, o exame que vale com o ponto na cor da tela, cancelado riscado) e o atalho **Lançar exame
+  periódico** (ou admissional, para quem está em admissão sem exame). A nota do topo diz que exames e ASO gravam no servidor.
+- **Relatório DES - Exames Ocupacionais:** dois quadros novos antes dos de sempre, **Exames vencidos** e **A vencer em até N dias**
+  (só o de vencidos em vermelho; a vencer fica neutro, como o selo amarelo do lançamento), com a tabela Vence em · Colaborador · Cargo · Exame que vale · Situação, e o atalho **Abrir o lançamento de
+  exames**.
+- **Estoque › DES - Uniformes:** **Resumo** (Tipos de peça, com **Abrir tipos** · Peças em estoque · Valor em estoque a custo e a
+  venda = saldo positivo × custo/venda de cada peça, dizendo quantas ficam fora por falta do valor · Sem saldo · Sem custo unitário ·
+  Sem valor de venda (estes dois contam só a peça em uso, com estoque inicial ou saldo: o catálogo inteiro deixaria o alerta sempre aceso) · EPI com CA a conferir, só quando há). O controle de estoque ganhou **Grupo** e **Mostrar** (Todas · Só sem saldo
+  · Só sem custo · Só sem valor de venda · Só sem estoque inicial · Só EPI com CA a conferir) e as colunas **Custo unitário** e **Valor
+  em estoque (custo)**; "Valor unitário" virou **Valor de venda**. A janela Configurar é a de sempre, com o campo **Estoque
+  mínimo** (11/12/2026, P-90): vazio = sem mínimo. Com o saldo no mínimo ou abaixo, o Resumo mostra **Estoque baixo** (âmbar, **Ver**
+  e o filtro "Só com estoque baixo") e a linha mostra "Estoque baixo · mín. N" embaixo do saldo, no mesmo âmbar do CA a conferir;
+  acima do mínimo, só "mín. N" discreto. Só aviso, nunca bloqueia.
+- **DES - Uniformes Entrega (-) Recebimento (+):** **Resumo** (Termos pendentes, com **Ver** que filtra o histórico · Uniforme
+  incompleto, colaboradores ativos com peça do cargo por entregar · Lançamentos do mês por tipo e peças entregues). Seção **Colaborador**:
+  escolhida a pessoa, o **bonequinho em destaque** (o mesmo do lançamento, só para ver: sem os botões de entregar) e o **histórico da
+  pessoa** (data, tipo, peças, selo do termo, cancelado riscado), com o atalho **Lançar para <nome>**, que abre o lançamento com ela
+  escolhida. O histórico de todos ganhou **Buscar** (pessoa, cargo ou peça), **Tipo**, **Situação** e **Termo**; colunas, selos e
+  ações iguais.
+- **DES - Tipos de Uniforme:** **Resumo** em cima da lista (Tipos ativos "x de y" · Cargos sem uniforme, em âmbar, com **Ver** · Peças
+  que nenhum cargo usa · Vínculos no quadro, só o número: o quadro abre pelo botão do cabeçalho, um botão por ato) e, embaixo da lista, **Uniforme por cargo**: um cargo por linha com
+  as peças que usa, tamanhos juntos e somados como no bonequinho ("CAMISA (P, M) ×3 · BONÉ ×1"), a contagem à direita e **Editar**, que
+  abre o quadro já filtrado no cargo. No **quadro Tipo de Uniforme × Cargo**, a célula em foco ou sob o mouse realça a linha da peça e
+  a coluna do cargo (só fundo), e a última linha, presa embaixo, soma **Peças por cargo**.
+- **Código:** as partes novas são React em `servidor/telas-site/src/telas/uniformes/` dentro das telas de `dist/uniforms.js` e
+  `dist/uniform-types.js` (que publicam `CicluzUniformLancamento`, `CicluzUniformStore.configurarPeca` e `CicluzUniformTypes.abrirQuadro`
+  e chamam `CicluzUniformesTelas` para redesenhar); saíram `renderStock` e `renderHistory` antigos (um caminho só). CSS em
+  `dist/dp/dp.css` (`.exames-*`, `.uniformes-destaque*`, `.dp-filtros`) e no quadro (`.matriz-cruz`, `tfoot`) em `ui-foundation.css`.
+
 ## DES - PGR / Riscos: passo a passo, resumo e riscos agrupados (10/12/2026, pedido do Marco)
 Pedido do Marco ao ver a tela vazia: "achei essa tela mt simples, deixa ela mais profissional, fácil de usar, de entender, mostra
 como funciona tudo". Mesma moldura e mesmas peças do Quadro de Lotação e do Mapa da Loja (seção com contagem, linha de 52 px,
@@ -274,6 +399,125 @@ como funciona tudo". Mesma moldura e mesmas peças do Quadro de Lotação e do M
   produtos com o componente, cada um abre a ficha do produto na etapa Produção, e no restrito "A compra avisa." em âmbar.
 - Conferido em 390/768/1024/1440, claro e escuro, sem rolagem lateral, teclado no passo a passo e contraste dos selos
   (`tests/pgr-telas.mjs`).
+
+## Telas de pessoas do DP: resumo, progresso, pendências e a pasta (10/12/2026, pedido do Marco)
+Pedido do Marco: as telas do DP estavam "muito simples e sem conteúdo"; deixar "mais ricas, profissionais, com mais elementos e fáceis
+de usar", no modelo do DES - PGR / Riscos e do Quadro de Lotação. Vale para **DES - Simples Colaborador, DES - Completo Colaborador
+C/Dependente, DES - Cadastro Colaborador, DES - Admissão / Contratação, DES - Período de Teste e DES - Demissão / Desligamento**. Mesmas
+peças do Quadro de Lotação (seção `compras-secao` com contagem, linha de 52 px com ícone, valor à direita e **âmbar** para o que pede
+atenção) e a barra do bonequinho dos uniformes (`.boneco-progresso`, verde quando cheia); o CSS próprio é só o arranjo em `dist/dp/dp.css`
+(`.dp-progresso`, `tr.dp-grupo`, `.dp-filtros`, `.dp-pasta`). Peças em `servidor/telas-site/src/telas/pessoas/`. Nada é gravado de novo:
+tudo é contado do que as telas já leem (etapas de `dist/people.js`, checklist, exames e uniformes do servidor).
+- **Simples:** acima do quadro "Candidatos", **Etapas da admissão** (sem contagem: a do quadro Candidatos já mostra): Cadastro Simples · Exame
+  Admissional · Período de Teste · Cadastro Completo · Ativação, cada uma com o que se faz nela, quem está parado ali e o botão
+  **Abrir** da tela da etapa (Exames, Período de Teste, Cadastro Colaborador). Âmbar quando a etapa pede o DP (prazo encerrado, NÃO APTO).
+  Entra pelo gancho `topo` de `dist/gp-entrada.js` (o topo é React, `window.CicluzDPTopo`).
+- **Completo:** **Resumo** (Prontos para o Cadastro Completo, em âmbar · Aguardando o período de teste, com Abrir · Concluídos aguardando
+  ativação, com Abrir · Cadastros completos concluídos). O vazio passou a dizer "com Exame Admissional APTO e Período de Teste aprovado"
+  (era só "APTO", e a lista nunca mostrou quem não tinha o período aprovado).
+- **Admissão:** **Resumo** (Admissões em aberto · Itens sem responsável · Prazos vencidos · Período de teste aguardando decisão · Prontos
+  para ativar, com **Abrir**, que leva ao DES - Cadastro Colaborador). Ao escolher a pessoa: **Andamento de <nome>** (etapa atual; período de teste com as
+  datas, o prazo e a barra dos dias; o alerta da decisão do DP), a barra **Progresso da admissão** "N de 9" e a ficha com **Pendências ·
+  N itens** primeiro (vencido e sem responsável no alto, "· vencido" em âmbar no prazo) e depois **Feitos ou não aplicáveis** (linha de
+  grupo `th scope=rowgroup`, como os tipos de risco do PGR). A lista "Admissões em aberto" mostra o progresso em barra e tem o
+  **Mostrar** (Todos · Com prazo vencido · Com item sem responsável, com a contagem de cada um).
+- **Demissão:** **Resumo** (Desligamentos em andamento · Exame demissional pendente · Uniforme a devolver · Concluídos com checklist em
+  aberto · Itens sem responsável e prazos vencidos). Ao escolher a pessoa, **Situação de <nome>**: a situação, o **Exame demissional**
+  (âmbar até o APTO; sem o acesso a saúde, só o aviso) e **A devolver** (cada peça de uniforme com a pessoa e a quantidade). Os atos
+  (Exame Demissional, Concluir, Cancelar) ficam logo abaixo; a ficha e a lista seguem o padrão da Admissão.
+- **Período de Teste:** **Resumo** (Aguardando decisão do DP, em âmbar · Terminam em até 7 dias · Em andamento · Decididos · Podem começar)
+  e, no histórico, o **Mostrar** (Aguardando decisão · Terminam em até 7 dias · Em andamento ou aguardando início · Decididos ou
+  cancelados) e a coluna Dias com a barra "N de M" enquanto não há decisão.
+- **Cadastro Colaborador:** na lista, **Resumo** (Ativos, com quem está em desligamento · Aguardando ativação, em âmbar · Em admissão ·
+  Inativos) e **Mostrar** pela situação. Na ficha, logo abaixo dos botões, a **Pasta de <nome>**: blocos em grade (Admissão, Período de
+  teste, Desligamento, Dados pessoais, Documentos, Exames, Ocorrências, Avaliações, Uniformes, Contratos), cada um com a contagem ou a
+  situação; tocar no bloco rola até a seção da ficha e põe o foco no título dela (sem animação com `prefers-reduced-motion`).
+- **Filtro sem resultado:** "Ninguém com este filtro." / "Nenhum período com este filtro." com **Mostrar todos**. O "Mostrar" só aparece
+  com duas pessoas ou mais.
+- **Revisão de design (P-84):** um número por linha (o mesmo do título); nada de contagem repetida entre o Resumo e a frase ou a
+  contagem da lista; o Resumo geral da Admissão e da Demissão some com a pessoa escolhida; a frase da barra só fala do que pede ação;
+  "Abrir" só com gente na etapa. Na Pasta (grade), a faixa colorida é uma só, na lateral do quadro, não uma por linha.
+- **Ajuda:** o uso novo (Resumo, barra, Mostrar, Pasta) está no "?" de cada tela (`src/ajuda/telas/`), sem "Como funciona" na página.
+- **Não feito (sem dado no sistema):** prazo do contrato de experiência (45 + 45 dias) — o Período de Teste diz que não gera contrato de
+  experiência, então a Admissão mostra o prazo do período de teste; devolução de crachá, chave ou EPI fora do Uniformes.
+- Conferido em 390/768/1024/1440, claro e escuro, sem rolagem lateral, e o teclado na pasta (`tests/dp-pessoas-rico-telas.mjs`).
+## Telas do DP mais ricas: passo a passo, resumo e o que falta (10/12/2026, pedido do Marco)
+Pedido do Marco: deixar as telas de cargos do DP "mais ricas, profissionais e fáceis de usar", no molde do PGR / Riscos e do
+Quadro de Lotação. Só com o que a API já devolve (`/api/dp/postos`, `/api/dp/colaboradores`, plano, fichas), sem campo nem
+endpoint novo, sem mudar regra nem fórmula de dinheiro. Mesmas peças do site; o CSS próprio é só o bloco "dp-rico-cargos" de
+`dist/dp/dp.css`. As peças React comuns: **ComoFunciona** e **Atalho** em `servidor/telas-site/src/componentes/PainelDaTela.tsx`;
+a linha, os ícones e o **Numero** do Resumo são os de `componentes/LinhaLista.tsx` (uma peça só com Exames, Uniformes e PGR); os
+atalhos entre telas em `src/site/atalhos.ts`.
+- **Padrão de toda tela:** **Como funciona** (passos numerados com o botão **Abrir …** da tela de cada passo; o botão da ponta
+  **Esconder / Ver o passo a passo** tem `aria-expanded` e `aria-controls`; vem aberto só enquanto a tela está vazia) → **Resumo**
+  (uma linha por número, o número à direita, em âmbar o que pede atenção, com os primeiros nomes) → o conteúdo de sempre.
+- **DES - Cargos C/Salários:** coluna recolhível **Pessoas** ("2 de 3": pessoas ativas × vagas previstas no Organograma; âmbar
+  quando difere; a dica lista os nomes; "—" sem posto). O posto guarda o cargo pelo id de `jobsCurrent` ("ref:N" ou o id próprio do
+  cargo local). Resumo: Cargos ativos, Faixa de salário, Pessoas nas vagas, Sem CBO, Sem salário; no fim, **Faixas por
+  categoria**. Sem acesso às pessoas, a lista continua e a coluna fica vazia.
+- **DES - Plano de Cargos:** cada carreira é uma **escada** (`ol.plano-degraus`): um cartão por degrau com o número do passo
+  (`.regra-numero`), o cargo, Salário hoje (selo âmbar fora da faixa), Faixa, Para chegar e **Quem está** (quantos e os nomes);
+  seta entre os degraus, na vertical até 600 px. Resumo: carreiras, cargos fora de carreira, fora da faixa, quem pode subir.
+- **DES - Quadro de Lotação:** Resumo com postos, lugares e a % ocupada; a ocupação "x de y vagas" no cabeçalho de cada lugar;
+  **Buscar** e **Mostrar** (Todos · Só os que faltam · Só os acima · Só os completos) com "Mostrando N de M postos." (`role=status`)
+  e, sem resultado, **Limpar os filtros**. **Falta e sobra são contadas posto a posto** em todas as telas (gente a mais num posto
+  não cobre a falta de outro): "4 de 4 vagas · falta 2 · 2 acima", e a % do Resumo é (previstas − faltam) / previstas.
+- **DES - Área / Setor:** entre a busca e a árvore, Resumo (áreas, setores e subsetores — nomes de 30/11/2026 —, pessoas nas vagas,
+  **setores sem cargo** em âmbar) e
+  **Vagas e pessoas por área**.
+- **DES - Ficha de Cargos:** **Índice da ficha** (um botão por seção, "✓ completo" ou "falta N", que rola e põe o foco na seção,
+  sem animação com movimento reduzido) e **O que falta preencher**, seção por seção; na vaga, o índice é da ficha efetiva da vaga.
+- **DES - Atualização Salários Dissídio Coletivo:** Resumo (última e próxima atualização, cargos nunca atualizados, sem salário);
+  **Aplicar um percentual a todos (%)** + **Preencher os campos** (regra já aprovada em 03/12/2026: o salário vigente na data de
+  início mais o percentual, arredondado em centavos, meio para cima); preenche **só os campos vazios** (o que foi digitado à mão
+  fica, e a nota diz quantos), quem grava é o **Salvar** de sempre; **Prévia da atualização** (de → para, +R$ e %): "redução" é só
+  contra o salário vigente do histórico, a mesma conta do Salvar, que recusa; abaixo apenas do valor do cadastro (cargo sem
+  atualização) a prévia marca "(cadastro)" e avisa que o Salvar não bloqueia.
+- **DES - Parâmetros do DP:** Resumo (parâmetros, mudanças agendadas, pedem confirmação), em cada grupo a nota de onde o valor é
+  usado, e o selo **A confirmar** no valor padrão que ainda espera o Rodrigo, o jurídico ou o contador.
+- **DES - Horário / Escala:** passo a passo e Resumo (ativos por escala, colaboradores vinculados, pedem revisão) e, em cada
+  horário, **a semana** (Seg a Dom: a régua das 24 h com o trabalho, o intervalo como vão, o turno que passa da meia-noite em dois
+  trechos, a folga tracejada, o dia com horário próprio na borda da cor; o 12x36 é um plantão só; no celular entrada e saída em duas
+  linhas). A régua é âmbar escuro `#b45309` no claro e `#fbbf24` no escuro. Mesma conta da barra do organograma (`trabalhoNoDia`).
+- Conferido em 390/768/1024/1440, claro e escuro, sem rolagem lateral e no teclado (`tests/cargos-telas.mjs`,
+  `plano-cargos-telas.mjs`, `quadro-lotacao-telas.mjs`, `area-setor-telas.mjs`, `fichas-cargos-telas.mjs`,
+  `reajuste-salarios-telas.mjs`, `parametros-dp-telas.mjs`, `horario-escala-telas.mjs`).
+
+## DES - Ocorrências, Tipos de Ocorrência, Ponto Eletrônico e Mapa da Loja: resumo no alto e listas mais claras (10/12/2026, pedido do Marco)
+Pedido do Marco: telas do DP "mais ricas, profissionais, com mais elementos e fáceis de usar", no modelo do DES - PGR / Riscos e do
+Quadro de Lotação. Mesmas peças (seção com contagem, linha de 52 px, âmbar para o que pede atenção, vazio que ensina, chips), sem
+visual novo; o encaixe fica em `dist/dp/dp.css` (`.dp-painel`, `.ponto-lista-filtros`, `.mapa-presentes`). Só lê o que a API já devolve.
+- **Ocorrências e Tipos continuam em JavaScript** (migrar é o último passo da lista do DP), mas o que é novo nelas é React/TypeScript:
+  um painel no alto (`.dp-painel`, `window.CicluzPaineisDp`, `servidor/telas-site/src/telas/ocorrencias-painel` e `tipos-ocorrencia`),
+  que lê a lista e o catálogo da tela e redesenha pelos avisos `cicluz-ocorrencias-atualizadas` / `-catalogo-atualizado`. O
+  formulário, a tabela, a lista de cadastros e o editor da escada continuam onde estavam (nenhum segundo caminho para gravar).
+- **DES - Ocorrências:** **Atestados pendentes** primeiro (o que pede ação: pessoa, falta, "entregar até…" ou "prazo venceu em…" com
+  **Vencido** em âmbar, **Ver** abre os detalhes da própria tela, onde fica o lembrete; o resumo de atestados **saiu do topo da tabela**,
+  fica só aqui) → **Resumo de <mês>** (setas ‹ › na ponta; Ocorrências no mês · Medidas com nível "Leve · Médio · Grave" ·
+  Registros sem punição · Sem nível no catálogo, com **Ver os N** que abre os Tipos) → **Reincidência
+  (escada)** (quem tem medida contada no período, categoria, nível, "N medidas desde…" e "Próxima: …", em âmbar só quando a próxima é
+  suspensão ou justa causa; inativo marcado "(inativo)"; aviso
+  com **Abrir DES - Tipos de Ocorrência** quando há medida em cadastro sem nível) → **Histórico da pessoa** (escolha a pessoa; números
+  no alto, linhas da mais recente à mais antiga com o selo da situação nas cores da tabela, **Ver** e **Nova ocorrência para …**).
+  Nenhum dado médico no painel. Se a lista não carrega, o painel diz "Resumo indisponível…" (não fica carregando para sempre).
+- **DES - Tipos de Ocorrência:** **Como funciona** (3 passos; aberto enquanto não há cadastro; **Ver a escada** abre e rola até o
+  painel "Escada por reincidência") → **Resumo** (Cadastros ativos com "N diferentes" · Sem nível · Repetidos (mesmo tipo, categoria e
+  subcategoria pelo nome), em âmbar) → um quadro por **Grupo A–E**: categorias pelo nome com subcategorias, tipos e níveis, e a
+  **escada de cada nível usado** ("Comunicado → Advertência → Suspensão de 1 a 2 dias → …", com o período); o E diz "Sem escada".
+- **DES - Ponto Eletrônico (Diária):** **Resumo de <dia>** (Escalados · Presentes · Atrasos · Sem marcação, âmbar acima de zero;
+  **Ver no Mapa da Loja** na ponta) e, na lista, chips **Todos · Pendências · Atrasos · Sem marcação · Presentes** (com a contagem) e
+  **Buscar** por nome ou posto, com "Mostrando N de M." anunciado. A situação de cada pessoa virou selo (`.pill`: verde certo/ajustado,
+  amarelo conferir, vermelho sem marcação, sem cor folga/aguardando). Atraso = entrada fora da tolerância para depois do previsto
+  (o que o servidor já calculou); a batida original não muda.
+- **DES - Mapa da Loja:** **Abrir o ponto do dia** na ponta do resumo; **Legenda dos postos** (Vago · Aguardando · Completo · Folga ·
+  Sem vaga, cada um com o que quer dizer e quantos postos estão nele; aberta enquanto há vago, **Ver/Esconder a legenda** com
+  `aria-expanded`); na ponta de cada lugar, "X de Y presentes" (âmbar só quando o lugar tem posto vago). O Mapa conta **por vaga do
+  Quadro de Lotação**; o Ponto conta **por colaborador** (as duas telas dizem isso no texto).
+- **Botão de texto que alterna** (Ver/Esconder): `BotaoDeTexto` (`servidor/telas-site/src/componentes/BotaoDeTexto.tsx`), com `key` pelo
+  texto (contrato do `ui-standards`, que põe o svg no nó) e o foco devolvido ao nó novo depois do clique. No toque (`pointer: coarse`),
+  chips do ponto e botões da ponta das seções com 44 px.
+- Conferido em 390/768/1024/1440, claro e escuro, sem rolagem lateral (`tests/ocorrencias-painel-telas.mjs`, `tests/ponto-telas.mjs`,
+  `tests/mapa-loja-telas.mjs`).
 
 ## DES - Área / Setor: "Local" sai do nome; ícone da área invertido (30/11/2026, Rodrigo — VERSÃO VIGENTE)
 Decisão do Rodrigo. **Supera** os nomes "Local" e "Sublocal" e o título "DES - Área / Setor / Local" em todo o sistema (os textos mais antigos deste arquivo e do PROJECT_BRAIN que dizem Local / Sublocal leem-se Subsetor).
@@ -2504,3 +2748,29 @@ conta, mesmo com o cargo …", "Liberado nesta conta."). "Não vê" grava sempre
 aviso `acessos-alerta` com `role="status"`; a linha de origem é `aria-live="polite"`. Conta de antes dos cargos mostra só a nota "salve os cargos de
 acesso dela primeiro" (gravar o ajuste encerraria o acesso de antes sem aviso). Conferido em 390/768/1024/1440
 (`tests/saude-na-conta-telas.mjs`).
+
+## Contrato de experiência no DES - Período de Teste (11/12/2026, P-89)
+O **DES - Período de Teste** ganhou a seção **Contrato de experiência** (`compras-secao` com a contagem dos contratos em curso):
+uma nota curta (até 90 dias, uma prorrogação, aviso de N dias vindo de DES - Parâmetros do DP) e a tabela Colaborador · Início ·
+1ª etapa até · Prorrogação até · Etapa · Prazo · Ações. A pílula do prazo segue a antiga lista do Contrato de Trabalho: vermelha
+("Vence hoje", "Vence em N dias") dentro do aviso, verde ("No prazo · N dias") fora dele; a linha dentro do aviso ganha `is-attention`.
+O aviso entra em `people-alerts` com o botão **Abrir contrato**, e o Resumo ganhou a linha **Experiência vencendo** (ícone `contrato`,
+âmbar só acima de 0). O lápis da linha abre o **DES - Contrato de Trabalho** na pessoa, onde os dias são registrados; a lista de
+vencimentos e o campo "Alertar quando faltarem" saíram de lá (fica a frase da situação da pessoa escolhida e o atalho de volta).
+Conferido em 390/768/1024/1440 (`tests/experiencia-telas.mjs`).
+
+## Crachá, chave e EPI no DES - Demissão / Desligamento (11/12/2026, P-91)
+Com a pessoa escolhida e o desligamento iniciado, a seção **Crachá, chave e EPI** (`compras-secao`, contagem dos itens a devolver)
+fica logo abaixo dos botões do desligamento:
+- uma nota curta (só o que fica fora do DES - Uniformes);
+- a tabela Item · Tipo · Identificação · Situação · Ações;
+- o botão secundário **Lançar item a devolver**.
+
+As pílulas seguem a situação: âmbar "A devolver", verde "Devolvido em dd/mm/aaaa" e vermelho "Não devolvido", com a linha em
+`is-attention` e o motivo em nota ao lado. Ações:
+- o visto registra a devolução; depois de registrada, ele vira lápis;
+- a lixeira retira o item lançado por engano, só enquanto está a devolver.
+
+A janela é a mesma para lançar e para devolver: Tipo, Item, Identificação; na devolução, também Situação, Data da devolução (só quando
+devolvido) e Observação (obrigatória quando não devolvido). A linha "A devolver" do quadro de situação soma uniforme e esses itens. O
+Resumo ganhou "Crachá, chave e EPI a devolver" (ícone `chave`). Conferido em 390/768/1024/1440 (`tests/devolucao-telas.mjs`).

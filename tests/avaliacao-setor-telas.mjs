@@ -3,7 +3,9 @@
 // Confere: o menu troca "Vínculos do setor" por "Avaliação do setor"; escolher o setor traz os bens do Patrimônio; os 4 estados com
 // motivo, faltando e insumo vão ao servidor; as recusas da tela; confirmar com prazo (manutenção) e descartar com motivo; o insumo abre
 // o pedido urgente de Compras já preenchido e só confirma depois de enviado; quem só vê não decide; 390, 768, 1024 e 1440 px, tema escuro, sem
-// rolagem para o lado e sem erro de JavaScript. O pedido urgente é espiado (a janela de Compras tem o próprio teste). Dados fictícios.
+// rolagem para o lado e sem erro de JavaScript. O pedido urgente é espiado (a janela de Compras tem o próprio teste). Desde 10/12/2026:
+// o passo a passo, o resumo em números (pendentes, bens por estado, manutenções, vencidas), os filtros, "Em andamento" com a vencida
+// primeiro e o atalho para o bem no Patrimônio. Dados fictícios.
 // Uso: node tests/avaliacao-setor-telas.mjs
 import { abrirNavegador } from './navegador.mjs';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
@@ -109,6 +111,8 @@ try {
   const setores = await tela.getByRole('combobox', { name: 'Setor' }).locator('option').allInnerTexts();
   ok(setores.includes('Loja Teste › Copa') && !setores.includes('Loja Teste'), 'setores pelo caminho, sem a área inteira: ' + setores.join(' | '));
   ok(await tela.getByText('Nenhuma pendência.', { exact: false }).isVisible(), 'pendências vazias');
+  ok((await tela.getByRole('button', { name: 'Esconder o passo a passo' }).getAttribute('aria-expanded')) === 'true', 'sem pendência, o passo a passo vem aberto');
+  ok(/Nada esperando confirmação/.test(await tela.locator('.compras-secao', { has: s.getByRole('heading', { name: 'Resumo' }) }).innerText()), 'resumo vazio: nada esperando');
 
   await tela.getByRole('combobox', { name: 'Setor' }).selectOption({ label: 'Loja Teste › Copa' });
   await tela.getByRole('cell', { name: /Máquina de café/ }).waitFor();
@@ -165,6 +169,29 @@ try {
   await dlg.getByRole('button', { name: 'Descartar', exact: true }).filter({ visible: true }).first().click();
   await tela.getByText('Pendência de Amolador descartada.').waitFor();
   ok(pedidos.at(-1).corpo.motivo === 'Já temos um na Chapa', 'descarte com o motivo');
+
+  // Resumo, filtros e "Em andamento": uma manutenção vencida (dado fictício) vem primeiro, em vermelho, com o atalho ao Patrimônio.
+  pendencias.push({ ...pendencias[0], id: 'venc-1', localId: 'chapa', setor: 'Chapa', nome: 'Chapa elétrica', bemId: 'bem-chapa', estado: 'nao_funciona', motivo: 'defeito_desgaste',
+    situacao: 'confirmada', prazo: '2026-01-05', manutencaoId: 'man-2', manutencaoSituacao: 'agendada', solicitacaoRef: null, decididoPor: 'Dora DP' });
+  await s.evaluate(() => window.showAvaliacaoSetor());
+  const resumoAv = tela.locator('.compras-secao', { has: s.getByRole('heading', { name: 'Resumo' }) });
+  await resumoAv.getByText('Prazos vencidos').waitFor();
+  const tRes = (await resumoAv.innerText()).replace(/\s+/g, ' ');
+  ok(/Manutenções abertas .* 2/.test(tRes) && /Prazos vencidos Manutenção ou aquisição que passou do prazo e segue aberta\. 1/.test(tRes), 'resumo: 2 manutenções abertas e 1 vencida: ' + tRes);
+  ok(await resumoAv.locator('.compras-alerta-texto', { hasText: '1' }).count() >= 1, 'a vencida fica em âmbar no resumo');
+  ok((await tela.getByRole('button', { name: 'Ver o passo a passo' }).getAttribute('aria-expanded')) === 'false', 'com pendências, o passo a passo vem fechado');
+  const andamento = tela.locator('.compras-secao', { has: s.getByRole('heading', { name: 'Em andamento' }) });
+  const primeira = andamento.getByRole('row').nth(1);
+  ok(/^05\/01\/2026\s+Chapa/.test(await primeira.innerText()) && /Manutenção vencida em 05\/01\/2026/.test(await primeira.innerText()), 'em andamento: a vencida primeiro, com o prazo');
+  await primeira.getByRole('button', { name: 'Abrir Chapa elétrica no Patrimônio' }).waitFor();
+  ok(true, 'em andamento: atalho para o bem no Patrimônio');
+  await tela.getByRole('combobox', { name: 'Filtrar por setor' }).selectOption('copa');
+  ok(!/Chapa elétrica/.test(await andamento.innerText()) && /Máquina de café/.test(await andamento.innerText()), 'filtro de setor vale para em andamento');
+  await tela.getByRole('combobox', { name: 'Filtrar por tipo' }).selectOption('faltando');
+  await tela.getByText('Nada com estes filtros.').first().waitFor();
+  await tela.getByRole('button', { name: 'Limpar os filtros' }).first().click();
+  ok(await s.evaluate(() => document.activeElement?.getAttribute('aria-label') === 'Filtrar por setor'), 'limpar os filtros devolve o foco ao filtro de setor');
+  ok(/Chapa elétrica/.test(await andamento.innerText()), 'sem filtro, a vencida volta');
 
   // 390, 768, 1024 e 1440 px, tema escuro.
   for (const largura of [390, 768, 1024, 1440]) {

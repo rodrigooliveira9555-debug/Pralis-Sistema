@@ -57,11 +57,23 @@ const linhaRegistro = (l: Awaited<ReturnType<typeof repo.registros>>[number]): T
 export async function ler(perfil: PerfilSessao): Promise<T.TreinamentosResposta> {
   exigirVer(perfil);
   const empresaId = perfil.empresa.id;
-  const [lista, feitos] = await Promise.all([repo.treinamentos(banco, empresaId), repo.registros(empresaId)]);
+  const [lista, feitos, ultimas, totalRegistros] = await Promise.all([
+    repo.treinamentos(banco, empresaId),
+    repo.registros(empresaId, undefined, T.LIMITE_REGISTROS),
+    repo.ultimasNotas(empresaId),
+    repo.totalRegistros(empresaId)
+  ]);
+  const edita = podeEditar(perfil);
   return {
-    treinamentos: lista.map(linhaTreinamento),
+    // Quem só vê não recebe o gabarito do quiz (revisão de 10/12/2026): a alternativa certa vai como -1, "nenhuma", e o resto do
+    // formato fica igual. Quem edita precisa dela para editar o quiz. O registro de quem fez guarda o que a pessoa marcou e a certa
+    // (o histórico continua legível se o quiz mudar), como antes.
+    treinamentos: lista.map(linhaTreinamento).map((t) => (edita ? t : T.semGabarito(t))),
     registros: feitos.map(linhaRegistro),
-    podeEditar: podeEditar(perfil),
+    // Quem fez, quem falta e a nota média contam todos os lançamentos, não só os da lista (11/12/2026).
+    ultimas,
+    totalRegistros,
+    podeEditar: edita,
     hoje: diaNegocio(new Date())
   };
 }

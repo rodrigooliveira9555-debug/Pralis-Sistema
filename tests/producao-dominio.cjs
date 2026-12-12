@@ -1,4 +1,6 @@
 // Regras puras da Produção (dist/producao/dominio.js). Rodar: node tests/producao-dominio.cjs
+// Desde a Ficha Técnica nova (Bloco C, 11/12/2026) a validação, o custo, a nutrição e a perda da ficha são do shared e do servidor
+// (servidor/tests/unidade/producao-ficha-tecnica*.test.ts); aqui ficam o motor, o estoque e o cronograma do site.
 const assert = require('node:assert/strict');
 const D = require('../dist/producao/dominio.js');
 
@@ -102,22 +104,6 @@ t('faixas: etapa e recurso só valem dentro do de/até', () => {
   assert.equal(D.planoDaFicha(f, 90).tempo, 35);
   assert.equal(D.planoDaFicha(f, 144).tempo, 50);
 });
-t('perda da receita', () => {
-  assert.deepEqual(D.perda(10, 9), { kg: -1, pct: -0.1 });
-  assert.equal(D.perda(0, 1), null);
-});
-t('validação da ficha', () => {
-  assert.equal(D.validarFicha(ficha), '');
-  assert.match(D.validarFicha({ ...ficha, nome: ' ' }), /nome/);
-  assert.match(D.validarFicha({ ...ficha, quantidadeBase: 0 }), /quantidade-base/);
-  assert.match(D.validarFicha({ ...ficha, etapas: [] }), /ao menos uma etapa/);
-  assert.match(D.validarFicha({ ...ficha, etapas: [{ processo: '' }] }), /processo/);
-  assert.match(D.validarFicha({ ...ficha, etapas: [{ processo: 'assar', ingredientes: [{ produtoId: 'x', quantidade: 0 }] }] }), /maior que zero/);
-  assert.match(D.validarFicha({ ...ficha, etapas: [{ processo: 'assar', recursos: [{ tempoMin: 5, acompanhamento: 1.5 }] }] }), /100%/);
-  assert.match(D.validarFicha({ ...ficha, etapas: [{ processo: 'assar', faixaDe: 50, faixaAte: 10 }] }), /faixa/);
-});
-
-/* Estoque */
 t('conversão da ficha para a unidade do estoque', () => {
   const farinha = { unidade: 'SC', quantidadeIndividual: 25, unidadeIndividual: 'KG' };
   assert.equal(D.converter(60, 'KG', farinha), 2.4);
@@ -181,27 +167,6 @@ t('fechamento: sobra + descarte ≤ real', () => {
   assert.match(D.validarFechamento([{ nome: 'Pão', real: 36, sobra: 30, descarte: 10 }]), /Pão/);
   assert.match(D.validarFechamento([{ nome: 'Pão', real: -1 }]), /negativos/);
 });
-t('custos C1–C5', () => {
-  // Minuto do padeiro: R$ 2.640 × 1,5 ÷ (220 h × 60) = R$ 0,30
-  assert.equal(D.centavos(D.custoMinuto(2640, { horasMes: 220, encargosPct: 50 })), 0.3);
-  assert.equal(D.custoMinuto(2640, { horasMes: 0 }), null);
-  const forno = { energia: 'gas', consumoHora: 2 };
-  const plano = { etapas: [
-    { ingredientes: [{ produtoId: 'f', quantidade: 60, unidade: 'KG' }], recursos: [{ tempoEquipe: 15, tempo: 15 }] },
-    { ingredientes: [], recursos: [{ tempoEquipe: 0, tempo: 40, bem: { energia: 'eletrica', consumoHora: 3 } }, { tempoEquipe: 5, tempo: 30, bem: forno }] },
-  ] };
-  const f = { custoIngrediente: () => 240, custoMinuto: () => 0.3, precoEnergia: (t) => (t === 'gas' ? 8 : 0.9) };
-  // C1 240 · C2 (15 + 5) × 0,30 = 6 · C3 40/60 × 3 × 0,90 = 1,80 + 30/60 × 2 × 8 = 8 → 9,80 · C4 255,80
-  assert.deepEqual(D.custoDoPlano(plano, f), { ingredientes: 240, maoDeObra: 6, energia: 9.8, total: 255.8, faltas: [] });
-  const parcial = D.custoDoPlano(plano, { ...f, custoMinuto: () => null, precoEnergia: (t) => (t === 'gas' ? null : 0.9) });
-  assert.equal(parcial.total, 241.8);
-  assert.deepEqual(parcial.faltas.sort(), ['preço do gás', 'salário do cargo ou horas por mês']);
-  // C5: 7,27 × 1,45 + 0,01 = 10,55 (exemplo da planilha); sem pontual usa a do grupo
-  assert.equal(D.valorSugerido(7.27, 0.45, 0.7), 10.55);
-  assert.equal(D.valorSugerido(7.27, null, 0.7), 12.37);
-  assert.equal(D.valorSugerido(7.27, null, null), null);
-  assert.equal(D.valorSugerido(0, 0.45), null);
-});
 t('relatório por produto no período', () => {
   const pedidos = [
     { status: 'abastecido', dataEntrega: '2026-11-05', itens: [{ produtoId: 'pao', quantidade: 72, real: 72, sobra: 4, descarte: 2 }] },
@@ -239,24 +204,6 @@ t('textos de tempo', () => {
   assert.equal(D.pct(0.5), '50%');
 });
 
-t('estimativa nutricional da ficha por 100 g (P-31)', () => {
-  // 1 kg de farinha (364 kcal/100 g) + 0,5 kg de açúcar (387 kcal/100 g); sem rendimento líquido, divide pela soma (1,5 kg).
-  const ficha = { etapas: [{ ingredientes: [{ produtoId: 'far', quantidade: 1, unidade: 'KG' }, { produtoId: 'acu', quantidade: 500, unidade: 'G' }, { produtoId: 'ovo', quantidade: 3, unidade: 'UN' }] }] };
-  const valores = { far: { kcal: 364, proteina: 9.8 }, acu: { kcal: 387, proteina: 0 } };
-  const ctx = { pesoG: (x) => (x.unidade === 'KG' ? x.quantidade * 1000 : x.unidade === 'G' ? x.quantidade : null), valoresDe: (id) => valores[id] || null, nomeDe: (id) => id };
-  const r = D.nutricaoDaFicha(ficha, ctx);
-  assert.equal(r.totalG, 1500);
-  assert.equal(r.por100g.kcal, Math.round(((3640 + 1935) * 100 / 1500) * 10) / 10);
-  assert.equal(r.por100g.proteina, Math.round((98 * 100 / 1500) * 10) / 10);
-  assert.deepEqual(r.faltas, ['peso de ovo']);
-  // Com rendimento líquido de 1,2 kg (perda no preparo), divide pelo peso pronto.
-  assert.equal(D.nutricaoDaFicha({ ...ficha, rendimentoLiquido: 1.2 }, ctx).por100g.kcal, Math.round(((3640 + 1935) * 100 / 1200) * 10) / 10);
-  // Nenhum ingrediente ligado: sem estimativa, com o que falta.
-  const sem = D.nutricaoDaFicha(ficha, { ...ctx, valoresDe: () => null });
-  assert.equal(sem.por100g, null);
-  assert.ok(sem.faltas.includes('far sem ingrediente da TACO'));
-});
-
 t('locais de produção e regra por vínculo (P-71 F2)', () => {
   const empresas = [{ id: 'e1', vinculo: 'matriz' }, { id: 'e2', vinculo: 'filial' }, { id: 'e3', vinculo: 'franquia' }];
   const base = { nome: 'Cozinha Central', localId: 'a-lj', empresaId: 'e1', modelo: 'unificada', atende: ['e1', 'e2', 'e3'] };
@@ -276,42 +223,6 @@ t('locais de produção e regra por vínculo (P-71 F2)', () => {
   assert.deepEqual([r.matriz, r.filial, r.franquia, r.parceira, r.grupo, r.associado], ['transferencia', 'transferencia', 'compra_venda', 'compra_venda', undefined, undefined]);
   assert.equal(D.regrasVinculo({ grupo: 'transferencia', franquia: '' }).grupo, 'transferencia');
   assert.equal(D.regrasVinculo({ franquia: '' }).franquia, '');
-});
-
-t('ficha inteligente: massa base, peso, equipamento principal e avisos pelos ciclos (P-71 F3, exemplos da especificação)', () => {
-  const PD = require('../dist/producao/patrimonio-dominio.js');
-  const bens = [
-    PD.normalizar({ id: 'u60', nome: 'ASSADEIRA 60X70', categoria: 'UTS', equivalencias: [{ utensilioId: 'u35', quantidade: 2 }] }),
-    PD.normalizar({ id: 'u35', nome: 'ASSADEIRA 35X70', categoria: 'UTS' }),
-    PD.normalizar({ id: 'forno', nome: 'FORNO TURBO', categoria: 'MAC', ciclos: [{ tipo: 'discreto', unidade: 'UTS', utensilioId: 'u60', minimo: 0.5, maximo: 8, tempoMin: 25 }] }),
-    PD.normalizar({ id: 'masseira', nome: 'MASSEIRA', categoria: 'MAC', ciclos: [{ tipo: 'discreto', unidade: 'KG', minimo: 3, maximo: 40 }] }),
-    PD.normalizar({ id: 'divisora', nome: 'DIVISORA', categoria: 'MAC', ciclos: [{ tipo: 'discreto', unidade: 'UN', maximo: 30, pesoPecaMinG: 20, pesoPecaMaxG: 100 }] }),
-  ];
-  const bem = (id) => bens.find((b) => b.id === id);
-  const etapa = (recursos, ingredientes = []) => ({ processo: 'forno', ingredientes, recursos });
-  // Pão de sal: 30 un de 65 g por assadeira 60x70 (5 × 6); forno de 8 assadeiras = 240 un = 15,6 kg por fornada.
-  const formato60 = { utensilioId: 'u60', colunas: 5, linhas: 6 };
-  const pao = { produtoId: 'p-pao', nome: 'Do zero', quantidadeBase: 240, pesoUnitarioG: 65, massaBaseId: 'p-massa', etapas: [etapa([{ patrimonioId: 'masseira', tempoMin: 15, acompanhamento: 1 }, { patrimonioId: 'forno', tempoMin: 25, acompanhamento: 0, principal: true }], [{ produtoId: 'p-massa', quantidade: 15.6, unidade: 'KG' }])] };
-  assert.equal(D.validarFicha(pao), '');
-  assert.equal(D.massaDaBase(pao), 15.6);
-  assert.equal(D.capacidadeDoPrincipal(pao, { bem, formato: formato60, bens }).unidades, 240);
-  // Mesmo forno, produto na assadeira 35x70 (15 un): pela equivalência, 16 assadeiras = 240 un.
-  assert.equal(D.capacidadeDoPrincipal(pao, { bem, formato: { utensilioId: 'u35', colunas: 3, linhas: 5 }, bens }).unidades, 240);
-  // Principal em peso (masseira 40 kg): 40 000 g ÷ 65 g = 615 un.
-  const comMasseira = { ...pao, etapas: [etapa([{ patrimonioId: 'masseira', tempoMin: 15, acompanhamento: 1, principal: true }], pao.etapas[0].ingredientes)] };
-  assert.equal(D.capacidadeDoPrincipal(comMasseira, { bem, bens }).unidades, 615);
-  assert.deepEqual(D.avisosDaFicha(pao, { bem }), []);
-  // Avisos: abaixo do mínimo da masseira, acima do máximo, peso fora da divisora, massa base fora dos ingredientes.
-  assert.match(D.avisosDaFicha({ ...pao, quantidadeBase: 30 }, { bem }).join(' '), /abaixo do mínimo \(3 kg\)/);
-  assert.match(D.avisosDaFicha({ ...pao, quantidadeBase: 1000 }, { bem }).join(' '), /passa do máximo \(40 kg\) e vira 2 batidas/);
-  const comDivisora = { ...pao, pesoUnitarioG: 120, etapas: [etapa([{ patrimonioId: 'divisora', tempoMin: 5, acompanhamento: 1 }], pao.etapas[0].ingredientes)] };
-  assert.match(D.avisosDaFicha(comDivisora, { bem }).join(' '), /fora da faixa do pedaço \(20 a 100 g\)/);
-  assert.match(D.avisosDaFicha({ ...pao, etapas: [etapa([])] }, { bem }).join(' '), /massa base não está entre os ingredientes/);
-  // Validação: dois principais, massa base = o próprio produto, peso zero.
-  assert.match(D.validarFicha({ ...pao, etapas: [etapa([{ patrimonioId: 'forno', tempoMin: 1, acompanhamento: 0, principal: true }, { patrimonioId: 'masseira', tempoMin: 1, acompanhamento: 1, principal: true }])] }), /um só equipamento principal/);
-  assert.match(D.validarFicha({ ...pao, massaBaseId: 'p-pao' }), /massa base é outro produto/);
-  assert.match(D.validarFicha({ ...pao, pesoUnitarioG: 0 }), /peso por unidade/);
-  assert.equal(D.validarFicha({ ...pao, massaBaseId: '', pesoUnitarioG: null }), '', 'ficha antiga, sem os campos novos, continua válida');
 });
 
 t('pedido entre unidades, motor de ciclo e cronograma (P-71 F4–F6, exemplos da especificação)', () => {

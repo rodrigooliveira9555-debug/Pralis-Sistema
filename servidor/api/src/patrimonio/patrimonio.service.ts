@@ -16,12 +16,12 @@ import type {
 } from "@cicluz/shared";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { violouUnico } from "../acessos/acessos.service.ts";
+import { produtosComNivelNoBem } from "../estoque-cascata/estoque-cascata.repository.ts";
 import { conflito, ErroDominio, proibido } from "../erros.ts";
 import {
   atualizarComVersao,
   atualizarTipoProcesso,
   bensComVinculosPendentes,
-  documentoDaProducao,
   donoDoNumero,
   equipamentosQueUsam,
   fichasQueUsam,
@@ -46,6 +46,7 @@ import {
   type BemComVinculos,
   type NovoBem
 } from "./patrimonio.repository.ts";
+import { fichasTecnicasAtuais } from "../producao/fichas-tecnicas.service.ts";
 
 // Quem pode, sem regra nova (era assim no documento cicluz-patrimonio-v1): toda conta ativa vê e grava; a
 // conta de posto do caixa só vê; transferir os bens do aparelho é do administrador (como em Produtos).
@@ -137,37 +138,18 @@ async function conferirRegras(empresaId: string, id: string, entrada: Omit<BemCr
   if (novo) throw new ErroDominio(novo, 400, "BEM_INVALIDO");
 }
 
-/* ---------- Fichas técnicas do site antigo (documento cicluz-producao-v1 › fichas, até a Ficha Técnica nova do bloco C) ---------- */
+/* ---------- Fichas técnicas (as que valem agora: a tabela da Ficha Técnica nova ou, antes da cópia, o documento antigo; Bloco C) ---------- */
 type FichaTecnica = { id: string; nome: string; produtoId: string; processos: string[]; bens: string[] };
-const textoDe = (v: unknown) => (typeof v === "string" ? v : "");
-const listaDe = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => Boolean(x) && typeof x === "object") : []);
-/** As fichas técnicas do documento: os processos das etapas (como estão guardados) e os bens das etapas. Documento ilegível = nenhuma. */
-export function fichasTecnicasDoDocumento(valor: string | null): FichaTecnica[] {
-  if (!valor) return [];
-  let doc: unknown;
-  try {
-    doc = JSON.parse(valor);
-  } catch {
-    return [];
-  }
-  const fichas = doc && typeof doc === "object" ? (doc as Record<string, unknown>)["fichas"] : null;
-  return listaDe(fichas)
-    .filter((f) => textoDe(f["id"]))
-    .map((f) => {
-      const etapas = listaDe(f["etapas"]);
-      return {
-        id: textoDe(f["id"]),
-        nome: textoDe(f["nome"]),
-        produtoId: textoDe(f["produtoId"]),
-        processos: etapas.map((e) => textoDe(e["processo"])).filter(Boolean),
-        bens: etapas.flatMap((e) => listaDe(e["recursos"]).map((r) => textoDe(r["patrimonioId"]))).filter(Boolean)
-      };
-    });
-}
-async function fichasTecnicas(empresaId: string, tx?: TransacaoBanco) {
-  return fichasTecnicasDoDocumento(await documentoDaProducao(empresaId, tx));
-}
-/** "Do zero (Pão francês)": o nome da ficha técnica com o produto dela. */
+/** As fichas técnicas da empresa: os processos das etapas (catálogo ou a chave antiga sem par) e os equipamentos e utensílios das etapas. */
+async function fichasTecnicas(empresaId: string, tx?: TransacaoBanco): Promise<FichaTecnica[]> {
+  return (await fichasTecnicasAtuais(empresaId, tx)).map((f) => ({
+    id: f.id,
+    nome: f.nome,
+    produtoId: f.produtoId,
+    processos: f.etapas.map((e) => e.processoId ?? e.processoAntigo ?? "").filter(Boolean),
+    bens: f.etapas.flatMap((e) => e.bens.map((b) => b.bemId))
+  }));
+}/** "Do zero (Pão francês)": o nome da ficha técnica com o produto dela. */
 async function comNomes(empresaId: string, fichas: FichaTecnica[], tx?: TransacaoBanco): Promise<FichaQueUsaBem[]> {
   const nomes = await nomesDeProdutos(empresaId, [...new Set(fichas.map((f) => f.produtoId).filter(Boolean))], tx);
   return fichas.map((f) => {
@@ -321,6 +303,11 @@ export async function excluir(perfil: PerfilSessao, id: string, versao: number) 
     if (tecnicas.length) {
       const comNome = await comNomes(empresaId, tecnicas, tx);
       throw conflito(`Este bem é usado na Ficha Técnica: ${algunsNomes(comNome)}. Inative-o em vez de excluir.`, "BEM_EM_USO", { fichasTecnicas: tecnicas.map((f) => f.id) });
+    }
+    // Bloco D: o bem onde fica um nível do estoque em cascata (ex.: o freezer do congelado) também não se exclui.
+    const guardam = await produtosComNivelNoBem(empresaId, id, tx);
+    if (guardam.length) {
+      throw conflito(`Este bem guarda o estoque em cascata de: ${algunsNomes(guardam)}. Inative-o em vez de excluir.`, "BEM_EM_USO", { produtos: guardam.map((p) => p.id) });
     }
     const vendem = await produtosQueVendemNo(tx, empresaId, id);
     if (vendem.length) {

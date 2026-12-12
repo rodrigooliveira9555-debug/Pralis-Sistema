@@ -40,7 +40,7 @@ const invalido = (mensagem: string, campo: string) => new ErroDominio(mensagem, 
 const naoEncontrado = () => new ErroDominio("Ingrediente não encontrado.", 404, "NAO_ENCONTRADO");
 
 /* ---------- A tabela TACO em uso: a importada da empresa ou a oficial ---------- */
-async function tabelaEmUso(empresaId: string) {
+export async function tabelaEmUso(empresaId: string) {
   const t = await obterTacoImportada(empresaId);
   return t ? { colunas: t.colunas as [string, string][], linhas: t.linhas as LinhaTaco[] } : TACO_OFICIAL;
 }

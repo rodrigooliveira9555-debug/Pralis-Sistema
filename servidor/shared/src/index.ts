@@ -24,12 +24,16 @@ export * as ScannerNucleo from "./scanner-nucleo.ts";
 export * as PatrimonioFicha from "./patrimonio-ficha.ts";
 export * from "./ficha.ts";
 export * from "./estoque-horario-dia.ts";
+// Estoque em cascata (Bloco D da Ficha do Produto, 0073): níveis, saldo por nível, transferência e o aviso de capacidade.
+export * from "./estoque-cascata.ts";
 export * from "./producao-parametros.ts";
 export * from "./producao-locais.ts";
 // MER - Ingredientes / Tabela TACO (migração, entrega 5, 10/12/2026): regras da TACO (namespace Taco), a TACO oficial e a API dos ingredientes.
 export * as Taco from "./producao/taco.ts";
 export { COLUNAS_TACO, TACO_OFICIAL, type LinhaTaco, type TabelaTaco, type ValorTaco } from "./producao/taco-oficial.ts";
 export * from "./producao/ingredientes.ts";
+export * as FichaTecnica from "./producao/ficha-tecnica.ts";
+export type { FichaTecnica as FichaTecnicaDados, FichasTecnicasResposta, Componente as ComponenteFicha, EtapaFicha, ItemEstrutura, FichaTecnicaEntrada, ComponenteEntrada } from "./producao/ficha-tecnica.ts";
 export * from "./dp/horarios.ts";
 export * from "./dp/parametros.ts";
 export * as Conplus from "./conplus/index.ts";
@@ -39,7 +43,10 @@ export * as Lotacao from "./dp/lotacao.ts";
 export * as MapaLoja from "./dp/mapa-loja.ts";
 export * as CadastroCompleto from "./dp/completo.ts";
 export * as Admissao from "./dp/admissao.ts";
+export * as Experiencia from "./dp/experiencia.ts";
+export * as ExperienciaRegras from "./dp/experiencia-regras.ts";
 export * as Checklist from "./dp/checklist.ts";
+export * as Devolucoes from "./dp/devolucoes.ts";
 export * as Desligamento from "./dp/desligamento.ts";
 export * as ExamesCargo from "./dp/exames-cargo.ts";
 export * as Uniformes from "./dp/uniformes.ts";

@@ -92,18 +92,21 @@ describe("Ficha do Produto, Bloco B: o fabricado nasce no cadastro de produtos",
   it("recusa o que a regra não deixa: processo que o equipamento não faz, equipamento pendente, utensílio de fora, mínimo solto, base com pedido", async () => {
     const { chamar, assa, frita } = await cozinha();
     const resposta = async (extra: Record<string, unknown>) => (await criarFabricado(chamar, paoDeSal(assa.id, extra))).r.json();
-    expect((await resposta({ processoId: frita.id })).title).toMatch(/não faz o processo/);
+    expect((await resposta({ processoId: frita.id })).title).toMatch(/não faz nenhum dos processos escolhidos/);
     expect((await resposta({ equipamentoId: "bem-sem-ciclo" })).title).toMatch(/pendente/);
     expect((await resposta({ utensilios: [{ utensilioId: "bem-forno", quantidade: 3 }], utensilioPadraoId: "bem-forno", minimo: 3 })).title).toMatch(/não é deste equipamento/);
     expect((await resposta({ minimo: 20 })).title).toMatch(/cabe em um dos utensílios/);
     expect((await resposta({ maximo: 610 })).code).toBe("VALIDATION_ERROR"); // máximo fora dos múltiplos: a própria validação recusa
     expect((await resposta({ nome: "Pão de sal 50g" })).details.campo).toBe("nome"); // RN03 no cadastro
-    expect((await resposta({ papel: "base" })).code).toBe("VALIDATION_ERROR"); // base não tem modelo de pedido
+    // D1 (11/12/2026): a base trabalha com estoque ou é produzida direto; o estoque de horário é só do final.
+    expect((await resposta({ papel: "base", modelo: "estoque_horario" })).code).toBe("VALIDATION_ERROR");
+    const comEstoque = await criarFabricado(chamar, paoDeSal(assa.id, { nome: "Massa base teste", papel: "base", modelo: "estoque", modoEstoque: null }));
+    expect([comEstoque.r.statusCode, comEstoque.ficha?.comoSePede.modelo]).toEqual([201, "estoque"]);
     // O papel do Como se pede é o do grupo: final no grupo do base é recusado.
     const trocado = corpoDoFabricado(paoDeSal(assa.id));
     expect((await chamar("POST", "/produtos", { ...trocado, grupoId: "g11" })).json().details.campo).toBe("papel");
-    // Nada foi criado nas recusas.
-    expect((await chamar("GET", "/fichas")).json().data).toEqual([]);
+    // Nada foi criado nas recusas (só a base com estoque, que é aceita).
+    expect((await chamar("GET", "/fichas")).json().data.map((x: { nome: string }) => x.nome)).toEqual(["MASSA BASE TESTE"]);
   });
 
   it("contínuo pede a capacidade por hora, sem utensílios", async () => {
@@ -190,11 +193,11 @@ describe("Ficha do Produto, Bloco B: o fabricado nasce no cadastro de produtos",
     expect((await chamar("GET", "/fichas")).json().data[0].prazoFicha).toBe("2026-12-31");
     // A ficha técnica (hoje no documento da Produção) chega: o servidor recalcula ao gravar o documento.
     const doc = (fichas: unknown[]) => JSON.stringify({ versao: 1, produtos: [], fichas, agendas: [], ocorrencias: [], pedidos: [], ordens: [], ingredientes: [], locaisProducao: [] });
-    const g1 = await chamar("PUT", "/documentos", { itens: [{ chave: "cicluz-producao-v1", valor: doc([{ id: "ft-1", produtoId: f.produto.id, padrao: true, ativa: true, etapas: [] }]), versaoBase: 0 }] });
+    const g1 = await chamar("PUT", "/documentos", { itens: [{ chave: "cicluz-producao-v1", valor: doc([{ id: "ft-1", produtoId: f.produto.id, quantidadeBase: 10, padrao: true, ativa: true, etapas: [] }]), versaoBase: 0 }] });
     expect(g1.statusCode).toBeLessThan(300);
     expect((await chamar("GET", `/fichas/item/${f.produto.id}`)).json().data.produto.situacaoFicha).toBe("completa");
     // Ficha técnica desativada: volta a pendente. A "básica" espera a pergunta 5 (ninguém fica básica sozinho).
-    await chamar("PUT", "/documentos", { itens: [{ chave: "cicluz-producao-v1", valor: doc([{ id: "ft-1", produtoId: f.produto.id, padrao: true, ativa: false, etapas: [] }]), versaoBase: 1 }] });
+    await chamar("PUT", "/documentos", { itens: [{ chave: "cicluz-producao-v1", valor: doc([{ id: "ft-1", produtoId: f.produto.id, quantidadeBase: 10, padrao: true, ativa: false, etapas: [] }]), versaoBase: 1 }] });
     expect((await chamar("GET", `/fichas/item/${f.produto.id}`)).json().data.produto.situacaoFicha).toBe("pendente");
     // O prazo muda e sai pelo cadastro (null = sem prazo); sem o campo, fica.
     const semPrazo = await editarFabricado(chamar, f.produto.id, { ...paoDeSal(assa.id), prazoFicha: null });

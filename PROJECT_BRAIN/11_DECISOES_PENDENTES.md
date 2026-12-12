@@ -921,7 +921,7 @@ Ficam aqui o que foi **adotado sem o Rodrigo confirmar** e o que **depende dele*
   - **Um select só** para "Como este produto é comprado?": UN, KG, LT, UN/CX, UN/FD, UN/PCT, UN/SC, UN/PLT. Depois, a cada nível, "Dentro da UN/PLT de <produto> tem?" (outra embalagem, UN, KG ou LT) e "Quantos?", até chegar em KG/LT (aceita decimal: 500 g = 0,500 KG) com "exatos ou aproximados" (peso variável), ou numa UN sem nada dentro. G e ML não entram mais na compra.
   - **Referências de compra:** cada nível (menos o KG/LT do fim) é uma forma de comprar, ex.: "UN/PLT DE LEITE EM PÓ C/ 5 UN/CX C/ 40 UN/PCT C/ 0,400 KG". A loja marca as que compra (1 ou mais) e uma é a **principal**: o custo da embalagem de compra é dela.
   - **Unidade de estoque: a regra de antes.** UN antes do KG/LT (ovo, garrafa) conta em UN; embalagem antes do KG/LT (pacote, saco) conta em KG/LT. Produto já cadastrado não troca a unidade.
-  - **Referência de venda:** campo próprio (conteúdo + UN, KG, LT, G ou ML) e nome final = nome + conteúdo, **sem a marca** ("CX DE OVOS 360 UN", não "CX DE OVOS YANA 360 UN"). Sem conteúdo, é só o nome. A marca continua no campo Marca.
+  - **Referência de venda:** campo próprio (conteúdo + UN, KG, LT, G ou ML) e nome final = nome + conteúdo, **sem a marca** ("CX DE OVOS 360 UN", não "CX DE OVOS YANA 360 UN"). Sem conteúdo, é só o nome. A marca continua no campo Marca. *(No **produto base** de fabricação própria: **SUPERADA em 10/12/2026** → ver P-85, resposta 6: o nome da base leva a marca da empresa.)*
   - **"Para que serve este produto?"** é a mesma pergunta de antes (vendido/insumo), num select (Produção/transformação, Venda, Ambos) na etapa 1, com "Embalagem ou material de uso?". Não é obrigatória (produto importado sem marcação continua salvando).
   - **Nada convertido em massa:** o produto de antes é lido pelos campos de antes e passa ao formato novo quando é salvo. Os campos de antes (embalagem, quantidade, medida de compra, conteúdo) continuam gravados pela referência principal, e o Compras e a Produção seguem lendo os mesmos. Compra pela metade não trava o salvar: o produto liberado fica pendente em "como se compra", como antes.
   - **Recebimento:** aceita receber em qualquer referência marcada, com o fator dela.
@@ -1159,6 +1159,20 @@ que já existe, sem migration. O que a entrega decidiu dentro disso (registrado 
 - **Dívida técnica:** o servidor não confere se o `cargoId` existe no cadastro de Cargos (o documento vive no aparelho); um id errado só
   gera uma rotina que ninguém recebe. O nome do cargo no título também vem do aparelho (fica na auditoria, com o texto das atividades).
   O administrador ainda pode criar à mão na Agenda outra rotina para o mesmo cargo e setor; nada avisa.
+- **Para o Marco (10/12/2026, tela mais rica):** o bloco da Ficha mostra agora o selo de cada setor, quantas pessoas recebem, as
+  atividades e o atalho para a Agenda. **O progresso do dia por pessoa e por setor não aparece**: `GET /api/dp/rotina-setor/:cargoId`
+  só devolve quantas cópias estão abertas. Mostrar "Ana fez 5 de 8 hoje" pede um campo novo nessa resposta (por cópia: a pessoa e
+  quantas atividades marcou hoje), lido das cópias na Agenda — sem migration. Não foi feito (a regra é não inventar campo).
+- **Feito (11/12/2026, pedido do Marco "continue de onde parou"; decisões tomadas pela regra "escolha o recomendado"):** as
+  respostas de `GET /api/dp/rotina-setor/:cargoId` e `GET /api/dp/rotina-vaga/:postoId` ganharam, em cada rotina, `hoje` e
+  `progresso` (uma linha por cópia aberta: a conta, o nome do Acesso, `situacao`, `feitas`/`total`, `dia`, `concluidaEm`). **Sem
+  migration**: sai da cópia da pessoa (a data da ocorrência em aberto e as atividades marcadas) e do retrato que a Agenda grava ao
+  concluir o dia (`origem_id` + `ocorrencia`). Regras (`shared/src/dp/rotina-setor-regras.ts`, `progressoDaCopia`): cópia em hoje =
+  **não começou** ou **em andamento**; cópia num dia depois de hoje = **feita** (com a hora do retrato de hoje); cópia num dia antes
+  de hoje = **atrasada desde** aquele dia (a Agenda não pula o dia que ninguém fez). "Hoje" é o dia no fuso da empresa
+  (`diaNegocio`). Quem vê pessoas vê o progresso de todos (é a mesma regra de ver a rotina); só leitura, nada muda na Agenda.
+  A tela mostra a linha "Hoje, 11/12: 3 de 5 pessoas concluíram · 1 atrasada" (âmbar se houver atrasada) e, ao abrir, cada pessoa
+  com o setor e o selo, a atrasada primeiro (`telas/fichas/ProgressoDoDia.tsx`), no bloco do cargo e no da vaga.
 
 ## P-81 — Ficha do cargo ou da vaga (decidida em 10/12/2026, Marco; DP, ESP §1 e §2.5)
 Pedido: a ficha vale para o cargo inteiro (como era) ou para uma vaga (posto). Marco: "pode manter como selecionar os 2" e, sobre o
@@ -1196,3 +1210,134 @@ repositório pralis-s2-novo). Aprovado pelo Marco ("Sim, os recomendados"):
    `wa.me` de sempre (um botão só por ato).
 - **Continua aberto (Rodrigo):** usar em produção, com qual número, e se o convite à reserva vale para intermitente e freelancer
   (dependem do contador). Foto do atestado pelo canal fica para depois.
+
+## P-83 — Telas de Exames e Uniformes mais ricas: decisões tomadas pela recomendação (10/12/2026, ordem do Marco da noite)
+Ordem do Marco: "aceite tudo que for recomendado". Decidido sem perguntar, pela opção recomendada (PR das telas ricas de Exames e Uniformes):
+1. **Sem custo e Sem valor de venda** (Estoque › DES - Uniformes) contam só a peça **em uso** (com estoque inicial ou saldo). Contar
+   o catálogo inteiro deixava o alerta sempre aceso (55 de 56 peças sem custo).
+2. **Valor em estoque** só exibido: saldo positivo × custo (ou × valor de venda) de cada peça. Nenhuma fórmula de dinheiro ou de
+   desconto mudou; preço de venda não é inventado (peça sem valor fica fora da conta e aparece no resumo).
+3. O prazo de **A vencer** é o aviso de exames de **DES - Parâmetros do DP** (o mesmo dos alertas do ASO); sem permissão de dado de
+   saúde, o relatório não mostra vencidos nem a vencer.
+4. Explicação de uso só no **"?"** de cada tela (sem "Como funciona" na página), um caminho só.
+- ~~**Estoque baixo** precisa de um estoque mínimo por peça~~ → **feito em 11/12/2026** (P-90). Continua aberto: a tela de **compras de
+  uniforme** (`showUniformPurchases`) não tem cartão no menu.
+
+## P-84 — Telas de pessoas do DP mais ricas: decisões tomadas pela recomendação (10/12/2026, ordem do Marco da noite)
+Ordem do Marco: "aceite tudo que for recomendado". Decidido sem perguntar, pela opção recomendada (PR das telas ricas de pessoas:
+Simples, Completo, Cadastro Colaborador, Admissão, Período de Teste e Demissão):
+1. **Só dado que a API já devolve.** Nenhum endpoint, campo ou migration novos; nenhuma regra de negócio mudou (ativação continua
+   pela mesma regra `podeAtivar`, decisão do período continua do DP).
+2. **Um número por linha**, o mesmo que o título promete; nada de contagem repetida (a frase da lista do Cadastro e a contagem das
+   Etapas do Simples saíram porque o Resumo já mostra). O âmbar só acende quando o número é maior que 0.
+3. Na Admissão e na Demissão, o **Resumo geral some quando uma pessoa é escolhida**: a ficha dela é a decisão da tela (em 390 px
+   ficava abaixo da dobra).
+4. A frase ao lado da barra de progresso fala **só do que pede ação** (sem responsável, prazo vencido); a barra já diz quantos faltam.
+5. As Etapas do Simples **não são numeradas** (as notas das telas do site numeram as etapas de outro jeito) e o "Abrir" só aparece
+   com gente na etapa.
+6. A **Pasta** do colaborador respeita o acesso a dado de saúde (exames viram "—" com o aviso, não "nenhum").
+7. Explicação de uso só no **"?"** (P-83): a ajuda das 6 telas foi atualizada com Resumo, barra, Mostrar e Pasta.
+- **Continua aberto (Marco/Rodrigo):** **prazo do contrato de experiência (45+45)** (feito depois: P-89) e **devolução de crachá/chave/EPI** (feito depois: P-91) fora do
+  Uniformes não têm dado na API; não foram feitos. O teste antigo `tests/desligamento-telas.mjs` já dá timeout na main no clique de
+  "Desligar colaborador" da ficha (não é desta PR).
+
+## P-85 — Ficha do Produto: Estrutura e Processos (PDF de 09/12/2026) — respostas de 10/12/2026
+Perguntas da seção 3 de `docs/ficha-produto/estrutura-e-processos.md` (fonte única do trabalho, blocos A a E). Respondidas pelo Zé em 10/12/2026:
+- **1. Tempo da etapa: por ciclo.** O ciclo (tempo e capacidade) é cadastrado no Patrimônio; a quantidade define o número de ciclos;
+  tempo da etapa = nº de ciclos × tempo do ciclo. **Aberta (1a):** etapa sem equipamento de ciclo (pré-pesar, picar, montar): tempo informado na etapa, por lote?
+- **3. O nível profissional muda o tempo da etapa: sim** (o iniciante demora mais que o experiente). **Aberta (3a):** quanto muda por
+  nível e de qual nível é o tempo cadastrado. Sem esse número, nada altera o tempo.
+- **6. Nome do produto base com a marca da empresa: sim** ("Arroz Pralis 200 g" = nome + marca + gramatura da ficha). Substitui, só na
+  base, o "nome final sem a marca" de 09/12 (referência de venda, PR #276); comprado e fabricado final continuam sem a marca.
+- **Continuam abertas (Rodrigo):** 2 (minutos presos no acompanhamento parcial), 4 (embalagem na estrutura), 5 (quando a ficha é
+  "básica"; prazo padrão e o que acontece ao vencer), 7 (de 5 para 3 níveis), 8 (salário do custo de mão de obra sem cargo na etapa),
+  9 (Receber e Higienizar fora do catálogo de 19 processos).
+
+## P-86 — Patrimônio: móvel sem energia dispensa a potência (decidida em 11/12/2026, Zé)
+**Regra:** o equipamento da produção de categoria móvel (MOB) marcado "Não consome" energia não fica pendente por falta de potência
+(`faltasDoEquipamento`, servidor/shared/src/patrimonio.ts). Máquina continua tendo de dizer a energia e a potência (PT.02).
+**Quem decidiu:** Zé (11/12/2026), ao completar o Patrimônio publicado (armário de assadeiras e mesa de panificação).
+**Substitui:** PT.02 "potência obrigatória" valia para todo equipamento da produção, inclusive o que não usa energia.
+**Motivo:** armário e mesa nunca teriam potência e ficavam pendentes para sempre, fora da escolha da Ficha.
+
+## P-87 — Regex sem a barra invertida: vagas do Organograma e dois "s" trocados (decidida em 11/12/2026, pela recomendação)
+Ordem do Marco da noite: "aceite tudo que for recomendado". Bug achado na revisão do DP: em DES - Organograma Multifuncional a
+conferência das **Vagas previstas** era `/^d{1,2}$/` (sem a barra; aceitava só a letra "d") e recusava qualquer número — o cargo
+não gravava no setor. Decidido pela opção recomendada:
+1. **Vagas:** volta a `/^\d{1,2}$/` — de 0 a 99, como a roleta já mostrava e a mensagem já dizia. Nenhuma regra nova.
+2. **Mesma falta em mais dois lugares, corrigida junto** (busca em `dist/` inteiro): o nome do horário de funcionamento criado por
+   código (`horario-funcionamento.js`, rotina dos caixas PDV) e a sigla sugerida do identificador (`bakery-icons.js`) usavam
+   `/s+/g`, que tira a letra "s" em vez de juntar os espaços. Agora `/\s+/g`. Só muda o que for criado daqui em diante; nada gravado
+   é alterado (sem UPDATE, sem migration).
+3. Teste de navegador `tests/organograma-vagas-telas.mjs` (no `test:telas`): grava o cargo com 12 vagas, recusa vazio com o aviso,
+   edita para 0 e confere o nome do horário criado por código. Falha sem o conserto.
+
+## P-88 — WhatsApp (Evolution, TESTE): os 4 ajustes da revisão de segurança da #295, pela recomendação (11/12/2026, ordem do Marco)
+Ordem do Marco ("continue de onde parou todos os chats"): escolher o recomendado, seguir sem perguntar e registrar. Sem migration.
+1. **Texto das mensagens recebidas só com "Dado de saúde"** (`dp_saude_visualizar`, como o CID): o texto é livre e pode ter dado de
+   saúde. Quem só edita pessoas vê a hora e escolhe o aviso por ela; só a leitura do texto vai à auditoria ("visualizou").
+2. **O SIM/NÃO vale para o convite certo:** o convite que a pessoa citou ao responder (Responder na mensagem); sem citação, só quando
+   ela tem um convite só em aberto no dia. Dois ou mais e sem citação: nada muda e ela recebe "Toque em Responder na mensagem do convite".
+   Citou outra mensagem: nada muda. **O número é comparado inteiro** (55 + DDD + número), não por DDD + 8 últimos dígitos; o celular
+   antigo sem o 9 ganha o 9, o fixo fica como está.
+3. **A resposta pelo WhatsApp não tem autor falso:** a mudança do convite fica no próprio convite (`resposta_mensagem_id`,
+   `respondido_em`) e não vai à auditoria em nome do gerente que convidou; a resposta automática fica sem `enviado_por`.
+4. **Webhook:** só grava mensagem de número que está na lista de teste **e** no cadastro (um dono só); o resto é ignorado sem decifrar
+   nada. O cadastro é decifrado no máximo uma vez a cada 2 minutos (número trocado vale em até 2 min). Limite próprio de 120 pedidos
+   por minuto por IP. **Retenção LGPD: o texto das mensagens (enviadas e recebidas) vale 90 dias** e depois vira vazio,
+   automaticamente (na subida da API e uma vez por dia); ficam a hora, os 4 últimos dígitos, o hash do número e os vínculos.
+- **Continua aberto (Rodrigo/Marco):** os 90 dias podem mudar (é uma constante, `DIAS_TEXTO_WHATSAPP`); guardar um hash do WhatsApp no
+  cadastro (migration) só faz sentido se o canal for para produção.
+
+## P-89 — Contrato de experiência 45 + 45 no servidor (decidida em 11/12/2026, pela recomendação)
+Ordem do Marco da noite: "aceite tudo que for recomendado". Item que ficou de fora da P-84 (PR #302). Decidido pela opção recomendada:
+1. **Um caminho só para registrar:** os dias continuam em **DES - Contrato de Trabalho** (`dist/contracts.js`), mas gravam no
+   servidor (`PUT /api/dp/colaboradores/:id/experiencia`), com versão e auditoria. O localStorage da experiência
+   (`cicluz-contratos-v1.experience` e `alertDays`) é **descartado** ao abrir a tela: a data de admissão nunca era preenchida no site
+   e a experiência nunca calculava prazo.
+2. **Migration aditiva `0074_dp_contrato_experiencia`:** tabela nova `colaborador_contrato_experiencia` (um por colaborador): `inicio`
+   (a admissão, o campo que faltava), `primeira_etapa_dias` (1 a 90), `prorrogacao_dias` (0 a 89, 0 = sem prorrogação), soma até
+   90 (CLT art. 445, parágrafo único; uma prorrogação só, art. 451), observações, versão. Nada existente é alterado. Rollback em
+   `servidor/db/rollback/`.
+3. **Prazos como a planilha de contratos:** 1ª etapa termina em início + dias − 1; a prorrogação começa no dia seguinte. Regra única em
+   `servidor/shared/src/dp/experiencia-regras.ts` (cópia do site gerada em `dist/dp/experiencia-regras.js`).
+4. **Aviso de vencimento = parâmetro do DP `aviso_experiencia_dias`** (grupo novo "Contrato de experiência", padrão 10, de 1 a 45),
+   no lugar do "Alertar quando faltarem" que era só do aparelho. Olha o fim da **etapa em curso** (na 1ª etapa é quando o DP decide se
+   prorroga). O sistema não decide nada: só avisa.
+5. **DES - Período de Teste mostra** (só leitura): a seção "Contrato de experiência" com os prazos, a linha "Experiência vencendo" no
+   Resumo e o aviso junto dos avisos do período, com atalho para o Contrato de Trabalho da pessoa. A lista de vencimentos saiu do
+   Contrato de Trabalho (não fica em dois lugares).
+6. **Quem grava:** quem edita colaboradores; vale para candidato e ativo; inativo não recebe contrato.
+- **Continua aberto (Rodrigo):** se o contrato de experiência passa a ser obrigatório na ativação (hoje não trava nada) e se a
+  prorrogação precisa de assinatura registrada no sistema.
+
+## P-90 — Estoque mínimo por peça de uniforme e o aviso "Estoque baixo" (decidido em 11/12/2026, ordem do Marco: "aceite o recomendado")
+Pedido do Marco (pela sessão do DP): o estoque mínimo que ficou de fora da P-83. Decidido pela opção recomendada:
+1. **Migration aditiva 0075**: `uniforme_pecas.estoque_minimo integer` que aceita vazio, com CHECK `IS NULL OR >= 0`. Vazio = **sem mínimo** (não
+   avisa). Nenhum dado existente muda: toda peça começa sem mínimo, e ninguém inventa valor.
+2. **Estoque baixo** = a peça tem mínimo e o **saldo atual chegou nele ou ficou abaixo** (`saldo <= mínimo`, `lowStock` em
+   `shared/dp/uniformes-saldo.ts`, a mesma regra no servidor e na tela). O saldo é o de sempre (nenhuma fórmula muda).
+3. **Só aviso**: não bloqueia entrega, venda nem compra. Aparece no Resumo do Estoque (com **Ver** e o filtro "Só com estoque
+   baixo") e embaixo do saldo da linha ("Estoque baixo · mín. N", âmbar; acima do mínimo, só "mín. N").
+4. Informa-se na janela **Configurar** da peça (campo **Estoque mínimo**, vazio = sem mínimo). Tela antiga em cache que não manda o
+   campo **mantém** o gravado; `null` apaga. A mudança entra na auditoria da peça.
+
+## P-91 — Devolução de crachá, chave e EPI fora do Uniformes no desligamento (decidida em 11/12/2026, pela recomendação)
+Ordem do Marco da noite: "aceite tudo que for recomendado". Segundo item que ficou de fora da P-84 (PR #302). Decidido pela opção
+recomendada:
+1. **Lista de devolução por pessoa, no servidor:** migration aditiva `0076_dp_devolucoes`, com a tabela nova `colaborador_devolucoes`
+   (tipo: crachá, chave, EPI fora do Uniformes ou outro item da empresa; descrição; identificação; situação a devolver / devolvido
+   (com data) / não devolvido (com motivo); versão). Nada existente é alterado. Rollback em `servidor/db/rollback/`.
+2. **Só o que fica fora do DES - Uniformes:** uniforme e EPI entregues por lá continuam no item "Uniformes devolvidos" (não conta duas
+   vezes).
+3. **Checklist da demissão:** item novo **"Crachá, chave e EPI devolvidos"**, que sai da lista: pendente enquanto há item a devolver;
+   feito quando tudo está devolvido ou não devolvido com o motivo (o texto conta o que não voltou); sem nada lançado, o DP marca
+   "não aplicável". O item manual **"Patrimônio e crachá devolvidos" passa a "Patrimônio devolvido"** (mesmo id `patrimonio`: o que já
+   foi marcado continua valendo, sem UPDATE).
+4. **Onde:** em DES - Demissão / Desligamento, a seção "Crachá, chave e EPI" logo abaixo da situação, com "Lançar item a devolver",
+   o visto para registrar a devolução e a lixeira para **retirar** o item lançado por engano (só enquanto a devolver; fica na
+   auditoria como "desativou", nunca é apagado). O Resumo ganhou a linha "Crachá, chave e EPI a devolver".
+5. **Mesma regra do checklist da demissão:** quem edita colaboradores; só com desligamento em andamento ou concluído.
+6. **O sistema não decide desconto:** item não devolvido fica registrado para o DP analisar na rescisão.
+- **Continua aberto (Rodrigo):** registrar a entrega do crachá e da chave já na admissão (hoje a lista nasce no desligamento) e se
+  item não devolvido gera desconto (com o contador).

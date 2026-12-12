@@ -170,9 +170,11 @@ ok((await linhaProduto('PÃO DE QUEIJO TESTE').textContent()).includes('13214'),
 /* ---------- 4b) Ficha do Produto, passo 3: grupos renomeados, origem pelo grupo e o "!" de dado fora da regra ---------- */
 const arvore = await p.evaluate(() => JSON.parse(localStorage.getItem('cicluz-financial-hierarchy-v1')).mercadorias.find((g) => g.id === 'g10'));
 ok(arvore.name === 'FAB. PRÓPRIA PROD FINAL' && arvore.papelProducao === 'final', 'grupo FAB. PRÓPRIA renomeado para FAB. PRÓPRIA PROD FINAL e marcado como final, mesmo id');
-// Passo 6: o cadastro de produtos não cria fabricado (nasce na Ficha); o que já existia no grupo de fabricação chega pela transferência.
-const recusado = await apiR('/produtos', 'POST', { nome: 'BROA', descricao: 'BROA', tipo: 'transformacao', status: 'ativo', liberadoCompra: true, calculoAutomatico: false, grupoId: 'g10', subgrupoId: 'g10s0', dados: {} }).then(() => 'criou', (e) => e.message);
-ok(/nasce na Ficha/.test(recusado), 'cadastro de produtos recusa criar fabricado: ' + recusado);
+// Bloco B (B1, 10/12/2026): o fabricado nasce no cadastro de produtos, sem o Como se pede (pode ser vendido antes de ter a ficha);
+// o que já existia no grupo de fabricação chega pela transferência. A ROSCA nasce inativa para não mudar a conta dos 4 ativos (seção 5).
+const novoFab = await apiR('/produtos', 'POST', { nome: 'ROSCA', descricao: 'ROSCA', tipo: 'transformacao', status: 'inativo', liberadoCompra: false, calculoAutomatico: false, grupoId: 'g10', subgrupoId: 'g10s0', dados: {} }).then((r) => r, (e) => ({ erro: e.message }));
+const fabNovo = novoFab && novoFab.id ? await apiR('/produtos/item/' + novoFab.id) : novoFab;
+ok(fabNovo && fabNovo.origem === 'fabricado' && fabNovo.papelProducao === 'final' && fabNovo.situacaoFicha === 'pendente', 'cadastro de produtos cria o fabricado final com a ficha pendente: ' + JSON.stringify(fabNovo && (fabNovo.erro || fabNovo.origem)));
 await apiR('/produtos/transferencia', 'POST', { produtos: [{ id: 'p-broa', codigoInterno: '13300', nome: 'BROA', descricao: 'BROA', tipo: 'transformacao', status: 'ativo', liberadoCompra: true, calculoAutomatico: false, grupoId: 'g10', subgrupoId: 'g10s0', dados: {} }], maiorCodigo: 0 });
 const fabricado = await apiR('/produtos/item/p-broa');
 ok(fabricado.origem === 'fabricado' && fabricado.papelProducao === 'final' && fabricado.situacaoFicha === 'pendente', 'produto do grupo de fabricação sai fabricado final com a ficha pendente');
@@ -228,7 +230,7 @@ await janela().getByRole('button', { name: 'Importar', exact: true }).click();
 await janelaFechou();
 await avisoOkCom('2 produto(s) novos e 1 atualizado(s)');
 const aposImportar = (await apiR('/produtos?status=todos&tamanho=100&ordem=codigo')).itens.map((x) => [x.codigoInterno, x.status, x.precoVenda, x.semGrupo]);
-ok(aposImportar.length === 7, 'Importação: 2 novos no servidor e o 13001 atualizado, sem duplicar (7 com a BROA do passo 4b): ' + JSON.stringify(aposImportar));
+ok(aposImportar.length === 8, 'Importação: 2 novos no servidor e o 13001 atualizado, sem duplicar (8 com a BROA e a ROSCA do passo 4b): ' + JSON.stringify(aposImportar));
 ok(JSON.stringify(aposImportar.find((x) => x[0] === '13001')) === JSON.stringify(['13001', 'ativo', '8.25', false]), 'Preço do app atualizado no 13001');
 ok((await documento('cicluz-compras-v1')).dados.produtos.find((x) => x.id === 'pi-13001').saldo === 12, 'Importar não mexe no saldo da loja');
 
@@ -274,7 +276,7 @@ ok(await campoBusca.isVisible() && await campoBusca.evaluate((e) => document.act
 ok((await linhas()).length === 1 && (await linhas())[0].includes('BOLO CASEIRO'), 'Acha pelo código interno');
 await campoBusca.fill('');
 
-/* ---------- 6f) Inativar em lote, com a frase; o fabricado fica (inativa na Ficha) ---------- */
+/* ---------- 6f) Inativar em lote, com a frase; desde o Bloco B (10/12/2026) o fabricado também (a situação dele é do cadastro) ---------- */
 await p.getByRole('checkbox', { name: 'Selecionar PÃO DE QUEIJO TESTE', exact: true }).check();
 await p.getByRole('checkbox', { name: 'Selecionar BROA', exact: true }).check();
 ok((await p.locator('.lote').textContent()).includes('2 produto(s) selecionado(s)'), 'A barra da seleção conta os marcados');
@@ -285,14 +287,14 @@ ok((await janela().locator('.aviso-erro').textContent()).includes('Digite exatam
 await janela().getByRole('textbox').fill(Regras.fraseInativacao(2));
 await janela().getByRole('button', { name: 'Inativar', exact: true }).click();
 await janelaFechou();
-await avisoOkCom('1 produto(s) inativado(s). 1 fabricado(s) ficaram ativos');
-ok((await apiR('/produtos/item/' + criado.id)).status === 'inativo' && (await apiR('/produtos/item/p-broa')).status === 'ativo', 'No servidor: o produto inativou e o fabricado continua ativo');
-await quantasLinhas(4);
+await avisoOkCom('2 produto(s) inativado(s)');
+ok((await apiR('/produtos/item/' + criado.id)).status === 'inativo' && (await apiR('/produtos/item/p-broa')).status === 'inativo', 'No servidor: o produto e o fabricado inativaram');
+await quantasLinhas(3);
 await p.getByRole('button', { name: 'Inativos', exact: true }).click();
 await linhaProduto('PÃO DE QUEIJO TESTE').waitFor({ timeout: 15000 });
 ok(true, 'O produto inativado aparece em Inativos');
 await p.getByRole('button', { name: 'Ativos', exact: true }).click();
-await quantasLinhas(4);
+await quantasLinhas(3);
 
 /* ---------- 6g) Planilha dos preços por canal e colunas escolhidas ---------- */
 const [baixado] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Preços por canal' }).click()]);
@@ -334,8 +336,8 @@ for (const tela of ['solicitacao', 'cotacao', 'pedidos', 'conferencias', 'cadast
   await p.evaluate((t) => CicluzCompras.abrir(t), tela);
   ok(await p.locator('#compras-' + tela + '.show').count() === 1, 'Compras: ' + tela + ' abre no modo servidor');
 }
-await p.evaluate(() => CicluzProducao.abrir('fichas'));
-ok(await p.locator('#producao-fichas.show').count() === 1, 'Produção (Ficha Técnica, que lista os produtos) abre no modo servidor');
+await p.evaluate(() => CicluzProducao.abrir('pedidos'));
+ok(await p.locator('#producao-pedidos.show').count() === 1, 'Produção (Pedidos, que lista os produtos) abre no modo servidor');
 
 ok(erros.length === 0, 'Sem erros de JavaScript: ' + erros.join(' | '));
 await navegador.close();

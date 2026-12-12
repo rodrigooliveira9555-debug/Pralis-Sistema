@@ -26,6 +26,14 @@ describe("faltasDoEquipamento", () => {
     expect(faltasDoEquipamento({ ...gas, energia: undefined })).toEqual(["potência"]);
   });
 
+  it("P-86: móvel que não consome energia (armário, mesa) dispensa a potência; máquina sem energia não", () => {
+    const armario = { categoria: "MOB", usadoNaProducao: true, processoIds: ["p"], energia: "nenhuma", ciclos: [{ tipo: "discreto", unidade: "UTS", maximo: 20 }], utensilioIds: ["bem-assadeira"] };
+    expect(faltasDoEquipamento(armario)).toEqual([]);
+    expect(faltasDoEquipamento({ ...armario, categoria: "mobiliario" })).toEqual([]);
+    expect(faltasDoEquipamento({ ...armario, energia: undefined })).toEqual(["potência"]);
+    expect(faltasDoEquipamento({ ...armario, categoria: "MAC" })).toEqual(["potência"]);
+  });
+
   it("PT.04: o ciclo contado em utensílios exige utensílio; o ciclo em kg ou litro (masseira, fritadeira) e o contínuo dispensam", () => {
     expect(faltasDoEquipamento({ ...forno, utensilioIds: [] })).toEqual(["utensílios que entram nele"]);
     expect(faltasDoEquipamento({ ...forno, utensilioIds: ["bem-assadeira"] })).toEqual([]);
