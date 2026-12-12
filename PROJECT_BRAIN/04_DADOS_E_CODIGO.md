@@ -692,6 +692,18 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
   tela antiga já fazia (totais do recorte, soma das barras, ticket médio arredondado, "Ficou" do cancelamento parcial, reais do CSV) estão
   idênticas em `regras.ts` com teste. **Saiu:** `dist/cartao-api/{dados,filtros,paineis,detalhe,tela}.js` (o `cartao-api.css` fica).
   Teste: `tests/cartao-api-telas.mjs` (no `test:telas`) e `src/telas/cartao-api/regras.test.ts`.
+- **Fora do DP (12/12/2026, P-92): VND - Horário de Funcionamento** (Entradas › Cadastros Geral, `compras:horario-funcionamento`) em
+  `servidor/telas-site/src/telas/horario-funcionamento/`, no mesmo bundle. **Grava no aparelho, sem nada mudar:** a mesma chave
+  `cicluz-horarios-funcionamento-v2`, o mesmo JSON (o objeto lido é regravado com `JSON.stringify`: mesma ordem de campos, o que a tela não
+  conhece fica), por `localStorage.setItem` (o `cicluz-sync.js` percebe por aí); a v1 é convertida uma vez, na mesma condição (sem v2 e com v1
+  versão 1), ao carregar o bundle, e fica guardada; leitura que falha trava a gravação (`dados.ts`). Prova: `tests/dados/horario-funcionamento-gravado-pela-antiga.json`
+  é o que a tela antiga gravou, e o teste confere que a nova o lê, mostra e regrava byte a byte (e o mesmo para a conversão v1).
+  Ponte mantida com a mesma interface, publicada ao carregar o bundle (antes de quem a chama): `window.CicluzHorarioFuncionamento`
+  (`ponte.ts`: `abrir` para compras/modulo.js; `itens`, `textoDaFaixa`, `selo`, `novo(aoSalvar)` e `cartoesDasFaixas` para groups.js;
+  `itens` para caixa/dados.js e Vendas dos PDVs; `criarHorario` e `nomearFaixasSemNome` para compras/horarios-dos-caixas.js; `textoDosDias`,
+  `cruzamento` e `converterV1`). Regras idênticas em `regras.ts` com teste (textos, cruzamento, conversão, validação na mesma ordem de
+  mensagens, horário criado por código). **Saiu:** `dist/compras/horario-funcionamento.js`. Teste: `tests/horario-funcionamento-telas.mjs`
+  (no `test:telas`) e `src/telas/horario-funcionamento/regras.test.ts`.
 - Testes: `tests/checklist-telas.mjs`, `tests/desligamento-telas.mjs` (raiz, navegador), `servidor/telas-site/src/telas/regras.test.ts`,
   `servidor/tests/unidade/dp-checklist.test.ts` e `dp-telas-site.test.ts`.
 

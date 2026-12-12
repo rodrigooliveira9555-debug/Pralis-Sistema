@@ -213,7 +213,7 @@ Todos os outros `vz-` são **vazios** ("Área prevista…"), com o caminho "Grup
 | Cadastros Geral | VND - Tipos de Bandeiras Cartões | (vazia) | `ti-bandeiras` | `dist/groups.js` | Real, sincronizado (idem) |
 | Cadastros Geral | VND - Tipos de Operadoras Cartões | (vazia) | `ti-operadoras` | `dist/groups.js` + `dist/financeiro/operadoras-etapas.js` | Real, sincronizado (idem; taxas por vigência) |
 | Cadastros Geral | VND - Computadores | (vazia) | `ti-computadores` | `dist/groups.js` | Real, sincronizado (idem) |
-| Cadastros Geral | VND - Horário de Funcionamento | Horários com nome: dias da semana e feriado, hora de abrir e de fechar | `compras:horario-funcionamento` → `CicluzHorarioFuncionamento.abrir()` | `dist/compras/horario-funcionamento.js` | Real, **só no aparelho** (`cicluz-horarios-funcionamento-v2`, fora da lista sincronizada; v1 convertida uma vez e mantida como cópia). Regra de conflito entre horários: pendente (P-49) |
+| Cadastros Geral | VND - Horário de Funcionamento | Horários com nome: dias da semana e feriado, hora de abrir e de fechar | `compras:horario-funcionamento` → `CicluzHorarioFuncionamento.abrir()` | `servidor/telas-site/src/telas/horario-funcionamento/` (React, no `dist/dp/react/telas-dp.js`) | Real, no aparelho (`cicluz-horarios-funcionamento-v2`, sincronizada desde 29/11/2026, P-64; v1 convertida uma vez e mantida como cópia). Regra de conflito entre horários: pendente (P-49) |
 | Pastas Documentos | VND - Imagens Notas Vendas Lançadas | (vazia) | `vz-doc-…` | — | Vazio |
 | Pastas Documentos | VND - Contratos Clientes | (vazia) | `vz-doc-…` | — | Vazio |
 | Pastas Documentos | VND - Documentos Clientes | (vazia) | `vz-doc-…` | — | Vazio |
@@ -1838,7 +1838,6 @@ Campos: Empresa (leitura, da sessão), WhatsApp oficial da Gestão de Pessoas (o
 | `dist/compras/telas-recebimento.js` | MER - Pedidos a Receber (recebimento) e tela de estoque ("MER - Grupo Mercadorias") + Extrato. |
 | `dist/compras/telas-conferencia.js` | MER - Contagem de Estoque (conferência cega). |
 | `dist/compras/telas-cadastro.js` | MER - Catálogo e Preço-Base (catálogo fornecedor–produto, histórico, preço-base). |
-| `dist/compras/horario-funcionamento.js` | VND - Horário de Funcionamento (`cicluz-horarios-funcionamento-v2`). |
 | `dist/compras/convite-link.js` | "Enviar link de cadastro" (simulação; usado por VND - Clientes, RET - Patrimônios, colaborador). |
 | `dist/compras/campo-data.js` | Campo de data com calendário (`U.campoData`), ISO por dentro, DD/MM/AA na tela. |
 | `dist/contracts.js` | **Não é deste módulo**: é o *DES - Contrato de Trabalho* (colaborador), chave `cicluz-contratos-v1`. Citado aqui só para não confundir com contratos de fornecedor/cliente. |
@@ -2210,13 +2209,13 @@ Chaves do registro: `{ id 'cl-…', tipoPessoa fisica|juridica, cadastro simples
 - Documento só é gerado completo (`D.faltasDoContrato`): "Tem contrato?" marcado, nome/razão e documento da outra parte, empresa contratante/contratada, ≥ 1 atividade incluída, início da vigência, campos adicionais obrigatórios. Título: "Contrato de prestação de serviços" (fornecedor Serviço) ou "Contrato de fornecimento".
 - **Pastas de contratos** (só leitura, sem cópia): DES - Contratos Fornecedores (fornecedores com contrato de Serviço ou sem categoria), MER - Contratos Fornecedores (Produto ou sem categoria), VND - Contratos Clientes (`temDocumento`). Linha "Completo"/"Incompleto".
 
-### 4.14 VND - Horário de Funcionamento — `horario-funcionamento.js`
-- Chave `cicluz-horarios-funcionamento-v2` `{ version: 2, convertidoDaV1Em?, itens[] }`; v1 (um nome com dias e horas) convertida uma vez (cada horário vira uma faixa; sigla tirada do nome); v1 mantida. **Só neste aparelho** (não sincroniza). Horário **não é excluído**: só ativa/desativa.
+### 4.14 VND - Horário de Funcionamento — `servidor/telas-site/src/telas/horario-funcionamento/` (React desde 12/12/2026; antes `dist/compras/horario-funcionamento.js`)
+- Chave `cicluz-horarios-funcionamento-v2` `{ version: 2, convertidoDaV1Em?, itens[] }`; v1 (um nome com dias e horas) convertida uma vez (cada horário vira uma faixa; sigla tirada do nome); v1 mantida. Gravada no aparelho e sincronizada desde 29/11/2026 (P-64). Horário **não é excluído**: só ativa/desativa.
 - Item: `{ id 'hf-…', nome, identidade{ modo: sigla|icone, sigla (≤ 3 caracteres visíveis, maiúsculas), icone (id) }, faixas[{ id 'fx-…', dias[], abre 'HH:MM', fecha 'HH:MM' }], ativo, criadoEm }`.
 - Campos: **Nome do horário \*** (≥ 2, ≤ 60, único sem acento/caixa), **Identificador** (painel "3 caracteres" — nasce do nome e acompanha até ser digitado — ou "Ícone": relógio, ícones da padaria, ícones importados; guarda só o id), Situação do horário; cada **Faixa N**: **Dias \*** (Seg, Ter, Qua, Qui, Sex, Sáb, Dom, Feriado; chave = dia JS `0`=domingo … `6`, ou `"feriado"`), **Abre às \***, **Fecha às \*** (HH:MM, diferentes; fechar antes de abrir = dia seguinte); "Adicionar faixa", "Remover faixa".
 - Regra: duas faixas do mesmo horário **não podem se cruzar** no mesmo dia (domingo à noite entra na segunda; feriado é linha à parte). Mesmo dia em duas faixas é permitido (ex.: fechar no almoço).
 - Exibição: dias seguidos (3+) viram "Seg a Sex"; feriado por último.
-- **Pendente P-49**: qual horário vence quando dois horários ativos valem no mesmo dia. Nenhuma outra tela usa o horário hoje (busca: só `modulo.js` e o próprio arquivo).
+- **Pendente P-49**: qual horário vence quando dois horários ativos valem no mesmo dia. Quem lê a ponte `window.CicluzHorarioFuncionamento`: `compras/modulo.js` (abrir), `groups.js` (subgrupo de VND - Grupos de Vendas: escolha, selo, cartões das faixas, "Novo horário"), `caixa/dados.js` (Abertura de Caixa), `compras/horarios-dos-caixas.js` (cria e nomeia os horários `hf-caixa-*`) e Vendas dos PDVs.
 
 ### 4.15 Outros
 - **Ficha do fornecedor** (impressão/envio): só o que está no cadastro; "não é contrato nem documento assinado".

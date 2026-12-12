@@ -1,5 +1,19 @@
 # CICLUZ — referência de interface
 
+## VND - Horário de Funcionamento: a tela é React (12/12/2026, migração da tela em JavaScript, P-92)
+**Regra:** o cadastro de horários (Entradas › Cadastros Geral) abre a tela de `servidor/telas-site/src/telas/horario-funcionamento/` (bundle
+`dist/dp/react/telas-dp.js`), view `vnd-horario-funcionamento`, com o mesmo HTML, os mesmos textos e o mesmo visual de antes: moldura
+`CicluzComprasUI.criarTela`, janela padrão `U.dialogo` com o corpo em React, hora pelo `U.campoHora` do site, colunas recolhíveis, busca do
+rodapé, explicação da lista e a seta da linha (`createFinancialActions`) do site. Os botões "Excluir faixa" (com o segundo toque) e "Adicionar
+faixa" são a peça React `componentes/AcoesDaLista.tsx`, com o HTML de `botaoExcluirItem`/`botaoAdicionarItem`. Os cartões das faixas que
+VND - Grupos de Vendas mostra no subgrupo (`cartoesDasFaixas`) também são React. O CSS segue em `dist/compras/compras.css`, sem mudança;
+nenhum estilo novo. Conferido em 320/390/1024, claro e escuro, sem rolagem lateral; HTML igual ao da tela antiga com os atributos em ordem
+alfabética (lista, janela, cartões e o quadro do subgrupo em groups.js) e prints iguais (só o contorno animado da barra de baixo e o aviso que
+some variam, como entre duas rodadas da própria tela antiga) (`tests/horario-funcionamento-telas.mjs`, 146 verificações).
+Uma diferença, de propósito: ao trocar o Identificador para "Ícone", a linha **Ícone \*** passa a ter o ícone do campo como todas as linhas
+(a antiga só o tinha quando a janela já abria em Ícone). Os botões dos dias não perdem mais o foco ao serem tocados.
+**Substitui:** `dist/compras/horario-funcionamento.js`, que saiu.
+**Quem decidiu:** Rodrigo (P-92: Entradas Vendas inteira em React; CLAUDE.md seção 7).
 ## VND - API Cartões TNP / HORA / LI (Stone): a tela é React (12/12/2026, migração da tela em JavaScript, P-92)
 **Regra:** os três cartões Stone (Entradas › API) abrem a tela de `servidor/telas-site/src/telas/cartao-api/` (bundle `dist/dp/react/telas-dp.js`),
 uma view por negócio (`cartao-api-tnp-view`, `-hora-view`, `-lisboa-view`), com o mesmo HTML, os mesmos textos e o mesmo visual de antes:
@@ -2133,7 +2147,7 @@ A especificação técnica ("Informar especificação técnica?") fica na etapa 
 - Conferência de duas fontes lado a lado (Ponto): grupos de colunas "Ponto importado — Conplus" e "Ponto manual — Cicluz" na mesma tabela `.folha-tabela`, Colaborador/Dia fixo, `Aguardando importação Conplus` quando não há dado oficial, divergência marcada nos dois lados. O lado importado é só leitura; o manual tem histórico e responsável.
 
 ## VND - Horário de Funcionamento (25/11/2026)
-Pedido do Rodrigo. Cadastro em **Entradas › Cadastros Geral** (`dist/compras/horario-funcionamento.js`), no mesmo padrão de VND - Clientes: botão **Novo Horário**, linha com seta (editar, ativar e desativar; não exclui), um toque abre a edição, busca no rodapé. Cada horário tem **nome**, **dias em que vale** (Seg a Dom e Feriado, botões que ligam e desligam), **Abre às** e **Fecha às** (campo de hora com roleta) e **Situação** (quadro Ativo/Inativo). O nome não repete (sem diferenciar maiúsculas e acentos); abrir e fechar na mesma hora não vale; fechar depois da meia-noite é aceito e aparece como "(dia seguinte)". Cartão com ícone de relógio na cor de Entradas (a cor do cartão e da tela vem da lista de cartões de Entradas em `index.html`). Dados só neste aparelho (`cicluz-horarios-funcionamento-v1`, versão 1). Regra de qual horário vence quando dois batem no mesmo dia: **P-49** (doc 11).
+Pedido do Rodrigo. Cadastro em **Entradas › Cadastros Geral** (React desde 12/12/2026: `servidor/telas-site/src/telas/horario-funcionamento/`; antes `dist/compras/horario-funcionamento.js`), no mesmo padrão de VND - Clientes: botão **Novo Horário**, linha com seta (editar, ativar e desativar; não exclui), um toque abre a edição, busca no rodapé. Cada horário tem **nome**, **dias em que vale** (Seg a Dom e Feriado, botões que ligam e desligam), **Abre às** e **Fecha às** (campo de hora com roleta) e **Situação** (quadro Ativo/Inativo). O nome não repete (sem diferenciar maiúsculas e acentos); abrir e fechar na mesma hora não vale; fechar depois da meia-noite é aceito e aparece como "(dia seguinte)". Cartão com ícone de relógio na cor de Entradas (a cor do cartão e da tela vem da lista de cartões de Entradas em `index.html`). Dados só neste aparelho (`cicluz-horarios-funcionamento-v1`, versão 1). Regra de qual horário vence quando dois batem no mesmo dia: **P-49** (doc 11).
 
 ### Atualização (26/11/2026): horário com identificador e várias faixas — **supera** o desenho acima de um só par de horas por horário
 Pedido do Rodrigo. Cada horário agora tem **nome**, **identificador** e uma lista de **faixas**. Janela em quadros, linhas de 52 px no padrão da Nova Transferência:

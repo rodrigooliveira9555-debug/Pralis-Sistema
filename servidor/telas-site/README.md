@@ -103,3 +103,8 @@ arquivo dela; tela nova, arquivo novo (o registro junta sozinho). Regra completa
   de `CicluzComprasUI.criarTela` com as classes de Vendas dos PDVs; só lê `/api/cartoes*` (`lerDaApi`), datas pelo `U.campoData`, detalhe no
   popup das Vendas dos PDVs. Reaproveita as peças de `src/telas/vendas-pdv/` (seção, vazio, nota, número, linha de campo, blocos do detalhe).
   Saíram `dist/cartao-api/{dados,filtros,paineis,detalhe,tela}.js`; o `cartao-api.css` fica.
+- VND - Horário de Funcionamento (`CicluzHorarioFuncionamento`, Entradas › Cadastros Geral, fora do DP), em `src/telas/horario-funcionamento/`,
+  na moldura de `CicluzComprasUI.criarTela`, com a janela padrão (`U.dialogo`) de corpo em React e a hora pelo `U.campoHora`. **Grava no
+  aparelho** (`cicluz-horarios-funcionamento-v2`, mesmo JSON, mesma conversão da v1, em `dados.ts`) e publica a ponte com a mesma interface ao
+  carregar o bundle (`ponte.ts`; lida por groups.js, caixa/dados.js, compras/modulo.js, compras/horarios-dos-caixas.js e Vendas dos PDVs).
+  Saiu `dist/compras/horario-funcionamento.js`.
