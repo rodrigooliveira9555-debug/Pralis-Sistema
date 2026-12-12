@@ -1,4 +1,4 @@
-/* VND - API Cartões (Entradas › API). Usa os quadros, campos e tabela do Compras (compras.css) e o desenho das Vendas
+/* VND - API Cartões (Entradas › API; a tela é React, servidor/telas-site/src/telas/cartao-api). Usa os quadros, campos e tabela do Compras (compras.css) e o desenho das Vendas
    dos PDVs (vendas-pdv.css: abas, Sincronizar, placas do resumo, barras e popup). Aqui só o que é desta tela. */
 
 /* Filtros: atalhos do período e as duas datas numa linha; a busca e os botões na de baixo. */

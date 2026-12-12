@@ -6,14 +6,14 @@ import type { Venda } from "./tipos.ts";
 // (como vêm da API, só formatados); cancelada, o motivo. Mesmo HTML da tela antiga (dist/vendas-pdv/tela.js, detalhe).
 
 const Nota = ({ children }: { children: ReactNode }) => <p className="profiles-note">{children}</p>;
-const Bloco = ({ titulo, children }: { titulo: string; children: ReactNode }) => (
+export const Bloco = ({ titulo, children }: { titulo: string; children: ReactNode }) => (
   <section className="vendas-pdv-detalhe-bloco">
     <h3>{titulo}</h3>
     {children}
   </section>
 );
-type Par = [string, string, boolean?];
-const Linhas = ({ pares }: { pares: Par[] }) => (
+export type Par = [string, string, boolean?];
+export const Linhas = ({ pares }: { pares: Par[] }) => (
   <dl className="vendas-pdv-detalhe-linhas">
     {pares.map(([t, v, forte], i) => (
       <div key={i} className={forte ? "forte" : undefined}>

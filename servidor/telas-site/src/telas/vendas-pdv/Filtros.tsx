@@ -24,7 +24,15 @@ let maisAberto = false;
 const svg = (desenho: string) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + desenho + "</svg>";
 
 /** A linha de campo do site (U.campo): o ícone pelo nome do campo, o rótulo e o controle. */
-function Linha({ rotulo, children, ref }: { rotulo: string; children?: ReactNode; ref?: Ref<HTMLLabelElement> }) {
+export function Linha({
+  rotulo,
+  children,
+  ref,
+}: {
+  rotulo: string;
+  children?: ReactNode;
+  ref?: Ref<HTMLLabelElement>;
+}) {
   const desenho = site().CicluzComprasUI?.iconeDoCampo?.(rotulo) ?? "";
   return (
     <label className="compras-campo" ref={ref}>
@@ -35,7 +43,7 @@ function Linha({ rotulo, children, ref }: { rotulo: string; children?: ReactNode
   );
 }
 /** Linha com um controle pronto do site (a caixa da data ou da hora). */
-function LinhaDoSite({ rotulo, no }: { rotulo: string; no: HTMLElement | undefined }) {
+export function LinhaDoSite({ rotulo, no }: { rotulo: string; no: HTMLElement | undefined }) {
   const linha = useRef<HTMLLabelElement>(null);
   useLayoutEffect(() => {
     if (!no || !linha.current) return;

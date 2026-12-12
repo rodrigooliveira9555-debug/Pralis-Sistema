@@ -394,9 +394,11 @@ type Janela = Window & {
   };
   /**
    * Popup só de leitura de Vendas dos PDVs (src/telas/vendas-pdv/Popup.tsx, antes dist/vendas-pdv/popup.js): montar desenha o corpo; Esc,
-   * o fundo e Fechar fecham. Publicado por este bundle para as telas em JavaScript (extrato-tnp/detalhe.js, cartao-api/detalhe.js).
+   * o fundo e Fechar fecham. Publicado por este bundle para a tela em JavaScript extrato-tnp/detalhe.js (as React importam direto).
    */
   CicluzVendasPdvPopup?: { abrir(o: OpcoesDoPopup): () => void };
+  /** VND - API Cartões TNP / HORA / LI (src/telas/cartao-api): o menu de Entradas › API lê os cartões e abre pela fonte (index.html). */
+  CicluzCartaoApi?: { cards(): string[][]; abrir(id: string): void };
   /** VND - API Vendas Geral TNP (src/telas/vendas-pdv): o menu de Entradas › API lê os cartões e abre pelo id (index.html). */
   CicluzVendasPdv?: { cards(): string[][]; abrir(id: string): void };
   /** Os dados de Vendas dos PDVs (src/telas/vendas-pdv/dados.ts); groups.js lê estado.opcoes.pdvs e chama carregarOpcoes(). */

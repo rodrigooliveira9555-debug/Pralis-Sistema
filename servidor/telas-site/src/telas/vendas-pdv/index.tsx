@@ -5,10 +5,10 @@ import { DADOS } from "./dados.ts";
 import { abrirPopup } from "./Popup.tsx";
 import { COR, COR_TEXTO, VendasTela } from "./VendasTela.tsx";
 
-// VND - API Vendas Geral TNP / Sistema Criare (Entradas › API). Publica, já ao carregar o bundle (antes de extrato-tnp/ e cartao-api/):
+// VND - API Vendas Geral TNP / Sistema Criare (Entradas › API). Publica, já ao carregar o bundle (antes de extrato-tnp/):
 //   - window.CicluzVendasPdv: cards() e abrir("relatorio"), que o menu do site chama (dist/index.html: menuCardsOf e openSection com
 //     "vendas-pdv:relatorio"); o endereço #/entradas-vendas/api/vendas-pdv-relatorio e o atalho PDV do menu rápido passam pelo mesmo cartão;
-//   - window.CicluzVendasPdvPopup: o popup só de leitura (extrato-tnp/detalhe.js, cartao-api/detalhe.js e a Comandas em React);
+//   - window.CicluzVendasPdvPopup: o popup só de leitura (extrato-tnp/detalhe.js; as telas React, Comandas e Cartões, importam Popup.tsx);
 //   - window.CicluzVendasPdvDados: os dados (groups.js, VND - Grupos de Vendas › Nome histórico, lê estado.opcoes.pdvs).
 // Moldura das telas do Compras (CicluzComprasUI.criarTela), criada na primeira abertura; o React desenha o corpo.
 // Antes: dist/vendas-pdv/ (dados.js, filtros.js, popup.js e tela.js), removidos na migração de 12/12/2026; vendas-pdv.css continua lá.

@@ -4,8 +4,8 @@ import { flushSync } from "react-dom";
 import type { OpcoesDoPopup } from "../../site/globais.ts";
 
 // Popup só de leitura (24/11/2026, pedido do Marco): o detalhe abre por cima da lista, sem virar outra tela. Publicado em
-// window.CicluzVendasPdvPopup para as telas em JavaScript (extrato-tnp/detalhe.js, cartao-api/detalhe.js) e as React (Vendas dos PDVs,
-// Sistema comandas). Não é <dialog> de propósito: no S2 toda <dialog> aberta vira tela cheia (people-header-pilot.js). É para CONSULTA
+// window.CicluzVendasPdvPopup para a tela em JavaScript extrato-tnp/detalhe.js; as React (Vendas dos PDVs, Cartões Stone,
+// Sistema comandas) importam este arquivo. Não é <dialog> de propósito: no S2 toda <dialog> aberta vira tela cheia (people-header-pilot.js). É para CONSULTA
 // (nada se edita nem se salva); janelas de cadastro continuam sendo U.dialogo.
 // Acessível: role="dialog" + aria-modal, foco vai para o Fechar e fica preso dentro, Esc e o fundo fecham, o foco volta a quem abriu.
 // Movimento: entra subindo 8 px com fade (180 ms, vendas-pdv.css); sem movimento com prefers-reduced-motion.

@@ -4,10 +4,11 @@ import type { ErroApi, ListaVendas, Opcoes, Totais } from "./tipos.ts";
 // Leituras de /api/vendas-pdv (servidor/api/src/vendas-pdv), com o cookie da sessão do site. Mesmo contrato que a tela antiga usava por
 // CicluzSync.api: resposta { data }, erro com o status, o título e os detalhes do servidor. Nada fica no aparelho.
 
-async function ler<T>(caminho: string): Promise<T> {
+/** Lê um endereço da API ("/api/…"): devolve o data da resposta ou lança o ErroApi. A tela dos cartões Stone (cartao-api) usa a mesma. */
+export async function lerDaApi<T>(endereco: string): Promise<T> {
   let r: Response;
   try {
-    r = await fetch("/api/vendas-pdv" + caminho, { credentials: "same-origin" });
+    r = await fetch(endereco, { credentials: "same-origin" });
   } catch {
     throw { status: 0, message: "Sem conexão com o servidor." } satisfies ErroApi;
   }
@@ -26,6 +27,8 @@ async function ler<T>(caminho: string): Promise<T> {
     } satisfies ErroApi;
   return (j && "data" in j ? j.data : j) as T;
 }
+
+const ler = <T>(caminho: string) => lerDaApi<T>("/api/vendas-pdv" + caminho);
 
 export const lerSituacao = () => ler<{ configurada: boolean }>("/situacao");
 export const lerOpcoes = () => ler<Opcoes>("/opcoes");

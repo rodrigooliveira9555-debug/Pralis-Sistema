@@ -78,14 +78,14 @@ type Retrato = Pick<
 /** O que é lido uma vez por montagem (abrir, trocar de aba, limpar): os grupos de vendas e o aviso dos subgrupos sem bem. */
 type Montagem = { vez: number; grupos: GrupoDeVendas[]; soComputador: string[] };
 
-const Vazio = ({ titulo, texto }: { titulo: string; texto?: string }) => (
+export const Vazio = ({ titulo, texto }: { titulo: string; texto?: string }) => (
   <div className="compras-vazio">
     <b>{titulo}</b>
     {texto ? <p>{texto}</p> : null}
   </div>
 );
-const Nota = ({ texto }: { texto: string }) => <p className="profiles-note">{texto}</p>;
-function Secao({
+export const Nota = ({ texto }: { texto: string }) => <p className="profiles-note">{texto}</p>;
+export function Secao({
   titulo,
   contador,
   acoes,
@@ -112,7 +112,7 @@ function Secao({
   );
 }
 
-function NumeroGrande({
+export function NumeroGrande({
   rotulo,
   valor,
   detalhe,
