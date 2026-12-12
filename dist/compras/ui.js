@@ -1227,7 +1227,6 @@
     const cab = janela && janela.querySelector(':scope > .panel > .head');
     if (!cab) return;
     cab.classList.remove('cabecalho-cartao', 'cabecalho-cartao-cor-escura');
-    cab.querySelectorAll(':scope > .cabecalho-cartao-botao').forEach((b) => b.remove());
   }
   function topoDoCartao(form) {
     let tentativas = 0;
@@ -1235,24 +1234,11 @@
       const janela = form.closest('dialog, .view'); const cab = janela && janela.querySelector(':scope > .panel > .head');
       if (!cab) { if (++tentativas < 60) requestAnimationFrame(montar); return; }
       if (cab.classList.contains('cabecalho-cartao')) return;
-      const circulo = (classe, rotulo, desenho, alvo) => { const b = el('button', 'cabecalho-cartao-botao ' + classe); b.type = 'button'; b.title = rotulo; b.setAttribute('aria-label', rotulo); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + desenho + '</svg>'; b.onclick = () => { const x = janela.querySelector(alvo); if (x) x.click(); }; return b; };
       cab.classList.add('cabecalho-cartao');
       // Letra do cabeçalho pelo contraste com a cor da tela (WCAG): escura no amarelo, verde e vermelho; branca no roxo e no azul.
       if (corEscura(getComputedStyle(janela).getPropertyValue('--menu-accent'))) cab.classList.add('cabecalho-cartao-cor-escura');
-      // Voltar, depois o ícone da origem (o do cartão do menu de onde a tela veio) e o nome (Rodrigo, 11/12/2026).
-      cab.prepend(circulo('voltar', 'Voltar', '<path d="m15 5-7 7 7 7"/>', '.people-back-control'));
-      // Encolher / mostrar o cabeçalho (Rodrigo, 11/12/2026): o botão sai da barra de baixo e fica no lugar do "…" de cima (o "…" segue na barra de
-      // baixo). Encolhido, o cabeçalho some; o mesmo botão passa para o canto de cima do cartão de etapas, para dar para abrir de novo.
-      const recolher = circulo('recolher', 'Ocultar cabeçalho superior', '<path d="m5 15 7-7 7 7"/>', '.people-header-toggle');
-      const posicionar = () => {
-        const encolhido = janela.classList.contains('people-top-hidden');
-        const rotulo = encolhido ? 'Mostrar cabeçalho superior' : 'Ocultar cabeçalho superior';
-        recolher.title = rotulo; recolher.setAttribute('aria-label', rotulo); recolher.setAttribute('aria-expanded', String(!encolhido));
-        const cartao = janela.querySelector('.stepper-anel');
-        if (encolhido && cartao) cartao.append(recolher); else cab.append(recolher);
-      };
-      recolher.addEventListener('click', () => requestAnimationFrame(posicionar));
-      cab.append(recolher);
+      // Sem botões no cabeçalho (Rodrigo, 12/12/2026): o ícone da origem e o nome ficam à esquerda, a 12 da borda. Voltar fica só na barra de baixo;
+      // o encolher deu lugar ao Fixo / Solto do cartão das etapas.
     };
     montar();
   }

@@ -1792,7 +1792,6 @@ body :is(#sector-view, .view, dialog, .dialog).people-top-hidden .stepper-cartao
    deles 12; nome do campo 14 negrito; o que se digita 14 normal; nome que sobe e explicação 10; texto da chave e dos cartões de escolha 12. */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) { --linha-altura: 60px; --ui-input-size: 14px; --ui-subtitle: 12px; --ui-subtitle-line: 14px; --ui-title-line: 16px; --ui-title-weight: 700; --shell-head-min: 60px; }
 body :is(dialog, .view:has(.compras-secao.secao-faixa, .padrao-cadastro)).app-screen-shell:has(.stepper-anel) > .panel > .head.cabecalho-cartao:not(#nao-existe) { --shell-head-pad: 12px; --shell-head-pad-top: 12px; --shell-head-gap: 12px; }
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .cabecalho-cartao-botao { width: 36px; height: 36px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) :is(.compras-redondo, .shortcut-circle) { --circle-size: 36px; --row-action-size: 36px; width: 36px; height: 36px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel .stepper-cartao-num { width: 24px; height: 24px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel [class*=prox] { font-size: 12px; line-height: 16px; }
@@ -1810,8 +1809,6 @@ body :is(dialog, .view:has(.compras-secao.secao-faixa, .padrao-cadastro)).app-sc
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > :is(.account-status, .compras-interruptor):has(.compras-campo-icone) > small { padding-left: 30px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > .compras-campo > :not(.compras-rotulo, .compras-campo-icone, .compras-selecao-selo, .compras-folha):not(small) { margin-right: 11px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .padrao-cadastro .compras-fieldset > .account-status:not(.compras-tipo-pessoa):has(> .account-status-row):has(> small) { grid-template-columns: 18px minmax(0, 1fr) auto; column-gap: 12px; padding-left: 16px; padding-right: 11px; }
-.stepper-anel:has(> .cabecalho-cartao-botao.recolher) { position: relative; }
-.stepper-anel > .cabecalho-cartao-botao.recolher { position: absolute; top: 8px; right: 14px; } /* na altura do selo "Etapa N de M", acima do anel */
 /* Experimento no Novo cliente (Rodrigo, 12/12/2026): espaço padrão 10 no cartão de etapas e nos cartões PF/PJ */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel { padding: 12px; gap: 12px; } /* selo 12 do topo e da lateral; 12 até o "Agora" e até a linha de baixo */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel .stepper-cartao-rodape { padding-top: 12px; }
@@ -1826,7 +1823,6 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel .stepper-cartao-num:is(.feita, .atual) { background: var(--menu-accent, #eab308); color: var(--texto-vazado, #fff); box-shadow: 0 0 0 2px var(--texto-vazado, #fff); }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel .stepper-cartao-num.feita { font-size: 0; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel .stepper-cartao-num.feita::before { content: ""; position: absolute; inset: 0; margin: auto; width: 12px; height: 12px; background: var(--texto-vazado, #fff); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat; }
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel > .cabecalho-cartao-botao.recolher { top: 5px; right: 12px; } /* centrado no selo, 12 da lateral */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cartao { padding: 7px 13px 7px 7px; } /* borda 1 + 7 (+13 à direita): o mesmo lugar do marcado, sem pular */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cartao[data-marcado=true] { padding: 6px 12px 6px 6px; } /* ícone a 6 de dentro da borda (em cima, embaixo e à esquerda); marca a 12 da direita (Rodrigo, 12/12/2026) */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cab { gap: 12px; min-height: 36px; } /* 12 do ícone ao texto e do texto à marca */
@@ -1854,9 +1850,6 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .account-status-row > .account-status-switch + .account-status-text { position: absolute; top: calc(50% - 12px); left: 24px; width: 48px; min-width: 0; height: 24px; margin: 0; padding: 0; display: grid; place-items: center; text-align: center; font: 400 12px/16px var(--ui-font); color: var(--layout-ink, #606066); pointer-events: none; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > .account-status.compras-tipo-pessoa { padding-top: 12px; padding-bottom: 12px; } /* Tipo de cliente: 10 da borda de cima até o título e 10 do fim dos cartões até a linha (Rodrigo, 12/12/2026) */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-pessoa .compras-tipo-cartoes { margin-bottom: 0; }
-.cabecalho-cartao-botao.recolher svg { transition: transform .2s; }
-.people-top-hidden .cabecalho-cartao-botao.recolher svg { transform: rotate(180deg); }
-body :is(#sector-view, .view, dialog, .dialog).app-screen-shell:has(.cabecalho-cartao-botao.recolher):is(:not(.people-top-hidden), :has(.stepper-anel)) .people-bottom-header button.people-header-toggle { display: none; }
 .stepper-anel-wrap::before { height: calc(40px + (100% - 10px) / 2); border-radius: 0; background: var(--menu-accent, #eab308); } /* Cabeçalho principal (a cor) e cabeçalho secundário (o cartão branco de etapas), Rodrigo 11/12/2026: a cor é um retângulo de cantos retos, de ponta a ponta, que desce até a METADE do cabeçalho secundário (100% = cartão + 10 px de respiro embaixo) */
 /* Topo da janela com o cartão de etapas (Rodrigo, 11/12/2026; PILOTO, ui.js > topoDoCartao): círculo de Voltar à esquerda, nome e caminho, círculo de
    Mais atalhos (3 pontos) à direita, como no modelo B; o ícone da origem sai do cabeçalho (ui.js), o Voltar ocupa o lugar dele. */
@@ -1864,9 +1857,6 @@ body :is(#sector-view, .view, dialog, .dialog).app-screen-shell:has(.cabecalho-c
 dialog .panel:has(> .head.cabecalho-cartao) > .content { scrollbar-width: none; } /* sem a barra de rolagem lateral; a tela continua rolando com o dedo, a roda e o teclado (Rodrigo, 11/12/2026) */
 dialog .panel:has(> .head.cabecalho-cartao) > .content::-webkit-scrollbar { display: none; }
 :is(dialog, .view) .panel > .head.cabecalho-cartao > .header-identity { flex: 1 1 auto; min-width: 0; }
-.cabecalho-cartao-botao { flex: none; display: grid; place-items: center; width: 34px; height: 34px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: rgb(255 255 255 / .22); color: #fff; cursor: pointer; }
-.cabecalho-cartao-botao svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.cabecalho-cartao-botao:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 /* Tema claro (Rodrigo, 11/12/2026): o nome e o caminho no mesmo cinza e na mesma letra do cartão de etapas; os botões redondos em amarelo
    clarinho, que fica na cor cheia do cabeçalho ao passar o mouse. O branco do texto vem de --theme-surface (people-header-pilot.css): troca-se a variável. */
 body:not(.dark-theme) :is(dialog, .view) .panel > .head.cabecalho-cartao { --theme-surface: var(--layout-ink, #27272a); }
@@ -1897,10 +1887,9 @@ body :is(dialog, .view:has(.compras-secao.secao-faixa, .padrao-cadastro)).app-sc
 /* BOTÕES REDONDOS DO CABEÇALHO (Rodrigo, 11/12/2026, padrão; volta ao círculo no tom claro, que supera o "só contorno"): no cabeçalho da tela e no da
    folha que expande (UF, datas, escolhas), o círculo fica no tom claro da cor da tela (30% sobre o branco) com o ícone no cinza do texto; ao passar o
    mouse, o círculo fica cheio na cor da tela e o ícone e um contorno de 2 px ficam VAZADOS (--texto-vazado: branco no dia, o fundo escuro na noite). */
-body:not(.dark-theme) :is(.cabecalho-cartao-botao, .compras-folha-cab .compras-folha-botao) { background: color-mix(in srgb, var(--menu-accent, #eab308) 30%, #fff); color: var(--layout-ink, #27272a); transition: background-color .15s, color .15s, box-shadow .15s; }
+body:not(.dark-theme) .compras-folha-cab .compras-folha-botao { background: color-mix(in srgb, var(--menu-accent, #eab308) 30%, #fff); color: var(--layout-ink, #27272a); transition: background-color .15s, color .15s, box-shadow .15s; }
 body.dark-theme .compras-folha-cab .compras-folha-botao { background: rgb(255 255 255 / .22); color: #fff; }
-@media (hover: hover) { body :is(.cabecalho-cartao-botao, .compras-folha-cab .compras-folha-botao):hover { background: var(--menu-accent, #eab308); color: var(--texto-vazado, #fff); box-shadow: inset 0 0 0 2px var(--texto-vazado, #fff); } }
-body:not(.dark-theme) .cabecalho-cartao-botao:focus-visible { outline-color: var(--layout-ink, #27272a); }
+@media (hover: hover) { body .compras-folha-cab .compras-folha-botao:hover { background: var(--menu-accent, #eab308); color: var(--texto-vazado, #fff); box-shadow: inset 0 0 0 2px var(--texto-vazado, #fff); } }
 /* FOLHA QUE EXPANDE (Rodrigo, 11/12/2026, padrão): o cabeçalho dela é um retângulo na cor da tela, com o nome vazado, como o cabeçalho principal. */
 body .compras-folha-cab { background: var(--menu-accent, #eab308); border-bottom-color: transparent; }
 body .compras-folha-cab .compras-folha-titulo { color: var(--texto-vazado, #fff); font-weight: 600; }
@@ -1915,8 +1904,8 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 /* Barra de baixo com 60 (Rodrigo, 12/12/2026), no mesmo desenho do quadro das linhas: botões de 36 a 12 das bordas e 6 entre eles (era 12; Rodrigo, 12/12/2026), o símbolo do meio
    com 36 de diâmetro e o canto redondo de 30 (o círculo de 36 a 12 da borda, concêntrico, como os quadros). Onde os 11 botões de 36 não cabem
    (telas estreitas), ficam os tamanhos menores de antes, com a mesma altura e o mesmo respiro de 12. O vidro (Liquid Glass) é o de people-header-pilot.css. */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header { min-height: 48px; padding: 0 5px; border-radius: 24px; corner-shape: round; } /* 48 = 6 + 36 + 6 por fora (5 + o fio de 1 da borda); canto 6 + 18 = 24, concêntrico com os botões (Rodrigo, 12/12/2026; era 60 com 12 da lateral) */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell :is(.people-footer-left, .people-footer-right) { min-height: 46px; padding: 5px 0; } /* os lados seguiam com 58 (8 + 42) e seguravam a barra em 60 */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header { min-height: 60px; padding: 0 11px; border-radius: 30px; corner-shape: round; } /* 60 = 12 + 36 + 12 por fora (11 + o fio de 1 da borda), canto 12 + 18 = 30 (Rodrigo, 12/12/2026: volta ao 60, com 6 entre os ícones); canto 6 + 18 = 24, concêntrico com os botões (Rodrigo, 12/12/2026; era 60 com 12 da lateral) */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell :is(.people-footer-left, .people-footer-right) { min-height: 58px; padding: 11px 0; } /* os lados seguiam com 58 (8 + 42) e seguravam a barra em 60 */
 @media (min-width: 540px) {
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header { grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr); gap: 0 12px; }
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header :is(.people-footer-left, .people-footer-right, .people-bottom-extras) { gap: 6px; }
@@ -1959,7 +1948,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 /* Menu de escolha (ex.: Regime tributário) no padrão 10, em teste no Novo cliente (Rodrigo, 12/12/2026): busca a 10 do cabeçalho e da lista,
    10 da busca ao botão de abrir/fechar; lista com canto 20; linhas de 36, marca a 10 da borda e 10 até o texto 14 sem negrito. */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa .escolha-barra { padding-top: 12px; padding-bottom: 12px; gap: 12px; }
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa .compras-escolha-itens { border-radius: calc(20px * var(--canto-k, 1)); corner-shape: var(--ui-canto, round); }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa .compras-escolha-itens { border-radius: 30px; corner-shape: round; } /* mesmo canto dos quadros: 30 redondo (Rodrigo, 12/12/2026) */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa .compras-escolha-itens > .compras-hier-linha { min-height: 36px; height: 36px; padding: 0 11px; gap: 12px; } /* 11 + 1 de borda do quadro = 12 */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa .compras-escolha-itens > .compras-hier-linha .compras-hier-texto, body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa .compras-escolha-itens > .compras-hier-linha .compras-hier-texto > b { font: 400 14px/18px var(--ui-font); }
 /* Calendário da data (modo grade) no mesmo padrão, em teste no Novo cliente (Rodrigo, 12/12/2026): 20 do bloco de cima até o nome (Dia, Mês),
@@ -2023,5 +2012,8 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel > .stepper-cartao-fixar { grid-row: 1; grid-column: 1; justify-self: end; margin: 0; border: 0; cursor: pointer; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel > .stepper-cartao-fixar[aria-pressed="false"] { background: var(--botao-cinza); }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel > .stepper-cartao-fixar[aria-pressed="false"] svg { background: var(--bola-cinza); }
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel:has(> .cabecalho-cartao-botao.recolher) > .stepper-cartao-fixar { margin-right: 48px; } /* com o cabeçalho encolhido, o botão de mostrar fica no canto */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog).cabecalho-solto .stepper-cartao-wrap { position: relative; top: auto; }
+/* Entre o último bloco e os botões Cancelar / Avançar, a mesma medida de bloco a bloco (Rodrigo, 12/12/2026): 24 + 20 (o título) + 6 = 50. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-form-rodape { margin-top: -8px; } /* o formulário já deixa 58 antes do rodapé (espaços da grade e o aviso de erro vazio); −8 fecha em 50 */
+/* O encolher, agora o último da direita na barra de baixo (Rodrigo, 12/12/2026), com o mesmo contorno redondo dos outros botões. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header button.people-header-toggle { border: 1px solid var(--vidro-borda-botao, rgba(110, 110, 125, .35)); color: var(--navigation-ink, #8a8993); }
