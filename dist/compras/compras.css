@@ -1784,9 +1784,9 @@ body :is(#sector-view, .view, dialog, .dialog).people-top-hidden .stepper-cartao
 /* RESPIRO DO NOVO CLIENTE (Rodrigo, 11/12/2026, teste só nesta tela, a que usa o cartão de etapas modelo B): laterais de 10 px (eram 14);
    do bloco de cima (ou do cartão de etapas) até o título do bloco seguinte, 20 px (eram 33 e 35); do título até o bloco, 5 px como antes. */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) { --tela-respiro: 12px; }
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-etapa > .compras-fieldset { margin-top: 26px; }
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-etapa > .compras-fieldset:first-child { margin-top: 28px; }
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > legend { bottom: calc(100% + 7px); } /* 6 do título até o bloco (7 − 1 da borda) */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-etapa > .compras-fieldset { margin-top: 44px; } /* 36 até o título + 20 do título + 12 até o bloco = 68 (Rodrigo, 12/12/2026) */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-etapa > .compras-fieldset:first-child { margin-top: 46px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > legend { bottom: calc(100% + 13px); } /* 12 do título até o bloco (13 − 1 da borda) */
 /* NOVO PADRÃO DE MEDIDAS (Rodrigo, 11/12/2026, em teste só no Novo cliente): lateral 10; borda do bloco → ícone 10; ícone 24×24; ícone → texto 10;
    linha 50; cabeçalho 10 + 50 + 10; botão redondo com função 36×36; número da etapa 24×24; título do cabeçalho e da etapa 16 negrito; frase embaixo
    deles 12; nome do campo 14 negrito; o que se digita 14 normal; nome que sobe e explicação 10; texto da chave e dos cartões de escolha 12. */
@@ -2013,7 +2013,11 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel > .stepper-cartao-fixar[aria-pressed="false"] { background: var(--botao-cinza); }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel > .stepper-cartao-fixar[aria-pressed="false"] svg { background: var(--bola-cinza); }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog).cabecalho-solto .stepper-cartao-wrap { position: relative; top: auto; }
-/* Entre o último bloco e os botões Cancelar / Avançar, a mesma medida de bloco a bloco (Rodrigo, 12/12/2026): 24 + 20 (o título) + 6 = 50. */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-form-rodape { margin-top: -8px; } /* o formulário já deixa 58 antes do rodapé (espaços da grade e o aviso de erro vazio); −8 fecha em 50 */
+/* Entre o último bloco e os botões Cancelar / Avançar, a mesma medida de bloco a bloco (Rodrigo, 12/12/2026): 36 + 20 (o título) + 12 = 68. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-form-rodape { margin-top: 10px; } /* o formulário já deixa 58 antes do rodapé (espaços da grade e o aviso de erro vazio); +10 fecha em 68, a mesma medida de bloco a bloco */
 /* O encolher, agora o último da direita na barra de baixo (Rodrigo, 12/12/2026), com o mesmo contorno redondo dos outros botões. */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header button.people-header-toggle { border: 1px solid var(--vidro-borda-botao, rgba(110, 110, 125, .35)); color: var(--navigation-ink, #8a8993); }
+/* Cabeçalho principal escondido (Solto ao rolar, ou encolhido na barra de baixo): o cartão das etapas fica a 12 do topo, com a faixa da cor
+   do cabeçalho por cima dele (Rodrigo, 12/12/2026). */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog).people-top-hidden:not(.cabecalho-solto):has(.stepper-anel) .stepper-cartao-wrap { top: -2px; margin-top: -2px; } /* preso: 12 da borda de cima (o top conta a partir do respiro de 14 da área) */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog).people-top-hidden.cabecalho-solto:has(.stepper-anel) .stepper-cartao-wrap { margin-top: 7px; } /* solto: o cabeçalho some depois de rolar 9; nesse momento o cartão fica a 12 do topo e depois segue com os blocos */
