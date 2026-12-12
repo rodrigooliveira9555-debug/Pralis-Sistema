@@ -1915,7 +1915,8 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 /* Barra de baixo com 60 (Rodrigo, 12/12/2026), no mesmo desenho do quadro das linhas: botões de 36 a 12 das bordas e 6 entre eles (era 12; Rodrigo, 12/12/2026), o símbolo do meio
    com 36 de diâmetro e o canto redondo de 30 (o círculo de 36 a 12 da borda, concêntrico, como os quadros). Onde os 11 botões de 36 não cabem
    (telas estreitas), ficam os tamanhos menores de antes, com a mesma altura e o mesmo respiro de 12. O vidro (Liquid Glass) é o de people-header-pilot.css. */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header { min-height: 60px; padding: 0 12px; border-radius: 30px; corner-shape: round; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header { min-height: 48px; padding: 0 5px; border-radius: 24px; corner-shape: round; } /* 48 = 6 + 36 + 6 por fora (5 + o fio de 1 da borda); canto 6 + 18 = 24, concêntrico com os botões (Rodrigo, 12/12/2026; era 60 com 12 da lateral) */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell :is(.people-footer-left, .people-footer-right) { min-height: 46px; padding: 5px 0; } /* os lados seguiam com 58 (8 + 42) e seguravam a barra em 60 */
 @media (min-width: 540px) {
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header { grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr); gap: 0 12px; }
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header :is(.people-footer-left, .people-footer-right, .people-bottom-extras) { gap: 6px; }
@@ -1933,7 +1934,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-cab .compras-folha-titulo { font: 700 16px/20px var(--ui-font); } /* título do menu secundário em negrito (Rodrigo, 12/12/2026) */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-cabecalho { gap: 12px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-cabecalho > .compras-rotulo { padding-left: 0; }
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-rodas { --cel: 36px; --gap: 6px; column-gap: 12px; } /* 6 entre as linhas (Rodrigo, 12/12/2026) */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-rodas { --cel: 48px; --gap: 6px; column-gap: 12px; } /* linhas de 48 com letra 14 (Rodrigo, 12/12/2026; eram 36), 6 entre as linhas */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-aniv-painel .compras-grade-escolha.compras-hora-lista { padding-left: 0; padding-right: 0; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-grade-celula { height: var(--cel); min-height: var(--cel); font: 400 14px/18px var(--ui-font); }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-faixa { left: 0; right: 0; gap: 12px; font: 400 14px/18px var(--ui-font); }
