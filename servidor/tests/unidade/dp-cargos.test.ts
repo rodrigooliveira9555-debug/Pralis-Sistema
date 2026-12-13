@@ -125,6 +125,16 @@ describe("servidor: o nível profissional do cargo vai para a tabela", () => {
     ]);
   });
 
+  it("guarda o id que postos e pessoas usam: o próprio do cadastrado (sem ele, a chave) e o ref:N do de referência", () => {
+    const linhas = lerCargos(catalogo, [locais[0], { nome: "Sem Id" }], {});
+    expect(linhas.map((l) => [l.chave, l.cargoId])).toEqual([
+      ["local:0", "a1"],
+      ["local:1", "local:1"],
+      ["ref:0", "ref:0"],
+      ["ref:1", "ref:1"]
+    ]);
+  });
+
   it("valor fora da escala vira vazio na tabela, sem derrubar a projeção dos outros cargos", () => {
     const linhas = lerCargos(catalogo, [{ ...locais[0], nivel: "mestre" }, { ...locais[1], nivel: 3 }], {});
     expect(linhas.slice(0, 2).map((l) => l.nivel)).toEqual([null, null]);

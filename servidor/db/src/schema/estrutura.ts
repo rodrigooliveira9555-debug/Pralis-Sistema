@@ -72,7 +72,10 @@ export const cargos = pgTable(
     cor: text("cor"),
     // Nível profissional (Ficha do Produto, Bloco E1; aprovado pelo Marco em 13/12/2026): quem executa a etapa da ficha técnica
     // (nível ≥ mínimo da etapa). Vazio = não se aplica. A escala é a de shared/producao/quem-executa.ts (NIVEIS_PROFISSIONAIS).
-    nivel: text("nivel")
+    nivel: text("nivel"),
+    // Id que pessoas e postos (DP) guardam do cargo: "ref:N" ou o id próprio do cadastrado (o "local:i" é só a posição). Para ligar o
+    // cargo ao setor pelos postos (Bloco E2), por id e não por nome. Antigo sem id próprio: a chave, como no site.
+    cargoId: text("cargo_id")
   },
   (t) => [
     primaryKey({ columns: [t.empresaId, t.chave] }),

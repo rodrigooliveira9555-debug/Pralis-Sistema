@@ -1,5 +1,5 @@
 {
-  "id": "dfd1691a-f2f2-4b0f-b583-35c57a80d0a3",
+  "id": "5e638762-4074-484a-9b34-bd7563a10a15",
   "prevId": "3dd77e42-5fc2-4b0b-9ea2-16da82e7c67a",
   "version": "7",
   "dialect": "postgresql",
@@ -9123,6 +9123,12 @@
         },
         "nivel": {
           "name": "nivel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cargo_id": {
+          "name": "cargo_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false
