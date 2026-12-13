@@ -257,6 +257,11 @@ export async function listar(
           ? decifrar(chaves, l.emailCifrado, CTX.email)
           : null,
       emailOculto: !chaves && l.emailCifrado !== null,
+      whatsapp:
+        chaves && l.whatsappCifrado
+          ? decifrar(chaves, l.whatsappCifrado, CTX.whatsapp)
+          : null,
+      whatsappOculto: !chaves && l.whatsappCifrado !== null,
       temContrato: Boolean((l.contrato as { tem?: boolean } | null)?.tem),
       recebido: l.statusCadastro === "recebido",
       versao: l.versao,

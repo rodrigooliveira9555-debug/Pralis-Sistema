@@ -1055,6 +1055,8 @@ export type ClienteLinhaLista = {
   // null quando quem pede não tem clientes_dados_pessoais (ou não há e-mail).
   email: string | null;
   emailOculto: boolean;
+  whatsapp: string | null;
+  whatsappOculto: boolean;
   temContrato: boolean;
   recebido: boolean;
   versao: number;

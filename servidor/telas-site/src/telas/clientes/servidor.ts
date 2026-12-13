@@ -1,9 +1,6 @@
-import type {
-  ClienteResposta,
-  ClientesLista,
-  EstadoTransferenciaClientes,
-} from "@cicluz/shared/clientes.ts";
-import { LOTE_TRANSFERENCIA_CLIENTES } from "@cicluz/shared/clientes.ts";
+import type { ClienteResposta, ClientesLista, EstadoTransferenciaClientes } from "@cicluz/shared/clientes.ts";
+// O mesmo LOTE_TRANSFERENCIA_CLIENTES do shared (servidor.test.ts confere); importar o valor traria o Zod inteiro para o pacote do site.
+export const LOTE_TRANSFERENCIA_CLIENTES = 100;
 
 /*
  * VND - Clientes no servidor (P-71; docs/CLIENTES_NO_SERVIDOR_PLANO.md, passo 2): a ÚNICA porta do site para /api/clientes.
@@ -81,10 +78,15 @@ export async function copiarDoAparelho(
 ): Promise<EstadoTransferenciaClientes> {
   let estado: EstadoTransferenciaClientes | null = null;
   const total = clientes.length;
+  // Esperados = ids diferentes (id repetido no documento conta uma vez; registro sem id fica de quarentena no servidor e segura a
+  // conclusão até alguém conferir).
+  const esperados = new Set(
+    clientes.map((c) => (c as { id?: unknown } | null)?.id).filter((id) => typeof id === "string" && id),
+  ).size;
   if (!total) return pedir<EstadoTransferenciaClientes>("POST", "/transferencia", { esperados: 0, clientes: [] });
   for (let i = 0; i < total; i += LOTE_TRANSFERENCIA_CLIENTES) {
     estado = await pedir<EstadoTransferenciaClientes>("POST", "/transferencia", {
-      esperados: total,
+      esperados,
       clientes: clientes.slice(i, i + LOTE_TRANSFERENCIA_CLIENTES),
     });
     aoAndar?.(Math.min(i + LOTE_TRANSFERENCIA_CLIENTES, total), total);
@@ -105,6 +107,15 @@ export type PonteClientes = {
 
 /** window.CicluzClientesServidor: lida por dist/compras/clientes.js, dist/compras/contratos.js e dist/acessos/empresa.js. */
 export function montarClientesServidor() {
-  const ponte: PonteClientes = { conectado, ehAdministrador, listar, obter, criar, editar, estadoDaCopia, copiarDoAparelho };
+  const ponte: PonteClientes = {
+    conectado,
+    ehAdministrador,
+    listar,
+    obter,
+    criar,
+    editar,
+    estadoDaCopia,
+    copiarDoAparelho,
+  };
   (window as Window & { CicluzClientesServidor?: PonteClientes }).CicluzClientesServidor = ponte;
 }
