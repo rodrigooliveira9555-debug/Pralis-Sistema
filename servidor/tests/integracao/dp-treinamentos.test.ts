@@ -1,4 +1,4 @@
-import type { Treinamentos } from "@cicluz/shared";
+import { Treinamentos } from "@cicluz/shared";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type * as Conexao from "../../api/src/banco/conexao.ts";
@@ -231,5 +231,39 @@ describe("capacitação (0061)", () => {
     const cruzado = await pedir(outraEmpresa.cookie, "POST", `${BASE}/registros`, { ...doLeitor, colaboradorId: "col-outra" });
     expect(cruzado.status).toBe(404);
     expect(cruzado.corpo.code).toBe("TREINAMENTO_NAO_ENCONTRADO");
+  });
+
+  it("o resumo (últimas notas) conta todos os lançamentos, além dos que cabem na lista de quem fez", async () => {
+    const { rows: [adm] } = await pool.query<{ usuario_id: string }>(
+      `SELECT usuario_id FROM perfis_usuarios WHERE empresa_id = $1 AND papel = 'administrador' LIMIT 1`,
+      [admin.empresaId]
+    );
+    const itens = JSON.stringify([{ enunciado: "Fictícia?", alternativas: ["Sim", "Não"], correta: 0, escolhida: 0 }]);
+    // Dados de teste: um lançamento antigo da Inativa e, depois, mais lançamentos recentes da Ana do que a lista traz.
+    await pool.query(
+      `INSERT INTO dp_treinamento_registros (empresa_id, colaborador_id, treinamento_id, treinamento_versao, data, acertos, total, nota, respostas, registrado_por)
+       VALUES ($1, 'col-inativa', $2, 1, '2020-01-01', 1, 3, 33, $3::jsonb, $4)`,
+      [admin.empresaId, tId, itens, adm!.usuario_id]
+    );
+    await pool.query(
+      `INSERT INTO dp_treinamento_registros (empresa_id, colaborador_id, treinamento_id, treinamento_versao, data, acertos, total, nota, respostas, registrado_por)
+       SELECT $1, 'col-ana', $2, 1, '2026-01-02', 3, 3, 100, $3::jsonb, $4 FROM generate_series(1, $5::int)`,
+      [admin.empresaId, tId, itens, adm!.usuario_id, Treinamentos.LIMITE_REGISTROS]
+    );
+    const { rows: [conta] } = await pool.query<{ n: number }>(`SELECT count(*)::int AS n FROM dp_treinamento_registros WHERE empresa_id = $1`, [admin.empresaId]);
+    const r = await pedir(leitor, "GET", BASE);
+    expect(r.status).toBe(200);
+    expect(r.corpo.data.registros).toHaveLength(Treinamentos.LIMITE_REGISTROS);
+    expect(r.corpo.data.registros.some((x) => x.colaboradorId === "col-inativa")).toBe(false);
+    expect(r.corpo.data.totalRegistros).toBe(conta!.n);
+    // A Inativa ficou fora da lista, mas está no resumo, com a última (e única) nota.
+    expect(r.corpo.data.ultimas).toContainEqual({ treinamentoId: tId, colaboradorId: "col-inativa", nota: 33, data: "2020-01-01" });
+    // Um par por pessoa e treinamento.
+    const pares = r.corpo.data.ultimas.map((u) => u.treinamentoId + "|" + u.colaboradorId);
+    expect(new Set(pares).size).toBe(pares.length);
+    // Outra empresa não vê nada disso.
+    const o = await pedir(outraEmpresa.cookie, "GET", BASE);
+    expect(o.corpo.data.ultimas).toEqual([]);
+    expect(o.corpo.data.totalRegistros).toBe(0);
   });
 });

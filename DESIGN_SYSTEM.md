@@ -1,5 +1,33 @@
 # CICLUZ — referência de interface
 
+## MER - Ficha Técnica de Produtos: a ficha técnica mora na Ficha do Produto (11/12/2026, Ficha do Produto — Estrutura e Processos, Bloco C)
+**Regra:** a ficha técnica é editada em React dentro da Ficha do Produto (`/novo/fichas/<produto>` lista as fichas técnicas do produto;
+`/novo/fichas/<produto>/tecnica/<ficha | nova>` abre uma), na ordem do PDF: 1. Produto (do cadastro, só leitura) · 2. Estoque (Bloco D) ·
+3. Estrutura (componente + item + quantidade + unidade) · 4. Etapas (cartão por etapa: processo do catálogo, componente que trabalha,
+ingredientes da etapa, equipamentos filtrados pelo processo, utensílios do equipamento, capacidade e tempo por ciclo preenchidos pelo ciclo do
+bem, acompanhamento com/sem/parcial com os minutos presos, tarefas de apoio, nível, cargo, local, instrução, faixa, gargalo) · 5. Rendimento
+(peso bruto calculado, perda = bruto − final) · 6. Resumo e Custo e valor de venda (contas do servidor, da ficha salva). Pré-pesagem e
+"separar as bases" aparecem sozinhas e só deixam mudar tempo, acompanhamento, nível, cargo e apoio. Listas de marcar em cartões (as mesmas
+classes da escolha única); excluir pede o segundo toque (`botao-perigo`).
+**Quem decidiu:** Zé (plano aprovado em 10/12/2026; SQL 0072 e fórmulas em 11/12/2026).
+**Substitui:** a tela do site `producao/telas-fichas.js` (diálogo largo com etapas, ingredientes e "equipamento / tempo" por linha), que saiu.
+**Motivo:** PDF "Ficha do Produto — Estrutura e Processos" (09/12/2026) e a migração React (entrega 6).
+## Estoque da base em cascata: bloco no Como se pede e MER - Estoque em Cascata (11/12/2026, Ficha do Produto — Bloco D)
+Plano: `docs/ficha-produto/estrutura-e-processos.md` (seção 5.2). Nenhum estilo novo: só peças que já existem no tema React.
+- **MER - Produtos › produto base › Como se pede:** depois de "O produto base não é pedido pela loja.", o bloco **Estoque da base**
+  (`Secao`). Sem cascata: nota "Sem cascata: …" + botão **Usar estoque em cascata**. Com cascata: um quadro por nível
+  (`.bloco-bem-item`, `role="group"` "Nível N", como os ciclos do Patrimônio) com o título "Nível 1 · abastecido pela produção" /
+  "Nível N · estoque do produto", **Nome do nível N \***, **Mínimo / Máximo (kg ou un)** em `.campo-linha` (no último nível são os
+  campos de sempre do produto), **Onde fica (Patrimônio)** (select dos bens que não são utensílio), **Setor** (`EscolhaNaArvore`),
+  **Tempo de alimentação (horas)** (do nível 2 em diante), o aviso de capacidade em **amarelo** (`.aviso-alerta`) e **Tirar o nível N**
+  / **Tirar a cascata**. Embaixo, **+ Nível antes do <último>** e a nota do que cada nível pede.
+- **MER - Estoque em Cascata** (`/novo/estoque-cascata`, cartão em Lançamentos Produção): um bloco por produto; `.lista/.item` com
+  "1. Congelado · Saldo 40 kg · chegando … · mínimo · máximo · abaixo do mínimo" e, nos níveis de cima, **Contagem do <nível>** +
+  **Gravar a contagem**; cada transferência pedida num quadro `.bloco-bem-item` com **Quanto passou para o <nível>?** e **Transferi**
+  (`botao-cheio`); a ordem do nível 1 em `.aviso-alerta`. Em MER - Pedidos de Produção (site), a seção **Transferir entre níveis** usa
+  `U.linhaLista` com **Registrar**.
+- Conferido em 320/390/1024, claro e escuro, sem rolagem lateral (`tests/estoque-cascata-navegador.mjs`).
+
 ## Capacitação, Avaliação do setor e Rotina do setor na Agenda: passo a passo, resumo e quem falta (10/12/2026, pedido do Marco)
 Pedido do Marco: telas do DP "muito simples e sem conteúdo" → "mais ricas, profissionais, com mais elementos e fáceis de usar". Modelo:
 o DES - PGR / Riscos e o Quadro de Lotação. Mesmas peças (seção `compras-secao` com contagem, linha da lista de 52 px agora em
@@ -10,8 +38,9 @@ o DES - PGR / Riscos e o Quadro de Lotação. Mesmas peças (seção `compras-se
   y" · Pessoas que já fizeram · Treinamentos por fazer, em âmbar · Nota média) → **Treinamentos** (filtros Cargo e Situação; colunas
   Treinamento com "N perguntas · Abrir o vídeo" · Para · **Quem fez** com selo "Todos (4)" verde, "2 de 5" amarelo, "Ninguém com o
   cargo" neutro, "Cargo fora do cadastro" vermelho e neutro no treinamento inativo · Nota média · Situação: "Ativo" em texto, selo só no
-  Inativo · Ações; **Lançar quem fez** é o botão principal, **Novo treinamento** o secundário) → **Quem falta** (colaborador, cargo, o que falta; aviso âmbar se a API chegou aos 1000 lançamentos que devolve; **Lançar** abre o "Lançar quem fez" com a
-  pessoa e o treinamento já escolhidos; **Abrir a pasta**) → **Quem fez** (busca, filtro por treinamento, Ver respostas, Abrir a pasta).
+  Inativo · Ações; **Lançar quem fez** é o botão principal, **Novo treinamento** o secundário) → **Quem falta** (colaborador, cargo, o que falta; desde 11/12/2026 conta todos os lançamentos pelo resumo do servidor; **Lançar** abre o "Lançar quem fez" com a
+  pessoa e o treinamento já escolhidos; **Abrir a pasta**) → **Quem fez** (busca, filtro por treinamento, Ver respostas, Abrir a pasta; com mais de 1000 lançamentos, a nota "A lista mostra os
+  1000 lançamentos mais recentes de N. Quem fez, Quem falta e a nota média contam todos").
   Vazio: "Nenhum treinamento cadastrado ainda." com exemplo e **Cadastrar o primeiro treinamento** (sem "Novo treinamento" e sem
   "Lançar quem fez" enquanto vazio: um botão só para o mesmo ato). "Lançar quem fez" some (não fica desligado) sem treinamento ativo.
   **Quem deve fazer** = colaborador **ativo** cujo posto é de um cargo do treinamento (sem cargo marcado = todos os ativos); inativo e
@@ -27,7 +56,10 @@ o DES - PGR / Riscos e o Quadro de Lotação. Mesmas peças (seção `compras-se
 - **Ficha de Cargos › Rotina do setor na Agenda:** a linha de números ("Na Agenda em 2 de 3 setores · 5 pessoas recebem todo dia · 8
   atividades na ficha"), o **selo** de cada setor (Em dia verde · Desatualizada amarelo · Fora da Agenda neutro · Saiu da ficha
   vermelho), **Ver as N atividades da rotina** (`details` nativo, lista numerada) e **Abrir a Agenda** (lista "Rotina do setor"),
-  também para quem só vê. O progresso do dia de cada pessoa **não** aparece: a API da rotina só devolve quantas pessoas recebem.
+  também para quem só vê. **Progresso de hoje** (11/12/2026): a linha "Hoje, 11/12: 3 de 5 pessoas concluíram · 1 atrasada · 1 em
+  andamento" num `details` (âmbar com atrasada; uma pessoa só, como na vaga: "Hoje, 11/12: Ana · Em andamento"); aberto, uma linha
+  por pessoa com o setor, "2 de 5 atividades" ou "concluiu às 09:42" e o selo (Feita verde · Em andamento amarelo · Não começou
+  neutro · Atrasada desde 10/12 vermelho), a atrasada primeiro. O mesmo `ProgressoDoDia.tsx` no bloco do cargo e no da vaga.
 - No toque (até 768 px), os botões das seções e "Ver as N atividades" têm 44 px de altura. Adiado (revisão de design, P2): pôr o
   formulário "Avaliar o setor" numa seção com contagem e texto nos botões de decisão das pendências (hoje só ícone com nome acessível).
 - Conferido em 390/768/1024/1440, claro e escuro, sem rolagem lateral, teclado nos filtros (Limpar os filtros devolve o foco)
@@ -271,8 +303,10 @@ no modelo do DES - PGR / Riscos e do Quadro de Lotação. Mesma moldura e mesmas
   venda = saldo positivo × custo/venda de cada peça, dizendo quantas ficam fora por falta do valor · Sem saldo · Sem custo unitário ·
   Sem valor de venda (estes dois contam só a peça em uso, com estoque inicial ou saldo: o catálogo inteiro deixaria o alerta sempre aceso) · EPI com CA a conferir, só quando há). O controle de estoque ganhou **Grupo** e **Mostrar** (Todas · Só sem saldo
   · Só sem custo · Só sem valor de venda · Só sem estoque inicial · Só EPI com CA a conferir) e as colunas **Custo unitário** e **Valor
-  em estoque (custo)**; "Valor unitário" virou **Valor de venda**. A janela Configurar é a de sempre. **Estoque baixo** não existe: a peça
-  não tem estoque mínimo no servidor (pendência para o Marco).
+  em estoque (custo)**; "Valor unitário" virou **Valor de venda**. A janela Configurar é a de sempre, com o campo **Estoque
+  mínimo** (11/12/2026, P-90): vazio = sem mínimo. Com o saldo no mínimo ou abaixo, o Resumo mostra **Estoque baixo** (âmbar, **Ver**
+  e o filtro "Só com estoque baixo") e a linha mostra "Estoque baixo · mín. N" embaixo do saldo, no mesmo âmbar do CA a conferir;
+  acima do mínimo, só "mín. N" discreto. Só aviso, nunca bloqueia.
 - **DES - Uniformes Entrega (-) Recebimento (+):** **Resumo** (Termos pendentes, com **Ver** que filtra o histórico · Uniforme
   incompleto, colaboradores ativos com peça do cargo por entregar · Lançamentos do mês por tipo e peças entregues). Seção **Colaborador**:
   escolhida a pessoa, o **bonequinho em destaque** (o mesmo do lançamento, só para ver: sem os botões de entregar) e o **histórico da
@@ -2651,3 +2685,29 @@ conta, mesmo com o cargo …", "Liberado nesta conta."). "Não vê" grava sempre
 aviso `acessos-alerta` com `role="status"`; a linha de origem é `aria-live="polite"`. Conta de antes dos cargos mostra só a nota "salve os cargos de
 acesso dela primeiro" (gravar o ajuste encerraria o acesso de antes sem aviso). Conferido em 390/768/1024/1440
 (`tests/saude-na-conta-telas.mjs`).
+
+## Contrato de experiência no DES - Período de Teste (11/12/2026, P-89)
+O **DES - Período de Teste** ganhou a seção **Contrato de experiência** (`compras-secao` com a contagem dos contratos em curso):
+uma nota curta (até 90 dias, uma prorrogação, aviso de N dias vindo de DES - Parâmetros do DP) e a tabela Colaborador · Início ·
+1ª etapa até · Prorrogação até · Etapa · Prazo · Ações. A pílula do prazo segue a antiga lista do Contrato de Trabalho: vermelha
+("Vence hoje", "Vence em N dias") dentro do aviso, verde ("No prazo · N dias") fora dele; a linha dentro do aviso ganha `is-attention`.
+O aviso entra em `people-alerts` com o botão **Abrir contrato**, e o Resumo ganhou a linha **Experiência vencendo** (ícone `contrato`,
+âmbar só acima de 0). O lápis da linha abre o **DES - Contrato de Trabalho** na pessoa, onde os dias são registrados; a lista de
+vencimentos e o campo "Alertar quando faltarem" saíram de lá (fica a frase da situação da pessoa escolhida e o atalho de volta).
+Conferido em 390/768/1024/1440 (`tests/experiencia-telas.mjs`).
+
+## Crachá, chave e EPI no DES - Demissão / Desligamento (11/12/2026, P-91)
+Com a pessoa escolhida e o desligamento iniciado, a seção **Crachá, chave e EPI** (`compras-secao`, contagem dos itens a devolver)
+fica logo abaixo dos botões do desligamento:
+- uma nota curta (só o que fica fora do DES - Uniformes);
+- a tabela Item · Tipo · Identificação · Situação · Ações;
+- o botão secundário **Lançar item a devolver**.
+
+As pílulas seguem a situação: âmbar "A devolver", verde "Devolvido em dd/mm/aaaa" e vermelho "Não devolvido", com a linha em
+`is-attention` e o motivo em nota ao lado. Ações:
+- o visto registra a devolução; depois de registrada, ele vira lápis;
+- a lixeira retira o item lançado por engano, só enquanto está a devolver.
+
+A janela é a mesma para lançar e para devolver: Tipo, Item, Identificação; na devolução, também Situação, Data da devolução (só quando
+devolvido) e Observação (obrigatória quando não devolvido). A linha "A devolver" do quadro de situação soma uniforme e esses itens. O
+Resumo ganhou "Crachá, chave e EPI a devolver" (ícone `chave`). Conferido em 390/768/1024/1440 (`tests/devolucao-telas.mjs`).

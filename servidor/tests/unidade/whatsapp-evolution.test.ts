@@ -4,6 +4,8 @@ import { env } from "../../api/src/env.ts";
 import { enviarMidia, enviarTexto, FalhaEvolution } from "../../api/src/whatsapp/evolution.cliente.ts";
 import { canalDaEmpresa, configEvolution, faltaParaLigar, type ConfigEvolution } from "../../api/src/whatsapp/whatsapp.config.ts";
 import { segredoConfere } from "../../api/src/whatsapp/whatsapp.webhook.ts";
+import { limiteDoTexto } from "../../api/src/whatsapp/whatsapp.retencao.ts";
+import { conviteRespondido } from "../../api/src/dp/mapa-loja-convites.service.ts";
 
 // WhatsApp pela Evolution (TESTE, 10/12/2026): regras puras, leitura do webhook, cliente HTTP com fetch falso e a configuração.
 // Números fictícios (11 9xxxx-0000).
@@ -42,6 +44,17 @@ describe("WhatsApp - número e lista de teste", () => {
 
   it("Deve_ReconhecerOMesmoCelularComESemONove", () => {
     expect(W.chaveDoNumero("11999990001")).toBe(W.chaveDoNumero("551199990001"));
+    expect(W.chaveDoNumero("551199990001")).toBe("5511999990001");
+  });
+
+  it("Deve_CompararONumeroInteiro_NaoSoDddEOitoDigitos", () => {
+    // Fixo (3xxx) e celular (9 3xxx) com os mesmos 8 últimos dígitos são números diferentes.
+    expect(W.chaveDoNumero("1133330000")).toBe("551133330000");
+    expect(W.chaveDoNumero("11933330000")).toBe("5511933330000");
+    expect(W.chaveDoNumero("1133330000")).not.toBe(W.chaveDoNumero("11933330000"));
+    // Outro DDD com o mesmo final também não casa.
+    expect(W.chaveDoNumero("21999990001")).not.toBe(W.chaveDoNumero("11999990001"));
+    expect(W.naLista(W.listaDeTeste("11933330000"), "1133330000")).toBe(false);
   });
 
   it("Deve_SoAceitarNumeroDaListaDeTeste", () => {
@@ -104,7 +117,7 @@ describe("WhatsApp - leitura do webhook (messages.upsert)", () => {
         messageTimestamp: 1796900000
       })
     );
-    expect(m).toEqual({ provedorId: "ABC1", numero: "5511999990001", texto: "Sim", whatsappEm: new Date(1796900000 * 1000) });
+    expect(m).toEqual({ provedorId: "ABC1", numero: "5511999990001", texto: "Sim", whatsappEm: new Date(1796900000 * 1000), respondeA: null });
   });
 
   it("Deve_LerTextoEstendidoEEventoEmMaiusculas", () => {
@@ -133,6 +146,45 @@ describe("WhatsApp - leitura do webhook (messages.upsert)", () => {
     expect(W.lerMensagemRecebida(corpo(de({ remoteJid: "12345@lid" })))).toBeNull();
     expect(W.lerMensagemRecebida(corpo(de({ remoteJid: "5511999990001@s.whatsapp.net" }), "messages.update"))).toBeNull();
     expect(W.lerMensagemRecebida(corpo({ sem: "chave" }))).toBeNull();
+  });
+
+  it("Deve_LerAMensagemCitadaNaResposta", () => {
+    const citando = (onde: "tipo" | "dado") =>
+      W.lerMensagemRecebida(
+        corpo({
+          key: { id: "ABC4", remoteJid: "5511999990001@s.whatsapp.net" },
+          message:
+            onde === "tipo"
+              ? { extendedTextMessage: { text: "sim", contextInfo: { stanzaId: "ENV-7", participant: "x" } } }
+              : { conversation: "sim" },
+          ...(onde === "dado" ? { contextInfo: { stanzaId: "ENV-8" } } : {})
+        })
+      );
+    expect(citando("tipo")?.respondeA).toBe("ENV-7");
+    expect(citando("dado")?.respondeA).toBe("ENV-8");
+  });
+});
+
+describe("WhatsApp - qual convite o SIM/NÃO responde (P-88)", () => {
+  const a = { id: "a", provedorId: "ENV-1" };
+  const b = { id: "b", provedorId: "ENV-2" };
+  it("Deve_UsarOConviteCitado", () => {
+    expect(conviteRespondido([a, b], "ENV-2")).toEqual({ convite: b, ambiguo: false });
+  });
+  it("Deve_IgnorarRespostaQueCitaOutraMensagem", () => {
+    expect(conviteRespondido([a], "OUTRA")).toEqual({ convite: null, ambiguo: false });
+  });
+  it("Deve_AceitarSemCitacaoSoComUmConviteEmAberto", () => {
+    expect(conviteRespondido([a], null)).toEqual({ convite: a, ambiguo: false });
+    expect(conviteRespondido([a, b], null)).toEqual({ convite: null, ambiguo: true });
+    expect(conviteRespondido([], null)).toEqual({ convite: null, ambiguo: false });
+  });
+});
+
+describe("WhatsApp - retenção do texto (LGPD, P-88)", () => {
+  it("Deve_ApagarOTextoDepoisDe90Dias", () => {
+    expect(W.DIAS_TEXTO_WHATSAPP).toBe(90);
+    expect(limiteDoTexto(new Date("2026-12-11T12:00:00Z"))).toEqual(new Date("2026-09-12T12:00:00Z"));
   });
 });
 

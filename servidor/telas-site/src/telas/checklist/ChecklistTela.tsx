@@ -11,7 +11,7 @@ import { feitos } from "../pessoas/regras.ts";
 import { Ficha, ListaEmAberto } from "./Tabelas.tsx";
 import { JanelaItem } from "./JanelaItem.tsx";
 import { chave, fraseDoResumo, indexar, resumo as resumir, type ItemTela, type Manuais } from "./regras.ts";
-import type { Abertura, ConfigChecklist, Controle } from "./tipos.ts";
+import type { Abertura, ConfigChecklist, Controle, Extra } from "./tipos.ts";
 
 // Tela de checklist do DP (Admissão e Desligamento): a ficha da pessoa, a lista "em aberto" e a janela do item. Lê e grava em
 // /api/dp/checklist (a situação que tem fonte nunca é copiada: vem das pessoas do site, CicluzPeople). As pessoas moram fora do
@@ -32,6 +32,7 @@ export function ChecklistTela({
   const [, pintar] = useReducer((n: number) => n + 1, 0);
   const [manuais, setManuais] = useState<Manuais>(new Map());
   const [responsaveis, setResponsaveis] = useState<Responsavel[]>([]);
+  const [extra, setExtra] = useState<Extra>({ devolucoes: [] });
   const [status, setStatus] = useState("");
   const [aviso, setAviso] = useState("");
   const [busca, setBusca] = useState("");
@@ -44,9 +45,10 @@ export function ChecklistTela({
   const aplicar = useCallback((d: ChecklistResposta) => {
     setManuais(indexar(d.itens));
     setResponsaveis(d.responsaveis);
+    setExtra({ devolucoes: d.devolucoes ?? [] });
   }, []);
   const situacao = (p: Pessoa, def: ItemTela, m: Parameters<ConfigChecklist["situacao"]>[3]) =>
-    cfg.situacao(P, p, def, m);
+    cfg.situacao(P, p, def, m, extra);
   const resumo = (p: Pessoa) => resumir(p, cfg.itens, manuais, situacao);
   const nomeDe = (id: string) => responsaveis.find((r) => r.id === id)?.nome || "Conta inativa";
   const repintar = (mensagem?: string) => {
@@ -54,7 +56,18 @@ export function ChecklistTela({
     pintar();
     if (mensagem) setStatus(mensagem);
   };
-  const ctl: Controle = { P, repintar, resumo, abrirJanela: setJanela, fecharJanela: () => setJanela(null) };
+  const ctl: Controle = {
+    P,
+    repintar,
+    resumo,
+    abrirJanela: setJanela,
+    fecharJanela: () => setJanela(null),
+    extra,
+    aplicar: (d, mensagem) => {
+      aplicar(d);
+      setStatus(mensagem);
+    },
+  };
 
   /** Lê o checklist do servidor uma vez por vez; devolve o erro da leitura ("" quando leu). */
   const carregar = useCallback(() => {

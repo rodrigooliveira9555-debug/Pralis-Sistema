@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { RotinaSetor as RS } from "@cicluz/shared";
+import { diaNegocio, RotinaSetor as RS } from "@cicluz/shared";
 import { idDaCopia } from "../../api/src/agenda/rotina-area.service.ts";
 import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
 import { ajudaAgenda, type Conta, type Pool } from "./ajuda-agenda.ts";
@@ -129,6 +129,46 @@ describe("DP: rotina do setor (14.5)", () => {
     const d5 = (await levar(editor, { setores: ["setor-padaria"], atividades: ["Abrir o forno"] })).json().data as Resposta;
     expect(d5.rotinas[0]!.compromissoId).toBe(modeloId);
     expect((await daPessoa(resp, modeloId))?.subtarefas.map((s) => s.titulo)).toEqual(["Abrir o forno"]);
+  });
+
+  it("progresso de hoje: a pessoa aparece sem começar, em andamento, feita depois da última atividade e atrasada se ficou para trás", async () => {
+    const { gestor, resp, visualiza, editor } = await preparar();
+    const d = (await levar(editor, { setores: ["setor-padaria"], atividades: ["Abrir o forno", "Conferir a vitrine"] })).json().data as Resposta;
+    const modeloId = d.rotinas[0]!.compromissoId;
+    const hoje = diaNegocio(new Date());
+    // Quem só vê pessoas também lê o progresso.
+    const ler = async () => {
+      const r = await app.inject({ method: "GET", url: url(), headers: comSessao(visualiza) });
+      expect(r.statusCode, r.body).toBe(200);
+      return (r.json().data as Resposta).rotinas[0]!;
+    };
+    const r0 = await ler();
+    expect(r0.hoje).toBe(hoje);
+    expect(r0.progresso).toEqual([
+      { usuarioId: resp.usuarioId, nome: expect.any(String), situacao: "nao-comecou", feitas: 0, total: 2, dia: hoje, concluidaEm: "" }
+    ]);
+
+    const marcar = async (titulo: string) => {
+      const copia = (await daPessoa(resp, modeloId))!;
+      const ativ = copia.subtarefas.find((s) => s.titulo === titulo)!;
+      const arq = await pedir(resp.cookie, "POST", `/api/agenda/compromissos/${copia.id}/arquivos`, { nome: "prova.png", conteudoBase64: PNG });
+      expect(arq.statusCode, arq.body).toBe(201);
+      const m = await pedir(resp.cookie, "PUT", `/api/agenda/compromissos/${copia.id}/subtarefas/${ativ.id}`, { concluida: true, provaArquivoId: arq.json().data.id });
+      expect(m.statusCode, m.body).toBe(200);
+    };
+    await marcar("Abrir o forno");
+    expect((await ler()).progresso[0]).toMatchObject({ situacao: "andamento", feitas: 1, total: 2 });
+
+    // A última atividade conclui a ocorrência de hoje: a cópia pula para amanhã e o retrato de hoje guarda a hora.
+    await marcar("Conferir a vitrine");
+    const feita = (await ler()).progresso[0]!;
+    expect(feita).toMatchObject({ situacao: "feita", feitas: 2, total: 2, dia: hoje });
+    expect(Date.parse(feita.concluidaEm)).not.toBeNaN();
+
+    // Ficou para trás: a cópia (dado de teste) ainda num dia antes de hoje.
+    const ontem = diaNegocio(new Date(Date.now() - 2 * 864e5));
+    await pool.query(`UPDATE agenda_compromissos SET data = $3 WHERE empresa_id = $1 AND id = $2`, [gestor.empresaId, idDaCopia(modeloId, resp.usuarioId), ontem]);
+    expect((await ler()).progresso[0]).toMatchObject({ situacao: "atrasada", dia: ontem, feitas: 0 });
   });
 
   it("dois pedidos ao mesmo tempo: um modelo só", async () => {

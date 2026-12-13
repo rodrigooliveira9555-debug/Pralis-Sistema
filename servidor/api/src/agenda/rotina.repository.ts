@@ -154,6 +154,37 @@ export async function copiasAbertasPorModelo(ex: Executor, empresaId: string, mo
   return new Map(linhas.map((l) => [l.modeloId ?? "", l.n]));
 }
 
+/** As cópias abertas dos modelos (uma por pessoa): a data da ocorrência em aberto e as atividades marcadas (o progresso do dia). */
+export async function copiasDosModelos(ex: Executor, empresaId: string, modeloIds: string[]) {
+  if (!modeloIds.length) return [];
+  return ex
+    .select({
+      id: agendaCompromissos.id,
+      modeloId: agendaCompromissos.rotinaModeloId,
+      vinculoRef: agendaCompromissos.vinculoRef,
+      data: agendaCompromissos.data,
+      subtarefas: agendaCompromissos.subtarefas
+    })
+    .from(agendaCompromissos)
+    .where(and(
+      eq(agendaCompromissos.empresaId, empresaId), inArray(agendaCompromissos.rotinaModeloId, modeloIds),
+      isNull(agendaCompromissos.origemId), isNull(agendaCompromissos.excluidoEm)
+    ));
+}
+
+/** Quando cada cópia concluiu a ocorrência de um dia (o retrato que a Agenda grava ao concluir uma repetição). */
+export async function conclusoesDoDia(ex: Executor, empresaId: string, copiaIds: string[], dia: string) {
+  if (!copiaIds.length) return new Map<string, Date>();
+  const linhas = await ex
+    .select({ origemId: agendaCompromissos.origemId, concluidaEm: agendaCompromissos.concluidaEm })
+    .from(agendaCompromissos)
+    .where(and(
+      eq(agendaCompromissos.empresaId, empresaId), inArray(agendaCompromissos.origemId, copiaIds),
+      eq(agendaCompromissos.ocorrencia, dia), isNull(agendaCompromissos.excluidoEm)
+    ));
+  return new Map(linhas.filter((l) => l.origemId && l.concluidaEm).map((l) => [l.origemId!, l.concluidaEm!]));
+}
+
 /* ---------- Desempenho ---------- */
 
 /** Compromissos com data no período em que cada pessoa é responsável (não excluídos). */

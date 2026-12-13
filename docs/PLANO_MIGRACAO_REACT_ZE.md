@@ -41,7 +41,7 @@ O documento já está no servidor, então a migration copia de lá para a tabela
 | 3 | RET - Tipos de Patrimônio | `producao/telas-tipos-patrimonio.js` (6 KB) | tipos do bem (conferir se já estão no servidor) |
 | 4 | RET - Patrimônios | `producao/telas-patrimonio*.js` (129 KB) | já está no servidor: só a tela |
 | 5 | MER - Ingredientes Ficha Técnica / TACO | `producao/telas-ingredientes.js` (18 KB) | ingredientes e a tabela TACO — **feita 10/12/2026** (0065; `/novo/ingredientes`; TACO e regras numa fonte única em `servidor/shared/src/producao`; a Ficha do site lê pela porta `producao/ingredientes-api.js`) |
-| 6 | MER - Ficha Técnica de Produtos | `producao/telas-fichas.js` (28 KB) | fichas (receita, etapas, tempos). Usa os parâmetros (1), os locais (2), os equipamentos (4) e os ingredientes (5) |
+| 6 | MER - Ficha Técnica de Produtos | `producao/telas-fichas.js` (28 KB) | fichas (receita, etapas, tempos). Usa os parâmetros (1), os locais (2), os equipamentos (4) e os ingredientes (5) — **feita 11/12/2026** como o Bloco C do plano `docs/ficha-produto/estrutura-e-processos.md` (0072; C1 #304, C2 #306 e C3; a ficha técnica mora na Ficha do Produto, `/novo/fichas/<produto>`; saíram `telas-fichas.js`, as contas antigas do site e as cópias da TACO, dos ingredientes e dos parâmetros de custo) |
 | 7 | MER - Agenda de Produção | `producao/telas-pedidos.js` | agendas e ocorrencias |
 | 8 | MER - Pedidos de Produção + MER - Abastecimento | `producao/telas-pedidos.js` (31 KB) | pedidos e ordens |
 | 9 | MER - Mapa de Produção | `producao/telas-mapa.js` (16 KB) | lê as ordens (sem dado próprio) |
@@ -60,7 +60,7 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
   - tela `/novo/parametros-custo`;
   - tabela `producao_parametros_custo`, uma linha por empresa, que na primeira leitura copia uma vez de `cicluz-producao-v1 › parametros`;
   - quem vê: quem vê produtos ou a produção; quem grava: quem edita produtos (Zé, 08/12);
-  - a Produção do site lê pelo `producao/parametros-custo-api.js`;
+  - a Produção do site lia pelo `producao/parametros-custo-api.js` (saiu no Bloco C, C3, 11/12/2026: os números do custo só o servidor usa, nas contas da ficha técnica);
   - a tela antiga saiu;
   - a Agenda conta a ação ao salvar.
   - **Corrigido junto:** o "Voltar" das telas novas abertas por cartão (Produtos, Produção do Produto, Estoques de Horário, Estoque de Horário do Dia, Parâmetros) voltava para a própria tela, num vai e volta. Agora volta aos cartões do grupo (`CicluzComprasUI.abrirTelaNova`).

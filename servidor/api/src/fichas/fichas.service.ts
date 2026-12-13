@@ -16,7 +16,7 @@ import { ErroDominio } from "../erros.ts";
 import { listarBens } from "../patrimonio/patrimonio.repository.ts";
 import { obterProduto } from "../produtos/produtos.repository.ts";
 import { montarOpcoes } from "./como-se-pede.service.ts";
-import { listarFabricados, obterRegra, regrasDaEmpresa, type LinhaRegra } from "./fichas.repository.ts";
+import { listarFabricados, obterRegra, processosDoProduto, regrasDaEmpresa, type LinhaRegra } from "./fichas.repository.ts";
 import { extrasDaEmpresa } from "./producao-produto.service.ts";
 import { estoquesDosProdutos, nomesDeLocais } from "./producao-produto.repository.ts";
 
@@ -54,11 +54,14 @@ export async function listar(perfil: PerfilSessao): Promise<ItemDasFichas[]> {
 function comoSePedeDe(
   papel: PapelProducao,
   r: { regra: LinhaRegra; utensilios: { utensilioId: string; quantidade: string; unidade: string }[] },
-  estoques: ComoSePede["estoquesHorario"] = []
+  estoques: ComoSePede["estoquesHorario"] = [],
+  processoIds: string[] = []
 ): ComoSePede {
   const regra = r.regra;
   return {
     papel,
+    // Os processos do produto (0077); o produto de antes da lista tem só o do equipamento.
+    processoIds: processoIds.length ? processoIds : regra.processoId ? [regra.processoId] : [],
     processoId: regra.processoId,
     montagem: Boolean(!regra.equipamentoId && regra.baseDoEstoque != null),
     equipamentoId: regra.equipamentoId,
@@ -84,14 +87,14 @@ function comoSePedeDe(
 export async function obter(perfil: PerfilSessao, produtoId: string): Promise<FichaResposta> {
   exigirVer(perfil);
   const empresaId = perfil.empresa.id;
-  const [linha, regra, ligacoes] = await Promise.all([obterProduto(empresaId, produtoId), obterRegra(empresaId, produtoId), estoquesDosProdutos(empresaId)]);
+  const [linha, regra, ligacoes, processoIds] = await Promise.all([obterProduto(empresaId, produtoId), obterRegra(empresaId, produtoId), estoquesDosProdutos(empresaId), processosDoProduto(empresaId, produtoId)]);
   if (!linha || linha.produto.origem !== "fabricado") throw naoEncontrada();
   const p = linha.produto;
   const papel = (p.papelProducao ?? "final") as PapelProducao;
   const estoques = ligacoes.filter((x) => x.ligacao.produtoId === produtoId).map((x) => ({ estoqueId: x.estoque.id, quantidadePadrao: x.ligacao.quantidadePadrao == null ? null : Number(x.ligacao.quantidadePadrao), horarioLimite: horaCurta(x.ligacao.horarioLimite) }));
   return {
     produto: { id: p.id, codigoInterno: p.codigoInterno, nome: p.nome, papel, situacaoFicha: situacao(p.situacaoFicha), prazoFicha: dia(p.prazoFicha), versao: p.versao },
-    comoSePede: regra ? comoSePedeDe(papel, regra, estoques) : null,
+    comoSePede: regra ? comoSePedeDe(papel, regra, estoques, processoIds) : null,
     versaoRegra: regra?.regra.versao ?? null
   };
 }

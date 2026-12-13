@@ -6,6 +6,7 @@ import type { Controle } from "./controle.ts";
 import { listaDa } from "./regras.ts";
 import type { Ficha, Vinculo } from "./tipos.ts";
 import * as V from "./vaga.ts";
+import { ProgressoDoDia } from "./ProgressoDoDia.tsx";
 
 // Rotina da vaga na Agenda (ficha da vaga, 0071; P-81 D4, Marco 10/12/2026): as atividades primárias próprias da vaga viram a rotina
 // de todo dia de quem está no posto, que deixa de receber a rotina do cargo naquele setor. Sem primárias próprias, a vaga segue a
@@ -126,6 +127,7 @@ export function RotinaDaVaga({
               </span>
             </p>
           ) : null}
+          {rotina ? <ProgressoDoDia rotinas={[rotina]} /> : null}
           {!estado.d.podeEditar ? (
             propria || rotina ? (
               <p className="profiles-note">Levar a rotina para a Agenda é de quem edita pessoas.</p>

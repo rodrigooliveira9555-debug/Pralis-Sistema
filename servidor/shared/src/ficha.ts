@@ -35,7 +35,10 @@ export const comoSePedeSchema = z
     // O papel do produto (final ou base, pelo grupo do cadastro): o servidor confere com o do produto. Diz se há modelo de pedido.
     papel: z.enum(["final", "base"]),
     // Como fica pronto
-    processoId: id.nullable().default(null), // E1.10
+    // Todos os processos por que o produto passa, na ordem da produção (Zé, 11/12/2026: vários, e todos viram etapas da Ficha Técnica).
+    processoIds: z.array(id).max(30).default([]),
+    // O processo do equipamento principal (E1.10): o primeiro da lista que o equipamento faz (o servidor acerta).
+    processoId: id.nullable().default(null),
     montagem: z.boolean().default(false), // sem equipamento (P-72 resposta 2)
     equipamentoId: id.nullable().default(null), // E1.11 — equipamento principal
     // E1.12/E1.13: quanto cabe em cada utensílio, em un ou kg POR utensílio (documento da Ficha). A unidade do pedido é a do utensílio do mínimo.
@@ -68,7 +71,8 @@ export const comoSePedeSchema = z
   })
   .superRefine((f, ctx) => {
     const erro = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
-    if (!f.montagem && !f.processoId) erro("processoId", "Escolha como o produto fica pronto");
+    if (!f.montagem && !f.processoId && !f.processoIds.length) erro("processoIds", "Escolha como o produto fica pronto");
+    if (new Set(f.processoIds).size !== f.processoIds.length) erro("processoIds", "Processo repetido");
     if (!f.montagem && !f.equipamentoId) erro("equipamentoId", "Escolha o equipamento");
     if (f.montagem && f.equipamentoId) erro("equipamentoId", "Produto montado não tem equipamento");
     if (!f.montagem && f.minimo == null) erro("minimo", "Escolha o pedido mínimo");
@@ -79,9 +83,11 @@ export const comoSePedeSchema = z
     if (f.utensilioPadraoId && !ids.includes(f.utensilioPadraoId)) erro("utensilioPadraoId", "O mínimo tem de ser de um utensílio escolhido");
     const q = conferirQuantidade(f.maximo, { minimo: f.minimo, multiplo: f.multiplo, maximo: null });
     if (f.maximo != null && q) erro("maximo", q.replace("A quantidade", "O máximo"));
-    if (f.papel === "base" && f.modelo) erro("modelo", "O produto base não é pedido pela loja");
+    // D1 (Bloco D, 11/12/2026): a base trabalha com estoque (repõe pelo mínimo e máximo ou pela cascata) ou é produzida direto (sai junto do
+    // pedido dos produtos que a usam). Vazio = como era antes (com cascata, estoque; sem, direto). O estoque de horário é só da loja.
+    if (f.papel === "base" && f.modelo === "estoque_horario") erro("modelo", "A base trabalha com estoque ou é produzida direto");
     if (f.papel === "final" && !f.modelo) erro("modelo", "Escolha como a loja recebe este produto");
-    if (f.modelo === "estoque" && !f.modoEstoque) erro("modoEstoque", "Escolha como sai o pedido ao estoque");
+    if (f.papel === "final" && f.modelo === "estoque" && !f.modoEstoque) erro("modoEstoque", "Escolha como sai o pedido ao estoque");
     if (f.modelo !== "estoque" && f.modoEstoque) erro("modoEstoque", "O modo só vale para o pedido ao estoque");
     if (f.modelo !== "estoque" && f.pedidoLoja != null) erro("pedidoLoja", "O pedido da loja ao estoque só vale para o pedido ao estoque");
     if ((f.janelaInicio == null) !== (f.janelaFim == null)) erro("janelaFim", "Informe o início e o fim da janela, ou deixe os dois vazios");

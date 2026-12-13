@@ -25,6 +25,8 @@ import { conflito, ErroDominio, proibido } from "../erros.ts";
 import * as admissao from "./admissao.repository.ts";
 import * as repo from "./colaboradores.repository.ts";
 import * as desligamentos from "./desligamento.repository.ts";
+import * as experiencias from "./experiencia.repository.ts";
+import { valorDoParametro } from "./parametros.service.ts";
 import { postosComNomes } from "./postos.service.ts";
 
 // DES - Simples Colaborador (DP bloco 04a). Todo login lê nome, situação e posto (as telas de escolha do site precisam); contato
@@ -117,17 +119,21 @@ export async function listar(perfil: PerfilSessao): Promise<ColaboradoresRespost
   const ver = podeVer(perfil);
   const editar = podeEditar(perfil);
   const chaves = ver ? chavesDadosPessoais() : null;
-  const [linhas, abertos, mapas, periodos, completos, saidas] = await Promise.all([
+  const dia = hoje();
+  const [linhas, abertos, mapas, periodos, completos, saidas, contratos, avisoExperienciaDias] = await Promise.all([
     repo.colaboradoresDaEmpresa(empresaId),
     repo.postosAbertosDaEmpresa(empresaId),
     postosComNomes(empresaId),
     ver ? admissao.periodosDaEmpresa(empresaId) : [],
     ver ? admissao.completosDaEmpresa(empresaId) : [],
-    ver ? desligamentos.desligamentosDaEmpresa(empresaId) : []
+    ver ? desligamentos.desligamentosDaEmpresa(empresaId) : [],
+    ver ? experiencias.daEmpresa(empresaId) : [],
+    valorDoParametro(empresaId, "aviso_experiencia_dias", dia)
   ]);
   const porColaborador = new Map(abertos.map((a) => [a.colaboradorId, a]));
   const periodoDe = new Map(periodos.map((p) => [p.colaboradorId, admissao.periodoDaLinha(p)]));
   const completoDe = new Map(completos.map((c) => [c.colaboradorId, c.concluidoEm.toISOString()]));
+  const experienciaDe = new Map(contratos.map((c) => [c.colaboradorId, experiencias.daLinha(c)]));
   // Desligamento (bloco 05c): o mais recente de cada pessoa (a lista já vem do mais novo para o mais velho).
   const saidaDe = new Map<string, ReturnType<typeof desligamentos.resumo>>();
   for (const s of saidas) if (!saidaDe.has(s.colaboradorId)) saidaDe.set(s.colaboradorId, desligamentos.resumo(s));
@@ -138,14 +144,16 @@ export async function listar(perfil: PerfilSessao): Promise<ColaboradoresRespost
           periodoTeste: periodoDe.get(l.id) ?? null,
           completoEm: completoDe.get(l.id) ?? null,
           ativadoEm: l.ativadoEm?.toISOString() ?? null,
-          desligamento: saidaDe.get(l.id) ?? null
+          desligamento: saidaDe.get(l.id) ?? null,
+          experiencia: experienciaDe.get(l.id) ?? null
         }
       : null;
   return {
-    hoje: hoje(),
+    hoje: dia,
     podeVer: ver,
     podeEditar: editar,
     podeVerSaude: editar && podeVerSaude(perfil),
+    avisoExperienciaDias,
     colaboradores: linhas.map((l) => resumo(l, porColaborador.get(l.id), mapas, chaves, editar, etapas(l)))
   };
 }

@@ -1,4 +1,5 @@
 import {
+  PatrimonioDominio,
   ProdutoFiscal,
   ProdutoRegras,
   aceitaPromocao,
@@ -8,6 +9,7 @@ import {
   unidadeDeEstoque,
   type EstoqueHorario,
   type FichaResposta,
+  type NivelCascata,
   type OpcoesFicha,
   type ParametrosProdutos,
   type ProdutoResposta,
@@ -23,6 +25,7 @@ import {
   unidadeDoPedido,
   type RascunhoPedido,
 } from "./ComoSePede";
+import { deNiveis, errosDaCascata, paraNiveis, type BemDoNivel, type RascunhoNivel } from "./EstoqueCascata";
 
 // Cadastro de produtos (MER - Produtos) em React: o modelo da tela. Campos, regras e etapas do formulário que vivia em
 // dist/compras/telas-produto-form.js (S1 ProdutoFormulario.vue + decisões do Rodrigo e do Zé). As REGRAS são as do shared
@@ -115,7 +118,7 @@ export type Grupo = {
   subgrupos: Subgrupo[];
 };
 export type NoLocal = { id: string; nome: string; nivel: number; caminho: string[]; filhos: string[] };
-export type BemLocal = { id: string; nome: string; numero: string | null; situacao: string; subgrupoRetId: unknown };
+export type BemLocal = BemDoNivel & { subgrupoRetId: unknown };
 export type HistoricoNome = { nomeAnterior: string; nomeNovo: string; alteradoPor?: string; alteradoEm: string };
 export type Opcoes = {
   grupos: Grupo[];
@@ -168,7 +171,14 @@ export async function carregarOpcoes(): Promise<Opcoes> {
   const [{ documentos }, patrimonio, resumo, parametros, ficha, estoquesHorario] = await Promise.all([
     chamarApi<{ documentos: Documento[] }>(`/documentos?chaves=${encodeURIComponent(chaves)}`),
     chamarApi<{
-      bens: { id: string; nome: string; numero: string | null; situacao: string; dados: Record<string, unknown> }[];
+      bens: {
+        id: string;
+        nome: string;
+        numero: string | null;
+        situacao: string;
+        categoria: string | null;
+        dados: Record<string, unknown>;
+      }[];
     }>("/patrimonio/resumo").catch(() => ({ bens: [] })),
     chamarApi<{ produtos: ProdutoResposta[] }>("/produtos/resumo"),
     chamarApi<ParametrosProdutos>("/produtos/parametros").catch(() => ({ arredondamentoPreco: 1 })),
@@ -226,6 +236,13 @@ export async function carregarOpcoes(): Promise<Opcoes> {
       nome: b.nome,
       numero: b.numero,
       situacao: b.situacao,
+      categoria: b.categoria,
+      // Bloco D (D4): a capacidade do bem (os ciclos; o de antes, com uma capacidade, vale como um ciclo) para o aviso da cascata.
+      ciclos: PatrimonioDominio.ciclosDoBem(b.dados as PatrimonioDominio.Bem).map((c) => ({
+        unidade: c.unidade,
+        maximo: c.maximo,
+        utensilioId: c.utensilioId,
+      })),
       subgrupoRetId: b.dados["subgrupoRetId"],
     })),
     catalogo: resumo.produtos,
@@ -268,6 +285,8 @@ export type Rascunho = {
   pedido: RascunhoPedido;
   setorResponsavelId: string;
   prazoFicha: string;
+  /** Bloco D: os níveis do estoque em cascata do produto base (vazio = sem cascata; o último é o estoque do produto). */
+  cascata: RascunhoNivel[];
   /** Unidade de estoque do produto já cadastrado (não muda); "" no novo, que a tira da cadeia. */
   unidadeEstoque: string;
   // "Como se compra" encadeado (09/12/2026): os níveis, as referências marcadas e a principal (ProdutoRegras.CompraEncadeada).
@@ -333,6 +352,7 @@ export function vazio(op: Opcoes): Rascunho {
     pedido: pedidoVazio(),
     setorResponsavelId: "",
     prazoFicha: "",
+    cascata: [],
     unidadeEstoque: "",
     compraNiveis: [],
     compraRefs: [],
@@ -386,7 +406,12 @@ export function vazioFabricado(op: Opcoes): Rascunho {
   };
 }
 
-export function deProduto(p: ProdutoResposta, op: Opcoes, ficha: FichaResposta | null = null): Rascunho {
+export function deProduto(
+  p: ProdutoResposta,
+  op: Opcoes,
+  ficha: FichaResposta | null = null,
+  niveis: readonly NivelCascata[] = [],
+): Rascunho {
   const d = p.dados;
   const f = (d["fiscal"] ?? {}) as Record<string, unknown>;
   const nos = new Set(op.nos.map((n) => n.id));
@@ -411,6 +436,7 @@ export function deProduto(p: ProdutoResposta, op: Opcoes, ficha: FichaResposta |
     pedido: deComoSePede(ficha?.comoSePede ?? null),
     setorResponsavelId: texto(p.setorResponsavelId),
     prazoFicha: texto(p.prazoFicha),
+    cascata: deNiveis(niveis),
     unidadeEstoque: texto(d["unidade"]),
     compraNiveis: compra.niveis.map((x, i) => ({
       unidade: x.unidade,
@@ -600,6 +626,10 @@ export function errosDe(
         campo: "pedido.estoqueMax",
       });
   }
+  // Bloco D: os níveis da cascata (só no base), pelas regras do shared.
+  if (classe.fabricado && r.papel === "base")
+    for (const x of errosDaCascata(r.cascata))
+      e.push({ mensagem: x.mensagem, etapa: ETAPA.pedido, campo: "pedido." + x.campo });
   if (r.comprado) {
     const v = r.vendaQtd.trim() === "" ? 0 : lerNumero(r.vendaQtd);
     if (v == null || v < 0)
@@ -688,7 +718,9 @@ export function paraGravar(op: Opcoes, r: Rascunho, p: ProdutoResposta | null, c
     ? { vendaQuantidade: r.vendaQtd.trim() === "" ? null : lerNumero(r.vendaQtd), vendaUnidade: r.vendaUnidade }
     : {};
   const validade = r.validadeBalanca === "" ? null : Number(r.validadeBalanca);
-  const descricao = descricaoDe(r);
+  // Produto que já existe: a descrição gravada (a do PDV, às vezes vinda do app de produtos) só é refeita quando o nome, o peso ou a unidade
+  // mudam. Antes, salvar qualquer etapa refazia a descrição e trocava "BOLO NO POTE CENOURA" por "BOLO NO POTE CENOURA UN" (Zé, 11/12/2026).
+  const descricao = p && descricaoDe(deProduto(p, op)) === descricaoDe(r) ? p.descricao : descricaoDe(r);
   const nos = new Map(op.nos.map((n) => [n.id, n]));
   const anteriorFiscal = (anteriorDados["fiscal"] ?? {}) as Record<string, unknown>;
   const fiscal = p?.appId
@@ -809,6 +841,8 @@ export function paraGravar(op: Opcoes, r: Rascunho, p: ProdutoResposta | null, c
       ? {
           comoSePede: comComoSePede ? paraComoSePede(r.pedido, r.papel, op.ficha) : null,
           prazoFicha: r.prazoFicha || null,
+          // Bloco D: os níveis da cascata (só o base tem; o final manda a lista vazia: trocar de papel não deixa cascata calada).
+          estoqueNiveis: r.papel === "base" ? paraNiveis(r.cascata) : [],
         }
       : {}),
     ...(p ? { versao: p.versao } : {}),

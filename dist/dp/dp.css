@@ -63,8 +63,10 @@ body.dark-theme .uniformes-devolucao-estado.is-atencao:has(input:checked) { back
 .uniformes-epi-avisos { margin-top: 10px; padding: 8px 12px; border-radius: 8px; border-left: 3px solid currentColor; }
 .uniformes-epi-avisos p { margin: 2px 0; font-weight: 600; }
 /* A cor fica fixa aqui: não depende da ordem de carga entre compras.css (.tom-atencao) e ui-foundation.css (.uniforms-ref-note). */
-.uniformes-epi-ca.tom-atencao { display: inline-block; padding: 1px 6px; border-radius: 6px; font-weight: 600; background: #fdf0d5; color: #8a5300; }
-body.dark-theme .uniformes-epi-ca.tom-atencao { background: #3d2e10; color: #f6d38f; }
+:is(.uniformes-epi-ca, .uniformes-minimo).tom-atencao { display: inline-block; padding: 1px 6px; border-radius: 6px; font-weight: 600; background: #fdf0d5; color: #8a5300; }
+body.dark-theme :is(.uniformes-epi-ca, .uniformes-minimo).tom-atencao { background: #3d2e10; color: #f6d38f; }
+/* Estoque mínimo (11/12/2026): embaixo do saldo, "mín. N"; no mínimo ou abaixo, "Estoque baixo" no mesmo âmbar do CA. Só avisa. */
+.uniforms-balance .uniformes-minimo { display: block; margin-top: 2px; font-weight: 500; white-space: nowrap; }
 
 /* DES - PGR / Riscos (10/12/2026, pedido do Marco: "mais profissional… mostra como funciona tudo"). As seções, as linhas, a contagem,
    o vazio e o âmbar são as peças do Quadro de Lotação; aqui só o que elas não trazem: os filtros lado a lado, a linha do tipo de risco
@@ -219,16 +221,19 @@ body.dark-theme .org-semana-trecho { background: #fbbf24; }
 
 /* Ficha de Cargos › Rotina do setor na Agenda: a linha de números, as atividades que vão (details nativo) e o atalho para a Agenda. */
 .profiles-rotina .rotina-resumo { font-weight: 600; color: var(--layout-ink, #3f3f46); }
-.profiles-rotina .rotina-atividades { margin-top: 10px; }
-.profiles-rotina .rotina-atividades summary { min-height: 24px; cursor: pointer; font-weight: 600; text-underline-offset: 3px; }
-.profiles-rotina .rotina-atividades summary:hover { text-decoration: underline; }
+.profiles-rotina :is(.rotina-atividades, .rotina-progresso) { margin-top: 10px; }
+.profiles-rotina :is(.rotina-atividades, .rotina-progresso) summary { min-height: 24px; cursor: pointer; font-weight: 600; text-underline-offset: 3px; }
+.profiles-rotina :is(.rotina-atividades, .rotina-progresso) summary:hover { text-decoration: underline; }
 /* No toque (até 768px), alvos de 44px: "Ver o passo a passo", os botões das seções e "Ver as N atividades". */
 @media (max-width: 768px) {
   :is(#capacitacao-view, #avaliacao-setor-view) .compras-secao-ponta .btn { min-height: 44px; }
-  .profiles-rotina .rotina-atividades summary { min-height: 44px; padding-block: 12px; box-sizing: border-box; }
+  .profiles-rotina :is(.rotina-atividades, .rotina-progresso) summary { min-height: 44px; padding-block: 12px; box-sizing: border-box; }
 }
-.profiles-rotina .rotina-atividades summary:focus-visible { outline: 2px solid var(--menu-accent, #ef4444); outline-offset: 2px; border-radius: 4px; }
+.profiles-rotina :is(.rotina-atividades, .rotina-progresso) summary:focus-visible { outline: 2px solid var(--menu-accent, #ef4444); outline-offset: 2px; border-radius: 4px; }
 .profiles-rotina .rotina-atividades ol { margin: 8px 0 0; padding-left: 22px; display: grid; gap: 4px; overflow-wrap: anywhere; }
+/* Progresso de hoje de cada pessoa (11/12/2026): a lista abre embaixo da linha de números, uma linha por pessoa com o selo. */
+.profiles-rotina .rotina-progresso ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.profiles-rotina .rotina-progresso li { overflow-wrap: anywhere; }
 .profiles-rotina .rotina-ir { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
 .profiles-rotina .rotina-ir .profiles-note { flex: 1 1 240px; margin: 0; }
 .profiles-rotina .rotina-ir .btn { margin-top: 0; }

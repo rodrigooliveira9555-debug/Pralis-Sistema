@@ -15,7 +15,7 @@ export const DESLIGAMENTO: ConfigChecklist = {
   titulo: "DES - Demissão / Desligamento",
   tituloCurto: "Demissão / Desligamento",
   processo: "demissao",
-  nota: "Início, conclusão e cancelamento do desligamento, e o checklist da demissão. A situação de cada item vem da tela dele; aqui o DP define quem responde pela pendência, o prazo e a observação. O checklist não impede a conclusão: o DP confirma que analisou o que estiver em aberto.",
+  nota: "Início, conclusão e cancelamento do desligamento, a devolução de crachá, chave e EPI fora do Uniformes, e o checklist da demissão. A situação de cada item vem da tela dele; aqui o DP define quem responde pela pendência, o prazo e a observação. O checklist não impede a conclusão: o DP confirma que analisou o que estiver em aberto.",
   itens: itensDaTela(ITENS.demissao, {
     exame: { abrir: (p) => site().showExams?.({ personId: p.id, type: "DEMISSIONAL" }) },
     uniforme: {
@@ -23,8 +23,10 @@ export const DESLIGAMENTO: ConfigChecklist = {
       abrir: (p) => site().showUniforms?.("launch", { collaboratorId: p.id }),
     },
     lancamentos: { abrir: (p) => site().showCollaborators?.({ personId: p.id }) },
+    devolucao: { segue: "Segue a lista de devolução (acima)" },
   }),
-  situacao: (P, p, def, m) => situacao(P, p, def, m, (id) => site().CicluzUniformStore?.pecasComColaborador(id) ?? 0),
+  situacao: (P, p, def, m, extra) =>
+    situacao(P, p, def, m, (id) => site().CicluzUniformStore?.pecasComColaborador(id) ?? 0, extra.devolucoes),
   // Quem aparece: ativos (para iniciar) e inativos com desligamento concluído (a rescisão pode fechar depois).
   pessoas: (P) =>
     P.get().people.filter(

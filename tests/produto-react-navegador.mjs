@@ -282,6 +282,27 @@ const SEMENTE = await sementeComOutrosIds();
   ok(JSON.stringify(dl.compraReferencias) === '["UN/PLT","UN/PCT"]' && dl.compraPrincipal === 'UN/PCT' && dl.unidade === 'KG', 'Duas referências marcadas, a principal (pacote) e o estoque em KG (pacote de 0,400 kg conta em quilo)');
   ok(dl.embalagem === 'PCT' && dl.qtdEmbalagem === 0.4 && dl.medidaCompra === 'KG' && dl.cDe === 'DE', 'Campos de antes pela referência principal: o Compras e a conferência seguem lendo o mesmo');
   ok(leite.marca === 'ITALAC' && dl.nomeExibicao === 'LEITE EM PÓ INTEGRAL 400 G' && leite.insumo === true && leite.vendido === true, 'Marca à parte, nome final sem marca e "ambos" = produção e venda');
+  /* ---------- 2b) A descrição gravada (a do PDV, ex.: vinda do app) só muda quando nome, peso ou unidade mudam (Zé, 11/12/2026) ---------- */
+  {
+    const idLeite = decodeURIComponent(new URL(p.url()).pathname.split('/').pop());
+    const item = () => p.evaluate(async (x) => (await (await fetch('/api/produtos/item/' + x, { credentials: 'same-origin' })).json()).data, idLeite);
+    await p.evaluate(async (x) => {
+      const g = (await (await fetch('/api/produtos/item/' + x, { credentials: 'same-origin' })).json()).data;
+      const r = await fetch('/api/produtos/item/' + x, { method: 'PUT', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...g, descricao: 'LEITE PO DO APP', versao: g.versao }) });
+      if (!r.ok) throw new Error(await r.text());
+    }, idLeite);
+    await p.reload({ waitUntil: 'load' });
+    await p.locator('.etapas').waitFor();
+    await campo(p, 'Marca').fill('ITALAC NOVA');
+    await etapa(p, 6);
+    await salvar(p);
+    ok((await item()).descricao === 'LEITE PO DO APP', 'Salvar sem mexer no nome, peso ou unidade não refaz a descrição gravada');
+    await etapa(p, 1);
+    await campo(p, 'Nome do produto *').fill('Leite em pó desnatado');
+    await etapa(p, 6);
+    await salvar(p);
+    ok((await item()).descricao.startsWith('LEITE EM PÓ DESNATADO'), 'Mudou o nome: a descrição é refeita pela regra (' + (await item()).descricao + ')');
+  }
   /* ---------- 3) Validações do S1 (na tela e, de novo, no servidor) ---------- */
   await p.goto(api.url + '/novo/produtos/novo', { waitUntil: 'load' });
   await p.getByRole('radio', { name: /^Produto de terceiros/ }).click();

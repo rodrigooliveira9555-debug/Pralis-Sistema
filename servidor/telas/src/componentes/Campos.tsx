@@ -84,6 +84,53 @@ export function EscolhaUnica<T extends string>(props: {
   );
 }
 
+/** Escolha de VÁRIAS opções em cartões (caixas de marcar), no mesmo desenho da escolha única. */
+export function EscolhaVarias(props: {
+  rotulo: string;
+  opcoes: Opcao<string>[];
+  marcados: string[];
+  aoMudar: (v: string[]) => void;
+  vazio?: string;
+  aviso?: string | undefined;
+}) {
+  const nome = useId();
+  return (
+    <div className="escolha" role="group" aria-labelledby={nome + "-rotulo"}>
+      <span id={nome + "-rotulo"} className="rotulo">
+        {props.rotulo}
+      </span>
+      {props.opcoes.length ? (
+        <div className="escolha-opcoes">
+          {props.opcoes.map((o) => (
+            <label key={o.valor} className={"cartao" + (o.desabilitada ? " cartao-desabilitado" : "")}>
+              <input
+                type="checkbox"
+                checked={props.marcados.includes(o.valor)}
+                disabled={o.desabilitada}
+                onChange={(e) =>
+                  props.aoMudar(
+                    e.target.checked ? [...props.marcados, o.valor] : props.marcados.filter((x) => x !== o.valor),
+                  )
+                }
+              />
+              <span className="cartao-texto">
+                <strong>{o.titulo}</strong>
+                {o.detalhe ? <small>{o.detalhe}</small> : null}
+              </span>
+            </label>
+          ))}
+        </div>
+      ) : props.vazio ? (
+        <p className="texto-suave">{props.vazio}</p>
+      ) : null}
+      {props.aviso ? (
+        <small className="campo-aviso" role="alert">
+          {props.aviso}
+        </small>
+      ) : null}
+    </div>
+  );
+}
 /** Interruptor sim/não (o "toggle" do documento do Rodrigo). */
 export function Interruptor(props: {
   rotulo: string;

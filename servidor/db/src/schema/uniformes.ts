@@ -22,6 +22,9 @@ export const uniformePecas = pgTable(
     // EPI (07d, 0048): nº e validade do CA (Certificado de Aprovação), os dois juntos ou os dois vazios. Vencido só avisa.
     caNumero: text("ca_numero"),
     caValidade: date("ca_validade", { mode: "string" }),
+    // Estoque mínimo (11/12/2026, pedido do Marco): com o saldo atual igual ou abaixo dele, a tela avisa "Estoque baixo". Vazio = sem
+    // mínimo (não avisa). Só aviso: não bloqueia entrega nem venda.
+    estoqueMinimo: integer("estoque_minimo"),
     versao: integer("versao").notNull().default(1),
     atualizadoPor: text("atualizado_por").notNull(),
     atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
@@ -34,6 +37,7 @@ export const uniformePecas = pgTable(
     ),
     check("uniforme_pecas_id_check", sql`${tabela.pecaId} ~ '^uni-[0-9]{2,}$'`),
     check("uniforme_pecas_inicial_check", sql`${tabela.estoqueInicial} IS NULL OR ${tabela.estoqueInicial} >= 0`),
+    check("uniforme_pecas_minimo_check", sql`${tabela.estoqueMinimo} IS NULL OR ${tabela.estoqueMinimo} >= 0`),
     check("uniforme_pecas_custo_check", sql`${tabela.custoCentavos} IS NULL OR ${tabela.custoCentavos} > 0`),
     check("uniforme_pecas_venda_check", sql`${tabela.vendaCentavos} IS NULL OR ${tabela.vendaCentavos} > 0`)
   ]

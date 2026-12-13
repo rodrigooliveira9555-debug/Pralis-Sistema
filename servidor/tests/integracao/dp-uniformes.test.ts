@@ -135,13 +135,28 @@ describe("uniformes no servidor", () => {
     const r = await pedir(admin, "PUT", BASE + "/pecas/uni-05", { estoqueInicial: 5, custoCentavos: 1250, vendaCentavos: 3990, versao: null });
     expect(r.status).toBe(200);
     expect(r.corpo.data.pecas).toEqual([
-      { pecaId: "uni-05", estoqueInicial: 5, custoCentavos: 1250, vendaCentavos: 3990, caNumero: null, caValidade: null, versao: 1 }
+      { pecaId: "uni-05", estoqueInicial: 5, custoCentavos: 1250, vendaCentavos: 3990, caNumero: null, caValidade: null, estoqueMinimo: null, versao: 1 }
     ]);
     expect(codigo(await pedir(admin, "PUT", BASE + "/pecas/uni-05", { estoqueInicial: 5, custoCentavos: null, vendaCentavos: null, versao: null }))).toEqual([
       409,
       "UNIFORMES_VERSAO"
     ]);
     expect((await pedir(admin, "PUT", BASE + "/pecas/camisa", { estoqueInicial: 1, custoCentavos: null, vendaCentavos: null, versao: null })).status).toBe(404);
+  });
+
+  it("peça grava o estoque mínimo (11/12/2026): vazio = sem mínimo, ausente mantém, negativo recusa", async () => {
+    const peca = async () => (await pedir(admin, "GET", BASE)).corpo.data.pecas.find((p: { pecaId: string }) => p.pecaId === "uni-09");
+    const base = { estoqueInicial: 4, custoCentavos: null, vendaCentavos: null };
+    expect((await pedir(admin, "PUT", BASE + "/pecas/uni-09", { ...base, estoqueMinimo: 2, versao: null })).status).toBe(200);
+    expect(await peca()).toMatchObject({ estoqueInicial: 4, estoqueMinimo: 2, versao: 1 });
+    // Tela antiga em cache (sem o campo): o mínimo gravado fica.
+    expect((await pedir(admin, "PUT", BASE + "/pecas/uni-09", { ...base, estoqueInicial: 5, versao: 1 })).status).toBe(200);
+    expect(await peca()).toMatchObject({ estoqueInicial: 5, estoqueMinimo: 2, versao: 2 });
+    expect((await pedir(admin, "PUT", BASE + "/pecas/uni-09", { ...base, estoqueMinimo: -1, versao: 2 })).status).toBe(400);
+    expect((await pedir(admin, "PUT", BASE + "/pecas/uni-09", { ...base, estoqueMinimo: 1.5, versao: 2 })).status).toBe(400);
+    // null apaga: sem mínimo, sem aviso.
+    expect((await pedir(admin, "PUT", BASE + "/pecas/uni-09", { ...base, estoqueMinimo: null, versao: 2 })).status).toBe(200);
+    expect(await peca()).toMatchObject({ estoqueMinimo: null, versao: 3 });
   });
 
   it("entrega grava com o nome e o cargo da pessoa; saldo insuficiente e pessoa inexistente são recusados", async () => {

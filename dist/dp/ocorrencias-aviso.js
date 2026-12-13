@@ -106,7 +106,8 @@
       if (!r.mensagens.length) { recebidasBox.append(el('p', 'profiles-empty', 'Nenhuma mensagem desta pessoa no WhatsApp da empresa no dia da falta e no anterior.')); return; }
       for (const m of r.mensagens) {
         const linha = el('div', 'compras-linha'), txt = el('span', 'compras-linha-texto');
-        txt.append(el('b', null, A().quandoTexto(m.chegouEm)), el('small', null, m.texto || '(sem texto)'));
+        // Sem "Dado de saúde" o servidor não manda o texto (pode ter dado de saúde): escolhe-se pela hora.
+        txt.append(el('b', null, A().quandoTexto(m.chegouEm)), el('small', null, m.textoOculto ? 'Texto visível só com "Dado de saúde" liberado na conta.' : (m.texto || '(sem texto)')));
         linha.append(txt, o.button('Usar esta', () => travar(m), 'btn ghost'));
         recebidasBox.append(linha);
       }

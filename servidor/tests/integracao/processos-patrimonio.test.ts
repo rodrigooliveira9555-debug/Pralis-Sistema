@@ -49,14 +49,21 @@ async function cozinha(fichasTecnicas: unknown[] = []) {
   });
   expect(forno.statusCode).toBe(201);
   await bem("bem-masseira", { nome: "MASSEIRA", processoIds: ["proc-misturar"], dados: { ...gas, ciclos: [{ id: "c1", tipo: "discreto", unidade: "KG", maximo: 40 }] } });
+  // Os produtos das fichas técnicas antigas (a ficha de produto que não existe mais fica só no documento).
+  const { pool } = await import("../../api/src/banco/conexao.ts");
+  for (const [id, nome] of [["p-1", "PAO UM"], ["p-2", "PAO DOIS"], ["p-x", "PAO X"]])
+    await pool.query(
+      `INSERT INTO produtos (empresa_id, id, codigo_interno, nome, descricao, tipo, status, origem, papel_producao, situacao_ficha) VALUES ($1,$2,$2,$3,$3,'transformacao','ativo','fabricado','final','pendente')`,
+      [admin.empresaId, id, nome]
+    );
   return { chamar, conta: admin };
 }
 
 describe("catálogo de processos e Patrimônio (Bloco A)", () => {
   it("A1: a lista conta as fichas técnicas do site antigo por processo (a etapa antiga conta no par do catálogo)", async () => {
     const { chamar } = await cozinha([
-      { id: "ft-1", produtoId: "p-1", nome: "Do zero", etapas: [{ processo: "misturar", recursos: [] }, { processo: "proc-assar", recursos: [] }, { processo: "assar", recursos: [] }] },
-      { id: "ft-2", produtoId: "p-2", nome: "Com kit", etapas: [{ processo: "finalizar", recursos: [] }, { processo: "receber", recursos: [] }] }
+      { id: "ft-1", produtoId: "p-1", nome: "Do zero", quantidadeBase: 10, etapas: [{ processo: "misturar", recursos: [] }, { processo: "proc-assar", recursos: [] }, { processo: "assar", recursos: [] }] },
+      { id: "ft-2", produtoId: "p-2", nome: "Com kit", quantidadeBase: 10, etapas: [{ processo: "finalizar", recursos: [] }, { processo: "receber", recursos: [] }] }
     ]);
     const tipos = (await chamar("GET", "/patrimonio/tipos-processo")).json().data as { id: string; fichasTecnicas: number }[];
     const conta = (id: string) => tipos.find((t) => t.id === id)?.fichasTecnicas;
@@ -84,19 +91,19 @@ describe("catálogo de processos e Patrimônio (Bloco A)", () => {
   });
 
   it("A5: bem usado só na Ficha Técnica do site antigo não se exclui (antes a lista nova excluía); sem uso, exclui", async () => {
-    const { chamar } = await cozinha([{ id: "ft-1", produtoId: "p-1", nome: "Do zero", etapas: [{ processo: "misturar", recursos: [{ patrimonioId: "bem-masseira" }] }] }]);
+    const { chamar } = await cozinha([{ id: "ft-1", produtoId: "p-1", nome: "Do zero", quantidadeBase: 10, etapas: [{ processo: "misturar", recursos: [{ patrimonioId: "bem-masseira" }] }] }]);
     const masseira = (await chamar("GET", "/patrimonio/bens/bem-masseira")).json().data;
     const r = await chamar("DELETE", `/patrimonio/bens/bem-masseira?versao=${masseira.versao}`);
     expect([r.statusCode, r.json().code]).toEqual([409, "BEM_EM_USO"]);
-    expect(r.json().title).toMatch(/Ficha Técnica: Do zero\. Inative-o/);
+    expect(r.json().title).toMatch(/Ficha Técnica: Do zero \(PAO UM\)\. Inative-o/);
     const solto = (await chamar("GET", "/patrimonio/bens/bem-solto")).json().data;
     expect((await chamar("DELETE", `/patrimonio/bens/bem-solto?versao=${solto.versao}`)).statusCode).toBe(200);
   });
 
   it("A6: mudar o ciclo devolve as fichas que usam o bem (Ficha do Produto e Ficha Técnica); mudar outra coisa não", async () => {
     const { chamar } = await cozinha([
-      { id: "ft-1", produtoId: "p-x", nome: "Do zero", etapas: [{ processo: "assar", recursos: [{ patrimonioId: "bem-forno" }] }] },
-      { id: "ft-2", produtoId: "p-x", nome: "Sem o forno", etapas: [{ processo: "assar", recursos: [{ patrimonioId: "bem-masseira" }] }] }
+      { id: "ft-1", produtoId: "p-x", nome: "Do zero", quantidadeBase: 10, etapas: [{ processo: "assar", recursos: [{ patrimonioId: "bem-forno" }] }] },
+      { id: "ft-2", produtoId: "p-x", nome: "Sem o forno", quantidadeBase: 10, etapas: [{ processo: "assar", recursos: [{ patrimonioId: "bem-masseira" }] }] }
     ]);
     // O fabricado nasce no cadastro de produtos, com o Como se pede (Bloco B).
     const { r: ficha } = await criarFabricado(chamar, {
@@ -119,7 +126,7 @@ describe("catálogo de processos e Patrimônio (Bloco A)", () => {
     expect(mudou.statusCode).toBe(200);
     expect(mudou.json().data.fichasAfetadas).toEqual([
       { tipo: "produto", id: ficha.json().data.id, nome: expect.stringMatching(/P[ÃA]O DE SAL/i) },
-      { tipo: "tecnica", id: "ft-1", nome: "Do zero" }
+      { tipo: "tecnica", id: "ft-1", nome: "Do zero (PAO X)" }
     ]);
     // A masseira só está numa ficha técnica: só ela aparece.
     const masseira = (await chamar("GET", "/patrimonio/bens/bem-masseira")).json().data;
@@ -127,6 +134,6 @@ describe("catálogo de processos e Patrimônio (Bloco A)", () => {
       ...corpo({ ...masseira.dados, ciclos: [{ id: "c1", tipo: "discreto", unidade: "KG", maximo: 50 }] }, masseira.versao),
       nome: masseira.nome, processoIds: masseira.processoIds, utensilioIds: masseira.utensilioIds
     });
-    expect(m.json().data.fichasAfetadas).toEqual([{ tipo: "tecnica", id: "ft-2", nome: "Sem o forno" }]);
+    expect(m.json().data.fichasAfetadas).toEqual([{ tipo: "tecnica", id: "ft-2", nome: "Sem o forno (PAO X)" }]);
   });
 });

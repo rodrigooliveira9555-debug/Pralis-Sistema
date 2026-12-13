@@ -62,7 +62,12 @@ try {
     if (modo === 'falha-gravar') return json(r, 409, { title: 'A Agenda ainda está sendo levada para o servidor. Volte em alguns minutos.', status: 409, code: 'AGENDA_NAO_TRANSFERIDA' });
     const vistas = new Set();
     const atividades = corpo.atividades.map((t) => t.trim()).filter((t) => t && !vistas.has(t.toLowerCase()) && vistas.add(t.toLowerCase()));
-    naAgenda = corpo.setores.map((localId, i) => ({ localId, setor: NOMES[localId] || localId, compromissoId: 'rotsetor-' + i, atividades, pessoas: i === 0 ? 2 : 0, atualizadoEm: '2026-12-10T10:00:00.000Z' }));
+    naAgenda = corpo.setores.map((localId, i) => ({ localId, setor: NOMES[localId] || localId, compromissoId: 'rotsetor-' + i, atividades, pessoas: i === 0 ? 2 : 0, atualizadoEm: '2026-12-10T10:00:00.000Z', hoje: '2026-12-10',
+      // Progresso de hoje (fictício): no primeiro setor, uma pessoa já fez e outra ficou para trás.
+      progresso: i === 0 ? [
+        { usuarioId: 'u-ana', nome: 'Ana Teste', situacao: 'atrasada', feitas: 1, total: atividades.length, dia: '2026-12-08', concluidaEm: '' },
+        { usuarioId: 'u-bia', nome: 'Bia Teste', situacao: 'feita', feitas: atividades.length, total: atividades.length, dia: '2026-12-10', concluidaEm: '2026-12-10T12:42:00.000Z' },
+      ] : [] }));
     return json(r, 200, resposta());
   });
   await s.goto(site.url, { waitUntil: 'load' });
@@ -123,6 +128,15 @@ try {
   await bloco.locator('.rotina-atividades summary').click();
   ok((await bloco.locator('.rotina-atividades li').allInnerTexts()).join('|') === ficha0.primary.join('|'), 'ver as atividades lista as primárias da ficha, na ordem');
   await bloco.locator('.rotina-atividades summary').click();
+  // Progresso de hoje: a linha de números à vista (em âmbar com atrasada); abrir lista cada pessoa, a atrasada primeiro.
+  const prog = bloco.locator('.rotina-progresso');
+  ok((await prog.locator('summary').innerText()) === 'Hoje, 10/12: 1 de 2 pessoas concluíram · 1 atrasada', 'progresso de hoje: ' + (await prog.locator('summary').innerText()));
+  ok((await prog.locator('summary .compras-alerta-texto').count()) === 1, 'com atrasada, a linha do progresso fica em âmbar');
+  await prog.locator('summary').focus();
+  await s.keyboard.press('Enter');
+  const linhasP = await prog.getByRole('list', { name: 'Progresso de hoje de cada pessoa' }).locator('li').allInnerTexts();
+  ok(linhasP.length === 2 && /Ana Teste[\s\S]*Atrasada desde 08\/12/.test(linhasP[0]) && /Bia Teste[\s\S]*concluiu às \d{2}:\d{2}[\s\S]*Feita/.test(linhasP[1]), 'cada pessoa com o selo, a atrasada primeiro (teclado abre): ' + linhasP.join(' | '));
+  await s.keyboard.press('Enter');
   await s.evaluate(() => { window.__agenda = []; window.CicluzAgenda = { ...window.CicluzAgenda, abrir: (id) => window.__agenda.push(id) }; });
   await bloco.getByRole('button', { name: 'Abrir a Agenda' }).click();
   ok(JSON.stringify(await s.evaluate(() => window.__agenda)) === '["lista-rotina-do-setor"]', 'Abrir a Agenda abre a lista "Rotina do setor"');
@@ -178,6 +192,7 @@ try {
   ok((await bloco.getByRole('button', { name: /Levar|Atualizar|Tirar/ }).count()) === 0, 'quem só vê não tem botão de gravar');
   ok((await bloco.getByRole('button', { name: 'Abrir a Agenda' }).count()) === 1, 'quem só vê tem o atalho para a Agenda');
   ok(/Na Agenda/.test(await bloco.innerText()), 'quem só vê enxerga a situação');
+  ok((await bloco.locator('.rotina-progresso summary').count()) === 1, 'quem só vê também vê o progresso de hoje');
 
   // Falha ao ler: alerta com Tentar de novo, que busca outra vez.
   modo = 'falha-ler';

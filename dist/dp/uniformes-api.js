@@ -46,8 +46,8 @@
   }
   function estadoDoServidor(d) {
     const stock = {}, references = {};
-    // EPI (07d): o CA vem junto da peça ({ caNumero, caValidade }, os dois null quando não há).
-    for (const p of d.pecas) stock[p.pecaId] = { initial: p.estoqueInicial, price: p.vendaCentavos, cost: p.custoCentavos, ca: { caNumero: p.caNumero ?? null, caValidade: p.caValidade ?? null }, versao: p.versao };
+    // EPI (07d): o CA vem junto da peça ({ caNumero, caValidade }, os dois null quando não há). minimo (11/12/2026): o estoque mínimo.
+    for (const p of d.pecas) stock[p.pecaId] = { initial: p.estoqueInicial, price: p.vendaCentavos, cost: p.custoCentavos, minimo: p.estoqueMinimo ?? null, ca: { caNumero: p.caNumero ?? null, caValidade: p.caValidade ?? null }, versao: p.versao };
     for (const c of d.cargos) references[c.cargoChave] = { jobName: c.cargoNome, versao: c.versao, items: c.itens.map((i) => ({ uniformId: i.pecaId, quantity: i.quantidade })) };
     // Kit próprio de cada vaga (ficha da vaga, 0071): vale para quem está no posto, enquanto o posto for do cargo gravado.
     const vacancyReferences = {};
@@ -83,7 +83,8 @@
   const gravarCompra = async (p) => resultado(await pedir(p.versao ? 'PUT' : 'POST', '/compras' + (p.versao ? '/' + encodeURIComponent(p.id) : ''), compraParaServidor(p)));
   const cancelarCompra = async (p) => resultado(await pedir('POST', '/compras/' + encodeURIComponent(p.id) + '/cancelar', { versao: p.versao }));
   // v.ca (07d): { caNumero, caValidade } só quando a tela mostrou os campos do CA; sem v.ca o servidor mantém o CA gravado.
-  const gravarPeca = async (id, v) => resultado(await pedir('PUT', '/pecas/' + encodeURIComponent(id), { estoqueInicial: v.initial, custoCentavos: v.cost, vendaCentavos: v.price, ...(v.ca ? { caNumero: v.ca.caNumero, caValidade: v.ca.caValidade } : {}), versao: v.versao ?? null }));
+  // v.minimo (11/12/2026): o estoque mínimo (null apaga); ausente, o servidor mantém o gravado.
+  const gravarPeca = async (id, v) => resultado(await pedir('PUT', '/pecas/' + encodeURIComponent(id), { estoqueInicial: v.initial, custoCentavos: v.cost, vendaCentavos: v.price, ...(v.ca ? { caNumero: v.ca.caNumero, caValidade: v.ca.caValidade } : {}), ...(v.minimo !== undefined ? { estoqueMinimo: v.minimo } : {}), versao: v.versao ?? null }));
   // cargos: [{ key, jobName, items:[{uniformId, quantity}], versao }] — só os que mudaram.
   const gravarCargos = async (cargos) => resultado(await pedir('PUT', '/cargos', { cargos: cargos.map((c) => ({ cargoChave: c.key, cargoNome: c.jobName, itens: c.items.map((i) => ({ pecaId: i.uniformId, quantidade: i.quantity })), versao: c.versao ?? null })) }));
 

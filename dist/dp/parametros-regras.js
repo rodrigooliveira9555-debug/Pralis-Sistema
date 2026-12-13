@@ -44,7 +44,8 @@ var regras = (() => {
     ["aviso", "Aviso de ausência"],
     ["reincidencia", "Reincidência de ocorrências"],
     ["uniforme", "Uniformes"],
-    ["exames", "Exames ocupacionais"]
+    ["exames", "Exames ocupacionais"],
+    ["experiencia", "Contrato de experiência"]
   ];
   var PARAMETROS_DP = [
     {
@@ -181,6 +182,17 @@ var regras = (() => {
       minimo: 1,
       maximo: 180,
       fonte: "Configuração da Gestão de Pessoas (antes só no aparelho)"
+    },
+    {
+      chave: "aviso_experiencia_dias",
+      grupo: "experiencia",
+      rotulo: "Aviso do fim da experiência",
+      ajuda: "Quantos dias antes do fim da etapa (1ª etapa ou prorrogação) o contrato de experiência aparece como vencendo em DES - Período de Teste.",
+      unidade: "dias",
+      padrao: 10,
+      minimo: 1,
+      maximo: 45,
+      fonte: "Configuração da Gestão de Pessoas (antes só no aparelho, em DES - Contrato de Trabalho)"
     }
   ];
   var porChave = new Map(PARAMETROS_DP.map((item) => [item.chave, item]));
@@ -206,7 +218,8 @@ var regras = (() => {
     aviso: "Vale no DES - Ocorrências: quando o atraso ou a falta viram aviso, e o prazo do atestado.",
     reincidencia: "Vale no DES - Ocorrências: a escada de medidas conta só o que está dentro destes prazos.",
     uniforme: "Vale no DES - Uniformes Entrega (-) Recebimento (+), no desconto da devolução.",
-    exames: "Vale no DES - Exames Ocupacionais: com quantos dias de antecedência o periódico avisa."
+    exames: "Vale no DES - Exames Ocupacionais: com quantos dias de antecedência o periódico avisa.",
+    experiencia: "Vale no DES - Período de Teste: com quantos dias de antecedência o contrato de experiência aparece como vencendo."
   };
   function pedeConfirmacao(chave, vigenteDesde) {
     if (vigenteDesde) return false;

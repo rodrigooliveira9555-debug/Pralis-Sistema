@@ -62,17 +62,20 @@ try {
   await exames.getByText('Seu acesso não inclui dado de saúde (exames e ASO).').first().waitFor();
   ok(true, 'DES - Exames Ocupacionais explica a falta da permissão no lugar do histórico');
 
-  await s.evaluate(() => window.showTrial());
+  await s.evaluate(() => { window.showTrial(); });
   await s.locator('#trial-view, .view.show').getByText(/Sem esse acesso, quem tem exame APTO não aparece/).first().waitFor();
   ok(true, 'DES - Período de Teste avisa que os APTO não aparecem');
 
-  await s.evaluate(() => window.showAdmission({ personId: 'c1' }));
+  // Abre sem devolver a promessa da tela ao Playwright (no runner ela chegou a ser coletada antes de voltar); espera a leitura acabar.
+  await s.evaluate(() => { window.showAdmission({ personId: 'c1' }); });
   const adm = s.locator('#admission-view');
+  await s.waitForFunction(() => !document.querySelector('#admission-view [role=status]').textContent);
   await adm.locator('tbody tr', { hasText: 'Exame Admissional APTO' }).first().waitFor();
   ok(/Sem acesso a dado de saúde/.test(await adm.locator('tbody tr', { hasText: 'Exame Admissional APTO' }).first().innerText()), 'checklist da admissão: o exame aparece como "Sem acesso a dado de saúde"');
 
-  await s.evaluate(() => window.showDismissal({ personId: 'c2' }));
+  await s.evaluate(() => { window.showDismissal({ personId: 'c2' }); });
   const dem = s.locator('#dismissal-view');
+  await s.waitForFunction(() => !document.querySelector('#dismissal-view [role=status]').textContent);
   await dem.locator('tbody tr', { hasText: 'Exame Demissional' }).first().waitFor();
   ok(/Sem acesso a dado de saúde/.test(await dem.locator('tbody tr', { hasText: 'Exame Demissional' }).first().innerText()), 'checklist da demissão: o exame aparece como "Sem acesso a dado de saúde"');
 

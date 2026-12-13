@@ -10,6 +10,8 @@ import { LinhaLista, Numero } from "../../componentes/LinhaLista.tsx";
 import { textoDasPecas } from "../pessoas/regras.ts";
 import { atual, avisosDaConclusao, exameDo, situacaoDoExame } from "./regras.ts";
 import { pecasDaPessoa } from "./Resumo.tsx";
+import { DevolucaoDaPessoa } from "./Devolucao.tsx";
+import { contarDevolucoes } from "@cicluz/shared/dp/devolucoes-regras.ts";
 
 // Situação do desligamento e os três atos (iniciar, concluir, cancelar), acima do checklist da demissão. O desligamento mora no
 // servidor (gravação por dist/people.js: POST /api/dp/colaboradores/:id/desligamento, .../concluir, .../cancelar). Desde 10/12/2026
@@ -76,6 +78,7 @@ export function TopoDesligamento({ pessoa: p, ctl }: { pessoa: Pessoa; ctl: Cont
   const exame = ctl.P.podeVerSaude() ? exameDo(ctl.P, p) : undefined;
   const pecas = d ? pecasDaPessoa(p.id) : [];
   const total = pecas.reduce((a, x) => a + x.quantidade, 0);
+  const outros = contarDevolucoes(ctl.extra.devolucoes.filter((x) => x.colaboradorId === p.id)).pendentes;
   return (
     <>
       <SecaoLista titulo={"Situação de " + p.name}>
@@ -103,8 +106,22 @@ export function TopoDesligamento({ pessoa: p, ctl }: { pessoa: Pessoa; ctl: Cont
           <LinhaLista
             icone="camisa"
             titulo="A devolver"
-            texto={total ? "Uniforme: " + textoDasPecas(pecas) + "." : "Nenhuma peça de uniforme com o colaborador."}
-            direita={<Numero valor={total ? total + (total === 1 ? " peça" : " peças") : "Nada"} alerta={total > 0} />}
+            texto={
+              (total ? "Uniforme: " + textoDasPecas(pecas) + "." : "Nenhuma peça de uniforme com o colaborador.") +
+              (outros ? " Crachá, chave e EPI: " + outros + (outros === 1 ? " item." : " itens.") : "")
+            }
+            direita={
+              <Numero
+                valor={
+                  outros
+                    ? total + outros + (total + outros === 1 ? " item" : " itens")
+                    : total
+                      ? total + (total === 1 ? " peça" : " peças")
+                      : "Nada"
+                }
+                alerta={total + outros > 0}
+              />
+            }
           />
         ) : null}
       </SecaoLista>
@@ -117,6 +134,7 @@ export function TopoDesligamento({ pessoa: p, ctl }: { pessoa: Pessoa; ctl: Cont
           ))}
         </div>
       ) : null}
+      {d ? <DevolucaoDaPessoa pessoa={p} ctl={ctl} podeEditar /> : null}
     </>
   );
 }

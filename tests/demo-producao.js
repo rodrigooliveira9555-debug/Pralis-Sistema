@@ -85,28 +85,34 @@
     const cargo = (re) => S.cargos().find((c) => re.test(c.nome)) || null;
     const padeiro = cargo(/^padeiro$/i); const ajudante = cargo(/^ajudante$/i);
     const quem = (c, nivel, alt) => ({ cargoKey: c ? c.key : '', cargoNome: c ? c.nome : '', nivel, cargosAlternativos: alt ? [{ cargoKey: alt.key, cargoNome: alt.nome }] : [] });
-    exigir(SV.salvarFicha({ produtoId: 'p-demo-massa', nome: 'Massa do pão de sal', padrao: true, quantidadeBase: 40, rendimentoBruto: 40, rendimentoLiquido: 40, etapas: [
+    // A ficha técnica mora no servidor desde a Ficha Técnica nova (Bloco C, C2); a demonstração, sem servidor, grava a cópia do aparelho
+    // (producao/fichas-tecnicas-api.js), convertida pela mesma regra da cópia do servidor.
+    const fichasDemo = [];
+    const fichaDemo = (f) => { fichasDemo.push({ id: 'ft-demo-' + fichasDemo.length, ...f }); return { ok: true }; };
+    exigir(fichaDemo({ produtoId: 'p-demo-massa', nome: 'Massa do pão de sal', padrao: true, quantidadeBase: 40, rendimentoBruto: 40, rendimentoLiquido: 40, etapas: [
       { processo: 'pre-pesar', ingredientes: [{ produtoId: 'p-farinha', quantidade: 25, unidade: 'KG' }], recursos: [{ patrimonioId: '', tempoMin: 10, acompanhamento: 1, ...quem(ajudante, 'iniciante') }] },
       { processo: 'misturar', ingredientes: [], recursos: [{ patrimonioId: masseira, tempoMin: 12, acompanhamento: 1, principal: true, ...quem(padeiro, 'intermediario') }] },
     ] }), 'ficha da massa');
-    exigir(SV.salvarFicha({ produtoId: 'p-demo-pao', nome: 'Do zero', padrao: true, quantidadeBase: 240, pesoUnitarioG: 65, massaBaseId: 'p-demo-massa', porcaoG: 50, rendimentoBruto: 15.6, rendimentoLiquido: 13.8, etapas: [
+    exigir(fichaDemo({ produtoId: 'p-demo-pao', nome: 'Do zero', padrao: true, quantidadeBase: 240, pesoUnitarioG: 65, massaBaseId: 'p-demo-massa', porcaoG: 50, rendimentoBruto: 15.6, rendimentoLiquido: 13.8, etapas: [
       { processo: 'misturar', parte: 'massa', ingredientes: [{ produtoId: 'p-demo-massa', quantidade: 15.6, unidade: 'KG' }], recursos: [
         { patrimonioId: divisora, tempoMin: 1, acompanhamento: 1, ...quem(ajudante, 'iniciante') },
         { patrimonioId: modeladora, tempoMin: 15, acompanhamento: 1, ...quem(padeiro, 'intermediario', ajudante) }] },
       { processo: 'armazenar', ingredientes: [], recursos: [{ patrimonioId: '', tempoMin: 60, acompanhamento: 0 }] },
       { processo: 'assar', ingredientes: [], recursos: [{ patrimonioId: forno, tempoMin: 25, acompanhamento: 0.2, principal: true, ...quem(padeiro, 'intermediario') }] },
     ] }), 'ficha do pão');
-    exigir(SV.salvarFicha({ produtoId: 'p-demo-bisnaga', nome: 'Bisnaga de queijo', padrao: true, quantidadeBase: 30, pesoUnitarioG: 65, massaBaseId: 'p-demo-massa', etapas: [
+    exigir(fichaDemo({ produtoId: 'p-demo-bisnaga', nome: 'Bisnaga de queijo', padrao: true, quantidadeBase: 30, pesoUnitarioG: 65, massaBaseId: 'p-demo-massa', etapas: [
       { processo: 'misturar', parte: 'massa', ingredientes: [{ produtoId: 'p-demo-massa', quantidade: 1.95, unidade: 'KG' }], recursos: [{ patrimonioId: modeladora, tempoMin: 5, acompanhamento: 1, ...quem(padeiro, 'intermediario', ajudante) }] },
       { processo: 'assar', ingredientes: [], recursos: [{ patrimonioId: forno, tempoMin: 25, acompanhamento: 0.2, principal: true, ...quem(padeiro, 'intermediario') }] },
     ] }), 'ficha da bisnaga');
+    const FT = window.CicluzFichaTecnica;
+    const fichasTecnicas = fichasDemo.map((a) => {
+      const f = FT.fichaDeAntes(a, { catalogo: S.processos(), produtoExiste: () => true, bemExiste: () => true, localExiste: () => true });
+      f.etapas = FT.sincronizarAutomaticas(f.etapas, f.estrutura, (id) => ({ id, nome: S.nomeProduto(id), base: id === 'p-demo-massa' }), (t) => f.id + '-' + t);
+      return { ...f, versao: 1 };
+    });
+    localStorage.setItem(window.CicluzFichasTecnicasApi.CHAVE, JSON.stringify({ em: S.agoraIso(), empresaId: null, fichas: fichasTecnicas }));
 
-    /* 6) Ingrediente ligado à TACO (estimativa nutricional), custos, equipe. */
-    const T = window.CicluzTaco;
-    const farinha = T ? T.itensDe(SV.tacoEmUso()).find((i) => /^farinha, de trigo/i.test(i.descricao)) : null;
-    if (farinha) S.producao.transacao((d) => { d.ingredientes.push({ id: 'ing-demo-farinha', nome: 'Farinha de trigo', tacoCodigo: farinha.codigo, ativo: true, produtoIds: ['p-farinha'], produtoPrincipalId: 'p-farinha', criadoEm: S.agoraIso() }); });
-    // Parâmetros de custo: moram no servidor desde 08/12/2026 (tela nova); a demonstração, sem servidor, grava a cópia do aparelho.
-    localStorage.setItem(window.CicluzParametrosCustoApi.CHAVE, JSON.stringify({ em: S.agoraIso(), empresaId: null, parametros: { horasMes: 220, encargosPct: 80, precoKwh: 0.95, precoGasKg: 8 } }));
+    /* 6) Equipe (o custo e a nutrição da ficha são calculados no servidor, Bloco C, C3; a demonstração local não os mostra). */
     const equipe = {}; if (padeiro) equipe[padeiro.nome.toLocaleUpperCase('pt-BR')] = 1; if (ajudante) equipe[ajudante.nome.toLocaleUpperCase('pt-BR')] = 2;
     localStorage.setItem(LOCAIS, JSON.stringify({ ...JSON.parse(localStorage.getItem(LOCAIS)), equipe }));
 

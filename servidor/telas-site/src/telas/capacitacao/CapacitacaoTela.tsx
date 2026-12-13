@@ -1,5 +1,9 @@
 import { useCallback, useState, type ReactNode } from "react";
-import { podeLancarPara, type TreinamentosResposta } from "@cicluz/shared/dp/treinamentos-regras.ts";
+import {
+  podeLancarPara,
+  ultimasDosRegistros,
+  type TreinamentosResposta,
+} from "@cicluz/shared/dp/treinamentos-regras.ts";
 import type { ColaboradorResumo } from "@cicluz/shared/dp/colaboradores.ts";
 import { lerColaboradores, lerTreinamentos } from "../../api/dp.ts";
 import { Botao } from "../../componentes/Basicos.tsx";
@@ -72,7 +76,8 @@ export function CapacitacaoTela({ registrar }: { registrar: (abrir: () => void) 
   const cargos = cargosDaTela();
   const nomes = new Map(cargos.map((c) => [c.key, c.nome]));
   const ativos = d.treinamentos.filter((t) => t.ativo);
-  const painel = montarPainel(d.treinamentos, d.registros, pessoas, cargos);
+  // API anterior a 11/12/2026 (o site sobe antes da API): sem `ultimas`, o resumo sai da lista de quem fez.
+  const painel = montarPainel(d.treinamentos, d.ultimas ?? ultimasDosRegistros(d.registros), pessoas, cargos);
   const gravou = (dados: TreinamentosResposta, mensagem: string) => {
     // A janela guarda esta função desde que abriu: atualiza o estado do momento, não o de quando abriu.
     setEstado((e) => (e.tipo === "pronto" ? { ...e, d: dados } : e));

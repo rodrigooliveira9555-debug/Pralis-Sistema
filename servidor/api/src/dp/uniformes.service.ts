@@ -39,6 +39,7 @@ function resposta(t: repo.Tudo, perfil: PerfilSessao): U.UniformesResposta {
       vendaCentavos: p.vendaCentavos,
       caNumero: p.caNumero,
       caValidade: p.caValidade,
+      estoqueMinimo: p.estoqueMinimo,
       versao: p.versao
     })),
     cargos: t.cargos.map((c) => ({ cargoChave: c.cargoChave, cargoNome: c.cargoNome, itens: c.itens, versao: c.versao })),
@@ -368,17 +369,20 @@ export async function gravarPeca(perfil: PerfilSessao, pecaId: string, corpo: un
       vendaCentavos: envio.vendaCentavos,
       caNumero: envio.caNumero === undefined ? (antes?.caNumero ?? null) : envio.caNumero,
       caValidade: envio.caValidade === undefined ? (antes?.caValidade ?? null) : envio.caValidade,
+      // Estoque mínimo (11/12/2026): ausente (tela antiga em cache) mantém o gravado; null apaga.
+      estoqueMinimo: envio.estoqueMinimo === undefined ? (antes?.estoqueMinimo ?? null) : envio.estoqueMinimo,
       atualizadoPor: perfil.usuarioId
     };
     const ok = antes ? !!(await repo.atualizarPeca(tx, empresaId, pecaId, antes.versao, campos)) : await repo.inserirPeca(tx, empresaId, pecaId, campos);
     if (!ok) throw mudouAntes("esta peça");
-    type Resumo = Pick<typeof campos, "estoqueInicial" | "custoCentavos" | "vendaCentavos" | "caNumero" | "caValidade">;
+    type Resumo = Pick<typeof campos, "estoqueInicial" | "custoCentavos" | "vendaCentavos" | "caNumero" | "caValidade" | "estoqueMinimo">;
     const resumo = (p: Resumo) => ({
       estoqueInicial: p.estoqueInicial,
       custoCentavos: p.custoCentavos,
       vendaCentavos: p.vendaCentavos,
       caNumero: p.caNumero,
-      caValidade: p.caValidade
+      caValidade: p.caValidade,
+      estoqueMinimo: p.estoqueMinimo
     });
     await registrarAuditoria(tx, {
       empresaId,

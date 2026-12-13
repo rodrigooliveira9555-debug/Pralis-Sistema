@@ -1,5 +1,5 @@
 import { RotinaSetor as RS, type PerfilSessao } from "@cicluz/shared";
-import { gravarRotinasDeCadastro, rotinasDeCadastro } from "../agenda/rotina-cadastro.service.ts";
+import { gravarRotinasDeCadastro, progressoDosModelos, rotinasDeCadastro } from "../agenda/rotina-cadastro.service.ts";
 import { registrarAuditoria } from "../auditoria/auditoria.repository.ts";
 import { banco } from "../banco/conexao.ts";
 import { postoPorId } from "./vaga.repository.ts";
@@ -21,6 +21,7 @@ export async function ler(perfil: PerfilSessao, cargoId: string): Promise<RS.Rot
   const empresaId = perfil.empresa.id;
   const [rotinas, lugares] = await Promise.all([rotinasDeCadastro(empresaId, RS.prefixoDoCargo(cargoId)), locaisDaEmpresa(empresaId)]);
   const nomes = new Map(lugares.map((l) => [l.id, l.nome]));
+  const { hoje, porModelo } = await progressoDosModelos(empresaId, rotinas.map((r) => r.id));
   return {
     podeEditar: podeEditar(perfil),
     rotinas: rotinas.map((r) => ({
@@ -29,7 +30,9 @@ export async function ler(perfil: PerfilSessao, cargoId: string): Promise<RS.Rot
       compromissoId: r.id,
       atividades: r.atividades,
       pessoas: r.pessoas,
-      atualizadoEm: r.atualizadoEm
+      atualizadoEm: r.atualizadoEm,
+      hoje,
+      progresso: porModelo.get(r.id) ?? []
     }))
   };
 }
@@ -94,10 +97,14 @@ export async function lerVaga(perfil: PerfilSessao, postoId: string): Promise<RS
   const [rotinas, lugares] = await Promise.all([rotinasDeCadastro(empresaId, RS.prefixoDaVaga(postoId)), locaisDaEmpresa(empresaId)]);
   const r = rotinas[0];
   const nome = r ? (lugares.find((l) => l.id === r.areaId)?.nome ?? "Setor fora da Estrutura") : "";
+  const { hoje, porModelo } = await progressoDosModelos(empresaId, r ? [r.id] : []);
   return {
     podeEditar: podeEditar(perfil),
     rotina: r
-      ? { localId: r.areaId, setor: nome, compromissoId: r.id, atividades: r.atividades, pessoas: r.pessoas, atualizadoEm: r.atualizadoEm }
+      ? {
+          localId: r.areaId, setor: nome, compromissoId: r.id, atividades: r.atividades, pessoas: r.pessoas, atualizadoEm: r.atualizadoEm,
+          hoje, progresso: porModelo.get(r.id) ?? []
+        }
       : null
   };
 }

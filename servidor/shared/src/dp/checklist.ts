@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { SITUACOES_MANUAIS, type ItemDefinido, type Processo, type SituacaoManual } from "./checklist-itens.ts";
+import type { ItemDevolucao } from "./devolucoes-regras.ts";
 
 // Lista de itens e processos: checklist-itens.ts (sem Zod, também usada pelas telas do site em React).
 export * from "./checklist-itens.ts";
@@ -51,4 +52,5 @@ export type ItemChecklist = {
   atualizadoEm: string;
 };
 export type Responsavel = { id: string; nome: string };
-export type ChecklistResposta = { itens: ItemChecklist[]; responsaveis: Responsavel[] };
+/** devolucoes: só na demissão (0076, P-91), os itens fora do Uniformes que cada pessoa tem a devolver (sem os retirados). */
+export type ChecklistResposta = { itens: ItemChecklist[]; responsaveis: Responsavel[]; devolucoes?: ItemDevolucao[] };

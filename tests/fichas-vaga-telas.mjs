@@ -113,7 +113,7 @@ try {
     if (r.request().method() === 'PUT') {
       const b = corpo(r);
       enviados.push({ rota: 'rotina', id, b });
-      rotVaga[id] = b.levar ? { localId: 'o2', setor: 'Caixa', compromissoId: 'rotsetor-1', atividades: b.atividades, pessoas: 1, atualizadoEm: HOJE } : null;
+      rotVaga[id] = b.levar ? { localId: 'o2', setor: 'Caixa', compromissoId: 'rotsetor-1', atividades: b.atividades, pessoas: 1, atualizadoEm: HOJE, hoje: HOJE, progresso: [{ usuarioId: 'u-caixa', nome: 'Pessoa Caixa', situacao: 'andamento', feitas: 1, total: b.atividades.length, dia: HOJE, concluidaEm: '' }] } : null;
     }
     return json(r, 200, { ok: true, data: { podeEditar: true, rotina: rotVaga[id] || null } });
   });
@@ -188,6 +188,9 @@ try {
   await rotina.getByText('Rotina da vaga na Agenda: 1 pessoa recebe.').waitFor();
   const levou = enviados.find((e) => e.rota === 'rotina');
   ok(levou?.id === 'pt-manha' && levou.b.levar === true && JSON.stringify(levou.b.atividades) === JSON.stringify(['Abrir o caixa da manhã', 'Conferir o fundo de troco']) && levou.b.vaga === 'Operação de Loja › Caixa · Manhã 6x1', 'leva para a Agenda as primárias da vaga, com o rótulo da vaga');
+  // Progresso de hoje de quem está na vaga: uma pessoa só, com o nome e como ela está.
+  const progVaga = await rotina.locator('.rotina-progresso summary').innerText();
+  ok(progVaga === 'Hoje, ' + HOJE.slice(8, 10) + '/' + HOJE.slice(5, 7) + ': Pessoa Caixa · Em andamento', 'progresso de hoje da vaga: ' + progVaga);
   ok(/Na Agenda, em dia com a ficha/.test(await rotina.innerText()) && (await rotina.getByRole('button', { name: 'Atualizar na Agenda' }).count()) === 1, 'depois de levar: em dia, com Atualizar');
   await rotina.getByRole('button', { name: 'Tirar da Agenda' }).click();
   await rotina.getByRole('button', { name: 'Sim, tirar da Agenda' }).click();

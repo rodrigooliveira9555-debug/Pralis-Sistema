@@ -597,7 +597,7 @@
         const atuais = LT().postosDe(l.id);
         if (atuais.some((x) => x.id !== (posto && posto.id) && String(x.cargoId) === cargoId && x.horarioId === horarioId)) return nomeDoCargo(cargoId) + ' com este horário já está em ' + l.nome + '.';
         const textoVagas = c.vagas.input.value.trim(), vagas = Number(textoVagas);
-        if (!/^d{1,2}$/.test(textoVagas)) { c.vagas.input.focus(); return 'Informe as vagas previstas: um número de 0 a 99.'; }
+        if (!/^\d{1,2}$/.test(textoVagas)) { c.vagas.input.focus(); return 'Informe as vagas previstas: um número de 0 a 99.'; }
         const novo = { id: posto ? posto.id : '', cargoId, horarioId, contratacao: c.st.contratacao, pagamento: c.st.pagamento, vagas };
         const lista = posto ? atuais.map((x) => (x.id === posto.id ? novo : x)) : [...atuais, novo];
         if (!LT().definirPostos(l.id, lista)) return NAO_SALVOU;

@@ -97,6 +97,8 @@ export const pecaSchema = z
     vendaCentavos: centavos.nullable(),
     caNumero: z.string().trim().regex(CA_REGEX, MSG_NUMERO).nullable().optional(),
     caValidade: data.nullable().optional(),
+    // Estoque mínimo (11/12/2026): vazio (null) = sem mínimo. Ausente (tela antiga em cache) = mantém o gravado.
+    estoqueMinimo: z.number().int().min(0, "Estoque mínimo a partir de 0.").max(999_999).nullable().optional(),
     versao
   })
   // Os dois ausentes (mantém) ou os dois presentes; presentes, a regra é a de errosDoCa (uniformes-epi.ts).
@@ -179,6 +181,7 @@ export type PecaEstoque = {
   vendaCentavos: number | null;
   caNumero: string | null;
   caValidade: string | null;
+  estoqueMinimo: number | null;
   versao: number;
 };
 export type CargoUniformes = { cargoChave: string; cargoNome: string; itens: { pecaId: string; quantidade: number }[]; versao: number };

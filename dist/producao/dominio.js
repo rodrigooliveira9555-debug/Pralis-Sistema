@@ -23,7 +23,6 @@
   const CATEGORIAS = PAT.CATEGORIAS_TODAS;
   const ENERGIAS = [['nenhuma', 'Não consome'], ['eletrica', 'Energia elétrica'], ['gas', 'Gás'], ['solar', 'Energia solar']];
   const UNIDADE_CONSUMO = { eletrica: 'kWh por hora', gas: 'kg de gás por hora' };
-  const ACOMPANHAMENTOS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
   const CONFERENCIAS = [['nenhuma', 'Sem conferência'], ['1', 'Conferência em 1 etapa (saída da produção)'], ['2', 'Conferência em 2 etapas (saída e chegada na loja)']];
   const VISOES = [['horario', 'Por horário'], ['turno', 'Por turno'], ['processo', 'Por processo'], ['setor', 'Por setor'], ['cargo', 'Por cargo'], ['produto', 'Por produto']];
   // Turno pela hora em que a janela começa (decisão do Zé, 06/11/2026): Manhã das 05:00 às 14:00, Tarde das 14:00 às
@@ -175,7 +174,8 @@
       const kg = arred(ingredientes.reduce((s, x) => s + emKg(x.quantidade, x.unidade), 0));
       const recursos = (e.recursos || []).filter((r) => naFaixa(r, qtd)).map((r) => {
         const bem = r.patrimonioId ? patrimonio(r.patrimonioId) : null;
-        const n = lotes(capacidadeDoBem(bem, ctx), { kg, quantidade: qtd });
+        // C15 (Bloco C): a capacidade gravada na etapa (deste produto) vale antes do ciclo do equipamento.
+        const n = lotes(r.capacidade || capacidadeDoBem(bem, ctx), { kg, quantidade: qtd });
         const tempo = arred((Number(r.tempoMin) || 0) * n, 2);
         return { ...r, bem, lotes: n, tempo, tempoEquipe: tempoEfetivo(tempo, r.acompanhamento) };
       });
@@ -188,98 +188,6 @@
       tempo: arred(etapas.reduce((s, e) => s + e.tempo, 0), 2),
       tempoEquipe: arred(etapas.reduce((s, e) => s + e.tempoEquipe, 0), 2),
     };
-  }
-
-  /** Perda da receita (planilha 1.6): líquido − bruto e líquido ÷ bruto − 1. */
-  function perda(bruto, liquido) {
-    if (!(bruto > 0) || !(liquido >= 0)) return null;
-    return { kg: arred(liquido - bruto), pct: arred(liquido / bruto - 1, 4) };
-  }
-
-  function validarFicha(f) {
-    if (!f.produtoId) return 'Escolha o produto da ficha.';
-    if (!String(f.nome || '').trim()) return 'Dê um nome à ficha (ex.: "Do zero", "Com kit").';
-    if (!(f.quantidadeBase > 0)) return 'Informe para quantas unidades são os ingredientes (quantidade-base).';
-    if (!f.etapas || !f.etapas.length) return 'A ficha precisa de ao menos uma etapa.';
-    for (const [i, e] of f.etapas.entries()) {
-      const n = 'Etapa ' + (i + 1) + ': ';
-      if (!e.processo) return n + 'escolha o processo.';
-      if (e.faixaDe != null && e.faixaAte != null && e.faixaDe > e.faixaAte) return n + 'a faixa "de" não pode ser maior que "até".';
-      for (const x of e.ingredientes || []) {
-        if (!x.produtoId) return n + 'escolha o ingrediente de cada linha.';
-        if (!(x.quantidade > 0)) return n + 'a quantidade de cada ingrediente deve ser maior que zero.';
-      }
-      for (const r of e.recursos || []) {
-        if (!(r.tempoMin >= 0)) return n + 'o tempo não pode ser negativo.';
-        if (r.principal && !r.patrimonioId) return n + 'o equipamento principal precisa de um equipamento escolhido.';
-        if (!(r.acompanhamento >= 0 && r.acompanhamento <= 1)) return n + 'o acompanhamento vai de 0% a 100%.';
-        if (r.faixaDe != null && r.faixaAte != null && r.faixaDe > r.faixaAte) return n + 'a faixa do equipamento está invertida.';
-      }
-    }
-    // Produção Inteligente F3 (P-71, 01/12/2026): massa base, peso por unidade e um só equipamento principal.
-    if (f.massaBaseId && f.massaBaseId === f.produtoId) return 'A massa base é outro produto (o intermediário), não o próprio produto.';
-    if (f.pesoUnitarioG != null && !(f.pesoUnitarioG > 0)) return 'O peso por unidade deve ser maior que zero (ou deixe em branco).';
-    if (f.porcaoG != null && !(f.porcaoG > 0)) return 'A porção da tabela nutricional deve ser maior que zero (ou deixe em branco).';
-    if (recursosDa(f).filter((r) => r.principal).length > 1) return 'Marque um só equipamento principal na ficha.';
-    return '';
-  }
-
-  /* ---------- Ficha inteligente (P-71 F3, 01/12/2026): massa base, peso, equipamento principal e os ciclos ----------
-   * A ficha lê os ciclos do equipamento (Patrimônio) e avisa — sem bloquear — o que o motor de ciclo (F5) mostra: peso do pedaço fora
-   * da faixa da divisora, massa abaixo do mínimo ou acima do máximo da masseira. O equipamento principal (gargalo) diz quantas unidades
-   * saem por ciclo (informação; o pedido segue a regra da Ficha do Produto). */
-  const recursosDa = (f) => (f.etapas || []).flatMap((e) => e.recursos || []);
-  const principalDa = (f) => recursosDa(f).find((r) => r.principal && r.patrimonioId) || null;
-  /** Massa crua da quantidade-base, em kg (quantidade × peso por unidade). */
-  const massaDaBase = (f) => (f.quantidadeBase > 0 && f.pesoUnitarioG > 0 ? arred((f.quantidadeBase * f.pesoUnitarioG) / 1000, 3) : null);
-  /**
-   * Quantas unidades do produto o equipamento principal faz por ciclo. Ciclo em utensílio: máximo × (unidades por utensílio, do formato
-   * do produto), convertendo pela equivalência se o utensílio do ciclo for outro. Ciclo em peso: máximo ÷ peso por unidade. Em unidade: o
-   * máximo. Devolve { unidades, ciclo } ou null.
-   */
-  function capacidadeDoPrincipal(f, { bem = () => null, formato = null, bens = [] } = {}) {
-    const r = principalDa(f);
-    const b = r ? bem(r.patrimonioId) : null;
-    const PD = patrimonioDominio();
-    if (!b || !PD) return null;
-    for (const c of PD.ciclosDoBem(b)) {
-      if (!(c.maximo > 0)) continue;
-      if (c.unidade === 'UTS' && formato && fornada(formato)) {
-        const fator = PD.fatorUtensilio(c.utensilioId, formato.utensilioId, bens);
-        if (fator != null) return { unidades: Math.floor(c.maximo * fator * fornada(formato) + 1e-9), ciclo: c, bem: b };
-      }
-      if ((c.unidade === 'KG' || c.unidade === 'G') && f.pesoUnitarioG > 0) {
-        const g = c.unidade === 'KG' ? c.maximo * 1000 : c.maximo;
-        return { unidades: Math.floor(g / f.pesoUnitarioG + 1e-9), ciclo: c, bem: b };
-      }
-      if (c.unidade === 'UN') return { unidades: Math.floor(c.maximo), ciclo: c, bem: b };
-    }
-    return null;
-  }
-  /** Avisos da ficha pelos ciclos dos equipamentos (texto para a pessoa; nada bloqueia). */
-  function avisosDaFicha(f, { bem = () => null } = {}) {
-    const PD = patrimonioDominio();
-    const avisos = [];
-    if (!PD) return avisos;
-    const massa = massaDaBase(f);
-    const vistos = new Set();
-    for (const r of recursosDa(f)) {
-      const b = r.patrimonioId ? bem(r.patrimonioId) : null;
-      if (!b || vistos.has(b.id)) continue;
-      vistos.add(b.id);
-      for (const c of PD.ciclosDoBem(b)) {
-        if (c.unidade === 'UN' && c.pesoPecaMinG != null && c.pesoPecaMaxG != null && f.pesoUnitarioG > 0 && (f.pesoUnitarioG < c.pesoPecaMinG || f.pesoUnitarioG > c.pesoPecaMaxG)) {
-          avisos.push(b.nome + ': o peso por unidade (' + f.pesoUnitarioG + ' g) fica fora da faixa do pedaço (' + c.pesoPecaMinG + ' a ' + c.pesoPecaMaxG + ' g).');
-        }
-        if ((c.unidade === 'KG' || c.unidade === 'G') && massa != null && c.tipo === 'discreto') {
-          const k = (v) => (v == null ? null : c.unidade === 'G' ? v / 1000 : v);
-          if (k(c.minimo) != null && massa < k(c.minimo)) avisos.push(b.nome + ': a massa da quantidade-base (' + massa + ' kg) fica abaixo do mínimo (' + k(c.minimo) + ' kg).');
-          if (k(c.maximo) != null && massa > k(c.maximo)) avisos.push(b.nome + ': a massa da quantidade-base (' + massa + ' kg) passa do máximo (' + k(c.maximo) + ' kg) e vira ' + Math.ceil(massa / k(c.maximo) - 1e-9) + ' batidas.');
-        }
-      }
-    }
-    if (f.massaBaseId && !(f.etapas || []).some((e) => (e.ingredientes || []).some((x) => x.produtoId === f.massaBaseId))) avisos.push('A massa base não está entre os ingredientes: a ordem não vai baixá-la do estoque.');
-    return avisos;
   }
 
   /* ---------- Pedido entre unidades (P-71 F4, 01/12/2026) ----------
@@ -467,47 +375,6 @@
     return q > 0 ? arred(q) : 0;
   }
 
-  /* ---------- Custos (fórmulas C1–C5 aprovadas pelo Zé em 05/11/2026) ---------- */
-
-  const centavos = (v) => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
-  /** Custo de um minuto do cargo: salário vigente × (1 + encargos) ÷ (horas por mês × 60). */
-  function custoMinuto(salario, { horasMes, encargosPct } = {}) {
-    if (!(salario > 0) || !(horasMes > 0)) return null;
-    return (salario * (1 + (Number(encargosPct) || 0) / 100)) / (horasMes * 60);
-  }
-  /**
-   * Custo de um plano (planoDaFicha) para a quantidade dele:
-   *  C1 ingredientes = Σ quantidade na unidade do estoque × custo da unidade;
-   *  C2 mão de obra  = Σ tempo de equipe × custo do minuto do cargo;
-   *  C3 energia      = Σ tempo do equipamento (com os processos repetidos) ÷ 60 × consumo por hora × preço;
-   *  C4 total        = C1 + C2 + C3.
-   * f.custoIngrediente(x) → R$ ou null; f.custoMinuto(recurso) → R$/min ou null; f.precoEnergia(tipo) → R$ ou null.
-   * O que não dá para calcular entra em `faltas` (o total fica parcial).
-   */
-  function custoDoPlano(plano, f) {
-    let ingredientes = 0; let maoDeObra = 0; let energia = 0;
-    const faltas = new Set();
-    plano.etapas.forEach((e) => {
-      e.ingredientes.forEach((x) => { const v = f.custoIngrediente(x); if (v == null) faltas.add('custo ou conversão de ingrediente'); else ingredientes += v; });
-      e.recursos.forEach((r) => {
-        if (r.tempoEquipe > 0) { const m = f.custoMinuto(r); if (m == null) faltas.add('salário do cargo ou horas por mês'); else maoDeObra += r.tempoEquipe * m; }
-        const bem = r.bem;
-        if (bem && bem.energia && bem.energia !== 'nenhuma' && bem.energia !== 'solar' && r.tempo > 0) {
-          const preco = f.precoEnergia(bem.energia);
-          if (preco == null) faltas.add(bem.energia === 'gas' ? 'preço do gás' : 'preço do kWh');
-          else energia += (r.tempo / 60) * (Number(bem.consumoHora) || 0) * preco;
-        }
-      });
-    });
-    return { ingredientes: centavos(ingredientes), maoDeObra: centavos(maoDeObra), energia: centavos(energia), total: centavos(ingredientes + maoDeObra + energia), faltas: [...faltas] };
-  }
-  /** C5: valor sugerido = custo × (1 + margem) + R$ 0,01 (planilha); margem pontual ou, se vazia, a do grupo. */
-  function valorSugerido(custoUnitario, margemPontual, margemGrupo) {
-    const m = margemPontual != null && margemPontual !== '' ? Number(margemPontual) : margemGrupo != null ? Number(margemGrupo) : null;
-    if (!(custoUnitario > 0) || m == null || Number.isNaN(m)) return null;
-    return centavos(custoUnitario * (1 + m) + 0.01);
-  }
-
   /* ---------- Mapa de produção ---------- */
 
   /**
@@ -551,34 +418,6 @@
    * Relatório por produto no período (pela data de entrega): pedido, produzido (ordens prontas), abastecido
    * (real), sobra e descarte. Pedidos cancelados não entram.
    */
-  /**
-   * Estimativa nutricional da ficha por 100 g do produto pronto (P-31; Zé 30/11/2026: só consulta, não é rótulo oficial).
-   * Soma, linha a linha, os valores da TACO (por 100 g) de cada ingrediente pelo peso dele na ficha e divide pelo peso do
-   * produto pronto (rendimento líquido em kg; sem ele, a soma dos ingredientes). pesoG(linha): gramas da linha ou null;
-   * valoresDe(produtoId): os valores da TACO do ingrediente ligado ao produto, ou null. O que não dá para contar vai para faltas.
-   */
-  function nutricaoDaFicha(ficha, { pesoG, valoresDe, nomeDe }) {
-    const soma = {};
-    const faltas = [];
-    let totalG = 0;
-    for (const e of (ficha && ficha.etapas) || []) {
-      for (const x of e.ingredientes || []) {
-        if (!x.produtoId || !(x.quantidade > 0)) continue;
-        const g = pesoG(x);
-        const v = valoresDe(x.produtoId);
-        const nome = nomeDe(x.produtoId);
-        if (g == null) { faltas.push('peso de ' + nome); continue; }
-        totalG += g;
-        if (!v) { faltas.push(nome + ' sem ingrediente da TACO'); continue; }
-        for (const [k, val] of Object.entries(v)) if (typeof val === 'number') soma[k] = (soma[k] || 0) + (val * g) / 100;
-      }
-    }
-    const liquidoG = ficha && ficha.rendimentoLiquido > 0 ? ficha.rendimentoLiquido * 1000 : totalG;
-    if (!(liquidoG > 0) || !Object.keys(soma).length) return { por100g: null, faltas, totalG: arred(totalG) };
-    const por100g = Object.fromEntries(Object.entries(soma).map(([k, v]) => [k, arred((v * 100) / liquidoG, 1)]));
-    return { por100g, faltas, totalG: arred(totalG) };
-  }
-
   function relatorio(pedidos, ordens, de, ate) {
     const dentro = (dia) => (!de || dia >= de) && (!ate || dia <= ate);
     const r = new Map();
@@ -611,15 +450,13 @@
   const pct = (f) => Math.round((Number(f) || 0) * 100) + '%';
 
   return {
-    PARTES, NIVEIS, CATEGORIAS, ENERGIAS, UNIDADE_CONSUMO, ACOMPANHAMENTOS, CONFERENCIAS, VISOES,
+    PARTES, NIVEIS, CATEGORIAS, ENERGIAS, UNIDADE_CONSUMO, CONFERENCIAS, VISOES,
     SITUACOES_PEDIDO, SITUACOES_ORDEM, nomeDe, arred,
     AVISO_MANUTENCAO_DIAS, proximaData, situacaoManutencao,
     fichaRegras, fornada, formatoDaRegra, utensilios, validarQuantidade, motivoSemPedido, comEstoqueDaRegra, regraDaLoja, reposicaoDoModo, janelaSugerida,
-    tempoEfetivo, naFaixa, emKg, ingredientesPara, lotes, planoDaFicha, perda, validarFicha,
+    tempoEfetivo, naFaixa, emKg, ingredientesPara, lotes, planoDaFicha,
     converter, aProduzir, sugestaoReposicao, turnoDe,
-    centavos, custoMinuto, custoDoPlano, valorSugerido,
-    agrupar, situacaoOrdem, relatorio, validarFechamento, minutos, pct, nutricaoDaFicha, capacidadeDoBem,
-    massaDaBase, capacidadeDoPrincipal, avisosDaFicha,
+    agrupar, situacaoOrdem, relatorio, validarFechamento, minutos, pct, capacidadeDoBem,
     modeloDaUnidade, tratamentoEntre, nomeTratamento, cozinhaAtende, motorDeCiclo, textoGrupoMassa, cronograma, horaDosMinutos, minutosDaHora,
     MODELOS_LOCAL, TRATAMENTOS_VINCULO, REGRAS_VINCULO_PADRAO, regrasVinculo, validarLocalProducao, unidadesAtendidas,
   };

@@ -22,7 +22,53 @@ export type RotinaNoSetor = {
   /** Pessoas que recebem a rotina agora (cópias abertas). */
   pessoas: number;
   atualizadoEm: string;
+  /** O dia de hoje no fuso da empresa (AAAA-MM-DD): a data a que o progresso se refere. */
+  hoje: string;
+  /** Como cada pessoa está na rotina de hoje (uma linha por cópia aberta), do que pede atenção para o que já foi feito. */
+  progresso: ProgressoDaPessoa[];
 };
+
+/**
+ * Progresso do dia de cada pessoa (pedido do Marco, 11/12/2026: "progresso de cada pessoa na rotina do dia"). Sai da cópia da pessoa,
+ * sem campo novo no banco: a cópia guarda a data da ocorrência em aberto e as atividades marcadas; quando a pessoa termina, a Agenda
+ * grava o retrato daquela ocorrência e a cópia pula para o dia seguinte (compromissos.service.ts, concluir).
+ * - feita: a ocorrência de hoje já foi concluída (a cópia está num dia depois de hoje);
+ * - andamento / nao-comecou: a cópia está em hoje, com alguma ou nenhuma atividade marcada;
+ * - atrasada: a cópia ainda está num dia antes de hoje (a pessoa não terminou aquele dia); "desde" diz qual.
+ */
+export type SituacaoDoDia = "atrasada" | "nao-comecou" | "andamento" | "feita";
+export type ProgressoDaPessoa = {
+  usuarioId: string;
+  nome: string;
+  situacao: SituacaoDoDia;
+  /** Atividades marcadas na ocorrência em aberto (na feita, todas). */
+  feitas: number;
+  total: number;
+  /** Data da ocorrência em aberto (AAAA-MM-DD); na feita, a de hoje. */
+  dia: string;
+  /** Quando concluiu a de hoje (ISO), se concluiu; senão "". */
+  concluidaEm: string;
+};
+
+const ORDEM_DO_DIA: Record<SituacaoDoDia, number> = { atrasada: 0, "nao-comecou": 1, andamento: 2, feita: 3 };
+
+/** O progresso de uma cópia no dia `hoje`. `concluidaHoje` = quando o retrato da ocorrência de hoje foi concluído, se existe. */
+export function progressoDaCopia(
+  copia: { data: string | null; atividades: readonly { concluida?: boolean }[] },
+  hoje: string,
+  concluidaHoje: string | null = null
+): Pick<ProgressoDaPessoa, "situacao" | "feitas" | "total" | "dia" | "concluidaEm"> {
+  const total = copia.atividades.length;
+  const marcadas = copia.atividades.filter((a) => a.concluida).length;
+  const dia = copia.data ?? hoje;
+  if (dia > hoje) return { situacao: "feita", feitas: total, total, dia: hoje, concluidaEm: concluidaHoje ?? "" };
+  if (dia < hoje) return { situacao: "atrasada", feitas: marcadas, total, dia, concluidaEm: "" };
+  return { situacao: marcadas ? "andamento" : "nao-comecou", feitas: marcadas, total, dia, concluidaEm: "" };
+}
+
+/** Atrasada primeiro, depois quem não começou, quem está fazendo e quem terminou; no empate, pelo nome. */
+export const ordenarProgresso = (l: readonly ProgressoDaPessoa[]) =>
+  [...l].sort((a, b) => ORDEM_DO_DIA[a.situacao] - ORDEM_DO_DIA[b.situacao] || a.nome.localeCompare(b.nome, "pt-BR"));
 export type RotinaDoCargoResposta = { podeEditar: boolean; rotinas: RotinaNoSetor[] };
 
 export type Atividade = { id: string; titulo: string };

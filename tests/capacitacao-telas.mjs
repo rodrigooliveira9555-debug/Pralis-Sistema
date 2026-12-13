@@ -19,11 +19,17 @@ const colaboradores = [pessoa('c1', 'Carla Teste', 'ativo'), pessoa('c2', 'Davi 
 let treinamentos = [];
 let registros = [];
 let modo = 'edita'; // 'edita' | 've'
+// Quantos lançamentos a lista traz (a API traz os 1000 mais recentes); o resumo `ultimas` conta todos (11/12/2026).
+let limite = Infinity;
 const pedidos = [];
 const erro = (status, code, title) => [status, { title, status, code }];
+const ordenados = () => [...registros].sort((a, b) => b.data.localeCompare(a.data) || b.registradoEm.localeCompare(a.registradoEm));
 const lista = () => ({
   treinamentos: treinamentos.map((t) => ({ ...t, pessoas: new Set(registros.filter((r) => r.treinamentoId === t.id).map((r) => r.colaboradorId)).size })),
-  registros: [...registros].sort((a, b) => b.data.localeCompare(a.data) || b.registradoEm.localeCompare(a.registradoEm)),
+  registros: ordenados().slice(0, limite),
+  ultimas: ordenados().filter((r, i, l) => l.findIndex((x) => x.treinamentoId === r.treinamentoId && x.colaboradorId === r.colaboradorId) === i)
+    .map((r) => ({ treinamentoId: r.treinamentoId, colaboradorId: r.colaboradorId, nota: r.nota, data: r.data })),
+  totalRegistros: registros.length,
   podeEditar: modo === 'edita',
   hoje: HOJE,
 });
@@ -173,6 +179,22 @@ try {
   ok(/Todos \(1\)/.test(await linhaT.innerText()) && /\b50\b/.test(await linhaT.innerText()), 'o treinamento: todos (1) fizeram, nota média 50');
   await falta.getByText('Todos os colaboradores ativos fizeram os treinamentos do cargo.').waitFor();
   ok(true, 'quem falta esvazia depois do lançamento');
+
+  // Resumo do servidor: com a lista cortada no lançamento mais recente (como os 1000 da API), a Carla some de Quem fez, mas
+  // continua contando em Quem fez do treinamento, na nota média e em Quem falta.
+  registros.push({ id: 'r-davi', colaboradorId: 'c2', colaboradorNome: 'Davi Teste', treinamentoId: 't1', treinamentoTitulo: 'Boas-Vindas',
+    data: HOJE, acertos: 2, total: 2, nota: 100, itens: [], registradoPorNome: 'Dora DP', registradoEm: agora() });
+  limite = 1;
+  await s.evaluate(() => window.showCapacitacao());
+  await tela.getByText('A lista mostra o lançamento mais recente de 2. Quem fez, Quem falta e a nota média contam todos; o histórico inteiro de cada pessoa fica na pasta dela.').waitFor();
+  ok((await tela.getByRole('row', { name: /Carla Teste/ }).count()) === 0, 'lista cortada: a Carla não está em Quem fez');
+  ok(/Todos \(1\)/.test(await linhaT.innerText()), 'lista cortada: o treinamento continua com todos (1) — a Carla conta pelo resumo');
+  await falta.getByText('Todos os colaboradores ativos fizeram os treinamentos do cargo.').waitFor();
+  ok(true, 'lista cortada: quem falta continua vazio');
+  registros.pop();
+  limite = Infinity;
+  await s.evaluate(() => window.showCapacitacao());
+  await linhaR.waitFor();
 
   // Ver respostas.
   await linhaR.getByRole('button', { name: 'Ver respostas de Carla Teste' }).click();

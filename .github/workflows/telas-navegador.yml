@@ -1,0 +1,46 @@
+# Testes de tela no navegador (Chromium do Playwright) com a API FINGIDA, em toda PR que mexe no site e na main.
+# Não precisam de Docker nem de Postgres: tests/telas-sem-api.mjs roda os testes de "test:telas-api" e "test:telas" que não
+# sobem a API de verdade. Os que sobem (tests/servidor-api.mjs, Postgres via Testcontainers) ficam de fora deste job.
+name: telas-navegador
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "dist/**"
+      - "tests/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/telas-navegador.yml"
+  push:
+    branches: [main]
+    paths:
+      - "dist/**"
+      - "tests/**"
+      - ".github/workflows/telas-navegador.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telas-navegador-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  telas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      # Os testes contam o "hoje" como o site (dia local); a loja opera em Brasília.
+      TZ: America/Sao_Paulo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Chromium do Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Testes de tela com API fingida
+        run: node tests/telas-sem-api.mjs

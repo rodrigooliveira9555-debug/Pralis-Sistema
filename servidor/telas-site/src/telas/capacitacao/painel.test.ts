@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { RegistroLinha, TreinamentoLinha } from "@cicluz/shared/dp/treinamentos-regras.ts";
 import {
   LIMITE_REGISTROS,
-  montarPainel,
-  pessoaDoCargo,
-  seloDeQuemFez,
-  valeParaCargo,
-  type CargoDaTela,
-  type Pessoa,
-} from "./painel.ts";
+  ultimasDosRegistros,
+  type RegistroLinha,
+  type TreinamentoLinha,
+  type UltimaNota,
+} from "@cicluz/shared/dp/treinamentos-regras.ts";
+import { montarPainel, pessoaDoCargo, seloDeQuemFez, valeParaCargo, type CargoDaTela, type Pessoa } from "./painel.ts";
 
 // Dados fictícios.
 const cargos: CargoDaTela[] = [
@@ -85,7 +83,7 @@ describe("capacitação: quem deve fazer, quem fez e quem falta", () => {
   ];
 
   it("cargo marcado = só os ativos daquele cargo; sem cargo = todos os ativos; inativo e o treinamento inativo não contam", () => {
-    const p = montarPainel(treinos, regs, pessoas, cargos);
+    const p = montarPainel(treinos, ultimasDosRegistros(regs), pessoas, cargos);
     expect(p.linhas.map((l) => [l.esperados, l.fizeram])).toEqual([
       [1, 1],
       [3, 1],
@@ -102,14 +100,14 @@ describe("capacitação: quem deve fazer, quem fez e quem falta", () => {
   });
 
   it("a média usa a última nota de cada pessoa", () => {
-    const p = montarPainel(treinos, regs, pessoas, cargos);
+    const p = montarPainel(treinos, ultimasDosRegistros(regs), pessoas, cargos);
     expect(p.linhas[0]!.media).toBe(90);
     expect(p.media).toBe(75);
     expect(p.linhas[2]!.media).toBeNull();
   });
 
   it("sem os colaboradores, não inventa quem falta", () => {
-    const p = montarPainel(treinos, regs, null, cargos);
+    const p = montarPainel(treinos, ultimasDosRegistros(regs), null, cargos);
     expect(p.linhas.every((l) => l.esperados === null)).toBe(true);
     expect(p.faltas).toEqual([]);
   });
@@ -122,7 +120,7 @@ describe("capacitação: quem deve fazer, quem fez e quem falta", () => {
   });
 
   it("selo de quem fez", () => {
-    const [l1, l2, l3] = montarPainel(treinos, regs, pessoas, cargos).linhas;
+    const [l1, l2, l3] = montarPainel(treinos, ultimasDosRegistros(regs), pessoas, cargos).linhas;
     expect(seloDeQuemFez(l1!)).toEqual({ estado: "feito", texto: "Todos (1)" });
     expect(seloDeQuemFez(l2!)).toEqual({ estado: "andamento", texto: "1 de 3" });
     // t3 é inativo: não cobra ninguém, então o selo fica neutro.
@@ -136,14 +134,39 @@ describe("capacitação: quem deve fazer, quem fez e quem falta", () => {
   });
 
   it("pessoa sem posto só deve os treinamentos sem cargo; registro repetido conta uma vez", () => {
-    const p = montarPainel(treinos, [...regs, registro("t1", "a", 70, "2026-11-01")], [pessoa("d", null)], cargos);
+    const p = montarPainel(
+      treinos,
+      ultimasDosRegistros([...regs, registro("t1", "a", 70, "2026-11-01")]),
+      [pessoa("d", null)],
+      cargos,
+    );
     expect(p.faltas.map((f) => f.treinamentos.map((t) => t.id))).toEqual([["t2"]]);
     expect(p.linhas[0]!.media).toBe(90);
   });
 
-  it("avisa quando a API pode ter cortado os registros", () => {
-    const muitos = Array.from({ length: LIMITE_REGISTROS }, (_, i) => registro("t1", "p" + i, 80, "2026-12-01"));
-    expect(montarPainel(treinos, muitos, pessoas, cargos).limitado).toBe(true);
-    expect(montarPainel(treinos, regs, pessoas, cargos).limitado).toBe(false);
+  it("o resumo do servidor conta quem fez há mais tempo, mesmo fora dos lançamentos da lista", () => {
+    // Mais de LIMITE_REGISTROS pares: a lista de quem fez traria só parte, o resumo traz todos.
+    const ultimas: UltimaNota[] = Array.from({ length: LIMITE_REGISTROS + 1 }, (_, i) => ({
+      treinamentoId: "t2",
+      colaboradorId: "p" + i,
+      nota: 80,
+      data: "2026-01-01",
+    }));
+    ultimas.push({ treinamentoId: "t2", colaboradorId: "a", nota: 100, data: "2025-01-02" });
+    const p = montarPainel(treinos, ultimas, pessoas, cargos);
+    // "a" fez t2 há muito tempo: deve só o t1 (do cargo dele), não o t2.
+    expect(p.faltas.map((f) => [f.pessoa.id, f.treinamentos.map((t) => t.id)])).toEqual([
+      ["a", ["t1"]],
+      ["b", ["t2"]],
+      ["d", ["t2"]],
+    ]);
+    expect(p.pessoasQueFizeram).toBe(LIMITE_REGISTROS + 2);
+  });
+
+  it("sem o resumo (API anterior), as últimas notas saem da lista: a mais recente de cada par", () => {
+    expect(ultimasDosRegistros(regs)).toEqual([
+      { treinamentoId: "t1", colaboradorId: "a", nota: 90, data: "2026-12-05" },
+      { treinamentoId: "t2", colaboradorId: "b", nota: 60, data: "2026-12-02" },
+    ]);
   });
 });

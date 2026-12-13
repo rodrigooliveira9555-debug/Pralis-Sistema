@@ -107,20 +107,14 @@ ok(await p.getByText('Tabela em uso: minha-taco.csv · 1 alimentos', { exact: fa
 await p.getByRole('button', { name: 'Voltar aos ingredientes' }).click();
 ok((await linha('Fermento do documento').innerText()).includes('Código TACO 1 não existe na tabela em uso'), 'Com a tabela importada, o código que ela não tem fica avisado na lista');
 
-/* ---------- 5) A Ficha do site lê os ingredientes e a TACO do servidor (pela porta ingredientes-api.js) ---------- */
+/* ---------- 5) O site não tem mais cópia dos ingredientes nem da TACO: a nutrição da ficha técnica é calculada no servidor (Bloco C, C3) ---------- */
 const site = await contexto.newPage();
 site.on('pageerror', (e) => erros.push('site: ' + e.message));
 await site.goto(api.url + '/index.html', { waitUntil: 'load' });
-await site.waitForFunction(() => window.CicluzIngredientesApi && window.CicluzProducaoServico, null, { timeout: 60000 });
-const lido = await site.evaluate(async (b) => {
-  await CicluzIngredientesApi.atualizar();
-  const SV = CicluzProducaoServico;
-  return { taco: SV.tacoEmUso().nome, ing: (SV.ingredienteDoProduto(b) || {}).nome || null, inativoFora: !SV.ingredienteDoProduto(b) };
-}, P.b);
-ok(lido.taco === 'Tabela importada (minha-taco.csv)' && lido.inativoFora, 'O site usa a tabela importada do servidor e não liga o produto a um ingrediente inativo: ' + JSON.stringify(lido));
+await site.waitForFunction(() => window.CicluzProducaoServico, null, { timeout: 60000 });
+ok(await site.evaluate(() => typeof window.CicluzIngredientesApi === 'undefined' && typeof window.CicluzTaco === 'undefined' && typeof CicluzProducaoServico.tacoEmUso === 'undefined'), 'O site não guarda mais os ingredientes nem a TACO (a nutrição é do servidor)');
 ok(await site.evaluate(() => typeof window.CicluzProducaoIngredientes === 'undefined' && !document.getElementById('producao-ingredientes')), 'A tela antiga saiu (um caminho só)');
 await site.close();
-
 // Volta à oficial.
 await p.getByRole('button', { name: 'Tabela TACO' }).click();
 await p.getByRole('button', { name: 'Voltar à tabela oficial' }).click();

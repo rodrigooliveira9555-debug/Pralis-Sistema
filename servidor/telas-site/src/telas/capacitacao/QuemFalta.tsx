@@ -37,12 +37,6 @@ export function QuemFalta({
             " com treinamento por fazer (o filtro de cargo vale aqui também)."
           : "Colaboradores ativos com treinamento do cargo por fazer. Treinamento inativo não entra."}
       </p>
-      {painel.limitado ? (
-        <p className="profiles-note compras-alerta-texto">
-          A tela lê os 1000 lançamentos mais recentes: quem fez há mais tempo pode aparecer aqui. Confira na pasta do
-          colaborador antes de lançar de novo.
-        </p>
-      ) : null}
       {erroPessoas ? (
         <p className="people-alert" role="status">
           {"Não deu para ler os colaboradores: " + erroPessoas}

@@ -310,7 +310,7 @@
   function criarHorario({ id, nome, sigla, faixas }) {
     if (!erroLeitura) ler();
     if (id) { const ja = dados.itens.find((x) => x.id === id); if (ja) return { ok: true, item: ja, jaExistia: true }; }
-    const n = String(nome || '').trim().replace(/s+/g, ' ');
+    const n = String(nome || '').trim().replace(/\s+/g, ' ');
     if (n.length < 2) return { ok: false, erro: 'Informe o nome do horário.' };
     if (dados.itens.some((x) => mesmoNome(x.nome, n))) return { ok: false, erro: 'Já existe um horário com o nome "' + n + '".' };
     const sg = compactar(sigla || siglaDoNome(n));
