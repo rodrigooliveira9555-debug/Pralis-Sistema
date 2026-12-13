@@ -36,9 +36,11 @@ const base = {
 };
 
 describe("Como se pede (Bloco B: no cadastro do produto)", () => {
-  it("o pão de sal passa; o base não tem modelo de pedido e o final tem", () => {
+  it("o pão de sal passa; o base trabalha com estoque ou é produzido direto (D1), nunca por horário; o final tem modelo", () => {
     expect(comoSePedeSchema.safeParse(base).success).toBe(true);
-    expect(comoSePedeSchema.safeParse({ ...base, papel: "base" }).success).toBe(false);
+    // D1 (11/12/2026): a base pode trabalhar com estoque; o estoque de horário é só do final.
+    expect(comoSePedeSchema.safeParse({ ...base, papel: "base" }).success).toBe(true);
+    expect(comoSePedeSchema.safeParse({ ...base, papel: "base", modelo: "estoque_horario", modoEstoque: null }).success).toBe(false);
     expect(comoSePedeSchema.safeParse({ ...base, papel: "base", modelo: null, modoEstoque: null }).success).toBe(true);
     expect(comoSePedeSchema.safeParse({ ...base, modelo: null, modoEstoque: null }).success).toBe(false);
   });
