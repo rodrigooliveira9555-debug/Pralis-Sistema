@@ -483,7 +483,7 @@
     const ativos = S.dados.fornecedores.filter((f) => f.situacao === 'ativo').length;
     const ponta = U.pontaDaLista(ativos, ativos + (ativos === 1 ? ' fornecedor ativo' : ' fornecedores ativos'));
     const sec = U.secao('Fornecedores', undefined, ponta);
-    sec.classList.add('secao-faixa'); // barra de botões no cartão claro e a tabela em quadro próprio (Design System)
+    U.secaoComFaixa(sec); // barra de botões no cartão claro e a tabela em quadro próprio (Design System)
     sec.querySelector('.compras-secao-cab h3').replaceChildren(U.botaoTitulo('Novo Fornecedor', 'Cadastrar fornecedor', () => editarFornecedor()), botaoEnviarConvite(), ...(window.CicluzContratos ? [U.botaoTitulo('Contratos', 'Tipos de contrato (modelos)', () => window.CicluzContratos.abrirModelos({ cores: coresF() }), U.ICONES.contrato || undefined)] : []));
     sec.append(linhas);
     if (!lista.length) linhas.append(U.vazio(buscaF[origemF] ? 'Nenhum fornecedor encontrado.' : 'Nenhum fornecedor cadastrado.'));
@@ -525,10 +525,12 @@
     });
     caixaConvites = el('div', 'compras-convites-caixa');
     caixaConvites.append(...secaoConvites());
+    // O cartão da lista vem primeiro, colado no cabeçalho, e os cadastros recebidos logo depois (13/12/2026). Com os recebidos em cima, a
+    // faixa colorida atrás do cartão subia por cima dos botões Recusar e Aprovar e revisar, e o toque não chegava neles.
     tela.body.replaceChildren(
       busca,
-      caixaConvites,
       U.infoDaLista(sec, lista.length + ' fornecedor(es), os mesmos em Despesas e em Mercadorias. ' + (incompletos ? incompletos + ' ativo(s) com cadastro a completar (toque para editar). ' : '') + (semWhats ? semWhats + ' ativo(s) sem WhatsApp válido não podem receber cotação. ' : '') + 'Fornecedor já usado em cotação, pedido, compra ou peça não é excluído: a lixeira inativa.', 'fornecedores'),
+      caixaConvites,
     );
   }
   const contar = D.contarVinculos;

@@ -141,7 +141,7 @@
     const ativos = todos.filter((h) => h.ativo).length;
     const ponta = U.pontaDaLista(ativos, ativos + (ativos === 1 ? ' horário ativo' : ' horários ativos'));
     const sec = U.secao('Horários de funcionamento', undefined, ponta);
-    sec.classList.add('secao-faixa'); // cartão claro e a tabela em quadro próprio (Design System)
+    U.secaoComFaixa(sec); // cartão claro e a tabela em quadro próprio (Design System)
     sec.querySelector('.compras-secao-cab h3').replaceChildren(U.botaoTitulo('Novo Horário', 'Cadastrar horário de funcionamento', () => editar()));
     sec.append(linhas);
     if (erroLeitura) linhas.append(U.vazio('Não foi possível ler os horários guardados neste aparelho.', 'Nada foi alterado. Recarregue a página; se continuar, avise o administrador.'));

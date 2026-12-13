@@ -736,7 +736,7 @@
       }));
     }
     sec.append(linhas);
-    sec.classList.add('secao-faixa'); // cartão claro e a tabela em quadro próprio (Design System)
+    U.secaoComFaixa(sec); // cartão claro e a tabela em quadro próprio (Design System)
     // A explicação vai para o ⓘ do cartão, como nas outras listas no padrão.
     tela.body.replaceChildren(U.infoDaLista(sec, 'Contratos preenchidos no cadastro de cada ' + p.quem + '. Toque numa linha para ver o documento. Para alterar, abra o cadastro em Cadastros Geral → ' + p.cadastro + '.', 'pasta-' + chave));
   }

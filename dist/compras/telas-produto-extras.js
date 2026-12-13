@@ -131,7 +131,7 @@
     const sec = U.secao('Unidades', undefined, U.pontaDaLista(ativas, ativas + (ativas === 1 ? ' unidade ativa' : ' unidades ativas')));
     sec.querySelector('.compras-secao-cab h3').replaceChildren(U.botaoTitulo('Nova Unidade', 'Cadastrar unidade', () => editarUnidade()));
     sec.append(linhas);
-    sec.classList.add('secao-faixa'); // cartão claro e a tabela em quadro próprio; a explicação vai para o ⓘ (Design System)
+    U.secaoComFaixa(sec); // cartão claro e a tabela em quadro próprio; a explicação vai para o ⓘ (Design System)
     telaU.body.replaceChildren(U.infoDaLista(sec, 'Siglas usadas no "como se compra" (embalagem e medida de compra), na medida base e nas conversões do produto.', 'unidades'));
   }
   /** Unidade em uso em produto não é excluída (o produto ficaria sem a sigla): a saída é desativar. */

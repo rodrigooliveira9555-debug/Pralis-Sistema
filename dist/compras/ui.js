@@ -709,8 +709,31 @@
    * botão) e a quantidade no círculo da ponta; o que vem depois do cabeçalho da seção fica no quadro da lista. A tela chama U.topoDoCartao(view)
    * uma vez e põe esta seção primeiro no corpo (o cartão encosta no cabeçalho). botoes: U.botaoTitulo(...).
    */
-  function faixaDaLista(sec, { botoes = [], quantidade, descricao } = {}) {
+  /**
+   * Seção com o cartão claro grudado no topo (secao-faixa). Fonte única (13/12/2026): além da classe, a área que rola reserva em cima a altura
+   * do cartão (scroll-padding-top), para que um botão levado até a vista (pelo teclado, por um aviso ou por um teste) não fique escondido
+   * embaixo do cartão, onde o toque não chega. A reserva acompanha a altura do cartão (que muda com o aviso aberto ou fechado).
+   */
+  function secaoComFaixa(sec) {
     sec.classList.add('secao-faixa');
+    if (sec.dataset.reservaFaixa || !window.ResizeObserver) return sec;
+    sec.dataset.reservaFaixa = '1';
+    const medir = () => {
+      const cab = sec.querySelector(':scope > .compras-secao-cab'); if (!cab || !sec.isConnected) return;
+      let rola = sec.parentElement; while (rola && !/(auto|scroll)/.test(getComputedStyle(rola).overflowY)) rola = rola.parentElement;
+      if (!rola) return;
+      const topo = (parseFloat(getComputedStyle(cab).top) || 0) + (parseFloat(getComputedStyle(rola).paddingTop) || 0);
+      rola.style.scrollPaddingTop = Math.max(0, Math.round(topo + cab.offsetHeight + 12)) + 'px';
+    };
+    const obs = new ResizeObserver(medir);
+    const ligar = () => { const cab = sec.querySelector(':scope > .compras-secao-cab'); if (cab) obs.observe(cab); obs.observe(sec); };
+    // A seção costuma ser montada antes de entrar na tela: espera até 5 s por ela.
+    const esperar = (n) => { if (sec.isConnected) ligar(); else if (n < 50) setTimeout(() => esperar(n + 1), 100); };
+    esperar(0);
+    return sec;
+  }
+  function faixaDaLista(sec, { botoes = [], quantidade, descricao } = {}) {
+    secaoComFaixa(sec);
     const cab = sec.querySelector(':scope > .compras-secao-cab'); const h3 = cab.querySelector(':scope > h3');
     const conta = h3.querySelector(':scope > .compras-conta'); if (conta) conta.remove();
     if (botoes.length) h3.replaceChildren(...botoes);
@@ -2344,6 +2367,6 @@
     seletorArvore, campoArvore, campoLocal, arvoreGruposMercadoria, botaoRemover,
     COR, COR_TEXTO, ICONES, svg, el, botao, dobrar, buscaRodape, cabecalhoColunas, arrastarParaRolar, botaoTitulo, pontaDaLista,
     PAUSA_DO_CHECK, compartilharComAudio, digitarNoPainel, criarTela, atalho, secao, vazio, situacao, nota, campo, campoEmBarra, barraDeEscolha, entrada, seletor, chips, busca, buscaFixa,
-    tabela, linhaLista, infoDaLista, faixaDaLista, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, roletaDeColunas, botoesModoData, modoData: () => modoData, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora, abrirTelaNova,
+    tabela, linhaLista, infoDaLista, faixaDaLista, secaoComFaixa, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, roletaDeColunas, botoesModoData, modoData: () => modoData, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora, abrirTelaNova,
   };
 })();
