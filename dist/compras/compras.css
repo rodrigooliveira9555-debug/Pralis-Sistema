@@ -2000,7 +2000,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 .compras-chips:has(> .compras-chip:first-child:nth-last-child(2)) > .compras-chip.ativo { color: var(--texto-vazado, #fff); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .compras-chips:has(> .compras-chip:first-child:nth-last-child(2))::before { transition: none; } }
 /* Cartão das etapas com o mesmo canto dos quadros (Rodrigo, 12/12/2026): 30 redondo, no lugar dos 26 do canto contínuo. */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel { border-radius: 30px; corner-shape: round; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel { padding: 11px; border: 1px solid var(--layout-line, #dedee3); border-radius: 30px; corner-shape: round; } /* contorno cinza como os blocos (Rodrigo, 12/12/2026); 11 + 1 do fio = 12 por fora */
 /* Cartão das etapas preso no topo sem a moldura cinza em volta (Rodrigo, 12/12/2026): ao rolar, os quadros passam por baixo do cartão e aparecem
    ao lado da metade de baixo dele; só a cor do cabeçalho (::before) continua cobrindo o que fica acima do meio do cartão. */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-cartao-wrap::after { content: none; }
@@ -2060,3 +2060,6 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-form-rodape > .acao-com-circulo { flex: 0 0 var(--acao-largura); width: var(--acao-largura); min-width: var(--acao-largura); max-width: var(--acao-largura); }
 /* Fundo das telas branco no tema claro (Rodrigo, 12/12/2026; era o cinza #f5f5f7), em teste no Novo cliente: vale para a tela, a folha de baixo e o menu. */
 body:not(.dark-theme) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) { --layout-gap: #fff; }
+/* Barra de baixo (e o menu em pé, que herda dela) com o mesmo contorno cinza dos blocos, agora que o fundo é branco (Rodrigo, 12/12/2026). */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header { border-color: var(--layout-line, #dedee3); box-shadow: 0 10px 28px rgb(0 0 0 / .10); } /* a mesma sombra do cartão das etapas */
+body.dark-theme :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header { box-shadow: 0 10px 28px rgb(0 0 0 / .35); }
