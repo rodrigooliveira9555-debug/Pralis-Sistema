@@ -69,9 +69,7 @@ function createAnel({steps,current=0,onSelect,podeIr,label='Etapas',vigiar}){
  const rodape=el('div','stepper-cartao-rodape');rodape.append(passos,fim);
  // Fixo / Solto (Rodrigo, 12/12/2026), na outra ponta do selo da etapa: Fixo prende os cabeçalhos principal e secundário e só os blocos andam;
  // Solto deixa tudo rolar junto. A escolha vale para todos os cadastros em etapas e fica guardada neste aparelho (preferência de tela, não é dado).
- const fixar=el('button','stepper-cartao-fixar'),fixarTexto=el('span');fixar.type='button';
- const pintarFixar=()=>{const fixo=cabecalhoFixo();fixar.innerHTML=fixo?PINO:PINO_SOLTO;fixarTexto.textContent=fixo?'Fixo':'Solto';fixar.append(fixarTexto);fixar.setAttribute('aria-pressed',String(fixo));fixar.title=fixo?'Cabeçalho fixo: só os blocos andam. Tocar para soltar':'Cabeçalho solto: tudo anda junto. Tocar para fixar';const j=wrap.closest('dialog, .view, #sector-view');if(j)aplicarFixo(j,fixo)};
- fixar.onclick=()=>{guardarFixo(!cabecalhoFixo());pintarFixar()};
+ const fixar=botaoFixar(wrap);
  cartao.append(selo,fixar,meio,rodape);wrap.append(cartao);
  pintarFixar();requestAnimationFrame(pintarFixar);
  let all=steps,now=current;
@@ -103,14 +101,18 @@ function createTimeline({steps,current=-1,layout='timeline',label='Etapas'}){
  return {el:wrap,set(i){now=i;paint()},update(next,i){all=next;if(i!==undefined)now=i;paint()}}}
 const PINO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5h6M10 3.5v6l-3 4h10l-3-4v-6M12 13.5V20.5"/></svg>';
 const PINO_SOLTO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5h6M10 3.5v6l-3 4h10l-3-4v-6M12 13.5V20.5M4 4l16 16"/></svg>';
+// O mesmo botão serve às listas no padrão (Rodrigo, 13/12/2026): CicluzStepper.botaoFixar(peça dentro da tela). Uma escolha só para todas as telas.
+function botaoFixar(dentro){const fixar=el('button','stepper-cartao-fixar'),fixarTexto=el('span');fixar.type='button';
+ const pintar=()=>{const fixo=cabecalhoFixo();fixar.innerHTML=fixo?PINO:PINO_SOLTO;fixarTexto.textContent=fixo?'Fixo':'Solto';fixar.append(fixarTexto);fixar.setAttribute('aria-pressed',String(fixo));fixar.title=fixo?'Cabeçalho fixo: só os blocos andam. Tocar para soltar':'Cabeçalho solto: tudo anda junto. Tocar para fixar';const j=dentro.closest('dialog, .view, #sector-view');if(j)aplicarFixo(j,fixo)};
+ fixar.onclick=()=>{guardarFixo(!cabecalhoFixo());pintar()};fixar.pintar=pintar;return fixar}
 const CHAVE_FIXO='cicluz-cabecalho-etapas-v1';let memoriaFixo=true;
 function cabecalhoFixo(){try{const v=localStorage.getItem(CHAVE_FIXO);if(v)return v!=='solto'}catch(e){}return memoriaFixo}
 function guardarFixo(fixo){memoriaFixo=fixo;try{localStorage.setItem(CHAVE_FIXO,fixo?'fixo':'solto')}catch(e){/* vale só nesta visita */}}
 // Solto: o cartão deixa de ficar preso (CSS .cabecalho-solto) e o cabeçalho principal some ao rolar para baixo e volta no topo.
 function aplicarFixo(janela,fixo){janela.classList.toggle('cabecalho-solto',!fixo);if(fixo&&janela.dataset.soltoEscondeu){delete janela.dataset.soltoEscondeu;janela.classList.remove('people-top-hidden')}}
-document.addEventListener('scroll',(e)=>{const area=e.target;if(!(area instanceof Element)||!area.querySelector('.stepper-anel-wrap'))return;const j=area.closest('dialog, .view, #sector-view');if(!j||!j.classList.contains('cabecalho-solto'))return;
+document.addEventListener('scroll',(e)=>{const area=e.target;if(!(area instanceof Element)||!area.querySelector('.stepper-anel-wrap, .stepper-cartao-fixar'))return;const j=area.closest('dialog, .view, #sector-view');if(!j||!j.classList.contains('cabecalho-solto'))return;
  if(area.scrollTop>8&&!j.classList.contains('people-top-hidden')){j.dataset.soltoEscondeu='1';j.classList.add('people-top-hidden')}
  else if(area.scrollTop<=8&&j.dataset.soltoEscondeu){delete j.dataset.soltoEscondeu;j.classList.remove('people-top-hidden')}},true);
 function create(opcoes){return opcoes.layout==='timeline'?createTimeline(opcoes):opcoes.layout==='cartao'?createCartao(opcoes):opcoes.layout==='anel'?createAnel(opcoes):createWizard(opcoes)}
-root.CicluzStepper={create};
+root.CicluzStepper={create,botaoFixar};
 })(window);

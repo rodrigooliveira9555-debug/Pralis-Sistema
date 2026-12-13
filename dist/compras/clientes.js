@@ -541,8 +541,14 @@
       const cab = U.cabecalhoColunas('grade-cliente', [
         { chave: 'nome', rotulo: 'Cliente' }, { chave: 'tipo', rotulo: 'Tipo de cliente', ocultavel: true },
         { chave: 'whatsapp', rotulo: 'WhatsApp', ocultavel: true }, { chave: 'email', rotulo: 'E-mail', ocultavel: true }, { chave: 'estado', rotulo: 'Situação' },
-      ], { lista: linhas, preferencia: 'cicluz-clientes-colunas' });
-      linhas.append(cab); ponta.append(cab.botaoGeral);
+      ], { lista: sec, preferencia: 'cicluz-clientes-colunas' });
+      // Os títulos das colunas ficam no cartão de cima, junto dos botões (Rodrigo, 13/12/2026); andam para o lado junto com a lista.
+      const colunasNoCartao = el('div', 'compras-colunas-no-cartao'); colunasNoCartao.append(cab);
+      sec.querySelector('.compras-secao-cab').append(colunasNoCartao);
+      linhas.addEventListener('scroll', () => { colunasNoCartao.scrollLeft = linhas.scrollLeft; }, { passive: true });
+      ponta.append(cab.botaoGeral);
+      // Fixo / Solto na ponta direita do cartão, o mesmo das etapas (Rodrigo, 13/12/2026).
+      if (window.CicluzStepper && CicluzStepper.botaoFixar) { const fixar = CicluzStepper.botaoFixar(sec); ponta.append(fixar); requestAnimationFrame(fixar.pintar); }
       lista.forEach((c) => linhas.append(linhaCliente(c, linhas)));
     }
     tela.body.replaceChildren(caixa, U.infoDaLista(sec, todos.length + ' cliente(s). Um toque na linha mostra os dados; dois toques abrem o cadastro para editar. Cliente não é excluído: use a seta da linha para desativar.', 'clientes'));
