@@ -2250,7 +2250,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-valor-tela:focus-visible { outline: 2px solid var(--cor-da-origem); outline-offset: 2px; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-valor-tela:disabled { cursor: default; }
 .lancamento-valor-numero { flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-.lancamento-valor-tela.vazio > .lancamento-valor-numero { color: var(--stepper-cartao-suave, var(--muted, #71717a)); }
+.lancamento-valor-tela.vazio > .lancamento-valor-numero { color: var(--bola-cinza, var(--muted, #71717a)); } /* o mesmo cinza do núcleo dos botões cinza (Rodrigo, 14/12/2026) */
 .lancamento-valor-redondo { flex: 0 0 36px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--botao-cinza); color: var(--layout-ink, #606066); transition: background-color .15s, color .15s; }
 .lancamento-valor-redondo > svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .lancamento-valor-tela:not(:disabled):is(:hover, :focus-visible, [aria-expanded=true]) > .lancamento-valor-redondo { background: var(--cor-da-origem); color: var(--texto-vazado, #fff); }
