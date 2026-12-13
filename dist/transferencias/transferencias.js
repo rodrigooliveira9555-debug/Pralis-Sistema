@@ -302,6 +302,9 @@
         no.querySelector('.compras-rotulo').after(escolhido);
         const pintarValor = () => { const o = sel.options[sel.selectedIndex]; escolhido.textContent = o ? o.textContent : ''; no.classList.toggle('tem-valor', !!o); };
         sel.addEventListener('change', pintarValor); pintarValor();
+        // Tocar de novo na opção marcada desmarca (Rodrigo, 14/12/2026): volta o nome grande e a barra cinza. Só onde ficar sem escolha é um valor
+        // válido (a escolha tem o "sem"); o listener na captura chega antes do clique da própria opção.
+        if (temSem) no.addEventListener('click', (e) => { const b = e.target.closest('.compras-barra-opcao'); if (!b || b.disabled || b.getAttribute('aria-checked') !== 'true') return; e.stopPropagation(); sel.selectedIndex = -1; sel.dispatchEvent(new Event('change')); }, true);
       }
       const peca = {
         no,
