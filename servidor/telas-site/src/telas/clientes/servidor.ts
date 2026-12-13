@@ -4,14 +4,14 @@ export const LOTE_TRANSFERENCIA_CLIENTES = 100;
 
 /*
  * VND - Clientes no servidor (P-71; docs/CLIENTES_NO_SERVIDOR_PLANO.md, passo 2): a ÚNICA porta do site para /api/clientes.
- * - Com login, os clientes moram no servidor: a tela antiga (dist/compras/clientes.js) e os contratos leem e gravam por aqui.
+ * - Com login, os clientes moram no servidor: a tela VND - Clientes (index.tsx, ao lado) e os contratos leem e gravam por aqui.
  *   Nada de cliente fica guardado no aparelho (dado pessoal: LGPD); sem internet, a tela avisa e não grava.
  * - Os dados pessoais (CPF, WhatsApp, e-mail, razão social, pessoais, responsável) só vêm para quem o administrador liberou
  *   (clientes_dados_pessoais, Rodrigo 13/12/2026): a regra está no servidor; aqui só se lê o que ele mandou.
  * - Cópia do aparelho (uma vez por empresa): o primeiro ADMINISTRADOR que abrir a tela leva os clientes do documento
  *   cicluz-compras-v1 para o servidor, em lotes, sem apagar nada do documento. A limpeza do documento é outro passo, que espera
  *   o Rodrigo liberar.
- * - Sem login (revisão local, local.html), a tela antiga continua no documento, como sempre.
+ * - Sem login (revisão local, local.html), a tela continua no documento, como sempre.
  */
 
 type Perfil = { usuarioId: string; papel: string; permissoes: string[] };
@@ -112,7 +112,7 @@ export type PonteClientes = {
   copiarDoAparelho: typeof copiarDoAparelho;
 };
 
-/** window.CicluzClientesServidor: lida por dist/compras/clientes.js, dist/compras/contratos.js e dist/acessos/empresa.js. */
+/** window.CicluzClientesServidor: lida por dist/compras/contratos.js e dist/acessos/empresa.js (a tela de clientes importa daqui direto). */
 export function montarClientesServidor() {
   const ponte: PonteClientes = {
     conectado,

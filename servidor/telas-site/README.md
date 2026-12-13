@@ -108,6 +108,13 @@ arquivo dela; tela nova, arquivo novo (o registro junta sozinho). Regra completa
   aparelho** (`cicluz-horarios-funcionamento-v2`, mesmo JSON, mesma conversão da v1, em `dados.ts`) e publica a ponte com a mesma interface ao
   carregar o bundle (`ponte.ts`; lida por groups.js, caixa/dados.js, compras/modulo.js, compras/horarios-dos-caixas.js e Vendas dos PDVs).
   Saiu `dist/compras/horario-funcionamento.js`.
+- VND - Clientes (`CicluzComprasClientes`, Entradas › Vendas › Cadastros Geral, fora do DP), em `src/telas/clientes/`: a lista (`Lista.tsx`) na
+  moldura de `CicluzComprasUI.criarTela` e o Novo/Editar cliente (`Cadastro.tsx`, anel de etapas do `CicluzStepper`) na janela padrão
+  (`U.dialogo`), com as classes e o CSS de `dist/compras/compras.css`. Com login lê e grava em `/api/clientes` pela ponte `servidor.ts` (nada
+  de cliente fica no aparelho; dados pessoais só com `clientes_dados_pessoais`, senão "Oculto"); sem login, no documento `cicluz-compras-v1`.
+  Regras de `@cicluz/shared/clientes-regras.ts` (sem Zod, para não pesar o pacote). Os nós prontos do site (aniversário, UF, bloco do
+  responsável, etapa Contrato) são criados uma vez e só mudam de lugar (`Caixa`). Saíram `dist/compras/clientes.js` e as regras de cliente
+  do `dist/compras/dominio.js`. Provas: `tests/clientes-prints.mjs`, `tests/clientes-cadastro-navegador.mjs`.
 - Motor dos cadastros, parte 1 (P-92 item 1, Entradas › Cadastros Geral e os Cadastros Geral de DES, MER e RET), em `src/telas/grupos/`: a carga
   da hierarquia financeira com as importações de uma vez só (`dados.ts`, `regras.ts`, `semente.json`) e as pontes `window.financialGroups`,
   `window.groupConfig` e `window.CicluzGruposVendas` (`index.ts`, montado primeiro). Regras idênticas às antigas, com teste contra as saídas do

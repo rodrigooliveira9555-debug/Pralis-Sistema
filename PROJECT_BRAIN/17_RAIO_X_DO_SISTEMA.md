@@ -207,7 +207,7 @@ Todos os outros `vz-` são **vazios** ("Área prevista…"), com o caminho "Grup
 | Lançamentos | VND - Vendas | (vazia) | `vz-lan-vnd-vendas` → `CicluzCaixa.abrir('vendas')` | `dist/caixa/vendas.js` (+ `abertura.js`, `turno.js`, `fechamento*.js`, `modulo.js`) | **Demonstração** ("Dados FICTÍCIOS, em memória: nada é gravado"; aviso na tela). Tela com 3 etapas: Abertura de caixa, Turno do caixa, Fechamento de caixa |
 | Relatórios | VND - Vendas | (vazia) | `vz-rel-vnd-vendas` | — | Vazio |
 | Relatórios | VND - Fechamentos de Caixa | Fila, histórico, dossiê e conferência | `caixa:fechamentos` → `CicluzCaixa.abrir('fechamentos')` | `dist/caixa/fechamentos*.js` | **Demonstração** (casca do Caixa, estado em memória) |
-| Cadastros Geral | VND - Clientes | (vazia) | `compras:clientes-vnd` → `CicluzComprasClientes.abrir()` | `dist/compras/clientes.js` | Real, sincronizado (`cicluz-compras-v1` → `clientes`). O "link de cadastro" é simulação (`compras/convite-link.js`: só funciona no mesmo navegador) |
+| Cadastros Geral | VND - Clientes | (vazia) | `compras:clientes-vnd` → `CicluzComprasClientes.abrir()` | `servidor/telas-site/src/telas/clientes/` (React, no `telas-dp.js`) | Real, sincronizado (`cicluz-compras-v1` → `clientes`). O "link de cadastro" é simulação (`compras/convite-link.js`: só funciona no mesmo navegador) |
 | Cadastros Geral | VND - Grupos de Vendas | (vazia) | `ti-vendas` → `showTiGroup('vendas')` → `showFinancialGroup` | `servidor/telas-site/src/telas/grupos/` (React) | Real, sincronizado (`cicluz-financial-hierarchy-v1`) |
 | Cadastros Geral | VND - Tipos de Venda | (vazia) | `ti-tipos-venda` | `servidor/telas-site/src/telas/grupos/` (React) | Real, sincronizado (idem) |
 | Cadastros Geral | VND - Tipos de Bandeiras Cartões | (vazia) | `ti-bandeiras` | `servidor/telas-site/src/telas/grupos/` (React) | Real, sincronizado (idem) |
@@ -1823,7 +1823,7 @@ Campos: Empresa (leitura, da sessão), WhatsApp oficial da Gestão de Pessoas (o
 | `dist/compras/modulo.js` | Rotas/cartões do menu (`compras:<nome>`) e `CicluzCompras.abrir(nome)`. |
 | `dist/compras/cadastros.js` | MER - Fornecedores / DES - Fornecedores (cadastro único em etapas). `window.CicluzComprasCadastros`. |
 | `dist/compras/fornecedor.js` | Página pública do fornecedor (`rodada.html?t=<token>`), resposta da cotação. |
-| `dist/compras/clientes.js` | VND - Clientes. `window.CicluzComprasClientes`. |
+| ~~`dist/compras/clientes.js`~~ | Apagado em 14/12/2026: VND - Clientes está em React (`servidor/telas-site/src/telas/clientes/`), que publica `window.CicluzComprasClientes`. |
 | `dist/compras/contratos.js` | Etapa Contrato em blocos (fornecedor e cliente), modelos (tipos) de contrato, documento (imprimir/visualizar), Pastas de contratos (DES/MER/VND). `window.CicluzContratos`. |
 | `dist/compras/recorrencia.js` | Campo "Tipo de recorrência" + painel "Recorrência personalizada" do contrato (`window.CicluzComprasRecorrencia`). Só descreve. |
 | `dist/compras/telas-produto-lista.js` | Lista MER - Produtos. `window.CicluzComprasProdutos`. |
@@ -2184,7 +2184,8 @@ Registro: `agendas[] { id 'ag-…', status ativa|encerrada, excecoes{}, criadaEm
 - Registros: `conferenciaAgendas[] { id 'ca-…', status, excecoes, filtro{ grupoId, subgrupoId, area, setor, localVenda, ranking[] }, responsavelId, inicio, hora, regra, termino, orientacao }`; `conferencias[] { id 'cf-…', agendaId, previsto, data, hora, status, responsavelId, itens[{ produtoId, saldoSistema, contado, recontado, recontar, motivo, historico }], contagemConcluidaEm, concluidaEm, aprovadorId, decididaEm, resultado{ faltas, sobras, liquido }, motivoRecusa }`.
 - Comentário: controle de conferência é decisão do Zé (04/11/2026), só no S2 (S1 pendente).
 
-### 4.12 VND - Clientes — `clientes.js` (Entradas › Vendas › Cadastros Geral)
+### 4.12 VND - Clientes — `servidor/telas-site/src/telas/clientes/` (React desde 14/12/2026; antes `dist/compras/clientes.js`) (Entradas › Vendas › Cadastros Geral)
+- Com login, os clientes moram no servidor (`/api/clientes`, P-71); sem login (revisão local), no documento. Regras (etapas, conferência, avisos) em `servidor/shared/src/clientes-regras.ts`, as mesmas do servidor: CPF/CNPJ repetidos são aceitos e nome + WhatsApp repetidos só avisam (P-71, 2 e 9), também sem login.
 - Dados em `cicluz-compras-v1.clientes`. Quatro modalidades no mesmo registro: PF/PJ × Simples/Completo (trocar não apaga nada; troca registrada em `historico[{ em, de, para }]`). Cliente **não é excluído**: a seta desativa/ativa. Um toque mostra os dados; dois toques editam. Botão "Enviar" = link de cadastro **simulado** (P-30): modelos oferecidos PF (pf-simples) e PJ (pj-completo); cadastro recebido pelo link entra `situacao: 'inativo'`, `statusCadastro: 'recebido'`, `origem: 'link-teste'`.
 - Colunas: Cliente, Tipo de cliente, WhatsApp, E-mail, Situação (Ativo/Inativo/Recebido).
 - Regras de tela: PJ cadastrado por dentro é **sempre em etapas** (mesmo o antigo "Simples"); PF nova é página única.

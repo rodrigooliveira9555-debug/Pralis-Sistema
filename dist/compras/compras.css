@@ -1505,7 +1505,7 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 
 /* Produto fora da regra (P-72 resposta 6): o "!" ao lado do nome pede para editar e corrigir (nome com número, código de barras repetido). */
 /* Nome dentro do quadro (Rodrigo, 10/12/2026; por enquanto só no cadastro de cliente, VND - Clientes): ao tocar na linha ou com informação
-   (.campo-aberto, posto por clientes.js), o nome encolhe (10 px) para cima e a informação fica embaixo, alinhada ao nome. A linha tem sempre
+   (.campo-aberto, posto pelo U.rotuloNoCampo, chamado pelo cadastro de clientes em React), o nome encolhe (10 px) para cima e a informação fica embaixo, alinhada ao nome. A linha tem sempre
    os 52 px de todas as outras e o ícone fica no meio dela. Ao digitar não aparece quadro no campo: só o cursor; a faixa sombreada da linha
    (:focus-within) mostra onde se está. Vazia e sem foco, a linha fica como antes (nome à esquerda, exemplo à direita). */
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .padrao-cadastro .compras-fieldset > .compras-campo.campo-aberto { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 14px 24px; align-content: center; row-gap: 2px; min-height: var(--linha-altura); }
@@ -1581,7 +1581,7 @@ body :is(#sector-view, .view, dialog, .modal) .compras-folha-caixa > .compras-es
 .compras-folha-caixa.compras-aniv-painel .compras-grade-escolha .compras-grade-celula { min-height: 40px; font: 400 16px/20px var(--ui-font); }
 /* "Preencher endereço = Não" esconde as linhas do quadro: vale também para a linha já preenchida (o nome dentro do quadro a põe em grid). */
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .padrao-cadastro .compras-fieldset.compras-so-pergunta > .compras-campo.campo-aberto, :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .padrao-cadastro .compras-fieldset > .compras-campo.campo-aberto:is([hidden], [style*="display: none"]) { display: none; }
-/* A linha com chave inteira é tocável no cadastro de cliente (clientes.js liga a chave pelo toque na linha). */
+/* A linha com chave inteira é tocável no cadastro de cliente (o U.rotuloNoCampo liga a chave pelo toque na linha; cadastro em React desde 14/12/2026). */
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .padrao-cadastro .compras-fieldset > .account-status:not(.compras-tipo-pessoa):has(> .account-status-row) { cursor: pointer; }
 /* Ícones da direita no meio da linha também com o campo preenchido (Rodrigo, 10/12/2026): o botão do calendário ocupa as duas faixas (nome e
    informação) e fica no meio dos 52 px, como no campo vazio; a setinha da escolha (UF) sobe 8 px, para o meio da linha e não da faixa da informação. */

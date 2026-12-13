@@ -27,9 +27,9 @@ Branch `feat/clientes-servidor-react`, um commit por passo, uma PR por entrega.
 2. **Cópia do iPad e site lendo a API:** `dist/compras/clientes-api.js` (porta única), transferência em lotes idempotente,
    conclusão só com contagem igual, flag `migracoes.clientesServidor`; `contratos.js` (pasta Contratos Clientes) e
    `acessos/empresa.js` (vínculo da empresa em contrato) leem da API; sai a gravação de clientes do documento.
-3. **Tela React:** `servidor/telas/src/paginas/clientes/` + componentes do piloto (stepper com anel, menu de escolha, menu de
+3. **Tela React:** ~~`servidor/telas/src/paginas/clientes/` + componentes do piloto (stepper com anel, menu de escolha, menu de
    data, botão com círculo, cartão PF/PJ, rótulo no campo) com o visual registrado no `DESIGN_SYSTEM.md`; `modulo.js` abre
-   `/novo/clientes`; **apaga `dist/compras/clientes.js`**; teste `tests/clientes-react-navegador.mjs` (320/390/1024, claro/escuro).
+   `/novo/clientes`; teste `tests/clientes-react-navegador.mjs`~~ **Feita em 14/12/2026 de outro jeito (decisão da sessão que coordena a migração, como Grupos, Horário de Funcionamento e Comandas):** a tela entrou **embutida no site** (`servidor/telas-site/src/telas/clientes/`, no `dist/dp/react/telas-dp.js`), na mesma moldura e com as mesmas classes e o mesmo CSS (`dist/compras/compras.css`), em vez de uma página própria `/novo/clientes`; `window.CicluzComprasClientes` continua para `modulo.js` e `convite-link.js`. **`dist/compras/clientes.js` apagado**, e com ele as regras de cliente de `dist/compras/dominio.js` (a tela usa as de `servidor/shared/src/clientes-regras.ts`, sem Zod). Provas: `tests/clientes-prints.mjs` (54 fotos antes x depois, 320/390/1024, claro/escuro), `tests/clientes-cadastro-navegador.mjs` (o que se grava igual ao da tela antiga) e `tests/clientes-servidor-navegador.mjs`. Relatório: `PROJECT_BRAIN/RELATORIO_CLIENTES_REACT_2026-12-14.md`.
 4. **Liquid Glass** na barra de baixo da moldura React (decidir se vale para todo o sistema).
 
 ## Abertas
