@@ -2021,3 +2021,6 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
    do cabeçalho por cima dele (Rodrigo, 12/12/2026). */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog).people-top-hidden:not(.cabecalho-solto):has(.stepper-anel) .stepper-cartao-wrap { top: -2px; margin-top: -2px; } /* preso: 12 da borda de cima (o top conta a partir do respiro de 14 da área) */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog).people-top-hidden.cabecalho-solto:has(.stepper-anel) .stepper-cartao-wrap { margin-top: -2px; } /* solto com o cabeçalho escondido: no topo, o cartão fica a 12, como no fixo; ao rolar, segue com os blocos */
+/* Fixo / Solto do mesmo tamanho do Ativo / Inativo e do Sim / Não (Rodrigo, 12/12/2026): 72×24, bola de 24 e o texto centrado nos 48 ao lado. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel > .stepper-cartao-fixar { display: inline-grid; grid-template-columns: 24px 48px; justify-items: center; align-items: center; width: 72px; min-width: 72px; padding: 0; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel > .stepper-cartao-fixar svg { margin-right: 0; }
