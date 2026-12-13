@@ -315,16 +315,6 @@
     if (dia < 1 || dia > diasNoMes(2000, mes - 1)) return 'Aniversário inválido: esse mês não tem dia ' + dia + '.';
     return '';
   }
-  /**
-   * Data de aniversário do cliente pessoa física ("MM-DD"; decisão do Rodrigo, 17/11/2026: só dia e mês, não mais a
-   * data de nascimento). Quem tem só a data de nascimento antiga mostra o dia e o mês dela; nada é migrado em massa.
-   */
-  function aniversarioCliente(c) {
-    if (!c) return '';
-    if (typeof c.aniversario === 'string' && c.aniversario) return c.aniversario;
-    const n = String(c.nascimento || '');
-    return n.length === 10 && n[4] === '-' && n[7] === '-' && !aniversarioRuim(n.slice(5)) ? n.slice(5) : '';
-  }
   const MESES_ABREVIADOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   /** Aniversário como "25/jan" (dia e mês abreviado; pedido do Rodrigo, 17/11/2026), ou '' quando falta o dia ou o mês. */
   function aniversarioTexto(v) {
@@ -794,30 +784,6 @@
   /** Primeiro impedimento do cadastro inteiro, ou ''. */
   const validarFornecedor = (f, regras, ctx) => validarFornecedorEtapas(f, regras, ctx).find(Boolean) || '';
 
-  /* ---------- Clientes (VND - Clientes; 17/11/2026) ----------
-   * Quatro modalidades: Pessoa Física ou Jurídica × Cadastro Simples (uma página) ou Completo (etapas). O mesmo registro
-   * muda de Simples para Completo sem duplicar: os campos de cada tipo ficam guardados no registro, e salvar só mexe nos
-   * do tipo e da modalidade em uso. Só informação cadastral: nada aqui gera cobrança, pagamento ou sorteio. */
-  const TIPOS_PESSOA_CLIENTE = [['fisica', 'PF - Pessoa Física'], ['juridica', 'PJ - Pessoa Jurídica']];
-  const TIPOS_CADASTRO_CLIENTE = [['simples', 'Simples'], ['completo', 'Completo']];
-  /** Nome para listas e buscas: a pessoa, ou o nome fantasia (ou a razão social) da empresa. */
-  function nomeCliente(c) {
-    if (!c) return '';
-    return String(c.tipoPessoa === 'juridica' ? (c.nomeFantasia || c.razaoSocial) : c.nome || '').trim();
-  }
-  /** Etapas do cadastro. O simples tem duas: os dados e a Revisão (29/11/2026, Rodrigo: "fica padrão, já entra pela revisão"); no link de
-   *  cadastro (semRevisao) continua uma página só. */
-  function etapasCliente(tipoPessoa, cadastro, { semContrato = false, contratoPF = false, semRevisao = false } = {}) {
-    // Pessoa física com contrato (18/11/2026, Rodrigo): ganha a barra de etapas — os dados, o contrato e a revisão.
-    if (tipoPessoa !== 'juridica' && contratoPF) return ['Dados do cliente', 'Contrato', 'Revisão dos dados'];
-    if (cadastro !== 'completo') return semRevisao ? [] : [tipoPessoa === 'juridica' ? 'Dados da empresa' : 'Dados pessoais', 'Revisão dos dados'];
-    // 18/11/2026 (Rodrigo): "Terá contrato?" é respondido na etapa do responsável legal; com Não, a etapa Contrato não existe e o cadastro vai direto para a Revisão.
-    if (tipoPessoa === 'juridica' && semContrato) return ['Dados da empresa', 'Dados do responsável financeiro', 'Quem assina pela empresa', 'Revisão dos dados'];
-    return tipoPessoa === 'juridica'
-      // 18/11/2026 (Rodrigo): cinco etapas — empresa, responsável financeiro (com as informações de cobrança), responsável legal, Contrato (em blocos, como no fornecedor) e a Revisão.
-      ? ['Dados da empresa', 'Dados do responsável financeiro', 'Quem assina pela empresa', 'Contrato', 'Revisão dos dados']
-      : ['Dados pessoais', 'Endereço', 'Informações complementares', 'Revisão dos dados'];
-  }
   const dataIsoValida = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); if (!m) return false; const d = new Date(+m[1], +m[2] - 1, +m[3]); return d.getFullYear() === +m[1] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[3]; };
 
   /* ---------- Salário mínimo vigente (18/11/2026, aprovado pelo Rodrigo) ----------
@@ -866,96 +832,6 @@
     if (!(Number.isInteger(salarioCentavos) && salarioCentavos > 0) || !(Number.isInteger(valorCentavos) && valorCentavos > 0)) return null;
     return Math.round((valorCentavos / salarioCentavos) * 10000) / 100;
   }
-  /**
-   * O que impede salvar, uma mensagem por etapa ('' quando em ordem). Simples: um item só. Completo: um por etapa.
-   * Obrigatórios — PF simples: nome, WhatsApp, e-mail e data de nascimento (sem CPF nem endereço); PF completo: os mesmos
-   * mais CPF válido; PJ: CNPJ válido, razão social e WhatsApp. O resto é opcional, mas o que vier preenchido precisa estar no
-   * formato. regras = { cpfValid, cnpjValid } do field-validation.js.
-   */
-  function validarClienteEtapas(c, regras, { clientes = [] } = {}) {
-    const outros = clientes.filter((x) => x.id !== c.id);
-    const pj = c.tipoPessoa === 'juridica'; const completo = c.cadastro === 'completo';
-    const enderecoRuim = () => {
-      const e = c.endereco || {};
-      if (e.cep && digitos(e.cep).length !== 8) return 'O CEP deve ter 8 dígitos.';
-      if (e.uf && !/^[A-Z]{2}$/.test(e.uf)) return 'UF inválida.';
-      // O endereço informado vai completo, com o complemento (29/11/2026).
-      if (temEndereco(e)) { const falta = faltaNoEndereco(e); if (falta.length) return 'Informe o endereço completo (falta ' + falta.join(', ') + ').'; }
-      return '';
-    };
-    const contatoRuim = (x, quem) => {
-      const v = x || {};
-      if (telefoneRuim(v.whatsapp)) return 'WhatsApp do ' + quem + ' inválido.';
-      if (v.email && !emailValido(v.email)) return 'E-mail do ' + quem + ' inválido.';
-      return '';
-    };
-    const whatsEmail = (emailObrigatorio) => {
-      if (!digitos(c.whatsapp)) return 'Informe o WhatsApp.';
-      if (telefoneRuim(c.whatsapp)) return 'WhatsApp inválido.';
-      if (emailObrigatorio && !String(c.email || '').trim()) return 'Informe o e-mail.';
-      if (c.email && !emailValido(c.email)) return 'E-mail inválido.';
-      return '';
-    };
-    const pessoa = () => {
-      if (!String(c.nome || '').trim()) return 'Informe o nome completo.';
-      if (completo) {
-        if (!regras.cpfValid(c.cpf)) return 'Informe um CPF válido (11 dígitos).';
-        if (outros.some((x) => x.tipoPessoa !== 'juridica' && x.cpf && digitos(x.cpf) === digitos(c.cpf))) return 'Já existe um cliente com este CPF.';
-      }
-      const r = whatsEmail(true);
-      if (r) return r;
-      // Data de aniversário (dia e mês, "MM-DD"), obrigatória como era a de nascimento; cliente antigo vale pelo dia e mês do nascimento.
-      const aniv = aniversarioCliente(c);
-      if (!aniv) return 'Informe a data de aniversário.';
-      if (aniversarioRuim(aniv) || aniv.length !== 5) return 'Data de aniversário inválida: escolha o dia e o mês.';
-      if (!completo && outros.some((x) => x.tipoPessoa !== 'juridica' && semAcento(x.nome) === semAcento(c.nome) && digitos(x.whatsapp) === digitos(c.whatsapp))) return 'Já existe um cliente com este nome e WhatsApp.';
-      return '';
-    };
-    const empresa = () => {
-      if (!regras.cnpjValid(c.cnpj)) return 'Informe um CNPJ válido (14 dígitos).';
-      if (outros.some((x) => x.tipoPessoa === 'juridica' && x.cnpj && digitos(x.cnpj) === digitos(c.cnpj))) return 'Já existe um cliente com este CNPJ.';
-      if (!String(c.razaoSocial || '').trim()) return 'Informe a razão social.';
-      if (c.regimeTributario && !REGIMES_TRIBUTARIOS.some(([id]) => id === c.regimeTributario)) return 'Regime tributário inválido.';
-      return enderecoRuim();
-    };
-    // Pessoa jurídica em etapas (17/11/2026, Rodrigo): na 1ª etapa todos os campos são obrigatórios, menos o complemento.
-    const empresaCompleta = () => {
-      const e = c.endereco || {};
-      const cheio = (x) => String(x || '').trim();
-      if (!cheio(c.nomeFantasia)) return 'Informe o nome fantasia.';
-      if (!c.regimeTributario) return 'Selecione o regime tributário.';
-      if (!cheio(e.cep)) return 'Informe o CEP.';
-      if (!cheio(e.logradouro)) return 'Informe a rua ou o logradouro.';
-      if (!cheio(e.numero)) return 'Informe o número do endereço.';
-      if (!cheio(e.complemento)) return 'Informe o complemento.';
-      if (!cheio(e.bairro)) return 'Informe o bairro.';
-      if (!cheio(e.cidade)) return 'Informe a cidade.';
-      if (!e.uf) return 'Selecione a UF.';
-      return '';
-    };
-    // Financeiro separado do contato só existe em cadastro anterior a 17/11/2026 (mesmo: false); o novo é o próprio contato.
-    const financeiroAntigo = () => (c.financeiro && c.financeiro.mesmo === false ? contatoRuim(c.financeiro, 'financeiro') : '');
-    // Pessoa física com contrato: três etapas (dados do cliente, contrato, revisão), em qualquer modalidade.
-    const kPF = !pj && c.contrato && typeof c.contrato === 'object' && c.contrato.temDocumento ? c.contrato : null;
-    if (kPF) return [pessoa() || enderecoRuim(), validarContratoFinanceiro({ ...kPF, tem: true }) || validarContratoDocumento(kPF), ''];
-    if (!completo) return [pj ? empresa() || whatsEmail(false) : pessoa() || enderecoRuim()];
-    if (!pj) return [pessoa(), enderecoRuim(), '', ''];
-    return [
-      empresa() || empresaCompleta(),
-      // 17/11/2026 (Rodrigo): no quadro "Dados do responsável" tudo é obrigatório — nome, WhatsApp, e-mail e aniversário.
-      (!String(c.contatoNome || '').trim() ? 'Informe o nome do responsável.' : '') || whatsEmail(true)
-        || (!c.contatoAniversario ? 'Informe o aniversário do responsável.' : aniversarioRuim(c.contatoAniversario) || String(c.contatoAniversario).length !== 5 ? 'Aniversário do responsável inválido: escolha o dia e o mês.' : '')
-        || financeiroAntigo(),
-      (() => { const cargo = c.representante && c.representante.cargo; return cargo && !CARGOS_REPRESENTANTE.some(([id]) => id === cargo) ? 'Cargo do representante inválido.' : contatoRuim(c.representante, 'representante'); })(),
-      // Etapa Contrato (18/11/2026): o contrato em blocos, o mesmo do fornecedor. Só é conferido com "Tem contrato?" em Sim
-      // (no cliente, a chave temDocumento); as informações de cobrança (cliente mensal) ficam na etapa do responsável financeiro.
-      // Sem contrato a etapa não existe: a lista tem uma mensagem a menos (empresa, financeiro, legal, revisão).
-      ...(c.contrato && typeof c.contrato === 'object' && c.contrato.temDocumento ? [validarContratoFinanceiro({ ...c.contrato, tem: true }) || validarContratoDocumento(c.contrato)] : []),
-      '',
-    ];
-  }
-  const validarCliente = (c, regras, ctx) => validarClienteEtapas(c, regras, ctx).find(Boolean) || '';
-
   /* ---------- Cotação: avaliação automática da resposta do fornecedor ----------
    * Um item é comprado sozinho quando: custo ≤ referência congelada, cabe no teto e a
    * quantidade disponível está dentro da margem aceita. Caso contrário vai para o comprador.
@@ -1197,8 +1073,8 @@
     validarFornecedorEtapas, REGIMES_TRIBUTARIOS, CARGOS_REPRESENTANTE, etapasFornecedor, quemVendeFornecedor, aniversarioVendedor, migrarVendedorFornecedor,
     FUNCOES_PRESTADOR_INICIAIS, idFuncaoPrestador, funcaoPrestadorIgual, validarFuncaoPrestador, migrarPrestadoresFornecedor,
     FORMAS_PAGAMENTO_CONTRATO, FORMAS_PAGAMENTO_FORNECEDOR, RECORRENCIAS_CONTRATO, RECORRENCIAS_CLIENTE, CLIENTE_MENSAL, periodoMensal, validarTermino, resumoTermino, UNIDADES_REPETICAO, POSICOES_MES, DIAS_SEMANA_LONGOS, REAJUSTES_CONTRATO, migrarContratoFinanceiro,
-    validarContratoFinanceiro, TIPOS_PESSOA_CLIENTE, TIPOS_CADASTRO_CLIENTE, nomeCliente, etapasCliente, validarClienteEtapas, validarCliente,
-    validarRecorrenciaPersonalizada, resumoRecorrenciaPersonalizada, resumoValorRecorrencia, aniversarioPartes, aniversarioRuim, aniversarioTexto, aniversarioCliente, MESES_ABREVIADOS,
+    validarContratoFinanceiro,
+    validarRecorrenciaPersonalizada, resumoRecorrenciaPersonalizada, resumoValorRecorrencia, aniversarioPartes, aniversarioRuim, aniversarioTexto, MESES_ABREVIADOS,
     avaliarItem, limitesDaMargem, quantidadeDentroDaMargem, MOTIVOS, novaReferencia, COLUNAS_MATRIZ, contarMatriz,
     situacaoEstoque, SITUACOES_ESTOQUE, sugestaoReposicao, pendenciasDeTeto,
     aplicarRecebimento, fatorDaUnidade, unidadesDeRecebimento, formasDePedir, formaPadraoDePedir, textoNaForma, SITUACOES_PEDIDO,
