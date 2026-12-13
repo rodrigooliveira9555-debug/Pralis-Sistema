@@ -2242,8 +2242,9 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 /* CARTÃO DO VALOR: é o cartão de etapas (.stepper-anel: colado na faixa de 60, canto 30, 12 das laterais, 11 + 1 do fio por dentro). A cor da
    faixa desce reta até o meio do cartão FECHADO (48 = metade de 12 + 24 + 12 + 36 + 12) e não acompanha o teclado quando ele abre. */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-valor-wrap::before { height: calc(40px + 48px); }
-/* Com o teclado aberto o cartão não fica preso no alto: em tela baixa ele cobriria o resto do lançamento. */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-valor-wrap:has(.lancamento-calc:not([hidden])) { position: relative; top: auto; }
+/* Com o teclado aberto o cartão continua preso no alto quando está em Fixo (Rodrigo, 14/12/2026). Só em tela BAIXA (até 620 de altura) ele se solta,
+   porque ali cobriria o resto do lançamento. */
+@media (max-height: 620px) { body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-valor-wrap:has(.lancamento-calc:not([hidden])) { position: relative; top: auto; } }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-valor { grid-template-columns: minmax(0, 1fr); }
 /* O valor: escuro, grande, numa linha de 36; na ponta, o redondo de 36 da calculadora (cinza parado; na cor da origem ao passar o mouse e aberto). */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-valor-tela { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; min-width: 0; height: 36px; min-height: 36px; margin: 0; padding: 0; border: 0; border-radius: 18px; background: transparent; color: var(--layout-ink, #27272a); font: 700 24px/36px var(--ui-font); text-align: left; cursor: pointer; }
@@ -2363,3 +2364,8 @@ button.lancamento-itens-linha:is(:hover, :focus-visible) { background: color-mix
 button.lancamento-itens-linha.atual { color: var(--cor-da-origem, var(--menu-accent, #eab308)); }
 button.lancamento-itens-linha.com-erro { color: var(--cicluz-danger, #e34343); }
 @media (max-width: 420px) { .lancamento-itens-linha { grid-template-columns: 22px minmax(0, 1fr) 40px 64px 76px; padding: 0 8px 0 12px; } }
+.lancamento-itens-pe { cursor: default; font-weight: 400; color: var(--layout-ink, #606066); }
+.lancamento-itens-pe > span:nth-child(2) { color: var(--muted, #71717a); }
+.lancamento-itens-escolha { border-top: 1px solid var(--layout-line, #dedee3); }
+.lancamento-itens-marca { box-sizing: border-box; width: 14px; height: 14px; border: 1.5px solid var(--bola-cinza, #9a9a9d); border-radius: 4px; }
+.lancamento-itens-linha[aria-checked="true"] > .lancamento-itens-marca { border-color: var(--cor-da-origem, var(--menu-accent, #eab308)); background: var(--cor-da-origem, var(--menu-accent, #eab308)); }

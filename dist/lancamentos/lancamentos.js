@@ -101,7 +101,9 @@
     const emBlocos = cat === 'mercadorias';
     const TIPOS_DOC = [['produto', 'Produto'], ['ambos', 'Prod. + Serviço']]; // na Mercadoria só estas duas (Rodrigo, 14/12/2026); a Despesa terá Serviço e Serviço + Produto
     const texto2 = (centavos) => Math.floor(centavos / 100) + ',' + String(centavos % 100).padStart(2, '0'); const pct = (parte, todo) => (todo > 0 ? (parte / todo * 100).toFixed(2).replace('.', ',') + '%' : '—');
-    const centavosDe = (txt) => { const v = R.dinheiroParaApi(txt); return v ? R.paraCentavos(v) : null; }; const FORMAS = [['avista', 'À vista'], ['prazo', 'A prazo']];
+    const centavosDe = (txt) => { const v = R.dinheiroParaApi(String(txt || '').replace(/[^\d.,]/g, '')); return v ? R.paraCentavos(v) : null; }; /* o campo de dinheiro escreve "R$ 110,00": o R$ e o espaço saem antes da leitura */ const FORMAS = [['avista', 'À vista'], ['prazo', 'A prazo']];
+    // O campo de dinheiro escreve o "R$ 0,00" DEPOIS de quem ouve a digitação: a leitura espera a máscara terminar (senão lê "R$ 0,011" e acusa valor inválido).
+    const depoisDaMascara = (fn) => () => setTimeout(fn, 0);
     const barraSolta = (sel, nome) => { const b = U.barraDeEscolha(sel); b.classList.add('barra-24'); b.setAttribute('aria-label', nome); return b; };
     // Barra de 24 na frente do nome (Rodrigo, 14/12/2026): escolhido, o nome encolhe e a escolha aparece embaixo dele (como no campo preenchido);
     // tocar de novo na opção marcada desmarca (desmarca = true): o nome volta a ficar grande e a barra toda cinza.
@@ -116,7 +118,7 @@
     const pago0 = Boolean(lanc && lanc.dataPagamento);
     const somenteLeitura = pago0 && !pode('lancamentos_editar_pago');
     const itens = (lanc && lanc.itens ? lanc.itens : []).map(itemDeApi);
-    const estado = { discriminar: itens.length > 0, itens, descontoTipo: (lanc && lanc.descontoGeralTipo) || '', descontoValor: lanc ? R.apiParaDinheiro(lanc.descontoGeralValor) : '', linhaComErro: null };
+    const estado = { notaAjuste: lanc && lanc.descontoGeralTipo ? 'desconto' : '', notaValor: '', notaTodos: lanc && lanc.descontoGeralTipo ? 'todos' : '', notaItens: new Set(), discriminar: itens.length > 0, itens, descontoTipo: (lanc && lanc.descontoGeralTipo) || '', descontoValor: lanc ? R.apiParaDinheiro(lanc.descontoGeralValor) : '', linhaComErro: null };
     let reabrir = false; let criarNova = false;
     let anexar = null; let fotoA = null; let fotoB = null; let credorEscolhido = null; let divergencia = () => '';
     // Registro antigo com conta ou grupo que saiu da lista: continua aparecendo para não perder o vínculo.
@@ -177,6 +179,7 @@
           const valorC = R.paraCentavos(v);
           return { total: Math.max(0, valorC + juros - desconto), desconto, juros, linhas: calculo ? calculo.itens.map((i) => i.valorTotalCentavos) : [], diferenca: calculo ? calculo.totalItensCentavos - valorC : 0 };
         }
+        let aoRecalcular = null; // a lista dos itens e o desconto da nota (Nova Mercadoria em blocos) acompanham cada conta
         function recalcular() {
           if (emBlocos) {
             // total pago − valor = juros (em R$); menor que o valor não é juros: avisa e não deixa salvar.
@@ -188,6 +191,7 @@
           const como = p.desconto ? 'valor + juros − desconto geral (' + reais(p.desconto) + ')' : jurosTipo.value ? 'valor + juros' : '';
           resumoValor.textContent = p.total ? 'Total ' + reais(p.total) + (como ? ' · ' + como : '') : '';
           totaisLinha.forEach((no, i) => { no.value = reais(p.linhas[i] || 0); });
+          if (aoRecalcular) aoRecalcular(p);
           // D5: a soma dos itens (sem o desconto geral) tem de bater com o Valor.
           avisoSoma.textContent = discriminando() && p.diferenca !== 0 ? 'A soma dos itens ' + (p.diferenca > 0 ? 'excede' : 'não alcança') + ' o valor em ' + reais(Math.abs(p.diferenca)) + '. Só dá para salvar quando bater.' : '';
         }
@@ -195,7 +199,7 @@
           const texto = jurosTipo.value === 'percentual' ? 'Juros (%)' : 'Juros (R$)';
           linhaJurosValor.querySelector('.compras-rotulo').textContent = texto; jurosValor.setAttribute('aria-label', texto); jurosValor.disabled = !jurosTipo.value;
         };
-        jurosValor.addEventListener('input', recalcular); totalPago.addEventListener('input', recalcular);
+        jurosValor.addEventListener('input', recalcular); totalPago.addEventListener('input', depoisDaMascara(recalcular)); totalPago.addEventListener('change', recalcular);
         if (emBlocos && lanc && lanc.jurosTipo) { const j0 = R.jurosCentavos({ valorOriginal: lanc.valorOriginal, jurosTipo: lanc.jurosTipo, jurosValorInformado: lanc.jurosValorInformado }); totalPago.value = texto2(R.paraCentavos(lanc.valorOriginal) + j0); }
         jurosTipo.addEventListener('change', () => { pintarJuros(); recalcular(); });
         pintarJuros();
@@ -266,7 +270,8 @@
           if (emBlocos) dataPag.no.querySelector('.compras-rotulo').textContent = 'Data do pagamento';
           // À vista pede o pagamento Realizado (Rodrigo, 14/12/2026): não preenche sozinho; avisa a divergência e não deixa salvar.
           const notaForma = el('p', 'profiles-error'); notaForma.setAttribute('role', 'status');
-          divergencia = () => (emBlocos && forma.value === 'avista' && !realizado ? 'O documento está À vista, mas o pagamento não está como Realizado. Marque Realizado em Sim (ou troque para A prazo).' : '') || erroJuros;
+          const divergencia0 = () => (emBlocos && forma.value === 'avista' && !realizado ? 'O documento está À vista, mas o pagamento não está como Realizado. Marque Realizado em Sim (ou troque para A prazo).' : '') || erroJuros;
+          divergencia = () => divergenciaBase();
           const pintarPag = (sim) => {
             realizado = sim;
             if (emBlocos) P.repor(gPag, sw, sim ? dataPag.no : venc.no, linhaConta, jurosSw, ...(jurosLigado ? [linhaTotalPago, jurosCalculado] : []), notaForma, notaPag);
@@ -307,7 +312,8 @@
           };
           // Nos blocos (Rodrigo, 14/12/2026): o item em edição mora DENTRO do bloco Produtos, com o Excluir e o Adicionar; embaixo, a lista compacta
           // de todos os itens (linha de 30, letra 12): tocar numa linha traz o item para a edição. Depois dela, o Desconto da nota.
-          let atual = 0; let gDiscRef = null; let discSwRef = null;
+          let atual = 0; let gDiscRef = null; let discSwRef = null; let erroNota = () => '';
+          const divergenciaBase = () => divergencia0() || (estado.discriminar ? erroNota() : '');
           const botaoDoQuadro = (texto, desenho, acao, extra = '') => { const b = el('button', 'btn acao-com-circulo acao-do-quadro ' + extra); b.type = 'button'; b.append(el('span', null, texto)); b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true">' + desenho + '</svg>'); b.onclick = acao; return b; };
           const desenharBlocos = () => {
             totaisLinha.length = 0; itensBox.replaceChildren(); itensBox.style.display = estado.discriminar ? '' : 'none';
@@ -323,12 +329,12 @@
               pintar(); lista.append(linha); return { total: c[4], pintar };
             });
             estado.itens.forEach((item, n) => totaisLinha.push({ set value(v) { const t = item.ajuste === 'acrescimo' ? centavosDe(item.totalInformado) : null; celulas[n].total.textContent = t === null ? v : reais(t); } }));
-            const ligar = (no, campoDoItem) => { const ao = () => { it[campoDoItem] = no.value; celulas[atual].pintar(); sincronizar(); recalcular(); }; no.addEventListener('input', ao); no.addEventListener('change', ao); return no; };
+            const ligar = (no, campoDoItem) => { const ao = () => { it[campoDoItem] = no.value; celulas[atual].pintar(); sincronizar(); recalcular(); }; no.addEventListener('input', depoisDaMascara(ao)); no.addEventListener('change', ao); return no; };
             const texto = (campoDoItem, extra = {}) => ligar(entrada('text', it[campoDoItem], extra), campoDoItem);
             // Valor total do produto = quantidade × valor unitário (a mesma conta do servidor, sem desconto). Desconto ou acréscimo: informa-se o valor total
             // do item JÁ com o desconto (ou o acréscimo) e a tela mostra a diferença em R$ e em %. O desconto vira "desconto no total em R$" ao gravar.
             const bruto = () => { try { return R.calcularDiscriminacao({ itens: [{ ...itensParaApi([{ ...it, descontoTipo: '', descontoTotalTipo: '' }])[0], quantidade: R.numeroParaApi(it.quantidade, 3) ?? 1 }], descontoGeralTipo: null, descontoGeralValor: null }).itens[0].valorTotalCentavos; } catch (e) { return 0; } };
-            const totalBruto = P.leitura('Valor total do produto', ''); const diferenca = P.leitura('Desconto', '');
+            const totalBruto = P.leitura('Valor total do produto', ''); const diferenca = P.leitura('Desconto', ''); const unitarioFinal = P.leitura('Valor unitário com desconto', '');
             const informado = entrada('text', it.totalInformado, { inputMode: 'decimal', placeholder: '0,00' }); const linhaInformado = P.campo('Valor total com desconto (R$)', informado);
             const ajusteSel = seletor([['desconto', 'Desconto'], ['acrescimo', 'Acréscimo']], it.ajuste); if (!it.ajuste) ajusteSel.selectedIndex = -1;
             const linhaAjuste = barraNaLinha(P.linha('Desconto ou acréscimo', barraSolta(ajusteSel, 'Desconto ou acréscimo')), ajusteSel, true);
@@ -339,11 +345,13 @@
               const nome = it.ajuste === 'acrescimo' ? 'acréscimo' : 'desconto';
               totalBruto.valor.textContent = reais(b); linhaInformado.querySelector('.compras-rotulo').textContent = 'Valor total com ' + nome + ' (R$)'; informado.setAttribute('aria-label', 'Valor total com ' + nome + ' (R$)');
               diferenca.querySelector('.compras-rotulo').textContent = it.ajuste === 'acrescimo' ? 'Acréscimo' : 'Desconto';
+              const q = Number(R.numeroParaApi(it.quantidade, 3) ?? 1) || 1; unitarioFinal.querySelector('.compras-rotulo').textContent = 'Valor unitário com ' + nome;
+              unitarioFinal.valor.textContent = it.ajuste && t !== null && d >= 0 ? reais(Math.round(t / q)) : '—';
               diferenca.valor.textContent = !it.ajuste || t === null ? '—' : d < 0 ? (it.ajuste === 'desconto' ? 'O valor com desconto é maior que o total do produto.' : 'O valor com acréscimo é menor que o total do produto.') : reais(d) + ' · ' + pct(d, b);
             };
             // Registro antigo com desconto (unitário ou no total): mostra o total já descontado como o valor informado.
             if (it.ajuste === 'desconto' && !it.totalInformado) { try { it.totalInformado = texto2(R.calcularDiscriminacao({ itens: [{ ...itensParaApi([it])[0], quantidade: R.numeroParaApi(it.quantidade, 3) ?? 1 }], descontoGeralTipo: null, descontoGeralValor: null }).itens[0].valorTotalCentavos); informado.value = it.totalInformado; } catch (e) { /* fica em branco */ } }
-            informado.addEventListener('input', () => { it.totalInformado = informado.value; sincronizar(); recalcular(); });
+            const aoInformar = () => { it.totalInformado = informado.value; sincronizar(); recalcular(); }; informado.addEventListener('input', depoisDaMascara(aoInformar)); informado.addEventListener('change', aoInformar);
             ajusteSel.addEventListener('change', () => { it.ajuste = ajusteSel.value; if (!it.ajuste) { it.totalInformado = ''; } sincronizar(); desenhar(); });
             const acoesItem = el('div', 'compras-campo lancamento-item-acoes'); const caixa = el('div', 'lancamento-anexar-botoes'); acoesItem.append(caixa);
             if (estado.itens.length > 1) caixa.append(botaoDoQuadro('Excluir item', ICONE.lixeira, () => { estado.itens.splice(atual, 1); estado.linhaComErro = null; desenhar(); }, 'acao-apagar'));
@@ -351,21 +359,54 @@
             P.repor(gDiscRef, discSwRef, P.leitura('Item em edição', (atual + 1) + ' de ' + estado.itens.length + (estado.linhaComErro === atual + 1 ? ' · provável erro' : '')),
               P.campo('Produto *', texto('descricao', { maxLength: 200 })), P.campo('Grupo', ligar(seletor(comAtual(cadastros.grupos, it.grupoId), it.grupoId, 'Sem grupo'), 'grupoId')),
               P.campo('Quantidade', texto('quantidade', { inputMode: 'decimal' })), P.campo('Valor unitário (R$)', texto('valorUnitario', { inputMode: 'decimal', placeholder: '0,00' })),
-              totalBruto, linhaAjuste, ...(it.ajuste ? [linhaInformado, diferenca] : []), acoesItem);
+              totalBruto, linhaAjuste, ...(it.ajuste ? [linhaInformado, diferenca, unitarioFinal] : []), acoesItem);
             sincronizar();
+            const pe = (nome) => { const li = el('div', 'lancamento-itens-linha lancamento-itens-pe'); const v = el('span'); li.append(el('span'), el('span', null, nome), el('span'), el('span'), v); lista.append(li); return v; };
+            const peItens = pe('Total dos itens'); const peNota = pe('Total da nota');
             const gItens = P.quadro('Itens da nota'); gItens.classList.add('lancamento-itens-quadro'); gItens.append(lista);
-            const geralTipo = P.barra('Tipo do desconto', TIPOS, estado.descontoTipo, null, 'Sem desconto', true); const geralValor = entrada('text', estado.descontoValor, { inputMode: 'decimal' });
-            geralTipo.addEventListener('change', () => { estado.descontoTipo = geralTipo.value; geralValor.disabled = !geralTipo.value; recalcular(); });
-            geralValor.addEventListener('input', () => { estado.descontoValor = geralValor.value; recalcular(); }); geralValor.disabled = !estado.descontoTipo;
-            itensBox.append(gItens, P.quadro('Desconto da nota', geralTipo.no, P.campo('Valor do desconto', geralValor)), avisoSoma);
+            // Desconto ou acréscimo da NOTA (Rodrigo, 14/12/2026): escolhe-se desconto ou acréscimo, o valor total dele e se vale para todos os itens ou
+            // só para os escolhidos. Regra de três: valor ÷ soma dos itens escolhidos = a mesma porcentagem em cada um deles. O servidor hoje só guarda
+            // o desconto em todos os itens (desconto geral em R$); acréscimo e "só alguns itens" são de tela e seguram o salvar (aguardam decisão).
+            const notaSel = seletor([['desconto', 'Desconto'], ['acrescimo', 'Acréscimo']], estado.notaAjuste); if (!estado.notaAjuste) notaSel.selectedIndex = -1;
+            const ondeSel = seletor([['todos', 'Todos os itens'], ['alguns', 'Selecionar itens']], estado.notaTodos); if (!estado.notaTodos) ondeSel.selectedIndex = -1;
+            const nomeNota = estado.notaAjuste === 'acrescimo' ? 'acréscimo' : 'desconto';
+            if (estado.notaAjuste === 'desconto' && !estado.notaValor && estado.descontoTipo) { try { estado.notaValor = texto2(previa().desconto); } catch (e) { /* em branco */ } }
+            const notaValor = entrada('text', estado.notaValor, { inputMode: 'decimal', placeholder: '0,00' }); const notaPct = P.leitura('Porcentagem em cada item', '—');
+            const escolha = el('div', 'lancamento-itens lancamento-itens-escolha');
+            const marcas = estado.itens.map((item, n) => { const b = el('button', 'lancamento-itens-linha'); b.type = 'button'; b.setAttribute('role', 'checkbox'); const c = [el('span', 'lancamento-itens-marca'), el('span', null, item.descricao.trim() || 'Sem nome'), el('span'), el('span'), el('span')]; b.append(...c);
+              const pintar = () => { b.setAttribute('aria-checked', String(estado.notaItens.has(n))); }; b.onclick = () => { if (estado.notaItens.has(n)) estado.notaItens.delete(n); else estado.notaItens.add(n); pintar(); recalcular(); }; pintar(); escolha.append(b); return { total: c[4] }; });
+            erroNota = () => {
+              if (!estado.notaAjuste || !estado.notaValor.trim()) return '';
+              if (centavosDe(estado.notaValor) === null) return 'Valor do ' + nomeNota + ' da nota inválido. Use 1.234,56.';
+              if (!estado.notaTodos) return 'Diga se o ' + nomeNota + ' da nota vale para todos os itens ou só para alguns.';
+              if (estado.notaAjuste === 'acrescimo') return 'O acréscimo da nota ainda não é gravado pelo servidor (aguarda decisão). Tire o acréscimo para salvar.';
+              if (estado.notaTodos === 'alguns') return 'O desconto só em alguns itens ainda não é gravado pelo servidor (aguarda decisão). Use "Todos os itens" para salvar.';
+              return '';
+            };
+            const aplicarNota = () => { const v = centavosDe(estado.notaValor); const grava = estado.notaAjuste === 'desconto' && estado.notaTodos === 'todos' && v; estado.descontoTipo = grava ? 'valor' : ''; estado.descontoValor = grava ? texto2(v) : ''; };
+            aoRecalcular = (p) => {
+              const soma = p.linhas.reduce((a, b) => a + b, 0); peItens.textContent = reais(soma); const v = estado.notaAjuste ? centavosDe(estado.notaValor) || 0 : 0;
+              peNota.textContent = reais(Math.max(0, soma + (estado.notaAjuste === 'acrescimo' ? v : -v)));
+              marcas.forEach((m, n) => { m.total.textContent = reais(p.linhas[n] || 0); });
+              const base = estado.notaTodos === 'alguns' ? p.linhas.reduce((a, b, n) => a + (estado.notaItens.has(n) ? b : 0), 0) : soma;
+              notaPct.valor.textContent = v && base ? pct(v, base) + ' de ' + nomeNota : '—';
+            };
+            const aoValorDaNota = () => { estado.notaValor = notaValor.value; aplicarNota(); recalcular(); }; notaValor.addEventListener('input', depoisDaMascara(aoValorDaNota)); notaValor.addEventListener('change', aoValorDaNota);
+            notaSel.addEventListener('change', () => { estado.notaAjuste = notaSel.value; if (!estado.notaAjuste) { estado.notaValor = ''; estado.notaTodos = ''; estado.notaItens.clear(); } aplicarNota(); desenhar(); });
+            ondeSel.addEventListener('change', () => { estado.notaTodos = ondeSel.value; aplicarNota(); desenhar(); });
+            aplicarNota();
+            const gNota = P.quadro('Desconto ou acréscimo da nota', barraNaLinha(P.linha('Desconto ou acréscimo', barraSolta(notaSel, 'Desconto ou acréscimo da nota')), notaSel, true),
+              ...(estado.notaAjuste ? [P.campo('Valor total do ' + nomeNota + ' (R$)', notaValor), barraNaLinha(P.linha('Aplicar em', barraSolta(ondeSel, 'Aplicar em')), ondeSel, true), notaPct] : []));
+            if (estado.notaAjuste && estado.notaTodos === 'alguns') gNota.append(escolha);
+            itensBox.append(gItens, gNota, avisoSoma);
             U.iconarLinhas(itensBox); repintar();
             recalcular();
           };
           const desenhar = () => (emBlocos ? desenharBlocos() : desenharAntigo());
-          const discSw = P.chave('Discriminar itens', estado.discriminar, ['Sim', 'Não'], (sim) => { estado.discriminar = sim; if (sim && !estado.itens.length) estado.itens.push(novoItem()); desenhar(); });
+          const discSw = P.chave(emBlocos ? 'Discriminar nota' : 'Discriminar itens', estado.discriminar, ['Sim', 'Não'], (sim) => { estado.discriminar = sim; if (sim && !estado.itens.length) estado.itens.push(novoItem()); desenhar(); });
           const gDisc = emBlocos ? P.quadro('Produtos', discSw) : P.quadro('Discriminação', P.leitura('Discriminar com a Octad Lumi (IA)', 'Em construção'), discSw, U.nota('A IA sugere os itens a partir da foto da nota. Leitura por IA: em construção.'));
           gDiscRef = gDisc; discSwRef = discSw;
-          if (emBlocos) { gDatasBlocos.after(gPag); gCredor.after(gDisc, itensBox); } else corpo.append(gPag, gDisc, itensBox);
+          if (emBlocos) { gDatasBlocos.after(gPag); corpo.append(gDisc, itensBox); } // Observação fica depois do Fornecedor; a discriminação vem por último else corpo.append(gPag, gDisc, itensBox);
           desenhar();
         } else recalcular();
 
