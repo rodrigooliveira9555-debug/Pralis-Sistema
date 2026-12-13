@@ -125,7 +125,7 @@ export async function contarOriginais(tx: TransacaoBanco, empresaId: string) {
       and(
         eq(clientesOrigem.empresaId, empresaId),
         eq(clientesOrigem.motivo, "quarentena"),
-        sql`not exists (select 1 from ${clientesOrigem} t where t.empresa_id = ${clientesOrigem.empresaId} and t.cliente_id = ${clientesOrigem.clienteId} and t.motivo = 'transferencia')`,
+        sql`(not exists (select 1 from ${clientesOrigem} t where t.empresa_id = ${clientesOrigem.empresaId} and t.cliente_id = ${clientesOrigem.clienteId} and t.motivo = 'transferencia') or ${clientesOrigem.detalhe} like 'divergente%')`,
       ),
     );
   return {
@@ -146,9 +146,11 @@ export async function gravarTransferencia(
   },
 ) {
   const agora = new Date();
+  // Concluída: esperados = recebidos (o banco exige o par). Não concluída: volta a em andamento (reabre se um lote tardio trouxe
+  // quarentena ou divergência).
   const conclusao = dados.concluir
-    ? { situacao: "concluida", concluidaEm: agora, concluidaPor: dados.atorId }
-    : {};
+    ? { situacao: "concluida", concluidaEm: agora, concluidaPor: dados.atorId, esperados: dados.recebidos }
+    : { situacao: "em_andamento", concluidaEm: null, concluidaPor: null };
   await tx
     .insert(clientesTransferencia)
     .values({

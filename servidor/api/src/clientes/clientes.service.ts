@@ -481,6 +481,18 @@ export async function lerTransferencia(
   };
 }
 
+const DIVERGENTE = "divergente: o servidor já tem este cliente com outro conteúdo; confira antes de juntar";
+// Igual ao que está no servidor, sem o que muda sozinho (datas da gravação, histórico) e sem campo vazio (a tabela não guarda "").
+function mesmoConteudo(a: Registro, b: Registro) {
+  const limpo = (r: Registro) =>
+    textoEstavel(
+      Object.fromEntries(
+        Object.entries(r).filter(([k, v]) => !["criadoEm", "atualizadoEm", "historico"].includes(k) && v !== "" && v !== null && v !== undefined),
+      ),
+    );
+  return limpo(a) === limpo(b);
+}
+
 export async function transferir(
   perfil: PerfilSessao,
   dados: Clientes.TransferenciaClientes,
@@ -492,8 +504,8 @@ export async function transferir(
     );
   const chaves = chavesDadosPessoais();
   const empresaId = perfil.empresa.id;
-  const atual = await estadoTransferencia(banco, empresaId);
-  if (atual?.situacao === "concluida") return lerTransferencia(perfil);
+  // Depois de concluída, a cópia continua aceitando lotes (aparelho que ficou sem internet e cadastrou no documento): os ids
+  // novos entram; o que diverge do que já está no servidor fica de quarentena e reabre a cópia, nunca se perde nem sobrescreve.
   await banco.transaction(async (tx) => {
     for (const bruto of dados.clientes) {
       const texto = textoEstavel(bruto);
@@ -522,17 +534,20 @@ export async function transferir(
         });
         continue;
       }
-      await inserirCliente(
+      const entrou = await inserirCliente(
         tx,
         linhaDoRegistro(chaves, lido.data, empresaId, perfil.usuarioId),
       );
+      // Já existia (outro lote, outro aparelho ou criado pela API): só conta como recebido se for igual ao que está lá.
+      const existente = entrou ? null : await obterCliente(tx, empresaId, lido.data.id);
+      const divergente = !entrou && (!existente || !mesmoConteudo(registroDaLinha(chaves, existente), lido.data));
       await guardarOriginal(tx, {
         empresaId,
         clienteId: lido.data.id,
-        motivo: "transferencia",
+        motivo: divergente ? "quarentena" : "transferencia",
         originalCifrado: cifrar(chaves, texto, CTX.original),
         originalHmac: hmac,
-        detalhe: null,
+        detalhe: divergente ? DIVERGENTE : null,
         recebidoPor: perfil.usuarioId,
       });
     }
@@ -543,7 +558,8 @@ export async function transferir(
       recebidos,
       quarentena,
       atorId: perfil.usuarioId,
-      concluir: recebidos === dados.esperados && quarentena === 0,
+      // Conclui com todos os ids do aparelho recebidos e nada de quarentena; grava esperados = recebidos (o banco exige o par).
+      concluir: recebidos >= dados.esperados && quarentena === 0,
     });
   });
   return lerTransferencia(perfil);

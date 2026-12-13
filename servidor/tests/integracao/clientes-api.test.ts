@@ -323,4 +323,29 @@ describe("cópia do aparelho para a tabela (P-71, 6 e 11)", () => {
         .cliente.cpf,
     ).toBe(CPF);
   });
+
+  it("pré-mortem: lote tardio depois de concluída entra; o mesmo id com outro conteúdo fica de quarentena e reabre; id criado pela API igual conta", async () => {
+    const outra = await criarConta("administrador");
+    const { cookie } = await entrar(app, outra.email, outra.senha);
+    const copiar = async (esperados: number, clientes: unknown[]) =>
+      (await pedir(cookie, "POST", "/api/clientes/transferencia", { esperados, clientes })).json().data;
+    expect((await copiar(1, [{ ...pf, id: "cl-x1" }])).situacao).toBe("concluida");
+    // Aparelho que ficou sem internet cadastrou outro cliente no documento: o lote tardio entra e a cópia continua concluída.
+    expect(await copiar(2, [{ ...pf, id: "cl-x1" }, { ...pf, id: "cl-x2", nome: "Carla Teste" }])).toEqual({
+      situacao: "concluida",
+      esperados: 2,
+      recebidos: 2,
+      quarentena: 0,
+    });
+    // O mesmo cliente editado no aparelho depois da cópia: NÃO conta como recebido (a versão nova fica guardada) e reabre.
+    const divergente = await copiar(2, [{ ...pf, id: "cl-x1", nome: "Ana Teste Editada" }, { ...pf, id: "cl-x2", nome: "Carla Teste" }]);
+    expect(divergente).toEqual({ situacao: "em_andamento", esperados: 2, recebidos: 2, quarentena: 1 });
+    // O que está no servidor não foi sobrescrito.
+    expect((await pedir(cookie, "GET", "/api/clientes/item/cl-x1")).json().data.cliente.nome).toBe("Ana Teste");
+    // Cliente criado pela API e mandado igual pelo aparelho conta como recebido.
+    const criado = await pedir(cookie, "POST", "/api/clientes", { ...pf, id: "cl-x3", nome: "Davi Teste" });
+    expect(criado.statusCode).toBe(201);
+    const depois = await copiar(3, [{ ...pf, id: "cl-x3", nome: "Davi Teste" }]);
+    expect(depois.recebidos).toBe(3);
+  });
 });
