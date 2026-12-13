@@ -75,6 +75,37 @@ nas três larguras e nos dois temas os números abaixo se repetem, só a largura
   "!"; o resumo do período (muda com os dados) fica fora do cartão. Os campos de data no cartão seguem o desenho antigo (mesma pendência
   do Mapa).
 
+## Grupos no padrão de referência (Rodrigo, 13/12/2026)
+**Pedido do Rodrigo, resumido:** as telas dos Grupos (grupos e subgrupos de VND, DES, MER, RET; Tipos de Venda, Bandeiras, Operadoras,
+Computadores) ficam iguais às referências — a lista igual ao **VND - Clientes** e o cadastro igual ao **Novo cliente**. As escolhas curtas
+viram a **barra de escolha**; a Referência de Custo usa rótulos curtos; o "Buscar mais opções" leva o círculo da lupa à esquerda, sem contorno
+cinza parado, e fica na cor da origem ao passar o mouse ou aberto; os títulos "Dados do grupo" e "Identificador" com a medida da legenda da
+referência; a chave Ativo/Inativo e Sim/Não a 12 da lateral direita do quadro; o "+" redondo na cor da origem ao passar o mouse; o rodapé
+Salvar/Cancelar com o círculo, como no Novo cliente; e, no começo de toda lista, o mesmo afastamento da referência entre a faixa e o quadro.
+
+**Como ficou (medido no navegador, 320/390/1024, claro e escuro, sem rolagem para o lado):**
+- **Lista:** cartão de botões colado na faixa (0) com Novo em pílula, busca, Expandir/Recolher/Histórico/A-Z em redondos de 36, exibição
+  (Grupos e subgrupos / Lista completa) em barra, Fixo e quantidade na ponta; **quadro da lista a 36 do cartão** (regra única
+  `.compras-secao.secao-faixa { gap: 36px }` do padrão, a mesma do VND - Clientes; antes a grade ficava a 12 da faixa, sem cartão);
+  linhas de grupo e de subgrupo de 60 (`--linha-lista`, `--linha-sublista`); "+" do grupo redondo de 36, cinza parado e na cor da origem
+  ao passar o mouse. Guardado no `tests/grupos-telas.mjs` (parte E: cartão a 0 e quadro a 36 nas 8 listas, nas 3 larguras e nos 2 temas).
+- **Cadastro:** peças React em `servidor/telas-site/src/telas/grupos/pecas.tsx` com as mesmas classes de `dist/compras/ui.js`
+  (`QuadroDoCadastro` = fieldset/legend, `Campo` com o nome dentro, `CampoEmBarra`/`BarraDeEscolha` com o `<select>` escondido como
+  fonte do valor, `Situacao`, `BotaoDoRodape`, `BlocoDeLinhas`); título de quadro **14 / 700**, a **12** da lateral e a **12** do quadro;
+  primeiro título a **12** da faixa (ou a **36** do cartão de etapas na Operadora, que passou ao **anel**); **36** do quadro de cima ao título
+  seguinte, também nos blocos de linhas (horário, equipamento, fechamento, taxas, máquinas, custos); linhas de 60; chave 72 × 24 a **12** da
+  lateral direita; barras de 30 (a Referência de Custo quebra em 2 linhas no 390 e no 320); rodapé 126 × 36 com o círculo.
+- **Referência de Custo:** "R$ VARIÁVEL / {código} - VARIÁVEL", "R$ FIXO / {código} - VARIÁVEL", "R$ VARIÁVEL / {código} - FIXO",
+  "R$ FIXO / {código} - FIXO" (`regras.ts groupValueKinds`). **Só o texto muda: as chaves gravadas são as mesmas.**
+- **Buscar mais opções** (`.job-more-options`, em toda tela que tem o Identificador): círculo de 36 da lupa à esquerda, fundo branco sem
+  contorno, pílula cinza parada; ao passar o mouse ou aberta, a pílula na cor da origem.
+- `unified-layout.css`: a grade do `.account-editor` lê `--form-grade` (8 fora do padrão, 12 nos cadastros dos Grupos) — sem `!important` novo.
+- Fotos: `PROJECT_BRAIN/fotos-design-system-2026-12-13/antes-grupos-*.png` e `depois-grupos-*.png`.
+
+**Fica de fora (pendente):** CNT - Grupos de Contas continua na lista antiga do `dist/index.html` (`showTiGroup('contas')`, sem o cartão):
+levar ao cartão é migrar a tela, pedido à parte. As escolhas de várias opções (ex.: "Máquinas que pagam") seguem em pílulas.
+**Substitui:** as pílulas soltas das escolhas curtas e os rótulos longos da Referência de Custo nos Grupos.
+
 ## VND - Clientes: nome dentro do quadro (10/12/2026, Rodrigo — era PILOTO; desde 13/12/2026 é referência definitiva para todo o sistema: ver "Referências definitivas" no topo)
 - **Vazia e sem foco:** a linha do campo fica como antes, com o ícone, o nome à esquerda e o exemplo à direita.
 - **Ao tocar ou com informação (`.campo-aberto`):**
@@ -137,10 +168,10 @@ bandeira com vigência e cópias; as 3 etapas da operadora; excluir com transfer
 atributos ordenados nas 9 telas guardadas e por foto em 320/390/1024, claro e escuro); o que se grava é o mesmo, byte a byte.
 `showTiGroup` e `openSection` continuam globais; `window.CicluzOperadoraEtapas` publica só `ETAPAS` (o `montar()` só era chamado pelo
 groups.js). **Peças do site** (escolha que abre na linha, campo de data, Associações, barra de etapas, janela de transferir) continuam do site.
-**Campo que o site mexe** (tipo do dinheiro, botões da escolha curta, “+ Novo grupo” levado ao cabeçalho) não redesenha pelo React.
+**Campo que o site mexe** (tipo do dinheiro) não redesenha pelo React. Desde 13/12/2026 as escolhas curtas e o cartão da lista são peças React (ver "Grupos no padrão de referência").
 **Corrigido:** o valor em dinheiro dos custos da operadora não perde mais o foco a cada tecla (7990 vira R$ 79,90); os 3 caracteres do
 Identificador também não (a inicial maiúscula vem ao sair do campo, como em todo campo de nome).
-Prova: `tests/grupos-telas.mjs` (200 verificações; a prova de dado é o JSON gravado pela tela antiga) e `src/telas/grupos/regras.test.ts`.
+Prova: `tests/grupos-telas.mjs` (248 verificações; a prova de dado é o JSON gravado pela tela antiga) e `src/telas/grupos/regras.test.ts`.
 **Substitui:** `dist/groups.js` e `dist/financeiro/operadoras-etapas.js`, apagados.
 **Quem decidiu:** Rodrigo (P-92 item 1: o motor migra inteiro).
 ## VND - Horário de Funcionamento: a tela é React (12/12/2026, migração da tela em JavaScript, P-92)

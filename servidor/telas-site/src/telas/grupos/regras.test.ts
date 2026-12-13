@@ -7,6 +7,7 @@ import {
   copiasDasTaxas,
   dataBR,
   faltaNaTaxa,
+  groupValueKinds,
   lerCustos,
   lerMaquinas,
   lerTaxa,
@@ -147,5 +148,17 @@ describe("operadora: máquinas e custos", () => {
     for (const [v, r] of u.moeda) expect(moeda(v)).toBe(r);
     for (const [v, r] of u.dataBR) expect(dataBR(v)).toBe(r);
     for (const [v, r] of u.tira) expect(tira(v)).toBe(r);
+  });
+});
+
+describe("Referência de Custo (rótulos curtos, Rodrigo, 13/12/2026)", () => {
+  it("só o texto muda: as chaves gravadas são as mesmas", () => {
+    expect(groupValueKinds("DES")).toEqual([
+      ["", "Nenhuma"],
+      ["variavel/variavel", "R$ VARIÁVEL / DES - VARIÁVEL"],
+      ["fixo/variavel", "R$ FIXO / DES - VARIÁVEL"],
+      ["variavel/fixo", "R$ VARIÁVEL / DES - FIXO"],
+      ["fixo/fixo", "R$ FIXO / DES - FIXO"],
+    ]);
   });
 });
