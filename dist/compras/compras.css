@@ -2249,3 +2249,16 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 /* "+" do grupo na lista (Adicionar subgrupo): o redondo de 36 da referência, cinza parado e na cor do cabeçalho (a da origem) ao passar o mouse. */
 body:is(.dark-theme, :not(.dark-theme)) #sector-view.view.padrao-piloto .account-list-row > .financial-add-child { flex: 0 0 36px; width: 36px; height: 36px; border: 0; background: var(--botao-cinza); color: var(--layout-ink, #606066); transition: background-color .15s, color .15s; }
 body:is(.dark-theme, :not(.dark-theme)) #sector-view.view.padrao-piloto .account-list-row > .financial-add-child:is(:hover, :focus-visible) { background: var(--cor-da-origem); color: var(--texto-vazado, #fff); }
+/* Escolha que abre na linha, no padrão (ex.: Tipo de Venda da bandeira): o botão ocupa o resto da linha depois do nome e o escolhido
+   termina em reticências, em vez de quebrar letra a letra numa coluna estreita. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.compras-escolha-linha > .compras-escolha-abre { flex: 1 1 0; min-width: 0; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.compras-escolha-linha > .compras-escolha-abre > .compras-escolha-resumo { flex: 1 1 auto; min-width: 0; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.compras-escolha-linha > .compras-escolha-abre .compras-hier-texto { min-width: 0; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.compras-escolha-linha > .compras-escolha-abre .compras-hier-texto > b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* No celular (até 600) o nome da linha não cabe ao lado do escolhido: o escolhido desce para a linha de baixo, de ponta a ponta, como a
+   barra de escolha; o redondo de abrir o escolhido fica na ponta da primeira linha. */
+@media (max-width: 600px) {
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.compras-escolha-linha { flex-wrap: wrap; }
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.compras-escolha-linha > .compras-rotulo { flex: 1 1 0; max-width: none; }
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.compras-escolha-linha > .compras-escolha-abre { flex: 1 0 100%; order: 2; margin: 0; padding: 0 15px 12px 16px; box-sizing: border-box; }
+}
