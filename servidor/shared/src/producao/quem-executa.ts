@@ -56,6 +56,35 @@ export function atendeAoNivel(nivelDoCargo: NivelProfissional | null, nivelMinim
   return n >= 0 && n >= posicao(nivelMinimo);
 }
 
+/* ---------- Os cargos ligados ao produto (E2) ---------- */
+/** Posto do DP: um cargo num lugar da árvore (tabela postos; o cargo pelo id que pessoas e postos guardam). */
+export type PostoLigado = { localId: string; cargoId: string };
+/** Cargo como está na tabela de cargos (só os ativos estão nela): a chave, o id dos postos (0079), o nome e o nível. */
+export type CargoDoCadastro = { chave: string; cargoId: string | null; nome: string; nivel: unknown };
+
+/**
+ * Os cargos ligados ao produto: os que têm posto no setor responsável dele (Como se pede) ou num dos lugares dele (organograma, `lugarIds`),
+ * pelo id do cargo, nunca pelo nome. Só o próprio lugar conta (o posto num subsetor liga ao produto que está no subsetor). Cargo do posto que
+ * não está mais na tabela (desativado) fica de fora. Na ordem dos postos, sem repetir.
+ */
+export function cargosLigados(lugarIds: readonly (string | null | undefined)[], postos: readonly PostoLigado[], cargos: readonly CargoDoCadastro[]): CargoParaEtapa[] {
+  const lugares = new Set(lugarIds.filter((x): x is string => typeof x === "string" && x !== ""));
+  const porId = new Map<string, CargoDoCadastro>();
+  for (const c of cargos) if (!porId.has(c.cargoId ?? c.chave)) porId.set(c.cargoId ?? c.chave, c);
+  // Linha antiga, ainda sem o id (antes de a projeção refazer a tabela): o cargo de referência tem id = chave.
+  for (const c of cargos) if (!porId.has(c.chave)) porId.set(c.chave, c);
+  const lista: CargoParaEtapa[] = [];
+  const vistos = new Set<string>();
+  for (const p of postos) {
+    if (!lugares.has(p.localId) || vistos.has(p.cargoId)) continue;
+    const c = porId.get(p.cargoId);
+    if (!c) continue;
+    vistos.add(p.cargoId);
+    lista.push({ id: p.cargoId, nome: c.nome, nivel: nivelProfissional(c.nivel) });
+  }
+  return lista;
+}
+
 const ordem = (a: CargoParaEtapa, b: CargoParaEtapa) => {
   const pa = posicao(a.nivel);
   const pb = posicao(b.nivel);

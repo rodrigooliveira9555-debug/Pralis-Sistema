@@ -5,7 +5,8 @@
  * - A tela é a nova (React, na Ficha do Produto: /novo/fichas/<produto>). Aqui é só leitura: o motor da Produção (ordens, cronograma, motor
  *   de ciclo, reposição) usa a ficha técnica padrão de cada produto, no formato de antes, por CicluzFichaTecnica.fichaParaMotor (regras
  *   geradas da mesma fonte que o servidor usa: producao/ficha-tecnica.js).
- * - Cópia no aparelho em cicluz-fichas-tecnicas-v1 (localStorage, NÃO sincronizado): { em, empresaId, fichas } no formato do servidor.
+ * - Cópia no aparelho em cicluz-fichas-tecnicas-v1 (localStorage, NÃO sincronizado): { em, empresaId, fichas, cargosPorProduto } no formato do servidor
+ *   (cargosPorProduto: Bloco E2, 13/12/2026; a cópia de antes não tem e vale {} até a próxima busca, sem perder nada).
  *   Sem internet, vale a última cópia; sem cópia nenhuma, valem as do documento antigo (as mesmas que o servidor copiou na primeira leitura).
  */
 (function () {
@@ -26,7 +27,9 @@
       const empresa = empresaAtual();
       const FT = window.CicluzFichaTecnica;
       if (!salvo || !Array.isArray(salvo.fichas) || !FT || (salvo.empresaId && empresa && salvo.empresaId !== empresa)) return null;
-      const fichas = salvo.fichas.map((f) => FT.fichaParaMotor(f));
+      // Bloco E2: quem pode fazer cada etapa sai dos cargos ligados ao produto (cópia de antes, sem eles: ninguém listado até a próxima busca).
+      const ligados = salvo.cargosPorProduto && typeof salvo.cargosPorProduto === 'object' ? salvo.cargosPorProduto : {};
+      const fichas = salvo.fichas.map((f) => FT.fichaParaMotor(f, { cargosLigados: Array.isArray(ligados[f.produtoId]) ? ligados[f.produtoId] : [] }));
       lido = { texto, fichas };
       return fichas;
     } catch (e) { return null; }
@@ -42,9 +45,10 @@
       const r = await window.CicluzSync.api('/producao/fichas-tecnicas');
       const fichas = Array.isArray(r.fichas) ? r.fichas : [];
       const antes = localStorage.getItem(CHAVE);
-      const antigas = antes ? (JSON.parse(antes).fichas || null) : null;
-      const mudou = JSON.stringify(fichas) !== JSON.stringify(antigas);
-      try { localStorage.setItem(CHAVE, JSON.stringify({ em: new Date().toISOString(), empresaId: empresaAtual(), fichas })); } catch (e) { /* sem espaço: segue com a anterior */ }
+      const cargosPorProduto = r.cargosPorProduto && typeof r.cargosPorProduto === 'object' ? r.cargosPorProduto : {};
+      const anterior = antes ? JSON.parse(antes) : null;
+      const mudou = JSON.stringify([fichas, cargosPorProduto]) !== JSON.stringify([anterior ? anterior.fichas || null : null, anterior ? anterior.cargosPorProduto || {} : {}]);
+      try { localStorage.setItem(CHAVE, JSON.stringify({ em: new Date().toISOString(), empresaId: empresaAtual(), fichas, cargosPorProduto })); } catch (e) { /* sem espaço: segue com a anterior */ }
       if (mudou) avisarTelas();
     } catch (e) {
       console.warn('Fichas técnicas: servidor indisponível; segue com a cópia do aparelho', e);

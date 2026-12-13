@@ -1,3 +1,4 @@
+import { cargosPorProduto } from "./quem-executa.repository.ts";
 import { randomUUID } from "node:crypto";
 import {
   ACAO_GERAL,
@@ -163,8 +164,8 @@ export async function obterFichasTecnicas(perfil: PerfilSessao): Promise<FichasT
   exigirVerParametros(perfil);
   const empresaId = perfil.empresa.id;
   await trazerFichasDoDocumento(empresaId);
-  const [fichas, componentes] = await Promise.all([listarFichas(empresaId), listarComponentes(empresaId)]);
-  return { fichas, componentes, podeEditar: podeEditarParametros(perfil) };
+  const [fichas, componentes, cargos] = await Promise.all([listarFichas(empresaId), listarComponentes(empresaId), cargosPorProduto(empresaId)]);
+  return { fichas, componentes, podeEditar: podeEditarParametros(perfil), cargosPorProduto: cargos };
 }
 export async function obterFichaTecnica(perfil: PerfilSessao, id: string): Promise<FichaTecnicaDados> {
   exigirVerParametros(perfil);

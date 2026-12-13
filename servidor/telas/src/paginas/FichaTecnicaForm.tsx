@@ -9,6 +9,7 @@ import {
   type LocaisProducaoResposta,
   type ProdutoResposta,
   type ResumoPatrimonio,
+  QuemExecuta,
   Taco,
 } from "@cicluz/shared";
 import { useEffect, useMemo, useState } from "react";
@@ -771,7 +772,11 @@ function EtapaEditor(props: {
           />
         )}
       </Campo>
-      <Campo rotulo="Cargo" dica="Sai quando o nível ficar no cadastro de cargos (Bloco E).">
+      <QuemPodeFazer ligados={d.r.cargosPorProduto[f.produtoId] ?? []} nivelMinimo={e.nivelMinimo} />
+      <Campo
+        rotulo="Cargo para o custo"
+        dica="Só para o custo da mão de obra, até decidir qual salário entra sem cargo na etapa (pergunta 8). Quem faz a etapa sai do nível."
+      >
         {(p) => (
           <Select
             id={p.id}
@@ -810,6 +815,36 @@ function EtapaEditor(props: {
 }
 
 /** Tarefas de apoio (PDF 5.3): organizar, higienizar, separar… cada uma com o tempo, separado do tempo de produção. */
+/**
+ * Bloco E2: quem pode fazer a etapa = os cargos ligados ao produto (posto do DP no setor responsável ou nos lugares dele) com nível igual
+ * ou maior que o mínimo. Só mostra; o cronograma escolhe a pessoa entre eles.
+ */
+function QuemPodeFazer({
+  ligados,
+  nivelMinimo,
+}: {
+  ligados: QuemExecuta.CargoParaEtapa[];
+  nivelMinimo: EtapaFicha["nivelMinimo"];
+}) {
+  if (!ligados.length)
+    return (
+      <p className="aviso aviso-alerta" role="note">
+        Quem pode fazer: nenhum cargo ligado a este produto. Ligue um posto ao setor do produto no organograma.
+      </p>
+    );
+  const r = QuemExecuta.quemPodeExecutar(ligados, nivelMinimo);
+  const comNivel = (c: QuemExecuta.CargoParaEtapa) =>
+    c.nivel ? `${c.nome} (${QuemExecuta.NOMES_NIVEL_PROFISSIONAL[c.nivel].toLocaleLowerCase("pt-BR")})` : c.nome;
+  return (
+    <p className={r.aptos.length ? "aviso" : "aviso aviso-alerta"} role="note">
+      {r.aptos.length
+        ? `Quem pode fazer: ${r.aptos.map(comNivel).join(", ")}.`
+        : "Quem pode fazer: nenhum cargo ligado a este produto tem esse nível."}
+      {r.semNivel.length ? ` Sem nível no cadastro de cargos: ${r.semNivel.map((c) => c.nome).join(", ")}.` : ""}
+    </p>
+  );
+}
+
 function Apoio({ etapa, aoMudar }: { etapa: EtapaFicha; aoMudar: (a: EtapaFicha["apoio"]) => void }) {
   const lista = etapa.apoio;
   const mudar = (id: string, parte: Partial<EtapaFicha["apoio"][number]>) =>

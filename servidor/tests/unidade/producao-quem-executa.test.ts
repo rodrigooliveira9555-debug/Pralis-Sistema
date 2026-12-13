@@ -71,6 +71,42 @@ describe("quemPodeExecutar", () => {
   });
 });
 
+describe("cargosLigados: os cargos com posto no setor ou nos lugares do produto, pelo id", () => {
+  const cadastro: QuemExecuta.CargoDoCadastro[] = [
+    { chave: "local:0", cargoId: "c-cozinheiro", nome: "Cozinheiro", nivel: "intermediario" },
+    { chave: "local:1", cargoId: "c-chef", nome: "Chef de Cozinha", nivel: "avancado" },
+    { chave: "ref:3", cargoId: "ref:3", nome: "Caixa", nivel: null },
+    // Linha de antes da 0079 (sem o id): o de referência é achado pela chave.
+    { chave: "ref:7", cargoId: null, nome: "Padeiro", nivel: "iniciante" }
+  ];
+  const postos: QuemExecuta.PostoLigado[] = [
+    { localId: "setor-cozinha", cargoId: "c-chef" },
+    { localId: "setor-cozinha", cargoId: "c-cozinheiro" },
+    { localId: "setor-cozinha", cargoId: "c-chef" },
+    { localId: "setor-loja", cargoId: "ref:3" },
+    { localId: "sub-padaria", cargoId: "ref:7" },
+    { localId: "setor-cozinha", cargoId: "c-desativado" }
+  ];
+
+  it("liga pelos postos do setor responsável e dos lugares, sem repetir e sem o cargo que saiu da tabela", () => {
+    expect(QuemExecuta.cargosLigados(["setor-cozinha", null, ""], postos, cadastro)).toEqual([
+      { id: "c-chef", nome: "Chef de Cozinha", nivel: "avancado" },
+      { id: "c-cozinheiro", nome: "Cozinheiro", nivel: "intermediario" }
+    ]);
+  });
+
+  it("só o próprio lugar conta; a linha antiga sem id acha o cargo de referência pela chave", () => {
+    expect(QuemExecuta.cargosLigados(["sub-padaria"], postos, cadastro)).toEqual([{ id: "ref:7", nome: "Padeiro", nivel: "iniciante" }]);
+    expect(QuemExecuta.cargosLigados([], postos, cadastro)).toEqual([]);
+  });
+
+  it("junto com a regra: quem pode fazer a etapa de nível intermediário na cozinha", () => {
+    const r = quemPodeExecutar(QuemExecuta.cargosLigados(["setor-cozinha", "setor-loja"], postos, cadastro), "intermediario");
+    expect(nomes(r.aptos)).toEqual(["Cozinheiro", "Chef de Cozinha"]);
+    expect(nomes(r.semNivel)).toEqual(["Caixa"]);
+  });
+});
+
 describe("atendeAoNivel e nivelProfissional", () => {
   it("compara pela posição na escala", () => {
     expect(atendeAoNivel("avancado", "intermediario")).toBe(true);
