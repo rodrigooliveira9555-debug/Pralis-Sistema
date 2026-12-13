@@ -549,8 +549,8 @@
       ponta.append(cab.botaoGeral);
       lista.forEach((c) => linhas.append(linhaCliente(c, linhas)));
     }
-    // Fixo / Solto na ponta direita do cartão, o mesmo das etapas, também com a lista vazia (Rodrigo, 13/12/2026).
-    if (window.CicluzStepper && CicluzStepper.botaoFixar) { const fixar = CicluzStepper.botaoFixar(sec); ponta.append(fixar); requestAnimationFrame(fixar.pintar); }
+    // Fixo / Solto na ponta direita do cartão, antes da contagem, o mesmo das etapas, também com a lista vazia (Rodrigo, 13/12/2026).
+    if (window.CicluzStepper && CicluzStepper.botaoFixar) { const fixar = CicluzStepper.botaoFixar(sec); ponta.prepend(fixar); requestAnimationFrame(fixar.pintar); }
     tela.body.replaceChildren(caixa, U.infoDaLista(sec, todos.length + ' cliente(s). Um toque na linha mostra os dados; dois toques abrem o cadastro para editar. Cliente não é excluído: use a seta da linha para desativar.', 'clientes'));
   }
   function linhaCliente(c, linhas) {
