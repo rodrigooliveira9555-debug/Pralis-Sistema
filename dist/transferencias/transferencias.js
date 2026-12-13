@@ -540,7 +540,7 @@
    * As outras formas de anexar que a tela já tinha continuam: as linhas que a tela passar (linhas) e as opções de "Outros anexos" (so; [] = nenhuma).
    * Devolve { no, anexos, audio }.
    */
-  function quadroAnexar({ so = null, linhas = [], tela = '' } = {}) {
+  function quadroAnexar({ so = null, linhas = [], tela = '', rotulo = 'Anexar', naLinha = null } = {}) { // rotulo: o nome do tópico; naLinha: peça (barra de escolha) na frente do nome
     const status = el('p', 'profiles-note lancamento-foto-aviso'); status.setAttribute('role', 'status');
     const bloco = blocoAnexos({ so, noPadrao: true, por: (l) => status.before(l), aoMudar: (lista) => { if (!lista.some((a) => a.foto)) status.textContent = ''; } });
     const foto = el('button', 'btn acao-com-circulo acao-do-quadro lancamento-foto'); foto.type = 'button'; foto.title = 'Abrir a câmera ou escolher uma imagem';
@@ -550,7 +550,8 @@
     // de 126 x 36 do Cancelar/Salvar), a 12 da lateral e do fundo.
     const linhaAnexar = el('div', 'compras-campo lancamento-anexar-linha'); const botoes = el('div', 'lancamento-anexar-botoes'); botoes.append(foto);
     const clipe = el('span', 'compras-campo-icone'); clipe.setAttribute('aria-hidden', 'true'); clipe.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONE.clipe + '</svg>';
-    linhaAnexar.append(clipe, el('span', 'compras-rotulo', 'Anexar'), botoes);
+    linhaAnexar.append(clipe, el('span', 'compras-rotulo', rotulo), ...(naLinha ? [naLinha] : []), botoes); if (naLinha) linhaAnexar.classList.add('com-barra');
+    foto.setAttribute('aria-label', rotulo + ': foto');
     const no = padrao.quadro('Anexar', linhaAnexar, ...linhas, bloco.abre, status); no.classList.add('lancamento-anexar');
     if (bloco.abre) bloco.abre.append(bloco.painel); // a folha mora na linha que a abre (como a da data): solta no quadro ela não ia para o pé da tela
     return { no, anexos: bloco.anexos, audio: bloco.audio, foto };

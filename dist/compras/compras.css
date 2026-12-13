@@ -2319,3 +2319,22 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 :is(#sector-view, .view, dialog, .dialog) .compras-campo.compras-campo-barra.barra-com-valor > .compras-barra-escolha:not(#nao-existe) { grid-column: 1 / -1; grid-row: 2; width: auto; min-width: 0; min-height: 24px; border-radius: 12px; }
 :is(#sector-view, .view, dialog, .dialog) .compras-campo.compras-campo-barra.barra-com-valor > .compras-barra-escolha > .compras-barra-opcao:not(#nao-existe) { height: 24px; line-height: 24px; border-radius: 12px; }
 :is(#sector-view, .view, dialog, .dialog) .compras-campo.compras-campo-barra.barra-com-valor > .compras-barra-escolha > .compras-barra-marca:not(#nao-existe) { height: 24px; border-radius: 12px; }
+
+/* Barra de escolha de 24 na frente do nome (Rodrigo, 14/12/2026): onde há espaço, a barra fica na mesma linha, depois do texto, a 12 da lateral.
+   No Anexar da Nova Mercadoria (tipo do documento; à vista / a prazo) e no Tipo do Fornecedor. Em tela estreita a barra desce para baixo do nome. */
+.compras-barra-escolha.barra-24 { min-height: 24px; border-radius: 12px; }
+.compras-barra-escolha.barra-24 > .compras-barra-opcao { height: 24px; line-height: 24px; border-radius: 12px; }
+.compras-barra-escolha.barra-24 > .compras-barra-marca { height: 24px; border-radius: 12px; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.lancamento-anexar-linha.com-barra:not(#nao-existe) { grid-template-columns: 34px max-content minmax(0, 1fr); }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-anexar-linha.com-barra > .compras-barra-escolha:not(#nao-existe) { grid-column: 3; grid-row: 1; width: auto; min-width: 0; margin: 0 12px; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.linha-com-barra-24 > .compras-rotulo:not(#nao-existe) { flex: 0 0 auto; max-width: none; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.linha-com-barra-24 > .compras-barra-escolha:not(#nao-existe) { flex: 1 1 0; width: auto; min-width: 0; margin: 0 12px; }
+@media (max-width: 560px) {
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.lancamento-anexar-linha.com-barra:not(#nao-existe) { grid-template-columns: 34px minmax(0, 1fr); grid-template-rows: 60px 24px 36px; row-gap: 0; }
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-anexar-linha.com-barra > .compras-barra-escolha:not(#nao-existe) { grid-column: 1 / -1; grid-row: 2; }
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-anexar-linha.com-barra > .lancamento-anexar-botoes:not(#nao-existe) { grid-row: 3; margin-top: 12px; }
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.lancamento-anexar-linha.com-barra:not(#nao-existe) { grid-template-rows: 60px 24px 48px; }
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.linha-com-barra-24:not(#nao-existe) { flex-wrap: wrap; height: auto; padding-bottom: 12px; }
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.linha-com-barra-24 > .compras-rotulo:not(#nao-existe) { flex: 1 1 calc(100% - 46px); line-height: 60px; }
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.linha-com-barra-24 > .compras-barra-escolha:not(#nao-existe) { flex: 1 0 calc(100% - 24px); }
+}

@@ -96,6 +96,10 @@
     let cadastros;
     try { cadastros = await carregarCadastros(cat); } catch (e) { return U.avisar((e && e.message) || 'Não foi possível carregar contas e grupos.'); }
     const C = CATEGORIAS[cat]; const criando = !lanc; const retirada = cat === 'retiradas';
+    // Nova Mercadoria em 4 blocos (Rodrigo, 14/12/2026): Anexar, Pagamento, Fornecedor e Produtos. As outras categorias seguem como estavam.
+    const emBlocos = cat === 'mercadorias';
+    const TIPOS_DOC = [['produto', 'Produto'], ['servico', 'Serviço'], ['ambos', 'Prod. + Serviço']]; const FORMAS = [['avista', 'À vista'], ['prazo', 'A prazo']];
+    const barraSolta = (sel, nome) => { const b = U.barraDeEscolha(sel); b.classList.add('barra-24'); b.setAttribute('aria-label', nome); return b; };
     const hoje = R.diaNegocio(new Date());
     const pago0 = Boolean(lanc && lanc.dataPagamento);
     const somenteLeitura = pago0 && !pode('lancamentos_editar_pago');
@@ -129,7 +133,13 @@
         const valor = { get value() { const c = calc.centavos(); return c > 0 ? Math.floor(c / 100) + ',' + String(c % 100).padStart(2, '0') : ''; } };
 
         /* Campos */
-        const jurosTipo = P.barra('Tipo do juros', TIPOS, (lanc && lanc.jurosTipo) || '', null, 'Sem juros', true);
+        // Nos blocos: a chave "Juros / Encargos" (Sim / Não) e, com Sim, a escolha R$ ou %. Para quem lê (.value), sem juros continua ''.
+        let jurosLigado = Boolean(lanc && lanc.jurosTipo);
+        const jurosSel = seletor(TIPOS, (lanc && lanc.jurosTipo) || 'valor');
+        const jurosLinha = emBlocos ? P.linha('Juros em', barraSolta(jurosSel, 'Juros em')) : null; if (jurosLinha) jurosLinha.classList.add('linha-com-barra-24');
+        const jurosTipo = emBlocos ? { no: jurosLinha, get value() { return jurosLigado ? jurosSel.value : ''; }, addEventListener: (ev, fn) => jurosSel.addEventListener(ev, fn) }
+          : P.barra('Tipo do juros', TIPOS, (lanc && lanc.jurosTipo) || '', null, 'Sem juros', true);
+        const jurosCalculado = P.leitura('Juros calculado', '');
         const jurosValor = entrada('text', lanc && lanc.jurosTipo ? R.apiParaDinheiro(lanc.jurosValorInformado) : '', { inputMode: 'decimal', placeholder: '0,00' });
         const dataRef = P.data('Data Lançamento *', (lanc && lanc.dataReferencia) || hoje);
         const docData = P.data('Data do documento fiscal', (lanc && lanc.dataDocumentoFiscal) || '');
@@ -159,6 +169,7 @@
           const como = p.desconto ? 'valor + juros − desconto geral (' + reais(p.desconto) + ')' : jurosTipo.value ? 'valor + juros' : '';
           resumoValor.textContent = p.total ? 'Total ' + reais(p.total) + (como ? ' · ' + como : '') : '';
           totaisLinha.forEach((no, i) => { no.value = reais(p.linhas[i] || 0); });
+          jurosCalculado.valor.textContent = reais(p.juros);
           // D5: a soma dos itens (sem o desconto geral) tem de bater com o Valor.
           avisoSoma.textContent = discriminando() && p.diferenca !== 0 ? 'A soma dos itens ' + (p.diferenca > 0 ? 'excede' : 'não alcança') + ' o valor em ' + reais(Math.abs(p.diferenca)) + '. Só dá para salvar quando bater.' : '';
         }
@@ -184,17 +195,29 @@
           notaCredor.textContent = lista.length ? '' : estadoCredor.tipo === 'socio' ? 'O cadastro de Sócios e Gestores ainda não existe.' : 'Nenhum cadastro encontrado neste aparelho.';
           notaCredor.hidden = !notaCredor.textContent;
         };
-        const tipoCredor = P.barra('Tipo', CREDORES[cat], estadoCredor.tipo, (v) => { estadoCredor.tipo = v; pintarCredor(); repintar(); }, undefined, true);
-        const gCredor = P.quadro('Credor', tipoCredor.no, P.campo('Nome', credor), notaCredor);
+        // Nos blocos, o tipo do documento (Produto, Serviço, Prod. + Serviço) é UMA escolha só, mostrada em duas barras: a do Anexar e a do Fornecedor.
+        // Só tela, como o credor (ainda não grava).
+        const tipoDoc = seletor(TIPOS_DOC, ''); tipoDoc.selectedIndex = -1; const forma = seletor(FORMAS, ''); forma.selectedIndex = -1;
+        const tipoCredor = emBlocos ? { no: (() => { const n = P.linha('Tipo', barraSolta(tipoDoc, 'Tipo')); n.classList.add('linha-com-barra-24'); return n; })() }
+          : P.barra('Tipo', CREDORES[cat], estadoCredor.tipo, (v) => { estadoCredor.tipo = v; pintarCredor(); repintar(); }, undefined, true);
+        const gCredor = P.quadro(emBlocos ? 'Fornecedor' : 'Credor', tipoCredor.no, P.campo('Nome', credor), notaCredor);
         pintarCredor();
         const corpo = el('div', 'compras-etapa');
-        corpo.append(gJuros, gDatas, gCredor, gClass);
+        if (emBlocos) corpo.append(gCredor, P.quadro('Datas', dataRef.no, docData.no, P.campo('Nº do documento fiscal', docNumero)), P.quadro('Observação', P.campo('Observação *', obs)));
+        else corpo.append(gJuros, gDatas, gCredor, gClass);
 
         if (!retirada) {
           /* Anexar: o primeiro quadro, logo depois do cartão do valor (Rodrigo, 14/12/2026), com o botão Foto na linha do título. As duas escolhas
              de arquivo que a tela já tinha continuam nele. Tudo só de tela: ainda não grava nem envia o arquivo (P-47). */
-          fotoA = linhaDeArquivo('Recibo / Boleto / Nota'); fotoB = linhaDeArquivo('Nota / interno');
-          anexar = T.quadroAnexar({ so: [], linhas: [fotoA.no, fotoA.input, fotoB.no, fotoB.input], tela: cat });
+          if (emBlocos) {
+            // Dois tópicos no mesmo quadro: o documento de conferência (com o tipo na frente) e o documento do pagamento (com à vista / a prazo); cada um com o seu Foto.
+            anexar = T.quadroAnexar({ so: [], tela: cat, rotulo: 'Anexar doc conferência', naLinha: barraSolta(tipoDoc, 'Tipo do documento') });
+            const anexarPag = T.quadroAnexar({ so: [], tela: cat, rotulo: 'Anexar doc pagamento', naLinha: barraSolta(forma, 'Forma de pagamento') });
+            anexar.no.append(...[...anexarPag.no.children].filter((n) => n.tagName !== 'LEGEND'));
+          } else {
+            fotoA = linhaDeArquivo('Recibo / Boleto / Nota'); fotoB = linhaDeArquivo('Nota / interno');
+            anexar = T.quadroAnexar({ so: [], linhas: [fotoA.no, fotoA.input, fotoB.no, fotoB.input], tela: cat });
+          }
           corpo.prepend(anexar.no);
 
           /* Pagamento: a data do pagamento só entra no quadro quando "Realizado" é Sim */
@@ -202,9 +225,21 @@
           const sw = P.chave('Realizado', pago0, ['Sim', 'Não'], (sim) => { dataPag.definir(sim ? (dataPag.valor() || hoje) : ''); pintarPag(sim); });
           const semPermissao = !pode('lancamentos_pagar');
           const notaPag = semPermissao ? U.nota('Você não tem permissão para registrar pagamento.') : null;
-          const pintarPag = (sim) => { P.repor(gPag, sw, sim ? dataPag.no : null, venc.no, notaPag); repintar(); };
+          // Nos blocos: Realizado; a data do pagamento (Sim) OU o vencimento (Não); a Conta; e Juros / Encargos (Sim abre R$ ou %, o valor e, no %, o juros calculado).
+          let realizado = pago0;
+          const linhaConta = emBlocos ? P.campo('Conta', conta) : null;
+          const jurosSw = emBlocos ? P.chave('Juros / Encargos', jurosLigado, ['Sim', 'Não'], (sim) => { jurosLigado = sim; pintarJuros(); recalcular(); pintarPag(realizado); }) : null;
+          if (emBlocos) { dataPag.no.querySelector('.compras-rotulo').textContent = 'Data do pagamento'; jurosTipo.addEventListener('change', () => pintarPag(realizado)); }
+          const pintarPag = (sim) => {
+            realizado = sim;
+            if (emBlocos) P.repor(gPag, sw, sim ? dataPag.no : venc.no, linhaConta, jurosSw, ...(jurosLigado ? [jurosTipo.no, linhaJurosValor, ...(jurosTipo.value === 'percentual' ? [jurosCalculado] : [])] : []), notaPag);
+            else P.repor(gPag, sw, sim ? dataPag.no : null, venc.no, notaPag);
+            repintar();
+          };
           pintarPag(pago0);
           if (semPermissao) sw.querySelector('.account-status-switch').disabled = true;
+          // À vista = realizado, com a data de hoje; a prazo = não realizado, com o vencimento (Rodrigo, 14/12/2026).
+          forma.addEventListener('change', () => { const quer = forma.value === 'avista'; const chave = sw.querySelector('.account-status-switch'); if (!semPermissao && forma.value && quer !== realizado) chave.click(); });
 
           /* Discriminação dos itens: cada linha é um quadro; embaixo dele, fora, o Excluir e (no último) o Adicionar: a lista de quadros repetidos do sistema (U.acoesDaLista) */
           const itensBox = el('div', 'compras-etapa lancamento-lista');
@@ -219,7 +254,7 @@
               const tipo = (campoDoItem, nome) => ligar(P.barra(nome, TIPOS, it[campoDoItem], null, 'Sem desconto', true), campoDoItem).no;
               const totalLinha = entrada('text', '', { readOnly: true }); totaisLinha.push(totalLinha);
               const q = P.quadro(rotulo + (comErro ? ' · provável erro' : ''),
-                P.campo('Descrição *', texto('descricao', { maxLength: 200 })), P.campo('Quantidade', texto('quantidade', { inputMode: 'decimal' })),
+                P.campo(emBlocos ? 'Produto *' : 'Descrição *', texto('descricao', { maxLength: 200 })), P.campo('Quantidade', texto('quantidade', { inputMode: 'decimal' })),
                 P.campo('Valor unitário (R$)', texto('valorUnitario', { inputMode: 'decimal', placeholder: '0,00' })),
                 tipo('descontoTipo', 'Tipo do desconto unitário'), P.campo('Valor do desconto unitário', texto('descontoValor', { inputMode: 'decimal' })),
                 tipo('descontoTotalTipo', 'Tipo do desconto no total'), P.campo('Valor do desconto no total', texto('descontoTotalValor', { inputMode: 'decimal' })),
@@ -234,8 +269,8 @@
             recalcular();
           };
           const discSw = P.chave('Discriminar itens', estado.discriminar, ['Sim', 'Não'], (sim) => { estado.discriminar = sim; if (sim && !estado.itens.length) estado.itens.push(novoItem()); desenhar(); });
-          const gDisc = P.quadro('Discriminação', P.leitura('Discriminar com a Octad Lumi (IA)', 'Em construção'), discSw, U.nota('A IA sugere os itens a partir da foto da nota. Leitura por IA: em construção.'));
-          corpo.append(gPag, gDisc, itensBox);
+          const gDisc = P.quadro(emBlocos ? 'Produtos' : 'Discriminação', P.leitura('Discriminar com a Octad Lumi (IA)', 'Em construção'), discSw, U.nota('A IA sugere os itens a partir da foto da nota. Leitura por IA: em construção.'));
+          if (emBlocos) { anexar.no.after(gPag); gCredor.after(gDisc, itensBox); } else corpo.append(gPag, gDisc, itensBox);
           desenhar();
         } else recalcular();
 
