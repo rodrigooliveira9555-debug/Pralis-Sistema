@@ -161,7 +161,7 @@ Legenda da situação: ✅ já existe · 🟡 em parte · 🔄 existe de outro j
 - **Duplicidade temporária, a tirar no E2:** a escala de níveis está aqui e em `NIVEIS_ETAPA` da Ficha Técnica nova (Bloco C, PR #304). Na
   ligação, a do C passa a vir de `quem-executa.ts`.
 
-#### E1 — Proposta para o Marco: nível profissional no cargo (ok do Zé em 11/12/2026; aguardando o ok do Marco)
+#### E1 — Proposta para o Marco: nível profissional no cargo (ok do Zé em 11/12/2026; **aprovada pelo Marco em 13/12/2026**, pelo Zé: "o Marco aprovou a proposta do nível no cargo, pode seguir")
 - **O campo:** "Nível profissional" no cargo, **opcional**. Vazio = "não se aplica" (caixa, gerente, limpeza: quem não executa etapa de
   ficha). Valores: a escala que a etapa usa — **hoje os 5** (ajudante, profissional iniciante, intermediário, avançado, especialista; P-71
   (4)). Se o Rodrigo responder a pergunta 7 com 3 níveis, a lista do cargo encolhe junto, e os cargos que estiverem em ajudante ou
