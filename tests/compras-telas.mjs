@@ -30,6 +30,8 @@ async function abrirPagina(largura) {
   await pagina.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); });
   return pagina;
 }
+// Janela no padrão do Design System: o ✓ do cabeçalho da folha (quando há uma por cima) ou o Salvar da própria janela.
+const salvarJanela = async (janela) => { const folha = janela.page().locator('.compras-dialogo-folha .compras-folha-botao.confirmar').last(); if (await folha.count()) await folha.click(); else await janela.locator('.people-save-control').click(); };
 const clicarTexto = (pagina, seletor, texto) => pagina.locator(seletor, { hasText: texto }).first().click();
 const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last();
 
@@ -84,20 +86,20 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   ok((await dc.getByRole('button', { name: 'Grupo', exact: true }).locator('.compras-escolha-resumo b').textContent()).trim() === 'Bebidas › Refrigerantes', 'Contagem: o campo mostra o subgrupo escolhido');
   await dc.getByLabel('Quem conta *', { exact: true }).selectOption({ index: 1 });
   const agendasAntes = await p.evaluate(() => CicluzComprasDados.dados.conferenciaAgendas.length);
-  await dc.locator('.people-save-control').click();
+  await salvarJanela(dc);
   await p.waitForFunction((n) => CicluzComprasDados.dados.conferenciaAgendas.length === n + 1, agendasAntes, { timeout: 8000 });
   const filtroContagem = await p.evaluate(() => CicluzComprasDados.dados.conferenciaAgendas.at(-1).filtro);
   ok(filtroContagem.grupoId && filtroContagem.subgrupoId && filtroContagem.subgrupoId.startsWith(filtroContagem.grupoId), 'Contagem agendada grava o grupo e o subgrupo escolhidos na árvore: ' + JSON.stringify(filtroContagem));
   await p.evaluate(() => CicluzComprasDados.transacao((d) => { d.conferenciaAgendas.pop(); })); // não interfere no resto do teste
-  // Fornecedores (15/11/2026) e Unidades de Medida (18/11/2026) têm o botão de cadastrar no cabeçalho da lista (pedido do
-  // Rodrigo); as outras telas seguem sem repetir o "+".
+  // O botão de cadastrar fica no cartão da lista (Fornecedores 15/11, Unidades 18/11 e, no Design System de 11/12/2026, as telas de Compras).
   await p.evaluate(() => CicluzCompras.abrir('unidades'));
   await p.locator('#compras-unidades .compras-titulo-botao', { hasText: 'Nova Unidade' }).click();
   ok(await p.locator('dialog.compras-dialog[open]').count() === 1, 'Unidades: o botão do cabeçalho da lista abre o cadastro');
   await p.locator('dialog.compras-dialog[open] .people-close-control').click();
   for (const [tela, rotulo] of [['agendamento', 'Novo agendamento'], ['cotacao', 'Pedido urgente'], ['conferencias', 'Agendar conferência']]) {
     await p.evaluate((n) => CicluzCompras.abrir(n), tela);
-    ok(await p.locator('#compras-' + tela + ' .content button', { hasText: rotulo }).count() === 0, 'Sem botão repetido do "+" em ' + tela);
+    // Design System (11/12/2026, roteiro do VND - Clientes): o botão de criar fica no cartão claro sob o cabeçalho, além do + do menu rápido.
+    ok(await p.locator('#compras-' + tela + ' .secao-faixa .compras-titulo-botao', { hasText: rotulo }).count() === 1, 'Botão de criar no cartão da lista em ' + tela);
   }
   // Cadastro novo de fornecedor (15/11/2026): categoria da lista, CNPJ (sem tipo de pessoa) com dígito
   // verificador e WhatsApp obrigatórios; nascimento só para pessoa física. Dados fictícios.
@@ -107,10 +109,10 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   await p.locator('#compras-fornecedores .compras-secao-cab button[aria-label="Cadastrar fornecedor"]').click();
   const df = p.locator('dialog.compras-dialog[open]').last();
   const erroF = async () => (await df.locator('.profiles-error').allTextContents()).join(' ');
-  // Barra de etapas (quadro de etapa do stepper.js): o texto do quadro e os botões ovais com o nome de cada etapa, embaixo da barra.
-  const textosDeEtapas = (d) => d.locator('.stepper-wrap--etapa .stepper-etapa-chip').allTextContents();
-  const irParaEtapa = (d, n) => d.locator('.stepper-wrap--etapa .stepper-etapa-chip').nth(n - 1).click();
-  const etapaF = async (d) => (await d.locator('.stepper-wrap--etapa .transferencia-valor-rotulo').textContent()) + ' · ' + (await d.locator('.stepper-wrap--etapa .stepper-etapa-titulo').textContent());
+  // Cartão de etapas (modelo 2 das barrinhas, Design System 11/12/2026): "Etapa N de M" e o nome em cima; uma barrinha por etapa, com o nome no title.
+  const textosDeEtapas = (d) => d.locator('.stepper-cartao-barra').evaluateAll((bs) => bs.map((b) => b.title));
+  const irParaEtapa = (d, n) => d.locator('.stepper-cartao-barra').nth(n - 1).click();
+  const etapaF = async (d) => (await d.locator('.stepper-cartao-meio .stepper-cartao-peq').textContent()) + ' · ' + (await d.locator('.stepper-cartao-titulo').textContent());
   const cartaoF = (d, nome) => d.locator('.compras-cartao-escolha', { hasText: nome });
   const quadroCat = df.locator('.compras-situacao-quadro', { hasText: 'Categoria do fornecedor *' });
   const avancar = (d) => d.locator('.compras-etapas-nav button', { hasText: 'Avançar' }).click();
@@ -190,9 +192,10 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   ok((await etapaF(df)).includes('Vínculos') && await df.getByRole('button', { name: 'Escolher os produtos que este fornecedor fornece' }).isVisible() && await df.locator('.compras-chip', { hasText: 'inativo' }).count() === 0, 'Etapa 5: Vínculos, com os produtos para a categoria Produto');
   // O botão Produtos abre a lista em outra janela: busca, marcar e confirmar; a etapa mostra o escolhido.
   await df.getByRole('button', { name: 'Escolher os produtos que este fornecedor fornece' }).click();
-  const seletorF = p.locator('dialog.compras-dialog[open]').last();
+  // No padrão do cadastro (Design System) a janela de escolher abre como folha dentro do cadastro: o check do cabeçalho dela confirma.
+  const seletorF = df.locator('.compras-dialogo-folha').last();
   await seletorF.locator('.compras-vinculos-lista input[type=checkbox]:not(:disabled)').first().check();
-  await seletorF.locator('.people-save-control').click();
+  await seletorF.getByRole('button', { name: 'Confirmar' }).first().click();
   ok(await df.locator('.compras-chip.ativo:not(.stepper-etapa-chip)').count() === 1, 'O produto escolhido aparece na etapa, com opção de remover');
   // Etapa 6, Contrato em blocos (a mesma peça do cadastro de cliente, contratos.js).
   // Campo de data do contrato: o campo de data padrão (U.campoData, com o botão do calendário); digita-se DD/MM/AA.
@@ -254,24 +257,24 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   const enviarF = p.locator('.view.show button[aria-label="Enviar link para cadastro"]');
   await enviarF.click();
   const painelF = p.locator('.view.show .compras-enviar-painel');
-  ok(await painelF.isVisible() && await painelF.locator('.compras-enviar-canais button').count() === 4 && await painelF.locator('select').inputValue() === '3', 'Enviar abre o painel com fechar, WhatsApp, e-mail e SMS e o prazo padrão de 3 dias úteis');
+  ok(await painelF.isVisible() && await painelF.locator('.compras-enviar-canais button').count() === 4 && await painelF.locator('.compras-barra-opcao[aria-checked=true]').getAttribute('data-valor') === '3', 'Enviar abre o painel com fechar, WhatsApp, e-mail e SMS e o prazo padrão de 3 dias úteis (marcado na barra)');
   // Trocar o prazo guarda o novo padrão para os próximos envios (preferência do aparelho); data e hora não vira padrão.
-  await painelF.locator('select').selectOption('5');
+  await painelF.locator('.compras-barra-opcao[data-valor="5"]').click(); // prazo em barra de escolha (Rodrigo, 13/12/2026)
   ok(await p.evaluate(() => localStorage.getItem('cicluz-fornecedores-prazo-convite')) === '5' && (await painelF.textContent()).includes('Tipo de envio'), 'O prazo escolhido fica guardado como padrão e o painel mostra o Tipo de envio');
-  await painelF.locator('select').selectOption('data');
+  await painelF.locator('.compras-barra-opcao[data-valor="data"]').click();
   ok(await p.evaluate(() => localStorage.getItem('cicluz-fornecedores-prazo-convite')) === '5', 'Data e hora não troca o padrão guardado');
   await p.evaluate(() => localStorage.removeItem('cicluz-fornecedores-prazo-convite'));
   ok(await painelF.getByLabel('Hora', { exact: true }).isVisible(), 'O prazo aceita data e hora');
   for (const canal of ['WhatsApp', 'E-mail', 'SMS']) {
     await painelF.locator('button[aria-label="Enviar por ' + canal + '"]').click();
-    ok((await painelF.locator('[role=status]').textContent()).includes('Entre no sistema') && p.context().pages().length === 1, canal + ': sem login o link não é gerado e nada é aberto');
+    ok((await painelF.locator('p[role=status]').textContent()).includes('Entre no sistema') && p.context().pages().length === 1, canal + ': sem login o link não é gerado e nada é aberto');
   }
   await painelF.locator('button[aria-label="Fechar"]').click();
   ok(await painelF.isHidden(), 'A seta fecha o painel');
   // DES - Fornecedores abre o mesmo cadastro, na cor de Despesas
   await p.evaluate(() => CicluzCompras.abrir('fornecedores-des'));
   ok(await p.locator('#despesas-fornecedores.show').count() === 1 && (await p.locator('#despesas-fornecedores .head h2').textContent()) === 'DES - Fornecedores' && await p.locator('#despesas-fornecedores .compras-linha', { hasText: 'Prestador Serviço Teste' }).count() === 1, 'DES - Fornecedores mostra os mesmos fornecedores');
-  ok((await p.locator('#despesas-fornecedores .compras-content button.btn').allTextContents()).map((t) => t.trim()).join('|') === 'Novo Fornecedor|Enviar|Só gerar e copiar o link|Contratos' && await p.locator('#despesas-fornecedores .compras-content input[type=search]').count() === 0, 'No cabeçalho da lista: Novo Fornecedor, Enviar (com o Só gerar e copiar o link no painel) e Contratos; a busca é a do rodapé');
+  ok((await p.locator('#despesas-fornecedores .compras-content button.btn').allTextContents()).map((t) => t.trim()).join('|') === 'Novo Fornecedor|Enviar|Ditar texto|Gravar áudio|Só gerar e copiar o link|Contratos' && await p.locator('#despesas-fornecedores .compras-content input[type=search]').count() === 0, 'No cabeçalho da lista: Novo Fornecedor, Enviar (com Ditar texto, Gravar áudio e o Só gerar e copiar o link no painel) e Contratos; a busca é a do rodapé');
   ok((await p.locator('#despesas-fornecedores .compras-linha.com-acoes', { hasText: 'Prestador Serviço Teste' }).locator('.c-categoria').textContent()) === 'Serviço', 'A linha mostra a categoria marcada');
   // Setinha do título oculta e mostra a coluna (preferência do aparelho)
   const setaRamo = p.locator('#despesas-fornecedores .compras-linha-cabecalho .c-ramo .compras-coluna-seta');
@@ -299,7 +302,7 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   await d1.locator('select[aria-label="Responsável por executar *"]').selectOption('conta-jose');
   // Janela simples mostra Cancelar · Salvar por extenso, à direita e fora do quadro (Rodrigo, 19/11/2026); a com etapas esconde a linha.
   ok(await d1.locator('.compras-dialog-acoes').isVisible() && (await d1.locator('.compras-dialog-acoes button').allTextContents()).map((t) => t.trim()).join('|') === 'Cancelar|Salvar', 'Janela simples com Cancelar e Salvar por extenso no fim');
-  await d1.locator('.people-save-control').click();
+  await salvarJanela(d1);
   ok(await p.locator('#compras-agendamento .compras-agenda').count() === 1, 'Agendamento salvo e listado');
 
   // Gera o pedido da próxima data (simulação do agendador)
@@ -322,7 +325,7 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   const sobraPedido = await p.evaluate(() => Math.max(document.documentElement.scrollWidth - window.innerWidth, ...[...document.querySelectorAll('dialog.compras-dialog[open] *')].map((e) => Math.round(e.getBoundingClientRect().right - window.innerWidth))));
   await p.setViewportSize(tamanhoAntes);
   ok(sobraPedido <= 0, 'Fazer o pedido com "Comprar em" cabe em 320 px (' + sobraPedido + ')');
-  await d2.locator('.people-save-control').click();
+  await salvarJanela(d2);
   const convites = p.locator('dialog.compras-dialog[open]', { hasText: 'Enviado aos fornecedores' });
   await convites.waitFor();
   ok(await convites.locator('.compras-linha').count() === 2, 'Convites enviados a 2 fornecedores');
@@ -365,11 +368,21 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   ok(await p.evaluate(() => CicluzComprasDados.dados.catalogo.some((v) => v.fornecedorId === 'f-ambev' && v.produtoId === 'p-farinha' && v.status === 'aprovado' && v.origem === 'fornecedor')), 'Vínculo do fornecedor nasce aprovado');
   await forn.close();
 
+  // Cartão de etapas com anel (modelo B, Rodrigo 11/12/2026): PILOTO só no cadastro de cliente; o fornecedor segue nas barrinhas.
+  await p.evaluate(() => CicluzComprasClientes.abrir());
+  await p.locator('.view.show .compras-titulo-botao', { hasText: 'Novo Cliente' }).first().click();
+  const dcli = p.locator('dialog.compras-dialog[open]').last();
+  await dcli.locator('.compras-tipo-cab', { hasText: 'PJ' }).click();
+  const okTipo = p.locator('.compras-dialogo-folha .compras-folha-botao.confirmar').last(); if (await okTipo.count()) await okTipo.click();
+  ok((await dcli.locator('.stepper-anel .stepper-cartao-selo').textContent()).includes('Etapa 1 de') && await dcli.locator('.stepper-anel .stepper-cartao-num').count() > 1 && await dcli.locator('.stepper-cartao-barra').count() === 0, 'Cadastro de cliente com o cartão de etapas modelo B (selo, bolinhas numeradas, sem barrinhas)');
+  await dcli.evaluate((d) => d.close());
+
+
   // Comprador decide na cotação
   await p.evaluate(() => CicluzCompras.abrir('cotacao'));
   await p.locator('#compras-cotacao tbody tr', { hasText: 'Guaraná' }).click();
   await clicarTexto(p, 'dialog.compras-dialog[open] button', 'Aceitar');
-  await p.locator('dialog.compras-dialog[open]').last().locator('.people-save-control').click();
+  await salvarJanela(p.locator('dialog.compras-dialog[open]').last());
   const pedidos = await p.evaluate(() => CicluzComprasDados.dados.pedidos.map((x) => x.itens.length));
   ok(pedidos.length === 1 && pedidos[0] === 2, 'Pedido "Comprado" com 2 itens');
 
@@ -379,7 +392,7 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   await p.locator('#compras-pedidos .compras-linha').first().click();
   await clicarTexto(p, 'dialog.compras-dialog[open] button', 'Conferir recebimento');
   await clicarTexto(p, 'dialog.compras-dialog[open] button', 'Recebi tudo');
-  await p.locator('dialog.compras-dialog[open]').last().locator('.people-save-control').click();
+  await salvarJanela(p.locator('dialog.compras-dialog[open]').last());
   const saldoDepois = await p.evaluate(() => CicluzComprasDados.produto('p-coca2l').saldo);
   ok(saldoDepois === saldoAntes + 25, 'Recebimento somou ao estoque a quantidade ajustada pelo fornecedor (25)');
   ok(await p.evaluate(() => CicluzComprasDados.dados.movimentos.length) === 2, 'Extrato com uma entrada por item');
@@ -402,7 +415,7 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   await conf.getByLabel('Unidade do recebimento de ', { exact: false }).selectOption('CX');
   await conf.getByLabel('Recebido de ', { exact: false }).fill('2');
   ok((await conf.textContent()).includes('= 12'), 'A linha mostra quanto entra no estoque (2 CX = 12)');
-  await conf.locator('.people-save-control').click();
+  await salvarJanela(conf);
   const cx = await p.evaluate(() => ({ saldo: CicluzComprasDados.produto('p-coca2l').saldo, mov: CicluzComprasDados.dados.movimentos.at(-1) }));
   ok(cx.saldo === antesCx + 12 && cx.mov.unidadeRecebida === 'CX' && cx.mov.quantidadeRecebida === 2 && cx.mov.entrada === 12, 'Recebido em caixa: o estoque entra em unidade e o extrato guarda "2 CX"');
   await p.close();

@@ -126,6 +126,7 @@
         function alternar(m) { S.transacao((d) => { const x = d.modelosContrato.find((y) => y.id === m.id); if (x) x.ativo = x.ativo === false; }); desenhar(); }
         function editarModelo(m) { abrirEditorModelo({ modelo: m, cores, aoSalvar: desenhar }); }
         form.append(novo, lista, aviso); desenhar();
+        U.topoDoCartao(form); // cabeçalho de ponta a ponta (Design System)
       },
     });
   }
@@ -135,6 +136,7 @@
     U.dialogo({
       titulo: modelo ? 'Editar tipo de contrato' : 'Novo tipo de contrato', ...cc(cores), largo: true, classe: 'compras-modelo-editor', rotuloSalvar: 'Salvar',
       montar: (form) => {
+        const pintarRotulos = U.rotuloNoCampo(form); // padrão do cadastro: nome dentro do quadro, escolhas na folha
         let incl = (m0.incluidas || []).map((i) => ({ ...i })); let excl = (m0.excluidas || []).map((i) => ({ ...i }));
         let clausulas = (m0.clausulas || []).map((c) => ({ ...c })); let campos = (m0.camposAdicionais || []).map((c) => ({ ...c }));
         const nome = entrada('text', m0.nome || '', { maxLength: 80 }); nome.setAttribute('aria-label', 'Nome do tipo de contrato'); nome.dataset.textoLivre = '1';
@@ -173,7 +175,8 @@
           sec('Atividades e responsabilidades', duas),
           sec('Valores, vigência e renovação', campo('Valor (R$)', valor), campo('Tipo de recorrência', rec), campo('Vigência (meses)', vig), campo('Renovação', ren)),
           sec('Campos adicionais do contrato', el('small', 'profiles-note compras-largo', 'Informações a preencher no fornecedor quando este modelo for escolhido (texto, data, número ou valor).'), boxCa, addCa), msgs);
-        desenharCl(); desenharCa();
+        desenharCl(); desenharCa(); pintarRotulos();
+        U.topoDoCartao(form); // cabeçalho de ponta a ponta (Design System)
         return { nome, descricao, valor, rec, vig, ren, msgs, get: () => ({ clausulas, campos, incl, excl }) };
       },
       salvar: (c) => {
@@ -563,7 +566,8 @@
     const semEmpresaNota = el('p', 'profiles-note compras-largo', 'Nenhuma empresa cadastrada. Cadastre em Configurações → Empresa → Dados da Empresa para ela aparecer aqui.');
     const pintarPartes = () => {
       const p = partesDoContrato(lerRegistro(), papel);
-      const linhas = (dl, x, pares) => dl.replaceChildren(...pares.filter(([, v]) => v).flatMap(([k, v]) => [el('dt', null, k), el('dd', null, v)]), ...(pares.some(([, v]) => v) ? [] : [el('dt', null, 'Sem dados'), el('dd', null, '—')]));
+      // Dados das partes: as linhas da Revisão (U.listaDaRevisao: ícone, nome pequeno em cima, informação embaixo), a mesma peça (Rodrigo, 11/12/2026).
+      const linhas = (dl, x, pares) => { const n = U.listaDaRevisao(pares.filter(([, v]) => v), 'Sem dados'); dl.className = n.className + ' compras-largo'; dl.replaceChildren(...n.children); };
       const quem = (x) => [x.representante, x.cargo].filter(Boolean).join(' — ');
       linhas(resumoContratante, p.contratante, [[p.contratante.pf ? 'Nome completo' : 'Razão social', p.contratante.nome], ['Nome fantasia', p.contratante.fantasia], [p.contratante.pf ? 'CPF' : 'CNPJ', p.contratante.documento], ['Endereço', p.contratante.endereco], ['Representante legal', quem(p.contratante)], ['Qualificação do representante', p.contratante.qualificacao]]);
       linhas(resumoContratado, p.contratado, [[p.contratado.pf ? 'Nome completo' : 'Razão social', p.contratado.nome], ['Nome fantasia', p.contratado.fantasia], [p.contratado.pf ? 'CPF' : 'CNPJ', p.contratado.documento], ['Endereço', p.contratado.endereco], ['Representante legal', quem(p.contratado)], ['Qualificação do representante', p.contratado.qualificacao]]);
@@ -715,6 +719,7 @@
     const p = PASTAS[chave]; if (!p) return; const cores = p.cores();
     if (!telasPasta[chave]) telasPasta[chave] = U.criarTela({ id: 'pasta-' + chave, titulo: p.titulo, caminho: p.origem + ' / Pastas Documentos / ' + p.titulo, icone: p.icone, voltar: () => menuBack(p.nivel, 'Pastas Documentos')(), ...cores });
     const tela = telasPasta[chave]; tela.ativar();
+    U.topoDoCartao(tela.view); // mesmo cabeçalho do cadastro (Design System)
     const data = (iso) => (iso && window.CicluzDateFields ? window.CicluzDateFields.display(iso) : '');
     const nomeDe = (x) => x.nomeFantasia || x.nome || x.razaoSocial || 'Sem nome';
     const lista = p.lista().sort((a, b) => String(nomeDe(a)).localeCompare(String(nomeDe(b)), 'pt-BR'));
@@ -731,7 +736,9 @@
       }));
     }
     sec.append(linhas);
-    tela.body.replaceChildren(el('p', 'profiles-note', 'Contratos preenchidos no cadastro de cada ' + p.quem + '. Toque numa linha para ver o documento. Para alterar, abra o cadastro em Cadastros Geral → ' + p.cadastro + '.'), sec);
+    U.secaoComFaixa(sec); // cartão claro e a tabela em quadro próprio (Design System)
+    // A explicação vai para o ⓘ do cartão, como nas outras listas no padrão.
+    tela.body.replaceChildren(U.infoDaLista(sec, 'Contratos preenchidos no cadastro de cada ' + p.quem + '. Toque numa linha para ver o documento. Para alterar, abra o cadastro em Cadastros Geral → ' + p.cadastro + '.', 'pasta-' + chave));
   }
   // O cartão da pasta em Pastas Documentos abre esta tela (mesmo caminho usado pelas pastas do colaborador, em documents.js).
   document.addEventListener('click', (e) => {

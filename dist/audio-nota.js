@@ -30,12 +30,36 @@
   }
 
   /**
+   * Só a gravação, sem tela (13/12/2026): usada aqui no criar() e na mensagem do Enviar, que tem o desenho novo.
+   * Devolve { suporta, iniciar() (pede o microfone), parar() → Promise<{ blob, segundos } | null>, gravando(), segundos() }.
+   */
+  function gravador() {
+    const suporta = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+    let rec = null; let inicio = 0; let pronto = null;
+    async function iniciar() {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const partes = []; const r = new MediaRecorder(stream);
+      r.ondataavailable = (e) => { if (e.data.size) partes.push(e.data); };
+      pronto = new Promise((resolve) => {
+        r.onstop = () => {
+          stream.getTracks().forEach((t) => t.stop());
+          const segundos = Math.max(1, Math.round((Date.now() - inicio) / 1000));
+          rec = null; pronto = null; resolve({ blob: new Blob(partes, { type: r.mimeType || 'audio/webm' }), segundos });
+        };
+      });
+      inicio = Date.now(); rec = r; r.start();
+    }
+    function parar() { const p = pronto || Promise.resolve(null); try { if (rec) rec.stop(); } catch (e) { /* já parado */ } return p; }
+    return { suporta, iniciar, parar, gravando: () => !!rec, segundos: () => (rec ? Math.floor((Date.now() - inicio) / 1000) : 0) };
+  }
+
+  /**
    * rotulo: título do bloco ('' quando a seção já tem o título); classe: classes extras da caixa; aoSalvar: o que salva o áudio
    * ("a ocorrência", "o bem"), usado na frase de orientação.
    */
   function criar({ rotulo = 'Observação em áudio (opcional)', classe = '', aoSalvar = 'o cadastro' } = {}) {
     const caixa = el('div', ('audio-nota ' + classe).trim());
-    let rec = null; let partes = []; let blob = null; let url = ''; let inicio = 0; let segundos = 0;
+    const g = gravador(); let blob = null; let url = ''; let segundos = 0;
     let guardado = null; // áudio já salvo no cadastro (referência)
     const msg = el('p', 'profiles-note');
     msg.setAttribute('role', 'status');
@@ -47,7 +71,7 @@
     const bDescartar = botao('Descartar áudio', descartar);
     const bOuvir = botao('Ouvir áudio', tocarGuardado);
     bParar.hidden = bDescartar.hidden = bOuvir.hidden = true;
-    const suporta = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+    const suporta = g.suporta;
     const ferramentas = el('div', 'people-banner-tools');
     ferramentas.append(bGravar, bParar, bOuvir, bDescartar);
     if (rotulo) caixa.append(el('span', 'uniforms-enum-label', rotulo));
@@ -62,30 +86,23 @@
     async function gravar() {
       msg.textContent = '';
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        partes = [];
-        rec = new MediaRecorder(stream);
-        rec.ondataavailable = (e) => { if (e.data.size) partes.push(e.data); };
-        rec.onstop = () => {
-          stream.getTracks().forEach((t) => t.stop());
-          segundos = Math.max(1, Math.round((Date.now() - inicio) / 1000));
-          blob = new Blob(partes, { type: rec.mimeType || 'audio/webm' });
-          soltarUrl();
-          url = URL.createObjectURL(blob);
-          player.src = url;
-          player.hidden = false;
-          bDescartar.hidden = false; bGravar.hidden = false; bParar.hidden = true; bOuvir.hidden = true;
-          msg.textContent = 'Áudio gravado (' + segundos + ' s). Ouça, descarte ou salve ' + aoSalvar + ' para guardá-lo.';
-        };
-        inicio = Date.now();
-        rec.start();
+        await g.iniciar();
         bGravar.hidden = true; bParar.hidden = false; bOuvir.hidden = true; bDescartar.hidden = true;
         msg.textContent = 'Gravando…';
       } catch (e) {
         msg.textContent = 'Não foi possível acessar o microfone. Verifique a permissão do navegador ou digite a observação.';
       }
     }
-    function parar() { try { if (rec) rec.stop(); } catch (e) { /* já parado */ } }
+    async function parar() {
+      const r = await g.parar(); if (!r) return;
+      segundos = r.segundos; blob = r.blob;
+      soltarUrl();
+      url = URL.createObjectURL(blob);
+      player.src = url;
+      player.hidden = false;
+      bDescartar.hidden = false; bGravar.hidden = false; bParar.hidden = true; bOuvir.hidden = true;
+      msg.textContent = 'Áudio gravado (' + segundos + ' s). Ouça, descarte ou salve ' + aoSalvar + ' para guardá-lo.';
+    }
     function descartar() {
       blob = null; guardado = null;
       soltarUrl();
@@ -121,5 +138,5 @@
     return { no: caixa, temNovo: () => !!blob, gravando: () => !bParar.hidden, guardar, definir, limpar };
   }
 
-  window.CicluzAudioNota = { criar, ouvir };
+  window.CicluzAudioNota = { criar, ouvir, gravador };
 })();

@@ -19,6 +19,7 @@
   function abrir() {
     if (!tela) {
       tela = U.criarTela({ id: 'producao-relatorios', titulo: 'MER - Produção', caminho: M.CAMINHO_REL + 'MER - Produção', icone: 'relatorio', voltar: M.voltarRelatorios });
+      U.topoDoCartao(tela.view); // cabeçalho e cartão no padrão de referência do Design System, como o Mapa de Produção (13/12/2026)
       document.addEventListener('cicluz-producao-mudou', () => { if (tela.view.classList.contains('show')) render(); });
     }
     if (!filtro.ate) { filtro.ate = S.hojeIso(); filtro.de = CD.isoData(CD.somarDias(new Date(), -29)); }
@@ -54,8 +55,8 @@
       ['Desperdício', (l) => (l.real ? CD.numero(l.desperdicio * 100, 1) + '%' : '—'), 'num'],
       ['Vendas 3 meses', (l) => n(l.vendas), 'num'],
     ], linhas, { vazioTexto: 'Nenhum produto ligado à produção.' });
-    tela.body.replaceChildren(topo, resumo, tab,
-      U.nota('"Vendas 3 meses" vem do cadastro de produtos do Compras (número cadastrado/importado), não da venda real do caixa. Desperdício = descarte ÷ abastecido. A margem entra quando as fórmulas de custo forem aprovadas.'));
+    // Período e ordem no cartão colado no cabeçalho (como o Mapa de Produção); a explicação fixa no "!"; o resumo do período muda com os dados e fica fora dele.
+    tela.body.replaceChildren(U.infoDaLista(U.faixaDaLista(U.secao(''), { botoes: [topo] }), '"Vendas 3 meses" vem do cadastro de produtos do Compras (número cadastrado/importado), não da venda real do caixa. Desperdício = descarte ÷ abastecido. A margem entra quando as fórmulas de custo forem aprovadas.', 'producao-relatorios'), resumo, tab);
   }
 
   M.registrar('relatorios', abrir);

@@ -83,8 +83,7 @@
     const itens = ativosDaEmpresa();
     const porAno = new Map();
     itens.forEach((x) => { const ano = x.date.slice(0, 4); if (!porAno.has(ano)) porAno.set(ano, []); porAno.get(ano).push(x); });
-    const topo = U.secao('Feriados', undefined, U.pontaDaLista(itens.length, textoDoContador(itens.length)));
-    topo.querySelector('.compras-secao-cab h3').replaceChildren(U.botaoTitulo('Novo Feriado', 'Cadastrar um feriado', () => editar(null)));
+    const topo = U.faixaDaLista(U.secao('Feriados'), { botoes: [U.botaoTitulo('Novo Feriado', 'Cadastrar um feriado', () => editar(null))], quantidade: itens.length, descricao: textoDoContador(itens.length) });
     if (itens.length && ![...porAno.keys()].some((a) => abertos.has(a))) abertos.add([...porAno.keys()][0]); // nunca tudo fechado sem o usuário ter fechado
     const anos = [...porAno.entries()].map(([ano, doAno]) => {
       const seta = el('button', 'shortcut-circle compras-redondo'); seta.type = 'button';
@@ -106,10 +105,10 @@
       return sec;
     });
     const vazio = itens.length ? [] : [U.vazio('Nenhum feriado cadastrado.', 'Cadastre a data e o nome de cada feriado da empresa.')];
-    tela.body.replaceChildren(U.nota('Datas que a empresa trata como feriado, digitadas aqui: a plataforma não traz lista de feriados. Valem para a empresa toda: a Abertura de Caixa e a Vendas dos PDVs usam a faixa "Feriado" no dia. Os feriados do DES - Escala Individual são outra lista, só da escala.'), topo, ...vazio, ...anos);
+    tela.body.replaceChildren(U.infoDaLista(topo, 'Datas que a empresa trata como feriado, digitadas aqui: a plataforma não traz lista de feriados. Valem para a empresa toda: a Abertura de Caixa e a Vendas dos PDVs usam a faixa "Feriado" no dia. Os feriados do DES - Escala Individual são outra lista, só da escala.', 'acessos-feriados'), ...vazio, ...anos);
   }
   function abrir() {
-    if (!tela) tela = A.criarTela({ id: 'acessos-feriados', titulo: 'Feriados', tela: 'feriados' });
+    if (!tela) { tela = A.criarTela({ id: 'acessos-feriados', titulo: 'Feriados', tela: 'feriados' }); U.topoDoCartao(tela.view); } // padrão de referência do Design System (13/12/2026)
     tela.ativar();
     render();
   }

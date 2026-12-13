@@ -1,6 +1,6 @@
 .people-bottom-header{display:none}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view,dialog,.dialog).app-screen-shell>.panel{display:flex!important;flex-direction:column;gap:var(--panel-gap,0px)!important;min-height:0;overflow:hidden!important;border:0!important;border-radius:0!important;background:var(--layout-gap,#f5f5f7)!important}
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view,dialog,.dialog).app-screen-shell>.panel>.head[data-header-standard]{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;flex:0 0 auto!important;height:auto!important;min-height:var(--shell-head-min,58px)!important;padding:var(--shell-head-pad,8px) 14px!important;border-radius:var(--shell-head-top,0) var(--shell-head-top,0) var(--shell-radius,12px) var(--shell-radius,12px)!important;overflow:hidden}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view,dialog,.dialog).app-screen-shell>.panel>.head[data-header-standard]{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;gap:var(--shell-head-gap,10px)!important;flex:0 0 auto!important;height:auto!important;min-height:var(--shell-head-min,58px)!important;padding:var(--shell-head-pad,8px) var(--tela-respiro,14px)!important;border-radius:var(--shell-head-top,0) var(--shell-head-top,0) var(--shell-radius,12px) var(--shell-radius,12px)!important;overflow:hidden}
 body :is(#sector-view,.view,dialog,.dialog).app-screen-shell>.panel>.head>.header-identity{flex:1;min-width:0}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view,dialog,.dialog).app-screen-shell>.panel>.head[data-header-standard]>:is(.shortcut-actions,.header-identity-toggle){display:none!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view,dialog,.dialog).app-screen-shell>.panel>.head :is(.sector-icon,.config-inherit-icon){width:var(--ui-header-icon-diameter)!important;height:var(--ui-header-icon-diameter)!important;min-width:var(--ui-header-icon-diameter)!important;min-height:var(--ui-header-icon-diameter)!important;max-width:var(--ui-header-icon-diameter)!important;max-height:var(--ui-header-icon-diameter)!important;flex:0 0 var(--ui-header-icon-diameter)!important;padding:var(--ui-header-icon-inset)!important;border-radius:0!important;font-size:21px!important}
@@ -32,7 +32,7 @@ body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view,dialog,.dialog).ap
  body:not(.mobile-menu-visible):has(:is(#sector-view,.view,dialog,.dialog).app-screen-shell:is(.show,[open])) .main{padding:0!important;margin:0!important;width:100%!important;height:100%!important;max-width:none!important}
  body :is(#sector-view,.view,dialog,.dialog).app-screen-shell:is(.show,[open]){width:100%!important;height:100%!important;margin:0!important}
  body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view,dialog,.dialog).app-screen-shell:is(.show,[open])>.panel{height:100%!important;border:0!important;border-radius:0!important}
- body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view,dialog,.dialog).app-screen-shell>.panel>.head[data-header-standard]{border-radius:var(--shell-head-top,0) var(--shell-head-top,0) var(--shell-radius,12px) var(--shell-radius,12px)!important;padding-top:max(8px,env(safe-area-inset-top))!important;flex-basis:auto!important;height:auto!important}
+ body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view,dialog,.dialog).app-screen-shell>.panel>.head[data-header-standard]{border-radius:var(--shell-head-top,0) var(--shell-head-top,0) var(--shell-radius,12px) var(--shell-radius,12px)!important;padding-top:max(var(--shell-head-pad-top,8px),env(safe-area-inset-top))!important;flex-basis:auto!important;height:auto!important}
  body :is(#sector-view,.view,dialog,.dialog).app-screen-shell .people-bottom-header{border-radius:var(--shell-radius,12px)}
  body :is(#sector-view,.view,dialog,.dialog).app-screen-shell .people-bottom-search input{font-size:16px}
 }
@@ -191,7 +191,7 @@ body :is(#sector-view,.view,dialog,.dialog).app-screen-shell{--shell-content-ins
 body :is(#sector-view,.view,dialog,.dialog).app-screen-shell>.panel{isolation:isolate;background:var(--layout-gap,#f5f5f7)!important}
 body :is(#sector-view,.view,dialog,.dialog).app-screen-shell>.panel>.head[data-header-standard]{background:var(--menu-accent,var(--dialog-accent,var(--panel-color,#7c3aed)))!important;color:var(--navigation-ink)!important}
 body :is(#sector-view,.view,dialog,.dialog).app-screen-shell>.panel>.head :is(h2,h3,p){color:var(--navigation-ink)!important}
-body :is(#sector-view,.view,dialog,.dialog).app-screen-shell>.panel>.head+.content{padding:14px 14px var(--folga-fim,24px)!important;box-sizing:border-box}
+body :is(#sector-view,.view,dialog,.dialog).app-screen-shell>.panel>.head+.content{padding:14px var(--tela-respiro,14px) var(--folga-fim,24px)!important;box-sizing:border-box}
 body :is(#sector-view,.view,dialog,.dialog).app-screen-shell.people-top-hidden>.panel>.head+.content{margin-top:0!important;padding-top:14px!important}
 body :is(#sector-view,.view,dialog,.dialog).app-screen-shell.people-content-narrow>.panel>.content>:not(.people-save-status){width:80%!important;margin-left:auto!important;margin-right:auto!important}
 body:not(.mobile-menu-visible):has(.view.app-screen-shell.show) .side{display:none!important}
@@ -210,7 +210,8 @@ body :is(dialog,.dialog).app-screen-shell>.panel{display:flex!important;flex-dir
 body :is(dialog,.dialog).app-screen-shell>.panel>.content{min-height:0;overflow-y:auto!important;flex:1 1 auto!important}
 /* Diálogos têm altura automática: a regra das telas (flex 1 1 0, especificidade de id) zerava o conteúdo. */
 body:is(.dark-theme,:not(.dark-theme)) :is(dialog,.dialog):not(#dialog-content-auto).app-screen-shell>.panel>.head+.content{flex:1 1 auto!important}
-body :is(dialog,.dialog).app-screen-shell>.panel>.head{margin:0!important;width:100%!important;max-width:100%!important;box-sizing:border-box;position:relative!important;top:auto!important;left:auto!important;right:auto!important;transform:none!important}
+body :is(dialog,.dialog).app-screen-shell>.panel>.head{box-sizing:border-box;position:relative!important;top:auto!important;left:auto!important;right:auto!important;transform:none!important}
+body :is(dialog,.dialog).app-screen-shell>.panel>.head:not(.cabecalho-cartao){margin:0!important;width:100%!important;max-width:100%!important} /* o cabeçalho em cartão solto (.cabecalho-cartao, compras.css) tem margem própria (Rodrigo, 11/12/2026) */
 body dialog.shell-dialog{position:fixed!important;inset:0!important;margin:0!important;width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;box-sizing:border-box}
 body :is(dialog,.dialog).app-screen-shell .people-bottom-header{width:100%;box-sizing:border-box}
 

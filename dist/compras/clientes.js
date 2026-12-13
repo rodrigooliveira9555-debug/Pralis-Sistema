@@ -101,11 +101,8 @@
     // compras-etapa: o mesmo espaço entre quadros das outras etapas (12 px).
     const box = el('div', 'compras-largo compras-etapa');
     secoes.forEach(([t, linhas]) => {
-      const fs = el('fieldset', 'compras-fieldset'); fs.append(el('legend', null, t));
-      const editar = aoEditar && aoEditar(t);
-      const dl = el('dl', 'profiles-info');
-      linhas.forEach(([k, v]) => dl.append(el('dt', null, k), el('dd', null, String(v))));
-      fs.append(dl); box.append(editar ? U.quadroComEditar(fs, t, editar) : fs);
+      const fs = el('fieldset', 'compras-fieldset compras-revisao'); fs.append(el('legend', null, t), U.listaDaRevisao(linhas));
+      const editar = aoEditar && aoEditar(t); box.append(editar ? U.quadroComEditar(fs, t, editar) : fs);
     });
     return box;
   };
@@ -118,6 +115,9 @@
       titulo: opcoes.previa ? 'Prévia — Novo cliente' : opcoes.externo ? 'Cadastro de cliente' : c ? 'Editar cliente' : 'Novo cliente', aoFechar: () => { if (opcoes.externo && !enviado) window.CicluzConviteLink.sairModoExterno(); }, ...cores(), largo: true, classe: 'compras-form-padrao', rotuloSalvar: 'Salvar Cliente',
       montar: (form, dlg) => {
         const v = c || {}; const e = v.endereco || {};
+        // Nome dentro do quadro (Rodrigo, 10/12/2026; por enquanto só neste cadastro): com o campo vazio e sem foco, a linha fica como
+        // sempre (nome à esquerda); ao tocar ou com informação, o nome encolhe para a linha de cima e a informação ocupa a linha toda.
+        const pintarRotulos = U.rotuloNoCampo(form);
         const C = window.CicluzConsultas;
         const tel = (valor) => mascara(entrada('tel', valor || '', { inputMode: 'numeric', placeholder: '(00) 00000-0000' }), CAD().mascaraTelefone);
         /* Campos (criados uma vez; mudam de lugar conforme a modalidade, então nada digitado se perde) */
@@ -148,7 +148,7 @@
         const sEnd = el('fieldset', 'compras-fieldset');
         sEnd.append(el('legend', null, 'Endereço'), endSw, campo('CEP', cep), campo('Rua / logradouro', rua), campo('Número', numero), campo('Complemento', complemento), campo('Bairro', bairro), campo('Cidade', cidade), campo('UF', uf), avisoCep);
         // Buscas já existentes (consultas-publicas.js): só preenchem o que está vazio e nunca trocam o que a pessoa digitou.
-        const completar = (pares) => pares.forEach(([alvo, valor]) => { if (valor && !alvo.value.trim()) alvo.value = valor; });
+        const completar = (pares) => { pares.forEach(([alvo, valor]) => { if (valor && !alvo.value.trim()) alvo.value = valor; }); pintarRotulos(); };
         const falha = { 'nao-encontrado': 'não encontrado', indisponivel: 'consulta indisponível agora' };
         let cepFeito = D.digitos(cep.value); let cnpjFeito = D.digitos(cnpj.value);
         const aoEnter = (buscar) => (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); buscar(true); } };
@@ -442,8 +442,8 @@
           corpo.replaceChildren(...passos);
           const nomes = D.etapasCliente(tipo, cadastro, { semContrato: !comContrato(), contratoPF: contratoPF(), semRevisao: Boolean(opcoes.externo || opcoes.previa) });
           if (nomes.length) {
-            barra = window.CicluzStepper.create({ steps: nomes.map((label) => ({ label })), current: 0, label: 'Etapas do cadastro do cliente', podeIr: (i) => Boolean(c) || Boolean(opcoes.previa) || i <= passo || conferir().slice(0, i).every((f) => !f), vigiar: form, onSelect: (i) => ir(i) }); // etapa liberada quando as anteriores estão completas (29/11/2026)
-            barraBox.replaceChildren(barra.el); mostrar(barraBox, true);
+            barra = window.CicluzStepper.create({ layout: 'anel', steps: nomes.map((label) => ({ label })), current: 0, label: 'Etapas do cadastro do cliente', podeIr: (i) => Boolean(c) || Boolean(opcoes.previa) || i <= passo || conferir().slice(0, i).every((f) => !f), vigiar: form, onSelect: (i) => ir(i) }); // etapa liberada quando as anteriores estão completas (29/11/2026)
+            barraBox.replaceChildren(barra.el); mostrar(barraBox, true); U.topoDoCartao(form);
           } else { barra = null; barraBox.replaceChildren(); mostrar(barraBox, false); } // sem barra, a caixa vazia não ocupa espaço entre os quadros
           ir(0);
         }
@@ -460,6 +460,7 @@
             if (contratoPF()) Object.assign(etapaDoBloco, { 'Endereço': 0, 'Contrato': 1 });
             revisao.replaceChildren(el('p', 'profiles-note', 'Confira os dados antes de salvar. Para corrigir, toque em Editar no bloco.'), dlDe(secoesCliente(registro()), (t) => (t in etapaDoBloco ? () => ir(etapaDoBloco[t]) : null)));
           }
+          pintarRotulos();
           U.subirAoTopo(barra ? barra.el : barraBox, form);
           nav.replaceChildren(...(etapas ? [passo > 0 && voltar, cancelar, (c || ultima) && salvarFim, !ultima && avancar] : [cancelar, salvarFim]).filter(Boolean));
         }
@@ -516,6 +517,7 @@
       const caminho = (typeof sections !== 'undefined' && sections[0] ? sections[0][0] : 'Entradas · Vendas') + ' / Cadastros Geral / VND - Clientes';
       tela = U.criarTela({ id: 'vnd-clientes', titulo: 'VND - Clientes', caminho, icone: 'cadastro', voltar: () => menuBack(0, 'Cadastros Geral')(), ...cores() });
       U.atalho(tela, 'Novo cliente', 'M12 5v14M5 12h14', () => editarCliente(), { criar: true });
+      U.topoDoCartao(tela.view); // mesmo cabeçalho do cadastro, só o principal (Rodrigo, 11/12/2026); liga também o padrão de referência
     }
     tela.ativar();
     render();
@@ -530,17 +532,24 @@
     const ativos = todos.filter((c) => c.situacao !== 'inativo').length;
     const ponta = U.pontaDaLista(ativos, ativos + (ativos === 1 ? ' cliente ativo' : ' clientes ativos'));
     const sec = U.secao('Clientes', undefined, ponta);
-    sec.querySelector('.compras-secao-cab h3').replaceChildren(U.botaoTitulo('Novo Cliente', 'Cadastrar cliente', () => editarCliente()), ...(window.CicluzConviteLink ? [window.CicluzConviteLink.botao({ rotuloModelo: 'Tipo de cliente', modelos: MODELOS_LINK.filter((m) => m.id === 'pf-simples' || m.id === 'pj-completo').map((m) => ({ id: m.id, titulo: nomeDe(D.TIPOS_PESSOA_CLIENTE, m.modelo.tipoPessoa) })), visualizar: (id) => editarCliente(null, { modelo: MODELOS_LINK.find((m) => m.id === id).modelo, previa: true }) })] : []));
+    U.secaoComFaixa(sec); // barra de botões no cartão claro sob o cabeçalho e a tabela em quadro próprio, como o cadastro (Rodrigo, 11/12/2026)
+    sec.querySelector('.compras-secao-cab h3').replaceChildren(U.botaoTitulo('Novo Cliente', 'Cadastrar cliente', () => editarCliente()), ...(window.CicluzConviteLink ? [window.CicluzConviteLink.botao({ emFolhas: true, rotuloModelo: 'Tipo de cliente', modelos: MODELOS_LINK.filter((m) => m.id === 'pf-simples' || m.id === 'pj-completo').map((m) => ({ id: m.id, titulo: nomeDe(D.TIPOS_PESSOA_CLIENTE, m.modelo.tipoPessoa) })), visualizar: (id) => editarCliente(null, { modelo: MODELOS_LINK.find((m) => m.id === id).modelo, previa: true }) })] : []));
     sec.append(linhas);
     if (!lista.length) linhas.append(U.vazio(busca ? 'Nenhum cliente encontrado.' : 'Nenhum cliente cadastrado.', busca ? '' : 'Use "Novo Cliente" para cadastrar Pessoa Física ou Jurídica.'));
     else {
       const cab = U.cabecalhoColunas('grade-cliente', [
         { chave: 'nome', rotulo: 'Cliente' }, { chave: 'tipo', rotulo: 'Tipo de cliente', ocultavel: true },
         { chave: 'whatsapp', rotulo: 'WhatsApp', ocultavel: true }, { chave: 'email', rotulo: 'E-mail', ocultavel: true }, { chave: 'estado', rotulo: 'Situação' },
-      ], { lista: linhas, preferencia: 'cicluz-clientes-colunas' });
-      linhas.append(cab); ponta.append(cab.botaoGeral);
+      ], { lista: sec, preferencia: 'cicluz-clientes-colunas' });
+      // Os títulos das colunas ficam no cartão de cima, junto dos botões (Rodrigo, 13/12/2026); andam para o lado junto com a lista.
+      const colunasNoCartao = el('div', 'compras-colunas-no-cartao'); colunasNoCartao.append(cab);
+      sec.querySelector('.compras-secao-cab').append(colunasNoCartao);
+      linhas.addEventListener('scroll', () => { colunasNoCartao.scrollLeft = linhas.scrollLeft; }, { passive: true });
+      ponta.append(cab.botaoGeral);
       lista.forEach((c) => linhas.append(linhaCliente(c, linhas)));
     }
+    // Fixo / Solto na ponta direita do cartão, antes da contagem, o mesmo das etapas, também com a lista vazia (Rodrigo, 13/12/2026).
+    if (window.CicluzStepper && CicluzStepper.botaoFixar) { const fixar = CicluzStepper.botaoFixar(sec); ponta.prepend(fixar); requestAnimationFrame(fixar.pintar); }
     tela.body.replaceChildren(caixa, U.infoDaLista(sec, todos.length + ' cliente(s). Um toque na linha mostra os dados; dois toques abrem o cadastro para editar. Cliente não é excluído: use a seta da linha para desativar.', 'clientes'));
   }
   function linhaCliente(c, linhas) {

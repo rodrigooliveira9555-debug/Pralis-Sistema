@@ -75,9 +75,7 @@
   function render() {
     if (!tela) return; // cadastrado de dentro do contrato, sem a tela ter sido aberta
     const itens = [...lista()].sort((a, b) => (a.inicio < b.inicio ? 1 : -1)); const v = vigente();
-    const ponta = U.pontaDaLista(itens.length, itens.length + (itens.length === 1 ? ' valor cadastrado' : ' valores cadastrados'));
-    const sec = U.secao('Salário mínimo', undefined, ponta);
-    sec.querySelector('.compras-secao-cab h3').replaceChildren(U.botaoTitulo('Novo Valor', 'Cadastrar um valor do salário mínimo', () => editar(null)));
+    const sec = U.faixaDaLista(U.secao('Salário mínimo'), { botoes: [U.botaoTitulo('Novo Valor', 'Cadastrar um valor do salário mínimo', () => editar(null))], quantidade: itens.length, descricao: itens.length + (itens.length === 1 ? ' valor cadastrado' : ' valores cadastrados') });
     const linhas = el('div', 'compras-lista');
     if (!itens.length) linhas.append(U.vazio('Nenhum valor cadastrado.', 'Cadastre o valor em vigor e a data em que ele começou a valer.'));
     itens.forEach((x) => {
@@ -90,11 +88,12 @@
     });
     sec.append(linhas);
     const alerta = D.alertaSalarioMinimo(lista(), hoje()); const aviso = alerta ? el('p', 'people-alert', alerta) : null; if (aviso) aviso.setAttribute('role', 'alert');
-    tela.body.replaceChildren(...(aviso ? [aviso] : []), U.nota(v ? 'Vigente hoje: ' + dinheiro(v.valorCentavos) + ' (desde ' + dataBR(v.inicio) + '). É a base dos contratos com referência do salário mínimo.'
-      : 'Nenhum salário mínimo em vigor. Sem ele, o contrato com referência do salário mínimo não calcula o valor.'), sec);
+    // A situação de hoje (muda com os dados) fica embaixo do quadro: o "!" do cartão é para a explicação fixa da tela.
+    tela.body.replaceChildren(...(aviso ? [aviso] : []), sec, U.nota(v ? 'Vigente hoje: ' + dinheiro(v.valorCentavos) + ' (desde ' + dataBR(v.inicio) + '). É a base dos contratos com referência do salário mínimo.'
+      : 'Nenhum salário mínimo em vigor. Sem ele, o contrato com referência do salário mínimo não calcula o valor.'));
   }
   function abrir() {
-    if (!tela) tela = A.criarTela({ id: 'acessos-salario-minimo', titulo: 'Salário Mínimo Vigente', tela: 'salario-minimo' });
+    if (!tela) { tela = A.criarTela({ id: 'acessos-salario-minimo', titulo: 'Salário Mínimo Vigente', tela: 'salario-minimo' }); U.topoDoCartao(tela.view); } // padrão de referência do Design System (13/12/2026)
     tela.ativar();
     render();
   }

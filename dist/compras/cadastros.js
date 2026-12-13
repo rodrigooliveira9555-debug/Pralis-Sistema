@@ -158,8 +158,24 @@
     const painel = el('div', 'compras-escolha-painel compras-aniv-painel'); painel.setAttribute('role', 'dialog'); painel.setAttribute('aria-label', nomeCampo + ': dia e mês');
     const gradeMes = el('div', 'compras-grade-escolha em-4'); const gradeDia = el('div', 'compras-grade-escolha em-7');
     // Ordem do campo: primeiro o dia, depois o mês (pedido do Rodrigo, 17/11/2026).
-    painel.append(el('span', 'compras-rotulo', 'Dia'), gradeDia, el('span', 'compras-rotulo', 'Mês'), gradeMes);
-    const abrir = U.flutuante(caixa, painel);
+    const rotuloDia = el('span', 'compras-rotulo', 'Dia'); const rotuloMes = el('span', 'compras-rotulo', 'Mês');
+    painel.append(rotuloDia, gradeDia, rotuloMes, gradeMes);
+    // Segundo modelo (Rodrigo, 10/12/2026; só na folha): a roleta, uma coluna para o dia e outra para o mês, que se arrastam.
+    const doisDig = (n) => String(n).padStart(2, '0');
+    const roleta = U.roletaDeColunas([
+      { titulo: 'Dia', valores: Array.from({ length: 31 }, (_, i) => doisDig(i + 1)), nome: (v) => 'Dia ' + Number(v), pegar: () => dia, por: (v) => { dia = v; mexeu = true; pelaMetade = false; } },
+      { titulo: 'Mês', valores: MESES_CURTOS.map((_, i) => doisDig(i + 1)), textos: MESES_CURTOS, nome: (v) => MESES_LONGOS[Number(v) - 1], pegar: () => mes,
+        por: (v) => { mes = v; mexeu = true; pelaMetade = false; const t = DIAS_DO_MES[Number(v) - 1] || 31; if (dia && Number(dia) > t) dia = doisDig(t); },
+        aoTocar: () => { if (dia) { fechar(); return true; } return false; } },
+    ], { aoMudar: () => { pintar(); roleta.marcar(); }, aoEnter: () => fechar() });
+    const vistaRoleta = el('div', 'compras-aniv-roleta'); vistaRoleta.append(roleta.cabecalho, roleta.rodas); vistaRoleta.hidden = true;
+    painel.append(vistaRoleta);
+    const aplicarModo = () => {
+      const naRoleta = painel.classList.contains('compras-folha') && U.modoData() === 'roleta';
+      [rotuloDia, gradeDia, rotuloMes, gradeMes].forEach((e) => { e.hidden = naRoleta; }); vistaRoleta.hidden = !naRoleta;
+      if (naRoleta) { roleta.marcar(); roleta.posicionar(); }
+    };
+    const abrir = U.flutuante(caixa, painel, { cabecalhoExtra: U.botoesModoData(aplicarModo), aoAbrir: aplicarModo });
     const resumo = el('small', 'profiles-note'); resumo.setAttribute('aria-live', 'polite');
     const no = el('div', 'compras-campo compras-aniv');
     no.append(el('span', 'compras-rotulo', rotulo), caixa, painel, resumo);
@@ -180,12 +196,19 @@
     function pintar(escreve = true) {
       if (escreve) input.value = escrito();
       const v = valor();
-      resumo.textContent = D.aniversarioRuim(v) || (dia && mes ? Number(dia) + ' de ' + MESES_LONGOS[Number(mes) - 1].toLowerCase() : '');
+      // Só o dia ou só o mês não vale (Rodrigo, 11/12/2026): o campo fica inválido na hora e o aviso aparece embaixo da linha.
+      const erro = D.aniversarioRuim(v);
+      resumo.textContent = erro ? '' : dia && mes ? Number(dia) + ' de ' + MESES_LONGOS[Number(mes) - 1].toLowerCase() : '';
+      U.avisoNoCampo(no, erro); input.setCustomValidity(erro);
+      if (erro) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
       gradeMes.replaceChildren(...MESES_CURTOS.map((m, i) => { const n = String(i + 1).padStart(2, '0'); return celula(m, n === mes, MESES_LONGOS[i], () => { mes = n; mexeu = true; pelaMetade = false; pintar(); if (dia && !D.aniversarioRuim(valor())) fechar(); }); }));
       const total = mes ? DIAS_DO_MES[Number(mes) - 1] || 31 : 31;
       gradeDia.replaceChildren(...Array.from({ length: total }, (_, i) => { const n = String(i + 1).padStart(2, '0'); return celula(String(i + 1), n === dia, 'Dia ' + (i + 1), () => { dia = n; mexeu = true; pelaMetade = false; pintar(); if (mes) fechar(); }); }));
     }
-    const fechar = () => { abrir(false); input.focus(); input.dispatchEvent(new Event('change', { bubbles: true })); };
+    // Na folha (piloto do cadastro de cliente): o dia e o mês escolhidos ficam à vista, marcados, por um instante antes de fechar.
+    let pausa = null;
+    const fechar = () => { if (painel.classList.contains('compras-folha') && !pausa) { pausa = setTimeout(() => { pausa = null; if (!painel.hidden) fecharJa(); }, 280); return; } if (!pausa) fecharJa(); };
+    const fecharJa = () => { abrir(false); input.focus(); input.dispatchEvent(new Event('change', { bubbles: true })); };
     // Máscara DD/MM: só números; a barra entra sozinha depois do dia.
     input.addEventListener('input', () => {
       const d = input.value.split('').filter((c) => c >= '0' && c <= '9').join('').slice(0, 4);
@@ -289,14 +312,20 @@
         const destino = canal === 'link' ? '' : enderecoDoCanal(canal, c.texto);
         // WhatsApp abre em outra aba por um link comum (U.abrirFora).
         // Se o navegador barrar por ter passado tempo desde o toque, fica o botão "Abrir no WhatsApp". O sistema nunca sai desta página.
-        if (canal === 'whatsapp') U.abrirFora(destino); else if (destino) location.href = destino;
-        aviso.textContent = 'Link gerado: vale até ' + quando(c.expiraEm) + ' e para um cadastro só.' + (canal === 'link' ? '' : ' Se o aplicativo não abriu, use os botões abaixo.');
+        // Com áudio gravado (Rodrigo, 13/12/2026): vai pela tela de compartilhar do aparelho, com o texto e o link. Depois da espera do servidor o
+        // aparelho pode pedir um toque novo: aí aparece o botão "Compartilhar com o áudio". No computador o áudio é baixado e o canal abre como sempre.
+        const audio = canal === 'link' ? null : mensagem.audio();
+        const abrirCanal = () => { if (canal === 'whatsapp') U.abrirFora(destino); else if (destino) location.href = destino; };
+        const r = audio ? await U.compartilharComAudio(c.texto, audio, abrirCanal) : '';
+        if (!audio) abrirCanal();
+        aviso.textContent = 'Link gerado: vale até ' + quando(c.expiraEm) + ' e para um cadastro só.' + (r === 'baixado' ? ' O áudio foi baixado: anexe-o na conversa.' : r === 'compartilhado' ? ' Link e áudio compartilhados.' : r === 'cancelado' ? ' Compartilhamento cancelado.' : canal === 'link' ? '' : ' Se o aplicativo não abriu, use os botões abaixo.');
         const copiar = botao('Copiar link', async () => {
           try { await navigator.clipboard.writeText(c.url); aviso.textContent = 'Link copiado. Vale até ' + quando(c.expiraEm) + ' e para um cadastro só.'; } catch (e) { aviso.textContent = c.url; }
         });
         const abrir = el('a', 'btn secondary', 'Abrir no ' + NOME_CANAL[canal]);
         abrir.href = destino; abrir.target = '_blank'; abrir.rel = 'noopener noreferrer';
-        saida.replaceChildren(copiar, ...(destino ? [abrir] : []));
+        const comAudio = r === 'precisa-toque' || r === 'cancelado' ? [botao('Compartilhar com o áudio', () => U.compartilharComAudio(c.texto, audio))] : [];
+        saida.replaceChildren(copiar, ...comAudio, ...(destino ? [abrir] : []));
         if (canal === 'link') copiar.click();
         carregarConvites(true);
       } catch (e) {
@@ -304,7 +333,7 @@
       } finally { ocupado = false; }
     }
     return U.botaoEnviar({
-      dica: 'Enviar link para cadastro', campos: [...prazo.campos, mensagem.campo], depois: [botao('Só gerar e copiar o link', () => gerar('link')), saida, aviso],
+      dica: 'Enviar link para cadastro', campos: [...prazo.campos, ...mensagem.campos], depois: [botao('Só gerar e copiar o link', () => gerar('link')), saida, aviso],
       aoCanal: (id) => gerar(id),
     });
   }
@@ -422,6 +451,7 @@
     if (!telasF[origemF]) {
       const t = U.criarTela({ id: o.id, titulo: o.titulo, caminho: o.caminho, icone: 'fornecedor', voltar: o.voltar, cor: o.cor, corTexto: o.corTexto });
       U.atalho(t, 'Novo fornecedor', 'M12 5v14M5 12h14', () => editarFornecedor(), { criar: true });
+      U.topoDoCartao(t.view); // mesmo cabeçalho do cadastro (Design System)
       telasF[origemF] = t;
     }
     telasF[origemF].ativar();
@@ -453,6 +483,7 @@
     const ativos = S.dados.fornecedores.filter((f) => f.situacao === 'ativo').length;
     const ponta = U.pontaDaLista(ativos, ativos + (ativos === 1 ? ' fornecedor ativo' : ' fornecedores ativos'));
     const sec = U.secao('Fornecedores', undefined, ponta);
+    U.secaoComFaixa(sec); // barra de botões no cartão claro e a tabela em quadro próprio (Design System)
     sec.querySelector('.compras-secao-cab h3').replaceChildren(U.botaoTitulo('Novo Fornecedor', 'Cadastrar fornecedor', () => editarFornecedor()), botaoEnviarConvite(), ...(window.CicluzContratos ? [U.botaoTitulo('Contratos', 'Tipos de contrato (modelos)', () => window.CicluzContratos.abrirModelos({ cores: coresF() }), U.ICONES.contrato || undefined)] : []));
     sec.append(linhas);
     if (!lista.length) linhas.append(U.vazio(buscaF[origemF] ? 'Nenhum fornecedor encontrado.' : 'Nenhum fornecedor cadastrado.'));
@@ -494,10 +525,12 @@
     });
     caixaConvites = el('div', 'compras-convites-caixa');
     caixaConvites.append(...secaoConvites());
+    // O cartão da lista vem primeiro, colado no cabeçalho, e os cadastros recebidos logo depois (13/12/2026). Com os recebidos em cima, a
+    // faixa colorida atrás do cartão subia por cima dos botões Recusar e Aprovar e revisar, e o toque não chegava neles.
     tela.body.replaceChildren(
       busca,
-      caixaConvites,
       U.infoDaLista(sec, lista.length + ' fornecedor(es), os mesmos em Despesas e em Mercadorias. ' + (incompletos ? incompletos + ' ativo(s) com cadastro a completar (toque para editar). ' : '') + (semWhats ? semWhats + ' ativo(s) sem WhatsApp válido não podem receber cotação. ' : '') + 'Fornecedor já usado em cotação, pedido, compra ou peça não é excluído: a lixeira inativa.', 'fornecedores'),
+      caixaConvites,
     );
   }
   const contar = D.contarVinculos;
@@ -574,12 +607,14 @@
         const telefone = (v) => aplicarMascara(entrada('tel', v || '', { inputMode: 'numeric', placeholder: '(00) 00000-0000' }), mascaraTelefone);
         // display, não hidden: o .compras-campo e o fieldset definem display e venceriam o atributo.
         const mostrar = (no, sim) => { no.style.display = sim ? '' : 'none'; };
+        // Padrão do cadastro (Design System, Rodrigo 11/12/2026): nome dentro do quadro, escolhas na folha de baixo, chave tocável na linha.
+        const pintarRotulos = U.rotuloNoCampo(form);
 
         /* ----- Etapa 1: dados da empresa ----- */
         const s1 = el('fieldset', 'compras-fieldset');
         s1.append(el('legend', null, 'Dados da empresa'));
         // Mesmo quadro branco da "Situação do fornecedor" (mesmas classes), com os cartões dentro (pedido do Rodrigo).
-        const catBox = el('div', 'account-status compras-situacao-quadro');
+        const catBox = el('div', 'account-status compras-situacao-quadro compras-tipo-pessoa'); // nome em cima e cartões lado a lado, como o Tipo de cliente
         // Categoria em cartões (desenho escolhido pelo Rodrigo): o mesmo ícone e a mesma cor da lista, por categoria
         // (Produto = MER - Fornecedores em verde; Serviço = DES - Fornecedores em vermelho), seja qual for a tela de entrada.
         const desenhoCat = {
@@ -610,7 +645,7 @@
         const regimeCampo = campo('Regime tributário', regime);
         const cpf = aplicarMascara(entrada('text', tipoInicial === 'fisica' ? f?.documento || '' : '', { inputMode: 'numeric', placeholder: '000.000.000-00', maxLength: 14 }), R().cpfMask);
         const cpfCampo = campo('CPF *', cpf);
-        const tipoBox = el('div', 'account-status compras-situacao-quadro');
+        const tipoBox = el('div', 'account-status compras-situacao-quadro compras-tipo-pessoa');
         const tipoOpcoes = U.cartoesEscolha({
           // Mesmo desenho do "Tipo de cliente" (18/11/2026, Rodrigo): "PF - Pessoa Física" e "PJ - Pessoa Jurídica", sem linha de detalhe.
           rotulo: 'Tipo de fornecedor', multiplo: false,
@@ -688,6 +723,7 @@
             if (campoAlvo.value) daConsulta.set(campoAlvo, campoAlvo.value); else daConsulta.delete(campoAlvo);
             if (campoAlvo.value !== antes) (campoAlvo.value ? feitos : limpos).push(nomeCampoAlvo);
           });
+          pintarRotulos();
           return { feitos, limpos };
         };
         const resumo = (r) => (r.limpos.length ? ' Esvaziado, por ser da consulta anterior: ' + r.limpos.join(', ') + '.' : '');
@@ -1156,7 +1192,7 @@
         const cancelar = botao('Cancelar', () => dlg.close(), 'btn secondary footer-cancel-accent');
         const nav = el('div', 'compras-form-rodape compras-etapas-nav');
         // Para a frente pelo Avançar (confere a etapa) ou pela barra, quando as etapas anteriores estão completas (29/11/2026); na edição, qualquer etapa.
-        barra = window.CicluzStepper.create({ steps: etapas(), current: 0, label: 'Etapas do cadastro do fornecedor', podeIr: (i) => Boolean(f) || i <= atual || faltasDaSequencia().slice(0, i).every((x) => !x), vigiar: form, onSelect: (i) => ir(i) }); // etapa liberada quando as anteriores estão completas (29/11/2026)
+        barra = window.CicluzStepper.create({ layout: 'cartao', steps: etapas(), current: 0, label: 'Etapas do cadastro do fornecedor', podeIr: (i) => Boolean(f) || i <= atual || faltasDaSequencia().slice(0, i).every((x) => !x), vigiar: form, onSelect: (i) => ir(i) }); // etapa liberada quando as anteriores estão completas (29/11/2026)
         function ir(i) {
           const ordem = seq();
           atual = Math.max(0, Math.min(ordem.length - 1, i));
@@ -1173,6 +1209,7 @@
           nav.replaceChildren(...[atual > 0 && voltar, cancelar, (f || ultima) && salvarFim, !ultima && avancar].filter(Boolean));
           const foco = quadroAtual().querySelector('input:not([type=checkbox]):not([readonly]),select');
           if (foco && form.isConnected) foco.focus({ preventScroll: true });
+          pintarRotulos();
           U.subirAoTopo(barra.el, form);
         }
         pintarVendedor();
@@ -1212,6 +1249,7 @@
           };
         }
         form.append(barra.el, ...quadros, erroEtapa, nav);
+        U.topoDoCartao(form); // cabeçalho de ponta a ponta com o cartão de etapas (Design System)
         // Fornecedor já cadastrado abre na Revisão dos dados, como em Dados da Empresa (18/11/2026, Rodrigo): confere tudo e usa o Editar do bloco. Novo começa na 1ª etapa.
         ir(f ? seq().length - 1 : 0);
         // Produtos marcados agora (categoria Produto): viram vínculo no mesmo catálogo do Compras ao salvar.

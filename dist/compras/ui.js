@@ -440,14 +440,31 @@
       resumo.replaceChildren(...(it.html || it.sigla ? [ic] : []), tx);
     };
     const fora = (e) => { if (!linha.contains(e.target)) abrir(false); };
+    // No cadastro piloto (Rodrigo, 10/12/2026), a lista abre na FOLHA que sobe de baixo, como a UF: cabeçalho com X, nome e check; a busca parada
+    // e só as opções rolam. A folha fica dentro da linha (o toque nela não conta como "fora").
+    let folha = null;
+    const naFolha = () => {
+      if (!emFolha(linha)) return false;
+      if (!folha) {
+        const titulo = tituloDaLinha(linha, rotulo);
+        const sair = () => { abrir(false); abre.focus(); };
+        const caixa = el('div', 'compras-folha-caixa'); caixa.setAttribute('role', 'dialog'); caixa.setAttribute('aria-label', titulo);
+        caixa.append(cabecalhoFolha(titulo, { aoFechar: sair, aoConfirmar: sair }), lista);
+        folha = el('div', 'compras-folha'); folha.hidden = true; folha.append(caixa);
+        folha.addEventListener('pointerdown', (e) => { if (e.target === folha) { e.preventDefault(); sair(); } });
+        linha.append(folha);
+      }
+      return true;
+    };
     function abrir(sim) {
+      if (naFolha()) folha.hidden = !sim;
       if (sim) {
         termo = ''; barra.busca.value = '';
         // Abre o caminho até o escolhido (o grupo do subgrupo marcado).
         const pais = new Map(todos().map(([i, p]) => [i.id, p])); let p = varios ? null : pais.get(atual); while (p) { abertos.add(p.id); p = pais.get(p.id); }
         desenhar();
       }
-      lista.hidden = !sim; if (sim) { const m = lista.querySelector('[aria-checked=true]'); if (m) lista.scrollTop = Math.max(0, m.offsetTop - lista.clientHeight / 2); }
+      lista.hidden = !sim; if (sim) { const rolo = folha && !folha.hidden ? caixaItens : lista; const m = lista.querySelector('[aria-checked=true]'); if (m) rolo.scrollTop = Math.max(0, m.offsetTop - rolo.offsetTop - rolo.clientHeight / 2); }
       abre.setAttribute('aria-expanded', String(sim)); (soControle ? linha.parentElement || linha : linha).classList.toggle('aberto', sim);
       document.removeEventListener('pointerdown', fora, true); if (sim) document.addEventListener('pointerdown', fora, true);
     }
@@ -456,7 +473,7 @@
       const casa = (i) => !termo || dobrar(i.nome + ' ' + (i.detalhe || '')).includes(termo) || (i.filhos || []).some(casa);
       const linhas = (i, nivel) => {
         const temF = (i.filhos || []).length > 0; const aberto = temF && (Boolean(termo) || abertos.has(i.id)); const pode = i.selecionavel !== false;
-        const b = itemDeEscolha({ ...i, marcado: marcado(i.id), papel: varios ? 'checkbox' : 'radio', aoEscolher: () => { if (!pode) { alternar(i.id); return; } if (varios) { linha.value = marcado(i.id) ? atual.filter((x) => x !== i.id) : [...atual, i.id]; desenhar(); return; } linha.value = i.id; abrir(false); abre.focus(); } });
+        const b = itemDeEscolha({ ...i, marcado: marcado(i.id), papel: varios ? 'checkbox' : 'radio', aoEscolher: () => { if (!pode) { alternar(i.id); return; } if (varios) { linha.value = marcado(i.id) ? atual.filter((x) => x !== i.id) : [...atual, i.id]; desenhar(); return; } linha.value = i.id; if (folha && !folha.hidden) { desenhar(); setTimeout(() => { abrir(false); abre.focus(); }, PAUSA_DO_CHECK); return; } abrir(false); abre.focus(); } });
         b.style.setProperty('--nivel', String(nivel));
         if (temF) {
           b.classList.add('tem-filhos'); const seta = b.querySelector('.compras-hier-seta'); seta.classList.toggle('aberto', aberto);
@@ -494,12 +511,45 @@
     Object.assign(i, extra);
     return i;
   }
+  /**
+   * Barra de escolha (Rodrigo, 13/12/2026): pílula cinza de 30, de ponta a ponta, com as opções lado a lado; a marca na cor da origem anda até a
+   * opção tocada. Fica por cima de um <select> (fora da tela) que continua guardando o valor e avisando a troca ("change"), então quem lê o
+   * select não muda. curtos: { valor: 'texto na barra' } quando o nome da opção é longo demais (o nome inteiro vai para o leitor de tela).
+   */
+  function barraDeEscolha(sel, curtos = {}) {
+    const barra = el('div', 'compras-barra-escolha'); barra.setAttribute('role', 'radiogroup');
+    const marca = el('span', 'compras-barra-marca'); marca.setAttribute('aria-hidden', 'true');
+    const botoes = [...sel.options].filter((o) => o.value !== '').map((o) => {
+      const b = el('button', 'compras-barra-opcao', curtos[o.value] || o.textContent); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.valor = o.value;
+      if (curtos[o.value]) b.setAttribute('aria-label', o.textContent);
+      b.onclick = () => { if (sel.value !== o.value) { sel.value = o.value; sel.dispatchEvent(new Event('change')); } pintar(); };
+      return b;
+    });
+    barra.append(marca, ...botoes);
+    function pintar() {
+      botoes.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.valor === sel.value)));
+      const b = botoes.find((x) => x.dataset.valor === sel.value); marca.hidden = !b;
+      if (b) { barra.style.setProperty('--marca-y', b.offsetTop + 'px'); barra.style.setProperty('--marca-x', b.offsetLeft + 'px'); barra.style.setProperty('--marca-w', b.offsetWidth + 'px'); }
+    }
+    sel.addEventListener('change', pintar);
+    if (window.ResizeObserver) new ResizeObserver(pintar).observe(barra);
+    pintar();
+    return barra;
+  }
+  /** Linha do cadastro com a barra de escolha: ícone e nome em cima, a barra de ponta a ponta embaixo. */
+  function campoEmBarra(rotulo, sel, curtos) {
+    const l = el('div', 'compras-campo compras-campo-barra'); const barra = barraDeEscolha(sel, curtos); barra.setAttribute('aria-label', rotulo);
+    l.append(novoIconeDoCampo(rotulo), el('span', 'compras-rotulo', rotulo), barra);
+    return l;
+  }
   function seletor(opcoes, valor = '', vazioTexto) {
     const s = el('select');
     if (vazioTexto !== undefined) s.add(new Option(vazioTexto, ''));
-    opcoes.forEach((o) => s.add(Array.isArray(o) ? new Option(o[1], o[0]) : new Option(o, o)));
+    // Lista de estados (Rodrigo, 10/12/2026): a sigla, tracinho e o nome por extenso ("SP - São Paulo"); o valor gravado continua só a sigla.
+    const deUf = opcoes.length > 0 && opcoes.every((o) => BANDEIRAS_UF[Array.isArray(o) ? o[0] : o]);
+    opcoes.forEach((o) => s.add(Array.isArray(o) ? new Option(o[1], o[0]) : new Option(deUf && NOMES_UF[o] ? o + ' - ' + NOMES_UF[o] : o, o)));
     s.value = valor == null ? '' : valor;
-    if (opcoes.length && opcoes.every((o) => BANDEIRAS_UF[Array.isArray(o) ? o[0] : o])) seloNaSelecao(s);
+    if (deUf) seloNaSelecao(s);
     return s;
   }
   /** O escolhido aparece com o selo (a bandeira da UF) antes do nome, como nas outras escolhas; acompanha a troca pela lista e a feita por código (CEP, CNPJ). */
@@ -647,10 +697,47 @@
     // Lugar do botão: o início do lado esquerdo do cabeçalho (o h3, que agrupa o botão Novo), ou o próprio cabeçalho quando não há h3.
     const inicio = cab && (cab.querySelector(':scope > h3') || cab);
     // Só um dos dois existe na tela: a linha aberta ou o botão no cabeçalho (o outro sai da página).
-    const pintar = (oculta) => { if (oculta && inicio) { linha.remove(); inicio.prepend(abrir); } else { abrir.remove(); sec.prepend(linha); } };
+    // Na seção em faixa (lista no padrão do cadastro), a linha abre dentro do cartão dos botões, acima deles (Rodrigo, 11/12/2026).
+    const pintar = (oculta) => { if (oculta && inicio) { linha.remove(); inicio.prepend(abrir); } else { abrir.remove(); (sec.classList.contains('secao-faixa') && cab ? cab : sec).prepend(linha); } };
     fechar.onclick = () => { pintar(true); guardar(true); abrir.focus(); };
     abrir.onclick = () => { pintar(false); guardar(false); fechar.focus(); };
     pintar(lidas().includes(chave));
+    return sec;
+  }
+  /**
+   * Lista no padrão do Design System (a de VND - Clientes): o cartão claro sob o cabeçalho com os botões da lista (ou o título, quando não há
+   * botão) e a quantidade no círculo da ponta; o que vem depois do cabeçalho da seção fica no quadro da lista. A tela chama U.topoDoCartao(view)
+   * uma vez e põe esta seção primeiro no corpo (o cartão encosta no cabeçalho). botoes: U.botaoTitulo(...).
+   */
+  /**
+   * Seção com o cartão claro grudado no topo (secao-faixa). Fonte única (13/12/2026): além da classe, a área que rola reserva em cima a altura
+   * do cartão (scroll-padding-top), para que um botão levado até a vista (pelo teclado, por um aviso ou por um teste) não fique escondido
+   * embaixo do cartão, onde o toque não chega. A reserva acompanha a altura do cartão (que muda com o aviso aberto ou fechado).
+   */
+  function secaoComFaixa(sec) {
+    sec.classList.add('secao-faixa');
+    if (sec.dataset.reservaFaixa || !window.ResizeObserver) return sec;
+    sec.dataset.reservaFaixa = '1';
+    const medir = () => {
+      const cab = sec.querySelector(':scope > .compras-secao-cab'); if (!cab || !sec.isConnected) return;
+      let rola = sec.parentElement; while (rola && !/(auto|scroll)/.test(getComputedStyle(rola).overflowY)) rola = rola.parentElement;
+      if (!rola) return;
+      const topo = (parseFloat(getComputedStyle(cab).top) || 0) + (parseFloat(getComputedStyle(rola).paddingTop) || 0);
+      rola.style.scrollPaddingTop = Math.max(0, Math.round(topo + cab.offsetHeight + 12)) + 'px';
+    };
+    const obs = new ResizeObserver(medir);
+    const ligar = () => { const cab = sec.querySelector(':scope > .compras-secao-cab'); if (cab) obs.observe(cab); obs.observe(sec); };
+    // A seção costuma ser montada antes de entrar na tela: espera até 5 s por ela.
+    const esperar = (n) => { if (sec.isConnected) ligar(); else if (n < 50) setTimeout(() => esperar(n + 1), 100); };
+    esperar(0);
+    return sec;
+  }
+  function faixaDaLista(sec, { botoes = [], quantidade, descricao } = {}) {
+    secaoComFaixa(sec);
+    const cab = sec.querySelector(':scope > .compras-secao-cab'); const h3 = cab.querySelector(':scope > h3');
+    const conta = h3.querySelector(':scope > .compras-conta'); if (conta) conta.remove();
+    if (botoes.length) h3.replaceChildren(...botoes);
+    if (quantidade !== undefined) cab.append(pontaDaLista(quantidade, descricao || String(quantidade)));
     return sec;
   }
   function pontaDaLista(quantidade, descricao) {
@@ -981,22 +1068,47 @@
       quadro.append(...nos.slice(a, b + 1));
     });
   }
-  function dialogo({ titulo, subtitulo, montar, salvar, rotuloSalvar = 'Salvar', largo = false, aoFechar, cor = COR, corTexto = COR_TEXTO, classe = '', quadro }) {
-    const d = el('dialog', 'location-dialog profiles-dialog compras-dialog' + (largo ? ' largo' : '') + (classe ? ' ' + classe : ''));
+  let ultimoToque = null; let ultimoToqueEm = 0;
+  document.addEventListener('pointerdown', (e) => { ultimoToque = e.target; ultimoToqueEm = Date.now(); }, true);
+  function origemDaFolha() {
+    const a = document.activeElement;
+    if (emFolha(a)) return a;
+    return ultimoToque && ultimoToque.isConnected && Date.now() - ultimoToqueEm < 1500 && emFolha(ultimoToque) ? ultimoToque : null;
+  }
+  function dialogo({ titulo, subtitulo, montar, salvar, rotuloSalvar = 'Salvar', largo = false, aoFechar, cor = COR, corTexto = COR_TEXTO, classe = '', quadro, padrao = false }) {
+    // Aberta a partir do cadastro piloto (Rodrigo, 10/12/2026: "estoura igual os outros"), a janela vira a FOLHA que sobe de baixo, dentro da
+    // janela de onde veio: cabeçalho com X (= Cancelar/Fechar), o nome e o check (= Salvar). Fora do piloto, nada muda.
+    const origem = origemDaFolha();
+    // Só vira folha dentro de janela ABERTA: quem fecha a janela e abre outra em seguida (ex.: Pedido urgente com os pendentes) abre a nova solta.
+    const casa = origem && origem.closest('dialog[open]');
+    const comoFolha = Boolean(casa);
+    const d = comoFolha ? el('div', 'compras-folha compras-dialogo-folha' + (classe ? ' ' + classe : '')) : el('dialog', 'location-dialog profiles-dialog compras-dialog' + (largo ? ' largo' : '') + (classe ? ' ' + classe : ''));
     d.style.setProperty('--menu-accent', cor);
     d.style.setProperty('--dialog-accent', cor);
     d.style.setProperty('--panel-text', corTexto);
-    const h = el('h2', null, titulo);
-    d.append(h);
-    // Padrão das telas de edição: o título sempre vem com o caminho de navegação logo abaixo (como no Cadastro da conta).
-    const caminho = subtitulo || (document.getElementById('crumb') || {}).textContent || '';
-    if (caminho) d.append(el('p', 'compras-dialog-sub', typeof rotuloMenu === 'function' ? rotuloMenu(caminho) : caminho));
+    const caixa = comoFolha ? el('div', 'compras-folha-caixa') : d;
+    if (comoFolha) {
+      caixa.setAttribute('role', 'dialog'); caixa.setAttribute('aria-modal', 'true'); caixa.setAttribute('aria-label', titulo);
+      d.close = () => { if (d.isConnected) d.dispatchEvent(new Event('close')); };
+      d.addEventListener('pointerdown', (e) => { if (e.target === d) { e.preventDefault(); d.close(); } });
+      d.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); d.close(); } });
+      d.append(caixa);
+    } else {
+      const h = el('h2', null, titulo);
+      d.append(h);
+      // Padrão das telas de edição: o título sempre vem com o caminho de navegação logo abaixo (como no Cadastro da conta).
+      const caminho = subtitulo || (document.getElementById('crumb') || {}).textContent || '';
+      if (caminho) d.append(el('p', 'compras-dialog-sub', typeof rotuloMenu === 'function' ? rotuloMenu(caminho) : caminho));
+    }
     const form = el('form', 'account-editor compras-form');
     const erro = el('p', 'profiles-error');
     erro.setAttribute('role', 'alert');
     const ctx = montar(form, d) || {};
     iconarLinhas(form);
     enquadrarSoltos(form, quadro || nomeDoQuadro(titulo));
+    // padrao: a janela no padrão do Design System (cadastro do cliente): nome dentro do quadro e o cabeçalho de ponta a ponta.
+    // Quem muda um valor por código chama ctx.pintarRotulos() (a própria janela já repinta ao digitar/escolher).
+    if (padrao && !comoFolha) { const pintar = rotuloNoCampo(form); if (ctx && typeof ctx === 'object') ctx.pintarRotulos = pintar; topoDoCartao(form); }
     const acoes = el('div', 'actions compras-dialog-acoes');
     // Design System (Rodrigo, 19/11/2026 — supera, para as janelas simples, a decisão de 04/11 de esconder a linha): toda janela mostra
     // Cancelar · Salvar por extenso, à direita, fora do quadro (Fechar quando não há o que salvar). O ✓ e o ✕ da barra de baixo continuam
@@ -1010,6 +1122,7 @@
       s.type = 'submit'; if (!temEtapas && !/^Salvar(\s|$)/i.test(rotuloSalvar)) s.title = rotuloSalvar;
       acoes.append(s);
     }
+    if (comoFolha) { acoes.hidden = true; caixa.append(cabecalhoFolha(titulo, { aoFechar: () => d.close(), aoConfirmar: () => form.requestSubmit() })); }
     form.append(erro, acoes);
     // salvar pode devolver uma promessa (ex.: guardar um áudio antes de gravar o cadastro);
     // enquanto ela não termina, um segundo toque no ✓ não salva de novo.
@@ -1033,12 +1146,12 @@
       if (msg) { erro.textContent = msg; sinalizarObrigatorios(form); return; }
       d.close();
     };
-    d.append(form);
-    document.body.append(d);
+    caixa.append(form);
+    (comoFolha ? casa : document.body).append(d);
     d.addEventListener('close', () => { d.remove(); if (aoFechar) aoFechar(); });
-    d.showModal();
+    if (!comoFolha) d.showModal();
     const foco = form.querySelector('input:not([type=checkbox]):not([readonly]),select,textarea');
-    if (foco) foco.focus();
+    if (foco) focarNaFolha(foco);
     // O rodapé é montado pelo shell logo depois de abrir: o ✓ ganha o nome da ação como dica.
     if (salvar) setTimeout(() => { const ok = d.querySelector('.people-save-control'); if (ok) { ok.title = rotuloSalvar; ok.setAttribute('aria-label', rotuloSalvar); } }, 120);
     return d;
@@ -1056,6 +1169,14 @@
     campo.classList.remove('campo-pendente');
     campo.querySelectorAll(':scope > .campo-aviso').forEach((a) => a.remove());
   }
+  /** Aviso de um campo (peça única: o mesmo do "Preencha este campo."): texto vazio tira o aviso. Ex.: aniversário só com o dia. */
+  function avisoNoCampo(campo, texto) {
+    limparSinal(campo);
+    if (!texto) return null;
+    const aviso = el('small', 'campo-aviso'); aviso.setAttribute('role', 'alert'); aviso.innerHTML = ICONE_AVISO; aviso.append(el('span', null, texto));
+    campo.classList.add('campo-pendente'); campo.append(aviso);
+    return aviso;
+  }
   function sinalizarObrigatorios(raiz) {
     if (!raiz) return 0;
     raiz.querySelectorAll('.campo-pendente').forEach(limparSinal);
@@ -1066,12 +1187,7 @@
       const entradas = [...campo.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea')];
       if (!entradas.length || entradas.some((i) => String(i.value || '').trim())) return;
       const alvo = entradas.find((i) => i.offsetParent !== null) || entradas[0];
-      const aviso = el('small', 'campo-aviso');
-      aviso.setAttribute('role', 'alert');
-      aviso.innerHTML = ICONE_AVISO;
-      aviso.append(el('span', null, alvo.tagName === 'SELECT' ? 'Selecione uma opção.' : 'Preencha este campo.'));
-      campo.classList.add('campo-pendente');
-      campo.append(aviso);
+      avisoNoCampo(campo, alvo.tagName === 'SELECT' ? 'Selecione uma opção.' : 'Preencha este campo.');
       const aoMexer = () => { if (entradas.some((i) => String(i.value || '').trim())) { limparSinal(campo); entradas.forEach((i) => { i.removeEventListener('input', aoMexer); i.removeEventListener('change', aoMexer); }); } };
       entradas.forEach((i) => { i.addEventListener('input', aoMexer); i.addEventListener('change', aoMexer); });
       pendentes.push(alvo);
@@ -1143,15 +1259,59 @@
    * Monta a Revisão de um cadastro em etapas (padrão único): um quadro por etapa, com os dados no quadro branco e o "Editar"
    * do bloco embaixo, FORA do quadro. etapas: nós das etapas; nomes: títulos; ir(k): leva à etapa k. Devolve os blocos (quadro + Editar).
    */
+  /**
+   * Lista de dados da Revisão (peça única, Rodrigo 11/12/2026): cada dado é uma linha no padrão do campo preenchido do formulário: o ícone do
+   * campo, o nome pequeno em cima e a informação embaixo, com a divisória das outras linhas. linhas: [[nome, valor], ...]. Devolve o <dl>.
+   */
+  /**
+   * Topo do cartão de etapas (Rodrigo, 11/12/2026; PILOTO no cadastro de cliente): no cabeçalho da janela, um círculo de Voltar à esquerda e um de
+   * Mais atalhos (3 pontos) à direita. Não são caminhos novos: cada um aciona o botão de mesmo nome da barra de baixo. O cabeçalho é montado pela
+   * casca da tela (people-header-pilot.js) depois que a janela abre, por isso espera ele aparecer.
+   */
+  // Topo no padrão do cadastro de cliente (Rodrigo, 11/12/2026): serve à janela de cadastro e à tela de lista; recebe qualquer elemento de dentro dela.
+  /** Verdadeiro quando o texto branco lê melhor que o cinza do cabeçalho sobre a cor #rrggbb (contraste WCAG). */
+  function corEscura(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim()); if (!m) return false;
+    const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+    const n = parseInt(m[1], 16); const L = 0.2126 * lin(n >> 16) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+    return 1.05 / (L + 0.05) > (L + 0.05) / (0.118 + 0.05); // 0,118: luminância do cinza do nome no cabeçalho (rgb 96 96 102)
+  }
+  /** Tira o cabeçalho do padrão de uma janela compartilhada (#sector-view), para a próxima tela que a usar voltar ao cabeçalho dela. */
+  function desfazerTopoDoCartao(janela) {
+    const cab = janela && janela.querySelector(':scope > .panel > .head');
+    if (!cab) return;
+    cab.classList.remove('cabecalho-cartao', 'cabecalho-cartao-cor-escura');
+    janela.classList.remove('padrao-piloto'); // a próxima tela da janela compartilhada liga o padrão de novo pelo topoDoCartao (ou o menu, pelo openSection)
+  }
+  function topoDoCartao(form) {
+    let tentativas = 0;
+    const montar = () => {
+      const janela = form.closest('dialog, .view'); const cab = janela && janela.querySelector(':scope > .panel > .head');
+      if (!cab) { if (++tentativas < 60) requestAnimationFrame(montar); return; }
+      // Padrão de referência (Rodrigo, 13/12/2026: Cadastros Geral, VND - Clientes e Novo cliente viram a referência definitiva): toda janela
+      // que usa este topo entra no escopo .padrao-piloto de compras.css (letra, quadro, linhas, cartão de botões). Fonte única: nenhuma tela liga à mão.
+      // A janela "linha por linha" (.transferencia-tela: Caixa, Feriados, Horários, Perfis…) é o outro padrão documentado e fica como está até o
+      // Rodrigo decidir se ela também passa ao desenho do Novo cliente (pendência do relatório de 13/12/2026).
+      if (!janela.classList.contains('transferencia-tela')) janela.classList.add('padrao-piloto');
+      if (cab.classList.contains('cabecalho-cartao')) return;
+      cab.classList.add('cabecalho-cartao');
+      // Letra do cabeçalho pelo contraste com a cor da tela (WCAG): escura no amarelo, verde e vermelho; branca no roxo e no azul.
+      if (corEscura(getComputedStyle(janela).getPropertyValue('--menu-accent'))) cab.classList.add('cabecalho-cartao-cor-escura');
+      // Sem botões no cabeçalho (Rodrigo, 12/12/2026): o ícone da origem e o nome ficam à esquerda, a 12 da borda. Voltar fica só na barra de baixo;
+      // o encolher deu lugar ao Fixo / Solto do cartão das etapas.
+    };
+    montar();
+  }
+  function listaDaRevisao(linhas, vazio = 'Sem dados preenchidos nesta etapa') {
+    const dl = el('dl', 'profiles-info compras-revisao-lista');
+    const itens = linhas.length ? linhas : [[vazio, '—']];
+    itens.forEach(([r, v]) => { const item = el('div', 'compras-revisao-item'); item.append(novoIconeDoCampo(r), el('dt', null, r), el('dd', null, v == null || v === '' ? '—' : String(v))); dl.append(item); });
+    return dl;
+  }
   function revisaoDasEtapas(etapas, nomes, ir) {
     return etapas.map((etapa, k) => {
       const quadro = el('fieldset', 'compras-fieldset compras-revisao');
-      quadro.append(el('legend', null, (k + 1) + ' · ' + nomes[k]));
-      const dl = el('dl', 'profiles-info compras-largo');
-      const linhas = linhasDaEtapa(etapa);
-      if (linhas.length) linhas.forEach(([r, v]) => dl.append(el('dt', null, r), el('dd', null, v)));
-      else dl.append(el('dt', null, 'Sem dados preenchidos nesta etapa'), el('dd', null, '—'));
-      quadro.append(dl);
+      quadro.append(el('legend', null, (k + 1) + ' · ' + nomes[k]), listaDaRevisao(linhasDaEtapa(etapa)));
       return quadroComEditar(quadro, nomes[k], () => ir(k));
     });
   }
@@ -1263,6 +1423,79 @@
    * trás) e tocando fora. Devolve abrir(sim). O ouvinte de "tocar fora" só existe enquanto está aberta.
    */
   /**
+   * Roleta de colunas (hora e minuto; dia e mês do aniversário): cada coluna rola e encaixa, a escolhida é sempre a do MEIO, sob uma faixa parada
+   * na cor do cabeçalho; dentro da faixa anda uma cópia dos itens, no ritmo da lista (nenhuma célula troca de cor enquanto rola, então não pisca).
+   * defs: [{ titulo, valores: ['01', …], textos?: [...], nome(v), pegar(), por(v), aoTocar?() → true se já tratou }]; opções: aoMudar(), aoEnter().
+   * Devolve { cabecalho, rodas, posicionar(), marcar() }.
+   */
+  /**
+   * Digitar dentro da folha de hora e de data (Rodrigo, 13/12/2026): no topo do painel, um campo com a mesma máscara do campo da linha
+   * (HH:MM ou DD/MM/AA, os dois pontos e as barras entram sozinhos). O que se digita vai para o campo da linha (que já sabe ler) e a roleta
+   * ou o calendário acompanham; Enter aceita e fecha quando o valor está completo. No computador o cursor já abre nele; no celular, um toque.
+   * Devolve { no, sincronizar() (copia o campo da linha para cá), focar() }.
+   */
+  function digitarNoPainel(input, { rotulo, placeholder, maxLength, completo, aoEnter }) {
+    const campo = entrada('text', '', { inputMode: 'numeric', placeholder, maxLength, autocomplete: 'off' });
+    campo.setAttribute('aria-label', rotulo + ': digitar'); campo.className = 'compras-digitar-campo'; campo.dataset.textoLivre = '1';
+    const no = el('div', 'compras-digitar'); no.append(campo);
+    campo.addEventListener('input', () => { input.value = campo.value; input.dispatchEvent(new Event('input', { bubbles: true })); campo.value = input.value; });
+    campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (completo()) aoEnter(); else campo.setAttribute('aria-invalid', 'true'); } });
+    campo.addEventListener('input', () => campo.removeAttribute('aria-invalid'));
+    return {
+      no,
+      sincronizar: () => { if (document.activeElement !== campo) campo.value = input.value; },
+      focar: () => { campo.value = input.value; if (window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches) setTimeout(() => { campo.focus(); campo.select(); }, 60); },
+    };
+  }
+  function roletaDeColunas(defs, { aoMudar = () => {}, aoEnter = () => {} } = {}) {
+    const colunas = defs.map((d) => {
+      const texto = (v, i) => (d.textos ? d.textos[i] : v);
+      const lista = el('div', 'compras-grade-escolha compras-hora-lista'); lista.tabIndex = 0;
+      lista.setAttribute('role', 'group'); lista.setAttribute('aria-label', d.titulo + ' (use as setas para cima e para baixo)');
+      const celulas = d.valores.map((v, i) => { const b = el('button', 'compras-grade-celula', texto(v, i)); b.type = 'button'; b.tabIndex = -1; b.setAttribute('aria-label', d.nome(v)); return b; });
+      lista.append(...celulas);
+      const itens = el('div', 'compras-hora-faixa-itens'); itens.append(...d.valores.map((v, i) => el('span', null, texto(v, i))));
+      const janela = el('div', 'compras-hora-janela'); janela.append(itens);
+      return { ...d, lista, celulas, janela, itens };
+    });
+    const cabecalho = el('div', 'compras-hora-cabecalho'); cabecalho.append(...colunas.map((c) => el('span', 'compras-rotulo', c.titulo)));
+    const faixa = el('div', 'compras-hora-faixa'); faixa.setAttribute('aria-hidden', 'true'); faixa.append(...colunas.map((c) => c.janela));
+    const rodas = el('div', 'compras-hora-rodas'); rodas.append(...colunas.map((c) => c.lista), faixa);
+    [cabecalho, rodas].forEach((no) => no.style.setProperty('--colunas', String(colunas.length))); // 2 (hora, aniversário) ou 3 (dia, mês e ano)
+    // Rolagem feita por nós (abrir, tocar, setas) não pode escolher de novo: ignora os eventos de rolagem por um instante.
+    let ignoraAte = 0;
+    const passo = (c) => (c.celulas[1].offsetTop - c.celulas[0].offsetTop) || 42;
+    const sincronizar = (c) => { c.itens.style.transform = 'translateY(' + (-c.lista.scrollTop) + 'px)'; };
+    const levarAoMeio = (c, i, suave) => { ignoraAte = Date.now() + (suave ? 450 : 150); c.lista.scrollTo({ top: i * passo(c), behavior: suave ? 'smooth' : 'auto' }); if (!suave) sincronizar(c); };
+    const indice = (c) => Math.max(0, c.valores.indexOf(c.pegar()));
+    const posicionar = () => colunas.forEach((c) => levarAoMeio(c, indice(c), false));
+    const marcar = () => colunas.forEach((c) => { c.lista.dataset.valor = c.pegar(); });
+    colunas.forEach((c) => {
+      let quadro = 0;
+      c.lista.addEventListener('scroll', () => {
+        sincronizar(c);
+        if (Date.now() < ignoraAte) return;
+        cancelAnimationFrame(quadro);
+        quadro = requestAnimationFrame(() => {
+          const i = Math.max(0, Math.min(c.celulas.length - 1, Math.round(c.lista.scrollTop / passo(c))));
+          if (c.valores[i] !== c.pegar()) { c.por(c.valores[i]); aoMudar(); }
+        });
+      });
+      c.celulas.forEach((b, i) => { b.onclick = () => { c.por(c.valores[i]); aoMudar(); if (c.aoTocar && c.aoTocar()) return; levarAoMeio(c, i, true); }; });
+      c.lista.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); aoEnter(); return; }
+        const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+        if (!d) return;
+        e.preventDefault();
+        const atual = c.valores.indexOf(c.pegar());
+        const i = Math.max(0, Math.min(c.celulas.length - 1, (atual < 0 ? (d > 0 ? 0 : c.celulas.length - 1) : atual + d)));
+        c.por(c.valores[i]); aoMudar(); levarAoMeio(c, i, true);
+      });
+    });
+    return { cabecalho, rodas, posicionar, marcar };
+  }
+
+  /**
    * Campo de hora (24/11/2026, Washington): o MESMO desenho do campo de aniversário (dia e mês). Um campo com a máscara HH:MM para digitar e o botão
    * redondo do relógio; tocar no campo ou no botão abre um painel flutuante (flutuante) com DUAS COLUNAS em forma de ROLETA, as 24 horas e os 60 minutos, em células de
    * cantos arredondados. UMA faixa cheia na cor do menu, contínua, atravessa as duas colunas e fica PARADA no meio; os números rolam por baixo dela (uma cópia em branco anda
@@ -1287,42 +1520,24 @@
     const caixa = el('div', 'compras-aniv-campo compras-hora-campo'); caixa.append(input, botao);
     const painel = el('div', 'compras-escolha-painel compras-aniv-painel compras-hora-painel');
     painel.setAttribute('role', 'dialog'); painel.setAttribute('aria-label', rotulo + ': hora e minuto');
-    // Roleta: duas colunas que rolam e encaixam; a escolhida é sempre a do MEIO (a cor cheia não anda, quem anda é a lista).
-    const celula = (texto, nome) => { const b = el('button', 'compras-grade-celula', texto); b.type = 'button'; b.tabIndex = -1; b.setAttribute('aria-label', nome); return b; };
-    const montarColuna = (titulo, total, nomeCelula, pegar, por) => {
-      const lista = el('div', 'compras-grade-escolha compras-hora-lista'); lista.tabIndex = 0;
-      lista.setAttribute('role', 'group'); lista.setAttribute('aria-label', titulo + ' (use as setas para cima e para baixo)');
-      const celulas = Array.from({ length: total }, (_, i) => celula(pad(i), nomeCelula + ' ' + pad(i)));
-      lista.append(...celulas);
-      // Dentro da FAIXA (uma só, parada no meio) anda uma cópia dos números desta coluna, em branco, no ritmo da lista (janela = o pedaço da faixa
-      // que mostra esta coluna). Nenhuma célula troca de classe ou de cor enquanto se rola, então não pisca.
-      const itens = el('div', 'compras-hora-faixa-itens'); itens.append(...Array.from({ length: total }, (_, i) => el('span', null, pad(i))));
-      const janela = el('div', 'compras-hora-janela'); janela.append(itens);
-      return { titulo, lista, celulas, janela, itens, pegar, por };
-    };
-    const colHora = montarColuna('Hora', horas, 'Hora', () => hora, (v) => { hora = v; if (!minuto) minuto = '00'; });
-    const colMin = montarColuna('Minuto', 60, 'Minuto', () => minuto, (v) => { minuto = v; if (!hora) hora = '00'; });
-    const colunas = [colHora, colMin];
-    // Os títulos, e embaixo as duas listas com UMA faixa contínua por cima das duas (hora e minuto sempre cheios, nunca esmaecidos).
-    const cabecalho = el('div', 'compras-hora-cabecalho'); cabecalho.append(el('span', 'compras-rotulo', 'Hora'), el('span', 'compras-rotulo', 'Minuto'));
-    const faixa = el('div', 'compras-hora-faixa'); faixa.setAttribute('aria-hidden', 'true'); faixa.append(colHora.janela, colMin.janela);
-    const rodas = el('div', 'compras-hora-rodas'); rodas.append(colHora.lista, colMin.lista, faixa);
-    painel.append(cabecalho, rodas);
-    const abrirPainel = flutuante(caixa, painel);
+    const valores = (n) => Array.from({ length: n }, (_, k) => pad(k));
+    const roleta = roletaDeColunas([
+      { titulo: 'Hora', valores: valores(horas), nome: (v) => 'Hora ' + v, pegar: () => hora, por: (v) => { hora = v; if (!minuto) minuto = '00'; } },
+      { titulo: 'Minuto', valores: valores(60), nome: (v) => 'Minuto ' + v, pegar: () => minuto, por: (v) => { minuto = v; if (!hora) hora = '00'; }, aoTocar: () => { if (hora) { fechar(); return true; } return false; } },
+    ], { aoMudar: () => marcar(), aoEnter: () => fechar() });
+    const digitar = digitarNoPainel(input, { rotulo, placeholder: 'HH:MM', maxLength: 5, completo: () => valida(input.value), aoEnter: () => fechar() });
+    painel.append(digitar.no, roleta.cabecalho, roleta.rodas);
+    const abrirPainel = flutuante(caixa, painel, { aoAbrir: () => digitar.focar() });
     const validar = () => input.setCustomValidity(!input.value || valida(input.value) ? '' : 'Informe no formato HH:MM, de 00:00 a ' + (maximo || pad(horas - 1) + ':59') + '.');
     function marcar(escreve = true) {
       // Na duração com máximo (ex.: 44:00), a roleta não passa do máximo.
       if (escreve && maximo && hora && minuto && hora + ':' + minuto > maximo) { hora = maximo.slice(0, 2); minuto = maximo.slice(3); }
       if (escreve) input.value = hora && minuto ? hora + ':' + minuto : '';
       validar();
-      colunas.forEach((c) => { c.lista.dataset.valor = c.pegar(); });
+      roleta.marcar();
+      digitar.sincronizar();
     }
-    // Rolagem feita por nós (abrir, tocar, setas) não pode escolher de novo: ignora os eventos de rolagem por um instante.
-    let ignoraAte = 0;
-    const passo = (c) => (c.celulas[1].offsetTop - c.celulas[0].offsetTop) || 42;
-    const sincronizar = (c) => { c.itens.style.transform = 'translateY(' + (-c.lista.scrollTop) + 'px)'; };
-    const levarAoMeio = (c, i, suave) => { ignoraAte = Date.now() + (suave ? 450 : 150); c.lista.scrollTo({ top: i * passo(c), behavior: suave ? 'smooth' : 'auto' }); if (!suave) sincronizar(c); };
-    const posicionar = () => colunas.forEach((c) => levarAoMeio(c, c.pegar() ? Number(c.pegar()) : 0, false));
+    const posicionar = () => roleta.posicionar();
     const abrir = (sim) => { abrirPainel(sim); if (sim) posicionar(); };
     function fechar() { abrir(false); input.focus(); input.dispatchEvent(new Event('change', { bubbles: true })); }
     // Pé do painel, no mesmo padrão do calendário (Limpar e Hoje): Limpar esvazia o campo e Agora põe a hora e o minuto de agora.
@@ -1331,28 +1546,6 @@
     pe.append(chip('Limpar', () => { hora = ''; minuto = ''; marcar(); posicionar(); fechar(); }));
     if (!duracao) pe.append(chip('Agora', () => { const n = new Date(); hora = pad(n.getHours()); minuto = pad(n.getMinutes()); marcar(); posicionar(); fechar(); }));
     painel.append(pe);
-    colunas.forEach((c, k) => {
-      let quadro = 0;
-      c.lista.addEventListener('scroll', () => {
-        sincronizar(c);
-        if (Date.now() < ignoraAte) return;
-        cancelAnimationFrame(quadro);
-        quadro = requestAnimationFrame(() => {
-          const i = Math.max(0, Math.min(c.celulas.length - 1, Math.round(c.lista.scrollTop / passo(c))));
-          if (pad(i) !== c.pegar()) { c.por(pad(i)); marcar(); }
-        });
-      });
-      c.celulas.forEach((b, i) => { b.onclick = () => { c.por(pad(i)); marcar(); if (k === 1 && hora) { fechar(); return; } levarAoMeio(c, i, true); }; });
-      c.lista.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') { e.preventDefault(); fechar(); return; }
-        const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
-        if (!d) return;
-        e.preventDefault();
-        const atual = c.pegar() ? Number(c.pegar()) : -1;
-        const i = Math.max(0, Math.min(c.celulas.length - 1, (atual < 0 ? (d > 0 ? 0 : c.celulas.length - 1) : atual + d)));
-        c.por(pad(i)); marcar(); levarAoMeio(c, i, true);
-      });
-    });
     input.addEventListener('input', () => {
       const d = input.value.replace(/\D/g, '').slice(0, 4);
       input.value = d.length > 2 ? d.slice(0, 2) + ':' + d.slice(2) : d;
@@ -1371,6 +1564,7 @@
    * BANDEIRINHAS DOS ESTADOS (Rodrigo, 28/11/2026): na escolha da UF, o selo quadrado de canto redondo leva a bandeira do estado, desenhada aqui de forma
    * simplificada (as cores e a divisão principal de cada bandeira, sem brasão nem letreiro, que não se leem em 26 px). Nada vem de fora (funciona sem internet).
    */
+  const NOMES_UF = { AC: 'Acre', AL: 'Alagoas', AP: 'Amapá', AM: 'Amazonas', BA: 'Bahia', CE: 'Ceará', DF: 'Distrito Federal', ES: 'Espírito Santo', GO: 'Goiás', MA: 'Maranhão', MT: 'Mato Grosso', MS: 'Mato Grosso do Sul', MG: 'Minas Gerais', PA: 'Pará', PB: 'Paraíba', PR: 'Paraná', PE: 'Pernambuco', PI: 'Piauí', RJ: 'Rio de Janeiro', RN: 'Rio Grande do Norte', RS: 'Rio Grande do Sul', RO: 'Rondônia', RR: 'Roraima', SC: 'Santa Catarina', SP: 'São Paulo', SE: 'Sergipe', TO: 'Tocantins' };
   const BANDEIRAS_UF = (() => {
     const G = '#009c3b'; const Y = '#ffdf00'; const B = '#1f3f99'; const R = '#d52b1e'; const W = '#fff'; const K = '#1a1a1a';
     const r = (x, y, w, h, c) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + c + '"/>';
@@ -1419,9 +1613,85 @@
    * O <select> continua guardando o valor (quem lê select.value e escuta "change" não muda). Instalado uma vez, por delegação de eventos. Lista de UF
    * ganha a bandeirinha de cada estado no selo. Fora de formulário (busca, filtros da barra) e com data-nativo no select, continua a lista do navegador.
    */
+  /**
+   * Painel que sobe de baixo (Rodrigo, 10/12/2026; PILOTO só no cadastro de cliente, .padrao-cadastro): a escolha (lista, dia e mês)
+   * abre num bloco à parte, na largura inteira da tela, que sai de baixo e sobe só a altura que precisa. No cabeçalho, Fechar à esquerda e
+   * o check à direita, as duas bolinhas cinza que ficam na cor do cabeçalho ao passar o mouse. Fora do piloto, nada muda.
+   */
+  const ESCOPO_FOLHA = '.padrao-cadastro';
+  // Subida da folha sem tremer (Rodrigo, 11/12/2026): a animação nasce parada (CSS) e só é solta dois quadros depois, quando o desenho da lista
+  // já terminou; ao acabar, a marca sai, para a próxima abertura esperar de novo. Vale para toda folha, num lugar só.
+  // MENU SECUNDÁRIO (Rodrigo, 11/12/2026): a folha que expande para preencher tem só 3 alturas — metade, 2/3 ou 3/4 da tela (nunca a tela inteira).
+  // Fica a menor em que o conteúdo cabe; o que passar de 3/4 rola por dentro. Aberta, ela não encolhe: trocar o modo (grade x roleta) mantém a
+  // altura ou sobe para a próxima, sem ficar se mexendo para cada tamanho de conteúdo.
+  const ALTURAS_DA_FOLHA = [['metade', 1 / 2], ['dois-tercos', 2 / 3], ['tres-quartos', 3 / 4]];
+  function alturaDaFolha(caixa, doZero = false) {
+    if (!caixa) return;
+    const antes = doZero ? -1 : ALTURAS_DA_FOLHA.findIndex(([nome]) => nome === caixa.dataset.altura);
+    caixa.style.height = 'auto'; caixa.style.minHeight = '0'; caixa.style.maxHeight = 'none'; // só para medir o tamanho natural
+    const precisa = caixa.scrollHeight;
+    caixa.style.height = ''; caixa.style.minHeight = ''; caixa.style.maxHeight = '';
+    const tela = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+    let i = ALTURAS_DA_FOLHA.findIndex(([, parte]) => parte * tela >= precisa);
+    if (i < 0) i = ALTURAS_DA_FOLHA.length - 1;
+    caixa.dataset.altura = ALTURAS_DA_FOLHA[Math.max(i, antes)][0];
+  }
+  document.addEventListener('animationstart', (e) => {
+    const caixa = e.target;
+    if (e.animationName !== 'compras-folha-sobe' || caixa.dataset.solta) return;
+    alturaDaFolha(caixa, true);
+    requestAnimationFrame(() => requestAnimationFrame(() => { caixa.dataset.solta = '1'; }));
+  });
+  document.addEventListener('animationend', (e) => { if (e.animationName === 'compras-folha-sobe') delete e.target.dataset.solta; });
+  /**
+   * Cursor numa folha que está subindo (Rodrigo, 13/12/2026: "abre tremendo"). Pôr o foco no meio da subida faz o navegador (sobretudo o Safari
+   * do iPad e do iPhone) rolar a tela para mostrar o campo, e a folha pula. Fonte única: espera a subida acabar e foca sem rolar nada.
+   */
+  function focarNaFolha(alvo) {
+    if (!alvo) return;
+    const caixa = alvo.closest('.compras-folha-caixa');
+    const ir = () => { if (alvo.isConnected) alvo.focus({ preventScroll: true }); };
+    const subindo = caixa && caixa.getAnimations && caixa.getAnimations().some((a) => a.animationName === 'compras-folha-sobe' && a.playState !== 'finished');
+    if (!subindo) { ir(); return; }
+    let feito = false; const uma = () => { if (!feito) { feito = true; ir(); } };
+    caixa.addEventListener('animationend', uma, { once: true });
+    setTimeout(uma, 700); // se a subida não terminar (aba escondida), foca assim mesmo
+  }
+  const PAUSA_DO_CHECK = 280; // ms que o escolhido fica à vista, marcado, antes de a folha fechar
+  const emFolha = (no) => Boolean(no && no.closest && no.closest(ESCOPO_FOLHA));
+  const tituloDaLinha = (no, reserva) => { const l = no && no.closest('.compras-campo, .transferencia-linha, label'); const r = l && l.querySelector(':scope > .compras-rotulo, :scope > .transferencia-linha-rotulo'); return String((r && r.textContent) || reserva || '').replace(/ *\*$/, ''); };
+  function cabecalhoFolha(titulo, { aoFechar, aoConfirmar, extra = null }) {
+    const cab = el('div', 'compras-folha-cab');
+    const botao = (classe, rotulo, desenho, acao) => { const b = el('button', 'compras-folha-botao ' + classe); b.type = 'button'; b.title = rotulo; b.setAttribute('aria-label', rotulo); b.innerHTML = svg(desenho); b.onclick = acao; return b; };
+    cab.append(botao('fechar', 'Fechar', '<path d="M6 6l12 12M18 6 6 18"/>', aoFechar), el('strong', 'compras-folha-titulo', titulo), ...(extra ? [extra] : []), ...(aoConfirmar ? [botao('confirmar', 'Confirmar', '<path d="m5 12 5 5 9-10"/>', aoConfirmar)] : []));
+    return cab;
+  }
+  /**
+   * Dois modelos de escolher data na folha (Rodrigo, 10/12/2026): tocar na grade (ícone do calendário com o "certo") ou arrastar a roleta (ícone
+   * da faixa com as setas). A última escolha vale para as outras datas que abrirem na folha e fica guardada NESTE aparelho (Rodrigo, 10/12/2026:
+   * preferência de uso, não dado da empresa), em localStorage['cicluz-preferencia-modo-data-v1'] = 'grade' | 'roleta'. Não entra na
+   * sincronização; sem a chave (ou com valor estranho) vale a grade.
+   */
+  const CHAVE_MODO_DATA = 'cicluz-preferencia-modo-data-v1';
+  let modoData = (() => { try { return localStorage.getItem(CHAVE_MODO_DATA) === 'roleta' ? 'roleta' : 'grade'; } catch (_) { return 'grade'; } })();
+  const guardarModoData = () => { try { localStorage.setItem(CHAVE_MODO_DATA, modoData); } catch (_) { /* aparelho sem espaço ou bloqueado: vale só nesta sessão */ } };
+  const ICONE_MODO = {
+    grade: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="m10 15 1.5 1.5 3-3"/>',
+    roleta: '<rect x="4" y="9.5" width="16" height="5" rx="1.5"/><path d="m8 6 1-2 1 2M14 6l1-2 1 2M8 18l1 2 1-2M14 18l1 2 1-2"/>',
+  };
+  function botoesModoData(aoTrocar) {
+    const grupo = el('div', 'compras-folha-modos'); grupo.setAttribute('role', 'group'); grupo.setAttribute('aria-label', 'Modelo de escolher a data');
+    const botoes = [['grade', 'Tocar na grade'], ['roleta', 'Arrastar a roleta']].map(([m, rotulo]) => {
+      const b = el('button', 'compras-folha-modo'); b.type = 'button'; b.title = rotulo; b.setAttribute('aria-label', rotulo); b.innerHTML = svg(ICONE_MODO[m]);
+      b.onclick = () => { modoData = modoData === m ? (m === 'grade' ? 'roleta' : 'grade') : m; guardarModoData(); pintar(); aoTrocar(modoData); const cx = b.closest('.compras-folha-caixa'); if (cx) requestAnimationFrame(() => alturaDaFolha(cx)); }; b.dataset.modo = m; return b;
+    });
+    const pintar = () => botoes.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.modo === modoData)));
+    grupo.append(...botoes); grupo.pintar = pintar; pintar();
+    return grupo;
+  }
   function instalarSelecaoNaLinha() {
     if (window.__selecaoNaLinha) return; window.__selecaoNaLinha = true;
-    const ESCOPO = '.compras-dialog, .transferencia-tela, .ds-corpo, .form-fields[data-quadro]';
+    const ESCOPO = '.compras-dialog, .transferencia-tela, .ds-corpo, .form-fields[data-quadro], .compras-enviar-folha, .compras-enviar-painel'; // Enviar (folhas do piloto e painel flutuante): a mesma lista, nunca a do navegador (Rodrigo, 11/12/2026)
     const pode = (sel) => sel && sel.matches && sel.matches('select') && !sel.disabled && !sel.multiple && !(sel.size > 1) && !sel.hasAttribute('data-nativo') && sel.closest(ESCOPO);
     // A opção vazia que só diz "Selecione" / "UF" não vira item da lista (como no grupo de produtos); a vazia com nome próprio ("Não conferir") vira.
     const soConvite = (o) => !o.value && (/^\s*(selecione|escolha)/i.test(o.text) || /^\s*(uf|—|-)?\s*$/i.test(o.text));
@@ -1441,14 +1711,22 @@
       const lista = el('div', 'compras-hier transferencia-contas compras-escolha-lista'); lista.setAttribute('role', 'radiogroup'); lista.setAttribute('aria-label', rotulo);
       const caixaItens = el('div', 'compras-escolha-itens');
       let termo = '';
-      const escolher = (o) => { sel.value = o.value; fechar(true); sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); };
+      // Na folha (piloto do cadastro de cliente, Rodrigo 10/12/2026): o escolhido aparece marcado, na cor do cabeçalho, por um instante e só então a folha fecha.
+      let fechando = false;
+      const escolher = (o) => { if (fechando) return; sel.value = o.value; sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); if (controle.classList.contains('compras-folha')) { fechando = true; desenhar(); setTimeout(() => { if (aberta && aberta.sel === sel) fechar(true); }, PAUSA_DO_CHECK); } else fechar(true); };
       function desenhar() {
         const opcoes = [...sel.options].filter((o) => !o.hidden && !soConvite(o) && (!termo || dobrar(o.text).includes(termo)));
         caixaItens.replaceChildren(...opcoes.map((o) => { const b = itemDeEscolha({ nome: o.text || '—', ...(seloDaOpcao(o.value) || {}), marcado: o.value === sel.value, aoEscolher: () => escolher(o) }); b.disabled = o.disabled; return b; }));
         if (!opcoes.length) caixaItens.append(el('p', 'profiles-note compras-hier-vazio', termo ? 'Nada encontrado.' : 'Nada cadastrado.'));
       }
       const barra = barraDeLista({ rotuloBusca: 'Buscar', aoBuscar: (tx) => { termo = tx; desenhar(); }, lista, temNiveis: false });
-      lista.append(barra, caixaItens); controle.append(lista);
+      lista.append(barra, caixaItens);
+      if (emFolha(linha)) {
+        const caixa = el('div', 'compras-folha-caixa'); caixa.setAttribute('role', 'dialog'); caixa.setAttribute('aria-label', tituloDaLinha(sel, rotulo));
+        caixa.append(cabecalhoFolha(tituloDaLinha(sel, rotulo), { aoFechar: () => fechar(true), aoConfirmar: () => fechar(true) }), lista);
+        controle.classList.add('compras-folha'); controle.append(caixa);
+        controle.addEventListener('pointerdown', (e) => { if (e.target === controle) { e.preventDefault(); fechar(false); } }); // o fundo escuro fecha
+      } else controle.append(lista);
       lista.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(true); } });
       desenhar(); linha.append(controle); linha.classList.add('aberto');
       aberta = { sel, controle, linha };
@@ -1530,16 +1808,28 @@
     return { input, painel, valor: () => atual, definir: (n) => { definir(n); avisar(); } };
   }
 
-  function flutuante(ancora, painel, { foco } = {}) {
+  function flutuante(ancora, painel, { foco, cabecalhoExtra = null, aoAbrir = null } = {}) {
     painel.hidden = true;
     ancora.setAttribute('aria-haspopup', 'dialog');
     ancora.setAttribute('aria-expanded', 'false');
     const fora = (e) => { if (!painel.isConnected || !(painel.contains(e.target) || ancora.contains(e.target))) abrir(false); };
     let medidor = null;
+    let folha = null; // decide na 1ª abertura (aí a âncora já está na tela)
+    function vestirFolha() {
+      if (folha !== null) return folha;
+      folha = emFolha(ancora); if (!folha) return false;
+      const titulo = tituloDaLinha(ancora, painel.getAttribute('aria-label'));
+      const caixa = el('div', 'compras-folha-caixa ' + [...painel.classList].filter((c) => c !== 'compras-escolha-painel').join(' '));
+      const sair = () => { abrir(false); ancora.focus(); };
+      caixa.append(cabecalhoFolha(titulo, { aoFechar: sair, aoConfirmar: sair, extra: cabecalhoExtra }), ...painel.childNodes);
+      painel.className = 'compras-escolha-painel compras-folha'; painel.append(caixa);
+      painel.addEventListener('pointerdown', (e) => { if (e.target === painel) { e.preventDefault(); abrir(false); } }); // o fundo escuro fecha
+      return true;
+    }
     // Posição do painel: para baixo se couber; senão para cima; se não couber em nenhum lado (ex.: o calendário aberto no mês e ano), usa o lado com mais espaço e rola por dentro.
     // A barra de baixo (ou a do topo) conta como borda da tela: o painel nunca fica escondido embaixo dela.
     function posicionar() {
-      if (painel.hidden) return;
+      if (painel.hidden || folha) return; // a folha é posta pelo CSS: embaixo, na largura toda
       // Padrão único (Rodrigo, 26/11/2026): quando o campo mora numa linha do quadro (.transferencia-linha), o painel se alinha à LINHA inteira — a borda direita dele é a borda direita do quadro e a face de cima fica sempre 6 px abaixo da linha. Fora de linhas, vale o próprio campo.
       const linhaDoCampo = ancora.closest('.transferencia-linha, .compras-fieldset > .compras-campo, .form-fields[data-quadro] > label'); const r = (linhaDoCampo || ancora).getBoundingClientRect();
       // A borda direita do painel é a borda de fora do quadro que guarda a linha.
@@ -1573,12 +1863,15 @@
       window.removeEventListener('resize', posicionar);
       if (medidor) { medidor.disconnect(); medidor = null; }
       if (!sim) return;
+      vestirFolha();
+      if (cabecalhoExtra && cabecalhoExtra.pintar) cabecalhoExtra.pintar();
+      if (aoAbrir) aoAbrir();
       document.addEventListener('pointerdown', fora);
       window.addEventListener('resize', posicionar);
       posicionar();
       // Se o conteúdo muda de altura com o painel aberto (calendário → mês e ano), reposiciona.
       if (typeof ResizeObserver === 'function') { let ultimaAltura = painel.scrollHeight; medidor = new ResizeObserver(() => { if (painel.scrollHeight !== ultimaAltura) { ultimaAltura = painel.scrollHeight; posicionar(); } }); medidor.observe(painel); [...painel.children].forEach((c) => medidor.observe(c)); }
-      if (foco) foco.focus();
+      if (foco) focarNaFolha(foco);
     }
     painel.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); abrir(false); ancora.focus(); } });
     return abrir;
@@ -1653,30 +1946,175 @@
   const CHAVE_PRAZO_RESPOSTA = 'cicluz-fornecedores-prazo-convite';
   /** Mensagem do Enviar: vem escrita e pode ser ajustada antes de enviar. Devolve { campo, texto() } (texto vazio volta ao padrão). */
   const MENSAGEM_ENVIO = 'Olá! Segue o link para preenchimento do seu cadastro. Por favor, confira as informações antes de enviar.';
+  /**
+   * Mensagem do Enviar com três jeitos (Rodrigo, 13/12/2026): digitar no quadro; "Ditar texto" (a fala vira texto no quadro, pelo
+   * reconhecimento de voz do próprio navegador, que manda a voz ao Google ou à Apple); "Gravar áudio" (vai junto, pela tela de compartilhar
+   * do aparelho: compartilharComAudio). Devolve { campos: [linha, botões], texto(), audio() → { blob, segundos } | null }.
+   */
   function mensagemEnvio(padrao = MENSAGEM_ENVIO) {
-    const caixa = el('textarea'); caixa.rows = 4; caixa.maxLength = 400; caixa.value = padrao; caixa.setAttribute('aria-label', 'Mensagem');
-    return { campo: campo('Mensagem', caixa), texto: () => caixa.value.trim() || padrao };
+    const caixa = el('textarea'); caixa.rows = 4; caixa.maxLength = 400; caixa.value = padrao; caixa.setAttribute('aria-label', 'Mensagem'); caixa.dataset.textoLivre = '1'; // texto como foi escrito: sem trocar para maiúscula a primeira letra de cada palavra
+    const linha = campo('Mensagem', caixa);
+    const aviso = el('small', 'profiles-note compras-mensagem-aviso'); aviso.setAttribute('role', 'status');
+    const acoes = el('div', 'compras-mensagem-acoes');
+    const pilula = (rotulo, desenho, acao) => {
+      const b = el('button', 'btn acao-com-circulo compras-mensagem-botao', rotulo); b.type = 'button';
+      b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true">' + desenho + '</svg>');
+      b.onclick = (e) => { e.preventDefault(); acao(); };
+      b.nome = (x) => { b.firstChild.nodeValue = x; };
+      return b;
+    };
+    const MIC = '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>';
+    const DITAR = '<rect x="5" y="3" width="6" height="11" rx="3"/><path d="M1 11a7 7 0 0 0 14 0M8 18v3M17.5 8h5M17.5 12h5M17.5 16h3.5"/>'; // microfone com linhas de texto: a fala vira texto
+    const PARAR = '<rect x="7" y="7" width="10" height="10" rx="2"/>';
+    // Ditar: cada trecho reconhecido entra no fim do texto.
+    const Reconhecer = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let ditado = null;
+    const bDitar = pilula('Ditar texto', DITAR, () => {
+      if (ditado) { ditado.stop(); return; }
+      if (!Reconhecer) { aviso.textContent = 'Este navegador não transforma voz em texto. Use o Chrome ou o Safari, ou digite.'; return; }
+      const r = new Reconhecer(); r.lang = 'pt-BR'; r.continuous = true; r.interimResults = false;
+      r.onresult = (e) => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) { caixa.value = (caixa.value.trimEnd() + ' ' + e.results[i][0].transcript.trim()).trim().slice(0, caixa.maxLength); caixa.dispatchEvent(new Event('input', { bubbles: true })); } };
+      r.onerror = (e) => { aviso.textContent = e.error === 'not-allowed' ? 'Sem permissão para o microfone. Libere no navegador ou digite.' : 'O ditado parou. Toque de novo para continuar.'; };
+      r.onend = () => { ditado = null; bDitar.nome('Ditar texto'); bDitar.classList.remove('gravando'); };
+      try { r.start(); ditado = r; bDitar.nome('Parar ditado'); bDitar.classList.add('gravando'); aviso.textContent = 'Fale: o texto entra no fim da mensagem.'; } catch (e) { aviso.textContent = 'Não foi possível começar o ditado.'; }
+    });
+    // Gravar: o áudio fica só na tela até o envio (não é guardado).
+    const G = window.CicluzAudioNota && window.CicluzAudioNota.gravador ? window.CicluzAudioNota.gravador() : null;
+    let audio = null; let relogio = 0; let tocador = null;
+    const tempo = (n) => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
+    const pronto = el('div', 'compras-mensagem-audio'); pronto.hidden = true;
+    const bOuvir = el('button', 'compras-mensagem-audio-botao'); bOuvir.type = 'button'; bOuvir.setAttribute('aria-label', 'Ouvir o áudio');
+    const PLAY = '<path d="M8 5v14l11-7z"/>'; bOuvir.innerHTML = svg(PLAY);
+    const nomeAudio = el('span', 'compras-mensagem-audio-nome');
+    const bTirar = el('button', 'compras-mensagem-audio-botao'); bTirar.type = 'button'; bTirar.setAttribute('aria-label', 'Tirar o áudio'); bTirar.innerHTML = svg('<path d="M6 6l12 12M18 6 6 18"/>');
+    pronto.append(bOuvir, nomeAudio, bTirar);
+    const pararTocar = () => { if (tocador) { tocador.pause(); URL.revokeObjectURL(tocador.src); tocador = null; } bOuvir.innerHTML = svg(PLAY); bOuvir.setAttribute('aria-label', 'Ouvir o áudio'); };
+    bOuvir.onclick = (e) => {
+      e.preventDefault(); if (!audio) return;
+      if (tocador) { pararTocar(); return; }
+      tocador = new Audio(URL.createObjectURL(audio.blob)); tocador.onended = pararTocar; tocador.play().catch(pararTocar);
+      bOuvir.innerHTML = svg(PARAR); bOuvir.setAttribute('aria-label', 'Parar');
+    };
+    bTirar.onclick = (e) => { e.preventDefault(); pararTocar(); audio = null; pronto.hidden = true; aviso.textContent = 'Áudio tirado.'; };
+    const bGravar = pilula('Gravar áudio', MIC, async () => {
+      if (G && G.gravando()) {
+        clearInterval(relogio); const r = await G.parar(); bGravar.nome('Gravar áudio'); bGravar.classList.remove('gravando');
+        if (!r) return;
+        pararTocar(); audio = r; nomeAudio.textContent = 'Áudio ' + tempo(r.segundos); pronto.hidden = false;
+        aviso.textContent = 'O áudio vai junto: no celular, ao enviar, abre a tela de compartilhar para você escolher o contato.';
+        return;
+      }
+      if (!G || !G.suporta) { aviso.textContent = 'Gravação de áudio indisponível neste navegador.'; return; }
+      try { await G.iniciar(); } catch (e) { aviso.textContent = 'Não foi possível acessar o microfone. Verifique a permissão do navegador.'; return; }
+      bGravar.classList.add('gravando'); bGravar.nome('Parar ' + tempo(0)); aviso.textContent = 'Gravando… toque de novo para parar.';
+      relogio = setInterval(() => bGravar.nome('Parar ' + tempo(G.segundos())), 500);
+    });
+    acoes.append(bDitar, bGravar);
+    // Logo abaixo da linha da mensagem, dentro do mesmo quadro (a linha da mensagem tem montagem própria e não recebe mais peças).
+    const extras = el('div', 'compras-mensagem-extras'); extras.append(acoes, pronto, aviso);
+    return { campos: [linha, extras], texto: () => caixa.value.trim() || padrao, audio: () => audio };
+  }
+  /**
+   * Envio com áudio (Rodrigo, 13/12/2026: "compartilhar do celular"): o link do WhatsApp, do e-mail e do SMS só leva texto, então o áudio vai
+   * pela tela de compartilhar do aparelho, com o texto junto (o contato é escolhido lá). Devolve 'compartilhado' | 'cancelado' |
+   * 'precisa-toque' (o aparelho pediu um toque novo: quem chamou mostra o botão "Compartilhar com o áudio") | 'baixado' (computador, que não
+   * compartilha arquivo: o áudio é baixado para anexar à mão). abrirCanal(): no computador, abre o canal com o texto ANTES de baixar (baixar
+   * gasta a liberação do toque e o navegador barraria a janela do canal).
+   */
+  async function compartilharComAudio(texto, audio, abrirCanal = () => {}) {
+    const tipo = audio.blob.type || 'audio/webm';
+    const arq = new File([audio.blob], 'mensagem-de-audio.' + (/mp4|m4a|aac/.test(tipo) ? 'm4a' : /ogg/.test(tipo) ? 'ogg' : 'webm'), { type: tipo });
+    if (navigator.canShare && navigator.share && navigator.canShare({ files: [arq] })) {
+      try { await navigator.share({ files: [arq], text: texto }); return 'compartilhado'; } catch (e) { return e && e.name === 'AbortError' ? 'cancelado' : 'precisa-toque'; }
+    }
+    abrirCanal();
+    const a = el('a'); a.href = URL.createObjectURL(arq); a.download = arq.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    return 'baixado';
   }
   /** Campos do prazo. Devolve { campos, ler(), frase() }: ler() dá { tipo, dias } ou { tipo, data, hora }; frase() é o prazo por extenso, para a mensagem. */
   function prazoResposta() {
     let padrao = '3';
     try { const v = localStorage.getItem(CHAVE_PRAZO_RESPOSTA); if (PRAZOS_RESPOSTA.some(([id]) => id === v && id !== 'data')) padrao = v; } catch (e) { /* sem preferência salva */ }
     const prazo = seletor(PRAZOS_RESPOSTA, padrao);
-    const data = entrada('date', ''); const hora = entrada('time', '');
-    const dataCampo = campo('Responder até (data)', data); const horaCampo = campo('Hora', hora);
+    // Data e hora com as peças do sistema (campoData e campoHora: DD/MM/AA e HH:MM, com o calendário e a roleta), como nos cadastros (Rodrigo, 10/12/2026).
+    const linhaDe = (rotulo, d, classe) => { const no = el('div', 'compras-campo ' + classe); no.append(novoIconeDoCampo(rotulo), el('span', 'compras-rotulo', rotulo), d.caixa, d.painel); return no; };
+    const data = window.CicluzComprasUI.campoData({ rotulo: 'Responder até (data)' }); const hora = campoHora({ rotulo: 'Hora' });
+    const dataCampo = linhaDe('Responder até (data)', data, 'compras-aniv'); const horaCampo = linhaDe('Hora', hora, 'compras-hora-linha');
     const pintar = () => { const livre = prazo.value === 'data'; dataCampo.style.display = livre ? '' : 'none'; horaCampo.style.display = livre ? '' : 'none'; };
     prazo.onchange = () => { pintar(); if (prazo.value !== 'data') { try { localStorage.setItem(CHAVE_PRAZO_RESPOSTA, prazo.value); } catch (e) { /* vale só nesta visita */ } } };
     pintar();
-    const ler = () => (prazo.value === 'data' ? { tipo: 'data', data: data.value, hora: hora.value } : { tipo: 'dias-uteis', dias: Number(prazo.value) });
+    const ler = () => (prazo.value === 'data' ? { tipo: 'data', data: data.valor(), hora: hora.input.value } : { tipo: 'dias-uteis', dias: Number(prazo.value) });
     const frase = () => {
       if (prazo.value !== 'data') return 'Prazo para resposta: ' + prazo.selectedOptions[0].textContent + '.';
-      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(data.value || '');
-      const dia = m ? m[3] + '/' + m[2] + '/' + m[1] : (data.value || '');
-      return dia ? 'Prazo para resposta: até ' + dia + (hora.value ? ' às ' + hora.value : '') + '.' : '';
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(data.valor() || '');
+      const dia = m ? m[3] + '/' + m[2] + '/' + m[1] : '';
+      return dia ? 'Prazo para resposta: até ' + dia + (hora.input.value ? ' às ' + hora.input.value : '') + '.' : '';
     };
-    return { campos: [campo('Prazo de resposta', prazo), dataCampo, horaCampo], ler, frase };
+    // Prazo em barra (Rodrigo, 13/12/2026): os nomes curtos cabem até no celular; o "dias úteis" vai no nome da linha.
+    return { campos: [campoEmBarra('Prazo de resposta (dias úteis)', prazo, { 1: '1 dia', 3: '3 dias', 5: '5 dias', 7: '7 dias', data: 'Data e hora' }), dataCampo, horaCampo], ler, frase };
   }
-  function botaoEnviar({ dica, campos = [], depois = [], aoCanal }) {
+  /**
+   * Enviar em duas folhas (cadastro piloto de VND - Clientes, Rodrigo 10/12/2026): o botão abre a folha que sobe de baixo com o TIPO DE ENVIO
+   * (WhatsApp, e-mail ou SMS, cada um uma linha com a marca redonda); escolher um abre a segunda folha, por cima, com as outras informações
+   * (os campos e as ações de quem chamou). Na segunda: X volta para a primeira e o check envia pelo canal escolhido e fecha as duas.
+   */
+  /**
+   * Padrão do cadastro (Rodrigo, 10/12/2026; piloto no cliente, levado aos outros cadastros em 11/12/2026): nome dentro do quadro: com o campo vazio e sem foco a linha fica como sempre (nome à esquerda); ao tocar ou
+   * com informação, o nome encolhe para cima e a informação ocupa a linha toda. Põe a classe na raiz e devolve pintar() (chamar depois de
+   * preencher por código).
+   */
+  function rotuloNoCampo(raiz) {
+    raiz.classList.add('padrao-cadastro');
+    // Linha com chave (Situação, Terá contrato?, Preencher endereço…): tocar em qualquer parte da linha liga/desliga a chave (Rodrigo, 10/12/2026).
+    raiz.addEventListener('click', (e) => {
+      const linha = e.target.closest('.compras-fieldset > .account-status:not(.compras-tipo-pessoa)');
+      if (!linha || e.target.closest('button, a, input, select, textarea, label')) return;
+      const chave = linha.querySelector('.account-status-switch'); if (chave && !chave.disabled) chave.click();
+    });
+    const pintar = () => raiz.querySelectorAll('.compras-fieldset > .compras-campo').forEach((l) => {
+      const x = l.querySelector('input:not([type=checkbox], [type=radio], [type=hidden]), select, textarea');
+      l.classList.toggle('campo-aberto', Boolean(x) && (l.contains(document.activeElement) || String(x.value || '').trim() !== ''));
+    });
+    ['input', 'change', 'focusin', 'focusout'].forEach((ev) => raiz.addEventListener(ev, () => setTimeout(pintar)));
+    pintar();
+    return pintar;
+  }
+  function enviarEmFolhas({ dica, campos, depois, aoCanal }) {
+    const caixa = el('span', 'compras-enviar');
+    let canal = '';
+    const nomeDoCanal = (id) => (CANAIS_ENVIO.find((c) => c[0] === id) || [])[1] || '';
+    const montarFolha = (titulo, opcoes, corpo, aoSair) => {
+      const f = el('div', 'compras-folha compras-enviar-folha'); f.hidden = true;
+      const cx = el('div', 'compras-folha-caixa'); cx.setAttribute('role', 'dialog'); cx.setAttribute('aria-modal', 'true'); cx.setAttribute('aria-label', titulo);
+      const cab = cabecalhoFolha(titulo, opcoes); cx.append(cab, corpo); f.append(cx);
+      f.addEventListener('pointerdown', (e) => { if (e.target === f) { e.preventDefault(); aoSair(); } });
+      f.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); aoSair(); } });
+      f.titulo = cab.querySelector('.compras-folha-titulo');
+      return f;
+    };
+    const itens = el('div', 'compras-enviar-canais-folha'); itens.setAttribute('role', 'group'); itens.setAttribute('aria-label', 'Tipo de envio');
+    // As outras informações no padrão das linhas do cadastro (ícone, nome dentro do quadro, data e hora nas folhas), sem a faixa colorida à esquerda.
+    const detalhes = el('div', 'compras-form compras-enviar-detalhes'); const quadro = el('fieldset', 'compras-fieldset compras-sem-faixa');
+    quadro.append(el('legend', null, 'Informações do envio'), ...campos); detalhes.append(quadro, ...depois); iconarLinhas(quadro); rotuloNoCampo(detalhes);
+    const fecharTudo = () => { canais.hidden = true; outras.hidden = true; b.focus(); };
+    // Tipo de envio em botões (Rodrigo, 13/12/2026): no largo, o botão do Novo Cliente (círculo cinza à esquerda e o nome); no estreito, só o
+    // círculo com o nome embaixo. Tocar já escolhe e abre a segunda folha (sem o check).
+    const pintarCanais = () => itens.replaceChildren(...CANAIS_ENVIO.map(([id, nome]) => {
+      const x = el('button', 'btn acao-com-circulo compras-enviar-canal', nome); x.type = 'button'; x.setAttribute('aria-pressed', String(canal === id));
+      x.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true">' + ICONES[id] + '</svg>');
+      x.onclick = () => { canal = id; pintarCanais(); abrirOutras(); };
+      return x;
+    }));
+    const abrirOutras = () => { if (!canal) return; outras.titulo.textContent = 'Enviar por ' + nomeDoCanal(canal); outras.querySelector('.compras-folha-caixa').setAttribute('aria-label', 'Enviar por ' + nomeDoCanal(canal)); outras.hidden = false; focarNaFolha([...detalhes.querySelectorAll('[aria-checked=true], select, input, textarea')].find((x) => x.getClientRects().length && !x.disabled) || outras.querySelector('.compras-folha-botao')); /* o primeiro visível: o seletor da barra fica escondido */ };
+    const canais = montarFolha(dica, { aoFechar: fecharTudo }, itens, fecharTudo);
+    const voltar = () => { outras.hidden = true; (itens.querySelector('[aria-pressed=true]') || itens.firstChild).focus(); };
+    const outras = montarFolha('Enviar', { aoFechar: voltar, aoConfirmar: () => { aoCanal(canal); fecharTudo(); } }, detalhes, voltar);
+    const b = botaoTitulo('Enviar', dica, () => { canal = ''; pintarCanais(); outras.hidden = true; canais.hidden = false; focarNaFolha(itens.firstChild); }, ICONES.send);
+    caixa.append(b, canais, outras);
+    return caixa;
+  }
+  function botaoEnviar({ dica, campos = [], depois = [], aoCanal, emFolhas = false }) {
+    if (emFolhas) return enviarEmFolhas({ dica, campos, depois, aoCanal });
     const caixa = el('span', 'compras-enviar');
     const painel = el('div', 'compras-enviar-painel');
     painel.setAttribute('role', 'dialog'); painel.setAttribute('aria-label', dica);
@@ -1782,7 +2220,7 @@
     const c0 = typeof cores === 'function' ? cores() : cores || {};
     dialogo({
       titulo, ...c0, largo: true, classe: 'compras-hier-dialogo', rotuloSalvar: 'Confirmar',
-      montar: (form) => {
+      montar: (form, janela) => {
         const busca = entrada('text', '', { placeholder: rotuloBusca, maxLength: 80, autocomplete: 'off' }); busca.setAttribute('aria-label', rotuloBusca);
         busca.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
         const resumo = el('small', 'profiles-note'); resumo.setAttribute('role', 'status'); const arvore = el('div', 'compras-hier'); arvore.setAttribute('role', 'tree');
@@ -1793,7 +2231,11 @@
         const pintarAlternar = () => { const r = tudoAberto ? 'Recolher tudo' : 'Expandir tudo'; alternarTudo.title = r; alternarTudo.setAttribute('aria-label', r); alternarTudo.setAttribute('aria-expanded', String(tudoAberto)); };
         alternarTudo.onclick = () => { tudoAberto = !tudoAberto; abertos.clear(); if (tudoAberto) porId.forEach((n, id) => { if ((n.filhos || []).length) abertos.add(id); }); pintarAlternar(); desenhar(); };
         pintarAlternar();
-        barra.append(resumo, alternarTudo);
+        // Na folha (cadastro piloto), como na lista da UF: a busca e o botão de expandir na MESMA linha, parados em cima; embaixo, o quadro branco
+        // das opções, que é o único que rola (a contagem fica no alto dele).
+        const naFolha = Boolean(janela && janela.classList.contains('compras-dialogo-folha'));
+        const topo = el('div', 'escolha-barra compras-hier-topo');
+        if (naFolha) { busca.classList.add('compras-lista-busca'); topo.append(busca, alternarTudo); barra.append(resumo); } else barra.append(resumo, alternarTudo);
         const casa = (no, caminho, termo) => !termo || dobrar(caminho + ' ' + (no.sigla || '') + ' ' + no.nome).includes(termo) || (no.filhos || []).some((f) => casa(f, caminho + ' ' + no.nome, termo));
         const linha = (no, nivel, caminho, termo) => {
           const filhos = (no.filhos || []).filter((f) => casa(f, caminho + ' ' + no.nome, termo)); const aberto = Boolean(termo) || abertos.has(no.id);
@@ -1826,7 +2268,7 @@
         };
         busca.addEventListener('input', desenhar);
         // A busca e a árvore ficam uma embaixo da outra, no quadro todo (não é uma linha de campo: a linha dividia a largura entre as duas).
-        const box = el('div', 'compras-largo compras-hier-corpo'); box.append(busca, arvore); form.append(box); desenhar();
+        const box = el('div', 'compras-largo compras-hier-corpo'); box.append(naFolha ? topo : busca, arvore); form.append(box); desenhar();
       },
       salvar: () => aoConfirmar(compacta()),
     });
@@ -1937,9 +2379,14 @@
     location.assign(caminho + (caminho.includes('?') ? '&' : '?') + 'volta=' + encodeURIComponent(site));
   }
   window.CicluzComprasUI = {
+    topoDoCartao,
+    desfazerTopoDoCartao,
+    avisoNoCampo,
+    listaDaRevisao,
+    rotuloNoCampo,
     seletorArvore, campoArvore, campoLocal, arvoreGruposMercadoria, botaoRemover,
     COR, COR_TEXTO, ICONES, svg, el, botao, dobrar, buscaRodape, cabecalhoColunas, arrastarParaRolar, botaoTitulo, pontaDaLista,
-    criarTela, atalho, secao, vazio, situacao, nota, campo, entrada, seletor, chips, busca, buscaFixa,
-    tabela, linhaLista, infoDaLista, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora, abrirTelaNova,
+    PAUSA_DO_CHECK, compartilharComAudio, digitarNoPainel, criarTela, atalho, secao, vazio, situacao, nota, campo, campoEmBarra, barraDeEscolha, entrada, seletor, chips, busca, buscaFixa,
+    tabela, linhaLista, infoDaLista, faixaDaLista, secaoComFaixa, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, roletaDeColunas, botoesModoData, modoData: () => modoData, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora, abrirTelaNova,
   };
 })();
