@@ -13,6 +13,7 @@ import {
 import { conflito, ErroDominio, proibido } from "../erros.ts";
 import {
   atualizarComVersao,
+  contarContratosDaEmpresa,
   contarOriginais,
   estadoTransferencia,
   existeMesmoNomeEWhatsapp,
@@ -20,6 +21,7 @@ import {
   guardarOriginal,
   inserirCliente,
   listarClientes,
+  listarComContrato,
   obterCliente,
   obterParaEditar,
   type LinhaCliente,
@@ -568,4 +570,24 @@ export async function transferir(
     });
   });
   return lerTransferencia(perfil);
+}
+
+/* ---------- Leituras de outras telas ---------- */
+/** Pasta VND - Contratos Clientes: os clientes com contrato gerado, com os dados pessoais só para quem foi liberado. */
+export async function listarContratos(perfil: PerfilSessao) {
+  exigirVer(perfil);
+  const chaves = chavesDadosPessoais();
+  return (await listarComContrato(perfil.empresa.id)).map((l) => resposta(perfil, registroDaLinha(chaves, l), l.versao));
+}
+
+/** Dados da Empresa: a empresa (id do documento) é a contratada em quantos contratos de cliente (impede excluir). Só a contagem. */
+export async function contratosDaEmpresa(perfil: PerfilSessao, empresaDocId: string) {
+  // Só a contagem (nenhum dado de cliente); ainda assim, só para quem vê clientes ou cuida das configurações. Sem a permissão, a tela
+  // não consegue conferir e não deixa excluir (falha fechada).
+  exigirPermissao(
+    perfil,
+    [...PERMISSAO_VER_CLIENTES, "usuarios_gerenciar", "permissoes_gerenciar"],
+    "Sem permissão para conferir os contratos de clientes desta empresa.",
+  );
+  return { contratos: await contarContratosDaEmpresa(perfil.empresa.id, empresaDocId) };
 }

@@ -4,10 +4,12 @@ import { Clientes, LIMITE_CORPO_LOTE, ok } from "@cicluz/shared";
 import { perfilDaRequisicao } from "../auth/guards.ts";
 import { limitePorUsuario } from "../auth/limites.ts";
 import {
+  contratosDaEmpresa,
   criar,
   editar,
   lerTransferencia,
   listar,
+  listarContratos,
   obter,
   transferir,
 } from "./clientes.service.ts";
@@ -48,6 +50,16 @@ export async function registrarRotasClientes(app: FastifyInstance) {
         Clientes.clienteEdicaoSchema.parse(request.body),
       ),
     );
+  });
+
+  app.get("/api/clientes/contratos", async (request) =>
+    ok(await listarContratos(perfilDaRequisicao(request))),
+  );
+
+  // Dados da Empresa: impede excluir a empresa contratada em contrato de cliente (só a contagem; vale para quem edita empresas).
+  app.get("/api/clientes/empresa-em-contrato/:id", async (request) => {
+    const { id } = idParams.parse(request.params);
+    return ok(await contratosDaEmpresa(perfilDaRequisicao(request), id));
   });
 
   app.get("/api/clientes/transferencia", async (request) =>

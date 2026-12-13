@@ -66,6 +66,11 @@ export const obter = (id: string) => pedir<ClienteResposta>("GET", "/item/" + en
 export const criar = (cliente: object) => pedir<ClienteResposta>("POST", "", cliente);
 export const editar = (id: string, versao: number, cliente: object) =>
   pedir<ClienteResposta>("PUT", "/item/" + encodeURIComponent(id), { versao, cliente });
+/** Pasta VND - Contratos Clientes: os clientes com contrato gerado (dados pessoais ocultos para quem não foi liberado). */
+export const contratos = () => pedir<ClienteResposta[]>("GET", "/contratos");
+/** Dados da Empresa: em quantos contratos de cliente a empresa (id do documento) é a contratada. */
+export const contratosDaEmpresa = (empresaDocId: string) =>
+  pedir<{ contratos: number }>("GET", "/empresa-em-contrato/" + encodeURIComponent(empresaDocId));
 export const estadoDaCopia = () => pedir<EstadoTransferenciaClientes>("GET", "/transferencia");
 
 /**
@@ -101,6 +106,8 @@ export type PonteClientes = {
   obter: typeof obter;
   criar: typeof criar;
   editar: typeof editar;
+  contratos: typeof contratos;
+  contratosDaEmpresa: typeof contratosDaEmpresa;
   estadoDaCopia: typeof estadoDaCopia;
   copiarDoAparelho: typeof copiarDoAparelho;
 };
@@ -114,6 +121,8 @@ export function montarClientesServidor() {
     obter,
     criar,
     editar,
+    contratos,
+    contratosDaEmpresa,
     estadoDaCopia,
     copiarDoAparelho,
   };

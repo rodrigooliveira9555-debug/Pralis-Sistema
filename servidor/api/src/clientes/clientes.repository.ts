@@ -194,3 +194,27 @@ export async function existeMesmoNomeEWhatsapp(
     .limit(1);
   return Boolean(achou);
 }
+
+/** Clientes com contrato gerado (pasta VND - Contratos Clientes). */
+export async function listarComContrato(empresaId: string) {
+  return banco
+    .select()
+    .from(clientes)
+    .where(and(eq(clientes.empresaId, empresaId), sql`(${clientes.contrato} ->> 'temDocumento') = 'true'`))
+    .orderBy(asc(clientes.nomeExibicao));
+}
+
+/** Quantos contratos de cliente usam a empresa (id do documento de Dados da Empresa) como contratada. */
+export async function contarContratosDaEmpresa(empresaId: string, empresaDocId: string) {
+  const [linha] = await banco
+    .select({ n: sql<number>`count(*)::int` })
+    .from(clientes)
+    .where(
+      and(
+        eq(clientes.empresaId, empresaId),
+        eq(clientes.contratadaEmpresaDocId, empresaDocId),
+        sql`(${clientes.contrato} ->> 'temDocumento') = 'true'`,
+      ),
+    );
+  return Number(linha?.n ?? 0);
+}

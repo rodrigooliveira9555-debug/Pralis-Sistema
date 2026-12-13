@@ -349,3 +349,32 @@ describe("cópia do aparelho para a tabela (P-71, 6 e 11)", () => {
     expect(depois.recebidos).toBe(3);
   });
 });
+
+describe("pasta VND - Contratos Clientes e Dados da Empresa leem do servidor (pré-mortem E4, E5)", () => {
+  it("a pasta traz só quem tem contrato gerado, com os dados pessoais ocultos para quem não foi liberado", async () => {
+    const { pool } = await import("../../api/src/banco/conexao.ts");
+    await (pool as pg.Pool).query(
+      `UPDATE clientes SET contrato = '{"tem": true, "temDocumento": true, "contratadaEmpresaId": "emp-doc-1"}'::jsonb WHERE id = 'cl-teste-1'`,
+    );
+    const doVe = await pedir(ve.cookie, "GET", "/api/clientes/contratos");
+    expect(doVe.statusCode).toBe(200);
+    const [r] = doVe.json().data;
+    expect(doVe.json().data).toHaveLength(1);
+    expect(r.cliente.id).toBe("cl-teste-1");
+    expect(r.ocultos).toContain("cpf");
+    expect(JSON.stringify(r)).not.toContain("529");
+    const doAdmin = (await pedir(admin.cookie, "GET", "/api/clientes/contratos")).json().data;
+    expect(doAdmin[0].cliente.cpf).toBe(CPF);
+    expect(doAdmin[0].ocultos).toEqual([]);
+  });
+
+  it("empresa contratada em contrato de cliente: a contagem vem do servidor e só da própria empresa", async () => {
+    const conta = async (cookie: string, id: string) =>
+      (await pedir(cookie, "GET", "/api/clientes/empresa-em-contrato/" + id)).json().data.contratos;
+    expect(await conta(admin.cookie, "emp-doc-1")).toBe(1);
+    expect(await conta(admin.cookie, "emp-doc-2")).toBe(0);
+    const outra = await criarConta("administrador");
+    const { cookie } = await entrar(app, outra.email, outra.senha);
+    expect(await conta(cookie, "emp-doc-1")).toBe(0);
+  });
+});
