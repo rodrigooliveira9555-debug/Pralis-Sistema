@@ -1,3 +1,4 @@
+import { QuemExecuta } from "@cicluz/shared";
 import { dataObrigatoria, decimalExato, ErroProjecao, inteiro, lista, objeto, texto, textoObrigatorio } from "./leitura.ts";
 
 // Leitura pura (sem banco) dos documentos de contas, cargos, salários, perfis de cargo, locais,
@@ -39,7 +40,9 @@ function linhaCargo(cargo: CargoTela, chave: string, origem: "referencia" | "loc
     icone: texto(cargo["icon"]),
     modoIdentidade: texto(cargo["identityMode"]),
     sigla: texto(cargo["sigla"]),
-    cor: texto(cargo["color"])
+    cor: texto(cargo["color"]),
+    // Nível profissional (Bloco E1, 0079): fora da escala vira vazio aqui; o documento guarda o que veio.
+    nivel: QuemExecuta.nivelProfissional(cargo["nivel"])
   };
 }
 

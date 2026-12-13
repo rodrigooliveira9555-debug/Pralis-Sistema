@@ -5,7 +5,7 @@
 //
 // Escala: a de hoje, do menor para o maior (P-71 (4): "mantém os 5"). O PDF fala em 3 (iniciante, intermediário, avançado), que são
 // parte dos 5 na mesma ordem: passar de 5 para 3 é a pergunta 7, aberta. A regra compara pela posição na escala, então vale nos dois casos.
-// A Ficha Técnica nova (Bloco C, NIVEIS_ETAPA) tem a mesma lista; na ligação (E2) ela passa a vir daqui, para ficar uma só.
+// Fonte única: a etapa da Ficha Técnica (NIVEIS_ETAPA) e o cargo (coluna cargos.nivel, 0079) usam esta escala.
 //
 // Decisões técnicas (não são regra de negócio nova; o Zé confere na PR):
 // - etapa sem nível mínimo: qualquer cargo ligado executa (é o "maior ou igual" sem limite de baixo);
@@ -14,6 +14,14 @@
 
 export const NIVEIS_PROFISSIONAIS = ["ajudante", "iniciante", "intermediario", "avancado", "especialista"] as const;
 export type NivelProfissional = (typeof NIVEIS_PROFISSIONAIS)[number];
+/** Nomes na tela (a etapa da ficha técnica e o cadastro do cargo). */
+export const NOMES_NIVEL_PROFISSIONAL: Record<NivelProfissional, string> = {
+  ajudante: "Ajudante",
+  iniciante: "Profissional iniciante",
+  intermediario: "Profissional intermediário",
+  avancado: "Profissional avançado",
+  especialista: "Especialista"
+};
 
 export type CargoParaEtapa = {
   /** Id do cargo como pessoas e postos guardam ("ref:N" ou o id próprio do cargo cadastrado). */

@@ -1,4 +1,5 @@
 import { processoDaEtapa, type ProcessoCatalogo } from "../patrimonio-dominio.ts";
+import { NIVEIS_PROFISSIONAIS, NOMES_NIVEL_PROFISSIONAL, type NivelProfissional } from "./quem-executa.ts";
 
 /*
  * Ficha Técnica (Bloco C do plano docs/ficha-produto/estrutura-e-processos.md = entrega 6 da migração React; 0072, SQL aprovado pelo Zé
@@ -33,15 +34,10 @@ export const NOMES_ACOMPANHAMENTO: Record<AcompanhamentoEtapa, string> = {
   parcial: "Parcial (a pessoa atua no início ou no fim)"
 };
 /** Os 5 níveis de hoje (a troca para 3 espera a pergunta 7 do plano). */
-export const NIVEIS_ETAPA = ["ajudante", "iniciante", "intermediario", "avancado", "especialista"] as const;
-export type NivelEtapa = (typeof NIVEIS_ETAPA)[number];
-export const NOMES_NIVEL: Record<NivelEtapa, string> = {
-  ajudante: "Ajudante",
-  iniciante: "Profissional iniciante",
-  intermediario: "Profissional intermediário",
-  avancado: "Profissional avançado",
-  especialista: "Especialista"
-};
+// Fonte única com o nível do cargo (Bloco E): a escala e os nomes moram em quem-executa.ts.
+export const NIVEIS_ETAPA = NIVEIS_PROFISSIONAIS;
+export type NivelEtapa = NivelProfissional;
+export const NOMES_NIVEL = NOMES_NIVEL_PROFISSIONAL;
 export const ESCOPOS_APOIO = ["equipamento", "utensilio", "ingrediente"] as const;
 export type EscopoApoio = (typeof ESCOPOS_APOIO)[number];
 /** Sugestões da tarefa de apoio (PDF 5.3); a pessoa pode escrever outra. */

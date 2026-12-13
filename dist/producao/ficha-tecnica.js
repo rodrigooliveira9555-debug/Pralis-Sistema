@@ -123,6 +123,16 @@ var fichaTecnica = (() => {
     return daEmpresa ? daEmpresa.id : par;
   }
 
+  // servidor/shared/src/producao/quem-executa.ts
+  var NIVEIS_PROFISSIONAIS = ["ajudante", "iniciante", "intermediario", "avancado", "especialista"];
+  var NOMES_NIVEL_PROFISSIONAL = {
+    ajudante: "Ajudante",
+    iniciante: "Profissional iniciante",
+    intermediario: "Profissional intermediário",
+    avancado: "Profissional avançado",
+    especialista: "Especialista"
+  };
+
   // servidor/shared/src/producao/ficha-tecnica-regras.ts
   var COMPONENTE_INGREDIENTE = "comp-ingrediente";
   var COMPONENTE_MASSA = "comp-massa";
@@ -143,14 +153,8 @@ var fichaTecnica = (() => {
     sem: "Sem acompanhamento (o equipamento trabalha sozinho)",
     parcial: "Parcial (a pessoa atua no início ou no fim)"
   };
-  var NIVEIS_ETAPA = ["ajudante", "iniciante", "intermediario", "avancado", "especialista"];
-  var NOMES_NIVEL = {
-    ajudante: "Ajudante",
-    iniciante: "Profissional iniciante",
-    intermediario: "Profissional intermediário",
-    avancado: "Profissional avançado",
-    especialista: "Especialista"
-  };
+  var NIVEIS_ETAPA = NIVEIS_PROFISSIONAIS;
+  var NOMES_NIVEL = NOMES_NIVEL_PROFISSIONAL;
   var ESCOPOS_APOIO = ["equipamento", "utensilio", "ingrediente"];
   var TAREFAS_APOIO_SUGERIDAS = ["Organizar", "Higienizar", "Separar"];
   var UNIDADES_CAPACIDADE = ["KG", "LT", "UN", "UTS"];

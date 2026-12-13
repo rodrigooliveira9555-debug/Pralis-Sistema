@@ -112,3 +112,21 @@ describe("servidor: a tabela de cargos deixa de fora o desativado, sem mudar a c
     expect(linhas.map((l) => l.chave)).toEqual(["local:1", "ref:1"]);
   });
 });
+
+// Ficha do Produto, Bloco E1 (Marco, 13/12/2026): nível profissional opcional no cargo, coluna "nivel" da tabela (0079).
+describe("servidor: o nível profissional do cargo vai para a tabela", () => {
+  it("cadastrado e de referência (pela alteração) levam o nível; sem nível fica vazio", () => {
+    const linhas = lerCargos(catalogo, [{ ...locais[0], nivel: "avancado" }, locais[1]], { "1": { data: { ...catalogo[1], nivel: "iniciante" } } });
+    expect(linhas.map((l) => [l.chave, l.nivel])).toEqual([
+      ["local:0", "avancado"],
+      ["local:1", null],
+      ["ref:0", null],
+      ["ref:1", "iniciante"]
+    ]);
+  });
+
+  it("valor fora da escala vira vazio na tabela, sem derrubar a projeção dos outros cargos", () => {
+    const linhas = lerCargos(catalogo, [{ ...locais[0], nivel: "mestre" }, { ...locais[1], nivel: 3 }], {});
+    expect(linhas.slice(0, 2).map((l) => l.nivel)).toEqual([null, null]);
+  });
+});
