@@ -730,7 +730,6 @@ body.dark-theme .compras-campo>.campo-aviso>span{color:var(--layout-ink,#f2f1f6)
 .transferencia-tela:not(.people-top-hidden) .panel::before { content: ''; position: absolute; top: var(--shell-head-min, 58px); left: 0; right: 0; height: 16px; z-index: 6; pointer-events: none;
   background: radial-gradient(circle at 100% 100%, transparent 15.5px, var(--menu-accent) 16px) left top / 16px 16px no-repeat, radial-gradient(circle at 0 100%, transparent 15.5px, var(--menu-accent) 16px) right top / 16px 16px no-repeat; }
 /* Telas baixas: as teclas encolhem para o quadro fixo do valor, com o teclado aberto, deixar espaço para rolar o resto. */
-@media (max-height: 700px) { .transferencia-tela .transferencia-teclado { grid-auto-rows: 38px; } }
 .transferencia-tela .transferencia-valor-cab { position: sticky; top: 0; margin-top: 0; z-index: 4; display: grid; gap: 6px; padding: 8px 16px 12px; border-radius: 16px; box-shadow: 0 -14px 0 0 var(--layout-gap, #f5f5f7); background: var(--menu-accent); color: #fff; }
 .transferencia-tela .transferencia-valor-rotulo { font: 600 13px/18px var(--ui-font); color: rgba(255, 255, 255, .9); }
 .transferencia-tela .transferencia-valor-cab input.transferencia-calc-tela { width: 100%; min-height: 40px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: #fff; text-align: left; font: 700 34px/1.15 var(--ui-font); cursor: pointer; }
@@ -738,12 +737,10 @@ body.dark-theme .compras-campo>.campo-aviso>span{color:var(--layout-ink,#f2f1f6)
 .transferencia-tela .transferencia-valor-cab .transferencia-valor-total { display: block; min-height: 40px; font: 700 34px/1.15 var(--ui-font); color: #fff; }
 .transferencia-tela .transferencia-valor-cab input.transferencia-calc-tela::placeholder { color: rgba(255, 255, 255, .78); font-weight: 600; font-size: 22px; }
 .transferencia-tela .transferencia-valor-cab input.transferencia-calc-tela:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 8px; }
-.transferencia-tela .transferencia-valor-cab .transferencia-calc-resumo, .transferencia-tela .transferencia-valor-cab .transferencia-calc-legenda { color: rgba(255, 255, 255, .92); }
+.transferencia-tela .transferencia-valor-cab .transferencia-calc-resumo { color: rgba(255, 255, 255, .92); }
 .transferencia-tela .transferencia-valor-cab .compras-chips { gap: 8px; }
 .transferencia-tela .transferencia-valor-cab .compras-chip { background: rgba(255, 255, 255, .18); border-color: rgba(255, 255, 255, .55); color: #fff; }
 .transferencia-tela .transferencia-valor-cab .compras-chip.ativo { background: #fff; border-color: #fff; color: var(--panel-text, #9a3412); }
-.transferencia-tela .transferencia-valor-cab .transferencia-calc-aviso { color: #fff; font-weight: 600; }
-.transferencia-tela .transferencia-valor-cab .transferencia-calc-aviso:empty { display: none; }
 /* Quadro de etapa de TODO cadastro em etapas (stepper.js, layout wizard; 26/11/2026, Washington): o nome da etapa em destaque e a barra de segmentos, no quadro do valor. O contêiner só dá o escopo transferencia-tela (display: contents), então o quadro fixo continua preso ao formulário inteiro. */
 .transferencia-contexto { position: sticky; top: 0; z-index: 4; display: grid; gap: 8px; grid-column: 1 / -1; min-width: 0; padding-bottom: 6px; background: var(--layout-gap, #f5f5f7); box-shadow: 0 -14px 0 0 var(--layout-gap, #f5f5f7); }
 .transferencia-contexto > * { min-width: 0; }
@@ -798,18 +795,7 @@ body.dark-theme .compras-campo>.campo-aviso>span{color:var(--layout-ink,#f2f1f6)
 .transferencia-tela .transferencia-quadro .transferencia-lacres { display: grid; gap: 0; }
 .transferencia-tela .transferencia-quadro .transferencia-lacres .transferencia-linha:last-child { border-bottom: 0; }
 .transferencia-tela .transferencia-quadro .transferencia-hier, .transferencia-tela .transferencia-quadro .transferencia-contas { border: 0; border-radius: 0; }
-.transferencia-calc-painel { display: grid; gap: 8px; }
-.transferencia-calc-painel[hidden] { display: none; }
 .transferencia-calc-resumo { margin: 0; min-height: 16px; font: 600 12px/16px var(--ui-font); white-space: pre-wrap; }
-.transferencia-calc-legenda { font: 600 12px/16px var(--ui-font); }
-.transferencia-calc-aviso { min-height: 14px; color: var(--cicluz-danger, #ef4444); }
-.transferencia-teclado { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 48px; gap: 6px; }
-.transferencia-tecla { display: grid; place-items: center; padding: 0; border: 1px solid var(--ui-border-base, #d4d4d8); border-radius: var(--ui-field-radius, 8px); background: var(--theme-card, #fff); color: var(--layout-ink, #3f3f46); font: 600 18px/1 var(--ui-font); cursor: pointer; }
-.transferencia-tecla:hover { border-color: var(--ui-border-base, #d4d4d8); }
-.transferencia-tecla:active { background: color-mix(in srgb, var(--menu-accent) 16%, var(--theme-card, #fff)); }
-.transferencia-tecla:focus-visible { outline: 2px solid var(--menu-accent); outline-offset: 2px; }
-.transferencia-tecla.operador { background: color-mix(in srgb, var(--menu-accent) 14%, var(--theme-card, #fff)); border-color: color-mix(in srgb, var(--menu-accent) 40%, transparent); color: var(--menu-accent); font-size: 22px; }
-.transferencia-tecla.igual { background: var(--menu-accent); border-color: var(--menu-accent); color: #fff; font-size: 22px; }
 .transferencia-conta { width: 100%; margin: 0; border: 0; border-bottom: 1px solid var(--layout-line, #dedee3); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .transferencia-conta:last-child { border-bottom: 0; }
 .transferencia-conta:hover { background: color-mix(in srgb, var(--menu-accent) 6%, transparent); }
@@ -838,8 +824,6 @@ body.dark-theme .compras-campo>.campo-aviso>span{color:var(--layout-ink,#f2f1f6)
   .transferencia-tela .transferencia-linha:not(.transferencia-linha-add):has(> :is(.transferencia-linha-valor, .transferencia-linha-controle, .compras-aniv-campo)) { flex-wrap: wrap; row-gap: 2px; padding-top: 8px; padding-bottom: 8px; }
   .transferencia-tela .transferencia-linha:not(.transferencia-linha-add):has(> :is(.transferencia-linha-valor, .transferencia-linha-controle, .compras-aniv-campo)) > .transferencia-linha-rotulo { flex: 1 0 calc(100% - 44px); max-width: none; }
   .transferencia-tela .transferencia-linha:not(.transferencia-linha-add):has(> :is(.transferencia-linha-valor, .transferencia-linha-controle, .compras-aniv-campo)) > :is(.transferencia-linha-valor, .transferencia-linha-controle, .compras-aniv-campo) { margin-left: 42px; }
-  .transferencia-tela .transferencia-linha-add .transferencia-linha-rotulo { flex: 1 1 auto; max-width: none; min-width: min-content; }
-  .transferencia-tela .transferencia-linha-add > .transferencia-linha-valor { flex: 1 1 0; min-width: 0; }
   .transferencia-tela .transferencia-linha:not(.transferencia-linha-add) > .transferencia-linha-valor { flex: 1 1 0; min-width: 0; }
 }
 .transferencia-tela .transferencia-linha-ponta { flex: none; font: 400 22px/1 var(--ui-font); color: var(--muted, #8e8e93); }
@@ -863,9 +847,6 @@ body.dark-theme .compras-campo>.campo-aviso>span{color:var(--layout-ink,#f2f1f6)
 .transferencia-tela .transferencia-multi-painel, .transferencia-tela .transferencia-anexos-painel { border-top: 1px solid var(--layout-line, #dedee3); }
 .transferencia-tela .transferencia-multi-painel .compras-hier { border: 0; border-radius: 0; }
 .transferencia-tela .transferencia-multi-painel > small { display: block; padding: 8px 14px 10px; }
-.transferencia-tela .transferencia-retornos { display: grid; }
-.transferencia-tela .transferencia-retornos:empty { display: none; }
-.transferencia-tela .transferencia-retorno-cab .account-status-row { margin-left: auto; }
 @media (prefers-reduced-motion: reduce) { .transferencia-tela .transferencia-seta { transition: none; } }
 /* Botão redondo de adicionar (cinza), do mesmo tamanho e tom do remover redondo dos anexos. */
 .transferencia-tela .transferencia-circulo { flex: none; display: grid; place-items: center; width: var(--row-action-size, 32px); height: var(--row-action-size, 32px); padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--muted, #8e8e93) 18%, transparent); color: var(--muted, #8e8e93); cursor: pointer; }
@@ -873,7 +854,6 @@ body.dark-theme .compras-campo>.campo-aviso>span{color:var(--layout-ink,#f2f1f6)
 .transferencia-tela .transferencia-circulo:hover { background: color-mix(in srgb, var(--muted, #8e8e93) 28%, transparent); }
 .transferencia-tela .transferencia-circulo:disabled { opacity: .4; cursor: default; }
 .transferencia-tela .transferencia-circulo:focus-visible { outline: 2px solid var(--menu-accent); outline-offset: 2px; }
-.transferencia-tela .transferencia-linha-add .account-status-row { margin-left: auto; }
 /* Painel dos anexos: o mesmo painel flutuante do calendário e da hora; as opções são linhas (nome à esquerda, ícone redondo à direita; ao tocar ou passar o círculo fica laranja). */
 .transferencia-tela .transferencia-anexos-painel { gap: 8px; }
 .transferencia-tela .transferencia-anexos-vista { display: grid; gap: 8px; min-width: 0; }
@@ -907,8 +887,6 @@ body.dark-theme .transferencia-tela .transferencia-linha select { --theme-field:
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo > .compras-arvore-campo:hover { border-color: transparent; }
 /* Escuro: o texto dos botões cheios é vazado — mostra a cor do fundo da tela (preto no escuro, branco no claro). */
 /* Calculadora: teclas dos números na cor do cartão (branco no claro, escuro no escuro); operadores em cinza para dar contraste sobre o laranja; o = em laranja mais fechado. */
-.transferencia-tela .transferencia-tecla.operador { background: color-mix(in srgb, var(--layout-ink, #606066) 22%, var(--theme-card, #fff)); border-color: transparent; color: var(--layout-ink, #606066); }
-.transferencia-tela .transferencia-tecla.igual { background: color-mix(in srgb, #000 20%, var(--menu-accent)); border-color: transparent; color: #fff; }
 /* Painel das contas (Origem e Destino): a lista do cadastro, em janela flutuante menor. */
 .transferencia-tela .transferencia-contas-painel { width: min(380px, calc(100vw - 24px)); gap: 8px; }
 .transferencia-tela .transferencia-contas-painel .compras-hier { max-height: min(46vh, 320px); overflow-y: auto; }
@@ -918,15 +896,9 @@ body.dark-theme .transferencia-tela .transferencia-linha select { --theme-field:
 :root { --mascara-fundo: 14%; }
 body.dark-theme { --mascara-fundo: 24%; }
 @media (hover: hover) {
-  .compras-grade-escolha .compras-grade-celula:not([aria-pressed="true"]):hover,
-  .transferencia-tela .transferencia-tecla:not(.igual):hover { background: color-mix(in srgb, var(--menu-accent) var(--mascara-fundo), var(--theme-card, #fff)); }
+  .compras-grade-escolha .compras-grade-celula:not([aria-pressed="true"]):hover { background: color-mix(in srgb, var(--menu-accent) var(--mascara-fundo), var(--theme-card, #fff)); }
   .compras-hier-linha:hover { background: color-mix(in srgb, var(--menu-accent) 6%, transparent); }
 }
-.transferencia-tela .transferencia-tecla:not(.igual):active { background: color-mix(in srgb, #000 20%, var(--menu-accent)); border-color: transparent; color: #fff; }
-/* Apagar com ícone próprio; o = também tem a máscara (mais fechado ao passar e ao tocar); a marca das contas é redonda, como no cadastro de produto. */
-.transferencia-tela .transferencia-tecla svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-@media (hover: hover) { .transferencia-tela .transferencia-tecla.igual:hover { background: color-mix(in srgb, #000 32%, var(--menu-accent)); } }
-.transferencia-tela .transferencia-tecla.igual:active { background: color-mix(in srgb, #000 42%, var(--menu-accent)); }
 /* No modo mês e ano, os dias somem de verdade (o display da grade vencia o atributo hidden e as duas vistas apareciam juntas). */
 .compras-data-painel .compras-data-grade[hidden] { display: none; }
 /* Marcação redonda das contas: a regra geral do diálogo (.location-dialog input) vencia a bolinha do cadastro de produto; aqui ela volta ao desenho de 22 px redondo. */
@@ -1385,9 +1357,6 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 /* Ícone da linha no padrão da Nova Transferência: antes do nome, na cor do cabeçalho. */
 .transferencia-tela .transferencia-linha > .compras-campo-icone { flex: none; display: grid; place-items: center; width: 20px; height: 20px; margin-right: 10px; color: var(--menu-accent, #ef4444); }
 /* Setinha dos retornos lançados (linha Adicionar): para baixo recolhida, para cima aberta. */
-.transferencia-tela .transferencia-seta-retornos { min-width: 0; min-height: 0; margin: 0 0 0 6px; padding: 0; border: 0; background: none; cursor: pointer; }
-.transferencia-tela .transferencia-seta-retornos[aria-expanded=true] { transform: rotate(180deg); }
-.transferencia-tela .transferencia-seta-retornos[hidden], .transferencia-retornos[hidden] { display: none; }
 /* Conta escolhida na linha da transferência: o ícone quadrado CNT antes do nome. */
 .transferencia-tela .transferencia-linha-valor:has(> .compras-hier-icone) { display: flex; align-items: center; justify-content: flex-start; gap: 8px; }
 .transferencia-tela .transferencia-linha-valor > .compras-hier-icone { flex: none; }
@@ -1992,6 +1961,9 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
    (concêntrico com o círculo; sem o canto contínuo nesse quadro). As linhas da ponta usam o canto de dentro: 30 − 1 da borda. */
 @supports (corner-shape: squircle) { body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset { --linha-canto: 29px; } }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset { --linha-canto: 29px; border-radius: 30px; corner-shape: round; }
+/* As linhas acompanham o quadro: canto redondo comum, como o dele. Com o canto contínuo (herdado da regra do piloto) a linha da ponta que tem fundo
+   (a chave, no tema escuro) passava por cima da curva do quadro e apagava o fio no canto (14/12/2026). */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > * { corner-shape: round; }
 
 /* Troca de dois nomes (Rodrigo, 12/12/2026: "opção a"): toda escolha em chips com só DUAS opções vira um trilho cinza de 24 com uma pílula na cor da
    origem que desliza para o nome escolhido (sensação de arrastar para o lado). Metade para cada nome (a largura do maior nome + 12 de cada lado);
@@ -2262,3 +2234,69 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.compras-escolha-linha > .compras-rotulo { flex: 1 1 0; max-width: none; }
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.compras-escolha-linha > .compras-escolha-abre { flex: 1 0 100%; order: 2; margin: 0; padding: 0 15px 12px 16px; box-sizing: border-box; }
 }
+
+/* ---------- LANÇAMENTOS NO PADRÃO DE REFERÊNCIA (Rodrigo, 14/12/2026): Nova Despesa, Nova Mercadoria, Nova Retirada e Nova Transferência ----------
+   As telas usam as peças do Novo cliente (fieldset, linha com o nome dentro, chave, barra, folha): as medidas vêm das regras do padrão acima.
+   Aqui fica só o que é próprio do lançamento: o cartão branco do valor com a calculadora, o botão Foto na linha do título e as linhas com ação
+   na ponta. Mesmo escopo do padrão (janela com .stepper-anel ou .padrao-piloto), sem regra forçada. */
+/* CARTÃO DO VALOR: é o cartão de etapas (.stepper-anel: colado na faixa de 60, canto 30, 12 das laterais, 11 + 1 do fio por dentro). A cor da
+   faixa desce reta até o meio do cartão FECHADO (48 = metade de 12 + 24 + 12 + 36 + 12) e não acompanha o teclado quando ele abre. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-valor-wrap::before { height: calc(40px + 48px); }
+/* Com o teclado aberto o cartão não fica preso no alto: em tela baixa ele cobriria o resto do lançamento. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-valor-wrap:has(.lancamento-calc:not([hidden])) { position: relative; top: auto; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-valor { grid-template-columns: minmax(0, 1fr); }
+/* O valor: escuro, grande, numa linha de 36; na ponta, o redondo de 36 da calculadora (cinza parado; na cor da origem ao passar o mouse e aberto). */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-valor-tela { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; min-width: 0; height: 36px; min-height: 36px; margin: 0; padding: 0; border: 0; border-radius: 18px; background: transparent; color: var(--layout-ink, #27272a); font: 700 24px/36px var(--ui-font); text-align: left; cursor: pointer; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-valor-tela:focus-visible { outline: 2px solid var(--cor-da-origem); outline-offset: 2px; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-valor-tela:disabled { cursor: default; }
+.lancamento-valor-numero { flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.lancamento-valor-tela.vazio > .lancamento-valor-numero { color: var(--stepper-cartao-suave, var(--muted, #71717a)); }
+.lancamento-valor-redondo { flex: 0 0 36px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--botao-cinza); color: var(--layout-ink, #606066); transition: background-color .15s, color .15s; }
+.lancamento-valor-redondo > svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.lancamento-valor-tela:not(:disabled):is(:hover, :focus-visible, [aria-expanded=true]) > .lancamento-valor-redondo { background: var(--cor-da-origem); color: var(--texto-vazado, #fff); }
+.lancamento-valor-tela:disabled > .lancamento-valor-redondo { display: none; }
+.lancamento-valor-resumo { margin: 0; font: 400 12px/16px var(--ui-font); color: var(--stepper-cartao-suave, var(--muted, #71717a)); overflow-wrap: anywhere; }
+.lancamento-valor-resumo:empty, .lancamento-calc[hidden], .lancamento-calc-aviso:empty, .lancamento-foto-aviso:empty { display: none; }
+/* A calculadora, dentro do cartão: um fio em cima (como o rodapé do cartão de etapas), 12 entre as partes e tudo no meio, na largura do teclado. */
+.lancamento-calc { --tecla: 72px; --teclado: calc(4 * var(--tecla) + 18px); display: grid; justify-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid var(--layout-line, #e4e4e7); }
+@media (max-width: 359px) { .lancamento-calc { --tecla: 54px; } }
+/* Teclas: 72 × 36 (54 × 36 até 359 de tela, onde as quatro de 72 não cabem), 6 entre elas; ponta redonda de 18, concêntrica com o canto 30 do
+   cartão (30 − 12 do espaço). Cinza paradas; na cor da origem ao passar o mouse, no foco e no toque. O "=" fecha a conta: é a ação principal, cheia. */
+.lancamento-teclado { display: grid; grid-template-columns: repeat(4, var(--tecla)); gap: 6px; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) :is(.lancamento-tecla, .lancamento-calc-tipos > .compras-chip) { display: grid; place-items: center; box-sizing: border-box; width: var(--tecla); min-width: 0; height: 36px; min-height: 36px; margin: 0; padding: 0; border: 0; border-radius: 18px; corner-shape: round; background: var(--botao-cinza); color: var(--layout-ink, #606066); font: 400 16px/20px var(--ui-font); box-shadow: none; cursor: pointer; transition: background-color .15s, color .15s; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) :is(.lancamento-tecla, .lancamento-calc-tipos > .compras-chip):is(:hover, :focus-visible, :active) { background: var(--cor-da-origem); color: var(--texto-vazado, #fff); outline: none; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-calc-tipos > .compras-chip:is(.ativo, [aria-pressed=true]) { background: var(--cor-da-origem); color: var(--texto-vazado, #fff); }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-tecla.operador { font-weight: 700; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-tecla.igual { background: var(--cor-da-origem); color: var(--texto-vazado, #fff); font-weight: 700; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-tecla.igual:is(:hover, :focus-visible, :active) { background: color-mix(in srgb, #000 18%, var(--cor-da-origem)); }
+.lancamento-tecla > svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+/* Notas e Moedas (opcionais): duas pílulas de 36 que, juntas, têm a largura do teclado (6 entre elas). */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-calc-tipos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; box-sizing: border-box; width: var(--teclado); height: 36px; min-height: 36px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; overflow: visible; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-calc-tipos > .compras-chip { width: auto; font-size: 14px; }
+.lancamento-calc-legenda { max-width: var(--teclado); font: 400 12px/16px var(--ui-font); color: var(--stepper-cartao-suave, var(--muted, #71717a)); text-align: center; }
+.lancamento-calc-aviso { max-width: var(--teclado); font: 400 12px/16px var(--ui-font); color: var(--cicluz-danger, #e34343); text-align: center; }
+/* QUADRO "ANEXAR": na linha do título, na ponta direita, o botão em pílula Foto (126 × 36, o círculo de 36 com a câmera, cinza parado e na cor
+   da origem ao passar o mouse). O título fica no meio da altura do botão: 18 do cartão do valor até o botão, 36 do botão e 12 até o quadro
+   (18 + 36 + 12 = 66 = 10 do respiro do cartão + 12 da grade + 44 de margem). */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-etapa > .compras-fieldset.lancamento-anexar:first-child { margin-top: 44px; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto):not(.transferencia-tela) .compras-fieldset.lancamento-anexar > legend { left: 0; right: -1px; display: flex; align-items: center; justify-content: space-between; gap: 12px; line-height: 36px; } /* o título e, na outra ponta, o Foto: o botão mora na legend para a primeira linha do quadro não ganhar o fio de separação */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-anexar > legend > .btn.acao-com-circulo.lancamento-foto:not(#nao-existe) { flex: 0 0 auto; margin: 0; min-width: var(--acao-largura, 126px); justify-content: space-between; }
+/* LINHAS DO LANÇAMENTO: a ponta da linha (texto curto e o redondo de 36), a linha do anexo, a nota e o aviso da foto. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo > .lancamento-linha-ponta { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex: 1 1 0; min-width: 0; }
+.lancamento-linha-valor { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 400 14px/20px var(--ui-font); color: var(--muted, #71717a); text-align: right; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo > .lancamento-linha-valor { flex: 0 1 auto; margin-left: auto; white-space: normal; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto):not(.transferencia-tela) .compras-fieldset > .compras-campo:not(.campo-aberto):has(> .lancamento-linha-valor) > .compras-rotulo { flex: 1 1 0; min-width: 0; }
+.lancamento-linha-acao { cursor: pointer; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto):not(.transferencia-tela) .compras-fieldset > .compras-campo.lancamento-linha-acao:not(.campo-aberto) > .compras-rotulo { flex: 1 1 0; min-width: 0; } /* o nome cede espaço e quebra; o nome do arquivo fica com até metade da linha */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-linha-acao > .lancamento-linha-ponta { flex: 0 1 auto; max-width: 60%; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.lancamento-anexo > .compras-rotulo { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.lancamento-anexo > .compras-rotulo > small { display: block; font: 400 12px/16px var(--ui-font); color: var(--muted, #71717a); }
+.lancamento-anexo-img { flex: 0 0 36px; width: 36px; height: 36px; border-radius: 6px; object-fit: cover; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > :is(.lancamento-foto-aviso, .lancamento-linha-nota) { box-sizing: border-box; margin: 0; padding: 12px 11px 12px 16px; }
+.lancamento-linha-nota > p { margin: 0; font: 400 12px/16px var(--ui-font); color: var(--muted, #71717a); }
+/* Folha de "Outros anexos": as opções são botões de ação (sem a bolinha de marcar das listas de escolha). */
+.lancamento-acoes > .compras-hier-linha > .transferencia-conta-marca, .lancamento-acoes > .compras-hier-linha > .compras-hier-seta { display: none; }
+/* Dias do tempo de aceite: o campo e, ao lado, o − e o + redondos. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo > .lancamento-dias { display: flex; align-items: center; gap: 6px; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-dias > input { flex: 1 1 0; min-width: 0; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-dias > button { flex: 0 0 36px; }
