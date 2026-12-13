@@ -1900,12 +1900,12 @@
       return b;
     };
     const MIC = '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>';
-    const GRAVAR = '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/>';
+    const DITAR = '<rect x="5" y="3" width="6" height="10" rx="3"/><path d="M2.5 10a5.5 5.5 0 0 0 11 0M8 15.5V19M15 7h6M15 11h6M15 15h4"/>'; // microfone com linhas de texto: a fala vira texto
     const PARAR = '<rect x="7" y="7" width="10" height="10" rx="2"/>';
     // Ditar: cada trecho reconhecido entra no fim do texto.
     const Reconhecer = window.SpeechRecognition || window.webkitSpeechRecognition;
     let ditado = null;
-    const bDitar = pilula('Ditar texto', MIC, () => {
+    const bDitar = pilula('Ditar texto', DITAR, () => {
       if (ditado) { ditado.stop(); return; }
       if (!Reconhecer) { aviso.textContent = 'Este navegador não transforma voz em texto. Use o Chrome ou o Safari, ou digite.'; return; }
       const r = new Reconhecer(); r.lang = 'pt-BR'; r.continuous = true; r.interimResults = false;
@@ -1932,7 +1932,7 @@
       bOuvir.innerHTML = svg(PARAR); bOuvir.setAttribute('aria-label', 'Parar');
     };
     bTirar.onclick = (e) => { e.preventDefault(); pararTocar(); audio = null; pronto.hidden = true; aviso.textContent = 'Áudio tirado.'; };
-    const bGravar = pilula('Gravar áudio', GRAVAR, async () => {
+    const bGravar = pilula('Gravar áudio', MIC, async () => {
       if (G && G.gravando()) {
         clearInterval(relogio); const r = await G.parar(); bGravar.nome('Gravar áudio'); bGravar.classList.remove('gravando');
         if (!r) return;

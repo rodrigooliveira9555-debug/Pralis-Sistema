@@ -2107,7 +2107,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view).view.padrao-pil
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view).view.padrao-piloto .compras-secao.secao-faixa > .compras-secao-cab .btn.acao-com-circulo:not(:disabled):hover { --menu-accent: var(--cor-da-origem); --botao-fundo: var(--cor-da-origem); --botao-borda: var(--cor-da-origem); --botao-texto: var(--texto-vazado, #fff); }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view).view.padrao-piloto .compras-secao.secao-faixa > .compras-secao-cab .compras-enviar { display: inline-flex; }
 /* A cor do cabeçalho desce reta, sem curva, até o meio do cartão de cima (Rodrigo, 13/12/2026). */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view).view.padrao-piloto .compras-secao.secao-faixa > .compras-secao-cab::before { left: -12px; right: -12px; height: calc(40px + 50%); border-radius: 0; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view).view.padrao-piloto .compras-secao.secao-faixa > .compras-secao-cab::before { left: -13px; right: -13px; /* 12 da folga + 1 do fio do cartão (o absoluto conta de dentro do fio): sem isso sobrava 1 sem amarelo em cada lado */ height: calc(40px + 50%); border-radius: 0; }
 /* Títulos das colunas no cartão de cima, abaixo dos botões, alinhados com as colunas da lista (4 = a faixa de 5 da lista − o fio de 1 do cartão). */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view).view.padrao-piloto .compras-secao.secao-faixa > .compras-secao-cab > .compras-colunas-no-cartao { flex: 1 0 100%; order: 9; min-width: 0; overflow: hidden; margin: 0 -11px -11px; padding-left: 4px; border-radius: 0 0 29px 29px; corner-shape: round; container: lista-grade / inline-size; } /* o mesmo container da lista: no estreito, a coluna do nome encolhe igual */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view).view.padrao-piloto .compras-colunas-no-cartao > .compras-linha-cabecalho { position: static; box-sizing: border-box; height: 36px; min-height: 36px; padding: 0 12px; background: transparent; } /* linha dos títulos com 36 (Rodrigo, 13/12/2026) */
@@ -2177,7 +2177,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 :is(#sector-view, .view, dialog, .dialog, .compras-folha) .compras-data-grade > .compras-grade-celula.fim-de-semana:not([aria-pressed="true"], .hoje):not(#nao-existe) { background: var(--botao-cinza, color-mix(in srgb, var(--layout-ink, #606066) 10%, var(--theme-card, #fff))); }
 /* Mensagem do Enviar com três jeitos (Rodrigo, 13/12/2026): embaixo do quadro, a 12 das laterais, Ditar texto e Gravar áudio em pílula de
    144 × 36 (6 entre elas); gravando, a pílula fica na cor da origem. O áudio pronto vira uma faixa cinza de 36 com ouvir, o tempo e tirar. */
-.compras-mensagem-extras { display: grid; gap: 12px; padding: 0 12px 12px; } /* logo abaixo da mensagem, no mesmo quadro: 12 das laterais e do fundo */
+.compras-mensagem-extras { display: grid; gap: 12px; padding: 12px; } /* logo abaixo da mensagem, no mesmo quadro: 12 das laterais e do fundo */
 .compras-mensagem-acoes { display: flex; flex-wrap: wrap; gap: 6px; }
 :is(#sector-view, .view, dialog, .dialog) .compras-mensagem-acoes > .btn.acao-com-circulo.compras-mensagem-botao:not(#nao-existe) { flex: 0 0 144px; width: 144px; min-width: 0; border-radius: 999px; corner-shape: round; }
 :is(#sector-view, .view, dialog, .dialog) .compras-mensagem-acoes > .btn.acao-com-circulo.compras-mensagem-botao.gravando:not(#nao-existe):not(#nao-existe-2) { --menu-accent: var(--cor-da-origem, #eab308); --botao-fundo: var(--cor-da-origem, #eab308); --botao-borda: var(--cor-da-origem, #eab308); --botao-texto: var(--texto-vazado, #fff); color: var(--texto-vazado, #fff); }
@@ -2188,3 +2188,6 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 .compras-mensagem-audio > .compras-mensagem-audio-botao svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 @media (hover: hover) { .compras-mensagem-audio > .compras-mensagem-audio-botao:hover { background: var(--cor-da-origem, var(--menu-accent, #eab308)); color: var(--texto-vazado, #fff); } }
 .compras-mensagem-aviso:empty { display: none; }
+/* Bloco amarelo da lista igual ao do Novo cliente (Rodrigo, 13/12/2026): o cartão de cima começa colado na faixa de 60. Antes sobravam 8
+   (14 de folga do conteúdo, de regra antiga, menos os 6 que o cartão subia) e o amarelo descia para preencher, ficando 8 mais alto. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view).view.padrao-piloto .compras-secao.secao-faixa > .compras-secao-cab { margin-top: -14px; top: -14px; } /* o grudar conta a partir da folga de 14 do conteúdo: -14 cola o cartão na faixa, parado e ao rolar */
