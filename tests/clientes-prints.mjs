@@ -27,6 +27,13 @@ const CLIENTES = [
     representante: { mesmo: true, nome: 'Bia Exemplo', whatsapp: '(31) 97777-0000', email: 'financeiro@alfa.test', cargo: 'financeiro', aniversario: '03-10' },
     contrato: { tem: true, clienteMensal: true, formaPagamento: 'boleto', vencimentoDia: 10 }, criadoEm: agora, atualizadoEm: agora },
   { id: 'cl-pf2', tipoPessoa: 'fisica', cadastro: 'simples', situacao: 'inativo', nome: 'Caio Exemplo', whatsapp: '(31) 96666-0000', email: 'caio@exemplo.test', aniversario: '01-20', criadoEm: agora, atualizadoEm: agora },
+  // PJ com contrato ("Terá contrato?" = Sim: temDocumento), para o bloco completo de quem assina e a etapa Contrato.
+  { id: 'cl-pj3', tipoPessoa: 'juridica', cadastro: 'completo', situacao: 'ativo', cnpj: '11.444.777/0001-61', razaoSocial: 'Gama Exemplo Ltda', nomeFantasia: 'Gama Exemplo', regimeTributario: 'mei',
+    endereco: { cep: '36000-000', logradouro: 'Rua Exemplo', numero: '5', complemento: 'Loja', bairro: 'Centro', cidade: 'Cidade Exemplo', uf: 'MG' },
+    whatsapp: '(31) 95555-0000', email: 'contato@gama.test', contatoNome: 'Dani Exemplo', contatoAniversario: '05-05',
+    financeiro: { mesmo: true, nome: 'Dani Exemplo', whatsapp: '(31) 95555-0000', email: 'contato@gama.test' },
+    representante: { mesmo: false, nome: 'Edu Exemplo', whatsapp: '(31) 94444-0000', email: 'edu@gama.test', cargoEmpresa: 'proprietario', aniversario: '06-06' },
+    contrato: { tem: true, temDocumento: true, clienteMensal: false }, criadoEm: agora, atualizadoEm: agora },
 ];
 
 // API fingida (só para os estados do servidor): quem cadastra sem a permissão dos dados pessoais.
@@ -55,6 +62,17 @@ const ESTADOS = [
   { nome: 'editar-pj-revisao', passos: [['duas', 'Alfa Exemplo']], janela: true },
   { nome: 'editar-pj-assina', passos: [['duas', 'Alfa Exemplo'], ['botao', 'Editar Quem assina pela empresa']], janela: true },
   { nome: 'editar-pf', passos: [['duas', 'Ana Exemplo'], ['botao', 'Editar Endereço']], janela: true },
+  // Pedidos da revisão de design (14/12/2026): contrato, erro, mensal, link, troca de tipo, gaveta e confirmação.
+  { nome: 'editar-pj-contrato-assina', passos: [['duas', 'Gama Exemplo'], ['botao', 'Editar Quem assina pela empresa']], janela: true },
+  { nome: 'editar-pj-contrato-etapa', passos: [['duas', 'Gama Exemplo'], ['botao', 'Editar Contrato']], janela: true },
+  { nome: 'editar-pj-mensal', passos: [['duas', 'Alfa Exemplo'], ['botao', 'Editar Informações de cobrança']], janela: true },
+  { nome: 'novo-pf-contrato', passos: [['botao', 'Cadastrar cliente'], ['botao', 'Terá contrato?']], janela: true },
+  { nome: 'novo-pj-erro', passos: [['botao', 'Cadastrar cliente'], ['tipo', 'PJ'], ['botao', 'Avançar']], janela: true },
+  { nome: 'externo-pf', passos: [['externo', 'pf-simples']], janela: true },
+  { nome: 'externo-pj', passos: [['externo', 'pj-completo']], janela: true },
+  { nome: 'trocar-tipo', passos: [['botao', 'Cadastrar cliente'], ['escrever', 'Nome completo *', 'Teste Exemplo'], ['tipo', 'PJ']], janela: true },
+  { nome: 'gaveta', passos: [['gaveta', 'Ana Exemplo']] },
+  { nome: 'confirmar-desativar', passos: [['gaveta', 'Ana Exemplo'], ['botao', 'Desativar Ana Exemplo']], janela: true },
   { nome: 'servidor-lista', servidor: true },
   { nome: 'servidor-visualizar', servidor: true, passos: [['linha', 'Ana Exemplo']], janela: true },
 ];
@@ -83,29 +101,42 @@ async function fotografar(pasta) {
             const [status, dados] = atender(r.request().method(), new URL(r.request().url()));
             await r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(status === 200 ? { ok: true, data: dados } : dados) });
           });
+          // CLIENTES_DIST=<pasta dist>: os arquivos do site vêm de lá (para fotografar a tela antiga, de um commit anterior).
+          if (process.env.CLIENTES_DIST)
+            await s.route(site.url + '**', async (rr) => {
+              const u = new URL(rr.request().url());
+              if (u.pathname.startsWith('/api/')) return rr.fallback();
+              const f = path.join(process.env.CLIENTES_DIST, decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname));
+              if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return rr.fallback();
+              const tipo = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json' }[path.extname(f)];
+              await rr.fulfill({ status: 200, contentType: tipo || 'application/octet-stream', body: fs.readFileSync(f) });
+            });
           await s.goto(site.url, { waitUntil: 'load' });
           await s.waitForFunction(() => window.CicluzCompras && window.CicluzComprasDados && window.CicluzComprasClientes);
           // O documento do aparelho só nos estados locais (no do servidor ficaria "só neste aparelho" na explicação).
           if (!e.servidor) await s.evaluate((lista) => window.CicluzComprasDados.transacao((d) => { d.clientes = lista; }), CLIENTES);
           await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); window.CicluzCompras.abrir('clientes-vnd'); });
           await s.waitForFunction(() => { const v = document.querySelector('.view.show'); return v && v.textContent.includes('Alfa Exemplo'); });
-          for (const [tipo, alvo] of e.passos || []) {
-            await s.evaluate(([tipo, alvo]) => {
+          for (const [tipo, alvo, valor] of e.passos || []) {
+            await s.evaluate(([tipo, alvo, valor]) => {
               const v = document.querySelector('.view.show');
               const linha = () => [...v.querySelectorAll('.compras-linha.com-acoes')].find((r) => r.textContent.includes(alvo));
               const raiz = document.querySelector('dialog[open]') || v;
               if (tipo === 'linha') linha().click();
               else if (tipo === 'duas') { linha().click(); linha().click(); }
+              else if (tipo === 'externo') window.CicluzComprasClientes.abrirExterno(window.CicluzComprasClientes.MODELOS_LINK.find((m) => m.id === alvo).modelo);
+              else if (tipo === 'gaveta') linha().querySelector('.account-action-toggle').click();
+              else if (tipo === 'escrever') { const i = raiz.querySelector('[aria-label="' + alvo + '"]'); i.value = valor; i.dispatchEvent(new Event('input', { bubbles: true })); }
               else if (tipo === 'tipo') [...raiz.querySelectorAll('.compras-tipo-cab')].find((b) => b.textContent.includes(alvo)).click();
               else {
                 const b = [...raiz.querySelectorAll('button')].find((x) => x.getAttribute('aria-label') === alvo || x.textContent.trim() === alvo);
                 if (!b) throw new Error('botão não achado: ' + alvo);
                 b.click();
               }
-            }, [tipo, alvo]);
+            }, [tipo, alvo, valor]);
             await s.waitForTimeout(tipo === 'linha' ? 600 : 300);
           }
-          if (e.janela) await s.locator('dialog[open]').waitFor();
+          if (e.janela) await s.locator('dialog[open]').last().waitFor();
           await s.evaluate(() => { document.activeElement?.blur?.(); });
           await s.waitForTimeout(400);
           const base = path.join(pasta, `${e.nome}-${largura}-${tema}`);
