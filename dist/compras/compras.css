@@ -2191,3 +2191,9 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 /* Bloco amarelo da lista igual ao do Novo cliente (Rodrigo, 13/12/2026): o cartão de cima começa colado na faixa de 60. Antes sobravam 8
    (14 de folga do conteúdo, de regra antiga, menos os 6 que o cartão subia) e o amarelo descia para preencher, ficando 8 mais alto. */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view).view.padrao-piloto .compras-secao.secao-faixa > .compras-secao-cab { margin-top: -14px; top: -14px; } /* o grudar conta a partir da folga de 14 do conteúdo: -14 cola o cartão na faixa, parado e ao rolar */
+/* Digitar dentro da folha de hora e de data (Rodrigo, 13/12/2026): campo de 36 no topo, de lado a lado, 12 acima da roleta ou do calendário. */
+.compras-digitar { display: flex; margin: 0 0 12px; }
+.compras-folha-caixa > .compras-digitar, .compras-escolha-painel > .compras-digitar { margin-bottom: 6px; } /* o painel já separa as peças por 6: 6 + 6 = 12 */
+:is(#sector-view, .view, dialog, .dialog, .compras-folha, body) .compras-digitar > input.compras-digitar-campo:not(#nao-existe):not(#nao-existe-2) { /* duas vezes: a regra antiga da linha aberta (24) já tem dois ids */ --ui-field-height: 36px; flex: 1 1 auto; width: 100%; min-width: 0; height: 36px; min-height: 0; box-sizing: border-box; margin: 0; padding: 0 12px; border: 0; border-radius: 18px; corner-shape: round; background: var(--botao-cinza, #e5e5e6); color: var(--layout-ink, #606066); font: 400 14px/36px var(--font-family, Montserrat, sans-serif); text-align: center; letter-spacing: 1px; }
+.compras-digitar > input.compras-digitar-campo:focus-visible { outline: 2px solid var(--cor-da-origem, var(--menu-accent, #eab308)); outline-offset: 0; }
+.compras-digitar > input.compras-digitar-campo[aria-invalid="true"] { border-color: var(--erro, #dc2626); }

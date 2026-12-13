@@ -1399,6 +1399,25 @@
    * defs: [{ titulo, valores: ['01', …], textos?: [...], nome(v), pegar(), por(v), aoTocar?() → true se já tratou }]; opções: aoMudar(), aoEnter().
    * Devolve { cabecalho, rodas, posicionar(), marcar() }.
    */
+  /**
+   * Digitar dentro da folha de hora e de data (Rodrigo, 13/12/2026): no topo do painel, um campo com a mesma máscara do campo da linha
+   * (HH:MM ou DD/MM/AA, os dois pontos e as barras entram sozinhos). O que se digita vai para o campo da linha (que já sabe ler) e a roleta
+   * ou o calendário acompanham; Enter aceita e fecha quando o valor está completo. No computador o cursor já abre nele; no celular, um toque.
+   * Devolve { no, sincronizar() (copia o campo da linha para cá), focar() }.
+   */
+  function digitarNoPainel(input, { rotulo, placeholder, maxLength, completo, aoEnter }) {
+    const campo = entrada('text', '', { inputMode: 'numeric', placeholder, maxLength, autocomplete: 'off' });
+    campo.setAttribute('aria-label', rotulo + ': digitar'); campo.className = 'compras-digitar-campo'; campo.dataset.textoLivre = '1';
+    const no = el('div', 'compras-digitar'); no.append(campo);
+    campo.addEventListener('input', () => { input.value = campo.value; input.dispatchEvent(new Event('input', { bubbles: true })); campo.value = input.value; });
+    campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (completo()) aoEnter(); else campo.setAttribute('aria-invalid', 'true'); } });
+    campo.addEventListener('input', () => campo.removeAttribute('aria-invalid'));
+    return {
+      no,
+      sincronizar: () => { if (document.activeElement !== campo) campo.value = input.value; },
+      focar: () => { campo.value = input.value; if (window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches) setTimeout(() => { campo.focus(); campo.select(); }, 60); },
+    };
+  }
   function roletaDeColunas(defs, { aoMudar = () => {}, aoEnter = () => {} } = {}) {
     const colunas = defs.map((d) => {
       const texto = (v, i) => (d.textos ? d.textos[i] : v);
@@ -1477,8 +1496,9 @@
       { titulo: 'Hora', valores: valores(horas), nome: (v) => 'Hora ' + v, pegar: () => hora, por: (v) => { hora = v; if (!minuto) minuto = '00'; } },
       { titulo: 'Minuto', valores: valores(60), nome: (v) => 'Minuto ' + v, pegar: () => minuto, por: (v) => { minuto = v; if (!hora) hora = '00'; }, aoTocar: () => { if (hora) { fechar(); return true; } return false; } },
     ], { aoMudar: () => marcar(), aoEnter: () => fechar() });
-    painel.append(roleta.cabecalho, roleta.rodas);
-    const abrirPainel = flutuante(caixa, painel);
+    const digitar = digitarNoPainel(input, { rotulo, placeholder: 'HH:MM', maxLength: 5, completo: () => valida(input.value), aoEnter: () => fechar() });
+    painel.append(digitar.no, roleta.cabecalho, roleta.rodas);
+    const abrirPainel = flutuante(caixa, painel, { aoAbrir: () => digitar.focar() });
     const validar = () => input.setCustomValidity(!input.value || valida(input.value) ? '' : 'Informe no formato HH:MM, de 00:00 a ' + (maximo || pad(horas - 1) + ':59') + '.');
     function marcar(escreve = true) {
       // Na duração com máximo (ex.: 44:00), a roleta não passa do máximo.
@@ -1486,6 +1506,7 @@
       if (escreve) input.value = hora && minuto ? hora + ':' + minuto : '';
       validar();
       roleta.marcar();
+      digitar.sincronizar();
     }
     const posicionar = () => roleta.posicionar();
     const abrir = (sim) => { abrirPainel(sim); if (sim) posicionar(); };
@@ -1900,7 +1921,7 @@
       return b;
     };
     const MIC = '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>';
-    const DITAR = '<rect x="5" y="3" width="6" height="10" rx="3"/><path d="M2.5 10a5.5 5.5 0 0 0 11 0M8 15.5V19M15 7h6M15 11h6M15 15h4"/>'; // microfone com linhas de texto: a fala vira texto
+    const DITAR = '<rect x="5" y="3" width="6" height="11" rx="3"/><path d="M1 11a7 7 0 0 0 14 0M8 18v3M17.5 8h5M17.5 12h5M17.5 16h3.5"/>'; // microfone com linhas de texto: a fala vira texto
     const PARAR = '<rect x="7" y="7" width="10" height="10" rx="2"/>';
     // Ditar: cada trecho reconhecido entra no fim do texto.
     const Reconhecer = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -2322,7 +2343,7 @@
     rotuloNoCampo,
     seletorArvore, campoArvore, campoLocal, arvoreGruposMercadoria, botaoRemover,
     COR, COR_TEXTO, ICONES, svg, el, botao, dobrar, buscaRodape, cabecalhoColunas, arrastarParaRolar, botaoTitulo, pontaDaLista,
-    PAUSA_DO_CHECK, compartilharComAudio, criarTela, atalho, secao, vazio, situacao, nota, campo, campoEmBarra, barraDeEscolha, entrada, seletor, chips, busca, buscaFixa,
+    PAUSA_DO_CHECK, compartilharComAudio, digitarNoPainel, criarTela, atalho, secao, vazio, situacao, nota, campo, campoEmBarra, barraDeEscolha, entrada, seletor, chips, busca, buscaFixa,
     tabela, linhaLista, infoDaLista, faixaDaLista, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, roletaDeColunas, botoesModoData, modoData: () => modoData, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora, abrirTelaNova,
   };
 })();

@@ -56,7 +56,9 @@
     const atalhoLimpar = U.botao('Limpar', () => escolher(''), 'compras-chip');
     const pe = el('div', 'compras-data-pe'); pe.append(atalhoLimpar, atalhoHoje);
     titulo.onclick = () => { modoMesAno = !modoMesAno; anoBase = Number(mes.slice(0, 4)) - 5; pintar(); };
-    painel.append(topo, grade, vistaMesAno, pe);
+    // Digitar dentro da folha (Rodrigo, 13/12/2026): DD/MM/AA com as barras sozinhas; Enter aceita a data completa.
+    const digitar = U.digitarNoPainel(input, { rotulo, placeholder: 'DD/MM/AA', maxLength: 8, completo: () => Boolean(atual), aoEnter: () => escolher(atual) });
+    painel.append(digitar.no, topo, grade, vistaMesAno, pe);
     /* Segundo modelo (Rodrigo, 10/12/2026; só na folha do cadastro piloto): a roleta com TRÊS colunas, dia, mês e ano, que se arrastam (a mesma
        peça da hora e do aniversário). O modelo segue a última escolha guardada no aparelho (U.modoData). A roleta abre na data do campo ou, vazio,
        na de hoje; mexer em qualquer coluna já escreve a data inteira; tocar num ano escolhe e fecha. */
@@ -69,7 +71,7 @@
       const iso = ra + '-' + rm + '-' + rd; atual = iso; ultimo = iso; mes = iso.slice(0, 7);
       input.value = F.display(iso); input.setCustomValidity(''); input.removeAttribute('aria-invalid');
       input.dispatchEvent(new Event('change', { bubbles: true }));
-      roleta.marcar();
+      roleta.marcar(); digitar.sincronizar();
     };
     const roleta = U.roletaDeColunas([
       { titulo: 'Dia', valores: Array.from({ length: 31 }, (_, i) => doisDigitos(i + 1)), nome: (v) => 'Dia ' + Number(v), pegar: () => rd, por: (v) => { rd = v; } },
@@ -83,7 +85,7 @@
       topo.hidden = naRoleta; grade.hidden = naRoleta; vistaRoleta.hidden = !naRoleta;
       if (naRoleta) { vistaMesAno.hidden = true; carregarRoleta(); roleta.marcar(); roleta.posicionar(); } else pintar();
     };
-    const abrir = U.flutuante(caixa, painel, { cabecalhoExtra: U.botoesModoData(aplicarModo), aoAbrir: aplicarModo });
+    const abrir = U.flutuante(caixa, painel, { cabecalhoExtra: U.botoesModoData(aplicarModo), aoAbrir: () => { aplicarModo(); digitar.focar(); } });
 
     function escolher(iso) {
       atual = iso; if (iso) ultimo = iso; mes = (iso || hojeIso()).slice(0, 7);
@@ -132,6 +134,7 @@
       input.setCustomValidity(!input.value || iso ? '' : 'Informe uma data válida no formato DD/MM/AA.');
       if (input.value && !iso) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
       if (iso) input.dispatchEvent(new Event('change', { bubbles: true }));
+      if (iso && !painel.hidden) { if (vistaRoleta.hidden) pintar(); else { carregarRoleta(); roleta.marcar(); roleta.posicionar(); } }
     });
     const abrirNoMes = (sim) => { if (sim) modoMesAno = false; pintar(); abrir(sim); };
     input.addEventListener('click', () => abrirNoMes(true));
