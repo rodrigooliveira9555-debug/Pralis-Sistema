@@ -518,6 +518,7 @@
       tela = U.criarTela({ id: 'vnd-clientes', titulo: 'VND - Clientes', caminho, icone: 'cadastro', voltar: () => menuBack(0, 'Cadastros Geral')(), ...cores() });
       U.atalho(tela, 'Novo cliente', 'M12 5v14M5 12h14', () => editarCliente(), { criar: true });
       U.topoDoCartao(tela.view); // mesmo cabeçalho do cadastro, só o principal (Rodrigo, 11/12/2026)
+      tela.view.classList.add('padrao-piloto'); // lista no padrão em teste do Novo cliente: fundo, barra de baixo, cartão de cima e linhas (Rodrigo, 12/12/2026)
     }
     tela.ativar();
     render();
