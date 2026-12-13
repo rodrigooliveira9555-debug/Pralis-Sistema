@@ -554,7 +554,7 @@ try {
         resumo: [...sec.querySelectorAll('.compras-escolha-resumo .compras-hier-texto > *')].map((x) => x.textContent).join(' | '),
         legendas: [...sec.querySelectorAll('.compras-etapa legend')].map((x) => x.textContent).join('|'),
         linhas: [...sec.querySelectorAll('.compras-etapa .compras-campo')].map((x) => x.textContent).join('|'),
-        icones: sec.querySelectorAll('.compras-etapa .compras-campo-icone').length,
+        icones: sec.querySelectorAll('.compras-etapa .compras-campo .compras-campo-icone').length, /* só os das faixas: a linha da escolha ganhou ícone no padrão de referência (14/12/2026) */
         html: sec.outerHTML,
       };
     });

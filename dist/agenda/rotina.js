@@ -629,9 +629,9 @@
    * As telas do menu em árvore (P-58, Rodrigo 27/11/2026: "apareceria o caminho como se fosse lá no menu"): menu › seção › tela,
    * para o campo "Tela" do compromisso (U.campoArvore). Só a tela é marcável; o id dela é o endereço (#/…).
    * A sigla e a cor de cada menu são as da origem (VND, CNT, DES, MER, RET; cor de `menuColor` do index.html); Resultados e
-   * Configurações levam RES e CFG. Sem "Ativo/Inativo": tela do menu não tem situação.
+   * Configurações levam RES e CFG; Desenvolvimento do Sistema leva DEV. Sem "Ativo/Inativo": tela do menu não tem situação.
    */
-  const SIGLAS_MENU = ['VND', 'CNT', 'DES', 'MER', 'RET', 'RES', 'CFG'];
+  const SIGLAS_MENU = ['VND', 'CNT', 'DES', 'MER', 'RET', 'RES', 'CFG', 'DEV']; /* DEV: Desenvolvimento do Sistema, menu criado depois de Configurações (sigla provisória, a confirmar com o Rodrigo) */
   function arvoreDoMenu() {
     const menus = new Map();
     telasDoMenu().forEach((t) => {
