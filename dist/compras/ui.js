@@ -511,6 +511,37 @@
     Object.assign(i, extra);
     return i;
   }
+  /**
+   * Barra de escolha (Rodrigo, 13/12/2026): pílula cinza de 30, de ponta a ponta, com as opções lado a lado; a marca na cor da origem anda até a
+   * opção tocada. Fica por cima de um <select> (fora da tela) que continua guardando o valor e avisando a troca ("change"), então quem lê o
+   * select não muda. curtos: { valor: 'texto na barra' } quando o nome da opção é longo demais (o nome inteiro vai para o leitor de tela).
+   */
+  function barraDeEscolha(sel, curtos = {}) {
+    const barra = el('div', 'compras-barra-escolha'); barra.setAttribute('role', 'radiogroup');
+    const marca = el('span', 'compras-barra-marca'); marca.setAttribute('aria-hidden', 'true');
+    const botoes = [...sel.options].filter((o) => o.value !== '').map((o) => {
+      const b = el('button', 'compras-barra-opcao', curtos[o.value] || o.textContent); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.valor = o.value;
+      if (curtos[o.value]) b.setAttribute('aria-label', o.textContent);
+      b.onclick = () => { if (sel.value !== o.value) { sel.value = o.value; sel.dispatchEvent(new Event('change')); } pintar(); };
+      return b;
+    });
+    barra.append(marca, ...botoes);
+    function pintar() {
+      botoes.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.valor === sel.value)));
+      const b = botoes.find((x) => x.dataset.valor === sel.value); marca.hidden = !b;
+      if (b) { barra.style.setProperty('--marca-y', b.offsetTop + 'px'); barra.style.setProperty('--marca-x', b.offsetLeft + 'px'); barra.style.setProperty('--marca-w', b.offsetWidth + 'px'); }
+    }
+    sel.addEventListener('change', pintar);
+    if (window.ResizeObserver) new ResizeObserver(pintar).observe(barra);
+    pintar();
+    return barra;
+  }
+  /** Linha do cadastro com a barra de escolha: ícone e nome em cima, a barra de ponta a ponta embaixo. */
+  function campoEmBarra(rotulo, sel, curtos) {
+    const l = el('div', 'compras-campo compras-campo-barra'); const barra = barraDeEscolha(sel, curtos); barra.setAttribute('aria-label', rotulo);
+    l.append(novoIconeDoCampo(rotulo), el('span', 'compras-rotulo', rotulo), barra);
+    return l;
+  }
   function seletor(opcoes, valor = '', vazioTexto) {
     const s = el('select');
     if (vazioTexto !== undefined) s.add(new Option(vazioTexto, ''));
@@ -1874,7 +1905,8 @@
       const dia = m ? m[3] + '/' + m[2] + '/' + m[1] : '';
       return dia ? 'Prazo para resposta: até ' + dia + (hora.input.value ? ' às ' + hora.input.value : '') + '.' : '';
     };
-    return { campos: [campo('Prazo de resposta', prazo), dataCampo, horaCampo], ler, frase };
+    // Prazo em barra (Rodrigo, 13/12/2026): os nomes curtos cabem até no celular; o "dias úteis" vai no nome da linha.
+    return { campos: [campoEmBarra('Prazo de resposta (dias úteis)', prazo, { 1: '1 dia', 3: '3 dias', 5: '5 dias', 7: '7 dias', data: 'Data e hora' }), dataCampo, horaCampo], ler, frase };
   }
   /**
    * Enviar em duas folhas (cadastro piloto de VND - Clientes, Rodrigo 10/12/2026): o botão abre a folha que sobe de baixo com o TIPO DE ENVIO
@@ -2209,7 +2241,7 @@
     rotuloNoCampo,
     seletorArvore, campoArvore, campoLocal, arvoreGruposMercadoria, botaoRemover,
     COR, COR_TEXTO, ICONES, svg, el, botao, dobrar, buscaRodape, cabecalhoColunas, arrastarParaRolar, botaoTitulo, pontaDaLista,
-    criarTela, atalho, secao, vazio, situacao, nota, campo, entrada, seletor, chips, busca, buscaFixa,
+    PAUSA_DO_CHECK, criarTela, atalho, secao, vazio, situacao, nota, campo, campoEmBarra, barraDeEscolha, entrada, seletor, chips, busca, buscaFixa,
     tabela, linhaLista, infoDaLista, faixaDaLista, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, roletaDeColunas, botoesModoData, modoData: () => modoData, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora, abrirTelaNova,
   };
 })();

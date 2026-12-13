@@ -84,7 +84,7 @@
     const acoes = el('div', 'compras-enviar-acoes');
     acoes.append(botao('Copiar link', copiar, 'btn secondary'), botao('Visualizar formulário', () => visualizar(modelo()), 'btn secondary'));
     return U.botaoEnviar({
-      dica: 'Enviar link de cadastro', campos: [...(escolha ? [campo(rotuloModelo, escolha)] : []), ...prazo.campos, mensagem.campo], depois: [acoes, aviso, el('small', 'profiles-note', AVISO)], // emFolhas: o Enviar abre em duas folhas (ui.js, enviarEmFolhas)
+      dica: 'Enviar link de cadastro', campos: [...(escolha ? [U.campoEmBarra(rotuloModelo, escolha)] : []), ...prazo.campos, mensagem.campo], depois: [acoes, aviso, el('small', 'profiles-note', AVISO)], // emFolhas: o Enviar abre em duas folhas (ui.js, enviarEmFolhas)
       emFolhas,
       aoCanal: (canal) => { U.abrirFora(enderecoDoCanal(canal, gerarLink(modelo()).url, textoDoEnvio())); aviso.textContent = 'Link gerado.'; },
     });

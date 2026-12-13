@@ -1707,7 +1707,9 @@ body :is(#sector-view, dialog) .compras-dialogo-folha .compras-hier > .escolha-b
 .compras-enviar-folha > .compras-folha-caixa > .compras-folha-cab { flex: none; margin-bottom: 0; }
 .compras-enviar-folha .compras-enviar-canais-folha { flex: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 0; } /* botões a 12 da faixa e das laterais (Rodrigo, 13/12/2026) */
 .compras-enviar-folha .compras-enviar-detalhes { display: grid; gap: 12px; min-height: 0; padding: 6px 0 8px; overflow-y: auto; overscroll-behavior: contain; }
-.compras-enviar-folha .compras-enviar-detalhes > .compras-enviar-acoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.compras-enviar-folha .compras-enviar-detalhes > .compras-enviar-acoes { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; } /* lado a lado à esquerda, 6 entre eles (Rodrigo, 13/12/2026) */
+:is(#sector-view, .view, dialog, .dialog) .compras-enviar-folha .compras-enviar-detalhes > .compras-enviar-acoes > .btn:not(#nao-existe) { flex: 0 0 144px; width: 144px; min-width: 0; }
+:is(#sector-view, .view, dialog, .dialog) .compras-enviar-folha .compras-enviar-detalhes > .compras-enviar-acoes > .btn:nth-child(2):not(#nao-existe) { flex-basis: 216px; width: 216px; } /* Visualizar formulário: 6 × 36, o nome não cabe em 144 */
 .compras-enviar-folha .compras-enviar-detalhes > .profiles-note:empty { display: none; }
 /* Enviar › outras informações: as linhas do cadastro (ícone, nome dentro do quadro, data e hora nas folhas) SEM a faixa colorida à esquerda
    (Rodrigo, 10/12/2026). O título do quadro fica perto do topo da folha. */
@@ -1919,7 +1921,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 /* Menu secundário da data em teste no Novo cliente (Rodrigo, 12/12/2026): cabeçalho com botões de 36 a 10 de cima, de baixo e das laterais, título 16 negrito;
    Dia/Mês a 20 do cabeçalho; linhas da roleta de 36 com texto 14 sem negrito; 10 da esquerda, da direita e entre as colunas. */
 :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-folha > .compras-folha-caixa { padding-left: 12px; padding-right: 12px; }
-:is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-folha-caixa > .compras-folha-cab { gap: 12px; min-height: 60px; margin: 0 -12px 18px; padding: 12px; border-bottom: 0; } /* 18 + 6 do espaço da caixa = 24 até o Dia */
+:is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-folha-caixa > .compras-folha-cab { gap: 12px; min-height: 60px; margin: 0 -12px 6px; padding: 12px; border-bottom: 0; } /* 6 + 6 do espaço da caixa = 12 até o conteúdo (Rodrigo, 13/12/2026: o mesmo 12 das laterais; antes 24) */
 :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-folha-cab .compras-folha-titulo { font: 700 16px/20px var(--ui-font); } /* título do menu secundário em negrito (Rodrigo, 12/12/2026) */
 :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-cabecalho { gap: 12px; }
 :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-cabecalho > .compras-rotulo { padding-left: 0; }
@@ -2159,3 +2161,18 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view).view.padrao-pil
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) > .panel > .head:not(#nao-existe) { --shell-head-pad: 12px; --shell-head-pad-top: 12px; --shell-head-gap: 12px; --shell-head-min: 60px; border-bottom-width: 0; } /* sem o fio de 1 da Cadastros Geral (da cor da faixa, só somava altura) */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) > .panel > .head > .header-identity:not(#nao-existe) { padding: 2px 0 0; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) > .panel > .head > .header-origin-icon:not(#nao-existe) { --shell-icon-stroke: 2.2; } /* a Cadastros Geral vinha com 1,85 (ui-foundation) */
+/* Barra de escolha (Rodrigo, 13/12/2026): pílula cinza de 30 de ponta a ponta; a marca na cor da origem anda até a opção tocada (Tipo de cliente
+   e Prazo de resposta do Enviar). A linha põe o ícone e o nome em cima e a barra embaixo, na largura toda. */
+:is(#sector-view, .view, dialog, .dialog) .compras-campo.compras-campo-barra:not(#nao-existe) { flex-wrap: wrap; align-content: flex-start; row-gap: 12px; height: auto; min-height: 0; padding-top: 12px; padding-bottom: 12px; } /* 12 + nome (20) + 12 + barra (30) + 12 = 86 (Rodrigo, 13/12/2026) */
+:is(#sector-view, .view, dialog, .dialog) .compras-campo.compras-campo-barra > .compras-barra-escolha:not(#nao-existe) { flex: 1 0 calc(100% - 24px); margin: 0 12px; } /* desce para a linha de baixo, de ponta a ponta */
+:is(#sector-view, .view, dialog, .dialog) .compras-campo.compras-campo-barra > .compras-rotulo:not(#nao-existe) { flex: 1 1 0; max-width: none; min-width: 0; }
+.compras-barra-escolha { position: relative; display: flex; flex-wrap: wrap; box-sizing: border-box; width: 100%; min-height: 30px; margin: 0; padding: 0; border-radius: 15px; corner-shape: round; background: var(--botao-cinza, #e5e5e6); overflow: hidden; }
+.compras-barra-marca { position: absolute; top: var(--marca-y, 0px); height: 30px; left: var(--marca-x, 0px); width: var(--marca-w, 0px); border-radius: 15px; corner-shape: round; background: var(--cor-da-origem, var(--menu-accent, #eab308)); transition: left .22s ease, top .22s ease, width .22s ease; } /* onde os nomes não cabem numa linha, a barra quebra e a marca anda também entre as linhas */
+.compras-barra-marca[hidden] { display: none; }
+.compras-barra-escolha > .compras-barra-opcao { position: relative; z-index: 1; flex: 1 1 auto; min-width: max-content; height: 30px; min-height: 0; margin: 0; padding: 0 8px; border: 0; border-radius: 15px; background: transparent; box-shadow: none; color: var(--layout-ink, #606066); font-family: inherit; font-size: 14px; font-weight: 400; line-height: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; transition: color .22s ease; }
+.compras-barra-escolha > .compras-barra-opcao[aria-checked="true"] { color: var(--texto-vazado, #fff); }
+@media (hover: hover) { .compras-barra-escolha > .compras-barra-opcao[aria-checked="false"]:hover { color: var(--cor-da-origem, var(--menu-accent, #eab308)); } }
+@container enviar-folha (max-width: 519px) { .compras-barra-escolha > .compras-barra-opcao { padding: 0 6px; font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { .compras-barra-marca, .compras-barra-escolha > .compras-barra-opcao { transition: none; } }
+/* Calendário: sábado e domingo num cinza um pouco mais escuro que os outros dias (Rodrigo, 13/12/2026); o escolhido e o de hoje seguem como estão. */
+:is(#sector-view, .view, dialog, .dialog, .compras-folha) .compras-data-grade > .compras-grade-celula.fim-de-semana:not([aria-pressed="true"], .hoje):not(#nao-existe) { background: var(--botao-cinza, color-mix(in srgb, var(--layout-ink, #606066) 10%, var(--theme-card, #fff))); }

@@ -111,11 +111,13 @@
       const vazios = Array.from({ length: primeiro }, () => el('span'));
       const celulas = Array.from({ length: dias }, (_, i) => {
         const iso = a + '-' + doisDigitos(m) + '-' + doisDigitos(i + 1);
-        const b = el('button', 'compras-grade-celula' + (iso === hoje ? ' hoje' : ''), String(i + 1));
+        const semana = (primeiro + i) % 7; // 0 = domingo, 6 = sábado: cinza um pouco mais escuro (Rodrigo, 13/12/2026)
+        const b = el('button', 'compras-grade-celula' + (iso === hoje ? ' hoje' : '') + (semana === 0 || semana === 6 ? ' fim-de-semana' : ''), String(i + 1));
         b.type = 'button';
         b.setAttribute('aria-pressed', String(iso === atual));
         b.setAttribute('aria-label', (i + 1) + ' de ' + MESES[m - 1] + ' de ' + a + (iso === hoje ? ', hoje' : ''));
-        b.onclick = () => escolher(iso);
+        // Ao tocar, o dia fica marcado por um instante e só então a folha fecha, como a bolinha das folhas de escolha (Rodrigo, 13/12/2026).
+        b.onclick = () => { if (grade.dataset.escolhendo) return; grade.dataset.escolhendo = '1'; celulas.forEach((x) => x.setAttribute('aria-pressed', String(x === b))); setTimeout(() => { delete grade.dataset.escolhendo; escolher(iso); }, (U && U.PAUSA_DO_CHECK) || 280); };
         return b;
       });
       grade.replaceChildren(...cabecalho, ...vazios, ...celulas);
