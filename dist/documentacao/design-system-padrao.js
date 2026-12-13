@@ -102,9 +102,9 @@ window.CicluzDocs.designSystem = {
       'A explicação do ⓘ abre dentro do próprio cartão, acima dos botões, separada por uma divisória em 35% da cor; o ✕ fecha e o ⓘ volta.'
     ] },
 
-    { t: 'h2', x: '7. Etapas do cadastro (modelo 2, barrinhas)' },
+    { t: 'h2', x: '7. Etapas do cadastro (anel — referência definitiva de 13/12/2026)' },
     { t: 'ul', x: [
-      'Peça: CicluzStepper.create({ layout: "cartao" }).',
+      'Peça: CicluzStepper.create({ layout: "anel" }), como no Novo cliente (referência definitiva, Rodrigo 13/12/2026). O modelo das barrinhas abaixo está SUPERADO e fica só no cadastro de fornecedor até ele ir para React.',
       'Em cima, à esquerda: "Etapa N de M" (11 px) e o nome da etapa (16 px / 600). À direita: anel com o andamento (N/M × 100%).',
       'No meio: uma barrinha por etapa, lado a lado, 6 px de altura e 18 px de área de toque. Cinza = a fazer; cor da tela = feita ou atual. Tocar leva à etapa (se já liberada).',
       'Embaixo: "Próxima: …" ou "Última etapa".',
@@ -206,7 +206,7 @@ window.CicluzDocs.designSystem = {
     { t: 'ol', x: [
       'Ler a tela atual e listar o que ela tem: cabeçalho, etapas, quadros, campos, escolhas, datas, botões, lista.',
       'Trocar o cabeçalho por U.topoDoCartao (cadastro e lista) e, na lista, marcar a seção com secao-faixa.',
-      'Cadastro com etapas: CicluzStepper.create({ layout: "cartao" }).',
+      'Cadastro com etapas: CicluzStepper.create({ layout: "anel" }).',
       'Campos: nome dentro do quadro (U.rotuloNoCampo), 52 px, ícone em toda linha, aviso por U.avisoNoCampo.',
       'Escolhas e datas: folha que sobe de baixo, campoData / campoHora, nunca a lista do navegador.',
       'Botões do rodapé e da barra em pílula, com o lado do ícone do tópico 12.',
