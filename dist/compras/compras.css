@@ -2075,3 +2075,6 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 body:not(.dark-theme) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) { --vidro-fundo: linear-gradient(135deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .3)); }
 body.dark-theme :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) { --vidro-fundo: linear-gradient(135deg, rgba(90, 88, 106, .26), rgba(34, 32, 46, .16)); }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* O encolher com o mesmo passar do mouse dos outros botões da barra (Rodrigo, 12/12/2026): fundo na cor intensa do cabeçalho e o desenho vazado
+   (a regra geral do ui-foundation.css dava só um véu de 14%). */
+@media (hover: hover) { body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header button.people-header-toggle:hover { border-color: var(--menu-accent, #eab308); background: var(--menu-accent, #eab308); color: var(--texto-vazado, #fff); } }
