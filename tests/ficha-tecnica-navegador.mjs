@@ -23,7 +23,13 @@ const GRUPOS = {
 
 const api = await iniciarApi();
 const contexto = await navegador.newContext({ viewport: { width: 1024, height: 900 } });
-await api.entrar(contexto, { 'cicluz-financial-hierarchy-v1': GRUPOS });
+// Bloco E2: o setor Cozinha tem posto de Pizzaiolo (intermediário) e de Ajudante (iniciante); a massa de pizza fica nele.
+const posto = (id, cargoId) => ({ id, cargoId, contratacao: 'clt', pagamento: 'mensalista', vagas: 1 });
+await api.entrar(contexto, {
+  'cicluz-financial-hierarchy-v1': GRUPOS,
+  'cicluz-location-tree-v1': { tree: [{ id: 'a-prod', name: 'Produção', children: [{ id: 's-cozinha', name: 'Cozinha', postos: [posto('pt-1', 'cg-pizzaiolo'), posto('pt-2', 'cg-ajudante')], children: [] }] }], history: [] },
+  'cicluz-cargos-v1': [{ id: 'cg-pizzaiolo', nome: 'Pizzaiolo', nivel: 'intermediario' }, { id: 'cg-ajudante', nome: 'Ajudante de Cozinha', nivel: 'iniciante' }],
+});
 const pedir = async (metodo, caminho, data) => {
   const r = await contexto.request.fetch(api.url + '/api' + caminho, { method: metodo, ...(data ? { data } : {}), headers: { origin: api.url } });
   if (!r.ok()) throw new Error(caminho + ': ' + r.status() + ' ' + (await r.text()));
@@ -31,7 +37,7 @@ const pedir = async (metodo, caminho, data) => {
 };
 // Produtos: a massa de pizza (fabricado base) e dois insumos comprados.
 const produto = (nome, extra) => pedir('POST', '/produtos', { nome, descricao: nome.toUpperCase(), tipo: 'revenda', status: 'ativo', liberadoCompra: false, calculoAutomatico: false, dados: {}, ...extra });
-await produto('Massa de pizza teste', { tipo: 'transformacao', grupoId: 'g11' });
+await produto('Massa de pizza teste', { tipo: 'transformacao', grupoId: 'g11', setorResponsavelId: 's-cozinha' });
 await produto('Farinha teste');
 await produto('Agua teste');
 const todos = (await pedir('GET', '/produtos/resumo')).produtos;
@@ -103,6 +109,9 @@ await etapa.getByLabel('Minutos em que a pessoa fica presa (por ciclo)', { exact
 await etapa.getByRole('switch', { name: 'Tarefas de apoio (organizar, higienizar, separar)' }).click();
 await etapa.getByLabel('Tempo (min)', { exact: true }).fill('5');
 await etapa.getByLabel('Nível profissional mínimo', { exact: true }).selectOption('intermediario');
+const quemFaz = await etapa.getByText('Quem pode fazer:').innerText();
+ok(quemFaz.includes('Pizzaiolo (profissional intermediário)') && !quemFaz.includes('Ajudante'), 'Quem pode fazer: só o cargo do setor com nível ≥ o mínimo (' + quemFaz + ')');
+ok((await etapa.getByLabel('Cargo para o custo', { exact: true }).count()) === 1, 'O cargo da etapa ficou só para o custo (pergunta 8)');
 await campo('Quantas unidades de pedido a ficha rende').fill('10');
 ok((await p.getByText('Peso bruto (soma da estrutura, sem a embalagem)').locator('..').innerText()).includes('1,2 kg') && (await p.getByText('Peso bruto (soma da estrutura, sem a embalagem)').locator('..').innerText()).includes('não pesa: AGUA TESTE'), 'O peso bruto é a soma da estrutura e diz o que não pesa (litro)');
 await campo('Peso final / drenado, já frio (kg)').fill('1,05');
