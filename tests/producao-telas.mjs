@@ -72,16 +72,17 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
  * (formato do servidor). As fichas do teste são escritas no formato antigo e convertidas pela mesma regra da cópia do servidor
  * (CicluzFichaTecnica.fichaDeAntes), com as etapas automáticas no lugar.
  */
-const gravarFichas = (p, antigas) => p.evaluate((lista) => {
+// cargosPorProduto (Bloco E2): os cargos ligados a cada produto, como o servidor manda junto das fichas.
+const gravarFichas = (p, antigas, cargosPorProduto = {}) => p.evaluate(([lista, cargosPorProduto]) => {
   const FT = CicluzFichaTecnica; const S = CicluzProducaoDados;
   const fichas = lista.map((a) => {
     const f = FT.fichaDeAntes(a, { catalogo: S.processos(), produtoExiste: () => true, bemExiste: () => true, localExiste: () => true });
     f.etapas = FT.sincronizarAutomaticas(f.etapas, f.estrutura, (id) => ({ id, nome: S.nomeProduto(id), base: false }), (t) => f.id + '-' + t);
     return { ...f, versao: 1 };
   });
-  localStorage.setItem(CicluzFichasTecnicasApi.CHAVE, JSON.stringify({ em: new Date().toISOString(), empresaId: null, fichas }));
+  localStorage.setItem(CicluzFichasTecnicasApi.CHAVE, JSON.stringify({ em: new Date().toISOString(), empresaId: null, fichas, cargosPorProduto }));
   document.dispatchEvent(new CustomEvent('cicluz-producao-mudou'));
-}, antigas);
+}, [antigas, cargosPorProduto]);
 
 /* ---------- 1) Fluxo pela interface ---------- */
 {
@@ -159,7 +160,7 @@ const gravarFichas = (p, antigas) => p.evaluate((lista) => {
   let dados = await prod(p);
   ok(dados.produtos.length === 1 && dados.produtos[0].formato.colunas === 6 && dados.produtos[0].producaoMax === 54 && dados.produtos[0].conferencia === '2', 'A configuração antiga fica no documento como estava (sem apagar)');
   // Ficha técnica: a tela é a nova (React, na Ficha do Produto). Sem servidor, entra a cópia que a porta guarda no aparelho, que é o que
-  // o motor de pedidos, o custo e o cronograma leem. O cargo vem do cadastro de Cargos (chave + nome), com um alternativo (P-71 F3).
+  // o motor de pedidos e o cronograma leem. Bloco E2: quem faz a etapa = os cargos ligados ao produto com nível ≥ o mínimo da etapa.
   const cargosTeste = await p.evaluate(() => { const l = CicluzProducaoDados.cargos(); const pd = l.find((c) => /^padeiro$/i.test(c.nome)); return { padeiro: pd || null, outro: l.find((c) => pd && c.key !== pd.key) || null }; });
   ok(Boolean(cargosTeste.padeiro && cargosTeste.outro), 'Lista de cargos vem do cadastro de Cargos (tem Padeiro)');
   fichaPao = (extra = {}) => ({ id: 'ft-pao-do-zero', produtoId: 'p-pao-teste', nome: 'Do zero', padrao: true, quantidadeBase: 36, pesoUnitarioG: 65, etapas: [
@@ -167,14 +168,16 @@ const gravarFichas = (p, antigas) => p.evaluate((lista) => {
     { id: 'et-b', processo: 'proc-misturar', ingredientes: [{ produtoId: 'p-farinha', quantidade: 30, unidade: 'KG' }], recursos: [{ patrimonioId: masseiraId, tempoMin: 20, acompanhamento: 0, principal: true }] },
     { id: 'et-c', processo: 'proc-assar', ingredientes: [], recursos: [{ patrimonioId: '', tempoMin: 25, acompanhamento: 0.2 }] },
   ], ...extra });
-  await gravarFichas(p, [fichaPao()]);
+  // O Padeiro (avançado) pode fazer a pré-pesagem (mínimo ajudante); o outro cargo, sem nível no cadastro, não.
+  const ligados = { 'p-pao-teste': [{ id: cargosTeste.padeiro.key, nome: cargosTeste.padeiro.nome, nivel: 'avancado' }, { id: cargosTeste.outro.key, nome: cargosTeste.outro.nome, nivel: null }] };
+  await gravarFichas(p, [fichaPao()], ligados);
   const plano = await p.evaluate(() => {
     const f = CicluzProducaoDados.fichaPadrao('p-pao-teste');
     const pl = CicluzProducaoDominio.planoDaFicha(f, 36, CicluzProducaoDados.bem);
-    return { tempo: pl.tempo, equipe: pl.tempoEquipe, etapas: f.etapas.map((e) => e.automatica || e.processo).join(), principal: f.etapas.some((e) => e.recursos.some((r) => r.principal && r.patrimonioId)), peso: f.pesoUnitarioG, cargo: f.etapas[0].recursos[0].cargoNome, alternativos: f.etapas[0].recursos[0].cargosAlternativos.length };
+    return { tempo: pl.tempo, equipe: pl.tempoEquipe, etapas: f.etapas.map((e) => e.automatica || e.processo).join(), principal: f.etapas.some((e) => e.recursos.some((r) => r.principal && r.patrimonioId)), peso: f.pesoUnitarioG, aptos: f.etapas[0].recursos[0].cargosAptos.map((c) => c.cargoNome).join(), cargoFixo: 'cargoNome' in f.etapas[0].recursos[0] };
   });
   ok(plano.tempo === 60 && plano.equipe === 20, 'A ficha da tabela no motor: 60 min no total, 20 min de equipe (' + plano.tempo + ', ' + plano.equipe + ')');
-  ok(plano.etapas === 'pre_pesagem,proc-misturar,proc-assar' && plano.principal && plano.peso === 65 && /^padeiro$/i.test(plano.cargo) && plano.alternativos === 1, 'A pré-pesagem de antes virou a automática; o motor tem o peso, o equipamento principal e os cargos: ' + JSON.stringify(plano));
+  ok(plano.etapas === 'pre_pesagem,proc-misturar,proc-assar' && plano.principal && plano.peso === 65 && /^padeiro$/i.test(plano.aptos) && !plano.cargoFixo, 'A pré-pesagem de antes virou a automática; o motor tem o peso, o equipamento principal e quem pode fazer (sem cargo fixo): ' + JSON.stringify(plano));
   ok(await p.evaluate(() => !document.getElementById('producao-fichas') && typeof CicluzProducaoServico.salvarFicha === 'undefined'), 'A tela antiga das fichas e o salvar dela saíram (um caminho só)');
   // Custo, valor de venda e nutrição da ficha técnica: calculados no servidor (Bloco C, C3; servidor/tests/unidade/producao-ficha-tecnica-contas.test.ts
   // prova a mesma conta de antes). O site não tem mais essas contas nem a cópia dos parâmetros de custo e da TACO.
@@ -284,7 +287,7 @@ const gravarFichas = (p, antigas) => p.evaluate((lista) => {
   await p.evaluate((dia) => CicluzProducao.abrir('mapa', dia), diaEntrega);
   ok(await p.locator('#producao-mapa .producao-tarefa').count() === 3, 'Mapa mostra as 3 etapas da ordem do dia');
   ok((await p.locator('#producao-mapa .producao-cronograma summary').textContent()).includes('Cronograma estimado · tudo pronto por volta de') && await p.locator('#producao-mapa .producao-cronograma li').count() === 3, 'Mapa mostra o cronograma estimado das etapas (P-71 F6)');
-  ok((await p.locator('#producao-mapa .producao-tarefa').first().textContent()).toLowerCase().includes('padeiro · ajudante'), 'Mapa mostra cargo e nível da etapa');
+  ok((await p.locator('#producao-mapa .producao-tarefa').first().textContent()).toLowerCase().includes('ajudante: padeiro'), 'Mapa mostra o nível e quem pode fazer a etapa');
   ok(await p.locator('#producao-mapa .producao-tarefa').nth(1).getByRole('button', { name: 'Concluir' }).count() === 0, 'Etapa só começa depois da anterior');
   for (let i = 0; i < 3; i++) {
     await p.locator('#producao-mapa .producao-tarefa button', { hasText: 'Concluir' }).first().click();
@@ -302,7 +305,7 @@ const gravarFichas = (p, antigas) => p.evaluate((lista) => {
   await p.locator('#producao-mapa .compras-chip', { hasText: 'Por turno' }).click();
   ok((await p.locator('#producao-mapa .compras-secao-cab h3').allTextContents()).join('|').startsWith('Manhã'), 'Visão por turno: janela 06:00 é manhã');
   await p.locator('#producao-mapa .compras-chip', { hasText: 'Por cargo' }).click();
-  ok((await p.locator('#producao-mapa .compras-secao-cab h3').allTextContents()).some((x) => /padeiro · ajudante/i.test(x)), 'Visão por cargo agrupa pelo cargo e nível');
+  ok((await p.locator('#producao-mapa .compras-secao-cab h3').allTextContents()).some((x) => /ajudante: padeiro/i.test(x)), 'Visão por cargo agrupa pelo nível e quem pode fazer');
 
   // Abastecimento e fechamento
   await p.evaluate(() => CicluzProducao.abrir('abastecimento'));

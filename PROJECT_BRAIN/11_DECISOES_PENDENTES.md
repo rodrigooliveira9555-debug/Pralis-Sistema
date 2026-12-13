@@ -1341,3 +1341,17 @@ recomendada:
 6. **O sistema não decide desconto:** item não devolvido fica registrado para o DP analisar na rescisão.
 - **Continua aberto (Rodrigo):** registrar a entrega do crachá e da chave já na admissão (hoje a lista nasce no desligamento) e se
   item não devolvido gera desconto (com o contador).
+
+## P-92 — Nível profissional no cargo e quem faz a etapa da ficha técnica (decidida em 13/12/2026, Marco e Zé; Bloco E do PDF "Estrutura e Processos")
+**Decisão (Marco, pelo Zé em 13/12/2026: "o Marco aprovou a proposta do nível no cargo, pode seguir"; SQL e plano do E2/E3 aprovados pelo Zé):**
+1. O cargo ganha o campo **"Nível profissional"**, opcional (vazio = "não se aplica"), com os **5 níveis de hoje** (P-71 (4)); fica no cadastro
+   do cargo, depois de "Categoria". É **separado do degrau da carreira** (P-80). Migration **0079**: cargos.nivel (com CHECK) e cargos.cargo_id
+   (o id que os postos do DP guardam, para ligar cargo e setor por id).
+2. **Quem pode fazer a etapa** = os cargos com posto (DP) no setor responsável do produto ou nos lugares dele, com nível **igual ou maior** que o
+   mínimo da etapa. A Ficha Técnica mostra a lista; o cronograma escolhe a pessoa entre eles; o Mapa mostra "nível: cargos".
+3. O **cargo da etapa fica só para o custo** da mão de obra ("Cargo para o custo") até a **pergunta 8** (qual salário entra sem cargo na etapa).
+**Decisões técnicas no caminho (Zé confere na PR):** etapa sem nível mínimo = qualquer cargo ligado faz; com mínimo, cargo sem nível não faz
+(aparece "sem nível no cadastro de cargos"); só o próprio lugar conta (posto num subsetor liga ao produto que está nele); ninguém ligado = o
+cronograma não espera por gente (como cargo fora da equipe). A ordem gravada antes continua com o cargo dela.
+**Continuam abertas (Rodrigo):** 3a (quanto o nível muda o tempo), 7 (de 5 para 3 níveis), 8 (salário do custo). Coluna "Nível" na lista de
+cargos: o Marco decide.
