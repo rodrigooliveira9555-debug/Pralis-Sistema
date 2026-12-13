@@ -1151,7 +1151,7 @@
     d.addEventListener('close', () => { d.remove(); if (aoFechar) aoFechar(); });
     if (!comoFolha) d.showModal();
     const foco = form.querySelector('input:not([type=checkbox]):not([readonly]),select,textarea');
-    if (foco) foco.focus();
+    if (foco) focarNaFolha(foco);
     // O rodapé é montado pelo shell logo depois de abrir: o ✓ ganha o nome da ação como dica.
     if (salvar) setTimeout(() => { const ok = d.querySelector('.people-save-control'); if (ok) { ok.title = rotuloSalvar; ok.setAttribute('aria-label', rotuloSalvar); } }, 120);
     return d;
@@ -1637,6 +1637,20 @@
     requestAnimationFrame(() => requestAnimationFrame(() => { caixa.dataset.solta = '1'; }));
   });
   document.addEventListener('animationend', (e) => { if (e.animationName === 'compras-folha-sobe') delete e.target.dataset.solta; });
+  /**
+   * Cursor numa folha que está subindo (Rodrigo, 13/12/2026: "abre tremendo"). Pôr o foco no meio da subida faz o navegador (sobretudo o Safari
+   * do iPad e do iPhone) rolar a tela para mostrar o campo, e a folha pula. Fonte única: espera a subida acabar e foca sem rolar nada.
+   */
+  function focarNaFolha(alvo) {
+    if (!alvo) return;
+    const caixa = alvo.closest('.compras-folha-caixa');
+    const ir = () => { if (alvo.isConnected) alvo.focus({ preventScroll: true }); };
+    const subindo = caixa && caixa.getAnimations && caixa.getAnimations().some((a) => a.animationName === 'compras-folha-sobe' && a.playState !== 'finished');
+    if (!subindo) { ir(); return; }
+    let feito = false; const uma = () => { if (!feito) { feito = true; ir(); } };
+    caixa.addEventListener('animationend', uma, { once: true });
+    setTimeout(uma, 700); // se a subida não terminar (aba escondida), foca assim mesmo
+  }
   const PAUSA_DO_CHECK = 280; // ms que o escolhido fica à vista, marcado, antes de a folha fechar
   const emFolha = (no) => Boolean(no && no.closest && no.closest(ESCOPO_FOLHA));
   const tituloDaLinha = (no, reserva) => { const l = no && no.closest('.compras-campo, .transferencia-linha, label'); const r = l && l.querySelector(':scope > .compras-rotulo, :scope > .transferencia-linha-rotulo'); return String((r && r.textContent) || reserva || '').replace(/ *\*$/, ''); };
@@ -1851,7 +1865,7 @@
       posicionar();
       // Se o conteúdo muda de altura com o painel aberto (calendário → mês e ano), reposiciona.
       if (typeof ResizeObserver === 'function') { let ultimaAltura = painel.scrollHeight; medidor = new ResizeObserver(() => { if (painel.scrollHeight !== ultimaAltura) { ultimaAltura = painel.scrollHeight; posicionar(); } }); medidor.observe(painel); [...painel.children].forEach((c) => medidor.observe(c)); }
-      if (foco) foco.focus();
+      if (foco) focarNaFolha(foco);
     }
     painel.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); abrir(false); ancora.focus(); } });
     return abrir;
@@ -2085,11 +2099,11 @@
       x.onclick = () => { canal = id; pintarCanais(); abrirOutras(); };
       return x;
     }));
-    const abrirOutras = () => { if (!canal) return; outras.titulo.textContent = 'Enviar por ' + nomeDoCanal(canal); outras.querySelector('.compras-folha-caixa').setAttribute('aria-label', 'Enviar por ' + nomeDoCanal(canal)); outras.hidden = false; (detalhes.querySelector('select, input, textarea') || outras.querySelector('.compras-folha-botao')).focus(); };
+    const abrirOutras = () => { if (!canal) return; outras.titulo.textContent = 'Enviar por ' + nomeDoCanal(canal); outras.querySelector('.compras-folha-caixa').setAttribute('aria-label', 'Enviar por ' + nomeDoCanal(canal)); outras.hidden = false; focarNaFolha([...detalhes.querySelectorAll('[aria-checked=true], select, input, textarea')].find((x) => x.getClientRects().length && !x.disabled) || outras.querySelector('.compras-folha-botao')); /* o primeiro visível: o seletor da barra fica escondido */ };
     const canais = montarFolha(dica, { aoFechar: fecharTudo }, itens, fecharTudo);
     const voltar = () => { outras.hidden = true; (itens.querySelector('[aria-pressed=true]') || itens.firstChild).focus(); };
     const outras = montarFolha('Enviar', { aoFechar: voltar, aoConfirmar: () => { aoCanal(canal); fecharTudo(); } }, detalhes, voltar);
-    const b = botaoTitulo('Enviar', dica, () => { canal = ''; pintarCanais(); outras.hidden = true; canais.hidden = false; itens.firstChild.focus(); }, ICONES.send);
+    const b = botaoTitulo('Enviar', dica, () => { canal = ''; pintarCanais(); outras.hidden = true; canais.hidden = false; focarNaFolha(itens.firstChild); }, ICONES.send);
     caixa.append(b, canais, outras);
     return caixa;
   }
