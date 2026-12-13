@@ -278,7 +278,7 @@
     const etapa3 = el('div', 'operadora-etapa transferencia-tela transferencia-corpo'); etapa3.append(custos.painel);
     const etapas = [etapa1, etapa2, etapa3];
     let atual = 0;
-    const barra = window.CicluzStepper.create({ steps: ETAPAS.map((label) => ({ label })), current: 0, layout: 'cartao', label: 'Etapas do cadastro da operadora', onSelect: (i) => tentar(i) });
+    const barra = window.CicluzStepper.create({ steps: ETAPAS.map((label) => ({ label })), current: 0, layout: 'anel', label: 'Etapas do cadastro da operadora', onSelect: (i) => tentar(i) });
     const salvar = acoes.querySelector('button[type="submit"]');
     const cancelar = [...acoes.querySelectorAll('button')].find((b) => b !== salvar);
     const voltar = botao('Voltar', () => ir(atual - 1), 'btn secondary footer-cancel-accent form-back-action');

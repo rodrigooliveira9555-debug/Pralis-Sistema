@@ -26,6 +26,7 @@ function createWizard({steps,current=-1,onSelect,podeIr,label='Etapas',vigiar}){
  paint();
  if(vigiar){let pendente=false;const repintar=()=>{if(pendente)return;pendente=true;requestAnimationFrame(()=>{pendente=false;if(wrap.isConnected)paint()})};vigiar.addEventListener('input',repintar);vigiar.addEventListener('change',repintar)}
  return {el:wrap,set(i){now=i;paint()},update(next,i){all=next;if(i!==undefined)now=i;paint()}}}
+// SUPERADO pelo anel (13/12/2026); fica só para o cadastro de fornecedor (cadastros.js) até ele ir para React — sai junto com ele.
 // Cartão de etapas (modelo 2 das barrinhas, Rodrigo 11/12/2026): etapa N de M e o nome em cima, o anel da porcentagem à direita,
 // uma barrinha por etapa lado a lado (cinza a fazer, cor da tela feita ou atual) e a próxima embaixo. Cada barrinha é um botão.
 function createCartao({steps,current=0,onSelect,podeIr,label='Etapas',vigiar}){
@@ -51,8 +52,8 @@ function createCartao({steps,current=0,onSelect,podeIr,label='Etapas',vigiar}){
  paint();
  if(vigiar){let pendente=false;const repintar=()=>{if(pendente)return;pendente=true;requestAnimationFrame(()=>{pendente=false;if(wrap.isConnected)paint()})};vigiar.addEventListener('input',repintar);vigiar.addEventListener('change',repintar)}
  return {el:wrap,set(i){now=i;paint()},update(next,i){all=next;if(i!==undefined)now=i;paint()}}}
-// Cartão de etapas com anel (modelo B, Rodrigo 11/12/2026: "esse aqui vai ser o padrão"; PILOTO só no cadastro de cliente, layout "anel"; os outros
-// cadastros seguem nas barrinhas até a aprovação): um cartão branco sobe por cima da faixa da cor do cabeçalho.
+// Cartão de etapas com anel (modelo B, Rodrigo 11/12/2026: "esse aqui vai ser o padrão"; desde 13/12/2026 é a referência definitiva de todo
+// cadastro em etapas, layout "anel"): um cartão branco sobe por cima da faixa da cor do cabeçalho.
 // Em cima, o selo "Etapa N de M"; no meio, "Agora", o nome da etapa e a próxima, com o anel da porcentagem à direita; embaixo, uma bolinha
 // numerada por etapa (a feita cheia na cor da tela, a atual contornada, a que falta em cinza) e, à direita, a última etapa ("Revisão no fim").
 // Cada bolinha é um botão que leva à etapa (podeIr apaga as que ainda não podem ser abertas).

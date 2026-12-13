@@ -1287,6 +1287,11 @@
     const montar = () => {
       const janela = form.closest('dialog, .view'); const cab = janela && janela.querySelector(':scope > .panel > .head');
       if (!cab) { if (++tentativas < 60) requestAnimationFrame(montar); return; }
+      // Padrão de referência (Rodrigo, 13/12/2026: Cadastros Geral, VND - Clientes e Novo cliente viram a referência definitiva): toda janela
+      // que usa este topo entra no escopo .padrao-piloto de compras.css (letra, quadro, linhas, cartão de botões). Fonte única: nenhuma tela liga à mão.
+      // A janela "linha por linha" (.transferencia-tela: Caixa, Feriados, Horários, Perfis…) é o outro padrão documentado e fica como está até o
+      // Rodrigo decidir se ela também passa ao desenho do Novo cliente (pendência do relatório de 13/12/2026).
+      if (!janela.classList.contains('transferencia-tela')) janela.classList.add('padrao-piloto');
       if (cab.classList.contains('cabecalho-cartao')) return;
       cab.classList.add('cabecalho-cartao');
       // Letra do cabeçalho pelo contraste com a cor da tela (WCAG): escura no amarelo, verde e vermelho; branca no roxo e no azul.

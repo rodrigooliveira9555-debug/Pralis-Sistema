@@ -471,7 +471,7 @@
         const cancelar = botao('Cancelar', () => d.close(), 'btn secondary footer-cancel-accent');
         const nav = el('div', 'compras-form-rodape compras-etapas-nav compras-largo');
         // Para a frente pelo Avançar ou pela barra, quando as etapas anteriores estão completas (29/11/2026); com dados gravados, qualquer etapa.
-        const barra = window.CicluzStepper.create({ layout: 'cartao', steps: ETAPAS.map((label) => ({ label })), current: atual, label: 'Etapas dos dados da empresa', podeIr: (i) => { if (jaTemDados || i <= atual) return true; try { return validarEmpresaEtapas(ler()).slice(0, i).every((x) => !x); } catch (e) { return false; } }, vigiar: form, onSelect: ir }); // etapa liberada quando as anteriores estão completas (29/11/2026)
+        const barra = window.CicluzStepper.create({ layout: 'anel', steps: ETAPAS.map((label) => ({ label })), current: atual, label: 'Etapas dos dados da empresa', podeIr: (i) => { if (jaTemDados || i <= atual) return true; try { return validarEmpresaEtapas(ler()).slice(0, i).every((x) => !x); } catch (e) { return false; } }, vigiar: form, onSelect: ir }); // etapa liberada quando as anteriores estão completas (29/11/2026)
         const nomeDe = (lista, id) => (lista.find(([x]) => x === id) || [])[1] || '';
         function pintarRevisao() {
           const x = ler(); const en = x.endereco;
