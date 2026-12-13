@@ -1,0 +1,191 @@
+[
+  {
+    "aniversario": "08-15",
+    "atualizadoEm": "HORA",
+    "cadastro": "simples",
+    "criadoEm": "HORA",
+    "email": "ana@exemplo.test",
+    "endereco": {
+      "bairro": "Centro",
+      "cep": "36000-000",
+      "cidade": "Cidade Exemplo",
+      "complemento": "Casa",
+      "logradouro": "Rua das Flores",
+      "numero": "10",
+      "uf": "MG"
+    },
+    "id": "cl-pf",
+    "nome": "Ana Exemplo Souza",
+    "situacao": "ativo",
+    "tipoPessoa": "fisica",
+    "whatsapp": "(31) 98888-0000"
+  },
+  {
+    "atualizadoEm": "HORA",
+    "cadastro": "completo",
+    "cnpj": "11.222.333/0001-81",
+    "contatoAniversario": "03-10",
+    "contatoNome": "Bia Exemplo",
+    "contrato": {
+      "atividadesExcluidas": [],
+      "atividadesIncluidas": [],
+      "camposAdicionais": {},
+      "camposAdicionaisDef": [],
+      "clausulas": [],
+      "clienteMensal": true,
+      "contratadaEmpresaId": "",
+      "diaPagamento": "",
+      "fim": "",
+      "formaPagamento": "boleto",
+      "inicio": "",
+      "modeloId": "",
+      "modeloNome": "",
+      "modeloVersao": null,
+      "objeto": {
+        "despesaIds": [],
+        "patrimonioGrupoIds": [],
+        "patrimonioIds": [],
+        "produtoGrupoIds": [],
+        "produtoIds": []
+      },
+      "observacoes": "",
+      "reajuste": "",
+      "reajustePercentual": null,
+      "recorrencia": "",
+      "recorrenciaPersonalizada": null,
+      "renovacao": "",
+      "rescisao": "",
+      "salarioMinimo": {
+        "ativo": false,
+        "percentual": null
+      },
+      "tem": true,
+      "temDocumento": false,
+      "valorCentavos": null,
+      "vencimentoData": "",
+      "vencimentoDia": 10
+    },
+    "criadoEm": "HORA",
+    "email": "financeiro@alfa.test",
+    "endereco": {
+      "bairro": "Centro",
+      "cep": "36000-000",
+      "cidade": "Cidade Exemplo",
+      "complemento": "Sala 1",
+      "logradouro": "Avenida Exemplo",
+      "numero": "200",
+      "uf": "MG"
+    },
+    "financeiro": {
+      "email": "financeiro@alfa.test",
+      "mesmo": true,
+      "nome": "Bia Exemplo",
+      "whatsapp": "(31) 97777-0000"
+    },
+    "id": "cl-pj",
+    "nomeFantasia": "Alfa Exemplo",
+    "razaoSocial": "Alfa Exemplo Ltda",
+    "regimeTributario": "simples",
+    "representante": {
+      "aniversario": "03-10",
+      "cargo": "financeiro",
+      "email": "financeiro@alfa.test",
+      "mesmo": true,
+      "nome": "Bia Exemplo",
+      "whatsapp": "(31) 97777-0000"
+    },
+    "situacao": "ativo",
+    "tipoPessoa": "juridica",
+    "whatsapp": "(31) 97777-0000"
+  },
+  {
+    "aniversario": "06-20",
+    "atualizadoEm": "HORA",
+    "cadastro": "simples",
+    "criadoEm": "HORA",
+    "email": "davi@exemplo.test",
+    "id": "novo-1",
+    "nome": "Davi Exemplo",
+    "situacao": "ativo",
+    "tipoPessoa": "fisica",
+    "whatsapp": "(31) 95555-4444"
+  },
+  {
+    "atualizadoEm": "HORA",
+    "cadastro": "completo",
+    "cnpj": "11.444.777/0001-61",
+    "contatoAniversario": "03-10",
+    "contatoNome": "Caio Responsável",
+    "contrato": {
+      "atividadesExcluidas": [],
+      "atividadesIncluidas": [],
+      "camposAdicionais": {},
+      "camposAdicionaisDef": [],
+      "clausulas": [],
+      "clienteMensal": true,
+      "contratadaEmpresaId": "",
+      "diaPagamento": "",
+      "fim": "",
+      "formaPagamento": "boleto",
+      "inicio": "",
+      "modeloId": "",
+      "modeloNome": "",
+      "modeloVersao": null,
+      "objeto": {
+        "despesaIds": [],
+        "patrimonioGrupoIds": [],
+        "patrimonioIds": [],
+        "produtoGrupoIds": [],
+        "produtoIds": []
+      },
+      "observacoes": "",
+      "reajuste": "",
+      "reajustePercentual": null,
+      "recorrencia": "",
+      "recorrenciaPersonalizada": null,
+      "renovacao": "",
+      "rescisao": "",
+      "salarioMinimo": {
+        "ativo": false,
+        "percentual": null
+      },
+      "tem": true,
+      "temDocumento": false,
+      "valorCentavos": null,
+      "vencimentoData": "",
+      "vencimentoDia": 10
+    },
+    "criadoEm": "HORA",
+    "email": "caio@beta.test",
+    "endereco": {
+      "bairro": "Centro",
+      "cep": "36000-000",
+      "cidade": "Cidade Exemplo",
+      "complemento": "Loja",
+      "logradouro": "Rua Exemplo",
+      "numero": "5",
+      "uf": "MG"
+    },
+    "financeiro": {
+      "email": "caio@beta.test",
+      "mesmo": true,
+      "nome": "Caio Responsável",
+      "whatsapp": "(31) 94444-3333"
+    },
+    "id": "novo-2",
+    "nomeFantasia": "Beta Exemplo",
+    "razaoSocial": "Beta Exemplo Ltda",
+    "regimeTributario": "mei",
+    "representante": {
+      "aniversario": "03-10",
+      "cargo": "socio-proprietario",
+      "email": "caio@beta.test",
+      "mesmo": true,
+      "nome": "Caio Responsável",
+      "whatsapp": "(31) 94444-3333"
+    },
+    "situacao": "inativo",
+    "tipoPessoa": "juridica",
+    "whatsapp": "(31) 94444-3333"
+  }
+]
