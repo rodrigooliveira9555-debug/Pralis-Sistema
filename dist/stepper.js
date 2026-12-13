@@ -71,7 +71,7 @@ function createAnel({steps,current=0,onSelect,podeIr,label='Etapas',vigiar}){
  // Solto deixa tudo rolar junto. A escolha vale para todos os cadastros em etapas e fica guardada neste aparelho (preferência de tela, não é dado).
  const fixar=botaoFixar(wrap);
  cartao.append(selo,fixar,meio,rodape);wrap.append(cartao);
- pintarFixar();requestAnimationFrame(pintarFixar);
+ fixar.pintar();requestAnimationFrame(fixar.pintar);
  let all=steps,now=current;
  function paint(){
   const n=all.length,p=Math.round((now+1)/Math.max(n,1)*100);
