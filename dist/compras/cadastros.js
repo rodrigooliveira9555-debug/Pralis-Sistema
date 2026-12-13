@@ -312,14 +312,20 @@
         const destino = canal === 'link' ? '' : enderecoDoCanal(canal, c.texto);
         // WhatsApp abre em outra aba por um link comum (U.abrirFora).
         // Se o navegador barrar por ter passado tempo desde o toque, fica o botão "Abrir no WhatsApp". O sistema nunca sai desta página.
-        if (canal === 'whatsapp') U.abrirFora(destino); else if (destino) location.href = destino;
-        aviso.textContent = 'Link gerado: vale até ' + quando(c.expiraEm) + ' e para um cadastro só.' + (canal === 'link' ? '' : ' Se o aplicativo não abriu, use os botões abaixo.');
+        // Com áudio gravado (Rodrigo, 13/12/2026): vai pela tela de compartilhar do aparelho, com o texto e o link. Depois da espera do servidor o
+        // aparelho pode pedir um toque novo: aí aparece o botão "Compartilhar com o áudio". No computador o áudio é baixado e o canal abre como sempre.
+        const audio = canal === 'link' ? null : mensagem.audio();
+        const abrirCanal = () => { if (canal === 'whatsapp') U.abrirFora(destino); else if (destino) location.href = destino; };
+        const r = audio ? await U.compartilharComAudio(c.texto, audio, abrirCanal) : '';
+        if (!audio) abrirCanal();
+        aviso.textContent = 'Link gerado: vale até ' + quando(c.expiraEm) + ' e para um cadastro só.' + (r === 'baixado' ? ' O áudio foi baixado: anexe-o na conversa.' : r === 'compartilhado' ? ' Link e áudio compartilhados.' : r === 'cancelado' ? ' Compartilhamento cancelado.' : canal === 'link' ? '' : ' Se o aplicativo não abriu, use os botões abaixo.');
         const copiar = botao('Copiar link', async () => {
           try { await navigator.clipboard.writeText(c.url); aviso.textContent = 'Link copiado. Vale até ' + quando(c.expiraEm) + ' e para um cadastro só.'; } catch (e) { aviso.textContent = c.url; }
         });
         const abrir = el('a', 'btn secondary', 'Abrir no ' + NOME_CANAL[canal]);
         abrir.href = destino; abrir.target = '_blank'; abrir.rel = 'noopener noreferrer';
-        saida.replaceChildren(copiar, ...(destino ? [abrir] : []));
+        const comAudio = r === 'precisa-toque' || r === 'cancelado' ? [botao('Compartilhar com o áudio', () => U.compartilharComAudio(c.texto, audio))] : [];
+        saida.replaceChildren(copiar, ...comAudio, ...(destino ? [abrir] : []));
         if (canal === 'link') copiar.click();
         carregarConvites(true);
       } catch (e) {
@@ -327,7 +333,7 @@
       } finally { ocupado = false; }
     }
     return U.botaoEnviar({
-      dica: 'Enviar link para cadastro', campos: [...prazo.campos, mensagem.campo], depois: [botao('Só gerar e copiar o link', () => gerar('link')), saida, aviso],
+      dica: 'Enviar link para cadastro', campos: [...prazo.campos, ...mensagem.campos], depois: [botao('Só gerar e copiar o link', () => gerar('link')), saida, aviso],
       aoCanal: (id) => gerar(id),
     });
   }

@@ -2175,3 +2175,16 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 @media (prefers-reduced-motion: reduce) { .compras-barra-marca, .compras-barra-escolha > .compras-barra-opcao { transition: none; } }
 /* Calendário: sábado e domingo num cinza um pouco mais escuro que os outros dias (Rodrigo, 13/12/2026); o escolhido e o de hoje seguem como estão. */
 :is(#sector-view, .view, dialog, .dialog, .compras-folha) .compras-data-grade > .compras-grade-celula.fim-de-semana:not([aria-pressed="true"], .hoje):not(#nao-existe) { background: var(--botao-cinza, color-mix(in srgb, var(--layout-ink, #606066) 10%, var(--theme-card, #fff))); }
+/* Mensagem do Enviar com três jeitos (Rodrigo, 13/12/2026): embaixo do quadro, a 12 das laterais, Ditar texto e Gravar áudio em pílula de
+   144 × 36 (6 entre elas); gravando, a pílula fica na cor da origem. O áudio pronto vira uma faixa cinza de 36 com ouvir, o tempo e tirar. */
+.compras-mensagem-extras { display: grid; gap: 12px; padding: 0 12px 12px; } /* logo abaixo da mensagem, no mesmo quadro: 12 das laterais e do fundo */
+.compras-mensagem-acoes { display: flex; flex-wrap: wrap; gap: 6px; }
+:is(#sector-view, .view, dialog, .dialog) .compras-mensagem-acoes > .btn.acao-com-circulo.compras-mensagem-botao:not(#nao-existe) { flex: 0 0 144px; width: 144px; min-width: 0; border-radius: 999px; corner-shape: round; }
+:is(#sector-view, .view, dialog, .dialog) .compras-mensagem-acoes > .btn.acao-com-circulo.compras-mensagem-botao.gravando:not(#nao-existe):not(#nao-existe-2) { --menu-accent: var(--cor-da-origem, #eab308); --botao-fundo: var(--cor-da-origem, #eab308); --botao-borda: var(--cor-da-origem, #eab308); --botao-texto: var(--texto-vazado, #fff); color: var(--texto-vazado, #fff); }
+.compras-mensagem-audio { display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 3px; border-radius: 18px; corner-shape: round; background: var(--botao-cinza, #e5e5e6); color: var(--layout-ink, #606066); font-size: 14px; }
+.compras-mensagem-audio[hidden] { display: none; }
+.compras-mensagem-audio > .compras-mensagem-audio-nome { flex: 1 1 auto; min-width: 0; }
+.compras-mensagem-audio > .compras-mensagem-audio-botao { display: grid; place-items: center; flex: none; width: 30px; height: 30px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; background: var(--theme-card, #fff); color: var(--layout-ink, #606066); cursor: pointer; }
+.compras-mensagem-audio > .compras-mensagem-audio-botao svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) { .compras-mensagem-audio > .compras-mensagem-audio-botao:hover { background: var(--cor-da-origem, var(--menu-accent, #eab308)); color: var(--texto-vazado, #fff); } }
+.compras-mensagem-aviso:empty { display: none; }
