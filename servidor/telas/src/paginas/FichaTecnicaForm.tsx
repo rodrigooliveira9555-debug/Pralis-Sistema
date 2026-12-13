@@ -9,6 +9,7 @@ import {
   type LocaisProducaoResposta,
   type ProdutoResposta,
   type ResumoPatrimonio,
+  serveDeBase,
   Taco,
 } from "@cicluz/shared";
 import { useEffect, useMemo, useState } from "react";
@@ -144,7 +145,7 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
       return {
         id: p.id,
         nome: p.descricao || p.nome,
-        base: p.origem === "fabricado" && p.papelProducao === "base",
+        base: serveDeBase(p),
         unidade: typeof dd["unidade"] === "string" ? dd["unidade"] : null,
         quantidadeIndividual: Number(dd["quantidadeIndividual"]) > 0 ? Number(dd["quantidadeIndividual"]) : null,
         unidadeIndividual: typeof dd["unidadeIndividual"] === "string" ? dd["unidadeIndividual"] : null,
@@ -429,10 +430,7 @@ function Estrutura(props: {
     props.produtos
       .filter((p) => p.id !== f.produtoId && (p.status === "ativo" || p.id === atual))
       // Massa, recheio e cobertura são sempre um produto base (PDF 2.1).
-      .filter(
-        (p) =>
-          !FT.COMPONENTES_SO_BASE.includes(componenteId) || (p.origem === "fabricado" && p.papelProducao === "base"),
-      )
+      .filter((p) => !FT.COMPONENTES_SO_BASE.includes(componenteId) || serveDeBase(p))
       .map((p) => [p.id, (p.descricao || p.nome) + (p.origem === "fabricado" ? " (base)" : "")] as const)
       .sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
   const mudarLinha = (id: string, parte: Partial<ItemEstrutura>) =>

@@ -833,8 +833,12 @@ export function paraGravar(op: Opcoes, r: Rascunho, p: ProdutoResposta | null, c
     setorResponsavelId:
       classe.fabricado && r.papel === "final" ? r.setorResponsavelId || null : (p?.setorResponsavelId ?? null),
     cargoResponsavelId: p?.cargoResponsavelId ?? null,
-    // P-76: no fabricado, vendido e insumo saem do papel (final ou base); aqui só o transferível.
-    ...(classe.fabricado ? {} : { vendido: r.vendido, insumo: r.insumo, materialUso: r.materialUso }),
+    // P-76: no fabricado, o vendido sai do papel. P-92: o final pode ser também Transformação / base (insumo); o base é sempre insumo.
+    ...(classe.fabricado
+      ? r.papel
+        ? { vendido: r.papel === "final", insumo: r.papel === "base" || r.insumo }
+        : {}
+      : { vendido: r.vendido, insumo: r.insumo, materialUso: r.materialUso }),
     transferivel: r.transferivel,
     // Bloco B: o Como se pede e o prazo da ficha vão junto (só no fabricado); sem o campo, o servidor não mexe.
     ...(classe.fabricado && r.papel

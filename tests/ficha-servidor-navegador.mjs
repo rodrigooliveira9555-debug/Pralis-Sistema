@@ -96,7 +96,8 @@ try {
   await campo('Marca').click();
   ok(await campo('Nome do produto *').inputValue() === 'Pão de sal', 'RN03: ao sair do campo, a unidade por extenso no fim também sai');
   ok((await campo('Marca').inputValue()).length > 0, 'E1.03: a marca vem preenchida com a da empresa');
-  await p.getByRole('radio', { name: /^Produto final/ }).click();
+  ok((await p.locator('.cartao-texto').filter({ hasText: /^Venda \/ final/ }).innerText()).includes('Fabrica → vende'), 'P-92: Venda / final com a frase "fabrica → vende"');
+  await p.getByRole('checkbox', { name: /^Venda \/ final/ }).check();
   ok(await campo('Cada unidade pesa quanto? (opcional)').count() === 1, 'B2: o peso da unidade (gramatura) é do cadastro');
   await semRolagemLateral('cadastro básico do fabricado');
 
@@ -226,7 +227,7 @@ try {
   await p.goto(api.url + '/novo/produtos/novo?origem=fabricacao');
   await p.getByRole('heading', { name: 'Novo produto de fabricação própria' }).waitFor({ timeout: 30000 });
   await campo('Nome do produto *').fill('Massa de pão');
-  await p.getByRole('radio', { name: /^Produto base/ }).click();
+  await p.getByRole('checkbox', { name: /^Transformação \/ base/ }).check();
   await campo('Em quê? *').selectOption('KG');
   await passo('Revisão dos dados');
   await salvarProduto();

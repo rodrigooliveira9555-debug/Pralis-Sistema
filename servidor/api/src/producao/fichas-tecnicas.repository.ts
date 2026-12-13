@@ -12,7 +12,7 @@ import {
   producaoLocais,
   produtos
 } from "@cicluz/db/schema";
-import { FichaTecnica as FT, type ComponenteFicha, type EtapaFicha, type FichaTecnicaDados } from "@cicluz/shared";
+import { FichaTecnica as FT, serveDeBase, type ComponenteFicha, type EtapaFicha, type FichaTecnicaDados } from "@cicluz/shared";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
 // Ficha Técnica (Bloco C, 0072): o acesso ao banco das fichas técnicas, da estrutura, das etapas (com itens, equipamentos e apoio) e dos
@@ -239,7 +239,7 @@ export type ProdutoParaFicha = FT.ProdutoDaFicha & {
 };
 export async function produtosParaFicha(empresaId: string, executor: Executor = banco): Promise<Map<string, ProdutoParaFicha>> {
   const linhas = await executor
-    .select({ id: produtos.id, descricao: produtos.descricao, origem: produtos.origem, papel: produtos.papelProducao, dados: produtos.dados, custo: produtos.custo, margem: produtos.margem, grupoId: produtos.grupoId, subgrupoId: produtos.subgrupoId })
+    .select({ id: produtos.id, descricao: produtos.descricao, origem: produtos.origem, papel: produtos.papelProducao, insumo: produtos.insumo, dados: produtos.dados, custo: produtos.custo, margem: produtos.margem, grupoId: produtos.grupoId, subgrupoId: produtos.subgrupoId })
     .from(produtos)
     .where(eq(produtos.empresaId, empresaId));
   return new Map(
@@ -250,7 +250,7 @@ export async function produtosParaFicha(empresaId: string, executor: Executor = 
         {
           id: p.id,
           nome: p.descricao,
-          base: p.origem === "fabricado" && p.papel === "base",
+          base: serveDeBase(p),
           fabricado: p.origem === "fabricado",
           unidade: typeof d.unidade === "string" ? d.unidade : null,
           quantidadeIndividual: Number(d.quantidadeIndividual) > 0 ? Number(d.quantidadeIndividual) : null,

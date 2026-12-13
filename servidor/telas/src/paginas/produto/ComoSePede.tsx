@@ -230,7 +230,9 @@ export function EtapaComoSePede(props: {
   if (!papel) {
     return (
       <Secao titulo="Como se pede">
-        <p className="texto-suave">Diga antes, no Cadastro básico, se o produto é final ou base.</p>
+        <p className="texto-suave">
+          Diga antes, no Cadastro básico, para que é o produto (Venda / final ou Transformação / base).
+        </p>
       </Secao>
     );
   }
@@ -317,7 +319,9 @@ export function EtapaComoSePede(props: {
             const processoIds = naOrdem(v);
             // O equipamento escolhido continua só se ainda fizer algum dos processos marcados.
             const segue = eq && eq.processoIds.some((p) => processoIds.includes(p));
-            mudar(segue ? { processoIds } : { processoIds, equipamentoId: null, utensilios: {}, utensilioPadraoId: null });
+            mudar(
+              segue ? { processoIds } : { processoIds, equipamentoId: null, utensilios: {}, utensilioPadraoId: null },
+            );
           }}
           opcoes={catalogo.map((t) => ({ valor: t.id, titulo: t.nome }))}
         />

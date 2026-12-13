@@ -15,7 +15,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { chamarApi, ErroApi } from "../../api/cliente";
 import { EscolhaNaArvore, VariosNaArvore, type NoArvore } from "../../componentes/Arvore";
-import { Campo, EscolhaUnica, Interruptor, lerNumero } from "../../componentes/Campos";
+import { Campo, EscolhaUnica, EscolhaVarias, Interruptor, lerNumero } from "../../componentes/Campos";
 import { ArredondamentoPreco } from "./ArredondamentoPreco";
 import { ComoSeCompra, legendaCompra } from "./ComoSeCompra";
 import { EtapaComoSePede, hojeIso, unidadeDoPedido } from "./ComoSePede";
@@ -202,15 +202,17 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
             setOrigemNova(v);
           }}
           opcoes={[
+            // Chamada com o Rodrigo de 11/12/2026 (P-92): as duas frases dele.
             {
               valor: "terceiros",
               titulo: "Produto de terceiros",
-              detalhe: "Comprado pronto de um fornecedor (revenda, insumo, embalagem). Ex.: Coca-Cola 2 L",
+              detalhe:
+                "Compra e vende sem mudar a forma do produto (comprado pronto de um fornecedor). Ex.: Coca-Cola 2 L",
             },
             {
               valor: "fabricacao",
               titulo: "Produto de fabricação própria",
-              detalhe: "Feito aqui, na produção (pão, bolo, salgado, massa, recheio). Ex.: pão de sal",
+              detalhe: "Fabrica, criando a estrutura do produto (pão, bolo, salgado, massa, recheio). Ex.: pão de sal",
             },
           ]}
         />
@@ -334,11 +336,65 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
   // O fabricado não é comprado: "como se compra" só aparece se ele já estiver liberado para compra (dado antigo).
   const seCompra = !classe.fabricado || rasc.liberadoCompra;
   /** B1: escolher final ou base escolhe o grupo de fabricação do papel (o subgrupo volta a ser escolhido). */
-  const escolherPapel = (papel: "final" | "base") => {
+  const escolherPapel = (papel: "final" | "base", insumo = papel === "base") => {
     const g = grupoDoPapel(op, papel);
-    setR({ ...rasc, papel, grupoId: g?.id ?? "", subgrupoId: g?.id === rasc.grupoId ? rasc.subgrupoId : "" });
+    setR({ ...rasc, papel, insumo, grupoId: g?.id ?? "", subgrupoId: g?.id === rasc.grupoId ? rasc.subgrupoId : "" });
     setAviso("");
   };
+  /**
+   * P-92 (chamada com o Rodrigo, 11/12/2026): os quatro caminhos. Terceiros: Venda / final e/ou Transformação / ingrediente.
+   * Fabricação própria: Venda / final e/ou Transformação / base. "Pode ser os dois": o fabricado final que também é base fica com o papel
+   * final (vendido, com o modelo de pedido) e marcado como insumo, e entra em outras fichas como base.
+   */
+  const marcadosDoCaminho = classe.fabricado
+    ? [
+        ...(rasc.papel === "final" ? ["final"] : []),
+        ...(rasc.papel === "base" || (rasc.papel === "final" && rasc.insumo) ? ["base"] : []),
+      ]
+    : [...(rasc.vendido ? ["final"] : []), ...(rasc.insumo ? ["base"] : [])];
+  const mudarCaminho = (v: string[]) => {
+    const final = v.includes("final");
+    const base = v.includes("base");
+    if (classe.fabricado) {
+      if (final) escolherPapel("final", base);
+      else if (base) escolherPapel("base", true);
+      else setR({ ...rasc, papel: null, insumo: false });
+      return;
+    }
+    setR({ ...rasc, vendido: final, insumo: base });
+    setAviso("");
+  };
+  const perguntaDoCaminho = (
+    <EscolhaVarias
+      rotulo="Para que é este produto? (pode marcar os dois)"
+      marcados={marcadosDoCaminho}
+      aviso={avisoDe("papel")}
+      aoMudar={mudarCaminho}
+      opcoes={
+        classe.fabricado
+          ? [
+              {
+                valor: "final",
+                titulo: "Venda / final",
+                detalhe: "Fabrica → vende (ex.: pão de sal, brigadeiro individual)",
+              },
+              {
+                valor: "base",
+                titulo: "Transformação / base",
+                detalhe: "Fabrica → transforma: entra em outros produtos (ex.: massa de brigadeiro, polpa de abacaxi)",
+              },
+            ]
+          : [
+              { valor: "final", titulo: "Venda / final", detalhe: "Compra → vende (ex.: Coca-Cola 2 L)" },
+              {
+                valor: "base",
+                titulo: "Transformação / ingrediente",
+                detalhe: "Compra → transforma: entra na ficha técnica (ex.: farinha, abacaxi)",
+              },
+            ]
+      }
+    />
+  );
   const geral = (
     <>
       <Secao titulo="Produto" sub="Identificação e apresentação no catálogo">
@@ -349,24 +405,12 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
           aoMudar={(v) => setR({ ...rasc, ativo: v, liberadoCompra: v ? rasc.liberadoCompra : false })}
         />
         <small className="campo-dica">Produto inativo sai de uso nesta loja. Nada é apagado.</small>
-        {classe.fabricado ? (
-          <EscolhaUnica
-            rotulo="Esse produto é final ou base?"
-            valor={rasc.papel}
-            aviso={avisoDe("papel")}
-            aoEscolher={escolherPapel}
-            opcoes={[
-              {
-                valor: "final",
-                titulo: "Produto final",
-                detalhe: "Vendido na loja (ex.: pão de sal, brigadeiro individual)",
-              },
-              {
-                valor: "base",
-                titulo: "Produto base",
-                detalhe: "Entra em outros produtos e nunca é vendido (ex.: massa de brigadeiro)",
-              },
-            ]}
+        {perguntaDoCaminho}
+        {rasc.comprado ? (
+          <Interruptor
+            rotulo="Embalagem ou material de uso?"
+            ligado={rasc.materialUso}
+            aoMudar={(v) => mudar("materialUso", v)}
           />
         ) : null}
         <Interruptor
@@ -464,6 +508,10 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
         {produto ? (
           <Campo rotulo="Código interno">{(p) => <input {...p} readOnly value={produto.codigoInterno} />}</Campo>
         ) : null}
+      </Secao>
+      {/* P-92: 1º o código de barras, 2º a embalagem de como se compra, depois a marca e o nome (o nome estruturado vai se montando). */}
+      {seCompra ? <ComoSeCompra rasc={rasc} setR={setR} aviso={avisoDe} /> : null}
+      <Secao titulo="Marca e nome" sub="O nome final e a descrição se montam sozinhos">
         <Linha>
           <Campo rotulo="Marca" dica={dica(DICAS.marca)}>
             {(p) => <input {...p} maxLength={60} value={rasc.marca} onChange={(e) => mudar("marca", e.target.value)} />}
@@ -630,34 +678,6 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
           </details>
         ) : null}
       </Secao>
-      {seCompra ? <ComoSeCompra rasc={rasc} setR={setR} aviso={avisoDe} /> : null}
-      {rasc.comprado ? (
-        // "Para que serve" (pedido do Zé, 09/12/2026): a mesma pergunta de antes ("O que é este produto?"), num select só e na Etapa 1.
-        <Secao titulo="Para que serve este produto?">
-          <Campo rotulo="Usado para">
-            {(p) => (
-              <Select
-                id={p.id}
-                valor={rasc.vendido && rasc.insumo ? "ambos" : rasc.vendido ? "venda" : rasc.insumo ? "producao" : ""}
-                vazio={rasc.materialUso ? "Nenhum dos dois" : "Selecione"}
-                opcoes={[
-                  ["producao", "Produção/transformação"],
-                  ["venda", "Venda"],
-                  ["ambos", "Ambos (produção e venda)"],
-                ]}
-                aoMudar={(v) =>
-                  setR({ ...rasc, vendido: v === "venda" || v === "ambos", insumo: v === "producao" || v === "ambos" })
-                }
-              />
-            )}
-          </Campo>
-          <Interruptor
-            rotulo="Embalagem ou material de uso?"
-            ligado={rasc.materialUso}
-            aoMudar={(v) => mudar("materialUso", v)}
-          />
-        </Secao>
-      ) : null}
     </>
   );
 
@@ -668,7 +688,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
       aviso={avisoDe("grupo")}
       dica={
         classe.fabricado
-          ? 'O grupo de fabricação vem de "final ou base" (Cadastro básico); aqui se escolhe só o subgrupo.'
+          ? 'O grupo de fabricação vem de "Para que é este produto?" (Cadastro básico); aqui se escolhe só o subgrupo.'
           : "Grupo ou subgrupo do cadastro MER - Grupos de Mercadorias. Quando o subgrupo tem regra própria, ela vale no lugar da do grupo. Produto de fabricação própria é cadastrado como novo (Novo produto › Produto de fabricação própria)."
       }
     >
@@ -701,8 +721,10 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
         {classe.fabricado ? (
           <p className="texto-suave">
             {rasc.papel === "base"
-              ? "Insumo: produto base, entra em outros produtos (final ou base, no Cadastro básico)."
-              : "Vendido: produto final (final ou base, no Cadastro básico)."}
+              ? "Transformação / base: entra em outros produtos (Para que é este produto?, no Cadastro básico)."
+              : rasc.insumo
+                ? "Venda / final e também Transformação / base: é vendido e entra em outros produtos."
+                : "Venda / final: produto vendido (Para que é este produto?, no Cadastro básico)."}
           </p>
         ) : null}
         <Interruptor
@@ -1125,7 +1147,10 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
     [
       "Como fica pronto",
       [
-        pedidoR.processoIds.map((p) => op.ficha?.tiposProcesso.find((t) => t.id === p)?.nome ?? "").filter(Boolean).join(" → "),
+        pedidoR.processoIds
+          .map((p) => op.ficha?.tiposProcesso.find((t) => t.id === p)?.nome ?? "")
+          .filter(Boolean)
+          .join(" → "),
         pedidoR.montagem ? "Só montagem" : eqPedido?.nome,
       ]
         .filter(Boolean)
@@ -1152,9 +1177,22 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
       ETAPA.basico,
       [
         ["Situação do produto", rasc.ativo ? "Ativo" : "Inativo"],
-        ...((classe.fabricado
-          ? [["Final ou base", rasc.papel === "base" ? "Produto base" : rasc.papel === "final" ? "Produto final" : ""]]
-          : []) as [string, string][]),
+        [
+          "Para que é",
+          marcadosDoCaminho
+            .map((v) =>
+              v === "final"
+                ? "Venda / final"
+                : classe.fabricado
+                  ? "Transformação / base"
+                  : "Transformação / ingrediente",
+            )
+            .join(" e "),
+        ],
+        ...((rasc.comprado ? [["Embalagem ou material de uso", rasc.materialUso ? "Sim" : "Não"]] : []) as [
+          string,
+          string,
+        ][]),
         ["Foto", rasc.fotoUrl ? "Com foto" : "Sem foto"],
         ["Liberado para compra", rasc.liberadoCompra ? "Sim" : "Não"],
         ["Código de barras", rasc.codigoBarras],
@@ -1171,30 +1209,11 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
         [rasc.comprado ? "Referência de venda" : "Nome final", nomeFinalDe(rasc)],
         ["Descrição", descricao],
         ["Referências de compra", legendaCompra(rasc)],
-        ...((rasc.comprado
-          ? [
-              [
-                "Usado para",
-                rasc.vendido && rasc.insumo
-                  ? "Produção e venda"
-                  : rasc.vendido
-                    ? "Venda"
-                    : rasc.insumo
-                      ? "Produção/transformação"
-                      : "",
-              ],
-              ["Embalagem ou material de uso", rasc.materialUso ? "Sim" : "Não"],
-            ]
-          : []) as [string, string][]),
       ],
     ],
     [
       ETAPA.producao,
       [
-        ...((classe.fabricado ? [["O que é", rasc.papel === "base" ? "Insumo" : "Vendido"]] : []) as [
-          string,
-          string,
-        ][]),
         ["Transferível", rasc.transferivel ? "Sim" : "Não"],
         ["Grupo de mercadorias", nosGrupo.find((n) => n.id === valorGrupo)?.caminho.join(" › ") ?? ""],
       ],
