@@ -726,13 +726,13 @@
     const sv = p.servidor && p.servidor();
     if (sv) {
       tela.body.replaceChildren(el('p', 'profiles-note', 'Carregando os contratos…'));
-      sv.contratos().then((rs) => pintarPasta(p, tela, cores, rs.map(p.daResposta)),
+      sv.contratos().then((rs) => pintarPasta(p, tela, cores, rs.map(p.daResposta), chave),
         (e) => tela.body.replaceChildren(el('p', 'profiles-note', (e && e.mensagem) || 'Não foi possível carregar os contratos. Tente de novo.')));
       return;
     }
-    pintarPasta(p, tela, cores, p.lista());
+    pintarPasta(p, tela, cores, p.lista(), chave);
   }
-  function pintarPasta(p, tela, cores, todos) {
+  function pintarPasta(p, tela, cores, todos, chave) {
     const data = (iso) => (iso && window.CicluzDateFields ? window.CicluzDateFields.display(iso) : '');
     const nomeDe = (x) => x.nomeFantasia || x.nome || x.razaoSocial || 'Sem nome';
     const lista = todos.slice().sort((a, b) => String(nomeDe(a)).localeCompare(String(nomeDe(b)), 'pt-BR'));
