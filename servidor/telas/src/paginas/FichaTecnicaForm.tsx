@@ -149,6 +149,7 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
         unidade: typeof dd["unidade"] === "string" ? dd["unidade"] : null,
         quantidadeIndividual: Number(dd["quantidadeIndividual"]) > 0 ? Number(dd["quantidadeIndividual"]) : null,
         unidadeIndividual: typeof dd["unidadeIndividual"] === "string" ? dd["unidadeIndividual"] : null,
+        pesoUnidadeG: Number(dd["pesoUnidadeG"]) > 0 ? Number(dd["pesoUnidadeG"]) : null,
       };
     };
   }, [d]);

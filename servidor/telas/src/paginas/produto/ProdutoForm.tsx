@@ -26,6 +26,7 @@ import { Tela } from "../../moldura/Tela";
 import { voltaSegura } from "../../navegacao";
 import { LerCodigo } from "./LerCodigo";
 import { BlocoSaneante, useSaneante } from "./Saneante";
+import { BlocoIngrediente, useIngrediente } from "./Ingrediente";
 import {
   AREAS_VENDA,
   DICAS,
@@ -173,6 +174,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
     [op],
   );
   const saneante = useSaneante(produto?.id ?? null);
+  const ingrediente = useIngrediente(produto?.id ?? null);
 
   if (carga.situacao !== "pronta" || !op || !r) {
     return (
@@ -303,7 +305,9 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
       setForcar(false);
       // O saneante grava pela rota própria, depois do produto (só no produto já cadastrado).
       const avisoSaneante = novo ? "" : await saneante.gravar(salvo.id);
-      if (avisoSaneante) setErroServidor(avisoSaneante);
+      // P-92: o ingrediente da ficha técnica grava pela rota do MER - Ingredientes, depois do produto.
+      const avisoIngrediente = rasc.comprado && rasc.insumo ? await ingrediente.gravar(salvo.id) : "";
+      if (avisoSaneante || avisoIngrediente) setErroServidor(avisoSaneante || avisoIngrediente);
       setAviso(
         (novo ? "Produto salvo com o código " + salvo.codigoInterno + "." : "Produto salvo.") +
           (ag?.total
@@ -511,6 +515,9 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
       </Secao>
       {/* P-92: 1º o código de barras, 2º a embalagem de como se compra, depois a marca e o nome (o nome estruturado vai se montando). */}
       {seCompra ? <ComoSeCompra rasc={rasc} setR={setR} aviso={avisoDe} /> : null}
+      {rasc.comprado && rasc.insumo ? (
+        <BlocoIngrediente s={ingrediente} rasc={rasc} setR={setR} aviso={avisoDe} />
+      ) : null}
       <Secao titulo="Marca e nome" sub="O nome final e a descrição se montam sozinhos">
         <Linha>
           <Campo rotulo="Marca" dica={dica(DICAS.marca)}>

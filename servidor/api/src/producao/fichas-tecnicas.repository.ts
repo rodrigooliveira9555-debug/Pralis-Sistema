@@ -244,7 +244,7 @@ export async function produtosParaFicha(empresaId: string, executor: Executor = 
     .where(eq(produtos.empresaId, empresaId));
   return new Map(
     linhas.map((p) => {
-      const d = (p.dados ?? {}) as { unidade?: unknown; quantidadeIndividual?: unknown; unidadeIndividual?: unknown; qtdEmbalagem?: unknown; transformacao?: { quantidade?: unknown; unidade?: unknown } | null };
+      const d = (p.dados ?? {}) as { unidade?: unknown; quantidadeIndividual?: unknown; unidadeIndividual?: unknown; pesoUnidadeG?: unknown; qtdEmbalagem?: unknown; transformacao?: { quantidade?: unknown; unidade?: unknown } | null };
       return [
         p.id,
         {
@@ -255,6 +255,7 @@ export async function produtosParaFicha(empresaId: string, executor: Executor = 
           unidade: typeof d.unidade === "string" ? d.unidade : null,
           quantidadeIndividual: Number(d.quantidadeIndividual) > 0 ? Number(d.quantidadeIndividual) : null,
           unidadeIndividual: typeof d.unidadeIndividual === "string" ? d.unidadeIndividual : null,
+          pesoUnidadeG: Number(d.pesoUnidadeG) > 0 ? Number(d.pesoUnidadeG) : null,
           custoUnitario: p.custo != null && Number(p.custo) > 0 ? Number(p.custo) / (Number(d.qtdEmbalagem) > 0 ? Number(d.qtdEmbalagem) : 1) : null,
           margem: p.margem != null ? Number(p.margem) : null,
           grupoId: p.grupoId,

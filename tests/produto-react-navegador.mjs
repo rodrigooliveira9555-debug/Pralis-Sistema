@@ -255,6 +255,8 @@ const SEMENTE = await sementeComOutrosIds();
   ok(segundo.codigoBarras === segundo.codigoInterno && segundo.codigoInterno === '13131', 'EAN vazio recebe o código interno');
 
   /* ---------- 2b) Compra em vários níveis: palete › caixa › pacote › quilo, duas referências e a principal (09/12/2026) ---------- */
+  // P-92: o ingrediente da ficha técnica (nome comum) já cadastrado em MER - Ingredientes, para o produto escolher.
+  await p.evaluate(async () => { const r = await fetch('/api/producao/ingredientes', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nome: 'Leite em pó', tacoCodigo: null, ativo: true, produtoIds: [], produtoPrincipalId: null }) }); if (!r.ok) throw new Error(await r.text()); });
   await p.goto(api.url + '/novo/produtos/novo', { waitUntil: 'load' });
   await p.getByRole('radio', { name: /^Produto de terceiros/ }).click();
   await p.locator('.etapas').waitFor();
@@ -277,6 +279,9 @@ const SEMENTE = await sementeComOutrosIds();
   await campo(p, 'Em quê? *').selectOption('G');
   ok((await campo(p, 'Referência de venda (automática)').inputValue()) === 'LEITE EM PÓ INTEGRAL 400 G', 'Referência de venda sem a marca (ITALAC fica só no campo Marca)');
   await p.getByRole('checkbox', { name: /^Transformação \/ ingrediente/ }).check();
+  ok(await p.getByRole('heading', { name: 'Ingrediente da ficha técnica' }).isVisible() && await campo(p, 'Peso drenado de cada embalagem (G)').count() === 1 && await campo(p, 'Quanto pesa cada unidade? (g)').count() === 0, 'P-92: ingrediente em KG pergunta o nome comum e o peso drenado (não o peso da unidade)');
+  await campo(p, 'Qual é o ingrediente? (nome comum)').selectOption({ label: 'Leite em pó (sem TACO)' });
+  await campo(p, 'Peso drenado de cada embalagem (G)').fill('400');
   await etapa(p, 2);
   await escolher(p, 'Grupo de mercadorias', 'MERCEARIA');
   await etapa(p, 6);
@@ -290,6 +295,8 @@ const SEMENTE = await sementeComOutrosIds();
   ok(JSON.stringify(dl.compraReferencias) === '["UN/PLT","UN/PCT"]' && dl.compraPrincipal === 'UN/PCT' && dl.unidade === 'KG', 'Duas referências marcadas, a principal (pacote) e o estoque em KG (pacote de 0,400 kg conta em quilo)');
   ok(dl.embalagem === 'PCT' && dl.qtdEmbalagem === 0.4 && dl.medidaCompra === 'KG' && dl.cDe === 'DE', 'Campos de antes pela referência principal: o Compras e a conferência seguem lendo o mesmo');
   ok(leite.marca === 'ITALAC' && dl.nomeExibicao === 'LEITE EM PÓ INTEGRAL 400 G' && leite.insumo === true && leite.vendido === true, 'Marca à parte, nome final sem marca e "ambos" = produção e venda');
+  const ingLeite = await p.evaluate(async () => (await (await fetch('/api/producao/ingredientes', { credentials: 'same-origin' })).json()).data.ingredientes.find((i) => i.nome === 'Leite em pó'));
+  ok(ingLeite && ingLeite.produtoIds.includes(leite.id) && ingLeite.produtoPrincipalId === leite.id && dl.pesoDrenado === 400, 'P-92: o produto fica ligado ao ingrediente (a mesma ligação do MER - Ingredientes) e o peso drenado é gravado');
   /* ---------- 2b) A descrição gravada (a do PDV, ex.: vinda do app) só muda quando nome, peso ou unidade mudam (Zé, 11/12/2026) ---------- */
   {
     const idLeite = decodeURIComponent(new URL(p.url()).pathname.split('/').pop());
