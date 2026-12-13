@@ -71,6 +71,9 @@ nas três larguras e nos dois temas os números abaixo se repetem, só a largura
   para o "!"; a situação que muda com os dados (ex.: "Vigente hoje: …" do salário mínimo) fica **embaixo do quadro**, em texto simples,
   porque o "!" pode ser fechado para sempre. As janelas de editar dessas telas são "linha por linha" (`.transferencia-tela`) e seguem
   como estão (pendência no relatório de 13/12/2026).
+- **Grupo 4 — Relatório MER - Produção** (`dist/producao/telas-relatorios.js`): período e ordem no cartão, como o Mapa; a explicação no
+  "!"; o resumo do período (muda com os dados) fica fora do cartão. Os campos de data no cartão seguem o desenho antigo (mesma pendência
+  do Mapa).
 
 ## VND - Clientes: nome dentro do quadro (10/12/2026, Rodrigo — era PILOTO; desde 13/12/2026 é referência definitiva para todo o sistema: ver "Referências definitivas" no topo)
 - **Vazia e sem foco:** a linha do campo fica como antes, com o ícone, o nome à esquerda e o exemplo à direita.
