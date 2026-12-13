@@ -139,6 +139,13 @@
       montar: (form, dlg) => {
         // As linhas que entram depois (data do pagamento, itens, recorrência) pedem a repintura do nome dentro do campo (U.rotuloNoCampo ouve o formulário).
         const repintar = () => form.dispatchEvent(new Event('focusout'));
+        // Data e escolhas que abrem PARA BAIXO, dentro do bloco (Rodrigo, 14/12/2026): ao abrir, a linha sobe até 1/4 da altura da área, e sobram 3/4 para o que abriu.
+        let folhaAberta = null;
+        form.addEventListener('click', () => setTimeout(() => {
+          const f = form.querySelector('.compras-folha:not([hidden])'); if (!f) { folhaAberta = null; return; } if (f === folhaAberta) return; folhaAberta = f;
+          const linha = f.closest('.compras-campo'); const area = dlg.querySelector('.content'); if (!linha || !area) return;
+          area.scrollTo({ top: area.scrollTop + linha.getBoundingClientRect().top - (area.getBoundingClientRect().top + area.clientHeight / 4), behavior: 'smooth' });
+        }, 80));
 
         /* Valor: a calculadora no cartão branco colado na faixa (a mesma da Nova Transferência). Mostra o total (valor + juros − desconto geral) embaixo do valor. */
         const resumoValor = el('p', 'lancamento-valor-resumo'); resumoValor.setAttribute('role', 'status');
@@ -226,7 +233,7 @@
         const gCredor = P.quadro(emBlocos ? 'Fornecedor' : 'Credor', tipoCredor.no, P.campo('Nome', credor), notaCredor);
         pintarCredor();
         const corpo = el('div', 'compras-etapa');
-        let gDatasBlocos = null;
+        let gDatasBlocos = null; let obsBlocos = null;
         if (emBlocos) {
           // Datas: o segundo bloco, depois do Anexar. O número do documento fiscal só aparece com "Tem número fiscal" em Sim.
           const linhaNumero = P.campo('Nº do documento fiscal', docNumero); let temNumero = Boolean(lanc && lanc.numeroDocumentoFiscal);
@@ -234,7 +241,15 @@
           const swNumero = P.chave('Tem número fiscal', temNumero, ['Sim', 'Não'], (sim) => { temNumero = sim; if (!sim) docNumero.value = ''; pintarDatas(); });
           const pintarDatas = () => { P.repor(gDatasBlocos, dataRef.no, docData.no, swNumero, temNumero ? linhaNumero : null); repintar(); };
           pintarDatas();
-          corpo.append(gDatasBlocos, gCredor, P.quadro('Observação', P.campo('Observação *', obs)));
+          // Observação (Rodrigo, 14/12/2026): primeiro a pergunta "Tem observação"; com Sim, o quadro do Enviar (texto, Ditar texto e Gravar áudio: U.mensagemEnvio).
+          // O áudio é só de tela (ainda não grava). O servidor ainda EXIGE a observação: com Não, o Salvar avisa.
+          const obsMsg = U.mensagemEnvio(''); const obsCaixa = obsMsg.campos[0].querySelector('textarea'); obsCaixa.value = (lanc && lanc.observacao) || ''; obsCaixa.maxLength = 500; obsCaixa.setAttribute('aria-label', 'Observação'); obsCaixa.placeholder = 'Ex.: conta de luz de novembro';
+          obsMsg.campos[0].querySelector('.compras-rotulo').textContent = 'Observação';
+          let temObs = Boolean(lanc && lanc.observacao); const gObs = P.quadro('Observação');
+          const swObs = P.chave('Tem observação', temObs, ['Sim', 'Não'], (sim) => { temObs = sim; pintarObs(); });
+          const pintarObs = () => { P.repor(gObs, swObs, ...(temObs ? obsMsg.campos : [])); repintar(); };
+          pintarObs(); obsBlocos = { get value() { return temObs ? obsCaixa.value : ''; } };
+          corpo.append(gDatasBlocos, gCredor, gObs);
           // Cor pelo tipo do documento (Rodrigo, 14/12/2026): Produto na cor de Mercadorias, Serviço na de Despesas, Prod. + Serviço mesclado (as duas, encontrando-se no meio).
           dlg.style.setProperty('--lanc-produto', corDe('mercadorias')); dlg.style.setProperty('--lanc-servico', corDe('despesas'));
           form.insertAdjacentHTML('afterbegin', '<svg class="lancamento-mescla-def" width="0" height="0" aria-hidden="true"><defs><linearGradient id="lancamento-mescla" x1="0" y1="0" x2="0" y2="1"><stop offset="0.35" style="stop-color: var(--lanc-produto)"/><stop offset="0.65" style="stop-color: var(--lanc-servico)"/></linearGradient></defs></svg>');
@@ -261,8 +276,19 @@
           /* Pagamento: a data do pagamento só entra no quadro quando "Realizado" é Sim */
           const gPag = P.quadro('Pagamento');
           const sw = P.chave('Realizado', pago0, ['Sim', 'Não'], (sim) => { dataPag.definir(sim ? (dataPag.valor() || hoje) : ''); pintarPag(sim); });
-          const semPermissao = !pode('lancamentos_pagar');
-          const notaPag = semPermissao ? U.nota('Você não tem permissão para registrar pagamento.') : null;
+          // Revisão local (a pré-visualização sem servidor, usuário "local"): a chave fica livre para conferir a tela; com login, vale a permissão de cada pessoa (o servidor confere de novo ao gravar).
+          const revisaoLocal = Boolean(window.CicluzSessao && window.CicluzSessao.perfil && window.CicluzSessao.perfil.usuarioId === 'local');
+          const semPermissao = !pode('lancamentos_pagar') && !(emBlocos && revisaoLocal);
+          const notaPag = semPermissao && !emBlocos ? U.nota('Você não tem permissão para registrar pagamento.') : null;
+          // Avisos do bloco (Rodrigo, 14/12/2026): em vez de textos soltos no pé, um botão redondo com a exclamação; tocar abre os textos, tocar de novo fecha.
+          let avisosAbertos = false;
+          const avisosDoBloco = (textos, grave) => {
+            if (!textos.length) return null;
+            const no = el('div', 'lancamento-avisos' + (grave ? ' grave' : '')); const b = el('button', 'shortcut-circle compras-redondo lancamento-avisos-botao'); b.type = 'button';
+            b.innerHTML = U.svg('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>'); const caixa = el('div', 'lancamento-avisos-textos'); caixa.setAttribute('role', 'status'); textos.forEach((t) => caixa.append(el('p', null, t)));
+            const pintar = () => { caixa.hidden = !avisosAbertos; b.setAttribute('aria-expanded', String(avisosAbertos)); b.setAttribute('aria-label', (avisosAbertos ? 'Fechar' : 'Ver') + ' ' + textos.length + (textos.length > 1 ? ' avisos' : ' aviso')); b.title = b.getAttribute('aria-label'); };
+            b.onclick = () => { avisosAbertos = !avisosAbertos; pintar(); }; pintar(); no.append(b, caixa); return no;
+          };
           // Nos blocos: Realizado; a data do pagamento (Sim) OU o vencimento (Não); a Conta; e Juros / Encargos (Sim abre R$ ou %, o valor e, no %, o juros calculado).
           let realizado = pago0;
           const linhaConta = emBlocos ? P.campo('Conta', conta) : null;
@@ -274,7 +300,8 @@
           divergencia = () => divergenciaBase();
           const pintarPag = (sim) => {
             realizado = sim;
-            if (emBlocos) P.repor(gPag, sw, sim ? dataPag.no : venc.no, linhaConta, jurosSw, ...(jurosLigado ? [linhaTotalPago, jurosCalculado] : []), notaForma, notaPag);
+            if (emBlocos) P.repor(gPag, sw, sim ? dataPag.no : venc.no, linhaConta, jurosSw, ...(jurosLigado ? [linhaTotalPago, jurosCalculado] : []),
+              avisosDoBloco([...(forma.value === 'avista' && !sim ? ['O documento está À vista, mas o pagamento não está como Realizado.'] : []), ...(semPermissao ? ['Você não tem permissão para registrar pagamento.'] : [])], forma.value === 'avista' && !sim));
             else P.repor(gPag, sw, sim ? dataPag.no : null, venc.no, notaPag);
             notaForma.textContent = emBlocos && forma.value === 'avista' && !sim ? 'O documento está À vista, mas o pagamento não está como Realizado.' : ''; notaForma.hidden = !notaForma.textContent;
             repintar();
@@ -321,14 +348,14 @@
             if (estado.linhaComErro) atual = estado.linhaComErro - 1;
             atual = Math.max(0, Math.min(atual, estado.itens.length - 1)); const it = estado.itens[atual];
             const lista = el('div', 'lancamento-itens'); lista.setAttribute('role', 'list');
-            const cab = el('div', 'lancamento-itens-linha lancamento-itens-cab'); ['Nº', 'Produto', 'Qtd.', 'V. unit.', 'Total'].forEach((t) => cab.append(el('span', null, t))); lista.append(cab);
+            const cab = el('div', 'lancamento-itens-linha lancamento-itens-cab'); ['Produto', 'Qtd.', 'Desc. / Acrésc.', 'V. uni.', 'V. total'].forEach((t) => cab.append(el('span', null, t))); lista.append(cab);
             const celulas = estado.itens.map((item, n) => {
               const linha = el('button', 'lancamento-itens-linha' + (n === atual ? ' atual' : '') + (estado.linhaComErro === n + 1 ? ' com-erro' : '')); linha.type = 'button'; linha.setAttribute('role', 'listitem');
-              const c = [el('span', null, String(n + 1)), el('span'), el('span'), el('span'), el('span')]; linha.append(...c); linha.onclick = () => { atual = n; desenhar(); };
-              const pintar = () => { c[1].textContent = item.descricao.trim() || 'Sem nome'; c[2].textContent = item.quantidade || '1'; c[3].textContent = item.valorUnitario || '0,00'; linha.setAttribute('aria-label', 'Item ' + (n + 1) + ': ' + c[1].textContent + (n === atual ? ' (em edição)' : '')); };
-              pintar(); lista.append(linha); return { total: c[4], pintar };
+              const c = [el('span'), el('span'), el('span'), el('span'), el('span')]; linha.append(...c); linha.onclick = () => { atual = n; desenhar(); };
+              const pintar = () => { c[0].textContent = item.descricao.trim() || 'Sem nome'; c[1].textContent = item.quantidade || '1'; linha.setAttribute('aria-label', 'Item ' + (n + 1) + ': ' + c[0].textContent + (n === atual ? ' (em edição)' : '')); };
+              pintar(); lista.append(linha); return { total: c[4], ajuste: c[2], unitario: c[3], pintar };
             });
-            estado.itens.forEach((item, n) => totaisLinha.push({ set value(v) { const t = item.ajuste === 'acrescimo' ? centavosDe(item.totalInformado) : null; celulas[n].total.textContent = t === null ? v : reais(t); } }));
+            estado.itens.forEach(() => totaisLinha.push({ set value(v) { /* a lista é pintada inteira em aoRecalcular */ } }));
             const ligar = (no, campoDoItem) => { const ao = () => { it[campoDoItem] = no.value; celulas[atual].pintar(); sincronizar(); recalcular(); }; no.addEventListener('input', depoisDaMascara(ao)); no.addEventListener('change', ao); return no; };
             const texto = (campoDoItem, extra = {}) => ligar(entrada('text', it[campoDoItem], extra), campoDoItem);
             // Valor total do produto = quantidade × valor unitário (a mesma conta do servidor, sem desconto). Desconto ou acréscimo: informa-se o valor total
@@ -361,7 +388,7 @@
               P.campo('Quantidade', texto('quantidade', { inputMode: 'decimal' })), P.campo('Valor unitário (R$)', texto('valorUnitario', { inputMode: 'decimal', placeholder: '0,00' })),
               totalBruto, linhaAjuste, ...(it.ajuste ? [linhaInformado, diferenca, unitarioFinal] : []), acoesItem);
             sincronizar();
-            const pe = (nome) => { const li = el('div', 'lancamento-itens-linha lancamento-itens-pe'); const v = el('span'); li.append(el('span'), el('span', null, nome), el('span'), el('span'), v); lista.append(li); return v; };
+            const pe = (nome) => { const li = el('div', 'lancamento-itens-linha lancamento-itens-pe'); const v = el('span'); li.append(el('span', null, nome), el('span'), el('span'), el('span'), v); lista.append(li); return v; };
             const peItens = pe('Total dos itens'); const peNota = pe('Total da nota');
             const gItens = P.quadro('Itens da nota'); gItens.classList.add('lancamento-itens-quadro'); gItens.append(lista);
             // Desconto ou acréscimo da NOTA (Rodrigo, 14/12/2026): escolhe-se desconto ou acréscimo, o valor total dele e se vale para todos os itens ou
@@ -385,8 +412,17 @@
             };
             const aplicarNota = () => { const v = centavosDe(estado.notaValor); const grava = estado.notaAjuste === 'desconto' && estado.notaTodos === 'todos' && v; estado.descontoTipo = grava ? 'valor' : ''; estado.descontoValor = grava ? texto2(v) : ''; };
             aoRecalcular = (p) => {
-              const soma = p.linhas.reduce((a, b) => a + b, 0); peItens.textContent = reais(soma); const v = estado.notaAjuste ? centavosDe(estado.notaValor) || 0 : 0;
-              peNota.textContent = reais(Math.max(0, soma + (estado.notaAjuste === 'acrescimo' ? v : -v)));
+              const v = estado.notaAjuste ? centavosDe(estado.notaValor) || 0 : 0; const sinal = estado.notaAjuste === 'acrescimo' ? 1 : -1;
+              // Cada linha da lista: o desconto ou acréscimo do item (o dele + a parte dele no da nota, pela regra de três), o V. uni. já com isso (o custo real) e o V. total.
+              const comItem = p.linhas.map((t, n) => { const it2 = estado.itens[n]; const inf = it2.ajuste === 'acrescimo' ? centavosDe(it2.totalInformado) : null; return inf === null ? (t || 0) : inf; });
+              const dentro = (n) => estado.notaTodos === 'todos' || (estado.notaTodos === 'alguns' && estado.notaItens.has(n)); const baseNota = comItem.reduce((a, b, n) => a + (dentro(n) ? b : 0), 0);
+              let soma = 0; let somaFinal = 0;
+              comItem.forEach((t, n) => {
+                const it2 = estado.itens[n]; let bruto2 = 0; try { bruto2 = R.calcularDiscriminacao({ itens: [{ ...itensParaApi([{ ...it2, descontoTipo: '', descontoTotalTipo: '' }])[0], quantidade: R.numeroParaApi(it2.quantidade, 3) ?? 1 }], descontoGeralTipo: null, descontoGeralValor: null }).itens[0].valorTotalCentavos; } catch (e) { bruto2 = t; }
+                const parte = v && baseNota && dentro(n) ? Math.round(v * t / baseNota) * sinal : 0; const final = Math.max(0, t + parte); const dif = final - bruto2; const q = Number(R.numeroParaApi(it2.quantidade, 3) ?? 1) || 1;
+                celulas[n].ajuste.textContent = dif ? (dif > 0 ? '+ ' : '− ') + reais(Math.abs(dif)) : '—'; celulas[n].unitario.textContent = reais(Math.round(final / q)); celulas[n].total.textContent = reais(final); soma += t; somaFinal += final;
+              });
+              peItens.textContent = reais(soma); peNota.textContent = reais(Math.max(0, soma + sinal * v));
               marcas.forEach((m, n) => { m.total.textContent = reais(p.linhas[n] || 0); });
               const base = estado.notaTodos === 'alguns' ? p.linhas.reduce((a, b, n) => a + (estado.notaItens.has(n) ? b : 0), 0) : soma;
               notaPct.valor.textContent = v && base ? pct(v, base) + ' de ' + nomeNota : '—';
@@ -446,7 +482,7 @@
           const acoes = dlg.querySelector('.compras-dialog-acoes'); const salvarBtn = acoes && acoes.querySelector('button[type=submit]');
           if (salvarBtn) salvarBtn.after(botao('Salvar e criar nova', () => { criarNova = true; form.requestSubmit(); }, 'btn secondary')); // Cancelar · Salvar · Salvar e criar nova (Rodrigo, 14/12/2026)
         }, 0);
-        credorEscolhido = credor; return { cat, calc, valor, jurosTipo, jurosValor, dataRef, docData, docNumero, grupo, conta, obs, venc, dataPag, rec, divergencia: () => divergencia() };
+        credorEscolhido = credor; return { cat, calc, valor, jurosTipo, jurosValor, dataRef, docData, docNumero, grupo, conta, obs: obsBlocos || obs, venc, dataPag, rec, divergencia: () => divergencia() };
       },
       salvar: somenteLeitura ? null : async (c) => {
         const querCriarNova = criarNova; criarNova = false;
@@ -461,7 +497,7 @@
         if (!retirada && !c.venc.valor()) return c.venc.input.value ? 'Vencimento inválido. Use DD/MM/AA.' : 'Informe o vencimento.';
         if (!retirada && c.docData.input.value && !c.docData.valor()) return 'Data do documento fiscal inválida. Use DD/MM/AA.';
         if (!retirada && c.dataPag.input.value && !c.dataPag.valor()) return 'Data do pagamento inválida. Use DD/MM/AA.';
-        if (!c.obs.value.trim()) return 'Informe a observação.';
+        if (!c.obs.value.trim()) return emBlocos ? 'Informe a observação: marque "Tem observação" em Sim e escreva (o servidor ainda exige).' : 'Informe a observação.';
         const disc = !retirada && estado.discriminar && estado.itens.length > 0;
         if (disc) {
           if (estado.descontoTipo && !numero(estado.descontoValor, casas(estado.descontoTipo))) return 'Desconto geral inválido.';

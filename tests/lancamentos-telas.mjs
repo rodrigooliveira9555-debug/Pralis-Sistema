@@ -6,7 +6,7 @@
 //  C. os quadros: compras-fieldset a 12 das laterais, canto 30, título 700 14 px a 12; linhas de 60; chave 72 × 24; rodapé padrão;
 //  D. o quadro "Anexar" é o primeiro depois do valor (a Retirada não tem anexos), com o botão Foto (126 × 36, acao-com-circulo) na linha do
 //     título, à direita; a foto entra na lista de anexos, o aviso neutro aparece e NENHUM campo é preenchido (não há leitura por IA: P-66);
-//  E. a data abre na folha de baixo com o campo de digitar; "Outros anexos" (Transferência) também abre na folha;
+//  E. a data abre PARA BAIXO, dentro do bloco (Rodrigo, 14/12/2026: não é mais a folha do pé da tela), com o campo de digitar; "Outros anexos" (Transferência) também abre na folha;
 //  F. sem rolagem lateral e sem erro de JavaScript;
 //  G. o envio ao servidor (rota simulada): mesmas chaves e valorOriginal "12.50"; valor aberto pede o "=".
 // Não grava nada: o servidor de teste não tem as rotas de lançamento. Dados fictícios. Uso: node tests/lancamentos-telas.mjs
@@ -110,14 +110,14 @@ try {
 
       if (nome === 'transferencia') { // as outras formas de anexar continuam, na folha de baixo
         await d.locator('.lancamento-anexar .lancamento-linha-acao').click(); await p.waitForTimeout(600);
-        const outros = await p.evaluate(() => { const f = document.querySelector('dialog[open] .lancamento-anexar .compras-folha:not([hidden]) > .compras-folha-caixa'); if (!f) return null; const b = f.getBoundingClientRect(); return { baixo: innerHeight - b.bottom, largura: b.width, opcoes: f.querySelectorAll('.lancamento-acoes > *').length }; });
-        confere(onde, '"Outros anexos" abre na folha de baixo com as 6 opções', !!outros && perto(outros.baixo, 0, 2) && perto(outros.largura, largura, 2) && outros.opcoes === 6, outros);
+        const outros = await p.evaluate(() => { const f = document.querySelector('dialog[open] .lancamento-anexar .compras-folha:not([hidden]) > .compras-folha-caixa'); if (!f) return null; const b = f.getBoundingClientRect(); const l = f.closest('.compras-campo').getBoundingClientRect(); return { fixa: getComputedStyle(f.parentElement).position, dentro: b.top >= l.top && b.bottom <= l.bottom + 1, largura: b.width, linha: l.width, opcoes: f.querySelectorAll('.lancamento-acoes > *').length }; });
+        confere(onde, '"Outros anexos" abre para baixo, dentro da linha, com as 6 opções', !!outros && outros.fixa === 'static' && outros.dentro && perto(outros.largura, outros.linha, 2) && outros.opcoes === 6, outros);
         await d.locator('.lancamento-anexar .compras-folha-botao.fechar').first().click(); await p.waitForTimeout(300);
       }
-      // E: a data abre na folha de baixo, com o campo de digitar
+      // E: a data abre para baixo, dentro da linha do campo, com o campo de digitar
       await d.locator('.compras-data-campo input').first().click(); await p.waitForTimeout(600);
-      const folha = await p.evaluate(() => { const f = [...document.querySelectorAll('dialog[open] .compras-data-painel')].find((x) => x.getBoundingClientRect().height > 0); if (!f) return null; const b = f.getBoundingClientRect(); return { baixo: innerHeight - b.bottom, largura: b.width, digitar: !!document.activeElement && document.activeElement.tagName === 'INPUT' }; });
-      confere(onde, 'data abre na folha de baixo, na largura da tela, com o campo de digitar', !!folha && perto(folha.baixo, 0, 2) && perto(folha.largura, largura, 2) && folha.digitar, folha);
+      const folha = await p.evaluate(() => { const f = [...document.querySelectorAll('dialog[open] .compras-data-painel')].find((x) => x.getBoundingClientRect().height > 0); if (!f) return null; const b = f.getBoundingClientRect(); const l = f.closest('.compras-campo').getBoundingClientRect(); return { fixa: getComputedStyle(f.closest('.compras-folha')).position, dentro: b.top >= l.top && b.bottom <= l.bottom + 1, largura: b.width, linha: l.width, cab: f.querySelector('.compras-folha-cab').getBoundingClientRect().height, digitar: !!document.activeElement && document.activeElement.tagName === 'INPUT' }; });
+      confere(onde, 'data abre para baixo, dentro da linha, com a linha dos botões de 60 e o campo de digitar', !!folha && folha.fixa === 'static' && folha.dentro && perto(folha.largura, folha.linha, 2) && perto(folha.cab, 60, 1.5) && folha.digitar, folha);
       confere(onde, 'sem rolagem lateral com a data aberta', await semLateral());
       await p.keyboard.press('Escape'); await p.waitForTimeout(300);
       if (await p.evaluate(() => [...document.querySelectorAll('dialog[open] .compras-data-painel')].some((x) => x.getBoundingClientRect().height > 0))) { await d.locator('.compras-folha-botao.fechar').first().click(); await p.waitForTimeout(300); }
@@ -162,7 +162,8 @@ try {
     const d = p.locator('dialog[open]'); await d.waitFor(); await p.waitForTimeout(500);
     const salvar = async () => { await d.locator('button[type=submit].standard-form-action').last().click(); await p.waitForTimeout(600); };
     const avisos = () => p.evaluate(() => [...document.querySelectorAll('dialog[open] [role=alert]')].map((e) => e.textContent.trim()).filter(Boolean));
-    await d.locator('input[placeholder^="Ex: conta"]').fill('Lançamento fictício');
+    // Observação na Nova Mercadoria (Rodrigo, 14/12/2026): primeiro a chave 'Tem observação'; com Sim, o quadro de texto.
+    await d.getByRole('switch', { name: 'Tem observação' }).click(); await d.getByLabel('Observação', { exact: true }).fill('Lançamento fictício');
     await salvar();
     confere('salvar', 'sem valor: "Informe o valor." e nada enviado', (await avisos()).includes('Informe o valor.') && pedidos.length === 0, await avisos());
     await d.locator('.lancamento-valor-tela').click();
