@@ -3,7 +3,18 @@ import { valorInicial } from "../../componentes/JanelaDoSite.tsx";
 import { documento, novoId, persistir } from "./dados.ts";
 import { Identificador, type LeituraDaIdentidade } from "./Identificador.tsx";
 import { EtapasDaOperadora, type LeituraDaOperadora } from "./Operadora.tsx";
-import { Desenho, Interruptor, Linha, LinhaDe, Quadro, Secao, type Peca } from "./pecas.tsx";
+import {
+  BlocoDeLinhas,
+  BotaoDoRodape,
+  Campo,
+  CampoEmBarra,
+  Desenho,
+  LinhaDoCadastro,
+  QuadroDoCadastro,
+  Situacao,
+  type OpcaoDaBarra,
+  type Peca,
+} from "./pecas.tsx";
 import * as R from "./regras.ts";
 import type { Escolha, ItemDeEscolha } from "./site.ts";
 import { TaxasDaBandeira, type LeituraDasTaxas } from "./Taxas.tsx";
@@ -16,6 +27,8 @@ import { VendasDoSubgrupo, type LeituraDeVendas } from "./VendasDoSubgrupo.tsx";
 
 type Props = { ctl: Controle; item: R.No | null; pai: R.No | null; inicial?: string };
 
+/** As opções da barra de escolha ("" é Nenhuma). */
+const comNenhuma = (lista: string[]): OpcaoDaBarra[] => lista.map((v) => [v, v || "Nenhuma"]);
 /** O valor que o select guarda (o que não é opção fica sem escolha, como no select da antiga). */
 const doSelect = (opcoes: string[], v: string) => (opcoes.includes(v) ? v : "");
 
@@ -29,7 +42,6 @@ export function Cadastro({ ctl, item, pai, inicial = "" }: Props) {
   const finalidade = useRef<HTMLSelectElement | null>(null);
   const leitura = useRef<{
     identidade?: LeituraDaIdentidade;
-    modo?: () => HTMLSelectElement | null;
     vendas?: LeituraDeVendas;
     taxas?: LeituraDasTaxas;
     operadora?: LeituraDaOperadora;
@@ -76,7 +88,6 @@ export function Cadastro({ ctl, item, pai, inicial = "" }: Props) {
     if (chave !== "bandeiras") return null;
     const e = p.ux()!.escolhaNaLinha({
       rotulo: "Tipo de Venda *",
-      modelo: "transferencia",
       obrigatorio: true,
       valor: item?.saleTypeId || "",
       textoVazio: "Selecione o tipo de venda",
@@ -133,17 +144,14 @@ export function Cadastro({ ctl, item, pai, inicial = "" }: Props) {
       : "Nome do grupo";
 
   useLayoutEffect(() => {
-    // Escolha curta em botões (Rodrigo, 28/11/2026) e os ícones das linhas; o foco vai para o nome.
+    // Padrão de referência (Novo cliente, Rodrigo 13/12/2026): nome dentro do quadro e o cabeçalho da janela; as escolhas curtas são
+    // barras (CampoEmBarra). Os ícones das linhas que o site monta (Tipo de Venda, Taxas…); o foco vai para o nome.
     const U = p.ux();
-    if (U?.chipsDoSelect)
-      for (const sel of [
-        chave !== "computadores" ? docSel.current : null,
-        vkSel.current,
-        leitura.current.modo?.(),
-        finalidade.current,
-      ])
-        if (sel && sel.isConnected) U.chipsDoSelect(sel);
-    U?.iconarLinhas(form.current!);
+    if (U) {
+      U.rotuloNoCampo(form.current!);
+      U.topoDoCartao(form.current!);
+      U.iconarLinhas(form.current!);
+    }
     nome.current!.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -199,14 +207,8 @@ export function Cadastro({ ctl, item, pai, inicial = "" }: Props) {
       aoConfirmar: (escolha) => setAplicar(new Set([...escolha].filter((id) => pendentes().some((s) => s.id === id)))),
     });
 
-  const opcoes = (lista: string[], vazio: string) =>
-    lista.map((v) => (
-      <option key={v} value={v}>
-        {v || vazio}
-      </option>
-    ));
   const dados: Peca[] = [
-    <LinhaDe key="nome" rotulo={rotuloDoNome + " *"} iconeDe={situacao}>
+    <Campo key="nome" rotulo={rotuloDoNome + " *"} iconeDe={situacao}>
       <input
         required
         maxLength={120}
@@ -229,39 +231,30 @@ export function Cadastro({ ctl, item, pai, inicial = "" }: Props) {
           setNomeAgora(n.value);
         }}
       />
-    </LinhaDe>,
+    </Campo>,
     chave !== "computadores" && (
-      <LinhaDe key="doc" rotulo="Referência documental" iconeDe="Nome">
-        <select
-          ref={(n) => {
-            docSel.current = n;
-            valorInicial(item?.document || "")(n);
-          }}
-        >
-          {opcoes(R.DOCUMENTOS, "Nenhuma")}
-        </select>
-      </LinhaDe>
+      <CampoEmBarra
+        key="doc"
+        rotulo="Referência documental"
+        iconeDe="Nome"
+        opcoes={comNenhuma(R.DOCUMENTOS)}
+        inicial={doSelect(R.DOCUMENTOS, item?.document || "")}
+        selectRef={(n) => void (docSel.current = n)}
+      />
     ),
     temValueKind && (
-      <LinhaDe key="vk" rotulo="Referência de Custo">
-        <select
-          ref={(n) => {
-            vkSel.current = n;
-            valorInicial(kinds.some(([v]) => v === item?.valueKind) ? (item!.valueKind as string) : "")(n);
-          }}
-          onChange={(e) => mudarVk(e.currentTarget.value)}
-        >
-          {kinds.map(([v, rotulo]) => (
-            <option key={v} value={v}>
-              {rotulo}
-            </option>
-          ))}
-        </select>
-      </LinhaDe>
+      <CampoEmBarra
+        key="vk"
+        rotulo="Referência de Custo"
+        opcoes={kinds}
+        inicial={kinds.some(([v]) => v === item?.valueKind) ? (item!.valueKind as string) : ""}
+        selectRef={(n) => void (vkSel.current = n)}
+        aoMudar={mudarVk}
+      />
     ),
     temAplicar && (
-      <Linha key="aplicar" rotulo="Aplicar aos subgrupos" className="compras-linha-com-nota">
-        <span className="transferencia-linha-valor" />
+      <LinhaDoCadastro key="aplicar" rotulo="Aplicar aos subgrupos" className="compras-linha-com-nota">
+        <span className="compras-campo-valor" />
         <button
           type="button"
           className="shortcut-circle compras-redondo"
@@ -275,69 +268,60 @@ export function Cadastro({ ctl, item, pai, inicial = "" }: Props) {
         <small className="profiles-note compras-nota-linha" role="status">
           {notaAplicar}
         </small>
-      </Linha>
+      </LinhaDoCadastro>
     ),
     tipoDeVenda,
     // RET › INVESTIMENTO › subgrupo (P-65, 29/11/2026): se o grupo é usado no cadastro de RET - Patrimônios.
     usaPat && (
-      <Linha key="usa" rotulo="Usa no patrimônio?">
-        <Interruptor
-          rotulo="Usa no patrimônio"
-          ligado={usa}
-          textos={["Sim", "Não"]}
-          title="Sim: o subgrupo e os tipos dele aparecem no cadastro de RET - Patrimônios. Não: só classifica o gasto (ex.: material elétrico)."
-          aoTocar={() => setUsa(!usa)}
-        />
-      </Linha>
+      <Situacao
+        key="usa"
+        rotulo="Usa no patrimônio?"
+        rotuloDaChave="Usa no patrimônio"
+        ligado={usa}
+        textos={["Sim", "Não"]}
+        title="Sim: o subgrupo e os tipos dele aparecem no cadastro de RET - Patrimônios. Não: só classifica o gasto (ex.: material elétrico)."
+        aoTocar={() => setUsa(!usa)}
+      />
     ),
     chave === "mercadorias" && (
-      <LinhaDe key="finalidade" rotulo="Finalidade da mercadoria">
-        <select
-          ref={(n) => {
-            finalidade.current = n;
-            valorInicial(item?.purpose || "")(n);
-          }}
-        >
-          {opcoes(R.FINALIDADES, "Nenhuma")}
-        </select>
-      </LinhaDe>
-    ),
-    <Linha key="situacao" rotulo={situacao}>
-      <Interruptor
-        rotulo="Ativar ou inativar"
-        ligado={ativo}
-        textos={["Ativo", "Inativo"]}
-        aoTocar={() => setAtivo(!ativo)}
+      <CampoEmBarra
+        key="finalidade"
+        rotulo="Finalidade da mercadoria"
+        opcoes={comNenhuma(R.FINALIDADES)}
+        inicial={doSelect(R.FINALIDADES, item?.purpose || "")}
+        selectRef={(n) => void (finalidade.current = n)}
       />
-    </Linha>,
+    ),
+    <Situacao
+      key="situacao"
+      rotulo={situacao}
+      rotuloDaChave="Ativar ou inativar"
+      ligado={ativo}
+      textos={["Ativo", "Inativo"]}
+      aoTocar={() => setAtivo(!ativo)}
+    />,
   ];
   const secoes: ReactElement[] = [
-    <Secao
+    <QuadroDoCadastro
       key="dados"
       titulo={cfg.flat ? "Dados de " + cfg.singular : pai ? "Dados do " + subWord : "Dados do grupo"}
-      pecas={[<Quadro key="q" pecas={dados} />]}
+      pecas={dados}
     />,
-    <Secao
+    <Identificador
       key="identificador"
-      titulo="Identificador"
-      pecas={[
-        <Identificador
-          key="q"
-          ctl={ctl}
-          item={item}
-          pai={pai}
-          nome={nomeAgora}
-          registrar={(ler, modo) => {
-            leitura.current.identidade = ler;
-            leitura.current.modo = modo;
-          }}
-        />,
-      ]}
+      ctl={ctl}
+      item={item}
+      pai={pai}
+      nome={nomeAgora}
+      registrar={(ler) => void (leitura.current.identidade = ler)}
     />,
   ];
   if (subVendas)
     secoes.push(
-      <VendasDoSubgrupo key="vendas" ctl={ctl} item={item} registrar={(l) => void (leitura.current.vendas = l)} />,
+      // Horário, equipamento e fechamento seguem nas linhas da Transferência, num bloco próprio (BlocoDeLinhas).
+      <BlocoDeLinhas key="vendas">
+        <VendasDoSubgrupo ctl={ctl} item={item} registrar={(l) => void (leitura.current.vendas = l)} />
+      </BlocoDeLinhas>,
     );
   if (pai)
     secoes.push(
@@ -347,13 +331,14 @@ export function Cadastro({ ctl, item, pai, inicial = "" }: Props) {
     );
   if (chave === "bandeiras")
     secoes.push(
-      <TaxasDaBandeira
-        key="taxas"
-        ctl={ctl}
-        item={item}
-        itensDespesa={itensDespesa}
-        registrar={(l) => void (leitura.current.taxas = l)}
-      />,
+      <BlocoDeLinhas key="taxas">
+        <TaxasDaBandeira
+          ctl={ctl}
+          item={item}
+          itensDespesa={itensDespesa}
+          registrar={(l) => void (leitura.current.taxas = l)}
+        />
+      </BlocoDeLinhas>,
     );
 
   const salvar = (e: FormEvent<HTMLFormElement>) => {
@@ -440,7 +425,7 @@ export function Cadastro({ ctl, item, pai, inicial = "" }: Props) {
 
   return (
     <form
-      className="account-editor transferencia-tela transferencia-corpo"
+      className="account-editor compras-form"
       onSubmit={salvar}
       ref={(n) => {
         form.current = n;
@@ -461,12 +446,8 @@ export function Cadastro({ ctl, item, pai, inicial = "" }: Props) {
         <>
           {secoes}
           <div className="actions">
-            <button type="submit" className="btn">
-              Salvar
-            </button>
-            <button type="button" className="btn secondary" onClick={() => ctl.lista()}>
-              Cancelar
-            </button>
+            <BotaoDoRodape tipo="cancelar" onClick={() => ctl.lista()} />
+            <BotaoDoRodape tipo="salvar" />
           </div>
         </>
       )}

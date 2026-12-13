@@ -22,7 +22,6 @@ export type Controle = {
   p: PecasDosGrupos;
   pintor: Pintor;
   loja: Loja<Estado>;
-  refs: { exibicao: HTMLSelectElement | null; resumo: HTMLElement | null };
   doc: () => R.Hierarquia;
   formatName: (valor: unknown, filho?: unknown) => string;
   /** Guarda um nó de cima da raiz (o site leva alguns para o cabeçalho; voltam antes de a raiz sair). */
@@ -32,6 +31,12 @@ export type Controle = {
   novoAbaixo: (grupo: R.No) => void;
   historico: () => void;
   exibir: (modo: string) => void;
+  /** Abre (true) ou fecha todos os grupos, na exibição de grupos. */
+  expandir: (abrir: boolean) => void;
+  /** Põe o Fixo / Solto no cartão da lista (um só por tela: o do cabeçalho sai). */
+  fixoNoCartao: (ponta: HTMLElement) => void;
+  /** Volta à ordem de A a Z (sai da ordem arrastada). */
+  ordenarAZ: () => void;
   buscar: (texto: string) => void;
   alternar: (id: string) => void;
   aposArrastar: (item: R.No, pai: R.No | null, ids: string[]) => void;
@@ -48,6 +53,20 @@ type ComMenu = Window & {
 /** As ferramentas do cabeçalho que cada tela põe (Expandir/Recolher, A/Z, as do Área / Setor) saem ao trocar de tela. */
 const tirarFerramentas = (view: HTMLElement) =>
   view.querySelectorAll(".financial-expand-all,.view-alphabetize,.location-tool").forEach((b) => b.remove());
+
+/**
+ * O Fixo / Solto fica no cartão da lista (Lista.tsx); no cadastro, que não tem cartão de etapas, volta para o cabeçalho, como o menu o põe
+ * (openSection do dist/index.html). Um só por tela.
+ */
+function fixoNoPainel(view: HTMLElement) {
+  const painel = view.querySelector<HTMLElement>(":scope > .panel");
+  const st = (window as unknown as { CicluzStepper?: { botaoFixar?: (d: HTMLElement) => HTMLElement & { pintar(): void } } })
+    .CicluzStepper;
+  if (!painel || !st?.botaoFixar || painel.querySelector(":scope > .stepper-cartao-fixar")) return;
+  const fixar = st.botaoFixar(painel);
+  painel.append(fixar);
+  fixar.pintar();
+}
 
 export function montarTelasDosGrupos() {
   const w = window as ComMenu;
@@ -124,42 +143,10 @@ export function montarTelasDosGrupos() {
       p!.setViewOriginColor(view, cfg.color);
       p!.setSectorBack(voltarAoMenu);
       document.getElementById("sector-title")!.textContent = cfg.title;
-      view
-        .querySelectorAll(".financial-expand-all,.view-alphabetize,.location-tool,.panel>.head>.financial-list-summary")
-        .forEach((b) => b.remove());
-      const atalhos = view.querySelector(".shortcut-actions")!;
-      if (!cfg.flat)
-        for (const [rotulo, caminho, abrir] of [
-          ["Expandir todos os grupos", "m5 9 7 7 7-7", true],
-          ["Recolher todos os grupos", "m5 15 7-7 7 7", false],
-        ] as const) {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.className = "shortcut-circle financial-expand-all";
-          b.onclick = () => {
-            if (ctl.refs.exibicao) ctl.refs.exibicao.value = "grouped";
-            const expanded = new Set(loja.ler().expanded);
-            if (abrir) R.lista(documento(), chave).forEach((g) => expanded.add(g.id));
-            else expanded.clear();
-            refazer({ mode: "grouped", expanded });
-          };
-          b.title = rotulo;
-          b.setAttribute("aria-label", rotulo);
-          b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + caminho + '"/></svg>';
-          atalhos.prepend(b);
-        }
-      // A contagem mora no cabeçalho (Rodrigo, 26/11/2026): os quadros brancos começam a 14 px dele.
-      const resumo = document.createElement("p");
-      resumo.className = "financial-list-summary";
-      ctl.refs.resumo = resumo;
-      ctl.refs.exibicao = null;
+      tirarFerramentas(view);
+      // Padrão de referência (VND - Clientes): o cabeçalho da janela e o cartão de cima com os botões da lista (Lista.tsx).
       trocar(box, <Lista ctl={ctl} />);
-      const ordenar = p!.createAlphabetizeButton(() => {
-        localStorage.setItem("cicluz-" + chave + "-sort", "name");
-        refazer({ manual: false });
-      });
-      p!.mountAlphabetizeButton(view, ordenar);
-      (view.querySelector(":scope>.panel>.head") || box).append(resumo);
+      p!.ux()?.topoDoCartao(box);
     }
 
     function editar(item: R.No | null, pai: R.No | null, inicial = "") {
@@ -172,6 +159,7 @@ export function montarTelasDosGrupos() {
           ? "Cadastro do " + subWord
           : "Cadastro do grupo";
       trocar(box, <Cadastro ctl={ctl} item={item} pai={pai} inicial={inicial} />);
+      fixoNoPainel(view);
     }
 
     const ctl: Controle = {
@@ -180,7 +168,6 @@ export function montarTelasDosGrupos() {
       p: p!,
       pintor: pintorDeIcones(p!, chave, iconePadrao),
       loja,
-      refs: { exibicao: null, resumo: null },
       doc: documento,
       formatName,
       registrar: (n) => {
@@ -201,6 +188,24 @@ export function montarTelasDosGrupos() {
         refazer({ mode: modo });
       },
       buscar: (texto) => refazer({ query: texto }),
+      expandir: (abrir) => {
+        const expanded = new Set(loja.ler().expanded);
+        if (abrir) R.lista(documento(), chave).forEach((g) => expanded.add(g.id));
+        else expanded.clear();
+        refazer({ mode: "grouped", expanded });
+      },
+      fixoNoCartao: (ponta) => {
+        const st = p!.stepper();
+        if (!st?.botaoFixar || ponta.querySelector(".stepper-cartao-fixar")) return;
+        view.querySelector(":scope > .panel > .stepper-cartao-fixar")?.remove();
+        const fixar = st.botaoFixar(ponta);
+        ponta.prepend(fixar);
+        requestAnimationFrame(fixar.pintar);
+      },
+      ordenarAZ: () => {
+        localStorage.setItem("cicluz-" + chave + "-sort", "name");
+        refazer({ manual: false });
+      },
       alternar: (id) => {
         const expanded = new Set(loja.ler().expanded);
         if (expanded.has(id)) expanded.delete(id);

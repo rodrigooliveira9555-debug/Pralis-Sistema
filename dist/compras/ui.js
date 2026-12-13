@@ -2072,6 +2072,8 @@
       const chave = linha.querySelector('.account-status-switch'); if (chave && !chave.disabled) chave.click();
     });
     const pintar = () => raiz.querySelectorAll('.compras-fieldset > .compras-campo').forEach((l) => {
+      // Linha com a barra de escolha: o nome fica sempre em cima e a barra embaixo (o <select> escondido dela não "abre" a linha).
+      if (l.classList.contains('compras-campo-barra')) { l.classList.remove('campo-aberto'); return; }
       const x = l.querySelector('input:not([type=checkbox], [type=radio], [type=hidden]), select, textarea');
       l.classList.toggle('campo-aberto', Boolean(x) && (l.contains(document.activeElement) || String(x.value || '').trim() !== ''));
     });

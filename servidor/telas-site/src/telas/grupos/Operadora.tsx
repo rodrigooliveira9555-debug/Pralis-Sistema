@@ -312,10 +312,10 @@ export function EtapasDaOperadora({ ctl, item, nome, dados, itensDespesa, aoCanc
       <div className="operadora-etapa operadora-etapa-dados" hidden={atual !== 0} ref={etapa1}>
         {dados}
       </div>
-      <div className="operadora-etapa" hidden={atual !== 1}>
+      <div className="operadora-etapa transferencia-tela transferencia-corpo" hidden={atual !== 1}>
         <MaquinasDaOperadora item={item} iconar={iconar} registrar={(l) => void (maq.current = l)} />
       </div>
-      <div className="operadora-etapa" hidden={atual !== 2}>
+      <div className="operadora-etapa transferencia-tela transferencia-corpo" hidden={atual !== 2}>
         <CustosDaOperadora
           ctl={ctl}
           item={item}

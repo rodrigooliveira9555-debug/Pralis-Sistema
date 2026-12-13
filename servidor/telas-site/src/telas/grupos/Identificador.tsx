@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { contornoDaBandeira, opcoesDeIcone, registrarIcone } from "./icones.ts";
-import { Caixa, LinhaDe } from "./pecas.tsx";
+import { Campo, CampoEmBarra, LinhaDoCadastro, QuadroDoCadastro } from "./pecas.tsx";
 import * as R from "./regras.ts";
 import type { Controle } from "./tela.tsx";
 
@@ -46,14 +46,7 @@ export function Identificador({ ctl, item, pai, nome, registrar }: Props) {
     else if (siglaRef.current) guardada.current = siglaRef.current.value;
     siglaRef.current = n;
   }, []);
-  const refModo = useCallback(
-    (n: HTMLSelectElement | null) => {
-      if (n && n !== modoRef.current) n.value = item?.identityMode || "icon";
-      modoRef.current = n;
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
+  const refModo = useCallback((n: HTMLSelectElement | null) => void (modoRef.current = n), []);
   registrar(
     () => ({
       identityMode: modoRef.current!.value,
@@ -159,22 +152,30 @@ export function Identificador({ ctl, item, pai, nome, registrar }: Props) {
       : "Ícone do grupo";
   const texto = modo === "text";
   return (
-    <Caixa
-      className="transferencia-quadro"
+    <QuadroDoCadastro
+      titulo="Identificador"
       caixaRef={quadro}
       pecas={[
-        <LinhaDe key="tipo" rotulo="Tipo" iconeDe="Identificador" rotuloDoCampo="Identificador">
-          <select ref={refModo} onChange={(e) => setModo(e.currentTarget.value)}>
-            <option value="icon">Ícone</option>
-            <option value="text">3 caracteres</option>
-          </select>
-        </LinhaDe>,
-        <div key="previa" className="transferencia-linha account-previa">
-          <span ref={selo} className="icon-live-badge compras-campo-icone account-previa-icone" />
-          <b className="transferencia-linha-rotulo">{ctl.formatName(nome, pai) || "Nome do grupo"}</b>
-        </div>,
+        <CampoEmBarra
+          key="tipo"
+          rotulo="Tipo"
+          iconeDe="Identificador"
+          opcoes={[
+            ["icon", "Ícone"],
+            ["text", "3 caracteres"],
+          ]}
+          inicial={item?.identityMode || "icon"}
+          selectRef={refModo}
+          aoMudar={setModo}
+        />,
+        <LinhaDoCadastro
+          key="previa"
+          className="account-previa"
+          rotulo={ctl.formatName(nome, pai) || "Nome do grupo"}
+          icone={<span ref={selo} className="icon-live-badge compras-campo-icone account-previa-icone" />}
+        />,
         texto ? (
-          <LinhaDe key="sigla" rotulo="Caracteres *" iconeDe="Identificador" rotuloDoCampo="3 caracteres">
+          <Campo key="sigla" rotulo="Caracteres *" iconeDe="Identificador" rotuloDoCampo="3 caracteres">
             <input
               placeholder="Até 3"
               required
@@ -185,7 +186,7 @@ export function Identificador({ ctl, item, pai, nome, registrar }: Props) {
                 setSigla(i.value);
               }}
             />
-          </LinhaDe>
+          </Campo>
         ) : null,
         <div key="bloco" className="transferencia-bloco" hidden={texto}>
           <div className="identity-pick">

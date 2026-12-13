@@ -181,9 +181,9 @@ export function formatName(key: string, value: unknown, filho: unknown, formatar
 /** Referência de Custo de Despesas, Mercadorias e Retiradas: "valor/grupo", cada um fixo ou variável; o rótulo leva o código da origem. */
 export const groupValueKinds = (code: string): [string, string][] => [
   ["", "Nenhuma"],
-  ["variavel/variavel", "R$ VALOR VARIÁVEL / " + code + " - VARIÁVEL"],
+  ["variavel/variavel", "R$ VARIÁVEL / " + code + " - VARIÁVEL"],
   ["fixo/variavel", "R$ FIXO / " + code + " - VARIÁVEL"],
-  ["variavel/fixo", "R$ VALOR VARIÁVEL / " + code + " - FIXO"],
+  ["variavel/fixo", "R$ VARIÁVEL / " + code + " - FIXO"],
   ["fixo/fixo", "R$ FIXO / " + code + " - FIXO"],
 ];
 export const DOCUMENTOS = ["", "DOC/F", "DOC/NF", "DOC/F/NF"];

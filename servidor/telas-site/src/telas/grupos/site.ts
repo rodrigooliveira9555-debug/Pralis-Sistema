@@ -49,6 +49,14 @@ export type UX = {
   notaNaLinha(linha: HTMLElement, ...notas: HTMLElement[]): HTMLElement;
   chipsDoSelect(select: HTMLSelectElement): HTMLElement;
   iconarLinhas(raiz: HTMLElement): void;
+  /** O desenho (paths do svg) do ícone de uma linha pelo nome do campo. */
+  iconeDoCampo(rotulo: string): string;
+  /** Liga o nome dentro do quadro no formulário (padrao-cadastro) e devolve pintar(). */
+  rotuloNoCampo(raiz: HTMLElement): () => void;
+  /** Cabeçalho do padrão de referência na janela do formulário ou da lista (liga .padrao-piloto). */
+  topoDoCartao(no: HTMLElement): void;
+  /** Cartão claro grudado no topo da lista (secao-faixa), com a reserva de rolagem. */
+  secaoComFaixa(sec: HTMLElement): HTMLElement;
   seletorDeItens(o: {
     titulo: string;
     rotuloBusca: string;
@@ -93,6 +101,8 @@ type Stepper = {
     label: string;
     onSelect: (i: number) => void;
   }): { el: HTMLElement; set(i: number): void };
+  /** O Fixo / Solto do cabeçalho (stepper.js). */
+  botaoFixar?(dentro: HTMLElement): HTMLElement & { pintar(): void };
 };
 
 // Nomes globais do script do dist/index.html, de dist/financial-components.js, dist/payment-marks.js e dist/preserve-history.js.
@@ -115,8 +125,6 @@ declare const createFinancialActions:
   | undefined;
 declare const enableContinuousReorder:
   ((alca: HTMLElement, o: { item: () => Element | null; items(): Element[]; onCommit(): void }) => void) | undefined;
-declare const createAlphabetizeButton: ((ordenar: () => void) => HTMLButtonElement) | undefined;
-declare const mountAlphabetizeButton: ((view: HTMLElement, botao: HTMLButtonElement) => void) | undefined;
 declare const CicluzPreservation: Preservacao | undefined;
 declare const accountDetails: Record<string, { status?: string } | undefined> | undefined;
 declare const contasAtivas: ((manter: string | undefined) => string[]) | undefined;
@@ -140,8 +148,6 @@ export function pecasDosGrupos() {
     typeof setSectorBack !== "function" ||
     typeof createFinancialActions !== "function" ||
     typeof enableContinuousReorder !== "function" ||
-    typeof createAlphabetizeButton !== "function" ||
-    typeof mountAlphabetizeButton !== "function" ||
     typeof CicluzPreservation !== "object" ||
     typeof showTiGroup !== "function" ||
     typeof openSection !== "function"
@@ -161,8 +167,6 @@ export function pecasDosGrupos() {
     setSectorBack: setSectorBack!,
     createFinancialActions: createFinancialActions!,
     enableContinuousReorder: enableContinuousReorder!,
-    createAlphabetizeButton: createAlphabetizeButton!,
-    mountAlphabetizeButton: mountAlphabetizeButton!,
     preservacao: CicluzPreservation!,
     showTiGroup: showTiGroup!,
     openSection: openSection!,

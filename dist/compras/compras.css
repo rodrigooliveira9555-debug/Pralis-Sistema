@@ -1103,18 +1103,18 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
    o botão fora do quadro): botão cinza numa linha branca, com a faixa da esquerda; ao abrir, a busca, o Estilo e os removidos descem como
    linhas do mesmo quadro (sem moldura própria), e o quadro cresce para baixo. */
 .account-biblioteca-fora { display: grid; gap: 10px; min-width: 0; }
-.transferencia-tela .transferencia-quadro > .account-biblioteca-fora { padding: 0; gap: 0; border-top: 1px solid var(--layout-line, #dedee3); }
-.transferencia-quadro > .account-biblioteca-fora > .job-inline-extra { gap: 0; }
+:is(.transferencia-tela .transferencia-quadro, .compras-fieldset) > .account-biblioteca-fora { padding: 0; gap: 0; border-top: 1px solid var(--layout-line, #dedee3); }
+:is(.transferencia-quadro, .compras-fieldset) > .account-biblioteca-fora > .job-inline-extra { gap: 0; }
 /* Cada linha de dentro tem o próprio recuo; o mouse pinta só a linha em que está (não o bloco inteiro), com a faixa da esquerda por cima. */
-.transferencia-quadro > .account-biblioteca-fora :is(.linha-com-seta, .job-inline-search) { padding: 10px 14px; }
-.transferencia-quadro > .account-biblioteca-fora :is(.linha-com-seta, .job-inline-search):hover { background: color-mix(in srgb, var(--menu-accent) 6%, transparent); box-shadow: inset 4px 0 0 var(--menu-accent, #eab308); }
+:is(.transferencia-quadro, .compras-fieldset) > .account-biblioteca-fora :is(.linha-com-seta, .job-inline-search) { padding: 10px 14px; }
+:is(.transferencia-quadro, .compras-fieldset) > .account-biblioteca-fora :is(.linha-com-seta, .job-inline-search):hover { background: color-mix(in srgb, var(--menu-accent) 6%, transparent); box-shadow: inset 4px 0 0 var(--menu-accent, #eab308); }
 /* Linha com seta: o botão que abre e fecha uma parte à esquerda, a setinha na ponta direita (como "Mais ícones"); gira quando aberta. */
 .linha-com-seta { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .linha-com-seta > .linha-seta { margin-left: auto; flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted, #71717a); display: grid; place-items: center; cursor: pointer; }
 .linha-com-seta > .linha-seta:hover { color: var(--menu-accent, #eab308); }
 .linha-com-seta > .linha-seta svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
 .linha-com-seta:has(> [aria-expanded="true"]) > .linha-seta svg { transform: rotate(180deg); }
-.transferencia-quadro > .account-biblioteca-fora :is(.job-inline-tools.job-inline-tools-quadro, .job-removed-quadro:not([hidden])) { border: 0; border-top: 1px solid var(--layout-line, #dedee3); border-radius: 0; margin: 0; width: auto; max-width: none; background: transparent; }
+:is(.transferencia-quadro, .compras-fieldset) > .account-biblioteca-fora :is(.job-inline-tools.job-inline-tools-quadro, .job-removed-quadro:not([hidden])) { border: 0; border-top: 1px solid var(--layout-line, #dedee3); border-radius: 0; margin: 0; width: auto; max-width: none; background: transparent; }
 /* Botões retangulares de ação fora do quadro: no tamanho dos outros botões de ação (largura do texto, mínimo 128 px), encostados à esquerda. */
 /* Os três botões (Buscar mais opções, Ver/Fechar removidos, Esvaziar removidos) com a MESMA largura, alinhados uns embaixo dos outros. */
 .account-biblioteca-fora :is(.job-more-options, .library-action, .library-empty) { justify-self: start; width: 200px; min-width: 0; max-width: 100%; margin: 0; }
@@ -1977,7 +1977,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .panel > .head > .header-identity > h2 { margin: 0 0 4px; } /* letras do título a 2 das do caminho (Rodrigo, 13/12/2026) */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .panel > .head > .header-identity:not(#nao-existe) { min-width: 0; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .panel > .head > .header-identity > h2:not(#nao-existe) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } /* o cabeçalho fica nos 60: título longo (ex.: VND - Tipos de Operadoras Cartões a 390) termina em reticências, como o caminho, em vez de abrir uma segunda linha (13/12/2026) */
-body:is(.dark-theme, :not(.dark-theme)) #sector-view.view.padrao-piloto { --linha-lista: 60px; } /* linhas das listas de grupos (Grupos de Vendas, Operadoras, Grupos de Despesas…) com 60, como as da referência; unified-layout.css lê --linha-lista (52 fora do padrão) */
+body:is(.dark-theme, :not(.dark-theme)) #sector-view.view.padrao-piloto { --linha-lista: 60px; --linha-sublista: 60px; } /* linhas das listas de grupos (Grupos de Vendas, Operadoras, Grupos de Despesas…) com 60, como as da referência; unified-layout.css lê --linha-lista (52 fora do padrão) */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .panel > .head.cabecalho-cartao { border-bottom-width: 0; } /* sem a linha de 1 embaixo: a faixa fecha em 60 */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-folha-modos { gap: 8px; } /* trilho 80 × 36 (36 + 8 + 36; Rodrigo, 12/12/2026: "36x80"; era 72) */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-folha-modos::before { box-shadow: inset 0 0 0 2px var(--texto-vazado, #fff), 0 0 0 2px var(--menu-accent, #eab308); } /* separação de 2 na cor do cabeçalho entre o contorno branco da bolinha e o trilho (Rodrigo, 12/12/2026) */
@@ -2211,3 +2211,24 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view).view.padrao-pil
 /* Título do quadro (Dados pessoais, Informações do envio) a 12 da lateral, alinhado com o quadro (Rodrigo, 13/12/2026). Antes ficava a 17:
    o título é solto do fluxo e contava 4 de folga mais 1 do fio a partir do quadro. Vale no Novo cliente, na lista e nas folhas do Enviar. */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > legend:not(#nao-existe) { left: -1px; }
+/* GRUPOS NO PADRÃO DE REFERÊNCIA (Rodrigo, 13/12/2026; DESIGN_SYSTEM.md, entrada do mesmo nome). Cadastros dos Grupos em React
+   (servidor/telas-site/src/telas/grupos): Dados e Identificador nos quadros do Novo cliente; horário, equipamento e fechamento do subgrupo de
+   vendas, Taxas da bandeira e máquinas e custos da operadora seguem nas linhas da Transferência (BlocoDeLinhas, .transferencia-tela dentro do
+   formulário), com o título e o quadro iguais aos do cadastro. */
+/* Galeria de ícones do Identificador como linha do quadro: 12 do fio de cima e de baixo, o ícone a 16 do fio colorido, como as outras linhas. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .transferencia-bloco { padding: 12px 11px 12px 16px; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.account-previa > .account-previa-icone { --circle-size: 28px; --icon-radius: var(--row-icon-radius, 26%); width: 28px; height: 28px; margin: 0 0 0 11px; } /* o selo da prévia (28) centrado na coluna dos ícones de 18 */
+/* Bloco de linhas dentro do cadastro: título 14 / 700 a 12 do quadro e da lateral (o mesmo legend do quadro do cadastro) e quadro de canto 30. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-form .transferencia-tela .transferencia-secao { gap: 12px; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-form .transferencia-tela .transferencia-secao-titulo { padding: 0; font: 700 14px/20px var(--ui-font); color: var(--layout-ink, #606066); }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-form .transferencia-tela .transferencia-quadro { border-radius: 30px; corner-shape: round; }
+/* "Buscar mais opções" (icon-library-manager.js) em pílula com o círculo da lupa à ESQUERDA, como as pílulas da referência: parado, corpo
+   cinza e o círculo só com o fundo branco (sem contorno); ao passar o mouse ou aberto, na cor da origem. Vale em todo lugar onde ele aparece. */
+body:is(.dark-theme, :not(.dark-theme)) .btn.acao-com-circulo.job-more-options:not(#nao-existe):not(#nao-existe-2) { flex-direction: row-reverse; justify-content: flex-start; gap: 12px; --acao-pad-esq: 0px; --acao-pad-dir: 16px; border-radius: 999px; corner-shape: round; border-color: transparent; background: var(--botao-cinza, color-mix(in srgb, var(--muted, #6e6e73) 18%, var(--theme-card, #fff))); color: var(--layout-ink, #606066); transition: background-color .15s, color .15s; }
+body:is(.dark-theme, :not(.dark-theme)) .btn.acao-com-circulo.job-more-options:not(#nao-existe):not(#nao-existe-2) > .footer-action-icon { margin: 0; border: 0; background: var(--theme-card, #fff); color: var(--layout-ink, #606066); }
+body:is(.dark-theme, :not(.dark-theme)) .btn.acao-com-circulo.job-more-options:not(#nao-existe):not(#nao-existe-2)::after { content: none; }
+body:is(.dark-theme, :not(.dark-theme)) .btn.acao-com-circulo.job-more-options:not(#nao-existe):not(#nao-existe-2):is(:hover, [aria-expanded="true"]) { background: var(--cor-da-origem, var(--menu-accent, #eab308)); color: var(--texto-vazado, #fff); }
+body:is(.dark-theme, :not(.dark-theme)) .btn.acao-com-circulo.job-more-options:not(#nao-existe):not(#nao-existe-2):is(:hover, [aria-expanded="true"]) > .footer-action-icon { color: var(--cor-da-origem, var(--menu-accent, #eab308)); }
+/* Busca no cartão de cima da lista (Grupos, Cotação): fechada, só o redondo da lupa ao lado dos botões; aberta, o campo ocupa o resto da linha. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view).view.padrao-piloto .compras-secao.secao-faixa > .compras-secao-cab h3 > .local-search-control { flex: 0 0 auto; width: auto; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view).view.padrao-piloto .compras-secao.secao-faixa > .compras-secao-cab h3 > .local-search-control:has(> input:not([hidden])) { flex: 1 1 180px; }

@@ -1,6 +1,7 @@
-import { Fragment, memo, useLayoutEffect, useRef, type CSSProperties } from "react";
+import { Fragment, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { useLoja } from "../../site/loja.ts";
 import { contornoDaBandeira } from "./icones.ts";
+import { BarraDeEscolha, Desenho } from "./pecas.tsx";
 import * as R from "./regras.ts";
 import type { Controle } from "./tela.tsx";
 
@@ -9,58 +10,84 @@ import type { Controle } from "./tela.tsx";
 // busca para o cabeçalho logo depois de desenhar: por isso essas peças não redesenham e ouvem o toque direto no nó (o React não recebe
 // eventos de fora da tela). A grade é refeita inteira a cada mudança (a geração troca), como o render() antigo.
 
-const Topo = memo(function Topo({ ctl }: { ctl: Controle }) {
-  const { cfg } = ctl;
+const MAIS = "M12 5v14M5 12h14";
+/** Botão redondo do cartão (36): cinza parado, na cor da origem ao passar o mouse (a mesma regra dos redondos de linha). */
+const Redondo = ({ rotulo, d, texto, aoTocar }: { rotulo: string; d?: string; texto?: string; aoTocar: () => void }) => (
+  <button type="button" className="shortcut-circle compras-redondo" title={rotulo} aria-label={rotulo} onClick={aoTocar}>
+    {d ? <Desenho d={d} /> : texto}
+  </button>
+);
+
+/**
+ * O cartão de cima da lista no padrão de referência (VND - Clientes, Rodrigo 13/12/2026): colado no cabeçalho, com o botão Novo em
+ * pílula, a busca, os redondos (histórico, abrir e fechar os grupos, A/Z), a exibição em barra e a quantidade no círculo da ponta. Antes
+ * estas peças iam para o cabeçalho, que no padrão não mostra botões. A grade fica no quadro da lista, a 36 do cartão.
+ */
+function Cartao({ ctl, quantidade, resumo }: { ctl: Controle; quantidade: number; resumo: string }) {
+  const { cfg, chave } = ctl;
   const e = ctl.loja.ler();
+  const novo = cfg.flat
+    ? chave === "tipos-venda"
+      ? "Novo Tipo de Venda"
+      : chave === "bandeiras"
+        ? "Nova Bandeira"
+        : "Nova Operadora"
+    : "Novo Grupo";
+  const busca = cfg.flat ? "Buscar " + cfg.singular : "Buscar grupo ou subgrupo";
   return (
-    <>
-      <form className="ti-group-form" ref={ctl.registrar} onSubmit={(ev) => ev.preventDefault()}>
+    <div className="compras-secao-cab">
+      <h3>
         <button
-          className={cfg.flat ? "btn" : "btn tree-add-solid"}
           type="button"
-          ref={(n) => void (n && (n.onclick = () => ctl.editar(null, null)))}
+          className="btn compras-titulo-botao"
+          title={novo}
+          aria-label={cfg.flat ? "Adicionar tipo" : "Novo grupo"}
+          onClick={() => ctl.editar(null, null)}
         >
-          {cfg.flat ? "+ Adicionar tipo" : "+ Novo grupo"}
+          {novo}
+          <svg className="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d={MAIS} />
+          </svg>
         </button>
-        {cfg.flat ? null : (
-          <button type="button" className="btn secondary" ref={(n) => void (n && (n.onclick = ctl.historico))}>
-            Histórico de transferências
-          </button>
-        )}
-      </form>
-      <div className="financial-list-controls" ref={ctl.registrar}>
-        {cfg.flat ? null : (
-          <select
-            className="account-sort"
-            aria-label="Exibição"
-            ref={(n) => {
-              ctl.refs.exibicao = n;
-              if (n && !n.onchange) {
-                n.value = e.mode;
-                n.onchange = () => ctl.exibir(n.value);
-              }
-            }}
-          >
-            <option value="complete">Lista completa</option>
-            <option value="grouped">Grupos e subgrupos</option>
-          </select>
-        )}
         <input
           type="search"
-          className="account-sort"
-          placeholder={cfg.flat ? "Buscar " + cfg.singular : "Buscar grupo ou subgrupo"}
-          aria-label={cfg.flat ? "Buscar " + cfg.singular : "Buscar grupo ou subgrupo"}
-          ref={(n) => {
-            if (n && !n.oninput) {
-              n.value = e.query;
-              n.oninput = () => ctl.buscar(n.value);
-            }
-          }}
+          className="compras-busca"
+          placeholder={busca}
+          aria-label={busca}
+          defaultValue={e.query}
+          onInput={(ev) => ctl.buscar(ev.currentTarget.value)}
         />
-      </div>
-    </>
+        {cfg.flat ? null : (
+          <>
+            <Redondo rotulo="Expandir todos os grupos" d="m5 9 7 7 7-7" aoTocar={() => ctl.expandir(true)} />
+            <Redondo rotulo="Recolher todos os grupos" d="m5 15 7-7 7 7" aoTocar={() => ctl.expandir(false)} />
+            <Redondo rotulo="Histórico de transferências" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2" aoTocar={ctl.historico} />
+          </>
+        )}
+        <Redondo rotulo="Organizar de A a Z" texto="A/Z" aoTocar={ctl.ordenarAZ} />
+      </h3>
+      {cfg.flat ? null : (
+        <div className="grupos-exibicao">
+          <BarraDeEscolha
+            key={e.mode}
+            rotulo="Exibição"
+            opcoes={[
+              ["grouped", "Grupos e subgrupos"],
+              ["complete", "Lista completa"],
+            ]}
+            inicial={e.mode}
+            aoMudar={ctl.exibir}
+          />
+        </div>
+      )}
+      <span className="compras-secao-ponta">
+        <span className="compras-contagem" role="img" aria-label={resumo} title={resumo}>
+          {quantidade}
+        </span>
+      </span>
+    </div>
   );
-});
+}
 
 type PropsDaLinha = {
   ctl: Controle;
@@ -250,44 +277,52 @@ function LinhaDoGrupo({ ctl, item, pai, rotulo, cabecalho }: PropsDaLinha) {
 function Grade({ ctl }: { ctl: Controle }) {
   const e = useLoja(ctl.loja);
   const m = R.montarLista(ctl.cfg, R.lista(ctl.doc(), ctl.chave) || [], e);
-  // A contagem mora no cabeçalho (Rodrigo, 26/11/2026): o parágrafo é do site (fica lá enquanto o cadastro está aberto, como antes).
-  useLayoutEffect(() => {
-    if (ctl.refs.resumo) ctl.refs.resumo.textContent = m.resumo;
-  });
+  // A quantidade no círculo da ponta do cartão: as linhas da lista completa ou os grupos; o resumo vai na dica e no leitor de tela.
+  const quantidade = m.modo === "complete" ? m.linhas.length : (R.lista(ctl.doc(), ctl.chave) || []).length;
   return (
-    <div className="record-grid financial-list" ref={ctl.registrar}>
-      <Fragment key={e.geracao}>
-        {m.modo === "complete"
-          ? m.linhas.map((l) => <LinhaDoGrupo key={l.item.id} ctl={ctl} item={l.item} pai={l.pai} rotulo={l.rotulo} />)
-          : m.grupos.map((g) => (
-              <div className="financial-group" key={g.grupo.id}>
-                <LinhaDoGrupo
-                  ctl={ctl}
-                  item={g.grupo}
-                  pai={null}
-                  rotulo={g.rotulo}
-                  cabecalho={{ aberto: e.expanded.has(g.grupo.id), busca: !!R.normalized(e.query) }}
-                />
-                {g.aberto ? (
-                  <div className="financial-subgroups">
-                    {g.filhos.map((l) => (
-                      <LinhaDoGrupo key={l.item.id} ctl={ctl} item={l.item} pai={l.pai} rotulo={l.rotulo} />
-                    ))}
+    <section
+      className="compras-secao secao-faixa"
+      ref={(n) => {
+        ctl.registrar(n);
+        if (!n) return;
+        ctl.p.ux()?.secaoComFaixa(n);
+        ctl.fixoNoCartao(n.querySelector<HTMLElement>(".compras-secao-ponta")!);
+      }}
+    >
+      <Cartao ctl={ctl} quantidade={quantidade} resumo={m.resumo} />
+      <div className="compras-lista">
+        <div className="record-grid financial-list">
+          <Fragment key={e.geracao}>
+            {m.modo === "complete"
+              ? m.linhas.map((l) => (
+                  <LinhaDoGrupo key={l.item.id} ctl={ctl} item={l.item} pai={l.pai} rotulo={l.rotulo} />
+                ))
+              : m.grupos.map((g) => (
+                  <div className="financial-group" key={g.grupo.id}>
+                    <LinhaDoGrupo
+                      ctl={ctl}
+                      item={g.grupo}
+                      pai={null}
+                      rotulo={g.rotulo}
+                      cabecalho={{ aberto: e.expanded.has(g.grupo.id), busca: !!R.normalized(e.query) }}
+                    />
+                    {g.aberto ? (
+                      <div className="financial-subgroups">
+                        {g.filhos.map((l) => (
+                          <LinhaDoGrupo key={l.item.id} ctl={ctl} item={l.item} pai={l.pai} rotulo={l.rotulo} />
+                        ))}
+                      </div>
+                    ) : null}
                   </div>
-                ) : null}
-              </div>
-            ))}
-        {m.semResultado ? <p>Nenhum resultado encontrado.</p> : null}
-      </Fragment>
-    </div>
+                ))}
+            {m.semResultado ? <p>Nenhum resultado encontrado.</p> : null}
+          </Fragment>
+        </div>
+      </div>
+    </section>
   );
 }
 
 export function Lista({ ctl }: { ctl: Controle }) {
-  return (
-    <>
-      <Topo ctl={ctl} />
-      <Grade ctl={ctl} />
-    </>
-  );
+  return <Grade ctl={ctl} />;
 }

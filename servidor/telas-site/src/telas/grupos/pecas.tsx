@@ -1,5 +1,6 @@
 import {
   Children,
+  useState,
   cloneElement,
   isValidElement,
   useLayoutEffect,
@@ -58,7 +59,7 @@ export function Caixa({
   caixaRef,
   ...resto
 }: {
-  tag?: "div" | "section" | "form" | undefined;
+  tag?: "div" | "section" | "form" | "fieldset" | undefined;
   className?: string | undefined;
   pecas: Peca[];
   caixaRef?: Ref<HTMLElement> | undefined;
@@ -87,6 +88,256 @@ export function Caixa({
     </Tag>
   );
 }
+
+/* ===================== Padrão de referência (Novo cliente, Rodrigo 13/12/2026) ===================== */
+// As mesmas classes que dist/compras/ui.js monta (campo, campoEmBarra, barraDeEscolha, quadroSituacao) e o CSS de compras.css: o
+// quadro com o título (legend), a linha com o ícone e o nome dentro do campo, a barra de escolha e a chave na ponta direita.
+
+type UXdoSite = { iconeDoCampo?: (rotulo: string) => string };
+/** O ícone da linha pelo nome do campo (U.iconeDoCampo), como o iconarLinhas poria. */
+export const IconeDoCampo = ({ de }: { de: string }) => {
+  const U = (window as unknown as { CicluzComprasUI?: UXdoSite }).CicluzComprasUI;
+  const d = U?.iconeDoCampo ? U.iconeDoCampo(de) : "";
+  return (
+    <span
+      className="compras-campo-icone"
+      aria-hidden="true"
+      dangerouslySetInnerHTML={{ __html: '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + "</svg>" }}
+    />
+  );
+};
+
+/** O quadro do cadastro com o título (fieldset.compras-fieldset > legend). */
+export const QuadroDoCadastro = ({
+  titulo,
+  pecas,
+  caixaRef,
+}: {
+  titulo: string;
+  pecas: Peca[];
+  caixaRef?: Ref<HTMLElement> | undefined;
+}) => (
+  <Caixa
+    tag="fieldset"
+    className="compras-fieldset compras-largo"
+    caixaRef={caixaRef}
+    pecas={[<legend key="titulo">{titulo}</legend>, ...pecas]}
+  />
+);
+
+/** Linha com um campo (U.campo): ícone, nome e o campo, que recebe o nome acessível. Tocar na linha leva ao campo. */
+export function Campo({
+  rotulo,
+  iconeDe,
+  children,
+  rotuloDoCampo,
+  depois,
+  hidden,
+}: {
+  rotulo: string;
+  iconeDe?: string | undefined;
+  rotuloDoCampo?: string | undefined;
+  children: ReactElement<Record<string, unknown>>;
+  depois?: ReactNode | undefined;
+  hidden?: boolean | undefined;
+}) {
+  const campo = Children.only(children);
+  return (
+    <label className={"compras-campo" + (depois ? " compras-linha-com-nota" : "")} hidden={hidden}>
+      <IconeDoCampo de={iconeDe ?? rotulo} />
+      <span className="compras-rotulo">{rotulo}</span>
+      {cloneElement(campo, { "aria-label": rotuloDoCampo ?? rotulo.replace(" *", "") })}
+      {depois}
+    </label>
+  );
+}
+
+/** Linha com controles prontos (div.compras-campo): o "Aplicar aos subgrupos", a prévia do Identificador. */
+export function LinhaDoCadastro({
+  rotulo,
+  iconeDe,
+  icone,
+  className,
+  children,
+}: {
+  rotulo: ReactNode;
+  iconeDe?: string | undefined;
+  /** No lugar do ícone pelo nome (ex.: o selo da prévia). */
+  icone?: ReactNode | undefined;
+  className?: string | undefined;
+  children?: ReactNode | undefined;
+}) {
+  return (
+    <div className={"compras-campo" + (className ? " " + className : "")}>
+      {icone ?? <IconeDoCampo de={iconeDe ?? String(rotulo)} />}
+      <span className="compras-rotulo">{rotulo}</span>
+      {children}
+    </div>
+  );
+}
+
+/** Uma opção da barra: [valor, nome] e, quando o nome é longo, o texto curto da barra. */
+export type OpcaoDaBarra = [string, string] | [string, string, string];
+
+/**
+ * Barra de escolha (U.barraDeEscolha, Rodrigo 13/12/2026): pílula cinza de 30 com as opções lado a lado; a marca na cor da origem anda
+ * até a escolhida e cada opção fica na cor ao passar o mouse. O <select> escondido continua sendo a fonte do valor (quem lê .value e
+ * ouve "change" não muda); a barra só escreve nele.
+ */
+export function BarraDeEscolha({
+  rotulo,
+  opcoes,
+  inicial,
+  aoMudar,
+  selectRef,
+}: {
+  rotulo: string;
+  opcoes: OpcaoDaBarra[];
+  inicial: string;
+  aoMudar?: ((valor: string) => void) | undefined;
+  selectRef?: ((n: HTMLSelectElement | null) => void) | undefined;
+}) {
+  const [valor, setValor] = useState(() => (opcoes.some(([v]) => v === inicial) ? inicial : ""));
+  const barra = useRef<HTMLDivElement>(null);
+  const sel = useRef<HTMLSelectElement | null>(null);
+  useLayoutEffect(() => {
+    const b = barra.current!;
+    const pintar = () => {
+      const o = b.querySelector<HTMLElement>('.compras-barra-opcao[aria-checked="true"]');
+      if (!o) return;
+      b.style.setProperty("--marca-y", o.offsetTop + "px");
+      b.style.setProperty("--marca-x", o.offsetLeft + "px");
+      b.style.setProperty("--marca-w", o.offsetWidth + "px");
+    };
+    pintar();
+    if (!window.ResizeObserver) return;
+    const obs = new ResizeObserver(pintar);
+    obs.observe(b);
+    return () => obs.disconnect();
+  }, [valor]);
+  const escolher = (v: string) => {
+    if (v === sel.current!.value) return;
+    sel.current!.value = v;
+    setValor(v);
+    sel.current!.dispatchEvent(new Event("change", { bubbles: true }));
+    aoMudar?.(v);
+  };
+  const marcada = opcoes.some(([v]) => v === valor);
+  return (
+    <>
+      <div className="compras-barra-escolha" role="radiogroup" aria-label={rotulo} ref={barra}>
+        <span className="compras-barra-marca" aria-hidden="true" hidden={!marcada} />
+        {opcoes.map(([v, nome, curto]) => (
+          <button
+            key={v}
+            type="button"
+            className="compras-barra-opcao"
+            role="radio"
+            data-valor={v}
+            aria-checked={v === valor}
+            aria-label={curto ? nome : undefined}
+            onClick={() => escolher(v)}
+          >
+            {curto || nome}
+          </button>
+        ))}
+      </div>
+      <select
+        hidden
+        tabIndex={-1}
+        aria-hidden="true"
+        defaultValue={marcada ? valor : ""}
+        ref={(n) => {
+          // Valor que não é opção: o select fica sem escolha, como o select de antes (lê "").
+          if (n && n !== sel.current && !opcoes.some(([v]) => v === inicial)) n.value = inicial;
+          sel.current = n;
+          selectRef?.(n);
+        }}
+      >
+        {opcoes.map(([v, nome]) => (
+          <option key={v} value={v}>
+            {nome}
+          </option>
+        ))}
+      </select>
+    </>
+  );
+}
+
+/** Linha do cadastro com a barra de escolha (U.campoEmBarra): ícone e nome em cima, a barra de ponta a ponta embaixo. */
+export const CampoEmBarra = ({
+  rotulo,
+  iconeDe,
+  ...barra
+}: Parameters<typeof BarraDeEscolha>[0] & { iconeDe?: string | undefined }) => (
+  <div className="compras-campo compras-campo-barra">
+    <IconeDoCampo de={iconeDe ?? rotulo} />
+    <span className="compras-rotulo">{rotulo}</span>
+    <BarraDeEscolha rotulo={rotulo} {...barra} />
+  </div>
+);
+
+/** Linha com a chave Ativo/Inativo ou Sim/Não (U.quadroSituacao): nome à esquerda, a chave a 12 da lateral direita do quadro. */
+export function Situacao({
+  rotulo,
+  rotuloDaChave,
+  ligado,
+  textos,
+  aoTocar,
+  title,
+  dica,
+}: {
+  rotulo: string;
+  rotuloDaChave?: string | undefined;
+  ligado: boolean;
+  textos: [string, string];
+  aoTocar: () => void;
+  title?: string | undefined;
+  dica?: string | undefined;
+}) {
+  return (
+    <div className="account-status compras-situacao-quadro">
+      <span>
+        <IconeDoCampo de={rotulo} />
+        {rotulo}
+      </span>
+      <Interruptor rotulo={rotuloDaChave ?? rotulo} ligado={ligado} textos={textos} aoTocar={aoTocar} title={title} />
+      {dica ? <small className="profiles-note">{dica}</small> : null}
+    </div>
+  );
+}
+
+const X = "m6 6 12 12M18 6 6 18";
+const CHECK = "m5 12 4 4L19 6";
+/** Botão do rodapé no padrão do Novo cliente (standard-form-action com o círculo): Cancelar (círculo à esquerda) e Salvar. */
+export function BotaoDoRodape({ tipo, onClick }: { tipo: "cancelar" | "salvar"; onClick?: (() => void) | undefined }) {
+  const salvar = tipo === "salvar";
+  return (
+    <button
+      type={salvar ? "submit" : "button"}
+      className={
+        salvar
+          ? "btn standard-form-action footer-save-accent acao-com-circulo"
+          : "btn ghost standard-form-action footer-cancel-accent acao-com-circulo"
+      }
+      onClick={onClick}
+    >
+      {salvar ? "Salvar" : "Cancelar"}
+      <svg className="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d={salvar ? CHECK : X} />
+      </svg>
+    </button>
+  );
+}
+
+/**
+ * Bloco nas linhas da Transferência dentro do cadastro no padrão de referência (horário, equipamento e fechamento do subgrupo de
+ * vendas, Taxas da bandeira, máquinas e custos da operadora): as regras delas moram no escopo .transferencia-tela; o título e o
+ * quadro seguem o do cadastro (compras.css, "Bloco de linhas no padrão").
+ */
+export const BlocoDeLinhas = ({ children }: { children: ReactNode }) => (
+  <div className="transferencia-tela transferencia-corpo">{children}</div>
+);
 
 /** Seção com o título (secao). */
 export const Secao = ({

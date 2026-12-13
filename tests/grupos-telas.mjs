@@ -184,7 +184,8 @@ const conteudo = (s) => s.locator('#sector-content');
 const linhas = (s) => conteudo(s).locator('.account-list-row');
 /** Cada linha da lista: selo | nome (com a contagem) | situação. */
 const textoDasLinhas = (s) => linhas(s).evaluateAll((ls) => ls.map((l) => [l.querySelector('.card-inherited-icon')?.textContent.trim() || (l.querySelector('.card-inherited-icon img') ? 'img' : l.querySelector('.card-inherited-icon svg') ? 'svg' : ''), l.querySelector('b').textContent.replace(/\s+/g, ' ').trim(), l.querySelector('.account-list-state').textContent].join(' | ')));
-const resumo = (s) => s.evaluate(() => document.querySelector('#sector-view .financial-list-summary')?.textContent || '');
+/** O resumo da lista: a dica do círculo da quantidade no cartão de cima (padrão de referência, 13/12/2026). */
+const resumo = (s) => s.evaluate(() => document.querySelector('#sector-view .secao-faixa .compras-contagem')?.getAttribute('aria-label') || '');
 const titulo = (s) => s.evaluate(() => document.getElementById('sector-title').textContent);
 const caminho = (s) => s.evaluate(() => document.getElementById('sector-path').textContent);
 async function abrir(s, chave) {
@@ -192,15 +193,19 @@ async function abrir(s, chave) {
   await s.waitForFunction(() => document.querySelector('#sector-view.show #sector-content .record-grid, #sector-view.show #sector-content .financial-list'));
   await s.waitForTimeout(150);
 }
-/** Botão do cabeçalho pelo rótulo (o site leva o "+ Novo grupo" e a busca para lá). */
-const cabecalho = (s, rotulo) => vista(s).locator('.head').locator(`button[aria-label="${rotulo}"]`);
+/** Botão da lista pelo rótulo: no padrão de referência (13/12/2026) ficam no cartão de cima, não mais no cabeçalho. */
+const cabecalho = (s, rotulo) => vista(s).locator(`.secao-faixa button[aria-label="${rotulo}"]`);
 const tocar = (loc) => loc.first().evaluate((b) => b.click()).then(() => new Promise((r) => setTimeout(r, 80)));
 const editor = (s) => conteudo(s).locator('form.account-editor');
-/** A linha do quadro pelo rótulo (sem o asterisco). */
-const linhaDe = (s, rotulo) => editor(s).locator('.transferencia-linha').filter({ has: s.locator('.transferencia-linha-rotulo', { hasText: new RegExp('^' + rotulo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '( \\*)?$') }) }).first();
+/** A linha do quadro pelo rótulo (sem o asterisco): as do padrão de referência (Dados, Identificador) e as da Transferência (Taxas, operadora). */
+const LINHA = ':is(.transferencia-linha, .compras-campo, .compras-fieldset > .account-status)';
+const ROTULO = ':is(.transferencia-linha-rotulo, .compras-rotulo, span:first-child:has(> .compras-campo-icone))'; // o último: o nome da linha da chave (U.quadroSituacao)
+/** Títulos dos quadros: o legend do quadro do cadastro e o título dos blocos de linhas. */
+const TITULO = ':is(fieldset.compras-fieldset > legend, .transferencia-secao-titulo)';
+const linhaDe = (s, rotulo) => editor(s).locator(LINHA).filter({ has: s.locator(ROTULO, { hasText: new RegExp('^' + rotulo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '( \\*)?$') }) }).first();
 const campo = (s, rotulo) => linhaDe(s, rotulo).locator('input, textarea').first();
-/** Escolha curta em botões (chipsDoSelect): toca no botão com o texto. */
-const chip = (s, rotulo, texto) => linhaDe(s, rotulo).locator('.compras-chip', { hasText: texto }).first().click();
+/** Escolha curta: a barra de escolha (padrão de referência) ou os botões ovais (chipsDoSelect, nos custos); toca na opção com o texto. */
+const chip = (s, rotulo, texto) => linhaDe(s, rotulo).locator(':is(.compras-barra-opcao, .compras-chip)', { hasText: texto }).first().click();
 async function escolher(s, raiz, rotulo, nomes, varios = false) {
   const abre = raiz.locator(`.compras-escolha-abre[aria-label="${rotulo}"]`).first();
   if ((await abre.getAttribute('aria-expanded')) !== 'true') await abre.click();
@@ -209,7 +214,8 @@ async function escolher(s, raiz, rotulo, nomes, varios = false) {
   // Lista em níveis: o botão redondo abre todos os grupos.
   if (await linha.locator('.escolha-expandir[aria-expanded=false]').count()) await linha.locator('.escolha-expandir').click();
   for (const n of [].concat(nomes)) await linha.locator('.compras-escolha-lista .compras-hier-linha', { has: s.locator('b', { hasText: new RegExp('^' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }) }).first().click();
-  if (varios) await abre.click();
+  // No cadastro no padrão de referência a lista abre na folha que sobe de baixo: o check fecha a escolha de vários.
+  if (varios) { const ok = linha.locator('.compras-folha:not([hidden]) .compras-folha-botao.confirmar'); if (await ok.count()) await ok.first().click(); else await abre.click(); }
 }
 const chaveSituacao = (s, rotulo) => linhaDe(s, rotulo).locator('.account-status-switch').first();
 async function salvar(s) {
@@ -308,7 +314,7 @@ try {
     await s.waitForTimeout(60);
   }
   async function exibir(s, valor) {
-    await vista(s).locator('select[aria-label="Exibição"]').evaluate((x, v) => { x.value = v; x.dispatchEvent(new Event('change', { bubbles: true })); }, valor);
+    await vista(s).locator(`.grupos-exibicao .compras-barra-opcao[data-valor="${valor}"]`).evaluate((b) => b.click());
     await s.waitForTimeout(60);
   }
   const linhaPeloNome = (s, nome) => linhas(s).filter({ has: s.locator('b', { hasText: nome }) }).first();
@@ -362,7 +368,7 @@ try {
   // Novo grupo: 3 caracteres e cor.
   await tocar(cabecalho(s, 'Novo grupo'));
   await editor(s).waitFor();
-  igual([await titulo(s), await editor(s).locator('.transferencia-secao-titulo').allTextContents()], ["Cadastro do grupo",["Dados do grupo","Identificador"]], 'C1 novo grupo: título e seções');
+  igual([await titulo(s), await editor(s).locator(TITULO).allTextContents()], ["Cadastro do grupo",["Dados do grupo","Identificador"]], 'C1 novo grupo: título e seções');
   guardar('vendas-novo.html', await vista(s).evaluate((n) => n.outerHTML));
   await campo(s, 'Nome do grupo').fill('caixa pdv');
   await salvar(s);
@@ -382,11 +388,11 @@ try {
   // Novo subgrupo pelo + da linha: horário, fechamento às cegas.
   await linhaPeloNome(s, 'Caixa PDV').locator('.financial-add-child').click();
   await editor(s).waitFor();
-  igual([await titulo(s), await editor(s).locator('.transferencia-secao-titulo').allTextContents(), limpo(await editor(s).locator('.financial-parent-context').textContent())], ["Cadastro do subgrupo",["Dados do subgrupo","Identificador","Horário de funcionamento","Dados do equipamento","Fechamento do caixa"],"Grupo: Caixa PDV"], 'C1 novo subgrupo: título, seções e o grupo');
+  igual([await titulo(s), await editor(s).locator(TITULO).allTextContents(), limpo(await editor(s).locator('.financial-parent-context').textContent())], ["Cadastro do subgrupo",["Dados do subgrupo","Identificador","Horário de funcionamento","Dados do equipamento","Fechamento do caixa"],"Grupo: Caixa PDV"], 'C1 novo subgrupo: título, seções e o grupo');
   guardar('vendas-subgrupo-novo.html', await vista(s).evaluate((n) => n.outerHTML));
   await campo(s, 'Nome do subgrupo').fill('3m');
   await escolher(s, editor(s), 'Horário de funcionamento', 'Loja Teste');
-  igual(await editor(s).locator('.transferencia-secao').filter({ hasText: 'Horário de funcionamento' }).first().evaluate((n) => n.textContent.replace(/\s+/g, ' ').trim()), "Horário de funcionamentoNovo horárioHorário de funcionamentoLTELoja TesteSeg a Sex 06:00–20:00LTELoja TesteSeg a Sex 06:00–20:00Este horário vale para a Abertura de Caixa. Os caixas PDV nascem com as faixas de Seg a Sex, Sáb e Feriado copiadas de Horários Empresa; para mudar, edite o horário aqui. Sem horário escolhido, vale o de Configurações › Empresa › Horários Empresa para o dia da semana.Faixa 1DiasSegTerQuaQuiSexSábDomFerAbre às06:00Fecha às20:00", 'C1 o horário escolhido mostra as faixas');
+  igual(await editor(s).locator('.transferencia-secao').filter({ hasText: 'Horário de funcionamento' }).first().evaluate((n) => n.textContent.replace(/\s+/g, ' ').trim()), "Horário de funcionamentoNovo horárioHorário de funcionamentoLTELoja TesteSeg a Sex 06:00–20:00Este horário vale para a Abertura de Caixa. Os caixas PDV nascem com as faixas de Seg a Sex, Sáb e Feriado copiadas de Horários Empresa; para mudar, edite o horário aqui. Sem horário escolhido, vale o de Configurações › Empresa › Horários Empresa para o dia da semana.Horário de funcionamentoLTELoja TesteSeg a Sex 06:00–20:00Faixa 1DiasSegTerQuaQuiSexSábDomFerAbre às06:00Fecha às20:00", 'C1 o horário escolhido mostra as faixas');
   await chaveSituacao(s, 'Fechamento às cegas?').click();
   await salvar(s);
   igual(semId((await doc(s)).vendas.find((g) => g.id === 'vnd-t1').children.at(-1)), {"id":"novo-1","identityMode":"icon","sigla":"","color":"#eab308","name":"3M","active":true,"icon":0,"document":"","computerId":"","horarioId":"hf-t1","patrimonioId":"","nomeHistorico":"","aCegas":false}, 'C1 subgrupo novo com horário e Normal');
@@ -422,7 +428,7 @@ try {
   await buscar(s, 'Buscar tipo de venda', '');
   await tocar(cabecalho(s, 'Adicionar tipo'));
   await editor(s).waitFor();
-  igual([await titulo(s), await editor(s).locator('.transferencia-secao-titulo').allTextContents()], ["Cadastro de tipo de venda",["Dados de tipo de venda","Identificador"]], 'C2 novo tipo: título e seções');
+  igual([await titulo(s), await editor(s).locator(TITULO).allTextContents()], ["Cadastro de tipo de venda",["Dados de tipo de venda","Identificador"]], 'C2 novo tipo: título e seções');
   await campo(s, 'Nome do Tipo de Venda').fill('x - teste (abc)');
   await salvar(s);
   igual(semId((await doc(s))['tipos-venda'].at(-1)), {"id":"novo-1","identityMode":"icon","sigla":"","color":"#eab308","name":"X - Teste (ABC)","active":true,"icon":0,"document":"","children":[]}, 'C2 novo tipo gravado (nome formatado, parênteses em maiúsculas)');
@@ -440,7 +446,7 @@ try {
   igual([await titulo(s), await campo(s, 'Nome do Tipo de Venda').inputValue()], ["Cadastro de tipo de venda","C - Credito (VND/TRANS)"], 'C3 o botão "Tipo:" abre o Tipo de Venda');
   await abrir(s, 'bandeiras');
   await editar(s, 'Visa Credito');
-  igual([await titulo(s), await editor(s).locator('.transferencia-secao-titulo').allTextContents(), await editor(s).locator('.fee-rule-quadro').count()], ["Cadastro de bandeira",["Dados de bandeira","Identificador","Taxas","Associações","Associações"],2], 'C3 editar bandeira: seções e as 2 taxas');
+  igual([await titulo(s), await editor(s).locator(TITULO).allTextContents(), await editor(s).locator('.fee-rule-quadro').count()], ["Cadastro de bandeira",["Dados de bandeira","Identificador","Taxas","Associações","Associações"],2], 'C3 editar bandeira: seções e as 2 taxas');
   guardar('bandeira-editar.html', await vista(s).evaluate((n) => n.outerHTML));
   const taxaQ = (s, i) => editor(s).locator('.fee-rule-quadro').nth(i);
   const assocQ = (s, i) => editor(s).locator('.compras-associacoes').nth(i);
@@ -629,7 +635,7 @@ try {
   igual([await titulo(s), await resumo(s), await textoDasLinhas(s)], ["VND - Computadores","1 grupos · 2 itens na lista completa",["svg | VND Computadores2 itens | Ativo"]], 'C5 computadores');
   await linhaPeloNome(s, 'Computadores').locator('.financial-add-child').click();
   await editor(s).waitFor();
-  igual([await titulo(s), await editor(s).locator('.transferencia-linha-rotulo').allTextContents()], ["Cadastro do computador",["Nome do computador *","Situação do computador","Tipo","Nome do grupo","Estilo"]], 'C5 novo computador: campos');
+  igual([await titulo(s), await editor(s).locator(ROTULO).allTextContents()], ["Cadastro do computador",["Nome do computador *","Situação do computador","Tipo","Nome do grupo","Estilo"]], 'C5 novo computador: campos');
   await campo(s, 'Nome do computador').pressSequentially('tnp-pc-cxpdv-9');
   igual(await campo(s, 'Nome do computador').inputValue(), 'TNP-PC-CXPDV-9', 'C5 o nome do computador vai em maiúsculas ao digitar');
   await editor(s).locator('button.account-icon-dot[title="Notebook"]').evaluate((b) => b.click());
@@ -643,9 +649,9 @@ try {
   igual(await textoDasLinhas(s), ["DES | DES Aluguel - Loja | Ativo","DES | DES Aluguel - Depósito | Inativo","DES | DES Desp. Bancárias | Ativo","DES | DES DESP. Bancárias - Tarifas | Ativo","DES | DES DESP. Bancárias - Taxas de Cartão | Ativo","DES | DES Energia | Ativo"], 'C6 lista completa (lançamento direto no grupo)');
   await exibir(s, 'grouped');
   await editar(s, 'Aluguel');
-  igual(await editor(s).locator('.transferencia-linha-rotulo').allTextContents(), ["Nome do grupo *","Referência documental","Referência de Custo","Aplicar aos subgrupos","Situação do grupo","Tipo","Aluguel","Estilo"], 'C6 editar grupo: campos');
+  igual(await editor(s).locator(ROTULO).allTextContents(), ["Nome do grupo *","Referência documental","Referência de Custo","Aplicar aos subgrupos","Situação do grupo","Tipo","Aluguel","Estilo"], 'C6 editar grupo: campos');
   await chip(s, 'Referência de Custo', 'R$ FIXO / DES - VARIÁVEL');
-  igual(limpo(await editor(s).locator('.transferencia-linha', { hasText: 'Aplicar aos subgrupos' }).textContent()), "Aplicar aos subgrupos2 subgrupos podem receber esta Referência.", 'C6 nota dos subgrupos');
+  igual(limpo(await linhaDe(s, 'Aplicar aos subgrupos').textContent()), "Aplicar aos subgrupos2 subgrupos podem receber esta Referência.", 'C6 nota dos subgrupos');
   await editor(s).locator('button[aria-label="Aplicar esta Referência de Custo a subgrupos deste grupo"]').click();
   const sel = s.locator('dialog[open]');
   await sel.waitFor();
@@ -672,7 +678,7 @@ try {
   igual([await titulo(s), await resumo(s), await textoDasLinhas(s)], ["MER - Grupos de Mercadorias","2 grupos · 2 itens na lista completa",["MER | MER Fab. Própria Prod Final1 item | Ativo","MER | MER Revenda1 item | Ativo"]], 'C7 mercadorias');
   await tocar(cabecalho(s, 'Expandir todos os grupos'));
   await editar(s, 'Pães');
-  igual(await editor(s).locator('.transferencia-linha-rotulo').allTextContents(), ["Nome do subgrupo *","Referência documental","Referência de Custo","Finalidade da mercadoria","Situação do subgrupo","Tipo","Pães","Estilo"], 'C7 subgrupo: campos');
+  igual(await editor(s).locator(ROTULO).allTextContents(), ["Nome do subgrupo *","Referência documental","Referência de Custo","Finalidade da mercadoria","Situação do subgrupo","Tipo","Pães","Estilo"], 'C7 subgrupo: campos');
   await chip(s, 'Finalidade da mercadoria', 'TRANSFORMAÇÃO');
   await salvar(s);
   igual((await doc(s)).mercadorias[0].children[0], {"id":"mer-t1a","name":"Pães","active":true,"icon":0,"purpose":"TRANSFORMAÇÃO","identityMode":"icon","sigla":"Pãe","color":"#22c55e","document":"","valueKind":""}, 'C7 finalidade gravada');
@@ -682,7 +688,7 @@ try {
   igual([await titulo(s), await resumo(s), await textoDasLinhas(s)], ["RET - Grupos de Retiradas","2 grupos · 3 itens na lista completa",["RET | RET Investimento2 itens | Ativo","RET | RET Sócios1 item | Ativo"]], 'C8 retiradas');
   await tocar(cabecalho(s, 'Expandir todos os grupos'));
   await editar(s, 'Elétrico');
-  igual([await editor(s).locator('.transferencia-linha-rotulo').allTextContents(), await chaveSituacao(s, 'Usa no patrimônio?').getAttribute('aria-checked')], [["Nome do subgrupo *","Referência documental","Referência de Custo","Usa no patrimônio?","Situação do subgrupo","Tipo","Elétrico","Estilo"],"true"], 'C8 subgrupo do INVESTIMENTO: Usa no patrimônio');
+  igual([await editor(s).locator(ROTULO).allTextContents(), await chaveSituacao(s, 'Usa no patrimônio?').getAttribute('aria-checked')], [["Nome do subgrupo *","Referência documental","Referência de Custo","Usa no patrimônio?","Situação do subgrupo","Tipo","Elétrico","Estilo"],"true"], 'C8 subgrupo do INVESTIMENTO: Usa no patrimônio');
   await chaveSituacao(s, 'Usa no patrimônio?').click();
   await salvar(s);
   igual((await doc(s)).retiradas[0].children[0], {"id":"ret-g0s0","name":"Elétrico","active":true,"icon":0,"identityMode":"icon","sigla":"ELÉ","color":"#2563eb","document":"","valueKind":"","usaPatrimonio":false}, 'C8 usaPatrimonio gravado');
