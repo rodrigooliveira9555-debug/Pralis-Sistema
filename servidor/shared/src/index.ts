@@ -64,3 +64,5 @@ export * as Ponto from "./dp/ponto.ts";
 export * as PlanoCargos from "./dp/plano-cargos.ts";
 // WhatsApp pela Evolution (TESTE, 10/12/2026): regras, contratos e leitura do webhook.
 export * as Whatsapp from "./whatsapp.ts";
+// VND - Clientes no servidor (P-71, 12/12/2026): registro (Zod) e regras do cadastro e do contrato do cliente.
+export * as Clientes from "./clientes.ts";

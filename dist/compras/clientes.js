@@ -2,8 +2,11 @@
  * VND - Clientes (Entradas › Vendas › Cadastros Geral), 17/11/2026.
  * Quatro modalidades no mesmo registro: Pessoa Física ou Jurídica × Cadastro Simples (uma página) ou Completo (etapas).
  * Os dois controles são o mesmo quadro da "Situação do fornecedor" (interruptor com texto ao lado), exclusivos entre si.
- * Dados: cicluz-compras-v1 → clientes (mesmo armazenamento e transação de Fornecedores; sem backend novo). Os campos de
- * cada tipo ficam guardados no registro: trocar de tipo ou de modalidade nunca apaga nada, e salvar só grava o que está em uso.
+ * Dados: com login, no servidor (/api/clientes, pela ponte window.CicluzClientesServidor do bundle React; P-71 passo 2, 13/12/2026);
+ * sem login (revisão local), no documento cicluz-compras-v1 → clientes, como antes. Os campos de cada tipo ficam guardados no
+ * registro: trocar de tipo ou de modalidade nunca apaga nada, e salvar só grava o que está em uso.
+ * Dados pessoais (CPF, WhatsApp, e-mail, razão social, pessoais, responsável): só quem o administrador liberou os vê (Rodrigo,
+ * 13/12/2026); o servidor nem os manda para os outros. Quem cadastra digita, mas depois de gravado não vê nem edita o cliente.
  * Só informação cadastral: nada aqui gera cobrança, pagamento, cobrança recorrente ou sorteio.
  */
 (function () {
@@ -35,7 +38,53 @@
   const nomeDe = (lista, id) => (lista.find(([x]) => x === id) || [])[1] || '';
   const ICONE_PF = '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0"/>';
   const ICONE_PJ = '<path d="M4 21V5h10v16M14 9h6v12M8 9h2M8 13h2M8 17h2"/>';
-  const clientes = () => (Array.isArray(S.dados.clientes) ? S.dados.clientes : []);
+  /*
+   * Clientes no servidor (com login). O documento cicluz-compras-v1 só é lido para a cópia do aparelho (administrador, idempotente)
+   * e fica como estava: a limpeza dele espera o Rodrigo liberar. Nada de cliente é guardado no aparelho no modo servidor.
+   */
+  const SV = () => (window.CicluzClientesServidor && window.CicluzClientesServidor.conectado() ? window.CicluzClientesServidor : null);
+  const doServidor = { lista: null, erro: '', carregando: false, podeCadastrar: false, podeVer: false, soNoAparelho: 0 };
+  const OCULTO = 'Oculto (só com autorização do administrador)';
+  // Linha da lista do servidor no formato que a tela já usa (nome da PJ no nome fantasia; nunca a razão social).
+  const daLista = (x) => ({
+    id: x.id, tipoPessoa: x.tipoPessoa, cadastro: x.cadastro, situacao: x.situacao, versao: x.versao, doServidor: true,
+    ...(x.tipoPessoa === 'juridica' ? { nomeFantasia: x.nome } : { nome: x.nome }),
+    whatsapp: x.whatsappOculto ? 'Oculto' : (x.whatsapp || ''), email: x.emailOculto ? 'Oculto' : (x.email || ''),
+    ...(x.recebido ? { statusCadastro: 'recebido' } : {}),
+  });
+  const clientesDoAparelho = () => (Array.isArray(S.dados.clientes) ? S.dados.clientes : []);
+  const clientes = () => (SV() ? (doServidor.lista || []) : clientesDoAparelho());
+  /** Para a visualização: os campos que o servidor não mandou aparecem como "Oculto" (nada disso volta ao servidor). */
+  function comOcultos(c, ocultos) {
+    const x = { ...c };
+    (ocultos || []).forEach((k) => {
+      if (k === 'endereco') x.endereco = { logradouro: OCULTO };
+      else if (k === 'representante') x.representante = { nome: OCULTO };
+      else if (k !== 'representacao' && k !== 'financeiro') x[k] = OCULTO;
+    });
+    return x;
+  }
+  async function carregarDoServidor() {
+    const sv = SV(); if (!sv) return;
+    doServidor.carregando = true; doServidor.erro = '';
+    try {
+      let r = await sv.listar();
+      const noAparelho = clientesDoAparelho();
+      const faltam = noAparelho.filter((c) => c && c.id && !r.clientes.some((x) => x.id === c.id));
+      // Cópia do aparelho: o administrador leva o que o servidor ainda não tem (de novo, se um aparelho cadastrou no documento depois).
+      if (sv.ehAdministrador() && noAparelho.length && (faltam.length || (await sv.estadoDaCopia()).situacao !== 'concluida')) {
+        await sv.copiarDoAparelho(noAparelho);
+        r = await sv.listar();
+      }
+      doServidor.soNoAparelho = noAparelho.filter((c) => c && c.id && !r.clientes.some((x) => x.id === c.id)).length;
+      doServidor.lista = r.clientes.map(daLista); doServidor.podeCadastrar = r.podeCadastrar; doServidor.podeVer = r.podeVerDadosPessoais;
+    } catch (e) {
+      // Nunca uma lista vazia no lugar do erro (alguém cadastraria de novo e duplicaria).
+      doServidor.lista = null; doServidor.erro = (e && e.mensagem) || 'Não foi possível ler os clientes do servidor.';
+    }
+    doServidor.carregando = false;
+    render();
+  }
 
   /** Resumo do contrato em blocos do cliente (o cliente é o contratante; a sua empresa, a contratada), para a visualização e a revisão. */
   function linhasContrato(c) {
@@ -110,6 +159,16 @@
   /* ---------------------------------------------------------------- Formulário ---------------------------------------------------------------- */
   /** opcoes: { modelo: { tipoPessoa, cadastro }, previa } — a prévia abre o formulário no modelo escolhido e não salva nada. */
   function editarCliente(c, opcoes = {}) {
+    const sv = !opcoes.previa && !opcoes.externo && SV();
+    if (sv) {
+      if (!doServidor.podeCadastrar) return U.avisar('Você não pode cadastrar nem alterar clientes. Peça a permissão ao administrador.');
+      // Da lista vem só o resumo: abre o cadastro inteiro do servidor. Sem a permissão dos dados pessoais, não edita (não os vê).
+      if (c && c.doServidor === true) {
+        if (!doServidor.podeVer) return U.avisar('Para editar um cliente já gravado, peça ao administrador o acesso aos dados pessoais dos clientes. Ativar e desativar continuam liberados.');
+        sv.obter(c.id).then((r) => editarCliente({ ...r.cliente, versao: r.versao }, opcoes), (e) => U.avisar(e.mensagem));
+        return;
+      }
+    }
     let enviado = false; // cadastro enviado pelo link de teste (opcoes.externo): o modelo vem do link e a pessoa não escolhe nada acima do formulário
     U.dialogo({
       titulo: opcoes.previa ? 'Prévia — Novo cliente' : opcoes.externo ? 'Cadastro de cliente' : c ? 'Editar cliente' : 'Novo cliente', aoFechar: () => { if (opcoes.externo && !enviado) window.CicluzConviteLink.sairModoExterno(); }, ...cores(), largo: true, classe: 'compras-form-padrao', rotuloSalvar: 'Salvar Cliente',
@@ -478,6 +537,13 @@
         const faltas = ctx.conferir(); const k = faltas.findIndex(Boolean);
         if (k >= 0) { ctx.ir(k); return faltas[k]; }
         const agora = S.agoraIso();
+        if (sv) {
+          const pedido = c ? sv.editar(c.id, c.versao, { ...dados, id: c.id }) : sv.criar({ id: S.novoId('cl'), situacao: 'ativo', ...dados, criadoEm: agora, atualizadoEm: agora });
+          return pedido.then((r) => {
+            doServidor.lista = null; render();
+            U.avisar('Cliente salvo.' + (r.avisos && r.avisos.length ? ' ' + r.avisos.join(' ') : ''));
+          }, (e) => e.mensagem);
+        }
         const ok = S.transacao((d) => {
           if (!Array.isArray(d.clientes)) d.clientes = [];
           if (c) {
@@ -497,6 +563,10 @@
 
   /* ---------------------------------------------------------------- Visualização e situação ---------------------------------------------------------------- */
   function visualizar(c) {
+    if (c && c.doServidor === true) {
+      SV().obter(c.id).then((r) => visualizar(comOcultos(r.cliente, r.ocultos)), (e) => U.avisar(e.mensagem));
+      return;
+    }
     U.dialogo({
       titulo: 'Cliente — ' + D.nomeCliente(c), ...cores(), largo: true,
       montar: (form) => {
@@ -505,7 +575,10 @@
     });
   }
   function alternarSituacao(c) {
-    const run = () => { const ok = S.transacao((d) => { const x = d.clientes.find((y) => y.id === c.id); x.situacao = c.situacao === 'inativo' ? 'ativo' : 'inativo'; x.atualizadoEm = S.agoraIso(); }); if (ok) render(); return ok ? undefined : 'Não foi possível salvar neste navegador.'; };
+    const sv = c && c.doServidor === true && SV();
+    // No servidor: relê o cadastro e grava só a situação (sem os dados pessoais: o servidor mantém os guardados).
+    const run = sv ? () => sv.obter(c.id).then((r) => sv.editar(c.id, r.versao, { ...r.cliente, situacao: c.situacao === 'inativo' ? 'ativo' : 'inativo' }))
+      .then(() => { doServidor.lista = null; render(); }, (e) => e.mensagem) : () => { const ok = S.transacao((d) => { const x = d.clientes.find((y) => y.id === c.id); x.situacao = c.situacao === 'inativo' ? 'ativo' : 'inativo'; x.atualizadoEm = S.agoraIso(); }); if (ok) render(); return ok ? undefined : 'Não foi possível salvar neste navegador.'; };
     if (c.situacao === 'inativo') run();
     else U.confirmar('Desativar cliente', '"' + D.nomeCliente(c) + '" fica inativo, mas continua cadastrado: nada é apagado.', 'Desativar', run, cores());
   }
@@ -520,10 +593,17 @@
       U.topoDoCartao(tela.view); // mesmo cabeçalho do cadastro, só o principal (Rodrigo, 11/12/2026); liga também o padrão de referência
     }
     tela.ativar();
+    // Com login, relê do servidor a cada abertura.
+    doServidor.lista = null; doServidor.erro = '';
     render();
   }
   function render() {
     if (!tela) return;
+    if (SV() && !doServidor.lista) {
+      if (!doServidor.carregando && !doServidor.erro) carregarDoServidor();
+      tela.body.replaceChildren(U.vazio(doServidor.erro || 'Carregando os clientes…', doServidor.erro ? 'Nada foi gravado. Confira a internet e abra a tela de novo.' : ''));
+      return;
+    }
     const todos = clientes();
     const lista = todos.filter((c) => U.dobrar([D.nomeCliente(c), c.nome, c.razaoSocial, c.nomeFantasia, c.cpf, c.cnpj, c.whatsapp, c.email].join(' ')).includes(U.dobrar(busca)))
       .sort((a, b) => (a.situacao === b.situacao ? 0 : a.situacao === 'inativo' ? 1 : -1) || D.nomeCliente(a).localeCompare(D.nomeCliente(b), 'pt-BR'));
@@ -550,7 +630,8 @@
     }
     // Fixo / Solto na ponta direita do cartão, antes da contagem, o mesmo das etapas, também com a lista vazia (Rodrigo, 13/12/2026).
     if (window.CicluzStepper && CicluzStepper.botaoFixar) { const fixar = CicluzStepper.botaoFixar(sec); ponta.prepend(fixar); requestAnimationFrame(fixar.pintar); }
-    tela.body.replaceChildren(caixa, U.infoDaLista(sec, todos.length + ' cliente(s). Um toque na linha mostra os dados; dois toques abrem o cadastro para editar. Cliente não é excluído: use a seta da linha para desativar.', 'clientes'));
+    const avisoAparelho = SV() && doServidor.soNoAparelho ? doServidor.soNoAparelho + ' cliente(s) cadastrado(s) só neste aparelho ainda não foram para o servidor: peça ao administrador para abrir esta tela. ' : '';
+    tela.body.replaceChildren(caixa, U.infoDaLista(sec, avisoAparelho + todos.length + ' cliente(s). Um toque na linha mostra os dados; dois toques abrem o cadastro para editar. Cliente não é excluído: use a seta da linha para desativar.', 'clientes'));
   }
   function linhaCliente(c, linhas) {
     const nomeC = D.nomeCliente(c) || '(sem nome)'; const inativo = c.situacao === 'inativo';

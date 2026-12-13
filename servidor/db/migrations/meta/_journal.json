@@ -540,6 +540,13 @@
       "when": 1797005830681,
       "tag": "0077_produtos_processos",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1797056740637,
+      "tag": "0078_clientes",
+      "breakpoints": true
     }
   ]
 }

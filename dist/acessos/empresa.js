@@ -564,9 +564,20 @@ if (x.responsaveisDaMatriz) { if (!daMatrizCopia.length) blocos.push(['Quem assi
     return '';
   }
   function excluirEmpresa(x) {
-    const nome = x.nomeFantasia || x.razaoSocial || 'Empresa sem nome';
     const falta = impedimentoDeExcluir(x, todas(), S.dados);
-    if (falta) { U.dialogo({ titulo: 'Não é possível excluir', cor: A.COR, corTexto: A.COR_TEXTO, montar: (form) => { form.append(el('p', null, falta)); } }); return; }
+    const naoPode = (texto) => U.dialogo({ titulo: 'Não é possível excluir', cor: A.COR, corTexto: A.COR_TEXTO, montar: (form) => { form.append(el('p', null, texto)); } });
+    if (falta) { naoPode(falta); return; }
+    // Com login os clientes moram no servidor (P-71): os contratos de cliente são conferidos lá. Sem resposta, não exclui (falha fechada).
+    const sv = window.CicluzClientesServidor;
+    if (!sv || !sv.conectado()) { confirmarExclusao(x); return; }
+    sv.contratosDaEmpresa(x.id).then((r) => {
+      const n = Number(r && r.contratos) || 0;
+      if (n) naoPode('Esta empresa está em ' + n + (n === 1 ? ' contrato de cliente' : ' contratos de cliente') + '. Troque a empresa nesses contratos antes de excluir, ou deixe-a inativa.');
+      else confirmarExclusao(x);
+    }, (e) => naoPode('Não foi possível conferir os contratos de clientes desta empresa' + (e && e.mensagem ? ' (' + e.mensagem + ')' : '') + '. Nada foi excluído.'));
+  }
+  function confirmarExclusao(x) {
+    const nome = x.nomeFantasia || x.razaoSocial || 'Empresa sem nome';
     U.confirmar('Excluir empresa', 'A empresa "' + nome + '" e os assinantes cadastrados nela serão apagados. Não dá para desfazer.', 'Excluir', () => {
       const ok = S.transacao((d) => { const lista = empresasEm(d).filter((y) => y.id !== x.id); d.empresas = lista; delete d.empresa; });
       if (!ok) return 'Não foi possível excluir. Tente de novo.';

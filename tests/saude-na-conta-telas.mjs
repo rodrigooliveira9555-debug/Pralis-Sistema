@@ -182,11 +182,34 @@ try {
   await dialogo.getByRole('button', { name: /Cancelar|Fechar/ }).first().click();
   await fechouDialogo();
 
+  // 7b) Dados pessoais de clientes e fornecedores (Rodrigo, 13/12/2026): o administrador libera na pessoa, na mesma peça da saúde.
+  await abrirTela();
+  await editarConta('Carla DP');
+  const grupoClientes = () => dialogo.getByRole('group', { name: 'Dados pessoais dos clientes' });
+  await grupoClientes().getByRole('button', { name: 'Não vê' }).waitFor();
+  ok(await dialogo.getByRole('group', { name: 'Dados pessoais dos fornecedores' }).isVisible(), 'administrador: vê os grupos dos dados pessoais de clientes e de fornecedores');
+  await grupoClientes().getByRole('button', { name: 'Vê', exact: true }).click();
+  await grupoClientes().getByText('Liberado nesta conta.').waitFor();
+  pedidos.length = 0;
+  await salvar();
+  await fechouDialogo();
+  const put7 = ultimo('PUT', '/usuarios/u-carla/acessos');
+  ok(put7 && put7.corpo.excecoes.clientes_dados_pessoais === true && !('fornecedores_dados_pessoais' in put7.corpo.excecoes), 'administrador: libera só os dados pessoais dos clientes, como ajuste da pessoa');
+
   // 8) Quem monta permissões mas não vê saúde: o grupo não aparece (ninguém libera o que não tem).
   perfil = { ...perfil, usuarioId: 'u-outro', papel: 'usuario', permissoes: ['usuarios_visualizar', 'usuarios_gerenciar', 'permissoes_gerenciar'] };
   await abrirTela();
   await editarConta('Carla DP');
   ok(await grupoSaude().count() === 0, 'sem a permissão de saúde, quem monta permissões não vê o grupo');
+  await dialogo.getByRole('button', { name: /Cancelar|Fechar/ }).first().click();
+  await fechouDialogo();
+
+  // 9) Quem monta permissões e já tem saúde e dados pessoais, mas não é administrador: vê o grupo da saúde, nunca os dos dados pessoais.
+  perfil = { ...perfil, permissoes: [...perfil.permissoes, SAUDE, 'clientes_dados_pessoais'] };
+  await abrirTela();
+  await editarConta('Carla DP');
+  await grupoSaude().getByRole('button', { name: 'Não vê' }).waitFor();
+  ok(await dialogo.getByRole('group', { name: /Dados pessoais/ }).count() === 0, 'só o administrador vê os grupos dos dados pessoais');
 
   await ctx.close();
   ok(erros.length === 0, 'sem erro de JavaScript' + (erros.length ? ': ' + erros.join(' | ') : ''));
