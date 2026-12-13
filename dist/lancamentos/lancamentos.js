@@ -75,11 +75,12 @@
   }
 
   /* ---------------------------------------------------------------- Janela de edição ---------------------------------------------------------------- */
-  const novoItem = () => ({ descricao: '', quantidade: '1', valorUnitario: '', descontoTipo: '', descontoValor: '', descontoTotalTipo: '', descontoTotalValor: '', grupoId: '' });
+  // ajuste e totalInformado (Nova Mercadoria em blocos): '' | 'desconto' | 'acrescimo' e o valor total do item já com o desconto ou o acréscimo; só de tela, viram o desconto no total (R$) ao gravar.
+  const novoItem = () => ({ descricao: '', quantidade: '1', valorUnitario: '', descontoTipo: '', descontoValor: '', descontoTotalTipo: '', descontoTotalValor: '', grupoId: '', ajuste: '', totalInformado: '' });
   const itemDeApi = (i) => ({
     descricao: i.descricao, quantidade: R.apiParaDinheiro(i.quantidade), valorUnitario: R.apiParaDinheiro(i.valorUnitario),
     descontoTipo: i.descontoTipo || '', descontoValor: R.apiParaDinheiro(i.descontoValor), descontoTotalTipo: i.descontoTotalTipo || '',
-    descontoTotalValor: R.apiParaDinheiro(i.descontoTotalValor), grupoId: i.grupoId || '',
+    descontoTotalValor: R.apiParaDinheiro(i.descontoTotalValor), grupoId: i.grupoId || '', ajuste: i.descontoTipo || i.descontoTotalTipo ? 'desconto' : '', totalInformado: '',
   });
   const itensParaApi = (itens) => itens.map((i) => ({
     descricao: i.descricao.trim(), quantidade: R.numeroParaApi(i.quantidade, 3), valorUnitario: R.numeroParaApi(i.valorUnitario, 4) ?? '0',
@@ -98,7 +99,9 @@
     const C = CATEGORIAS[cat]; const criando = !lanc; const retirada = cat === 'retiradas';
     // Nova Mercadoria em 4 blocos (Rodrigo, 14/12/2026): Anexar, Pagamento, Fornecedor e Produtos. As outras categorias seguem como estavam.
     const emBlocos = cat === 'mercadorias';
-    const TIPOS_DOC = [['produto', 'Produto'], ['servico', 'Serviço'], ['ambos', 'Prod. + Serviço']]; const FORMAS = [['avista', 'À vista'], ['prazo', 'A prazo']];
+    const TIPOS_DOC = [['produto', 'Produto'], ['ambos', 'Prod. + Serviço']]; // na Mercadoria só estas duas (Rodrigo, 14/12/2026); a Despesa terá Serviço e Serviço + Produto
+    const texto2 = (centavos) => Math.floor(centavos / 100) + ',' + String(centavos % 100).padStart(2, '0'); const pct = (parte, todo) => (todo > 0 ? (parte / todo * 100).toFixed(2).replace('.', ',') + '%' : '—');
+    const centavosDe = (txt) => { const v = R.dinheiroParaApi(txt); return v ? R.paraCentavos(v) : null; }; const FORMAS = [['avista', 'À vista'], ['prazo', 'A prazo']];
     const barraSolta = (sel, nome) => { const b = U.barraDeEscolha(sel); b.classList.add('barra-24'); b.setAttribute('aria-label', nome); return b; };
     // Barra de 24 na frente do nome (Rodrigo, 14/12/2026): escolhido, o nome encolhe e a escolha aparece embaixo dele (como no campo preenchido);
     // tocar de novo na opção marcada desmarca (desmarca = true): o nome volta a ficar grande e a barra toda cinza.
@@ -115,7 +118,7 @@
     const itens = (lanc && lanc.itens ? lanc.itens : []).map(itemDeApi);
     const estado = { discriminar: itens.length > 0, itens, descontoTipo: (lanc && lanc.descontoGeralTipo) || '', descontoValor: lanc ? R.apiParaDinheiro(lanc.descontoGeralValor) : '', linhaComErro: null };
     let reabrir = false; let criarNova = false;
-    let anexar = null; let fotoA = null; let fotoB = null; let credorEscolhido = null;
+    let anexar = null; let fotoA = null; let fotoB = null; let credorEscolhido = null; let divergencia = () => '';
     // Registro antigo com conta ou grupo que saiu da lista: continua aparecendo para não perder o vínculo.
     const comAtual = (lista, v) => (v && !lista.some(([x]) => x === v) ? [...lista, [v, v]] : lista);
     // Escolha de arquivo: a linha mostra o nome do arquivo e, na ponta, o redondo que abre o seletor. O input escondido vai no quadro, fora da linha.
@@ -144,11 +147,12 @@
         /* Campos */
         // Nos blocos: a chave "Juros / Encargos" (Sim / Não) e, com Sim, a escolha R$ ou %. Para quem lê (.value), sem juros continua ''.
         let jurosLigado = Boolean(lanc && lanc.jurosTipo);
-        const jurosSel = seletor(TIPOS, (lanc && lanc.jurosTipo) || 'valor');
-        const jurosLinha = emBlocos ? barraNaLinha(P.linha('Juros em', barraSolta(jurosSel, 'Juros em')), jurosSel, false) : null;
-        const jurosTipo = emBlocos ? { no: jurosLinha, get value() { return jurosLigado ? jurosSel.value : ''; }, addEventListener: (ev, fn) => jurosSel.addEventListener(ev, fn) }
+        // Nos blocos o juros vem do VALOR TOTAL PAGO (Rodrigo, 14/12/2026): juros = total pago − valor; grava como juros em R$. A tela mostra o valor e a porcentagem.
+        const totalPago = entrada('text', '', { inputMode: 'decimal', placeholder: '0,00' });
+        const jurosTipo = emBlocos ? { no: null, get value() { return jurosLigado && jurosValor.value ? 'valor' : ''; }, addEventListener: () => {} }
           : P.barra('Tipo do juros', TIPOS, (lanc && lanc.jurosTipo) || '', null, 'Sem juros', true);
-        const jurosCalculado = P.leitura('Juros calculado', '');
+        const jurosCalculado = P.leitura('Juros / encargos', ''); const linhaTotalPago = P.campo('Valor total pago (R$)', totalPago);
+        let erroJuros = '';
         const jurosValor = entrada('text', lanc && lanc.jurosTipo ? R.apiParaDinheiro(lanc.jurosValorInformado) : '', { inputMode: 'decimal', placeholder: '0,00' });
         const dataRef = P.data('Data Lançamento *', (lanc && lanc.dataReferencia) || hoje);
         const docData = P.data('Data do documento fiscal', (lanc && lanc.dataDocumentoFiscal) || '');
@@ -174,11 +178,16 @@
           return { total: Math.max(0, valorC + juros - desconto), desconto, juros, linhas: calculo ? calculo.itens.map((i) => i.valorTotalCentavos) : [], diferenca: calculo ? calculo.totalItensCentavos - valorC : 0 };
         }
         function recalcular() {
+          if (emBlocos) {
+            // total pago − valor = juros (em R$); menor que o valor não é juros: avisa e não deixa salvar.
+            const v = calc.centavos(); const t = jurosLigado ? centavosDe(totalPago.value) : null; const j = t === null ? 0 : t - v;
+            jurosValor.value = j > 0 ? texto2(j) : ''; erroJuros = jurosLigado && totalPago.value.trim() && (t === null || j < 0) ? (t === null ? 'Valor total pago inválido. Use 1.234,56.' : 'O valor total pago é menor que o valor da mercadoria.') : '';
+            jurosCalculado.valor.textContent = erroJuros || (j > 0 ? reais(j) + ' · ' + pct(j, v) : '—');
+          }
           const p = previa();
           const como = p.desconto ? 'valor + juros − desconto geral (' + reais(p.desconto) + ')' : jurosTipo.value ? 'valor + juros' : '';
           resumoValor.textContent = p.total ? 'Total ' + reais(p.total) + (como ? ' · ' + como : '') : '';
           totaisLinha.forEach((no, i) => { no.value = reais(p.linhas[i] || 0); });
-          jurosCalculado.valor.textContent = reais(p.juros);
           // D5: a soma dos itens (sem o desconto geral) tem de bater com o Valor.
           avisoSoma.textContent = discriminando() && p.diferenca !== 0 ? 'A soma dos itens ' + (p.diferenca > 0 ? 'excede' : 'não alcança') + ' o valor em ' + reais(Math.abs(p.diferenca)) + '. Só dá para salvar quando bater.' : '';
         }
@@ -186,12 +195,13 @@
           const texto = jurosTipo.value === 'percentual' ? 'Juros (%)' : 'Juros (R$)';
           linhaJurosValor.querySelector('.compras-rotulo').textContent = texto; jurosValor.setAttribute('aria-label', texto); jurosValor.disabled = !jurosTipo.value;
         };
-        jurosValor.addEventListener('input', recalcular);
+        jurosValor.addEventListener('input', recalcular); totalPago.addEventListener('input', recalcular);
+        if (emBlocos && lanc && lanc.jurosTipo) { const j0 = R.jurosCentavos({ valorOriginal: lanc.valorOriginal, jurosTipo: lanc.jurosTipo, jurosValorInformado: lanc.jurosValorInformado }); totalPago.value = texto2(R.paraCentavos(lanc.valorOriginal) + j0); }
         jurosTipo.addEventListener('change', () => { pintarJuros(); recalcular(); });
         pintarJuros();
 
         /* Quadros */
-        const gJuros = P.quadro('Juros', jurosTipo.no, linhaJurosValor);
+        const gJuros = emBlocos ? null : P.quadro('Juros', jurosTipo.no, linhaJurosValor);
         const gDatas = P.quadro('Datas', dataRef.no, ...(retirada ? [] : [docData.no, P.campo('Nº do documento fiscal', docNumero)]));
         const gClass = P.quadro('Classificação', retirada ? P.campo('Grupo', grupo) : null, P.campo('Conta', conta), P.campo('Observação *', obs));
         /* Credor: só tela (ainda não grava) */
@@ -223,7 +233,7 @@
           corpo.append(gDatasBlocos, gCredor, P.quadro('Observação', P.campo('Observação *', obs)));
           // Cor pelo tipo do documento (Rodrigo, 14/12/2026): Produto na cor de Mercadorias, Serviço na de Despesas, Prod. + Serviço mesclado (as duas, encontrando-se no meio).
           dlg.style.setProperty('--lanc-produto', corDe('mercadorias')); dlg.style.setProperty('--lanc-servico', corDe('despesas'));
-          form.insertAdjacentHTML('afterbegin', '<svg class="lancamento-mescla-def" width="0" height="0" aria-hidden="true"><defs><linearGradient id="lancamento-mescla" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color: var(--lanc-produto)"/><stop offset="1" style="stop-color: var(--lanc-servico)"/></linearGradient></defs></svg>');
+          form.insertAdjacentHTML('afterbegin', '<svg class="lancamento-mescla-def" width="0" height="0" aria-hidden="true"><defs><linearGradient id="lancamento-mescla" x1="0" y1="0" x2="0" y2="1"><stop offset="0.35" style="stop-color: var(--lanc-produto)"/><stop offset="0.65" style="stop-color: var(--lanc-servico)"/></linearGradient></defs></svg>');
           tipoDoc.addEventListener('change', () => [gCredor, anexar && anexar.no].filter(Boolean).forEach((q) => { q.classList.toggle('tipo-servico', tipoDoc.value === 'servico'); q.classList.toggle('tipo-ambos', tipoDoc.value === 'ambos'); }));
         }
         else corpo.append(gJuros, gDatas, gCredor, gClass);
@@ -253,17 +263,20 @@
           let realizado = pago0;
           const linhaConta = emBlocos ? P.campo('Conta', conta) : null;
           const jurosSw = emBlocos ? P.chave('Juros / Encargos', jurosLigado, ['Sim', 'Não'], (sim) => { jurosLigado = sim; pintarJuros(); recalcular(); pintarPag(realizado); }) : null;
-          if (emBlocos) { dataPag.no.querySelector('.compras-rotulo').textContent = 'Data do pagamento'; jurosTipo.addEventListener('change', () => pintarPag(realizado)); }
+          if (emBlocos) dataPag.no.querySelector('.compras-rotulo').textContent = 'Data do pagamento';
+          // À vista pede o pagamento Realizado (Rodrigo, 14/12/2026): não preenche sozinho; avisa a divergência e não deixa salvar.
+          const notaForma = el('p', 'profiles-error'); notaForma.setAttribute('role', 'status');
+          divergencia = () => (emBlocos && forma.value === 'avista' && !realizado ? 'O documento está À vista, mas o pagamento não está como Realizado. Marque Realizado em Sim (ou troque para A prazo).' : '') || erroJuros;
           const pintarPag = (sim) => {
             realizado = sim;
-            if (emBlocos) P.repor(gPag, sw, sim ? dataPag.no : venc.no, linhaConta, jurosSw, ...(jurosLigado ? [jurosTipo.no, linhaJurosValor, ...(jurosTipo.value === 'percentual' ? [jurosCalculado] : [])] : []), notaPag);
+            if (emBlocos) P.repor(gPag, sw, sim ? dataPag.no : venc.no, linhaConta, jurosSw, ...(jurosLigado ? [linhaTotalPago, jurosCalculado] : []), notaForma, notaPag);
             else P.repor(gPag, sw, sim ? dataPag.no : null, venc.no, notaPag);
+            notaForma.textContent = emBlocos && forma.value === 'avista' && !sim ? 'O documento está À vista, mas o pagamento não está como Realizado.' : ''; notaForma.hidden = !notaForma.textContent;
             repintar();
           };
           pintarPag(pago0);
           if (semPermissao) sw.querySelector('.account-status-switch').disabled = true;
-          // À vista = realizado, com a data de hoje; a prazo = não realizado, com o vencimento (Rodrigo, 14/12/2026).
-          forma.addEventListener('change', () => { const quer = forma.value === 'avista'; const chave = sw.querySelector('.account-status-switch'); if (!semPermissao && forma.value && quer !== realizado) chave.click(); });
+          forma.addEventListener('change', () => pintarPag(realizado));
 
           /* Discriminação dos itens: cada linha é um quadro; embaixo dele, fora, o Excluir e (no último) o Adicionar: a lista de quadros repetidos do sistema (U.acoesDaLista) */
           const itensBox = el('div', 'compras-etapa lancamento-lista');
@@ -309,20 +322,37 @@
               const pintar = () => { c[1].textContent = item.descricao.trim() || 'Sem nome'; c[2].textContent = item.quantidade || '1'; c[3].textContent = item.valorUnitario || '0,00'; linha.setAttribute('aria-label', 'Item ' + (n + 1) + ': ' + c[1].textContent + (n === atual ? ' (em edição)' : '')); };
               pintar(); lista.append(linha); return { total: c[4], pintar };
             });
-            const totalLinha = entrada('text', '', { readOnly: true });
-            estado.itens.forEach((_, n) => totaisLinha.push({ set value(v) { celulas[n].total.textContent = v; if (n === atual) totalLinha.value = v; } }));
-            const ligar = (no, campoDoItem) => { const ao = () => { it[campoDoItem] = no.value; celulas[atual].pintar(); recalcular(); }; no.addEventListener('input', ao); no.addEventListener('change', ao); return no; };
+            estado.itens.forEach((item, n) => totaisLinha.push({ set value(v) { const t = item.ajuste === 'acrescimo' ? centavosDe(item.totalInformado) : null; celulas[n].total.textContent = t === null ? v : reais(t); } }));
+            const ligar = (no, campoDoItem) => { const ao = () => { it[campoDoItem] = no.value; celulas[atual].pintar(); sincronizar(); recalcular(); }; no.addEventListener('input', ao); no.addEventListener('change', ao); return no; };
             const texto = (campoDoItem, extra = {}) => ligar(entrada('text', it[campoDoItem], extra), campoDoItem);
-            const tipo = (campoDoItem, nome) => ligar(P.barra(nome, TIPOS, it[campoDoItem], null, 'Sem desconto', true), campoDoItem).no;
+            // Valor total do produto = quantidade × valor unitário (a mesma conta do servidor, sem desconto). Desconto ou acréscimo: informa-se o valor total
+            // do item JÁ com o desconto (ou o acréscimo) e a tela mostra a diferença em R$ e em %. O desconto vira "desconto no total em R$" ao gravar.
+            const bruto = () => { try { return R.calcularDiscriminacao({ itens: [{ ...itensParaApi([{ ...it, descontoTipo: '', descontoTotalTipo: '' }])[0], quantidade: R.numeroParaApi(it.quantidade, 3) ?? 1 }], descontoGeralTipo: null, descontoGeralValor: null }).itens[0].valorTotalCentavos; } catch (e) { return 0; } };
+            const totalBruto = P.leitura('Valor total do produto', ''); const diferenca = P.leitura('Desconto', '');
+            const informado = entrada('text', it.totalInformado, { inputMode: 'decimal', placeholder: '0,00' }); const linhaInformado = P.campo('Valor total com desconto (R$)', informado);
+            const ajusteSel = seletor([['desconto', 'Desconto'], ['acrescimo', 'Acréscimo']], it.ajuste); if (!it.ajuste) ajusteSel.selectedIndex = -1;
+            const linhaAjuste = barraNaLinha(P.linha('Desconto ou acréscimo', barraSolta(ajusteSel, 'Desconto ou acréscimo')), ajusteSel, true);
+            const sincronizar = () => {
+              const b = bruto(); const t = centavosDe(it.totalInformado); const d = it.ajuste && t !== null ? (it.ajuste === 'desconto' ? b - t : t - b) : 0;
+              if (it.ajuste === 'desconto' && d > 0) { it.descontoTipo = ''; it.descontoValor = ''; it.descontoTotalTipo = 'valor'; it.descontoTotalValor = texto2(d); }
+              else if (it.ajuste !== 'desconto' || it.totalInformado.trim() || !it.descontoTotalTipo) { it.descontoTipo = ''; it.descontoValor = ''; it.descontoTotalTipo = ''; it.descontoTotalValor = ''; }
+              const nome = it.ajuste === 'acrescimo' ? 'acréscimo' : 'desconto';
+              totalBruto.valor.textContent = reais(b); linhaInformado.querySelector('.compras-rotulo').textContent = 'Valor total com ' + nome + ' (R$)'; informado.setAttribute('aria-label', 'Valor total com ' + nome + ' (R$)');
+              diferenca.querySelector('.compras-rotulo').textContent = it.ajuste === 'acrescimo' ? 'Acréscimo' : 'Desconto';
+              diferenca.valor.textContent = !it.ajuste || t === null ? '—' : d < 0 ? (it.ajuste === 'desconto' ? 'O valor com desconto é maior que o total do produto.' : 'O valor com acréscimo é menor que o total do produto.') : reais(d) + ' · ' + pct(d, b);
+            };
+            // Registro antigo com desconto (unitário ou no total): mostra o total já descontado como o valor informado.
+            if (it.ajuste === 'desconto' && !it.totalInformado) { try { it.totalInformado = texto2(R.calcularDiscriminacao({ itens: [{ ...itensParaApi([it])[0], quantidade: R.numeroParaApi(it.quantidade, 3) ?? 1 }], descontoGeralTipo: null, descontoGeralValor: null }).itens[0].valorTotalCentavos); informado.value = it.totalInformado; } catch (e) { /* fica em branco */ } }
+            informado.addEventListener('input', () => { it.totalInformado = informado.value; sincronizar(); recalcular(); });
+            ajusteSel.addEventListener('change', () => { it.ajuste = ajusteSel.value; if (!it.ajuste) { it.totalInformado = ''; } sincronizar(); desenhar(); });
             const acoesItem = el('div', 'compras-campo lancamento-item-acoes'); const caixa = el('div', 'lancamento-anexar-botoes'); acoesItem.append(caixa);
             if (estado.itens.length > 1) caixa.append(botaoDoQuadro('Excluir item', ICONE.lixeira, () => { estado.itens.splice(atual, 1); estado.linhaComErro = null; desenhar(); }, 'acao-apagar'));
             caixa.append(botaoDoQuadro('Adicionar item', '<path d="M12 5v14M5 12h14"/>', () => { estado.itens.push(novoItem()); atual = estado.itens.length - 1; estado.linhaComErro = null; desenhar(); }));
             P.repor(gDiscRef, discSwRef, P.leitura('Item em edição', (atual + 1) + ' de ' + estado.itens.length + (estado.linhaComErro === atual + 1 ? ' · provável erro' : '')),
               P.campo('Produto *', texto('descricao', { maxLength: 200 })), P.campo('Grupo', ligar(seletor(comAtual(cadastros.grupos, it.grupoId), it.grupoId, 'Sem grupo'), 'grupoId')),
               P.campo('Quantidade', texto('quantidade', { inputMode: 'decimal' })), P.campo('Valor unitário (R$)', texto('valorUnitario', { inputMode: 'decimal', placeholder: '0,00' })),
-              tipo('descontoTipo', 'Tipo do desconto unitário'), P.campo('Valor do desconto unitário', texto('descontoValor', { inputMode: 'decimal' })),
-              tipo('descontoTotalTipo', 'Tipo do desconto no total'), P.campo('Valor do desconto no total', texto('descontoTotalValor', { inputMode: 'decimal' })),
-              P.campo('Total da linha', totalLinha), acoesItem);
+              totalBruto, linhaAjuste, ...(it.ajuste ? [linhaInformado, diferenca] : []), acoesItem);
+            sincronizar();
             const gItens = P.quadro('Itens da nota'); gItens.classList.add('lancamento-itens-quadro'); gItens.append(lista);
             const geralTipo = P.barra('Tipo do desconto', TIPOS, estado.descontoTipo, null, 'Sem desconto', true); const geralValor = entrada('text', estado.descontoValor, { inputMode: 'decimal' });
             geralTipo.addEventListener('change', () => { estado.descontoTipo = geralTipo.value; geralValor.disabled = !geralTipo.value; recalcular(); });
@@ -375,7 +405,7 @@
           const acoes = dlg.querySelector('.compras-dialog-acoes'); const salvarBtn = acoes && acoes.querySelector('button[type=submit]');
           if (salvarBtn) salvarBtn.after(botao('Salvar e criar nova', () => { criarNova = true; form.requestSubmit(); }, 'btn secondary')); // Cancelar · Salvar · Salvar e criar nova (Rodrigo, 14/12/2026)
         }, 0);
-        credorEscolhido = credor; return { cat, calc, valor, jurosTipo, jurosValor, dataRef, docData, docNumero, grupo, conta, obs, venc, dataPag, rec };
+        credorEscolhido = credor; return { cat, calc, valor, jurosTipo, jurosValor, dataRef, docData, docNumero, grupo, conta, obs, venc, dataPag, rec, divergencia: () => divergencia() };
       },
       salvar: somenteLeitura ? null : async (c) => {
         const querCriarNova = criarNova; criarNova = false;
@@ -384,6 +414,7 @@
         const fechado = c.calc.finalizar();
         if (fechado.erro) return fechado.erro;
         if (!R.dinheiroParaApi(c.valor.value)) return 'Informe o valor.';
+        if (c.divergencia()) return c.divergencia();
         if (c.jurosTipo.value && !numero(c.jurosValor.value, casas(c.jurosTipo.value))) return c.jurosTipo.value === 'percentual' ? 'Juros inválido. Use até 4 casas.' : 'Juros inválido. Use 1.234,56 (no máximo 2 casas).';
         if (!c.dataRef.valor()) return c.dataRef.input.value ? 'Data do lançamento inválida. Use DD/MM/AA.' : 'Informe a data do lançamento.';
         if (!retirada && !c.venc.valor()) return c.venc.input.value ? 'Vencimento inválido. Use DD/MM/AA.' : 'Informe o vencimento.';
@@ -396,6 +427,7 @@
           for (let n = 0; n < estado.itens.length; n += 1) {
             const i = estado.itens[n]; const txt = 'Linha ' + (n + 1) + ': ';
             if (!i.descricao.trim()) return txt + 'descreva o item.';
+            if (emBlocos && i.ajuste === 'acrescimo' && i.totalInformado.trim()) return txt + 'o acréscimo no item ainda não é gravado pelo servidor (aguarda decisão). Tire o acréscimo para salvar.';
             if (!numero(i.quantidade, 3)) return txt + 'quantidade com até 3 casas.';
             if (!R.numeroParaApi(i.valorUnitario, 4)) return txt + 'informe o valor unitário (até 4 casas).';
             if (i.descontoTipo && !numero(i.descontoValor, casas(i.descontoTipo))) return txt + 'desconto unitário inválido.';
