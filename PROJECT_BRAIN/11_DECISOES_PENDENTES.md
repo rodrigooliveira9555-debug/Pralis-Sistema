@@ -1341,3 +1341,20 @@ recomendada:
 6. **O sistema não decide desconto:** item não devolvido fica registrado para o DP analisar na rescisão.
 - **Continua aberto (Rodrigo):** registrar a entrega do crachá e da chave já na admissão (hoje a lista nasce no desligamento) e se
   item não devolvido gera desconto (com o contador).
+
+## P-92 — Design System: o que as referências de 13/12/2026 não cobrem (aberta em 13/12/2026, revisão da noite)
+Levantado na passagem das telas para o padrão de referência (relatório `RELATORIO_NOITE_2026-12-13_DESIGN_SYSTEM.md`). Nada foi
+inventado: estas telas ficaram como estavam.
+1. **Cor da letra do cabeçalho** sobre amarelo (VND) e verde (MER): o branco da referência fica abaixo do contraste AA.
+2. **Janela "linha por linha"** (`.transferencia-tela`: Caixa, Feriados, Horários Empresa, Perfis, Salário mínimo, Nova
+   Transferência): continua no padrão dela ou passa ao formulário do Novo cliente?
+3. **Painéis, tabelas e abas** (API: cartões Stone, comandas, Conplus, extrato TNP, vendas PDV; MER - Catálogo e Preço-Base; Agenda):
+   as referências não têm painel de números nem tabela com abas.
+4. **Campos de data e caixa de marcar dentro do cartão** (Mapa de Produção, relatório MER - Produção): seguem o desenho antigo.
+5. **Listas de grupos** (CNT/DES/MER/RET - Grupos): alça de arrastar e setinha antes do ícone, nome quase colado no ícone, selo de
+   texto no cabeçalho, subgrupos de 40.
+6. **"Adicionar faixa"/"Remover"** com o círculo à direita (Horário de Funcionamento, Pedido urgente) e filtro "Fornecedor" encostado
+   no fio em Pedidos a Receber: já eram assim antes.
+7. **Telas antigas do DP** (exames, uniformes, ocorrências…): não usam as peças; passam ao padrão só reescritas ou na ida para React.
+8. **Nome `padrao-piloto`:** deixou de ser piloto; renomear (ex.: `padrao-referencia`) quando for conveniente.
+9. **Fornecedor nas barrinhas:** fica até a migração para React (outra sessão).

@@ -3,6 +3,18 @@
 > Resumo das regras **em vigor**. A fonte completa e histórica é o `DESIGN_SYSTEM.md` do repositório
 > (regras de 03/11 no topo). Em conflito, vale a regra mais recente do `DESIGN_SYSTEM.md`.
 
+## Referências definitivas (Rodrigo, 13/12/2026) — vencem tudo o que está abaixo
+- Três telas são o padrão do sistema inteiro: **menu Cadastros Geral** (Entradas), **VND - Clientes** (lista) e **Novo cliente**
+  (formulário com o anel de etapas). As medidas tiradas no navegador estão no topo do `DESIGN_SYSTEM.md`, com fotos em
+  `PROJECT_BRAIN/fotos-design-system-2026-12-13/`.
+- Resumo: cabeçalho de 60 de ponta a ponta (12 de respiro, ícone 24, título 16/700 em uma linha); letra Montserrat 14/400;
+  cartão de botões colado no cabeçalho, com as pílulas de 144 × 36 e o "!" da explicação; lista num quadro de fio fino, canto 30,
+  linhas de 60 e ícone de 36; formulário com o nome dentro do campo e chaves em pílula; medidas em múltiplos de 36 ou 18; cantos
+  concêntricos.
+- **Supera** aqui: cabeçalho de 58 com ícone de 30; linhas de 52; cartão de etapas "barrinhas" (agora é o anel; o fornecedor ainda usa
+  as barrinhas até ir para React).
+- **Onde se liga:** `U.topoDoCartao` (`dist/compras/ui.js`) e o `openSection` de `dist/groups.js` (submenus). Nenhuma tela liga à mão.
+
 ## Cor por origem
 - VND (vendas, tipos, bandeiras, operadoras) = amarelo `#eab308`
 - CNT (contas, transferências) = laranja `#f97316`

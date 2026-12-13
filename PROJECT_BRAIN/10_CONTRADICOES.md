@@ -37,3 +37,11 @@ Regra: **vale a mais recente do DS**. Os trechos antigos devem ser marcados como
 
 ### Texto do cabeçalho superior no tema escuro — 03/11/2026
 A regra de 03/11 manda texto e símbolo do cabeçalho na superfície do tema (escuro #222128 no Sombra). Sobre o roxo #7c3aed isso dá 2,8:1, abaixo do mínimo de 4,5:1 do WCAG AA (medido pelo accessibility-director). A tela de entrada usa branco nos dois temas (DESIGN_SYSTEM, regra de 03/11 da tela de entrada). Falta o Rodrigo decidir se as abas internas seguem o mesmo caminho.
+
+### Referências definitivas de 13/12/2026 (Rodrigo)
+| Tema | Evolução | Vigente | Trecho ainda desatualizado |
+| ---- | -------- | ------- | -------------------------- |
+| Altura do cabeçalho | 58 (ícone 30, padding 8/14) → 60 (ícone 24, 12 de respiro) | 60 nas telas que usam as peças | telas antigas do DP e janelas "linha por linha" ainda com 58 |
+| Altura das linhas de lista | 52 → 60 | 60 no padrão de referência | `unified-layout.css` guarda 52 como padrão de fora do escopo |
+| Cartão de etapas | barrinhas → anel | anel | MER/DES - Fornecedores (vai para React) |
+| Janela "linha por linha" (`.transferencia-tela`) | padrão próprio documentado | **ambíguo — decidir (P-92)** | Caixa, Feriados, Horários Empresa, Perfis, Salário mínimo, Nova Transferência |
