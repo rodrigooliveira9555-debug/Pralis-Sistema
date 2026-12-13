@@ -18,7 +18,10 @@ nas três larguras e nos dois temas os números abaixo se repetem, só a largura
   - ícone da origem **24 × 24**, a **18** do topo e a **12** da lateral, traço **2,2**;
   - título a **12** do ícone (x = 48): Montserrat **16 / 700**, uma linha só (título longo termina em reticências);
   - caminho embaixo, **12 / 400**, a 4 do título; os dois somam os 36 do meio da faixa;
-  - à direita só o **Fixo / Solto** (72 × 24, a 12 da borda, a 18 do topo) — nas telas do DP que têm ajuda, o "?" fica no lugar.
+  - **cor da letra:** na referência o título e o caminho são **brancos** também sobre o amarelo e o verde (`--theme-surface: var(--texto-vazado)`
+    no escopo do padrão); isso fica abaixo do contraste AA (≈ 2:1 no amarelo). **Pendente: o Rodrigo confirma o branco ou volta à letra escura de `corEscura`**;
+  - o **Fixo / Solto** (72 × 24) fica: no **menu**, na ponta direita da faixa (a 12 da borda, a 18 do topo); na **lista**, no cartão de botões;
+    no **formulário em etapas**, no cartão de etapas. Um só por tela. Nas telas do DP que têm ajuda, o "?" fica na faixa.
 - **Letra:** Montserrat; texto de dentro **14 / 400**; nome da linha da lista e do menu **14 / 500**; título de quadro (legend) **14 / 700**.
 - **Medidas:** múltiplos de 36 ou de 18 (60 = 36 + 2 × 12 de respiro); **cantos concêntricos** (regra 9 do CLAUDE.md).
 - **Menu (Cadastros Geral):** quadro a **12** do cabeçalho e das laterais, canto **30**, fio fino de 1 (`--layout-line`); linhas de
@@ -53,19 +56,29 @@ nas três larguras e nos dois temas os números abaixo se repetem, só a largura
 - Janela no padrão "linha por linha" (`.transferencia-tela`: Caixa, Feriados, Horários Empresa, Perfis, Salário Mínimo, Nova
   Transferência…) **fica fora** até o Rodrigo decidir (pendência do relatório de 13/12/2026).
 - Linhas de lista: `--linha-lista` (60 no padrão; 52 fora dele) é lido pelas regras de `unified-layout.css` das listas de grupos.
+- Seções depois do cartão de cima (ex.: Para fazer, Na produção): o mesmo quadro da lista (fio fino nos quatro lados, canto 30, linhas de 60).
+
+**Revisão de 13/12/2026 — telas que passaram ao padrão** (fotos em 320/390/1024, claro e escuro, sem rolagem para o lado):
+- **Grupo 1 — telas que já usavam as peças:** todos os submenus do menu principal; Entradas › Cadastros Geral (Grupos de Vendas, Tipos de
+  Venda, Bandeiras, Operadoras — agora com o anel —, Computadores, Horário de Funcionamento); CNT/DES/MER/RET - Grupos; Compras (Agenda de
+  Pedidos, Pedido de Compra, Cotação, Pedidos a Receber, Unidades de Medida, Grupo Mercadorias, Contagem de Estoque, Contratos
+  Fornecedores); Configurações › Dados da Empresa (agora com o anel); as janelas desses cadastros.
+- **Grupo 2 — Produção** (`dist/producao/telas-pedidos.js`, `telas-mapa.js`): Agenda de Produção (Novo Agendamento no cartão),
+  Pedidos de Produção (Pedido Extra no cartão), Mapa de Produção (dia, visão e concluídas no cartão), Abastecimento. A explicação de
+  cada tela foi para o "!" do cartão.
 
 ## VND - Clientes: nome dentro do quadro (10/12/2026, Rodrigo — era PILOTO; desde 13/12/2026 é referência definitiva para todo o sistema: ver "Referências definitivas" no topo)
 - **Vazia e sem foco:** a linha do campo fica como antes, com o ícone, o nome à esquerda e o exemplo à direita.
 - **Ao tocar ou com informação (`.campo-aberto`):**
   - o nome encolhe para **10 px** na linha de cima, para a informação ficar em destaque;
   - a informação (16 px) fica embaixo, alinhada ao nome.
-- **Sempre os 52 px** (`--linha-altura`), igual às outras linhas, com o **ícone no meio da linha**. A nota "10 de maio" da data de aniversário some, porque repete o "10/mai" do campo.
+- **Sempre os 52 px** (~~52~~ **60 desde 13/12/2026** no padrão de referência: `--linha-altura` = 60 no escopo `.padrao-piloto`) (`--linha-altura`), igual às outras linhas, com o **ícone no meio da linha**. A nota "10 de maio" da data de aniversário some, porque repete o "10/mai" do campo.
 - **Só cresce quando é preciso:** o aviso de campo pendente, a nota de ajuda do e-mail na pessoa jurídica e o painel de dia e mês descem para baixo da linha.
 - **Ao digitar não aparece quadro no campo**, só o cursor. A faixa sombreada da linha (`:focus-within`) mostra onde se está.
   - O contorno de foco de `unified-layout.css` passou a ler `--campo-foco-borda` e `--campo-foco-contorno`, com o mesmo padrão de antes nas outras telas. Este cadastro zera as duas.
 - **Onde está:** CSS no fim de `dist/compras/compras.css`, no escopo `.padrao-cadastro`. `pintarRotulos()` em `clientes.js` põe a classe `.campo-aberto` nos eventos input, change, focusin e focusout, ao trocar de etapa e ao completar pelo CEP ou CNPJ. Sem MutationObserver e sem `!important` novo.
 - **Linhas com chave** (Situação do cliente, Terá contrato?, Preencher endereço), no mesmo padrão:
-  - 52 px, com o ícone e a chave no meio da linha;
+  - ~~52 px~~ 60 px (13/12/2026), com o ícone e a chave no meio da linha;
   - o nome em cima, no tamanho de sempre (15 px), alinhado ao nome dos campos;
   - a frase de ajuda embaixo, a **10 px**, como o nome do campo preenchido.
   - Em tela estreita (320/390 px), a frase ou o nome que não couber quebra de linha e a linha cresce. Nada é cortado.

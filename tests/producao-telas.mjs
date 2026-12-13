@@ -297,12 +297,12 @@ const gravarFichas = (p, antigas) => p.evaluate((lista) => {
   ok((await prod(p)).ordens[0].estoqueLancado && (await prod(p)).pedidos[0].itens[0].entrouEstoque === 72, 'Ordem marcada como lançada no estoque');
   await p.locator('#producao-mapa .compras-interruptor input').check();
   await p.locator('#producao-mapa .compras-chip', { hasText: 'Por processo' }).click();
-  const titulos = await p.locator('#producao-mapa .compras-secao-cab h3').allTextContents();
+  const titulos = await p.locator('#producao-mapa .compras-secao:not(.secao-faixa) .compras-secao-cab h3').allTextContents();
   ok(titulos.length === 3 && titulos[0].startsWith('Pré-pesar'), 'Visão por processo agrupa pela ordem das etapas');
   await p.locator('#producao-mapa .compras-chip', { hasText: 'Por turno' }).click();
-  ok((await p.locator('#producao-mapa .compras-secao-cab h3').allTextContents()).join('|').startsWith('Manhã'), 'Visão por turno: janela 06:00 é manhã');
+  ok((await p.locator('#producao-mapa .compras-secao:not(.secao-faixa) .compras-secao-cab h3').allTextContents()).join('|').startsWith('Manhã'), 'Visão por turno: janela 06:00 é manhã');
   await p.locator('#producao-mapa .compras-chip', { hasText: 'Por cargo' }).click();
-  ok((await p.locator('#producao-mapa .compras-secao-cab h3').allTextContents()).some((x) => /padeiro · ajudante/i.test(x)), 'Visão por cargo agrupa pelo cargo e nível');
+  ok((await p.locator('#producao-mapa .compras-secao:not(.secao-faixa) .compras-secao-cab h3').allTextContents()).some((x) => /padeiro · ajudante/i.test(x)), 'Visão por cargo agrupa pelo cargo e nível');
 
   // Abastecimento e fechamento
   await p.evaluate(() => CicluzProducao.abrir('abastecimento'));

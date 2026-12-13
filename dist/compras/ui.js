@@ -1281,6 +1281,7 @@
     const cab = janela && janela.querySelector(':scope > .panel > .head');
     if (!cab) return;
     cab.classList.remove('cabecalho-cartao', 'cabecalho-cartao-cor-escura');
+    janela.classList.remove('padrao-piloto'); // a próxima tela da janela compartilhada liga o padrão de novo pelo topoDoCartao (ou o menu, pelo openSection)
   }
   function topoDoCartao(form) {
     let tentativas = 0;
