@@ -1909,7 +1909,7 @@
    * do aparelho: compartilharComAudio). Devolve { campos: [linha, botões], texto(), audio() → { blob, segundos } | null }.
    */
   function mensagemEnvio(padrao = MENSAGEM_ENVIO) {
-    const caixa = el('textarea'); caixa.rows = 4; caixa.maxLength = 400; caixa.value = padrao; caixa.setAttribute('aria-label', 'Mensagem');
+    const caixa = el('textarea'); caixa.rows = 4; caixa.maxLength = 400; caixa.value = padrao; caixa.setAttribute('aria-label', 'Mensagem'); caixa.dataset.textoLivre = '1'; // texto como foi escrito: sem trocar para maiúscula a primeira letra de cada palavra
     const linha = campo('Mensagem', caixa);
     const aviso = el('small', 'profiles-note compras-mensagem-aviso'); aviso.setAttribute('role', 'status');
     const acoes = el('div', 'compras-mensagem-acoes');
