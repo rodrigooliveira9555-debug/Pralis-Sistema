@@ -7,7 +7,7 @@ do sistema segue o mesmo padrão. Onde uma seção mais abaixo diz diferente, **
 | Tela de referência | Como abrir | Fotos (390, claro) |
 | --- | --- | --- |
 | **Menu** — Cadastros Geral (Entradas) | menu Entradas › Cadastros Geral (`#sector-view`) | `PROJECT_BRAIN/fotos-design-system-2026-12-13/ref-menu-390c.png` |
-| **Lista** — VND - Clientes | Cadastros Geral › VND - Clientes (`dist/compras/clientes.js`) | `…/ref-lista-390c.png` |
+| **Lista** — VND - Clientes | Cadastros Geral › VND - Clientes (React: `servidor/telas-site/src/telas/clientes/`, desde 14/12/2026; antes `dist/compras/clientes.js`) | `…/ref-lista-390c.png` |
 | **Formulário** — Novo cliente | VND - Clientes › Novo Cliente (janela com `.stepper-anel`) | `…/ref-novo-390c.png` |
 
 **Medidas MEDIDAS no navegador** (Playwright, `tests/servidor.mjs` em porta livre, Chromium, 320/390/1024, claro e escuro;
@@ -115,7 +115,7 @@ levar ao cartão é migrar a tela, pedido à parte. As escolhas de várias opç�
 - **Só cresce quando é preciso:** o aviso de campo pendente, a nota de ajuda do e-mail na pessoa jurídica e o painel de dia e mês descem para baixo da linha.
 - **Ao digitar não aparece quadro no campo**, só o cursor. A faixa sombreada da linha (`:focus-within`) mostra onde se está.
   - O contorno de foco de `unified-layout.css` passou a ler `--campo-foco-borda` e `--campo-foco-contorno`, com o mesmo padrão de antes nas outras telas. Este cadastro zera as duas.
-- **Onde está:** CSS no fim de `dist/compras/compras.css`, no escopo `.padrao-cadastro`. `pintarRotulos()` em `clientes.js` põe a classe `.campo-aberto` nos eventos input, change, focusin e focusout, ao trocar de etapa e ao completar pelo CEP ou CNPJ. Sem MutationObserver e sem `!important` novo.
+- **Onde está:** CSS no fim de `dist/compras/compras.css`, no escopo `.padrao-cadastro`. `pintarRotulos()` (o `U.rotuloNoCampo` de `dist/compras/ui.js`, chamado pelo cadastro de VND - Clientes em React, `Cadastro.tsx`) põe a classe `.campo-aberto` nos eventos input, change, focusin e focusout, ao trocar de etapa e ao completar pelo CEP ou CNPJ. Sem MutationObserver e sem `!important` novo.
 - **Linhas com chave** (Situação do cliente, Terá contrato?, Preencher endereço), no mesmo padrão:
   - ~~52 px~~ 60 px (13/12/2026), com o ícone e a chave no meio da linha;
   - o nome em cima, no tamanho de sempre (15 px), alinhado ao nome dos campos;
