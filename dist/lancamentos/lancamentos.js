@@ -129,7 +129,7 @@
         const valor = { get value() { const c = calc.centavos(); return c > 0 ? Math.floor(c / 100) + ',' + String(c % 100).padStart(2, '0') : ''; } };
 
         /* Campos */
-        const jurosTipo = P.barra('Tipo do juros', TIPOS, (lanc && lanc.jurosTipo) || '', null, 'Sem juros');
+        const jurosTipo = P.barra('Tipo do juros', TIPOS, (lanc && lanc.jurosTipo) || '', null, 'Sem juros', true);
         const jurosValor = entrada('text', lanc && lanc.jurosTipo ? R.apiParaDinheiro(lanc.jurosValorInformado) : '', { inputMode: 'decimal', placeholder: '0,00' });
         const dataRef = P.data('Data Lançamento *', (lanc && lanc.dataReferencia) || hoje);
         const docData = P.data('Data do documento fiscal', (lanc && lanc.dataDocumentoFiscal) || '');
@@ -184,7 +184,7 @@
           notaCredor.textContent = lista.length ? '' : estadoCredor.tipo === 'socio' ? 'O cadastro de Sócios e Gestores ainda não existe.' : 'Nenhum cadastro encontrado neste aparelho.';
           notaCredor.hidden = !notaCredor.textContent;
         };
-        const tipoCredor = P.barra('Tipo', CREDORES[cat], estadoCredor.tipo, (v) => { estadoCredor.tipo = v; pintarCredor(); repintar(); });
+        const tipoCredor = P.barra('Tipo', CREDORES[cat], estadoCredor.tipo, (v) => { estadoCredor.tipo = v; pintarCredor(); repintar(); }, undefined, true);
         const gCredor = P.quadro('Credor', tipoCredor.no, P.campo('Nome', credor), notaCredor);
         pintarCredor();
         const corpo = el('div', 'compras-etapa');
@@ -216,7 +216,7 @@
               const rotulo = 'Linha ' + (n + 1); const comErro = estado.linhaComErro === n + 1;
               const ligar = (no, campoDoItem) => { no.addEventListener('input', () => { it[campoDoItem] = no.value; recalcular(); }); no.addEventListener('change', () => { it[campoDoItem] = no.value; recalcular(); }); return no; };
               const texto = (campoDoItem, extra = {}) => ligar(entrada('text', it[campoDoItem], extra), campoDoItem);
-              const tipo = (campoDoItem, nome) => ligar(P.barra(nome, TIPOS, it[campoDoItem], null, 'Sem desconto'), campoDoItem).no;
+              const tipo = (campoDoItem, nome) => ligar(P.barra(nome, TIPOS, it[campoDoItem], null, 'Sem desconto', true), campoDoItem).no;
               const totalLinha = entrada('text', '', { readOnly: true }); totaisLinha.push(totalLinha);
               const q = P.quadro(rotulo + (comErro ? ' · provável erro' : ''),
                 P.campo('Descrição *', texto('descricao', { maxLength: 200 })), P.campo('Quantidade', texto('quantidade', { inputMode: 'decimal' })),
@@ -226,7 +226,7 @@
                 P.campo('Grupo', ligar(seletor(comAtual(cadastros.grupos, it.grupoId), it.grupoId, 'Sem grupo'), 'grupoId')), P.campo('Total da linha', totalLinha));
               itensBox.append(q, acoes.item({ aoExcluir: () => { estado.itens.splice(n, 1); desenhar(); } }));
             });
-            const geralTipo = P.barra('Tipo do desconto', TIPOS, estado.descontoTipo, null, 'Sem desconto'); const geralValor = entrada('text', estado.descontoValor, { inputMode: 'decimal' });
+            const geralTipo = P.barra('Tipo do desconto', TIPOS, estado.descontoTipo, null, 'Sem desconto', true); const geralValor = entrada('text', estado.descontoValor, { inputMode: 'decimal' });
             geralTipo.addEventListener('change', () => { estado.descontoTipo = geralTipo.value; geralValor.disabled = !geralTipo.value; recalcular(); });
             geralValor.addEventListener('input', () => { estado.descontoValor = geralValor.value; recalcular(); }); geralValor.disabled = !estado.descontoTipo;
             itensBox.append(acoes.vazio, P.quadro('Vale presente / desconto no total', geralTipo.no, P.campo('Valor do desconto', geralValor)), avisoSoma);

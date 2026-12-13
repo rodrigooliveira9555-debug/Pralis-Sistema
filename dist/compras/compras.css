@@ -2300,3 +2300,16 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo > .lancamento-dias { display: flex; align-items: center; gap: 6px; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-dias > input { flex: 1 1 0; min-width: 0; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-dias > button { flex: 0 0 36px; }
+
+/* TESTE (Rodrigo, 14/12/2026), só nos Lançamentos de Saídas: barra de escolha com a linha de cima igual à de um campo comum. 60 (ícone e nome,
+   como na linha da data) + barra de 24 + 12 = 96. A barra fica a 12 das laterais e a 12 do fundo; sem fio entre a linha de cima e a barra.
+   Sem escolha: nome em 14 e a barra toda cinza. Escolhido: nome em 10 a 10 do alto e a escolha em 14 a 26, como no campo preenchido. */
+:is(#sector-view, .view, dialog, .dialog) .compras-campo.compras-campo-barra.barra-com-valor:not(#nao-existe) { display: grid; grid-template-columns: 34px minmax(0, 1fr); grid-template-rows: 60px 24px; row-gap: 0; align-items: center; padding: 0 0 12px; }
+:is(#sector-view, .view, dialog, .dialog) .compras-campo.compras-campo-barra.barra-com-valor > .compras-campo-icone:not(#nao-existe) { grid-column: 1; grid-row: 1; }
+:is(#sector-view, .view, dialog, .dialog) .compras-campo.compras-campo-barra.barra-com-valor > .compras-rotulo:not(#nao-existe) { grid-column: 2; grid-row: 1; }
+:is(#sector-view, .view, dialog, .dialog) .compras-campo.compras-campo-barra.barra-com-valor > .compras-barra-valor:not(#nao-existe) { display: none; grid-column: 2; grid-row: 1; align-self: start; margin-top: 26px; padding-left: 14px; font: 400 14px/24px var(--ui-font); color: var(--layout-ink, #606066); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(#sector-view, .view, dialog, .dialog) .compras-campo.compras-campo-barra.barra-com-valor.tem-valor > .compras-barra-valor:not(#nao-existe) { display: block; }
+:is(#sector-view, .view, dialog, .dialog) .compras-campo.compras-campo-barra.barra-com-valor.tem-valor > .compras-rotulo:not(#nao-existe) { align-self: start; margin-top: 10px; padding-left: 14px; font: 500 10px/14px var(--ui-font); color: var(--muted, #71717a); }
+:is(#sector-view, .view, dialog, .dialog) .compras-campo.compras-campo-barra.barra-com-valor > .compras-barra-escolha:not(#nao-existe) { grid-column: 1 / -1; grid-row: 2; width: auto; min-width: 0; min-height: 24px; border-radius: 12px; }
+:is(#sector-view, .view, dialog, .dialog) .compras-campo.compras-campo-barra.barra-com-valor > .compras-barra-escolha > .compras-barra-opcao:not(#nao-existe) { height: 24px; line-height: 24px; border-radius: 12px; }
+:is(#sector-view, .view, dialog, .dialog) .compras-campo.compras-campo-barra.barra-com-valor > .compras-barra-escolha > .compras-barra-marca:not(#nao-existe) { height: 24px; border-radius: 12px; }

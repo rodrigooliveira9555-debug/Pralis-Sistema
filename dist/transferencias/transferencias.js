@@ -288,11 +288,21 @@
     },
     // Escolha curta em barra (U.campoEmBarra). A barra não desenha opção de valor vazio; quando a escolha tem o "sem" (Sem juros, Sem desconto), ele
     // entra como opção de verdade e por dentro viaja com a marca SEM: para quem lê (.value), continua ''. Devolve a peça com .no, .value, 'change' e .disabled.
-    barra(rotulo, opcoes, valor = '', aoMudar = null, vazioTexto) {
+    // comValor (TESTE, Rodrigo, 14/12/2026, só nos Lançamentos de Saídas): a linha de cima é igual à de um campo comum (60) e a barra, de 24, fica
+    // logo abaixo, a 12 das laterais e do fundo. Sem escolha, o nome fica grande e a barra toda cinza; escolhido, o nome encolhe e a escolha aparece
+    // embaixo dele, como num campo preenchido. Nesse modo a escolha que tem o "sem" abre sem marca (por dentro continua '').
+    barra(rotulo, opcoes, valor = '', aoMudar = null, vazioTexto, comValor = false) {
       const SEM = '(sem)'; const temSem = vazioTexto !== undefined;
       const para = (v) => (temSem && (v === '' || v == null) ? SEM : String(v)); const de = (v) => (v === SEM ? '' : v);
       const sel = seletor([...(temSem ? [[SEM, vazioTexto]] : []), ...opcoes], para(valor));
+      if (comValor && temSem && (valor === '' || valor == null)) sel.selectedIndex = -1;
       const no = U.campoEmBarra(rotulo, sel);
+      if (comValor) {
+        no.classList.add('barra-com-valor'); const escolhido = el('span', 'compras-barra-valor'); escolhido.setAttribute('aria-hidden', 'true');
+        no.querySelector('.compras-rotulo').after(escolhido);
+        const pintarValor = () => { const o = sel.options[sel.selectedIndex]; escolhido.textContent = o ? o.textContent : ''; no.classList.toggle('tem-valor', !!o); };
+        sel.addEventListener('change', pintarValor); pintarValor();
+      }
       const peca = {
         no,
         get value() { return de(sel.value); },
