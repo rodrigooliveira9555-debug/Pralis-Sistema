@@ -1706,7 +1706,7 @@ body :is(#sector-view, dialog) .compras-dialogo-folha .compras-hier > .escolha-b
 .compras-enviar-folha > .compras-folha-caixa { display: flex; flex-direction: column; gap: 0; container: enviar-folha / inline-size; }
 .compras-enviar-folha > .compras-folha-caixa > .compras-folha-cab { flex: none; margin-bottom: 0; }
 .compras-enviar-folha .compras-enviar-canais-folha { flex: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 0; } /* botões a 12 da faixa e das laterais (Rodrigo, 13/12/2026) */
-.compras-enviar-folha .compras-enviar-detalhes { display: grid; gap: 12px; min-height: 0; padding: 6px 0 8px; overflow-y: auto; overscroll-behavior: contain; }
+.compras-enviar-folha .compras-enviar-detalhes { display: grid; gap: 12px; min-height: 0; padding: 8px 0 8px; /* 6 da faixa + 8 − 2 da linha do título = título a 12 da faixa (Rodrigo, 13/12/2026) */ overflow-y: auto; overscroll-behavior: contain; }
 .compras-enviar-folha .compras-enviar-detalhes > .compras-enviar-acoes { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; } /* lado a lado à esquerda, 6 entre eles (Rodrigo, 13/12/2026) */
 :is(#sector-view, .view, dialog, .dialog) .compras-enviar-folha .compras-enviar-detalhes > .compras-enviar-acoes > .btn:not(#nao-existe) { flex: 0 0 216px; width: 216px; min-width: 0; border-radius: 999px; corner-shape: round; } /* pílula, os dois com 216 (6 × 36): o nome do Visualizar formulário não cabe em menos (Rodrigo, 13/12/2026) */
 .compras-enviar-folha .compras-enviar-detalhes > .profiles-note:empty { display: none; }
