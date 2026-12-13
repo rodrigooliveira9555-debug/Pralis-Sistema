@@ -1568,7 +1568,7 @@
   function cabecalhoFolha(titulo, { aoFechar, aoConfirmar, extra = null }) {
     const cab = el('div', 'compras-folha-cab');
     const botao = (classe, rotulo, desenho, acao) => { const b = el('button', 'compras-folha-botao ' + classe); b.type = 'button'; b.title = rotulo; b.setAttribute('aria-label', rotulo); b.innerHTML = svg(desenho); b.onclick = acao; return b; };
-    cab.append(botao('fechar', 'Fechar', '<path d="M6 6l12 12M18 6 6 18"/>', aoFechar), el('strong', 'compras-folha-titulo', titulo), ...(extra ? [extra] : []), botao('confirmar', 'Confirmar', '<path d="m5 12 5 5 9-10"/>', aoConfirmar));
+    cab.append(botao('fechar', 'Fechar', '<path d="M6 6l12 12M18 6 6 18"/>', aoFechar), el('strong', 'compras-folha-titulo', titulo), ...(extra ? [extra] : []), ...(aoConfirmar ? [botao('confirmar', 'Confirmar', '<path d="m5 12 5 5 9-10"/>', aoConfirmar)] : []));
     return cab;
   }
   /**
@@ -1915,15 +1915,22 @@
       f.titulo = cab.querySelector('.compras-folha-titulo');
       return f;
     };
-    const itens = el('div', 'compras-escolha-itens compras-enviar-canais-folha'); itens.setAttribute('role', 'radiogroup'); itens.setAttribute('aria-label', 'Tipo de envio');
+    const itens = el('div', 'compras-enviar-canais-folha'); itens.setAttribute('role', 'group'); itens.setAttribute('aria-label', 'Tipo de envio');
     // As outras informações no padrão das linhas do cadastro (ícone, nome dentro do quadro, data e hora nas folhas), sem a faixa colorida à esquerda.
     const detalhes = el('div', 'compras-form compras-enviar-detalhes'); const quadro = el('fieldset', 'compras-fieldset compras-sem-faixa');
     quadro.append(el('legend', null, 'Informações do envio'), ...campos); detalhes.append(quadro, ...depois); iconarLinhas(quadro); rotuloNoCampo(detalhes);
     const fecharTudo = () => { canais.hidden = true; outras.hidden = true; b.focus(); };
-    const pintarCanais = () => itens.replaceChildren(...CANAIS_ENVIO.map(([id, nome]) => itemDeEscolha({ nome, html: svg(ICONES[id]), marcado: canal === id, aoEscolher: () => { canal = id; pintarCanais(); setTimeout(abrirOutras, PAUSA_DO_CHECK); } })));
+    // Tipo de envio em botões (Rodrigo, 13/12/2026): no largo, o botão do Novo Cliente (círculo cinza à esquerda e o nome); no estreito, só o
+    // círculo com o nome embaixo. Tocar já escolhe e abre a segunda folha (sem o check).
+    const pintarCanais = () => itens.replaceChildren(...CANAIS_ENVIO.map(([id, nome]) => {
+      const x = el('button', 'btn acao-com-circulo compras-enviar-canal', nome); x.type = 'button'; x.setAttribute('aria-pressed', String(canal === id));
+      x.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true">' + ICONES[id] + '</svg>');
+      x.onclick = () => { canal = id; pintarCanais(); abrirOutras(); };
+      return x;
+    }));
     const abrirOutras = () => { if (!canal) return; outras.titulo.textContent = 'Enviar por ' + nomeDoCanal(canal); outras.querySelector('.compras-folha-caixa').setAttribute('aria-label', 'Enviar por ' + nomeDoCanal(canal)); outras.hidden = false; (detalhes.querySelector('select, input, textarea') || outras.querySelector('.compras-folha-botao')).focus(); };
-    const canais = montarFolha(dica, { aoFechar: fecharTudo, aoConfirmar: abrirOutras }, itens, fecharTudo);
-    const voltar = () => { outras.hidden = true; (itens.querySelector('[aria-checked=true]') || itens.firstChild).focus(); };
+    const canais = montarFolha(dica, { aoFechar: fecharTudo }, itens, fecharTudo);
+    const voltar = () => { outras.hidden = true; (itens.querySelector('[aria-pressed=true]') || itens.firstChild).focus(); };
     const outras = montarFolha('Enviar', { aoFechar: voltar, aoConfirmar: () => { aoCanal(canal); fecharTudo(); } }, detalhes, voltar);
     const b = botaoTitulo('Enviar', dica, () => { canal = ''; pintarCanais(); outras.hidden = true; canais.hidden = false; itens.firstChild.focus(); }, ICONES.send);
     caixa.append(b, canais, outras);
