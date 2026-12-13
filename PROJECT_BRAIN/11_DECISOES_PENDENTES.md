@@ -602,6 +602,7 @@ PDF "Especificação – Módulo de Vendas (Sistema Padaria)", baixado em 30/11/
 - **Pergunta 5 (tolerância das divergências):** **zero e só informando**, como hoje. Fecha o ponto do item 6 do PDF.
 - **Pergunta 14 (alerta de comanda):** **acima da média, sem margem, com a média das comandas pagas do dia**, como hoje.
 - **Pergunta 15 (IA):** deixar as opções preparadas em **Configurações**; quando provedor, chave e custo estiverem definidos, basta inserir. **Feito:** Configurações › Diversos › Leitura por IA, com provedor, modelo, chave e custo **travados** (`dist/acessos/ia-leitura.js`). **Decisão minha, a confirmar:** a chave **não** é guardada no aparelho; ela é segredo do servidor. Para os campos gravarem falta uma rota e um lugar no banco (**migration**, que só começa com a sua autorização) e a escolha do provedor.
+  - **14/12/2026:** o botão Foto dos lançamentos (Nova Mercadoria, Nova Despesa, Nova Transferência) depende desta leitura; ficou só o gancho e o aviso neutro. Ver **P-94**.
 - **Pergunta 16 (API de cartão):** o caminho é **Entradas › API**, já criado. **Feito:** cartão "VND - API Transações de Cartão" (`dist/cartao-api/tela.js`), que mostra "Ainda não ligada", a fonte "a definir" e o que a leitura precisa trazer (NSU, maquininha de cada PDV, valor e forma, data e hora). **Leitura minha:** a lista do que ela traz vem do PDF e do P-52; a fonte, o contrato e a chave seguem em aberto.
 
 **Ainda sem resposta:** 11 (horário do subgrupo, segue Horários Empresa), 12 (o Washington vai analisar casos 3293 e 4M do P-52, dúvidas 3 a 6 do P-64 e "Leitura Z") e 13 (valores reais de `categoriaFechamentoCaixa`).
@@ -1378,3 +1379,21 @@ inventado: estas telas ficaram como estavam.
 7. **Telas antigas do DP** (exames, uniformes, ocorrências…): não usam as peças; passam ao padrão só reescritas ou na ida para React.
 8. **Nome `padrao-piloto`:** deixou de ser piloto; renomear (ex.: `padrao-referencia`) quando for conveniente.
 9. **Fornecedor nas barrinhas:** fica até a migração para React (outra sessão).
+
+## P-94 — Lançamentos: preenchimento pela foto e dúvidas da calculadora (aberta em 14/12/2026)
+Ligada à **P-66, pergunta 15 (Leitura por IA)** e à **P-47** (fotos dos lançamentos sem lugar para gravar). Aberta na entrega "Lançamentos
+no padrão de referência" (`DESIGN_SYSTEM.md`, topo). **Nada foi inventado nem simulado.**
+1. **Preenchimento automático pela foto:** o botão **Foto** do quadro "Anexar" (Nova Mercadoria, Nova Despesa, Nova Transferência) só anexa.
+   O gancho é um só, `aoAnexarFoto` em `dist/transferencias/transferencias.js`, e hoje mostra o aviso "Foto anexada. O preenchimento automático
+   liga quando a Leitura por IA for configurada.". Para ligar faltam as decisões da P-66 (provedor, contrato, custo, onde guardar a chave) e
+   dizer **quais campos** a leitura preenche e se o usuário confirma antes.
+2. **Notas e Moedas "sem marcar":** na tela as duas abrem desmarcadas (pedido de 14/12/2026), mas a conta **não mudou**: valor fechado sem
+   escolha entra como Notas (regra do Washington, 25/11/2026). Confirmar se "sem marcar" deve ser um terceiro estado na conta (é fórmula de
+   dinheiro: não foi mexido).
+3. **Calculadora nos lançamentos de Saídas:** Despesa, Mercadoria e Retirada digitavam o valor num campo; agora usam a calculadora da
+   Transferência (o valor precisa ser fechado com "=", Notas ou Moedas antes do Salvar, que avisa "Clique em = para fechar o valor."; o servidor recebe o mesmo formato). Confirmar se é isso mesmo ou se o campo de digitar
+   deve conviver.
+4. **Para qual anexo vai a foto:** hoje entra na lista do quadro, ao lado de "Recibo / Boleto / Nota" e "Nota / interno". Confirmar se o Foto
+   deve substituir um dos dois.
+5. **Retirada:** continua sem anexos. Confirmar se também ganha o "Anexar".
+6. **Gravação:** fotos e anexos seguem **sem gravar** (P-47; depende de R2 e migration, que precisam de autorização).

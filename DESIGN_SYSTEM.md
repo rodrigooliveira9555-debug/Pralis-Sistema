@@ -1,5 +1,46 @@
 # CICLUZ — referência de interface
 
+## Lançamentos no padrão de referência (Rodrigo, 14/12/2026)
+**Pedido do Rodrigo, resumido:** a "Nova Mercadoria" (Saídas · Mercadorias / CMV / Criar / Lançar) fica igual ao **Novo cliente**: o valor
+num cartão branco, a calculadora com as medidas da referência, os blocos de baixo como os quadros do cadastro, e o "Anexar" em primeiro,
+com um botão **Foto** na linha do título. Vale, pela mesma mudança de fonte única, para **Nova Despesa**, **Nova Retirada** e **Nova
+Transferência**. **Substitui**, para estas quatro janelas, o desenho "linha por linha" (`.transferencia-tela`) e o item da seção acima que
+deixava a Nova Transferência fora do padrão; as outras janelas "linha por linha" (Caixa, Feriados, Horários Empresa, Perfis, Salário
+Mínimo, Agenda…) **continuam como estão** (P-93 item 2).
+
+| Parte | Regra | Medida conferida (320, 390 e 1024; claro e escuro) |
+| --- | --- | --- |
+| Cartão do valor | é o cartão de etapas (`.stepper-anel`): **branco**, colado na faixa do cabeçalho, que continua na cor da origem | faixa de 60; cartão a 0 da faixa e a 12 das laterais; canto 30 |
+| Valor | texto escuro (cinza claro enquanto está em R$ 0,00); a cor da origem só nos detalhes (selo, Fixo, redondo aberto, "=") | 700 24/36; redondo da calculadora de 36 |
+| Calculadora | abre **dentro do cartão**, ao tocar no valor; a conta não mudou (centavos, termos, soma) | 16 teclas de 72 × 36 (54 × 36 até 359 de tela), 6 entre elas, 12 ou mais até a borda do cartão; ponta de 18 (concêntrica: 30 − 12) |
+| Teclas | cinza paradas; cor da origem ao passar o mouse, no foco e no toque; o "=" (fecha a conta) cheio na cor da origem | — |
+| Notas e Moedas | duas pílulas de 36, opcionais: abrem **desmarcadas** | juntas têm a largura do teclado, 6 entre elas |
+| Quadros | `compras-fieldset` com legenda; nome dentro do campo (`rotuloNoCampo`); chave em pílula; escolha curta em barra; data e contas na folha de baixo | quadro a 12 das laterais, canto 30; legenda 700 14 a 12; linhas de 60; chave 72 × 24 a 12 da lateral |
+| Anexar | primeiro quadro depois do valor; na linha do título, à direita, o botão **Foto** (`acao-com-circulo`, câmera no círculo) | 126 × 36, círculo de 36, 12 acima do quadro |
+| Rodapé | `standard-form-action` (Cancelar · Salvar e criar nova · Salvar) | pílulas de 36 |
+
+- **Foto:** abre a câmera ou a escolha de imagem (`input type=file accept=image/* capture=environment`) e a foto entra na lista de anexos do
+  quadro. As outras formas de anexar continuam ("Recibo / Boleto / Nota" e "Nota / interno" nos lançamentos; "Outros anexos" na Transferência).
+- **Leitura por IA: não existe.** A foto **não preenche nada**. `aoAnexarFoto` (`dist/transferencias/transferencias.js`) é o único gancho e hoje só
+  mostra o aviso neutro (`role=status`): "Foto anexada. O preenchimento automático liga quando a Leitura por IA for configurada." (P-66 e P-94).
+- **Retirada:** continua **sem anexos** (nunca teve; não foi inventado).
+- **Peças (fonte única):** `window.CicluzTransferencias.calculadora`, `.quadroAnexar` e `.padrao` (quadro, linha, leitura, data, chave,
+  linhaDeAcao, barra), usadas por `dist/lancamentos/lancamentos.js` e pela Nova Transferência. CSS num bloco só, no fim de
+  `dist/compras/compras.css` ("LANÇAMENTOS NO PADRÃO DE REFERÊNCIA"), no escopo do padrão, sem `!important`.
+- **Saiu:** o quadro grande do valor na cor da origem com o teclado antigo (`.transferencia-tecla`, `-teclado`, `-calc-painel`, `-calc-legenda`,
+  `-calc-aviso`) e as linhas de retorno antigas (`.transferencia-retornos`, `-retorno-cab`, `-seta-retornos`, `-linha-add`). Nos lançamentos de
+  Saídas o valor era um campo de digitar; agora é a mesma calculadora da Transferência (o valor segue para o servidor pelo mesmo caminho).
+- **Correção que vale para todo o padrão:** as linhas de um quadro passam a ter o canto redondo comum, como o quadro
+  (`.compras-fieldset > * { corner-shape: round }`). Com o canto contínuo herdado, a linha da ponta que tem fundo (a chave, no tema escuro)
+  cobria a curva do quadro e apagava o fio no canto.
+- **Não mudou:** o que é salvo (mesmo formato, vínculo por ID), as validações e as mensagens. As peças antigas (`CicluzTransferencias.pecas`)
+  continuam para as outras telas.
+- **Fotos:** `PROJECT_BRAIN/fotos-design-system-2026-12-13/antes-mercadoria-*.png` e `depois-mercadoria-*.png` (Mercadoria, `-despesa`,
+  `-retirada`, `-transferencia`; `-calculadora`, `-foto`, `-data`, `-fim`; 320/390/1024, `c` claro e `e` escuro).
+- **Teste:** `node tests/lancamentos-telas.mjs` (entrou em `npm run test:telas`).
+- **Dúvidas registradas (P-94):** "sem marcar" ainda conta como Notas na conta; o Foto não escolhe entre "Recibo / Boleto / Nota" e
+  "Nota / interno"; as fotos seguem sem gravação (P-47).
+
 ## Referências definitivas (Rodrigo, 13/12/2026) — VALE PARA TODO O SISTEMA
 Em 13/12/2026 o Rodrigo mandou as fotos de três telas e decidiu: **elas são a referência definitiva** do Design System, e toda tela
 do sistema segue o mesmo padrão. Onde uma seção mais abaixo diz diferente, **vale esta**.
@@ -55,6 +96,7 @@ nas três larguras e nos dois temas os números abaixo se repetem, só a largura
   Telas que moram na `#sector-view` com outro nome (Área / Setor, relatórios, pastas) não ganham o Fixo do menu.
 - Janela no padrão "linha por linha" (`.transferencia-tela`: Caixa, Feriados, Horários Empresa, Perfis, Salário Mínimo, Nova
   Transferência…) **fica fora** até o Rodrigo decidir (pendência do relatório de 13/12/2026).
+  **Desde 14/12/2026 a Nova Transferência e os três lançamentos de Saídas saíram desta lista** ("Lançamentos no padrão de referência", no topo).
 - Linhas de lista: `--linha-lista` (60 no padrão; 52 fora dele) é lido pelas regras de `unified-layout.css` das listas de grupos.
 - Seções depois do cartão de cima (ex.: Para fazer, Na produção): o mesmo quadro da lista (fio fino nos quatro lados, canto 30, linhas de 60).
 
