@@ -66,6 +66,11 @@ nas três larguras e nos dois temas os números abaixo se repetem, só a largura
 - **Grupo 2 — Produção** (`dist/producao/telas-pedidos.js`, `telas-mapa.js`): Agenda de Produção (Novo Agendamento no cartão),
   Pedidos de Produção (Pedido Extra no cartão), Mapa de Produção (dia, visão e concluídas no cartão), Abastecimento. A explicação de
   cada tela foi para o "!" do cartão.
+- **Grupo 3 — Configurações** (`dist/acessos/feriados.js`, `horarios-empresa.js`, `salario-minimo.js`): Horários Empresa (Editar Horários
+  no cartão), Feriados (Novo Feriado e o total no cartão), Salário Mínimo Vigente (Novo Valor e o total no cartão). A explicação fixa foi
+  para o "!"; a situação que muda com os dados (ex.: "Vigente hoje: …" do salário mínimo) fica **embaixo do quadro**, em texto simples,
+  porque o "!" pode ser fechado para sempre. As janelas de editar dessas telas são "linha por linha" (`.transferencia-tela`) e seguem
+  como estão (pendência no relatório de 13/12/2026).
 
 ## VND - Clientes: nome dentro do quadro (10/12/2026, Rodrigo — era PILOTO; desde 13/12/2026 é referência definitiva para todo o sistema: ver "Referências definitivas" no topo)
 - **Vazia e sem foco:** a linha do campo fica como antes, com o ícone, o nome à esquerda e o exemplo à direita.
