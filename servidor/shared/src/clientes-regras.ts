@@ -11,7 +11,7 @@ import { cnpjValido, cpfValido } from "./cpf-cnpj.ts";
 //   (15) a data de nascimento antiga nunca se perde quando o aniversário muda (mesclarCliente);
 //   (16) endereço da PF continua opcional (completo se informado).
 // A empresa contratada nunca é escolhida sozinha: faltasDoContrato continua pedindo-a, e nada aqui a preenche.
-// O JS antigo continua com a regra antiga até a tela React entrar (dívida em PROJECT_BRAIN/09).
+// A tela antiga (dist/compras/clientes.js) saiu em 14/12/2026: a tela React usa estas regras, também sem login (revisão local).
 // Só informação cadastral: nada aqui gera cobrança, pagamento, lançamento ou sorteio.
 
 /* ---------- Ajudantes (iguais aos do dominio.js) ---------- */
@@ -669,7 +669,7 @@ export function validarClienteEtapas(c: ClienteRegra, regras: RegrasDocumento = 
 export const validarCliente = (c: ClienteRegra, regras?: RegrasDocumento) => validarClienteEtapas(c, regras).find(Boolean) || "";
 
 /**
- * A conferência completa que a tela faz ao salvar (dist/compras/clientes.js :419-425): as etapas do cliente e, com contrato,
+ * A conferência completa que a tela faz ao salvar (antes dist/compras/clientes.js; hoje telas-site/src/telas/clientes/Cadastro.tsx): as etapas do cliente e, com contrato,
  * o bloco completo de quem assina (PJ) ou do próprio cliente (PF) com as regras de Dados da Empresa.
  */
 export function conferirClienteEtapas(c: ClienteRegra, regras: RegrasDocumento = REGRAS_PADRAO): string[] {
@@ -721,7 +721,7 @@ export function avisosCliente(c: ClienteRegra, { clientes = [] }: { clientes?: r
 }
 
 /**
- * Gravação por cima do registro guardado (dist/compras/clientes.js :484-486): os campos do tipo e da modalidade em uso
+ * Gravação por cima do registro guardado (como a tela antiga, dist/compras/clientes.js, removida em 14/12/2026): os campos do tipo e da modalidade em uso
  * substituem os guardados; os outros ficam. Trocar de tipo ou modalidade acrescenta um item ao histórico.
  * P-71 (15): campo ausente na gravação nova não apaga o guardado — a data de nascimento antiga nunca se perde quando o
  * aniversário muda (no JS, `nascimento: undefined` a apagava).

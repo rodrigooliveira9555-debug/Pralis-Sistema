@@ -25,6 +25,7 @@ import { montarVendasPdv } from "./telas/vendas-pdv/index.tsx";
 import { montarCartaoApi } from "./telas/cartao-api/index.tsx";
 import { montarHorarioFuncionamento } from "./telas/horario-funcionamento/index.tsx";
 import { montarClientesServidor } from "./telas/clientes/servidor.ts";
+import { montarClientes } from "./telas/clientes/index.tsx";
 
 // Entrada do bundle dist/dp/react/telas-dp.js: monta as telas do DP já migradas para React, na ordem em que as views existiam
 // no site (o <script> fica no lugar dos arquivos antigos em dist/index.html). Tela nova migrada: acrescente aqui.
@@ -88,5 +89,8 @@ montarCartaoApi();
 // groups.js, caixa/dados.js, compras/horarios-dos-caixas.js e as Vendas dos PDVs chamam; a tela nasce na primeira abertura (dist/compras/ui.js).
 montarHorarioFuncionamento();
 // VND - Clientes no servidor (P-71, passo 2, 13/12/2026): window.CicluzClientesServidor, a única porta do site para /api/clientes (lida por
-// dist/compras/clientes.js, contratos.js e acessos/empresa.js). Com login, os clientes moram no servidor; sem login, no documento, como antes.
+// esta tela, por contratos.js e por acessos/empresa.js). Com login, os clientes moram no servidor; sem login, no documento, como antes.
 montarClientesServidor();
+// VND - Clientes (Entradas › Vendas › Cadastros Geral, 14/12/2026): no lugar de dist/compras/clientes.js. Publica window.CicluzComprasClientes
+// (abrir, MODELOS_LINK e abrirExterno), que compras/modulo.js e convite-link.js chamam; a tela nasce na primeira abertura (dist/compras/ui.js).
+montarClientes();
