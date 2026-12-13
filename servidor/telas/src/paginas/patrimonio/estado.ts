@@ -1,4 +1,4 @@
-import { GRUPO_INVESTIMENTO, PatrimonioDominio as PD } from "@cicluz/shared";
+import { CHAVE_DA_FICHA, GRUPO_INVESTIMENTO, PatrimonioDominio as PD, ehEquipamentoChave } from "@cicluz/shared";
 import { escreverNumero, lerNumero } from "../../componentes/Campos";
 
 // Formulário do bem (RET - Patrimônios) em React (migração entrega 4, partes 3 e 4, 09/12/2026): o rascunho que a tela edita e a volta
@@ -78,6 +78,8 @@ export type Rascunho = {
   ciclos: CicloForm[];
   usaUt: boolean;
   utensilios: string[];
+  /** P-92: entra na matriz de seleção da ficha técnica (Como se pede)? Sem resposta (bem de antes) = Sim. */
+  chave: boolean;
   // Bloco 2
   espec: boolean;
   tecnicas: Record<string, string>;
@@ -257,6 +259,7 @@ export function rascunhoDe(
     ciclos,
     usaUt: Boolean(lista(v.utensiliosIds).length),
     utensilios: lista<string>(v.utensiliosIds),
+    chave: ehEquipamentoChave(v as Record<string, unknown>),
     espec: v["informarEspecificacao"] != null ? Boolean(v["informarEspecificacao"]) : temDadosEspec,
     tecnicas: Object.fromEntries(PD.TECNICAS.map(([k]) => [k, txt(tec[k])])),
     energia: txt(v.energia) || "nenhuma",
@@ -404,6 +407,7 @@ export function bemDoRascunho(r: Rascunho, v: Bem, novoId: (prefixo: string) => 
     usadoNaProducao: prodCat ? r.usoProd : Boolean(v["usadoNaProducao"]),
     utensiliosIds: prodCat ? (r.usoProd && r.usaUt ? r.utensilios : []) : lista(v.utensiliosIds),
     processoIds: prodCat && r.usoProd ? r.processos : lista(v["processoIds"]),
+    [CHAVE_DA_FICHA]: prodCat && r.usoProd ? r.chave : v[CHAVE_DA_FICHA],
     informarEspecificacao: r.espec,
     materiais: r.materiais
       .filter((m, i, a) => m.trim() && a.findIndex((x) => x.toLowerCase() === m.toLowerCase()) === i)
