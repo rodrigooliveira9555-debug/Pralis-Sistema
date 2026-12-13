@@ -110,7 +110,7 @@ function cabecalhoFixo(){try{const v=localStorage.getItem(CHAVE_FIXO);if(v)retur
 function guardarFixo(fixo){memoriaFixo=fixo;try{localStorage.setItem(CHAVE_FIXO,fixo?'fixo':'solto')}catch(e){/* vale só nesta visita */}}
 // Solto: o cartão deixa de ficar preso (CSS .cabecalho-solto) e o cabeçalho principal some ao rolar para baixo e volta no topo.
 function aplicarFixo(janela,fixo){janela.classList.toggle('cabecalho-solto',!fixo);if(fixo&&janela.dataset.soltoEscondeu){delete janela.dataset.soltoEscondeu;janela.classList.remove('people-top-hidden')}}
-document.addEventListener('scroll',(e)=>{const area=e.target;if(!(area instanceof Element)||!area.querySelector('.stepper-anel-wrap, .stepper-cartao-fixar'))return;const j=area.closest('dialog, .view, #sector-view');if(!j||!j.classList.contains('cabecalho-solto'))return;
+document.addEventListener('scroll',(e)=>{const area=e.target;if(!(area instanceof Element)||!(area.querySelector('.stepper-anel-wrap, .stepper-cartao-fixar')||area.parentElement?.querySelector(':scope > .stepper-cartao-fixar')))return;const j=area.closest('dialog, .view, #sector-view');if(!j||!j.classList.contains('cabecalho-solto'))return;
  if(area.scrollTop>8&&!j.classList.contains('people-top-hidden')){j.dataset.soltoEscondeu='1';j.classList.add('people-top-hidden')}
  else if(area.scrollTop<=8&&j.dataset.soltoEscondeu){delete j.dataset.soltoEscondeu;j.classList.remove('people-top-hidden')}},true);
 function create(opcoes){return opcoes.layout==='timeline'?createTimeline(opcoes):opcoes.layout==='cartao'?createCartao(opcoes):opcoes.layout==='anel'?createAnel(opcoes):createWizard(opcoes)}
