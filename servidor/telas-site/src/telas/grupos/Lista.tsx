@@ -12,8 +12,24 @@ import type { Controle } from "./tela.tsx";
 
 const MAIS = "M12 5v14M5 12h14";
 /** Botão redondo do cartão (36): cinza parado, na cor da origem ao passar o mouse (a mesma regra dos redondos de linha). */
-const Redondo = ({ rotulo, d, texto, aoTocar }: { rotulo: string; d?: string; texto?: string; aoTocar: () => void }) => (
-  <button type="button" className="shortcut-circle compras-redondo" title={rotulo} aria-label={rotulo} onClick={aoTocar}>
+const Redondo = ({
+  rotulo,
+  d,
+  texto,
+  aoTocar,
+}: {
+  rotulo: string;
+  d?: string;
+  texto?: string;
+  aoTocar: () => void;
+}) => (
+  <button
+    type="button"
+    className="shortcut-circle compras-redondo"
+    title={rotulo}
+    aria-label={rotulo}
+    onClick={aoTocar}
+  >
     {d ? <Desenho d={d} /> : texto}
   </button>
 );
@@ -61,7 +77,11 @@ function Cartao({ ctl, quantidade, resumo }: { ctl: Controle; quantidade: number
           <>
             <Redondo rotulo="Expandir todos os grupos" d="m5 9 7 7 7-7" aoTocar={() => ctl.expandir(true)} />
             <Redondo rotulo="Recolher todos os grupos" d="m5 15 7-7 7 7" aoTocar={() => ctl.expandir(false)} />
-            <Redondo rotulo="Histórico de transferências" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2" aoTocar={ctl.historico} />
+            <Redondo
+              rotulo="Histórico de transferências"
+              d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2"
+              aoTocar={ctl.historico}
+            />
           </>
         )}
         <Redondo rotulo="Organizar de A a Z" texto="A/Z" aoTocar={ctl.ordenarAZ} />

@@ -60,8 +60,9 @@ const tirarFerramentas = (view: HTMLElement) =>
  */
 function fixoNoPainel(view: HTMLElement) {
   const painel = view.querySelector<HTMLElement>(":scope > .panel");
-  const st = (window as unknown as { CicluzStepper?: { botaoFixar?: (d: HTMLElement) => HTMLElement & { pintar(): void } } })
-    .CicluzStepper;
+  const st = (
+    window as unknown as { CicluzStepper?: { botaoFixar?: (d: HTMLElement) => HTMLElement & { pintar(): void } } }
+  ).CicluzStepper;
   if (!painel || !st?.botaoFixar || painel.querySelector(":scope > .stepper-cartao-fixar")) return;
   const fixar = st.botaoFixar(painel);
   painel.append(fixar);
@@ -159,7 +160,9 @@ export function montarTelasDosGrupos() {
           ? "Cadastro do " + subWord
           : "Cadastro do grupo";
       trocar(box, <Cadastro ctl={ctl} item={item} pai={pai} inicial={inicial} />);
-      fixoNoPainel(view);
+      // A operadora tem o cartão de etapas, que traz o Fixo; os outros cadastros o têm no cabeçalho.
+      if (chave === "operadoras") view.querySelector(":scope > .panel > .stepper-cartao-fixar")?.remove();
+      else fixoNoPainel(view);
     }
 
     const ctl: Controle = {

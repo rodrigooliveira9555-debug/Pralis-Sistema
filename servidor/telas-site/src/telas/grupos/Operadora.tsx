@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { BotaoAdicionarItem, BotaoExcluirItem } from "../../componentes/AcoesDaLista.tsx";
 import { valorInicial } from "../../componentes/JanelaDoSite.tsx";
 import { CustosDaOperadora, type LeituraDosCustos } from "./Custos.tsx";
-import { Interruptor, Linha, LinhaDe, Quadro } from "./pecas.tsx";
+import { BlocoDeLinhas, Interruptor, Linha, LinhaDe, Quadro } from "./pecas.tsx";
 import * as R from "./regras.ts";
 import type { ItemDeEscolha } from "./site.ts";
 import type { Controle } from "./tela.tsx";
@@ -11,7 +11,7 @@ import type { Controle } from "./tela.tsx";
 /*
  * Cadastro de operadora de cartão em etapas (VND - Tipos de Operadoras Cartões), 25/11/2026, pedido do Rodrigo; antes em
  * dist/financeiro/operadoras-etapas.js: 1 Dados da operadora · 2 Cadastro das máquinas (uma ou mais) · 3 Custo das máquinas. As taxas por
- * bandeira ficam na própria bandeira. Usa a barra de etapas do sistema (CicluzStepper, layout wizard).
+ * bandeira ficam na própria bandeira. Usa o cartão de etapas com o anel (CicluzStepper, layout anel), como o Novo cliente.
  * Dados (só neste aparelho), dentro da operadora:
  *   maquinas:      [{ id, apelido, modelo, serie, ativa }]
  *   custosMaquina: [{ id, expenseId, tipo, descricao, cobrado, aplicaA, calculo, valor, periodicidade, faixa, faixaDe, faixaAte, faixaMedida, inicio, fim, obs }]
@@ -237,7 +237,7 @@ export function EtapasDaOperadora({ ctl, item, nome, dados, itensDespesa, aoCanc
     ctl.p.stepper()!.create({
       steps: R.ETAPAS.map((label) => ({ label })),
       current: 0,
-      layout: "wizard",
+      layout: "anel",
       label: "Etapas do cadastro da operadora",
       onSelect: (i) => tentarAgora.current(i),
     }),
@@ -309,32 +309,36 @@ export function EtapasDaOperadora({ ctl, item, nome, dados, itensDespesa, aoCanc
   // Operadora nova só salva na última etapa; a que já existe salva de qualquer etapa.
   return (
     <>
-      <div className="operadora-etapa operadora-etapa-dados" hidden={atual !== 0} ref={etapa1}>
+      <div className="operadora-etapa operadora-etapa-dados compras-etapa" hidden={atual !== 0} ref={etapa1}>
         {dados}
       </div>
-      <div className="operadora-etapa transferencia-tela transferencia-corpo" hidden={atual !== 1}>
-        <MaquinasDaOperadora item={item} iconar={iconar} registrar={(l) => void (maq.current = l)} />
+      <div className="operadora-etapa compras-etapa" hidden={atual !== 1}>
+        <BlocoDeLinhas>
+          <MaquinasDaOperadora item={item} iconar={iconar} registrar={(l) => void (maq.current = l)} />
+        </BlocoDeLinhas>
       </div>
-      <div className="operadora-etapa transferencia-tela transferencia-corpo" hidden={atual !== 2}>
-        <CustosDaOperadora
-          ctl={ctl}
-          item={item}
-          versao={versao}
-          listarMaquinas={() => maq.current!.listar()}
-          itensDespesa={itensDespesa}
-          registrar={(l) => void (custos.current = l)}
-          textoCustos={
-            <LinhaDe key="texto" rotulo="Aluguel, mensalidade e condições">
-              <textarea
-                rows={3}
-                ref={(n) => {
-                  textoCustos.current = n;
-                  valorInicial(item?.fees?.overhead || "")(n);
-                }}
-              />
-            </LinhaDe>
-          }
-        />
+      <div className="operadora-etapa compras-etapa" hidden={atual !== 2}>
+        <BlocoDeLinhas>
+          <CustosDaOperadora
+            ctl={ctl}
+            item={item}
+            versao={versao}
+            listarMaquinas={() => maq.current!.listar()}
+            itensDespesa={itensDespesa}
+            registrar={(l) => void (custos.current = l)}
+            textoCustos={
+              <LinhaDe key="texto" rotulo="Aluguel, mensalidade e condições">
+                <textarea
+                  rows={3}
+                  ref={(n) => {
+                    textoCustos.current = n;
+                    valorInicial(item?.fees?.overhead || "")(n);
+                  }}
+                />
+              </LinhaDe>
+            }
+          />
+        </BlocoDeLinhas>
       </div>
       <p className="profiles-error" role="alert" ref={erro} />
       <div className="actions">

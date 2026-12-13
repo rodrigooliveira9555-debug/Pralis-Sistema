@@ -73,7 +73,7 @@ body:is(.dark-theme,:not(.dark-theme)) #sector-view .account-row-actions>button,
 body:is(.dark-theme,:not(.dark-theme)) .view :is(.location-edit,.location-delete){color:var(--menu-accent,var(--panel-color,#7c3aed))!important}
 
 /* Shared compact forms and card-brand fee groups. */
-body .view :is(.account-editor,.form-fields,.form-demo){row-gap:8px!important}
+body .view :is(.account-editor,.form-fields,.form-demo){row-gap:var(--form-grade,8px)!important}
 
 /* Nested groups use the same single compact gap as the main list. */
 body #sector-view.financial-groups .financial-subgroups{gap:0!important;margin-top:0!important;margin-bottom:0!important}

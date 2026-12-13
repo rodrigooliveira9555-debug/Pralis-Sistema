@@ -608,13 +608,13 @@ try {
   igual(await mensagem(s), "Diga qual é o custo em \"Outro custo\".", 'C4 outro custo sem descrição');
   await campoNa(custo(s, 1), 'Qual é o custo?').fill('Chip');
   await escolher(s, custo(s, 1), 'Grupo de Despesa', 'Tarifas');
-  await custo(s, 1).locator('.compras-chip', { hasText: '% do faturamento' }).click();
+  await custo(s, 1).locator(':is(.compras-barra-opcao, .compras-chip)', { hasText: '% do faturamento' }).click();
   await campoNa(custo(s, 1), 'Percentual do faturamento (%)').fill('120');
   await dataNa(custo(s, 1), 'Início da vigência *', '01/01/26');
   await acao(s, 'Salvar');
   igual(await mensagem(s), "Chip: o percentual não pode passar de 100%.", 'C4 percentual acima de 100');
   await campoNa(custo(s, 1), 'Percentual do faturamento (%)').fill('0,5');
-  await custo(s, 1).locator('.compras-chip', { hasText: 'Operadora toda' }).click();
+  await custo(s, 1).locator(':is(.compras-barra-opcao, .compras-chip)', { hasText: 'Operadora toda' }).click();
   await campoNa(editor(s), 'Aluguel, mensalidade e condições').fill('Sem fidelidade');
   await acao(s, 'Salvar');
   await s.waitForTimeout(100);

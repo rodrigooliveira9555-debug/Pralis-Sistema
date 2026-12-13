@@ -444,7 +444,7 @@ export function Cadastro({ ctl, item, pai, inicial = "" }: Props) {
         />
       ) : (
         <>
-          {secoes}
+          <div className="compras-etapa">{secoes}</div>
           <div className="actions">
             <BotaoDoRodape tipo="cancelar" onClick={() => ctl.lista()} />
             <BotaoDoRodape tipo="salvar" />

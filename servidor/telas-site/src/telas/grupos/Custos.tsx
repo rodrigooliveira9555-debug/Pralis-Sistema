@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type ReactElement } fro
 import { flushSync } from "react-dom";
 import { BotaoExcluirItem } from "../../componentes/AcoesDaLista.tsx";
 import { novoId, type ListarMaquinas } from "./Operadora.tsx";
-import { Caixa, Linha, LinhaDe, Quadro, Secao } from "./pecas.tsx";
+import { BarraDeEscolha, Caixa, Linha, LinhaDe, Quadro, Secao } from "./pecas.tsx";
 import * as R from "./regras.ts";
 import type { CampoData, Escolha, ItemDeEscolha } from "./site.ts";
 import type { Controle } from "./tela.tsx";
@@ -192,35 +192,48 @@ function Custo({
     opcoes: (string | [string, string])[],
     curta: boolean,
     iconeDe?: string,
-  ): ReactElement => (
-    <LinhaDe key={chave} rotulo={rotulo} iconeDe={iconeDe}>
-      <select
-        ref={(n) => {
-          if (!n || postos.has(n)) return;
-          postos.add(n);
-          n.value = sel[chave];
-          if (curta) p.ux()?.chipsDoSelect(n);
-        }}
-        onChange={(e) => {
-          const v = e.currentTarget.value;
-          setSel((s) => ({ ...s, [chave]: v }));
-          if (chave === "cobrado") repintar(aplicaAgora.current.aplicaA);
-        }}
-      >
-        {opcoes.map((o) =>
-          Array.isArray(o) ? (
-            <option key={o[0]} value={o[0]}>
-              {o[1]}
-            </option>
-          ) : (
-            <option key={o} value={o}>
-              {o}
-            </option>
-          ),
-        )}
-      </select>
-    </LinhaDe>
-  );
+  ): ReactElement =>
+    // Escolha curta na barra de escolha (Rodrigo, 13/12/2026), como no cadastro; a longa segue no select.
+    curta ? (
+      <Linha key={chave} rotulo={rotulo} iconeDe={iconeDe} className="linha-com-barra">
+        <BarraDeEscolha
+          rotulo={rotulo}
+          opcoes={opcoes.map((o) => (Array.isArray(o) ? o : [o, o]))}
+          inicial={sel[chave]}
+          aoMudar={(v) => {
+            setSel((x) => ({ ...x, [chave]: v }));
+            if (chave === "cobrado") repintar(aplicaAgora.current.aplicaA);
+          }}
+        />
+      </Linha>
+    ) : (
+      <LinhaDe key={chave} rotulo={rotulo} iconeDe={iconeDe}>
+        <select
+          ref={(n) => {
+            if (!n || postos.has(n)) return;
+            postos.add(n);
+            n.value = sel[chave];
+          }}
+          onChange={(e) => {
+            const v = e.currentTarget.value;
+            setSel((s) => ({ ...s, [chave]: v }));
+            if (chave === "cobrado") repintar(aplicaAgora.current.aplicaA);
+          }}
+        >
+          {opcoes.map((o) =>
+            Array.isArray(o) ? (
+              <option key={o[0]} value={o[0]}>
+                {o[1]}
+              </option>
+            ) : (
+              <option key={o} value={o}>
+                {o}
+              </option>
+            ),
+          )}
+        </select>
+      </LinhaDe>
+    );
   const campo = (rotulo: string, t: Texto, o: { max?: number; placeholder?: string; money?: boolean }) => (
     <LinhaDe key={t} rotulo={rotulo}>
       <input
