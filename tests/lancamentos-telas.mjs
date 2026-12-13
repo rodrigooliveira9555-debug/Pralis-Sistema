@@ -24,6 +24,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 
 let feitos = 0; const falhas = [];
 const confere = (onde, nome, ok, visto) => { feitos += 1; if (!ok) falhas.push(onde + ' · ' + nome + (visto === undefined ? '' : ' (visto: ' + JSON.stringify(visto) + ')')); };
+const prox_ok = (f) => f.fioSeguinte !== '';
 const perto = (a, b, folga = 1) => Math.abs(a - b) <= folga;
 
 const { servidor, url } = await iniciar(0);
@@ -83,14 +84,16 @@ try {
       confere(onde, 'rodapé padrão (standard-form-action)', m.rodape);
       confere(onde, 'sem <style> em linha', m.semEstilo === 0, m.semEstilo);
 
-      // D: Anexar em primeiro, com o Foto na linha do título
+      // D: Anexar em primeiro; a primeira linha tem o clipe e a palavra Anexar e, abaixo, sem fio, o Foto a 12 da lateral e do fundo (Rodrigo, 14/12/2026)
       if (nome === 'retirada') confere(onde, 'Retirada continua sem anexos', !m.quadros.some((f) => f.nome === 'Anexar'));
       else {
         confere(onde, '"Anexar" é o primeiro quadro', m.quadros[0].nome === 'Anexar', m.quadros.map((f) => f.nome));
-        const foto = await d.evaluate((dlg) => { const b = dlg.querySelector('.lancamento-anexar .lancamento-foto'); const l = dlg.querySelector('.lancamento-anexar > legend'); const f = dlg.querySelector('.lancamento-anexar'); const rb = b.getBoundingClientRect(); const rl = l.getBoundingClientRect(); const rf = f.getBoundingClientRect(); const ic = b.querySelector('svg').getBoundingClientRect(); return { w: rb.width, h: rb.height, direita: rf.right - rb.right, meio: (rb.top + rb.bottom) / 2 - (rl.top + rl.bottom) / 2, acima: rf.top - rb.bottom, classe: b.className, texto: b.textContent.trim(), tipo: b.type, icone: [ic.width, ic.height] }; });
+        const foto = await d.evaluate((dlg) => { const b = dlg.querySelector('.lancamento-anexar .lancamento-foto'); const l = dlg.querySelector('.lancamento-anexar-linha'); const f = dlg.querySelector('.lancamento-anexar'); const prox = [...f.children].filter((x) => x.classList.contains('compras-campo'))[1]; const rb = b.getBoundingClientRect(); const rl = l.getBoundingClientRect(); const rf = f.getBoundingClientRect(); const ic = b.querySelector('svg').getBoundingClientRect(); return { w: rb.width, h: rb.height, esquerda: rb.left - rl.left, cima: rb.top - rl.top, fundo: rl.bottom - rb.bottom, linha: rl.height, primeira: f.querySelector(':scope > .compras-campo') === l, rotulo: l.querySelector('.compras-rotulo').textContent, fioDaLinha: getComputedStyle(l, '::before').content, fioSeguinte: prox ? getComputedStyle(prox, '::before').left : '', classe: b.className, texto: b.textContent.trim(), tipo: b.type, icone: [ic.width, ic.height] }; });
         confere(onde, 'botão Foto em pílula 126 × 36 com acao-com-circulo', perto(foto.w, 126) && perto(foto.h, 36) && /\bacao-com-circulo\b/.test(foto.classe) && foto.texto === 'Foto' && foto.tipo === 'button', foto);
         confere(onde, 'círculo da câmera com 36', perto(foto.icone[0], 36) && perto(foto.icone[1], 36), foto.icone);
-        confere(onde, 'Foto na linha do título, na ponta direita, 12 acima do quadro', perto(foto.direita, 0, 1.5) && perto(foto.meio, 0, 1.5) && perto(foto.acima, 12, 1.5), foto);
+        confere(onde, 'linha "Anexar" é a primeira do quadro, com 108 (60 + 36 + 12)', foto.primeira && foto.rotulo === 'Anexar' && perto(foto.linha, 108, 1.5), foto);
+        confere(onde, 'Foto abaixo do nome, a 12 da lateral e 12 do fundo', perto(foto.esquerda, 12, 1.5) && perto(foto.cima, 60, 1.5) && perto(foto.fundo, 12, 1.5), foto);
+        if (nome !== 'transferencia') confere(onde, 'fio interno começa no texto (46)', !prox_ok(foto) || foto.fioSeguinte === '46px', foto);
         const antes = await d.evaluate((dlg) => [...dlg.querySelectorAll('input:not([type=file]), textarea, select')].map((i) => (i.type === 'checkbox' || i.type === 'radio' ? String(i.checked) : i.value)).join('|'));
         const [fc] = await Promise.all([p.waitForEvent('filechooser'), d.locator('.lancamento-foto').click()]);
         const alvo = await fc.element().evaluate((i) => [i.type, i.accept, i.getAttribute('capture')]);

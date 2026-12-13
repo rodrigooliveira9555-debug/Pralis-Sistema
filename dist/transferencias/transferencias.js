@@ -546,9 +546,13 @@
     const foto = el('button', 'btn acao-com-circulo acao-do-quadro lancamento-foto'); foto.type = 'button'; foto.title = 'Abrir a câmera ou escolher uma imagem';
     foto.append(el('span', null, 'Foto')); foto.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true">' + ICONE.foto + '</svg>');
     foto.onclick = () => bloco.escolher('image/*', 'imagem', true, (arquivos) => aoAnexarFoto(arquivos, { status, tela }));
-    const no = padrao.quadro('Anexar', ...linhas, bloco.abre, status); no.classList.add('lancamento-anexar');
+    // Primeira linha do quadro (Rodrigo, 14/12/2026): o clipe na cor da origem e a palavra "Anexar"; logo abaixo, sem fio, o botão Foto (a mesma pílula
+    // de 126 x 36 do Cancelar/Salvar), a 12 da lateral e do fundo.
+    const linhaAnexar = el('div', 'compras-campo lancamento-anexar-linha'); const botoes = el('div', 'lancamento-anexar-botoes'); botoes.append(foto);
+    const clipe = el('span', 'compras-campo-icone'); clipe.setAttribute('aria-hidden', 'true'); clipe.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONE.clipe + '</svg>';
+    linhaAnexar.append(clipe, el('span', 'compras-rotulo', 'Anexar'), botoes);
+    const no = padrao.quadro('Anexar', linhaAnexar, ...linhas, bloco.abre, status); no.classList.add('lancamento-anexar');
     if (bloco.abre) bloco.abre.append(bloco.painel); // a folha mora na linha que a abre (como a da data): solta no quadro ela não ia para o pé da tela
-    no.querySelector(':scope > legend').append(foto); // na linha do título, na ponta direita
     return { no, anexos: bloco.anexos, audio: bloco.audio, foto };
   }
 
