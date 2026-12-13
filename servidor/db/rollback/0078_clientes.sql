@@ -13,9 +13,10 @@ BEGIN
     RAISE EXCEPTION 'Os clientes já saíram do documento em alguma empresa: devolva-os ao documento antes de desfazer a 0078';
   END IF;
 END $$;
--- Tira as permissões de clientes dos cargos e das exceções por pessoa (as dadas pela 0078 e as que alguém deu depois).
-DELETE FROM "cargos_acesso_permissoes" WHERE "permissao" IN ('clientes_visualizar', 'clientes_cadastrar');
-DELETE FROM "usuarios_permissoes" WHERE "permissao" IN ('clientes_visualizar', 'clientes_cadastrar');
+-- Tira as permissões de clientes e as dos dados pessoais (13/12/2026) dos cargos e das exceções por pessoa (as dadas pela 0078 e as
+-- que o administrador deu depois). A 0078 não dá nenhuma de dados pessoais: elas só existem se o administrador liberou pela tela.
+DELETE FROM "cargos_acesso_permissoes" WHERE "permissao" IN ('clientes_visualizar', 'clientes_cadastrar', 'clientes_dados_pessoais', 'fornecedores_dados_pessoais');
+DELETE FROM "usuarios_permissoes" WHERE "permissao" IN ('clientes_visualizar', 'clientes_cadastrar', 'clientes_dados_pessoais', 'fornecedores_dados_pessoais');
 DROP TABLE IF EXISTS "permissoes_auditoria_migracao";
 DROP TABLE IF EXISTS "clientes_transferencia";
 DROP TABLE IF EXISTS "clientes_origem";

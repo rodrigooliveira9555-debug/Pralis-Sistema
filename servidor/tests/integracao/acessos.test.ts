@@ -184,6 +184,34 @@ describe("cargos de acesso e permissões", () => {
     expect(proprio.json().code).toBe("SELF_ACCESS");
   });
 
+  it("dados pessoais de clientes e fornecedores: só o administrador libera, por cargo ou por pessoa (Rodrigo, 13/12/2026)", async () => {
+    const admin = await contaLogada("administrador");
+    const gestor = await contaLogada("usuario", admin.empresaNome);
+    const criada = await app.inject({
+      method: "POST",
+      url: "/api/usuarios",
+      headers: comSessao(admin.cookie),
+      payload: { nome: "Atendente", email: "atendente.dados@teste.local", papel: "usuario", senha: "senha-inicial-123" }
+    });
+    const outra = { usuarioId: criada.json().data.id as string, ...(await entrar(app, "atendente.dados@teste.local", "senha-inicial-123")) };
+    // Mesmo quem monta acessos e já vê os dados pessoais não repassa.
+    const montador = (
+      await criarCargo(admin.cookie, "Montador DP", ["permissoes_gerenciar", "usuarios_visualizar", "usuarios_gerenciar", "clientes_dados_pessoais"])
+    ).json().data;
+    const comDados = (await criarCargo(admin.cookie, "Vê clientes", ["clientes_visualizar", "clientes_dados_pessoais"])).json().data;
+    expect((await darCargos(admin.cookie, gestor.usuarioId, [montador.id])).statusCode).toBe(200);
+    expect(await permissoesDaSessao(gestor.cookie)).toContain("clientes_dados_pessoais");
+
+    expect((await criarCargo(gestor.cookie, "Repasse", ["clientes_dados_pessoais"])).json().code).toBe("ONLY_ADMIN_GRANTS_PERSONAL_DATA");
+    expect((await darCargos(gestor.cookie, outra.usuarioId, [comDados.id])).json().code).toBe("ONLY_ADMIN_GRANTS_PERSONAL_DATA");
+    expect((await darExcecoes(gestor.cookie, outra.usuarioId, { clientes_dados_pessoais: true })).json().code).toBe("ONLY_ADMIN_GRANTS_PERSONAL_DATA");
+    expect(await permissoesDaSessao(outra.cookie)).not.toContain("clientes_dados_pessoais");
+
+    // O administrador libera na pessoa.
+    expect((await darExcecoes(admin.cookie, outra.usuarioId, { fornecedores_dados_pessoais: true })).statusCode).toBe(200);
+    expect(await permissoesDaSessao(outra.cookie)).toContain("fornecedores_dados_pessoais");
+  });
+
   it("cargo de outra empresa não entra e não aparece", async () => {
     const admin = await contaLogada("administrador");
     const outraEmpresa = await contaLogada("administrador");

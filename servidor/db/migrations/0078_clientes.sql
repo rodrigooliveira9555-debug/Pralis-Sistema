@@ -2,6 +2,9 @@
 -- Cria clientes (por empresa, sem unicidade de CPF/CNPJ, dado pessoal cifrado campo a campo), clientes_origem (original cifrado,
 -- só INSERT), clientes_transferencia (estado da cópia por empresa) e permissoes_auditoria_migracao (o que a migration deu de acesso).
 -- Dá clientes_visualizar a quem vê ou grava em Compras e clientes_cadastrar a quem grava (cargos e exceções por pessoa).
+-- Ajuste pedido pelo Rodrigo (13/12/2026): "Quem tem acesso a cadastra, e depois o acesso à informação só com o administrador
+-- autorizando." Ver e cadastrar NÃO abrem os dados pessoais (CPF, WhatsApp, e-mail, razão social, pessoais, responsável): isso é a
+-- permissão clientes_dados_pessoais, que esta migration NÃO dá a ninguém (só o papel administrador tem; os demais, quando ele liberar).
 -- Não muda nem apaga nenhum dado existente: só acrescenta. Desfazer: db/rollback/0078_clientes.sql.
 CREATE TABLE "clientes" (
 	"empresa_id" uuid NOT NULL,
@@ -146,7 +149,8 @@ WITH "novas" AS (
 INSERT INTO "permissoes_auditoria_migracao" ("empresa_id", "migracao", "alvo_tipo", "alvo_id", "permissao", "permitido", "regra")
 SELECT c."empresa_id", '0078_clientes', 'cargo', n."cargo_id"::text, n."permissao", true, 'P-71 (10): o cargo vê ou grava em Compras'
 FROM "novas" n JOIN "cargos_acesso" c ON c."id" = n."cargo_id";--> statement-breakpoint
--- P-71 (10): todo cargo que grava em Compras (solicita, cota, aprova ou recebe) passa também a cadastrar clientes (vê o CPF).
+-- P-71 (10): todo cargo que grava em Compras (solicita, cota, aprova ou recebe) passa também a cadastrar clientes (sem ver os
+-- dados pessoais gravados: ajuste do Rodrigo de 13/12/2026).
 WITH "novas" AS (
   INSERT INTO "cargos_acesso_permissoes" ("cargo_id", "permissao")
   SELECT DISTINCT "cargo_id", 'clientes_cadastrar' FROM "cargos_acesso_permissoes"

@@ -124,6 +124,14 @@ describe("migration 0078: permissões de clientes (P-71, 10)", () => {
     expect(await excecoes("u-posto")).toEqual({ clientes_visualizar: true }); // cotar liberado, mas cadastrar não abre em posto
     expect(await excecoes(ATOR)).toEqual({});
   });
+  it("dados pessoais (Rodrigo, 13/12/2026): a migration não dá clientes_dados_pessoais nem fornecedores_dados_pessoais a ninguém", async () => {
+    const dadas = await sql(
+      `SELECT 'cargo' AS onde, permissao FROM cargos_acesso_permissoes WHERE permissao LIKE '%_dados_pessoais'
+       UNION ALL SELECT 'pessoa', permissao FROM usuarios_permissoes WHERE permissao LIKE '%_dados_pessoais'
+       UNION ALL SELECT 'registro', permissao FROM permissoes_auditoria_migracao WHERE permissao LIKE '%_dados_pessoais'`
+    );
+    expect(dadas).toEqual([]);
+  });
   it("cada acesso dado fica registrado, e o registro não muda nem é apagado", async () => {
     const linhas = await sql(`SELECT alvo_tipo, alvo_id, permissao, permitido FROM permissoes_auditoria_migracao WHERE migracao = '0078_clientes'`);
     expect(linhas.filter((l) => l["alvo_tipo"] === "cargo")).toHaveLength(5);
