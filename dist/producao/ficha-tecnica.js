@@ -216,6 +216,7 @@ var fichaTecnica = (() => {
       if (ui === "G") return x.quantidade * Number(p.quantidadeIndividual);
       if (ui === "KG") return x.quantidade * Number(p.quantidadeIndividual) * 1e3;
     }
+    if (u === "UN" && p && Number(p.pesoUnidadeG) > 0) return x.quantidade * Number(p.pesoUnidadeG);
     return null;
   }
   function pesoBruto(estrutura, produto) {

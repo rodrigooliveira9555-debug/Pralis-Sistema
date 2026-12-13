@@ -116,6 +116,14 @@ export type ResumoPatrimonio = { bens: BemResposta[]; tiposProcesso: TipoProcess
 // conclusão da transferência). Vai para todos os aparelhos pela sincronização; antes dela, tudo segue como era.
 export const MARCA_BENS_NO_SERVIDOR = "bensNoServidor";
 
+/**
+ * P-92 (chamada com o Rodrigo, 11/12/2026): "este equipamento entra na matriz de seleção da ficha técnica (Como se pede)?". Só o
+ * equipamento chave (o que determina o mínimo e o máximo por ciclo) aparece em "Qual é o equipamento principal?". Fica em `dados`
+ * (sem coluna nova). Sem a resposta (bem de antes), vale Sim: nada que já funciona some do Como se pede.
+ */
+export const CHAVE_DA_FICHA = "chaveFicha";
+export const ehEquipamentoChave = (dados: Record<string, unknown> | null | undefined): boolean => dados?.[CHAVE_DA_FICHA] !== false;
+
 /* ---------- RI05: equipamento de produção pendente ---------- */
 // Equipamento de produção que ainda não tem o que a Ficha precisa fica PENDENTE e não aparece na escolha do equipamento da Ficha.
 // Não bloqueia salvar.

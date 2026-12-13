@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ProdutoImportacao, ProdutoRegras, marcacoesPadrao, unidadeDeEstoque } from "@cicluz/shared";
+import { ProdutoImportacao, ProdutoRegras, marcacoesPadrao, serveDeBase, unidadeDeEstoque } from "@cicluz/shared";
 import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
 
 // Cadastro geral, seção 9 (P-76, parte 4; migration 0046): o que o produto é, só 3 unidades de estoque e o arredondamento do preço
@@ -42,6 +42,12 @@ describe("regras da seção 9 (P-76)", () => {
     expect(marcacoesPadrao({ origem: "comprado", papelProducao: null, precoVenda: null })).toEqual({ vendido: false, insumo: false });
     expect(marcacoesPadrao({ origem: "fabricado", papelProducao: "final", precoVenda: null })).toEqual({ vendido: true, insumo: false });
     expect(marcacoesPadrao({ origem: "fabricado", papelProducao: "base", precoVenda: "9" })).toEqual({ vendido: false, insumo: true });
+  });
+  it("P-92: entra como base o fabricado base e o fabricado final marcado também como Transformação / base", () => {
+    expect(serveDeBase({ origem: "fabricado", papelProducao: "base", insumo: true })).toBe(true);
+    expect(serveDeBase({ origem: "fabricado", papelProducao: "final", insumo: true })).toBe(true);
+    expect(serveDeBase({ origem: "fabricado", papel: "final", insumo: false })).toBe(false);
+    expect(serveDeBase({ origem: "comprado", papelProducao: null, insumo: true })).toBe(false);
   });
   it("só 3 unidades de estoque: a de compra, senão KG ou LT pelo conteúdo, senão UN", () => {
     expect([unidadeDeEstoque("KG", "G"), unidadeDeEstoque("", "ML"), unidadeDeEstoque(null, "LT"), unidadeDeEstoque("CX", "KG"), unidadeDeEstoque("DZ", "G")]).toEqual(["KG", "UN", "LT", "KG", "UN"]);

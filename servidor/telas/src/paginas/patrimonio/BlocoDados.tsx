@@ -358,6 +358,16 @@ export function BlocoDados(ctx: Ctx) {
                   </p>
                 </>
               ) : null}
+              <Interruptor
+                rotulo="Este equipamento entra na matriz de seleção da ficha técnica (Como se pede)?"
+                ligado={r.chave}
+                textos={["Sim", "Não"]}
+                aoMudar={(v) => mudar({ chave: v })}
+              />
+              <small className="campo-dica">
+                Sim: é um equipamento chave, que determina o mínimo e o máximo por ciclo, e pode ser o equipamento
+                principal do Como se pede. Não: entra só nas etapas da ficha técnica.
+              </small>
             </>
           ) : null}
         </Secao>
