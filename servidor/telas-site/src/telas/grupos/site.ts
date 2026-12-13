@@ -47,7 +47,6 @@ export type UX = {
   blocoAssociacoes(...linhas: LinhaDeAssociacao[]): { titulo: HTMLElement; quadro: HTMLElement };
   acoesDaLista(o: { adicionar?: string; excluir?: string; aoAdicionar?: () => void }): AcoesDaLista;
   notaNaLinha(linha: HTMLElement, ...notas: HTMLElement[]): HTMLElement;
-  chipsDoSelect(select: HTMLSelectElement): HTMLElement;
   iconarLinhas(raiz: HTMLElement): void;
   /** O desenho (paths do svg) do ícone de uma linha pelo nome do campo. */
   iconeDoCampo(rotulo: string): string;

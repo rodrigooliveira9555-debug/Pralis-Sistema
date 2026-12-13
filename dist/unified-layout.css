@@ -65,7 +65,7 @@ body #sector-view .financial-subgroups>.account-list-row{min-height:var(--linha-
 body .view .location-row{margin-top:var(--layout-item-gap)!important;margin-bottom:var(--layout-item-gap)!important}
 /* Header controls remain white; body navigation glyphs use neutral gray. */
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view>.panel>.head :is(.shortcut-circle,.mobile-menu-open){color:#fff!important;border-color:currentColor!important}
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.account-action-toggle,.financial-expand,.financial-add-child,.card-arrow,.menu-item-move,.location-expand,.location-move){color:var(--navigation-ink,#a2a0aa)!important}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.account-action-toggle,.financial-expand,.financial-add-child:not(:hover,:focus-visible),.card-arrow,.menu-item-move,.location-expand,.location-move){color:var(--navigation-ink,#a2a0aa)!important}
 /* Edit follows the tab accent; destructive actions stay red. */
 /* Botões da linha aberta (editar, excluir, inativar), Rodrigo 29/11/2026: cinza como os botões de dentro do quadro; a cor (--linha-acao-cor) só ao passar o mouse. */
 body:is(.dark-theme,:not(.dark-theme)) #sector-view .account-row-actions>button,body:is(.dark-theme,:not(.dark-theme)) #jobs-view .job-actions>button{background:var(--linha-acao-fundo,color-mix(in srgb,var(--muted,#8e8e93) 18%,transparent))!important;color:var(--linha-acao-texto,var(--muted,#71717a))!important;border-color:transparent!important}
