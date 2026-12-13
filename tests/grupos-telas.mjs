@@ -738,6 +738,15 @@ try {
       for (const origem of ['vendas', 'tipos-venda', 'bandeiras', 'operadoras', 'computadores', 'despesas', 'mercadorias', 'retiradas']) {
         await abrir(s3, origem);
         ok(await semLargura(s3), 'E ' + tag + ' ' + origem + ': lista sem rolagem lateral');
+        // Início da lista como no VND - Clientes (13/12/2026): o cartão de cima colado na faixa (0) e o quadro da lista a 36 dele.
+        const espaco = await s3.evaluate(() => {
+          const r = (e) => e.getBoundingClientRect();
+          const faixa = r(document.querySelector('#sector-view > .panel > .head')).bottom;
+          const cab = document.querySelector('#sector-content .secao-faixa > .compras-secao-cab');
+          const quadro = document.querySelector('#sector-content .secao-faixa > .compras-lista');
+          return cab && quadro ? [Math.round(r(cab).top - faixa), Math.round(r(quadro).top - r(cab).bottom)] : null;
+        });
+        ok(espaco && espaco[0] === 0 && espaco[1] === 36, 'E ' + tag + ' ' + origem + ': cartão colado na faixa e quadro da lista a 36 dele (' + JSON.stringify(espaco) + ')');
         if (pasta && largura !== 1024) await s3.screenshot({ path: path.join(pasta, tag + '-' + origem + '-lista.png') });
       }
       for (const [origem, nome, expandir, passos] of [['bandeiras', 'Visa Credito'], ['operadoras', 'Rede Teste', false, 2], ['vendas', '3M', true], ['despesas', 'Aluguel']]) {
