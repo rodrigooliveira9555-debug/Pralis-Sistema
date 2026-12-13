@@ -89,14 +89,30 @@ Também:
    Já eram assim antes; conferi com fotos da versão antiga.
 7. **Renomear a classe `padrao-piloto`**, que deixou de ser piloto.
 
-## 5. Dívidas anotadas
+## 5. O que NÃO foi verificado
+
+- **Aparelhos de verdade:** Safari, iPad, iPhone e o teclado virtual. Tudo foi visto no Chromium do Playwright, em 320, 390 e 1024.
+- **Seus dados reais:** só foram usados dados fictícios de teste ("Cliente Teste PJ", "Padaria Exemplo"…). As portas 8011 e 8012 não
+  foram tocadas.
+- **Movimento e interação:** foco, passar o mouse, busca, rolar a lista e voltar de uma tela não foram conferidos foto a foto. Só os
+  testes automáticos passam por eles.
+- **Bancadas HTML:** `tests/header-layout.html`, `tests/registration-review.html` e `tests/people-toolbar-preview.html` não foram
+  abertas, mesmo com a entrega mexendo em peças comuns (`ui.js`, `groups.js`, `unified-layout.css`).
+- **Dados salvos:** nenhuma chave e nenhum formato do `localStorage` mudou.
+
+## 6. Mudança em teste
+
+- `tests/producao-telas.mjs`: a verificação dos títulos do Mapa de Produção passou a ler `.compras-secao:not(.secao-faixa)`. O Mapa
+  ganhou o cartão de cima, que também tem título, e o teste antigo lia esse título por engano. O que o teste confere continua igual.
+
+## 7. Dívidas anotadas
 
 - `dist/unified-layout.css` (linhas 63 e 99) tem `!important` antigo que agora lê a variável `--linha-lista`. Não há `!important`
   novo, mas as regras antigas ainda estão lá.
 - O cartão de etapas "barrinhas" (`createCartao` em `dist/stepper.js`) está marcado como superado e só o fornecedor o usa. Apagar
   quando o fornecedor for para React.
 
-## 6. Revisores do time
+## 8. Revisores do time
 
 - **cicluz-design (depois): AMARELO.** Nenhuma regra superada voltou e não entrou `!important` novo. O que ele achou e já foi
   corrigido nesta noite:
@@ -104,7 +120,8 @@ Também:
   - o botão longo do rodapé em 320 agora quebra em duas linhas;
   - o "Fixo" repetido no cadastro com etapas sumiu;
   - as telas que ninguém tinha visto foram fotografadas: Pedidos, Mapa e Abastecimento da Produção, Dados da Empresa com o anel,
-    Pedido de Compra, Pedidos a Receber e Agenda de Pedidos, em 320, 390 e 1024, claro e escuro.
+    Pedido de Compra, Pedidos a Receber e Agenda de Pedidos, em 320, 390 e 1024, claro e escuro. As fotos estão em
+    `PROJECT_BRAIN/fotos-design-system-2026-12-13/telas-revisadas/`, junto com Configurações e MER - Produção.
 
   Ficou anotado (DT-18): as medidas da referência ainda não viraram variável em `ui-foundation.css`.
 - **cicluz-estrutura: AMARELO.** Nenhuma regra dura foi quebrada: não há `!important` novo, `<style>` novo nem observer de estilo, e o
@@ -117,3 +134,14 @@ Também:
   - as barrinhas vivas só pelo fornecedor.
 - **Achado novo, que já era assim antes:** o MER - Pedidos a Receber em 320 tem rolagem para o lado. Conferi na versão antiga e
   estava igual. Fica para a próxima rodada, porque a causa não é deste trabalho.
+- **cicluz-qa (fechamento): AMARELO**, por falhas do relatório e não do código. Ele conferiu:
+  - nenhum `!important`, `<style>` ou observer novo;
+  - nenhuma mudança no `localStorage`;
+  - nenhum dado real nas fotos;
+  - `npm test` passando.
+
+  O que ele pediu e já foi corrigido neste relatório:
+  - as fotos de referência no escuro em 320 e 1024 foram guardadas;
+  - as telas revisadas foram copiadas para `telas-revisadas/`;
+  - entrou a seção do que não foi verificado;
+  - a mudança no teste da Produção foi declarada.
