@@ -93,7 +93,9 @@ function Linha({ c, acoes }: { c: Cliente; acoes: AcoesDaLista }) {
           title={tipo}
           role="img"
           aria-label={tipo}
-          dangerouslySetInnerHTML={{ __html: svg(c.tipoPessoa === "juridica" ? ICONE_PJ : ICONE_PF) }}
+          dangerouslySetInnerHTML={{
+            __html: w().CicluzComprasUI!.svg(c.tipoPessoa === "juridica" ? ICONE_PJ : ICONE_PF),
+          }}
         />
       </span>
       <span className="compras-celula c-nome">
@@ -207,7 +209,7 @@ export function Lista({
             texto={busca ? undefined : 'Use "Novo Cliente" para cadastrar Pessoa Física ou Jurídica.'}
           />
         ) : (
-          lista.map((c) => <Linha key={c.id || nomeCliente(c)} c={c} acoes={acoes} />)
+          lista.map((c, i) => <Linha key={c.id || "sem-id-" + i} c={c} acoes={acoes} />)
         )}
       </div>
     </section>
