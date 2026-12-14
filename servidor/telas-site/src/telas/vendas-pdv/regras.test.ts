@@ -35,7 +35,7 @@ import {
 import type { Pdv, Totais } from "./tipos.ts";
 
 // Mesmos textos e contas da tela antiga (dist/vendas-pdv/). Dados fictícios.
-const sem = (t: string) => t.replace(/ /g, " ");
+const sem = (t: string) => t.replace(/\u00a0/g, " ");
 const pdv = (id: string, nome: string, ativo = true): Pdv => ({ id, nome, codigo: null, ativo });
 
 describe("formatos", () => {

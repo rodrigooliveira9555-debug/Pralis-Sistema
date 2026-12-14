@@ -23,7 +23,7 @@ import type { Comanda, Indicadores } from "./tipos.ts";
 
 const AGORA = Date.parse("2026-12-12T18:00:00Z"); // 15:00 em São Paulo
 const antes = (min: number) => new Date(AGORA - min * 60_000).toISOString();
-const sp = (t: string) => t.replace(/ /g, " ");
+const sp = (t: string) => t.replace(/\u00a0/g, " ");
 const comanda = (o: Partial<Comanda> = {}): Comanda => ({
   idComanda: 1,
   numero: 430,

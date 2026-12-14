@@ -35,6 +35,7 @@ const NAN = (_k: string, v: unknown) => (v === "__NaN" ? NaN : v === "__undef" ?
 const antiga = JSON.parse(
   readFileSync(new URL("../../../../../tests/dados/grupos-regras-pela-antiga.json", import.meta.url), "utf8"),
   NAN,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- gabarito gravado pela tela antiga, de formato livre
 ) as Record<string, any>;
 const h = (v: string) => createHash("sha1").update(v).digest("hex").slice(0, 16);
 const moneyNumber = (v: string) =>

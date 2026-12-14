@@ -43,7 +43,7 @@ import {
 import type { Dados, Venda } from "./tipos.ts";
 
 // Mesmos textos e contas da tela antiga (dist/cartao-api/). Dados fictícios; dinheiro em centavos.
-const sem = (t: string) => t.replace(/ /g, " ");
+const sem = (t: string) => t.replace(/\u00a0/g, " ");
 const venda = (o: Partial<Venda>): Venda => ({
   id: "v",
   serie: "SN-1",

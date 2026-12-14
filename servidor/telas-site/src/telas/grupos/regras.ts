@@ -292,6 +292,7 @@ export function carregarHierarquia(
       doc["computadores"] = [novoGrupo([])];
       mudou = true;
     } else if (lista(doc, "computadores").some((item) => !Array.isArray(item.children))) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars -- tira os filhos do nó ao copiar
       doc["computadores"] = [novoGrupo(lista(doc, "computadores").map(({ children: _c, ...pc }) => pc as No))];
       mudou = true;
     }
