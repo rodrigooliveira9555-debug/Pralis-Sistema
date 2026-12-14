@@ -999,7 +999,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
                     }
                   >
                     {(p) => (
-                      <div className="campo-linha">
+                      <div className="preco-canal">
                         <input
                           {...p}
                           inputMode="decimal"
