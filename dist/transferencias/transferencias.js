@@ -388,8 +388,10 @@
     const resumo = el('p', 'transferencia-aceite-resumo'); resumo.setAttribute('role', 'status');
     const linhaResumo = el('div', noPadrao ? 'lancamento-linha-nota' : 'transferencia-linha transferencia-linha-resumo'); linhaResumo.append(resumo);
     const aoTrocarModo = (v) => { if (estadoAc.modo === v) return; estadoAc.modo = v; desenhar(); };
-    const modos = noPadrao ? padrao.barra('Contar em', MODOS, 'dias', aoTrocarModo) : U.chips(MODOS, 'dias', aoTrocarModo);
+    const modos = noPadrao ? padrao.barra('Contar em', MODOS, 'dias', aoTrocarModo, undefined, true) : U.chips(MODOS, 'dias', aoTrocarModo);
     const linhaModo = noPadrao ? modos.no : linha('Contar em', modos);
+    // Tocar de novo na opção marcada desmarca (Rodrigo, 14/12/2026): o nome volta ao tamanho normal e as linhas de dias e horas somem; o Salvar pede a escolha.
+    if (noPadrao) linhaModo.addEventListener('click', (e) => { const b = e.target.closest('.compras-barra-opcao'); if (!b || b.disabled || b.getAttribute('aria-checked') !== 'true') return; e.stopPropagation(); modos.value = ''; }, true);
     const aoChavear = (v) => { estadoAc.sim = v; desenhar(); if (v) (estadoAc.modo === 'horas' ? hora.input : diasInput).focus(); };
     const cabeca = noPadrao ? padrao.chave(titulo, false, ['Sim', 'Não'], aoChavear) : linha(titulo, chave(titulo, false, ['Sim', 'Não'], aoChavear));
     const caixa = noPadrao ? cabeca : el('div', 'transferencia-opcao'); if (!noPadrao) caixa.append(cabeca);
@@ -406,7 +408,7 @@
     }
     function desenhar() {
       const m = estadoAc.modo;
-      const linhas = estadoAc.sim ? [linhaModo, ...(m !== 'horas' ? [linhaDias] : []), ...(m !== 'dias' ? [linhaHora] : []), linhaResumo] : [];
+      const linhas = estadoAc.sim ? (m ? [linhaModo, ...(m !== 'horas' ? [linhaDias] : []), ...(m !== 'dias' ? [linhaHora] : []), linhaResumo] : [linhaModo]) : [];
       // No padrão as linhas entram logo depois da chave, no próprio quadro; no "linha por linha", dentro da caixa da opção.
       if (noPadrao) { postas.forEach((l) => l.remove()); postas = linhas; cabeca.after(...linhas); } else { caixa.replaceChildren(cabeca, ...linhas); modos.atualizar(m); }
       resumir();
@@ -418,6 +420,7 @@
       conferir() {
         if (!estadoAc.sim) return '';
         const m = estadoAc.modo;
+        if (!m) return 'Escolha em que contar o tempo de aceite: dias, horas ou dias e horas.';
         if (m !== 'horas' && (nDias() < 1 || nDias() > MAX_DIAS)) { diasInput.focus(); return 'Informe os dias do tempo de aceite (de 1 a ' + MAX_DIAS + ').'; }
         if (m !== 'dias' && !hora24(hora.input.value)) { hora.input.focus(); return 'Informe as horas do tempo de aceite (hh:mm).'; }
         return '';
@@ -587,37 +590,45 @@
         });
 
         /* Lacre da transferência normal: Com lacre ou Sem lacre; com lacre, pede o número (a linha entra logo depois da chave). */
-        const lacreNumero = entrada('text', '', { placeholder: 'Ex.: 001', maxLength: 100 });
-        lacreNumero.addEventListener('input', () => { estado.lacre.numero = lacreNumero.value; });
-        const linhaNumero = padrao.campo('Nº do lacre *', lacreNumero);
-        const lacreNormal = padrao.chave('Lacre', false, ['C/lacre', 'S/lacre'], (v) => { estado.lacre.com = v; if (v) { lacreNormal.after(linhaNumero); U.iconarLinhas(linhaNumero); lacreNumero.focus(); } else linhaNumero.remove(); });
+        /* Linha de lacre (Rodrigo, 14/12/2026), a mesma na transferência e em cada retorno: a chave C/lacre · S/lacre e, com lacre, o número na PRÓPRIA
+           linha (sem linha nova). Vazio, mostra o exemplo na ponta; com o cursor ou preenchido, o nome encolhe para cima ("… Nº") e o número fica embaixo. */
+        const linhaDeLacre = (nome, guarda, aoChavear, extra = '') => {
+          const l = padrao.chave(nome, guarda.com, ['C/lacre', 'S/lacre'], (v) => { guarda.com = v; aoChavear(v); }); l.classList.add('lancamento-lacre');
+          const titulo = l.querySelector('span'); const caixaDaChave = l.querySelector('.account-status-row');
+          const campo = entrada('text', guarda.numero, { placeholder: 'Ex.: 001', maxLength: 100 }); campo.classList.add('lancamento-lacre-numero'); campo.setAttribute('aria-label', (nome === 'Lacre' ? 'Nº do lacre' : 'Nº do lacre do ' + nome.toLowerCase()));
+          const pintar = () => { titulo.lastChild.textContent = guarda.com ? (nome === 'Lacre' ? 'Lacre Nº *' : nome + ' · Lacre Nº *') : nome; l.classList.toggle('tem-valor', guarda.com && campo.value.trim() !== ''); if (guarda.com) { if (!campo.isConnected) caixaDaChave.before(campo); } else campo.remove(); };
+          campo.addEventListener('input', () => { guarda.numero = campo.value; pintar(); });
+          l.pintar = pintar; l.campo = campo; pintar(); return l;
+        };
+        const lacreNormal = linhaDeLacre('Lacre', estado.lacre, (v) => { lacreNormal.pintar(); if (v) lacreNumero.focus(); });
+        const lacreNumero = lacreNormal.campo;
 
-        /* Transferência de retorno: lista de quadros repetidos do sistema (U.acoesDaLista): cada retorno é um quadro e, embaixo dele, fora, ficam
-           o Excluir e (no último) o Adicionar. Sem limite de retornos (Rodrigo, 28/11/2026). A chave "Retornos novos" diz como nasce o próximo. */
-        const retornosBox = el('div', 'compras-etapa lancamento-lista');
+        /* Transferência de retorno (Rodrigo, 14/12/2026): UM bloco só. Em cima, a chave "Retornos novos" (como nasce o próximo); embaixo, dois
+           botões: "Adicionar retorno" e, havendo retornos, o contador ("3 retornos"), que abre e recolhe a lista. Cada retorno é UMA linha do
+           bloco: nome, número do lacre (quando tem), a chave C/lacre · S/lacre e a lixeira. Tocar fora do bloco recolhe a lista. Sem limite. */
         const quadroRetornos = padrao.quadro('Transferência de retorno', padrao.chave('Retornos novos', false, ['C/lacre', 'S/lacre'], (v) => { estado.padraoLacre = v; }, 'Como nasce cada retorno que for adicionado; depois dá para mudar em cada um.'));
-        let linhaAdicionarRetorno = null;
+        const pilula = (texto, desenho, acao) => { const b = el('button', 'btn acao-com-circulo acao-do-quadro'); b.type = 'button'; b.append(el('span', null, texto)); b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true">' + desenho + '</svg>'); b.onclick = acao; return b; };
+        let retornosAbertos = false;
+        const botaoQtd = pilula('', '<path d="m5 9 7 7 7-7"/>', () => { retornosAbertos = !retornosAbertos; desenharRetornos(); }); botaoQtd.classList.add('lancamento-retornos-qtd');
+        const botaoMais = pilula('Adicionar retorno', '<path d="M12 5v14M5 12h14"/>', () => { estado.retornos.push({ com: estado.padraoLacre, numero: '' }); retornosAbertos = true; desenharRetornos(estado.padraoLacre ? estado.retornos.length - 1 : undefined); });
+        const linhaBotoesRet = el('div', 'compras-campo lancamento-item-acoes'); const caixaBotoesRet = el('div', 'lancamento-anexar-botoes'); caixaBotoesRet.append(botaoMais, botaoQtd); linhaBotoesRet.append(caixaBotoesRet);
+        quadroRetornos.append(linhaBotoesRet);
+        document.addEventListener('click', (e) => { if (!retornosAbertos || !quadroRetornos.isConnected || quadroRetornos.contains(e.target) || !e.target.isConnected) return; retornosAbertos = false; desenharRetornos(); });
         function desenharRetornos(focar) {
-          const nos = []; let foco = null;
-          estado.retornos.forEach((r, i) => {
-            const rotulo = 'Retorno ' + (i + 1);
-            const q = padrao.quadro(rotulo, padrao.chave('Lacre', r.com, ['C/lacre', 'S/lacre'], (v) => { r.com = v; desenharRetornos(v ? i : undefined); }));
-            if (r.com) {
-              const campoLacre = entrada('text', r.numero, { placeholder: 'Ex.: 001', maxLength: 100 });
-              campoLacre.addEventListener('input', () => { r.numero = campoLacre.value; });
-              q.append(padrao.campo('Nº do lacre *', campoLacre)); if (focar === i) foco = campoLacre;
-            }
-            nos.push(q);
+          const n = estado.retornos.length; if (!n) retornosAbertos = false;
+          botaoQtd.hidden = !n; botaoQtd.firstChild.textContent = n + (n === 1 ? ' retorno' : ' retornos'); botaoQtd.setAttribute('aria-expanded', String(retornosAbertos)); botaoQtd.classList.toggle('aberto', retornosAbertos);
+          quadroRetornos.querySelectorAll('.lancamento-retorno').forEach((x) => x.remove());
+          let foco = null;
+          if (retornosAbertos) estado.retornos.forEach((r, k) => {
+            const rotulo = 'Retorno ' + (k + 1);
+            const l = linhaDeLacre(rotulo, r, (v) => { l.pintar(); if (v) l.campo.focus(); }); l.classList.add('lancamento-retorno');
+            const caixaDaChave = l.querySelector('.account-status-row'); if (r.com && focar === k) foco = l.campo;
+            const lixo = el('button', 'shortcut-circle compras-redondo perigo lancamento-retorno-excluir'); lixo.type = 'button'; lixo.title = 'Excluir ' + rotulo.toLowerCase(); lixo.setAttribute('aria-label', 'Excluir ' + rotulo.toLowerCase()); lixo.innerHTML = U.svg(ICONE.lixeira);
+            lixo.onclick = () => { estado.retornos.splice(k, 1); desenharRetornos(); };
+            caixaDaChave.after(lixo);
+            quadroRetornos.append(l);
           });
-          // Os rodapés (Excluir · Adicionar) nascem de novo a cada desenho, junto com os quadros.
-          const acoesRet = U.acoesDaLista({ adicionar: 'Adicionar retorno', excluir: 'Excluir retorno', aoAdicionar: () => { estado.retornos.push({ com: estado.padraoLacre, numero: '' }); desenharRetornos(estado.padraoLacre ? estado.retornos.length - 1 : undefined); } });
-          // Excluir e Adicionar moram DENTRO do bloco (Rodrigo, 14/12/2026): na última linha de cada retorno; sem retorno nenhum, o Adicionar fica no bloco 'Transferência de retorno'.
-          const dentro = (rodape) => { const l = el('div', 'compras-campo lancamento-item-acoes'); const c = el('div', 'lancamento-anexar-botoes'); c.append(rodape); l.append(c); return l; };
-          nos.forEach((q, i) => q.append(dentro(acoesRet.item({ rotulo: 'Excluir retorno', aoExcluir: () => { estado.retornos.splice(i, 1); desenharRetornos(); } }))));
-          retornosBox.replaceChildren(...nos);
-          if (linhaAdicionarRetorno) linhaAdicionarRetorno.remove(); linhaAdicionarRetorno = nos.length ? null : dentro(acoesRet.vazio); if (linhaAdicionarRetorno) quadroRetornos.append(linhaAdicionarRetorno);
-          U.iconarLinhas(quadroRetornos);
-          U.iconarLinhas(retornosBox); repintar();
+          U.iconarLinhas(quadroRetornos); repintar();
           if (foco) foco.focus();
         }
 
@@ -625,14 +636,21 @@
         const linhaMultiplo = padrao.chave('Múltiplas CNT - Contas Destino (+)', false, ['Sim', 'Não'], (v) => { estado.multiplo = v; mostrar(); });
         const aceite = opcaoAceite('Tempo de aceite', { noPadrao: true });
         const quadroTransf = padrao.quadro('Transferência');
-        function mostrar() { padrao.repor(quadroTransf, dataTransf.no, origem, estado.multiplo ? variasContas : destino, lacreNormal, estado.lacre.com ? linhaNumero : null); repintar(); }
+        function mostrar() { padrao.repor(quadroTransf, dataTransf.no, origem, estado.multiplo ? variasContas : destino, linhaMultiplo, lacreNormal); repintar(); }
 
-        const obs = entrada('text', '', { placeholder: 'Ex.: Suprimento CX1 — reforço de troco', maxLength: 500 });
+        // Observação no padrão da Nova Mercadoria (Rodrigo, 14/12/2026): a pergunta "Tem observação"; com Sim, o quadro do Enviar (texto, Ditar texto e Gravar áudio). O áudio é só de tela.
+        const obsMsg = U.mensagemEnvio(''); const obsCaixa = obsMsg.campos[0].querySelector('textarea'); obsCaixa.maxLength = 500; obsCaixa.setAttribute('aria-label', 'Observação'); obsCaixa.placeholder = 'Ex.: Suprimento CX1 — reforço de troco';
+        obsMsg.campos[0].querySelector('.compras-rotulo').textContent = 'Observação';
+        let temObs = false; const quadroObs = padrao.quadro('Observação');
+        const chaveObs = padrao.chave('Tem observação', false, ['Sim', 'Não'], (sim) => { temObs = sim; pintarObs(); if (sim) obsCaixa.focus(); });
+        const pintarObs = () => { padrao.repor(quadroObs, chaveObs, ...(temObs ? obsMsg.campos : [])); U.iconarLinhas(quadroObs); form.dispatchEvent(new Event('focusout')); };
+        const obs = { get value() { return temObs ? obsCaixa.value : ''; } };
         // As linhas que entram depois (número do lacre, retornos, tempo de aceite) pedem a repintura do nome dentro do campo.
         const repintar = () => form.dispatchEvent(new Event('focusout'));
+        subirAoAbrir(form);
         // Valor em cima (cartão branco colado na faixa); depois, um assunto por quadro: anexar, a transferência, o retorno, as opções e a observação.
         const corpo = el('div', 'compras-etapa');
-        corpo.append(anexos.no, quadroTransf, quadroRetornos, retornosBox, padrao.quadro('Opções', linhaMultiplo, aceite.no), padrao.quadro('Observação', padrao.campo('Observação', obs)));
+        corpo.append(anexos.no, quadroTransf, quadroRetornos, padrao.quadro('Opções', aceite.no), quadroObs); pintarObs();
         if (!contas.length) corpo.append(el('p', 'profiles-error', 'Nenhuma conta ativa cadastrada. Cadastre as contas em Transferências › Cadastros Geral.'));
         corpo.append(U.nota('Tela em construção: a transferência ainda não é gravada. O Salvar confere o preenchimento.'));
         form.append(calc.no, corpo);
@@ -664,5 +682,17 @@
     });
   }
 
-  window.CicluzTransferencias = { abrir, calculadora, quadroAnexar, padrao, pecas: { linha, linhaDe, quadro, secao, chave, linhaQueAbre, abreAoTocarNaLinha, blocoAnexos, opcaoAceite, campoDeData, botaoExcluir, ICONE } };
+  /**
+   * Data e escolhas que abrem PARA BAIXO, dentro do bloco (Rodrigo, 14/12/2026, nas quatro telas de lançamento): ao abrir, a linha sobe até 1/5 da altura
+   * da área (sobram 4/5 para o que abriu). Ao recolher, a tela fica onde está: não volta.
+   */
+  function subirAoAbrir(form) {
+    let aberta = null;
+    form.addEventListener('click', () => setTimeout(() => {
+      const f = form.querySelector('.compras-folha:not([hidden])'); if (!f) { aberta = null; return; } if (f === aberta) return; aberta = f;
+      const linha = f.closest('.compras-campo'); const tela = form.closest('dialog, .view, #sector-view'); const area = tela && tela.querySelector('.content'); if (!linha || !area) return;
+      area.scrollTo({ top: area.scrollTop + linha.getBoundingClientRect().top - (area.getBoundingClientRect().top + area.clientHeight / 5), behavior: 'smooth' });
+    }, 80));
+  }
+  window.CicluzTransferencias = { abrir, calculadora, quadroAnexar, padrao, subirAoAbrir, pecas: { linha, linhaDe, quadro, secao, chave, linhaQueAbre, abreAoTocarNaLinha, blocoAnexos, opcaoAceite, campoDeData, botaoExcluir, ICONE } };
 })();

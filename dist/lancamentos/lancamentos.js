@@ -139,18 +139,12 @@
       montar: (form, dlg) => {
         // As linhas que entram depois (data do pagamento, itens, recorrência) pedem a repintura do nome dentro do campo (U.rotuloNoCampo ouve o formulário).
         const repintar = () => form.dispatchEvent(new Event('focusout'));
-        // Data e escolhas que abrem PARA BAIXO, dentro do bloco (Rodrigo, 14/12/2026): ao abrir, a linha sobe até 1/4 da altura da área, e sobram 3/4 para o que abriu.
-        let folhaAberta = null;
-        form.addEventListener('click', () => setTimeout(() => {
-          const f = form.querySelector('.compras-folha:not([hidden])'); if (!f) { folhaAberta = null; return; } if (f === folhaAberta) return; folhaAberta = f;
-          const linha = f.closest('.compras-campo'); const area = dlg.querySelector('.content'); if (!linha || !area) return;
-          area.scrollTo({ top: area.scrollTop + linha.getBoundingClientRect().top - (area.getBoundingClientRect().top + area.clientHeight / 4), behavior: 'smooth' });
-        }, 80));
+        T.subirAoAbrir(form); // a linha que abre para baixo sobe até 1/5 da área (peça comum das quatro telas de lançamento)
 
         /* Valor: a calculadora no cartão branco colado na faixa (a mesma da Nova Transferência). Mostra o total (valor + juros − desconto geral) embaixo do valor. */
         const resumoValor = el('p', 'lancamento-valor-resumo'); resumoValor.setAttribute('role', 'status');
         // Valor de cima diferente da soma dos itens (Rodrigo, 14/12/2026): no pé do cartão, a diferença e o botão "Aplicar o valor dos itens" (um toque e o valor passa a ser a soma).
-        const aplicarTexto = el('span', 'lancamento-aplicar-texto'); const aplicarBtn = el('button', 'btn lancamento-aplicar-botao', 'Aplicar o valor dos itens'); aplicarBtn.type = 'button';
+        const aplicarTexto = el('span', 'lancamento-aplicar-texto'); const aplicarBtn = el('button', 'btn acao-com-circulo acao-do-quadro lancamento-aplicar-botao'); aplicarBtn.type = 'button'; aplicarBtn.append(el('span', null, 'Aplicar o valor dos itens')); aplicarBtn.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>');
         const aplicarBox = el('div', 'lancamento-aplicar'); aplicarBox.hidden = true; aplicarBox.setAttribute('role', 'status'); aplicarBox.append(aplicarTexto, aplicarBtn);
         aplicarBtn.onclick = () => { const p = previa(); calc.definir(calc.centavos() + p.diferenca); };
         const calc = T.calculadora('Valor da ' + C.singular.toLowerCase() + ' *', { inicial: lanc ? R.paraCentavos(lanc.valorOriginal) : 0, aoMudar: () => recalcular(), extra: [resumoValor], depois: [aplicarBox] });
@@ -411,7 +405,7 @@
             };
             // Linha de cima do item aberto: qual item é e, na ponta, o redondo de excluir (o único caminho para excluir um item).
             const topo = P.leitura(itemNovo ? 'Novo item' : 'Item ' + (aberto + 1) + ' de ' + estado.itens.length + (estado.linhaComErro === aberto + 1 ? ' · provável erro' : ''), ''); topo.classList.add('lancamento-item-topo');
-            const excluir = el('button', 'shortcut-circle compras-redondo lancamento-item-excluir'); excluir.type = 'button'; excluir.title = 'Excluir item'; excluir.setAttribute('aria-label', 'Excluir item'); excluir.innerHTML = U.svg(ICONE.lixeira);
+            const excluir = el('button', 'shortcut-circle compras-redondo perigo lancamento-item-excluir'); excluir.type = 'button'; excluir.title = 'Excluir item'; excluir.setAttribute('aria-label', 'Excluir item'); excluir.innerHTML = U.svg(ICONE.lixeira);
             excluir.onclick = () => { estado.itens.splice(aberto, 1); itemAberto = null; itemNovo = false; rascunho = null; estado.linhaComErro = null; desenhar(); }; topo.append(excluir);
             const acoesItem = el('div', 'compras-campo lancamento-item-acoes'); const caixa = el('div', 'lancamento-anexar-botoes botoes-iguais'); acoesItem.append(caixa);
             caixa.append(botaoDoQuadro('Salvar e criar', '<path d="M12 5v14M5 12h14"/>', () => fecharItem('criar'), 'ordem-1'), botaoDoQuadro('Salvar', '<path d="m5 12 4 4L19 6"/>', () => fecharItem('salvar'), 'ordem-2'), botaoDoQuadro('Cancelar', '<path d="m6 6 12 12M18 6 6 18"/>', () => fecharItem('cancelar'), 'ordem-3'));

@@ -133,12 +133,14 @@ try {
         return { t, chips, dentro: teclado.left - cartao.left >= 12 && cartao.right - teclado.right >= 12 && cartao.bottom - teclado.bottom >= 12, fundoBody: getComputedStyle(dlg.querySelector('.lancamento-valor-redondo')).backgroundColor };
       });
       const lado = largura < 360 ? 54 : 72;
+      // Tela muito estreita (até 380): as teclas viram redondas de 36, no meio de cada coluna (Rodrigo, 14/12/2026).
+      const redonda = largura <= 380; const teclaL = redonda ? 36 : lado; const folga = (lado - teclaL) / 2;
       confere(onde, '16 teclas', c.t.length === 16, c.t.length);
-      confere(onde, 'teclas de ' + lado + ' × 36, ponta de 18', c.t.every((k) => perto(k.w, lado) && perto(k.h, 36) && k.raio === '18px'), c.t[0]);
-      confere(onde, '6 entre as teclas', perto(c.t[1].x - (c.t[0].x + c.t[0].w), 6) && perto(c.t[4].y - (c.t[0].y + c.t[0].h), 6), [c.t[1].x - (c.t[0].x + c.t[0].w), c.t[4].y - (c.t[0].y + c.t[0].h)]);
+      confere(onde, redonda ? 'teclas redondas de 36' : 'teclas de ' + lado + ' × 36, ponta de 18', c.t.every((k) => perto(k.w, teclaL) && perto(k.h, 36) && k.raio === (redonda ? '50%' : '18px')), c.t[0]);
+      confere(onde, '6 entre as colunas e as linhas das teclas', perto(c.t[1].x - (c.t[0].x + c.t[0].w), 6 + 2 * folga) && perto(c.t[4].y - (c.t[0].y + c.t[0].h), 6), [c.t[1].x - (c.t[0].x + c.t[0].w), c.t[4].y - (c.t[0].y + c.t[0].h)]);
       confere(onde, 'tecla parada em cinza e "=" na cor da origem', c.t[0].fundo !== c.t[14].fundo && c.t[0].fundo === c.t[1].fundo, [c.t[0].fundo, c.t[14].fundo]);
       confere(onde, 'teclado a 12 ou mais das bordas do cartão', c.dentro);
-      confere(onde, 'Notas e Moedas de 36, desmarcadas, na largura do teclado', c.chips.length === 2 && c.chips[0].texto === 'Notas' && c.chips[1].texto === 'Moedas' && c.chips.every((k) => perto(k.h, 36) && !k.marcado) && perto(c.chips[0].x, c.t[0].x) && perto(c.chips[1].d, c.t[3].x + c.t[3].w) && perto(c.chips[1].x - c.chips[0].d, 6), c.chips);
+      confere(onde, 'Notas e Moedas de 36, desmarcadas, na largura do teclado', c.chips.length === 2 && c.chips[0].texto === 'Notas' && c.chips[1].texto === 'Moedas' && c.chips.every((k) => perto(k.h, 36) && !k.marcado) && perto(c.chips[0].x, c.t[0].x - folga) && perto(c.chips[1].d, c.t[3].x + c.t[3].w + folga) && perto(c.chips[1].x - c.chips[0].d, 6), c.chips);
       confere(onde, 'sem rolagem lateral com a calculadora aberta', await semLateral());
       await d.locator('.lancamento-tecla').first().hover(); await p.waitForTimeout(250);
       const passando = await d.locator('.lancamento-tecla').first().evaluate((b) => getComputedStyle(b).backgroundColor);
