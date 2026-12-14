@@ -596,6 +596,7 @@
            o Excluir e (no último) o Adicionar. Sem limite de retornos (Rodrigo, 28/11/2026). A chave "Retornos novos" diz como nasce o próximo. */
         const retornosBox = el('div', 'compras-etapa lancamento-lista');
         const quadroRetornos = padrao.quadro('Transferência de retorno', padrao.chave('Retornos novos', false, ['C/lacre', 'S/lacre'], (v) => { estado.padraoLacre = v; }, 'Como nasce cada retorno que for adicionado; depois dá para mudar em cada um.'));
+        let linhaAdicionarRetorno = null;
         function desenharRetornos(focar) {
           const nos = []; let foco = null;
           estado.retornos.forEach((r, i) => {
@@ -610,7 +611,12 @@
           });
           // Os rodapés (Excluir · Adicionar) nascem de novo a cada desenho, junto com os quadros.
           const acoesRet = U.acoesDaLista({ adicionar: 'Adicionar retorno', excluir: 'Excluir retorno', aoAdicionar: () => { estado.retornos.push({ com: estado.padraoLacre, numero: '' }); desenharRetornos(estado.padraoLacre ? estado.retornos.length - 1 : undefined); } });
-          retornosBox.replaceChildren(...nos.flatMap((q, i) => [q, acoesRet.item({ rotulo: 'Excluir retorno', aoExcluir: () => { estado.retornos.splice(i, 1); desenharRetornos(); } })]), acoesRet.vazio);
+          // Excluir e Adicionar moram DENTRO do bloco (Rodrigo, 14/12/2026): na última linha de cada retorno; sem retorno nenhum, o Adicionar fica no bloco 'Transferência de retorno'.
+          const dentro = (rodape) => { const l = el('div', 'compras-campo lancamento-item-acoes'); const c = el('div', 'lancamento-anexar-botoes'); c.append(rodape); l.append(c); return l; };
+          nos.forEach((q, i) => q.append(dentro(acoesRet.item({ rotulo: 'Excluir retorno', aoExcluir: () => { estado.retornos.splice(i, 1); desenharRetornos(); } }))));
+          retornosBox.replaceChildren(...nos);
+          if (linhaAdicionarRetorno) linhaAdicionarRetorno.remove(); linhaAdicionarRetorno = nos.length ? null : dentro(acoesRet.vazio); if (linhaAdicionarRetorno) quadroRetornos.append(linhaAdicionarRetorno);
+          U.iconarLinhas(quadroRetornos);
           U.iconarLinhas(retornosBox); repintar();
           if (foco) foco.focus();
         }
