@@ -1570,6 +1570,7 @@ button.conplus-apontamento:hover {
 .tabela th {
   color: var(--texto-suave);
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .tabela .numero {
