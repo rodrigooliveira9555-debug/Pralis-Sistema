@@ -159,6 +159,12 @@ const SEMENTE = await sementeComOutrosIds();
   ok((await p.locator('.canais .campo-dica').first().textContent()).includes('CMV 66,7% · margem 50% (pelo V. Venda)'), 'Canal vazio usa o V. Venda: CMV 66,7% e margem 50%');
   await canal.fill('4,00');
   ok((await p.locator('.canais .campo-dica').first().textContent()).startsWith('CMV 50% · margem 100%'), 'Preço próprio do canal: CMV 50% e margem 100%');
+  // P-96: margem pontual por canal, ao lado do preço; digitar a margem calcula o preço (custo da unidade 2,00 × 2,5 = 5,00).
+  const margemCanal = p.locator('.canais input[placeholder="Margem %"]').first();
+  ok((await margemCanal.inputValue()) === '100' && Math.abs((await margemCanal.boundingBox()).y - (await canal.boundingBox()).y) < 2, 'P-96: a margem do canal fica ao lado do preço e mostra a margem do preço digitado (100%)');
+  await margemCanal.fill('150');
+  ok((await canal.inputValue()) === '5,00', 'P-96: digitar a margem pontual calcula o preço do canal: ' + await canal.inputValue());
+  await canal.fill('4,00');
   await etapa(p, 5);
   await campo(p, 'Código CEST').fill('1234567');
   await campo(p, 'Categoria').fill('biscoitos');
