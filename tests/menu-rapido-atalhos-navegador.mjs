@@ -76,6 +76,13 @@ try {
     const ultimo = inner.querySelector('[data-choice-key="launch-fch"]').getBoundingClientRect(), r = inner.getBoundingClientRect();
     return { topo: inner.scrollTop, cabe: inner.scrollHeight > inner.clientHeight, fimVisivel: ultimo.bottom <= r.bottom + 1 && ultimo.top >= r.top - 1 };
   });
+  if (process.env.DIAG_MENU) console.log('DIAG', JSON.stringify(await p.evaluate(({ x, y }) => {
+    const inner = [...document.querySelectorAll('.people-options-inner')].find((i) => i.offsetParent);
+    const alvo = document.elementFromPoint(x, y);
+    const cadeia = []; for (let e = alvo; e && e !== document.body; e = e.parentElement) { const cs = getComputedStyle(e); cadeia.push({ tag: e.tagName, cls: String(e.className).slice(0, 80), ov: cs.overflowY, sh: e.scrollHeight, ch: e.clientHeight, st: e.scrollTop, pe: cs.pointerEvents }); }
+    const cs = getComputedStyle(inner);
+    return { dentro: inner.contains(alvo), inner: { ov: cs.overflowY, sh: inner.scrollHeight, ch: inner.clientHeight, h: cs.height, maxH: cs.maxHeight, osb: cs.overscrollBehaviorY }, ua: navigator.userAgent, cadeia };
+  }, { x: caixa.x + caixa.width / 2, y: caixa.y + caixa.height / 2 })));
   ok(rolagem.cabe && rolagem.topo > 0, `a lista do painel rola com a rodinha (${rolagem.topo})`);
   ok(rolagem.fimVisivel, 'rolando até o fim, o último quadrado fica à vista');
   ok(linhas.length === Object.keys(ESPERADO).length, 'dez quadrados no painel: ' + linhas.map((l) => l.code).join(','));
