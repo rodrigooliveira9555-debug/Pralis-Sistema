@@ -1413,3 +1413,19 @@ Detalhes, horários e prints em `docs/ficha-produto/call-rodrigo-20261211.md`. *
    se compra, o peso drenado (volume útil).
 7. **Nível profissional:** ficam os 5 níveis (responde a pergunta 7 do plano da Ficha). Em Cargos, a vinculação nível → cargos; vale o
    **maior salário** dos cargos ligados no custo de mão de obra (responde a pergunta 8).
+
+## P-95 — Nível profissional no cargo, quem faz a etapa e o custo pelo nível (Bloco E do PDF "Estrutura e Processos", 13 e 14/12/2026)
+**Decisão:** Marco aprovou a proposta do nível no cargo (pelo Zé, 13/12/2026); Zé aprovou o SQL e o plano do E2/E3; Rodrigo respondeu as
+perguntas 7 e 8 na chamada de 11/12 (P-92 da chamada, item 7).
+1. O cargo ganha o campo **"Nível profissional"**, opcional (vazio = "não se aplica"), com os **5 níveis** (ajudante, iniciante, intermediário,
+   avançado, especialista; **pergunta 7: ficam os 5**). Fica no cadastro do cargo, depois de "Categoria", e é **separado do degrau da
+   carreira** (P-80). Migration **0080**: cargos.nivel (com CHECK) e cargos.cargo_id (o id que os postos do DP guardam, para ligar por id).
+2. **Quem pode fazer a etapa** = os cargos com posto (DP) no setor responsável do produto ou nos lugares dele, com nível **igual ou maior**
+   que o mínimo da etapa. A Ficha Técnica mostra a lista; o cronograma escolhe a pessoa entre eles; o Mapa mostra "nível: cargos".
+3. **Custo da mão de obra (pergunta 8):** um nível pode ter vários cargos; vale **sempre o maior salário vigente entre os cargos daquele
+   nível** (o nível mínimo da etapa), na fala do Rodrigo: "o critério é o maior salário". O cargo fixo da etapa saiu da tela.
+**Decisões técnicas no caminho (Zé confere na PR):** etapa sem nível mínimo = qualquer cargo ligado faz, e o custo da mão de obra fica em
+falta ("nível da etapa"); nível sem cargo com salário = falta ("salário de um cargo com o nível …"); com mínimo, cargo sem nível não faz;
+só o próprio lugar conta (posto num subsetor liga ao produto que está nele); ninguém ligado = o cronograma não espera por gente. A ordem
+gravada antes continua com o cargo dela; o cargo antigo das etapas continua guardado na tabela, sem uso.
+**Continua aberta (Rodrigo):** 3a (quanto o nível muda o tempo). Coluna "Nível" na lista de cargos: o Marco decide.

@@ -77,16 +77,20 @@ const BENS: Record<string, FT.BemDaConta> = {
   forno: { id: "forno", nome: "Forno", energia: "eletrica", consumoHora: 6, ciclos: [] }
 };
 const PAR = { horasMes: 220, encargosPct: 80 };
+// Bloco E3: o custo do minuto é o do NÍVEL da etapa (o maior salário dos cargos com esse nível). Na conta de antes, o mesmo salário vinha
+// do cargo da etapa (o Padeiro, que é intermediário): as duas contas têm de dar igual.
 const SALARIO: Record<string, number> = { PADEIRO: 2200 };
-const custoMinuto = (_k: string | null, nome: string | null) => (nome && SALARIO[nome] ? referencia.custoMinuto(SALARIO[nome]!, PAR) : null);
+const SALARIO_DO_NIVEL: Record<string, number> = { intermediario: 2200 };
+const custoMinutoAntigo = (_k: string | null, nome: string | null) => (nome && SALARIO[nome] ? referencia.custoMinuto(SALARIO[nome]!, PAR) : null);
+const custoMinuto = (nivel: string) => (SALARIO_DO_NIVEL[nivel] ? referencia.custoMinuto(SALARIO_DO_NIVEL[nivel]!, PAR) : null);
 const precoEnergia = (t: string) => (t === "gas" ? 8 : 0.95);
 const VALORES: Record<string, Record<string, number>> = { "p-farinha": { kcal: 360, proteina: 10 }, "p-acucar": { kcal: 387, proteina: 0 }, "p-ovo": { kcal: 143, proteina: 13 } };
 
 const fichaAntiga = {
   id: "ft-1", produtoId: "p-pao", nome: "Do zero", padrao: true, quantidadeBase: 100, rendimentoLiquido: 5, porcaoG: 50,
   etapas: [
-    { id: "e1", processo: "pre-pesar", ingredientes: [{ produtoId: "p-farinha", quantidade: 30, unidade: "KG" }, { produtoId: "p-acucar", quantidade: 1500, unidade: "G" }, { produtoId: "p-ovo", quantidade: 10, unidade: "UN" }], recursos: [{ patrimonioId: "", tempoMin: 15, acompanhamento: 1, cargoKey: "ref:1", cargoNome: "PADEIRO" }] },
-    { id: "e2", processo: "misturar", ingredientes: [], recursos: [{ patrimonioId: "masseira", tempoMin: 12, acompanhamento: 0.5, cargoKey: "ref:1", cargoNome: "PADEIRO" }] },
+    { id: "e1", processo: "pre-pesar", ingredientes: [{ produtoId: "p-farinha", quantidade: 30, unidade: "KG" }, { produtoId: "p-acucar", quantidade: 1500, unidade: "G" }, { produtoId: "p-ovo", quantidade: 10, unidade: "UN" }], recursos: [{ patrimonioId: "", tempoMin: 15, acompanhamento: 1, cargoKey: "ref:1", cargoNome: "PADEIRO", nivel: "intermediario" }] },
+    { id: "e2", processo: "misturar", ingredientes: [], recursos: [{ patrimonioId: "masseira", tempoMin: 12, acompanhamento: 0.5, cargoKey: "ref:1", cargoNome: "PADEIRO", nivel: "intermediario" }] },
     { id: "e3", processo: "assar", ingredientes: [], recursos: [{ patrimonioId: "forno", tempoMin: 25, acompanhamento: 0 }] }
   ]
 };
@@ -114,7 +118,7 @@ describe("contas da ficha técnica: a mesma conta do site antigo", () => {
           const c = antigo.converter(x.quantidade, x.unidade, p);
           return c == null || !p?.custoUnitario ? null : c * p.custoUnitario;
         },
-        custoMinuto: (r) => custoMinuto(r.cargoKey, r.cargoNome),
+        custoMinuto: (r) => custoMinutoAntigo(r.cargoKey, r.cargoNome),
         precoEnergia
       });
       const depois = FT.custoDaFichaTecnica(nova(), ctx(), q);
@@ -178,12 +182,30 @@ describe("contas da ficha técnica: o que muda de propósito (plano, seção 5.2
     const sem = FT.custoDaFichaTecnica(f, ctx());
     f.etapas = f.etapas.map((e) => (e.processoId === "proc-misturar" ? { ...e, apoio: [{ id: "a", tipo: "Higienizar", escopo: "equipamento" as const, tempoMin: 10 }] } : e));
     const com = FT.custoDaFichaTecnica(f, ctx());
-    expect(com.maoDeObra).toBeCloseTo(sem.maoDeObra + 10 * custoMinuto(null, "PADEIRO")!, 2);
+    expect(com.maoDeObra).toBeCloseTo(sem.maoDeObra + 10 * custoMinuto("intermediario")!, 2);
     // 31,5 kg de ingredientes na masseira de 20 kg = 2 ciclos; com a capacidade de 40 kg gravada na etapa, 1 ciclo.
     const plano = (x: typeof f) => FT.planoDaFichaTecnica(x, 100, ctx()).etapas.find((e) => e.etapa.processoId === "proc-misturar")!.ciclos;
     const misturarCom = (extra: Partial<FT.EtapaFicha>) => ({ ...f, etapas: f.etapas.map((e) => (e.processoId === "proc-misturar" ? { ...e, ...extra, itens: f.estrutura.map((x) => x.id) } : e)) });
     expect(plano(misturarCom({}))).toBe(2);
     expect(plano(misturarCom({ capacidadeMax: 40, capacidadeUnidade: "KG" }))).toBe(1);
     expect(FT.avisosDeCapacidade(misturarCom({ capacidadeMax: 40, capacidadeUnidade: "KG" }), (id) => BENS[id])[0]).toMatch(/capacidade gravada \(40 kg\) é diferente do ciclo de Masseira \(20 kg\)/);
+  });
+});
+
+describe("mão de obra pelo nível da etapa (Bloco E3, pergunta 8)", () => {
+  const comNivel = (nivel: FT.EtapaFicha["nivelMinimo"]) => {
+    const f = nova();
+    f.etapas = f.etapas.map((e) => ({ ...e, nivelMinimo: nivel }));
+    return FT.custoDaFichaTecnica(f, ctx());
+  };
+  it("o custo do minuto vem do nível; o cargo antigo da etapa não conta mais", () => {
+    const f = nova();
+    f.etapas = f.etapas.map((e) => ({ ...e, cargoKey: "ref:99", cargoNome: "OUTRO CARGO" }));
+    expect(FT.custoDaFichaTecnica(f, ctx()).maoDeObra).toBe(FT.custoDaFichaTecnica(nova(), ctx()).maoDeObra);
+  });
+  it("nível sem cargo com salário e etapa sem nível ficam em falta, sem valor inventado", () => {
+    expect(comNivel("avancado").faltas).toContain("salário de um cargo com o nível profissional avançado ou horas por mês");
+    expect(comNivel(null).faltas).toContain("nível profissional da etapa");
+    expect(comNivel(null).maoDeObra).toBe(0);
   });
 });

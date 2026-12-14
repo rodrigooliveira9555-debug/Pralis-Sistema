@@ -1,4 +1,5 @@
 import { processoDaEtapa, type ProcessoCatalogo } from "../patrimonio-dominio.ts";
+import { NIVEIS_PROFISSIONAIS, NOMES_NIVEL_PROFISSIONAL, quemPodeExecutar, type CargoParaEtapa, type NivelProfissional } from "./quem-executa.ts";
 
 /*
  * Ficha Técnica (Bloco C do plano docs/ficha-produto/estrutura-e-processos.md = entrega 6 da migração React; 0072, SQL aprovado pelo Zé
@@ -33,15 +34,10 @@ export const NOMES_ACOMPANHAMENTO: Record<AcompanhamentoEtapa, string> = {
   parcial: "Parcial (a pessoa atua no início ou no fim)"
 };
 /** Os 5 níveis de hoje (a troca para 3 espera a pergunta 7 do plano). */
-export const NIVEIS_ETAPA = ["ajudante", "iniciante", "intermediario", "avancado", "especialista"] as const;
-export type NivelEtapa = (typeof NIVEIS_ETAPA)[number];
-export const NOMES_NIVEL: Record<NivelEtapa, string> = {
-  ajudante: "Ajudante",
-  iniciante: "Profissional iniciante",
-  intermediario: "Profissional intermediário",
-  avancado: "Profissional avançado",
-  especialista: "Especialista"
-};
+// Fonte única com o nível do cargo (Bloco E): a escala e os nomes moram em quem-executa.ts.
+export const NIVEIS_ETAPA = NIVEIS_PROFISSIONAIS;
+export type NivelEtapa = NivelProfissional;
+export const NOMES_NIVEL = NOMES_NIVEL_PROFISSIONAL;
 export const ESCOPOS_APOIO = ["equipamento", "utensilio", "ingrediente"] as const;
 export type EscopoApoio = (typeof ESCOPOS_APOIO)[number];
 /** Sugestões da tarefa de apoio (PDF 5.3); a pessoa pode escrever outra. */
@@ -102,7 +98,13 @@ export type FichaTecnica = {
   versao: number;
 };
 export type Componente = { id: string; nome: string; ordem: number; ativo: boolean };
-export type FichasTecnicasResposta = { fichas: FichaTecnica[]; componentes: Componente[]; podeEditar: boolean };
+export type FichasTecnicasResposta = {
+  fichas: FichaTecnica[];
+  componentes: Componente[];
+  podeEditar: boolean;
+  /** Bloco E2: os cargos ligados a cada produto fabricado (posto no setor responsável ou nos lugares dele), com o nível de cada um. */
+  cargosPorProduto: Record<string, CargoParaEtapa[]>;
+};
 /** O que a tela manda para criar ou editar (o esquema Zod do mesmo formato fica em ficha-tecnica-esquemas.ts). */
 export type FichaTecnicaEntrada = Omit<FichaTecnica, "id" | "versao">;
 export type ComponenteEntrada = { nome: string; ativo: boolean };
@@ -448,7 +450,9 @@ export type FichaDoMotor = {
     id: string; processo: string; parte: string; faixaDe: number | null; faixaAte: number | null; localId: string; instrucao: string; automatica: Automatica | null;
     ingredientes: { produtoId: string; quantidade: number; unidade: string; componenteId: string }[];
     recursos: {
-      patrimonioId: string; tempoMin: number; acompanhamento: number; cargoKey: string; cargoNome: string; cargosAlternativos: CargoDaEtapa[]; nivel: string;
+      patrimonioId: string; tempoMin: number; acompanhamento: number; nivel: string;
+      /** Bloco E2: quem pode fazer (cargos ligados ao produto com nível ≥ o mínimo da etapa); o cronograma escolhe a pessoa entre eles. */
+      cargosAptos: { cargoId: string; cargoNome: string }[];
       principal: boolean; faixaDe: null; faixaAte: null; apoio?: string;
       /** C15: a capacidade de um ciclo gravada na etapa (para este produto); o motor só usa a do equipamento sem ela. */
       capacidade?: { valor: number; unidade: string } | null;
@@ -467,7 +471,10 @@ export function fracaoPresa(e: Pick<EtapaFicha, "acompanhamento" | "minutosPreso
  * marca, na automática. A etapa vira um recurso (o equipamento principal, ou o primeiro, ou só mão de obra) e cada tarefa de apoio vira um
  * recurso sem equipamento, com a pessoa presa o tempo todo (PDF 5.3: entra no tempo da pessoa e no custo de mão de obra).
  */
-export function fichaParaMotor(f: Omit<FichaTecnica, "versao">, extras: { pesoBrutoKg?: number | null } = {}): FichaDoMotor {
+export function fichaParaMotor(
+  f: Omit<FichaTecnica, "versao">,
+  extras: { pesoBrutoKg?: number | null; cargosLigados?: readonly CargoParaEtapa[] } = {}
+): FichaDoMotor {
   const dono = new Map<string, string>();
   for (const e of f.etapas.filter((x) => !x.automatica)) for (const it of e.itens) if (!dono.has(it)) dono.set(it, e.id);
   for (const e of f.etapas.filter((x) => x.automatica)) for (const it of e.itens) if (!dono.has(it)) dono.set(it, e.id);
@@ -477,7 +484,10 @@ export function fichaParaMotor(f: Omit<FichaTecnica, "versao">, extras: { pesoBr
     rendimentoBruto: extras.pesoBrutoKg ?? null, rendimentoLiquido: f.pesoFinalKg, pesoUnitarioG: f.pesoUnitarioG, porcaoG: f.porcaoG, massaBaseId: massa ? massa.produtoId : "",
     etapas: f.etapas.map((e) => {
       const principal = e.bens.find((b) => b.principal) ?? e.bens.find((b) => b.papel === "equipamento") ?? e.bens[0] ?? null;
-      const pessoa = { cargoKey: e.cargoKey ?? "", cargoNome: e.cargoNome ?? "", cargosAlternativos: e.cargosAlternativos, nivel: e.nivelMinimo ?? "" };
+      // E2: sem cargo fixo; quem faz sai do nível mínimo da etapa e dos cargos ligados ao produto (o custo também sai do nível: E3, pergunta 8).
+      // O cargo antigo gravado na etapa não vai para o motor.
+      const aptos = quemPodeExecutar(extras.cargosLigados ?? [], e.nivelMinimo).aptos;
+      const pessoa = { nivel: e.nivelMinimo ?? "", cargosAptos: aptos.map((c) => ({ cargoId: c.id, cargoNome: c.nome })) };
       return {
         id: e.id,
         processo: e.processoId ?? e.processoAntigo ?? "",

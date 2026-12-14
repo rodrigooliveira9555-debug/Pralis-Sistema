@@ -1,6 +1,6 @@
 {
-  "id": "5564b19d-ec55-4e1a-aad3-37554e9d8945",
-  "prevId": "abb968c2-6fae-4abf-8d13-63aa3d54cbe3",
+  "id": "9d00739f-3e50-4544-bc28-f1dccdd40c49",
+  "prevId": "5870930b-f80f-4b67-b572-eea10c63e3e2",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -9982,6 +9982,18 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "nivel": {
+          "name": "nivel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cargo_id": {
+          "name": "cargo_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -10015,6 +10027,10 @@
         "cargos_origem_check": {
           "name": "cargos_origem_check",
           "value": "\"cargos\".\"origem\" in ('referencia', 'local')"
+        },
+        "cargos_nivel_check": {
+          "name": "cargos_nivel_check",
+          "value": "\"cargos\".\"nivel\" is null or \"cargos\".\"nivel\" in ('ajudante', 'iniciante', 'intermediario', 'avancado', 'especialista')"
         }
       },
       "isRLSEnabled": false

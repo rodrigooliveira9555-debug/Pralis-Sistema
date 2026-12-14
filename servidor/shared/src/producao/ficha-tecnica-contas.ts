@@ -8,6 +8,7 @@ import {
   type ItemEstrutura,
   type ProdutoDaFicha
 } from "./ficha-tecnica-regras.ts";
+import { NOMES_NIVEL_PROFISSIONAL, type NivelProfissional } from "./quem-executa.ts";
 
 /*
  * Ficha Técnica — as contas (Bloco C, C3, 11/12/2026; fórmulas do plano docs/ficha-produto/estrutura-e-processos.md, seção 5.2, aprovadas pelo
@@ -15,7 +16,8 @@ import {
  *  - Plano: por etapa, os itens escalados para a quantidade, os ciclos (capacidade da etapa; sem ela, o ciclo do equipamento principal) e os
  *    tempos: produção = tempo de um ciclo × ciclos; pessoa = produção × fração presa (com 1, parcial minutos presos ÷ tempo, sem 0) + apoio.
  *  - C1 ingredientes = Σ quantidade na unidade do estoque × custo da unidade; o item que é produto base custa o que a ficha padrão dele diz
- *    (custo total ÷ rende), descendo quantos níveis houver. C2 mão de obra = Σ minutos da pessoa × custo do minuto do cargo. C3 energia =
+ *    (custo total ÷ rende), descendo quantos níveis houver. C2 mão de obra = Σ minutos da pessoa × custo do minuto do NÍVEL
+ *    mínimo da etapa (Bloco E3, pergunta 8: o maior salário vigente entre os cargos daquele nível; quem-executa.ts › salarioDoNivel). C3 energia =
  *    Σ tempo de produção ÷ 60 × consumo por hora × preço. C4 total = C1 + C2 + C3. Valor de venda = custo por unidade × (1 + margem), margem
  *    do produto ou a do grupo, arredondado para cima no passo da loja (calcularPrecoVenda). Por quilo = por unidade × 1000 ÷ gramas da unidade.
  *  - Nutrição: Σ gramas × valores por 100 g dos itens (sem a embalagem; a base pela ficha dela), por 100 g do produto pronto e por porção.
@@ -131,8 +133,11 @@ export type ContextoContas = {
   bem: (id: string) => BemDaConta | null | undefined;
   /** A ficha padrão (ativa) de um produto base, para o custo e a nutrição subirem. */
   fichaPadrao: (produtoId: string) => Ficha | null | undefined;
-  /** R$ por minuto do cargo (salário vigente × (1 + encargos) ÷ (horas por mês × 60)); null = falta salário ou horas. */
-  custoMinuto: (cargoKey: string | null, cargoNome: string | null) => number | null;
+  /**
+   * R$ por minuto do nível (Bloco E3): o MAIOR salário vigente entre os cargos com esse nível × (1 + encargos) ÷ (horas por mês × 60);
+   * null = nenhum cargo do nível com salário, ou falta horas por mês.
+   */
+  custoMinuto: (nivel: NivelProfissional) => number | null;
   /** Preço da energia por tipo (kWh, kg de gás); null = falta o preço. */
   precoEnergia: (tipo: string) => number | null;
 };
@@ -174,8 +179,14 @@ export function custoDaFichaTecnica(f: Ficha, ctx: ContextoContas, quantidade: n
       }
     }
     if (et.pessoaMin > 0) {
-      const m = ctx.custoMinuto(et.etapa.cargoKey, et.etapa.cargoNome);
-      if (m == null) faltas.add("salário do cargo ou horas por mês");
+      const nivel = et.etapa.nivelMinimo;
+      const m = nivel ? ctx.custoMinuto(nivel) : null;
+      if (m == null)
+        faltas.add(
+          nivel
+            ? `salário de um cargo com o nível ${NOMES_NIVEL_PROFISSIONAL[nivel].toLocaleLowerCase("pt-BR")} ou horas por mês`
+            : "nível profissional da etapa"
+        );
       else maoDeObra += et.pessoaMin * m;
     }
     const principal = et.etapa.bens.find((b) => b.principal) ?? et.etapa.bens.find((b) => b.papel === "equipamento");

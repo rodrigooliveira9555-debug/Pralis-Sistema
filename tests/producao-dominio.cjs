@@ -308,6 +308,19 @@ t('cronograma com a equipe por cargo (pendência h da P-71)', () => {
   assert.equal(D.cronograma(semAcomp, { inicioMin: 0, equipe: { PADEIRO: 1 } }).fimMin, 30, 'máquina sozinha (sem acompanhamento) não ocupa a pessoa');
 });
 
+t('cronograma com quem pode fazer (Bloco E2: cargos ligados × nível mínimo, sem cargo fixo na etapa)', () => {
+  const aptos = (...nomes) => nomes.map((n, i) => ({ cargoId: 'c' + i, cargoNome: n }));
+  const etapa = (cargosAptos) => ({ numero: 1, processo: 'modelar', tempo: 30, recursos: [{ cargosAptos, acompanhamento: 1, nivel: 'intermediario' }] });
+  const ordens = (a, b) => [{ id: 'a', numero: 1, janelaDe: '06:00', etapas: [etapa(a)] }, { id: 'b', numero: 2, janelaDe: '06:00', etapas: [etapa(b)] }];
+  const fim = (o, equipe) => D.cronograma(o, { inicioMin: 0, equipe }).fimMin;
+  assert.equal(fim(ordens(aptos('Cozinheiro'), aptos('Cozinheiro')), { COZINHEIRO: 1 }), 60, 'um cozinheiro, duas etapas: a segunda espera');
+  assert.equal(fim(ordens(aptos('Cozinheiro', 'Chef de Cozinha'), aptos('Cozinheiro', 'Chef de Cozinha')), { COZINHEIRO: 1, 'CHEF DE COZINHA': 1 }), 30, 'o chef também pode: as duas ao mesmo tempo');
+  assert.equal(fim(ordens(aptos(), aptos()), { COZINHEIRO: 1 }), 30, 'ninguém pode fazer (sem cargo ligado): não espera por gente, como cargo fora da equipe');
+  // O cargo antigo da ordem gravada antes do E2 não conta quando a ordem nova traz quem pode fazer.
+  const nova = [{ id: 'a', numero: 1, janelaDe: '06:00', etapas: [{ numero: 1, processo: 'modelar', tempo: 30, recursos: [{ cargosAptos: aptos('Chef de Cozinha'), cargoNome: 'COZINHEIRO', acompanhamento: 1 }] }] }];
+  assert.deepEqual(D.cronograma(nova, { inicioMin: 0 }).linhas[0].cargos, ['Chef de Cozinha']);
+});
+
 t('achados da revisão (01/12/2026): mínimo por batida, cozinha sem empresa, massa antes do pão, masseira certa', () => {
   const PD = require('../dist/producao/patrimonio-dominio.js');
   const bens = [

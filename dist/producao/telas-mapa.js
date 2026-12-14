@@ -18,6 +18,14 @@
   const { el, botao, campo, entrada, seletor } = U;
   const un = (produtoId) => { const p = S.produto(produtoId); return p && p.unidade ? p.unidade.toLowerCase() : 'un'; };
   const horaDe = (iso) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const nomeNivel = (n) => (n && window.CicluzFichaTecnica && window.CicluzFichaTecnica.NOMES_NIVEL[n]) || '';
+  /**
+   * Quem faz a etapa (Bloco E2): o nível mínimo e os cargos que podem fazer ("Profissional intermediário: Cozinheiro, Chef"); sem nenhum,
+   * avisa. A ordem gravada antes do E2 mostra o cargo dela, como antes.
+   */
+  const quemFaz = (e) => [...new Set(e.recursos.map((r) => (Array.isArray(r.cargosAptos)
+    ? (r.cargosAptos.length ? [nomeNivel(r.nivel), r.cargosAptos.map((c) => c.cargoNome).join(', ')].filter(Boolean).join(': ') : 'nenhum cargo do setor pode fazer' + (r.nivel ? ' (' + nomeNivel(r.nivel).toLowerCase() + ')' : ''))
+    : [r.cargoKey || r.cargoNome ? S.nomeCargo(r.cargoKey, r.cargoNome) : '', nomeNivel(r.nivel)].filter(Boolean).join(' · '))).filter(Boolean))];
 
   /* =====================================================================
    * Mapa de produção
@@ -47,7 +55,7 @@
         ordem: o, etapa: e, ordemId: o.id, anteriorFeita: k === 0 || Boolean(o.etapas[k - 1].fim),
         produto: S.nomeProduto(o.produtoId), quantidadeTexto: CD.numero(o.quantidade) + ' ' + un(o.produtoId),
         processo: e.processo, setor: e.localId ? S.nomeLocal(e.localId) : '', janela: o.janelaDe + '–' + o.janelaAte, janelaDe: o.janelaDe,
-        cargo: [...new Set(e.recursos.map((r) => [r.cargoKey || r.cargoNome ? S.nomeCargo(r.cargoKey, r.cargoNome) : '', D.nomeDe(D.NIVEIS, r.nivel)].filter(Boolean).join(' · ')).filter(Boolean))].join(' + '),
+        cargo: quemFaz(e).join(' + '),
       });
     }));
     return tarefas;
@@ -64,7 +72,7 @@
     det.push('Ordem nº ' + o.numero + (o.origem === 'reposicao' ? (o.aprovadoPor === 'automatico' ? ' (reposição automática de estoque)' : ' (reposição de estoque)') : o.origem === 'massa_base' ? ' (massa base do pedido)' : ''), 'janela ' + t.janela, 'tempo ' + D.minutos(e.tempo) + ' (equipe ' + D.minutos(e.tempoEquipe) + ')');
     const bens = e.recursos.filter((r) => r.patrimonioId).map((r) => S.nomeBem(r.patrimonioId) + (r.lotes > 1 ? ' — ' + r.lotes + ' processos' : ''));
     if (bens.length) det.push([...new Set(bens)].join(', '));
-    const niveis = [...new Set(e.recursos.map((r) => [r.cargoKey || r.cargoNome ? S.nomeCargo(r.cargoKey, r.cargoNome) : '', D.nomeDe(D.NIVEIS, r.nivel)].filter(Boolean).join(' · ')).filter(Boolean))];
+    const niveis = quemFaz(e);
     if (niveis.length) det.push(niveis.join(', '));
     if (t.setor) det.push(t.setor);
     const p = el('p', 'producao-tarefa-det', det.join(' · '));

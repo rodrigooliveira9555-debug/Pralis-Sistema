@@ -30,9 +30,11 @@ var regras = (() => {
   __export(cargos_exports, {
     CHAVE_CARGOS: () => CHAVE_CARGOS,
     CHAVE_CARGOS_REFERENCIA: () => CHAVE_CARGOS_REFERENCIA,
+    NOMES_NIVEL_PROFISSIONAL: () => NOMES_NIVEL_PROFISSIONAL,
     gravarCargo: () => gravarCargo,
     montarCargos: () => montarCargos,
     mudarSituacao: () => mudarSituacao,
+    nivelProfissional: () => nivelProfissional,
     nomeRepetido: () => nomeRepetido
   });
 
@@ -59,6 +61,21 @@ var regras = (() => {
       if (misto && palavra === alta && palavra.length >= 2 && palavra.length <= 4 && baixa !== alta) return alta;
       return baixa.charAt(0).toLocaleUpperCase("pt-BR") + baixa.slice(1);
     });
+  }
+
+  // servidor/shared/src/producao/quem-executa.ts
+  var NIVEIS_PROFISSIONAIS = ["ajudante", "iniciante", "intermediario", "avancado", "especialista"];
+  var NOMES_NIVEL_PROFISSIONAL = {
+    ajudante: "Ajudante",
+    iniciante: "Profissional iniciante",
+    intermediario: "Profissional intermediário",
+    avancado: "Profissional avançado",
+    especialista: "Especialista"
+  };
+  function nivelProfissional(valor) {
+    if (typeof valor !== "string") return null;
+    const v = valor.trim().toLowerCase();
+    return NIVEIS_PROFISSIONAIS.includes(v) ? v : null;
   }
 
   // servidor/shared/src/dp/cargos.ts
