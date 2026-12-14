@@ -37,7 +37,7 @@ try {
 
   await s.goto(site.url, { waitUntil: 'load' });
   await s.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [LOCAIS, [
-    { id: 'a1', nome: 'Repositor Noturno', categoria: 'Loja', origem: 'local' },
+    { id: 'a1', nome: 'Repositor Noturno', categoria: 'Loja', origem: 'local', nivel: 'intermediario' },
     { id: 'b2', nome: 'Barista', categoria: 'Café', origem: 'local' }
   ]]);
   await s.reload({ waitUntil: 'load' });
@@ -54,6 +54,8 @@ try {
   ok(!s.url().includes('/novo/'), 'continua no site');
   const linha = (chave) => s.locator(`#jobs-list .job-item[data-menu-item-key="${chave}"]`);
   ok((await linha('local:1').count()) === 1, 'Barista na lista');
+  // P-96: a coluna Nível mostra o nível profissional do cargo (Bloco E, chave nivel).
+  ok((await s.locator('#jobs-list .compras-linha-cabecalho .c-nivel').count()) === 1 && /intermedi/i.test(await linha('local:0').locator('.c-nivel').innerText()) && (await linha('local:1').locator('.c-nivel').innerText()).trim() === '', 'coluna Nível com o nível do cargo (vazio sem nível): ' + await linha('local:0').locator('.c-nivel').innerText());
 
   // Coluna Pessoas e Resumo: 1 de 2 no Barista (inativo não conta), em âmbar porque falta; o resumo soma as vagas.
   await s.waitForFunction(() => /1 de 2/.test(document.querySelector('#jobs-list')?.innerText || ''));
