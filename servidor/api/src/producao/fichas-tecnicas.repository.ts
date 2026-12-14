@@ -87,7 +87,7 @@ export async function listarFichas(empresaId: string, executor: Executor = banco
     pesoUnitarioG: num(f.pesoUnitarioG),
     porcaoG: num(f.porcaoG),
     versao: f.versao,
-    estrutura: (estruturaPor.get(f.id) ?? []).map((x) => ({ id: x.id, componenteId: x.componenteId, produtoId: x.produtoId, quantidade: Number(x.quantidade), unidade: x.unidade })),
+    estrutura: (estruturaPor.get(f.id) ?? []).map((x) => ({ id: x.id, componenteId: x.componenteId, produtoId: x.produtoId, quantidade: Number(x.quantidade), unidade: x.unidade, corte: x.corte ?? null })),
     etapas: (etapasPor.get(f.id) ?? []).map(
       (e): EtapaFicha => ({
         id: e.id,
@@ -142,7 +142,7 @@ async function trocarListas(tx: Executor, empresaId: string, f: Pick<FichaTecnic
   await tx.delete(producaoFichaEstrutura).where(and(eq(producaoFichaEstrutura.empresaId, empresaId), eq(producaoFichaEstrutura.fichaId, f.id)));
   if (f.estrutura.length)
     await tx.insert(producaoFichaEstrutura).values(
-      f.estrutura.map((x, ordem) => ({ empresaId, id: x.id, fichaId: f.id, ordem, componenteId: x.componenteId, produtoId: x.produtoId, quantidade: String(x.quantidade), unidade: x.unidade }))
+      f.estrutura.map((x, ordem) => ({ empresaId, id: x.id, fichaId: f.id, ordem, componenteId: x.componenteId, produtoId: x.produtoId, quantidade: String(x.quantidade), unidade: x.unidade, corte: x.corte ?? null }))
     );
   if (!f.etapas.length) return;
   await tx.insert(producaoFichaEtapas).values(
@@ -244,7 +244,7 @@ export async function produtosParaFicha(empresaId: string, executor: Executor = 
     .where(eq(produtos.empresaId, empresaId));
   return new Map(
     linhas.map((p) => {
-      const d = (p.dados ?? {}) as { unidade?: unknown; quantidadeIndividual?: unknown; unidadeIndividual?: unknown; pesoUnidadeG?: unknown; qtdEmbalagem?: unknown; transformacao?: { quantidade?: unknown; unidade?: unknown } | null };
+      const d = (p.dados ?? {}) as { unidade?: unknown; quantidadeIndividual?: unknown; unidadeIndividual?: unknown; pesoUnidadeG?: unknown; pesoDrenado?: unknown; densidade?: unknown; qtdEmbalagem?: unknown; transformacao?: { quantidade?: unknown; unidade?: unknown } | null };
       return [
         p.id,
         {
@@ -256,6 +256,8 @@ export async function produtosParaFicha(empresaId: string, executor: Executor = 
           quantidadeIndividual: Number(d.quantidadeIndividual) > 0 ? Number(d.quantidadeIndividual) : null,
           unidadeIndividual: typeof d.unidadeIndividual === "string" ? d.unidadeIndividual : null,
           pesoUnidadeG: Number(d.pesoUnidadeG) > 0 ? Number(d.pesoUnidadeG) : null,
+          pesoDrenado: Number(d.pesoDrenado) > 0 ? Number(d.pesoDrenado) : null,
+          densidade: Number(d.densidade) > 0 ? Number(d.densidade) : null,
           custoUnitario: p.custo != null && Number(p.custo) > 0 ? Number(p.custo) / (Number(d.qtdEmbalagem) > 0 ? Number(d.qtdEmbalagem) : 1) : null,
           margem: p.margem != null ? Number(p.margem) : null,
           grupoId: p.grupoId,

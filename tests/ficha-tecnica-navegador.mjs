@@ -113,15 +113,15 @@ const quemFaz = await etapa.getByText('Quem pode fazer:').innerText();
 ok(quemFaz.includes('Pizzaiolo (profissional intermediário)') && !quemFaz.includes('Ajudante'), 'Quem pode fazer: só o cargo do setor com nível ≥ o mínimo (' + quemFaz + ')');
 ok((await etapa.getByLabel('Cargo para o custo', { exact: true }).count()) === 0 && (await etapa.getByLabel('Cargo', { exact: true }).count()) === 0, 'A etapa não tem mais cargo fixo: o custo vem do nível (pergunta 8)');
 await campo('Quantas unidades de pedido a ficha rende').fill('10');
-ok((await p.getByText('Peso bruto (soma da estrutura, sem a embalagem)').locator('..').innerText()).includes('1,2 kg') && (await p.getByText('Peso bruto (soma da estrutura, sem a embalagem)').locator('..').innerText()).includes('não pesa: AGUA TESTE'), 'O peso bruto é a soma da estrutura e diz o que não pesa (litro)');
-await campo('Peso final / drenado, já frio (kg)').fill('1,05');
-await aviso('Perda de cocção: 0,15 kg (12,5%).');
-ok(true, 'A perda de cocção é bruto − final (0,15 kg, 12,5%)');
+ok((await p.getByText('Peso bruto (soma da estrutura, sem a embalagem)').locator('..').innerText()).includes('1,8 kg') && !(await p.getByText('Peso bruto (soma da estrutura, sem a embalagem)').locator('..').innerText()).includes('não pesa'), 'O peso bruto é a soma da estrutura; o litro pesa pela densidade (P-96; 0,6 L de água = 0,6 kg)');
+await campo('Peso final / drenado, já frio (kg)').fill('1,6');
+await aviso('Perda de cocção: 0,2 kg (11,1%).');
+ok(true, 'A perda de cocção é bruto − final (0,2 kg, 11,1%)');
 ok((await p.locator('[aria-label="6. Resumo"]').innerText()).includes('Tempo da pessoa (presa + apoio)') && (await p.locator('[aria-label="6. Resumo"]').innerText()).includes('MASSEIRA 25 KG'), 'O resumo traz os tempos e os equipamentos');
 await p.getByRole('button', { name: 'Salvar ficha técnica' }).click();
 await lista().locator('.item', { hasText: 'Com kit' }).waitFor({ timeout: 30000 });
 const nova = (await doServidor()).find((f) => f.nome === 'Com kit');
-ok(nova && nova.etapas.map((e) => e.automatica || e.processoId).join(',') === 'pre_pesagem,proc-misturar' && nova.etapas[1].minutosPresos === 4 && nova.etapas[1].capacidadeMax === 25 && nova.etapas[1].apoio[0].tempoMin === 5 && nova.rende === 10 && nova.pesoFinalKg === 1.05 && !nova.padrao,
+ok(nova && nova.etapas.map((e) => e.automatica || e.processoId).join(',') === 'pre_pesagem,proc-misturar' && nova.etapas[1].minutosPresos === 4 && nova.etapas[1].capacidadeMax === 25 && nova.etapas[1].apoio[0].tempoMin === 5 && nova.rende === 10 && nova.pesoFinalKg === 1.6 && !nova.padrao,
   'Salva no servidor: pré-pesagem + misturar, parcial com 4 min presos, capacidade 25, apoio de 5 min, rende 10, não é a padrão');
 
 /* ---------- 3) Regra do servidor na tela: sem ingrediente não salva ---------- */
@@ -184,6 +184,18 @@ for (const largura of [320, 390]) {
   const sobra = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   ok(sobra <= 0, `Ficha discriminada aberta em ${largura}px sem rolagem lateral da página (a tabela rola dentro do bloco): ${sobra}`);
 } p.setViewportSize({ width: 1024, height: 900 });
+/* ---------- 5c) Corte (P-96, coluna da planilha do Rodrigo): gravado na linha da estrutura e mostrado na ficha discriminada ---------- */
+{
+  const todas = (await pedir('GET', '/producao/fichas-tecnicas')).fichas;
+  const padrao = todas.find((x) => x.produtoId === P.pizza && x.padrao);
+  const { id: _id, ...resto } = padrao;
+  await pedir('PUT', '/producao/fichas-tecnicas/' + encodeURIComponent(padrao.id), { ...resto, estrutura: padrao.estrutura.map((x, i) => (i === 0 ? { ...x, corte: 'peneirada' } : x)) });
+  const relida = (await pedir('GET', '/producao/fichas-tecnicas')).fichas.find((x) => x.id === padrao.id);
+  ok(relida.estrutura[0].corte === 'peneirada' && relida.estrutura.slice(1).every((x) => x.corte == null), 'O corte é gravado só na linha escolhida');
+  await p.goto(api.url + '/novo/fichas/' + encodeURIComponent(P.pizza), { waitUntil: 'load' });
+  await p.locator('details.ficha-discriminada[open] table.tabela td', { hasText: /^peneirada$/ }).first().waitFor({ timeout: 30000 });
+  ok(true, 'A ficha discriminada mostra o corte');
+}
 /* ---------- 6) Larguras e temas: sem rolagem para o lado ---------- */
 for (const tema of ['luz', 'sombra']) {
   await p.evaluate((t) => localStorage.setItem('cicluz-tema', t), tema);

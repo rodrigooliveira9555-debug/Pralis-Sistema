@@ -147,6 +147,7 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
         quantidadeIndividual: Number(dd["quantidadeIndividual"]) > 0 ? Number(dd["quantidadeIndividual"]) : null,
         unidadeIndividual: typeof dd["unidadeIndividual"] === "string" ? dd["unidadeIndividual"] : null,
         pesoUnidadeG: Number(dd["pesoUnidadeG"]) > 0 ? Number(dd["pesoUnidadeG"]) : null,
+        densidade: Number(dd["densidade"]) > 0 ? Number(dd["densidade"]) : null,
       };
     };
   }, [d]);
@@ -469,6 +470,17 @@ function Estrutura(props: {
           <Campo rotulo="Unidade">
             {(p) => (
               <Select id={p.id} valor={x.unidade} opcoes={UNIDADES} aoMudar={(v) => mudarLinha(x.id, { unidade: v })} />
+            )}
+          </Campo>
+          {/* P-96 (coluna "Corte" da planilha do Rodrigo): como o ingrediente entra. */}
+          <Campo rotulo="Corte (opcional)" dica="Como entra: peneirada, pomada, gema para pincelar, em cubos…">
+            {(p) => (
+              <input
+                {...p}
+                maxLength={60}
+                value={x.corte ?? ""}
+                onChange={(e) => mudarLinha(x.id, { corte: e.target.value || null })}
+              />
             )}
           </Campo>
           <div className="botoes">
