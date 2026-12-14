@@ -144,9 +144,14 @@ describe("revisão de 04/12/2026: a Ficha e o cadastro não apagam nem desfazem 
     const { chamar, assa } = await cozinha();
     const arvore = [{ id: "a-prod", name: "PRODUÇÃO", children: [{ id: "s-pan", name: "PANIFICAÇÃO", children: [] }] }];
     expect((await chamar("PUT", "/documentos", { itens: [{ chave: "cicluz-location-tree-v1", valor: JSON.stringify(arvore), versaoBase: 0 }] })).statusCode).toBe(200);
-    const { r, ficha: f } = await criarFabricado(chamar, paoDeSal(assa.id, { modoEstoque: "semiautomatico", pedidoLoja: 6, setorResponsavelId: "s-pan" }));
+    const { r, ficha: f } = await criarFabricado(chamar, paoDeSal(assa.id, { modoEstoque: "semiautomatico", pedidoLoja: 6, setorResponsavelId: "s-pan", diasLoja: [5, 1, 3], horarioLoja: "07:30" }));
     expect(r.statusCode).toBe(201);
     expect(f.comoSePede.pedidoLoja).toBe(6);
+    // P-92: o 2º bloco do pede ao estoque: os dias (em ordem) e o horário em que a loja pede.
+    expect([f.comoSePede.diasLoja, f.comoSePede.horarioLoja]).toEqual([[1, 3, 5], "07:30"]);
+    const semDias = (await criarFabricado(chamar, paoDeSal(assa.id, { nome: "Rosca", horarioLoja: "07:30" }))).r.json();
+    expect([semDias.code, JSON.stringify(semDias)]).toEqual(["VALIDATION_ERROR", expect.stringContaining("Escolha os dias")]);
+    expect((await criarFabricado(chamar, paoDeSal(assa.id, { nome: "Sonho", ...semEstoque, diasLoja: [1] }))).r.json().code).toBe("VALIDATION_ERROR");
     const resumo = (await chamar("GET", "/fichas/resumo")).json().data.find((x: { produtoId: string }) => x.produtoId === f.produto.id);
     expect([resumo.modoEstoque, resumo.pedidoLoja, resumo.setorResponsavelId, resumo.setorResponsavelNome]).toEqual(["semiautomatico", 6, "s-pan", "PANIFICAÇÃO"]);
     const direto = (await criarFabricado(chamar, paoDeSal(assa.id, { nome: "Broa", ...semEstoque, pedidoLoja: 6 }))).r;

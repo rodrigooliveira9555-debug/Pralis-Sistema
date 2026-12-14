@@ -287,6 +287,19 @@ function VerFicha({ produtoId }: { produtoId: string }) {
                       .join(" a ")}
                   />
                 ) : null}
+                {c.modelo === "estoque" ? (
+                  // P-92: o 2º bloco, como a loja pede ao estoque.
+                  <Linha
+                    rotulo="A loja pede ao estoque"
+                    valor={
+                      `de ${num(c.pedidoLoja ?? 1)} em ${num(c.pedidoLoja ?? 1)}` +
+                      (c.diasLoja?.length
+                        ? ` · ${c.diasLoja.map((x) => ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][x]).join(", ")}`
+                        : "") +
+                      (c.horarioLoja ? ` às ${c.horarioLoja}` : "")
+                    }
+                  />
+                ) : null}
                 {c.modelo === "estoque_horario" ? (
                   <Linha rotulo="Estoques de horário" valor={String(c.estoquesHorario.length)} />
                 ) : null}
