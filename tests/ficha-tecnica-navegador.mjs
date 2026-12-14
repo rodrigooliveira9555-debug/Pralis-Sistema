@@ -184,6 +184,18 @@ for (const largura of [320, 390]) {
   const sobra = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   ok(sobra <= 0, `Ficha discriminada aberta em ${largura}px sem rolagem lateral da página (a tabela rola dentro do bloco): ${sobra}`);
 } p.setViewportSize({ width: 1024, height: 900 });
+/* ---------- 5c) Corte (P-96, coluna da planilha do Rodrigo): gravado na linha da estrutura e mostrado na ficha discriminada ---------- */
+{
+  const todas = (await pedir('GET', '/producao/fichas-tecnicas')).fichas;
+  const padrao = todas.find((x) => x.produtoId === P.pizza && x.padrao);
+  const { id: _id, ...resto } = padrao;
+  await pedir('PUT', '/producao/fichas-tecnicas/' + encodeURIComponent(padrao.id), { ...resto, estrutura: padrao.estrutura.map((x, i) => (i === 0 ? { ...x, corte: 'peneirada' } : x)) });
+  const relida = (await pedir('GET', '/producao/fichas-tecnicas')).fichas.find((x) => x.id === padrao.id);
+  ok(relida.estrutura[0].corte === 'peneirada' && relida.estrutura.slice(1).every((x) => x.corte == null), 'O corte é gravado só na linha escolhida');
+  await p.goto(api.url + '/novo/fichas/' + encodeURIComponent(P.pizza), { waitUntil: 'load' });
+  await p.locator('details.ficha-discriminada[open] table.tabela td', { hasText: /^peneirada$/ }).first().waitFor({ timeout: 30000 });
+  ok(true, 'A ficha discriminada mostra o corte');
+}
 /* ---------- 6) Larguras e temas: sem rolagem para o lado ---------- */
 for (const tema of ['luz', 'sombra']) {
   await p.evaluate((t) => localStorage.setItem('cicluz-tema', t), tema);

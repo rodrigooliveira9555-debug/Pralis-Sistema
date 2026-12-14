@@ -1397,7 +1397,7 @@ no padrão de referência" (`DESIGN_SYSTEM.md`, topo). **Nada foi inventado nem 
    deve substituir um dos dois.
 5. **Retirada:** continua sem anexos. Confirmar se também ganha o "Anexar".
 6. **Gravação:** fotos e anexos seguem **sem gravar** (P-47; depende de R2 e migration, que precisam de autorização).
-## P-92 — Chamada com o Rodrigo de 11/12/2026: cadastro de produtos, Como se pede, Patrimônio e nível profissional
+## P-92 — Chamada com o Rodrigo de 11/12/2026: cadastro de produtos, Como se pede, Patrimônio e nível profissional (número repetido: a outra P-92 é a de Vendas/Faturamento, de 12/12; nos comentários do código, P-92 = esta chamada)
 Detalhes, horários e prints em `docs/ficha-produto/call-rodrigo-20261211.md`. **Quem decidiu:** Rodrigo (chamada gravada).
 1. **Quatro caminhos do produto:** terceiros (compra e vende, sem mudar a forma) ou fabricação própria (fabrica, criando a
    estrutura); depois **Venda / final** e/ou **Transformação / ingrediente** (terceiros) ou **Transformação / base** (fabricação
@@ -1429,3 +1429,24 @@ falta ("nível da etapa"); nível sem cargo com salário = falta ("salário de u
 só o próprio lugar conta (posto num subsetor liga ao produto que está nele); ninguém ligado = o cronograma não espera por gente. A ordem
 gravada antes continua com o cargo dela; o cargo antigo das etapas continua guardado na tabela, sem uso.
 **Continua aberta (Rodrigo):** 3a (quanto o nível muda o tempo). Coluna "Nível" na lista de cargos: o Marco decide.
+
+## P-96 — O que faltava da chamada de 11/12/2026: decidido pela recomendação (14/12/2026, pedido do Zé: "resolva tudo, pode usar recomendações suas")
+**Quem decidiu:** o Zé autorizou as recomendações. **A confirmar com o Rodrigo** (regra de negócio); todas têm volta sem perder dado.
+1. **Peso drenado no custo:** a ficha pesa o que se aproveita (milho sem o líquido). Cada embalagem rende o drenado, e não o conteúdo; na
+   conta, a quantidade do estoque cresce na razão conteúdo ÷ drenado (lata de 200 g que rende 130 g: 130 g na ficha = 1 lata). Vale para a
+   ficha em peso ou volume; o drenado tem de ser menor que o conteúdo. A nutrição continua pelos gramas da ficha (o que se come).
+2. **Margem pontual por ponto de venda:** no "Preço por canal", cada canal tem também "Margem (%)". Digitar a margem calcula o preço
+   (custo da unidade × (1 + margem), com o arredondamento da loja); o que fica gravado continua sendo o preço do canal.
+3. **Nome estruturado com a marca:** continua **sem** a marca no nome (a marca tem campo próprio e entra no produto base, P-85). O
+   "CX DE OVOS YANA" do print foi o nome digitado com a marca; a ajuda do campo já diz "sem a marca".
+4. **Pergunta 3a (o nível muda o tempo da etapa?):** o tempo cadastrado é o do nível mínimo da etapa e **não muda** com o nível de quem
+   faz, até existir a métrica de produtividade do plano de cargos (fala do Rodrigo na chamada: o critério de nível é plano de cargos com
+   métrica de produtividade, "não de trás da orelha").
+5. **"Pode ser pedido por unidade?":** não vira pergunta. A unidade do pedido vem do cadastro (o que se vende por quilo já diz quilo), sem
+   campo repetido.
+6. **Coluna "Nível" na lista DES - Cargos C/Salários:** entra, recolhível como as outras (o nível é o do Bloco E, cargos.nivel).
+7. **Dias e horário da loja (2º bloco do pede ao estoque):** viram um compromisso que se repete na Agenda (lista "Pedidos ao estoque"):
+   "Pedir ao estoque: PRODUTO (de N em N)", nos dias e na hora escolhidos, ligado ao produto. A Produção não gera o pedido sozinha (o
+   pedido da loja ao estoque é feito por alguém; o automático do estoque à produção segue pelo estoque mínimo).
+8. **Coluna "Corte"** (planilha do Rodrigo: peneirada, pomada, gema para pincelar): campo opcional em cada linha da estrutura da ficha
+   técnica (migration 0082), mostrado na ficha discriminada.

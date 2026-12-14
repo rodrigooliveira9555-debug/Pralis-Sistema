@@ -49,7 +49,7 @@ export type Automatica = (typeof AUTOMATICAS)[number];
 export const PROCESSO_DA_AUTOMATICA: Record<Automatica, string> = { pre_pesagem: "proc-pre-pesar", separar_bases: "proc-separar-bases" };
 
 /* ---------- Tipos ---------- */
-export type ItemEstrutura = { id: string; componenteId: string; produtoId: string; quantidade: number; unidade: string };
+export type ItemEstrutura = { id: string; componenteId: string; produtoId: string; quantidade: number; unidade: string; /** P-96: como entra (peneirada, pomada…). */ corte?: string | null };
 export type BemDaEtapa = { bemId: string; papel: "equipamento" | "utensilio"; principal: boolean };
 export type TarefaApoio = { id: string; tipo: string; escopo: EscopoApoio; tempoMin: number };
 export type CargoDaEtapa = { cargoKey: string; cargoNome: string };

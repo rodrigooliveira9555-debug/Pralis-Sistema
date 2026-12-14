@@ -1554,7 +1554,7 @@ button.conplus-apontamento:hover {
 
 .tabela {
   width: 100%;
-  min-width: 600px; /* no celular rola dentro do bloco, sem espremer as colunas */
+  min-width: 680px; /* no celular rola dentro do bloco, sem espremer as colunas */
   border-collapse: collapse;
   font-size: 13px;
 }

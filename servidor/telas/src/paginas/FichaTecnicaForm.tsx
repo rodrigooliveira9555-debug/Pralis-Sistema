@@ -471,6 +471,17 @@ function Estrutura(props: {
               <Select id={p.id} valor={x.unidade} opcoes={UNIDADES} aoMudar={(v) => mudarLinha(x.id, { unidade: v })} />
             )}
           </Campo>
+          {/* P-96 (coluna "Corte" da planilha do Rodrigo): como o ingrediente entra. */}
+          <Campo rotulo="Corte (opcional)" dica="Como entra: peneirada, pomada, gema para pincelar, em cubos…">
+            {(p) => (
+              <input
+                {...p}
+                maxLength={60}
+                value={x.corte ?? ""}
+                onChange={(e) => mudarLinha(x.id, { corte: e.target.value || null })}
+              />
+            )}
+          </Campo>
           <div className="botoes">
             <button
               type="button"
