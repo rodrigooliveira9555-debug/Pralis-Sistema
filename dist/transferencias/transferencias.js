@@ -64,7 +64,7 @@
    * extra = nós que a tela põe embaixo do resumo (ex.: o total com juros do lançamento).
    * Devolve { no, tela, finalizar(), centavos(), travar() }: finalizar() dá { erro } ou { total, notas, moedas } em centavos.
    */
-  function calculadora(rotulo, { inicial = 0, aoMudar = null, extra = [] } = {}) {
+  function calculadora(rotulo, { inicial = 0, aoMudar = null, extra = [], depois = [] } = {}) {
     // base: dígitos do valor quando já se apertou × ou ÷ (senão o valor está em atual); fatores: [{ op, n }] já digitados; op: × ou ÷ esperando o número em atual.
     const est = { parcelas: inicial > 0 ? [{ c: inicial, t: '' }] : [], base: null, fatores: [], op: '', atual: '', sinal: 1, fechado: inicial > 0 };
     const inteiro = (s) => (s ? parseInt(s, 10) : 0);
@@ -81,6 +81,9 @@
     const aviso = el('small', 'lancamento-calc-aviso'); aviso.setAttribute('role', 'alert');
     const avisar = (t) => { aviso.textContent = t; };
     const tipos = U.chips([['notas', 'Notas'], ['moedas', 'Moedas']], '', (v) => escolherTipo(v));
+    // Notas e Moedas no desenho do botão de dentro do quadro (Rodrigo, 14/12/2026): círculo com o ícone à esquerda (a nota e a moeda) e o nome.
+    const DESENHO_TIPO = { Notas: ICONE.dinheiro, Moedas: '<circle cx="12" cy="12" r="8.5"/><path d="M14.6 9.6c-.5-.9-1.4-1.4-2.6-1.4-1.5 0-2.5.8-2.5 1.9 0 2.5 5.2 1.3 5.2 4 0 1.1-1.1 1.9-2.7 1.9-1.2 0-2.2-.5-2.7-1.5M12 6.6v10.8"/>' };
+    const decorarTipos = () => tipos.querySelectorAll('.compras-chip').forEach((b) => { if (b.querySelector('.lancamento-tipo-circulo')) return; const nomeDoTipo = b.textContent; const c = el('span', 'lancamento-tipo-circulo'); c.setAttribute('aria-hidden', 'true'); c.innerHTML = U.svg(DESENHO_TIPO[nomeDoTipo] || ''); b.textContent = ''; b.append(c, el('span', 'lancamento-tipo-nome', nomeDoTipo)); });
     tipos.classList.add('lancamento-calc-tipos'); tipos.setAttribute('aria-label', 'O valor digitado é de notas ou de moedas (opcional)');
 
     // O termo que está sendo digitado: { vazio } sem nada, { incompleto } com × ou ÷ sem o número, { erro }, ou { c } (centavos, sem sinal).
@@ -125,7 +128,7 @@
       numero.textContent = visto || 'R$ 0,00'; tela.classList.toggle('vazio', !visto); tela.setAttribute('aria-label', nome + ': ' + (visto || 'R$ 0,00') + '. Abrir a calculadora');
       const partes = [['notas', 'notas'], ['moedas', 'moedas']].filter(([t]) => por(t) !== 0).map(([t, nome]) => reais(por(t)) + ' ' + nome);
       resumo.textContent = est.parcelas.length ? (partes.length ? partes.join('   ') + '   = ' : '= ') + reais(soma()) : '';
-      tipos.atualizar('');
+      tipos.atualizar(''); decorarTipos();
       if (pronta && aoMudar) aoMudar();
     };
     const digito = (d) => {
@@ -214,12 +217,14 @@
     const cartao = el('div', 'stepper-cartao stepper-anel lancamento-valor'); cartao.setAttribute('role', 'group'); cartao.setAttribute('aria-label', nome);
     const selo = el('span', 'stepper-cartao-selo'); selo.innerHTML = U.svg(ICONE.dinheiro); selo.append(el('span', null, rotulo));
     const fixar = window.CicluzStepper && window.CicluzStepper.botaoFixar ? window.CicluzStepper.botaoFixar(no) : null;
-    cartao.append(selo, ...(fixar ? [fixar] : []), tela, resumo, ...extra, painel); no.append(cartao);
+    cartao.append(selo, ...(fixar ? [fixar] : []), tela, resumo, ...extra, painel, ...depois); no.append(cartao);
     if (fixar) { fixar.pintar(); requestAnimationFrame(fixar.pintar); }
     mostrar(); pronta = true;
     return {
       no,
       tela,
+      // Troca o valor por um total já fechado (ex.: "Aplicar o valor dos itens"): entra como se fosse digitado e fechado com "=".
+      definir(c) { if (tela.disabled || !(c > 0)) return; est.parcelas = [{ c, t: 'notas' }]; limparTermo(); est.sinal = 1; est.fechado = true; aviso.textContent = ''; mostrar(); },
       // Só vale o valor FECHADO com "=" (o que está sendo digitado, sem fechar, não conta).
       finalizar() {
         if (!est.fechado) {
@@ -630,7 +635,7 @@
         // "Salvar e criar nova": ao lado do Salvar, como no esboço (por ora só confere, como o Salvar).
         setTimeout(() => {
           const acoes = dlg.querySelector('.compras-dialog-acoes'); const salvarBtn = acoes && acoes.querySelector('button[type=submit]');
-          if (salvarBtn) salvarBtn.before(botao('Salvar e criar nova', () => form.requestSubmit(), 'btn secondary'));
+          if (salvarBtn) { const bCriar = botao('Salvar e criar', () => form.requestSubmit(), 'btn secondary'); bCriar.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'); salvarBtn.before(bCriar); }
         }, 0);
         return { dataTransf, origem, destino, variasContas, calc, estado, obs, lacreNumero, aceite, anexos };
       },
