@@ -70,7 +70,8 @@ try {
   const caixa = (await p.locator('.people-toolbar-options:not([hidden]) .people-options-inner').boundingBox());
   await p.mouse.move(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);
   await p.mouse.wheel(0, 3000);
-  await p.waitForTimeout(300);
+  // Espera a rolagem acontecer (até 3 s) em vez de uma pausa fixa: numa máquina carregada 300 ms podem não bastar.
+  await p.waitForFunction(() => [...document.querySelectorAll('.people-options-inner')].find((i) => i.offsetParent)?.scrollTop > 0, null, { timeout: 3000 }).catch(() => {});
   const rolagem = await p.evaluate(() => {
     const inner = [...document.querySelectorAll('.people-options-inner')].find((i) => i.offsetParent);
     const ultimo = inner.querySelector('[data-choice-key="launch-fch"]').getBoundingClientRect(), r = inner.getBoundingClientRect();
