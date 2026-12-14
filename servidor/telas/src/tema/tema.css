@@ -1545,6 +1545,13 @@ button.conplus-apontamento:hover {
   color: var(--erro);
 }
 
+/* P-96: preço e margem pontual do canal lado a lado (a margem calcula o preço). */
+.preco-canal {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--respiro);
+}
+
 /* Ficha técnica discriminada (13/12/2026): tabela de leitura, como a planilha do Rodrigo. Rola só dentro do bloco no celular. */
 .tabela-rolagem {
   width: 100%;
