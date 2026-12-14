@@ -51,6 +51,7 @@ import {
   nomeDoBem,
   paraGravar,
   precoCalculado,
+  precoDaMargem,
   vazio,
   vazioFabricado,
   type Erro,
@@ -93,6 +94,8 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
   const [ver27, setVer27] = useState(false);
   const [lendo, setLendo] = useState(false);
   const [erroFoto, setErroFoto] = useState("");
+  // P-96: a margem pontual digitada por canal (só da tela; o gravado é o preço do canal).
+  const [margensCanal, setMargensCanal] = useState<Record<string, string>>({});
   // Produto novo: "?origem=fabricacao" (a Ficha manda para cá) já abre o de fabricação própria.
   const [origemNova, setOrigemNova] = useState<"terceiros" | "fabricacao" | null>(() =>
     new URLSearchParams(window.location.search).get("origem") === "fabricacao" ? "fabricacao" : null,
@@ -996,20 +999,47 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
                     }
                   >
                     {(p) => (
-                      <input
-                        {...p}
-                        inputMode="decimal"
-                        placeholder="Igual ao V. Venda"
-                        value={v}
-                        onChange={(e) => mudar("precosCanal", { ...rasc.precosCanal, [cn.id]: e.target.value })}
-                      />
+                      <div className="campo-linha">
+                        <input
+                          {...p}
+                          inputMode="decimal"
+                          placeholder="Igual ao V. Venda"
+                          value={v}
+                          onChange={(e) => {
+                            setMargensCanal((m) => Object.fromEntries(Object.entries(m).filter(([k]) => k !== cn.id)));
+                            mudar("precosCanal", { ...rasc.precosCanal, [cn.id]: e.target.value });
+                          }}
+                        />
+                        <input
+                          inputMode="decimal"
+                          aria-label={"Margem pontual " + cn.nome + " (%)"}
+                          placeholder="Margem %"
+                          value={
+                            margensCanal[cn.id] ??
+                            ((lerMoeda(v) ?? 0) > 0 && ind.margem != null
+                              ? String(Math.round(ind.margem * 1000) / 10).replace(".", ",")
+                              : "")
+                          }
+                          onChange={(e) => {
+                            const t = e.target.value.replace(/[^\d,]/g, "");
+                            setMargensCanal({ ...margensCanal, [cn.id]: t });
+                            const m = lerNumero(t);
+                            const novo = m != null && t !== "" ? precoDaMargem(op, rasc, m) : 0;
+                            mudar("precosCanal", {
+                              ...rasc.precosCanal,
+                              [cn.id]: novo > 0 ? novo.toFixed(2).replace(".", ",") : "",
+                            });
+                          }}
+                        />
+                      </div>
                     )}
                   </Campo>
                 );
               })}
               <small className="campo-dica">
-                Canais = subgrupos de VND - Grupos de Vendas. CMV % = custo ÷ preço do canal; margem = preço ÷ custo − 1
-                (a mesma conta da margem do produto).
+                Canais = subgrupos de VND - Grupos de Vendas. Digite o preço ou a margem pontual do canal (o preço sai
+                do custo da unidade × (1 + margem), com o arredondamento da loja). CMV % = custo ÷ preço do canal;
+                margem = preço ÷ custo − 1.
               </small>
             </div>
           ) : null}

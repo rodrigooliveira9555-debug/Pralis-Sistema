@@ -144,6 +144,19 @@ describe("contas da ficha técnica: a mesma conta do site antigo", () => {
   });
 });
 
+describe("peso drenado no custo (P-96, recomendação)", () => {
+  it("lata de 200 g que rende 130 g drenados: 130 g na ficha gastam a lata inteira; sem drenado, como antes", () => {
+    const milhoKg = { unidade: "KG", quantidadeIndividual: 200, unidadeIndividual: "G", pesoDrenado: 130 };
+    expect(FT.naUnidadeDoEstoque(130, "G", milhoKg)).toBe(0.2);
+    expect(FT.naUnidadeDoEstoque(0.13, "KG", milhoKg)).toBe(0.2);
+    expect(FT.naUnidadeDoEstoque(130, "G", { ...milhoKg, pesoDrenado: null })).toBe(0.13);
+    const milhoUn = { unidade: "UN", quantidadeIndividual: 200, unidadeIndividual: "G", pesoDrenado: 130 };
+    expect(FT.naUnidadeDoEstoque(130, "G", milhoUn)).toBe(1);
+    expect(FT.naUnidadeDoEstoque(2, "UN", milhoUn)).toBe(2);
+    // Drenado maior que o conteúdo é inválido: a conta segue sem ele.
+    expect(FT.naUnidadeDoEstoque(130, "G", { ...milhoKg, pesoDrenado: 250 })).toBe(0.13);
+  });
+});
 describe("peso de cada unidade do ingrediente (P-92, chamada de 11/12/2026)", () => {
   it("o ovo de 50 g entra no peso; o conteúdo em gramas continua valendo antes; sem os dois, falta o peso", () => {
     const ovo = { id: "ovo", nome: "OVO", base: false, unidade: "UN", quantidadeIndividual: 360, unidadeIndividual: "UN", pesoUnidadeG: 50 };

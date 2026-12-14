@@ -111,7 +111,7 @@ export type ComponenteEntrada = { nome: string; ativo: boolean };
 
 /* ---------- Etapas automáticas (PDF 4.2) ---------- */
 /** O que a regra precisa saber de cada produto da estrutura. */
-export type ProdutoDaFicha = { id: string; nome: string; base: boolean; unidade?: string | null; quantidadeIndividual?: number | null; unidadeIndividual?: string | null; /** P-92: peso de cada unidade (g) do ingrediente vendido por unidade (ovo = 50). */ pesoUnidadeG?: number | null };
+export type ProdutoDaFicha = { id: string; nome: string; base: boolean; unidade?: string | null; quantidadeIndividual?: number | null; unidadeIndividual?: string | null; /** P-92: peso de cada unidade (g) do ingrediente vendido por unidade (ovo = 50). */ pesoUnidadeG?: number | null; /** P-96: peso drenado de cada embalagem (G ou ML), menor que o conteúdo. */ pesoDrenado?: number | null };
 
 /** Insumos (comprados, sem a embalagem) e bases (produtos base) da estrutura. */
 export function itensPorTipo(estrutura: readonly ItemEstrutura[], produto: (id: string) => ProdutoDaFicha | null | undefined) {
