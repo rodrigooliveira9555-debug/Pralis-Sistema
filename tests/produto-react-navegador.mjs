@@ -185,7 +185,7 @@ const SEMENTE = await sementeComOutrosIds();
   ok(await p.getByText(/SUCO UVA INTEGRAL · \d+% parecido/).count() === 1, 'Nome parecido (semelhança ≥ 55) pede confirmação');
   await p.getByRole('button', { name: 'Cadastrar mesmo assim' }).click();
   await p.locator('.aviso-ok').waitFor({ timeout: 30000 });
-  ok(/Produto salvo com o código 13130\. 1 promoção na Agenda\./.test(await avisoOk(p)), 'Salvo com o código do servidor e a promoção na Agenda: ' + await avisoOk(p));
+  ok(/Produto salvo com o código 13130\. 1 compromisso na Agenda\./.test(await avisoOk(p)), 'Salvo com o código do servidor e a promoção na Agenda: ' + await avisoOk(p));
   ok(/\/novo\/produtos\/p-/.test(p.url()), 'Depois de criar, o endereço passa a ser o do produto (salvar de novo edita)');
   const id = decodeURIComponent(new URL(p.url()).pathname.split('/').pop());
   const g = await p.evaluate(async (x) => (await (await fetch('/api/produtos/item/' + x, { credentials: 'same-origin' })).json()).data, id);

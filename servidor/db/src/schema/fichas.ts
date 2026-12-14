@@ -478,7 +478,9 @@ export const producaoFichaEstrutura = pgTable(
     componenteId: text("componente_id").notNull(),
     produtoId: text("produto_id").notNull(),
     quantidade: numeric("quantidade", { precision: 14, scale: 4 }).notNull(),
-    unidade: text("unidade").notNull()
+    unidade: text("unidade").notNull(),
+    // P-96 (planilha do Rodrigo, coluna "Corte"): como o ingrediente entra (peneirada, pomada, gema para pincelar…). Texto livre, opcional.
+    corte: text("corte")
   },
   (t) => [
     primaryKey({ name: "producao_ficha_estrutura_pk", columns: [t.empresaId, t.id] }),
@@ -488,6 +490,7 @@ export const producaoFichaEstrutura = pgTable(
     index("producao_ficha_estrutura_ficha_idx").on(t.empresaId, t.fichaId),
     index("producao_ficha_estrutura_produto_idx").on(t.empresaId, t.produtoId),
     check("producao_ficha_estrutura_ordem_check", sql`${t.ordem} >= 0`),
+    check("producao_ficha_estrutura_corte_check", sql`${t.corte} is null or length(trim(${t.corte})) between 1 and 60`),
     check("producao_ficha_estrutura_quantidade_check", sql`${t.quantidade} > 0`),
     check("producao_ficha_estrutura_unidade_check", sql`length(trim(${t.unidade})) between 1 and 10`)
   ]

@@ -15,7 +15,7 @@ import {
   type ProdutoResposta,
 } from "@cicluz/shared";
 import { chamarApi } from "../../api/cliente";
-import { lerNumero } from "../../componentes/Campos";
+import { escreverNumero, lerNumero } from "../../componentes/Campos";
 import {
   deComoSePede,
   errosDoPedido,
@@ -281,6 +281,8 @@ export type Rascunho = {
   pesoUnidade: string;
   /** P-92: ingrediente em KG ou LT (lata de milho): o peso drenado de cada embalagem, sem o líquido (G ou ML). Só fica registrado. */
   pesoDrenado: string;
+  /** P-96: densidade (g por ml) do líquido, para a nutrição da ficha pesar o que vai em litro (óleo 0,92). Vazio = 1. */
+  densidade: string;
   /** Produto comprado pronto (não fabricado): tem referência de venda própria. Vem do produto (ou da escolha do produto novo) e não muda. */
   comprado: boolean;
   /** Fabricado (Bloco B, B1): final ou base. Escolher o papel escolhe o grupo FAB. PRÓPRIA PROD FINAL ou BASE. null = ainda não escolhido. */
@@ -353,6 +355,7 @@ export function vazio(op: Opcoes): Rascunho {
     validadeBalanca: "",
     pesoUnidade: "",
     pesoDrenado: "",
+    densidade: "",
     comprado: true,
     papel: null,
     pedido: pedidoVazio(),
@@ -439,6 +442,7 @@ export function deProduto(
     validadeBalanca: texto(d["validadeBalanca"]),
     pesoUnidade: Number(d["pesoUnidadeG"]) > 0 ? decimal(d["pesoUnidadeG"]) : "",
     pesoDrenado: Number(d["pesoDrenado"]) > 0 ? decimal(d["pesoDrenado"]) : "",
+    densidade: Number(d["densidade"]) > 0 ? decimal(d["densidade"]) : "",
     comprado: p.origem !== "fabricado",
     papel: p.origem === "fabricado" ? (p.papelProducao ?? "final") : null,
     pedido: deComoSePede(ficha?.comoSePede ?? null),
@@ -571,6 +575,22 @@ export function precoCalculado(op: Opcoes, r: Rascunho) {
     passoCentavos: op.arredondamentoPreco,
   });
 }
+/**
+ * P-96 (recomendação, chamada de 11/12/2026: "margem pontual por ponto de venda"): o preço do canal a partir de uma margem digitada, com a
+ * mesma conta e o mesmo arredondamento do V. Venda (custo da unidade × (1 + margem)). O que fica gravado continua sendo o preço do canal.
+ */
+export function precoDaMargem(op: Opcoes, r: Rascunho, margemPct: number): number {
+  return ProdutoRegras.calcularPrecoVenda({
+    auto: true,
+    custo: lerMoeda(r.custo) ?? 0,
+    quantidadeCaixa: fatorPrincipal(r),
+    margem: margemPct / 100,
+    margemGrupo: 0,
+    precoManual: 0,
+    temProduto: true,
+    passoCentavos: op.arredondamentoPreco,
+  });
+}
 export const fiscaisDigitados = (r: Rascunho) =>
   Object.fromEntries(Object.entries(r.fiscaisManuais).map(([k, v]) => [k, v.trim() === "" ? null : lerNumero(v)]));
 export function fiscalAtual(op: Opcoes, r: Rascunho, anterior: Record<string, unknown>) {
@@ -596,6 +616,14 @@ export type Erro = { mensagem: string; etapa: number; campo?: string };
 /** O Como se pede vai ao servidor? No fabricado com a regra gravada, sempre; no novo (ou sem regra), só se alguma pergunta foi respondida. */
 export const mandaComoSePede = (r: Rascunho, classe: Classe, temRegra: boolean) =>
   classe.fabricado && r.papel != null && (temRegra || !pedidoEmBranco(r.pedido));
+/** P-96: o conteúdo de uma unidade da compra em g ou ml (lata de 200 G = 200), para conferir o peso drenado. null = sem peso/volume. */
+export function gramasDoConteudo(r: Rascunho): number | null {
+  const a = ProdutoRegras.camposAntigosDaCompra(compraDe(r), r.unidadeEstoque || undefined);
+  const q = Number(a.quantidadeIndividual);
+  const u = String(a.unidadeIndividual || "").toUpperCase();
+  if (!(q > 0)) return null;
+  return u === "G" || u === "ML" ? q : u === "KG" || u === "LT" ? q * 1000 : null;
+}
 export function errosDe(
   r: Rascunho,
   classe: Classe,
@@ -668,6 +696,26 @@ export function errosDe(
     ] as const)
       if (r[campo].trim() !== "" && !((lerNumero(r[campo]) ?? 0) > 0))
         e.push({ mensagem: `${nome} é um número maior que zero (ou vazio).`, etapa: ETAPA.basico, campo });
+  // P-96: densidade de alimento líquido fica entre 0,5 e 2 g/ml (óleo 0,92; leite 1,03; mel 1,4).
+  if (r.comprado && r.insumo && r.densidade.trim() !== "") {
+    const dens = lerNumero(r.densidade) ?? 0;
+    if (!(dens >= 0.5 && dens <= 2))
+      e.push({
+        mensagem: "A densidade fica entre 0,5 e 2 g por ml (óleo 0,92; leite 1,03).",
+        etapa: ETAPA.basico,
+        campo: "densidade",
+      });
+  }
+  // P-96: o drenado é o que sobra sem o líquido, menor que o conteúdo da embalagem (em g ou ml).
+  if (r.comprado && r.insumo && (lerNumero(r.pesoDrenado) ?? 0) > 0) {
+    const conteudoG = gramasDoConteudo(r);
+    if (conteudoG != null && (lerNumero(r.pesoDrenado) ?? 0) >= conteudoG)
+      e.push({
+        mensagem: `O peso drenado é menor que o conteúdo da embalagem (${escreverNumero(conteudoG)} g ou ml).`,
+        etapa: ETAPA.basico,
+        campo: "pesoDrenado",
+      });
+  }
   // No fabricado não liberado para compra, "Como se compra" não aparece: não confere o que a pessoa não vê. Compra pela metade não trava:
   // o produto liberado fica pendente em "como se compra" (como antes); só o que está errado (unidade repetida, quantidade) trava.
   const comoSeCompraAparece = !classe.fabricado || r.liberadoCompra;
@@ -761,6 +809,7 @@ export function paraGravar(op: Opcoes, r: Rascunho, p: ProdutoResposta | null, c
     // P-92: só o comprado que é ingrediente tem o peso da unidade e o peso drenado.
     pesoUnidadeG: r.comprado && r.insumo && (lerNumero(r.pesoUnidade) ?? 0) > 0 ? lerNumero(r.pesoUnidade) : null,
     pesoDrenado: r.comprado && r.insumo && (lerNumero(r.pesoDrenado) ?? 0) > 0 ? lerNumero(r.pesoDrenado) : null,
+    densidade: r.comprado && r.insumo && (lerNumero(r.densidade) ?? 0) > 0 ? lerNumero(r.densidade) : null,
     ...camposCompra,
     setorEstoque: r.localId ? (nos.get(r.localId)?.nome ?? "") : r.setorEstoqueTexto,
     areaEstoque: r.areaEstoque,

@@ -157,6 +157,7 @@ export function FichaDiscriminada({
             <tr>
               <th scope="col">Ingrediente</th>
               <th scope="col">Componente</th>
+              <th scope="col">Corte</th>
               <th scope="col" className="numero">
                 Quant.
               </th>
@@ -179,6 +180,7 @@ export function FichaDiscriminada({
                 <tr key={x.id}>
                   <td>{nomeProduto(x.produtoId)}</td>
                   <td>{componente(x.componenteId)}</td>
+                  <td>{x.corte ?? ""}</td>
                   <td className="numero">{escreverNumero(x.quantidade)}</td>
                   <td>{x.unidade}</td>
                   <td className="numero">{pct == null ? "—" : `${escreverNumero(Math.round(pct * 10) / 10)}%`}</td>
@@ -209,27 +211,27 @@ export function FichaDiscriminada({
           {contas ? (
             <tfoot>
               <tr>
-                <td colSpan={5}>Ingredientes</td>
+                <td colSpan={6}>Ingredientes</td>
                 <td className="numero">{moeda(contas.custo.ingredientes)}</td>
                 <td />
               </tr>
               <tr>
-                <td colSpan={5}>Mão de obra</td>
+                <td colSpan={6}>Mão de obra</td>
                 <td className="numero">{moeda(contas.custo.maoDeObra)}</td>
                 <td />
               </tr>
               <tr>
-                <td colSpan={5}>Energia</td>
+                <td colSpan={6}>Energia</td>
                 <td className="numero">{moeda(contas.custo.energia)}</td>
                 <td />
               </tr>
               <tr>
-                <td colSpan={5}>Custo total (rende {escreverNumero(contas.quantidade)})</td>
+                <td colSpan={6}>Custo total (rende {escreverNumero(contas.quantidade)})</td>
                 <td className="numero">{moeda(contas.custo.total)}</td>
                 <td />
               </tr>
               <tr>
-                <td colSpan={5}>Custo por unidade</td>
+                <td colSpan={6}>Custo por unidade</td>
                 <td className="numero">{moeda(contas.custo.unitario)}</td>
                 <td />
               </tr>

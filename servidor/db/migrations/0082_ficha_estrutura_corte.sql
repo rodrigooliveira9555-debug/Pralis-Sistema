@@ -1,0 +1,2 @@
+ALTER TABLE "producao_ficha_estrutura" ADD COLUMN "corte" text;--> statement-breakpoint
+ALTER TABLE "producao_ficha_estrutura" ADD CONSTRAINT "producao_ficha_estrutura_corte_check" CHECK ("producao_ficha_estrutura"."corte" is null or length(trim("producao_ficha_estrutura"."corte")) between 1 and 60);

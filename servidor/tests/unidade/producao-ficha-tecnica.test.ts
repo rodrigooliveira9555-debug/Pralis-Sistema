@@ -117,14 +117,17 @@ describe("ficha técnica: etapas automáticas (PDF 4.2)", () => {
 });
 
 describe("ficha técnica: peso bruto e perda (PDF 8.1)", () => {
-  it("peso bruto = soma em kg sem a embalagem; litro não pesa e é dito; perda = bruto − final", () => {
+  it("peso bruto = soma em kg sem a embalagem; litro pesa pela densidade (P-96; sem ela, 1 g/ml); perda = bruto − final", () => {
     const estrutura: FT.ItemEstrutura[] = [
       { id: "a", componenteId: FT.COMPONENTE_INGREDIENTE, produtoId: "p-farinha", quantidade: 1.2, unidade: "KG" },
       { id: "b", componenteId: FT.COMPONENTE_INGREDIENTE, produtoId: "p-ovo", quantidade: 4, unidade: "UN" },
       { id: "c", componenteId: FT.COMPONENTE_INGREDIENTE, produtoId: "p-agua", quantidade: 0.5, unidade: "LT" },
       { id: "d", componenteId: FT.COMPONENTE_EMBALAGEM, produtoId: "p-saco", quantidade: 300, unidade: "G" }
     ];
-    expect(FT.pesoBruto(estrutura, (id) => PRODUTOS[id])).toEqual({ kg: 1.4, faltam: ["Água"] });
+    expect(FT.pesoBruto(estrutura, (id) => PRODUTOS[id])).toEqual({ kg: 1.9, faltam: [] });
+    // Óleo a 0,92 g/ml: 0,5 L pesa 460 g.
+    expect(FT.gramasDoItem({ quantidade: 0.5, unidade: "LT" }, { id: "oleo", nome: "Óleo", base: false, densidade: 0.92 })).toBe(460);
+    expect(FT.gramasDoItem({ quantidade: 200, unidade: "ML" }, { id: "leite", nome: "Leite", base: false })).toBe(200);
     expect(FT.perdaDeCoccao(1.4, 1.19)).toEqual({ kg: 0.21, pct: 0.15 });
     expect(FT.perdaDeCoccao(0, 1)).toBeNull();
   });

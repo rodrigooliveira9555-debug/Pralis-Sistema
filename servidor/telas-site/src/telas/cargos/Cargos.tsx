@@ -2,6 +2,12 @@ import { Fragment, memo, useLayoutEffect, useRef, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useLoja } from "../../site/loja.ts";
 import type { VagasDoCargo } from "@cicluz/shared/dp/lotacao.ts";
+import { NOMES_NIVEL_PROFISSIONAL, nivelProfissional } from "@cicluz/shared/dp/cargos.ts";
+
+const nomeDoNivel = (v: unknown) => {
+  const n = nivelProfissional(v);
+  return n ? NOMES_NIVEL_PROFISSIONAL[n] : "";
+};
 import type { ControleCargos } from "./controle.ts";
 import { FaixasPorCategoria, PassoAPasso, Resumo } from "./Painel.tsx";
 import * as R from "./regras.ts";
@@ -15,6 +21,8 @@ import { janela, type CargoDaLista, type PecasDosCargos } from "./site.ts";
 const COLUNAS = [
   { chave: "nome", rotulo: "Cargo" },
   { chave: "categoria", rotulo: "Categoria", ocultavel: true },
+  // P-96 (recomendação; o nível vem do Bloco E, cargos.nivel): o nível profissional da ficha de produção.
+  { chave: "nivel", rotulo: "Nível", ocultavel: true },
   { chave: "cbo", rotulo: "CBO", ocultavel: true },
   { chave: "setor", rotulo: "Setor", ocultavel: true },
   { chave: "salario", rotulo: "Salário", ocultavel: true },
@@ -166,6 +174,7 @@ const Linha = memo(function Linha({
         <span className="c-nome-texto">{nome}</span>
       </span>
       <span className="compras-celula c-categoria">{j.categoria || ""}</span>
+      <span className="compras-celula c-nivel">{nomeDoNivel((j as { nivel?: unknown }).nivel)}</span>
       <span className="compras-celula c-cbo">{j.cbo || "a conferir"}</span>
       <span className="compras-celula c-setor">{setor || "—"}</span>
       <span className="compras-celula c-salario">{j.valor ? "R$ " + j.valor : ""}</span>

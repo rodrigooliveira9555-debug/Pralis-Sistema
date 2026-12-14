@@ -251,6 +251,9 @@ var fichaTecnica = (() => {
     const u = String(x.unidade || "").toUpperCase();
     if (u === "KG") return x.quantidade * 1e3;
     if (u === "G") return x.quantidade;
+    const densidade = p && Number(p.densidade) > 0 ? Number(p.densidade) : 1;
+    if (u === "LT" || u === "L") return x.quantidade * 1e3 * densidade;
+    if (u === "ML") return x.quantidade * densidade;
     if (u === "UN" && p && Number(p.quantidadeIndividual) > 0) {
       const ui = String(p.unidadeIndividual || "").toUpperCase();
       if (ui === "G") return x.quantidade * Number(p.quantidadeIndividual);
