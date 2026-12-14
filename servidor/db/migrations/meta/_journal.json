@@ -561,6 +561,13 @@
       "when": 1797259437180,
       "tag": "0081_pedido_loja_dias_horario",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1797263864191,
+      "tag": "0082_ficha_estrutura_corte",
+      "breakpoints": true
     }
   ]
 }

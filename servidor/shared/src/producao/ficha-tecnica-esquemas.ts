@@ -12,7 +12,15 @@ export const itemEstruturaSchema = z.object({
   componenteId: idLivre,
   produtoId: idLivre,
   quantidade: z.number().finite(),
-  unidade: z.string().trim().min(1).max(10)
+  unidade: z.string().trim().min(1).max(10),
+  // P-96 (coluna "Corte" da planilha do Rodrigo): como o ingrediente entra; vazio = nada a dizer.
+  corte: z
+    .string()
+    .trim()
+    .max(60, "O corte tem no máximo 60 caracteres.")
+    .nullable()
+    .optional()
+    .transform((v) => (v ? v : null))
 });
 export const etapaFichaSchema = z.object({
   id: idLivre,

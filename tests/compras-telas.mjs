@@ -365,7 +365,8 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   await vendo.locator('label', { hasText: 'Farinha de Trigo' }).locator('input').check();
   await vendo.getByRole('button', { name: 'Salvar 1 produto(s)' }).click();
   ok(await forn.getByText('1 produto(s) a mais.').count() === 1, 'Produto a mais salvo');
-  ok(await p.evaluate(() => CicluzComprasDados.dados.catalogo.some((v) => v.fornecedorId === 'f-ambev' && v.produtoId === 'p-farinha' && v.status === 'aprovado' && v.origem === 'fornecedor')), 'Vínculo do fornecedor nasce aprovado');
+  // Gravado na aba do fornecedor; a do comprador recebe pelo aviso do armazenamento: espera chegar (a CI é mais lenta; antes conferia na hora).
+  ok(await p.waitForFunction(() => CicluzComprasDados.dados.catalogo.some((v) => v.fornecedorId === 'f-ambev' && v.produtoId === 'p-farinha' && v.status === 'aprovado' && v.origem === 'fornecedor'), null, { timeout: 8000 }).then(() => true, () => false), 'Vínculo do fornecedor nasce aprovado');
   await forn.close();
 
   // Cartão de etapas com anel (modelo B, Rodrigo 11/12/2026): PILOTO só no cadastro de cliente; o fornecedor segue nas barrinhas.

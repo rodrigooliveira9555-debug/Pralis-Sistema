@@ -36,13 +36,28 @@ const base = (qtd: number, un: string): [number, string] => {
   return f ? [qtd * f[1], f[0]] : [qtd, un];
 };
 /** O que a conta precisa do produto para converter (o conteúdo de uma unidade e a transformação do receituário). */
-export type ProdutoParaConverter = Pick<ProdutoDaFicha, "unidade" | "quantidadeIndividual" | "unidadeIndividual"> & { transformacao?: { quantidade: number; unidade: string } | null };
+export type ProdutoParaConverter = Pick<ProdutoDaFicha, "unidade" | "quantidadeIndividual" | "unidadeIndividual" | "pesoDrenado"> & { transformacao?: { quantidade: number; unidade: string } | null };
 /**
  * Quantidade da ficha na unidade do estoque do produto (ex.: 60 KG de farinha em saco de 25 KG = 2,4), a mesma conta do site antigo
  * (dominio.js › converter): a mesma unidade; kg↔g e l↔ml; ou o conteúdo de uma unidade do produto (quantidade individual ou a
  * transformação do receituário). Sem caminho de conversão, null.
  */
 export function naUnidadeDoEstoque(qtd: number, unidade: string, p: ProdutoParaConverter | null | undefined): number | null {
+  const r = naUnidadeBruta(qtd, unidade, p);
+  // P-96 (recomendação, chamada de 11/12/2026): com peso drenado, a ficha pesa o que se aproveita (milho sem o líquido). Cada embalagem
+  // rende o drenado, não o conteúdo: a quantidade do estoque cresce na razão conteúdo ÷ drenado (lata de 200 g que rende 130 g:
+  // 130 g na ficha = 1 lata). Só vale para a ficha em peso ou volume (g, kg, ml, l); sem conteúdo ou com drenado inválido, fica como era.
+  const drenado = Number(p?.pesoDrenado);
+  const u = String(unidade || "").toUpperCase();
+  if (r == null || !p || !(drenado > 0) || !(Number(p.quantidadeIndividual) > 0)) return r;
+  const [conteudo, b] = base(Number(p.quantidadeIndividual), String(p.unidadeIndividual || "").toUpperCase());
+  const [, bFicha] = base(1, u);
+  // O drenado é digitado em g (ou ml): vai para a mesma base do conteúdo (kg ou l).
+  const [drenadoBase] = base(drenado, b === "LT" ? "ML" : "G");
+  if (b !== bFicha || (b !== "KG" && b !== "LT") || !(drenadoBase < conteudo)) return r;
+  return arred((r * conteudo) / drenadoBase, 4);
+}
+function naUnidadeBruta(qtd: number, unidade: string, p: ProdutoParaConverter | null | undefined): number | null {
   if (!p || !(qtd >= 0)) return null;
   const uP = String(p.unidade || "").toUpperCase();
   const u = String(unidade || "").toUpperCase();
