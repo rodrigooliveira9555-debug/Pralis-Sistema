@@ -314,7 +314,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
       setAviso(
         (novo ? "Produto salvo com o código " + salvo.codigoInterno + "." : "Produto salvo.") +
           (ag?.total
-            ? " " + ag.total + (ag.total === 1 ? " promoção na Agenda." : " compromissos de promoção na Agenda.")
+            ? " " + ag.total + (ag.total === 1 ? " compromisso na Agenda." : " compromissos na Agenda.")
             : "") +
           (ag?.falhas.length ? " A Agenda não aceitou: " + ag.falhas[0] : ""),
       );
