@@ -185,6 +185,24 @@ export function BlocoIngrediente({
             )}
           </Campo>
         ) : null}
+        {drenadoEm === "ML" ? (
+          // P-96: o que vai em litro na ficha precisa do peso para a tabela nutricional.
+          <Campo
+            rotulo="Densidade (g por ml)"
+            dica="Para a tabela nutricional pesar o que vai em litro. Óleo 0,92; leite 1,03; mel 1,4. Vazio = 1 (como a água)."
+            aviso={aviso("densidade")}
+          >
+            {(p) => (
+              <input
+                {...p}
+                inputMode="decimal"
+                placeholder="1"
+                value={rasc.densidade}
+                onChange={(e) => setR({ ...rasc, densidade: e.target.value.replace(/[^\d,]/g, "") })}
+              />
+            )}
+          </Campo>
+        ) : null}
       </Linha>
     </Secao>
   );

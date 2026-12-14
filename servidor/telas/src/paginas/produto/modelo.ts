@@ -281,6 +281,8 @@ export type Rascunho = {
   pesoUnidade: string;
   /** P-92: ingrediente em KG ou LT (lata de milho): o peso drenado de cada embalagem, sem o líquido (G ou ML). Só fica registrado. */
   pesoDrenado: string;
+  /** P-96: densidade (g por ml) do líquido, para a nutrição da ficha pesar o que vai em litro (óleo 0,92). Vazio = 1. */
+  densidade: string;
   /** Produto comprado pronto (não fabricado): tem referência de venda própria. Vem do produto (ou da escolha do produto novo) e não muda. */
   comprado: boolean;
   /** Fabricado (Bloco B, B1): final ou base. Escolher o papel escolhe o grupo FAB. PRÓPRIA PROD FINAL ou BASE. null = ainda não escolhido. */
@@ -353,6 +355,7 @@ export function vazio(op: Opcoes): Rascunho {
     validadeBalanca: "",
     pesoUnidade: "",
     pesoDrenado: "",
+    densidade: "",
     comprado: true,
     papel: null,
     pedido: pedidoVazio(),
@@ -439,6 +442,7 @@ export function deProduto(
     validadeBalanca: texto(d["validadeBalanca"]),
     pesoUnidade: Number(d["pesoUnidadeG"]) > 0 ? decimal(d["pesoUnidadeG"]) : "",
     pesoDrenado: Number(d["pesoDrenado"]) > 0 ? decimal(d["pesoDrenado"]) : "",
+    densidade: Number(d["densidade"]) > 0 ? decimal(d["densidade"]) : "",
     comprado: p.origem !== "fabricado",
     papel: p.origem === "fabricado" ? (p.papelProducao ?? "final") : null,
     pedido: deComoSePede(ficha?.comoSePede ?? null),
@@ -692,6 +696,16 @@ export function errosDe(
     ] as const)
       if (r[campo].trim() !== "" && !((lerNumero(r[campo]) ?? 0) > 0))
         e.push({ mensagem: `${nome} é um número maior que zero (ou vazio).`, etapa: ETAPA.basico, campo });
+  // P-96: densidade de alimento líquido fica entre 0,5 e 2 g/ml (óleo 0,92; leite 1,03; mel 1,4).
+  if (r.comprado && r.insumo && r.densidade.trim() !== "") {
+    const dens = lerNumero(r.densidade) ?? 0;
+    if (!(dens >= 0.5 && dens <= 2))
+      e.push({
+        mensagem: "A densidade fica entre 0,5 e 2 g por ml (óleo 0,92; leite 1,03).",
+        etapa: ETAPA.basico,
+        campo: "densidade",
+      });
+  }
   // P-96: o drenado é o que sobra sem o líquido, menor que o conteúdo da embalagem (em g ou ml).
   if (r.comprado && r.insumo && (lerNumero(r.pesoDrenado) ?? 0) > 0) {
     const conteudoG = gramasDoConteudo(r);
@@ -795,6 +809,7 @@ export function paraGravar(op: Opcoes, r: Rascunho, p: ProdutoResposta | null, c
     // P-92: só o comprado que é ingrediente tem o peso da unidade e o peso drenado.
     pesoUnidadeG: r.comprado && r.insumo && (lerNumero(r.pesoUnidade) ?? 0) > 0 ? lerNumero(r.pesoUnidade) : null,
     pesoDrenado: r.comprado && r.insumo && (lerNumero(r.pesoDrenado) ?? 0) > 0 ? lerNumero(r.pesoDrenado) : null,
+    densidade: r.comprado && r.insumo && (lerNumero(r.densidade) ?? 0) > 0 ? lerNumero(r.densidade) : null,
     ...camposCompra,
     setorEstoque: r.localId ? (nos.get(r.localId)?.nome ?? "") : r.setorEstoqueTexto,
     areaEstoque: r.areaEstoque,

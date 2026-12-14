@@ -111,7 +111,7 @@ export type ComponenteEntrada = { nome: string; ativo: boolean };
 
 /* ---------- Etapas automáticas (PDF 4.2) ---------- */
 /** O que a regra precisa saber de cada produto da estrutura. */
-export type ProdutoDaFicha = { id: string; nome: string; base: boolean; unidade?: string | null; quantidadeIndividual?: number | null; unidadeIndividual?: string | null; /** P-92: peso de cada unidade (g) do ingrediente vendido por unidade (ovo = 50). */ pesoUnidadeG?: number | null; /** P-96: peso drenado de cada embalagem (G ou ML), menor que o conteúdo. */ pesoDrenado?: number | null };
+export type ProdutoDaFicha = { id: string; nome: string; base: boolean; unidade?: string | null; quantidadeIndividual?: number | null; unidadeIndividual?: string | null; /** P-92: peso de cada unidade (g) do ingrediente vendido por unidade (ovo = 50). */ pesoUnidadeG?: number | null; /** P-96: peso drenado de cada embalagem (G ou ML), menor que o conteúdo. */ pesoDrenado?: number | null; /** P-96: densidade (g por ml) do líquido; vazio = 1 (como a água). */ densidade?: number | null };
 
 /** Insumos (comprados, sem a embalagem) e bases (produtos base) da estrutura. */
 export function itensPorTipo(estrutura: readonly ItemEstrutura[], produto: (id: string) => ProdutoDaFicha | null | undefined) {
@@ -166,6 +166,10 @@ export function gramasDoItem(x: Pick<ItemEstrutura, "quantidade" | "unidade">, p
   const u = String(x.unidade || "").toUpperCase();
   if (u === "KG") return x.quantidade * 1000;
   if (u === "G") return x.quantidade;
+  // P-96: litro e ml viram grama pela densidade do ingrediente (óleo 0,92 g/ml); sem ela, 1 g/ml (água, leite ≈ 1,03).
+  const densidade = p && Number(p.densidade) > 0 ? Number(p.densidade) : 1;
+  if (u === "LT" || u === "L") return x.quantidade * 1000 * densidade;
+  if (u === "ML") return x.quantidade * densidade;
   if (u === "UN" && p && Number(p.quantidadeIndividual) > 0) {
     const ui = String(p.unidadeIndividual || "").toUpperCase();
     if (ui === "G") return x.quantidade * Number(p.quantidadeIndividual);

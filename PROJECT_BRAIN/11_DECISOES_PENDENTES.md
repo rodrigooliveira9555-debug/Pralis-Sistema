@@ -1450,3 +1450,6 @@ gravada antes continua com o cargo dela; o cargo antigo das etapas continua guar
    pedido da loja ao estoque é feito por alguém; o automático do estoque à produção segue pelo estoque mínimo).
 8. **Coluna "Corte"** (planilha do Rodrigo: peneirada, pomada, gema para pincelar): campo opcional em cada linha da estrutura da ficha
    técnica (migration 0082), mostrado na ficha discriminada.
+9. **Litro na nutrição e no peso:** o que vai em litro ou ml na ficha pesa pela densidade do ingrediente (campo novo no cadastro, óleo
+   0,92 g/ml); sem densidade, 1 g/ml. Antes o litro "não pesava" e a nutrição dizia que faltava o peso. A água da padaria fica por quilo
+   (1 L = 1 kg).
