@@ -37,3 +37,7 @@
   .cartao-api-acoes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .cartao-api-acoes > .compras-campo, .cartao-api-acoes > label { grid-column: 1 / -1; }
 }
+/* Abaixo de 360 px as duas colunas (127 px cada em 320) não cabem o Limpar filtros com o círculo (138 px): o círculo vazava do botão. Um botão por linha. */
+@media (max-width: 359px) {
+  .cartao-api-acoes { grid-template-columns: minmax(0, 1fr); }
+}
