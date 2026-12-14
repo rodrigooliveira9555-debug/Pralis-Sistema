@@ -200,6 +200,10 @@ export const produtosRegraPedido = pgTable(
     janelaInicio: time("janela_inicio"), // E1.33
     janelaFim: time("janela_fim"),
     horarioLimite: time("horario_limite"), // E1.34 manual enquanto a ficha não tem o tempo de processo
+    // P-92 (chamada de 11/12/2026): o 2º bloco do pede ao estoque, quando a loja pede ao estoque: dias da semana (0 = domingo … 6 = sábado,
+    // até 7) e o horário. Null = sem horário combinado.
+    diasLoja: smallint("dias_loja").array(),
+    horarioLoja: time("horario_loja"),
     versao: integer("versao").notNull().default(1),
     atualizadoPor: text("atualizado_por"),
     atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).defaultNow()
@@ -218,7 +222,8 @@ export const produtosRegraPedido = pgTable(
     check("produtos_regra_pedido_modelo_check", sql`${t.modelo} is null or ${t.modelo} in ('estoque', 'direto', 'estoque_horario')`),
     check("produtos_regra_pedido_modo_check", sql`${t.modoEstoque} is null or ${t.modoEstoque} in ('automatico', 'semiautomatico', 'manual')`),
     check("produtos_regra_pedido_pedido_loja_check", sql`${t.pedidoLoja} is null or ${t.pedidoLoja} > 0`),
-    check("produtos_regra_pedido_janela_check", sql`${t.janelaInicio} is null or ${t.janelaFim} is null or ${t.janelaFim} > ${t.janelaInicio}`)
+    check("produtos_regra_pedido_janela_check", sql`${t.janelaInicio} is null or ${t.janelaFim} is null or ${t.janelaFim} > ${t.janelaInicio}`),
+    check("produtos_regra_pedido_dias_loja_check", sql`${t.diasLoja} is null or (${t.diasLoja} <@ array[0, 1, 2, 3, 4, 5, 6]::smallint[] and cardinality(${t.diasLoja}) between 1 and 7)`)
   ]
 );
 
