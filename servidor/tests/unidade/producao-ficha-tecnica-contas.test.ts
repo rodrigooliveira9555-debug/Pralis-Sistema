@@ -123,6 +123,10 @@ describe("contas da ficha técnica: a mesma conta do site antigo", () => {
       });
       const depois = FT.custoDaFichaTecnica(nova(), ctx(), q);
       expect([depois.ingredientes, depois.maoDeObra, depois.energia, depois.total], `quantidade ${q}`).toEqual([antes.ingredientes, antes.maoDeObra, antes.energia, antes.total]);
+      // Ficha discriminada (13/12/2026): o valor de cada linha soma o custo dos ingredientes (até o arredondamento de cada linha).
+      const soma = depois.itens.reduce((s, x) => s + (x.valor ?? 0), 0);
+      expect(depois.itens.map((x) => x.itemId)).toEqual(nova().estrutura.map((x) => x.id));
+      expect(Math.abs(soma - depois.ingredientes), `quantidade ${q}`).toBeLessThanOrEqual(0.01 * depois.itens.length);
     }
   });
   it("a conversão para a unidade do estoque é a do site (saco de 25 kg, gramas, unidade de 50 g)", () => {

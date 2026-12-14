@@ -1,0 +1,3 @@
+ALTER TABLE "produtos_regra_pedido" ADD COLUMN "dias_loja" smallint[];--> statement-breakpoint
+ALTER TABLE "produtos_regra_pedido" ADD COLUMN "horario_loja" time;--> statement-breakpoint
+ALTER TABLE "produtos_regra_pedido" ADD CONSTRAINT "produtos_regra_pedido_dias_loja_check" CHECK ("produtos_regra_pedido"."dias_loja" is null or ("produtos_regra_pedido"."dias_loja" <@ array[0, 1, 2, 3, 4, 5, 6]::smallint[] and cardinality("produtos_regra_pedido"."dias_loja") between 1 and 7));

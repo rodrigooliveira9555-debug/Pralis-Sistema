@@ -141,7 +141,11 @@ export type ContextoContas = {
   /** Preço da energia por tipo (kWh, kg de gás); null = falta o preço. */
   precoEnergia: (tipo: string) => number | null;
 };
-export type Custo = { quantidade: number; ingredientes: number; maoDeObra: number; energia: number; total: number; unitario: number; faltas: string[] };
+export type Custo = {
+  quantidade: number; ingredientes: number; maoDeObra: number; energia: number; total: number; unitario: number; faltas: string[];
+  /** A ficha discriminada (chamada de 13/12/2026): o valor de cada linha da estrutura na quantidade (null = sem custo ou sem conversão). */
+  itens: { itemId: string; valor: number | null }[];
+};
 
 /** Custo da ficha para a quantidade (padrão: o que ela rende). `pilha` evita voltar a uma ficha já em conta (a base em ciclo não salva). */
 export function custoDaFichaTecnica(f: Ficha, ctx: ContextoContas, quantidade: number = f.rende, pilha: Set<string> = new Set()): Custo {
@@ -150,6 +154,7 @@ export function custoDaFichaTecnica(f: Ficha, ctx: ContextoContas, quantidade: n
   let ingredientes = 0;
   let maoDeObra = 0;
   let energia = 0;
+  const porItem = new Map<string, number | null>();
   const proximo = new Set([...pilha, f.produtoId]);
   for (const et of plano.etapas) {
     for (const x of et.itens) {
@@ -164,8 +169,14 @@ export function custoDaFichaTecnica(f: Ficha, ctx: ContextoContas, quantidade: n
           unitario = cb.total / fb.rende;
         } else faltas.add("ficha técnica de " + (p.nome || "produto base"));
       } else if (p && Number(p.custoUnitario) > 0) unitario = Number(p.custoUnitario);
-      if (q == null || unitario == null) faltas.add("custo ou conversão de " + (p?.nome ?? "ingrediente"));
-      else ingredientes += q * unitario;
+      if (q == null || unitario == null) {
+        faltas.add("custo ou conversão de " + (p?.nome ?? "ingrediente"));
+        porItem.set(x.id, null);
+      } else {
+        ingredientes += q * unitario;
+        const antes = porItem.get(x.id);
+        porItem.set(x.id, antes === null ? null : (antes ?? 0) + q * unitario);
+      }
     }
     if (et.pessoaMin > 0) {
       const nivel = et.etapa.nivelMinimo;
@@ -187,7 +198,7 @@ export function custoDaFichaTecnica(f: Ficha, ctx: ContextoContas, quantidade: n
     }
   }
   const total = centavos(ingredientes + maoDeObra + energia);
-  return { quantidade, ingredientes: centavos(ingredientes), maoDeObra: centavos(maoDeObra), energia: centavos(energia), total, unitario: quantidade > 0 ? centavos(total / quantidade) : 0, faltas: [...faltas] };
+  return { quantidade, ingredientes: centavos(ingredientes), maoDeObra: centavos(maoDeObra), energia: centavos(energia), total, unitario: quantidade > 0 ? centavos(total / quantidade) : 0, faltas: [...faltas], itens: f.estrutura.map((x) => { const v = porItem.get(x.id); return { itemId: x.id, valor: v == null ? null : centavos(v) }; }) };
 }
 
 /** Gramas de uma unidade de pedido: o peso final ÷ o que rende; sem o peso final, o peso por unidade. */

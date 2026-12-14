@@ -77,6 +77,8 @@ function comoSePedeDe(
     modelo: (regra.modelo ?? null) as ComoSePede["modelo"],
     modoEstoque: (regra.modoEstoque ?? null) as ComoSePede["modoEstoque"],
     pedidoLoja: numeroOuNulo(regra.pedidoLoja),
+    diasLoja: [...(regra.diasLoja ?? [])].sort((a, b) => a - b),
+    horarioLoja: horaCurta(regra.horarioLoja),
     janelaInicio: horaCurta(regra.janelaInicio),
     janelaFim: horaCurta(regra.janelaFim),
     horarioLimite: horaCurta(regra.horarioLimite),

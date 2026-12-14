@@ -1545,6 +1545,68 @@ button.conplus-apontamento:hover {
   color: var(--erro);
 }
 
+/* Ficha técnica discriminada (13/12/2026): tabela de leitura, como a planilha do Rodrigo. Rola só dentro do bloco no celular. */
+.tabela-rolagem {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.tabela {
+  width: 100%;
+  min-width: 600px; /* no celular rola dentro do bloco, sem espremer as colunas */
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.tabela th,
+.tabela td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--borda);
+  text-align: left;
+  vertical-align: top;
+}
+
+.tabela th {
+  color: var(--texto-suave);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tabela .numero {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tabela tfoot td {
+  font-weight: 600;
+}
+
+.ficha-discriminada {
+  margin-top: var(--respiro);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ficha-discriminada-corpo {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ficha-discriminada > summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: var(--respiro) 0;
+}
+
+.ficha-etapas {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.ficha-etapas li {
+  margin-bottom: var(--respiro);
+}
 /* Celular: o rodapé precisa caber inteiro (Voltar/Avançar, tema e Sair). O nome de quem está logado sai daqui no celular. */
 @media (max-width: 479px) {
   .tela-rodape .usuario {

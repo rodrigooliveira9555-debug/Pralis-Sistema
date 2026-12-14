@@ -554,6 +554,13 @@
       "when": 1797257087054,
       "tag": "0080_cargos_nivel",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1797259437180,
+      "tag": "0081_pedido_loja_dias_horario",
+      "breakpoints": true
     }
   ]
 }

@@ -163,6 +163,9 @@ function regraConferida(f: ComoSePede, op: OpcoesFicha): RegraConferida {
     modelo: f.papel === "final" ? f.modelo : f.modelo === "estoque" || f.modelo === "direto" ? f.modelo : null,
     modoEstoque: f.modelo === "estoque" ? f.modoEstoque : null,
     pedidoLoja: f.papel === "final" && f.modelo === "estoque" && f.pedidoLoja != null ? String(f.pedidoLoja) : null,
+    // P-92: os dias (em ordem, domingo primeiro) e o horário em que a loja pede ao estoque.
+    diasLoja: f.papel === "final" && f.modelo === "estoque" && f.diasLoja.length ? [...f.diasLoja].sort((a, b) => a - b) : null,
+    horarioLoja: f.papel === "final" && f.modelo === "estoque" && f.diasLoja.length ? f.horarioLoja : null,
     janelaInicio: f.janelaInicio,
     janelaFim: f.janelaFim,
     horarioLimite: f.horarioLimite

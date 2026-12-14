@@ -167,6 +167,23 @@ ok(lido.nome === 'Com kit' && lido.etapas === 2 && lido.tempo === 17 && lido.equ
 ok(await site.evaluate(() => !document.getElementById('producao-fichas')), 'A tela antiga saiu do site');
 await site.close();
 
+/* ---------- 5b) A ficha discriminada na página da Ficha, com a ligação à TACO (13/12/2026) ---------- */
+await pedir('POST', '/producao/ingredientes', { nome: 'Farinha de trigo', tacoCodigo: 35, ativo: true, produtoIds: [], produtoPrincipalId: null });
+await p.goto(api.url + '/novo/fichas/' + encodeURIComponent(P.pizza), { waitUntil: 'load' });
+const tabelaFicha = p.locator('details.ficha-discriminada[open] table.tabela').first();
+await tabelaFicha.waitFor({ timeout: 30000 });
+const textoTabela = await tabelaFicha.innerText();
+ok(/Farinha teste/i.test(textoTabela) && /Quant\./.test(textoTabela) && /% custo/.test(textoTabela) && /Tabela TACO/.test(textoTabela), 'A ficha padrão aparece discriminada: ingrediente, quantidade, unidade, % do custo, valor e TACO');
+ok(await p.locator('details.ficha-discriminada[open] ol.ficha-etapas li').count() >= 1, 'A ficha discriminada lista as etapas na ordem');
+await p.getByRole('combobox', { name: /Ligar Farinha teste ao ingrediente da TACO/i }).first().selectOption({ label: 'Farinha de trigo (TACO 35)' });
+await p.locator('details.ficha-discriminada[open] table.tabela td', { hasText: /^Farinha de trigo \(TACO 35\)$/ }).first().waitFor({ timeout: 15000 });
+const ingFarinha = (await pedir('GET', '/producao/ingredientes')).ingredientes.find((i) => i.nome === 'Farinha de trigo');
+ok(ingFarinha.produtoIds.includes(P.farinha), 'Ligar na ficha grava a mesma ligação do MER - Ingredientes (produto → ingrediente da TACO)');
+for (const largura of [320, 390]) {
+  await p.setViewportSize({ width: largura, height: 800 });
+  const sobra = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  ok(sobra <= 0, `Ficha discriminada aberta em ${largura}px sem rolagem lateral da página (a tabela rola dentro do bloco): ${sobra}`);
+} p.setViewportSize({ width: 1024, height: 900 });
 /* ---------- 6) Larguras e temas: sem rolagem para o lado ---------- */
 for (const tema of ['luz', 'sombra']) {
   await p.evaluate((t) => localStorage.setItem('cicluz-tema', t), tema);
