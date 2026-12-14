@@ -6,6 +6,8 @@
 
 ### Chaves `localStorage` (prefixo `cicluz-`)
 
+**Preferência de uso só no aparelho (10/12/2026, decisão do Rodrigo):** `cicluz-preferencia-modo-data-v1` = `"grade"` | `"roleta"` — o último modelo de escolher data na folha (`compras/ui.js` › `modoData`). Não é dado da empresa, não entra na sincronização nem vai ao servidor; sem a chave vale a grade. Vai junto quando as preferências de usuário forem para o servidor.
+
 **Dados de negócio**
 - `financial-hierarchy-v1` — todos os grupos financeiros (VND/DES/MER/RET, tipos, bandeiras,
   operadoras). **Taxas (28/11/2026): `bandeiras[i].taxas = [{ start, end, mode, from, to, mdr, fixed, advanceMode, advance, period,
@@ -363,8 +365,8 @@ igual em todo aparelho) pela mesma migração `prestadoresFornecedor`, e cresce 
 **Flags de migração de seed:** `financial-import-complete-v3-ret`, `financial-legacy-import-v1`,
 `bandeiras-import-v1`, `operadoras-import-v1`, `ti-contas-seed-v1`, `icon-pilot-migrated-v1`.
 
-**Seeds:** embutidos em `groups.js:4` (`groupSeed`, até ~linha 1544). `group-seeds.json` é cópia de
-referência — **não** é carregado.
+**Seeds:** `servidor/telas-site/src/telas/grupos/semente.json` (as listas de partida, tiradas do `groupSeed` que morava em `groups.js` até
+12/12/2026; mesma ordem de campos). `group-seeds.json` é cópia de referência — **não** é carregado.
 
 **Chamadas externas:** `brasilapi.com.br` (`consultas-publicas.js`, 15/11/2026: consulta de **CNPJ** em `/api/cnpj/v1/<cnpj>` e de **CEP** em
 `/api/cep/v2/<cep>`, direto do navegador, no cadastro de fornecedor; vai só o número do CNPJ, que é dado público de empresa, ou
@@ -383,7 +385,7 @@ agenda, lançamento, caixa operacional, usuário/login.
 | Arquivo                     | Responsabilidade                                                       |
 | --------------------------- | ---------------------------------------------------------------------- |
 | `index.html` (210 KB)       | shell, views, 71 blocos `<style>`, editores de Cargos e Contas          |
-| `groups.js` (1697 linhas)   | DES/MER/RET/VND, tipos de venda, bandeiras, operadoras e taxas          |
+| `servidor/telas-site/src/telas/grupos/` (telas, carga e pontes; antes `groups.js`) | DES/MER/RET/VND, tipos de venda, bandeiras, operadoras e taxas |
 | `location-tree.js`          | Árvore Área/Setor/Local/Sublocal e janela de cadastro (`CicluzLocationTree`); a tela é React desde 09/12/2026 (`servidor/telas-site/src/telas/area/`) |
 | ~~`organogram.js`~~         | organograma antigo — **removido em 29/11/2026** (P-62)                  |
 | `servidor/telas-site/src/telas/fichas/` | Ficha de Cargos (`window.showJobProfiles`), React desde 09/12/2026 (antes `job-profiles.js`) |
@@ -666,6 +668,55 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
   cadastro do cargo aberto pela lista). Os cargos e o cadastro do cargo (`editJob`, `#job-edit`) ficam no `dist/index.html`: são globais
   lidas por Escalas, Lotação, Ficha de Cargos e outras. **Saiu:** `showJobs`, `renderJobs`, `refreshJobFilter`, `requestJobDeletion` e a
   camada `#job-confirm` do `dist/index.html`.
+- **Fora do DP (12/12/2026): VND - API Vendas Comandas TNP / Sistema Compilart** (Entradas › API, `CicluzComandasCreare`) em
+  `servidor/telas-site/src/telas/comandas-creare/`, no mesmo bundle. Só lê `/api/comandas-creare*` (fetch com o cookie da sessão; nada no
+  aparelho); mesmos cartão, endereço `#/entradas-vendas/api/comandas-creare-painel`, view `comandas-creare-view`, textos e HTML (popup
+  pelo `CicluzVendasPdvPopup`, dia pelo `U.campoData`). O CSS foi, sem mudança, para o fim de `dist/vendas-pdv/vendas-pdv.css`. HTML igual
+  ao da tela antiga e prints iguais (8 de 8, só o logo animado da barra de baixo muda). **Saiu:** `dist/comandas-creare/` inteira.
+  Teste: `tests/comandas-creare-telas.mjs` e `src/telas/comandas-creare/regras.test.ts`.
+- **Fora do DP (12/12/2026): VND - API Vendas Geral TNP / Sistema Criare** (Entradas › API, `CicluzVendasPdv`) em
+  `servidor/telas-site/src/telas/vendas-pdv/`, no mesmo bundle. Só lê `/api/vendas-pdv*` (fetch com o cookie da sessão; nada novo no
+  aparelho: os grupos de vendas e os horários dos caixas continuam lidos de onde já estavam, `financialGroups` / `cicluz-financial-hierarchy-v1`
+  e `CicluzHorarioFuncionamento`); mesmos cartão, endereço `#/entradas-vendas/api/vendas-pdv-relatorio`, view `vendas-pdv-view`, textos e HTML.
+  Pontes mantidas com a mesma interface, publicadas ao carregar o bundle: `window.CicluzVendasPdvPopup` (extrato-tnp/detalhe.js;
+  Comandas e Cartões Stone importam o Popup.tsx), `window.CicluzVendasPdvDados` (`dados.ts`: groups.js lê `estado.opcoes.pdvs` e chama
+  `carregarOpcoes()`) e `window.CicluzVendasPdv` (`cards`/`abrir` do menu). Dinheiro: só formata o que vem da API; o ticket médio
+  (total ÷ quantidade) e a soma das barras por tipo são as contas da tela antiga, idênticas, em `regras.ts` com teste.
+  **Saiu:** `dist/vendas-pdv/{dados,filtros,popup,tela}.js` (o `vendas-pdv.css` fica). Teste: `tests/vendas-pdv-telas.mjs` e
+  `src/telas/vendas-pdv/regras.test.ts`.
+- **Fora do DP (12/12/2026, P-92): VND - API Cartões TNP / HORA / LI (Stone)** (Entradas › API, `CicluzCartaoApi`) em
+  `servidor/telas-site/src/telas/cartao-api/`, no mesmo bundle. Só lê `/api/cartoes/situacao?fonte=` e `/api/cartoes?fonte=&desde=&ate=`
+  (`lerDaApi` das Vendas dos PDVs, fetch com o cookie da sessão); **nada no aparelho**, nenhuma chave de `localStorage` nova ou mudada.
+  Mesmos cartões (`cartao-api:tnp|hora|lisboa`), endereços `#/entradas-vendas/api/cartao-api-*`, views `cartao-api-<fonte>-view`, textos e HTML.
+  Ponte mantida com a mesma interface: `window.CicluzCartaoApi` (`cards`/`abrir` do menu). As pontes internas antigas
+  (`CicluzCartaoApiDados`, `…Filtros`, `…Paineis`, `…Detalhe`) saíram: ninguém fora da pasta as usava. Um estado só para os três negócios
+  (`dados.ts`), como antes: trocar de negócio recomeça filtros e dados e mantém o período. Dinheiro em centavos, como vem da API: as contas que a
+  tela antiga já fazia (totais do recorte, soma das barras, ticket médio arredondado, "Ficou" do cancelamento parcial, reais do CSV) estão
+  idênticas em `regras.ts` com teste. **Saiu:** `dist/cartao-api/{dados,filtros,paineis,detalhe,tela}.js` (o `cartao-api.css` fica).
+  Teste: `tests/cartao-api-telas.mjs` (no `test:telas`) e `src/telas/cartao-api/regras.test.ts`.
+- **Fora do DP (12/12/2026, P-92): VND - Horário de Funcionamento** (Entradas › Cadastros Geral, `compras:horario-funcionamento`) em
+  `servidor/telas-site/src/telas/horario-funcionamento/`, no mesmo bundle. **Grava no aparelho, sem nada mudar:** a mesma chave
+  `cicluz-horarios-funcionamento-v2`, o mesmo JSON (o objeto lido é regravado com `JSON.stringify`: mesma ordem de campos, o que a tela não
+  conhece fica), por `localStorage.setItem` (o `cicluz-sync.js` percebe por aí); a v1 é convertida uma vez, na mesma condição (sem v2 e com v1
+  versão 1), ao carregar o bundle, e fica guardada; leitura que falha trava a gravação (`dados.ts`). Prova: `tests/dados/horario-funcionamento-gravado-pela-antiga.json`
+  é o que a tela antiga gravou, e o teste confere que a nova o lê, mostra e regrava byte a byte (e o mesmo para a conversão v1).
+  Ponte mantida com a mesma interface, publicada ao carregar o bundle (antes de quem a chama): `window.CicluzHorarioFuncionamento`
+  (`ponte.ts`: `abrir` para compras/modulo.js; `itens`, `textoDaFaixa`, `selo`, `novo(aoSalvar)` e `cartoesDasFaixas` para groups.js;
+  `itens` para caixa/dados.js e Vendas dos PDVs; `criarHorario` e `nomearFaixasSemNome` para compras/horarios-dos-caixas.js; `textoDosDias`,
+  `cruzamento` e `converterV1`). Regras idênticas em `regras.ts` com teste (textos, cruzamento, conversão, validação na mesma ordem de
+  mensagens, horário criado por código). **Saiu:** `dist/compras/horario-funcionamento.js`. Teste: `tests/horario-funcionamento-telas.mjs`
+  (no `test:telas`) e `src/telas/horario-funcionamento/regras.test.ts`.
+- **Fora do DP (12/12/2026, P-92 item 1, partes 1 e 2): motor dos cadastros** — a carga de `cicluz-financial-hierarchy-v1` (as importações de uma
+  vez só, na mesma ordem e com as mesmas marcas: `cicluz-financial-import-complete-v3-ret`, `-legacy-import-v1`, `cicluz-taxas-na-bandeira-v1`,
+  `cicluz-investimento-anexo-a-v1`, `cicluz-bandeiras-import-v1`, `cicluz-operadoras-import-v1`, `_computadoresPadrao` e `_papelProducao` no
+  documento), `window.groupConfig` e `window.CicluzGruposVendas` em `servidor/telas-site/src/telas/grupos/` (`regras.ts`, `dados.ts`, `index.ts`,
+  `semente.json`), montados primeiro no bundle. O documento em memória é `window.financialGroups` (propriedade do window com get/set: quem lia o
+  `let` do groups.js por `typeof` continua igual; a tela dos grupos o troca inteiro quando uma gravação falha). Gravação: `localStorage.setItem`
+  com o JSON do objeto inteiro, como antes. **As telas dos grupos** (parte 2) também: `tela.tsx` (showTiGroup/openSection), `Lista.tsx`,
+  `Cadastro.tsx`, `Identificador.tsx`, `VendasDoSubgrupo.tsx`, `Taxas.tsx`, `Operadora.tsx`, `Custos.tsx`, `pecas.tsx`, `icones.ts`, `site.ts`;
+  `dist/groups.js` e `dist/financeiro/operadoras-etapas.js` saíram. Prova: `tests/grupos-telas.mjs` (no `test:telas`; JSON gravado pela tela antiga em `tests/dados/grupos-*.json`) e
+  `src/telas/grupos/regras.test.ts` (saídas do código antigo em `tests/dados/grupos-regras-pela-antiga.json`, capturadas por
+  `tests/grupos-regras-captura-antiga.cjs`).
 - Testes: `tests/checklist-telas.mjs`, `tests/desligamento-telas.mjs` (raiz, navegador), `servidor/telas-site/src/telas/regras.test.ts`,
   `servidor/tests/unidade/dp-checklist.test.ts` e `dp-telas-site.test.ts`.
 

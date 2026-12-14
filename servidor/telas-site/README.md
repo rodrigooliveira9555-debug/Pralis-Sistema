@@ -92,3 +92,30 @@ arquivo dela; tela nova, arquivo novo (o registro junta sozinho). Regra completa
 - DES - Cargos C/Salários (`showJobs`), em `src/telas/cargos/`: a lista (busca, categoria, colunas recolhíveis, desativar e reativar
   com a confirmação). Os cargos (`jobsCurrent`, `customJobs`, `jobOverrides`, `jobIcons`) e o cadastro do cargo (`editJob`, `#job-edit`)
   continuam no script do `dist/index.html`, lidos por outras telas. Saiu de lá o `showJobs`/`renderJobs` e a camada `#job-confirm`.
+- VND - API Vendas Comandas TNP / Sistema Compilart (`CicluzComandasCreare`, Entradas › API, fora do DP), em
+  `src/telas/comandas-creare/`, na moldura de `CicluzComprasUI.criarTela` com as classes de Vendas dos PDVs; só lê
+  `/api/comandas-creare*` (`api.ts`), popup pelo `CicluzVendasPdvPopup`, dia pelo `U.campoData`. Saiu `dist/comandas-creare/`.
+- VND - API Vendas Geral TNP / Sistema Criare (`CicluzVendasPdv`, Entradas › API, fora do DP), em `src/telas/vendas-pdv/`, na moldura de
+  `CicluzComprasUI.criarTela`; só lê `/api/vendas-pdv*` (`api.ts`), data e hora pelos campos do site. Publica também as pontes que as telas em
+  JavaScript usam: `window.CicluzVendasPdvPopup` (`Popup.tsx`) e `window.CicluzVendasPdvDados` (`dados.ts`, lido por groups.js). Saíram
+  `dist/vendas-pdv/{dados,filtros,popup,tela}.js`; o `vendas-pdv.css` fica.
+- VND - API Cartões TNP / HORA / LI (`CicluzCartaoApi`, Entradas › API, fora do DP), em `src/telas/cartao-api/`, uma tela por negócio na moldura
+  de `CicluzComprasUI.criarTela` com as classes de Vendas dos PDVs; só lê `/api/cartoes*` (`lerDaApi`), datas pelo `U.campoData`, detalhe no
+  popup das Vendas dos PDVs. Reaproveita as peças de `src/telas/vendas-pdv/` (seção, vazio, nota, número, linha de campo, blocos do detalhe).
+  Saíram `dist/cartao-api/{dados,filtros,paineis,detalhe,tela}.js`; o `cartao-api.css` fica.
+- VND - Horário de Funcionamento (`CicluzHorarioFuncionamento`, Entradas › Cadastros Geral, fora do DP), em `src/telas/horario-funcionamento/`,
+  na moldura de `CicluzComprasUI.criarTela`, com a janela padrão (`U.dialogo`) de corpo em React e a hora pelo `U.campoHora`. **Grava no
+  aparelho** (`cicluz-horarios-funcionamento-v2`, mesmo JSON, mesma conversão da v1, em `dados.ts`) e publica a ponte com a mesma interface ao
+  carregar o bundle (`ponte.ts`; lida por groups.js, caixa/dados.js, compras/modulo.js, compras/horarios-dos-caixas.js e Vendas dos PDVs).
+  Saiu `dist/compras/horario-funcionamento.js`.
+- VND - Clientes (`CicluzComprasClientes`, Entradas › Vendas › Cadastros Geral, fora do DP), em `src/telas/clientes/`: a lista (`Lista.tsx`) na
+  moldura de `CicluzComprasUI.criarTela` e o Novo/Editar cliente (`Cadastro.tsx`, anel de etapas do `CicluzStepper`) na janela padrão
+  (`U.dialogo`), com as classes e o CSS de `dist/compras/compras.css`. Com login lê e grava em `/api/clientes` pela ponte `servidor.ts` (nada
+  de cliente fica no aparelho; dados pessoais só com `clientes_dados_pessoais`, senão "Oculto"); sem login, no documento `cicluz-compras-v1`.
+  Regras de `@cicluz/shared/clientes-regras.ts` (sem Zod, para não pesar o pacote). Os nós prontos do site (aniversário, UF, bloco do
+  responsável, etapa Contrato) são criados uma vez e só mudam de lugar (`Caixa`). Saíram `dist/compras/clientes.js` e as regras de cliente
+  do `dist/compras/dominio.js`. Provas: `tests/clientes-prints.mjs`, `tests/clientes-cadastro-navegador.mjs`.
+- Motor dos cadastros, parte 1 (P-92 item 1, Entradas › Cadastros Geral e os Cadastros Geral de DES, MER e RET), em `src/telas/grupos/`: a carga
+  da hierarquia financeira com as importações de uma vez só (`dados.ts`, `regras.ts`, `semente.json`) e as pontes `window.financialGroups`,
+  `window.groupConfig` e `window.CicluzGruposVendas` (`index.ts`, montado primeiro). Regras idênticas às antigas, com teste contra as saídas do
+  código antigo. **Parte 2 (12/12/2026): as telas dos grupos também** (`tela.tsx`, `Lista`, `Cadastro`, `Identificador`, `VendasDoSubgrupo`, `Taxas`, `Operadora`, `Custos`); saíram `dist/groups.js` e `dist/financeiro/operadoras-etapas.js`.

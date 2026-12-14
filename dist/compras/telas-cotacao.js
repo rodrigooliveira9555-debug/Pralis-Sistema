@@ -22,6 +22,7 @@
     if (!tela) {
       tela = U.criarTela({ id: 'compras-cotacao', titulo: 'MER - Cotação por Fornecedor', caminho: CAMINHO + 'MER - Cotação por Fornecedor', icone: 'cotacao', voltar: M.voltarLancamentos });
       U.atalho(tela, 'Pedido urgente', 'M13 2 4 14h7l-1 8 9-12h-7Z', () => pedidoUrgente(), { criar: true });
+      U.topoDoCartao(tela.view); // cabeçalho e lista no padrão do Design System (VND - Clientes)
       // Respostas dadas na página do fornecedor (outra aba) atualizam esta tela.
       document.addEventListener('cicluz-compras-mudou', (e) => { if (e.detail && e.detail.externo && tela.view.classList.contains('show') && !document.querySelector('.compras-dialog[open]')) render(); });
     }
@@ -50,13 +51,12 @@
     if (paraDecidir) produtos = produtos.filter((p) => decidir.includes(p));
     produtos = produtos.filter((p) => U.dobrar(p.descricao).includes(U.dobrar(busca)));
 
-    const topo = el('div', 'profiles-controls');
     const bx = U.buscaFixa('cotacao', 'Buscar produto', busca, (v) => { busca = v; render(); });
-    topo.append(bx);
-    const sec = U.secao('Produtos em cotação', produtos.length, U.legendaBolinhas());
+    const sec = U.faixaDaLista(U.secao('Produtos em cotação', undefined, U.legendaBolinhas()), { botoes: [U.botaoTitulo('Pedido Urgente', 'Pedido urgente', () => pedidoUrgente(), '<path d="M13 2 4 14h7l-1 8 9-12h-7Z"/>'), bx], quantidade: produtos.length, descricao: produtos.length + ' produto(s) em cotação' });
+    const corpo = el('div', 'compras-lista'); // filtros, tabela e cotações no quadro da lista
     const filtros = el('div', 'compras-filtros compras-corpo-filtros');
     filtros.append(U.chips([['nao', 'Todos'], ['sim', 'Para decidir (' + decidir.length + ')']], paraDecidir ? 'sim' : 'nao', (v) => { paraDecidir = v === 'sim'; render(); }));
-    sec.append(filtros);
+    corpo.append(filtros);
     const cols = [['Produto', (p) => { const s = el('span', 'compras-produto-celula'); s.append(el('b', null, p.descricao), U.bolinhasDe(p.id, b)); return s; }]];
     D.COLUNAS_MATRIZ.forEach(([k, t]) => cols.push([t, (p) => { const n = matriz.get(p.id)[k]; return n ? String(n) : '–'; }, 'num' + (k === 'com_aumento' ? ' col-aumento' : '')]));
     const tab = U.tabela(cols, produtos, {
@@ -65,9 +65,9 @@
       classeLinha: (p) => (matriz.get(p.id).com_aumento > 0 && !(matriz.get(p.id).comprado > 0) ? 'destaque' : ''),
     });
     tab.querySelectorAll('tr.destaque td.col-aumento').forEach((td) => td.classList.add('destaque'));
-    sec.append(tab);
-    sec.append(rodapeCotacoes());
-    tela.body.replaceChildren(topo, U.infoDaLista(sec, 'Cada produto em cotação e quantos fornecedores estão em cada situação. Clique no produto para decidir.', 'cotacao'));
+    corpo.append(tab, rodapeCotacoes());
+    sec.append(corpo);
+    tela.body.replaceChildren(U.infoDaLista(sec, 'Cada produto em cotação e quantos fornecedores estão em cada situação. Clique no produto para decidir.', 'cotacao'));
   }
 
   function rodapeCotacoes() {
@@ -93,7 +93,7 @@
       else grupos.sem.push(l);
     });
     const ref = linhas[0] ? S.dados.rodadas.find((r) => r.id === linhas[0].convite.rodadaId).itens.find((i) => i.produtoId === produtoId).referencia : null;
-    U.dialogo({
+    U.dialogo({ padrao: true,
       titulo: 'Cotação do produto',
       subtitulo: p.descricao + ' · referência ' + (ref == null ? 'sem preço-base' : D.moeda(ref)),
       montar: (form) => {
@@ -144,7 +144,7 @@
     }
     function fechar() { document.querySelectorAll('.compras-dialog[open]').forEach((d) => d.close()); }
     function aceitar(c, pid, resp, referencia) {
-      U.dialogo({
+      U.dialogo({ padrao: true,
         titulo: 'Confirmar compra',
         subtitulo: S.fornecedor(c.fornecedorId).nome + ' · ' + D.moeda(resp.valor) + '/un',
         montar: (form) => {
@@ -172,7 +172,7 @@
       });
     }
     function contrapropor(c, pid) {
-      U.dialogo({
+      U.dialogo({ padrao: true,
         titulo: 'Contrapropor',
         subtitulo: S.fornecedor(c.fornecedorId).nome,
         montar: (form) => { const v = entrada('text', '', { inputMode: 'decimal', placeholder: '0,00' }); form.append(campo('Seu valor (R$/un)', v), U.nota('O fornecedor vê a contraproposta no link dele e pode aceitar.')); return { v }; },
@@ -195,7 +195,7 @@
       return pri.find((m) => es.some((e) => e.motivo === m)) || 'sem_resposta';
     };
     const tom = { custo_nao_calculado: 'negativo', sem_referencia: 'info', acima_da_base: 'atencao', barrado_pelo_teto: 'atencao' };
-    U.dialogo({
+    U.dialogo({ padrao: true,
       titulo: 'Cotação nº ' + rod.numero,
       subtitulo: (rod.status === 'aberta' ? 'Cotação aberta · fecha ' + dataHora(rod.expiraEm) : 'Cotação ' + (rod.status === 'fechada' ? 'fechada' : 'cancelada')) + ' · ' + comprados.size + ' de ' + rod.itens.length + ' produto(s) comprado(s)',
       montar: (form) => {
@@ -230,7 +230,7 @@
   function mostrarConvites(rodadaId) {
     const rod = S.dados.rodadas.find((r) => r.id === rodadaId);
     const convites = S.dados.convites.filter((c) => c.rodadaId === rodadaId);
-    U.dialogo({
+    U.dialogo({ padrao: true,
       titulo: 'Enviado aos fornecedores',
       subtitulo: 'Cotação nº ' + rod.numero + ' · prazo até ' + dataHora(rod.expiraEm),
       montar: (form) => {
@@ -256,7 +256,7 @@
   function pedidoUrgente(itensIniciais, opcoes = {}) {
     let itens = itensIniciais && itensIniciais.length ? itensIniciais.map((i) => ({ ...i })) : [{ produtoId: '', quantidade: '' }];
     const ativos = S.dados.produtos.filter((p) => p.status === 'ativo' && p.liberadoCompra).sort((a, b) => a.descricao.localeCompare(b.descricao, 'pt-BR'));
-    U.dialogo({
+    U.dialogo({ padrao: true,
       titulo: 'Pedido urgente',
       subtitulo: 'Fora da agenda, para um fornecedor só.',
       largo: true,

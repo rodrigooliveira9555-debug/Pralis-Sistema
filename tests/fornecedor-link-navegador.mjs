@@ -40,12 +40,12 @@ async function gerarLink(acao) {
   const r = await resposta;
   ok(r.status() === 200, 'O servidor gerou o convite (' + r.status() + ')');
   const token = (await r.json()).data.token;
-  await painel.locator('[role=status]', { hasText: 'Link' }).waitFor();
+  await painel.locator('p[role=status]', { hasText: 'Link' }).waitFor();
   return { painel, token };
 }
 const { painel, token } = await gerarLink((x) => x.getByRole('button', { name: 'Só gerar e copiar o link' }).click());
 ok(/^[A-Za-z0-9_-]{43}$/.test(token), 'O link leva um token de 43 letras');
-{ const t = await painel.locator('[role=status]').textContent(); ok(/vale até/i.test(t) || (ehWebkit && t.includes('cadastro-fornecedor.html')), 'A tela diz até quando o link vale (ou mostra o link para copiar): ' + t); }
+{ const t = await painel.locator('p[role=status]').textContent(); ok(/vale até/i.test(t) || (ehWebkit && t.includes('cadastro-fornecedor.html')), 'A tela diz até quando o link vale (ou mostra o link para copiar): ' + t); }
 await painel.locator('button[aria-label="Fechar"]').click();
 await p.locator('.view.show .compras-convites', { hasText: '1 link enviado aguardando' }).waitFor();
 ok(true, 'A lista mostra o link aguardando o fornecedor');

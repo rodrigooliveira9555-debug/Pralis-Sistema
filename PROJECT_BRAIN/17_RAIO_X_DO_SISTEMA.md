@@ -146,9 +146,9 @@ Regra deste documento: **o código vence a documentação antiga**. O que não d
 | Lista de chaves sincronizadas (fonte única) | `servidor/shared/src/documentos.ts` | `CHAVES_SINCRONIZADAS`, `CHAVES_ADOTADAS_DO_APARELHO` |
 
 Ordem de carga relevante no `index.html`: `cicluz-sync.js` → `cicluz-sessao.js` (logo depois dos CSS, antes de tudo) →
-… `groups.js` … `agenda-menu.js` … `mobile-menu.js` → `marca-luz.js` → `navigation-layout.js` → `menu-reveal.js` →
+… `agenda-menu.js` … `mobile-menu.js` → `marca-luz.js` → `navigation-layout.js` → `menu-reveal.js` →
 `header-save.js` … `people-header-pilot.js` … módulos (`compras/`, `lancamentos/`, `transferencias/`, `producao/`,
-`agenda/`, `caixa/`, `acessos/`, `vendas-pdv/`, `comandas-creare/`, `extrato-tnp/`) → **`rotas.js` por último**.
+`agenda/`, `caixa/`, `acessos/`, `extrato-tnp/`; Vendas dos PDVs, o popup `CicluzVendasPdvPopup`, o Sistema comandas e os Cartões Stone vêm no `dp/react/telas-dp.js`, carregado antes) → **`rotas.js` por último**.
 
 ---
 
@@ -207,18 +207,19 @@ Todos os outros `vz-` são **vazios** ("Área prevista…"), com o caminho "Grup
 | Lançamentos | VND - Vendas | (vazia) | `vz-lan-vnd-vendas` → `CicluzCaixa.abrir('vendas')` | `dist/caixa/vendas.js` (+ `abertura.js`, `turno.js`, `fechamento*.js`, `modulo.js`) | **Demonstração** ("Dados FICTÍCIOS, em memória: nada é gravado"; aviso na tela). Tela com 3 etapas: Abertura de caixa, Turno do caixa, Fechamento de caixa |
 | Relatórios | VND - Vendas | (vazia) | `vz-rel-vnd-vendas` | — | Vazio |
 | Relatórios | VND - Fechamentos de Caixa | Fila, histórico, dossiê e conferência | `caixa:fechamentos` → `CicluzCaixa.abrir('fechamentos')` | `dist/caixa/fechamentos*.js` | **Demonstração** (casca do Caixa, estado em memória) |
-| Cadastros Geral | VND - Clientes | (vazia) | `compras:clientes-vnd` → `CicluzComprasClientes.abrir()` | `dist/compras/clientes.js` | Real, sincronizado (`cicluz-compras-v1` → `clientes`). O "link de cadastro" é simulação (`compras/convite-link.js`: só funciona no mesmo navegador) |
-| Cadastros Geral | VND - Grupos de Vendas | (vazia) | `ti-vendas` → `showTiGroup('vendas')` → `showFinancialGroup` | `dist/groups.js` | Real, sincronizado (`cicluz-financial-hierarchy-v1`) |
-| Cadastros Geral | VND - Tipos de Venda | (vazia) | `ti-tipos-venda` | `dist/groups.js` | Real, sincronizado (idem) |
-| Cadastros Geral | VND - Tipos de Bandeiras Cartões | (vazia) | `ti-bandeiras` | `dist/groups.js` | Real, sincronizado (idem) |
-| Cadastros Geral | VND - Tipos de Operadoras Cartões | (vazia) | `ti-operadoras` | `dist/groups.js` + `dist/financeiro/operadoras-etapas.js` | Real, sincronizado (idem; taxas por vigência) |
-| Cadastros Geral | VND - Computadores | (vazia) | `ti-computadores` | `dist/groups.js` | Real, sincronizado (idem) |
-| Cadastros Geral | VND - Horário de Funcionamento | Horários com nome: dias da semana e feriado, hora de abrir e de fechar | `compras:horario-funcionamento` → `CicluzHorarioFuncionamento.abrir()` | `dist/compras/horario-funcionamento.js` | Real, **só no aparelho** (`cicluz-horarios-funcionamento-v2`, fora da lista sincronizada; v1 convertida uma vez e mantida como cópia). Regra de conflito entre horários: pendente (P-49) |
+| Cadastros Geral | VND - Clientes | (vazia) | `compras:clientes-vnd` → `CicluzComprasClientes.abrir()` | `servidor/telas-site/src/telas/clientes/` (React, no `telas-dp.js`) | Real, sincronizado (`cicluz-compras-v1` → `clientes`). O "link de cadastro" é simulação (`compras/convite-link.js`: só funciona no mesmo navegador) |
+| Cadastros Geral | VND - Grupos de Vendas | (vazia) | `ti-vendas` → `showTiGroup('vendas')` → `showFinancialGroup` | `servidor/telas-site/src/telas/grupos/` (React) | Real, sincronizado (`cicluz-financial-hierarchy-v1`) |
+| Cadastros Geral | VND - Tipos de Venda | (vazia) | `ti-tipos-venda` | `servidor/telas-site/src/telas/grupos/` (React) | Real, sincronizado (idem) |
+| Cadastros Geral | VND - Tipos de Bandeiras Cartões | (vazia) | `ti-bandeiras` | `servidor/telas-site/src/telas/grupos/` (React) | Real, sincronizado (idem) |
+| Cadastros Geral | VND - Tipos de Operadoras Cartões | (vazia) | `ti-operadoras` | `servidor/telas-site/src/telas/grupos/` (React) | Real, sincronizado (idem; taxas por vigência) |
+| Cadastros Geral | VND - Computadores | (vazia) | `ti-computadores` | `servidor/telas-site/src/telas/grupos/` (React) | Real, sincronizado (idem) |
+| Cadastros Geral | VND - Horário de Funcionamento | Horários com nome: dias da semana e feriado, hora de abrir e de fechar | `compras:horario-funcionamento` → `CicluzHorarioFuncionamento.abrir()` | `servidor/telas-site/src/telas/horario-funcionamento/` (React, no `dist/dp/react/telas-dp.js`) | Real, no aparelho (`cicluz-horarios-funcionamento-v2`, sincronizada desde 29/11/2026, P-64; v1 convertida uma vez e mantida como cópia). Regra de conflito entre horários: pendente (P-49) |
 | Pastas Documentos | VND - Imagens Notas Vendas Lançadas | (vazia) | `vz-doc-…` | — | Vazio |
 | Pastas Documentos | VND - Contratos Clientes | (vazia) | `vz-doc-…` | — | Vazio |
 | Pastas Documentos | VND - Documentos Clientes | (vazia) | `vz-doc-…` | — | Vazio |
-| API | VND - Vendas dos PDVs | Vendas do CREARE ao vivo, por PDV, horário e tipo de pagamento | `vendas-pdv:relatorio` → `CicluzVendasPdv.abrir('relatorio')` | `dist/vendas-pdv/tela.js` (+ `dados.js`, `filtros.js`, `popup.js`) | Real, servidor (`/api/vendas-pdv`; lê a cada 60 s enquanto à vista) |
-| API | VND - Vendas / Sistema comandas | Comandas do CREARE ao vivo: abertas, puxadas no caixa, abandonadas e pagas | `comandas-creare:painel` → `CicluzComandasCreare.abrir('painel')` | `dist/comandas-creare/tela.js` (+ `dados.js`, `detalhe.js`) | Real, servidor; **só administrador** (403 → "O painel de comandas é só do administrador.") |
+| API | VND - Vendas dos PDVs | Vendas do CREARE ao vivo, por PDV, horário e tipo de pagamento | `vendas-pdv:relatorio` → `CicluzVendasPdv.abrir('relatorio')` | React: `servidor/telas-site/src/telas/vendas-pdv/` (no `dist/dp/react/telas-dp.js`; CSS em `dist/vendas-pdv/vendas-pdv.css`) | Real, servidor (`/api/vendas-pdv`; lê a cada 60 s enquanto à vista) |
+| API | VND - Vendas / Sistema comandas | Comandas do CREARE ao vivo: abertas, puxadas no caixa, abandonadas e pagas | `comandas-creare:painel` → `CicluzComandasCreare.abrir('painel')` | React: `servidor/telas-site/src/telas/comandas-creare/` (no `dist/dp/react/telas-dp.js`; CSS no fim de `dist/vendas-pdv/vendas-pdv.css`) | Real, servidor; **só administrador** (403 → "O painel de comandas é só do administrador.") |
+| API | VND - API Cartões TNP / Stone · HORA / Stone · LI / Stone | Vendas das maquininhas Stone de cada negócio, ao vivo | `cartao-api:tnp` / `:hora` / `:lisboa` → `CicluzCartaoApi.abrir(fonte)` | React: `servidor/telas-site/src/telas/cartao-api/` (no `dist/dp/react/telas-dp.js`; CSS em `dist/cartao-api/cartao-api.css` e `vendas-pdv.css`) | Real, servidor (`/api/cartoes`, painel Stone de cada negócio; lê a cada 60 s enquanto à vista; LI sem ligação → "A leitura dos cartões ainda não foi ligada") |
 
 Cartões do Caixa que existem no código mas **não aparecem no menu**: `VND - Gerência de Caixas` ("Monitor, recebimento e
 mensagens", grupo `caixa`) e `CNT - Tesouraria` ("Transferências, lacres, conferência e saldo das contas", grupo `tesouraria`)
@@ -258,7 +259,7 @@ registradas, mas sem cartão (órfãs). Abertura/Turno/Fechamento são abertas p
 | Relatórios | DES - Cadastro Colaborador | Ficha individual e acompanhamento da admissão | `collaborators` → `showCollaborators()` | `servidor/telas-site/src/telas/colaboradores/` (React no site desde 08/12/2026; antes `dist/collaborators.js`) | Real (lê Pessoas, exames, ocorrências e uniformes pelo id) |
 | Relatórios | DES - Quadro de Lotação | Vagas previstas e pessoas em cada posto, por setor e local | `quadro-lotacao` → `showQuadroLotacao()` | `servidor/telas-site/src/telas/lotacao/` (React no site desde 08/12/2026) | Real, no servidor (`GET /api/dp/postos` + `GET /api/dp/colaboradores`) |
 | Relatórios | DES - Mapa da Loja | Quem está, quem falta e postos vagos hoje (presença simulada até o ponto) | `mapa-loja` → `showMapaLoja()` | `servidor/telas-site/src/telas/mapa/` (React, DP bloco 11, 10/12/2026) | **PROVISÓRIO**: estrutura, vagas, horários, pessoas, tolerância e ausências das Ocorrências são reais (`GET /api/dp/mapa-loja`); a **presença é simulada** (selo "Dados simulados") até o ponto do bloco 10; estrutura vazia = padaria de exemplo (selo "Padaria de exemplo"). Sem tabela nova |
-| Cadastros Geral | DES - Grupos de Despesas | (vazia) | `ti-despesas` | `dist/groups.js` | Real, sincronizado (`cicluz-financial-hierarchy-v1`) |
+| Cadastros Geral | DES - Grupos de Despesas | (vazia) | `ti-despesas` | `servidor/telas-site/src/telas/grupos/` (React) | Real, sincronizado (`cicluz-financial-hierarchy-v1`) |
 | Cadastros Geral | DES - Fornecedores | (vazia) | `compras:fornecedores-des` → `CicluzComprasCadastros.abrirFornecedores('des')` | `dist/compras/cadastros.js` | Real, sincronizado (`cicluz-compras-v1`; mesmo cadastro de MER - Fornecedores, na cor de Despesas) |
 | Cadastros Geral Colaboradores | DES - Simples Colaborador | Primeira etapa: cadastro inicial do candidato | `simple` → `#cadastro-simples` (tela do site, grava no servidor desde 04/12/2026) | `dist/index.html` (`#cadastro-simples`) + `dist/people.js` (grava pela API e guarda cópia) | Real, no servidor (`colaboradores`, `colaborador_postos`; CPF cifrado) |
 | Cadastros Geral Colaboradores | DES - Completo Colaborador C/Dependente | Dados pessoais, endereço, documentos e dependentes | `form` → mostra `#cadastro-completo` | `dist/index.html` (formulário em 4 etapas) + `dist/complete-registration.js` + `dist/people.js` | Real, só no aparelho (`cicluz-cadastro-completo-v1`, fora da sincronização por ter CPF — P-11). Link `#cadastro-completo/<token>` tratado por `people.js` |
@@ -293,7 +294,7 @@ registradas, mas sem cartão (órfãs). Abertura/Turno/Fechamento são abertas p
 | Relatórios | MER - Mercadorias | (vazia) | `vz-rel-mer-mercadorias` | — | Vazio |
 | Relatórios | MER - Pedidos | (vazia) | `vz-rel-mer-pedidos` | — | Vazio |
 | Relatórios | MER - Produção | Mais produzidos, mais vendidos, sobra e descarte | `producao:relatorios` | `dist/producao/telas-relatorios.js` | Real (lê Produção e Compras; margem aguarda fórmulas) |
-| Cadastros Geral | MER - Grupos de Mercadorias | (vazia) | `ti-mercadorias` | `dist/groups.js` | Real, sincronizado |
+| Cadastros Geral | MER - Grupos de Mercadorias | (vazia) | `ti-mercadorias` | `servidor/telas-site/src/telas/grupos/` (React) | Real, sincronizado |
 | Cadastros Geral | MER - Fornecedores | Quem vende para a loja | `compras:fornecedores` → `abrirFornecedores('mer')` | `dist/compras/cadastros.js` | Real, sincronizado |
 | Cadastros Geral | MER - Produtos | Cadastro, como se compra e estoque mínimo | `compras:produtos` → `CicluzComprasProdutos.abrir()` | `dist/compras/telas-produto-*.js`, `produtos-api.js` | Real; migrando para servidor (`produtos-api.js`: "modo servidor" só depois que o catálogo inteiro sobe; resumo local `cicluz-produtos-resumo-v1`) |
 | Cadastros Geral | Unidades de Medida | Siglas de embalagem, medida de compra e conversões | `compras:unidades` | `dist/compras/telas-produto-extras.js` | Real, sincronizado (`cicluz-compras-v1`) |
@@ -316,7 +317,7 @@ define o ícone de cada sub-área; isso é só desenho.
 | --- | --- | --- | --- | --- | --- |
 | Lançamentos | RET - Retiradas | (vazia) | `vz-lan-ret-retiradas` → `CicluzLancamentos.abrir('retiradas')` | `dist/lancamentos/lancamentos.js` | Real, servidor (versão enxuta) |
 | Relatórios | RET - Retiradas | (vazia) | `vz-rel-ret-retiradas` | — | Vazio |
-| Cadastros Geral | RET - Grupos de Retiradas | (vazia) | `ti-retiradas` | `dist/groups.js` | Real, sincronizado |
+| Cadastros Geral | RET - Grupos de Retiradas | (vazia) | `ti-retiradas` | `servidor/telas-site/src/telas/grupos/` (React) | Real, sincronizado |
 | Cadastros Geral | RET - Patrimônios | Cadastro de bens e equipamentos | `asset` → `CicluzProducao.abrir('patrimonio')` | `dist/producao/telas-patrimonio.js` (+ `telas-patrimonio-form.js`, `patrimonio-dominio.js`, `qr.js`) | Real, sincronizado (`cicluz-patrimonio-v1`); imagens/documentos no IndexedDB só do aparelho |
 | Estoque | RET - Grupo Patrimônio | (vazia) | `vz-est-ret-grupo-patrimo-nio` | — | Vazio |
 | Pastas Documentos | RET - Imagens Notas Retiradas Lançadas / RET - Contratos Sócios / RET - Contratos Fornecedores / RET - Documentos Sócios / RET - Documentos Fornecedores | (vazia) | `vz-doc-…` | — | Vazio (5 cartões) |
@@ -429,7 +430,7 @@ Se a pessoa salvou uma rota para uma tela que sumiu, `rotas.js` abre só até on
 
   Divergência pequena: o texto do item de menu de DES usa `#a11c1c` (`--item-text`, linha 224), enquanto `SECTION_TEXT` e
   `openSection` usam `#9c1c1c`.
-- **Cor dos grupos financeiros**: `groupConfig` em `dist/groups.js` (linha 3) repete as mesmas cores: vendas, tipos-venda,
+- **Cor dos grupos financeiros**: `groupConfig` em `servidor/telas-site/src/telas/grupos/regras.ts` (`GROUP_CONFIG`) repete as mesmas cores: vendas, tipos-venda,
   bandeiras, operadoras, computadores `#eab308`; contas `#f97316`; despesas `#ef4444`; mercadorias `#22c55e`; retiradas `#2563eb`.
 - **Cor do cartão** (`--card-color` em `openSection`): Clientes e Horário de Funcionamento = cor da área; DES - Fornecedores =
   `groupConfig.despesas.color`; MER - Fornecedores/Produtos/Estoque = `groupConfig.mercadorias.color` (ou verde do Compras);
@@ -703,8 +704,8 @@ para o servidor saber que está em uso.
 
 ## 5. Pontos de atenção encontrados (para o assistente saber)
 
-1. **Cadeia de redefinições**: `openSection` é redefinido em `groups.js` (linha 1734, limpa a tela) e embrulhado em `rotas.js`;
-   `showTiGroup` em `groups.js` (1609); `showConfig` em `location-tree.js` (area) e `organogram.js` (organograma).
+1. **Cadeia de redefinições**: `openSection` é redefinido em `servidor/telas-site/src/telas/grupos/tela.tsx` (limpa a tela) e embrulhado em `rotas.js`;
+   `showTiGroup` no mesmo `tela.tsx`; `showConfig` em `location-tree.js` (area) e `organogram.js` (organograma).
 2. **Telas órfãs** sem cartão (seção 1.7), incluindo Prestadores, Contratos, Documentações, Horas Extras, Referências de Pagamento,
    Folhas Conplus, Gerência de Caixas e Tesouraria.
 3. **Slug `vz-` com acento quebrado** (1.3). Funciona porque é usado igual dos dois lados, mas a URL fica estranha.
@@ -729,15 +730,15 @@ para o servidor saber que está em uso.
 
 | Cadastro (nome na tela) | Menu | Código | Chave do localStorage | Vai ao servidor? |
 |---|---|---|---|---|
-| VND - Grupos de Vendas | Entradas › Cadastros Geral | `dist/groups.js` `showFinancialGroup('vendas')` | `cicluz-financial-hierarchy-v1` → `.vendas` | Sim (documento inteiro) |
-| VND - Tipos de Venda | Entradas › Cadastros Geral | `groups.js` `showFinancialGroup('tipos-venda')` | idem → `['tipos-venda']` | Sim |
-| VND - Tipos de Bandeiras Cartões | Entradas › Cadastros Geral | `groups.js` `showFinancialGroup('bandeiras')` | idem → `.bandeiras` | Sim |
-| VND - Tipos de Operadoras Cartões (com máquinas, custos e taxas) | Entradas › Cadastros Geral | `groups.js` + `dist/financeiro/operadoras-etapas.js` | idem → `.operadoras` | Sim |
-| VND - Computadores | Entradas › Cadastros Geral | `groups.js` `showFinancialGroup('computadores')` | idem → `.computadores` | Sim (no documento; **não** projetado em tabela) |
+| VND - Grupos de Vendas | Entradas › Cadastros Geral | `grupos/tela.tsx` `abrirOrigem('vendas')` | `cicluz-financial-hierarchy-v1` → `.vendas` | Sim (documento inteiro) |
+| VND - Tipos de Venda | Entradas › Cadastros Geral | `grupos/tela.tsx` `abrirOrigem('tipos-venda')` | idem → `['tipos-venda']` | Sim |
+| VND - Tipos de Bandeiras Cartões | Entradas › Cadastros Geral | `grupos/tela.tsx` `abrirOrigem('bandeiras')` | idem → `.bandeiras` | Sim |
+| VND - Tipos de Operadoras Cartões (com máquinas, custos e taxas) | Entradas › Cadastros Geral | `grupos/tela.tsx` + `Operadora.tsx`/`Custos.tsx` | idem → `.operadoras` | Sim |
+| VND - Computadores | Entradas › Cadastros Geral | `grupos/tela.tsx` `abrirOrigem('computadores')` | idem → `.computadores` | Sim (no documento; **não** projetado em tabela) |
 | CNT - Grupos de Contas (contas, caixas, cofres, bancos) | Transferências › Cadastros Geral | `dist/index.html` linhas 341–372 (`showTiGroup`, `editAccount`) | `cicluz-ti-groups-v1` (`.contas`) + `cicluz-ti-account-details-v1` | Sim |
-| DES - Grupos de Despesas | Saídas · Despesas › Cadastros Geral | `groups.js` `showFinancialGroup('despesas')` | `cicluz-financial-hierarchy-v1` → `.despesas` | Sim |
-| MER - Grupos de Mercadorias | Saídas · Mercadorias › Cadastros Geral | `groups.js` `showFinancialGroup('mercadorias')` | idem → `.mercadorias` | Sim |
-| RET - Grupos de Retiradas | Saídas · Retiradas › Cadastros Geral | `groups.js` `showFinancialGroup('retiradas')` | idem → `.retiradas` | Sim |
+| DES - Grupos de Despesas | Saídas · Despesas › Cadastros Geral | `grupos/tela.tsx` `abrirOrigem('despesas')` | `cicluz-financial-hierarchy-v1` → `.despesas` | Sim |
+| MER - Grupos de Mercadorias | Saídas · Mercadorias › Cadastros Geral | `grupos/tela.tsx` `abrirOrigem('mercadorias')` | idem → `.mercadorias` | Sim |
+| RET - Grupos de Retiradas | Saídas · Retiradas › Cadastros Geral | `grupos/tela.tsx` `abrirOrigem('retiradas')` | idem → `.retiradas` | Sim |
 | DES - Área / Setor / Local | Saídas · Despesas › Cadastros Geral Colaboradores | `servidor/telas-site/src/telas/area/` (React desde 09/12/2026; antes `showLocationTree` em `dist/location-tree.js`) (+ `dist/org-units.js`) | `cicluz-location-tree-v1` | Sim |
 | DES - Organograma | Saídas · Despesas › Cadastros Geral Colaboradores | `dist/organogram.js` `showOrganogram` | `cicluz-organogram-positions-v1` | Sim |
 | Hierarquia Área › Cargo › Pessoa (sem tela própria; usada em Permissões) | — | `dist/hierarquia-dominio.js`, `dist/hierarquia.js` | `cicluz-hierarquia-v1` (marca), `cicluz-acessos-telas-v1` | **Não** (as duas fora da lista) |
@@ -759,7 +760,7 @@ No servidor o documento é guardado inteiro e **projetado** em tabelas por `serv
 
 ---
 
-## 1. Estrutura comum dos grupos financeiros (`dist/groups.js`)
+## 1. Estrutura comum dos grupos financeiros (`servidor/telas-site/src/telas/grupos/`, React desde 12/12/2026; antes `dist/groups.js`)
 
 ### 1.1 Configuração (`groupConfig`, linha 3)
 | chave | título na tela | cor | código | tipo |
@@ -774,8 +775,8 @@ No servidor o documento é guardado inteiro e **projetado** em tabelas por `serv
 | `mercadorias` | MER - Grupos de Mercadorias | `#22c55e` | MER | grupo › subgrupo |
 | `despesas` | DES - Grupos de Despesas | `#ef4444` | DES | grupo › subgrupo |
 
-Roteamento: `index.html:241` (`openSection`) chama `showTiGroup(key,…)`; `groups.js:1609` redefine `showTiGroup`: `contas` → a função
-antiga do `index.html`; demais → `showFinancialGroup(key, icon, editId)` (`groups.js:1612`). `tiOrigem` (`index.html:216`) diz a qual
+Roteamento: `index.html:241` (`openSection`) chama `showTiGroup(key,…)`; `grupos/tela.tsx` redefine `showTiGroup`: `contas` → a função
+antiga do `index.html`; demais → `abrirOrigem(key, icon, editId)` (`tela.tsx`). `tiOrigem` (`index.html:216`) diz a qual
 seção do menu cada um volta (0 Entradas, 1 Transferências, 2 Despesas, 3 Mercadorias, 4 Retiradas).
 
 ### 1.2 Formato salvo — `cicluz-financial-hierarchy-v1`
@@ -799,10 +800,10 @@ Item    = { id, name, active, icon, children:[] (seed), identityMode, sigla, col
   `mercadorias.g0` = Cigarros, `vendas.g0` = Caixa PDV — só são únicos dentro da coleção), `ret-g0`…, `sale-type-0..12`,
   `brand-0..40`, `operator-0..9`, `computadores-grupo`, `computadores-pc-1..4`.
 - Não há campo de versão dentro do documento; a versão está no nome da chave (`-v1`).
-- Gravação: `persistGroups()` (`groups.js:1607`) — `setItem` do documento inteiro; em falha, `alert('Não foi possível salvar neste
+- Gravação: `persistGroups()` (`telas-site/src/telas/grupos/`) — `setItem` do documento inteiro; em falha, `alert('Não foi possível salvar neste
   navegador.')` e o editor restaura o `snapshot` (`structuredClone`).
 
-### 1.3 Seeds e migrações (ordem em que rodam ao carregar `groups.js`)
+### 1.3 Seeds e migrações (ordem em que rodam ao carregar o bundle; `grupos/regras.ts`)
 1. `groupSeed` (linhas 4–1543): mercadorias 17 grupos/77 subgrupos, despesas 28/88, vendas 3/10, retiradas 4/12, tipos de venda 13,
    bandeiras 41, operadoras 10. `DESP. BANCÁRIAS` recebe `directEntry=true` (linha 1544).
    `dist/group-seeds.json` é **cópia idêntica** dessas 7 listas (conferido) e **não é lido por nenhum código** do site (só citado em
@@ -831,7 +832,7 @@ Item    = { id, name, active, icon, children:[] (seed), identityMode, sigla, col
   `cicluz-<chave>-sort` = `manual`/`name`, só do aparelho).
 - Bandeira na lista mostra o atalho "Tipo: <tipo de venda>" que abre o tipo vinculado.
 
-### 1.5 Editor (`edit(item, parent)`, `groups.js:1661`) — campos comuns
+### 1.5 Editor (`edit(item, parent)`, `telas-site/src/telas/grupos/`) — campos comuns
 Título: "Cadastro do grupo" / "Cadastro do subgrupo" / "Cadastro do computador" / "Cadastro de <singular>". Quadro: "Dados do …".
 
 | Campo na tela | Tipo | Obrig. | Regras |
@@ -851,13 +852,13 @@ Título: "Cadastro do grupo" / "Cadastro do subgrupo" / "Cadastro do computador"
 ## 2. VND - Grupos de Vendas (`vendas`)
 - **Menu**: Entradas · Vendas / Faturamento › Cadastros Geral › VND - Grupos de Vendas (`ti-vendas`).
 - **Seed**: CAIXA PDV (subgrupos 1M, 1T, 2M, 2T, 3M, 3T, 4M, 4T), NFE (EMPRESAS), DELIVERY (IFOOD).
-- **Campos**: os comuns (1.5). No **subgrupo** (só vendas, `groups.js:1677–1685`), numa linha:
+- **Campos**: os comuns (1.5). No **subgrupo** (só vendas, `telas-site/src/telas/grupos/`), numa linha:
   | Campo | Tipo | Obrig. | Regra |
   |---|---|---|---|
   | **Computador** | seleção | não | lista os PCs de VND - Computadores **ativos** (e o já escolhido, com "(Inativo)"); se o id não existe mais: "Computador removido — selecione outro" → grava `computerId` (**ID**) |
   | **Horário inicial** | hora (`CicluzComprasUI.campoHora`) | não | → `startTime` |
   | **Horário final** | hora | não | → `endTime`; se só um dos dois foi preenchido: "Informe os dois horários." Não valida final < inicial (pendência P-45). |
-- **Quem usa**: `dist/vendas-pdv/dados.js` `gruposDeVendas()` — só subgrupos ativos com `computerId`+`startTime`+`endTime`; liga o
+- **Quem usa**: `servidor/telas-site/src/telas/vendas-pdv/dados.ts` `gruposDeVendas()` (antes `dist/vendas-pdv/dados.js`) — só subgrupos ativos com `computerId`+`startTime`+`endTime`; liga o
   computador ao PDV do Sistema Pralis **pelo NOME** do computador (não por id: os sistemas não dividem ids).
 - **Servidor**: grupos/subgrupos projetados (`fin_*`); **`computerId`, `startTime`, `endTime` não são lidos** pela projeção
   (ficam só no JSON do documento).
@@ -962,7 +963,7 @@ cadastro), com "Tipo de Venda: <nome>" ou "Não vinculado", busca "Buscar bandei
 | **Observações / condições do contrato** | `notes` | texto | não | — |
 | **Grupo de Despesa** (quadro vermelho, selo "−$") | `expenseId` | seleção | **sim** | grupos e subgrupos de DES ativos; "Selecione o Grupo de Despesa para classificar o abatimento." Id sumido → "Grupo indisponível — selecione outro" |
 | **Grupo de Contas** / "Transferências Automáticas" (quadro laranja) | `accountGroup` | seleção | não | lista `tiGroups.contas` (ativas, ou a atual com "(Inativa)") — **grava o NOME da conta, não um id**; nome sumido → "<nome> (Indisponível)" |
-**Vigência sem sobreposição** (`readOperatorFees`, `groups.js:1725–1727`): na mesma bandeira e mesma modalidade, duas condições com
+**Vigência sem sobreposição** (`readOperatorFees`, `telas-site/src/telas/grupos/`): na mesma bandeira e mesma modalidade, duas condições com
 faixa de parcelas que se cruza (vazio = 1) **e** vigências que se cruzam (fim vazio = 31/12/9999) → "Há condições com vigências e
 parcelas sobrepostas nesta modalidade." Erros mostram `alert('<Bandeira>: <problema>')` e levam à etapa 4.
 Botões "+ Adicionar vigência/condição" e "− Remover vigência/condição" (dois cliques, "Cancelar remoção").
@@ -1157,7 +1158,7 @@ Bloqueado (alerta dos planos). Inativar.
   tela não confirmado.
 
 ## 16. Identidade visual compartilhada
-- **Identificador ícone ou 3 caracteres**: grupos financeiros usam campos próprios em `groups.js` (`identityMode`, `sigla` em 3
+- **Identificador ícone ou 3 caracteres**: grupos financeiros usam campos próprios em `telas-site/src/telas/grupos/` (`identityMode`, `sigla` em 3
   grafemas, sem forçar maiúsculas); contas, cargos e locais usam `window.CicluzIdentity` (`bakery-icons.js`: `compact`,
   `controls(parent, data, onchange, {suggest})`, rótulos "Identificador" e "Até 3 caracteres", MAIÚSCULAS).
 - **Ícones de padaria/pessoas**: `window.CicluzBakeryIcons` (`bakery-icons.js`, 51 ícones `padaria-*`, `pessoas-*`…) entram em todas as
@@ -1189,7 +1190,7 @@ Bloqueado (alerta dos planos). Inativar.
 7. Chaves fora da sincronização: `cicluz-org-seed-v1`, `cicluz-hierarquia-v1`, `cicluz-acessos-telas-v1`,
    `cicluz-referencias-pagamento-v1`.
 8. Organograma liga cargo por `jobKey` de **posição** (`local:i`), não pelo `id` do cargo próprio; sem exclusão de posição.
-9. `group-seeds.json` é cópia morta do seed de `groups.js`.
+9. `group-seeds.json` é cópia morta da semente (`servidor/telas-site/src/telas/grupos/semente.json`, antes em `groups.js`).
 10. Comentário de `operadoras-etapas.js` ("só neste aparelho") desatualizado: a chave sobe.
 
 ---
@@ -1222,7 +1223,7 @@ Legenda: `A ──id──▶ B` = A guarda o id de B (A depende de B). `──n
  │  subgrupo: startTime/    │        └─────────────┬─────────────┘
  │  endTime (não projetado) │                      │ NOME do PC
  └──────────┬───────────────┘                      ▼
-            └── lido por vendas-pdv/dados.js ──▶ PDV do Sistema Pralis (casado por NOME)
+            └── lido por vendas-pdv/dados.ts ──▶ PDV do Sistema Pralis (casado por NOME)
 
  SAÍDAS
  ┌───────────────────────────┐   ◀──grupoId (id)── Lançamentos de Despesas (servidor)
@@ -1822,7 +1823,7 @@ Campos: Empresa (leitura, da sessão), WhatsApp oficial da Gestão de Pessoas (o
 | `dist/compras/modulo.js` | Rotas/cartões do menu (`compras:<nome>`) e `CicluzCompras.abrir(nome)`. |
 | `dist/compras/cadastros.js` | MER - Fornecedores / DES - Fornecedores (cadastro único em etapas). `window.CicluzComprasCadastros`. |
 | `dist/compras/fornecedor.js` | Página pública do fornecedor (`rodada.html?t=<token>`), resposta da cotação. |
-| `dist/compras/clientes.js` | VND - Clientes. `window.CicluzComprasClientes`. |
+| ~~`dist/compras/clientes.js`~~ | Apagado em 14/12/2026: VND - Clientes está em React (`servidor/telas-site/src/telas/clientes/`), que publica `window.CicluzComprasClientes`. |
 | `dist/compras/contratos.js` | Etapa Contrato em blocos (fornecedor e cliente), modelos (tipos) de contrato, documento (imprimir/visualizar), Pastas de contratos (DES/MER/VND). `window.CicluzContratos`. |
 | `dist/compras/recorrencia.js` | Campo "Tipo de recorrência" + painel "Recorrência personalizada" do contrato (`window.CicluzComprasRecorrencia`). Só descreve. |
 | `dist/compras/telas-produto-lista.js` | Lista MER - Produtos. `window.CicluzComprasProdutos`. |
@@ -1837,7 +1838,6 @@ Campos: Empresa (leitura, da sessão), WhatsApp oficial da Gestão de Pessoas (o
 | `dist/compras/telas-recebimento.js` | MER - Pedidos a Receber (recebimento) e tela de estoque ("MER - Grupo Mercadorias") + Extrato. |
 | `dist/compras/telas-conferencia.js` | MER - Contagem de Estoque (conferência cega). |
 | `dist/compras/telas-cadastro.js` | MER - Catálogo e Preço-Base (catálogo fornecedor–produto, histórico, preço-base). |
-| `dist/compras/horario-funcionamento.js` | VND - Horário de Funcionamento (`cicluz-horarios-funcionamento-v2`). |
 | `dist/compras/convite-link.js` | "Enviar link de cadastro" (simulação; usado por VND - Clientes, RET - Patrimônios, colaborador). |
 | `dist/compras/campo-data.js` | Campo de data com calendário (`U.campoData`), ISO por dentro, DD/MM/AA na tela. |
 | `dist/contracts.js` | **Não é deste módulo**: é o *DES - Contrato de Trabalho* (colaborador), chave `cicluz-contratos-v1`. Citado aqui só para não confundir com contratos de fornecedor/cliente. |
@@ -2184,7 +2184,8 @@ Registro: `agendas[] { id 'ag-…', status ativa|encerrada, excecoes{}, criadaEm
 - Registros: `conferenciaAgendas[] { id 'ca-…', status, excecoes, filtro{ grupoId, subgrupoId, area, setor, localVenda, ranking[] }, responsavelId, inicio, hora, regra, termino, orientacao }`; `conferencias[] { id 'cf-…', agendaId, previsto, data, hora, status, responsavelId, itens[{ produtoId, saldoSistema, contado, recontado, recontar, motivo, historico }], contagemConcluidaEm, concluidaEm, aprovadorId, decididaEm, resultado{ faltas, sobras, liquido }, motivoRecusa }`.
 - Comentário: controle de conferência é decisão do Zé (04/11/2026), só no S2 (S1 pendente).
 
-### 4.12 VND - Clientes — `clientes.js` (Entradas › Vendas › Cadastros Geral)
+### 4.12 VND - Clientes — `servidor/telas-site/src/telas/clientes/` (React desde 14/12/2026; antes `dist/compras/clientes.js`) (Entradas › Vendas › Cadastros Geral)
+- Com login, os clientes moram no servidor (`/api/clientes`, P-71); sem login (revisão local), no documento. Regras (etapas, conferência, avisos) em `servidor/shared/src/clientes-regras.ts`, as mesmas do servidor: CPF/CNPJ repetidos são aceitos e nome + WhatsApp repetidos só avisam (P-71, 2 e 9), também sem login.
 - Dados em `cicluz-compras-v1.clientes`. Quatro modalidades no mesmo registro: PF/PJ × Simples/Completo (trocar não apaga nada; troca registrada em `historico[{ em, de, para }]`). Cliente **não é excluído**: a seta desativa/ativa. Um toque mostra os dados; dois toques editam. Botão "Enviar" = link de cadastro **simulado** (P-30): modelos oferecidos PF (pf-simples) e PJ (pj-completo); cadastro recebido pelo link entra `situacao: 'inativo'`, `statusCadastro: 'recebido'`, `origem: 'link-teste'`.
 - Colunas: Cliente, Tipo de cliente, WhatsApp, E-mail, Situação (Ativo/Inativo/Recebido).
 - Regras de tela: PJ cadastrado por dentro é **sempre em etapas** (mesmo o antigo "Simples"); PF nova é página única.
@@ -2209,13 +2210,13 @@ Chaves do registro: `{ id 'cl-…', tipoPessoa fisica|juridica, cadastro simples
 - Documento só é gerado completo (`D.faltasDoContrato`): "Tem contrato?" marcado, nome/razão e documento da outra parte, empresa contratante/contratada, ≥ 1 atividade incluída, início da vigência, campos adicionais obrigatórios. Título: "Contrato de prestação de serviços" (fornecedor Serviço) ou "Contrato de fornecimento".
 - **Pastas de contratos** (só leitura, sem cópia): DES - Contratos Fornecedores (fornecedores com contrato de Serviço ou sem categoria), MER - Contratos Fornecedores (Produto ou sem categoria), VND - Contratos Clientes (`temDocumento`). Linha "Completo"/"Incompleto".
 
-### 4.14 VND - Horário de Funcionamento — `horario-funcionamento.js`
-- Chave `cicluz-horarios-funcionamento-v2` `{ version: 2, convertidoDaV1Em?, itens[] }`; v1 (um nome com dias e horas) convertida uma vez (cada horário vira uma faixa; sigla tirada do nome); v1 mantida. **Só neste aparelho** (não sincroniza). Horário **não é excluído**: só ativa/desativa.
+### 4.14 VND - Horário de Funcionamento — `servidor/telas-site/src/telas/horario-funcionamento/` (React desde 12/12/2026; antes `dist/compras/horario-funcionamento.js`)
+- Chave `cicluz-horarios-funcionamento-v2` `{ version: 2, convertidoDaV1Em?, itens[] }`; v1 (um nome com dias e horas) convertida uma vez (cada horário vira uma faixa; sigla tirada do nome); v1 mantida. Gravada no aparelho e sincronizada desde 29/11/2026 (P-64). Horário **não é excluído**: só ativa/desativa.
 - Item: `{ id 'hf-…', nome, identidade{ modo: sigla|icone, sigla (≤ 3 caracteres visíveis, maiúsculas), icone (id) }, faixas[{ id 'fx-…', dias[], abre 'HH:MM', fecha 'HH:MM' }], ativo, criadoEm }`.
 - Campos: **Nome do horário \*** (≥ 2, ≤ 60, único sem acento/caixa), **Identificador** (painel "3 caracteres" — nasce do nome e acompanha até ser digitado — ou "Ícone": relógio, ícones da padaria, ícones importados; guarda só o id), Situação do horário; cada **Faixa N**: **Dias \*** (Seg, Ter, Qua, Qui, Sex, Sáb, Dom, Feriado; chave = dia JS `0`=domingo … `6`, ou `"feriado"`), **Abre às \***, **Fecha às \*** (HH:MM, diferentes; fechar antes de abrir = dia seguinte); "Adicionar faixa", "Remover faixa".
 - Regra: duas faixas do mesmo horário **não podem se cruzar** no mesmo dia (domingo à noite entra na segunda; feriado é linha à parte). Mesmo dia em duas faixas é permitido (ex.: fechar no almoço).
 - Exibição: dias seguidos (3+) viram "Seg a Sex"; feriado por último.
-- **Pendente P-49**: qual horário vence quando dois horários ativos valem no mesmo dia. Nenhuma outra tela usa o horário hoje (busca: só `modulo.js` e o próprio arquivo).
+- **Pendente P-49**: qual horário vence quando dois horários ativos valem no mesmo dia. Quem lê a ponte `window.CicluzHorarioFuncionamento`: `compras/modulo.js` (abrir), `telas-site/src/telas/grupos/` (subgrupo de VND - Grupos de Vendas: escolha, selo, cartões das faixas, "Novo horário"), `caixa/dados.js` (Abertura de Caixa), `compras/horarios-dos-caixas.js` (cria e nomeia os horários `hf-caixa-*`) e Vendas dos PDVs.
 
 ### 4.15 Outros
 - **Ficha do fornecedor** (impressão/envio): só o que está no cadastro; "não é contrato nem documento assinado".
@@ -2292,8 +2293,9 @@ Chaves do registro: `{ id 'cl-…', tipoPessoa fisica|juridica, cadastro simples
 | VND - Fechamentos de Caixa (Entradas › Relatórios) | `dist/caixa/fechamentos*.js` | **NÃO** — demonstração | idem |
 | VND - Gerência de Caixas | `dist/caixa/gerencia*.js` | **NÃO** — demonstração | idem; **sem cartão no menu hoje** (ver §3.9) |
 | CNT - Tesouraria (Transferências, Nova transferência, Contas e saldos) | `dist/caixa/tesouraria*.js` | **NÃO** — demonstração | idem; **sem cartão no menu hoje** (ver §3.10) |
-| VND - Vendas dos PDVs (Entradas › API) | `dist/vendas-pdv/*.js` | Só leitura ao vivo | API `/api/vendas-pdv*` → repassa ao Sistema Pralis (S1) `/api/s2/vendas*`; o S2 **não guarda venda** |
-| VND - Vendas / Sistema comandas (Entradas › API) | `dist/comandas-creare/*.js` | Só leitura ao vivo | API `/api/comandas-creare*` → S1 `/api/s2/comandas*`; não guarda |
+| VND - Vendas dos PDVs (Entradas › API) | `servidor/telas-site/src/telas/vendas-pdv/` (React, 12/12/2026) | Só leitura ao vivo | API `/api/vendas-pdv*` → repassa ao Sistema Pralis (S1) `/api/s2/vendas*`; o S2 **não guarda venda** |
+| VND - Vendas / Sistema comandas (Entradas › API) | `servidor/telas-site/src/telas/comandas-creare/` (React, 12/12/2026) | Só leitura ao vivo | API `/api/comandas-creare*` → S1 `/api/s2/comandas*`; não guarda |
+| VND - API Cartões TNP / HORA / LI (Entradas › API) | `servidor/telas-site/src/telas/cartao-api/` (React, 12/12/2026) | Só leitura ao vivo (+ exportar CSV no aparelho) | API `/api/cartoes*` → painel Stone de cada negócio; não guarda |
 | Open Finance · Caixa TNP (Resultados › API) | `dist/extrato-tnp/*.js` | Só leitura (+ exportar CSV no aparelho) | API `/api/extrato-tnp*` → coletor Pluggy `/api/v1/extrato`; não guarda |
 | Consulta CNPJ/CEP (apoio de cadastro) | `dist/consultas-publicas.js` | Só leitura | BrasilAPI direto do navegador (não passa pelo servidor do CICLUZ) |
 
@@ -2781,7 +2783,7 @@ autor, hora); tabela "Ajustes registrados (imutáveis)". Corrigir = novo ajuste.
 ---
 
 ### 3.11 VND - Vendas dos PDVs (Entradas › API)
-**Arquivos:** `dist/vendas-pdv/dados.js`, `filtros.js`, `popup.js`, `tela.js`. Servidor:
+**Arquivos:** `servidor/telas-site/src/telas/vendas-pdv/` (React desde 12/12/2026: `VendasTela.tsx`, `Filtros.tsx`, `Detalhe.tsx`, `Popup.tsx`, `dados.ts`, `regras.ts`; antes `dist/vendas-pdv/*.js`, removidos; o `vendas-pdv.css` fica). Servidor:
 `servidor/api/src/vendas-pdv/{controller,service,cliente}.ts`, contrato `servidor/shared/src/vendas-pdv.ts`.
 **Leitura ao vivo** do Sistema Pralis (S1), que recebe o robô do CREARE; S2 não guarda. Lê sozinha **a cada 60 s** com a tela
 à vista; botão **Sincronizar**.
@@ -2810,7 +2812,7 @@ categoriaFechamentoCaixa, total, quantidade}]`.
 ---
 
 ### 3.12 VND - Vendas / Sistema comandas (Entradas › API)
-**Arquivos:** `dist/comandas-creare/dados.js`, `tela.js`, `detalhe.js`. Servidor `servidor/api/src/comandas-creare/*`.
+**Arquivos:** `servidor/telas-site/src/telas/comandas-creare/` (React desde 12/12/2026: `ComandasTela.tsx`, `Detalhe.tsx`, `regras.ts`; antes `dist/comandas-creare/`, removida). Servidor `servidor/api/src/comandas-creare/*`.
 **Leitura ao vivo** do S1 (`/api/s2/comandas*`), mesmo token/URL das vendas; S2 não guarda. **Só administrador** (e empresa
 da loja). Lê a cada 60 s (não redesenha com o detalhe aberto). Aviso se o retrato do robô tem **mais de 5 min**.
 **Abas:** Abertas · Fechadas · Status 4 (com contador). **Indicadores ("Agora"):** Abertas agora (puxadas, contas),
@@ -2881,7 +2883,7 @@ serve ao cadastro de fornecedor (credor dos lançamentos). Testes: `tests/consul
 | Fechamento ↔ retorno final | `fechamento.retornoId` | sim | `modulo.js` |
 | Caixa ↔ maquininha | texto da maquininha escolhida de uma lista fixa de 2 itens no código | **não** liga a Operadoras | `abertura.js` |
 | Maquininha/operadora ↔ bandeira ↔ taxa | no cadastro (fora do Caixa): `operadoras[].fees.brands[<bandeiraId>]` = regras de vigência com `expenseId` (grupo DES por **id**) e `accountGroup` (conta por **nome**) | bandeira e grupo DES por id; conta por nome | `cicluz-financial-hierarchy-v1` → `fin_taxas` (`financeiro.leitura.ts`); **nenhuma tela de dinheiro usa as taxas** |
-| Bandeira ↔ tipo de venda | `bandeiras[].saleTypeId` = id do tipo de venda (obrigatório; projeção recusa se sumir) | sim | `groups.js`, `financeiro.leitura.ts` |
+| Bandeira ↔ tipo de venda | `bandeiras[].saleTypeId` = id do tipo de venda (obrigatório; projeção recusa se sumir) | sim | `telas-site/src/telas/grupos/`, `financeiro.leitura.ts` |
 | Venda (S1) ↔ PDV / forma de pagamento / turno | ids **do S1** (`pdvId`, `formaPagamentoId`, `turnoId`); `categoriaFechamentoCaixa` na forma | ids do S1, não do CICLUZ | `vendas-pdv.ts` |
 | Venda (S1) ↔ Tipo de Venda / Bandeira do CICLUZ | **não existe** ligação | — | inexistente |
 | Grupo de Vendas (subgrupo) ↔ computador ↔ PDV do S1 | subgrupo VND com `computerId` (id) + `startTime`/`endTime`; computador → PDV do S1 pelo **NOME** do equipamento (ex.: "...-CXPDV-n"), em maiúsculas | id dentro do CICLUZ; **nome** entre sistemas | `vendas-pdv/dados.js` `gruposDeVendas()` |

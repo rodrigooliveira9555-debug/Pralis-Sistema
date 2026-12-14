@@ -146,74 +146,111 @@
   }
 
   /*
-   * Dado de saúde (DP bloco 02, decisão do Marco de 08/12/2026): exames, ASO, atestado e CID só para quem a conta libera.
-   * Grava como ajuste da pessoa em PUT /usuarios/:id/acessos (a API troca o mapa inteiro de ajustes, então manda os outros
-   * como vieram). Só aparece para quem monta permissões e já tem a de saúde (ninguém libera o que não tem).
+   * Liberações por pessoa (gravadas como ajuste da pessoa em PUT /usuarios/:id/acessos; a API troca o mapa inteiro de ajustes,
+   * então manda os outros como vieram). Uma peça só para as três:
+   * - Dado de saúde (DP bloco 02, Marco 08/12/2026): exames, ASO, atestado e CID. Aparece para quem monta permissões e já tem a de
+   *   saúde (ninguém libera o que não tem).
+   * - Dados pessoais de clientes e de fornecedores (Rodrigo, 13/12/2026: "Quem tem acesso a cadastra, e depois o acesso à
+   *   informação só com o administrador autorizando."): aparece só para o administrador (o servidor também recusa outro autor).
    */
   const SAUDE = 'dp_saude_visualizar';
-  // Cargos MARCADOS no diálogo (não os salvos) que dão saúde: a tela mostra o que vai valer ao salvar.
-  const cargosComSaude = (ids) => [...ids].map((id) => estado.cargos.find((c) => c.id === id))
-    .filter((c) => c && c.ativo && (c.permissoes || []).includes(SAUDE)).map((c) => c.nome);
-  // Ajuste que fica na conta; sem escolha aqui, o que a conta já tem. "Não vê" grava sempre o bloqueio (se um cargo ganhar saúde
-  // depois, ou se a troca de cargo falhar, a pessoa continua sem ver); "Vê" só vira ajuste quando nenhum cargo marcado dá saúde.
-  function ajusteDaSaude(saude, cargos) {
-    if (saude.escolha === null) return saude.excecoes[SAUDE];
-    if (!saude.escolha) return false;
-    return cargosComSaude(cargos).length > 0 ? undefined : true;
+  const LIBERACOES = [
+    {
+      chave: SAUDE,
+      titulo: 'Dado de saúde',
+      dica: 'Exames, ASO, atestado e CID (LGPD art. 11). Só para quem faz o DP. Cada leitura fica registrada.',
+      pode: (perfil) => perfil.tem('permissoes_gerenciar') && perfil.tem(SAUDE),
+    },
+    {
+      chave: 'clientes_dados_pessoais',
+      titulo: 'Dados pessoais dos clientes',
+      dica: 'CPF, WhatsApp, e-mail, razão social e dados do responsável. Quem cadastra digita, mas só vê depois de gravado quem o administrador liberar.',
+      pode: (perfil) => perfil.papel === 'administrador',
+    },
+    {
+      chave: 'fornecedores_dados_pessoais',
+      titulo: 'Dados pessoais dos fornecedores',
+      dica: 'CPF, WhatsApp, e-mail e dados do responsável. Só passa a valer quando os fornecedores forem gravados no servidor.',
+      pode: (perfil) => perfil.papel === 'administrador',
+    },
+  ];
+  // Cargos MARCADOS no diálogo (não os salvos) que dão a chave: a tela mostra o que vai valer ao salvar.
+  const cargosCom = (chave, ids) => [...ids].map((id) => estado.cargos.find((c) => c.id === id))
+    .filter((c) => c && c.ativo && (c.permissoes || []).includes(chave)).map((c) => c.nome);
+  // Ajuste que fica na conta; sem escolha aqui, o que a conta já tem. "Não vê" grava sempre o bloqueio (se um cargo ganhar a chave
+  // depois, ou se a troca de cargo falhar, a pessoa continua sem ver); "Vê" só vira ajuste quando nenhum cargo marcado a dá.
+  function ajusteDe(lib, ajustes, cargos) {
+    const escolha = ajustes.escolhas[lib.chave];
+    if (escolha === undefined) return ajustes.excecoes[lib.chave];
+    if (!escolha) return false;
+    return cargosCom(lib.chave, cargos).length > 0 ? undefined : true;
   }
   // O que vale ao salvar: o ajuste da pessoa vence o cargo.
-  function saudeQueVale(saude, cargos) {
-    const ajuste = ajusteDaSaude(saude, cargos);
-    return ajuste === undefined ? cargosComSaude(cargos).length > 0 : ajuste;
+  function valeAoSalvar(lib, ajustes, cargos) {
+    const ajuste = ajusteDe(lib, ajustes, cargos);
+    return ajuste === undefined ? cargosCom(lib.chave, cargos).length > 0 : ajuste;
   }
-  function textoDaOrigem(saude, cargos) {
-    const nomes = cargosComSaude(cargos);
+  function textoDaOrigem(lib, ajustes, cargos) {
+    const nomes = cargosCom(lib.chave, cargos);
     const cargo = (nomes.length > 1 ? 'os cargos ' : 'o cargo ') + nomes.join(', ');
-    const ajuste = ajusteDaSaude(saude, cargos);
+    const ajuste = ajusteDe(lib, ajustes, cargos);
     if (ajuste === false) return nomes.length ? 'Bloqueado nesta conta, mesmo com ' + cargo + '.' : 'Bloqueado nesta conta.';
     if (ajuste === true) return 'Liberado nesta conta.';
     return nomes.length ? (nomes.length > 1 ? 'Vem dos cargos ' : 'Vem do cargo ') + nomes.join(', ') + '.' : '';
   }
 
-  /** Grupo "Dado de saúde": chips com o que vai valer e a linha de onde vem; atualizar() redesenha quando os cargos mudam. */
-  function blocoSaude(u, saude, cargos) {
-    const corpo = U.el('div', 'acessos-saude');
-    corpo.setAttribute('aria-live', 'polite');
-    const bloco = { no: A.grupo('Dado de saúde', corpo, 'Exames, ASO, atestado e CID (LGPD art. 11). Só para quem faz o DP. Cada leitura fica registrada.'), atualizar() {} };
-    if (u.legado) {
-      corpo.append(U.nota('Conta de antes dos cargos: salve os cargos de acesso dela primeiro; depois esta opção aparece aqui.'));
-      return bloco;
-    }
-    corpo.append(U.nota('Carregando…'));
-    A.api('/usuarios/' + encodeURIComponent(u.id) + '/acessos').then((r) => {
-      saude.excecoes = r.excecoes || {};
-      saude.carregado = true;
-      const chips = U.chips([['nao', 'Não vê'], ['sim', 'Vê']], 'nao', (x) => { saude.escolha = x === 'sim'; bloco.atualizar(); });
-      const origem = U.el('small', 'profiles-note');
-      origem.setAttribute('aria-live', 'polite');
-      // Depois de carregar, só a linha de origem fala (os chips redesenhados não são lidos de novo a cada cargo).
-      corpo.removeAttribute('aria-live');
-      corpo.replaceChildren(chips, origem);
-      bloco.atualizar = () => {
-        chips.atualizar(saudeQueVale(saude, cargos) ? 'sim' : 'nao');
-        origem.textContent = textoDaOrigem(saude, cargos);
-        origem.hidden = !origem.textContent;
-      };
-      bloco.atualizar();
-    }, (falha) => {
-      const aviso = U.el('small', 'acessos-alerta', 'Não deu para ler o acesso a dado de saúde (' + A.mensagemErro(falha) + '). Feche e abra a conta de novo.');
-      aviso.setAttribute('role', 'status');
-      corpo.replaceChildren(aviso);
+  /**
+   * Grupos das liberações que o autor pode dar: chips com o que vai valer e a linha de onde vem; atualizar() redesenha quando os
+   * cargos mudam. Lê os ajustes da conta uma vez só para todos os grupos.
+   */
+  function blocosLiberacao(u, libs, ajustes, cargos) {
+    const blocos = libs.map((lib) => {
+      const corpo = U.el('div', 'acessos-saude');
+      corpo.setAttribute('aria-live', 'polite');
+      corpo.append(U.nota(u.legado ? 'Conta de antes dos cargos: salve os cargos de acesso dela primeiro; depois esta opção aparece aqui.' : 'Carregando…'));
+      return { lib, corpo, no: A.grupo(lib.titulo, corpo, lib.dica), atualizar() {} };
     });
-    return bloco;
+    const todos = { nos: blocos.map((b) => b.no), atualizar: () => blocos.forEach((b) => b.atualizar()) };
+    if (u.legado || !blocos.length) return todos;
+    A.api('/usuarios/' + encodeURIComponent(u.id) + '/acessos').then((r) => {
+      ajustes.excecoes = r.excecoes || {};
+      ajustes.carregado = true;
+      blocos.forEach((b) => {
+        const chips = U.chips([['nao', 'Não vê'], ['sim', 'Vê']], 'nao', (x) => { ajustes.escolhas[b.lib.chave] = x === 'sim'; b.atualizar(); });
+        const origem = U.el('small', 'profiles-note');
+        origem.setAttribute('aria-live', 'polite');
+        // Depois de carregar, só a linha de origem fala (os chips redesenhados não são lidos de novo a cada cargo).
+        b.corpo.removeAttribute('aria-live');
+        b.corpo.replaceChildren(chips, origem);
+        b.atualizar = () => {
+          chips.atualizar(valeAoSalvar(b.lib, ajustes, cargos) ? 'sim' : 'nao');
+          origem.textContent = textoDaOrigem(b.lib, ajustes, cargos);
+          origem.hidden = !origem.textContent;
+        };
+        b.atualizar();
+      });
+    }, (falha) => {
+      blocos.forEach((b) => {
+        const aviso = U.el('small', 'acessos-alerta', 'Não deu para ler o acesso de "' + b.lib.titulo + '" (' + A.mensagemErro(falha) + '). Feche e abra a conta de novo.');
+        aviso.setAttribute('role', 'status');
+        b.corpo.replaceChildren(aviso);
+      });
+    });
+    return todos;
   }
 
-  /** Mapa inteiro de ajustes a gravar (a API troca todos): os outros como vieram, o da saúde como ficou. */
-  function excecoesComSaude(saude, cargos) {
-    const excecoes = { ...saude.excecoes };
-    const ajuste = ajusteDaSaude(saude, cargos);
-    if (ajuste === undefined) delete excecoes[SAUDE];
-    else excecoes[SAUDE] = ajuste;
+  /** Alguma liberação mudou em relação ao que a conta já tem? */
+  const liberacaoMudou = (libs, ajustes, cargos) => ajustes.carregado
+    && libs.some((lib) => ajustes.escolhas[lib.chave] !== undefined && ajusteDe(lib, ajustes, cargos) !== ajustes.excecoes[lib.chave]);
+
+  /** Mapa inteiro de ajustes a gravar (a API troca todos): os outros como vieram, os das liberações como ficaram. */
+  function excecoesComLiberacoes(libs, ajustes, cargos) {
+    const excecoes = { ...ajustes.excecoes };
+    libs.forEach((lib) => {
+      const ajuste = ajusteDe(lib, ajustes, cargos);
+      if (ajuste === undefined) delete excecoes[lib.chave];
+      else excecoes[lib.chave] = ajuste;
+    });
     return excecoes;
   }
 
@@ -242,9 +279,10 @@
       if (caixa) v.cargos.add(caixa.id);
     }
     // escolha null = não mexeu no grupo; vale o que a conta e os cargos marcados dão.
-    const saude = { carregado: false, escolha: null, excecoes: {} };
-    let saudeUI = null;
-    const podeDarSaude = !!u && !eu && perfil.tem('permissoes_gerenciar') && perfil.tem(SAUDE);
+    const ajustes = { carregado: false, escolhas: {}, excecoes: {} };
+    let liberacoesUI = null;
+    // Liberações que este autor pode dar nesta conta (nunca na própria).
+    const libs = u && !eu ? LIBERACOES.filter((lib) => lib.pode(perfil)) : [];
     const donoDoPosto = () => estado.usuarios.find((x) => x.posto && x.posto.pdv === v.posto.pdv && x.posto.turno === v.posto.turno && (!u || x.id !== u.id));
     A.dialogoApi({
       titulo: u ? 'Editar ' + u.nome : 'Cadastro usuário',
@@ -282,12 +320,12 @@
         const dicaCargos = u && u.legado
           ? 'Conta de antes dos cargos: hoje tem o acesso de antes. Ao salvar com cargo, passa a valer só o que o cargo libera.'
           : 'Sem cargo, a conta entra mas não acessa nada. Pode escolher mais de um.';
-        const blocoCargos = A.grupo('Cargos de acesso', escolhaCargos(v.cargos, () => { if (saudeUI) saudeUI.atualizar(); }), dicaCargos);
+        const blocoCargos = A.grupo('Cargos de acesso', escolhaCargos(v.cargos, () => { if (liberacoesUI) liberacoesUI.atualizar(); }), dicaCargos);
         const notaAdmin = U.nota('Administrador tem todos os acessos; cargo não muda nada para ele.');
         grade.append(blocoCargos, notaAdmin);
-        saudeUI = podeDarSaude ? blocoSaude(u, saude, v.cargos) : null;
-        const grupoSaude = saudeUI && saudeUI.no;
-        if (grupoSaude) grade.append(grupoSaude);
+        liberacoesUI = libs.length ? blocosLiberacao(u, libs, ajustes, v.cargos) : null;
+        const gruposLiberacao = liberacoesUI ? liberacoesUI.nos : [];
+        grade.append(...gruposLiberacao);
         if (u && !eu) {
           grade.append(A.grupo('Acesso ao sistema', U.chips([['sim', 'Entra no sistema'], ['nao', 'Sem acesso']], v.ativo ? 'sim' : 'nao', (x) => { v.ativo = x === 'sim'; }),
             'Sem acesso, a conta sai dos aparelhos na hora. Nada é apagado.'));
@@ -319,7 +357,7 @@
           dicaNome.hidden = v.tipo !== 'posto';
           blocoCargos.hidden = v.papel === 'administrador';
           notaAdmin.hidden = v.papel !== 'administrador';
-          if (grupoSaude) grupoSaude.hidden = v.papel === 'administrador' || v.tipo === 'posto';
+          gruposLiberacao.forEach((no) => { no.hidden = v.papel === 'administrador' || v.tipo === 'posto'; });
           conferirPosto();
         }
         ctx.nome.oninput = () => { delete ctx.nome.dataset.auto; };
@@ -350,14 +388,13 @@
         if (JSON.stringify(posto) !== JSON.stringify(u.posto)) mudou.posto = posto;
         if (v.papel !== 'administrador' && [...v.cargos].sort().join() !== u.cargos.map((c) => c.id).sort().join()) mudou.cargos = cargos;
         if (colaboradorId !== (u.colaboradorId || null)) mudou.colaboradorId = colaboradorId;
-        // A saúde grava antes do resto: se o servidor recusar, nada da conta muda.
-        const mudouSaude = podeDarSaude && saude.carregado && saude.escolha !== null && v.papel !== 'administrador' && v.tipo !== 'posto'
-          && ajusteDaSaude(saude, v.cargos) !== saude.excecoes[SAUDE];
-        const gravarSaude = () => (mudouSaude
-          ? A.api('/usuarios/' + encodeURIComponent(u.id) + '/acessos', { metodo: 'PUT', corpo: { excecoes: excecoesComSaude(saude, v.cargos) } })
+        // As liberações gravam antes do resto: se o servidor recusar, nada da conta muda.
+        const mudouLiberacao = v.papel !== 'administrador' && v.tipo !== 'posto' && liberacaoMudou(libs, ajustes, v.cargos);
+        const gravarLiberacoes = () => (mudouLiberacao
+          ? A.api('/usuarios/' + encodeURIComponent(u.id) + '/acessos', { metodo: 'PUT', corpo: { excecoes: excecoesComLiberacoes(libs, ajustes, v.cargos) } })
           : Promise.resolve());
-        if (!Object.keys(mudou).length) return mudouSaude ? gravarSaude().then(() => ({ nome: u.nome })) : Promise.resolve(null);
-        return gravarSaude().then(() => gravar(() => A.api('/usuarios/' + encodeURIComponent(u.id), { metodo: 'PATCH', corpo: mudou })));
+        if (!Object.keys(mudou).length) return mudouLiberacao ? gravarLiberacoes().then(() => ({ nome: u.nome })) : Promise.resolve(null);
+        return gravarLiberacoes().then(() => gravar(() => A.api('/usuarios/' + encodeURIComponent(u.id), { metodo: 'PATCH', corpo: mudou })));
       },
       aoSalvar: (salvo) => {
         if (salvo) U.avisar(u ? 'Conta de ' + salvo.nome + ' atualizada.' : salvo.nome + ' já pode entrar no sistema.');

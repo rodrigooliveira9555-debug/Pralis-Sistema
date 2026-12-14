@@ -76,7 +76,7 @@ describe("cargosLigados: os cargos com posto no setor ou nos lugares do produto,
     { chave: "local:0", cargoId: "c-cozinheiro", nome: "Cozinheiro", nivel: "intermediario" },
     { chave: "local:1", cargoId: "c-chef", nome: "Chef de Cozinha", nivel: "avancado" },
     { chave: "ref:3", cargoId: "ref:3", nome: "Caixa", nivel: null },
-    // Linha de antes da 0079 (sem o id): o de referência é achado pela chave.
+    // Linha de antes da 0080 (sem o id): o de referência é achado pela chave.
     { chave: "ref:7", cargoId: null, nome: "Padeiro", nivel: "iniciante" }
   ];
   const postos: QuemExecuta.PostoLigado[] = [

@@ -1,5 +1,8 @@
 # Processo de alterações de interface
 
+## Matriz — Lançamentos no padrão de referência (14/12/2026, Rodrigo)
+Telas afetadas: Nova Mercadoria, Nova Despesa, Nova Retirada (dist/lancamentos/lancamentos.js) e Nova Transferência (dist/transferencias/transferencias.js), pelas mesmas peças (calculadora, quadroAnexar, padrao). CSS: um bloco no fim de dist/compras/compras.css; saiu o teclado antigo e as linhas de retorno antigas. Efeito fora delas: as linhas de todo quadro do padrão passam a ter o canto redondo comum (corrige o fio apagado no canto, no escuro). Não afetadas: as outras janelas com transferencia-tela (Caixa, Agenda, Perfis, Feriados, Horários, Design System), que seguem com as peças antigas. Conferir: tests/lancamentos-telas.mjs (320/390/1024, claro e escuro), compras-telas, grupos-telas, agenda-telas, menu-rapido-atalhos. Regra completa no topo do DESIGN_SYSTEM.md.
+
 ## Matriz — módulo Compras (04/11/2026)
 Novas estruturas: compras-agendamento, compras-solicitacao, compras-cotacao, compras-pedidos, compras-conferencias, compras-estoque, compras-cadastro, compras-fornecedores e compras-produtos, mais rodada.html (fora do shell). Conferir as 9 telas em 320/390/1024px e dois temas (npm run test:telas) e as estruturas antigas (tests/footer-toolbar.py). Alteração compartilhada nesta etapa: altura e conteúdo dos diálogos adaptados pelo shell (people-header-pilot.css); conferir diálogos de Ficha de Cargos, Produtos e Cotação no desktop e no celular.
 ## Matriz — ícones das linhas e ações Editar/Excluir (04/11/2026)

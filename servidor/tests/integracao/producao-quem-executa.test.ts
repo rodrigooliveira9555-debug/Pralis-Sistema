@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type * as Conexao from "../../api/src/banco/conexao.ts";
 import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
 
-// Ficha do Produto, Bloco E (0079): o nível profissional do cargo vai para a tabela, com o id que os postos usam, e a lista das fichas
+// Ficha do Produto, Bloco E (0080): o nível profissional do cargo vai para a tabela, com o id que os postos usam, e a lista das fichas
 // técnicas devolve os cargos ligados a cada produto fabricado (posto do DP no setor responsável ou nos lugares dele). Dados fictícios.
 let app: FastifyInstance;
 let pool: typeof Conexao.pool;

@@ -136,6 +136,14 @@ describe("contas da ficha técnica: a mesma conta do site antigo", () => {
   });
 });
 
+describe("peso de cada unidade do ingrediente (P-92, chamada de 11/12/2026)", () => {
+  it("o ovo de 50 g entra no peso; o conteúdo em gramas continua valendo antes; sem os dois, falta o peso", () => {
+    const ovo = { id: "ovo", nome: "OVO", base: false, unidade: "UN", quantidadeIndividual: 360, unidadeIndividual: "UN", pesoUnidadeG: 50 };
+    expect(FT.gramasDoItem({ quantidade: 4, unidade: "UN" }, ovo)).toBe(200);
+    expect(FT.gramasDoItem({ quantidade: 2, unidade: "UN" }, { ...ovo, quantidadeIndividual: 60, unidadeIndividual: "G" })).toBe(120);
+    expect(FT.gramasDoItem({ quantidade: 2, unidade: "UN" }, { ...ovo, pesoUnidadeG: null })).toBeNull();
+  });
+});
 describe("contas da ficha técnica: o que muda de propósito (plano, seção 5.2)", () => {
   it("valor de venda = custo × (1 + margem do produto, senão a do grupo), para cima no passo da loja; sem o + R$ 0,01", () => {
     expect(FT.valorDeVenda(3.12, 0.6, 0.3, 5)).toBe(5); // 4,992 → 5,00

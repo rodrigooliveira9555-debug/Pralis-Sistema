@@ -41,7 +41,7 @@ function linhaCargo(cargo: CargoTela, chave: string, origem: "referencia" | "loc
     modoIdentidade: texto(cargo["identityMode"]),
     sigla: texto(cargo["sigla"]),
     cor: texto(cargo["color"]),
-    // Nível profissional (Bloco E1, 0079): fora da escala vira vazio aqui; o documento guarda o que veio.
+    // Nível profissional (Bloco E1, 0080): fora da escala vira vazio aqui; o documento guarda o que veio.
     nivel: QuemExecuta.nivelProfissional(cargo["nivel"]),
     // O id que postos e pessoas guardam (montarCargos do site: o id próprio do cadastrado ou a chave).
     cargoId: (origem === "local" ? texto(cargo["id"]) : null) ?? chave

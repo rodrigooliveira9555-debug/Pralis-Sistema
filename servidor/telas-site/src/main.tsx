@@ -1,4 +1,5 @@
 import { montarChecklist } from "./montar.tsx";
+import { montarMotorDosCadastros, montarTelasDosGrupos } from "./telas/grupos/index.ts";
 import { ADMISSAO } from "./telas/admissao.ts";
 import { DESLIGAMENTO } from "./telas/desligamento/index.ts";
 import { montarPeriodo } from "./telas/periodo/index.tsx";
@@ -19,9 +20,21 @@ import { montarReajuste } from "./telas/reajuste/index.tsx";
 import { montarUniformes } from "./telas/uniformes/index.tsx";
 import { ligarAjudaDasTelas } from "./ajuda/botao.ts";
 import { montarPaineisOcorrencias } from "./telas/ocorrencias-painel/index.tsx";
+import { montarComandasCreare } from "./telas/comandas-creare/index.tsx";
+import { montarVendasPdv } from "./telas/vendas-pdv/index.tsx";
+import { montarCartaoApi } from "./telas/cartao-api/index.tsx";
+import { montarHorarioFuncionamento } from "./telas/horario-funcionamento/index.tsx";
+import { montarClientesServidor } from "./telas/clientes/servidor.ts";
+import { montarClientes } from "./telas/clientes/index.tsx";
 
 // Entrada do bundle dist/dp/react/telas-dp.js: monta as telas do DP já migradas para React, na ordem em que as views existiam
 // no site (o <script> fica no lugar dos arquivos antigos em dist/index.html). Tela nova migrada: acrescente aqui.
+// Motor dos cadastros (P-92 item 1, 12/12/2026): a hierarquia financeira (window.financialGroups, com as importações de uma vez só),
+// window.groupConfig e window.CicluzGruposVendas, antes no começo de dist/groups.js (carregado logo antes deste bundle). Vem primeiro:
+// as outras telas daqui e os scripts depois deste bundle leem o documento.
+montarMotorDosCadastros();
+// As telas dos grupos (antes dist/groups.js e dist/financeiro/operadoras-etapas.js): o menu chama showTiGroup(chave, título, ícone).
+montarTelasDosGrupos();
 // A Ficha de Cargos vinha antes (dist/job-profiles.js) e publica CicluzJobCards, lido pelas outras telas quando abrem.
 montarFichasDeCargos();
 // DES - Área / Setor (antes a tela dentro de dist/location-tree.js): o cartão do menu chama showConfig('area', seção).
@@ -61,3 +74,23 @@ montarUniformes();
 ligarAjudaDasTelas();
 // Painéis de DES - Ocorrências e DES - Tipos de Ocorrência (10/12/2026): as telas seguem em JS e chamam window.CicluzPaineisDp ao abrir.
 montarPaineisOcorrencias();
+// VND - API Vendas Comandas TNP / Sistema Compilart (Entradas › API, 12/12/2026): no lugar de dist/comandas-creare/; o menu chama
+// window.CicluzComandasCreare (cards e abrir) e a tela nasce na primeira abertura, na moldura de dist/compras/ui.js.
+montarComandasCreare();
+// VND - API Vendas Geral TNP / Sistema Criare (Entradas › API, 12/12/2026): no lugar de dist/vendas-pdv/*.js (o vendas-pdv.css fica). Publica
+// window.CicluzVendasPdv (cards e abrir), window.CicluzVendasPdvPopup (o popup que extrato-tnp/ chama) e
+// window.CicluzVendasPdvDados (lido por groups.js); a tela nasce na primeira abertura, na moldura de dist/compras/ui.js.
+montarVendasPdv();
+// VND - API Cartões TNP / HORA / LI (Stone, Entradas › API, 12/12/2026): no lugar de dist/cartao-api/*.js (o cartao-api.css fica). Publica
+// window.CicluzCartaoApi (cards e abrir); cada negócio nasce na primeira abertura, na moldura de dist/compras/ui.js.
+montarCartaoApi();
+// VND - Horário de Funcionamento (Entradas › Vendas › Cadastros Geral, 12/12/2026): no lugar de dist/compras/horario-funcionamento.js. Lê os
+// horários do aparelho ao carregar (e converte a v1 uma vez, como a antiga) e publica window.CicluzHorarioFuncionamento, que compras/modulo.js,
+// groups.js, caixa/dados.js, compras/horarios-dos-caixas.js e as Vendas dos PDVs chamam; a tela nasce na primeira abertura (dist/compras/ui.js).
+montarHorarioFuncionamento();
+// VND - Clientes no servidor (P-71, passo 2, 13/12/2026): window.CicluzClientesServidor, a única porta do site para /api/clientes (lida por
+// esta tela, por contratos.js e por acessos/empresa.js). Com login, os clientes moram no servidor; sem login, no documento, como antes.
+montarClientesServidor();
+// VND - Clientes (Entradas › Vendas › Cadastros Geral, 14/12/2026): no lugar de dist/compras/clientes.js. Publica window.CicluzComprasClientes
+// (abrir, MODELOS_LINK e abrirExterno), que compras/modulo.js e convite-link.js chamam; a tela nasce na primeira abertura (dist/compras/ui.js).
+montarClientes();

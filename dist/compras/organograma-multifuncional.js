@@ -582,6 +582,7 @@
         q.append(U.notaNaLinha(seletor, el('small', 'profiles-note', 'A lista vem de DES - Cargos C/Salários; cargo novo se cria lá.')), linha('Horário / Escala *', listaH), linhaVagas, linha('Contratação *', contratacao), linha('Forma de pagamento *', pagamentoBox), linha('Horas', contas));
         form.append(q, rodapeH, U.nota('Cada cargo tem um horário / escala. Para outro turno, vincule o cargo de novo com o outro horário.'));
         U.iconarLinhas(q);
+        U.rotuloNoCampo(form); U.topoDoCartao(form); // padrão do cadastro (Design System): nome dentro do quadro e cabeçalho de ponta a ponta
         if (posto) {
           const qx = el('fieldset', 'compras-fieldset'); qx.append(el('legend', null, 'Tirar deste lugar'));
           const lx = el('div', 'compras-campo'); lx.append(el('span', 'compras-rotulo', 'Tirar o cargo de ' + l.nome), U.botaoRemover('Tirar ' + nomeDoCargo(posto.cargoId) + ' de ' + l.nome, () => tirarPosto(l, posto, form.closest('dialog'))));
@@ -1121,6 +1122,7 @@
         });
         const avisos = el('div', 'org-contas'); avisos.setAttribute('role', 'status');
         form.append(q, qd, qh, qp, rodapeExc, avisos);
+        U.rotuloNoCampo(form); U.topoDoCartao(form); // padrão do cadastro (Design System): nome dentro do quadro e cabeçalho de ponta a ponta
         function pintar() {
           const esc = ESCALAS.find((e) => e[0] === st.escala); const n = esc ? esc[2] : 0; const doze = st.escala === '12x36';
           pintarDomingoFeriado();

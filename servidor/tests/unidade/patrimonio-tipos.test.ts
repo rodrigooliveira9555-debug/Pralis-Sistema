@@ -5,7 +5,22 @@ import { GRUPOS_ANEXO_A, TIPOS_INICIAIS, chaveDoNomeTipo, gruposDoPatrimonio, ti
 
 // RET - Tipos de Patrimônio (shared/src/patrimonio-tipos.ts). Estes casos moravam em tests/patrimonio-dominio.cjs, quando a regra era
 // do site antigo (dist/producao/patrimonio-dominio.js); a regra agora é do servidor (entrega 3 da migração, 09/12/2026).
-const sementeDosGrupos = readFileSync(fileURLToPath(new URL("../../../dist/groups.js", import.meta.url)), "utf8");
+// A semente dos grupos (antes embutida em dist/groups.js; desde a P-92 em servidor/telas-site/src/telas/grupos/semente.json).
+type NoDaSemente = { id: string; name: string; children?: NoDaSemente[] };
+const sementeDosGrupos = JSON.parse(
+  readFileSync(fileURLToPath(new URL("../../telas-site/src/telas/grupos/semente.json", import.meta.url)), "utf8"),
+) as Record<string, NoDaSemente[]>;
+const nomeNaSemente = (id: string): string | undefined => {
+  const busca = (nos: NoDaSemente[]): NoDaSemente | undefined => {
+    for (const n of nos) {
+      if (n.id === id) return n;
+      const f = busca(n.children || []);
+      if (f) return f;
+    }
+    return undefined;
+  };
+  return busca(Object.values(sementeDosGrupos).flat())?.name;
+};
 let n = 0;
 const novoId = () => `tipo-${++n}`;
 
@@ -24,9 +39,8 @@ describe("regras do tipo de patrimônio", () => {
     expect(GRUPOS_ANEXO_A).toHaveLength(14);
     expect(GRUPOS_ANEXO_A.filter(([, , usa]) => !usa).map(([id]) => id)).toEqual(["ret-g0s11", "ret-g0s12", "ret-g0s13"]);
     for (const [id, nome] of GRUPOS_ANEXO_A) {
-      const k = sementeDosGrupos.indexOf(`"id": "${id}",`);
-      const m = k < 0 ? null : sementeDosGrupos.slice(k).match(/"name": "([^"]+)"/);
-      expect(m?.[1] && chaveDoNomeTipo(m[1]), id).toBe(chaveDoNomeTipo(nome));
+      const n = nomeNaSemente(id);
+      expect(n && chaveDoNomeTipo(n), id).toBe(chaveDoNomeTipo(nome));
     }
     const tipos = GRUPOS_ANEXO_A.flatMap(([, , , t]) => t);
     expect(new Set(tipos.map(chaveDoNomeTipo)).size).toBe(tipos.length);

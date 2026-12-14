@@ -429,7 +429,8 @@ export async function editar(perfil: PerfilSessao, id: string, entradaComFicha: 
     promocoesAntes = Array.isArray(dadosAtuais["promocoes"]) ? (dadosAtuais["promocoes"] as ProdutoRegras.Promocao[]) : [];
     const gravado = await atualizarComVersao(tx, empresaId, id, entrada.versao, {
       ...c, ...origem,
-      ...(mudouPapel ? marcacoesPadrao({ origem: "fabricado", papelProducao: origem.papelProducao, precoVenda: null }) : {}),
+      // P-92: o vendido sai do papel novo (o base nunca é vendido); o "também base" (insumo) que a tela mandou vale.
+      ...(mudouPapel ? { ...marcacoesPadrao({ origem: "fabricado", papelProducao: origem.papelProducao, precoVenda: null }), ...(entrada.insumo !== undefined ? { insumo: entrada.insumo || origem.papelProducao === "base" } : {}) } : {}),
       ...(fabricado && prazoFicha !== undefined ? { prazoFicha } : {}),
       dados: { ...semHistorico(c.dados), vinculoManual: manual, ...(historicoNomes.length ? { historicoNomes } : {}) }, atualizadoPor: perfil.usuarioId
     });

@@ -126,6 +126,7 @@
     if (!telaA) {
       telaA = U.criarTela({ id: 'producao-agendamento', titulo: 'MER - Agenda de Produção', caminho: M.CAMINHO + 'MER - Agenda de Produção', icone: 'agenda', voltar: M.voltarProducao });
       U.atalho(telaA, 'Novo agendamento', 'M12 5v14M5 12h14', () => formularioAgenda(), { criar: true });
+      U.topoDoCartao(telaA.view); // cabeçalho e lista no padrão de referência do Design System (VND - Clientes, 13/12/2026)
       document.addEventListener('cicluz-producao-mudou', () => { if (telaA.view.classList.contains('show')) renderAgendas(); });
     }
     telaA.ativar();
@@ -134,12 +135,10 @@
 
   function renderAgendas() {
     const ativas = S.producao.dados.agendas.filter((a) => a.status === 'ativa').sort((a, b) => (a.janelaDe + a.inicio).localeCompare(b.janelaDe + b.inicio));
-    const topo = el('div', 'profiles-controls');
-    topo.append(U.nota('O pedido da loja para a produção, programado: produtos, janela de demanda (ex.: 06:00–08:00) e repetição. Na hora marcada, o pedido aparece em MER - Pedidos de Produção para conferir as quantidades e enviar.'));
-    const sec = U.secao('Agendamentos', ativas.length);
+    const sec = U.faixaDaLista(U.secao('Agendamentos'), { botoes: [U.botaoTitulo('Novo Agendamento', 'Novo agendamento', () => formularioAgenda())], quantidade: ativas.length, descricao: ativas.length + ' agendamento(s) ativo(s)' });
     const lista = el('div', 'compras-lista');
     if (!pediveis().length) lista.append(U.vazio('Nenhum produto com a Ficha do Produto.', 'Cadastre o produto fabricado em Saídas · Mercadorias → Cadastros Geral Produção → MER - Ficha do Produto.'));
-    else if (!ativas.length) lista.append(U.vazio('Nenhum agendamento.', 'Crie o primeiro com o "+".'));
+    else if (!ativas.length) lista.append(U.vazio('Nenhum agendamento.', 'Crie o primeiro com "Novo Agendamento".'));
     ativas.forEach((a) => {
       const box = el('div', 'compras-agenda');
       box.append(U.linhaLista({
@@ -156,7 +155,7 @@
       lista.append(box);
     });
     sec.append(lista);
-    telaA.body.replaceChildren(topo, sec);
+    telaA.body.replaceChildren(U.infoDaLista(sec, 'O pedido da loja para a produção, programado: produtos, janela de demanda (ex.: 06:00–08:00) e repetição. Na hora marcada, o pedido aparece em MER - Pedidos de Produção para conferir as quantidades e enviar.', 'producao-agenda'));
   }
 
   function acoesData(a, o) {
@@ -243,6 +242,7 @@
     if (!telaP) {
       telaP = U.criarTela({ id: 'producao-pedidos', titulo: 'MER - Pedidos de Produção', caminho: M.CAMINHO + 'MER - Pedidos de Produção', icone: 'lista', voltar: M.voltarProducao });
       U.atalho(telaP, 'Pedido extra', 'M12 5v14M5 12h14', () => pedidoExtra(), { criar: true });
+      U.topoDoCartao(telaP.view); // cabeçalho e cartão de botões no padrão de referência do Design System (13/12/2026)
       document.addEventListener('cicluz-producao-mudou', () => { if (telaP.view.classList.contains('show')) renderPedidos(); });
     }
     SV.processarAgendas();
@@ -267,8 +267,8 @@
 
   function renderPedidos() {
     const todos = S.producao.dados.pedidos;
-    const intro = U.nota('A loja pede para a produção por janela de demanda. Pedido agendado aparece em "Para fazer"; durante o dia, use o "+" para um pedido extra.');
-    const blocos = [intro];
+    const faixa = U.faixaDaLista(U.secao('Pedidos'), { botoes: [U.botaoTitulo('Pedido Extra', 'Pedido extra', () => pedidoExtra())] });
+    const blocos = [U.infoDaLista(faixa, 'A loja pede para a produção por janela de demanda. Pedido agendado aparece em "Para fazer"; durante o dia, use o "Pedido Extra".', 'producao-pedidos')];
     // Reposição pelo modo da Ficha (P-76): o automático sai sozinho; o semiautomático vira sugestão que espera o aval; o manual não sugere.
     SV.reporAutomatico();
     const sugestoes = SV.sugestoesReposicao();

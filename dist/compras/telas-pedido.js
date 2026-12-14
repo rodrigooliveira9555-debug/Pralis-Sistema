@@ -21,6 +21,7 @@
     if (!telaA) {
       telaA = U.criarTela({ id: 'compras-agendamento', titulo: 'MER - Agenda de Pedidos', caminho: CAMINHO + 'MER - Agenda de Pedidos', icone: 'agenda', voltar: M.voltarLancamentos });
       U.atalho(telaA, 'Novo agendamento', 'M12 5v14M5 12h14', () => formularioAgenda(), { criar: true });
+      U.topoDoCartao(telaA.view); // cabeçalho e lista no padrão do Design System (VND - Clientes)
     }
     telaA.ativar();
     renderAgendas();
@@ -28,14 +29,12 @@
 
   function renderAgendas() {
     const ativas = S.dados.agendas.filter((a) => a.status === 'ativa').sort((a, b) => a.inicio.localeCompare(b.inicio));
-    const topo = el('div', 'profiles-controls');
-    topo.append(U.nota('Escolha os produtos, a repetição e o responsável. Na data, ele faz o pedido em MER - Pedido de Compra.'));
-    const sec = U.secao('Agendamentos', ativas.length);
+    const sec = U.faixaDaLista(U.secao('Agendamentos'), { botoes: [U.botaoTitulo('Novo Agendamento', 'Novo agendamento', () => formularioAgenda())], quantidade: ativas.length, descricao: ativas.length + ' agendamento(s) ativo(s)' });
     const lista = el('div', 'compras-lista');
     if (!ativas.length) lista.append(U.vazio('Nenhum agendamento.', 'Crie o primeiro com "Novo agendamento".'));
     ativas.forEach((a) => lista.append(cartaoAgenda(a)));
     sec.append(lista);
-    telaA.body.replaceChildren(topo, sec);
+    telaA.body.replaceChildren(U.infoDaLista(sec, 'Escolha os produtos, a repetição e o responsável. Na data, ele faz o pedido em MER - Pedido de Compra.', 'agenda-pedidos'));
   }
 
   function cartaoAgenda(a) {
@@ -59,7 +58,7 @@
   }
 
   function acoesData(a, o) {
-    U.dialogo({
+    U.dialogo({ padrao: true,
       titulo: 'Pedido de ' + D.dataLonga(o.data) + ' às ' + o.hora,
       subtitulo: S.nomeGrupo(a.grupoId, a.subgrupoId),
       montar: (form) => {
@@ -92,7 +91,7 @@
     rep.onchange = () => { if (rep.value === 'personalizada') personalizada(); else { regra = { tipo: rep.value }; atualizaResumo(); } };
     function personalizada() {
       const base = regra.personalizada || { frequencia: 'semanal', intervalo: 1, diasSemana: [D.lerData(inicioInput.value || S.hojeIso()).getDay()] };
-      U.dialogo({
+      U.dialogo({ padrao: true,
         titulo: 'Repetição personalizada',
         montar: (f) => {
           const freq = seletor([['diaria', 'Diária'], ['semanal', 'Semanal'], ['mensal', 'Mensal'], ['anual', 'Anual']], base.frequencia);
@@ -140,7 +139,7 @@
   function formularioAgenda(a) {
     const marcados = new Set(a ? a.produtoIds : []);
     const filtro = { busca: '', area: '', setor: '', local: '', soMarcados: false };
-    U.dialogo({
+    U.dialogo({ padrao: true,
       titulo: a ? 'Editar agendamento' : 'Novo agendamento',
       largo: true,
       montar: (form) => {
@@ -180,11 +179,13 @@
         const recIni = entrada('time', a?.recebimentoInicio || '');
         const recFim = entrada('time', a?.recebimentoFim || '');
         let margem = a?.margemPct ?? 10;
-        const prazoCampo = campo('Tempo de resposta da cotação (horas)', prazo);
-        prazoCampo.append(prazoChips);
+        // Os prazos comuns em chips numa linha e o número de horas na linha de baixo (no padrão do cadastro o número não cabe ao lado dos chips).
+        const prazoCampo = el('div', 'compras-campo');
+        prazoCampo.append(el('span', 'compras-rotulo', 'Tempo de resposta da cotação'), prazoChips);
+        const prazoHoras = campo('Outro prazo (horas)', prazo);
         const margemCampo = el('div', 'compras-campo');
         margemCampo.append(el('span', 'compras-rotulo', 'Variação aceita na quantidade'), U.chips([[10, '10%'], [20, '20%'], [30, '30%'], [40, '40%']], margem, (v) => { margem = v; }));
-        s4.append(prazoCampo, campo('Recebemos das', recIni), campo('Até', recFim), margemCampo);
+        s4.append(prazoCampo, prazoHoras, campo('Recebemos das', recIni), campo('Até', recFim), margemCampo);
         // Produtos
         const s5 = sec('Produtos do agendamento');
         s5.classList.add('compras-fieldset-lista');
@@ -251,7 +252,7 @@
    * ===================================================================== */
   let telaS = null;
   function abrirSolicitacao() {
-    if (!telaS) telaS = U.criarTela({ id: 'compras-solicitacao', titulo: 'MER - Pedido de Compra', caminho: CAMINHO + 'MER - Pedido de Compra', icone: 'lista', voltar: M.voltarLancamentos });
+    if (!telaS) { telaS = U.criarTela({ id: 'compras-solicitacao', titulo: 'MER - Pedido de Compra', caminho: CAMINHO + 'MER - Pedido de Compra', icone: 'lista', voltar: M.voltarLancamentos }); U.topoDoCartao(telaS.view); }
     SV.processarAgendas();
     telaS.ativar();
     renderSolicitacao();
@@ -260,8 +261,7 @@
   function renderSolicitacao() {
     const pend = S.dados.ocorrencias.filter((o) => o.situacao === 'aguardando_conferencia').sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
     const agendas = S.dados.agendas.filter((a) => a.status === 'ativa' && !pend.some((o) => o.agendaId === a.id));
-    const intro = U.nota('Os pedidos agendados que você executa. Na data, faça o pedido: ponha as quantidades e envie aos fornecedores.');
-    const s1 = U.secao('Para enviar', pend.length);
+    const s1 = U.faixaDaLista(U.secao('Para enviar'), { quantidade: pend.length, descricao: pend.length + ' pedido(s) para enviar' });
     const l1 = el('div', 'compras-lista');
     if (!pend.length) l1.append(U.vazio('Nada esperando você agora.', 'Para testar, gere um pedido em Lançamentos → MER - Agenda de Pedidos → próxima data → "Gerar o pedido agora".'));
     pend.forEach((o) => {
@@ -277,7 +277,7 @@
       l2.append(U.linhaLista({ icone: 'agenda', titulo: S.nomeGrupo(a.grupoId, a.subgrupoId), detalhe: a.produtoIds.length + ' produto(s) · ' + D.resumoRegra(a.regra, a.inicio) + ' · ' + S.responsavel(a.responsavelId), direita: el('small', 'profiles-note', prox ? 'Próximo ' + D.dataCurta(prox.data) + ' ' + prox.hora : 'Sem próximas datas') }));
     });
     s2.append(l2);
-    telaS.body.replaceChildren(intro, s1, s2);
+    telaS.body.replaceChildren(U.infoDaLista(s1, 'Os pedidos agendados que você executa. Na data, faça o pedido: ponha as quantidades e envie aos fornecedores.', 'pedido-compra'), s2);
   }
 
   function fazerPedido(o) {
@@ -289,7 +289,7 @@
     const forma = {}; // referência de compra escolhida por produto ("Comprar em")
     let busca = '';
     const noEstoque = (p) => { const f = D.formasDePedir(p).find((x) => x.unidade === forma[p.id]); return +((D.lerNumero(qtd[p.id]) || 0) * (f ? f.fator : 1)).toFixed(3); };
-    U.dialogo({
+    U.dialogo({ padrao: true,
       titulo: S.nomeGrupo(a.grupoId, a.subgrupoId),
       largo: true,
       montar: (form) => {

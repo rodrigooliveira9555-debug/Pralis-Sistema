@@ -193,7 +193,7 @@ export async function salvarAcessos(perfil: PerfilSessao, usuarioId: string, dad
   if (ehAdministrador(alvo)) throw conflito("O administrador já tem todos os acessos.", "ADMIN_HAS_ALL");
   // Liberar em conta de posto não valeria (resolverPermissoes tira): recusa para a tela não dizer que liberou.
   if (alvo.postoPdv !== null && NUNCA_EM_POSTO.some((chave) => dados.excecoes[chave] === true)) {
-    throw conflito("Conta de posto do caixa é usada por várias pessoas: não pode ver dado de saúde.", "POSTO_SEM_SAUDE");
+    throw conflito("Conta de posto do caixa é usada por várias pessoas: não pode ver dado de saúde nem dados pessoais de clientes e fornecedores.", "POSTO_SEM_SAUDE");
   }
   const acessos = await acessosDoUsuario(usuarioId);
   const antes = efetivasDe(alvo, acessos);

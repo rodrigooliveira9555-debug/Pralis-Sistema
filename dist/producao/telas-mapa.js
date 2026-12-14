@@ -36,6 +36,7 @@
   function abrirMapa(dia) {
     if (!telaM) {
       telaM = U.criarTela({ id: 'producao-mapa', titulo: 'MER - Mapa de Produção', caminho: M.CAMINHO + 'MER - Mapa de Produção', icone: 'mapa', voltar: M.voltarProducao });
+      U.topoDoCartao(telaM.view); // cabeçalho e cartão de cima no padrão de referência do Design System (13/12/2026)
       document.addEventListener('cicluz-producao-mudou', () => { if (telaM.view.classList.contains('show')) renderMapa(); });
     }
     estado.dia = typeof dia === 'string' ? dia : estado.dia || S.hojeIso();
@@ -117,7 +118,7 @@
     const falta = todas.filter((t) => !t.etapa.fim);
     const resumo = U.nota(ordensDia.size ? ordensDia.size + ' ordem(ns) · ' + falta.length + ' etapa(s) por fazer · tempo de equipe restante ' + D.minutos(falta.reduce((s, t) => s + (t.etapa.tempoEquipe || 0), 0)) : 'Nenhuma ordem de produção neste dia. As ordens nascem quando a loja envia um pedido.');
     const vis = estado.concluidas ? todas : todas.filter((t) => !t.etapa.fim);
-    const corpo = [topo, resumo];
+    const corpo = [U.faixaDaLista(U.secao(''), { botoes: [topo] }), resumo]; // dia, visão e concluídas no cartão colado no cabeçalho (padrão de referência, 13/12/2026)
     // Cronograma estimado (P-71 F6): o que fazer, em que ordem e com quem; a etapa espera o equipamento ficar livre.
     const cron = SV.cronogramaDoDia(estado.dia);
     if (cron.linhas.length) {
@@ -146,6 +147,7 @@
   function abrirAbastecimento() {
     if (!telaB) {
       telaB = U.criarTela({ id: 'producao-abastecimento', titulo: 'MER - Abastecimento', caminho: M.CAMINHO + 'MER - Abastecimento', icone: 'entrega', voltar: M.voltarProducao });
+      U.topoDoCartao(telaB.view); // cabeçalho e cartão de cima no padrão de referência do Design System (13/12/2026)
       document.addEventListener('cicluz-producao-mudou', () => { if (telaB.view.classList.contains('show')) renderAbastecimento(); });
     }
     telaB.ativar();
@@ -164,7 +166,7 @@
       ['Fechar: sobra e descarte', todos.filter((p) => p.status === 'abastecido' && !p.fechadoEm).sort(ord), (p) => botao('Fechar', () => fechar(p), 'btn'), 'Nada para fechar.'],
       ['Fechados', todos.filter((p) => p.fechadoEm).sort((a, b) => ord(b, a)).slice(0, 10), (p) => botao('Ver folha', () => folha(p)), 'Nenhum pedido fechado ainda.'],
     ];
-    const corpo = [U.nota('A produção entrega na loja. Com conferência, alguém confere a saída; em 2 etapas, outra pessoa confere a chegada. No fim da janela, registre sobra e descarte: a sobra de produto com estoque volta para o saldo.')];
+    const corpo = [U.infoDaLista(U.faixaDaLista(U.secao('Pedidos da produção')), 'A produção entrega na loja. Com conferência, alguém confere a saída; em 2 etapas, outra pessoa confere a chegada. No fim da janela, registre sobra e descarte: a sobra de produto com estoque volta para o saldo.', 'producao-abastecimento')];
     grupos.forEach(([t, lista, acao, vazio]) => {
       const sec = U.secao(t, lista.length);
       const box = el('div', 'compras-lista');

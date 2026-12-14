@@ -143,15 +143,15 @@ Legenda da situação: ✅ já existe · 🟡 em parte · 🔄 existe de outro j
 ### 2.7 Nível profissional e quem executa — Bloco E
 | # | Item | Hoje | O que fazer |
 | - | ---- | ---- | ----------- |
-| E1 | **Nível no cargo** (ajudante = iniciante, cozinheiro = intermediário, chef = avançado) | ✅ feito (0079) | Campo no cadastro de cargos. **Cadastro de cargos é do DP (Marco): alinhar com ele antes.** |
+| E1 | **Nível no cargo** (ajudante = iniciante, cozinheiro = intermediário, chef = avançado) | ✅ feito (0080) | Campo no cadastro de cargos. **Cadastro de cargos é do DP (Marco): alinhar com ele antes.** |
 | E2 | **Quem pode executar** = cargos ligados ao produto/setor (ficha do cargo, organograma) × nível ≥ mínimo da etapa | ✅ feito | Regra no shared; cronograma e custo de mão de obra passam a escolher o cargo por ela (sem cargo fixo na etapa). |
 | E3 | Custo de mão de obra sem cargo na etapa | 🟡 "Cargo para o custo" até a pergunta 8 | Definir qual salário vale (menor cargo apto? média?) — **pergunta 8**. |
 | E4 | Nível ajusta o tempo da etapa | ⬜ | **Pergunta 3 respondida (10/12): sim, o nível muda o tempo.** Falta o tamanho do ajuste (pergunta 3a); sem ele, não altera. |
 
-#### O que o Bloco E fez (11 e 13/12/2026, ramo `claude/ficha-bloco-e-nivel-cargo-a2a1ef`; decisão registrada na P-92)
+#### O que o Bloco E fez (11 e 13/12/2026, ramo `claude/ficha-bloco-e-nivel-cargo-a2a1ef`; decisão registrada na P-95)
 - **E1 feito** (proposta aprovada pelo Zé em 11/12 e pelo Marco em 13/12; SQL aprovado pelo Zé em 13/12): linha **"Nível profissional"** no
   cadastro do cargo, depois de "Categoria" (vazio = "Não se aplica"; os 5 de hoje), gravada na chave `nivel` do cargo (documento de sempre,
-  sem migração no aparelho). Migration **0079** (`cargos.nivel` com CHECK e `cargos.cargo_id` = o id que os postos do DP guardam, para ligar
+  sem migração no aparelho). Migration **0080** (`cargos.nivel` com CHECK e `cargos.cargo_id` = o id que os postos do DP guardam, para ligar
   por id); a projeção de cargos passou para a versão 2 e refaz a tabela na subida. A coluna "Nível" na lista de cargos não entrou (o Marco decide).
 - **Uma escala só:** `servidor/shared/src/producao/quem-executa.ts` (`NIVEIS_PROFISSIONAIS`, `NOMES_NIVEL_PROFISSIONAL`); a etapa da Ficha
   Técnica (`NIVEIS_ETAPA`) e o cadastro do cargo (pela cópia `dist/dp/cargos-regras.js`) leem dela. Saiu a lista `NIVEIS` do `dominio.js`.
@@ -274,7 +274,7 @@ Ordem do PDF: patrimônio → catálogo de processos → cadastro de produto →
 | B | **publicado** (10/12/2026). B1–B4 e B7 feitos; B5 e B6 feitos até onde a pergunta 5 deixa (ver 5.1) | ramo `claude/ficha-bloco-b-cadastro-faea45`, PR #291, migration 0066 |
 | C | **C1 publicada** (#304, 0072). **C2 (#306) e C3 feitas, PRs abertas**, para publicar juntas (Zé). Ver 5.4 | ramos `feat/ficha-bloco-c2` e `feat/ficha-bloco-c3` |
 | D | **D2, D3 e D4 feitos** (11/12/2026), PR aberta, falta publicar com o aval do Zé. **D1 aguarda** a combinação com o Bloco C (a C1 já está na `main`; a pergunta entra na tela da C2). Migration 0073; perguntas 10 a 15 (ver 5.2) | ramo `claude/ficha-bloco-d-cascata-3e025c` |
-| E | **feito, PR aberta** (13/12/2026). E1 (0079) e E2 feitos; E3 até onde a pergunta 8 deixa ("Cargo para o custo"); E4 aguarda a 3a; pergunta 7 anotada. Ver 2.7 e P-92 | ramo `claude/ficha-bloco-e-nivel-cargo-a2a1ef` |
+| E | **feito, PR aberta** (13/12/2026). E1 (0080) e E2 feitos; E3 até onde a pergunta 8 deixa ("Cargo para o custo"); E4 aguarda a 3a; pergunta 7 anotada. Ver 2.7 e P-92 | ramo `claude/ficha-bloco-e-nivel-cargo-a2a1ef` |
 
 ### 5.1 Bloco B — o que foi feito, o que foi decidido no caminho e o que fica aguardando (10/12/2026)
 **Feito:**

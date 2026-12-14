@@ -43,6 +43,7 @@ import { registrarRotasFichasTecnicas } from "./producao/fichas-tecnicas.control
 import { registrarRotasPatrimonio } from "./patrimonio/patrimonio.controller.ts";
 import { registrarRotasTiposPatrimonio } from "./patrimonio/tipos.controller.ts";
 import { registrarRotasProdutos } from "./produtos/produtos.controller.ts";
+import { registrarRotasClientes } from "./clientes/clientes.controller.ts";
 import { registrarRotasProdutoSaneante } from "./produtos/saneante.controller.ts";
 import { env, origensWebPermitidas } from "./env.ts";
 import { ErroDominio, proibido } from "./erros.ts";
@@ -168,6 +169,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await registrarRotasConsultas(app);
   await registrarRotasLancamentos(app);
   await registrarRotasProdutos(app);
+  await registrarRotasClientes(app);
   await registrarRotasProdutoSaneante(app);
   await registrarRotasPatrimonio(app);
   await registrarRotasTiposPatrimonio(app);

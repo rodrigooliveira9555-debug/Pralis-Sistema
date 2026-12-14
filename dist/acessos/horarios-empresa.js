@@ -125,7 +125,7 @@
     const doc = lerDoc(); const com = H.diasComHorario(doc);
     const ponta = U.pontaDaLista(com, com + ' de ' + H.DIAS.length + ' dias com horário');
     const sec = U.secao('Horários da semana', undefined, ponta);
-    sec.querySelector('.compras-secao-cab h3').replaceChildren(U.botaoTitulo('Editar Horários', 'Editar os horários da semana', () => editar('1')));
+    const faixa = U.faixaDaLista(U.secao(''), { botoes: [U.botaoTitulo('Editar Horários', 'Editar os horários da semana', () => editar('1'))] });
     const linhas = el('div', 'compras-lista compras-lista-grade'); U.arrastarParaRolar(linhas);
     const cabecalho = U.cabecalhoColunas('grade-horarios-empresa', [
       { chave: 'nome', rotulo: 'Dia' }, { chave: 'manha', rotulo: 'Manhã', ocultavel: true }, { chave: 'tarde', rotulo: 'Tarde', ocultavel: true }, { chave: 'func', rotulo: 'Funcionamento' },
@@ -140,10 +140,10 @@
     });
     sec.append(linhas);
     const vazio = com === 0 ? U.vazio('Nenhum horário definido.', 'Toque em "Editar Horários" e escolha, dia a dia, a hora de abrir e a de fechar de cada turno.') : null;
-    tela.body.replaceChildren(U.nota('Manhã, Tarde e Funcionamento de cada dia, de segunda a domingo, e o horário de feriado. Toque em um dia para editar; o botão Editar Horários abre a semana inteira.'), ...(vazio ? [vazio] : []), sec);
+    tela.body.replaceChildren(U.infoDaLista(faixa, 'Manhã, Tarde e Funcionamento de cada dia, de segunda a domingo, e o horário de feriado. Toque em um dia para editar; o botão Editar Horários abre a semana inteira.', 'acessos-horarios-empresa'), ...(vazio ? [vazio] : []), sec);
   }
   function abrir() {
-    if (!tela) tela = A.criarTela({ id: 'acessos-horarios-empresa', titulo: 'Horários Empresa', tela: 'horarios' });
+    if (!tela) { tela = A.criarTela({ id: 'acessos-horarios-empresa', titulo: 'Horários Empresa', tela: 'horarios' }); U.topoDoCartao(tela.view); } // padrão de referência do Design System (13/12/2026)
     tela.ativar();
     render();
   }

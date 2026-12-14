@@ -67,7 +67,7 @@
    * Botão do cabeçalho da lista (ao lado do botão de cadastro). modelos: [{ id, titulo }]; rotuloModelo: nome do campo de
    * escolha quando há mais de um modelo (ex.: "Tipo de cliente"); visualizar(id) abre a prévia do formulário.
    */
-  function botaoEnviar({ modelos, rotuloModelo = 'Modelo do cadastro', visualizar }) {
+  function botaoEnviar({ modelos, rotuloModelo = 'Modelo do cadastro', visualizar, emFolhas = false }) {
     const aviso = el('p', 'profiles-note'); aviso.setAttribute('role', 'status');
     const escolha = modelos.length > 1 ? seletor(modelos.map((m) => [m.id, m.titulo]), modelos[0].id) : null;
     const modelo = () => (escolha ? escolha.value : modelos[0].id);
@@ -84,8 +84,17 @@
     const acoes = el('div', 'compras-enviar-acoes');
     acoes.append(botao('Copiar link', copiar, 'btn secondary'), botao('Visualizar formulário', () => visualizar(modelo()), 'btn secondary'));
     return U.botaoEnviar({
-      dica: 'Enviar link de cadastro', campos: [...(escolha ? [campo(rotuloModelo, escolha)] : []), ...prazo.campos, mensagem.campo], depois: [acoes, aviso, el('small', 'profiles-note', AVISO)],
-      aoCanal: (canal) => { U.abrirFora(enderecoDoCanal(canal, gerarLink(modelo()).url, textoDoEnvio())); aviso.textContent = 'Link gerado.'; },
+      dica: 'Enviar link de cadastro', campos: [...(escolha ? [U.campoEmBarra(rotuloModelo, escolha)] : []), ...prazo.campos, ...mensagem.campos], depois: [acoes, aviso, el('small', 'profiles-note', AVISO)], // emFolhas: o Enviar abre em duas folhas (ui.js, enviarEmFolhas)
+      emFolhas,
+      aoCanal: (canal) => {
+        const url = gerarLink(modelo()).url; const audio = mensagem.audio();
+        if (!audio) { U.abrirFora(enderecoDoCanal(canal, url, textoDoEnvio())); aviso.textContent = 'Link gerado.'; return; }
+        // Com áudio (Rodrigo, 13/12/2026): tela de compartilhar do aparelho com o texto e o link; no computador, baixa o áudio e abre o canal.
+        U.compartilharComAudio(textoDoEnvio() + '\n' + url, audio, () => U.abrirFora(enderecoDoCanal(canal, url, textoDoEnvio()))).then((r) => {
+          if (r === 'baixado') aviso.textContent = 'Link gerado. O áudio foi baixado: anexe-o na conversa.';
+          else aviso.textContent = r === 'compartilhado' ? 'Link e áudio compartilhados.' : r === 'cancelado' ? 'Compartilhamento cancelado.' : 'Toque em Enviar de novo para compartilhar com o áudio.';
+        });
+      },
     });
   }
   window.CicluzConviteLink = { botao: botaoEnviar, MENSAGEM, PARAM, modeloDoEndereco, sairModoExterno, confirmarRecebimento, iniciarPeloEndereco };

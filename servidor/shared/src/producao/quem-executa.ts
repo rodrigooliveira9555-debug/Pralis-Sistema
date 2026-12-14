@@ -5,7 +5,7 @@
 //
 // Escala: a de hoje, do menor para o maior (P-71 (4): "mantém os 5"). O PDF fala em 3 (iniciante, intermediário, avançado), que são
 // parte dos 5 na mesma ordem: passar de 5 para 3 é a pergunta 7, aberta. A regra compara pela posição na escala, então vale nos dois casos.
-// Fonte única: a etapa da Ficha Técnica (NIVEIS_ETAPA) e o cargo (coluna cargos.nivel, 0079) usam esta escala.
+// Fonte única: a etapa da Ficha Técnica (NIVEIS_ETAPA) e o cargo (coluna cargos.nivel, 0080) usam esta escala.
 //
 // Decisões técnicas (não são regra de negócio nova; o Zé confere na PR):
 // - etapa sem nível mínimo: qualquer cargo ligado executa (é o "maior ou igual" sem limite de baixo);
@@ -59,7 +59,7 @@ export function atendeAoNivel(nivelDoCargo: NivelProfissional | null, nivelMinim
 /* ---------- Os cargos ligados ao produto (E2) ---------- */
 /** Posto do DP: um cargo num lugar da árvore (tabela postos; o cargo pelo id que pessoas e postos guardam). */
 export type PostoLigado = { localId: string; cargoId: string };
-/** Cargo como está na tabela de cargos (só os ativos estão nela): a chave, o id dos postos (0079), o nome e o nível. */
+/** Cargo como está na tabela de cargos (só os ativos estão nela): a chave, o id dos postos (0080), o nome e o nível. */
 export type CargoDoCadastro = { chave: string; cargoId: string | null; nome: string; nivel: unknown };
 
 /**

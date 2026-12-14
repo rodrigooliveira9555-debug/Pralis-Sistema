@@ -441,21 +441,10 @@ ok(() => {
   assert.equal(doc.fornecedores[2].nascimento, '2000-01-01');
 });
 
-// Clientes (VND - Clientes): PF/PJ × Simples/Completo no mesmo registro.
+// Contrato do cliente e cliente mensal (as regras do cadastro do cliente saíram daqui com a tela antiga, 14/12/2026: estão em servidor/shared/src/clientes-regras.ts, com testes em servidor/tests/unidade/clientes-regras.test.ts).
 ok(() => {
-  assert.deepEqual(d.TIPOS_PESSOA_CLIENTE.map(([, n]) => n), ['PF - Pessoa Física', 'PJ - Pessoa Jurídica']);
-  assert.deepEqual(d.TIPOS_CADASTRO_CLIENTE.map(([, n]) => n), ['Simples', 'Completo']);
-  assert.deepEqual(d.etapasCliente('fisica', 'simples'), ['Dados pessoais', 'Revisão dos dados']); // 29/11/2026: o simples também tem a Revisão
-  assert.deepEqual(d.etapasCliente('juridica', 'simples'), ['Dados da empresa', 'Revisão dos dados']);
-  assert.deepEqual(d.etapasCliente('fisica', 'simples', { semRevisao: true }), []); // o link de cadastro continua uma página só
-  assert.deepEqual(d.etapasCliente('fisica', 'completo'), ['Dados pessoais', 'Endereço', 'Informações complementares', 'Revisão dos dados']);
-  assert.deepEqual(d.etapasCliente('juridica', 'completo'), ['Dados da empresa', 'Dados do responsável financeiro', 'Quem assina pela empresa', 'Contrato', 'Revisão dos dados']);
   // Pessoa física com contrato: dados do cliente, contrato e revisão.
-  assert.deepEqual(d.etapasCliente('fisica', 'simples', { contratoPF: true }), ['Dados do cliente', 'Contrato', 'Revisão dos dados']);
-  assert.deepEqual(d.etapasCliente('fisica', 'simples'), ['Dados pessoais', 'Revisão dos dados']);
   assert.deepEqual(d.faltasDoContrato({ tipoPessoa: 'fisica', nome: '', cpf: '', contrato: { temDocumento: true, contratadaEmpresaId: 'e1', atividadesIncluidas: [{ id: 'a', texto: 'Entrega' }], inicio: '2026-11-18' } }, 'cliente'), ['nome do cliente', 'CPF do cliente']);
-  // Sem contrato ("Terá contrato?" = Não), a etapa Contrato não existe: vai do responsável legal direto para a Revisão.
-  assert.deepEqual(d.etapasCliente('juridica', 'completo', { semContrato: true }), ['Dados da empresa', 'Dados do responsável financeiro', 'Quem assina pela empresa', 'Revisão dos dados']);
   // Cliente mensal e Compra Mensal (18/11/2026)
   assert.deepEqual(d.periodoMensal(2026, 11), { inicio: '2026-11-01', fim: '2026-11-30' });
   assert.deepEqual(d.periodoMensal(2026, 2), { inicio: '2026-02-01', fim: '2026-02-28' });
@@ -486,18 +475,6 @@ ok(() => {
   assert.deepEqual(d.faltasDoContrato({ ...cliCt, contrato: { ...cliCt.contrato, contratadaEmpresaId: '' } }, 'cliente'), ['empresa contratada']);
   assert.deepEqual(d.faltasDoContrato({ ...cliCt, cnpj: '', razaoSocial: '' }, 'cliente'), ['razão social do cliente', 'CNPJ do cliente']);
   assert.equal(d.resumoTermino({ tipo: 'ocorrencias', ocorrencias: 3 }), 'por 3 ocorrências');
-  // Endereço nos cadastros simples (18/11/2026): CEP com 8 dígitos e UF válida quando informados; vazio continua valendo
-  const rg = { cpfValid: () => true, cnpjValid: () => true };
-  const pfS = { tipoPessoa: 'fisica', cadastro: 'simples', nome: 'A', whatsapp: '(31) 98888-0000', email: 'a@b.co', nascimento: '1990-01-01' };
-  // 29/11/2026 (Rodrigo): endereço informado vai completo, com o complemento; endereço pela metade não salva.
-  assert.match(d.validarCliente({ ...pfS, endereco: { cep: '30130-010', uf: 'MG' } }, rg), /endereço completo .falta rua, número, complemento, bairro, cidade./);
-  assert.equal(d.validarCliente({ ...pfS, endereco: { cep: '30130-010', logradouro: 'Rua A', numero: '1', complemento: 'Casa', bairro: 'Centro', cidade: 'Cidade', uf: 'MG' } }, rg), '');
-  assert.equal(d.validarCliente({ ...pfS }, rg), '');
-  assert.match(d.validarCliente({ ...pfS, endereco: { cep: '123' } }, rg), /CEP deve ter 8/);
-  assert.match(d.validarCliente({ ...pfS, endereco: { cep: '', uf: 'mg' } }, rg), /UF inválida/);
-  const pjS = { tipoPessoa: 'juridica', cadastro: 'simples', cnpj: '11.222.333/0001-81', razaoSocial: 'X', whatsapp: '(31) 98888-0000' };
-  assert.match(d.validarCliente({ ...pjS, endereco: { cep: '30130010' } }, rg), /endereço completo/); // 29/11/2026: endereço pela metade não salva
-  assert.match(d.validarCliente({ ...pjS, endereco: { cep: '1234' } }, rg), /CEP deve ter 8/);
   // Contratos: atividades incluídas e não incluídas, modelos e documento (18/11/2026)
   assert.equal(d.novaAtividade([], [], '  Limpeza   das áreas ').item.texto, 'Limpeza das áreas');
   assert.match(d.novaAtividade([], [], '   ').erro, /Escreva/);
@@ -541,77 +518,6 @@ ok(() => {
   assert.match(d.validarContratoDocumento({ ...forn.contrato, camposAdicionaisDef: [{ id: 'c2', rotulo: 'Quando', tipo: 'data' }], camposAdicionais: { c2: 'amanhã' } }), /data/);
   assert.match(d.validarContratoDocumento({ atividadesIncluidas: [{ id: '1', texto: 'A' }], atividadesExcluidas: [{ id: '2', texto: 'A' }] }), /ao mesmo tempo/);
   assert.equal(d.validarFornecedorEtapas({ ...forn, categorias: ['servico'], contrato: { ...forn.contrato, atividadesExcluidas: [{ id: '2', texto: 'Limpeza' }] } }, { cnpjValid: () => true, cpfValid: () => true })[5].length > 0, true);
-  assert.equal(d.nomeCliente({ tipoPessoa: 'fisica', nome: ' Ana Teste ' }), 'Ana Teste');
-  assert.equal(d.nomeCliente({ tipoPessoa: 'juridica', razaoSocial: 'Empresa Ltda', nomeFantasia: 'Fantasia' }), 'Fantasia');
-  assert.equal(d.nomeCliente({ tipoPessoa: 'juridica', razaoSocial: 'Empresa Ltda' }), 'Empresa Ltda');
-  assert.equal(d.nomeCliente(null), '');
-  const ctx = { clientes: [{ id: 'x1', tipoPessoa: 'fisica', cadastro: 'completo', nome: 'Outro Cliente', cpf: '111.444.777-35', whatsapp: '(31) 90000-0000' }, { id: 'x2', tipoPessoa: 'juridica', cadastro: 'simples', cnpj: '45.723.174/0001-10', razaoSocial: 'Existente' }] };
-  const e = (c) => d.validarClienteEtapas(c, regras, ctx);
-  const pfs = { id: 'n1', tipoPessoa: 'fisica', cadastro: 'simples', nome: 'Ana Teste', whatsapp: '(31) 98888-0000', email: 'ana@exemplo.test', nascimento: '1990-08-15' };
-  // PF simples: uma página; nome, WhatsApp, e-mail e nascimento obrigatórios; sem CPF nem endereço.
-  assert.deepEqual(e(pfs), ['']);
-  assert.match(e({ ...pfs, nome: ' ' })[0], /nome completo/);
-  assert.match(e({ ...pfs, whatsapp: '' })[0], /WhatsApp/);
-  assert.match(e({ ...pfs, whatsapp: '12' })[0], /WhatsApp inválido/);
-  assert.match(e({ ...pfs, email: '' })[0], /Informe o e-mail/);
-  assert.match(e({ ...pfs, email: 'sem-arroba' })[0], /E-mail inválido/);
-  assert.match(e({ ...pfs, nascimento: '' })[0], /data de aniversário/);
-  assert.match(e({ ...pfs, nascimento: '1990-02-31' })[0], /data de aniversário/); // nascimento antigo impossível não vale como aniversário
-  // Data de aniversário (17/11/2026): dia e mês; o cliente antigo, só com nascimento, vale pelo dia e mês dele.
-  assert.equal(e({ ...pfs, nascimento: undefined, aniversario: '08-15' })[0], '');
-  assert.match(e({ ...pfs, nascimento: undefined, aniversario: '02-30' })[0], /aniversário inválida/);
-  assert.match(e({ ...pfs, nascimento: undefined, aniversario: '08-' })[0], /aniversário inválida/);
-  assert.equal(d.aniversarioCliente({ nascimento: '1990-08-15' }), '08-15');
-  assert.equal(d.aniversarioCliente({ nascimento: '1990-08-15', aniversario: '09-01' }), '09-01');
-  assert.equal(d.aniversarioCliente({}), '');
-  assert.match(e({ ...pfs, nome: 'outro cliente', whatsapp: '(31) 90000-0000' })[0], /nome e WhatsApp/); // não duplica
-  assert.deepEqual(e({ ...pfs, id: 'x1', nome: 'Outro Cliente', whatsapp: '(31) 90000-0000' }), ['']); // o próprio registro não conta como duplicado
-  // PF completo: o mesmo mais CPF válido; endereço opcional, mas no formato.
-  const pfc = { ...pfs, cadastro: 'completo', cpf: '529.982.247-25', endereco: { cep: '30130-000', logradouro: 'Rua A', numero: '1', complemento: 'Casa', bairro: 'Centro', cidade: 'Cidade', uf: 'MG' } }; // 29/11/2026: endereço informado vai completo
-  assert.deepEqual(e(pfc), ['', '', '', '']);
-  assert.match(e({ ...pfc, cpf: '' })[0], /CPF válido/);
-  assert.match(e({ ...pfc, cpf: '111.111.111-11' })[0], /CPF válido/);
-  assert.match(e({ ...pfc, cpf: '111.444.777-35' })[0], /Já existe um cliente com este CPF/);
-  assert.deepEqual(e({ ...pfc, endereco: undefined }), ['', '', '', '']);
-  assert.match(e({ ...pfc, endereco: { cep: '123' } })[1], /CEP/);
-  assert.match(e({ ...pfc, endereco: { uf: 'minas' } })[1], /UF/);
-  // PJ simples: CNPJ válido, razão social e WhatsApp; fantasia e e-mail opcionais.
-  const pjs = { id: 'n2', tipoPessoa: 'juridica', cadastro: 'simples', cnpj: '11.222.333/0001-81', razaoSocial: 'Empresa Alfa Ltda', whatsapp: '(31) 3333-4444' };
-  assert.deepEqual(e(pjs), ['']);
-  assert.match(e({ ...pjs, cnpj: '11.222.333/0001-80' })[0], /CNPJ válido/);
-  assert.match(e({ ...pjs, cnpj: '45.723.174/0001-10' })[0], /Já existe um cliente com este CNPJ/);
-  assert.match(e({ ...pjs, razaoSocial: '' })[0], /razão social/);
-  assert.match(e({ ...pjs, whatsapp: '' })[0], /WhatsApp/);
-  assert.match(e({ ...pjs, email: 'x@' })[0], /E-mail inválido/);
-  assert.deepEqual(e({ ...pjs, nome: '', cpf: '' }), ['']); // campos de PF não entram na PJ
-  // PJ completo: cinco etapas (base de Fornecedores): empresa, contato, financeiro, representante, revisão.
-  const pjc = { ...pjs, cadastro: 'completo', regimeTributario: 'simples', contatoAniversario: '02-29', financeiro: { nome: 'Fin', whatsapp: '(31) 99999-0000', email: 'fin@exemplo.test' }, representante: { nome: 'Rep', cargo: 'diretor-geral' },
-    contrato: { tem: true, formaPagamento: 'boleto', recorrencia: 'mes', valorCentavos: 250000, salarioMinimo: { ativo: true, percentual: 150 } } };
-  // 17/11/2026: PJ em etapas tem 4 etapas (contato + financeiro juntos) e a 1ª exige tudo, menos o complemento.
-  const pjOk = { ...pjc, contatoNome: 'Responsavel Teste', email: 'financeiro@exemplo.test', nomeFantasia: 'Fantasia Teste', endereco: { cep: '30130-000', logradouro: 'Rua Teste', numero: '10', complemento: 'Sala 1', bairro: 'Centro', cidade: 'Cidade Teste', uf: 'MG' } };
-  assert.deepEqual(e(pjOk), ['', '', '', '']);
-  assert.match(e({ ...pjOk, nomeFantasia: '' })[0], /nome fantasia/);
-  // quadro "Dados do responsável": nome, WhatsApp, e-mail e aniversário obrigatórios
-  assert.match(e({ ...pjOk, contatoNome: '' })[1], /nome do responsável/);
-  assert.match(e({ ...pjOk, email: '' })[1], /Informe o e-mail/);
-  assert.match(e({ ...pjOk, whatsapp: '' })[1], /WhatsApp/);
-  assert.match(e({ ...pjOk, contatoAniversario: '' })[1], /aniversário do responsável/);
-  assert.match(e({ ...pjOk, regimeTributario: '' })[0], /regime tributário/);
-  assert.match(e({ ...pjOk, endereco: { ...pjOk.endereco, numero: '' } })[0], /número/);
-  assert.match(e({ ...pjOk, endereco: { ...pjOk.endereco, uf: '' } })[0], /UF/);
-  assert.match(e({ ...pjOk, endereco: { ...pjOk.endereco, complemento: '' } })[0], /complemento/); // 29/11/2026: o complemento passou a ser obrigatório
-  assert.match(e({ ...pjOk, regimeTributario: 'xx' })[0], /Regime/);
-  assert.match(e({ ...pjOk, contatoAniversario: '02-30' })[1], /Aniversário do responsável/);
-  assert.match(e({ ...pjOk, financeiro: { mesmo: false, whatsapp: '1' } })[1], /WhatsApp do financeiro/);
-  assert.match(e({ ...pjOk, contrato: { tem: true, temDocumento: true, recorrencia: 'personalizado' } })[3], /recorrência personalizada/i);
-  assert.match(e({ ...pjOk, contrato: { tem: true, temDocumento: true, salarioMinimo: { ativo: true, percentual: 0 } } })[3], /percentual do salário mínimo/);
-  assert.deepEqual(e({ ...pjOk, contrato: { tem: false, valorCentavos: -1 } }), ['', '', '', '']); // sem contrato, nada é conferido
-  assert.deepEqual(e({ ...pjOk, contrato: { tem: true, recorrencia: 'personalizado' } }), ['', '', '', '']); // no cliente, "Tem contrato?" é temDocumento: desligado, o contrato não é conferido
-  assert.deepEqual(e({ ...pjOk, contrato: { tem: true, temDocumento: true } }), ['', '', '', '', '']); // com contrato, a etapa Contrato existe
-  assert.match(e({ ...pjOk, representante: { cargo: 'chefe' } })[2], /Cargo do representante/);
-  assert.match(e({ ...pjOk, representante: { whatsapp: '1' } })[2], /WhatsApp do representante/);
-  assert.equal(d.validarCliente(pjs, regras, ctx), '');
-  assert.match(d.validarCliente({ ...pjs, razaoSocial: '' }, regras, ctx), /razão social/);
   // A regra do contrato é a mesma do fornecedor (extraída para uma função só).
   assert.equal(d.validarContratoFinanceiro(null), '');
   assert.equal(d.validarContratoFinanceiro({ tem: false, valorCentavos: -9 }), '');

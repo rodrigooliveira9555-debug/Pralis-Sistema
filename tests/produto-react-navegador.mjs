@@ -124,7 +124,15 @@ const SEMENTE = await sementeComOutrosIds();
   const refs = p.getByRole('group', { name: 'Referências de compra' });
   ok((await refs.innerText()).includes('UN/CX DE BISCOITO INTEGRAL C/ 12 UN C/ APROXIMADAMENTE 0,200 KG') && (await refs.innerText()).includes('1 UN/CX = 12 UN no estoque'), 'Referências de compra montadas em cadeia, com o fator para o estoque');
   ok(await refs.getByRole('checkbox').first().isChecked() && await refs.getByRole('radio').first().isChecked(), 'A forma escolhida no começo já vem marcada como referência principal');
-  ok((await campo(p, 'Usado para').inputValue()) === 'venda', 'Para que serve: o produto novo começa em Venda (o mesmo de antes, num select só)');
+  const caminho = p.getByRole('group', { name: 'Para que é este produto? (pode marcar os dois)' });
+  ok(await caminho.getByRole('checkbox', { name: /^Venda \/ final/ }).isChecked() && !(await caminho.getByRole('checkbox', { name: /^Transformação \/ ingrediente/ }).isChecked()), 'P-92: o produto de terceiros novo começa em Venda / final (compra → vende)');
+  ok((await caminho.innerText()).includes('Compra → transforma'), 'P-92: Transformação / ingrediente com a frase "compra → transforma"');
+  // P-92: 1º código de barras, 2º a embalagem de como se compra, depois a marca e o nome.
+  const ordem = await p.evaluate(() => ['Código de barras', 'Como este produto é comprado?', 'Marca', 'Nome do produto *'].map((t) => {
+    const l = [...document.querySelectorAll('label, .rotulo')].find((x) => x.textContent.trim() === t);
+    return l ? l.getBoundingClientRect().top + window.scrollY : -1;
+  }));
+  ok(ordem.every((y, i) => y >= 0 && (i === 0 || y > ordem[i - 1] || (i === 3 && y === ordem[2]))), 'P-92 (marca e nome lado a lado): ordem do cadastro básico: código de barras → como se compra → marca → nome ' + JSON.stringify(ordem));
   // 08/12/2026: o que o cadastro básico já diz não se digita de novo (Conversões, Tipo e Transformação saíram).
   ok(!(await p.getByRole('button', { name: '+ Adicionar conversão' }).count()), 'Conversões de unidade saíram: a embalagem do Como se compra já diz quanto vem nela');
   await etapa(p, 2);
@@ -247,6 +255,8 @@ const SEMENTE = await sementeComOutrosIds();
   ok(segundo.codigoBarras === segundo.codigoInterno && segundo.codigoInterno === '13131', 'EAN vazio recebe o código interno');
 
   /* ---------- 2b) Compra em vários níveis: palete › caixa › pacote › quilo, duas referências e a principal (09/12/2026) ---------- */
+  // P-92: o ingrediente da ficha técnica (nome comum) já cadastrado em MER - Ingredientes, para o produto escolher.
+  await p.evaluate(async () => { const r = await fetch('/api/producao/ingredientes', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nome: 'Leite em pó', tacoCodigo: null, ativo: true, produtoIds: [], produtoPrincipalId: null }) }); if (!r.ok) throw new Error(await r.text()); });
   await p.goto(api.url + '/novo/produtos/novo', { waitUntil: 'load' });
   await p.getByRole('radio', { name: /^Produto de terceiros/ }).click();
   await p.locator('.etapas').waitFor();
@@ -268,7 +278,10 @@ const SEMENTE = await sementeComOutrosIds();
   await campo(p, 'Conteúdo da venda').fill('400');
   await campo(p, 'Em quê? *').selectOption('G');
   ok((await campo(p, 'Referência de venda (automática)').inputValue()) === 'LEITE EM PÓ INTEGRAL 400 G', 'Referência de venda sem a marca (ITALAC fica só no campo Marca)');
-  await campo(p, 'Usado para').selectOption('ambos');
+  await p.getByRole('checkbox', { name: /^Transformação \/ ingrediente/ }).check();
+  ok(await p.getByRole('heading', { name: 'Ingrediente da ficha técnica' }).isVisible() && await campo(p, 'Peso drenado de cada embalagem (G)').count() === 1 && await campo(p, 'Quanto pesa cada unidade? (g)').count() === 0, 'P-92: ingrediente em KG pergunta o nome comum e o peso drenado (não o peso da unidade)');
+  await campo(p, 'Qual é o ingrediente? (nome comum)').selectOption({ label: 'Leite em pó (sem TACO)' });
+  await campo(p, 'Peso drenado de cada embalagem (G)').fill('400');
   await etapa(p, 2);
   await escolher(p, 'Grupo de mercadorias', 'MERCEARIA');
   await etapa(p, 6);
@@ -282,6 +295,8 @@ const SEMENTE = await sementeComOutrosIds();
   ok(JSON.stringify(dl.compraReferencias) === '["UN/PLT","UN/PCT"]' && dl.compraPrincipal === 'UN/PCT' && dl.unidade === 'KG', 'Duas referências marcadas, a principal (pacote) e o estoque em KG (pacote de 0,400 kg conta em quilo)');
   ok(dl.embalagem === 'PCT' && dl.qtdEmbalagem === 0.4 && dl.medidaCompra === 'KG' && dl.cDe === 'DE', 'Campos de antes pela referência principal: o Compras e a conferência seguem lendo o mesmo');
   ok(leite.marca === 'ITALAC' && dl.nomeExibicao === 'LEITE EM PÓ INTEGRAL 400 G' && leite.insumo === true && leite.vendido === true, 'Marca à parte, nome final sem marca e "ambos" = produção e venda');
+  const ingLeite = await p.evaluate(async () => (await (await fetch('/api/producao/ingredientes', { credentials: 'same-origin' })).json()).data.ingredientes.find((i) => i.nome === 'Leite em pó'));
+  ok(ingLeite && ingLeite.produtoIds.includes(leite.id) && ingLeite.produtoPrincipalId === leite.id && dl.pesoDrenado === 400, 'P-92: o produto fica ligado ao ingrediente (a mesma ligação do MER - Ingredientes) e o peso drenado é gravado');
   /* ---------- 2b) A descrição gravada (a do PDV, ex.: vinda do app) só muda quando nome, peso ou unidade mudam (Zé, 11/12/2026) ---------- */
   {
     const idLeite = decodeURIComponent(new URL(p.url()).pathname.split('/').pop());
@@ -352,7 +367,7 @@ const SEMENTE = await sementeComOutrosIds();
   ok((await campo(p, 'Estoque atual').inputValue()).startsWith('5'), 'Saldo do produto antigo preservado');
   // P-76 (G2.01 a G2.03 e G2.08): para que serve (select na etapa 1, 09/12/2026) e se é transferível (etapa 2).
   await etapa(p, 1);
-  ok(await campo(p, 'Usado para').count() === 1 && await p.getByRole('switch', { name: 'Embalagem ou material de uso?' }).count() === 1, 'P-76: para que serve (produção, venda, ambos) e material de uso, na etapa 1');
+  ok(await p.getByRole('group', { name: 'Para que é este produto? (pode marcar os dois)' }).count() === 1 && await p.getByRole('switch', { name: 'Embalagem ou material de uso?' }).count() === 1, 'P-76/P-92: para que é (venda / final, transformação / ingrediente ou os dois) e material de uso, na etapa 1');
   ok((await campo(p, 'Como este produto é comprado?').inputValue()) === 'UN/CX' && (await campo(p, 'Quantos UN em 1 UN/CX?').inputValue()) === '6', 'Produto antigo (CX com 6 UN) aparece no jeito novo, sem converter nada antes de salvar');
   await etapa(p, 2);
   ok(await p.getByRole('switch', { name: 'Transferível entre unidades?' }).count() === 1, 'P-76: transferível na etapa 2');

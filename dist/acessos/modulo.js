@@ -27,7 +27,7 @@
     'Permissões': [['telas', 'Acesso por Tela', 'O menu inteiro, com sete permissões por tela (esboço)']],
     'Senhas': [['senhas', 'Minha Senha', 'Trocar a sua senha'], ['senha-outra', 'Senha de Outra Pessoa', 'Quando alguém esqueceu a senha']],
     // Design System (18/11/2026; o setor se chama só "Design System", pedido do Rodrigo): um cartão por tópico do padrão visual (acessos/design-system.js). A ordem é a de leitura.
-    'Design System': [['ds-padrao', 'Formulário linha por linha (padrão da Transferência)', 'O padrão Apple: grupo com título, linhas de 52 px, data, hora, dias, anexo e a máscara ao passar o mouse'],
+    'Arquitetura de Design / Design System': [['ds-padrao', 'Formulário linha por linha (padrão da Transferência)', 'O padrão Apple: grupo com título, linhas de 52 px, data, hora, dias, anexo e a máscara ao passar o mouse'],
       ['ds-letras', 'Letras', 'A fonte do sistema, os pesos e o jeito de escrever'],
       ['ds-tamanhos', 'Tamanho das Letras', 'O tamanho de cada tipo de texto, do título à nota'],
       ['ds-cores', 'Cores', 'A cor de cada origem do menu e as cores fixas'],
@@ -42,20 +42,22 @@
       ['ds-menu', 'Menu e Cartões', 'O menu principal, o submenu e os cartões de cada setor'],
       ['ds-janelas', 'Janelas e Painéis', 'A janela de cadastro, a de confirmação e o painel flutuante'],
       ['ds-mensagens', 'Mensagens e Avisos', 'Como o sistema avisa, confirma e mostra erro'],
-      ['ds-conferencia', 'Conferência Final', 'O que conferir antes de dizer que uma tela está pronta']],
-    // Design System Referência (27/11/2026, Washington): setor próprio, logo abaixo do Design System (não dentro dele), com o catálogo visual de todos os elementos HTML (acessos/ds-referencia.js).
-    'Design System Referência': [['ds-referencia', 'Catálogo de Elementos HTML', 'Todos os elementos HTML, com estados, em claro e escuro']],
+      ['ds-conferencia', 'Conferência Final', 'O que conferir antes de dizer que uma tela está pronta'],
+      // Catálogo visual de todos os elementos HTML (27/11/2026, Washington; 11/12/2026: o Design System saiu de Configurações para Desenvolvimento do Sistema e o catálogo virou um cartão dele).
+      ['ds-referencia', 'Catálogo de Elementos HTML', 'Todos os elementos HTML, com estados, em claro e escuro']],
   };
   const SETOR_DA_TELA = {};
   Object.entries(CARDS).forEach(([setor, cards]) => cards.forEach(([id]) => { SETOR_DA_TELA[id] = setor; }));
 
-  const voltarPara = (setor) => () => openSection(sections[6][0], setor, 'tree', COR);
+  // O Design System mora em Desenvolvimento do Sistema (menu 7); os outros setores, em Configurações (menu 6).
+  const menuDoSetor = (setor) => sections[setor === 'Arquitetura de Design / Design System' ? 7 : 6][0];
+  const voltarPara = (setor) => () => openSection(menuDoSetor(setor), setor, 'tree', COR);
 
   /** Tela no padrão do S2, na cor de Configurações. */
   function criarTela({ id, titulo, tela }) {
     const setor = SETOR_DA_TELA[tela];
     return U.criarTela({
-      id, titulo, caminho: 'Configurações / ' + setor + ' / ' + titulo,
+      id, titulo, caminho: menuDoSetor(setor) + ' / ' + setor + ' / ' + titulo,
       icone: 'acessos', voltar: voltarPara(setor), cor: COR, corTexto: COR_TEXTO, classe: 'acessos-view',
     });
   }
