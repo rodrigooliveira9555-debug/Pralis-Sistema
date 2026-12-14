@@ -42,8 +42,5 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Chromium do Playwright
         run: npx playwright install --with-deps chromium
-      - name: DIAG menu rapido (temporario)
-        run: DIAG_MENU=1 node tests/menu-rapido-atalhos-navegador.mjs || true
       - name: Testes de tela com API fingida
-        if: false
         run: node tests/telas-sem-api.mjs
