@@ -111,7 +111,7 @@ await etapa.getByLabel('Tempo (min)', { exact: true }).fill('5');
 await etapa.getByLabel('Nível profissional mínimo', { exact: true }).selectOption('intermediario');
 const quemFaz = await etapa.getByText('Quem pode fazer:').innerText();
 ok(quemFaz.includes('Pizzaiolo (profissional intermediário)') && !quemFaz.includes('Ajudante'), 'Quem pode fazer: só o cargo do setor com nível ≥ o mínimo (' + quemFaz + ')');
-ok((await etapa.getByLabel('Cargo para o custo', { exact: true }).count()) === 1, 'O cargo da etapa ficou só para o custo (pergunta 8)');
+ok((await etapa.getByLabel('Cargo para o custo', { exact: true }).count()) === 0 && (await etapa.getByLabel('Cargo', { exact: true }).count()) === 0, 'A etapa não tem mais cargo fixo: o custo vem do nível (pergunta 8)');
 await campo('Quantas unidades de pedido a ficha rende').fill('10');
 ok((await p.getByText('Peso bruto (soma da estrutura, sem a embalagem)').locator('..').innerText()).includes('1,2 kg') && (await p.getByText('Peso bruto (soma da estrutura, sem a embalagem)').locator('..').innerText()).includes('não pesa: AGUA TESTE'), 'O peso bruto é a soma da estrutura e diz o que não pesa (litro)');
 await campo('Peso final / drenado, já frio (kg)').fill('1,05');

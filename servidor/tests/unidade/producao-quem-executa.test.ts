@@ -107,6 +107,25 @@ describe("cargosLigados: os cargos com posto no setor ou nos lugares do produto,
   });
 });
 
+describe("salarioDoNivel: o maior salário vigente entre os cargos daquele nível (pergunta 8, P-92 item 7)", () => {
+  const cargos = [
+    { nivel: "intermediario", salario: 2200 },
+    { nivel: "intermediario", salario: 2850.5 },
+    { nivel: "avancado", salario: 4000 },
+    { nivel: "intermediario", salario: null },
+    { nivel: "intermediario", salario: 0 },
+    { nivel: null, salario: 9000 }
+  ];
+  it("vale o maior salário dos cargos com exatamente esse nível", () => {
+    expect(QuemExecuta.salarioDoNivel("intermediario", cargos)).toBe(2850.5);
+    expect(QuemExecuta.salarioDoNivel("avancado", cargos)).toBe(4000);
+  });
+  it("nível sem cargo com salário: null (o custo fica em falta)", () => {
+    expect(QuemExecuta.salarioDoNivel("especialista", cargos)).toBeNull();
+    expect(QuemExecuta.salarioDoNivel("ajudante", [])).toBeNull();
+  });
+});
+
 describe("atendeAoNivel e nivelProfissional", () => {
   it("compara pela posição na escala", () => {
     expect(atendeAoNivel("avancado", "intermediario")).toBe(true);

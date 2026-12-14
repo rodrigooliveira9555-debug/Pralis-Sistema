@@ -484,8 +484,8 @@ export function fichaParaMotor(
     rendimentoBruto: extras.pesoBrutoKg ?? null, rendimentoLiquido: f.pesoFinalKg, pesoUnitarioG: f.pesoUnitarioG, porcaoG: f.porcaoG, massaBaseId: massa ? massa.produtoId : "",
     etapas: f.etapas.map((e) => {
       const principal = e.bens.find((b) => b.principal) ?? e.bens.find((b) => b.papel === "equipamento") ?? e.bens[0] ?? null;
-      // E2: sem cargo fixo; quem faz sai do nível mínimo da etapa e dos cargos ligados ao produto. O cargo da etapa fica só para o custo
-      // (pergunta 8 do plano) e não vai para o motor.
+      // E2: sem cargo fixo; quem faz sai do nível mínimo da etapa e dos cargos ligados ao produto (o custo também sai do nível: E3, pergunta 8).
+      // O cargo antigo gravado na etapa não vai para o motor.
       const aptos = quemPodeExecutar(extras.cargosLigados ?? [], e.nivelMinimo).aptos;
       const pessoa = { nivel: e.nivelMinimo ?? "", cargosAptos: aptos.map((c) => ({ cargoId: c.id, cargoNome: c.nome })) };
       return {

@@ -145,7 +145,7 @@ Legenda da situação: ✅ já existe · 🟡 em parte · 🔄 existe de outro j
 | - | ---- | ---- | ----------- |
 | E1 | **Nível no cargo** (ajudante = iniciante, cozinheiro = intermediário, chef = avançado) | ✅ feito (0080) | Campo no cadastro de cargos. **Cadastro de cargos é do DP (Marco): alinhar com ele antes.** |
 | E2 | **Quem pode executar** = cargos ligados ao produto/setor (ficha do cargo, organograma) × nível ≥ mínimo da etapa | ✅ feito | Regra no shared; cronograma e custo de mão de obra passam a escolher o cargo por ela (sem cargo fixo na etapa). |
-| E3 | Custo de mão de obra sem cargo na etapa | 🟡 "Cargo para o custo" até a pergunta 8 | Definir qual salário vale (menor cargo apto? média?) — **pergunta 8**. |
+| E3 | Custo de mão de obra sem cargo na etapa | ✅ feito (maior salário do nível) | Definir qual salário vale (menor cargo apto? média?) — **pergunta 8**. |
 | E4 | Nível ajusta o tempo da etapa | ⬜ | **Pergunta 3 respondida (10/12): sim, o nível muda o tempo.** Falta o tamanho do ajuste (pergunta 3a); sem ele, não altera. |
 
 #### O que o Bloco E fez (11 e 13/12/2026, ramo `claude/ficha-bloco-e-nivel-cargo-a2a1ef`; decisão registrada na P-95)
@@ -159,8 +159,8 @@ Legenda da situação: ✅ já existe · 🟡 em parte · 🔄 existe de outro j
   lugar). A lista das fichas técnicas devolve `cargosPorProduto`. Na Ficha Técnica, cada etapa mostra **"Quem pode fazer: …"** (ou o aviso
   quando ninguém ligado tem o nível). No site, a ficha do motor leva `cargosAptos` (sem cargo fixo), a ordem nova os copia, o **cronograma**
   escolhe a pessoa entre eles (equipe por cargo, como antes) e o **Mapa** mostra "nível: cargos". A ordem gravada antes continua com o cargo dela.
-- **E3 até onde a pergunta 8 deixa:** o custo continua com o salário do cargo da etapa, agora chamado **"Cargo para o custo"** (só serve ao
-  custo); quem faz a etapa sai do nível. Nenhuma fórmula de dinheiro mudou. Com a resposta da 8, o campo sai e o custo passa a usar a regra dela.
+- **E3 feito (14/12/2026, pergunta 8 respondida):** a mão de obra da etapa custa o **maior salário vigente entre os cargos com o nível mínimo
+  dela** (`QuemExecuta.salarioDoNivel`; minuto = salário × (1 + encargos) ÷ (horas por mês × 60), a mesma conta de antes). O cargo fixo saiu da tela; o que estava gravado nas etapas fica na tabela, sem uso. Etapa sem nível ou nível sem cargo com salário: o custo fica em falta.
 - **E4 aguardando** a pergunta 3a: o nível não muda nenhum tempo.
 - Decisões técnicas, para o Zé conferir: etapa sem mínimo = qualquer cargo ligado faz; com mínimo, cargo sem nível não faz; ninguém ligado =
   o cronograma não espera por gente; o produto antigo sem `lugarIds` fica só com o setor responsável (o site também acha lugares pelo nome; o
@@ -213,11 +213,10 @@ Legenda da situação: ✅ já existe · 🟡 em parte · 🔄 existe de outro j
      base, a regra de 09/12 (nome final sem a marca, PR #276), que continua valendo para o produto comprado e o fabricado final.
      Implementação: Bloco C (C8), junto da gramatura que sai da ficha.
 7. **Níveis**: passar de 5 (ajudante, iniciante, intermediário, avançado, especialista) para 3 — como ficam as fichas que usam ajudante e especialista?
-   - **Aguardando (Bloco E, 11/12/2026).** A regra "quem executa" compara pela posição na escala e vale para os 5 e para os 3; o nível do
-     cargo (E1) nasce com os 5 de hoje (P-71 (4)). Com a resposta: só a lista encolhe e as fichas e cargos em ajudante/especialista seguem a regra dela.
+   - **RESPONDIDA (Rodrigo, chamada de 11/12/2026; P-92, item 7): ficam os 5 níveis.** Nada muda: o cargo (E1) e a etapa já usam os 5.
 8. **Custo de mão de obra** sem cargo na etapa: qual salário entra (o menor cargo apto, a média dos aptos, outro)?
-   - **Aguardando (Bloco E, 13/12/2026).** O custo continua com o salário do cargo da etapa ("Cargo para o custo") até a resposta. A
-     regra já devolve a lista dos aptos com o nível de cada um; a fórmula de dinheiro será mostrada ao Zé antes de aplicar.
+   - **RESPONDIDA (Rodrigo, chamada de 11/12/2026; P-92, item 7):** um nível pode ter vários cargos; vale **sempre o maior salário vigente
+     entre os cargos daquele nível** ("o critério é o maior salário"). Feito no E3 (14/12/2026): o custo usa o nível mínimo da etapa (P-95).
 9. **Receber / conferir** e **Higienizar / organizar** (dois dos 9 grupos antigos da Ficha Técnica) não estão entre os 19 processos do PDF.
    Viram **tarefas de apoio** (C18), processos novos do catálogo, ou saem? *(Bloco A, 10/12/2026: aguardando. Até lá, a etapa antiga com
    um deles guarda o valor e aparece como "lista antiga"; nada se perde.)*
@@ -274,7 +273,7 @@ Ordem do PDF: patrimônio → catálogo de processos → cadastro de produto →
 | B | **publicado** (10/12/2026). B1–B4 e B7 feitos; B5 e B6 feitos até onde a pergunta 5 deixa (ver 5.1) | ramo `claude/ficha-bloco-b-cadastro-faea45`, PR #291, migration 0066 |
 | C | **C1 publicada** (#304, 0072). **C2 (#306) e C3 feitas, PRs abertas**, para publicar juntas (Zé). Ver 5.4 | ramos `feat/ficha-bloco-c2` e `feat/ficha-bloco-c3` |
 | D | **D2, D3 e D4 feitos** (11/12/2026), PR aberta, falta publicar com o aval do Zé. **D1 aguarda** a combinação com o Bloco C (a C1 já está na `main`; a pergunta entra na tela da C2). Migration 0073; perguntas 10 a 15 (ver 5.2) | ramo `claude/ficha-bloco-d-cascata-3e025c` |
-| E | **feito, PR aberta** (13/12/2026). E1 (0080) e E2 feitos; E3 até onde a pergunta 8 deixa ("Cargo para o custo"); E4 aguarda a 3a; pergunta 7 anotada. Ver 2.7 e P-92 | ramo `claude/ficha-bloco-e-nivel-cargo-a2a1ef` |
+| E | **feito, PR aberta** (13/12/2026). E1 (0080), E2 e E3 feitos (perguntas 7 e 8 respondidas na chamada de 11/12, P-92 item 7); E4 aguarda a 3a. Ver 2.7 e P-95 | ramo `claude/ficha-bloco-e-nivel-cargo-a2a1ef` |
 
 ### 5.1 Bloco B — o que foi feito, o que foi decidido no caminho e o que fica aguardando (10/12/2026)
 **Feito:**

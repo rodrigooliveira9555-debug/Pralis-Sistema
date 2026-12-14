@@ -56,6 +56,21 @@ export function atendeAoNivel(nivelDoCargo: NivelProfissional | null, nivelMinim
   return n >= 0 && n >= posicao(nivelMinimo);
 }
 
+/* ---------- O salário do nível (E3) ---------- */
+/**
+ * Pergunta 8, respondida pelo Rodrigo na chamada de 11/12/2026 (P-92, item 7): um nível pode ter vários cargos, e no custo da mão de obra
+ * vale SEMPRE o MAIOR salário vigente entre os cargos daquele nível ("o critério é o maior salário"). Só os cargos com exatamente esse
+ * nível contam; cargo sem salário (ou zero) fica de fora. Sem nenhum, null (o custo fica em falta, sem valor inventado).
+ */
+export function salarioDoNivel(nivel: NivelProfissional, cargos: readonly { nivel: unknown; salario: number | null }[]): number | null {
+  let maior: number | null = null;
+  for (const c of cargos) {
+    if (nivelProfissional(c.nivel) !== nivel || c.salario == null || !(c.salario > 0)) continue;
+    if (maior == null || c.salario > maior) maior = c.salario;
+  }
+  return maior;
+}
+
 /* ---------- Os cargos ligados ao produto (E2) ---------- */
 /** Posto do DP: um cargo num lugar da árvore (tabela postos; o cargo pelo id que pessoas e postos guardam). */
 export type PostoLigado = { localId: string; cargoId: string };

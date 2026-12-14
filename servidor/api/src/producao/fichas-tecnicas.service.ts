@@ -1,8 +1,8 @@
-import { cargosPorProduto } from "./quem-executa.repository.ts";
 import { randomUUID } from "node:crypto";
 import {
   ACAO_GERAL,
   FichaTecnica as FT,
+  QuemExecuta,
   type ComponenteEntrada,
   type ComponenteFicha,
   type FichaTecnicaDados,
@@ -15,7 +15,7 @@ import {
 import { acaoFeita } from "../agenda/acoes-tela.service.ts";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { conflito, ErroDominio } from "../erros.ts";
-import { listarSalariosVigentes } from "../consultas/consultas.repository.ts";
+import { listarCargos, listarSalariosVigentes } from "../consultas/consultas.repository.ts";
 import { recalcularSituacaoFicha } from "../fichas/fichas.repository.ts";
 import { arredondamentoDaEmpresa } from "../produtos/produtos.repository.ts";
 import { documento } from "../fichas/producao-produto.repository.ts";
@@ -39,6 +39,7 @@ import {
 } from "./fichas-tecnicas.repository.ts";
 import { listarIngredientes } from "./ingredientes.repository.ts";
 import { tabelaEmUso } from "./ingredientes.service.ts";
+import { cargosPorProduto } from "./quem-executa.repository.ts";
 import { copiaFeita, marcarCopia } from "./locais.repository.ts";
 import { lerParametros } from "./parametros-custo.repository.ts";
 import { exigirEditarParametros, exigirVerParametros, podeEditarParametros } from "./parametros-custo.service.ts";
@@ -383,12 +384,13 @@ export async function contasDaFichaTecnica(perfil: PerfilSessao, id: string, qua
   const empresaId = perfil.empresa.id;
   await trazerFichasDoDocumento(empresaId);
   const hoje = new Date().toISOString().slice(0, 10);
-  const [fichas, produtos, bens, parametros, salarios, passo, arvore, ingredientes, tabela] = await Promise.all([
+  const [fichas, produtos, bens, parametros, salarios, cargosDaEmpresa, passo, arvore, ingredientes, tabela] = await Promise.all([
     listarFichas(empresaId),
     produtosParaFicha(empresaId),
     bensParaContas(empresaId),
     lerParametros(empresaId),
     listarSalariosVigentes(empresaId, hoje),
+    listarCargos(empresaId),
     arredondamentoDaEmpresa(empresaId),
     documento(empresaId, "cicluz-financial-hierarchy-v1"),
     listarIngredientes(empresaId),
@@ -400,9 +402,11 @@ export async function contasDaFichaTecnica(perfil: PerfilSessao, id: string, qua
     fichas.find((x) => x.produtoId === produtoId && x.padrao && x.ativa) ?? fichas.find((x) => x.produtoId === produtoId && x.ativa) ?? null;
   const horasMes = numero(parametros?.horasMes);
   const encargos = numero(parametros?.encargosPct) ?? 0;
-  const custoMinuto = (chave: string | null, nome: string | null) => {
-    const s = salarios.find((x) => chave && x.cargoChave === chave) ?? salarios.find((x) => nome && x.cargoNome.toLocaleUpperCase("pt-BR") === nome.toLocaleUpperCase("pt-BR"));
-    const valor = s ? numero(s.valorReais) : null;
+  // Bloco E3 (pergunta 8, P-92 item 7): o salário do nível = o MAIOR salário vigente entre os cargos com esse nível (pela chave do cargo).
+  const salarioPorChave = new Map(salarios.map((s) => [s.cargoChave, numero(s.valorReais)]));
+  const cargosComSalario = cargosDaEmpresa.map((c) => ({ nivel: c.nivel, salario: salarioPorChave.get(c.chave) ?? null }));
+  const custoMinuto = (nivel: QuemExecuta.NivelProfissional) => {
+    const valor = QuemExecuta.salarioDoNivel(nivel, cargosComSalario);
     return valor && valor > 0 && horasMes && horasMes > 0 ? (valor * (1 + encargos / 100)) / (horasMes * 60) : null;
   };
   const precoEnergia = (tipo: string) => {
