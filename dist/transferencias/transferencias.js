@@ -378,7 +378,7 @@
     // Dias: − e + ou, tocando no campo, a roleta (o mesmo painel da hora) que rola e mostra a quantidade de dias.
     const roleta = U.roletaNumero({ rotulo: 'Dias', titulo: 'Dias', min: 1, max: MAX_DIAS, valor: '1' });
     const diasInput = roleta.input; diasInput.classList.add('transferencia-dias-input');
-    const passo = (rotulo, icone, delta) => { const b = el('button', noPadrao ? 'shortcut-circle compras-redondo' : 'transferencia-circulo'); b.type = 'button'; b.title = rotulo; b.setAttribute('aria-label', rotulo); b.innerHTML = U.svg(icone); b.onclick = () => { roleta.definir((roleta.valor() || 0) + delta); }; return b; };
+    const passo = (rotulo, icone, delta) => { const b = el('button', noPadrao ? 'shortcut-circle compras-redondo' : 'transferencia-circulo'); b.type = 'button'; b.title = rotulo; b.setAttribute('aria-label', rotulo); b.innerHTML = U.svg(icone); b.onclick = () => { roleta.definir((roleta.valor() || 0) + delta); }; b.addEventListener('contextmenu', (e) => e.preventDefault()); return b; }; // toque demorado no − e no + não abre o menu do navegador (Copiar · Selecionar tudo)
     const menos = passo('Menos um dia', '<path d="M5 12h14"/>', -1); const maisUm = passo('Mais um dia', ICONE.mais, 1);
     let linhaDias;
     if (noPadrao) { const caixaDias = el('div', 'lancamento-dias'); caixaDias.append(diasInput, menos, maisUm); linhaDias = padrao.linha('Dias', caixaDias, roleta.painel); linhaDias.classList.add('compras-aniv'); }
@@ -579,9 +579,9 @@
            na folha que sobe de baixo, com a busca, o ícone CNT, o nome e a situação. */
         const itensDe = (lista) => lista.map((nome) => ({ id: nome, nome, detalhe: 'Conta ativa', sigla: 'CNT' }));
         const candidatas = () => contas.filter((n) => n !== origem.value);
-        const origem = U.escolhaNaLinha({ rotulo: 'CNT - Conta Origem (-) *', itens: () => itensDe(contas), textoVazio: 'Selecione', vazio: 'Nenhuma conta disponível.', rotuloBusca: 'Buscar conta' });
-        const destino = U.escolhaNaLinha({ rotulo: 'CNT - Conta Destino (+) *', itens: () => itensDe(candidatas()), textoVazio: 'Selecione', vazio: 'Nenhuma conta disponível.', rotuloBusca: 'Buscar conta' });
-        const variasContas = U.escolhaNaLinha({ rotulo: 'CNT - Contas Destino (+) *', itens: () => itensDe(candidatas()), valor: [], textoVazio: 'Escolher', vazio: 'Nenhuma conta disponível.', rotuloBusca: 'Buscar conta', varios: true });
+        const origem = U.escolhaNaLinha({ rotulo: 'CNT Origem (-) *', itens: () => itensDe(contas), textoVazio: 'Selecione', vazio: 'Nenhuma conta disponível.', rotuloBusca: 'Buscar conta' });
+        const destino = U.escolhaNaLinha({ rotulo: 'CNT Destino (+) *', itens: () => itensDe(candidatas()), textoVazio: 'Selecione', vazio: 'Nenhuma conta disponível.', rotuloBusca: 'Buscar conta' });
+        const variasContas = U.escolhaNaLinha({ rotulo: 'CNT Destinos (+) *', itens: () => itensDe(candidatas()), valor: [], textoVazio: 'Escolher', vazio: 'Nenhuma conta disponível.', rotuloBusca: 'Buscar conta', varios: true });
         // A conta de origem não pode ser destino: ao trocar a origem, sai do destino (e das várias) se estava lá.
         origem.addEventListener('change', () => {
           const lista = candidatas();
@@ -633,7 +633,7 @@
         }
 
         /* Opções: Múltiplo destino e Tempo de aceite */
-        const linhaMultiplo = padrao.chave('Múltiplas CNT - Contas Destino (+)', false, ['Sim', 'Não'], (v) => { estado.multiplo = v; mostrar(); });
+        const linhaMultiplo = padrao.chave('Múltiplos CNT Destinos (+)', false, ['Sim', 'Não'], (v) => { estado.multiplo = v; mostrar(); });
         const aceite = opcaoAceite('Tempo de aceite', { noPadrao: true });
         const quadroTransf = padrao.quadro('Transferência');
         function mostrar() { padrao.repor(quadroTransf, dataTransf.no, origem, estado.multiplo ? variasContas : destino, linhaMultiplo, lacreNormal); repintar(); }
@@ -659,7 +659,7 @@
         // "Salvar e criar nova": ao lado do Salvar, como no esboço (por ora só confere, como o Salvar).
         setTimeout(() => {
           const acoes = dlg.querySelector('.compras-dialog-acoes'); const salvarBtn = acoes && acoes.querySelector('button[type=submit]');
-          if (salvarBtn) { const bCriar = botao('Salvar e criar', () => form.requestSubmit(), 'btn secondary'); bCriar.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'); salvarBtn.before(bCriar); }
+          if (salvarBtn) { const bCriar = botao('Salvar e criar', () => form.requestSubmit(), 'btn secondary'); bCriar.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'); salvarBtn.after(bCriar); } // Cancelar · Salvar na primeira linha; Salvar e criar sozinho embaixo (Rodrigo, 14/12/2026)
         }, 0);
         return { dataTransf, origem, destino, variasContas, calc, estado, obs, lacreNumero, aceite, anexos };
       },

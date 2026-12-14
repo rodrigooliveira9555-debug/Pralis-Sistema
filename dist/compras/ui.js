@@ -473,7 +473,7 @@
       const casa = (i) => !termo || dobrar(i.nome + ' ' + (i.detalhe || '')).includes(termo) || (i.filhos || []).some(casa);
       const linhas = (i, nivel) => {
         const temF = (i.filhos || []).length > 0; const aberto = temF && (Boolean(termo) || abertos.has(i.id)); const pode = i.selecionavel !== false;
-        const b = itemDeEscolha({ ...i, marcado: marcado(i.id), papel: varios ? 'checkbox' : 'radio', aoEscolher: () => { if (!pode) { alternar(i.id); return; } if (varios) { linha.value = marcado(i.id) ? atual.filter((x) => x !== i.id) : [...atual, i.id]; desenhar(); return; } linha.value = i.id; if (folha && !folha.hidden) { desenhar(); setTimeout(() => { abrir(false); abre.focus(); }, PAUSA_DO_CHECK); return; } abrir(false); abre.focus(); } });
+        const b = itemDeEscolha({ ...i, marcado: marcado(i.id), papel: varios ? 'checkbox' : 'radio', aoEscolher: () => { if (!pode) { alternar(i.id); return; } if (varios) { linha.value = marcado(i.id) ? atual.filter((x) => x !== i.id) : [...atual, i.id]; desenhar(); return; } if (marcado(i.id)) { linha.value = ''; desenhar(); return; } /* tocar de novo no escolhido desmarca e a lista fica aberta (Rodrigo, 14/12/2026) */ linha.value = i.id; if (folha && !folha.hidden) { desenhar(); setTimeout(() => { abrir(false); abre.focus(); }, PAUSA_DO_CHECK); return; } abrir(false); abre.focus(); } });
         b.style.setProperty('--nivel', String(nivel));
         if (temF) {
           b.classList.add('tem-filhos'); const seta = b.querySelector('.compras-hier-seta'); seta.classList.toggle('aberto', aberto);
@@ -2074,6 +2074,9 @@
     const pintar = () => raiz.querySelectorAll('.compras-fieldset > .compras-campo').forEach((l) => {
       // Linha com a barra de escolha: o nome fica sempre em cima e a barra embaixo (o <select> escondido dela não "abre" a linha).
       if (l.classList.contains('compras-campo-barra')) { l.classList.remove('campo-aberto'); return; }
+      // Linha de escolha com lista (conta, fornecedor): quem diz se está preenchida é o próprio resumo, não a busca da lista. Sem isto a linha ganhava e perdia
+      // o 'campo-aberto' conforme o cursor entrava e saía da busca, e o bloco tremia a cada toque (Rodrigo, 14/12/2026).
+      if (l.classList.contains('compras-escolha-linha')) { l.classList.remove('campo-aberto'); return; }
       const x = l.querySelector('input:not([type=checkbox], [type=radio], [type=hidden]), select, textarea');
       l.classList.toggle('campo-aberto', Boolean(x) && (l.contains(document.activeElement) || String(x.value || '').trim() !== ''));
     });
