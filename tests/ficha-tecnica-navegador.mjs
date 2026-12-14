@@ -170,6 +170,11 @@ await p.getByRole('combobox', { name: /Ligar Farinha teste ao ingrediente da TAC
 await p.locator('details.ficha-discriminada[open] table.tabela td', { hasText: /^Farinha de trigo \(TACO 35\)$/ }).first().waitFor({ timeout: 15000 });
 const ingFarinha = (await pedir('GET', '/producao/ingredientes')).ingredientes.find((i) => i.nome === 'Farinha de trigo');
 ok(ingFarinha.produtoIds.includes(P.farinha), 'Ligar na ficha grava a mesma ligação do MER - Ingredientes (produto → ingrediente da TACO)');
+for (const largura of [320, 390]) {
+  await p.setViewportSize({ width: largura, height: 800 });
+  const sobra = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  ok(sobra <= 0, `Ficha discriminada aberta em ${largura}px sem rolagem lateral da página (a tabela rola dentro do bloco): ${sobra}`);
+} p.setViewportSize({ width: 1024, height: 900 });
 /* ---------- 6) Larguras e temas: sem rolagem para o lado ---------- */
 for (const tema of ['luz', 'sombra']) {
   await p.evaluate((t) => localStorage.setItem('cicluz-tema', t), tema);

@@ -1547,12 +1547,14 @@ button.conplus-apontamento:hover {
 
 /* Ficha técnica discriminada (13/12/2026): tabela de leitura, como a planilha do Rodrigo. Rola só dentro do bloco no celular. */
 .tabela-rolagem {
+  width: 100%;
   max-width: 100%;
   overflow-x: auto;
 }
 
 .tabela {
   width: 100%;
+  min-width: 600px; /* no celular rola dentro do bloco, sem espremer as colunas */
   border-collapse: collapse;
   font-size: 13px;
 }
@@ -1581,6 +1583,13 @@ button.conplus-apontamento:hover {
 
 .ficha-discriminada {
   margin-top: var(--respiro);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ficha-discriminada-corpo {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .ficha-discriminada > summary {
