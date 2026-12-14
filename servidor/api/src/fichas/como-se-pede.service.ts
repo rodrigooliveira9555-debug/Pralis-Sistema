@@ -2,6 +2,7 @@ import {
   capacidadeDaBatida,
   conferirQuantidade,
   ehEquipamentoDeProducao,
+  ehEquipamentoChave,
   faltasDoEquipamento,
   modoDoEquipamento,
   PatrimonioDominio,
@@ -53,6 +54,7 @@ function equipamentoDaFicha(b: BemComVinculos, todos: BemComVinculos[], locaisPr
     modo: modoDoEquipamento(eu),
     porBatida: capacidadeDaBatida(eu),
     utensilios: utensilios.map((u) => ({ id: u.bem.id, nome: u.bem.nome, porCiclo: utensiliosPorCiclo(eu, u.bem.id, bens) })),
+    chave: ehEquipamentoChave(dados),
     // Por ciclo sem utensílio (ex.: masseira sem a cuba cadastrada) fica pendente: antes aparecia e não salvava.
     faltas: faltasDoEquipamento({ ...dados, categoria: b.bem.categoria, localNaProducao: Boolean(b.bem.localId && locaisProducao.has(b.bem.localId)), processoIds: b.processoIds, utensilioIds: utensilios.map((u) => u.bem.id) })
   };
@@ -119,6 +121,8 @@ function regraConferida(f: ComoSePede, op: OpcoesFicha): RegraConferida {
     if (lista.length && !lista.some((p) => eq.processoIds.includes(p))) {
       throw invalido("Este equipamento não faz nenhum dos processos escolhidos. Ligue o processo ao equipamento no Patrimônio.", "equipamentoId");
     }
+    // P-92: só o equipamento chave é a referência do pedido.
+    if (!eq.chave) throw invalido("Este equipamento não é chave: no Patrimônio, ele está marcado para não entrar na matriz da ficha técnica.", "equipamentoId");
     if (eq.faltas.length) throw invalido(`O equipamento está pendente no Patrimônio: falta ${eq.faltas.join(", ")}.`, "equipamentoId");
     if (eq.modo === "ciclo") {
       if (!f.utensilios.length) throw invalido("Escolha ao menos um utensílio do equipamento.", "utensilios");

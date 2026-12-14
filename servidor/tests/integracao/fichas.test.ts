@@ -94,6 +94,11 @@ describe("Ficha do Produto, Bloco B: o fabricado nasce no cadastro de produtos",
     const resposta = async (extra: Record<string, unknown>) => (await criarFabricado(chamar, paoDeSal(assa.id, extra))).r.json();
     expect((await resposta({ processoId: frita.id })).title).toMatch(/não faz nenhum dos processos escolhidos/);
     expect((await resposta({ equipamentoId: "bem-sem-ciclo" })).title).toMatch(/pendente/);
+    // P-92: o equipamento marcado Não em "entra na matriz da ficha técnica?" não é a referência do pedido.
+    await chamar("POST", "/patrimonio/bens", { id: "bem-armario", numero: null, nome: "ARMARIO DE APOIO", categoria: "MAC", situacao: "ativo", localId: null, processoIds: [assa.id], utensilioIds: ["bem-6060"], dados: { energia: "nenhuma", chaveFicha: false, ciclos: [{ tipo: "discreto", unidade: "UTS", utensilioId: "bem-6060", maximo: 20 }] } });
+    const opcoes = (await chamar("GET", "/fichas/opcoes")).json().data;
+    expect((opcoes.equipamentos as { id: string; chave: boolean }[]).filter((e) => ["bem-forno", "bem-armario"].includes(e.id)).map((e) => [e.id, e.chave]).sort()).toEqual([["bem-armario", false], ["bem-forno", true]]);
+    expect((await resposta({ equipamentoId: "bem-armario", utensilios: [{ utensilioId: "bem-6060", quantidade: 30 }] })).title).toMatch(/não é chave/);
     expect((await resposta({ utensilios: [{ utensilioId: "bem-forno", quantidade: 3 }], utensilioPadraoId: "bem-forno", minimo: 3 })).title).toMatch(/não é deste equipamento/);
     expect((await resposta({ minimo: 20 })).title).toMatch(/cabe em um dos utensílios/);
     expect((await resposta({ maximo: 610 })).code).toBe("VALIDATION_ERROR"); // máximo fora dos múltiplos: a própria validação recusa

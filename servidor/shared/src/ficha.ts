@@ -131,6 +131,8 @@ export type EquipamentoDaFicha = {
   /** Batida (ciclo em peso ou volume, sem utensílio): quanto cabe numa batida, ex.: 40 KG. */
   porBatida: { maximo: number; unidade: string } | null;
   utensilios: { id: string; nome: string; porCiclo: number | null }[];
+  /** P-92: equipamento chave (Patrimônio › entra na matriz da ficha técnica). Só ele pode ser o principal do Como se pede. */
+  chave: boolean;
   // RI05: o que falta ao equipamento; pendente não pode ser escolhido na Ficha.
   faltas: string[];
 };

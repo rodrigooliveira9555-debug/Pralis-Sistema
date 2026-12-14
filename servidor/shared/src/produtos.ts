@@ -180,6 +180,15 @@ export function marcacoesPadrao(p: { origem: string; papelProducao: string | nul
   };
 }
 
+/**
+ * P-92 (chamada com o Rodrigo, 11/12/2026: "ele pode ser os dois"): entra em outra ficha como base o fabricado base e o fabricado final
+ * marcado também como Transformação / base (insumo). Uma regra só para a tela e para o servidor.
+ */
+export function serveDeBase(p: { origem: string; papelProducao?: string | null; papel?: string | null; insumo?: boolean | null }): boolean {
+  const papel = p.papelProducao ?? p.papel ?? null;
+  return p.origem === "fabricado" && (papel === "base" || p.insumo === true);
+}
+
 /* ---------- Origem do produto: comprado ou fabricado (Ficha do Produto, passo 3) ---------- */
 export type OrigemProduto = "comprado" | "fabricado";
 export type PapelProducao = "final" | "base";

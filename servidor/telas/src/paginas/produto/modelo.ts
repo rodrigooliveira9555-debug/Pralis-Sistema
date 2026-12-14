@@ -277,6 +277,10 @@ export type Rascunho = {
   medida: string;
   balanca: boolean;
   validadeBalanca: string;
+  /** P-92: ingrediente vendido por unidade (ovo): quanto pesa cada unidade, em gramas. Entra no peso e na tabela nutricional da ficha. */
+  pesoUnidade: string;
+  /** P-92: ingrediente em KG ou LT (lata de milho): o peso drenado de cada embalagem, sem o líquido (G ou ML). Só fica registrado. */
+  pesoDrenado: string;
   /** Produto comprado pronto (não fabricado): tem referência de venda própria. Vem do produto (ou da escolha do produto novo) e não muda. */
   comprado: boolean;
   /** Fabricado (Bloco B, B1): final ou base. Escolher o papel escolhe o grupo FAB. PRÓPRIA PROD FINAL ou BASE. null = ainda não escolhido. */
@@ -347,6 +351,8 @@ export function vazio(op: Opcoes): Rascunho {
     medida: op.unidades.includes("KG") ? "KG" : "",
     balanca: false,
     validadeBalanca: "",
+    pesoUnidade: "",
+    pesoDrenado: "",
     comprado: true,
     papel: null,
     pedido: pedidoVazio(),
@@ -431,6 +437,8 @@ export function deProduto(
     medida: texto(d["unidadeIndividual"]),
     balanca: d["pesavel"] === true,
     validadeBalanca: texto(d["validadeBalanca"]),
+    pesoUnidade: Number(d["pesoUnidadeG"]) > 0 ? decimal(d["pesoUnidadeG"]) : "",
+    pesoDrenado: Number(d["pesoDrenado"]) > 0 ? decimal(d["pesoDrenado"]) : "",
     comprado: p.origem !== "fabricado",
     papel: p.origem === "fabricado" ? (p.papelProducao ?? "final") : null,
     pedido: deComoSePede(ficha?.comoSePede ?? null),
@@ -653,6 +661,13 @@ export function errosDe(
   ProdutoRegras.validarBalanca({ pesavel: r.balanca, validadeBalanca: validade }).forEach((m) =>
     e.push({ mensagem: m, etapa: 0, campo: "validadeBalanca" }),
   );
+  if (r.comprado && r.insumo)
+    for (const [campo, nome] of [
+      ["pesoUnidade", "O peso de cada unidade"],
+      ["pesoDrenado", "O peso drenado"],
+    ] as const)
+      if (r[campo].trim() !== "" && !((lerNumero(r[campo]) ?? 0) > 0))
+        e.push({ mensagem: `${nome} é um número maior que zero (ou vazio).`, etapa: ETAPA.basico, campo });
   // No fabricado não liberado para compra, "Como se compra" não aparece: não confere o que a pessoa não vê. Compra pela metade não trava:
   // o produto liberado fica pendente em "como se compra" (como antes); só o que está errado (unidade repetida, quantidade) trava.
   const comoSeCompraAparece = !classe.fabricado || r.liberadoCompra;
@@ -743,6 +758,9 @@ export function paraGravar(op: Opcoes, r: Rascunho, p: ProdutoResposta | null, c
     pesavel: r.balanca,
     teclaBalanca: r.balanca ? ProdutoRegras.TECLA_BALANCA_FIXA : null,
     validadeBalanca: r.balanca ? validade : null,
+    // P-92: só o comprado que é ingrediente tem o peso da unidade e o peso drenado.
+    pesoUnidadeG: r.comprado && r.insumo && (lerNumero(r.pesoUnidade) ?? 0) > 0 ? lerNumero(r.pesoUnidade) : null,
+    pesoDrenado: r.comprado && r.insumo && (lerNumero(r.pesoDrenado) ?? 0) > 0 ? lerNumero(r.pesoDrenado) : null,
     ...camposCompra,
     setorEstoque: r.localId ? (nos.get(r.localId)?.nome ?? "") : r.setorEstoqueTexto,
     areaEstoque: r.areaEstoque,
@@ -833,8 +851,12 @@ export function paraGravar(op: Opcoes, r: Rascunho, p: ProdutoResposta | null, c
     setorResponsavelId:
       classe.fabricado && r.papel === "final" ? r.setorResponsavelId || null : (p?.setorResponsavelId ?? null),
     cargoResponsavelId: p?.cargoResponsavelId ?? null,
-    // P-76: no fabricado, vendido e insumo saem do papel (final ou base); aqui só o transferível.
-    ...(classe.fabricado ? {} : { vendido: r.vendido, insumo: r.insumo, materialUso: r.materialUso }),
+    // P-76: no fabricado, o vendido sai do papel. P-92: o final pode ser também Transformação / base (insumo); o base é sempre insumo.
+    ...(classe.fabricado
+      ? r.papel
+        ? { vendido: r.papel === "final", insumo: r.papel === "base" || r.insumo }
+        : {}
+      : { vendido: r.vendido, insumo: r.insumo, materialUso: r.materialUso }),
     transferivel: r.transferivel,
     // Bloco B: o Como se pede e o prazo da ficha vão junto (só no fabricado); sem o campo, o servidor não mexe.
     ...(classe.fabricado && r.papel

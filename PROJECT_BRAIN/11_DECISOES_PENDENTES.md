@@ -1397,3 +1397,19 @@ no padrão de referência" (`DESIGN_SYSTEM.md`, topo). **Nada foi inventado nem 
    deve substituir um dos dois.
 5. **Retirada:** continua sem anexos. Confirmar se também ganha o "Anexar".
 6. **Gravação:** fotos e anexos seguem **sem gravar** (P-47; depende de R2 e migration, que precisam de autorização).
+## P-92 — Chamada com o Rodrigo de 11/12/2026: cadastro de produtos, Como se pede, Patrimônio e nível profissional
+Detalhes, horários e prints em `docs/ficha-produto/call-rodrigo-20261211.md`. **Quem decidiu:** Rodrigo (chamada gravada).
+1. **Quatro caminhos do produto:** terceiros (compra e vende, sem mudar a forma) ou fabricação própria (fabrica, criando a
+   estrutura); depois **Venda / final** e/ou **Transformação / ingrediente** (terceiros) ou **Transformação / base** (fabricação
+   própria). **Pode ser os dois.** Substitui a P-72 resposta 1 ("não existe ambos") para o fabricado.
+2. **Ordem do cadastro básico:** código de barras → como se compra (a embalagem) → marca → nome (o nome estruturado vai se montando).
+3. **Equipamento chave:** o Patrimônio pergunta se o equipamento entra na matriz do Como se pede; só os chave aparecem como
+   "equipamento principal", e escolhe-se um só.
+4. **Pede ao estoque em dois blocos:** como o estoque pede à produção (de X em X; automático, semiautomático ou manual) e como a loja
+   pede ao estoque (de quanto em quanto; dias da semana, até 7, e horário).
+5. **Custo:** o como se compra só divide o custo até a unidade. Preço automático = custo + margem do grupo; outro preço por ponto de
+   venda com margem pontual (a confirmar: digitar a margem em vez do preço).
+6. **Ingrediente:** o cadastro pergunta o nome comum do ingrediente (TACO) e o peso da unidade (ovo = 50 g); no fim em KG/LT do como
+   se compra, o peso drenado (volume útil).
+7. **Nível profissional:** ficam os 5 níveis (responde a pergunta 7 do plano da Ficha). Em Cargos, a vinculação nível → cargos; vale o
+   **maior salário** dos cargos ligados no custo de mão de obra (responde a pergunta 8).

@@ -230,7 +230,9 @@ export function EtapaComoSePede(props: {
   if (!papel) {
     return (
       <Secao titulo="Como se pede">
-        <p className="texto-suave">Diga antes, no Cadastro básico, se o produto é final ou base.</p>
+        <p className="texto-suave">
+          Diga antes, no Cadastro básico, para que é o produto (Venda / final ou Transformação / base).
+        </p>
       </Secao>
     );
   }
@@ -273,8 +275,10 @@ export function EtapaComoSePede(props: {
   // O catálogo na ordem da produção (pré-pesar, misturar … armazenar), e não em ordem alfabética.
   const catalogo = PatrimonioDominio.ordenarProcessos(op.tiposProcesso);
   const naOrdem = (ids: string[]) => catalogo.map((t) => t.id).filter((id) => ids.includes(id));
-  const prontos = equipamentosDoProcesso.filter((e) => !e.faltas.length);
-  const pendentes = equipamentosDoProcesso.filter((e) => e.faltas.length);
+  // P-92: só o equipamento chave (Patrimônio › entra na matriz da ficha técnica) é opção de principal.
+  const naoChave = equipamentosDoProcesso.filter((e) => e.chave === false);
+  const prontos = equipamentosDoProcesso.filter((e) => e.chave !== false && !e.faltas.length);
+  const pendentes = equipamentosDoProcesso.filter((e) => e.chave !== false && e.faltas.length);
   const base = op.bases.find((b) => b.id === r.baseProdutoId);
   // RI04: o que o Como se pede usa e não está mais no Patrimônio (inativado, ficou pendente ou o utensílio saiu do equipamento).
   const revisar: string[] = [];
@@ -317,7 +321,9 @@ export function EtapaComoSePede(props: {
             const processoIds = naOrdem(v);
             // O equipamento escolhido continua só se ainda fizer algum dos processos marcados.
             const segue = eq && eq.processoIds.some((p) => processoIds.includes(p));
-            mudar(segue ? { processoIds } : { processoIds, equipamentoId: null, utensilios: {}, utensilioPadraoId: null });
+            mudar(
+              segue ? { processoIds } : { processoIds, equipamentoId: null, utensilios: {}, utensilioPadraoId: null },
+            );
           }}
           opcoes={catalogo.map((t) => ({ valor: t.id, titulo: t.nome }))}
         />
@@ -342,7 +348,9 @@ export function EtapaComoSePede(props: {
         {!r.montagem && r.processoIds.length ? (
           prontos.length === 0 ? (
             <p className="aviso aviso-erro" role="alert">
-              Cadastre o equipamento no Patrimônio
+              {naoChave.length && !pendentes.length
+                ? `Nenhum equipamento chave para estes processos (${naoChave.map((e) => e.nome).join(", ")} não entram na matriz da ficha técnica). Marque Sim no Patrimônio`
+                : "Cadastre o equipamento no Patrimônio"}
               {pendentes.length
                 ? ` (pendente: ${pendentes.map((e) => `${e.nome} — falta ${e.faltas.join(", ")}`).join("; ")})`
                 : ""}
@@ -371,9 +379,15 @@ export function EtapaComoSePede(props: {
                 }))}
               />
               <p className="texto-suave">
-                O principal define o mínimo e os ciclos. Os outros equipamentos entram na ficha técnica, em cada etapa
-                do processo.
+                Só um: o principal define o mínimo, o máximo e os ciclos (a referência do pedido). Os outros
+                equipamentos entram na ficha técnica, em cada etapa do processo.
               </p>
+              {naoChave.length ? (
+                <p className="texto-suave">
+                  Não são equipamento chave (no Patrimônio, não entram na matriz da ficha técnica):{" "}
+                  {naoChave.map((e) => e.nome).join(", ")}.
+                </p>
+              ) : null}
               {pendentes.length ? (
                 <p className="texto-suave">
                   Pendentes no Patrimônio (não aparecem aqui):{" "}

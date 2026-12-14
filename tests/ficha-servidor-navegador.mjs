@@ -36,6 +36,8 @@ await bem('bem-forno', { nome: 'FORNO TURBO', processoIds: [assa.id], utensilioI
 await bem('bem-velho', { nome: 'FORNO VELHO', processoIds: [assa.id], dados: { usadoNaProducao: true, energia: 'gas' } });
 // Balcão do grupo Vitrines / Balcões (local de venda, passo 6).
 await bem('bem-vasca', { categoria: 'MOB', nome: 'VASCA DE PÃO', dados: { grupoRetId: 'ret-g0', subgrupoRetId: 'ret-g0s8' } });
+// P-92: equipamento que faz o processo, completo, mas marcado Não em "entra na matriz da ficha técnica?".
+await bem('bem-armario', { nome: 'ARMARIO DE APOIO', processoIds: [assa.id], utensilioIds: ['bem-6060'], dados: { energia: 'nenhuma', chaveFicha: false, ciclos: [{ tipo: 'discreto', unidade: 'UTS', utensilioId: 'bem-6060', maximo: 20 }] } });
 
 const p = await contexto.newPage();
 p.on('pageerror', (e) => erros.push(e.message));
@@ -96,7 +98,8 @@ try {
   await campo('Marca').click();
   ok(await campo('Nome do produto *').inputValue() === 'Pão de sal', 'RN03: ao sair do campo, a unidade por extenso no fim também sai');
   ok((await campo('Marca').inputValue()).length > 0, 'E1.03: a marca vem preenchida com a da empresa');
-  await p.getByRole('radio', { name: /^Produto final/ }).click();
+  ok((await p.locator('.cartao-texto').filter({ hasText: /^Venda \/ final/ }).innerText()).includes('Fabrica → vende'), 'P-92: Venda / final com a frase "fabrica → vende"');
+  await p.getByRole('checkbox', { name: /^Venda \/ final/ }).check();
   ok(await campo('Cada unidade pesa quanto? (opcional)').count() === 1, 'B2: o peso da unidade (gramatura) é do cadastro');
   await semRolagemLateral('cadastro básico do fabricado');
 
@@ -113,6 +116,7 @@ try {
   ok(await p.getByText('Na ordem: Pré-pesar → Assa.', { exact: false }).isVisible(), 'vários processos, mostrados na ordem da produção');
   ok(await p.getByRole('radio', { name: /^FORNO TURBO/ }).count() === 1, 'forno turbo aparece para o processo Assa');
   ok(await p.getByRole('radio', { name: /^FORNO VELHO/ }).count() === 0, 'forno sem ciclo (pendente) não aparece como opção (RI05)');
+ok(await p.getByRole('radio', { name: /^ARMARIO DE APOIO/ }).count() === 0 && await p.getByText(/Não são equipamento chave.*ARMARIO DE APOIO/).isVisible(), 'P-92: o equipamento marcado Não no Patrimônio não é opção de principal, e isso é explicado');
   ok(await p.getByText(/Pendentes no Patrimônio.*FORNO VELHO/).isVisible(), 'o pendente é explicado, com o que falta');
   await p.getByRole('radio', { name: /^FORNO TURBO/ }).click();
   await p.getByText('ASSADEIRA 70X60 · 8 por ciclo').click();
@@ -226,7 +230,7 @@ try {
   await p.goto(api.url + '/novo/produtos/novo?origem=fabricacao');
   await p.getByRole('heading', { name: 'Novo produto de fabricação própria' }).waitFor({ timeout: 30000 });
   await campo('Nome do produto *').fill('Massa de pão');
-  await p.getByRole('radio', { name: /^Produto base/ }).click();
+  await p.getByRole('checkbox', { name: /^Transformação \/ base/ }).check();
   await campo('Em quê? *').selectOption('KG');
   await passo('Revisão dos dados');
   await salvarProduto();
