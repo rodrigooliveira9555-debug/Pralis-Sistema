@@ -143,10 +143,48 @@ Legenda da situação: ✅ já existe · 🟡 em parte · 🔄 existe de outro j
 ### 2.7 Nível profissional e quem executa — Bloco E
 | # | Item | Hoje | O que fazer |
 | - | ---- | ---- | ----------- |
-| E1 | **Nível no cargo** (ajudante = iniciante, cozinheiro = intermediário, chef = avançado) | ⬜ cargo sem nível | Campo no cadastro de cargos. **Cadastro de cargos é do DP (Marco): alinhar com ele antes.** |
-| E2 | **Quem pode executar** = cargos ligados ao produto/setor (ficha do cargo, organograma) × nível ≥ mínimo da etapa | ⬜ | Regra no shared; cronograma e custo de mão de obra passam a escolher o cargo por ela (sem cargo fixo na etapa). |
-| E3 | Custo de mão de obra sem cargo na etapa | 🔄 usa o salário do cargo da etapa | Definir qual salário vale (menor cargo apto? média?) — **pergunta 8**. |
+| E1 | **Nível no cargo** (ajudante = iniciante, cozinheiro = intermediário, chef = avançado) | ✅ feito (0080) | Campo no cadastro de cargos. **Cadastro de cargos é do DP (Marco): alinhar com ele antes.** |
+| E2 | **Quem pode executar** = cargos ligados ao produto/setor (ficha do cargo, organograma) × nível ≥ mínimo da etapa | ✅ feito | Regra no shared; cronograma e custo de mão de obra passam a escolher o cargo por ela (sem cargo fixo na etapa). |
+| E3 | Custo de mão de obra sem cargo na etapa | ✅ feito (maior salário do nível) | Definir qual salário vale (menor cargo apto? média?) — **pergunta 8**. |
 | E4 | Nível ajusta o tempo da etapa | ⬜ | **Pergunta 3 respondida (10/12): sim, o nível muda o tempo.** Falta o tamanho do ajuste (pergunta 3a); sem ele, não altera. |
+
+#### O que o Bloco E fez (11 e 13/12/2026, ramo `claude/ficha-bloco-e-nivel-cargo-a2a1ef`; decisão registrada na P-95)
+- **E1 feito** (proposta aprovada pelo Zé em 11/12 e pelo Marco em 13/12; SQL aprovado pelo Zé em 13/12): linha **"Nível profissional"** no
+  cadastro do cargo, depois de "Categoria" (vazio = "Não se aplica"; os 5 de hoje), gravada na chave `nivel` do cargo (documento de sempre,
+  sem migração no aparelho). Migration **0080** (`cargos.nivel` com CHECK e `cargos.cargo_id` = o id que os postos do DP guardam, para ligar
+  por id); a projeção de cargos passou para a versão 2 e refaz a tabela na subida. A coluna "Nível" na lista de cargos não entrou (o Marco decide).
+- **Uma escala só:** `servidor/shared/src/producao/quem-executa.ts` (`NIVEIS_PROFISSIONAIS`, `NOMES_NIVEL_PROFISSIONAL`); a etapa da Ficha
+  Técnica (`NIVEIS_ETAPA`) e o cadastro do cargo (pela cópia `dist/dp/cargos-regras.js`) leem dela. Saiu a lista `NIVEIS` do `dominio.js`.
+- **E2 feito:** regra `quemPodeExecutar` + `cargosLigados` (posto no setor responsável ou nos `lugarIds` do produto, pelo id; só o próprio
+  lugar). A lista das fichas técnicas devolve `cargosPorProduto`. Na Ficha Técnica, cada etapa mostra **"Quem pode fazer: …"** (ou o aviso
+  quando ninguém ligado tem o nível). No site, a ficha do motor leva `cargosAptos` (sem cargo fixo), a ordem nova os copia, o **cronograma**
+  escolhe a pessoa entre eles (equipe por cargo, como antes) e o **Mapa** mostra "nível: cargos". A ordem gravada antes continua com o cargo dela.
+- **E3 feito (14/12/2026, pergunta 8 respondida):** a mão de obra da etapa custa o **maior salário vigente entre os cargos com o nível mínimo
+  dela** (`QuemExecuta.salarioDoNivel`; minuto = salário × (1 + encargos) ÷ (horas por mês × 60), a mesma conta de antes). O cargo fixo saiu da tela; o que estava gravado nas etapas fica na tabela, sem uso. Etapa sem nível ou nível sem cargo com salário: o custo fica em falta.
+- **E4 aguardando** a pergunta 3a: o nível não muda nenhum tempo.
+- Decisões técnicas, para o Zé conferir: etapa sem mínimo = qualquer cargo ligado faz; com mínimo, cargo sem nível não faz; ninguém ligado =
+  o cronograma não espera por gente; o produto antigo sem `lugarIds` fica só com o setor responsável (o site também acha lugares pelo nome; o
+  servidor liga só por id).
+
+#### E1 — Proposta para o Marco: nível profissional no cargo (ok do Zé em 11/12/2026; **aprovada pelo Marco em 13/12/2026**, pelo Zé: "o Marco aprovou a proposta do nível no cargo, pode seguir")
+- **O campo:** "Nível profissional" no cargo, **opcional**. Vazio = "não se aplica" (caixa, gerente, limpeza: quem não executa etapa de
+  ficha). Valores: a escala que a etapa usa — **hoje os 5** (ajudante, profissional iniciante, intermediário, avançado, especialista; P-71
+  (4)). Se o Rodrigo responder a pergunta 7 com 3 níveis, a lista do cargo encolhe junto, e os cargos que estiverem em ajudante ou
+  especialista entram na resposta da pergunta 7 (nada se perde: o valor fica guardado).
+- **Na tela:** cadastro do cargo (Cadastros Geral Colaboradores › DES - Cargos C/Salários › abrir cargo), seção **Dados do cargo**, uma
+  linha nova **"Nível profissional"** (lista para escolher) logo depois de "Categoria". Na lista dos cargos, **opcional**: uma coluna
+  "Nível" das recolhíveis (o Marco decide se entra).
+- **No banco e no aparelho:**
+  - o cargo continua no documento de sempre (`cicluz-cargos-v1`; os 32 de referência pela alteração em `cicluz-cargos-referencia-v1`):
+    só ganha a chave `nivel` (texto). Cargo sem a chave = sem nível. **Nenhum dado existente muda; sem migração no aparelho** (a gravação
+    `gravarCargo` já guarda campo novo);
+  - na tabela `cargos` (a projeção do documento): **uma coluna nova** `nivel text` (pode ficar vazia) com CHECK dos valores, lida em
+    `projecoes/estrutura.leitura.ts › lerCargos`. Valor fora da lista vira vazio na tabela (não derruba a projeção dos outros cargos; o
+    documento guarda o que veio). Migration de 2 linhas (`ALTER TABLE "cargos" ADD COLUMN "nivel" text;` + o CHECK), número livre no dia
+    (hoje seria 0073; o C usa a 0072 e o D pega outro), **SQL mostrado ao Zé antes**.
+- **Não muda:** quem edita cargos (o mesmo de hoje), o salário (continua do cargo, P-80), nomes, ids e postos.
+- **Pergunta para o Marco (P-80):** o nível é **separado do degrau da carreira** (proposta: sim — a carreira tem de 1 a 10 degraus livres,
+  nem todo cargo está numa carreira e o nível só serve à produção). Se ele preferir tirar o nível do degrau, a proposta muda.
 
 ---
 
@@ -162,6 +200,7 @@ Legenda da situação: ✅ já existe · 🟡 em parte · 🔄 existe de outro j
    - **RESPONDIDA (Zé, 10/12/2026): sim.** "Um profissional iniciante demora mais a fazer algo que um experiente."
    - **3a (aberta):** quanto muda? Falta o tamanho do ajuste por nível (ex.: iniciante +X%, avançado −Y%) e de qual nível é o tempo
      cadastrado (o do nível mínimo da etapa?). Sem esse número, o Bloco E guarda o nível e **não** altera o tempo.
+   - **Aguardando (Bloco E, 11/12/2026).** E4 não foi feito: nenhum tempo muda pelo nível até a resposta.
 4. **Embalagem**: fica na estrutura (decisão atual do PDF) ou só numa etapa "embalar"?
 5. **Prazo da ficha** de produto já vendido: valor padrão e o que acontece quando vence (alerta? bloqueio da ordem automática?). E quando a ficha é "básica" (o mínimo para produzir) × "completa"?
    - **Aguardando (Bloco B, 10/12/2026).** Feito sem inventar: o banco e as telas aceitam "básica" (0066), mas **nenhum produto fica
@@ -174,7 +213,10 @@ Legenda da situação: ✅ já existe · 🟡 em parte · 🔄 existe de outro j
      base, a regra de 09/12 (nome final sem a marca, PR #276), que continua valendo para o produto comprado e o fabricado final.
      Implementação: Bloco C (C8), junto da gramatura que sai da ficha.
 7. **Níveis**: passar de 5 (ajudante, iniciante, intermediário, avançado, especialista) para 3 — como ficam as fichas que usam ajudante e especialista?
+   - **RESPONDIDA (Rodrigo, chamada de 11/12/2026; P-92, item 7): ficam os 5 níveis.** Nada muda: o cargo (E1) e a etapa já usam os 5.
 8. **Custo de mão de obra** sem cargo na etapa: qual salário entra (o menor cargo apto, a média dos aptos, outro)?
+   - **RESPONDIDA (Rodrigo, chamada de 11/12/2026; P-92, item 7):** um nível pode ter vários cargos; vale **sempre o maior salário vigente
+     entre os cargos daquele nível** ("o critério é o maior salário"). Feito no E3 (14/12/2026): o custo usa o nível mínimo da etapa (P-95).
 9. **Receber / conferir** e **Higienizar / organizar** (dois dos 9 grupos antigos da Ficha Técnica) não estão entre os 19 processos do PDF.
    Viram **tarefas de apoio** (C18), processos novos do catálogo, ou saem? *(Bloco A, 10/12/2026: aguardando. Até lá, a etapa antiga com
    um deles guarda o valor e aparece como "lista antiga"; nada se perde.)*
@@ -231,7 +273,7 @@ Ordem do PDF: patrimônio → catálogo de processos → cadastro de produto →
 | B | **publicado** (10/12/2026). B1–B4 e B7 feitos; B5 e B6 feitos até onde a pergunta 5 deixa (ver 5.1) | ramo `claude/ficha-bloco-b-cadastro-faea45`, PR #291, migration 0066 |
 | C | **C1 publicada** (#304, 0072). **C2 (#306) e C3 feitas, PRs abertas**, para publicar juntas (Zé). Ver 5.4 | ramos `feat/ficha-bloco-c2` e `feat/ficha-bloco-c3` |
 | D | **D2, D3 e D4 feitos** (11/12/2026), PR aberta, falta publicar com o aval do Zé. **D1 aguarda** a combinação com o Bloco C (a C1 já está na `main`; a pergunta entra na tela da C2). Migration 0073; perguntas 10 a 15 (ver 5.2) | ramo `claude/ficha-bloco-d-cascata-3e025c` |
-| E | aguarda C e o alinhamento com o Marco | — |
+| E | **feito, PR aberta** (13/12/2026). E1 (0080), E2 e E3 feitos (perguntas 7 e 8 respondidas na chamada de 11/12, P-92 item 7); E4 aguarda a 3a. Ver 2.7 e P-95 | ramo `claude/ficha-bloco-e-nivel-cargo-a2a1ef` |
 
 ### 5.1 Bloco B — o que foi feito, o que foi decidido no caminho e o que fica aguardando (10/12/2026)
 **Feito:**

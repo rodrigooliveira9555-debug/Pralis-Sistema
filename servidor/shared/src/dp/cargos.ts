@@ -10,6 +10,10 @@ import { formatarNomeSistema } from "../nome-sistema.ts";
 // - Cargo novo entra no FIM da lista. Antes entrava no começo, e isso também mudava a posição de todos os outros.
 // - Nome repetido entre cargos ativos é recusado (pessoas e horas extras escolhem o cargo pelo nome).
 
+// Nível profissional do cargo (Ficha do Produto, Bloco E1; Marco, 13/12/2026): opcional, na chave "nivel" do cargo ("" ou ausente = não se
+// aplica). A escala e os nomes são os da etapa da ficha técnica (fonte única em producao/quem-executa.ts); o site lê daqui.
+export { NOMES_NIVEL_PROFISSIONAL, nivelProfissional } from "../producao/quem-executa.ts";
+
 export const CHAVE_CARGOS = "cicluz-cargos-v1";
 export const CHAVE_CARGOS_REFERENCIA = "cicluz-cargos-referencia-v1";
 

@@ -9,6 +9,7 @@ import {
   type LocaisProducaoResposta,
   type ProdutoResposta,
   type ResumoPatrimonio,
+  QuemExecuta,
   serveDeBase,
   Taco,
 } from "@cicluz/shared";
@@ -25,7 +26,6 @@ import { Secao, Select } from "./produto/Partes";
 // base e o estoque em cascata são do Bloco D; o custo e o preço, da parte C3. As regras são as do shared (FichaTecnica), as mesmas do
 // servidor, que confere de novo ao salvar.
 
-type Cargo = { chave: string; nome: string };
 type Dados = {
   r: FichasTecnicasResposta;
   produto: ProdutoResposta;
@@ -33,7 +33,6 @@ type Dados = {
   bens: BemResposta[];
   processos: ResumoPatrimonio["tiposProcesso"];
   locais: LocaisProducaoResposta["locais"];
-  cargos: Cargo[];
   /** O Como se pede do produto (o modelo de pedido e, na base, se trabalha com estoque: D1). null = ainda não tem. */
   comoSePede: FichaResposta["comoSePede"] | null;
 };
@@ -96,11 +95,10 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
       chamarApi<LocaisProducaoResposta>("/producao/locais").catch(
         () => ({ locais: [] }) as unknown as LocaisProducaoResposta,
       ),
-      chamarApi<{ cargos: Cargo[] }>("/cargos").catch(() => ({ cargos: [] })),
       // O Como se pede do produto: os processos (vários; a ficha nova começa com uma etapa para cada um) e o estoque (passo 2, D1).
       chamarApi<FichaResposta>(`/fichas/item/${encodeURIComponent(produtoId)}`).catch(() => null),
     ])
-      .then(([r, p, pat, loc, cg, fp]) => {
+      .then(([r, p, pat, loc, fp]) => {
         if (!ativo) return;
         const produto = p.produtos.find((x) => x.id === produtoId);
         if (!produto) throw new Error("Produto não encontrado.");
@@ -124,7 +122,6 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
             bens: pat.bens,
             processos: pat.tiposProcesso,
             locais: loc.locais,
-            cargos: cg.cargos,
             comoSePede: fp?.comoSePede ?? null,
           },
         });
@@ -584,9 +581,6 @@ function EtapaEditor(props: {
     if (ciclo && !(e.tempoMin > 0) && Number(ciclo.tempoMin) > 0) preencher.tempoMin = Number(ciclo.tempoMin);
     mudar({ bens, ...preencher });
   };
-  const cargosOp = d.cargos.map((c) => [c.chave, c.nome] as const);
-  if (e.cargoKey && !cargosOp.some(([k]) => k === e.cargoKey))
-    cargosOp.unshift([e.cargoKey, `${e.cargoNome ?? "Cargo"} (fora do cadastro)`]);
 
   return (
     <div className="bloco" aria-label={`Etapa ${props.numero}: ${nomeEtapa}`}>
@@ -759,7 +753,10 @@ function EtapaEditor(props: {
           aoMudar={(v) => mudar({ minutosPresos: v })}
         />
       ) : null}
-      <Campo rotulo="Nível profissional mínimo">
+      <Campo
+        rotulo="Nível profissional mínimo"
+        dica="A mão de obra custa o maior salário entre os cargos com este nível."
+      >
         {(p) => (
           <Select
             id={p.id}
@@ -770,19 +767,7 @@ function EtapaEditor(props: {
           />
         )}
       </Campo>
-      <Campo rotulo="Cargo" dica="Sai quando o nível ficar no cadastro de cargos (Bloco E).">
-        {(p) => (
-          <Select
-            id={p.id}
-            valor={e.cargoKey ?? ""}
-            vazio="Sem cargo"
-            opcoes={cargosOp}
-            aoMudar={(v) =>
-              mudar({ cargoKey: v || null, cargoNome: v ? (cargosOp.find(([k]) => k === v)?.[1] ?? null) : null })
-            }
-          />
-        )}
-      </Campo>
+      <QuemPodeFazer ligados={d.r.cargosPorProduto[f.produtoId] ?? []} nivelMinimo={e.nivelMinimo} />
       <Apoio etapa={e} aoMudar={(apoio) => mudar({ apoio })} />
       <div className="botoes">
         {!e.automatica ? (
@@ -809,6 +794,36 @@ function EtapaEditor(props: {
 }
 
 /** Tarefas de apoio (PDF 5.3): organizar, higienizar, separar… cada uma com o tempo, separado do tempo de produção. */
+/**
+ * Bloco E2: quem pode fazer a etapa = os cargos ligados ao produto (posto do DP no setor responsável ou nos lugares dele) com nível igual
+ * ou maior que o mínimo. Só mostra; o cronograma escolhe a pessoa entre eles.
+ */
+function QuemPodeFazer({
+  ligados,
+  nivelMinimo,
+}: {
+  ligados: QuemExecuta.CargoParaEtapa[];
+  nivelMinimo: EtapaFicha["nivelMinimo"];
+}) {
+  if (!ligados.length)
+    return (
+      <p className="aviso aviso-alerta" role="note">
+        Quem pode fazer: nenhum cargo ligado a este produto. Ligue um posto ao setor do produto no organograma.
+      </p>
+    );
+  const r = QuemExecuta.quemPodeExecutar(ligados, nivelMinimo);
+  const comNivel = (c: QuemExecuta.CargoParaEtapa) =>
+    c.nivel ? `${c.nome} (${QuemExecuta.NOMES_NIVEL_PROFISSIONAL[c.nivel].toLocaleLowerCase("pt-BR")})` : c.nome;
+  return (
+    <p className={r.aptos.length ? "aviso" : "aviso aviso-alerta"} role="note">
+      {r.aptos.length
+        ? `Quem pode fazer: ${r.aptos.map(comNivel).join(", ")}.`
+        : "Quem pode fazer: nenhum cargo ligado a este produto tem esse nível."}
+      {r.semNivel.length ? ` Sem nível no cadastro de cargos: ${r.semNivel.map((c) => c.nome).join(", ")}.` : ""}
+    </p>
+  );
+}
+
 function Apoio({ etapa, aoMudar }: { etapa: EtapaFicha; aoMudar: (a: EtapaFicha["apoio"]) => void }) {
   const lista = etapa.apoio;
   const mudar = (id: string, parte: Partial<EtapaFicha["apoio"][number]>) =>

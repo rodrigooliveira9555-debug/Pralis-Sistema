@@ -64,7 +64,8 @@ const contas: Projetor = {
 // db/dados/cargos-referencia.json, conferida contra o index.html por teste.
 const cargos: Projetor = {
   assunto: "cargos",
-  versaoRegra: 1,
+  // 2 (Bloco E1, 0080): nível profissional e o id do cargo (o dos postos). Refaz a tabela na subida.
+  versaoRegra: 2,
   semDocumento: true,
   chaves: ["cicluz-cargos-v1", "cicluz-cargos-referencia-v1"],
   async projetar(tx, empresaId, valores) {

@@ -547,6 +547,13 @@
       "when": 1797056740637,
       "tag": "0078_clientes",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1797257087054,
+      "tag": "0080_cargos_nivel",
+      "breakpoints": true
     }
   ]
 }

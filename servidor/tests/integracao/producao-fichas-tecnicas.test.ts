@@ -185,7 +185,29 @@ describe("fichas técnicas no servidor", () => {
 });
 
 describe("fichas técnicas: as contas (C3)", () => {
-  it("custo dos ingredientes, energia, valor de venda no passo da loja, por quilo e nutrição; o que falta fica dito", async () => {
+  it("mão de obra pelo nível da etapa (Bloco E3): o MAIOR salário vigente entre os cargos com esse nível", async () => {
+    // Dois intermediários (R$ 2.200 e R$ 2.640) e um avançado (R$ 6.600); 220 h por mês, sem encargos: R$ 0,20 e R$ 0,50 o minuto.
+    const cargos = [
+      { id: "cg-a", nome: "Pizzaiolo", nivel: "intermediario" },
+      { id: "cg-b", nome: "Cozinheiro", nivel: "intermediario" },
+      { id: "cg-c", nome: "Chef", nivel: "avancado" }
+    ];
+    const salarios = [{ start: "2026-01-01", note: "", values: [{ key: "local:0", nome: "Pizzaiolo", valor: 2200 }, { key: "local:1", nome: "Cozinheiro", valor: 2640 }, { key: "local:2", nome: "Chef", valor: 6600 }] }];
+    const { cookie } = await empresa({ "cicluz-cargos-v1": cargos, "cicluz-cargos-referencia-v1": {}, "cicluz-salarios-vigencias-v1": salarios });
+    expect((await chamar(cookie, "PUT", "/producao/parametros-custo", { horasMes: 220, encargosPct: 0, precoKwh: 1, precoGasKg: 8, versao: 0 })).statusCode).toBeLessThan(300);
+    const contas = async (nivel: string) => {
+      const f = (await chamar(cookie, "POST", "/producao/fichas-tecnicas", ficha({ etapas: ficha().etapas.map((e) => ({ ...e, nivelMinimo: nivel })) }))).json().data;
+      return (await chamar(cookie, "GET", `/producao/fichas-tecnicas/${f.id}/contas`)).json().data.custo;
+    };
+    const inter = await contas("intermediario");
+    const avanc = await contas("avancado");
+    expect(inter.faltas.some((x: string) => x.startsWith("salário"))).toBe(false);
+    const minutos = Math.round(inter.maoDeObra / 0.2);
+    expect(minutos).toBeGreaterThan(0);
+    // Com o maior salário do intermediário (R$ 2.640 = R$ 0,20/min) e o do avançado (R$ 0,50/min); com o menor seria R$ 0,1667/min.
+    expect([inter.maoDeObra, avanc.maoDeObra]).toEqual([Math.round(minutos * 0.2 * 100) / 100, Math.round(minutos * 0.5 * 100) / 100]);
+    expect((await contas("especialista")).faltas).toContain("salário de um cargo com o nível especialista ou horas por mês");
+  });  it("custo dos ingredientes, energia, valor de venda no passo da loja, por quilo e nutrição; o que falta fica dito", async () => {
     const { cookie, conta } = await empresa();
     // Farinha a R$ 100 o saco de 25 kg (R$ 4/kg), água sem custo; a massa vende com margem de 60% e a loja arredonda de 5 em 5 centavos.
     await pool.query(`UPDATE produtos SET custo = 100, dados = '{"unidade":"KG","qtdEmbalagem":25}' WHERE empresa_id = $1 AND id = 'p-farinha'`, [conta.empresaId]);
@@ -198,9 +220,9 @@ describe("fichas técnicas: as contas (C3)", () => {
     const r = await chamar(cookie, "GET", `/producao/fichas-tecnicas/${f.id}/contas`);
     expect(r.statusCode).toBe(200);
     const c = r.json().data;
-    // 1 kg de farinha a R$ 4 = R$ 4; a masseira a gás 12 min × 3 kg/h × R$ 8 = R$ 4,80; sem salário cadastrado, a mão de obra é falta.
+    // 1 kg de farinha a R$ 4 = R$ 4; a masseira a gás 12 min × 3 kg/h × R$ 8 = R$ 4,80; sem cargo do nível com salário, a mão de obra é falta.
     expect([c.quantidade, c.custo.ingredientes, c.custo.energia, c.custo.maoDeObra]).toEqual([10, 4, 4.8, 0]);
-    expect(c.custo.faltas).toEqual(expect.arrayContaining(["custo ou conversão de Água", "salário do cargo ou horas por mês"]));
+    expect(c.custo.faltas).toEqual(expect.arrayContaining(["custo ou conversão de Água", "salário de um cargo com o nível profissional intermediário ou horas por mês"]));
     // R$ 8,80 ÷ 10 = R$ 0,88 por unidade; × 1,6 = 1,408 → R$ 1,45 (passo de 5 centavos). Gramatura: 1,5 kg ÷ 10 = 150 g.
     expect([c.custo.unitario, c.valorVenda, c.gramasUnidade, c.custoQuilo, c.valorVendaQuilo]).toEqual([0.88, 1.45, 150, 5.87, 9.67]);
     expect(c.tempos.porAcompanhamento.com).toBeGreaterThan(0);
