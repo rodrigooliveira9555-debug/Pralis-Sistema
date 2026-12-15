@@ -72,6 +72,42 @@
   const contas = ['Caixa 1', 'Cofre', 'Banco Exemplo', 'Conta Digital Exemplo'].map((nome) => ({ id: nome, nome, detalhe: 'Conta ativa', sigla: 'CNT' }));
 
   /* 1. Lançamento financeiro */
+  /* Anexar documentos (Rodrigo, 15/12/2026): primeiro a forma de pagamento (À vista / A prazo); depois "Anexar nota" e "Anexar pagamento", cada um com o
+     redondo da câmera. Com a foto tirada, aparece na ponta a seta que abre e recolhe a miniatura do anexo. A prazo, a foto do pagamento (boleto) é lida
+     pela IA, que preenche fornecedor, vencimento e o código (de barras, Pix ou do boleto); a leitura ainda não está ligada, então os campos ficam vazios. */
+  function documentos(P, repintar) {
+    const ICONE = T().pecas.ICONE; let prazo = false;
+    const forma = P.barra('Forma de pagamento', [['vista', 'À vista'], ['prazo', 'A prazo']], '', (v) => { prazo = v === 'prazo'; pintar(); }, undefined, true);
+    function comFoto(rotulo) {
+      const entradaFoto = el('input'); entradaFoto.type = 'file'; entradaFoto.accept = 'image/*'; entradaFoto.setAttribute('capture', 'environment'); entradaFoto.hidden = true;
+      const l = P.linhaDeAcao(rotulo, ICONE.foto, rotulo + ': tirar foto', () => entradaFoto.click());
+      const seta = el('button', 'shortcut-circle compras-redondo lancamento-anexo-seta'); seta.type = 'button'; seta.hidden = true; seta.innerHTML = U.svg('<path d="m6 9 6 6 6-6"/>');
+      l.botao.before(seta); l.no.append(entradaFoto);
+      const previa = el('div', 'lancamento-anexo-previa'); const peca = { no: l.no, previa, aberto: false, arquivo: null };
+      const desenhar = () => {
+        seta.hidden = !peca.arquivo; seta.classList.toggle('aberto', peca.aberto); seta.setAttribute('aria-expanded', String(peca.aberto));
+        seta.title = (peca.aberto ? 'Recolher ' : 'Ver ') + 'o anexo'; seta.setAttribute('aria-label', rotulo + ': ' + seta.title.toLowerCase());
+        previa.replaceChildren();
+        if (peca.arquivo) { const img = el('img'); img.src = peca.arquivo.url; img.alt = ''; const nome = el('span', 'lancamento-anexo-nome', peca.arquivo.nome); previa.append(img, nome); }
+      };
+      seta.onclick = (e) => { e.stopPropagation(); peca.aberto = !peca.aberto; desenhar(); pintar(); };
+      entradaFoto.onchange = () => { const f = entradaFoto.files && entradaFoto.files[0]; if (!f) return; if (peca.arquivo) URL.revokeObjectURL(peca.arquivo.url); peca.arquivo = { url: URL.createObjectURL(f), nome: f.name || 'foto' }; peca.aberto = true; entradaFoto.value = ''; desenhar(); pintar(); if (rotulo === 'Anexar pagamento' && prazo) U.avisar('A leitura por IA ainda é só o desenho: confira e preencha os campos do boleto.'); };
+      desenhar(); return peca;
+    }
+    const nota = comFoto('Anexar nota'); const pagamento = comFoto('Anexar pagamento');
+    const fornecedor = entrada('text', '', { placeholder: 'Lido da foto' }); const venc = P.data('Vencimento');
+    const tipoCodigo = P.barra('Tipo do código', [['barras', 'Barras'], ['pix', 'Pix'], ['boleto', 'Boleto']], '', null, undefined, true);
+    const codigo = entrada('text', '', { placeholder: 'Lido da foto', inputMode: 'numeric' });
+    const aviso = el('div', 'lancamento-linha-nota'); aviso.append(el('p', null, 'A prazo, a IA lê a foto do pagamento e preenche estes campos.'));
+    const linhasPrazo = [aviso, P.campo('Fornecedor', fornecedor), venc.no, tipoCodigo.no, P.campo('Código', codigo)];
+    const quadro = P.quadro('Anexar documentos');
+    function pintar() {
+      P.repor(quadro, forma.no, nota.no, ...(nota.aberto && nota.arquivo ? [nota.previa] : []), pagamento.no, ...(pagamento.aberto && pagamento.arquivo ? [pagamento.previa] : []), ...(prazo ? linhasPrazo : []));
+      U.iconarLinhas(quadro); repintar();
+    }
+    pintar(); return quadro;
+  }
+
   function modeloFinanceiro() {
     const X = T(); if (!X || !X.padrao) return U.avisar('Modelo indisponível: a tela de Transferências não foi carregada.');
     const P = X.padrao;
@@ -147,7 +183,7 @@
         const qValores = P.quadro('Valores', P.campo('Valor dos juros (R$)', dinheiro), P.campo('Percentual', pct), P.campo('Quantidade', qtd), P.campo('Nº do documento', doc), P.leitura('Total com juros', 'R$ 0,00'));
 
         const corpo = el('div', 'compras-etapa');
-        corpo.append(anexos.no, qDatas, qEscolhas, qOpcoes, qValores, repeticao(P, repintar), observacao(P, form), U.nota(NADA_GRAVA));
+        corpo.append(anexos.no, documentos(P, repintar), qDatas, qEscolhas, qOpcoes, qValores, repeticao(P, repintar), observacao(P, form), U.nota(NADA_GRAVA));
         form.append(calc.no, corpo);
         return {};
       },
