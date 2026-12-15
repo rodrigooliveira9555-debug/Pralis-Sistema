@@ -126,6 +126,8 @@ export const producaoIngredientes = pgTable(
     nome: text("nome").notNull(),
     nomeChave: text("nome_chave").notNull(),
     tacoCodigo: integer("taco_codigo"), // código do alimento na tabela TACO em uso; vazio = sem vínculo
+    // P-97, entrega 2 (0084): código do alimento na TBCA importada (ex.: "BRC0001C"); com ele, a nutrição e o nome comum vêm da TBCA.
+    tbcaCodigo: text("tbca_codigo"),
     produtoPrincipalId: text("produto_principal_id"), // um dos produtos ligados (o serviço confere)
     ativo: boolean("ativo").notNull().default(true),
     versao: integer("versao").notNull().default(1),
@@ -140,7 +142,29 @@ export const producaoIngredientes = pgTable(
     // P-97, entrega 1 (Zé, 15/12/2026; 0083): o nome comum é o da TACO, um item da TACO = um nome comum (entre os ativos).
     uniqueIndex("producao_ingredientes_taco_uq").on(t.empresaId, t.tacoCodigo).where(sql`${t.ativo} AND ${t.tacoCodigo} IS NOT NULL`),
     check("producao_ingredientes_nome_check", sql`length(trim(${t.nome})) between 1 and 80`),
-    check("producao_ingredientes_taco_check", sql`${t.tacoCodigo} is null or ${t.tacoCodigo} > 0`)
+    check("producao_ingredientes_taco_check", sql`${t.tacoCodigo} is null or ${t.tacoCodigo} > 0`),
+    // Entrega 2: um alimento da TBCA = um nome comum (entre os ativos), como na TACO.
+    uniqueIndex("producao_ingredientes_tbca_uq").on(t.empresaId, t.tbcaCodigo).where(sql`${t.ativo} AND ${t.tbcaCodigo} IS NOT NULL`),
+    check("producao_ingredientes_tbca_check", sql`${t.tbcaCodigo} is null or ${t.tbcaCodigo} ~ '^[A-Za-z0-9]{1,20}$'`)
+  ]
+);
+
+// P-97, entrega 2 (0084): a TBCA (USP/FoRC) importada por arquivo, uma por empresa, no mesmo formato compacto da TACO importada
+// ([[chave, unidade]] e [[código, descrição, grupo, ...valores]]), com o código em texto. Não vem nenhuma no sistema: os termos da TBCA não
+// permitem reproduzir os dados sem autorização da coordenação (P-97, pergunta 4); a empresa importa o arquivo que recebeu.
+export const producaoTbcaImportada = pgTable(
+  "producao_tbca_importada",
+  {
+    empresaId: uuid("empresa_id").notNull().primaryKey(),
+    nome: text("nome").notNull(),
+    colunas: jsonb("colunas").notNull(),
+    linhas: jsonb("linhas").notNull(),
+    importadaPor: text("importada_por"),
+    importadaEm: timestamp("importada_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    foreignKey({ columns: [t.empresaId], foreignColumns: [empresas.id], name: "producao_tbca_importada_empresa_fk" }),
+    check("producao_tbca_importada_formato_check", sql`jsonb_typeof(${t.colunas}) = 'array' and jsonb_typeof(${t.linhas}) = 'array' and jsonb_array_length(${t.linhas}) > 0`)
   ]
 );
 
