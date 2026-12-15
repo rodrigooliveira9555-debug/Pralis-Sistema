@@ -1458,12 +1458,24 @@ gravada antes continua com o cargo dela; o cargo antigo das etapas continua guar
 Pedido do Rodrigo de 14/12/2026 (PDF e três áudios), organizado e comparado com o sistema em
 `docs/ficha-produto/demanda-20261215/README.md`, com a transcrição ao lado. Ao lado de cada pergunta está a **recomendação**, que ainda
 não foi aplicada. As perguntas 1, 2, 5 e 7 mudam conta de custo ou de tempo: precisam do sim antes do código (regra 3.6).
-1. **"Última compra mais barata":** para cada marca ligada ao nome comum, vale o preço da **última** compra dela, convertido em R$ por
-   quilo ou litro do conteúdo; ganha a mais barata. A marca que nunca foi comprada entra pelo custo do cadastro. *Recomendação: assim.*
-2. **O custo da ficha segue essa marca** e muda sozinho quando chega uma compra mais barata? *Recomendação: sim, é o que o PDF descreve.*
-   O custo de cada ficha fica com a data e a marca usada, para conferir depois.
-3. **Linha da ficha que é produto base** (massa, recheio) e não insumo comprado: continua apontando para o produto, sem nome comum.
-   *Recomendação: assim.*
+**Entrega 1 — RESPONDIDA (15/12/2026, Zé, no chat; corrige a recomendação inicial):**
+- **O nome comum é o da TACO** (vem de lá): o ingrediente escolhe o item da TACO e o nome é o dele; um item da TACO = um nome comum
+  (ingredientes repetidos no mesmo item viram um só, com todas as marcas). Sem item na TACO (água, melhorador), fica o nome digitado
+  até a TBCA (entrega 2).
+- **Na ficha técnica entra o nome comum**, não o nome do produto cadastrado. Produto feito por nós (base: massa, recheio) continua
+  apontando para o produto.
+- **Custo = a compra mais barata entre as recentes:** as compras **recebidas** nos últimos **90 dias** (o número fica em Parâmetros de
+  Custo) de todas as marcas do nome comum, em R$ por kg ou litro do conteúdo; vale a mais barata. Sem compra no período, a compra mais
+  recente (de qualquer marca); sem compra nenhuma, o custo do cadastro. A marca barata que não se compra mais não entra.
+  Motivo (Zé): "podemos ter produtos baratos mas que já não compramos mais".
+- O custo de produção é calculado em cima desse preço e muda sozinho com compra nova; a linha mostra marca, preço e data da compra.
+- **Baixa do estoque:** a ordem de produção guarda a marca que deu o preço no dia em que foi criada e baixa dela.
+- Fichas existentes: a marca de cada linha vira o nome comum dela; a marca antiga fica guardada na linha.
+
+1. ~~"Última compra mais barata": para cada marca ligada ao nome comum, vale o preço da última compra dela…~~ **SUPERADA em 15/12/2026**
+   → ver "Entrega 1 — RESPONDIDA" acima (janela de 90 dias).
+2. ~~O custo da ficha segue essa marca?~~ **RESPONDIDA (15/12/2026): sim**, pela regra acima.
+3. ~~Linha da ficha que é produto base~~ **RESPONDIDA (15/12/2026): continua apontando para o produto.**
 4. **TBCA:** de onde vêm os dados (o site da TBCA/USP não oferece, até onde se sabe, uma planilha oficial para baixar; é preciso conferir a
    licença) e, quando o ingrediente tiver as duas, qual vale. *Recomendação: importar por arquivo, como a TACO importada; a TBCA vale
    quando houver, senão a TACO.*
