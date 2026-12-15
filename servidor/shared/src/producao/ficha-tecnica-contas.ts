@@ -4,6 +4,8 @@ import {
   fracaoPresa,
   gramasDoItem,
   minutosDo5S,
+  usosDaEtapa,
+  type AcompanhamentoEtapa,
   type EtapaFicha,
   type FichaTecnica,
   type ItemEstrutura,
@@ -84,6 +86,8 @@ export type EtapaDoPlano = {
   producaoMin: number;
   pessoaMin: number;
   apoioMin: number;
+  /** P-97, entrega 4: cada uso de tempo (um por equipamento com tempo; sem eles, a etapa: bemId null). */
+  usos: { bemId: string | null; juntoAnterior: boolean; acompanhamento: AcompanhamentoEtapa; minutos: number; presaMin: number }[];
 };
 export type Plano = { quantidade: number; etapas: EtapaDoPlano[]; producaoMin: number; pessoaMin: number; apoioMin: number; porAcompanhamento: Record<"com" | "sem" | "parcial", number> };
 
@@ -125,10 +129,13 @@ export function planoDaFichaTecnica(f: Ficha, quantidade: number, ctx: { produto
         }
       }
       const ciclos = cap && carga > 0 ? Math.max(1, Math.ceil(carga / cap.max - 1e-9)) : 1;
-      const producaoMin = arred(e.tempoMin * ciclos, 2);
+      // P-97, entrega 4: o tempo de cada equipamento (os que rodam juntos contam pelo maior); sem bem com tempo, o da etapa.
+      const t = usosDaEtapa(e, ciclos);
+      const producaoMin = arred(t.producaoMin, 2);
       // P-97, entrega 3: o 5S por ciclo multiplica pelos ciclos da etapa; o fixo conta uma vez.
       const apoioMin = arred(e.apoio.reduce((s, a) => s + minutosDo5S(a, ciclos), 0), 2);
-      return { etapa: e, itens, ciclos, producaoMin, apoioMin, pessoaMin: arred(producaoMin * fracaoPresa(e) + apoioMin, 2) };
+      const usos = t.usos.map((u) => ({ ...u, minutos: arred(u.minutos, 2), presaMin: arred(u.presaMin, 2) }));
+      return { etapa: e, itens, ciclos, producaoMin, apoioMin, usos, pessoaMin: arred(t.presaMin + apoioMin, 2) };
     });
   const soma = (fn: (x: EtapaDoPlano) => number) => arred(etapas.reduce((s, x) => s + fn(x), 0), 2);
   return {
@@ -137,10 +144,11 @@ export function planoDaFichaTecnica(f: Ficha, quantidade: number, ctx: { produto
     producaoMin: soma((x) => x.producaoMin),
     pessoaMin: soma((x) => x.pessoaMin),
     apoioMin: soma((x) => x.apoioMin),
+    // Entrega 4: pelo acompanhamento de cada uso (equipamento ou a etapa).
     porAcompanhamento: {
-      com: soma((x) => (x.etapa.acompanhamento === "com" ? x.producaoMin : 0)),
-      parcial: soma((x) => (x.etapa.acompanhamento === "parcial" ? x.producaoMin : 0)),
-      sem: soma((x) => (x.etapa.acompanhamento === "sem" ? x.producaoMin : 0))
+      com: soma((x) => x.usos.reduce((s, u) => s + (u.acompanhamento === "com" ? u.minutos : 0), 0)),
+      parcial: soma((x) => x.usos.reduce((s, u) => s + (u.acompanhamento === "parcial" ? u.minutos : 0), 0)),
+      sem: soma((x) => x.usos.reduce((s, u) => s + (u.acompanhamento === "sem" ? u.minutos : 0), 0))
     }
   };
 }
@@ -207,12 +215,19 @@ export function custoDaFichaTecnica(f: Ficha, ctx: ContextoContas, quantidade: n
         );
       else maoDeObra += et.pessoaMin * m;
     }
+    // P-97, entrega 4: a energia de cada equipamento pelo tempo dele; sem bem com tempo, a do principal pelo tempo da etapa (como antes).
     const principal = et.etapa.bens.find((b) => b.principal) ?? et.etapa.bens.find((b) => b.papel === "equipamento");
-    const bem = principal ? ctx.bem(principal.bemId) : null;
-    if (bem?.energia && bem.energia !== "nenhuma" && bem.energia !== "solar" && et.producaoMin > 0) {
+    const consumos = et.usos.some((u) => u.bemId)
+      ? et.usos.filter((u) => u.bemId).map((u) => ({ bemId: u.bemId!, minutos: u.minutos }))
+      : principal
+        ? [{ bemId: principal.bemId, minutos: et.producaoMin }]
+        : [];
+    for (const c of consumos) {
+      const bem = ctx.bem(c.bemId);
+      if (!bem?.energia || bem.energia === "nenhuma" || bem.energia === "solar" || !(c.minutos > 0)) continue;
       const preco = ctx.precoEnergia(bem.energia);
       if (preco == null) faltas.add(bem.energia === "gas" ? "preço do gás" : "preço do kWh");
-      else energia += (et.producaoMin / 60) * (Number(bem.consumoHora) || 0) * preco;
+      else energia += (c.minutos / 60) * (Number(bem.consumoHora) || 0) * preco;
     }
   }
   const total = centavos(ingredientes + maoDeObra + energia);
