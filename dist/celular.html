@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ver como celular · CICLUZ</title>
+<!-- Página de conferência (Rodrigo, 15/12/2026): mostra o sistema dentro de molduras de aparelho (320, 390, iPad) lado a lado, no claro ou no
+     escuro. Não grava nada: o tema de cada moldura muda só na tela, sem tocar no tema salvo do aparelho. Fora do menu; abrir por /celular.html. -->
+<link rel="stylesheet" href="ui-foundation.css?v=0fbc0bba8f4e">
+<link rel="stylesheet" href="celular/celular.css?v=2811bcca1c45">
+</head>
+<body class="celular-pagina">
+<header class="celular-barra">
+  <h1>Ver como celular</h1>
+  <label class="celular-campo">Tela <input id="celular-endereco" type="text" value="index.html" spellcheck="false" aria-label="Endereço da tela"></label>
+  <div class="celular-grupo" role="group" aria-label="Aparelhos" id="celular-aparelhos"></div>
+  <div class="celular-grupo" role="group" aria-label="Tema">
+    <button type="button" class="celular-botao" data-tema="claro" aria-pressed="true">Claro</button>
+    <button type="button" class="celular-botao" data-tema="escuro" aria-pressed="false">Escuro</button>
+  </div>
+  <label class="celular-campo">Tamanho
+    <select id="celular-escala" aria-label="Tamanho das molduras">
+      <option value="1">100%</option><option value="0.85">85%</option><option value="0.7" selected>70%</option><option value="0.5">50%</option>
+    </select>
+  </label>
+  <button type="button" class="celular-botao" id="celular-recarregar">Recarregar</button>
+</header>
+<main class="celular-palco" id="celular-palco"></main>
+<script src="celular/celular.js?v=72fb4279234a"></script>
+</body>
+</html>

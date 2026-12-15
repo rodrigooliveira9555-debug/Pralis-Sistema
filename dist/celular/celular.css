@@ -1,0 +1,24 @@
+/* Ver como celular (Rodrigo, 15/12/2026): página de conferência com molduras de aparelho. Letra e cantos do Design System (ui-foundation.css). */
+.celular-pagina { margin: 0; min-height: 100dvh; background: #ececf0; color: #1d1d1f; font: 500 14px/20px var(--ui-font, Montserrat, system-ui, sans-serif); }
+.celular-barra { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; background: #7c3aed; color: #fff; }
+.celular-barra > h1 { margin: 0 12px 0 0; font: 700 16px/20px var(--ui-font, Montserrat, system-ui, sans-serif); }
+.celular-campo { display: inline-flex; align-items: center; gap: 6px; }
+.celular-campo > :is(input, select) { height: 36px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 18px; background: #fff; color: #1d1d1f; font: inherit; }
+.celular-campo > input { width: 260px; max-width: 60vw; }
+.celular-grupo { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.celular-botao { height: 36px; padding: 0 18px; border: 0; border-radius: 18px; background: rgb(255 255 255 / .22); color: #fff; font: inherit; cursor: pointer; }
+.celular-botao[aria-pressed="true"] { background: #fff; color: #7c3aed; }
+.celular-botao:focus-visible, .celular-campo > :is(input, select):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.celular-palco { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; padding: 24px 12px; }
+.celular-aparelho { display: grid; gap: 6px; justify-items: center; margin: 0; }
+.celular-aparelho[hidden] { display: none; }
+.celular-aparelho > figcaption { font: 500 13px/18px var(--ui-font, Montserrat, system-ui, sans-serif); color: #606066; }
+/* A moldura ocupa o tamanho já reduzido (zoom); a tela de dentro fica com a largura real do aparelho, então as regras de 320/390 valem. */
+.celular-moldura { zoom: var(--escala, .7); box-sizing: content-box; padding: 14px; border-radius: 48px; background: #1d1d1f; box-shadow: 0 10px 30px rgb(0 0 0 / .18); }
+.celular-moldura.ipad { border-radius: 30px; padding: 18px; }
+.celular-moldura > iframe { display: block; border: 0; border-radius: 34px; background: #fff; }
+.celular-moldura.ipad > iframe { border-radius: 12px; }
+
+body.celular-escuro { background: #18181b; }
+body.celular-escuro .celular-aparelho > figcaption { color: #a1a1aa; }
