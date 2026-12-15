@@ -108,7 +108,7 @@
   /** Avisa as telas que um parâmetro mudou (o Ponto, os Exames e o Período de Teste releem o que dependem dele). */
   function mudou(chave) {
     desenharTudo();
-    window.dispatchEvent(new CustomEvent('cicluz-parametros-dp', { detail: { chave } }));
+    window.dispatchEvent(new CustomEvent('cicluz-parametros-dp', { detail: { chave, grupo: R().definicaoParametroDp(chave).grupo } }));
   }
 
   function historico(item, def, aoMudar) {
