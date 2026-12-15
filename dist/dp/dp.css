@@ -341,3 +341,8 @@ body.dark-theme .ajuda-tela-ligada:hover, body.dark-theme .ajuda-tela-ligada:foc
   :is(.ponto-lista-filtros, #ponto-eletronico .ponto-barra) .compras-chip { min-height: 44px; }
   :is(.dp-painel, #ponto-eletronico, #mapa-loja) .compras-secao-ponta .btn { min-height: 44px; }
 }
+
+/* DES - Despesas Colaboradores (15/12/2026): o colaborador em cima, o mês embaixo (folha-barra) e o total do mês no pé da lista. */
+.despesas-colab-pessoa{flex:1 1 100%;min-width:0}
+#despesas-colaboradores .compras-tabela td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.despesas-colab-total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:10px 0 0;padding:10px 14px;border-top:1px solid var(--line,#e5e7eb);font-variant-numeric:tabular-nums}
