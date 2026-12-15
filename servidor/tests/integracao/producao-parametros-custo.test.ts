@@ -39,7 +39,7 @@ describe("parâmetros de custo no servidor", () => {
 
   it("empresa sem nada: tudo vazio, versão 0", async () => {
     const { cookie } = await empresa();
-    expect((await chamar(cookie, "GET", URL)).json().data).toEqual({ horasMes: null, encargosPct: null, precoKwh: null, precoGasKg: null, versao: 0, atualizadoEm: null, atualizadoPor: null, podeEditar: true });
+    expect((await chamar(cookie, "GET", URL)).json().data).toEqual({ horasMes: null, encargosPct: null, precoKwh: null, precoGasKg: null, janelaCompraDias: null, versao: 0, atualizadoEm: null, atualizadoPor: null, podeEditar: true });
   });
 
   it("traz uma vez o que a tela antiga guardou no documento da Produção, sem mexer no documento", async () => {

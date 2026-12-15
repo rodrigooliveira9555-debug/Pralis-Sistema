@@ -73,11 +73,14 @@ describe("ingredientes no servidor", () => {
     const c = criado.json().data;
     expect([c.id.startsWith("ing-"), c.versao, c.produtoIds, c.produtoPrincipalId]).toEqual([true, 1, ["p-farinha-a", "p-farinha-b"], "p-farinha-b"]);
     const casos: [Record<string, unknown>, string, RegExp][] = [
-      [{ nome: "FARINHA DE TRIGÔ" }, "nome", /Já existe um ingrediente com este nome/],
+      // P-97: com a TACO o nome é o dela ("Farinha, de trigo"); sem TACO, o digitado repetido (sem acento e caixa) é recusado.
+      [{ nome: "FARINHA, DE TRIGÔ", tacoCodigo: null }, "nome", /Já existe um ingrediente com este nome/],
       [{ nome: "Outro", tacoCodigo: 99999 }, "tacoCodigo", /não existe na Tabela TACO em uso/],
-      [{ nome: "Outro", produtoIds: ["p-farinha-a"] }, "produtoIds", /já está no ingrediente "Farinha de trigo"/],
-      [{ nome: "Outro", produtoIds: ["p-nao-existe"] }, "produtoIds", /não existe mais/],
-      [{ nome: "Outro", produtoIds: ["p-velho"] }, "produtoIds", /Só produto ativo/]
+      [{ nome: "Outro", tacoCodigo: null, produtoIds: ["p-farinha-a"] }, "produtoIds", /já está no ingrediente "Farinha, de trigo"/],
+      [{ nome: "Outro", tacoCodigo: null, produtoIds: ["p-nao-existe"] }, "produtoIds", /não existe mais/],
+      [{ nome: "Outro", tacoCodigo: null, produtoIds: ["p-velho"] }, "produtoIds", /Só produto ativo/],
+      // P-97: o mesmo item da TACO já é o nome comum de outro ingrediente.
+      [{ nome: "Outro" }, "tacoCodigo", /já é o nome comum "Farinha, de trigo"/]
     ];
     for (const [extra, campo, msg] of casos) {
       const r = await chamar(cookie, "POST", "/producao/ingredientes", ing(extra));
@@ -94,7 +97,7 @@ describe("ingredientes no servidor", () => {
     expect([ed.statusCode, ed.json().data.versao, ed.json().data.produtoIds]).toEqual([200, 2, ["p-farinha-b"]]);
     expect((await chamar(cookie, "PUT", `/producao/ingredientes/${c.id}`, { ...ing({ nome: "De novo" }), versao: 1 })).statusCode).toBe(409);
     // O produto que saiu pode ir para outro ingrediente.
-    expect((await chamar(cookie, "POST", "/producao/ingredientes", ing({ nome: "Farinha comum", produtoIds: ["p-farinha-a"] }))).statusCode).toBe(201);
+    expect((await chamar(cookie, "POST", "/producao/ingredientes", ing({ nome: "Farinha comum", tacoCodigo: null, produtoIds: ["p-farinha-a"] }))).statusCode).toBe(201);
     expect((await chamar(cookie, "PUT", "/producao/ingredientes/ing-nao-existe", { ...ing(), versao: 1 })).statusCode).toBe(404);
   });
 
@@ -102,8 +105,13 @@ describe("ingredientes no servidor", () => {
     const { cookie, conta } = await empresa();
     await chamar(cookie, "POST", "/producao/ingredientes", ing({ produtoIds: ["p-farinha-a"] }));
     await expect(
-      pool.query(`INSERT INTO producao_ingredientes (empresa_id, id, nome, nome_chave) VALUES ($1,'x','Farinha de trigo','farinha de trigo')`, [conta.empresaId])
+      pool.query(`INSERT INTO producao_ingredientes (empresa_id, id, nome, nome_chave) VALUES ($1,'x','Farinha, de trigo','farinha, de trigo')`, [conta.empresaId])
     ).rejects.toThrow(/producao_ingredientes_nome_uq/);
+    // P-97 (0083): um item da TACO = um nome comum entre os ativos.
+    await expect(
+      pool.query(`INSERT INTO producao_ingredientes (empresa_id, id, nome, nome_chave, taco_codigo) VALUES ($1,'w','Outra farinha','outra farinha',35)`, [conta.empresaId])
+    ).rejects.toThrow(/producao_ingredientes_taco_uq/);
+    await pool.query(`INSERT INTO producao_ingredientes (empresa_id, id, nome, nome_chave, taco_codigo, ativo) VALUES ($1,'w','Outra farinha','outra farinha',35,false)`, [conta.empresaId]);
     await pool.query(`INSERT INTO producao_ingredientes (empresa_id, id, nome, nome_chave) VALUES ($1,'y','Outro','outro')`, [conta.empresaId]);
     await expect(
       pool.query(`INSERT INTO producao_ingrediente_produtos (empresa_id, ingrediente_id, produto_id, ordem) VALUES ($1,'y','p-farinha-a',0)`, [conta.empresaId])

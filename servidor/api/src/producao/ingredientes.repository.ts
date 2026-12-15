@@ -88,6 +88,16 @@ export async function ligarLinhasAoIngrediente(empresaId: string, ingredienteId:
       AND p.empresa_id = e.empresa_id AND p.id = e.produto_id AND p.origem <> 'fabricado'`);
 }
 
+/** A mesma ligação para a empresa inteira (depois das cópias do documento antigo, que chegam sem o nome comum na linha). */
+export async function ligarTodasAsLinhas(empresaId: string, executor: Executor = banco): Promise<void> {
+  await executor.execute(sql`
+    UPDATE ${producaoFichaEstrutura} e SET ingrediente_id = ip.ingrediente_id
+    FROM ${producaoIngredienteProdutos} ip, ${produtos} p
+    WHERE e.empresa_id = ${empresaId} AND e.ingrediente_id IS NULL
+      AND ip.empresa_id = e.empresa_id AND ip.produto_id = e.produto_id
+      AND p.empresa_id = e.empresa_id AND p.id = e.produto_id AND p.origem <> 'fabricado'`);
+}
+
 /** Quantas linhas de ficha técnica usam o ingrediente (P-97: a ficha aponta para o nome comum). */
 export async function usosNasFichas(empresaId: string, id: string): Promise<number> {
   const [r] = await banco

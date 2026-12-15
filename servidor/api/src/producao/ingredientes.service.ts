@@ -25,6 +25,7 @@ import {
   gravarTacoImportada,
   inserirIngrediente,
   ligarLinhasAoIngrediente,
+  ligarTodasAsLinhas,
   listarIngredientes,
   obterIngrediente,
   obterTacoImportada,
@@ -79,15 +80,34 @@ async function trazerDoDocumento(empresaId: string): Promise<void> {
     if (faltam.ingredientes && (await marcarCopia(tx, empresaId, "ingredientes", lista.length))) {
       const usados = new Set<string>();
       const nomes = new Set<string>();
-      for (const i of lista) {
+      // P-97 (0083): um item da TACO = um nome comum entre os ativos. O repetido entra inativo e as marcas dele vão para o primeiro (a mesma
+      // junção da 0083); o primeiro é gravado depois de juntar.
+      const validos = lista.filter((i) => {
         const chave = chaveDoNomeIngrediente(i.nome);
-        if (nomes.has(chave)) continue;
+        if (nomes.has(chave)) return false;
         nomes.add(chave);
+        return true;
+      });
+      const juntos = validos.map((i) => ({ ...i, produtoIds: [...i.produtoIds], repetido: false }));
+      const primeiroDoItem = new Map<number, (typeof juntos)[number]>();
+      for (const i of juntos) {
+        if (!i.ativo || i.tacoCodigo == null) continue;
+        const primeiro = primeiroDoItem.get(i.tacoCodigo);
+        if (!primeiro) primeiroDoItem.set(i.tacoCodigo, i);
+        else {
+          primeiro.produtoIds.push(...i.produtoIds);
+          i.produtoIds = [];
+          i.repetido = true;
+        }
+      }
+      for (const i of juntos) {
         const produtoIds = i.produtoIds.filter((p) => existentes.has(p) && !usados.has(p));
         produtoIds.forEach((p) => usados.add(p));
         const principal = i.principal && produtoIds.includes(i.principal) ? i.principal : (produtoIds[0] ?? null);
-        await inserirIngrediente(tx, empresaId, i.id, { nome: i.nome, nomeChave: chave, tacoCodigo: i.tacoCodigo, produtoPrincipalId: principal, ativo: i.ativo, atualizadoPor: "copia-do-documento" }, produtoIds);
+        await inserirIngrediente(tx, empresaId, i.id, { nome: i.nome, nomeChave: chaveDoNomeIngrediente(i.nome), tacoCodigo: i.tacoCodigo, produtoPrincipalId: principal, ativo: i.ativo && !i.repetido, atualizadoPor: i.repetido ? "copia-do-documento-0083" : "copia-do-documento" }, produtoIds);
       }
+      // As fichas copiadas antes chegam com a marca só: passam ao nome comum.
+      await ligarTodasAsLinhas(empresaId, tx);
     }
     if (faltam.taco && (await marcarCopia(tx, empresaId, "taco", taco.success ? taco.data.linhas.length : 0)) && taco.success) {
       const em = typeof tacoDoc?.importadaEm === "string" && !Number.isNaN(Date.parse(tacoDoc.importadaEm)) ? new Date(tacoDoc.importadaEm) : new Date();
@@ -106,7 +126,8 @@ async function renomearPelaTaco(tx: TransacaoBanco, empresaId: string, itens: Re
   const lista = await listarIngredientes(empresaId, tx);
   const chaves = new Map(lista.map((i) => [i.nomeChave, i.id]));
   let n = 0;
-  for (const i of lista) {
+  // Só os ativos: o repetido que a 0083 inativou (mesmo item da TACO) fica com o nome dele e não toma o nome do que ficou.
+  for (const i of lista.filter((x) => x.ativo)) {
     const nome = Taco.nomeComum(i, itens);
     if (!nome || nome === i.nome) continue;
     const chave = chaveDoNomeIngrediente(nome);

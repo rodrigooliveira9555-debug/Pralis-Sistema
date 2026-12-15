@@ -37,7 +37,7 @@ import {
   produtosParaFicha,
   tirarPadraoDasOutras
 } from "./fichas-tecnicas.repository.ts";
-import { listarIngredientes } from "./ingredientes.repository.ts";
+import { ligarTodasAsLinhas, listarIngredientes } from "./ingredientes.repository.ts";
 import { acertarNomesPelaTaco, tabelaEmUso } from "./ingredientes.service.ts";
 import { marcasDaEmpresa } from "./fichas-tecnicas-marcas.ts";
 import { cargosPorProduto } from "./quem-executa.repository.ts";
@@ -145,6 +145,8 @@ export async function trazerFichasDoDocumento(empresaId: string, tx?: TransacaoB
   const novas = await fichasDoDocumento(empresaId, tx);
   if (!(await marcarCopia(tx, empresaId, PARTE_COPIA, novas.length))) return;
   for (const f of novas) await inserirFicha(tx, empresaId, f, "copia-do-documento");
+  // P-97 (0083): a linha copiada só com a marca passa ao nome comum dela.
+  await ligarTodasAsLinhas(empresaId, tx);
   await acertarSituacaoPelasFichasTecnicas(tx, empresaId);
 }
 

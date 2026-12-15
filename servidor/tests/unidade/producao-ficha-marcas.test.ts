@@ -69,6 +69,12 @@ describe("escolherMarca: a compra recente mais barata", () => {
     expect(m).toMatchObject({ produtoId: "kg", origem: "sem_custo", custoUnitario: null });
   });
 
+  it("marca inativa no cadastro (descontinuada) não é escolhida, mesmo com a compra mais barata", () => {
+    const inativa = (id: string) => (id === "pct5" ? { ...produtos[id]!, ativo: false } : produtos[id]);
+    const m = FT.escolherMarca({ ingredienteId: "i", marcas: ["saco25", "pct5"], referencia: "saco25", produto: inativa, compras: [{ produtoId: "pct5", custoUnitario: 10, em: dias(3) }, { produtoId: "saco25", custoUnitario: 110, em: dias(9) }], hoje });
+    expect(m).toMatchObject({ produtoId: "saco25", origem: "compra_recente" });
+  });
+
   it("compra de produto que não é marca do nome comum não conta", () => {
     const m = escolher([{ produtoId: "outro", custoUnitario: 0.5, em: dias(1) }]);
     expect(m.origem).toBe("cadastro");
@@ -76,7 +82,15 @@ describe("escolherMarca: a compra recente mais barata", () => {
 });
 
 describe("comprasRecebidasDoDocumento", () => {
-  it("cada recebimento com o valor unitário do item do pedido; pedido cancelado e item sem custo ficam de fora", () => {
+  it("o que entrou no estoque conta mesmo se o pedido foi cancelado depois", () => {
+    const doc = {
+      pedidos: [{ id: "p9", status: "cancelado", itens: [{ produtoId: "kg", custo: 4.2, recebida: 5 }], eventos: [] }],
+      movimentos: [{ tipo: "recebimento_compra", pedidoId: "p9", produtoId: "kg", entrada: 5, em: dias(6) }]
+    };
+    expect(FT.comprasRecebidasDoDocumento(doc)).toEqual([{ produtoId: "kg", custoUnitario: 4.2, em: dias(6) }]);
+  });
+
+  it("cada recebimento com o valor unitário do item do pedido; pedido cancelado sem entrada e item sem custo ficam de fora", () => {
     const doc = {
       pedidos: [
         { id: "p1", status: "recebido", itens: [{ produtoId: "kg", custo: 4.5, recebida: 10 }], eventos: [] },
@@ -88,7 +102,6 @@ describe("comprasRecebidasDoDocumento", () => {
       movimentos: [
         { tipo: "recebimento_compra", pedidoId: "p1", produtoId: "kg", entrada: 6, em: dias(4) },
         { tipo: "recebimento_compra", pedidoId: "p1", produtoId: "kg", entrada: 4, em: dias(2) },
-        { tipo: "recebimento_compra", pedidoId: "p2", produtoId: "kg", entrada: 10, em: dias(1) },
         { tipo: "recebimento_compra", pedidoId: "p3", produtoId: "pct5", entrada: 2, em: dias(1) },
         { tipo: "ajuste", pedidoId: "p1", produtoId: "kg", entrada: 1, em: dias(1) }
       ]

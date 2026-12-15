@@ -101,6 +101,46 @@ describe("P-97 entrega 1: nome comum e a compra recente mais barata", () => {
   });
 });
 
+describe("cópia do documento antigo depois da 0083", () => {
+  it("dois ingredientes ativos no mesmo item da TACO: o primeiro fica com as marcas, o outro entra inativo; a ficha copiada ganha o nome comum", async () => {
+    const conta = await criarConta("administrador");
+    const { cookie } = await entrar(app, conta.email, conta.senha);
+    for (const [id, nome, papel] of [["p-pizza", "Massa de pizza", "base"], ["far-a", "Farinha A", null], ["far-b", "Farinha B", null]] as const)
+      await pool.query(
+        `INSERT INTO produtos (empresa_id, id, codigo_interno, nome, descricao, tipo, status, origem, papel_producao, situacao_ficha, dados)
+         VALUES ($1,$2,$2,$3,$3,$4,'ativo',$5,$6,$7,'{"unidade":"KG"}')`,
+        [conta.empresaId, id, nome, papel ? "transformacao" : "revenda", papel ? "fabricado" : "comprado", papel, papel ? "pendente" : null]
+      );
+    const producao = {
+      versao: 1,
+      ingredientes: [
+        { id: "ing-1", nome: "Farinha boa", tacoCodigo: FARINHA, ativo: true, produtoIds: ["far-a"], produtoPrincipalId: "far-a" },
+        { id: "ing-2", nome: "Farinha outra", tacoCodigo: FARINHA, ativo: true, produtoIds: ["far-b"], produtoPrincipalId: "far-b" }
+      ],
+      fichas: [{ id: "ft-doc", produtoId: "p-pizza", nome: "Do zero", padrao: true, quantidadeBase: 10, etapas: [{ id: "et-1", processo: "misturar", ingredientes: [{ produtoId: "far-b", quantidade: 1, unidade: "KG" }], recursos: [] }] }],
+      ordens: []
+    };
+    await chamar(cookie, "POST", "/documentos/importacao", { itens: [{ chave: "cicluz-producao-v1", valor: JSON.stringify(producao) }] });
+    // A ficha é lida primeiro (copia as fichas); depois os ingredientes (copia e liga as linhas).
+    expect((await chamar(cookie, "GET", "/producao/fichas-tecnicas")).statusCode).toBe(200);
+    const ings = (await chamar(cookie, "GET", "/producao/ingredientes")).json().data.ingredientes as { id: string; nome: string; ativo: boolean; produtoIds: string[] }[];
+    const de = (id: string) => ings.find((i) => i.id === id)!;
+    expect([de("ing-1").ativo, de("ing-1").produtoIds, de("ing-2").ativo, de("ing-2").produtoIds]).toEqual([true, ["far-a", "far-b"], false, []]);
+    expect(ings.find((i) => i.id === "ing-1")!.nome).toBe("Farinha, de trigo");
+    const ft = (await chamar(cookie, "GET", "/producao/fichas-tecnicas/ft-doc")).json().data;
+    expect(ft.estrutura[0]).toMatchObject({ produtoId: "far-b", ingredienteId: "ing-1" });
+  });
+
+  it("gravar os parâmetros sem o campo novo (tela aberta antes da troca) mantém as compras recentes", async () => {
+    const { cookie } = await empresa();
+    const p0 = (await chamar(cookie, "GET", "/producao/parametros-custo")).json().data;
+    const a = await chamar(cookie, "PUT", "/producao/parametros-custo", { horasMes: 220, encargosPct: 35, precoKwh: null, precoGasKg: null, janelaCompraDias: 120, versao: p0.versao });
+    expect(a.json().data.janelaCompraDias).toBe(120);
+    const b = await chamar(cookie, "PUT", "/producao/parametros-custo", { horasMes: 200, encargosPct: 35, precoKwh: null, precoGasKg: null, versao: a.json().data.versao });
+    expect([b.statusCode, b.json().data.horasMes, b.json().data.janelaCompraDias]).toEqual([200, 200, 120]);
+  });
+});
+
 describe("0083: os dados de antes", () => {
   const sql = readFileSync(new URL("../../db/migrations/0083_ficha_nome_comum.sql", import.meta.url), "utf8")
     .split("--> statement-breakpoint")

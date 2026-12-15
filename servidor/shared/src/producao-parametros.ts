@@ -50,8 +50,8 @@ export const parametrosCustoSchema = z.object({
   encargosPct: campo(encargos),
   precoKwh: campo(kwh),
   precoGasKg: campo(gas),
-  // Campo novo (0083): quem grava pela tela de antes (sem ele) continua valendo; ausente = vazio.
-  janelaCompraDias: campo(janela).optional().transform((v) => v ?? null)
+  // Campo novo (0083): ausente (tela aberta antes da troca) = mantém o que está gravado.
+  janelaCompraDias: campo(janela).optional()
 });
 /** Gravação: os números e a versão que a tela leu (0 = ainda não havia parâmetros na tabela). */
 export const parametrosCustoEdicaoSchema = parametrosCustoSchema.extend({ versao: z.number().int().min(0) });

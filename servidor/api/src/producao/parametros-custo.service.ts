@@ -57,7 +57,8 @@ const paraColunas = (p: ParametrosCusto) => ({
   encargosPct: texto(p.encargosPct),
   precoKwh: texto(p.precoKwh),
   precoGasKg: texto(p.precoGasKg),
-  janelaCompraDias: p.janelaCompraDias ?? null
+  // Ausente = mantém o gravado (a coluna não entra no UPDATE).
+  ...(p.janelaCompraDias === undefined ? {} : { janelaCompraDias: p.janelaCompraDias })
 });
 
 export async function obterParametrosCusto(perfil: PerfilSessao): Promise<ParametrosCustoResposta> {

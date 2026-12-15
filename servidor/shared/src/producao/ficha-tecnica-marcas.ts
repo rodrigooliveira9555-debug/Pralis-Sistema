@@ -29,7 +29,7 @@ export type MarcaEscolhida = {
   /** As marcas do nome comum que têm custo no cadastro (sem compra, a linha fica com a marca dela se estiver aqui: "como hoje"). */
   marcasComCadastro: string[];
 };
-export type ProdutoDaMarca = ProdutoParaConverter & { id: string; custoUnitario?: number | null };
+export type ProdutoDaMarca = ProdutoParaConverter & { id: string; custoUnitario?: number | null; /** false = marca inativa no cadastro (não é escolhida). */ ativo?: boolean };
 
 const numero = (v: unknown) => (typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN);
 const dataValida = (v: unknown): v is string => typeof v === "string" && !Number.isNaN(Date.parse(v));
@@ -43,7 +43,8 @@ export function comprasRecebidasDoDocumento(doc: unknown): CompraRecebida[] {
   const pedidos = (Array.isArray(d.pedidos) ? d.pedidos : []) as { id?: unknown; status?: unknown; itens?: unknown; eventos?: unknown }[];
   const movimentos = (Array.isArray(d.movimentos) ? d.movimentos : []) as { tipo?: unknown; pedidoId?: unknown; produtoId?: unknown; em?: unknown; entrada?: unknown }[];
   const itensDo = (p: (typeof pedidos)[number]) => (Array.isArray(p.itens) ? p.itens : []) as { produtoId?: unknown; custo?: unknown; recebida?: unknown }[];
-  const porId = new Map(pedidos.filter((p) => typeof p.id === "string" && p.status !== "cancelado").map((p) => [p.id as string, p]));
+  // O que entrou no estoque conta mesmo se o pedido foi cancelado depois (o resto dele não chegou).
+  const porId = new Map(pedidos.filter((p) => typeof p.id === "string").map((p) => [p.id as string, p]));
   const compras: CompraRecebida[] = [];
   const comMovimento = new Set<string>();
   for (const m of movimentos) {
@@ -56,6 +57,7 @@ export function comprasRecebidasDoDocumento(doc: unknown): CompraRecebida[] {
     comMovimento.add(m.pedidoId + "|" + m.produtoId);
   }
   for (const ped of porId.values()) {
+    if (ped.status === "cancelado") continue;
     const eventos = (Array.isArray(ped.eventos) ? ped.eventos : []) as { status?: unknown; em?: unknown }[];
     const ultimo = eventos.filter((e) => (e.status === "recebido" || e.status === "recebido_parcial") && dataValida(e.em)).map((e) => e.em as string).sort().pop();
     if (!ultimo) continue;
@@ -89,7 +91,10 @@ export function escolherMarca(args: {
   janelaDias?: number | null;
 }): MarcaEscolhida {
   const janelaDias = args.janelaDias && args.janelaDias > 0 ? Math.floor(args.janelaDias) : JANELA_COMPRA_PADRAO_DIAS;
-  const marcas = [...new Set(args.marcas)].filter((id) => args.produto(id));
+  // Marca inativa no cadastro não é escolhida (descontinuada); se todas estiverem inativas, valem todas.
+  const existentes = [...new Set(args.marcas)].filter((id) => args.produto(id));
+  const ativas = existentes.filter((id) => args.produto(id)?.ativo !== false);
+  const marcas = ativas.length ? ativas : existentes;
   const marcasComCadastro = marcas.filter((id) => Number(args.produto(id)?.custoUnitario) > 0);
   const vazio: MarcaEscolhida = { ingredienteId: args.ingredienteId, produtoId: null, custoUnitario: null, precoBase: null, unidadeBase: null, origem: "sem_custo", compraEm: null, janelaDias, marcasComCadastro };
   if (!marcas.length) return { ...vazio, produtoId: args.referencia && args.produto(args.referencia) ? args.referencia : null };

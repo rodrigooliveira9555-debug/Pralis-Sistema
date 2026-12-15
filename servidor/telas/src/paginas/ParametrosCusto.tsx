@@ -37,7 +37,7 @@ const textosDe = (d: Parametros): Textos => ({
   encargosPct: escrever(d.encargosPct),
   precoKwh: escrever(d.precoKwh),
   precoGasKg: escrever(d.precoGasKg),
-  janelaCompraDias: escrever(d.janelaCompraDias),
+  janelaCompraDias: escrever(d.janelaCompraDias ?? null),
 });
 const dataHora = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", {
