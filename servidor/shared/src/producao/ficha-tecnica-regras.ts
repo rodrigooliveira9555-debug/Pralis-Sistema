@@ -1,4 +1,6 @@
 import { processoDaEtapa, type ProcessoCatalogo } from "../patrimonio-dominio.ts";
+import { NIVEIS_PROFISSIONAIS, NOMES_NIVEL_PROFISSIONAL, quemPodeExecutar, type CargoParaEtapa, type NivelProfissional } from "./quem-executa.ts";
+import type { MarcaEscolhida } from "./ficha-tecnica-marcas.ts";
 
 /*
  * Ficha Técnica (Bloco C do plano docs/ficha-produto/estrutura-e-processos.md = entrega 6 da migração React; 0072, SQL aprovado pelo Zé
@@ -33,15 +35,10 @@ export const NOMES_ACOMPANHAMENTO: Record<AcompanhamentoEtapa, string> = {
   parcial: "Parcial (a pessoa atua no início ou no fim)"
 };
 /** Os 5 níveis de hoje (a troca para 3 espera a pergunta 7 do plano). */
-export const NIVEIS_ETAPA = ["ajudante", "iniciante", "intermediario", "avancado", "especialista"] as const;
-export type NivelEtapa = (typeof NIVEIS_ETAPA)[number];
-export const NOMES_NIVEL: Record<NivelEtapa, string> = {
-  ajudante: "Ajudante",
-  iniciante: "Profissional iniciante",
-  intermediario: "Profissional intermediário",
-  avancado: "Profissional avançado",
-  especialista: "Especialista"
-};
+// Fonte única com o nível do cargo (Bloco E): a escala e os nomes moram em quem-executa.ts.
+export const NIVEIS_ETAPA = NIVEIS_PROFISSIONAIS;
+export type NivelEtapa = NivelProfissional;
+export const NOMES_NIVEL = NOMES_NIVEL_PROFISSIONAL;
 export const ESCOPOS_APOIO = ["equipamento", "utensilio", "ingrediente"] as const;
 export type EscopoApoio = (typeof ESCOPOS_APOIO)[number];
 /** Sugestões da tarefa de apoio (PDF 5.3); a pessoa pode escrever outra. */
@@ -53,7 +50,18 @@ export type Automatica = (typeof AUTOMATICAS)[number];
 export const PROCESSO_DA_AUTOMATICA: Record<Automatica, string> = { pre_pesagem: "proc-pre-pesar", separar_bases: "proc-separar-bases" };
 
 /* ---------- Tipos ---------- */
-export type ItemEstrutura = { id: string; componenteId: string; produtoId: string; quantidade: number; unidade: string };
+export type ItemEstrutura = {
+  id: string;
+  componenteId: string;
+  /** A marca (MER - Produtos). Na linha com ingrediente é a marca de referência: a que vale no custo é a escolhida pela compra (comMarcas). */
+  produtoId: string;
+  quantidade: number;
+  unidade: string;
+  /** P-96: como entra (peneirada, pomada…). */
+  corte?: string | null;
+  /** P-97, entrega 1: o nome comum (o ingrediente da TACO) do insumo comprado; null = produto base (ou marca ainda sem nome comum). */
+  ingredienteId?: string | null;
+};
 export type BemDaEtapa = { bemId: string; papel: "equipamento" | "utensilio"; principal: boolean };
 export type TarefaApoio = { id: string; tipo: string; escopo: EscopoApoio; tempoMin: number };
 export type CargoDaEtapa = { cargoKey: string; cargoNome: string };
@@ -102,14 +110,24 @@ export type FichaTecnica = {
   versao: number;
 };
 export type Componente = { id: string; nome: string; ordem: number; ativo: boolean };
-export type FichasTecnicasResposta = { fichas: FichaTecnica[]; componentes: Componente[]; podeEditar: boolean };
+export type FichasTecnicasResposta = {
+  fichas: FichaTecnica[];
+  componentes: Componente[];
+  podeEditar: boolean;
+  /** Bloco E2: os cargos ligados a cada produto fabricado (posto no setor responsável ou nos lugares dele), com o nível de cada um. */
+  cargosPorProduto: Record<string, CargoParaEtapa[]>;
+  /** P-97, entrega 1: a marca de cada nome comum usado nas fichas (a da compra recente mais barata), por id do ingrediente. */
+  marcas: Record<string, MarcaEscolhida>;
+  /** Os nomes comuns (ingredientes) para a estrutura: nome (o da TACO), marcas e se está ativo. */
+  ingredientes: { id: string; nome: string; ativo: boolean; produtoIds: string[]; tacoCodigo: number | null }[];
+};
 /** O que a tela manda para criar ou editar (o esquema Zod do mesmo formato fica em ficha-tecnica-esquemas.ts). */
 export type FichaTecnicaEntrada = Omit<FichaTecnica, "id" | "versao">;
 export type ComponenteEntrada = { nome: string; ativo: boolean };
 
 /* ---------- Etapas automáticas (PDF 4.2) ---------- */
 /** O que a regra precisa saber de cada produto da estrutura. */
-export type ProdutoDaFicha = { id: string; nome: string; base: boolean; unidade?: string | null; quantidadeIndividual?: number | null; unidadeIndividual?: string | null; /** P-92: peso de cada unidade (g) do ingrediente vendido por unidade (ovo = 50). */ pesoUnidadeG?: number | null };
+export type ProdutoDaFicha = { id: string; nome: string; base: boolean; unidade?: string | null; quantidadeIndividual?: number | null; unidadeIndividual?: string | null; /** P-92: peso de cada unidade (g) do ingrediente vendido por unidade (ovo = 50). */ pesoUnidadeG?: number | null; /** P-96: peso drenado de cada embalagem (G ou ML), menor que o conteúdo. */ pesoDrenado?: number | null; /** P-96: densidade (g por ml) do líquido; vazio = 1 (como a água). */ densidade?: number | null };
 
 /** Insumos (comprados, sem a embalagem) e bases (produtos base) da estrutura. */
 export function itensPorTipo(estrutura: readonly ItemEstrutura[], produto: (id: string) => ProdutoDaFicha | null | undefined) {
@@ -164,6 +182,10 @@ export function gramasDoItem(x: Pick<ItemEstrutura, "quantidade" | "unidade">, p
   const u = String(x.unidade || "").toUpperCase();
   if (u === "KG") return x.quantidade * 1000;
   if (u === "G") return x.quantidade;
+  // P-96: litro e ml viram grama pela densidade do ingrediente (óleo 0,92 g/ml); sem ela, 1 g/ml (água, leite ≈ 1,03).
+  const densidade = p && Number(p.densidade) > 0 ? Number(p.densidade) : 1;
+  if (u === "LT" || u === "L") return x.quantidade * 1000 * densidade;
+  if (u === "ML") return x.quantidade * densidade;
   if (u === "UN" && p && Number(p.quantidadeIndividual) > 0) {
     const ui = String(p.unidadeIndividual || "").toUpperCase();
     if (ui === "G") return x.quantidade * Number(p.quantidadeIndividual);
@@ -234,6 +256,8 @@ export type ContextoFicha = {
   /** A ficha como está gravada (na edição): o equipamento que já estava na etapa com o mesmo processo continua valendo. */
   antes?: FichaTecnica | null;
   estruturaDe: (produtoId: string) => readonly string[];
+  /** P-97, entrega 1: o nome comum (ingrediente) e as marcas dele; null = não existe. Sem a função, a linha com ingrediente não é conferida. */
+  ingrediente?: (id: string) => { nome: string; ativo: boolean; produtoIds: readonly string[] } | null | undefined;
 };
 const positivo = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v > 0;
 const naoNegativo = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v >= 0;
@@ -266,6 +290,15 @@ export function validarFichaTecnica(f: FichaTecnicaEntrada, ctx: ContextoFicha):
     if (!p) return n + "escolha o item (insumo ou produto base).";
     if (x.produtoId === f.produtoId) return n + "o produto não pode entrar na própria ficha.";
     if (COMPONENTES_SO_BASE.includes(x.componenteId) && !p.base) return n + c.nome.toLowerCase() + " é sempre um produto base (com ficha própria).";
+    if (x.ingredienteId && ctx.ingrediente) {
+      const ing = ctx.ingrediente(x.ingredienteId);
+      if (!ing) return n + "o ingrediente (nome comum) não existe mais.";
+      if (p.base) return n + "produto base entra pelo próprio produto, não pelo nome comum.";
+      // A marca de referência é uma das marcas do nome comum; a que já estava gravada na linha continua (a marca pode ter saído dele).
+      const antes = ctx.antes?.estrutura.find((y) => y.id === x.id);
+      const jaEstava = antes && antes.ingredienteId === x.ingredienteId && antes.produtoId === x.produtoId;
+      if (!jaEstava && !ing.produtoIds.includes(x.produtoId)) return n + `a marca escolhida não está no nome comum "${ing.nome}".`;
+    }
     if (!positivo(x.quantidade)) return n + "a quantidade deve ser maior que zero.";
   }
   const ciclo = cicloDeBases(f.produtoId, f.estrutura.map((x) => x.produtoId), ctx.estruturaDe);
@@ -440,6 +473,33 @@ export function fichaDeAntes(a: FichaAntiga, ctx: ContextoCopia): Omit<FichaTecn
   };
 }
 
+/* ---------- P-97, entrega 1: a marca de cada nome comum ---------- */
+/**
+ * A ficha com a marca escolhida em cada linha que tem nome comum (a da compra recente mais barata, escolhida no servidor): o resto das
+ * contas (conversão, peso, custo, baixa do estoque) segue lendo produtoId. Sem marca escolhida, fica a marca de referência da linha.
+ */
+export function comMarcas<F extends Pick<FichaTecnica, "estrutura">>(f: F, marcaDe: (x: ItemEstrutura) => string | null | undefined): F {
+  return {
+    ...f,
+    estrutura: f.estrutura.map((x) => {
+      const marca = x.ingredienteId ? marcaDe(x) : null;
+      return marca && marca !== x.produtoId ? { ...x, produtoId: marca } : x;
+    })
+  };
+}
+/**
+ * A marca de cada linha pela escolha do nome comum: veio de compra, vale a da compra. Sem compra (custo do cadastro), a linha fica com a
+ * marca dela se essa marca tem custo no cadastro ("como hoje"); senão, a do cadastro escolhida. Sem custo nenhum, a da linha.
+ */
+export function marcaDaLinha(marcas: Readonly<Record<string, Pick<MarcaEscolhida, "produtoId" | "origem" | "marcasComCadastro">>> | null | undefined) {
+  return (x: ItemEstrutura): string | null => {
+    const m = x.ingredienteId ? marcas?.[x.ingredienteId] : undefined;
+    if (!m || !m.produtoId || m.origem === "sem_custo") return null;
+    if (m.origem === "compra_recente" || m.origem === "compra_antiga") return m.produtoId;
+    return m.marcasComCadastro.includes(x.produtoId) ? x.produtoId : m.produtoId;
+  };
+}
+
 /* ---------- A ficha no formato do motor da Produção do site (planoDaFicha, cronograma, custo, nutrição, ordens) ---------- */
 export type FichaDoMotor = {
   id: string; produtoId: string; nome: string; padrao: boolean; ativa: boolean; quantidadeBase: number; producaoDe: number | null; producaoAte: number | null;
@@ -448,7 +508,9 @@ export type FichaDoMotor = {
     id: string; processo: string; parte: string; faixaDe: number | null; faixaAte: number | null; localId: string; instrucao: string; automatica: Automatica | null;
     ingredientes: { produtoId: string; quantidade: number; unidade: string; componenteId: string }[];
     recursos: {
-      patrimonioId: string; tempoMin: number; acompanhamento: number; cargoKey: string; cargoNome: string; cargosAlternativos: CargoDaEtapa[]; nivel: string;
+      patrimonioId: string; tempoMin: number; acompanhamento: number; nivel: string;
+      /** Bloco E2: quem pode fazer (cargos ligados ao produto com nível ≥ o mínimo da etapa); o cronograma escolhe a pessoa entre eles. */
+      cargosAptos: { cargoId: string; cargoNome: string }[];
       principal: boolean; faixaDe: null; faixaAte: null; apoio?: string;
       /** C15: a capacidade de um ciclo gravada na etapa (para este produto); o motor só usa a do equipamento sem ela. */
       capacidade?: { valor: number; unidade: string } | null;
@@ -467,7 +529,12 @@ export function fracaoPresa(e: Pick<EtapaFicha, "acompanhamento" | "minutosPreso
  * marca, na automática. A etapa vira um recurso (o equipamento principal, ou o primeiro, ou só mão de obra) e cada tarefa de apoio vira um
  * recurso sem equipamento, com a pessoa presa o tempo todo (PDF 5.3: entra no tempo da pessoa e no custo de mão de obra).
  */
-export function fichaParaMotor(f: Omit<FichaTecnica, "versao">, extras: { pesoBrutoKg?: number | null } = {}): FichaDoMotor {
+export function fichaParaMotor(
+  ficha: Omit<FichaTecnica, "versao">,
+  extras: { pesoBrutoKg?: number | null; cargosLigados?: readonly CargoParaEtapa[]; marcaDe?: (x: ItemEstrutura) => string | null | undefined } = {}
+): FichaDoMotor {
+  // P-97, entrega 1: o motor (ordens, baixa do estoque) usa a marca escolhida pela compra; a ordem guarda a que valia quando foi criada.
+  const f = extras.marcaDe ? comMarcas(ficha, extras.marcaDe) : ficha;
   const dono = new Map<string, string>();
   for (const e of f.etapas.filter((x) => !x.automatica)) for (const it of e.itens) if (!dono.has(it)) dono.set(it, e.id);
   for (const e of f.etapas.filter((x) => x.automatica)) for (const it of e.itens) if (!dono.has(it)) dono.set(it, e.id);
@@ -477,7 +544,10 @@ export function fichaParaMotor(f: Omit<FichaTecnica, "versao">, extras: { pesoBr
     rendimentoBruto: extras.pesoBrutoKg ?? null, rendimentoLiquido: f.pesoFinalKg, pesoUnitarioG: f.pesoUnitarioG, porcaoG: f.porcaoG, massaBaseId: massa ? massa.produtoId : "",
     etapas: f.etapas.map((e) => {
       const principal = e.bens.find((b) => b.principal) ?? e.bens.find((b) => b.papel === "equipamento") ?? e.bens[0] ?? null;
-      const pessoa = { cargoKey: e.cargoKey ?? "", cargoNome: e.cargoNome ?? "", cargosAlternativos: e.cargosAlternativos, nivel: e.nivelMinimo ?? "" };
+      // E2: sem cargo fixo; quem faz sai do nível mínimo da etapa e dos cargos ligados ao produto (o custo também sai do nível: E3, pergunta 8).
+      // O cargo antigo gravado na etapa não vai para o motor.
+      const aptos = quemPodeExecutar(extras.cargosLigados ?? [], e.nivelMinimo).aptos;
+      const pessoa = { nivel: e.nivelMinimo ?? "", cargosAptos: aptos.map((c) => ({ cargoId: c.id, cargoNome: c.nome })) };
       return {
         id: e.id,
         processo: e.processoId ?? e.processoAntigo ?? "",

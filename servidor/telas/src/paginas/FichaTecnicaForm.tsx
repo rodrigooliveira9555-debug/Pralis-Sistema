@@ -9,6 +9,7 @@ import {
   type LocaisProducaoResposta,
   type ProdutoResposta,
   type ResumoPatrimonio,
+  QuemExecuta,
   serveDeBase,
   Taco,
 } from "@cicluz/shared";
@@ -25,7 +26,6 @@ import { Secao, Select } from "./produto/Partes";
 // base e o estoque em cascata são do Bloco D; o custo e o preço, da parte C3. As regras são as do shared (FichaTecnica), as mesmas do
 // servidor, que confere de novo ao salvar.
 
-type Cargo = { chave: string; nome: string };
 type Dados = {
   r: FichasTecnicasResposta;
   produto: ProdutoResposta;
@@ -33,7 +33,6 @@ type Dados = {
   bens: BemResposta[];
   processos: ResumoPatrimonio["tiposProcesso"];
   locais: LocaisProducaoResposta["locais"];
-  cargos: Cargo[];
   /** O Como se pede do produto (o modelo de pedido e, na base, se trabalha com estoque: D1). null = ainda não tem. */
   comoSePede: FichaResposta["comoSePede"] | null;
 };
@@ -96,11 +95,10 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
       chamarApi<LocaisProducaoResposta>("/producao/locais").catch(
         () => ({ locais: [] }) as unknown as LocaisProducaoResposta,
       ),
-      chamarApi<{ cargos: Cargo[] }>("/cargos").catch(() => ({ cargos: [] })),
       // O Como se pede do produto: os processos (vários; a ficha nova começa com uma etapa para cada um) e o estoque (passo 2, D1).
       chamarApi<FichaResposta>(`/fichas/item/${encodeURIComponent(produtoId)}`).catch(() => null),
     ])
-      .then(([r, p, pat, loc, cg, fp]) => {
+      .then(([r, p, pat, loc, fp]) => {
         if (!ativo) return;
         const produto = p.produtos.find((x) => x.id === produtoId);
         if (!produto) throw new Error("Produto não encontrado.");
@@ -124,7 +122,6 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
             bens: pat.bens,
             processos: pat.tiposProcesso,
             locais: loc.locais,
-            cargos: cg.cargos,
             comoSePede: fp?.comoSePede ?? null,
           },
         });
@@ -150,9 +147,17 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
         quantidadeIndividual: Number(dd["quantidadeIndividual"]) > 0 ? Number(dd["quantidadeIndividual"]) : null,
         unidadeIndividual: typeof dd["unidadeIndividual"] === "string" ? dd["unidadeIndividual"] : null,
         pesoUnidadeG: Number(dd["pesoUnidadeG"]) > 0 ? Number(dd["pesoUnidadeG"]) : null,
+        densidade: Number(dd["densidade"]) > 0 ? Number(dd["densidade"]) : null,
       };
     };
   }, [d]);
+
+  // P-97, entrega 1: a linha com nome comum aparece pelo nome dele (o da TACO); a do produto base, pelo produto.
+  const nomeDaLinha = useMemo(() => {
+    const nomes = new Map((d?.r.ingredientes ?? []).map((i) => [i.id, i.nome]));
+    return (x: ItemEstrutura) =>
+      (x.ingredienteId ? nomes.get(x.ingredienteId) : null) ?? produtoDaFicha(x.produtoId)?.nome ?? "item";
+  }, [d, produtoDaFicha]);
 
   const voltar = () => irPara("fichas/" + encodeURIComponent(produtoId));
   const titulo = fichaId ? "Ficha técnica" : "Nova ficha técnica";
@@ -281,7 +286,8 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
         f={f}
         componentes={componentes}
         produtos={d.produtos}
-        produtoDaFicha={produtoDaFicha}
+        ingredientes={d.r.ingredientes}
+        marcas={d.r.marcas}
         aoMudar={(estrutura) => mudar({ estrutura })}
       />
 
@@ -298,7 +304,7 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
             f={f}
             d={d}
             componentes={componentes}
-            produtoDaFicha={produtoDaFicha}
+            nomeDaLinha={nomeDaLinha}
             aoMudar={(nova) => mudarEtapas(etapas.map((x) => (x.id === e.id ? nova : x)))}
             aoMover={(delta) => {
               const lista = [...etapas];
@@ -422,18 +428,72 @@ function Estrutura(props: {
   f: Rascunho;
   componentes: ComponenteFicha[];
   produtos: ProdutoResposta[];
-  produtoDaFicha: (id: string) => FT.ProdutoDaFicha | null;
+  ingredientes: FichasTecnicasResposta["ingredientes"];
+  marcas: FichasTecnicasResposta["marcas"];
   aoMudar: (e: ItemEstrutura[]) => void;
 }) {
   const { f, componentes } = props;
   const ativos = componentes.filter((c) => c.ativo || f.estrutura.some((x) => x.componenteId === c.id));
-  const opcoesItem = (componenteId: string, atual: string) =>
-    props.produtos
-      .filter((p) => p.id !== f.produtoId && (p.status === "ativo" || p.id === atual))
-      // Massa, recheio e cobertura são sempre um produto base (PDF 2.1).
-      .filter((p) => !FT.COMPONENTES_SO_BASE.includes(componenteId) || serveDeBase(p))
-      .map((p) => [p.id, (p.descricao || p.nome) + (p.origem === "fabricado" ? " (base)" : "")] as const)
-      .sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
+  const produtoPorId = new Map(props.produtos.map((p) => [p.id, p]));
+  const nomeProduto = (id: string) => {
+    const p = produtoPorId.get(id);
+    return p ? p.descricao || p.nome : "produto";
+  };
+  // P-97, entrega 1: o insumo comprado entra pelo NOME COMUM (o da TACO) e a marca sai da compra recente mais barata. O produto base
+  // (massa, recheio…) entra pelo próprio produto. A embalagem, que não é alimento, também pode entrar pelo produto.
+  const naoBase = new Set(props.ingredientes.filter((i) => i.ativo).flatMap((i) => i.produtoIds));
+  const VALOR_ING = "ing:";
+  const opcoesItem = (x: ItemEstrutura) => {
+    const soBase = FT.COMPONENTES_SO_BASE.includes(x.componenteId);
+    const embalagem = x.componenteId === FT.COMPONENTE_EMBALAGEM;
+    const comuns = soBase
+      ? []
+      : props.ingredientes
+          .filter((i) => (i.ativo && i.produtoIds.length > 0) || i.id === x.ingredienteId)
+          .map((i) => [VALOR_ING + i.id, i.nome] as const);
+    const produtos = props.produtos
+      .filter((p) => p.id !== f.produtoId && (p.status === "ativo" || (!x.ingredienteId && p.id === x.produtoId)))
+      .filter((p) =>
+        serveDeBase(p)
+          ? true
+          : !soBase && ((embalagem && !naoBase.has(p.id)) || (!x.ingredienteId && p.id === x.produtoId)),
+      )
+      .map((p) => [p.id, (p.descricao || p.nome) + (serveDeBase(p) ? " (base)" : " (marca, sem nome comum)")] as const);
+    return [...comuns, ...produtos].sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
+  };
+  const escolher = (x: ItemEstrutura, v: string) => {
+    if (!v.startsWith(VALOR_ING)) return mudarLinha(x.id, { produtoId: v, ingredienteId: null });
+    const id = v.slice(VALOR_ING.length);
+    const ing = props.ingredientes.find((i) => i.id === id);
+    const marca = props.marcas[id]?.produtoId ?? ing?.produtoIds[0] ?? "";
+    mudarLinha(x.id, { ingredienteId: id, produtoId: marca });
+  };
+  const marcaDe = FT.marcaDaLinha(props.marcas);
+  /** De onde vem a marca e o custo da linha (o servidor escolhe de novo ao calcular). */
+  const sobreAMarca = (x: ItemEstrutura): string => {
+    if (!x.ingredienteId) {
+      const p = produtoPorId.get(x.produtoId);
+      return p && !serveDeBase(p) && x.componenteId !== FT.COMPONENTE_EMBALAGEM
+        ? "Esta marca ainda não tem nome comum: ligue-a a um alimento em MER - Ingredientes."
+        : "";
+    }
+    const m = props.marcas[x.ingredienteId];
+    const marca = marcaDe(x) ?? x.produtoId;
+    if (!m || m.origem === "sem_custo") return `Marca: ${nomeProduto(marca)} · sem custo (nem compra, nem cadastro).`;
+    if (m.produtoId !== marca) return `Marca: ${nomeProduto(marca)} · custo do cadastro (sem compra recebida).`;
+    const preco =
+      m.precoBase != null
+        ? ` · ${m.precoBase.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}/${(m.unidadeBase ?? "").toLowerCase()}`
+        : "";
+    const data = m.compraEm ? new Date(m.compraEm).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "";
+    const origem =
+      m.origem === "compra_recente"
+        ? `compra mais barata dos últimos ${m.janelaDias} dias (${data})`
+        : m.origem === "compra_antiga"
+          ? `compra mais recente (${data}); nenhuma nos últimos ${m.janelaDias} dias`
+          : "custo do cadastro (sem compra recebida)";
+    return `Marca: ${nomeProduto(marca)}${preco} · ${origem}.`;
+  };
   const mudarLinha = (id: string, parte: Partial<ItemEstrutura>) =>
     props.aoMudar(f.estrutura.map((x) => (x.id === id ? { ...x, ...parte } : x)));
   return (
@@ -453,14 +513,14 @@ function Estrutura(props: {
               />
             )}
           </Campo>
-          <Campo rotulo="Item (insumo comprado ou produto base)">
+          <Campo rotulo="Item (nome comum do insumo ou produto base)" dica={sobreAMarca(x) || undefined}>
             {(p) => (
               <Select
                 id={p.id}
-                valor={x.produtoId}
+                valor={x.ingredienteId ? VALOR_ING + x.ingredienteId : x.produtoId}
                 vazio="Escolha"
-                opcoes={opcoesItem(x.componenteId, x.produtoId)}
-                aoMudar={(v) => mudarLinha(x.id, { produtoId: v })}
+                opcoes={opcoesItem(x)}
+                aoMudar={(v) => escolher(x, v)}
               />
             )}
           </Campo>
@@ -472,6 +532,17 @@ function Estrutura(props: {
           <Campo rotulo="Unidade">
             {(p) => (
               <Select id={p.id} valor={x.unidade} opcoes={UNIDADES} aoMudar={(v) => mudarLinha(x.id, { unidade: v })} />
+            )}
+          </Campo>
+          {/* P-96 (coluna "Corte" da planilha do Rodrigo): como o ingrediente entra. */}
+          <Campo rotulo="Corte (opcional)" dica="Como entra: peneirada, pomada, gema para pincelar, em cubos…">
+            {(p) => (
+              <input
+                {...p}
+                maxLength={60}
+                value={x.corte ?? ""}
+                onChange={(e) => mudarLinha(x.id, { corte: e.target.value || null })}
+              />
             )}
           </Campo>
           <div className="botoes">
@@ -518,7 +589,7 @@ function EtapaEditor(props: {
   f: Rascunho;
   d: Dados;
   componentes: ComponenteFicha[];
-  produtoDaFicha: (id: string) => FT.ProdutoDaFicha | null;
+  nomeDaLinha: (x: ItemEstrutura) => string;
   aoMudar: (e: EtapaFicha) => void;
   aoMover: (delta: number) => void;
   aoRemover: () => void;
@@ -534,7 +605,7 @@ function EtapaEditor(props: {
         : (processo?.nome ?? (e.processoAntigo ? `${e.processoAntigo} (lista antiga)` : "Etapa nova"));
   const nomeItem = (id: string) => {
     const x = f.estrutura.find((y) => y.id === id);
-    return x ? (props.produtoDaFicha(x.produtoId)?.nome ?? "item") : "item";
+    return x ? props.nomeDaLinha(x) : "item";
   };
   // O processo filtra os equipamentos (PDF 4.1); o que já estava na etapa continua à vista.
   const marcadosEq = e.bens.filter((b) => b.papel === "equipamento").map((b) => b.bemId);
@@ -584,9 +655,6 @@ function EtapaEditor(props: {
     if (ciclo && !(e.tempoMin > 0) && Number(ciclo.tempoMin) > 0) preencher.tempoMin = Number(ciclo.tempoMin);
     mudar({ bens, ...preencher });
   };
-  const cargosOp = d.cargos.map((c) => [c.chave, c.nome] as const);
-  if (e.cargoKey && !cargosOp.some(([k]) => k === e.cargoKey))
-    cargosOp.unshift([e.cargoKey, `${e.cargoNome ?? "Cargo"} (fora do cadastro)`]);
 
   return (
     <div className="bloco" aria-label={`Etapa ${props.numero}: ${nomeEtapa}`}>
@@ -634,7 +702,7 @@ function EtapaEditor(props: {
               .filter((x) => x.produtoId)
               .map((x) => ({
                 valor: x.id,
-                titulo: props.produtoDaFicha(x.produtoId)?.nome ?? "item",
+                titulo: props.nomeDaLinha(x),
                 detalhe: `${escreverNumero(x.quantidade)} ${x.unidade}`,
               }))}
             marcados={e.itens}
@@ -759,7 +827,10 @@ function EtapaEditor(props: {
           aoMudar={(v) => mudar({ minutosPresos: v })}
         />
       ) : null}
-      <Campo rotulo="Nível profissional mínimo">
+      <Campo
+        rotulo="Nível profissional mínimo"
+        dica="A mão de obra custa o maior salário entre os cargos com este nível."
+      >
         {(p) => (
           <Select
             id={p.id}
@@ -770,19 +841,7 @@ function EtapaEditor(props: {
           />
         )}
       </Campo>
-      <Campo rotulo="Cargo" dica="Sai quando o nível ficar no cadastro de cargos (Bloco E).">
-        {(p) => (
-          <Select
-            id={p.id}
-            valor={e.cargoKey ?? ""}
-            vazio="Sem cargo"
-            opcoes={cargosOp}
-            aoMudar={(v) =>
-              mudar({ cargoKey: v || null, cargoNome: v ? (cargosOp.find(([k]) => k === v)?.[1] ?? null) : null })
-            }
-          />
-        )}
-      </Campo>
+      <QuemPodeFazer ligados={d.r.cargosPorProduto[f.produtoId] ?? []} nivelMinimo={e.nivelMinimo} />
       <Apoio etapa={e} aoMudar={(apoio) => mudar({ apoio })} />
       <div className="botoes">
         {!e.automatica ? (
@@ -809,6 +868,36 @@ function EtapaEditor(props: {
 }
 
 /** Tarefas de apoio (PDF 5.3): organizar, higienizar, separar… cada uma com o tempo, separado do tempo de produção. */
+/**
+ * Bloco E2: quem pode fazer a etapa = os cargos ligados ao produto (posto do DP no setor responsável ou nos lugares dele) com nível igual
+ * ou maior que o mínimo. Só mostra; o cronograma escolhe a pessoa entre eles.
+ */
+function QuemPodeFazer({
+  ligados,
+  nivelMinimo,
+}: {
+  ligados: QuemExecuta.CargoParaEtapa[];
+  nivelMinimo: EtapaFicha["nivelMinimo"];
+}) {
+  if (!ligados.length)
+    return (
+      <p className="aviso aviso-alerta" role="note">
+        Quem pode fazer: nenhum cargo ligado a este produto. Ligue um posto ao setor do produto no organograma.
+      </p>
+    );
+  const r = QuemExecuta.quemPodeExecutar(ligados, nivelMinimo);
+  const comNivel = (c: QuemExecuta.CargoParaEtapa) =>
+    c.nivel ? `${c.nome} (${QuemExecuta.NOMES_NIVEL_PROFISSIONAL[c.nivel].toLocaleLowerCase("pt-BR")})` : c.nome;
+  return (
+    <p className={r.aptos.length ? "aviso" : "aviso aviso-alerta"} role="note">
+      {r.aptos.length
+        ? `Quem pode fazer: ${r.aptos.map(comNivel).join(", ")}.`
+        : "Quem pode fazer: nenhum cargo ligado a este produto tem esse nível."}
+      {r.semNivel.length ? ` Sem nível no cadastro de cargos: ${r.semNivel.map((c) => c.nome).join(", ")}.` : ""}
+    </p>
+  );
+}
+
 function Apoio({ etapa, aoMudar }: { etapa: EtapaFicha; aoMudar: (a: EtapaFicha["apoio"]) => void }) {
   const lista = etapa.apoio;
   const mudar = (id: string, parte: Partial<EtapaFicha["apoio"][number]>) =>

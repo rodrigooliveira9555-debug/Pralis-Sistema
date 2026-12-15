@@ -8,6 +8,8 @@ import {
   type ItemEstrutura,
   type ProdutoDaFicha
 } from "./ficha-tecnica-regras.ts";
+import { NOMES_NIVEL_PROFISSIONAL, type NivelProfissional } from "./quem-executa.ts";
+import type { OrigemDoCusto } from "./ficha-tecnica-marcas.ts";
 
 /*
  * Ficha Técnica — as contas (Bloco C, C3, 11/12/2026; fórmulas do plano docs/ficha-produto/estrutura-e-processos.md, seção 5.2, aprovadas pelo
@@ -15,7 +17,8 @@ import {
  *  - Plano: por etapa, os itens escalados para a quantidade, os ciclos (capacidade da etapa; sem ela, o ciclo do equipamento principal) e os
  *    tempos: produção = tempo de um ciclo × ciclos; pessoa = produção × fração presa (com 1, parcial minutos presos ÷ tempo, sem 0) + apoio.
  *  - C1 ingredientes = Σ quantidade na unidade do estoque × custo da unidade; o item que é produto base custa o que a ficha padrão dele diz
- *    (custo total ÷ rende), descendo quantos níveis houver. C2 mão de obra = Σ minutos da pessoa × custo do minuto do cargo. C3 energia =
+ *    (custo total ÷ rende), descendo quantos níveis houver. C2 mão de obra = Σ minutos da pessoa × custo do minuto do NÍVEL
+ *    mínimo da etapa (Bloco E3, pergunta 8: o maior salário vigente entre os cargos daquele nível; quem-executa.ts › salarioDoNivel). C3 energia =
  *    Σ tempo de produção ÷ 60 × consumo por hora × preço. C4 total = C1 + C2 + C3. Valor de venda = custo por unidade × (1 + margem), margem
  *    do produto ou a do grupo, arredondado para cima no passo da loja (calcularPrecoVenda). Por quilo = por unidade × 1000 ÷ gramas da unidade.
  *  - Nutrição: Σ gramas × valores por 100 g dos itens (sem a embalagem; a base pela ficha dela), por 100 g do produto pronto e por porção.
@@ -34,13 +37,28 @@ const base = (qtd: number, un: string): [number, string] => {
   return f ? [qtd * f[1], f[0]] : [qtd, un];
 };
 /** O que a conta precisa do produto para converter (o conteúdo de uma unidade e a transformação do receituário). */
-export type ProdutoParaConverter = Pick<ProdutoDaFicha, "unidade" | "quantidadeIndividual" | "unidadeIndividual"> & { transformacao?: { quantidade: number; unidade: string } | null };
+export type ProdutoParaConverter = Pick<ProdutoDaFicha, "unidade" | "quantidadeIndividual" | "unidadeIndividual" | "pesoDrenado"> & { transformacao?: { quantidade: number; unidade: string } | null };
 /**
  * Quantidade da ficha na unidade do estoque do produto (ex.: 60 KG de farinha em saco de 25 KG = 2,4), a mesma conta do site antigo
  * (dominio.js › converter): a mesma unidade; kg↔g e l↔ml; ou o conteúdo de uma unidade do produto (quantidade individual ou a
  * transformação do receituário). Sem caminho de conversão, null.
  */
 export function naUnidadeDoEstoque(qtd: number, unidade: string, p: ProdutoParaConverter | null | undefined): number | null {
+  const r = naUnidadeBruta(qtd, unidade, p);
+  // P-96 (recomendação, chamada de 11/12/2026): com peso drenado, a ficha pesa o que se aproveita (milho sem o líquido). Cada embalagem
+  // rende o drenado, não o conteúdo: a quantidade do estoque cresce na razão conteúdo ÷ drenado (lata de 200 g que rende 130 g:
+  // 130 g na ficha = 1 lata). Só vale para a ficha em peso ou volume (g, kg, ml, l); sem conteúdo ou com drenado inválido, fica como era.
+  const drenado = Number(p?.pesoDrenado);
+  const u = String(unidade || "").toUpperCase();
+  if (r == null || !p || !(drenado > 0) || !(Number(p.quantidadeIndividual) > 0)) return r;
+  const [conteudo, b] = base(Number(p.quantidadeIndividual), String(p.unidadeIndividual || "").toUpperCase());
+  const [, bFicha] = base(1, u);
+  // O drenado é digitado em g (ou ml): vai para a mesma base do conteúdo (kg ou l).
+  const [drenadoBase] = base(drenado, b === "LT" ? "ML" : "G");
+  if (b !== bFicha || (b !== "KG" && b !== "LT") || !(drenadoBase < conteudo)) return r;
+  return arred((r * conteudo) / drenadoBase, 4);
+}
+function naUnidadeBruta(qtd: number, unidade: string, p: ProdutoParaConverter | null | undefined): number | null {
   if (!p || !(qtd >= 0)) return null;
   const uP = String(p.unidade || "").toUpperCase();
   const u = String(unidade || "").toUpperCase();
@@ -131,12 +149,19 @@ export type ContextoContas = {
   bem: (id: string) => BemDaConta | null | undefined;
   /** A ficha padrão (ativa) de um produto base, para o custo e a nutrição subirem. */
   fichaPadrao: (produtoId: string) => Ficha | null | undefined;
-  /** R$ por minuto do cargo (salário vigente × (1 + encargos) ÷ (horas por mês × 60)); null = falta salário ou horas. */
-  custoMinuto: (cargoKey: string | null, cargoNome: string | null) => number | null;
+  /**
+   * R$ por minuto do nível (Bloco E3): o MAIOR salário vigente entre os cargos com esse nível × (1 + encargos) ÷ (horas por mês × 60);
+   * null = nenhum cargo do nível com salário, ou falta horas por mês.
+   */
+  custoMinuto: (nivel: NivelProfissional) => number | null;
   /** Preço da energia por tipo (kWh, kg de gás); null = falta o preço. */
   precoEnergia: (tipo: string) => number | null;
 };
-export type Custo = { quantidade: number; ingredientes: number; maoDeObra: number; energia: number; total: number; unitario: number; faltas: string[] };
+export type Custo = {
+  quantidade: number; ingredientes: number; maoDeObra: number; energia: number; total: number; unitario: number; faltas: string[];
+  /** A ficha discriminada (chamada de 13/12/2026): o valor de cada linha da estrutura na quantidade (null = sem custo ou sem conversão). */
+  itens: { itemId: string; valor: number | null }[];
+};
 
 /** Custo da ficha para a quantidade (padrão: o que ela rende). `pilha` evita voltar a uma ficha já em conta (a base em ciclo não salva). */
 export function custoDaFichaTecnica(f: Ficha, ctx: ContextoContas, quantidade: number = f.rende, pilha: Set<string> = new Set()): Custo {
@@ -145,6 +170,7 @@ export function custoDaFichaTecnica(f: Ficha, ctx: ContextoContas, quantidade: n
   let ingredientes = 0;
   let maoDeObra = 0;
   let energia = 0;
+  const porItem = new Map<string, number | null>();
   const proximo = new Set([...pilha, f.produtoId]);
   for (const et of plano.etapas) {
     for (const x of et.itens) {
@@ -159,12 +185,24 @@ export function custoDaFichaTecnica(f: Ficha, ctx: ContextoContas, quantidade: n
           unitario = cb.total / fb.rende;
         } else faltas.add("ficha técnica de " + (p.nome || "produto base"));
       } else if (p && Number(p.custoUnitario) > 0) unitario = Number(p.custoUnitario);
-      if (q == null || unitario == null) faltas.add("custo ou conversão de " + (p?.nome ?? "ingrediente"));
-      else ingredientes += q * unitario;
+      if (q == null || unitario == null) {
+        faltas.add("custo ou conversão de " + (p?.nome ?? "ingrediente"));
+        porItem.set(x.id, null);
+      } else {
+        ingredientes += q * unitario;
+        const antes = porItem.get(x.id);
+        porItem.set(x.id, antes === null ? null : (antes ?? 0) + q * unitario);
+      }
     }
     if (et.pessoaMin > 0) {
-      const m = ctx.custoMinuto(et.etapa.cargoKey, et.etapa.cargoNome);
-      if (m == null) faltas.add("salário do cargo ou horas por mês");
+      const nivel = et.etapa.nivelMinimo;
+      const m = nivel ? ctx.custoMinuto(nivel) : null;
+      if (m == null)
+        faltas.add(
+          nivel
+            ? `salário de um cargo com o nível ${NOMES_NIVEL_PROFISSIONAL[nivel].toLocaleLowerCase("pt-BR")} ou horas por mês`
+            : "nível profissional da etapa"
+        );
       else maoDeObra += et.pessoaMin * m;
     }
     const principal = et.etapa.bens.find((b) => b.principal) ?? et.etapa.bens.find((b) => b.papel === "equipamento");
@@ -176,7 +214,7 @@ export function custoDaFichaTecnica(f: Ficha, ctx: ContextoContas, quantidade: n
     }
   }
   const total = centavos(ingredientes + maoDeObra + energia);
-  return { quantidade, ingredientes: centavos(ingredientes), maoDeObra: centavos(maoDeObra), energia: centavos(energia), total, unitario: quantidade > 0 ? centavos(total / quantidade) : 0, faltas: [...faltas] };
+  return { quantidade, ingredientes: centavos(ingredientes), maoDeObra: centavos(maoDeObra), energia: centavos(energia), total, unitario: quantidade > 0 ? centavos(total / quantidade) : 0, faltas: [...faltas], itens: f.estrutura.map((x) => { const v = porItem.get(x.id); return { itemId: x.id, valor: v == null ? null : centavos(v) }; }) };
 }
 
 /** Gramas de uma unidade de pedido: o peso final ÷ o que rende; sem o peso final, o peso por unidade. */
@@ -247,6 +285,11 @@ export type ContasDaFicha = {
   nutricao: { por100g: Record<string, number> | null; porPorcao: Record<string, number> | null; porcaoG: number | null; faltas: string[] };
   /** A capacidade gravada na etapa é diferente do ciclo atual do equipamento (o Patrimônio mudou depois: A6). */
   avisos: string[];
+  /**
+   * P-97, entrega 1: a marca que valeu em cada linha com nome comum e de onde veio o custo (compra recente, compra antiga, cadastro). O preço
+   * por quilo (litro, unidade) e a data só vêm quando o custo saiu de compra ou do cadastro da marca escolhida.
+   */
+  marcas: { itemId: string; produtoId: string; origem: OrigemDoCusto; precoBase: number | null; unidadeBase: string | null; compraEm: string | null }[];
 };
 
 /** Avisos da capacidade (A6): a etapa guarda a capacidade deste produto; se o ciclo do equipamento principal mudou, a pessoa confere. */

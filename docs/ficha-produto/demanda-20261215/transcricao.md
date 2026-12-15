@@ -1,0 +1,590 @@
+# Transcrição dos áudios — demanda da Ficha de Produção (14/12/2026)
+
+Os três áudios foram transcritos com o Whisper (modelo *small*) rodando no próprio computador: o áudio não saiu dele.
+O texto vem **bruto**, como a máquina ouviu, com o minuto de cada trecho. Tem palavras trocadas (ex.: "UOLPD" = UOHPD, "tensílio" =
+utensílio, "prepesagem" = pré-pesagem, "TDCA/TBSCA" = TBCA). O que foi entendido, já organizado, está no [README.md](README.md).
+
+| Arquivo | Duração | Assunto |
+| ------- | ------- | ------- |
+| Nova Gravação 4 | 3 min 54 s | campo de data (calendário ou rolagem), cabeçalho fixo, acompanhamento parcial em % ou minutos |
+| Nova Gravação 5 | 23 min | ícones e máscara de tempo, tempo proporcional, 5S explicado, pagar por entrega, lista de produção, etapas |
+| Nova Gravação 6 | 21 min 30 s | etapas numeradas (1.1 5S, 1.2 ingredientes, 2.3 equipamentos), blocos que abrem, resumo de custos no alto, Vendas, resumo da demanda |
+
+## Nova Gravação 4 (3 min 54 s)
+
+- **[0:00]** Clicando em Data
+- **[0:04]** Vou ir lá no botãozinho lá
+- **[0:10]** Lá no cantinho, lá na barra lá
+- **[0:13]** Deslíme, deslíme
+- **[0:16]** Vou clor no outro
+- **[0:19]** Então seria isso aí, eu posso ir por calendário
+- **[0:23]** ou posso ir por barra de seleção, isso aí são métodos
+- **[0:28]** para a pessoa simplesmente lavar e interagir, como levando botões, que visualmente
+- **[0:34]** que aí eu já pedi ele que o usuário que selecionar esse tipo de calendária, toda
+- **[0:40]** vez que ele entrar em campo com o calendário, é de saber a opção daquele usuário
+- **[0:44]** e esse tipo de visual.
+- **[0:49]** Essas coisas que, para mim, é importante, para mim, otimiza tempo.
+- **[0:55]** Então, do mesmo jeito, em formular, o que é?
+- **[0:59]** A experiência do usuário é o que é.
+- **[1:02]** Se eu não tiver, muitas informações não tiver, as informações
+- **[1:08]** que são extremamente importantes, não conseguem gerar, para usar a melhor da pra gerar o resultado da informação, faz sentido?
+- **[1:16]** Só com o mesmo tempo, tantas campos de informação, se você não tiver uma separação, e se não for limpo e dinando para você interagir,
+- **[1:27]** passa a ficar burocrático e pesado para você fazer, vai sentir?
+- **[1:33]** Então, ainda tem que pensar de como, porque o sistema é complexo,
+- **[1:37]** mas como criar uma complexidade, fazer que só é uma simples, esse é um desafio.
+- **[1:43]** Então, vamos lá, aí, coloquei o botão e também
+- **[1:47]** fixei lá em cima, solta, pronto, se quiser andar e não ver o negócio, você vai assim
+- **[1:55]** para a barfa, tem gente que gosta de ver o cabeçado, para saber onde está na verdade.
+- **[2:00]** Vamos poder fixar, hein?
+- **[2:04]** Ele... Então, essas coisas que eu ficava E lhes. Beleza.
+- **[2:06]** Então, essas coisas que eu ficava ali na luta, pô, mas para mim, é importante a tela ali,
+- **[2:12]** mas aí eu pôo muito espaço, pô, pô, não, não precisa ficar, fixa,
+- **[2:16]** provavelmente fica.
+- **[2:18]** Aqui, eu anexo, só anexo a foto do documento de conferência do produto
+- **[2:24]** e o documento do pagamento.
+- **[2:25]** O restante ele é tudo da loja, mas para a gente é tudo, faz sentido?
+- **[2:28]** Sim.
+- **[2:29]** E é também o mundo.
+- **[2:33]** Eu vou tirar a foto da boleta e vou tirar a foto da nota escala.
+- **[2:42]** Ou vou tirar o novo mato da branca e a boleta é a própria
+- **[2:46]** dot em branca. Para a gente, o instante da nova arte foi... Então para que é isso aqui?
+- **[2:53]** Só para me falar essa questão, eu coloco 5 minutos na etapa 1, 15 minutos na etapa 2.
+- **[2:59]** Com acompanhamento ou sem acompanhamento? Com acompanhamento. Qual o tempo de acompanhamento? O tempo é 5 minutos. Comparamento, se acompanhamento ou sem acompanhamento? Com acompanhamento, qual o tempo do acompanhamento?
+- **[3:09]** O tempo é 5 minutos, acompanhamento ou sem acompanhamento? Com acompanhamento parcial?
+- **[3:12]** Com acompanhamento, sem acompanhamento, como é o nome? Não tem acompanhamento no ano.
+- **[3:15]** Um...
+- **[3:16]** Um...
+- **[3:17]** Um banhamento parcial?
+- **[3:18]** Aí se acompanha...
+- **[3:19]** Com...
+- **[3:20]** Com...
+- **[3:21]** Com...
+- **[3:22]** Com...
+- **[3:23]** Com...
+- **[3:24]** Com... Com... Com... Com... Com... 7% parcial, eu posso colocar um porcentagem, 4% eu vou fazer um de porcentagem, 5% ou a
+- **[3:30]** barra 5% aí quando eu vou 100% vou mostrar 5 minutos 3 minutos 4 minutos 5 minutos
+- **[3:37]** ou eu posso selecionar tempo mesmo, do caso dos 5 minutos é 3.
+- **[3:47]** Eu teria as duas opções para o cara voar cá.
+- **[3:50]** Porque para mim eu tenho uma visão espacial de um momento de cá, dos 5 minutos.
+
+## Nova Gravação 5 (23 min)
+
+- **[0:00]** Ederativos, fica mais divertido montar o negócio, porque simplesmente campo, eu estou estudando
+- **[0:07]** isso, elementos, cara, uma fotinha o que significa, um clipezinho o que significa.
+- **[0:14]** Então você vai colocando, você lembra isso que eu te falei do minuto?
+- **[0:17]** Cara, mini, mini, 10, 10 o quê?
+- **[0:20]** Eu já minha cabeça já terminou, 10 minutos.
+- **[0:23]** E aí eu vou começando a associar, aí eu hora de inserir o negócio já ser um reloginho
+- **[0:28]** então você começa a montar o layout de jeito que ele fica mais revertido, mas tem que ser um exemplo, igual eu coloquei lá, negócio de data e hora
+- **[0:40]** Aí você clica nele, vai com a tela, você preenche.
+- **[0:44]** Aí você fala, mas aí, onde tem tempo fica abrindo o tempo todo.
+- **[0:47]** Ele expande, aí o padrão é esse, quando eu clico, o campo vai para 3,4 da tela automática,
+- **[0:55]** se eu cliquei em dados, eu estou aqui embaixo, a sua data automática é em 3,4 da tela.
+- **[1:00]** E expande para baixo para você montar o relógio.
+- **[1:04]** Salve aí, ela fica no mesmo altura e continua navegar.
+- **[1:09]** Para ficar menos informação, porque tem muita informação que tem que colocar.
+- **[1:15]** Mas o quanto mais a gente colocar foto para registrar e para conseguir compilar as informações mais rápido,
+- **[1:23]** Esse é um dos temas nossos, é o que?
+- **[1:26]** Sistema inteligente, mais eficiente.
+- **[1:30]** Para ser eficiente,
+- **[1:31]** uma precisão de saber custo de hora de pessoas,
+- **[1:34]** a quantidade, quanto custou,
+- **[1:36]** para isso, eles têm que ter formação, o quê?
+- **[1:38]** Precisa.
+- **[1:40]** Só que se colocar lá só 10.100 critérios, 3 receitas, 30 minutos.
+- **[1:44]** 30 minutos, outro cara pesar um quilo, e pes e pesar 1,202 quilos, não é tempo.
+- **[1:50]** Pode ficar de novo tempo.
+- **[1:54]** Tem um pouco a mais, não é assim, não é tão mais.
+- **[1:59]** Entende? Então isso tudo tem que ser pensado, porque eu estou te falando ainda.
+- **[2:02]** Porque na época, hoje, a DFT,
+- **[2:06]** esse tipo de sistema só tinha em grandes injustiças.
+- **[2:11]** Esse tipo de pendiente, raciocínio, de controle daos.
+- **[2:15]** Sistema mais normal de empresa, só a ver a ficha ali por favor.
+- **[2:21]** Então, nessa conta que agora é 2 minutos é,
+- **[2:24]** eu estou contando essa história toda para você
+- **[2:28]** energir no propósito do negócio, então tudo ali é por etapa e tal, e aí você pensar,
+- **[2:35]** aí você tem que usar a sua fertilidade e a sua experiência, que é a minha expectativa,
+- **[2:39]** no seu entendimento que você já tem experiência na parte, sua imagem, sua psicologo,
+- **[2:44]** mas faça um pouco, mas você fica pesando na parte, sua imagem, sua psicologo na sua
+- **[2:45]** situação, mas você fica pesando aqui agora, pesando aqui um quilo, dois quilos, eu vou
+- **[2:51]** computar, pesa um receito, pesa dois receitos, pesa três receitas agora, vamos ver o tempo
+- **[2:57]** do seu deslocamento, você pegar ali a balança e tal, as ferramentas, por isso que eu coloquei,
+- **[3:03]** até na etapa de prepesagem, tem outras etapas em que tenta,
+- **[3:07]** organização do ambiente, deslocamento,
+- **[3:12]** pegar o produto,
+- **[3:15]** pegar o produto, levar para a área,
+- **[3:19]** o produto pega isso da pinta,
+- **[3:22]** aí entra outras inteligências, outras técnicas,
+- **[3:27]** a entratécnica, toiotismo, toiotismo,
+- **[3:32]** de fazer lindeprodução,
+- **[3:35]** lindeprodução, fordismo, fordismo é lindeprodução,
+- **[3:40]** e o pessoal faz a mesma coisa, toiotism é nível de eficiência.
+- **[3:45]** O que eu consigo fazer que está próximo de mim,
+- **[3:49]** que aí entra a técnica também do 5S,
+- **[3:57]** que é o 5Census de ouvir isso,
+- **[3:59]** o Jogocensus de utilização.
+- **[4:01]** Ah, legal.
+- **[4:03]** Uma bacana para vocês, como seguir emirem olhar o que eu estou olhando.
+- **[4:09]** Aqui o que nós estamos fazendo, uma olhada que estamos fazendo com direção aqui.
+- **[4:14]** É os 5S, você vai ver 5S em hospital, se não tiver em hospital, o 5S é quase obrigatório no hospital.
+- **[4:21]** Você vai entender por que é o código de clínicas?
+- **[4:27]** O que é inglês?
+- **[4:32]** Eu lembro a sua.
+- **[4:36]** O chat. O 5S é uma técnica japonesa, certo?
+- **[4:43]** Certo. É uma metodologia japonesa de organização do ambiente de trabalho.
+- **[4:47]** Perfeito, dentro da N5S, quais são as as siglas, o que elas representam na linguagem do português?
+- **[4:58]** São cinco censos, utilização, organização, limpeza, pagorização e disciplina.
+- **[5:07]** Entrega acolhentes, sei-li, sei-ton, sei-sol, sei-capsul e shinsun-t.
+- **[5:15]** Beleza, então é utilização.
+- **[5:17]** O primeiro é utilização, e isso.
+- **[5:21]** Utilização, segundo é organização.
+- **[5:24]** E isso? Terceiro, limpeza, quarto, adormização e disciplina.
+- **[5:32]** Fechou.
+- **[5:33]** Um exemplo, primeira coisa, o senso de utilização.
+- **[5:39]** Nessa sala, só tem que ter, na cima da minha mesa, só precisa do que eu utilizo
+- **[5:43]** agora, o que eu não utilizo, não precisa estar perto de mim, o que eu utilizo,
+- **[5:48]** o senso de utilização.
+- **[5:50]** Organização, eu preciso do grandiador, o grandiador tem que estar do lado direito da minha mesa.
+- **[5:58]** Aí vocês vêem os resultados da casca plaquinha.
+- **[6:00]** Aqui fica a prancheta, aqui fica o quê?
+- **[6:03]** Aí imagina o senso de disciplina, disciplina, a imagina ele é médico,
+- **[6:08]** o médico plantonista, o médico plantonista.
+- **[6:10]** Aí eu misturi, eu coloco um lugar, e eu quero,
+- **[6:13]** tá lá uma emergente, você rasiar o cara,
+- **[6:15]** quer dar porra do que você disse?
+- **[6:16]** Ah, você, olha o que ele deixou, não,
+- **[6:18]** é no mesmo lugar sempre.
+- **[6:20]** Misturi, tá aqui, gás, tá aqui,
+- **[6:24]** distribuir lá dentro daqui, tudo eu sei onde está no lugar.
+- **[6:29]** Então, senso de organização, senso de utilização, só tem que estar no ambiente
+- **[6:36]** que é útil, que é necessário, e o que eu uso mais tem que estar mais próximo
+- **[6:42]** da minha mão, isso é para mim o que?
+- **[6:43]** Tem menos colocamento, eu estou eu tiro
+- **[6:46]** Então por isso que tem esse monte de critério
+- **[6:50]** Que é justamente o seguinte, quando eu vou para realmente a ficha técnica do meu, o que é que eu uso?
+- **[6:54]** Eu uso a faca, faca de serra, faca de porte, porte
+- **[6:58]** E na hora que eu substituir, eu substituir o mesmo modelo, porque o mesmo modelo é a fonte dática, a giladeira
+- **[7:08]** E na minha mão, e aí, ter o áudio então, exemplo, primeiro passo, primeiro passo para fazer a preposagem
+- **[7:12]** é, separe os ferramentas e o densismo que vão ser usados agora
+- **[7:20]** eu preciso dar uma faca, preciso dar uma balança, preciso dar um porquê
+- **[7:24]** se eu tiver tudo na minha mão, o serviço tem que continuar.
+- **[7:28]** Se eu fico procurando, se eu não tenho uma faca, se eu não tenho um lugar, se eu não tenho um negócio,
+- **[7:32]** eu fico procurando, fico me deslocando, procurando,
+- **[7:36]** onde é que tá ferramento na produção, ou alguém pegou, não teve disciplino,
+- **[7:40]** a gente colocou em baixo na loja, que não tá mais em lugar, falta de disciplino.
+- **[7:44]** Então esses 5S faz parte do procedimento,
+- **[7:50]** ainda por isso que a gente tem toda a listagem de equipamento de tensílio. E aí começa,
+- **[7:55]** primeiro passo, dentro da etapa ali, organização do ambiente ou preparação
+- **[8:01]** das ferramentas do tensílio, pode ter que colocar preparação dos 5S,
+- **[8:07]** organização, limpeza, utilidade, separa na mão o que é útil,
+- **[8:16]** depois quer limpeza
+- **[8:21]** senso de utilização, organização, utilização, o que o útil para pé?
+- **[8:29]** Utilização, limpeza, padronização, padrão daquele momento.
+- **[8:47]** Centro de utilização, organização, limpeza, padronização e disciplino.
+- **[8:59]** Utilização.
+- **[9:19]** Oh, ganhei L, PD.
+- **[9:24]** U, E, U, O,PD, UEU, UOLPD
+- **[9:30]** Então pode colocar, primeira coisa é fazer o O LPD.
+- **[9:52]** Do O LPD o que nós vamos fazer aqui agora?
+- **[9:56]** A organização e a utilização.
+- **[9:59]** Pode ter que colocar esses 6R.
+- **[10:01]** Dentro de cada etapa do O LPD, o que nós vamos fazer?
+- **[10:05]** Vamos fazer o L, a limpeza.
+- **[10:08]** Vou colocar a IGN,
+- **[10:10]** IGNização, que aí pode ser a IGNização do ambiente ou do equipamento.
+- **[10:19]** Cens de utilização, organização, IGN,
+- **[10:24]** para a administração índice quenha, o OHPD, o OHPD.
+- **[10:35]** Esse aqui nós vamos fazer aqui a organização do ambiente e a higienização do ambiente. 5 emzo e 4 emzo
+- **[10:53]** Isso aqui nós vamos fazer a organização do ambiente e a higienização dos equipamentos ou do utensílio ou do textura física E aí colocar o tempo para isso
+- **[10:56]** Isso aqui, o tempo disso conclua, eu também não tenho que fazer 10 receitas, 50 receitas, vou organizar o ambiente
+- **[11:04]** Agora, a idealização dos utensílios,
+- **[11:08]** eu sei uma coisa a lavar, 10 bandejas,
+- **[11:10]** uma coisa a lavar de 20 bandejas,
+- **[11:12]** uma coisa a lavar de 30 bandejas.
+- **[11:14]** Aí você vai alunçar os sistemas?
+- **[11:16]** Esse aqui do ambiente,
+- **[11:20]** ou dos utensílios,
+- **[11:24]** os equipamentos. ou dos utensílios,
+- **[11:27]** ou dos equipamentos.
+- **[11:36]** Assim que eu posso selecionar algum deles
+- **[11:40]** e colocar no ambiente dos utensílios ou dos equipamentos. Como é que você o controle de lançar isso diário?
+- **[11:53]** Na verdade, é o controle diário.
+- **[11:55]** Isso aqui seria uma ficha que eu sei quanto tempo leão para fazer um exemplo, uma foto.
+- **[12:00]** Está computado a separação do ingrediente, agilização do ambiente.
+- **[12:04]** O objetivo de que é,
+- **[12:06]** nós precisamos pedirmos a lista de produção,
+- **[12:09]** dentro dessa lista de produção nós sabemos o tempo de cada etapa,
+- **[12:12]** eu sei, se o cara começar às cinco horas da manhã,
+- **[12:15]** ele vai sair de vez só às sete horas da noite.
+- **[12:18]** Então, o cara tem hora, o cara fala assim,
+- **[12:20]** ah, o ambiente tem tempo a fazer, tem tempo a fazer.
+- **[12:23]** Aí fica nessa... O ambiente, o tem sílio, ai tem tempo para fazer, tem tempo para fazer, ai fica nessa briga, o ambiente, o tencilho, o ambiente, o tencilho, o pavimento, ai fica nessa briga,
+- **[12:34]** o trem que dá tempo não faz, não faz porque se extrai, e ai as pessoas, ai entra a diferença,
+- **[12:42]** as pessoas ganham um salário, as pessoas sãoêem o salário, as pessoas são pagas
+- **[12:45]** pelo salário ou elas são pagas pelo que ela produz ou entrega?
+- **[12:49]** Uma coisa é paga pelo que ela produz, ela produz tantos.
+- **[12:54]** Outra coisa é ela entrega.
+- **[12:56]** Aí eu produzi, mas que o monoforno saiu entrega.
+- **[13:01]** Eu aceito que se entrega é o produto dentro de um padrão, bonito, fleça, borrudo. e lhes larga em ser valorizados pelas entrega. Eu aceito que se entrega o produto de um padrão bonito, fleça, borudo.
+- **[13:06]** Então, eles largam ser valorizados pelas entregas. Então, vai ser o salário, porque
+- **[13:11]** a CELT exige salário-base, então vai ser salário-base, mas entrega. Não é produção.
+- **[13:18]** Produzir 20 panos, nos 20 panos que você produziu, quantos realmente passou no clio de qualidade?
+- **[13:26]** Saiu bacana? Ou quantos que foram vendidos?
+- **[13:32]** Porque as pessoas começam assim, a olhar como assim para vocês.
+- **[13:36]** Ah não, eu estou fazendo com alguém, não, eu estou fazendo com clídeos.
+- **[13:39]** Porque eu ganho e a valorização é que as pessoas são posicionais de forma diferente agora.
+- **[13:44]** Então, em vez de deixar o pão no armário, se ele for salário, mais inserido. ganho e a válvula de ação de pessoas são posicionadas de forma diferente agora.
+- **[13:51]** Então, em vez de deixar o pó no armário, esse foi salário mais em cima do que vende,
+- **[13:55]** ou do que entrega, do que produz,
+- **[13:58]** é uma coisa diferente. Vende é que passou no caixa.
+- **[14:05]** Que entrega é o que deu check de que ele, um privilês de produção E o produziu é o que ele fez, mas se deu certo ou errado.
+- **[14:11]** Quando a gente pega esses critérios aqui,
+- **[14:13]** a gente pega esses critérios como fonte de informação e de alinhamento da equipe.
+- **[14:21]** E aí nós temos que ter um jeito de medir.
+- **[14:24]** Tudo que dá para medir, você começa a
+- **[14:29]** valorizar as pessoas ou mais, ou valorizar o básico, que é o mínimo, parte sempre
+- **[14:38]** o mínimo, que é o salado mínimo, e parte do que as pessoas entregam, aí o que elas
+- **[14:43]** entrego. Então eu vou entregar o base, que é a entregam, aí o que elas entregam.
+- **[14:45]** Então eu vou entregar o barro, que é a obrigação, mais o objetivo.
+- **[14:52]** Mas ele tem que ter critério.
+- **[14:56]** Então exemplo, aqui qual é o objetivo?
+- **[14:59]** Estão nessa ficha, toda a gente é bem feita, estruturada,
+- **[15:02]** todos os produtos que a gente pediu,
+- **[15:04]** ele já sabe exatamente qual a carga oral é que os caras vão fazer. para fazer aquela lista... que a gente deixa toda a gente bem feita, estruturada, todos os produtos que a gente que viu em Iaçávia
+- **[15:05]** exatamente qual a carga orável que os caras vão fazer
+- **[15:08]** para fazer aquela lista de quantas horas de produção.
+- **[15:12]** Daquelas listas de produção,
+- **[15:14]** eu sei o produto que mais, na qualca prioridade,
+- **[15:16]** os que mais vendem,
+- **[15:18]** os que mais da lucro,
+- **[15:21]** os que mais vendem no horário.
+- **[15:24]** Então, se a lista comer de manhã, qual os produtos são mais vendidos e os que se dão mais lucário. Então, se alízes da comida de manhã,
+- **[15:26]** qual os produtos são mais endidos e os que se dão mais louco?
+- **[15:28]** Aí começa a...
+- **[15:30]** Aí a ficha começa a criar aquele tédio de montagem para a ficha.
+- **[15:34]** Eu fiz a relação das fichas.
+- **[15:35]** E aí ele começa...
+- **[15:38]** Aí depois eu pulgo a IA aqui,
+- **[15:40]** faz o mapa de produção que...
+- **[15:43]** Dê essa ficha que depois...
+- **[15:44]** Depois que tiver todas as informações, como que você montar isso para o do do
+- **[15:48]** que dá para outra congelar
+- **[15:54]** entendeu eu posso traje quando ele já la bomba
+- **[16:00]** aí eu vou ficar fazendo cinco receitas em bata, 8, 8, amanhã bata no nono, eu bato
+- **[16:06]** um quantidade de volume alto, ultra congelo tudo, depois eu pego bomba, recheio, entrego
+- **[16:13]** a loja.
+- **[16:14]** Aí eu começo a montar produtos, terem mais stocks, e eu só começo a fazer o
+- **[16:22]** guilhinho de montagem, a medida que as demandas da loja
+- **[16:25]** não pegam os ingredientes que estão ultra congelados e é monta.
+- **[16:33]** Aí eu começo a empreitar tudo lá dentro, né?
+- **[16:36]** Eu vou começar a contrata finance.
+- **[16:39]** O contrato vai ser uma vez de semana, você vai lá e faz lá uma...
+- **[16:44]** Vamos mexer lá o legal gigante de se eu fazer lá 60
+- **[16:50]** quilos de doce 60 quilos de brigadeiro e aí eu vou te pagar o 60 eu vou te pagar
+- **[16:57]** por bisnaga de 1,200 de brigadeiro chega no final do dia da produção, a menina vai lá, confie, você entrega
+- **[17:07]** lá as... Você saiu daqui?
+- **[17:10]** Você senta bisnagas que está na ficha de produção, você vai lá específico, você
+- **[17:14]** vai lá, hoje eu vou lá, produzir brigadeiro e brigadeiro branco, preto e canto confeiteiro,
+- **[17:23]** e vai usar tudo na Zemco, nas landas.
+- **[17:25]** Depois já organizar em um depósito.
+- **[17:35]** E aí eu tenho um controle de custo.
+- **[17:36]** Eu posso valorizar da pessoa pelo que ela entrega.
+- **[17:47]** Perfeito. Entendeu, Zé? Então, essa primeira parte, as etapas do processo de leitinho, tem alguma
+- **[17:55]** etapa do 5S. A gente tem que colocar em cada etapa. Tem uma subetapa, que é a etapa
+- **[18:01]** do 5S. Vai organizar, vai limar, vai genizar e quanto tempo demora.
+- **[18:09]** Beleza.
+- **[18:10]** Fechou?
+- **[18:11]** E aí, no início ambiente, eu tenho sílio e o equipamento vai entrar também.
+- **[18:19]** E aí, eu seleciono, né?
+- **[18:21]** E aí o tempo pode ser proporcional, aí o tempo, por exemplo, de higienização,
+- **[18:25]** exemplo de utensílio, é proporcional a quantidade.
+- **[18:35]** E aí os utensílios que usam naquela...
+- **[18:42]** Aí pode ser um exemplo, um etapa, pode ser um etapa final, o 5S final da loja, do processo da produção.
+- **[18:50]** Aí seria a relação de todos os utensílios que a pessoa usou, e se ele é o que?
+- **[19:01]** e idealizar.
+- **[19:03]** Aí, assim, as assabeiras, gás, x-minus, cura assabeira. Igenizar. Aí assim, as assadeiras ligam a x-minus cura assadeira. Para igenizar.
+- **[19:09]** Tem alguma coisa descartável? Aí a gente começa, aí tudo a gente começa a ver quanto tempo eles
+- **[19:16]** teriam, por exemplo, da lição de produção, essa igenização é feita pelo que? Propadeira. A gente vê lá,
+- **[19:23]** o cara usa lá x-tento para ficar um pano se você colocar sua faxineira ou se comprar sua embalagem,
+- **[19:30]** meio da forma, a forma de alumínio, compraria uma forma de papel e o boro ficaria na forma e já ir embora na própria embalagem.
+- **[19:44]** Então suda de conta.
+- **[19:55]** Vamos lá na ficha. Eu não tenho muito mais o que mostrando, tipo assim, aqui pra baixo é a mais repetição
+- **[20:17]** disso, né?
+- **[20:18]** o ingrediente, etapa, se acompanhamento ou não, o nível do profissional e...
+- **[20:29]** tinha uma parte de tempo que também eu não me engano, acho que tirou na hora que foi mexer aqui.
+- **[20:39]** É isso aqui, a parte de ingrediente também, que cada, por exemplo, para essa etapa de misturar.
+- **[20:45]** Quais ingredientes que você vai fazer a mistura deles na maceru?
+- **[20:52]** Aí você pode selecionar aqui, porque pode ser que algum ingrediente não vai se misturar
+- **[20:57]** ali naquele momento ou vai ter duas etapas de mistura.
+- **[21:00]** A gente tem que misturar seco e líquido separadamente, sei lá.
+- **[21:12]** É isso, cada etapa é mais do mesmo ali em cima, não tem muito que eu te ficar
+- **[21:24]** Te explica o nome. em cima ali, não tem muito que eu te... ficar te explicando não.
+- **[21:30]** Eu pensou que me diria as etapas por logo, não?
+- **[21:33]** É, pode ser.
+- **[21:36]** E aí cada etapa tem o...
+- **[21:39]** tem o seu...
+- **[21:41]** o seu ensino, o seu equipamento, tal.
+- **[21:46]** E é isso basicamente o adrenalina.
+- **[21:48]** Beleza, bom, vamos voltar no produto?
+- **[21:55]** Batei o...
+- **[21:57]** Aqui a sua parte aqui é aquela questão do peso dele drenado, do peso por unidade.
+- **[22:03]** de do de do da do peso dele drenado, do peso por unidade...
+- **[22:06]** Isso é o que quer?
+- **[22:11]** Da massa do produto. E, Markeus?
+- **[22:13]** Como você está?
+- **[22:14]** Eu fiz.
+- **[22:15]** Você está bom demais, cara?
+- **[22:16]** É bom, senta aí, cara.
+- **[22:17]** Vou falar com você, que agora...
+- **[22:19]** Vamos.
+- **[22:26]** Pô. Vamos lá. Fazendo isso só na sua...
+- **[22:28]** Pô.
+- **[22:34]** Hoje tá quente mesmo....
+
+## Nova Gravação 6 (21 min 30 s)
+
+- **[0:00]** 5S da previsagem, seria 1.1, ingredientes da primeira previsagem, os ingredientes,
+- **[0:15]** E o segundo seria misturar.
+- **[0:19]** Segunda etade misturar.
+- **[0:23]** Aí, os... Aí misturar. Aí seria agora em os ingredientes, aí seria o 2.2, os ingredientes da etapa misturar.
+- **[0:37]** depois os dois pontos três equipamentos utensilos
+- **[0:49]** Tem equipamento utensil, tem um utensil
+- **[0:54]** Aí colocar cada um
+- **[0:56]** O insumo, uma coisa seria o insumo, né?
+- **[1:00]** Outra coisa, os equipamentos
+- **[1:03]** Equipamento, barro, utensil, ele seleciona, faz uma lista só, né?
+- **[1:08]** Esse negócio, ele abre ali, o Zé...
+- **[1:12]** Volta para fechar?
+- **[1:13]** Ah, vá no menu, vá no menu, por favor.
+- **[1:18]** Vai no transferência, por favor, em cima, ele já arrumei o outro, vai, clica aí.
+- **[1:23]** Que?
+- **[1:24]** Isso, lançar, lançar a lançar, ai, desce.
+- **[1:28]** Aí eu acho que está ilustrando bem o que eu quero.
+- **[1:31]** Só por favor.
+- **[1:33]** Aqui, olha, adiciona a retor, clica aí.
+- **[1:36]** Mais um, mais, mais, mais, clica fora agora.
+- **[1:43]** Clica fora a minha andar desse blog. aí, em 4 etapas ali dentro.
+- **[1:50]** Então alguma coisa assim, eu vou adicionando, mas é o tensílio, aí o tensílio, tem tanto
+- **[1:57]** o tensílio ali dentro, sacou?
+- **[2:01]** Eu acho que cada um desse aí, para dizer, o utensílio, ferramenta, entendeu?
+- **[2:07]** Está num bloco dele.
+- **[2:08]** Um desça aí, José, utensílio.
+- **[2:20]** As etapas também.
+- **[2:21]** O que?
+- **[2:22]** As etapas também podem ser feitas assim, não...
+- **[2:26]** Não deixar que o Marco falou que ele monte de etapa um debaixo da outra, o Altano.
+- **[2:31]** Se colocar as etapas...
+- **[2:33]** O que é isso?
+- **[2:34]** O que é isso aí?
+- **[2:36]** O que é o último?
+- **[2:37]** O etapa um, o etapa do outro...
+- **[2:39]** O que é isso?
+- **[2:39]** O que é isso?
+- **[2:41]** Isso. ele é ali, ele explora mais isso ó
+- **[3:01]** aí pra colocar o laque, você teria que apertar o laque, o local laque, o sem laque só perda os dois, na própria linha
+- **[3:04]** se você tá funcionando na própria linha,
+- **[3:06]** a outra coisa, meu enjoamento, eu não sei, vai lá,
+- **[3:14]** vai para cima, aí é baixo, aí é data, clica na data,
+- **[3:24]** Qual que é o pai da data?
+- **[3:29]** Aí eu coloquei os maquetes visualizados na data.
+- **[3:35]** Um rolargem de data mais e ano, ou calendário.
+- **[3:46]** Péra que 12, né?
+- **[3:50]** Tá expansivo.
+- **[4:02]** Tá, né? É porque eu a outra hora fui mexendo, aí ele fica redondinho, eu pedi isso, quando for ser lá as bolinhas
+- **[4:08]** ficam redondos, porque eles ficam pagando, quando o botão é redango lá...
+- **[4:13]** O que mais disso é que eu acho um problema?
+- **[4:15]** É que eu a forminha redondinha na cabeça dele.
+- **[4:18]** O menu vai ter que botar um...
+- **[4:23]** O menu está naquele negócio transparente, que você gosta de que o Gilles parece, e aí fica...
+- **[4:31]** Mas quando eu passo o mouse nele ali no celular, eu acho que as experiências são positivas.
+- **[4:36]** É o novo sistema dela, e se atualizar, você aí vai ficar mais escudo, fica mais...
+- **[4:43]** Então é essas coisas? Você é mais detalhista do que eu.
+- **[4:48]** É isso que eu preciso, eu já dei uma arrancada boa,
+- **[4:52]** eu acho que foi bem legal.
+- **[4:58]** A coculadora lá dentro, ficou bacana também.
+- **[5:05]** Mas enfim, clica fora.
+- **[5:11]** Aí, o Múltiples Destinos, ele falou, né?
+- **[5:15]** Clica em Múltiples Destinos, ele vai apóclicar agora no Múltiples Destinos.
+- **[5:20]** Sim, aí.
+- **[5:23]** Esse aí.
+- **[5:26]** Esse aí. Vai selecionar o Música, ai. E se? Se. Vai só ver só na nossa ideia.
+- **[5:38]** O que não está de todo o tecido.
+- **[5:42]** Apetroíntese, bata, aeite.
+- **[5:45]** Entrega, entra.
+- **[5:48]** Ateite para mar.
+- **[5:52]** Aí, show, e a gente tem que pedir isso também.
+- **[5:55]** Desmarca ele para me dizer, desmarca o primeiro e marca o último.
+- **[6:01]** Deixa eu ver se ele é o que fala o primeiro, bata, bata.
+- **[6:03]** Não está rolando.
+- **[6:04]** Não está rolando? Não. Selecionea o último que dá para você ver.
+- **[6:10]** Agora sai e volta.
+- **[6:14]** Vê se vocês dão um minuto.
+- **[6:18]** Ah, não está.
+- **[6:21]** Eu já tinha pedido isso.
+- **[6:24]** Quando ele voltar, já volta para mim e vê os que estão selecionados, sabe?
+- **[6:28]** Entende.
+- **[6:29]** O estudo é a experiência do usuário, ele só sente que o negócio é fluído.
+- **[6:33]** Do nome, o caixa, a conta, ele...
+- **[6:36]** E os três que selecionei...
+- **[6:38]** Aí, às vezes, eu poderia ter que selecionado um que está lá embaixo na lista.
+- **[6:42]** Mas quando eu entro, só para me ver, os três que estão selecion e já apareço, só clico ali, já aparecem os três no topo.
+- **[6:52]** O filtro deve estar por ordem alfabética. Quando eu seleciono, o filtro passa a ser primeiro por seleção e segundo critério alfabética.
+- **[7:03]** Então, mas eu sei que você não que ele é selecionado, né?
+- **[7:06]** Não, então, ali eu só sei que selecionei três.
+- **[7:08]** Se eu quiser ver agora qual que eu selecionei, clico ali.
+- **[7:12]** Ah, entendi.
+- **[7:13]** Eu clico no botão, aí, para o 1, abrir, cliquei.
+- **[7:16]** Você pode fazer, tipo, um rover, um rover que pode ser passado no mouse,
+- **[7:20]** e em cima ele parece fininho.
+- **[7:22]** O que você selecionou?
+- **[7:24]** Preciso que você não tenha Preciso não ter que abrir.
+- **[7:26]** Beleza.
+- **[7:30]** É muito item.
+- **[7:32]** É o que você vai enrejar.
+- **[7:34]** Pode ser.
+- **[7:38]** Aí, Oze,
+- **[7:40]** então o Oze vai usar equipamento dentro dele.
+- **[7:44]** Seria mais ou menos tipo,
+- **[7:45]** Fecher, por favor. Vê agora lá nos retorna ali.
+- **[7:51]** Djeto, clica aí.
+- **[7:54]** Aidente cada um, poderia colocar o tempo aí mesmo.
+- **[7:59]** Cada um aí seria um equipamento.
+- **[8:01]** Entendeu?
+- **[8:03]** Você toma água ou tudo isso? Não, é melhor. Aí eu clico ali, aí abre, estoura ali... Cada um tem um equipamento. Hum hum. Não precisa tomar um goto.
+- **[8:06]** Aí eu clico ali,
+- **[8:08]** aí abre a história ali,
+- **[8:10]** é acompanhamento total parcial,
+- **[8:12]** e aí dentro de cada um eu já vou
+- **[8:14]** na própria tela que expandiu,
+- **[8:16]** ele vai lá,
+- **[8:18]** e já tem vários gotões
+- **[8:20]** ali que eu tenho que selecionar.
+- **[8:22]** É com acompanhamento,
+- **[8:24]** com acompanhamento parcial,
+- **[8:25]** aí eu crio uma barra,
+- **[8:30]** que ela fica os três textos de dentro,
+- **[8:35]** e é com acompanhamento, sem acompanhamento,
+- **[8:37]** com acompanhamento parcial.
+- **[8:44]** E aí, dentro desse acompanhamento, também tem, quando eu coloco o acompanhamento, eu tenho
+- **[8:51]** que colocar o tempo, e aí o tempo é o seguinte, aí como é que se pede por ciclo, é por cada
+- **[8:58]** ciclo de pedido ou independente.
+- **[9:02]** E é aquele negócio que você falou também da porcentagem e do...
+- **[9:10]** por porcentagem e por tempo também, né?
+- **[9:14]** Então é isso aí, estão aí dentro de cada alunho, cada bloco aqui, de repente, um botãozinho, eu vou realmente
+- **[9:28]** vendo cada etapa, eu vou visualizando aqui, e aí eu tenho o resumo de tudo aqui em cima.
+- **[9:36]** Eu resumo e nada mais, nada menos do que o que é o que é o que é o seguinte, quantas
+- **[9:39]** etapas têm, e aí aquele cabeçal que se colocou lá, os ingredientes, o curso de ingredientes,
+- **[9:47]** custo de energia, custo de tempo de ingredientes, a tabela que estou dindo, o custo produto.
+- **[9:58]** E eu posso colocar só o protal ali, eu posso expandir, cada um vejo um curso em cada etapa,
+- **[10:04]** É a etapa de curto de pessoas e de tempo.
+- **[10:14]** Exemplo aqui, produto, o custo baseado em tempo.
+- **[10:23]** Tempo de processo e tempo de acompanhamento.
+- **[10:28]** Sim.
+- **[10:30]** Aí tá tudo na ficha do tempo de casa.
+- **[10:32]** Aí eu literalmente expando ali o bala, na ensina de Faurus, na tabela em cima.
+- **[10:40]** Ah tá.
+- **[10:44]** É que eu acho que é. É que fora. E aí? energia, ela custa com um pessoal, um outro bloco de tempo, com acompanhamento,
+- **[11:01]** sem acompanhamento e com acompanhamento dentro dos tipos de profissional.
+- **[11:08]** A quantidade seria a quantidade dos tempos, né?
+- **[11:12]** A colônia de quantidade.
+- **[11:15]** Aí o spam no ela vai mostrar quantas etapas, porque ali a quantidade é o total de puts, né?
+- **[11:26]** E aí eu vou ter o tempo por etapas, porque ali a quantidade é o total de tudo, certo? E aí eu vou ter o tempo por etapas,
+- **[11:30]** ou o custo por etapas.
+- **[11:32]** Aí começa meu custo por etapas, começa a ter um raio-x do...
+- **[11:37]** Essa mesma tabela aqui de um produto
+- **[11:40]** seria um exemplo da mesma tabela que eu tenho do mês inteiro.
+- **[11:48]** Ou do dia, ou do profissional. Eu tenho o custo total dos ingredientes, o custo total de tempo, custo total do tipo
+- **[11:55]** de onde over, do tipo de profissional.
+- **[11:59]** consegue visualizar o quanto ficou claro?
+- **[12:10]** A mesma coisa que estava, mas agora?
+- **[12:19]** Eu consigo entender o que você quer?
+- **[12:40]** Então é isso aí. Fechou? Aí faz favor, Minze, eu pedi para rodar para que você troca toda a linguagem da
+- **[12:49]** parte de vendas.
+- **[12:50]** Eu não sei se ele trocou, chegou uma parte lá, que é que você é o surgido, a gente
+- **[12:55]** terminar, o real, que você está fazendo as alterações, ele deve ser ele, entendeu
+- **[12:59]** gente?
+- **[13:00]** Eu prefiro você terminar de fazer, não, mento.
+- **[13:04]** Primeiro é que começou a criar bão de dados, local
+- **[13:08]** rosto, seu queta, tal, ele começou quando ele está devolando demais, estou estruturando
+- **[13:13]** agora tudo, eu falei não, é só estruturar, às vezes ele pegou o áudio que está mandando
+- **[13:21]** Você pergunta se vocês estavam...
+- **[13:30]** Mas beleza. Então...
+- **[13:34]** Toma consciência para mim, se a linguagem... Ele já trocou a linguagem de vendas todas.
+- **[13:37]** O que eu tinha pedido isso estava na programação, acho que de 18 horas de processamento.
+- **[13:45]** E depois que eu estava fazendo essas alterações de layout,
+- **[13:49]** aí estava alterando layout de tudo.
+- **[13:51]** Aí ele sugeriu de trocar primeiro layout,
+- **[13:53]** porque ele já trocava linguagem com a...
+- **[13:56]** Com layout novo.
+- **[14:00]** Minto. Define primeiro layout,
+- **[14:03]** que se a gente vai fazer a programação mudar a linguagem
+- **[14:05]** depois vai mudar o código do layout, que não vai fazer o serviço dos vezes.
+- **[14:10]** Aí ele sugeriu primeiro definir o layout, depois definir o layout,
+- **[14:14]** e depois tem medo de rodar tudo, senão vai fazer o serviço dos vezes.
+- **[14:18]** Então, é mão tem que fila calma, então o seu ficou layout.
+- **[14:36]** Ok. Por favor, faça um resumo de uma demanda do Zé, por favor.
+- **[15:07]** Eu vou falar que você só organiza em topo, por mim de uma maneira bem objetiva.
+- **[15:14]** Zé, é.
+- **[15:16]** A demanda do Zé é o setor de cadarço de produto e a ficha de produção.
+- **[15:27]** Ouve, eu vou te passar o que a gente alinhou aqui.
+- **[15:33]** Ao mesmo ponto, o cadastro de produto, a interligação com um nome incomum que vai ligar o produto, a ficha técnica do produto
+- **[15:49]** e aí a ficha técnica do produto, o nome é incomum vinculado a vários tipos de produtos
+- **[15:57]** exemplo, leite, UHT, desnatado, aí o nome comum é leite UHT, agora vinculadoado, esse seria o nome da ficha técnica, vou usar leite-ht
+- **[16:11]** Ou vou usar leite em pó, o tipo de leite, e ele vai dar vinculado, exemplo, leite-ht lá, leite-ht
+- **[16:20]** a bater nesple e de leite o Ht Canguba, e a mesma Leite, o HT.
+- **[16:27]** E na ficha técnica, se estiver vinculado a um ingrediente, vai aparecer o nome, na ficha
+- **[16:36]** técnica, vai aparecer o nome, Leite OHT, e a marca, a marca seria a última compra
+- **[16:42]** do produto mais barato, que está vinculada a leite OHT.
+- **[16:47]** Então, essa é a primeira demanda de órgão organizar isso.
+- **[16:50]** A segunda é vincular todos esses nomes,
+- **[16:55]** no exemplo, vamos imaginar que a gente tem três produtos leite OHT
+- **[17:00]** vinculado ao único produto leite OHT,
+- **[17:03]** em três marcas. Nós temos que vincular os três marcas
+- **[17:08]** ao leite ou HP e também o leite ou HP que está vinculado, as três marcas vinculam a tabela
+- **[17:14]** TACO, ou a tabela TBCA, que é a mais completa, para gerar a ficha técnica do produto.
+- **[17:24]** É, ataca o O-T-D-C-A para gerar a ficha técnica do produto.
+- **[17:29]** É, ataco ou TDSCA para gerar a ficha técnica. Tem mais um ponto.
+- **[17:31]** Então, essa é a ajocha que tem que fazer.
+- **[17:35]** Depois de fazer isso, o layout,
+- **[17:40]** antes do layout colocar,
+- **[17:43]** em cada etapa, vai ter etapa de misturar, prepesar, formar, fermentar, várias etapas
+- **[17:52]** e dentro das etapas nós podemos ter, dentro a cada etapa eu posso colocar a etapa do 5S, que aí eu selecionaria.
+- **[18:07]** Dentro dessa etapa, o que eu vou fazer?
+- **[18:09]** Organizar, higienizar, e higienizar o que?
+- **[18:13]** O ambiente, higienizar os equipamentos, os densitos.
+- **[18:16]** E aí eu coloco o tempo do processo de 5S, que seria a organização, a higienização,
+- **[18:23]** ou senhas de utilização,
+- **[18:25]** quem diz eu tenho tempo para isso.
+- **[18:28]** Entendi, cada etapa pode ter o 5S com ação, o que é higienizar e o tempo, tem mais alguma coisa?
+- **[18:37]** Não, aí seria isso, aí fazendo isso, a gente finaliza, a gente dá mais um refino,
+- **[18:44]** se tiver mais algum ponto, mas aí finaliza a ficha de produção.
+- **[18:49]** E os relatórios, e os relatórios relatórios.
+- **[18:54]** Aí os relatórios, que aí tem lá dentro a parte de relatórios, é, relatório diário ou profissional.
+- **[19:01]** Aí eu visualizo o relatório de produção, que diz tudo que ele produziu, o tempo, aí eu visualizo o relator de produção,
+- **[19:05]** ele diz tudo que ele produziu, o tempo, aí eu tenho as estimativas de tempo, de consumo,
+- **[19:10]** de tudo, baseado nos pedidos de produção.
+- **[19:15]** Então, o 2er tem essas demandas da ficha do produto,
+- **[19:22]** vinculação da tabela TACO e da lista de ingredientes, ajustar isso.
+- **[19:30]** Nós temos o layout, nós temos dentro das etapas se é feito algum processo de 5S.
+- **[19:40]** Isso, aqui vai a demanda do Zé organizado em top.
+- **[19:44]** E a outra coisa, só uma rotinha, acrescentcentar aqui e a lista de pedido de produção também.
+- **[19:49]** Tem que estar aí?
+- **[19:51]** Não está, mas você vai no produto.
+- **[19:53]** Ainda não estava, ficaria assim, um cadastro de produto, um nome comum, como leite ou ht, ligado às várias marcas.
+- **[20:04]** Na ficha técnica aparece um nome comum e a marca da última compra mais barata.
+- **[20:09]** Beleza.
+- **[20:10]** 2. Vincula-se.
+- **[20:13]** Então continuando.
+- **[20:14]** 2. Vincula-se.
+- **[20:17]** Ligar as marcas ao nome comum e o nome comum, a tabela, o ataque, o TDCA para gerar a ficha técnica.
+- **[20:24]** 3. Etapas de produção.
+- **[20:26]** Prepesar, misturar, fermentar, fornear.
+- **[20:30]** Cada um apodendo tempo 5S,
+- **[20:32]** com a ação, o que é enginizado e o tempo.
+- **[20:36]** Quatro, layout da ficha, depois um refino final.
+- **[20:40]** Cinco, relatórios, diário ou por profissional.
+- **[20:44]** Como que foi produzido e as estimativas
+- **[20:47]** de tempo de consumo a partir dos pedidos de produção, seis lista de pedidos da produção,
+- **[20:55]** como o produto é pedido, como funciona o pedido.
+- **[20:58]** Beleza, é isso aí, estamos juntos nissohes o PDF e me maleguem, por favor.
+- **[21:07]** Vou montar o PDF. Tchau!

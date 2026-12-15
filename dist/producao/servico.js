@@ -445,7 +445,7 @@
         etapas: plano.etapas.map((e) => ({
           etapaId: e.id, numero: e.numero, processo: e.processo, parte: e.parte || '', localId: e.localId || '', instrucao: e.instrucao || '',
           ingredientes: e.ingredientes, kg: e.kg, lotes: e.lotes, tempo: e.tempo, tempoEquipe: e.tempoEquipe,
-          recursos: e.recursos.map((r) => ({ patrimonioId: r.patrimonioId || '', cargoKey: r.cargoKey || '', cargoNome: r.cargoNome || '', cargosAlternativos: r.cargosAlternativos || [], nivel: r.nivel || '', acompanhamento: r.acompanhamento, lotes: r.lotes, tempo: r.tempo })),
+          recursos: e.recursos.map((r) => ({ patrimonioId: r.patrimonioId || '', cargosAptos: Array.isArray(r.cargosAptos) ? r.cargosAptos : [], nivel: r.nivel || '', acompanhamento: r.acompanhamento, lotes: r.lotes, tempo: r.tempo })),
           inicio: null, fim: null, responsavelId: null,
         })),
         criadaEm: S.agoraIso(),

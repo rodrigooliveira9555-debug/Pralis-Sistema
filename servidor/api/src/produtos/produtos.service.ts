@@ -33,6 +33,7 @@ import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { exigirPermissao } from "../auth/permissoes.ts";
 import { conflito, ErroDominio, proibido } from "../erros.ts";
 import { sincronizarPromocoesNaAgenda } from "./promocoes-agenda.ts";
+import { sincronizarPedidoLojaNaAgenda } from "./pedido-loja-agenda.ts";
 import { acertarSituacaoDasFichas, conferirComoSePede, gravarComoSePede } from "../fichas/como-se-pede.service.ts";
 import { obterRegra } from "../fichas/fichas.repository.ts";
 import { localExiste } from "../fichas/producao-produto.repository.ts";
@@ -470,10 +471,28 @@ async function contarNaAgenda(perfil: PerfilSessao, acao: string, p: ProdutoResp
 async function comAgenda(perfil: PerfilSessao, id: string, promocoesAntes: ProdutoRegras.Promocao[]): Promise<ProdutoResposta> {
   const salvo = await obter(perfil, id);
   const promocoes = Array.isArray(salvo.dados["promocoes"]) ? (salvo.dados["promocoes"] as ProdutoRegras.Promocao[]) : [];
-  if (!promocoes.length && !promocoesAntes.some((p) => p.agendaItemIds?.length)) return salvo;
-  const agenda = await sincronizarPromocoesNaAgenda(perfil, { codigoInterno: salvo.codigoInterno, nome: salvo.nome, status: salvo.status, promocoes }, promocoesAntes);
-  if (JSON.stringify(agenda.promocoes) !== JSON.stringify(promocoes)) await gravarPromocoes(perfil.empresa.id, id, agenda.promocoes);
-  return { ...(await obter(perfil, id)), agenda: { total: agenda.total, falhas: agenda.falhas } };
+  let total = 0;
+  const falhas: string[] = [];
+  let mexeu = false;
+  if (promocoes.length || promocoesAntes.some((p) => p.agendaItemIds?.length)) {
+    const agenda = await sincronizarPromocoesNaAgenda(perfil, { codigoInterno: salvo.codigoInterno, nome: salvo.nome, status: salvo.status, promocoes }, promocoesAntes);
+    if (JSON.stringify(agenda.promocoes) !== JSON.stringify(promocoes)) await gravarPromocoes(perfil.empresa.id, id, agenda.promocoes);
+    total += agenda.total;
+    falhas.push(...agenda.falhas);
+    mexeu = true;
+  }
+  // P-96: os dias e o horário em que a loja pede ao estoque viram um compromisso que se repete (pedido-loja-agenda.ts).
+  const agendaId = typeof salvo.dados["pedidoLojaAgendaId"] === "string" ? (salvo.dados["pedidoLojaAgendaId"] as string) : null;
+  const r = salvo.origem === "fabricado" ? await obterRegra(perfil.empresa.id, id) : null;
+  if (agendaId || r?.regra.diasLoja?.length) {
+    const regra = r ? { modelo: r.regra.modelo, diasLoja: r.regra.diasLoja, horarioLoja: r.regra.horarioLoja, pedidoLoja: r.regra.pedidoLoja == null ? null : Number(r.regra.pedidoLoja) } : null;
+    const p = await sincronizarPedidoLojaNaAgenda(perfil, { id, codigoInterno: salvo.codigoInterno, nome: salvo.nome, status: salvo.status, agendaId }, regra);
+    total += p.total;
+    falhas.push(...p.falhas);
+    mexeu = true;
+  }
+  if (!mexeu) return salvo;
+  return { ...(await obter(perfil, id)), agenda: { total, falhas } };
 }
 
 /**

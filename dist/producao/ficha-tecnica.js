@@ -46,12 +46,14 @@ var fichaTecnica = (() => {
     UNIDADES_CAPACIDADE: () => UNIDADES_CAPACIDADE,
     acompanhamentoDeAntes: () => acompanhamentoDeAntes,
     cicloDeBases: () => cicloDeBases,
+    comMarcas: () => comMarcas,
     etapaVazia: () => etapaVazia,
     fichaDeAntes: () => fichaDeAntes,
     fichaParaMotor: () => fichaParaMotor,
     fracaoPresa: () => fracaoPresa,
     gramasDoItem: () => gramasDoItem,
     itensPorTipo: () => itensPorTipo,
+    marcaDaLinha: () => marcaDaLinha,
     perdaDeCoccao: () => perdaDeCoccao,
     pesoBruto: () => pesoBruto,
     sincronizarAutomaticas: () => sincronizarAutomaticas,
@@ -123,6 +125,52 @@ var fichaTecnica = (() => {
     return daEmpresa ? daEmpresa.id : par;
   }
 
+  // servidor/shared/src/producao/quem-executa.ts
+  var NIVEIS_PROFISSIONAIS = ["ajudante", "iniciante", "intermediario", "avancado", "especialista"];
+  var NOMES_NIVEL_PROFISSIONAL = {
+    ajudante: "Ajudante",
+    iniciante: "Profissional iniciante",
+    intermediario: "Profissional intermediário",
+    avancado: "Profissional avançado",
+    especialista: "Especialista"
+  };
+  var posicao = (nivel) => nivel === null ? -1 : NIVEIS_PROFISSIONAIS.indexOf(nivel);
+  function nivelProfissional(valor) {
+    if (typeof valor !== "string") return null;
+    const v = valor.trim().toLowerCase();
+    return NIVEIS_PROFISSIONAIS.includes(v) ? v : null;
+  }
+  function atendeAoNivel(nivelDoCargo, nivelMinimo) {
+    if (nivelMinimo === null) return true;
+    const n = posicao(nivelProfissional(nivelDoCargo));
+    return n >= 0 && n >= posicao(nivelMinimo);
+  }
+  var ordem = (a, b) => {
+    const pa = posicao(a.nivel);
+    const pb = posicao(b.nivel);
+    if (pa !== pb) return pa < 0 ? 1 : pb < 0 ? -1 : pa - pb;
+    return a.nome.localeCompare(b.nome, "pt-BR") || a.id.localeCompare(b.id);
+  };
+  function quemPodeExecutar(cargos, nivelMinimo) {
+    const vistos = /* @__PURE__ */ new Set();
+    const ativos = [];
+    for (const c of cargos) {
+      if (c.inativo || vistos.has(c.id)) continue;
+      vistos.add(c.id);
+      ativos.push({ ...c, nivel: nivelProfissional(c.nivel) });
+    }
+    const r = { aptos: [], abaixoDoNivel: [], semNivel: [] };
+    for (const c of ativos) {
+      if (atendeAoNivel(c.nivel, nivelMinimo)) r.aptos.push(c);
+      else if (c.nivel === null) r.semNivel.push(c);
+      else r.abaixoDoNivel.push(c);
+    }
+    r.aptos.sort(ordem);
+    r.abaixoDoNivel.sort(ordem);
+    r.semNivel.sort(ordem);
+    return r;
+  }
+
   // servidor/shared/src/producao/ficha-tecnica-regras.ts
   var COMPONENTE_INGREDIENTE = "comp-ingrediente";
   var COMPONENTE_MASSA = "comp-massa";
@@ -143,14 +191,8 @@ var fichaTecnica = (() => {
     sem: "Sem acompanhamento (o equipamento trabalha sozinho)",
     parcial: "Parcial (a pessoa atua no início ou no fim)"
   };
-  var NIVEIS_ETAPA = ["ajudante", "iniciante", "intermediario", "avancado", "especialista"];
-  var NOMES_NIVEL = {
-    ajudante: "Ajudante",
-    iniciante: "Profissional iniciante",
-    intermediario: "Profissional intermediário",
-    avancado: "Profissional avançado",
-    especialista: "Especialista"
-  };
+  var NIVEIS_ETAPA = NIVEIS_PROFISSIONAIS;
+  var NOMES_NIVEL = NOMES_NIVEL_PROFISSIONAL;
   var ESCOPOS_APOIO = ["equipamento", "utensilio", "ingrediente"];
   var TAREFAS_APOIO_SUGERIDAS = ["Organizar", "Higienizar", "Separar"];
   var UNIDADES_CAPACIDADE = ["KG", "LT", "UN", "UTS"];
@@ -211,6 +253,9 @@ var fichaTecnica = (() => {
     const u = String(x.unidade || "").toUpperCase();
     if (u === "KG") return x.quantidade * 1e3;
     if (u === "G") return x.quantidade;
+    const densidade = p && Number(p.densidade) > 0 ? Number(p.densidade) : 1;
+    if (u === "LT" || u === "L") return x.quantidade * 1e3 * densidade;
+    if (u === "ML") return x.quantidade * densidade;
     if (u === "UN" && p && Number(p.quantidadeIndividual) > 0) {
       const ui = String(p.unidadeIndividual || "").toUpperCase();
       if (ui === "G") return x.quantidade * Number(p.quantidadeIndividual);
@@ -282,6 +327,14 @@ var fichaTecnica = (() => {
       if (!p) return n + "escolha o item (insumo ou produto base).";
       if (x.produtoId === f.produtoId) return n + "o produto não pode entrar na própria ficha.";
       if (COMPONENTES_SO_BASE.includes(x.componenteId) && !p.base) return n + c.nome.toLowerCase() + " é sempre um produto base (com ficha própria).";
+      if (x.ingredienteId && ctx.ingrediente) {
+        const ing = ctx.ingrediente(x.ingredienteId);
+        if (!ing) return n + "o ingrediente (nome comum) não existe mais.";
+        if (p.base) return n + "produto base entra pelo próprio produto, não pelo nome comum.";
+        const antes = ctx.antes?.estrutura.find((y) => y.id === x.id);
+        const jaEstava = antes && antes.ingredienteId === x.ingredienteId && antes.produtoId === x.produtoId;
+        if (!jaEstava && !ing.produtoIds.includes(x.produtoId)) return n + `a marca escolhida não está no nome comum "${ing.nome}".`;
+      }
       if (!positivo(x.quantidade)) return n + "a quantidade deve ser maior que zero.";
     }
     const ciclo = cicloDeBases(f.produtoId, f.estrutura.map((x) => x.produtoId), ctx.estruturaDe);
@@ -421,13 +474,31 @@ var fichaTecnica = (() => {
       etapas
     };
   }
+  function comMarcas(f, marcaDe) {
+    return {
+      ...f,
+      estrutura: f.estrutura.map((x) => {
+        const marca = x.ingredienteId ? marcaDe(x) : null;
+        return marca && marca !== x.produtoId ? { ...x, produtoId: marca } : x;
+      })
+    };
+  }
+  function marcaDaLinha(marcas) {
+    return (x) => {
+      const m = x.ingredienteId ? marcas?.[x.ingredienteId] : void 0;
+      if (!m || !m.produtoId || m.origem === "sem_custo") return null;
+      if (m.origem === "compra_recente" || m.origem === "compra_antiga") return m.produtoId;
+      return m.marcasComCadastro.includes(x.produtoId) ? x.produtoId : m.produtoId;
+    };
+  }
   var PARTE_DO_COMPONENTE = { [COMPONENTE_MASSA]: "massa", [COMPONENTE_RECHEIO]: "recheio", [COMPONENTE_COBERTURA]: "cobertura", [COMPONENTE_INGREDIENTE]: "ingrediente" };
   function fracaoPresa(e) {
     if (e.acompanhamento === "com") return 1;
     if (e.acompanhamento === "sem") return 0;
     return e.tempoMin > 0 && e.minutosPresos != null ? Math.min(1, e.minutosPresos / e.tempoMin) : 0;
   }
-  function fichaParaMotor(f, extras = {}) {
+  function fichaParaMotor(ficha, extras = {}) {
+    const f = extras.marcaDe ? comMarcas(ficha, extras.marcaDe) : ficha;
     const dono = /* @__PURE__ */ new Map();
     for (const e of f.etapas.filter((x) => !x.automatica)) for (const it of e.itens) if (!dono.has(it)) dono.set(it, e.id);
     for (const e of f.etapas.filter((x) => x.automatica)) for (const it of e.itens) if (!dono.has(it)) dono.set(it, e.id);
@@ -448,7 +519,8 @@ var fichaTecnica = (() => {
       massaBaseId: massa ? massa.produtoId : "",
       etapas: f.etapas.map((e) => {
         const principal = e.bens.find((b) => b.principal) ?? e.bens.find((b) => b.papel === "equipamento") ?? e.bens[0] ?? null;
-        const pessoa = { cargoKey: e.cargoKey ?? "", cargoNome: e.cargoNome ?? "", cargosAlternativos: e.cargosAlternativos, nivel: e.nivelMinimo ?? "" };
+        const aptos = quemPodeExecutar(extras.cargosLigados ?? [], e.nivelMinimo).aptos;
+        const pessoa = { nivel: e.nivelMinimo ?? "", cargosAptos: aptos.map((c) => ({ cargoId: c.id, cargoNome: c.nome })) };
         return {
           id: e.id,
           processo: e.processoId ?? e.processoAntigo ?? "",

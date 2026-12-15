@@ -37,7 +37,7 @@ try {
 
   await s.goto(site.url, { waitUntil: 'load' });
   await s.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [LOCAIS, [
-    { id: 'a1', nome: 'Repositor Noturno', categoria: 'Loja', origem: 'local' },
+    { id: 'a1', nome: 'Repositor Noturno', categoria: 'Loja', origem: 'local', nivel: 'intermediario' },
     { id: 'b2', nome: 'Barista', categoria: 'Café', origem: 'local' }
   ]]);
   await s.reload({ waitUntil: 'load' });
@@ -54,6 +54,8 @@ try {
   ok(!s.url().includes('/novo/'), 'continua no site');
   const linha = (chave) => s.locator(`#jobs-list .job-item[data-menu-item-key="${chave}"]`);
   ok((await linha('local:1').count()) === 1, 'Barista na lista');
+  // P-96: a coluna Nível mostra o nível profissional do cargo (Bloco E, chave nivel).
+  ok((await s.locator('#jobs-list .compras-linha-cabecalho .c-nivel').count()) === 1 && /intermedi/i.test(await linha('local:0').locator('.c-nivel').innerText()) && (await linha('local:1').locator('.c-nivel').innerText()).trim() === '', 'coluna Nível com o nível do cargo (vazio sem nível): ' + await linha('local:0').locator('.c-nivel').innerText());
 
   // Coluna Pessoas e Resumo: 1 de 2 no Barista (inativo não conta), em âmbar porque falta; o resumo soma as vagas.
   await s.waitForFunction(() => /1 de 2/.test(document.querySelector('#jobs-list')?.innerText || ''));
@@ -165,6 +167,37 @@ try {
   ok((await s.locator('#job-name').inputValue()) === 'Barista', 'Enter abre o cadastro do cargo');
   await s.evaluate(() => document.getElementById('job-cancel').click());
   await tela.waitFor({ state: 'visible' });
+
+  // Nível profissional (Ficha do Produto, Bloco E1): opcional, os 5 de hoje, gravado na chave "nivel" do cargo.
+  await linha('local:1').focus();
+  await s.keyboard.press('Enter');
+  await s.locator('#job-edit').waitFor({ state: 'visible' });
+  const nivel = s.getByLabel('Nível profissional');
+  ok((await nivel.inputValue()) === '' && (await nivel.locator('option').allInnerTexts()).join('|') === 'Não se aplica|Ajudante|Profissional iniciante|Profissional intermediário|Profissional avançado|Especialista', 'nível: vazio e as 6 opções');
+  await nivel.selectOption('intermediario');
+  await s.locator('#job-form').evaluate((f) => f.requestSubmit());
+  await tela.waitFor({ state: 'visible' });
+  ok((await ler(LOCAIS))[1].nivel === 'intermediario', 'grava o nível no cargo');
+  await linha('local:1').focus();
+  await s.keyboard.press('Enter');
+  await s.locator('#job-edit').waitFor({ state: 'visible' });
+  ok((await nivel.inputValue()) === 'intermediario' && (await nivel.locator('option').count()) === 6, 'reabrir mostra o nível sem repetir opções');
+  // Matriz do cadastro: 320, 390 e 1024 px, claro e escuro, sem rolagem para o lado e o nível visível.
+  for (const escuro of [false, true]) {
+    await s.evaluate((e) => document.body.classList.toggle('dark-theme', e), escuro);
+    for (const largura of [320, 390, 1024]) {
+      await s.setViewportSize({ width: largura, height: 900 });
+      const sobra = await s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      const caixa = await nivel.boundingBox();
+      ok(sobra <= 0 && caixa && caixa.width > 40 && caixa.x + caixa.width <= largura, `cadastro ${largura}px ${escuro ? 'escuro' : 'claro'}: sem rolagem e o nível cabe (${sobra})`);
+    }
+  }
+  await s.evaluate(() => document.body.classList.remove('dark-theme'));
+  await s.setViewportSize({ width: 1024, height: 900 });
+  await nivel.selectOption('');
+  await s.locator('#job-form').evaluate((f) => f.requestSubmit());
+  await tela.waitFor({ state: 'visible' });
+  ok((await ler(LOCAIS))[1].nivel === '', '"Não se aplica" limpa o nível');
 
   // Reabrir não duplica a barra, o botão das colunas nem as linhas.
   const contar = () => s.evaluate(() => [

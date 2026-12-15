@@ -15,8 +15,8 @@
   // CicluzProducaoDados.processos). Os 9 grupos fixos que moravam aqui saíram; a etapa antiga é lida pelo par em
   // patrimonio-dominio.js › PROCESSOS_ANTIGOS / processoDaEtapa (Ficha do Produto — Estrutura e Processos, A1).
   const PARTES = [['massa', 'Massa'], ['recheio', 'Recheio'], ['cobertura', 'Cobertura'], ['ingrediente', 'Ingrediente']];
-  // Lista NIVELPROFISSIONAL da planilha. Decisão do Zé (05/11): a etapa guarda o cargo (cadastro de Cargos) e o nível.
-  const NIVEIS = [['ajudante', 'Ajudante'], ['iniciante', 'Profissional iniciante'], ['intermediario', 'Profissional intermediário'], ['avancado', 'Profissional avançado'], ['especialista', 'Especialista']];
+  // Níveis profissionais: fonte única em servidor/shared/src/producao/quem-executa.ts (no site, CicluzFichaTecnica.NOMES_NIVEL). Desde o
+  // Bloco E2 (13/12/2026) a etapa guarda só o nível mínimo; quem faz são os cargos ligados ao produto com nível ≥ ele.
   // Regras do patrimônio (cópia gerada de servidor/shared/src/patrimonio-dominio.ts), carregadas antes deste arquivo.
   const PAT = (typeof module === 'object' && module.exports ? require('./patrimonio-dominio.js') : (typeof self !== 'undefined' ? self : this).CicluzPatrimonioDominio);
   // Todas as categorias do bem (as cinco do cadastro, as 4 decididas pelo Rodrigo [06:50] e as antigas do patrimônio completo).
@@ -288,15 +288,23 @@
    * ordens entram pela janela de entrega. Pessoas: o cargo de cada etapa aparece, mas a quantidade de pessoas por cargo não está
    * cadastrada, então o cronograma não espera por gente (pendência). Minutos desde a meia-noite do dia. */
   /*
-   * Pessoas (pendência (h) da P-71, 01/12/2026): com a equipe cadastrada ({ 'NOME DO CARGO': quantas pessoas }), cada linha da etapa que tem
-   * cargo e acompanhamento ocupa uma pessoa desse cargo (ou do cargo alternativo) enquanto a etapa dura; sem pessoa livre, a etapa espera.
+   * Pessoas (pendência (h) da P-71, 01/12/2026): com a equipe cadastrada ({ 'NOME DO CARGO': quantas pessoas }), cada linha da etapa com
+   * acompanhamento ocupa uma pessoa de um dos cargos que podem fazê-la (Bloco E2, abaixo) enquanto a etapa dura; sem pessoa livre, a etapa espera.
    * Cargo fora da equipe cadastrada (ou equipe vazia) não limita, como antes.
    */
   const chaveCargo = (s) => String(s || '').trim().toLocaleUpperCase('pt-BR');
+  /*
+   * Bloco E2 (Ficha do Produto, 13/12/2026): a etapa não tem mais cargo fixo; quem pode fazer = os cargos ligados ao produto com nível ≥ o
+   * mínimo da etapa (cargosAptos, de CicluzFichaTecnica.fichaParaMotor). A ordem gravada antes guarda o cargo e o alternativo dela e continua
+   * sendo lida assim (dado salvo, não um segundo caminho: ordem nova só tem cargosAptos).
+   */
+  const cargosDoRecurso = (r) => (Array.isArray(r.cargosAptos)
+    ? r.cargosAptos.map((c) => c.cargoNome)
+    : [r.cargoNome, ...((r.cargosAlternativos || []).map((x) => x.cargoNome))]).filter(Boolean);
   function cronograma(ordens, { inicioMin = 0, equipe = {} } = {}) {
     const livre = new Map(); const linhas = []; let fim = inicioMin;
     const pessoas = new Map(Object.entries(equipe || {}).filter(([, n]) => Number(n) > 0).map(([k, n]) => [chaveCargo(k), Array.from({ length: Math.floor(Number(n)) }, () => inicioMin)]));
-    const vagas = (r) => [r.cargoNome, ...((r.cargosAlternativos || []).map((x) => x.cargoNome))].map(chaveCargo).filter((k) => pessoas.has(k));
+    const vagas = (r) => cargosDoRecurso(r).map(chaveCargo).filter((k) => pessoas.has(k));
     const ehMassa = (o) => (o.origem === 'massa_base' ? 0 : 1);
     const fila = [...(ordens || [])].sort((a, b) => String(a.janelaDe || '').localeCompare(String(b.janelaDe || '')) || ehMassa(a) - ehMassa(b) || (a.numero || 0) - (b.numero || 0));
     // As outras ordens do mesmo pedido começam depois que a massa base dele fica pronta.
@@ -307,8 +315,8 @@
         if (e.fim) continue; // etapa já concluída não ocupa o cronograma
         const equip = [...new Set((e.recursos || []).map((r) => r.patrimonioId).filter(Boolean))];
         let ini = Math.max(t, ...equip.map((id) => livre.get(id) ?? inicioMin));
-        // Para cada linha com cargo controlado, a pessoa (do cargo ou do alternativo) que fica livre primeiro.
-        const escolhas = (e.recursos || []).filter((r) => r.cargoNome && Number(r.acompanhamento ?? 1) > 0 && vagas(r).length).map((r) => {
+        // Para cada linha com cargo controlado, a pessoa (de um dos cargos que podem fazer) que fica livre primeiro.
+        const escolhas = (e.recursos || []).filter((r) => Number(r.acompanhamento ?? 1) > 0 && vagas(r).length).map((r) => {
           let melhor = null;
           vagas(r).forEach((k) => pessoas.get(k).forEach((livreEm, i) => { if (!melhor || livreEm < melhor.livreEm) melhor = { k, i, livreEm }; }));
           return melhor;
@@ -317,7 +325,7 @@
         const fimEtapa = ini + (Number(e.tempo) || 0);
         equip.forEach((id) => livre.set(id, fimEtapa));
         escolhas.forEach((x) => { pessoas.get(x.k)[x.i] = fimEtapa; });
-        linhas.push({ ordemId: o.id, numero: o.numero, produtoId: o.produtoId, janelaDe: o.janelaDe || '', etapa: e.numero, processo: e.processo, inicioMin: ini, fimMin: fimEtapa, equipamentos: equip, cargos: [...new Set((e.recursos || []).map((r) => r.cargoNome).filter(Boolean))] });
+        linhas.push({ ordemId: o.id, numero: o.numero, produtoId: o.produtoId, janelaDe: o.janelaDe || '', etapa: e.numero, processo: e.processo, inicioMin: ini, fimMin: fimEtapa, equipamentos: equip, cargos: [...new Set((e.recursos || []).flatMap(cargosDoRecurso).filter(Boolean))] });
         t = fimEtapa; fim = Math.max(fim, fimEtapa);
       }
       if (o.origem === 'massa_base' && o.pedidoId) fimMassa[o.pedidoId] = Math.max(fimMassa[o.pedidoId] || 0, t);
@@ -450,7 +458,7 @@
   const pct = (f) => Math.round((Number(f) || 0) * 100) + '%';
 
   return {
-    PARTES, NIVEIS, CATEGORIAS, ENERGIAS, UNIDADE_CONSUMO, CONFERENCIAS, VISOES,
+    PARTES, CATEGORIAS, ENERGIAS, UNIDADE_CONSUMO, CONFERENCIAS, VISOES,
     SITUACOES_PEDIDO, SITUACOES_ORDEM, nomeDe, arred,
     AVISO_MANUTENCAO_DIAS, proximaData, situacaoManutencao,
     fichaRegras, fornada, formatoDaRegra, utensilios, validarQuantidade, motivoSemPedido, comEstoqueDaRegra, regraDaLoja, reposicaoDoModo, janelaSugerida,

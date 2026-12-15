@@ -27,6 +27,9 @@ import { Secao } from "./Partes";
 // pedido e modelo de pedido) é uma etapa do cadastro do produto fabricado. São as perguntas que moravam na Etapa 1 da Ficha (documento do
 // Rodrigo, seção 8.1, e respostas da P-72/P-76), com as mesmas regras do shared; o servidor confere de novo ao salvar. A Ficha só mostra.
 
+/** P-92: dias da semana do pedido da loja ao estoque (o índice é o dia: 0 = domingo). */
+const DIAS_DA_SEMANA = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"] as const;
+
 /** O que a etapa edita (texto dos campos como digitado; lido ao salvar). */
 export type RascunhoPedido = {
   // Todos os processos do produto, na ordem da produção (vários; Zé, 11/12/2026). Viram as etapas da Ficha Técnica nova.
@@ -46,6 +49,8 @@ export type RascunhoPedido = {
   modelo: ModeloPedido | null;
   modoEstoque: ModoEstoque | null;
   pedidoLoja: string; // P-76: de quanto em quanto a loja pede ao estoque (vazio = de 1 em 1)
+  diasLoja: number[]; // P-92: dias da semana em que a loja pede ao estoque (0 = domingo … 6 = sábado)
+  horarioLoja: string; // P-92: horário em que a loja pede ao estoque
   todoDia: boolean;
   janelaInicio: string;
   janelaFim: string;
@@ -71,6 +76,8 @@ export const pedidoVazio = (): RascunhoPedido => ({
   modelo: null,
   modoEstoque: null,
   pedidoLoja: "",
+  diasLoja: [],
+  horarioLoja: "",
   todoDia: true,
   janelaInicio: "",
   janelaFim: "",
@@ -97,6 +104,8 @@ export function deComoSePede(f: ComoSePede | null): RascunhoPedido {
     modelo: f.modelo,
     modoEstoque: f.modoEstoque,
     pedidoLoja: escreverNumero(f.pedidoLoja),
+    diasLoja: f.diasLoja ?? [],
+    horarioLoja: f.horarioLoja ?? "",
     todoDia: !f.janelaInicio,
     janelaInicio: f.janelaInicio ?? "",
     janelaFim: f.janelaFim ?? "",
@@ -166,6 +175,8 @@ export function paraComoSePede(
     modelo: final ? r.modelo : r.modelo === "estoque" || r.modelo === "direto" ? r.modelo : null,
     modoEstoque: r.modelo === "estoque" ? r.modoEstoque : null,
     pedidoLoja: final && r.modelo === "estoque" ? lerNumero(r.pedidoLoja) : null,
+    diasLoja: final && r.modelo === "estoque" ? [...r.diasLoja].sort((a, b) => a - b) : [],
+    horarioLoja: final && r.modelo === "estoque" && r.diasLoja.length ? r.horarioLoja || null : null,
     janelaInicio: final && r.modelo === "direto" && !r.todoDia ? r.janelaInicio || null : null,
     janelaFim: final && r.modelo === "direto" && !r.todoDia ? r.janelaFim || null : null,
     horarioLimite: final && r.modelo === "direto" ? r.horarioLimite || null : null,
@@ -638,58 +649,82 @@ export function EtapaComoSePede(props: {
           />
           {r.modelo === "estoque" ? (
             <>
-              <EscolhaUnica
-                rotulo="Como sai o pedido ao estoque?"
-                valor={r.modoEstoque}
-                aviso={aviso("modoEstoque")}
-                aoEscolher={(v) => mudar({ modoEstoque: v })}
-                opcoes={[
-                  { valor: "automatico", titulo: "Automático", detalhe: "Abaixo do mínimo, a ordem sai sozinha" },
-                  {
-                    valor: "semiautomatico",
-                    titulo: "Semiautomático",
-                    detalhe: "A ordem é gerada e espera o aval do responsável do setor",
-                  },
-                  { valor: "manual", titulo: "Manual", detalhe: "Alguém pede" },
-                ]}
-              />
-              <div className="campo-linha">
-                <Campo rotulo={`Estoque mínimo (${unidadePedido})`} aviso={aviso("estoqueMin")}>
+              {/* P-92 (chamada de 11/12/2026): dois blocos de preenchimento. 1º como o estoque pede à produção; 2º como a loja pede ao estoque. */}
+              <Secao titulo="Como o estoque pede à produção">
+                <p className="texto-suave">
+                  {minimoAtual
+                    ? `De ${escreverNumero(minimoAtual)} em ${escreverNumero(minimoAtual)} ${unidadePedido}: o pedido mínimo${r.multiplo ? " e os múltiplos" : ""}, em Quantidade do pedido.`
+                    : "Pelo pedido mínimo, em Quantidade do pedido."}
+                </p>
+                <EscolhaUnica
+                  rotulo="Como sai o pedido ao estoque?"
+                  valor={r.modoEstoque}
+                  aviso={aviso("modoEstoque")}
+                  aoEscolher={(v) => mudar({ modoEstoque: v })}
+                  opcoes={[
+                    { valor: "automatico", titulo: "Automático", detalhe: "Abaixo do mínimo, a ordem sai sozinha" },
+                    {
+                      valor: "semiautomatico",
+                      titulo: "Semiautomático",
+                      detalhe: "A ordem é gerada e espera o aval do responsável do setor",
+                    },
+                    { valor: "manual", titulo: "Manual", detalhe: "Alguém pede" },
+                  ]}
+                />
+                <div className="campo-linha">
+                  <Campo rotulo={`Estoque mínimo (${unidadePedido})`} aviso={aviso("estoqueMin")}>
+                    {(p) => (
+                      <input
+                        {...p}
+                        inputMode="decimal"
+                        value={props.estoqueMin}
+                        onChange={(e) => props.mudarProduto({ estoqueMin: e.target.value })}
+                      />
+                    )}
+                  </Campo>
+                  <Campo rotulo={`Estoque máximo (${unidadePedido})`} aviso={aviso("estoqueMax")}>
+                    {(p) => (
+                      <input
+                        {...p}
+                        inputMode="decimal"
+                        value={props.estoqueMax}
+                        onChange={(e) => props.mudarProduto({ estoqueMax: e.target.value })}
+                      />
+                    )}
+                  </Campo>
+                </div>
+              </Secao>
+              <Secao titulo="Como a loja pede ao estoque">
+                <Campo
+                  rotulo={`De quanto em quanto a loja pede ao estoque? (${unidadePedido})`}
+                  aviso={aviso("pedidoLoja")}
+                  dica="Vazio: de 1 em 1."
+                >
                   {(p) => (
                     <input
                       {...p}
                       inputMode="decimal"
-                      value={props.estoqueMin}
-                      onChange={(e) => props.mudarProduto({ estoqueMin: e.target.value })}
+                      placeholder="1"
+                      value={r.pedidoLoja}
+                      onChange={(e) => mudar({ pedidoLoja: e.target.value })}
                     />
                   )}
                 </Campo>
-                <Campo rotulo={`Estoque máximo (${unidadePedido})`} aviso={aviso("estoqueMax")}>
-                  {(p) => (
-                    <input
-                      {...p}
-                      inputMode="decimal"
-                      value={props.estoqueMax}
-                      onChange={(e) => props.mudarProduto({ estoqueMax: e.target.value })}
-                    />
-                  )}
-                </Campo>
-              </div>
-              <Campo
-                rotulo={`De quanto em quanto a loja pede ao estoque? (${unidadePedido})`}
-                aviso={aviso("pedidoLoja")}
-                dica={`Vazio: de 1 em 1. O estoque pede à produção pelo pedido mínimo acima${minimoAtual ? ` (${escreverNumero(minimoAtual)} ${unidadePedido})` : ""}.`}
-              >
-                {(p) => (
-                  <input
-                    {...p}
-                    inputMode="decimal"
-                    placeholder="1"
-                    value={r.pedidoLoja}
-                    onChange={(e) => mudar({ pedidoLoja: e.target.value })}
-                  />
-                )}
-              </Campo>
+                <EscolhaVarias
+                  rotulo="Em que dias a loja pede? (até 7)"
+                  marcados={r.diasLoja.map(String)}
+                  aviso={aviso("diasLoja")}
+                  aoMudar={(v) => mudar({ diasLoja: v.map(Number).sort((a, b) => a - b) })}
+                  opcoes={DIAS_DA_SEMANA.map((d, i) => ({ valor: String(i), titulo: d }))}
+                />
+                <CampoHora
+                  rotulo="Horário do pedido da loja"
+                  valor={r.horarioLoja}
+                  aviso={aviso("horarioLoja")}
+                  dica="Vazio: sem horário combinado."
+                  aoMudar={(v) => mudar({ horarioLoja: v })}
+                />
+              </Secao>
             </>
           ) : null}
           {r.modelo === "estoque_horario" ? (

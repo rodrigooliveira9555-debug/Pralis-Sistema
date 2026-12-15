@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import { producaoIngredienteProdutos, producaoIngredientes, producaoTacoImportada, produtos } from "@cicluz/db/schema";
+import { producaoFichaEstrutura, producaoIngredienteProdutos, producaoIngredientes, producaoTacoImportada, produtos } from "@cicluz/db/schema";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
 // MER - Ingredientes / Tabela TACO (0065): o acesso ao banco dos ingredientes, dos produtos ligados a eles e da TACO importada.
@@ -65,6 +65,46 @@ export async function atualizarIngrediente(empresaId: string, id: string, versao
     await trocarProdutos(tx, empresaId, id, produtoIds);
     return true;
   });
+}
+
+/** P-97, entrega 1: o nome comum passa a ser o da TACO (acerto único; não mexe na versão: é o mesmo ingrediente). */
+export async function renomearIngrediente(executor: Executor, empresaId: string, id: string, nome: string, nomeChave: string): Promise<void> {
+  await executor
+    .update(producaoIngredientes)
+    .set({ nome, nomeChave, atualizadoEm: new Date() })
+    .where(and(eq(producaoIngredientes.empresaId, empresaId), eq(producaoIngredientes.id, id)));
+}
+
+/**
+ * P-97, entrega 1: a marca ligada ao nome comum leva junto as linhas de ficha que estavam só com ela (a mesma regra da 0083: insumo
+ * comprado, não o produto feito por nós). A linha já ligada a outro nome comum fica como está.
+ */
+export async function ligarLinhasAoIngrediente(empresaId: string, ingredienteId: string, produtoIds: string[], executor: Executor = banco): Promise<void> {
+  if (!produtoIds.length) return;
+  await executor.execute(sql`
+    UPDATE ${producaoFichaEstrutura} e SET ingrediente_id = ${ingredienteId}
+    FROM ${produtos} p
+    WHERE e.empresa_id = ${empresaId} AND e.ingrediente_id IS NULL AND e.produto_id IN (${sql.join(produtoIds.map((id) => sql`${id}`), sql`, `)})
+      AND p.empresa_id = e.empresa_id AND p.id = e.produto_id AND p.origem <> 'fabricado'`);
+}
+
+/** A mesma ligação para a empresa inteira (depois das cópias do documento antigo, que chegam sem o nome comum na linha). */
+export async function ligarTodasAsLinhas(empresaId: string, executor: Executor = banco): Promise<void> {
+  await executor.execute(sql`
+    UPDATE ${producaoFichaEstrutura} e SET ingrediente_id = ip.ingrediente_id
+    FROM ${producaoIngredienteProdutos} ip, ${produtos} p
+    WHERE e.empresa_id = ${empresaId} AND e.ingrediente_id IS NULL
+      AND ip.empresa_id = e.empresa_id AND ip.produto_id = e.produto_id
+      AND p.empresa_id = e.empresa_id AND p.id = e.produto_id AND p.origem <> 'fabricado'`);
+}
+
+/** Quantas linhas de ficha técnica usam o ingrediente (P-97: a ficha aponta para o nome comum). */
+export async function usosNasFichas(empresaId: string, id: string): Promise<number> {
+  const [r] = await banco
+    .select({ n: sql<number>`count(*)::int` })
+    .from(producaoFichaEstrutura)
+    .where(and(eq(producaoFichaEstrutura.empresaId, empresaId), eq(producaoFichaEstrutura.ingredienteId, id)));
+  return r?.n ?? 0;
 }
 
 export async function excluirIngrediente(empresaId: string, id: string): Promise<boolean> {

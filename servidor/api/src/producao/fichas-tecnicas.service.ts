@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   ACAO_GERAL,
   FichaTecnica as FT,
+  QuemExecuta,
   type ComponenteEntrada,
   type ComponenteFicha,
   type FichaTecnicaDados,
@@ -14,7 +15,7 @@ import {
 import { acaoFeita } from "../agenda/acoes-tela.service.ts";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { conflito, ErroDominio } from "../erros.ts";
-import { listarSalariosVigentes } from "../consultas/consultas.repository.ts";
+import { listarCargos, listarSalariosVigentes } from "../consultas/consultas.repository.ts";
 import { recalcularSituacaoFicha } from "../fichas/fichas.repository.ts";
 import { arredondamentoDaEmpresa } from "../produtos/produtos.repository.ts";
 import { documento } from "../fichas/producao-produto.repository.ts";
@@ -36,8 +37,10 @@ import {
   produtosParaFicha,
   tirarPadraoDasOutras
 } from "./fichas-tecnicas.repository.ts";
-import { listarIngredientes } from "./ingredientes.repository.ts";
-import { tabelaEmUso } from "./ingredientes.service.ts";
+import { ligarTodasAsLinhas, listarIngredientes } from "./ingredientes.repository.ts";
+import { acertarNomesPelaTaco, tabelaEmUso } from "./ingredientes.service.ts";
+import { marcasDaEmpresa } from "./fichas-tecnicas-marcas.ts";
+import { cargosPorProduto } from "./quem-executa.repository.ts";
 import { copiaFeita, marcarCopia } from "./locais.repository.ts";
 import { lerParametros } from "./parametros-custo.repository.ts";
 import { exigirEditarParametros, exigirVerParametros, podeEditarParametros } from "./parametros-custo.service.ts";
@@ -57,13 +60,15 @@ const contar = async (perfil: PerfilSessao, acao: string) => {
 
 /* ---------- O contexto das regras ---------- */
 async function contexto(empresaId: string, antes: FichaTecnicaDados | null = null) {
-  const [produtos, { bens, processosDo, locais }, catalogo, componentes, fichas] = await Promise.all([
+  const [produtos, { bens, processosDo, locais }, catalogo, componentes, fichas, ingredientes] = await Promise.all([
     produtosParaFicha(empresaId),
     bensParaFicha(empresaId),
     listarTiposProcesso(empresaId),
     listarComponentes(empresaId),
-    listarFichas(empresaId)
+    listarFichas(empresaId),
+    listarIngredientes(empresaId)
   ]);
+  const ingredientePorId = new Map(ingredientes.map((i) => [i.id, i]));
   const fichasDo = new Map<string, FichaTecnicaDados[]>();
   for (const f of fichas) fichasDo.set(f.produtoId, [...(fichasDo.get(f.produtoId) ?? []), f]);
   const ctx: FT.ContextoFicha = {
@@ -76,7 +81,9 @@ async function contexto(empresaId: string, antes: FichaTecnicaDados | null = nul
     localExiste: (id) => locais.has(id),
     antes,
     // A ficha que está sendo salva entra com a estrutura nova (o ciclo é conferido com ela, não com a gravada).
-    estruturaDe: (produtoId) => (fichasDo.get(produtoId) ?? []).filter((f) => f.id !== antes?.id).flatMap((f) => f.estrutura.map((x) => x.produtoId))
+    estruturaDe: (produtoId) => (fichasDo.get(produtoId) ?? []).filter((f) => f.id !== antes?.id).flatMap((f) => f.estrutura.map((x) => x.produtoId)),
+    // P-97, entrega 1: a linha com nome comum tem a marca de referência entre as marcas dele.
+    ingrediente: (id) => ingredientePorId.get(id)
   };
   return { ctx, produtos, fichas, componentes };
 }
@@ -138,6 +145,8 @@ export async function trazerFichasDoDocumento(empresaId: string, tx?: TransacaoB
   const novas = await fichasDoDocumento(empresaId, tx);
   if (!(await marcarCopia(tx, empresaId, PARTE_COPIA, novas.length))) return;
   for (const f of novas) await inserirFicha(tx, empresaId, f, "copia-do-documento");
+  // P-97 (0083): a linha copiada só com a marca passa ao nome comum dela.
+  await ligarTodasAsLinhas(empresaId, tx);
   await acertarSituacaoPelasFichasTecnicas(tx, empresaId);
 }
 
@@ -163,8 +172,11 @@ export async function obterFichasTecnicas(perfil: PerfilSessao): Promise<FichasT
   exigirVerParametros(perfil);
   const empresaId = perfil.empresa.id;
   await trazerFichasDoDocumento(empresaId);
-  const [fichas, componentes] = await Promise.all([listarFichas(empresaId), listarComponentes(empresaId)]);
-  return { fichas, componentes, podeEditar: podeEditarParametros(perfil) };
+  await acertarNomesPelaTaco(empresaId);
+  const [fichas, componentes, cargos, produtos] = await Promise.all([listarFichas(empresaId), listarComponentes(empresaId), cargosPorProduto(empresaId), produtosParaFicha(empresaId)]);
+  // P-97, entrega 1: a marca de cada nome comum (a tela mostra; a Produção do site baixa o estoque dela).
+  const { marcas, ingredientes } = await marcasDaEmpresa(empresaId, fichas, produtos);
+  return { fichas, componentes, podeEditar: podeEditarParametros(perfil), cargosPorProduto: cargos, marcas, ingredientes };
 }
 export async function obterFichaTecnica(perfil: PerfilSessao, id: string): Promise<FichaTecnicaDados> {
   exigirVerParametros(perfil);
@@ -382,33 +394,39 @@ export async function contasDaFichaTecnica(perfil: PerfilSessao, id: string, qua
   const empresaId = perfil.empresa.id;
   await trazerFichasDoDocumento(empresaId);
   const hoje = new Date().toISOString().slice(0, 10);
-  const [fichas, produtos, bens, parametros, salarios, passo, arvore, ingredientes, tabela] = await Promise.all([
+  const [fichasGravadas, produtos, bens, parametros, salarios, cargosDaEmpresa, passo, arvore, ingredientes, tabela] = await Promise.all([
     listarFichas(empresaId),
     produtosParaFicha(empresaId),
     bensParaContas(empresaId),
     lerParametros(empresaId),
     listarSalariosVigentes(empresaId, hoje),
+    listarCargos(empresaId),
     arredondamentoDaEmpresa(empresaId),
     documento(empresaId, "cicluz-financial-hierarchy-v1"),
     listarIngredientes(empresaId),
     tabelaEmUso(empresaId)
   ]);
+  // P-97, entrega 1: cada linha com nome comum usa a marca da compra recente mais barata, com o custo dessa compra.
+  const escolha = await marcasDaEmpresa(empresaId, fichasGravadas, produtos);
+  const fichas = fichasGravadas.map((x) => FT.comMarcas(x, escolha.marcaDe));
   const f = fichas.find((x) => x.id === id);
   if (!f) throw naoEncontrada();
   const fichaPadrao = (produtoId: string) =>
     fichas.find((x) => x.produtoId === produtoId && x.padrao && x.ativa) ?? fichas.find((x) => x.produtoId === produtoId && x.ativa) ?? null;
   const horasMes = numero(parametros?.horasMes);
   const encargos = numero(parametros?.encargosPct) ?? 0;
-  const custoMinuto = (chave: string | null, nome: string | null) => {
-    const s = salarios.find((x) => chave && x.cargoChave === chave) ?? salarios.find((x) => nome && x.cargoNome.toLocaleUpperCase("pt-BR") === nome.toLocaleUpperCase("pt-BR"));
-    const valor = s ? numero(s.valorReais) : null;
+  // Bloco E3 (pergunta 8, P-92 item 7): o salário do nível = o MAIOR salário vigente entre os cargos com esse nível (pela chave do cargo).
+  const salarioPorChave = new Map(salarios.map((s) => [s.cargoChave, numero(s.valorReais)]));
+  const cargosComSalario = cargosDaEmpresa.map((c) => ({ nivel: c.nivel, salario: salarioPorChave.get(c.chave) ?? null }));
+  const custoMinuto = (nivel: QuemExecuta.NivelProfissional) => {
+    const valor = QuemExecuta.salarioDoNivel(nivel, cargosComSalario);
     return valor && valor > 0 && horasMes && horasMes > 0 ? (valor * (1 + encargos / 100)) / (horasMes * 60) : null;
   };
   const precoEnergia = (tipo: string) => {
     const v = numero(tipo === "gas" ? parametros?.precoGasKg : parametros?.precoKwh);
     return v != null && v > 0 ? v : null;
   };
-  const ctx: FT.ContextoContas = { produto: (x) => produtos.get(x), bem: (x) => bens.get(x), fichaPadrao, custoMinuto, precoEnergia };
+  const ctx: FT.ContextoContas = { produto: escolha.produto, bem: (x) => bens.get(x), fichaPadrao, custoMinuto, precoEnergia };
   const q = quantidade && quantidade > 0 ? quantidade : f.rende;
   const custo = FT.custoDaFichaTecnica(f, ctx, q);
   const plano = FT.planoDaFichaTecnica(f, q, ctx);
@@ -422,7 +440,7 @@ export async function contasDaFichaTecnica(perfil: PerfilSessao, id: string, qua
     const alimento = ing?.tacoCodigo != null ? Taco.porCodigo(itensTaco, ing.tacoCodigo) : null;
     return alimento ? (alimento.valores as Record<string, number | null>) : null;
   };
-  const nutri = FT.nutricaoDaFichaTecnica(f, { produto: (x) => produtos.get(x), fichaPadrao, valoresDe });
+  const nutri = FT.nutricaoDaFichaTecnica(f, { produto: escolha.produto, fichaPadrao, valoresDe });
   const porPorcao = nutri.por100g && f.porcaoG ? Object.fromEntries(Object.entries(nutri.por100g).map(([k, v]) => [k, Math.round(((v * f.porcaoG!) / 100) * 100) / 100])) : null;
   return {
     quantidade: q,
@@ -433,6 +451,21 @@ export async function contasDaFichaTecnica(perfil: PerfilSessao, id: string, qua
     gramasUnidade: gramas,
     tempos: { producaoMin: plano.producaoMin, pessoaMin: plano.pessoaMin, apoioMin: plano.apoioMin, porAcompanhamento: plano.porAcompanhamento, ciclos: plano.etapas.map((e) => ({ etapaId: e.etapa.id, ciclos: e.ciclos })) },
     nutricao: { por100g: nutri.por100g, porPorcao, porcaoG: f.porcaoG, faltas: nutri.faltas },
-    avisos: FT.avisosDeCapacidade(f, (x) => bens.get(x))
+    avisos: FT.avisosDeCapacidade(f, (x) => bens.get(x)),
+    marcas: (fichasGravadas.find((x) => x.id === id)?.estrutura ?? [])
+      .filter((x) => x.ingredienteId)
+      .map((x) => {
+        const m = escolha.marcas[x.ingredienteId!];
+        const produtoId = escolha.marcaDe(x) ?? x.produtoId;
+        const mesma = Boolean(m && m.produtoId === produtoId);
+        return {
+          itemId: x.id,
+          produtoId,
+          origem: !m || m.origem === "sem_custo" ? "sem_custo" : mesma ? m.origem : "cadastro",
+          precoBase: mesma ? m!.precoBase : null,
+          unidadeBase: mesma ? m!.unidadeBase : null,
+          compraEm: mesma ? m!.compraEm : null
+        };
+      })
   };
 }

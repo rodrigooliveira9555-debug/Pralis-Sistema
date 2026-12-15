@@ -60,6 +60,10 @@ export const comoSePedeSchema = z
     modoEstoque: z.enum(MODOS_ESTOQUE).nullable().default(null), // P-72 resposta 9
     // P-76 (call de 04/12): no "pede ao estoque", de quanto em quanto a loja pede ao estoque (null = de 1 em 1).
     pedidoLoja: positivo("Pedido da loja").nullable().default(null),
+    // P-92 (chamada de 11/12/2026): o 2º bloco do pede ao estoque, quando a loja pede ao estoque: os dias da semana (0 = domingo … 6 = sábado,
+    // até 7) e o horário. Vazio = sem horário combinado.
+    diasLoja: z.array(z.number().int().min(0).max(6)).max(7).default([]),
+    horarioLoja: hora.nullable().default(null),
     janelaInicio: hora.nullable().default(null), // E1.33 (vazio = da abertura ao fechamento)
     janelaFim: hora.nullable().default(null),
     horarioLimite: hora.nullable().default(null), // E1.34 manual enquanto a ficha não tem o tempo de processo
@@ -90,6 +94,9 @@ export const comoSePedeSchema = z
     if (f.papel === "final" && f.modelo === "estoque" && !f.modoEstoque) erro("modoEstoque", "Escolha como sai o pedido ao estoque");
     if (f.modelo !== "estoque" && f.modoEstoque) erro("modoEstoque", "O modo só vale para o pedido ao estoque");
     if (f.modelo !== "estoque" && f.pedidoLoja != null) erro("pedidoLoja", "O pedido da loja ao estoque só vale para o pedido ao estoque");
+    if (f.modelo !== "estoque" && (f.diasLoja.length || f.horarioLoja)) erro("diasLoja", "Os dias e o horário da loja só valem para o pedido ao estoque");
+    if (new Set(f.diasLoja).size !== f.diasLoja.length) erro("diasLoja", "Dia repetido");
+    if (f.horarioLoja && !f.diasLoja.length) erro("diasLoja", "Escolha os dias em que a loja pede ao estoque");
     if ((f.janelaInicio == null) !== (f.janelaFim == null)) erro("janelaFim", "Informe o início e o fim da janela, ou deixe os dois vazios");
     if (f.janelaInicio && f.janelaFim && f.janelaFim <= f.janelaInicio) erro("janelaFim", "O fim da janela deve ser depois do início");
     if (f.modelo === "estoque_horario" && !f.estoquesHorario.length) erro("estoquesHorario", "Escolha ao menos um estoque de horário");

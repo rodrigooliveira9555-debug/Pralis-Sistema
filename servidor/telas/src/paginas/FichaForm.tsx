@@ -12,6 +12,7 @@ import { chamarApi, ErroApi } from "../api/cliente";
 import { Campo, escreverNumero } from "../componentes/Campos";
 import { Tela } from "../moldura/Tela";
 import { irPara, LISTA_FABRICADOS } from "../navegacao";
+import { FichaDiscriminada, useApoioDaFicha } from "./FichaDiscriminada";
 import { hojeIso } from "./produto/ComoSePede";
 
 // Ficha do Produto (Bloco B, plano docs/ficha-produto/estrutura-e-processos.md, 10/12/2026): a Ficha NÃO cria nem grava o produto (B1).
@@ -287,6 +288,19 @@ function VerFicha({ produtoId }: { produtoId: string }) {
                       .join(" a ")}
                   />
                 ) : null}
+                {c.modelo === "estoque" ? (
+                  // P-92: o 2º bloco, como a loja pede ao estoque.
+                  <Linha
+                    rotulo="A loja pede ao estoque"
+                    valor={
+                      `de ${num(c.pedidoLoja ?? 1)} em ${num(c.pedidoLoja ?? 1)}` +
+                      (c.diasLoja?.length
+                        ? ` · ${c.diasLoja.map((x) => ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][x]).join(", ")}`
+                        : "") +
+                      (c.horarioLoja ? ` às ${c.horarioLoja}` : "")
+                    }
+                  />
+                ) : null}
                 {c.modelo === "estoque_horario" ? (
                   <Linha rotulo="Estoques de horário" valor={String(c.estoquesHorario.length)} />
                 ) : null}
@@ -335,6 +349,7 @@ function FichasTecnicas({ produtoId, tecnicas }: { produtoId: string; tecnicas: 
   const [r, setR] = useState(tecnicas);
   const [aviso, setAviso] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
   const [confirmando, setConfirmando] = useState<string | null>(null);
+  const { apoio, reler } = useApoioDaFicha(Boolean(r?.fichas.some((x) => x.produtoId === produtoId)));
   if (!r) {
     return (
       <section className="bloco" aria-label="Ficha técnica">
@@ -458,6 +473,17 @@ function FichasTecnicas({ produtoId, tecnicas }: { produtoId: string; tecnicas: 
           Sem ficha técnica: sem ela o produto não pode ser produzido (o pedido à produção pede a ficha técnica).
         </p>
       )}
+      {/* A ficha discriminada (13/12/2026): ingredientes, quantidades, custo, TACO e etapas; a padrão já vem aberta. */}
+      {lista
+        .filter((x) => x.ativa)
+        .map((x) => (
+          <details key={x.id} className="ficha-discriminada" open={x.padrao}>
+            <summary>
+              {x.nome}: ficha discriminada{x.padrao ? " (padrão)" : ""}
+            </summary>
+            <FichaDiscriminada ficha={x} componentes={r.componentes} apoio={apoio} aoLigar={reler} />
+          </details>
+        ))}
     </section>
   );
 }

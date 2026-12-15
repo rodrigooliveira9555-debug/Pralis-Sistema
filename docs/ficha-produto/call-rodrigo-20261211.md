@@ -78,7 +78,23 @@ gravação está em silêncio. Os prints estão em `docs/ficha-produto/call-2026
 | 5 | Ingrediente: nome comum (TACO) e peso da unidade no cadastro; peso drenado no como se compra | cadastro de produtos | não |
 | 6 | Pede ao estoque em dois blocos, com os dias e o horário da loja | Como se pede | sim (SQL para aprovar) |
 
+## O que já foi feito (publicado em 13/12/2026, PR #321)
+Prints tirados com a API de teste e dados fictícios, da mesma versão publicada.
+
+| # | Feito | Print |
+| - | ----- | ----- |
+| 1 | Frases dos dois caminhos no Novo produto | ![](call-20261211/feito-01-novo-produto.png) |
+| 1 | "Para que é este produto? (pode marcar os dois)"; o fabricado final que também é base entra como base na ficha técnica | ![](call-20261211/feito-04-fabricado-os-dois.png) |
+| 2 | Ordem: código de barras → como se compra → marca e nome | ![](call-20261211/feito-02-terceiros-cadastro-basico.png) |
+| 3 | Patrimônio: "entra na matriz de seleção da ficha técnica?"; bem de antes = Sim | ![](call-20261211/feito-06-patrimonio-equipamento-chave.png) |
+| 3 | Como se pede: só o equipamento chave como principal; o servidor recusa os outros | ![](call-20261211/feito-05-como-se-pede-equipamento-chave.png) |
+| 5 | Ingrediente (nome comum, TACO) pela mesma ligação do MER - Ingredientes. Peso da unidade (entra no peso e na nutrição da ficha). Peso drenado (só registrado) | ![](call-20261211/feito-03-ingrediente.png) |
+
+Falta: 4 (nível → cargos) e 6 (dois blocos com os dias e o horário da loja), que dependem da migration 0078.
+
 ## O que ficou para confirmar (não inventado)
+- **Peso drenado no custo:** hoje ele só fica registrado. Usar o peso drenado para dividir o custo (custo por quilo útil) muda uma fórmula de
+  dinheiro e precisa de decisão.
 - **Preço por ponto de venda com margem pontual**: os preços por canal já existem; falta confirmar se o pedido é digitar a margem
   (e o sistema calcular o preço) em vez do preço.
 - **Nome estruturado com a marca**: no print aparece "CX DE OVOS YANA"; a regra de 09/12 é o nome final **sem** a marca (com a marca só

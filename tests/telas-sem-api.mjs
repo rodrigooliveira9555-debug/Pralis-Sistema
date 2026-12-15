@@ -13,9 +13,7 @@ const { scripts } = JSON.parse(fs.readFileSync(path.join(raiz, 'package.json'), 
 const arquivos = [...new Set(['test:telas-api', 'test:telas'].flatMap((s) => scripts[s].match(/tests\/[\w.-]+\.mjs/g) ?? []))];
 const precisaApi = (f) => fs.readFileSync(path.join(raiz, f), 'utf8').includes('servidor-api.mjs');
 // Testes que hoje falham na main por bug JÁ CONHECIDO da tela, com o motivo. Quem corrige a tela tira a linha daqui no mesmo PR.
-const QUEBRADOS_NA_MAIN = {
-  'tests/menu-rapido-atalhos-navegador.mjs': 'a lista do Configurar menu rápido transborda e não rola com a rodinha (voltou a falha de 2b90e0d1)',
-};
+const QUEBRADOS_NA_MAIN = {};
 const rodam = arquivos.filter((f) => !precisaApi(f) && !QUEBRADOS_NA_MAIN[f]);
 const fora = arquivos.filter(precisaApi);
 

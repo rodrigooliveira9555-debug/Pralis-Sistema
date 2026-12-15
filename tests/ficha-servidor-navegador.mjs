@@ -142,8 +142,11 @@ ok(await p.getByRole('radio', { name: /^ARMARIO DE APOIO/ }).count() === 0 && aw
   await p.getByRole('radio', { name: /^Semiautomático/ }).click();
   await campo('Estoque mínimo (un)').fill('60');
   await campo('Estoque máximo (un)').fill('300');
-  ok((await p.getByText(/O estoque pede à produção pelo pedido mínimo acima \(30 un\)/).count()) === 1, 'P-76: as duas regras de pedido explicadas');
+  ok(await p.getByRole('region', { name: 'Como o estoque pede à produção' }).getByText(/De 30 em 30 un/).count() === 1 && await p.getByRole('region', { name: 'Como a loja pede ao estoque' }).count() === 1, 'P-92: dois blocos (o estoque pede à produção de 30 em 30; a loja pede ao estoque)');
   await campo('De quanto em quanto a loja pede ao estoque? (un)').fill('6');
+  await p.getByRole('checkbox', { name: 'Segunda', exact: true }).check();
+  await p.getByRole('checkbox', { name: 'Quinta', exact: true }).check();
+  await campo('Horário do pedido da loja').fill('0730');
   // B6: prazo para completar a ficha (só avisa).
   await campo('Prazo para completar a ficha (opcional)').fill('2026-12-31');
   ok(await p.getByText('Completar a ficha até 31/12/26.').isVisible(), 'B6: o prazo aparece como aviso');
@@ -161,6 +164,7 @@ ok(await p.getByRole('radio', { name: /^ARMARIO DE APOIO/ }).count() === 0 && aw
   ok(lista.data.length === 1 && item.nome === 'PÃO DE SAL' && item.temComoSePede && item.situacaoFicha === 'pendente' && item.prazoFicha === '2026-12-31', 'servidor: PÃO DE SAL com o Como se pede, a ficha pendente e o prazo');
   const gravada = await api_('/fichas/item/' + item.id);
   ok(gravada.data.comoSePede.pedidoLoja === 6 && gravada.data.comoSePede.modoEstoque === 'semiautomatico' && gravada.data.comoSePede.maximo === 360, 'B3/B4: o Como se pede gravado junto (de 6 em 6, semiautomático, máximo 360)');
+  ok(JSON.stringify(gravada.data.comoSePede.diasLoja) === '[1,4]' && gravada.data.comoSePede.horarioLoja === '07:30', 'P-92: os dias e o horário da loja gravados: ' + JSON.stringify([gravada.data.comoSePede.diasLoja, gravada.data.comoSePede.horarioLoja]));
   ok(JSON.stringify(gravada.data.comoSePede.processoIds) === JSON.stringify(['proc-pre-pesar', assa.id]) && gravada.data.comoSePede.processoId === assa.id,
     'vários processos gravados na ordem; o do equipamento principal é o que o forno faz (Assa): ' + JSON.stringify(gravada.data.comoSePede.processoIds));
   const produto = await api_('/produtos/item/' + item.id);

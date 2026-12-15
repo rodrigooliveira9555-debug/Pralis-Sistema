@@ -3,7 +3,7 @@ import { ProdutoRegras, type Ingrediente, type IngredientesResposta } from "@cic
 import { chamarApi, ErroApi } from "../../api/cliente";
 import { Campo } from "../../componentes/Campos";
 import { Linha, Secao, Select } from "./Partes";
-import { compraDe, type Rascunho } from "./modelo";
+import { compraDe, gramasDoConteudo, type Rascunho } from "./modelo";
 
 // P-92 (chamada com o Rodrigo, 11/12/2026): o produto comprado que é Transformação / ingrediente diz, no próprio cadastro, qual é o
 // ingrediente da ficha técnica (o nome comum, ligado à Tabela TACO), quanto pesa cada unidade (ovo = 50 g) e, em KG ou LT, o peso drenado.
@@ -104,7 +104,14 @@ export function BlocoIngrediente({
   aviso: (campo: string) => string | undefined;
 }) {
   const estoque = rasc.unidadeEstoque || ProdutoRegras.unidadeDeEstoqueDaCompra(compraDe(rasc).niveis);
-  const drenadoEm = estoque === "LT" ? "ML" : "G";
+  // P-96: o drenado vale para o conteúdo em peso ou volume (lata de 200 G), guardado em KG, LT ou por unidade; o peso da unidade, para
+  // o que é contado sem peso no conteúdo (ovo).
+  const conteudoG = gramasDoConteudo(rasc);
+  const conteudoUn = ProdutoRegras.camposAntigosDaCompra(
+    compraDe(rasc),
+    rasc.unidadeEstoque || undefined,
+  ).unidadeIndividual;
+  const drenadoEm = estoque === "LT" || /^(ML|LT)$/i.test(String(conteudoUn ?? "")) ? "ML" : "G";
   const ativos = (s.lido?.ingredientes ?? []).filter((i) => i.ativo || i.id === s.escolhido);
   return (
     <Secao titulo="Ingrediente da ficha técnica" sub="O nome comum, ligado à Tabela TACO">
@@ -146,7 +153,7 @@ export function BlocoIngrediente({
         </a>
       ) : null}
       <Linha>
-        {estoque === "UN" || !estoque ? (
+        {(estoque === "UN" || !estoque) && conteudoG == null ? (
           <Campo
             rotulo="Quanto pesa cada unidade? (g)"
             dica="Ex.: o ovo tem 50 g. Entra no peso e na tabela nutricional da ficha técnica."
@@ -162,7 +169,7 @@ export function BlocoIngrediente({
             )}
           </Campo>
         ) : null}
-        {estoque === "KG" || estoque === "LT" ? (
+        {conteudoG != null || estoque === "KG" || estoque === "LT" ? (
           <Campo
             rotulo={`Peso drenado de cada embalagem (${drenadoEm})`}
             dica="O que se aproveita, sem a embalagem e sem o líquido (lata de milho, ervilha, tomate seco). Vazio se não tem líquido."
@@ -174,6 +181,24 @@ export function BlocoIngrediente({
                 inputMode="decimal"
                 value={rasc.pesoDrenado}
                 onChange={(e) => setR({ ...rasc, pesoDrenado: e.target.value.replace(/[^\d,]/g, "") })}
+              />
+            )}
+          </Campo>
+        ) : null}
+        {drenadoEm === "ML" ? (
+          // P-96: o que vai em litro na ficha precisa do peso para a tabela nutricional.
+          <Campo
+            rotulo="Densidade (g por ml)"
+            dica="Para a tabela nutricional pesar o que vai em litro. Óleo 0,92; leite 1,03; mel 1,4. Vazio = 1 (como a água)."
+            aviso={aviso("densidade")}
+          >
+            {(p) => (
+              <input
+                {...p}
+                inputMode="decimal"
+                placeholder="1"
+                value={rasc.densidade}
+                onChange={(e) => setR({ ...rasc, densidade: e.target.value.replace(/[^\d,]/g, "") })}
               />
             )}
           </Campo>

@@ -1397,7 +1397,7 @@ no padrão de referência" (`DESIGN_SYSTEM.md`, topo). **Nada foi inventado nem 
    deve substituir um dos dois.
 5. **Retirada:** continua sem anexos. Confirmar se também ganha o "Anexar".
 6. **Gravação:** fotos e anexos seguem **sem gravar** (P-47; depende de R2 e migration, que precisam de autorização).
-## P-92 — Chamada com o Rodrigo de 11/12/2026: cadastro de produtos, Como se pede, Patrimônio e nível profissional
+## P-92 — Chamada com o Rodrigo de 11/12/2026: cadastro de produtos, Como se pede, Patrimônio e nível profissional (número repetido: a outra P-92 é a de Vendas/Faturamento, de 12/12; nos comentários do código, P-92 = esta chamada)
 Detalhes, horários e prints em `docs/ficha-produto/call-rodrigo-20261211.md`. **Quem decidiu:** Rodrigo (chamada gravada).
 1. **Quatro caminhos do produto:** terceiros (compra e vende, sem mudar a forma) ou fabricação própria (fabrica, criando a
    estrutura); depois **Venda / final** e/ou **Transformação / ingrediente** (terceiros) ou **Transformação / base** (fabricação
@@ -1413,3 +1413,86 @@ Detalhes, horários e prints em `docs/ficha-produto/call-rodrigo-20261211.md`. *
    se compra, o peso drenado (volume útil).
 7. **Nível profissional:** ficam os 5 níveis (responde a pergunta 7 do plano da Ficha). Em Cargos, a vinculação nível → cargos; vale o
    **maior salário** dos cargos ligados no custo de mão de obra (responde a pergunta 8).
+
+## P-95 — Nível profissional no cargo, quem faz a etapa e o custo pelo nível (Bloco E do PDF "Estrutura e Processos", 13 e 14/12/2026)
+**Decisão:** Marco aprovou a proposta do nível no cargo (pelo Zé, 13/12/2026); Zé aprovou o SQL e o plano do E2/E3; Rodrigo respondeu as
+perguntas 7 e 8 na chamada de 11/12 (P-92 da chamada, item 7).
+1. O cargo ganha o campo **"Nível profissional"**, opcional (vazio = "não se aplica"), com os **5 níveis** (ajudante, iniciante, intermediário,
+   avançado, especialista; **pergunta 7: ficam os 5**). Fica no cadastro do cargo, depois de "Categoria", e é **separado do degrau da
+   carreira** (P-80). Migration **0080**: cargos.nivel (com CHECK) e cargos.cargo_id (o id que os postos do DP guardam, para ligar por id).
+2. **Quem pode fazer a etapa** = os cargos com posto (DP) no setor responsável do produto ou nos lugares dele, com nível **igual ou maior**
+   que o mínimo da etapa. A Ficha Técnica mostra a lista; o cronograma escolhe a pessoa entre eles; o Mapa mostra "nível: cargos".
+3. **Custo da mão de obra (pergunta 8):** um nível pode ter vários cargos; vale **sempre o maior salário vigente entre os cargos daquele
+   nível** (o nível mínimo da etapa), na fala do Rodrigo: "o critério é o maior salário". O cargo fixo da etapa saiu da tela.
+**Decisões técnicas no caminho (Zé confere na PR):** etapa sem nível mínimo = qualquer cargo ligado faz, e o custo da mão de obra fica em
+falta ("nível da etapa"); nível sem cargo com salário = falta ("salário de um cargo com o nível …"); com mínimo, cargo sem nível não faz;
+só o próprio lugar conta (posto num subsetor liga ao produto que está nele); ninguém ligado = o cronograma não espera por gente. A ordem
+gravada antes continua com o cargo dela; o cargo antigo das etapas continua guardado na tabela, sem uso.
+**Continua aberta (Rodrigo):** 3a (quanto o nível muda o tempo). Coluna "Nível" na lista de cargos: o Marco decide.
+
+## P-96 — O que faltava da chamada de 11/12/2026: decidido pela recomendação (14/12/2026, pedido do Zé: "resolva tudo, pode usar recomendações suas")
+**Quem decidiu:** o Zé autorizou as recomendações. **A confirmar com o Rodrigo** (regra de negócio); todas têm volta sem perder dado.
+1. **Peso drenado no custo:** a ficha pesa o que se aproveita (milho sem o líquido). Cada embalagem rende o drenado, e não o conteúdo; na
+   conta, a quantidade do estoque cresce na razão conteúdo ÷ drenado (lata de 200 g que rende 130 g: 130 g na ficha = 1 lata). Vale para a
+   ficha em peso ou volume; o drenado tem de ser menor que o conteúdo. A nutrição continua pelos gramas da ficha (o que se come).
+2. **Margem pontual por ponto de venda:** no "Preço por canal", cada canal tem também "Margem (%)". Digitar a margem calcula o preço
+   (custo da unidade × (1 + margem), com o arredondamento da loja); o que fica gravado continua sendo o preço do canal.
+3. **Nome estruturado com a marca:** continua **sem** a marca no nome (a marca tem campo próprio e entra no produto base, P-85). O
+   "CX DE OVOS YANA" do print foi o nome digitado com a marca; a ajuda do campo já diz "sem a marca".
+4. **Pergunta 3a (o nível muda o tempo da etapa?):** o tempo cadastrado é o do nível mínimo da etapa e **não muda** com o nível de quem
+   faz, até existir a métrica de produtividade do plano de cargos (fala do Rodrigo na chamada: o critério de nível é plano de cargos com
+   métrica de produtividade, "não de trás da orelha").
+5. **"Pode ser pedido por unidade?":** não vira pergunta. A unidade do pedido vem do cadastro (o que se vende por quilo já diz quilo), sem
+   campo repetido.
+6. **Coluna "Nível" na lista DES - Cargos C/Salários:** entra, recolhível como as outras (o nível é o do Bloco E, cargos.nivel).
+7. **Dias e horário da loja (2º bloco do pede ao estoque):** viram um compromisso que se repete na Agenda (lista "Pedidos ao estoque"):
+   "Pedir ao estoque: PRODUTO (de N em N)", nos dias e na hora escolhidos, ligado ao produto. A Produção não gera o pedido sozinha (o
+   pedido da loja ao estoque é feito por alguém; o automático do estoque à produção segue pelo estoque mínimo).
+8. **Coluna "Corte"** (planilha do Rodrigo: peneirada, pomada, gema para pincelar): campo opcional em cada linha da estrutura da ficha
+   técnica (migration 0082), mostrado na ficha discriminada.
+9. **Litro na nutrição e no peso:** o que vai em litro ou ml na ficha pesa pela densidade do ingrediente (campo novo no cadastro, óleo
+   0,92 g/ml); sem densidade, 1 g/ml. Antes o litro "não pesava" e a nutrição dizia que faltava o peso. A água da padaria fica por quilo
+   (1 L = 1 kg).
+
+## P-97 — Demanda da Ficha de Produção: nome comum, TBCA, 5S, tempo por equipamento, layout, pedidos e relatórios (aberta em 15/12/2026)
+Pedido do Rodrigo de 14/12/2026 (PDF e três áudios), organizado e comparado com o sistema em
+`docs/ficha-produto/demanda-20261215/README.md`, com a transcrição ao lado. Ao lado de cada pergunta está a **recomendação**, que ainda
+não foi aplicada. As perguntas 1, 2, 5 e 7 mudam conta de custo ou de tempo: precisam do sim antes do código (regra 3.6).
+**Entrega 1 — RESPONDIDA (15/12/2026, Zé, no chat; corrige a recomendação inicial):**
+- **O nome comum é o da TACO** (vem de lá): o ingrediente escolhe o item da TACO e o nome é o dele; um item da TACO = um nome comum
+  (ingredientes repetidos no mesmo item viram um só, com todas as marcas). Sem item na TACO (água, melhorador), fica o nome digitado
+  até a TBCA (entrega 2).
+- **Na ficha técnica entra o nome comum**, não o nome do produto cadastrado. Produto feito por nós (base: massa, recheio) continua
+  apontando para o produto.
+- **Custo = a compra mais barata entre as recentes:** as compras **recebidas** nos últimos **90 dias** (o número fica em Parâmetros de
+  Custo) de todas as marcas do nome comum, em R$ por kg ou litro do conteúdo; vale a mais barata. Sem compra no período, a compra mais
+  recente (de qualquer marca); sem compra nenhuma, o custo do cadastro. A marca barata que não se compra mais não entra.
+  Motivo (Zé): "podemos ter produtos baratos mas que já não compramos mais".
+- O custo de produção é calculado em cima desse preço e muda sozinho com compra nova; a linha mostra marca, preço e data da compra.
+- **Baixa do estoque:** a ordem de produção guarda a marca que deu o preço no dia em que foi criada e baixa dela.
+- Fichas existentes: a marca de cada linha vira o nome comum dela; a marca antiga fica guardada na linha.
+- Detalhes de implementação (Zé aprova código, 15/12/2026): sem compra no período, a linha fica com a própria marca se ela tem custo no
+  cadastro ("como hoje"); marca inativa não é escolhida; o recebimento de pedido cancelado depois continua contando; nome comum em uso
+  numa ficha não se exclui (inativa-se); ligar uma marca ao nome comum leva junto as linhas de ficha que estavam só com ela.
+- Ficou para decidir, se aparecer: produto que trocou de unidade de estoque depois da compra (a compra não guarda a unidade; hoje é lida
+  na unidade atual) e marca que muda de um nome comum para outro (as linhas ficam no nome comum de antes).
+
+1. ~~"Última compra mais barata": para cada marca ligada ao nome comum, vale o preço da última compra dela…~~ **SUPERADA em 15/12/2026**
+   → ver "Entrega 1 — RESPONDIDA" acima (janela de 90 dias).
+2. ~~O custo da ficha segue essa marca?~~ **RESPONDIDA (15/12/2026): sim**, pela regra acima.
+3. ~~Linha da ficha que é produto base~~ **RESPONDIDA (15/12/2026): continua apontando para o produto.**
+4. **TBCA:** de onde vêm os dados (o site da TBCA/USP não oferece, até onde se sabe, uma planilha oficial para baixar; é preciso conferir a
+   licença) e, quando o ingrediente tiver as duas, qual vale. *Recomendação: importar por arquivo, como a TACO importada; a TBCA vale
+   quando houver, senão a TACO.*
+5. **Tempo do 5S proporcional:** no ambiente o tempo é fixo por etapa; nos equipamentos e utensílios é **por unidade usada** (ex.: 1 min
+   por assadeira, vezes as assadeiras do pedido). *Recomendação: assim, com a opção "fixo" também para equipamento e utensílio.*
+6. **"Ingredientes" como lugar do 5S:** hoje a tarefa de apoio pode ser sobre ingredientes ("separar"). Os áudios citam só ambiente,
+   equipamentos e utensílios. *Recomendação: manter "ingredientes" (a pré-pesagem separa os ingredientes, senso de utilização).*
+7. **Etapa com vários equipamentos:** o tempo da etapa é o do **maior** (rodam juntos, ex.: duas batedeiras) ou a **soma** (um depois do
+   outro)? *Recomendação: cada equipamento diz se roda junto com o anterior ou depois; sem marcar, depois (soma).*
+8. **Lista de pedidos da produção (PDF 6):** o que muda em relação à MER - Pedidos de Produção de hoje (o pedido vira ordem com as
+   etapas da ficha)? Sem a resposta, a entrega 6 não começa.
+9. **Relatório por profissional (PDF 7):** o tempo gasto vem do início e do fim que a pessoa marca em cada etapa da ordem (os campos
+   já existem na ordem). Quem marca e onde (Mapa de Produção, celular)? *Recomendação: a pessoa toca "Começar" e "Terminar" na etapa.*
+10. **Ideias para depois** (pagar pela entrega, prioridade da lista pelo que mais vende/lucra, mapa por IA, empreitada): ficam fora
+    desta demanda. *Recomendação: assim, registradas no README.*
