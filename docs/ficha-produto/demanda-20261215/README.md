@@ -122,7 +122,16 @@ A entrega 4 (tempo por equipamento) foi **feita em 15/12/2026** (migration 0086)
 
 O tempo da pessoa é a soma do tempo em que ela fica presa em cada equipamento. A energia conta cada equipamento pelo tempo dele. O tempo de hoje das etapas passou para o equipamento principal, sem mudar as contas (P-97, pergunta 7).
 
-As entregas 5 a 8 continuam pendentes.
+A entrega 5 (layout) foi **feita em 15/12/2026**:
+- as etapas viram blocos que abrem e fecham: 5S em x.1, ingredientes com quantidade e custo em x.2, equipamentos com tempo em x.3;
+- o resumo de custos fica no alto e abre o custo de cada etapa;
+- os campos ganharam ícones e máscara de tempo (1:30);
+- ao abrir, a etapa sobe para deixar 3/4 da tela livres;
+- a ficha discriminada mostra o custo de cada ingrediente nas etapas.
+
+Não teve migration. A regra visual está no topo do `DESIGN_SYSTEM.md`.
+
+As entregas 6 a 8 continuam pendentes.
 
 A ordem segue o PDF. As entregas 3 e 4 mudam o formato da etapa, por isso vêm antes do layout, e o layout (5) é feito uma vez só, já com tudo.
 
