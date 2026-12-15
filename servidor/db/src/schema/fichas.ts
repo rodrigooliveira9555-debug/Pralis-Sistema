@@ -624,7 +624,9 @@ export const producaoFichaEtapaBens = pgTable(
   ]
 );
 
-// Tarefas de apoio da etapa (PDF 5.3): organizar, higienizar, separar… cada uma com o tempo, separado do tempo de produção.
+// O 5S da etapa (P-97, entrega 3; 0085), antes "tarefas de apoio" (PDF 5.3): o senso (UOHPD: utilização, organização, higiene, padronização,
+// disciplina), onde (ambiente, equipamentos, utensílios ou ingredientes, e quais bens), o tempo fixo ou por ciclo da etapa (cresce com o
+// pedido) e uma descrição opcional (o "tipo" de antes). Entra no tempo da pessoa, separado do tempo de produção.
 export const producaoFichaEtapaApoio = pgTable(
   "producao_ficha_etapa_apoio",
   {
@@ -632,17 +634,35 @@ export const producaoFichaEtapaApoio = pgTable(
     id: text("id").notNull(),
     etapaId: text("etapa_id").notNull(),
     ordem: smallint("ordem").notNull(),
-    tipo: text("tipo").notNull(),
+    senso: text("senso").notNull().default("organizacao"),
+    tipo: text("tipo"), // descrição opcional (o que fazer)
     escopo: text("escopo").notNull(),
-    tempoMin: numeric("tempo_min", { precision: 10, scale: 2 }).notNull()
+    tempoMin: numeric("tempo_min", { precision: 10, scale: 2 }).notNull(),
+    tempoModo: text("tempo_modo").notNull().default("fixo")
   },
   (t) => [
     primaryKey({ name: "producao_ficha_etapa_apoio_pk", columns: [t.empresaId, t.id] }),
     foreignKey({ columns: [t.empresaId, t.etapaId], foreignColumns: [producaoFichaEtapas.empresaId, producaoFichaEtapas.id], name: "producao_ficha_etapa_apoio_etapa_fk" }).onDelete("cascade"),
     index("producao_ficha_etapa_apoio_etapa_idx").on(t.empresaId, t.etapaId),
     check("producao_ficha_etapa_apoio_ordem_check", sql`${t.ordem} >= 0`),
-    check("producao_ficha_etapa_apoio_tipo_check", sql`length(trim(${t.tipo})) between 1 and 40`),
-    check("producao_ficha_etapa_apoio_escopo_check", sql`${t.escopo} in ('equipamento', 'utensilio', 'ingrediente')`),
-    check("producao_ficha_etapa_apoio_tempo_check", sql`${t.tempoMin} >= 0`)
+    check("producao_ficha_etapa_apoio_tipo_check", sql`${t.tipo} is null or length(trim(${t.tipo})) between 1 and 80`),
+    check("producao_ficha_etapa_apoio_senso_check", sql`${t.senso} in ('utilizacao', 'organizacao', 'higiene', 'padronizacao', 'disciplina')`),
+    check("producao_ficha_etapa_apoio_escopo_check", sql`${t.escopo} in ('ambiente', 'equipamento', 'utensilio', 'ingrediente')`),
+    check("producao_ficha_etapa_apoio_tempo_check", sql`${t.tempoMin} >= 0`),
+    check("producao_ficha_etapa_apoio_modo_check", sql`${t.tempoModo} in ('fixo', 'por_ciclo') and (${t.tempoModo} = 'fixo' or ${t.escopo} <> 'ambiente')`)
+  ]
+);
+// Quais equipamentos ou utensílios o 5S da etapa trata (do Patrimônio, pelo id). Sem linha = todos os da etapa.
+export const producaoFichaEtapaApoioBens = pgTable(
+  "producao_ficha_etapa_apoio_bens",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    apoioId: text("apoio_id").notNull(),
+    bemId: text("bem_id").notNull()
+  },
+  (t) => [
+    primaryKey({ name: "producao_ficha_etapa_apoio_bens_pk", columns: [t.empresaId, t.apoioId, t.bemId] }),
+    foreignKey({ columns: [t.empresaId, t.apoioId], foreignColumns: [producaoFichaEtapaApoio.empresaId, producaoFichaEtapaApoio.id], name: "producao_ficha_etapa_apoio_bens_apoio_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.empresaId, t.bemId], foreignColumns: [patrimonioBens.empresaId, patrimonioBens.id], name: "producao_ficha_etapa_apoio_bens_bem_fk" })
   ]
 );
