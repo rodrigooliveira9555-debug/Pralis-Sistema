@@ -132,19 +132,22 @@
     const tipoNota = P.barra('Tipo da nota', [['nfe', 'NF-e'], ['nfce', 'NFC-e'], ['nfse', 'NFS-e'], ['outros', 'Outros']], '', (v) => { tipoNotaV = v; pintar(); }, undefined, true);
     const linhaNumero = P.campo('Nº da nota', entrada('text', '', { placeholder: 'Lido da foto', inputMode: 'numeric', maxLength: 20 }));
     const nota = comFoto('Anexar nota', () => { tipoNota.value = 'outros'; U.avisar(NAO_LIGADA); });
-    // Pagamento
+    // Forma de pagamento (Rodrigo, 15/12/2026): a pergunta fica ENTRE a nota e o pagamento, numa barra como o tipo da nota: boleto com código de barras,
+    // boleto com código Pix, Pix ou dinheiro. O pagamento traz depois fornecedor, vencimento e o código (que não existe no dinheiro).
     let formaV = '';
+    const forma = P.barra('Forma de pagamento', [['boleto-barras', 'Bol. barras'], ['boleto-pix', 'Bol. Pix'], ['pix', 'Pix'], ['dinheiro', 'Dinheiro']], '', (v) => { formaV = v; pintar(); }, undefined, true);
     const fornecedorPag = lido(); const venc = P.data('Vencimento');
-    const forma = seletor([['pix', 'Pix'], ['boleto', 'Boleto'], ['boleto-pix', 'Boleto com Pix'], ['dinheiro', 'Dinheiro']], '', 'Selecione');
-    forma.addEventListener('change', () => { formaV = forma.value; pintar(); });
-    const linhaCodigo = P.campo('Código', entrada('text', '', { placeholder: 'Lido da foto', inputMode: 'numeric' }));
+    const campoCodigo = entrada('text', '', { placeholder: 'Lido da foto', inputMode: 'numeric' });
+    const linhaCodigo = P.campo('Código', campoCodigo);
     const pagamento = comFoto('Anexar pagamento', () => { forma.value = 'dinheiro'; formaV = 'dinheiro'; U.avisar(NAO_LIGADA); });
-    const linhaFornNota = P.campo('Fornecedor', fornecedorNota); const linhaFornPag = P.campo('Fornecedor', fornecedorPag); const linhaForma = P.campo('Forma de pagamento', forma);
+    const linhaFornNota = P.campo('Fornecedor', fornecedorNota); const linhaFornPag = P.campo('Fornecedor', fornecedorPag);
     const quadro = P.quadro('Anexar documentos');
     function pintar() {
       const daNota = !nota.aberto ? [] : [...(nota.arquivo ? [nota.previa, avisoDe('Preenchido pela leitura da foto da nota.')] : [avisoDe('Sem foto: preencha à mão ou tire a foto da nota.')]), linhaFornNota, tipoNota.no, emissao.no, ...(tipoNotaV && tipoNotaV !== 'outros' ? [linhaNumero] : [])];
-      const doPag = !pagamento.aberto ? [] : [...(pagamento.arquivo ? [pagamento.previa] : []), avisoDe(formaV === 'dinheiro' ? 'Em dinheiro: o vencimento é posto à mão e não há código.' : pagamento.arquivo ? 'Preenchido pela leitura da foto do pagamento.' : 'Sem foto: preencha à mão ou tire a foto do pagamento.'), linhaFornPag, venc.no, linhaForma, ...(formaV && formaV !== 'dinheiro' ? [linhaCodigo] : [])];
-      P.repor(quadro, nota.no, ...daNota, pagamento.no, ...doPag);
+      const comCodigo = formaV && formaV !== 'dinheiro';
+      linhaCodigo.querySelector('.compras-rotulo').textContent = formaV === 'boleto-barras' ? 'Código de barras' : formaV === 'pix' || formaV === 'boleto-pix' ? 'Código Pix' : 'Código';
+      const doPag = !pagamento.aberto ? [] : [...(pagamento.arquivo ? [pagamento.previa] : []), avisoDe(formaV === 'dinheiro' ? 'Em dinheiro: o vencimento é posto à mão e não há código.' : pagamento.arquivo ? 'Preenchido pela leitura da foto do pagamento.' : 'Sem foto: preencha à mão ou tire a foto do pagamento.'), linhaFornPag, venc.no, ...(comCodigo ? [linhaCodigo] : [])];
+      P.repor(quadro, nota.no, ...daNota, forma.no, pagamento.no, ...doPag);
       U.iconarLinhas(quadro); repintar();
     }
     pintar(); return quadro;
