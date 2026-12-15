@@ -1,7 +1,6 @@
 import { calcularPrecoVenda } from "../produto/regras.ts";
 import {
   COMPONENTE_EMBALAGEM,
-  fracaoPresa,
   gramasDoItem,
   minutosDo5S,
   usosDaEtapa,
