@@ -27,7 +27,9 @@
     'Permissões': [['telas', 'Acesso por Tela', 'O menu inteiro, com sete permissões por tela (esboço)']],
     'Senhas': [['senhas', 'Minha Senha', 'Trocar a sua senha'], ['senha-outra', 'Senha de Outra Pessoa', 'Quando alguém esqueceu a senha']],
     // Design System (18/11/2026; o setor se chama só "Design System", pedido do Rodrigo): um cartão por tópico do padrão visual (acessos/design-system.js). A ordem é a de leitura.
-    'Arquitetura de Design / Design System': [['ds-padrao', 'Formulário linha por linha (padrão da Transferência)', 'O padrão Apple: grupo com título, linhas de 52 px, data, hora, dias, anexo e a máscara ao passar o mouse'],
+    // Modelos de Tela (Rodrigo, 15/12/2026): os dois modelos de referência (lançamento financeiro e preenchimento em etapas), em acessos/ds-modelos.js.
+    'Arquitetura de Design / Design System': [['ds-modelos', 'Modelos de Tela', 'Os dois modelos de referência: lançamento financeiro (calculadora) e preenchimento em etapas (anel), com todos os tipos de campo'],
+      ['ds-padrao', 'Formulário linha por linha (padrão da Transferência)', 'O padrão Apple: grupo com título, linhas de 52 px, data, hora, dias, anexo e a máscara ao passar o mouse'],
       ['ds-letras', 'Letras', 'A fonte do sistema, os pesos e o jeito de escrever'],
       ['ds-tamanhos', 'Tamanho das Letras', 'O tamanho de cada tipo de texto, do título à nota'],
       ['ds-cores', 'Cores', 'A cor de cada origem do menu e as cores fixas'],

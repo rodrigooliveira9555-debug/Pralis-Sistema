@@ -1,0 +1,213 @@
+/*
+ * Design System › Modelos de Tela (Rodrigo, 15/12/2026): dois modelos de referência, na cor roxa, montados SÓ com as peças reais do sistema
+ * (nada desenhado à parte), para o Rodrigo conferir e, depois de aprovados, virarem a regra do Design System:
+ *   1. Modelo de lançamento financeiro: o cartão do valor com a calculadora no topo (o da Nova Transferência) e, embaixo, todo tipo de campo
+ *      que um lançamento pode ter: anexar, data, hora, dias com − e +, escolha na linha (uma e várias), lista com bandeira, barras de 2 e 3,
+ *      chave Sim/Não, dinheiro, percentual, quantidade, linha só de leitura, repetição com a Personalizada (a mesma da Agenda) e observação
+ *      com Ditar texto e Gravar áudio.
+ *   2. Modelo de preenchimento: o cartão de etapas com o anel (o do Novo cliente) e as etapas Dados, Contato, Endereço e Revisão, com os
+ *      campos de cadastro: situação, barra, cartões de escolha, texto, CPF, data, telefone, e-mail, CEP, UF com bandeira, pílulas de vários.
+ * Só leitura: nada é gravado. O Salvar só avisa.
+ */
+(function () {
+  'use strict';
+  const A = window.CicluzAcessos; const U = window.CicluzComprasUI;
+  if (!A || !U) return;
+  const { el, botao, entrada, seletor } = U;
+  const COR = '#7c3aed'; const COR_TEXTO = '#ffffff';
+  const T = () => window.CicluzTransferencias;
+  const C = () => window.CicluzConsultas || {};
+  const R = () => window.CicluzFieldRules || {};
+  const mascara = (input, fn) => { if (typeof fn === 'function') input.addEventListener('input', () => { input.value = fn(input.value); }); return input; };
+  const hoje = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const NADA_GRAVA = 'Modelo do Design System: nada é gravado. Confira os campos e feche.';
+
+  /* Repetição no desenho da Agenda (Repetir · A cada · Unidade · Nos dias · Fim da repetição), com as peças do padrão. */
+  function repeticao(P, repintar) {
+    const quadro = P.quadro('Repetição');
+    const tipo = P.barra('Repetir', [['nunca', 'Nunca'], ['mes', 'Todo mês'], ['personalizada', 'Personalizada']], 'nunca', () => pintar());
+    const roleta = U.roletaNumero({ rotulo: 'A cada', titulo: 'A cada', min: 1, max: 99, valor: '1' });
+    const linhaCada = P.linha('A cada', roleta.input, roleta.painel); linhaCada.classList.add('compras-aniv');
+    const unidade = P.barra('Unidade', [['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês'], ['ano', 'Ano']], 'semana', () => pintar());
+    const dias = new Set([1, 3]);
+    const caixaDias = el('div', 'compras-chips'); caixaDias.setAttribute('role', 'group'); caixaDias.setAttribute('aria-label', 'Dias da semana');
+    const NOMES = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+    const desenharDias = () => caixaDias.replaceChildren(...NOMES.map((n, i) => { const b = botao(n.slice(0, 1), () => { if (dias.has(i)) dias.delete(i); else dias.add(i); desenharDias(); }, 'compras-chip' + (dias.has(i) ? ' ativo' : '')); b.setAttribute('aria-pressed', String(dias.has(i))); b.setAttribute('aria-label', n); b.title = n; return b; }));
+    desenharDias();
+    const linhaDias = P.linha('Nos dias', caixaDias); linhaDias.classList.add('compras-campo-barra');
+    const fim = P.barra('Fim da repetição', [['nunca', 'Nunca'], ['data', 'Em uma data'], ['vezes', 'Vezes']], 'nunca', () => pintar());
+    const fimData = P.data('Termina em');
+    const vezes = U.roletaNumero({ rotulo: 'Quantas vezes', titulo: 'Quantas vezes', min: 1, max: 365, valor: '12' });
+    const linhaVezes = P.linha('Quantas vezes', vezes.input, vezes.painel); linhaVezes.classList.add('compras-aniv');
+    function pintar() {
+      const t = tipo.value; const linhas = [tipo.no];
+      if (t === 'personalizada') linhas.push(linhaCada, unidade.no, ...(unidade.value === 'semana' ? [linhaDias] : []));
+      if (t !== 'nunca') linhas.push(fim.no, ...(fim.value === 'data' ? [fimData.no] : []), ...(fim.value === 'vezes' ? [linhaVezes] : []));
+      P.repor(quadro, ...linhas); repintar();
+    }
+    pintar();
+    return quadro;
+  }
+
+  /* Observação: a pergunta e, com Sim, o quadro do Enviar (texto, Ditar texto e Gravar áudio), como na Nova Mercadoria e na Transferência. */
+  function observacao(P, form) {
+    const msg = U.mensagemEnvio(''); const caixa = msg.campos[0].querySelector('textarea'); caixa.maxLength = 500; caixa.setAttribute('aria-label', 'Observação'); caixa.placeholder = 'Ex.: texto livre do lançamento';
+    msg.campos[0].querySelector('.compras-rotulo').textContent = 'Observação';
+    let tem = false; const quadro = P.quadro('Observação');
+    const chave = P.chave('Tem observação', false, ['Sim', 'Não'], (sim) => { tem = sim; pintar(); if (sim) caixa.focus(); });
+    const pintar = () => { P.repor(quadro, chave, ...(tem ? msg.campos : [])); form.dispatchEvent(new Event('focusout')); };
+    pintar(); return quadro;
+  }
+
+  const contas = ['Caixa 1', 'Cofre', 'Banco Exemplo', 'Conta Digital Exemplo'].map((nome) => ({ id: nome, nome, detalhe: 'Conta ativa', sigla: 'CNT' }));
+
+  /* 1. Lançamento financeiro */
+  function modeloFinanceiro() {
+    const X = T(); if (!X || !X.padrao) return U.avisar('Modelo indisponível: a tela de Transferências não foi carregada.');
+    const P = X.padrao;
+    U.dialogo({
+      titulo: 'Modelo de lançamento financeiro', subtitulo: 'Design System / Modelos de Tela / Lançamento financeiro', largo: true, padrao: true,
+      classe: 'compras-form-padrao lancamento-tela', cor: COR, corTexto: COR_TEXTO, rotuloSalvar: 'Salvar',
+      montar: (form) => {
+        const repintar = () => form.dispatchEvent(new Event('focusout'));
+        if (X.subirAoAbrir) X.subirAoAbrir(form);
+        const calc = X.calculadora('Valor do lançamento *');
+        const anexos = X.quadroAnexar({ tela: 'modelo' });
+
+        // Datas e horários: data com calendário, data vazia, hora com roleta e dias com − e + (Tempo de aceite).
+        const hora = U.campoHora({ rotulo: 'Hora', valor: '' });
+        const linhaHora = P.linha('Hora', hora.caixa, hora.painel);
+        const aceite = X.pecas.opcaoAceite('Tempo de aceite', { noPadrao: true });
+        const qDatas = P.quadro('Datas e horários', P.data('Data do lançamento *', hoje()).no, P.data('Vencimento').no, linhaHora, aceite.no);
+
+        // Escolhas: uma da lista (conta), várias da lista, lista com bandeira (UF) e lista comum.
+        const uma = U.escolhaNaLinha({ rotulo: 'CNT Origem (-) *', itens: () => contas, textoVazio: 'Selecione', vazio: 'Nenhuma conta.', rotuloBusca: 'Buscar conta' });
+        const varias = U.escolhaNaLinha({ rotulo: 'CNT Destinos (+)', itens: () => contas, valor: [], textoVazio: 'Escolher', vazio: 'Nenhuma conta.', rotuloBusca: 'Buscar conta', varios: true });
+        const uf = seletor(C().UFS || [['MG', 'MG - Minas Gerais'], ['SP', 'SP - São Paulo']], '', 'Selecione');
+        const forma = seletor([['dinheiro', 'Dinheiro'], ['pix', 'Pix'], ['cartao', 'Cartão'], ['boleto', 'Boleto']], '', 'Selecione');
+        const qEscolhas = P.quadro('Escolhas', uma, varias, P.campo('UF', uf), P.campo('Forma de pagamento', forma));
+
+        // Opções: barra de 2, barra de 3 com o escolhido escrito no campo, chave Sim/Não e chave com texto próprio.
+        const qOpcoes = P.quadro('Opções',
+          P.barra('Tipo do documento', [['produto', 'Produto'], ['servico', 'Serviço']], 'produto').no,
+          P.barra('Desconto ou acréscimo', [['desconto', 'Desconto'], ['acrescimo', 'Acréscimo']], 'desconto', null, undefined, true).no,
+          P.barra('Situação do pagamento', [['aberto', 'Em aberto'], ['pago', 'Pago'], ['atrasado', 'Atrasado']], 'pago', null, undefined, true).no,
+          P.chave('Realizado', false, ['Sim', 'Não']),
+          P.chave('Lacre', false, ['C/lacre', 'S/lacre']));
+
+        // Valores: dinheiro (máscara R$), percentual, quantidade, texto curto e uma linha só de leitura.
+        const dinheiro = entrada('text', '', { placeholder: 'R$ 0,00', inputMode: 'numeric' }); dinheiro.dataset.money = 'true'; dinheiro.setAttribute('aria-label', 'Valor dos juros');
+        const pct = entrada('text', '', { placeholder: '0,00%', inputMode: 'decimal' }); if (U.mascaraPercentual) U.mascaraPercentual(pct);
+        const qtd = entrada('number', '', { min: 0, placeholder: 'Ex.: 3' });
+        const doc = entrada('text', '', { placeholder: 'Ex.: 000123', maxLength: 30 });
+        const qValores = P.quadro('Valores', P.campo('Valor dos juros (R$)', dinheiro), P.campo('Percentual', pct), P.campo('Quantidade', qtd), P.campo('Nº do documento', doc), P.leitura('Total com juros', 'R$ 0,00'));
+
+        const corpo = el('div', 'compras-etapa');
+        corpo.append(anexos.no, qDatas, qEscolhas, qOpcoes, qValores, repeticao(P, repintar), observacao(P, form), U.nota(NADA_GRAVA));
+        form.append(calc.no, corpo);
+        return {};
+      },
+      salvar: () => { U.avisar(NADA_GRAVA); },
+    });
+  }
+
+  /* 2. Preenchimento em etapas */
+  function modeloPreenchimento() {
+    const X = T(); if (!X || !X.padrao || !window.CicluzStepper) return U.avisar('Modelo indisponível: as peças do cadastro não foram carregadas.');
+    const P = X.padrao;
+    const ETAPAS = ['Dados', 'Contato', 'Endereço', 'Revisão'];
+    const dlg = U.dialogo({
+      titulo: 'Modelo de preenchimento', subtitulo: 'Design System / Modelos de Tela / Preenchimento em etapas', largo: true, padrao: true,
+      classe: 'compras-form-padrao', cor: COR, corTexto: COR_TEXTO, rotuloSalvar: 'Salvar',
+      montar: (form, d) => {
+        // Etapa 1 · Dados: situação, cartões de escolha, barra, texto, CPF, data, lista.
+        const situacao = P.chave('Situação', true, ['Ativo', 'Inativo']);
+        const cartoes = U.cartoesEscolha({ rotulo: 'Tipo de cadastro', multiplo: false, opcoes: [{ id: 'pf', titulo: 'Pessoa física', detalhe: 'Cadastro por CPF', icone: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0"/>', marcado: true }, { id: 'pj', titulo: 'Pessoa jurídica', detalhe: 'Cadastro por CNPJ', icone: '<path d="M4 21V5l8-2v18M12 9h8v12M8 8v.01M8 12v.01M8 16v.01M16 13v.01M16 17v.01"/>' }] });
+        const linhaCartoes = el('div', 'compras-campo compras-largo'); linhaCartoes.append(el('span', null, 'Tipo de cadastro *'), cartoes);
+        const nome = entrada('text', '', { placeholder: 'Ex.: Maria Exemplo', maxLength: 120 });
+        const cpf = mascara(entrada('text', '', { placeholder: '000.000.000-00', inputMode: 'numeric', maxLength: 14 }), R().cpfMask); cpf.setAttribute('aria-label', 'CPF');
+        const nasc = P.data('Data de nascimento');
+        const genero = seletor([['f', 'Feminino'], ['m', 'Masculino'], ['o', 'Outro'], ['n', 'Prefere não dizer']], '', 'Selecione');
+        const etapa1 = el('div', 'compras-etapa compras-largo');
+        etapa1.append(P.quadro('Situação', situacao), linhaCartoes,
+          P.quadro('Identificação', P.barra('Tipo de pessoa', [['fisica', 'Física'], ['juridica', 'Jurídica']], 'fisica').no, P.campo('Nome completo *', nome), P.campo('CPF *', cpf), nasc.no, P.campo('Gênero', genero)));
+
+        // Etapa 2 · Contato: telefone, e-mail, pílulas de várias escolhas e a chave.
+        const PH = window.CicluzPhoneBR;
+        const tel = mascara(entrada('tel', '', { placeholder: '(00) 00000-0000', inputMode: 'tel', maxLength: 16 }), PH && PH.mask);
+        const email = entrada('email', '', { placeholder: 'nome@exemplo.com', maxLength: 120 });
+        const canais = el('div', 'compras-chips'); canais.setAttribute('role', 'group'); canais.setAttribute('aria-label', 'Canais de contato');
+        ['WhatsApp', 'E-mail', 'Ligação', 'SMS'].forEach((n, i) => { const b = botao(n, () => { b.classList.toggle('ativo'); b.setAttribute('aria-pressed', String(b.classList.contains('ativo'))); }, 'compras-chip' + (i === 0 ? ' ativo' : '')); b.setAttribute('aria-pressed', String(i === 0)); canais.append(b); });
+        const linhaCanais = P.linha('Canais de contato', canais); linhaCanais.classList.add('compras-campo-barra');
+        const etapa2 = el('div', 'compras-etapa compras-largo');
+        etapa2.append(P.quadro('Contato', P.campo('WhatsApp *', tel), P.campo('E-mail', email), linhaCanais, P.chave('Aceita mensagens', true, ['Sim', 'Não'])));
+
+        // Etapa 3 · Endereço: CEP, texto, número, UF com bandeira.
+        const cep = mascara(entrada('text', '', { placeholder: '00000-000', inputMode: 'numeric', maxLength: 9 }), C().cepMask);
+        const rua = entrada('text', '', { placeholder: 'Ex.: Rua das Flores', maxLength: 120 });
+        const numero = entrada('text', '', { placeholder: 'Ex.: 100', maxLength: 10 });
+        const bairro = entrada('text', '', { placeholder: 'Ex.: Centro', maxLength: 80 });
+        const cidade = entrada('text', '', { placeholder: 'Ex.: Belo Horizonte', maxLength: 80 });
+        const uf = seletor(C().UFS || [['MG', 'MG - Minas Gerais']], '', 'Selecione');
+        const etapa3 = el('div', 'compras-etapa compras-largo');
+        etapa3.append(P.quadro('Endereço', P.campo('CEP', cep), P.campo('Rua / logradouro', rua), P.campo('Número', numero), P.campo('Bairro', bairro), P.campo('Cidade', cidade), P.campo('UF', uf)));
+
+        // Etapa 4 · Revisão: cada bloco com as linhas preenchidas e o Editar que leva à etapa.
+        const etapa4 = el('div', 'compras-etapa compras-largo');
+        const quadros = [etapa1, etapa2, etapa3, etapa4];
+        let atual = 0;
+        const pintarRevisao = () => {
+          const blocos = [
+            ['Dados', 0, [['Situação', situacao.ativo ? 'Ativo' : 'Inativo'], ['Nome completo', nome.value], ['CPF', cpf.value], ['Data de nascimento', nasc.input.value]]],
+            ['Contato', 1, [['WhatsApp', tel.value], ['E-mail', email.value]]],
+            ['Endereço', 2, [['CEP', cep.value], ['Rua / logradouro', rua.value], ['Número', numero.value], ['Cidade', cidade.value], ['UF', uf.value]]],
+          ];
+          etapa4.replaceChildren(...blocos.map(([titulo, k, linhas]) => { const fs0 = el('fieldset', 'compras-fieldset compras-revisao'); fs0.append(el('legend', null, titulo), U.listaDaRevisao(linhas.filter(([, v]) => v))); return U.quadroComEditar(fs0, titulo, () => ir(k)); }));
+        };
+        const voltar = botao('Voltar', () => ir(atual - 1), 'btn secondary footer-cancel-accent form-back-action');
+        voltar.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>');
+        const avancar = botao('Avançar', () => ir(atual + 1), 'btn form-next-action');
+        const salvarFim = el('button', 'btn', 'Salvar'); salvarFim.type = 'submit';
+        const cancelar = botao('Cancelar', () => d.close(), 'btn secondary footer-cancel-accent');
+        const nav = el('div', 'compras-form-rodape compras-etapas-nav compras-largo');
+        const barra = window.CicluzStepper.create({ layout: 'anel', steps: ETAPAS.map((label) => ({ label })), current: 0, label: 'Etapas do modelo', onSelect: (i) => ir(i), vigiar: form });
+        function ir(i) {
+          atual = Math.max(0, Math.min(quadros.length - 1, i));
+          if (atual === quadros.length - 1) pintarRevisao();
+          quadros.forEach((q, k) => { q.style.display = k === atual ? '' : 'none'; });
+          barra.set(atual);
+          nav.replaceChildren(...[atual > 0 && voltar, cancelar, atual === quadros.length - 1 ? salvarFim : avancar].filter(Boolean));
+          form.dispatchEvent(new Event('focusout'));
+          U.subirAoTopo(barra.el, form);
+        }
+        form.append(barra.el, ...quadros, U.nota(NADA_GRAVA), nav);
+        U.topoDoCartao(form);
+        ir(0);
+        return {};
+      },
+      salvar: () => { U.avisar(NADA_GRAVA); },
+    });
+    return dlg;
+  }
+
+  /* A tela do cartão: os dois modelos, cada um num quadro com o que mostra e o botão de abrir. */
+  let tela = null;
+  function abrirTela() {
+    tela = tela || A.criarTela({ id: 'acessos-ds-modelos', titulo: 'Modelos de Tela', tela: 'ds-modelos' });
+    tela.ativar();
+    const corpo = el('div', 'transferencia-tela ds-corpo');
+    const modelo = (titulo, textos, abrir) => {
+      const sec = el('section', 'transferencia-secao'); sec.append(el('h4', 'transferencia-secao-titulo', titulo));
+      const caixa = el('div', 'transferencia-quadro ds-quadro'); textos.forEach((p) => caixa.append(el('p', 'ds-texto', p)));
+      const am = el('div', 'ds-amostra-linha'); am.append(botao('Abrir o modelo', abrir, 'btn')); caixa.append(am);
+      sec.append(caixa); return sec;
+    };
+    corpo.append(
+      modelo('Modelo de lançamento financeiro', ['O cartão do valor com a calculadora no topo (Notas e Moedas) e todos os tipos de campo de um lançamento: anexar, data, hora, dias com − e +, escolha de uma e de várias contas, UF com bandeira, barras de duas e de três opções, chaves, dinheiro, percentual, quantidade, linha só de leitura, repetição com a Personalizada e observação com Ditar texto e Gravar áudio.'], modeloFinanceiro),
+      modelo('Modelo de preenchimento', ['O cartão de etapas com o anel do Novo cliente e as etapas Dados, Contato, Endereço e Revisão: situação, cartões de escolha, barra, texto, CPF, data, lista, telefone, e-mail, pílulas de várias escolhas, CEP, UF com bandeira e a revisão com Editar por bloco.'], modeloPreenchimento),
+    );
+    tela.body.replaceChildren(U.nota('Os dois modelos de referência do Design System, na cor roxa, montados com as peças reais do sistema. Só leitura: nada é gravado.'), corpo);
+  }
+  A.registrar('ds-modelos', abrirTela);
+  window.CicluzDsModelos = { modeloFinanceiro, modeloPreenchimento };
+})();
