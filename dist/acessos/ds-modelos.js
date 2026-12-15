@@ -109,12 +109,13 @@
     function comFoto(rotulo, aoTirar) {
       const entradaFoto = el('input'); entradaFoto.type = 'file'; entradaFoto.accept = 'image/*'; entradaFoto.setAttribute('capture', 'environment'); entradaFoto.hidden = true;
       const l = P.linhaDeAcao(rotulo, ICONE.foto, rotulo + ': tirar foto', () => entradaFoto.click());
-      const seta = el('button', 'shortcut-circle compras-redondo lancamento-anexo-seta'); seta.type = 'button'; seta.innerHTML = U.svg('<path d="m6 9 6 6 6-6"/>');
+      // O expandir no desenho do "Selecione ⌄" das escolhas (Rodrigo, 15/12/2026): o texto e a setinha, sem o redondo.
+      const seta = el('button', 'lancamento-anexo-seta'); seta.type = 'button'; const setaTexto = el('span', null, 'Ver campos'); seta.append(setaTexto); seta.insertAdjacentHTML('beforeend', U.svg('<path d="m6 9 6 6 6-6"/>'));
       l.botao.before(seta); l.no.append(entradaFoto);
       const previa = el('div', 'lancamento-anexo-previa'); const peca = { no: l.no, previa, aberto: false, arquivo: null };
       const desenhar = () => {
         seta.classList.toggle('aberto', peca.aberto); seta.setAttribute('aria-expanded', String(peca.aberto));
-        seta.title = peca.aberto ? 'Recolher' : 'Expandir'; seta.setAttribute('aria-label', rotulo + ': ' + seta.title.toLowerCase());
+        seta.title = peca.aberto ? 'Recolher' : 'Ver campos'; setaTexto.textContent = seta.title; seta.setAttribute('aria-label', rotulo + ': ' + seta.title.toLowerCase());
         previa.replaceChildren();
         if (peca.arquivo) { const img = el('img'); img.src = peca.arquivo.url; img.alt = ''; previa.append(img, el('span', 'lancamento-anexo-nome', peca.arquivo.nome)); }
       };

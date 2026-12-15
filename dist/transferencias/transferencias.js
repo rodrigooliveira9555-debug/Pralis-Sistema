@@ -77,7 +77,11 @@
     const numero = el('span', 'lancamento-valor-numero');
     const redondo = el('span', 'lancamento-valor-redondo'); redondo.setAttribute('aria-hidden', 'true'); redondo.innerHTML = U.svg(ICONE.calculadora);
     tela.append(numero, redondo);
-    const resumo = el('p', 'lancamento-valor-resumo'); resumo.setAttribute('role', 'status');
+    const resumo = el('p', 'lancamento-valor-resumo stepper-cartao-fim'); resumo.setAttribute('role', 'status');
+    // Rodapé do cartão no desenho do cartão de etapas (Rodrigo, 15/12/2026): a linha de ponta a ponta e, embaixo, as bolinhas de Notas e Moedas (como o
+    // 1 e o 2 das etapas, marcadas quando a conta tem aquele tipo) e, na ponta, a conta feita e o total.
+    const bolas = el('ol', 'stepper-cartao-passos lancamento-valor-tipos-bolas'); bolas.setAttribute('aria-label', 'Notas e moedas da conta');
+    const rodape = el('div', 'stepper-cartao-rodape lancamento-valor-rodape'); rodape.append(bolas, resumo);
     const aviso = el('small', 'lancamento-calc-aviso'); aviso.setAttribute('role', 'alert');
     const avisar = (t) => { aviso.textContent = t; };
     const tipos = U.chips([['notas', 'Notas'], ['moedas', 'Moedas']], '', (v) => escolherTipo(v));
@@ -127,7 +131,8 @@
       const visto = txt ? sinal + txt : est.sinal < 0 ? '−' : est.parcelas.length ? reais(soma()) : '';
       numero.textContent = visto || 'R$ 0,00'; tela.classList.toggle('vazio', !visto); tela.setAttribute('aria-label', nome + ': ' + (visto || 'R$ 0,00') + '. Abrir a calculadora');
       const partes = [['notas', 'notas'], ['moedas', 'moedas']].filter(([t]) => por(t) !== 0).map(([t, nome]) => reais(por(t)) + ' ' + nome);
-      resumo.textContent = est.parcelas.length ? (partes.length ? partes.join('   ') + '   = ' : '= ') + reais(soma()) : '';
+      resumo.textContent = est.parcelas.length ? (partes.length ? partes.join(' + ') + ' = ' : '= ') + reais(soma()) : 'Some notas e moedas na calculadora';
+      bolas.replaceChildren(...[['notas', 'Notas'], ['moedas', 'Moedas']].map(([t, nomeT]) => { const li = el('li'); const tem = por(t) !== 0; const b = el('span', 'stepper-cartao-num' + (tem ? ' atual' : '')); b.innerHTML = U.svg(DESENHO_TIPO[nomeT]); b.title = nomeT + (tem ? ': ' + reais(por(t)) : ''); b.setAttribute('aria-label', b.title); li.append(b); return li; }));
       tipos.atualizar(''); decorarTipos();
       if (pronta && aoMudar) aoMudar();
     };
@@ -217,7 +222,7 @@
     const cartao = el('div', 'stepper-cartao stepper-anel lancamento-valor'); cartao.setAttribute('role', 'group'); cartao.setAttribute('aria-label', nome);
     const selo = el('span', 'stepper-cartao-selo'); selo.innerHTML = U.svg(ICONE.dinheiro); selo.append(el('span', null, rotulo));
     const fixar = window.CicluzStepper && window.CicluzStepper.botaoFixar ? window.CicluzStepper.botaoFixar(no) : null;
-    cartao.append(selo, ...(fixar ? [fixar] : []), tela, resumo, ...extra, painel, ...depois); no.append(cartao);
+    cartao.append(selo, ...(fixar ? [fixar] : []), tela, ...extra, painel, rodape, ...depois); no.append(cartao);
     if (fixar) { fixar.pintar(); requestAnimationFrame(fixar.pintar); }
     mostrar(); pronta = true;
     return {
