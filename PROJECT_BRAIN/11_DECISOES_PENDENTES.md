@@ -1505,6 +1505,7 @@ não foi aplicada. As perguntas 1, 2, 5 e 7 mudam conta de custo ou de tempo: pr
    já existem na ordem). Quem marca e onde (Mapa de Produção, celular)? *Recomendação: a pessoa toca "Começar" e "Terminar" na etapa.*
 10. **Ideias para depois** (pagar pela entrega, prioridade da lista pelo que mais vende/lucra, mapa por IA, empreitada): ficam fora
     desta demanda. *Recomendação: assim, registradas no README.*
+
 ## P-98 — DP: a fala do Rodrigo de 15/12/2026 (decidido pelo Marco em 15/12)
 Fonte: transcrição do Rodrigo sobre o DP, comparada com a main. Decidido, em entregas separadas (uma PR cada):
 1. **Parâmetros do DP nas telas onde valem (feito, entrega 1):** a tela e o cartão "DES - Parâmetros do DP" saíram. Aviso de ausência e
