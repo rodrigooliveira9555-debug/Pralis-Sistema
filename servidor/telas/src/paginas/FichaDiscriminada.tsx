@@ -189,7 +189,7 @@ export function FichaDiscriminada({
               <th scope="col" className="numero">
                 Valor
               </th>
-              <th scope="col">Tabela TACO</th>
+              <th scope="col">Tabela TACO / TBCA</th>
             </tr>
           </thead>
           <tbody>
@@ -216,7 +216,7 @@ export function FichaDiscriminada({
                     ) : embalagem ? (
                       "Embalagem"
                     ) : ing ? (
-                      `${ing.nome}${ing.tacoCodigo ? ` (TACO ${ing.tacoCodigo})` : " (sem TACO)"}`
+                      `${ing.nome}${ing.tbcaCodigo ? ` (TBCA ${ing.tbcaCodigo})` : ing.tacoCodigo ? ` (TACO ${ing.tacoCodigo})` : " (sem TACO)"}`
                     ) : podeLigar ? (
                       <Select
                         valor=""
