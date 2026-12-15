@@ -47,6 +47,16 @@ describe("tempo por equipamento", () => {
     expect(c.etapas.reduce((s, x) => s + x.total, 0)).toBe(c.total);
   });
 
+  it("as etapas fecham no centavo com o total mesmo quando cada uma tem fração de centavo", () => {
+    // 3 etapas com a batedeira 1 min: 1/60 × 2 kWh × R$ 1 = R$ 0,0333 cada; total R$ 0,10 (arredondar cada uma daria 0,09).
+    const ets = ["a", "b", "c"].map((id) => ({ ...etapa([bem("batedeira", { principal: true, tempoMin: 1 })], { nivelMinimo: null }), id }));
+    const c = FT.custoDaFichaTecnica({ ...ficha(ets[0]!), etapas: ets }, { ...ctx, fichaPadrao: () => null, custoMinuto: () => 0, precoEnergia: () => 1 }, 10);
+    expect(c.total).toBe(0.1);
+    expect(c.etapas.map((x) => x.total)).toEqual([0.03, 0.04, 0.03]);
+    expect(Math.round(c.etapas.reduce((s, x) => s + x.total, 0) * 100)).toBe(Math.round(c.total * 100));
+    expect(Math.round(c.etapas.reduce((s, x) => s + x.energia, 0) * 100)).toBe(Math.round(c.energia * 100));
+  });
+
   it("o motor do site chega ao mesmo tempo da etapa e da pessoa", () => {
     const e = etapa([
       bem("forno", { principal: true, tempoMin: 18, acompanhamento: "parcial", minutosPresos: 4 }),
