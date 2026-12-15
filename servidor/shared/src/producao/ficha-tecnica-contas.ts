@@ -232,17 +232,18 @@ export function custoDaFichaTecnica(f: Ficha, ctx: ContextoContas, quantidade: n
       if (preco == null) faltas.add(bem.energia === "gas" ? "preço do gás" : "preço do kWh");
       else energia += (c.minutos / 60) * (Number(bem.consumoHora) || 0) * preco;
     }
-    const daEtapa = { ingredientes: ingredientes - acumulado.ingredientes, maoDeObra: maoDeObra - acumulado.maoDeObra, energia: energia - acumulado.energia };
+    // A parte da etapa é a diferença dos acumulados já arredondados: assim a soma das etapas fecha no centavo com o total da ficha.
+    const parte = (depois: number, antes: number) => centavos(centavos(depois) - centavos(antes));
     porEtapa.push({
       etapaId: et.etapa.id,
       ciclos: et.ciclos,
       producaoMin: et.producaoMin,
       pessoaMin: et.pessoaMin,
       apoioMin: et.apoioMin,
-      ingredientes: centavos(daEtapa.ingredientes),
-      maoDeObra: centavos(daEtapa.maoDeObra),
-      energia: centavos(daEtapa.energia),
-      total: centavos(daEtapa.ingredientes + daEtapa.maoDeObra + daEtapa.energia)
+      ingredientes: parte(ingredientes, acumulado.ingredientes),
+      maoDeObra: parte(maoDeObra, acumulado.maoDeObra),
+      energia: parte(energia, acumulado.energia),
+      total: parte(ingredientes + maoDeObra + energia, acumulado.ingredientes + acumulado.maoDeObra + acumulado.energia)
     });
   }
   const total = centavos(ingredientes + maoDeObra + energia);
