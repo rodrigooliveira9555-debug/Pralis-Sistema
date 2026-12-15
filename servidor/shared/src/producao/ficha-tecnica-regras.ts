@@ -119,7 +119,7 @@ export type FichasTecnicasResposta = {
   /** P-97, entrega 1: a marca de cada nome comum usado nas fichas (a da compra recente mais barata), por id do ingrediente. */
   marcas: Record<string, MarcaEscolhida>;
   /** Os nomes comuns (ingredientes) para a estrutura: nome (o da TACO), marcas e se está ativo. */
-  ingredientes: { id: string; nome: string; ativo: boolean; produtoIds: string[]; tacoCodigo: number | null }[];
+  ingredientes: { id: string; nome: string; ativo: boolean; produtoIds: string[]; tacoCodigo: number | null; tbcaCodigo: string | null }[];
 };
 /** O que a tela manda para criar ou editar (o esquema Zod do mesmo formato fica em ficha-tecnica-esquemas.ts). */
 export type FichaTecnicaEntrada = Omit<FichaTecnica, "id" | "versao">;

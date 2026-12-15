@@ -38,7 +38,7 @@ import {
   tirarPadraoDasOutras
 } from "./fichas-tecnicas.repository.ts";
 import { ligarTodasAsLinhas, listarIngredientes } from "./ingredientes.repository.ts";
-import { acertarNomesPelaTaco, tabelaEmUso } from "./ingredientes.service.ts";
+import { acertarNomesPelaTaco, itensTbcaEmUso, tabelaEmUso } from "./ingredientes.service.ts";
 import { marcasDaEmpresa } from "./fichas-tecnicas-marcas.ts";
 import { cargosPorProduto } from "./quem-executa.repository.ts";
 import { copiaFeita, marcarCopia } from "./locais.repository.ts";
@@ -394,7 +394,7 @@ export async function contasDaFichaTecnica(perfil: PerfilSessao, id: string, qua
   const empresaId = perfil.empresa.id;
   await trazerFichasDoDocumento(empresaId);
   const hoje = new Date().toISOString().slice(0, 10);
-  const [fichasGravadas, produtos, bens, parametros, salarios, cargosDaEmpresa, passo, arvore, ingredientes, tabela] = await Promise.all([
+  const [fichasGravadas, produtos, bens, parametros, salarios, cargosDaEmpresa, passo, arvore, ingredientes, tabela, itensTbca] = await Promise.all([
     listarFichas(empresaId),
     produtosParaFicha(empresaId),
     bensParaContas(empresaId),
@@ -404,7 +404,8 @@ export async function contasDaFichaTecnica(perfil: PerfilSessao, id: string, qua
     arredondamentoDaEmpresa(empresaId),
     documento(empresaId, "cicluz-financial-hierarchy-v1"),
     listarIngredientes(empresaId),
-    tabelaEmUso(empresaId)
+    tabelaEmUso(empresaId),
+    itensTbcaEmUso(empresaId)
   ]);
   // P-97, entrega 1: cada linha com nome comum usa a marca da compra recente mais barata, com o custo dessa compra.
   const escolha = await marcasDaEmpresa(empresaId, fichasGravadas, produtos);
@@ -437,7 +438,9 @@ export async function contasDaFichaTecnica(perfil: PerfilSessao, id: string, qua
   const itensTaco = Taco.itensDe(tabela);
   const valoresDe = (produtoId: string) => {
     const ing = ingredientes.find((i) => i.ativo && i.produtoIds.includes(produtoId));
-    const alimento = ing?.tacoCodigo != null ? Taco.porCodigo(itensTaco, ing.tacoCodigo) : null;
+    // P-97, entrega 2: com o alimento da TBCA ligado (e a TBCA importada), a nutrição vem dela; senão, da TACO.
+    const alimento =
+      (ing?.tbcaCodigo ? Taco.porCodigoTbca(itensTbca, ing.tbcaCodigo) : null) ?? (ing?.tacoCodigo != null ? Taco.porCodigo(itensTaco, ing.tacoCodigo) : null);
     return alimento ? (alimento.valores as Record<string, number | null>) : null;
   };
   const nutri = FT.nutricaoDaFichaTecnica(f, { produto: escolha.produto, fichaPadrao, valoresDe });
