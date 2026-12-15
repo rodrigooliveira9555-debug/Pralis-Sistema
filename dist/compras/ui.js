@@ -2063,6 +2063,22 @@
    * com informação, o nome encolhe para cima e a informação ocupa a linha toda. Põe a classe na raiz e devolve pintar() (chamar depois de
    * preencher por código).
    */
+  /**
+   * Pílula com o círculo à esquerda e o texto (Foto, Adicionar item, 3 retornos…), sozinha: a largura é a do texto ARREDONDADA PARA CIMA em passos
+   * de 18 (meio da altura de 36), com o mínimo de 90 = 2,5 × 36 (Rodrigo, 15/12/2026). O CSS não arredonda largura de conteúdo: aqui se mede o
+   * círculo, o vão, o texto, a folga e a borda (sem mexer no estilo para medir) e a conta vai para a variável --pilula-largura, que o CSS usa como
+   * mínimo. Roda junto da repintura dos campos (abrir a janela, digitar, redesenhar); os grupos de largura igual ficam de fora.
+   */
+  function larguraDasPilulas(raiz) {
+    raiz.querySelectorAll('.btn.acao-com-circulo:is(.acao-do-quadro, .compras-mensagem-botao):not(:is(.botoes-iguais, .compras-mensagem-acoes) > *)').forEach((b) => {
+      const ic = b.querySelector(':scope > .footer-action-icon'); const tx = b.querySelector(':scope > span') || [...b.childNodes].find((x) => x.nodeType === 3 && x.textContent.trim()); if (!ic || !tx || !b.offsetParent) return;
+      const c = getComputedStyle(b); const n = (v) => parseFloat(v) || 0;
+      const fim = tx.nodeType === 3 ? (() => { const g = document.createRange(); g.selectNodeContents(tx); return g.getBoundingClientRect().right; })() : tx.getBoundingClientRect().right;
+      const natural = fim - b.getBoundingClientRect().left + n(c.paddingRight) + n(c.borderRightWidth); // o texto começa sempre no mesmo ponto (círculo + vão): da borda esquerda ao fim do texto, mais a folga e a borda
+      const alvo = Math.max(90, Math.ceil((natural - 0.5) / 18) * 18) + 'px';
+      if (b.style.getPropertyValue('--pilula-largura') !== alvo) b.style.setProperty('--pilula-largura', alvo);
+    });
+  }
   function rotuloNoCampo(raiz) {
     raiz.classList.add('padrao-cadastro');
     // Linha com chave (Situação, Terá contrato?, Preencher endereço…): tocar em qualquer parte da linha liga/desliga a chave (Rodrigo, 10/12/2026).
@@ -2071,7 +2087,8 @@
       if (!linha || e.target.closest('button, a, input, select, textarea, label')) return;
       const chave = linha.querySelector('.account-status-switch'); if (chave && !chave.disabled) chave.click();
     });
-    const pintar = () => raiz.querySelectorAll('.compras-fieldset > .compras-campo').forEach((l) => {
+    const pintar = () => { larguraDasPilulas(raiz); pintarCampos(); };
+    const pintarCampos = () => raiz.querySelectorAll('.compras-fieldset > .compras-campo').forEach((l) => {
       // Linha com a barra de escolha: o nome fica sempre em cima e a barra embaixo (o <select> escondido dela não "abre" a linha).
       if (l.classList.contains('compras-campo-barra')) { l.classList.remove('campo-aberto'); return; }
       // Linha de escolha com lista (conta, fornecedor): quem diz se está preenchida é o próprio resumo, não a busca da lista. Sem isto a linha ganhava e perdia
@@ -2082,6 +2099,7 @@
     });
     ['input', 'change', 'focusin', 'focusout'].forEach((ev) => raiz.addEventListener(ev, () => setTimeout(pintar)));
     pintar();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => pintar()); // a largura das pílulas depende da letra carregada
     return pintar;
   }
   function enviarEmFolhas({ dica, campos, depois, aoCanal }) {
