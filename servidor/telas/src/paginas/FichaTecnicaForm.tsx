@@ -650,7 +650,11 @@ function EtapaEditor(props: {
   const trocarBens = (papel: "equipamento" | "utensilio", ids: string[]) => {
     const outros = e.bens.filter((b) => b.papel !== papel);
     const principalAntes = e.bens.find((b) => b.principal)?.bemId;
-    const lista = [...outros, ...ids.map((bemId) => ({ bemId, papel, principal: false }))];
+    // P-97, entrega 4: o bem que continua marcado guarda o tempo e o acompanhamento dele.
+    const lista: EtapaFicha["bens"] = [
+      ...outros,
+      ...ids.map((bemId) => e.bens.find((b) => b.bemId === bemId) ?? { bemId, papel, principal: false }),
+    ];
     // O principal (o da capacidade) é o de antes, se ainda está; senão, o primeiro equipamento.
     const principal = lista.some((b) => b.bemId === principalAntes)
       ? principalAntes
@@ -680,8 +684,19 @@ function EtapaEditor(props: {
         });
       }
     }
-    if (ciclo && !(e.tempoMin > 0) && Number(ciclo.tempoMin) > 0) preencher.tempoMin = Number(ciclo.tempoMin);
-    mudar({ bens, ...preencher });
+    // P-97, entrega 4: o tempo do ciclo vai para o próprio equipamento principal (por ciclo, com acompanhamento), se ele ainda não tem tempo.
+    const comTempo = bens.map((b) =>
+      b.bemId === principal && b.tempoMin == null && ciclo && Number(ciclo.tempoMin) > 0
+        ? {
+            ...b,
+            tempoMin: Number(ciclo.tempoMin),
+            tempoModo: "por_ciclo" as const,
+            acompanhamento: "com" as const,
+            minutosPresos: null,
+          }
+        : b,
+    );
+    mudar({ bens: comTempo, ...preencher });
   };
 
   return (
@@ -844,24 +859,32 @@ function EtapaEditor(props: {
           <CampoNumero rotulo="Vale até (quantidade)" valor={e.faixaAte} aoMudar={(v) => mudar({ faixaAte: v })} />
         </>
       )}
-      <CampoNumero
-        rotulo="Tempo de um ciclo (min)"
-        valor={e.tempoMin}
-        aoMudar={(v) => mudar({ tempoMin: v ?? 0 })}
-        dica="A quantidade do pedido diz quantos ciclos."
-      />
-      <EscolhaUnica
-        rotulo="Acompanhamento"
-        opcoes={FT.ACOMPANHAMENTOS_ETAPA.map((a) => ({ valor: a, titulo: FT.NOMES_ACOMPANHAMENTO[a] }))}
-        valor={e.acompanhamento}
-        aoEscolher={(a) => mudar({ acompanhamento: a, minutosPresos: a === "parcial" ? e.minutosPresos : null })}
-      />
-      {e.acompanhamento === "parcial" ? (
-        <CampoNumero
-          rotulo="Minutos em que a pessoa fica presa (por ciclo)"
-          valor={e.minutosPresos}
-          aoMudar={(v) => mudar({ minutosPresos: v })}
-        />
+      {/* P-97, entrega 4: o tempo e o acompanhamento de cada equipamento e utensílio. */}
+      {e.bens.length ? (
+        <TempoDosBens numero={props.numero} bens={e.bens} nomeBem={nomeBem} aoMudar={(bens) => mudar({ bens })} />
+      ) : null}
+      {!FT.bensComTempo(e).length ? (
+        <>
+          <CampoNumero
+            rotulo={e.bens.length ? "Tempo de um ciclo (min)" : "Tempo da etapa, sem equipamento (min)"}
+            valor={e.tempoMin}
+            aoMudar={(v) => mudar({ tempoMin: v ?? 0 })}
+            dica="A quantidade do pedido diz quantos ciclos."
+          />
+          <EscolhaUnica
+            rotulo="Acompanhamento"
+            opcoes={FT.ACOMPANHAMENTOS_ETAPA.map((a) => ({ valor: a, titulo: FT.NOMES_ACOMPANHAMENTO[a] }))}
+            valor={e.acompanhamento}
+            aoEscolher={(a) => mudar({ acompanhamento: a, minutosPresos: a === "parcial" ? e.minutosPresos : null })}
+          />
+          {e.acompanhamento === "parcial" ? (
+            <CampoNumero
+              rotulo="Minutos em que a pessoa fica presa (por ciclo)"
+              valor={e.minutosPresos}
+              aoMudar={(v) => mudar({ minutosPresos: v })}
+            />
+          ) : null}
+        </>
       ) : null}
       <Campo
         rotulo="Nível profissional mínimo"
@@ -932,6 +955,123 @@ function QuemPodeFazer({
   );
 }
 
+/**
+ * P-97, entrega 4: o tempo e o acompanhamento de cada equipamento e utensílio da etapa (cada um num bloco). Com tempo: por ciclo (vezes os
+ * ciclos da etapa) ou independente do pedido; acompanhamento com, sem ou parcial (em % ou em minutos, um preenche o outro); "junto com o
+ * anterior" = roda ao mesmo tempo (a etapa conta o maior). Sem tempo em nenhum bem, vale o tempo da própria etapa.
+ */
+function TempoDosBens(props: {
+  numero: number;
+  bens: EtapaFicha["bens"];
+  nomeBem: (id: string) => string;
+  aoMudar: (b: EtapaFicha["bens"]) => void;
+}) {
+  const mudar = (bemId: string, parte: Partial<FT.BemDaEtapa>) =>
+    props.aoMudar(props.bens.map((b) => (b.bemId === bemId ? { ...b, ...parte } : b)));
+  return (
+    <div className="campo" role="group" aria-label={`Tempo dos equipamentos da etapa ${props.numero}`}>
+      <span className="rotulo">Tempo de cada equipamento e utensílio</span>
+      {props.bens.map((b, i) => {
+        const comTempo = b.tempoMin != null && b.acompanhamento != null;
+        const tempo = Number(b.tempoMin) || 0;
+        const pct = tempo > 0 && b.minutosPresos != null ? Math.round((b.minutosPresos / tempo) * 100) : 50;
+        return (
+          <div key={b.bemId} className="bloco" aria-label={`${props.nomeBem(b.bemId)} na etapa ${props.numero}`}>
+            <Interruptor
+              rotulo={`${props.nomeBem(b.bemId)}: tem tempo próprio`}
+              ligado={comTempo}
+              aoMudar={(v) =>
+                mudar(
+                  b.bemId,
+                  v
+                    ? { tempoMin: 0, tempoModo: "por_ciclo", acompanhamento: "com", minutosPresos: null }
+                    : {
+                        tempoMin: null,
+                        tempoModo: null,
+                        acompanhamento: null,
+                        minutosPresos: null,
+                        juntoAnterior: false,
+                      },
+                )
+              }
+            />
+            {comTempo ? (
+              <>
+                <CampoNumero
+                  rotulo="Tempo do equipamento (min)"
+                  valor={b.tempoMin ?? null}
+                  aoMudar={(v) =>
+                    mudar(b.bemId, {
+                      tempoMin: v ?? 0,
+                      minutosPresos: b.minutosPresos != null ? Math.min(b.minutosPresos, v ?? 0) : null,
+                    })
+                  }
+                />
+                <EscolhaUnica
+                  rotulo="O tempo do equipamento é"
+                  opcoes={[
+                    { valor: "por_ciclo", titulo: "Por ciclo (cresce com o pedido)" },
+                    { valor: "independente", titulo: "Independente do pedido" },
+                  ]}
+                  valor={b.tempoModo ?? "por_ciclo"}
+                  aoEscolher={(m) => mudar(b.bemId, { tempoModo: m as FT.ModoTempoBem })}
+                />
+                <EscolhaUnica
+                  rotulo="Acompanhamento do equipamento"
+                  opcoes={[
+                    { valor: "com", titulo: "Com acompanhamento" },
+                    { valor: "sem", titulo: "Sem acompanhamento" },
+                    { valor: "parcial", titulo: "Parcial" },
+                  ]}
+                  valor={b.acompanhamento ?? "com"}
+                  aoEscolher={(a) =>
+                    mudar(b.bemId, {
+                      acompanhamento: a as FT.AcompanhamentoEtapa,
+                      minutosPresos: a === "parcial" ? (b.minutosPresos ?? Math.round(tempo * 0.5 * 10) / 10) : null,
+                    })
+                  }
+                />
+                {b.acompanhamento === "parcial" ? (
+                  <>
+                    <Campo rotulo={`Parte do tempo em que a pessoa fica presa: ${pct}%`}>
+                      {(p) => (
+                        <input
+                          {...p}
+                          type="range"
+                          min={5}
+                          max={100}
+                          step={5}
+                          value={pct}
+                          onChange={(x) =>
+                            mudar(b.bemId, {
+                              minutosPresos: Math.round(((tempo * Number(x.target.value)) / 100) * 10) / 10,
+                            })
+                          }
+                        />
+                      )}
+                    </Campo>
+                    <CampoNumero
+                      rotulo="Minutos em que a pessoa fica presa"
+                      valor={b.minutosPresos ?? null}
+                      aoMudar={(v) => mudar(b.bemId, { minutosPresos: v })}
+                    />
+                  </>
+                ) : null}
+                {i > 0 ? (
+                  <Interruptor
+                    rotulo="Roda junto com o anterior (conta o maior tempo)"
+                    ligado={Boolean(b.juntoAnterior)}
+                    aoMudar={(v) => mudar(b.bemId, { juntoAnterior: v })}
+                  />
+                ) : null}
+              </>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 /**
  * P-97, entrega 3: o 5S da etapa (UOHPD), a primeira coisa de cada etapa. Cada linha: o senso, onde (ambiente, equipamentos, utensílios ou
  * ingredientes), quais bens (sem marcar = todos os da etapa), o tempo fixo ou por ciclo (vezes os ciclos da etapa; o ambiente é fixo) e uma

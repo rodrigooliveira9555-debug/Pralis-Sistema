@@ -1503,6 +1503,13 @@ não foi aplicada. As perguntas 1, 2, 5 e 7 mudam conta de custo ou de tempo: pr
    **RESPONDIDA (15/12/2026, Zé): manter.** Os lugares são ambiente, equipamentos, utensílios e ingredientes.
 7. **Etapa com vários equipamentos:** o tempo da etapa é o do **maior** (rodam juntos, ex.: duas batedeiras) ou a **soma** (um depois do
    outro)? *Recomendação: cada equipamento diz se roda junto com o anterior ou depois; sem marcar, depois (soma).*
+   **RESPONDIDA (15/12/2026, Zé aprovou na entrega 4, 0086):**
+   - Cada equipamento ou utensílio tem o próprio tempo: por ciclo ou independente do pedido.
+   - Cada um tem o próprio acompanhamento: com, sem ou parcial (em % ou em minutos).
+   - Quem marca "junto com o anterior" conta pelo maior tempo do grupo; sem marcar, soma.
+   - O tempo da pessoa é a soma do tempo em que ela fica presa em cada equipamento, mais o 5S.
+   - A energia conta cada equipamento pelo tempo dele (antes, só o principal).
+   - A etapa sem equipamento com tempo continua com o tempo da própria etapa.
 8. **Lista de pedidos da produção (PDF 6):** o que muda em relação à MER - Pedidos de Produção de hoje (o pedido vira ordem com as
    etapas da ficha)? Sem a resposta, a entrega 6 não começa.
 9. **Relatório por profissional (PDF 7):** o tempo gasto vem do início e do fim que a pessoa marca em cada etapa da ordem (os campos

@@ -114,7 +114,16 @@ export async function listarFichas(empresaId: string, executor: Executor = banco
         cargoNome: e.cargoNome,
         cargosAlternativos: Array.isArray(e.cargosAlternativos) ? (e.cargosAlternativos as EtapaFicha["cargosAlternativos"]) : [],
         itens: (itensPor.get(e.id) ?? []).map((x) => x.estruturaId),
-        bens: (bensPor.get(e.id) ?? []).map((b) => ({ bemId: b.bemId, papel: b.papel as "equipamento" | "utensilio", principal: b.principal })),
+        bens: (bensPor.get(e.id) ?? []).map((b) => ({
+          bemId: b.bemId,
+          papel: b.papel as "equipamento" | "utensilio",
+          principal: b.principal,
+          tempoMin: num(b.tempoMin),
+          tempoModo: (b.tempoModo as FT.ModoTempoBem | null) ?? null,
+          acompanhamento: (b.acompanhamento as EtapaFicha["acompanhamento"] | null) ?? null,
+          minutosPresos: num(b.minutosPresos),
+          juntoAnterior: b.juntoAnterior
+        })),
         apoio: (apoioPor.get(e.id) ?? []).map((a) => ({
           id: a.id,
           senso: a.senso as FT.Senso5S,
@@ -185,7 +194,20 @@ async function trocarListas(tx: Executor, empresaId: string, f: Pick<FichaTecnic
   );
   const itens = f.etapas.flatMap((e) => e.itens.map((estruturaId) => ({ empresaId, etapaId: e.id, estruturaId })));
   if (itens.length) await tx.insert(producaoFichaEtapaItens).values(itens);
-  const bens = f.etapas.flatMap((e) => e.bens.map((b, ordem) => ({ empresaId, etapaId: e.id, bemId: b.bemId, papel: b.papel, principal: b.principal, ordem })));
+  // P-97, entrega 4: o tempo de cada bem (sem tempo, nada de modo nem acompanhamento: o banco confere).
+  const bens = f.etapas.flatMap((e) =>
+    e.bens.map((b, ordem) => {
+      const comTempo = b.tempoMin != null && b.acompanhamento != null;
+      return {
+        empresaId, etapaId: e.id, bemId: b.bemId, papel: b.papel, principal: b.principal, ordem,
+        tempoMin: comTempo ? String(b.tempoMin) : null,
+        tempoModo: comTempo ? (b.tempoModo ?? "por_ciclo") : null,
+        acompanhamento: comTempo ? b.acompanhamento : null,
+        minutosPresos: comTempo && b.acompanhamento === "parcial" ? txt(b.minutosPresos) : null,
+        juntoAnterior: ordem > 0 && Boolean(b.juntoAnterior)
+      };
+    })
+  );
   if (bens.length) await tx.insert(producaoFichaEtapaBens).values(bens);
   const apoio = f.etapas.flatMap((e) =>
     e.apoio.map((a, ordem) => ({ empresaId, id: a.id, etapaId: e.id, ordem, senso: a.senso, tipo: a.tipo ?? null, escopo: a.escopo, tempoMin: String(a.tempoMin), tempoModo: a.tempoModo }))

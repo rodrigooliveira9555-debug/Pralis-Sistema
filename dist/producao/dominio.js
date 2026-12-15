@@ -175,11 +175,19 @@
       const recursos = (e.recursos || []).filter((r) => naFaixa(r, qtd)).map((r) => {
         const bem = r.patrimonioId ? patrimonio(r.patrimonioId) : null;
         // C15 (Bloco C): a capacidade gravada na etapa (deste produto) vale antes do ciclo do equipamento.
-        const n = lotes(r.capacidade || capacidadeDoBem(bem, ctx), { kg, quantidade: qtd });
+        // P-97, entrega 4: o tempo independente do pedido conta uma vez (porCiclo false).
+        const n = r.porCiclo === false ? 1 : lotes(r.capacidade || capacidadeDoBem(bem, ctx), { kg, quantidade: qtd });
         const tempo = arred((Number(r.tempoMin) || 0) * n, 2);
         return { ...r, bem, lotes: n, tempo, tempoEquipe: tempoEfetivo(tempo, r.acompanhamento) };
       });
-      const tempo = arred(recursos.reduce((s, r) => s + r.tempo, 0), 2);
+      // P-97, entrega 4: o recurso "junto" roda com o anterior: a etapa conta o maior de cada grupo e soma os grupos (a equipe soma tudo).
+      let grupo = 0;
+      const tempo = arred(recursos.reduce((s, r, i) => {
+        if (i > 0 && r.junto) { grupo = Math.max(grupo, r.tempo); return s; }
+        const total = s + grupo;
+        grupo = r.tempo;
+        return total;
+      }, 0) + grupo, 2);
       const tempoEquipe = arred(recursos.reduce((s, r) => s + r.tempoEquipe, 0), 2);
       return { ...e, numero: i + 1, ingredientes, kg, recursos, tempo, tempoEquipe, lotes: recursos.reduce((m, r) => Math.max(m, r.lotes), 1) };
     });

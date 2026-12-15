@@ -589,6 +589,13 @@
       "when": 1797350449843,
       "tag": "0085_ficha_5s",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1797354839962,
+      "tag": "0086_tempo_por_bem",
+      "breakpoints": true
     }
   ]
 }

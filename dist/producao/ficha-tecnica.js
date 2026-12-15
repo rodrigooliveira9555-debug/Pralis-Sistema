@@ -39,6 +39,7 @@ var fichaTecnica = (() => {
     COMPONENTE_RECHEIO: () => COMPONENTE_RECHEIO,
     ESCOPOS_APOIO: () => ESCOPOS_APOIO,
     MODOS_TEMPO_5S: () => MODOS_TEMPO_5S,
+    MODOS_TEMPO_BEM: () => MODOS_TEMPO_BEM,
     NIVEIS_ETAPA: () => NIVEIS_ETAPA,
     NOMES_ACOMPANHAMENTO: () => NOMES_ACOMPANHAMENTO,
     NOMES_ESCOPO_5S: () => NOMES_ESCOPO_5S,
@@ -48,6 +49,7 @@ var fichaTecnica = (() => {
     SENSOS_5S: () => SENSOS_5S,
     UNIDADES_CAPACIDADE: () => UNIDADES_CAPACIDADE,
     acompanhamentoDeAntes: () => acompanhamentoDeAntes,
+    bensComTempo: () => bensComTempo,
     cicloDeBases: () => cicloDeBases,
     comMarcas: () => comMarcas,
     etapaVazia: () => etapaVazia,
@@ -62,6 +64,7 @@ var fichaTecnica = (() => {
     perdaDeCoccao: () => perdaDeCoccao,
     pesoBruto: () => pesoBruto,
     sincronizarAutomaticas: () => sincronizarAutomaticas,
+    usosDaEtapa: () => usosDaEtapa,
     validarFichaTecnica: () => validarFichaTecnica
   });
 
@@ -214,6 +217,8 @@ var fichaTecnica = (() => {
   var UNIDADES_CAPACIDADE = ["KG", "LT", "UN", "UTS"];
   var AUTOMATICAS = ["pre_pesagem", "separar_bases"];
   var PROCESSO_DA_AUTOMATICA = { pre_pesagem: "proc-pre-pesar", separar_bases: "proc-separar-bases" };
+  var MODOS_TEMPO_BEM = ["por_ciclo", "independente"];
+  var bensComTempo = (e) => e.bens.filter((b) => b.tempoMin != null && b.acompanhamento != null);
   function itensPorTipo(estrutura, produto) {
     const bases = estrutura.filter((x) => produto(x.produtoId)?.base);
     const insumos = estrutura.filter((x) => !produto(x.produtoId)?.base && x.componenteId !== COMPONENTE_EMBALAGEM);
@@ -390,6 +395,14 @@ var fichaTecnica = (() => {
           const nome = ctx.catalogo.find((p) => p.id === e.processoId)?.nome ?? "";
           return n + "o equipamento escolhido não faz " + nome.toLowerCase() + " (Patrimônio › Quais processos este equipamento faz?).";
         }
+        if (b.tempoMin != null) {
+          if (!naoNegativo(b.tempoMin)) return n + "o tempo de um equipamento não pode ser negativo.";
+          if (!b.acompanhamento || !b.tempoModo) return n + "diga o acompanhamento e se o tempo é por ciclo ou independente.";
+          if (b.acompanhamento === "parcial") {
+            if (b.minutosPresos == null || !naoNegativo(b.minutosPresos)) return n + "no acompanhamento parcial, informe quanto tempo a pessoa fica presa.";
+            if (b.minutosPresos > b.tempoMin) return n + "o tempo preso não pode passar do tempo do equipamento.";
+          }
+        }
       }
       if (e.gargalo) gargalos++;
       for (const [k, a] of e.apoio.entries()) {
@@ -519,8 +532,26 @@ var fichaTecnica = (() => {
   var PARTE_DO_COMPONENTE = { [COMPONENTE_MASSA]: "massa", [COMPONENTE_RECHEIO]: "recheio", [COMPONENTE_COBERTURA]: "cobertura", [COMPONENTE_INGREDIENTE]: "ingrediente" };
   function fracaoPresa(e) {
     if (e.acompanhamento === "com") return 1;
-    if (e.acompanhamento === "sem") return 0;
-    return e.tempoMin > 0 && e.minutosPresos != null ? Math.min(1, e.minutosPresos / e.tempoMin) : 0;
+    if (e.acompanhamento === "sem" || !e.acompanhamento) return 0;
+    return Number(e.tempoMin) > 0 && e.minutosPresos != null ? Math.min(1, e.minutosPresos / Number(e.tempoMin)) : 0;
+  }
+  function usosDaEtapa(e, ciclos) {
+    const comTempo = bensComTempo(e);
+    const usos = comTempo.length ? comTempo.map((b) => {
+      const minutos = Number(b.tempoMin) * (b.tempoModo === "independente" ? 1 : Math.max(1, ciclos));
+      return { bemId: b.bemId, juntoAnterior: Boolean(b.juntoAnterior), acompanhamento: b.acompanhamento, minutos, presaMin: minutos * fracaoPresa(b) };
+    }) : [{ bemId: null, juntoAnterior: false, acompanhamento: e.acompanhamento, minutos: e.tempoMin * Math.max(1, ciclos), presaMin: e.tempoMin * Math.max(1, ciclos) * fracaoPresa(e) }];
+    let producaoMin = 0;
+    let grupo = 0;
+    usos.forEach((u, i) => {
+      if (i > 0 && u.juntoAnterior) grupo = Math.max(grupo, u.minutos);
+      else {
+        producaoMin += grupo;
+        grupo = u.minutos;
+      }
+    });
+    producaoMin += grupo;
+    return { usos, producaoMin, presaMin: usos.reduce((s, u) => s + u.presaMin, 0) };
   }
   var capacidadeDoMotor = (e) => e.capacidadeMax != null && e.capacidadeMax > 0 && (e.capacidadeUnidade === "KG" || e.capacidadeUnidade === "UN") ? { valor: e.capacidadeMax, unidade: e.capacidadeUnidade } : null;
   function fichaParaMotor(ficha, extras = {}) {
@@ -558,7 +589,20 @@ var fichaTecnica = (() => {
           automatica: e.automatica,
           ingredientes: f.estrutura.filter((x) => dono.get(x.id) === e.id).map((x) => ({ produtoId: x.produtoId, quantidade: x.quantidade, unidade: x.unidade, componenteId: x.componenteId })),
           recursos: [
-            { patrimonioId: principal ? principal.bemId : "", tempoMin: e.tempoMin, acompanhamento: fracaoPresa(e), ...pessoa, principal: e.gargalo, faixaDe: null, faixaAte: null, capacidade: capacidadeDoMotor(e) },
+            // P-97, entrega 4: um recurso por bem com tempo (por ciclo repete como a etapa; independente conta uma vez; "junto" roda com o
+            // anterior); sem bem com tempo, a etapa vira um recurso (o equipamento principal, ou só mão de obra), como antes.
+            ...bensComTempo(e).length ? bensComTempo(e).map((b, i) => ({
+              patrimonioId: b.bemId,
+              tempoMin: Number(b.tempoMin),
+              acompanhamento: fracaoPresa(b),
+              ...pessoa,
+              principal: e.gargalo && b.bemId === principal?.bemId,
+              faixaDe: null,
+              faixaAte: null,
+              capacidade: b.tempoModo === "independente" ? null : capacidadeDoMotor(e),
+              porCiclo: b.tempoModo !== "independente",
+              junto: i > 0 && Boolean(b.juntoAnterior)
+            })) : [{ patrimonioId: principal ? principal.bemId : "", tempoMin: e.tempoMin, acompanhamento: fracaoPresa(e), ...pessoa, principal: e.gargalo, faixaDe: null, faixaAte: null, capacidade: capacidadeDoMotor(e) }],
             // P-97, entrega 3: o 5S por ciclo repete como a etapa (a mesma capacidade dá os mesmos lotes no motor); o fixo conta uma vez.
             ...e.apoio.map((a) => ({
               patrimonioId: "",
