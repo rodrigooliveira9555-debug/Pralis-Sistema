@@ -170,6 +170,8 @@ export type Custo = {
   quantidade: number; ingredientes: number; maoDeObra: number; energia: number; total: number; unitario: number; faltas: string[];
   /** A ficha discriminada (chamada de 13/12/2026): o valor de cada linha da estrutura na quantidade (null = sem custo ou sem conversão). */
   itens: { itemId: string; valor: number | null }[];
+  /** P-97, entrega 5: o custo e os tempos de cada etapa (o resumo da ficha abre por etapa). */
+  etapas: { etapaId: string; ciclos: number; producaoMin: number; pessoaMin: number; apoioMin: number; ingredientes: number; maoDeObra: number; energia: number; total: number }[];
 };
 
 /** Custo da ficha para a quantidade (padrão: o que ela rende). `pilha` evita voltar a uma ficha já em conta (a base em ciclo não salva). */
@@ -181,7 +183,9 @@ export function custoDaFichaTecnica(f: Ficha, ctx: ContextoContas, quantidade: n
   let energia = 0;
   const porItem = new Map<string, number | null>();
   const proximo = new Set([...pilha, f.produtoId]);
+  const porEtapa: Custo["etapas"] = [];
   for (const et of plano.etapas) {
+    const acumulado = { ingredientes, maoDeObra, energia };
     for (const x of et.itens) {
       const p = ctx.produto(x.produtoId);
       const q = naUnidadeDoEstoque(x.quantidadeEscalada, x.unidade, p);
@@ -228,9 +232,21 @@ export function custoDaFichaTecnica(f: Ficha, ctx: ContextoContas, quantidade: n
       if (preco == null) faltas.add(bem.energia === "gas" ? "preço do gás" : "preço do kWh");
       else energia += (c.minutos / 60) * (Number(bem.consumoHora) || 0) * preco;
     }
+    const daEtapa = { ingredientes: ingredientes - acumulado.ingredientes, maoDeObra: maoDeObra - acumulado.maoDeObra, energia: energia - acumulado.energia };
+    porEtapa.push({
+      etapaId: et.etapa.id,
+      ciclos: et.ciclos,
+      producaoMin: et.producaoMin,
+      pessoaMin: et.pessoaMin,
+      apoioMin: et.apoioMin,
+      ingredientes: centavos(daEtapa.ingredientes),
+      maoDeObra: centavos(daEtapa.maoDeObra),
+      energia: centavos(daEtapa.energia),
+      total: centavos(daEtapa.ingredientes + daEtapa.maoDeObra + daEtapa.energia)
+    });
   }
   const total = centavos(ingredientes + maoDeObra + energia);
-  return { quantidade, ingredientes: centavos(ingredientes), maoDeObra: centavos(maoDeObra), energia: centavos(energia), total, unitario: quantidade > 0 ? centavos(total / quantidade) : 0, faltas: [...faltas], itens: f.estrutura.map((x) => { const v = porItem.get(x.id); return { itemId: x.id, valor: v == null ? null : centavos(v) }; }) };
+  return { quantidade, ingredientes: centavos(ingredientes), maoDeObra: centavos(maoDeObra), energia: centavos(energia), total, unitario: quantidade > 0 ? centavos(total / quantidade) : 0, faltas: [...faltas], etapas: porEtapa, itens: f.estrutura.map((x) => { const v = porItem.get(x.id); return { itemId: x.id, valor: v == null ? null : centavos(v) }; }) };
 }
 
 /** Gramas de uma unidade de pedido: o peso final ÷ o que rende; sem o peso final, o peso por unidade. */
