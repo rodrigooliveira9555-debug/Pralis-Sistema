@@ -35,8 +35,8 @@
   <tr><td>2</td><td>TBCA (preparada, sem dados até a autorização da USP)</td><td><span class="selo no-ar">No ar</span></td><td>PR #328 · migration 0084</td></tr>
   <tr><td>3</td><td>5S em cada etapa (UOHPD)</td><td><span class="selo no-ar">No ar</span></td><td>PR #329 · migration 0085</td></tr>
   <tr><td>4</td><td>Tempo e acompanhamento por equipamento</td><td><span class="selo no-ar">No ar</span></td><td>PR #331 · migration 0086</td></tr>
-  <tr><td>5</td><td>Layout da ficha (etapas que abrem e fecham, resumo no alto, ícones)</td><td><span class="selo no-ar">No ar</span></td><td>PR #332 · sem migration</td></tr>
-  <tr><td>6</td><td>Lista de pedidos da produção</td><td><span class="selo falta">A fazer</span></td><td>espera a proposta (P-97, pergunta 8)</td></tr>
+  <tr><td>5</td><td>Layout da ficha (etapas que abrem e fecham, resumo no alto, ícones)</td><td><span class="selo no-ar">No ar</span></td><td>PR #332 e #334 · sem migration</td></tr>
+  <tr><td>6</td><td>Pedidos da produção: a tela passa para React, com os dados em tabelas</td><td><span class="selo pronta">Em andamento</span></td><td>plano e SQL antes de começar</td></tr>
   <tr><td>7</td><td>Relatórios por dia e por profissional</td><td><span class="selo falta">A fazer</span></td><td>—</td></tr>
   <tr><td>8</td><td>Refino final</td><td><span class="selo falta">A fazer</span></td><td>—</td></tr>
 </table>
@@ -128,13 +128,13 @@
   <li><b>Máscara de tempo:</b> os campos aceitam "90" ou "1:30" e mostram "= 1 h 30 min".</li>
   <li><b>A ficha discriminada</b> mostra o custo de cada ingrediente dentro de cada etapa.</li>
 </ul>
-<p class="nota">Conferido no ar: custos e tempos das 3 fichas iguais a antes (pizza R$ 71,14, bolo R$ 77,78, pão de sal R$ 51,96). Na conferência, a soma da tabela por etapa dava 1 a 2 centavos a mais que o total, por arredondar cada etapa sozinha; foi corrigido para fechar no centavo (PR seguinte).</p>
+<p class="nota">Conferido no ar: custos e tempos das 3 fichas iguais a antes (pizza R$ 71,14, bolo R$ 77,78, pão de sal R$ 51,96). Na conferência, a soma da tabela por etapa dava 1 a 2 centavos a mais que o total, por arredondar cada etapa sozinha; foi corrigido para fechar no centavo (PR #334, no ar e conferido: 71,14 · 77,78 · 51,96 nas etapas e no total).</p>
 </div>
 
 <div class="secao">
 <h2>O que vem depois</h2>
 <ul>
-  <li><b>6. Lista de pedidos da produção:</b> antes de começar, comparar com a tela "MER - Pedidos de Produção" de hoje e trazer uma proposta.</li>
+  <li><b>6. Pedidos da produção:</b> o "como o produto é pedido" (Como se pede, no cadastro) e a lista (MER - Pedidos de Produção) já existiam. O Zé decidiu passar a tela para React com o mesmo funcionamento, junto com a Agenda de Produção e o Abastecimento. Os agendamentos, pedidos e ordens saem do documento do site para tabelas no servidor. Em produção ainda não há nenhum, então nada se perde.</li>
   <li><b>7. Relatórios por dia e por profissional:</b> o que cada um produziu, o tempo gasto e a estimativa de tempo e de consumo pelos pedidos.</li>
   <li><b>8. Refino final.</b></li>
 </ul>
