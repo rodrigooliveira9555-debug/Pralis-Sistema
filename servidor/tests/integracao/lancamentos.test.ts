@@ -280,4 +280,24 @@ describe("lançamentos: credor Colaborador", () => {
     expect((await editar({ credor: null })).statusCode).toBe(200);
     expect(await ler()).toMatchObject({ credorTipo: null, credorId: null, credorNome: null });
   });
+
+  it("cadastro cancelado depois: a despesa dele continua editável, mas ninguém troca PARA ele; outra empresa não acha pelo filtro", async () => {
+    const admin = await empresaPronta();
+    const outra = await empresaPronta();
+    await colaborador(admin.empresaId, "col-g", "Pessoa Fictícia G");
+    await colaborador(admin.empresaId, "col-h", "Pessoa Fictícia H", "cancelado");
+    const id = (await lancar(admin.cookie, "despesas", { ...base(), credor: { tipo: "colaborador", id: "col-g" } })).json().data.id;
+    const { pool } = await import("../../api/src/banco/conexao.ts");
+    await pool.query(`UPDATE colaboradores SET situacao = 'cancelado' WHERE empresa_id = $1 AND id = 'col-g'`, [admin.empresaId]);
+    const editar = (credorId: string) =>
+      app.inject({
+        method: "PUT",
+        url: `/api/lancamentos/item/${id}`,
+        headers: comSessao(admin.cookie),
+        payload: { ...base(), observacao: "Vale", credor: { tipo: "colaborador", id: credorId } }
+      });
+    expect((await editar("col-g")).statusCode).toBe(200);
+    expect((await editar("col-h")).json().code).toBe("CREDOR_DESCONHECIDO");
+    expect((await doColaborador(outra.cookie, "col-g")).json().data).toMatchObject({ total: 0 });
+  });
 });

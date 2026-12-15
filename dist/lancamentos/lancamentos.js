@@ -142,7 +142,7 @@
     U.dialogo({
       titulo: (criando ? 'Nova ' : 'Editar ') + C.singular, subtitulo: C.caminho + (lanc && lanc.recorrenciaOrdem ? ' · ocorrência ' + lanc.recorrenciaOrdem + ' da série' : ''),
       largo: true, padrao: true, classe: 'compras-form-padrao lancamento-tela', cor: corDe(cat), corTexto: C.corTexto, rotuloSalvar: 'Salvar',
-      aoFechar: () => { if (reabrir) abrirFormulario(cat, null); },
+      aoFechar: () => { if (reabrir) abrirFormulario(cat, null, opcoes); }, // "Salvar e criar": a próxima nasce com o mesmo credor pronto (Despesas Colaboradores)
       montar: (form, dlg) => {
         // As linhas que entram depois (data do pagamento, itens, recorrência) pedem a repintura do nome dentro do campo (U.rotuloNoCampo ouve o formulário).
         const repintar = () => form.dispatchEvent(new Event('focusout'));
