@@ -359,6 +359,8 @@
     fechar: '<path d="M6 6l12 12M18 6 6 18"/>',
     baixo: '<path d="m5 9 7 7 7-7"/>',
     lixeira: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+    texto: '<path d="M5 6h14M5 10h14M5 14h9M5 18h6"/>',
+    local: '<path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11Z"/><circle cx="12" cy="10" r="2.2"/>',
     mais: '<path d="M12 5v14M5 12h14"/>',
     camera: '<path d="M3 7h12v10H3zM15 11l6-3v8l-6-3"/><circle cx="9" cy="12" r="1.6"/>',
     documento: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>',
@@ -518,7 +520,7 @@
     let gravador = null; let relogio = null; let opcaoAudio = null;
     const tempo = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
     async function gravarNaOpcao() {
-      const nome = opcaoAudio.querySelector('.compras-hier-texto > b');
+      const nome = opcaoAudio.querySelector('.acao-texto');
       if (gravador && gravador.gravando()) {
         clearInterval(relogio); const r = await gravador.parar();
         opcaoAudio.classList.remove('gravando'); opcaoAudio.setAttribute('aria-pressed', 'false'); nome.textContent = 'Áudio';
@@ -529,18 +531,22 @@
       if (!gravador || !gravador.suporta) { U.avisar('Gravação de áudio indisponível neste navegador.'); return; }
       try { await gravador.iniciar(); } catch (e) { U.avisar('Não foi possível acessar o microfone. Verifique a permissão do navegador.'); return; }
       opcaoAudio.classList.add('gravando'); opcaoAudio.setAttribute('aria-pressed', 'true');
-      const contar = () => { nome.textContent = 'Gravando ' + tempo(gravador.segundos()) + ' · toque para parar'; }; contar(); relogio = setInterval(contar, 500);
+      const contar = () => { nome.textContent = 'Gravando ' + tempo(gravador.segundos()); }; contar(); relogio = setInterval(contar, 500);
     }
     const ONDAS = '<span class="anexo-ondas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';
     const DOCUMENTOS = '.pdf,.doc,.docx,.xls,.xlsx,.ods,.odt,.csv,.txt,application/pdf';
 
-    // Vista do menu: as opções. No padrão (Rodrigo, 15/12/2026), quatro: Documento, Foto, Vídeo e Áudio (no celular, Foto e Vídeo oferecem a câmera
-    // ou a galeria). No desenho antigo, as seis de antes.
+    // Vista do menu: as opções. No padrão (Rodrigo, 15/12/2026), sete: Foto (câmera), Imagem (galeria), Vídeo, Áudio (grava direto), Documento, Texto
+    // e Localização. Texto e Localização ainda são só o desenho: avisam e não anexam nada. No desenho antigo, as seis de antes.
+    const soDesenho = (nome) => () => U.avisar(nome + ': ainda é só o desenho, nada é anexado.');
     const OPCOES = noPadrao ? [
-      ['documento', 'Documento', () => escolher(DOCUMENTOS, 'documento')],
-      ['imagem', 'Foto', () => escolher('image/*', 'imagem')],
+      ['foto', 'Foto', () => escolher('image/*', 'imagem', true)],
+      ['imagem', 'Imagem', () => escolher('image/*', 'imagem')],
       ['video', 'Vídeo', () => escolher('video/*', 'video')],
       ['mic', 'Áudio', () => gravarNaOpcao(), true],
+      ['documento', 'Documento', () => escolher(DOCUMENTOS, 'documento')],
+      ['texto', 'Texto', soDesenho('Texto')],
+      ['local', 'Localização', soDesenho('Localização')],
     ].filter(([icone]) => !so || so.includes(icone)) : [
       ['mic', 'Gravar áudio', () => { vista('audio'); }, true],
       ['camera', 'Gravar vídeo', () => escolher('video/*', 'video', true)],
@@ -551,9 +557,11 @@
     ].filter(([icone]) => !so || so.includes(icone));
     const opcao = ([icone, titulo, acao, ficaAberto]) => {
       const aoToque = () => { if (!ficaAberto) abrirPainel(false); acao(); };
-      // No padrão, a linha da folha é a peça única das listas de escolha (U.itemDeEscolha), aqui como botão de ação (sem marca).
+      // No padrão (Rodrigo, 15/12/2026): no celular, o ícone redondo com o nome embaixo; na tela maior, a pílula do Foto (círculo à esquerda e o nome).
       if (noPadrao) {
-        const b = U.itemDeEscolha({ nome: titulo, html: U.svg(ICONE[icone]) + (icone === 'mic' ? ONDAS : ''), aoEscolher: aoToque }); b.removeAttribute('role'); b.removeAttribute('aria-checked');
+        const b = el('button', 'anexo-opcao'); b.type = 'button'; b.onclick = aoToque;
+        const c = el('span', 'anexo-icone'); c.setAttribute('aria-hidden', 'true'); c.innerHTML = U.svg(ICONE[icone]) + (icone === 'mic' ? ONDAS : '');
+        b.append(c, el('span', 'acao-texto', titulo));
         if (icone === 'mic') { opcaoAudio = b; b.classList.add('anexo-opcao-audio'); b.setAttribute('aria-pressed', 'false'); }
         return b;
       }
@@ -563,7 +571,7 @@
       b.onclick = aoToque;
       return b;
     };
-    if (noPadrao) { const itens = el('div', 'compras-escolha-itens lancamento-acoes'); itens.append(...OPCOES.map(opcao)); vistaMenu.append(itens); }
+    if (noPadrao) { const itens = el('div', 'lancamento-acoes anexo-opcoes'); itens.append(...OPCOES.map(opcao)); vistaMenu.append(itens); }
     else vistaMenu.append(el('p', 'transferencia-folha-titulo', 'Anexar'), quadro(...OPCOES.map(opcao)));
 
     // Vista do gravador: voltar, o gravador do sistema e o botão que põe a gravação na lista.

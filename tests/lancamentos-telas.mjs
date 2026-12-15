@@ -113,7 +113,7 @@ try {
       if (nome === 'transferencia') { // as outras formas de anexar continuam, na folha de baixo
         await d.locator('.lancamento-anexar .lancamento-linha-acao').click(); await p.waitForTimeout(600);
         const outros = await p.evaluate(() => { const f = document.querySelector('dialog[open] .lancamento-anexar .compras-folha:not([hidden]) > .compras-folha-caixa'); if (!f) return null; const b = f.getBoundingClientRect(); return { fixa: getComputedStyle(f.parentElement).position, largura: b.width, tela: innerWidth, pe: innerHeight - b.bottom, alto: b.height / innerHeight, opcoes: f.querySelectorAll('.lancamento-acoes > *').length }; });
-        confere(onde, '"Outros anexos" abre na folha que sobe de baixo (largura da tela, no pé, até 3/4), com as 4 opções (Documento, Foto, Vídeo, Áudio)', !!outros && outros.fixa === 'fixed' && perto(outros.largura, outros.tela, 1) && perto(outros.pe, 0, 1) && outros.alto <= 0.76 && outros.opcoes === 4, outros);
+        confere(onde, '"Outros anexos" abre na folha que sobe de baixo (largura da tela, no pé, até 3/4), com as 7 opções (Foto, Imagem, Vídeo, Áudio, Documento, Texto, Localização)', !!outros && outros.fixa === 'fixed' && perto(outros.largura, outros.tela, 1) && perto(outros.pe, 0, 1) && outros.alto <= 0.76 && outros.opcoes === 7, outros);
         await d.locator('.lancamento-anexar .compras-folha-botao.fechar').first().click(); await p.waitForTimeout(300);
       }
       // E: a data abre na folha que sobe de baixo, com o campo de digitar

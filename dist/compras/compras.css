@@ -2468,7 +2468,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 
 /* Áudio na folha de Outros anexos (Rodrigo, 15/12/2026): gravando, o microfone dá lugar às ondas da voz, que mexem como cordas vocais. */
 .anexo-opcao-audio .anexo-ondas { display: none; }
-.anexo-opcao-audio.gravando .compras-hier-icone > svg { display: none; }
+.anexo-opcao-audio.gravando .anexo-icone > svg { display: none; }
 .anexo-opcao-audio.gravando .anexo-ondas { display: flex; align-items: center; justify-content: center; gap: 2px; width: 18px; height: 18px; }
 .anexo-ondas > i { flex: 0 0 2px; height: 100%; border-radius: 1px; background: currentColor; transform: scaleY(0.35); animation: anexo-voz 0.9s ease-in-out infinite; }
 .anexo-ondas > i:nth-child(2) { animation-delay: -0.6s; }
@@ -2510,3 +2510,21 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 /* Lista comum (select) na linha: o Selecione nunca corta; o nome quebra de linha se não couber (320 px). */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.single-field-block > select:not(#nao-existe):not(#nao-existe-2) { flex: 0 1 136px; min-width: 120px; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.single-field-block > .compras-rotulo:not(#nao-existe) { flex: 1 1 0; min-width: 0; white-space: normal; }
+
+/* Outros anexos (Rodrigo, 15/12/2026). Celular: ícone redondo de 48 na cor do menu com o nome embaixo, em grade. Tela maior (561+): a pílula do Foto,
+   36 de altura, círculo de 36 à esquerda e o nome no meio, na largura dos botões do rodapé (--acao-largura). */
+.compras-folha-caixa .anexo-opcoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 12px; padding: 12px 0; }
+.anexo-opcao { display: grid; justify-items: center; align-content: start; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: var(--layout-ink, #27272a); font: 500 12px/16px var(--ui-font); text-align: center; cursor: pointer; }
+.anexo-opcao > .anexo-icone { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--menu-accent, #7c3aed); color: var(--texto-vazado, #fff); }
+.anexo-opcao > .anexo-icone > svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.anexo-opcao > .acao-texto { max-width: 100%; overflow-wrap: anywhere; }
+.anexo-opcao:focus-visible { outline: 2px solid var(--menu-accent, #7c3aed); outline-offset: 4px; border-radius: 12px; }
+.anexo-opcao.gravando > .anexo-icone { background: var(--cor-da-origem, #eab308); }
+@media (min-width: 561px) {
+  .compras-folha-caixa .anexo-opcoes { display: flex; flex-wrap: wrap; gap: var(--acao-vao, 10px); }
+  .anexo-opcao { display: inline-flex; align-items: center; gap: 0; width: var(--acao-largura, 162px); height: 36px; border-radius: 999px; background: color-mix(in srgb, var(--muted, #8e8e93) 18%, transparent); font: 500 15px/20px var(--ui-font); }
+  .anexo-opcao > .anexo-icone { flex: none; width: 36px; height: 36px; box-shadow: 0 0 0 2px var(--theme-card, #fff); }
+  .anexo-opcao > .anexo-icone > svg { width: 18px; height: 18px; }
+  .anexo-opcao > .acao-texto { flex: 1 1 auto; min-width: 0; padding: 0 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .anexo-opcao:hover { background: color-mix(in srgb, var(--menu-accent, #7c3aed) 22%, transparent); }
+}
