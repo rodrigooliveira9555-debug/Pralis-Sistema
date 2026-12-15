@@ -72,9 +72,10 @@
   const contas = ['Caixa 1', 'Cofre', 'Banco Exemplo', 'Conta Digital Exemplo'].map((nome) => ({ id: nome, nome, detalhe: 'Conta ativa', sigla: 'CNT' }));
 
   /* 1. Lançamento financeiro */
-  /* Anexar documentos (Rodrigo, 15/12/2026): primeiro a forma de pagamento (À vista / A prazo); depois "Anexar nota" e "Anexar pagamento", cada um com o
-     redondo da câmera. Com a foto tirada, aparece na ponta a seta que abre e recolhe a miniatura do anexo. A prazo, a foto do pagamento (boleto) é lida
-     pela IA, que preenche fornecedor, vencimento e o código (de barras, Pix ou do boleto); a leitura ainda não está ligada, então os campos ficam vazios. */
+  /* Anexar documentos (Rodrigo, 15/12/2026): primeiro "Anexar nota" — a IA lê a foto e traz o fornecedor, o tipo da nota (nota fiscal, série única ou
+     nota branca), a data da emissão e o número (nota branca não tem número, então a linha some). Depois a forma de pagamento (À vista / A prazo) e
+     "Anexar pagamento"; a prazo, a foto do pagamento traz o vencimento e o código (Pix ou código de barras). Cada anexo tem o redondo da câmera e,
+     com a foto tirada, a seta que abre e recolhe a miniatura. A leitura ainda não está ligada: os campos ficam vazios para preencher. */
   function documentos(P, repintar) {
     const ICONE = T().pecas.ICONE; let prazo = false;
     const forma = P.barra('Forma de pagamento', [['vista', 'À vista'], ['prazo', 'A prazo']], '', (v) => { prazo = v === 'prazo'; pintar(); }, undefined, true);
@@ -95,14 +96,23 @@
       desenhar(); return peca;
     }
     const nota = comFoto('Anexar nota'); const pagamento = comFoto('Anexar pagamento');
-    const fornecedor = entrada('text', '', { placeholder: 'Lido da foto' }); const venc = P.data('Vencimento');
-    const tipoCodigo = P.barra('Tipo do código', [['barras', 'Barras'], ['pix', 'Pix'], ['boleto', 'Boleto']], '', null, undefined, true);
+    const avisoDe = (texto) => { const a = el('div', 'lancamento-linha-nota'); a.append(el('p', null, texto)); return a; };
+    // Da nota: fornecedor, tipo, emissão e número (só quando não é nota branca).
+    let notaBranca = false;
+    const fornecedor = entrada('text', '', { placeholder: 'Lido da foto' });
+    const tipoNota = P.barra('Tipo da nota', [['fiscal', 'Fiscal'], ['serie-unica', 'S. única'], ['branca', 'Branca']], '', (v) => { notaBranca = v === 'branca'; pintar(); }, undefined, true);
+    const emissao = P.data('Data da emissão');
+    const numeroNota = entrada('text', '', { placeholder: 'Lido da foto', inputMode: 'numeric', maxLength: 20 }); const linhaNumero = P.campo('Nº da nota', numeroNota);
+    const linhasNota = [avisoDe('A IA lê a foto da nota e preenche estes campos.'), P.campo('Fornecedor', fornecedor), tipoNota.no, emissao.no];
+    // Do pagamento, a prazo: vencimento e o código, Pix ou código de barras.
+    const venc = P.data('Vencimento');
+    const tipoCodigo = P.barra('Tipo do código', [['pix', 'Pix'], ['barras', 'Código de barras']], '', null, undefined, true);
     const codigo = entrada('text', '', { placeholder: 'Lido da foto', inputMode: 'numeric' });
-    const aviso = el('div', 'lancamento-linha-nota'); aviso.append(el('p', null, 'A prazo, a IA lê a foto do pagamento e preenche estes campos.'));
-    const linhasPrazo = [aviso, P.campo('Fornecedor', fornecedor), venc.no, tipoCodigo.no, P.campo('Código', codigo)];
+    const linhasPrazo = [avisoDe('A prazo, a IA lê a foto do pagamento e preenche estes campos.'), venc.no, tipoCodigo.no, P.campo('Código', codigo)];
     const quadro = P.quadro('Anexar documentos');
     function pintar() {
-      P.repor(quadro, forma.no, nota.no, ...(nota.aberto && nota.arquivo ? [nota.previa] : []), pagamento.no, ...(pagamento.aberto && pagamento.arquivo ? [pagamento.previa] : []), ...(prazo ? linhasPrazo : []));
+      P.repor(quadro, nota.no, ...(nota.aberto && nota.arquivo ? [nota.previa] : []), ...linhasNota, ...(notaBranca ? [] : [linhaNumero]),
+        forma.no, pagamento.no, ...(pagamento.aberto && pagamento.arquivo ? [pagamento.previa] : []), ...(prazo ? linhasPrazo : []));
       U.iconarLinhas(quadro); repintar();
     }
     pintar(); return quadro;
