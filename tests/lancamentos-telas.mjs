@@ -85,15 +85,15 @@ try {
       confere(onde, 'rodapé padrão (standard-form-action)', m.rodape);
       confere(onde, 'sem <style> em linha', m.semEstilo === 0, m.semEstilo);
 
-      // D: Anexar em primeiro; a primeira linha tem o clipe, a palavra Anexar e, na ponta da MESMA linha, o Foto (108 = 3 x 36) a 12 da lateral (Rodrigo, 15/12/2026)
+      // D: Anexar em primeiro; a primeira linha tem o clipe, "Anexar foto" e, na ponta da MESMA linha, o botão redondo da câmera (36) a 12 da lateral (Rodrigo, 15/12/2026)
       if (nome === 'retirada') confere(onde, 'Retirada continua sem anexos', !m.quadros.some((f) => f.nome === 'Anexar'));
       else {
         confere(onde, '"Anexar" é o primeiro quadro', m.quadros[0].nome === 'Anexar', m.quadros.map((f) => f.nome));
         const foto = await d.evaluate((dlg) => { const b = dlg.querySelector('.lancamento-anexar .lancamento-foto'); const l = dlg.querySelector('.lancamento-anexar-linha'); const f = dlg.querySelector('.lancamento-anexar'); const prox = [...f.children].filter((x) => x.classList.contains('compras-campo'))[1]; const rb = b.getBoundingClientRect(); const rl = l.getBoundingClientRect(); const rf = f.getBoundingClientRect(); const ic = b.querySelector('svg').getBoundingClientRect(); return { rodape: (dlg.querySelector('.compras-dialog-acoes button[type=submit]') || b).getBoundingClientRect().width, lw: rl.width, w: rb.width, h: rb.height, esquerda: rb.left - rl.left, cima: rb.top - rl.top, fundo: rl.bottom - rb.bottom, linha: rl.height, primeira: f.querySelector(':scope > .compras-campo') === l, rotulo: l.querySelector('.compras-rotulo').textContent, fioDaLinha: getComputedStyle(l, '::before').content, fioSeguinte: prox ? getComputedStyle(prox, '::before').left : '', classe: b.className, texto: b.textContent.trim(), tipo: b.type, icone: [ic.width, ic.height] }; });
-        // Foto (Rodrigo, 15/12/2026): a mesma largura do Cancelar / Salvar / Salvar e criar (o maior nome em passos de 18, no mínimo 108), na ponta da linha do Anexar.
-        confere(onde, 'botão Foto em pílula de 36 de altura, com a largura do rodapé (múltiplo de 18, no mínimo 108), com acao-com-circulo', foto.w >= 108 && foto.w % 18 === 0 && perto(foto.w, foto.rodape) && perto(foto.h, 36) && /\bacao-com-circulo\b/.test(foto.classe) && foto.texto === 'Foto' && foto.tipo === 'button', foto);
-        confere(onde, 'círculo da câmera com 36', perto(foto.icone[0], 36) && perto(foto.icone[1], 36), foto.icone);
-        confere(onde, 'linha "Anexar" é a primeira do quadro, com 60 (com a barra embaixo no estreito: 60 + 24 + 12)', foto.primeira && foto.rotulo === (nome === 'mercadoria' ? 'Anexar doc conferência' : 'Anexar') && perto(foto.linha, nome === 'mercadoria' && largura < 561 ? 96 : 60, 1.5), foto);
+        // Foto (Rodrigo, 15/12/2026): só o botão redondo da câmera, 36 × 36 (como o + do Anexar outros), com o ícone de 18, na ponta da linha.
+        confere(onde, 'botão da câmera redondo de 36 × 36 (compras-redondo)', perto(foto.w, 36) && perto(foto.h, 36) && /\bcompras-redondo\b/.test(foto.classe) && foto.tipo === 'button', foto);
+        confere(onde, 'ícone da câmera com 18', perto(foto.icone[0], 18) && perto(foto.icone[1], 18), foto.icone);
+        confere(onde, 'linha "Anexar" é a primeira do quadro, com 60 (com a barra embaixo no estreito: 60 + 24 + 12)', foto.primeira && foto.rotulo === (nome === 'mercadoria' ? 'Anexar doc conferência' : 'Anexar foto') && perto(foto.linha, nome === 'mercadoria' && largura < 561 ? 96 : 60, 1.5), foto);
         confere(onde, 'Foto na ponta da linha do nome, a 12 da lateral, no meio dos 60', perto(foto.lw - foto.esquerda - foto.w, 12, 1.5) && perto(foto.cima, 12, 1.5), foto);
         if (nome !== 'transferencia') confere(onde, 'fio interno começa no texto (46)', !prox_ok(foto) || foto.fioSeguinte === '46px', foto);
         const antes = await d.evaluate((dlg) => [...dlg.querySelectorAll('input:not([type=file]), textarea, select')].map((i) => (i.type === 'checkbox' || i.type === 'radio' ? String(i.checked) : i.value)).join('|'));

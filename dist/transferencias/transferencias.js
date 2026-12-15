@@ -468,8 +468,8 @@
     const resumo = el('span', 'transferencia-linha-valor');
     let abre; let ancora;
     if (noPadrao) {
-      // No padrão, a linha "Outros anexos" tem o + redondo de 36 na ponta; a folha das opções sobe de baixo.
-      const l = padrao.linhaDeAcao('Outros anexos', ICONE.mais, 'Outros anexos: abrir as opções'); abre = l.no; ancora = l.botao;
+      // No padrão, a linha "Anexar outros" tem o + redondo de 36 na ponta; a folha das opções sobe de baixo.
+      const l = padrao.linhaDeAcao('Anexar outros', ICONE.mais, 'Anexar outros: abrir as opções'); abre = l.no; ancora = l.botao;
     } else {
       // A seta diz que a linha abre outra área (um submenu); lá dentro estão os botões que ativam cada função.
       const seta = el('span', 'transferencia-seta'); seta.setAttribute('aria-hidden', 'true'); seta.innerHTML = U.svg('<path d="m9 5 7 7-7 7"/>');
@@ -612,14 +612,14 @@
    * As outras formas de anexar que a tela já tinha continuam: as linhas que a tela passar (linhas) e as opções de "Outros anexos" (so; [] = nenhuma).
    * Devolve { no, anexos, audio }.
    */
-  function quadroAnexar({ so = null, linhas = [], tela = '', rotulo = 'Anexar', naLinha = null } = {}) { // rotulo: o nome do tópico; naLinha: peça (barra de escolha) na frente do nome
+  function quadroAnexar({ so = null, linhas = [], tela = '', rotulo = 'Anexar foto', naLinha = null } = {}) { // rotulo: o nome do tópico; naLinha: peça (barra de escolha) na frente do nome
     const status = el('p', 'profiles-note lancamento-foto-aviso'); status.setAttribute('role', 'status');
     const bloco = blocoAnexos({ so, noPadrao: true, por: (l) => status.before(l), aoMudar: (lista) => { if (!lista.some((a) => a.foto)) status.textContent = ''; } });
-    const foto = el('button', 'btn acao-com-circulo acao-do-quadro lancamento-foto'); foto.type = 'button'; foto.title = 'Abrir a câmera ou escolher uma imagem';
-    foto.append(el('span', null, 'Foto')); foto.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true">' + ICONE.foto + '</svg>');
+    const foto = el('button', 'shortcut-circle compras-redondo lancamento-foto'); foto.type = 'button'; foto.title = 'Abrir a câmera ou escolher uma imagem';
+    foto.innerHTML = U.svg(ICONE.foto);
     foto.onclick = () => bloco.escolher('image/*', 'imagem', true, (arquivos) => aoAnexarFoto(arquivos, { status, tela }));
-    // Primeira linha do quadro (Rodrigo, 15/12/2026): o clipe na cor da origem, a palavra "Anexar" e, na ponta da MESMA linha, o botão Foto (pílula de
-    // 108 x 36 = 3 x 36). A segunda linha é "Outros anexos" com o + (Documento, Foto, Vídeo, Áudio): o quadro tem duas linhas.
+    // Primeira linha do quadro (Rodrigo, 15/12/2026): o clipe na cor da origem, "Anexar foto" e, na ponta da MESMA linha, só o botão redondo da câmera
+    // (36, como o +). A segunda linha é "Anexar outros" com o + (a folha das outras opções): o quadro tem duas linhas.
     const linhaAnexar = el('div', 'compras-campo lancamento-anexar-linha'); const botoes = el('div', 'lancamento-anexar-botoes'); botoes.append(foto);
     const clipe = el('span', 'compras-campo-icone'); clipe.setAttribute('aria-hidden', 'true'); clipe.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONE.clipe + '</svg>';
     linhaAnexar.append(clipe, el('span', 'compras-rotulo', rotulo), ...(naLinha ? [naLinha] : []), botoes); if (naLinha) linhaAnexar.classList.add('com-barra');

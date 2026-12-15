@@ -2515,21 +2515,25 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
    36 de altura, círculo de 36 à esquerda e o nome no meio, na largura dos botões do rodapé (--acao-largura). */
 .compras-folha-caixa .anexo-opcoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 12px; padding: 12px 0; }
 .anexo-opcao { display: grid; justify-items: center; align-content: start; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: var(--layout-ink, #27272a); font: 500 12px/16px var(--ui-font); text-align: center; cursor: pointer; }
-.anexo-opcao > .anexo-icone { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--menu-accent, #7c3aed); color: var(--texto-vazado, #fff); }
+.anexo-opcao > .anexo-icone { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: color-mix(in srgb, var(--muted, #8e8e93) 18%, transparent); color: var(--layout-ink, #606066); transition: background-color .15s, color .15s; }
+/* Cinza parado; ao passar o mouse (ou com o foco), toda a peça na cor do cabeçalho, como os botões do quadro (Rodrigo, 15/12/2026). */
+.anexo-opcao:is(:hover, :focus-visible) > .anexo-icone { background: var(--menu-accent, #7c3aed); color: #fff; }
 .anexo-opcao > .anexo-icone > svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .anexo-opcao > .acao-texto { max-width: 100%; overflow-wrap: anywhere; }
 .anexo-opcao:focus-visible { outline: 2px solid var(--menu-accent, #7c3aed); outline-offset: 4px; border-radius: 12px; }
-.anexo-opcao.gravando > .anexo-icone { background: var(--cor-da-origem, #eab308); }
+.anexo-opcao.gravando > .anexo-icone { background: var(--cor-da-origem, #eab308); color: #fff; }
 @media (min-width: 561px) {
   .compras-folha-caixa .anexo-opcoes { display: flex; flex-wrap: wrap; gap: var(--acao-vao, 10px); }
   .anexo-opcao { display: inline-flex; align-items: center; gap: 0; width: var(--acao-largura, 162px); height: 36px; border-radius: 999px; background: color-mix(in srgb, var(--muted, #8e8e93) 18%, transparent); font: 500 15px/20px var(--ui-font); }
   .anexo-opcao > .anexo-icone { flex: none; width: 36px; height: 36px; box-shadow: 0 0 0 2px var(--theme-card, #fff); }
   .anexo-opcao > .anexo-icone > svg { width: 18px; height: 18px; }
   .anexo-opcao > .acao-texto { flex: 1 1 auto; min-width: 0; padding: 0 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .anexo-opcao:hover { background: color-mix(in srgb, var(--menu-accent, #7c3aed) 22%, transparent); }
+  .anexo-opcao:is(:hover, :focus-visible) { background: var(--menu-accent, #7c3aed); color: #fff; }
 }
 
 /* Raio-x de 15/12/2026: todo botão redondo do quadro com o ícone de 18 (o + do Outros anexos tinha 16), e o calendário da data aberta na mesma
    coluna do fechado (a 12 da borda do quadro, como as outras linhas). */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset .compras-redondo:not(#nao-existe) > svg { width: 18px; height: 18px; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.campo-aberto > .compras-aniv-campo > .compras-redondo:not(#nao-existe) { margin-right: 11px; }
+/* Anexar foto (Rodrigo, 15/12/2026): só o redondo da câmera, na mesma coluna do + do Anexar outros (12 da borda de fora do quadro). */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-anexar-linha > .lancamento-anexar-botoes:has(> .compras-redondo):not(#nao-existe):not(#nao-existe-2) { margin-right: 11px; }
