@@ -101,7 +101,8 @@ export function FichaDiscriminada({
     (x.ingredienteId
       ? apoio.ingredientes?.ingredientes.find((i) => i.id === x.ingredienteId)
       : apoio.ingredientes?.ingredientes.find((i) => i.produtoIds.includes(x.produtoId))) ?? null;
-  const nomeDaLinha = (x: FT.ItemEstrutura) => (x.ingredienteId ? ingredienteDe(x)?.nome : null) ?? nomeProduto(x.produtoId);
+  const nomeDaLinha = (x: FT.ItemEstrutura) =>
+    (x.ingredienteId ? ingredienteDe(x)?.nome : null) ?? nomeProduto(x.produtoId);
   /** A marca que valeu na conta e de onde veio o custo (compra recente, compra antiga ou cadastro). */
   const sobreAMarca = (x: FT.ItemEstrutura) => {
     const m = contas?.marcas.find((y) => y.itemId === x.id);

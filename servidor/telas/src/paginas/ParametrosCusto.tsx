@@ -50,7 +50,13 @@ const dataHora = (iso: string) =>
 
 export function ParametrosCusto() {
   const [estado, setEstado] = useState<Estado>({ situacao: "carregando" });
-  const [textos, setTextos] = useState<Textos>({ horasMes: "", encargosPct: "", precoKwh: "", precoGasKg: "", janelaCompraDias: "" });
+  const [textos, setTextos] = useState<Textos>({
+    horasMes: "",
+    encargosPct: "",
+    precoKwh: "",
+    precoGasKg: "",
+    janelaCompraDias: "",
+  });
   const [avisos, setAvisos] = useState<Partial<Record<ChaveParametroCusto, string>>>({});
   const [aviso, setAviso] = useState<{ tipo: "erro" | "ok"; texto: string } | null>(null);
   const [ocupado, setOcupado] = useState(false);

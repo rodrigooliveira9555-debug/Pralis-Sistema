@@ -441,9 +441,7 @@ function Estrutura(props: {
   };
   // P-97, entrega 1: o insumo comprado entra pelo NOME COMUM (o da TACO) e a marca sai da compra recente mais barata. O produto base
   // (massa, recheio…) entra pelo próprio produto. A embalagem, que não é alimento, também pode entrar pelo produto.
-  const naoBase = new Set(
-    props.ingredientes.filter((i) => i.ativo).flatMap((i) => i.produtoIds),
-  );
+  const naoBase = new Set(props.ingredientes.filter((i) => i.ativo).flatMap((i) => i.produtoIds));
   const VALOR_ING = "ing:";
   const opcoesItem = (x: ItemEstrutura) => {
     const soBase = FT.COMPONENTES_SO_BASE.includes(x.componenteId);
@@ -458,8 +456,7 @@ function Estrutura(props: {
       .filter((p) =>
         serveDeBase(p)
           ? true
-          : !soBase &&
-            ((embalagem && !naoBase.has(p.id)) || (!x.ingredienteId && p.id === x.produtoId)),
+          : !soBase && ((embalagem && !naoBase.has(p.id)) || (!x.ingredienteId && p.id === x.produtoId)),
       )
       .map((p) => [p.id, (p.descricao || p.nome) + (serveDeBase(p) ? " (base)" : " (marca, sem nome comum)")] as const);
     return [...comuns, ...produtos].sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
@@ -516,10 +513,7 @@ function Estrutura(props: {
               />
             )}
           </Campo>
-          <Campo
-            rotulo="Item (nome comum do insumo ou produto base)"
-            dica={sobreAMarca(x) || undefined}
-          >
+          <Campo rotulo="Item (nome comum do insumo ou produto base)" dica={sobreAMarca(x) || undefined}>
             {(p) => (
               <Select
                 id={p.id}
