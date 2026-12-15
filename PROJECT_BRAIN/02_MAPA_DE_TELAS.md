@@ -115,7 +115,7 @@ Organização do Rodrigo (vídeo de 06/11/2026); detalhes no `DESIGN_SYSTEM.md`,
   do exame vem do servidor.
 - ✅ **DES - Despesas Colaboradores** (Lançamentos Colaboradores) — o cartão que estava vazio virou a lista das **despesas de cada
   colaborador por mês** (15/12/2026, P-98 item 5, dist/dp/despesas-colaboradores.js): DES - Despesas gravadas com o credor Colaborador
-  (migration 0086, P-47), total do mês, `Nova despesa` com a pessoa já escolhida e a linha abre o lançamento. Não lança nada à parte.
+  (migration 0087, P-47), total do mês, `Nova despesa` com a pessoa já escolhida e a linha abre o lançamento. Não lança nada à parte.
 - ✅ **DES - Admissão / Contratação** (Lançamentos Colaboradores) — o cartão que estava vazio virou o **checklist da admissão** (06/12/2026,
   DP 05b): 9 itens por pessoa, situação lida da tela de cada um, responsável/prazo/observação no servidor; lista "Admissões em aberto".
 - ✅ **DES - Demissão / Desligamento** (Lançamentos Colaboradores) — o cartão que estava vazio virou o **desligamento no servidor + checklist

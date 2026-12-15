@@ -60,7 +60,7 @@ const discriminacao = {
   descontoGeralValor: informado("Desconto geral").nullable().optional()
 };
 
-// Credor que o servidor grava (0086, 15/12/2026): por enquanto só o Colaborador da Despesa, pelo id do DP. O nome vem do cadastro, não da
+// Credor que o servidor grava (0087, 15/12/2026): por enquanto só o Colaborador da Despesa, pelo id do DP. O nome vem do cadastro, não da
 // tela. Fornecedor e Sócio ainda são só de tela (P-47). Na edição, sem o campo o credor gravado fica; null tira.
 export const TIPOS_CREDOR_GRAVADOS = ["colaborador"] as const;
 export type TipoCredorGravado = (typeof TIPOS_CREDOR_GRAVADOS)[number];

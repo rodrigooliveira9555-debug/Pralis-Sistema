@@ -115,7 +115,14 @@ A entrega 3 (5S) foi **feita em 15/12/2026** (migration 0085). As "tarefas de ap
 
 O botão "5S final" higieniza os utensílios da ficha. O tempo do 5S entra no tempo da pessoa (P-97, perguntas 5 e 6).
 
-As entregas 4 a 8 continuam pendentes.
+A entrega 4 (tempo por equipamento) foi **feita em 15/12/2026** (migration 0086). Cada equipamento e cada utensílio da etapa tem:
+- o tempo, por ciclo ou independente do pedido;
+- o acompanhamento: com, sem ou parcial, com o parcial em % (barra) ou em minutos;
+- a opção "roda junto com o anterior". Os que rodam juntos contam pelo maior tempo; os outros somam.
+
+O tempo da pessoa é a soma do tempo em que ela fica presa em cada equipamento. A energia conta cada equipamento pelo tempo dele. O tempo de hoje das etapas passou para o equipamento principal, sem mudar as contas (P-97, pergunta 7).
+
+As entregas 5 a 8 continuam pendentes.
 
 A ordem segue o PDF. As entregas 3 e 4 mudam o formato da etapa, por isso vêm antes do layout, e o layout (5) é feito uma vez só, já com tudo.
 

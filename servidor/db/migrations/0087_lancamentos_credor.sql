@@ -1,6 +1,6 @@
--- P-98 item 5 + P-47 (c)(g), decisão do Marco em 15/12/2026: o credor Colaborador da Despesa passa a ser gravado, para a DES - Despesas Colaboradores
--- (o cartão do DP lista as despesas de cada colaborador). Só ACRESCENTA três colunas vazias, um índice parcial e uma regra: nenhum lançamento antigo muda.
--- Por enquanto só 'colaborador' e só na Despesa; Fornecedor e Sócio continuam só na tela.
+-- P-98 item 5 + P-47 (c)(g), decisão do Marco em 15/12/2026 (SQL aprovado por ele no mesmo dia): o credor Colaborador da Despesa passa a ser gravado,
+-- para a DES - Despesas Colaboradores (o cartão do DP lista as despesas de cada colaborador). Só ACRESCENTA três colunas vazias, um índice parcial
+-- e uma regra: nenhum lançamento antigo muda. Por enquanto só 'colaborador' e só na Despesa; Fornecedor e Sócio continuam só na tela.
 ALTER TABLE "lancamentos" ADD COLUMN "credor_tipo" text;--> statement-breakpoint
 ALTER TABLE "lancamentos" ADD COLUMN "credor_id" text;--> statement-breakpoint
 ALTER TABLE "lancamentos" ADD COLUMN "credor_nome" text;--> statement-breakpoint

@@ -115,7 +115,7 @@ Washington pediu o cadastro de computadores em Entradas › Cadastros Geral "no 
 ## P-47 — Lançamentos de Saídas: completar o formulário do CICLUZ com o do principal (24/11/2026)
 Washington pediu para mapear o "+ NOVO → Saídas" do principal (Despesa, Mercadoria, Retirada) e criar o que falta em Saídas › Lançamentos. O mapa e o quadro de diferenças estão em `16_MAPA_LANCAMENTOS_PRINCIPAL.md`. **Nada foi construído.** **Decidido pelo Washington (24/11/2026): sem modal; uma tela de formulário para cada categoria (Despesas, Mercadorias, Retiradas).** **Precisa do Washington/Rodrigo:** (a) a **Retirada** segue o principal (sem pagamento, vencimento, documento fiscal e fotos) ou fica como está no CICLUZ; (b) **Sócios e Gestores** (D1): criar o cadastro agora ou depois; (c) o credor **Colaborador** da Despesa liga ao DP pelo id; (d) **conta**: vínculo usuário × conta (D8), conta travada do caixa aberto (R-121) e a ligação com **VND - Computadores** (as contas de PDV do principal se chamam "Conta TNP-PC-CXPDV-n", como os computadores; ver P-45); (e) **fotos e leitura por IA da nota**: onde guardar o arquivo e se a IA entra; (f) usar **RET - Patrimônios** como origem do item da Despesa discriminada (R-135); (g) **campos novos no banco** (credor, anexos, item vinculado): **migration a autorizar**. | Washington / Rodrigo | mapa pronto, construção parada nas decisões |
 
-**Atualização do P-47 (15/12/2026, Marco, sobre a fala do Rodrigo de 15/12 — Aproveitar o lançamento de despesas já existente):** itens **(c)** e **(g)** resolvidos **só para o credor Colaborador da Despesa**. A migration **0086** (aprovada pelo Marco em 15/12/2026) acrescenta credor_tipo, credor_id e credor_nome em lancamentos (os três juntos ou nenhum; só colaborador e só na Despesa). A API confere que o id é um colaborador da mesma empresa (candidato, ativo ou desligado; cancelado não vira credor novo) e grava o nome do cadastro; sem o campo na edição o credor fica, 
+**Atualização do P-47 (15/12/2026, Marco, sobre a fala do Rodrigo de 15/12 — "Aproveitar o lançamento de despesas já existente"):** itens **(c)** e **(g)** resolvidos **só para o credor Colaborador da Despesa**. A migration **0087** (aprovada pelo Marco em 15/12/2026) acrescenta credor_tipo, credor_id e credor_nome em lancamentos (os três juntos ou nenhum; só colaborador e só na Despesa). A API confere que o id é um colaborador da mesma empresa (candidato, ativo ou desligado; cancelado não vira credor novo) e grava o nome do cadastro; sem o campo na edição o credor fica, 
 ull tira. A lista filtra por credorTipo + credorId. É o que a **DES - Despesas Colaboradores** mostra. **Continuam só de tela:** credor Fornecedor (dado pessoal de fornecedor), Sócio ou Gestor (cadastro inexistente), fotos e leitura por IA. **Hora extra** entra como despesa com o valor digitado: o sistema não calcula hora extra (10.7 segue em aberto).
 
 ## P-48 — CNT - Transferências: gravar a transferência (25/11/2026)
@@ -1506,6 +1506,13 @@ não foi aplicada. As perguntas 1, 2, 5 e 7 mudam conta de custo ou de tempo: pr
    **RESPONDIDA (15/12/2026, Zé): manter.** Os lugares são ambiente, equipamentos, utensílios e ingredientes.
 7. **Etapa com vários equipamentos:** o tempo da etapa é o do **maior** (rodam juntos, ex.: duas batedeiras) ou a **soma** (um depois do
    outro)? *Recomendação: cada equipamento diz se roda junto com o anterior ou depois; sem marcar, depois (soma).*
+   **RESPONDIDA (15/12/2026, Zé aprovou na entrega 4, 0086):**
+   - Cada equipamento ou utensílio tem o próprio tempo: por ciclo ou independente do pedido.
+   - Cada um tem o próprio acompanhamento: com, sem ou parcial (em % ou em minutos).
+   - Quem marca "junto com o anterior" conta pelo maior tempo do grupo; sem marcar, soma.
+   - O tempo da pessoa é a soma do tempo em que ela fica presa em cada equipamento, mais o 5S.
+   - A energia conta cada equipamento pelo tempo dele (antes, só o principal).
+   - A etapa sem equipamento com tempo continua com o tempo da própria etapa.
 8. **Lista de pedidos da produção (PDF 6):** o que muda em relação à MER - Pedidos de Produção de hoje (o pedido vira ordem com as
    etapas da ficha)? Sem a resposta, a entrega 6 não começa.
 9. **Relatório por profissional (PDF 7):** o tempo gasto vem do início e do fim que a pessoa marca em cada etapa da ordem (os campos

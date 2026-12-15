@@ -65,7 +65,7 @@ async function conferirCadastros(
   return nomes;
 }
 
-// Credor (0086): só o Colaborador da Despesa, pelo id do DP; o nome vem do cadastro. undefined = não mexe (edição sem o campo); null = sem
+// Credor (0087): só o Colaborador da Despesa, pelo id do DP; o nome vem do cadastro. undefined = não mexe (edição sem o campo); null = sem
 // credor. Colaborador cancelado não vira credor novo; o que já estava gravado continua editável.
 type CamposCredor = Pick<NovoLancamento, "credorTipo" | "credorId" | "credorNome">;
 const SEM_CREDOR: CamposCredor = { credorTipo: null, credorId: null, credorNome: null };

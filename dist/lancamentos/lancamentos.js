@@ -10,7 +10,7 @@
  * servidor/shared/src/lancamentos): o que a tela mostra é o que o servidor grava.
  * CAMPOS SÓ DE TELA (25/11/2026, pedido do Washington; PROJECT_BRAIN/11 P-47): o credor Fornecedor e o Sócio, as duas fotos e o bloco "Discriminar
  * com a Octad Lumi". A tela mostra, avisa que não grava e o Salvar repete o aviso quando algum deles foi preenchido. O credor COLABORADOR da Despesa
- * é gravado desde 15/12/2026 (migration 0086, P-98 item 5): é o que a DES - Despesas Colaboradores lista (dp/despesas-colaboradores.js).
+ * é gravado desde 15/12/2026 (migration 0087, P-98 item 5): é o que a DES - Despesas Colaboradores lista (dp/despesas-colaboradores.js).
  * Linhas que aparecem e somem (data do pagamento, itens, recorrência) entram e saem do quadro; nenhuma usa o atributo hidden (a linha tem display:flex).
  */
 (function () {
@@ -48,7 +48,7 @@
     mercadorias: 'Fornecedor, fotos e leitura por IA ainda não são gravados (em construção). O resto do lançamento é salvo normalmente.',
     retiradas: 'O credor ainda não é gravado (em construção). O resto do lançamento é salvo normalmente.',
   };
-  // Só o Colaborador da Despesa vai para o servidor (0086).
+  // Só o Colaborador da Despesa vai para o servidor (0087).
   const credorGravado = (cat, tipo) => cat === 'despesas' && tipo === 'colaborador';
   const FREQUENCIAS = [['dia', 'Todo dia'], ['semana', 'Toda semana'], ['quinzena', 'A cada 15 dias'], ['mes', 'Todo mês'], ['trimestre', 'A cada 3 meses'], ['ano', 'Todo ano']];
   const DIAS = [[1, 'Sg', 'Segunda'], [2, 'Te', 'Terça'], [3, 'Qa', 'Quarta'], [4, 'Qi', 'Quinta'], [5, 'Sx', 'Sexta'], [6, 'Sa', 'Sábado']];
@@ -223,7 +223,7 @@
         const gJuros = emBlocos ? null : P.quadro('Juros', jurosTipo.no, linhaJurosValor);
         const gDatas = P.quadro('Datas', dataRef.no, ...(retirada ? [] : [docData.no, P.campo('Nº do documento fiscal', docNumero)]));
         const gClass = P.quadro('Classificação', retirada ? P.campo('Grupo', grupo) : null, P.campo('Conta', conta), P.campo('Observação *', obs));
-        /* Credor: o Colaborador da Despesa grava (0086); Fornecedor e Sócio, só tela */
+        /* Credor: o Colaborador da Despesa grava (0087); Fornecedor e Sócio, só tela */
         const credorInicial = (lanc && lanc.credorTipo ? { tipo: lanc.credorTipo, id: lanc.credorId, nome: lanc.credorNome } : opcoes.credor) || null;
         const tipoInicial = credorInicial && CREDORES[cat].some(([v]) => v === credorInicial.tipo) ? credorInicial.tipo : CREDORES[cat][0][0];
         const estadoCredor = { tipo: tipoInicial };

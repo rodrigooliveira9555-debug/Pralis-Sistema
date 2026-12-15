@@ -611,7 +611,15 @@ export const producaoFichaEtapaBens = pgTable(
     bemId: text("bem_id").notNull(),
     papel: text("papel").notNull(),
     principal: boolean("principal").notNull().default(false),
-    ordem: smallint("ordem").notNull().default(0)
+    ordem: smallint("ordem").notNull().default(0),
+    // P-97, entrega 4 (0086): o tempo e o acompanhamento de cada equipamento ou utensílio. Sem tempo (null) = o bem não tem tempo próprio;
+    // se nenhum bem da etapa tem tempo, vale o tempo da própria etapa (trabalho sem equipamento). Por ciclo = vezes os ciclos da etapa;
+    // independente = uma vez por pedido. junto_anterior = roda ao mesmo tempo que o bem anterior (a etapa conta o maior); senão, soma.
+    tempoMin: numeric("tempo_min", { precision: 10, scale: 2 }),
+    tempoModo: text("tempo_modo"),
+    acompanhamento: text("acompanhamento"),
+    minutosPresos: numeric("minutos_presos", { precision: 10, scale: 2 }),
+    juntoAnterior: boolean("junto_anterior").notNull().default(false)
   },
   (t) => [
     primaryKey({ name: "producao_ficha_etapa_bens_pk", columns: [t.empresaId, t.etapaId, t.bemId] }),
@@ -620,7 +628,16 @@ export const producaoFichaEtapaBens = pgTable(
     index("producao_ficha_etapa_bens_bem_idx").on(t.empresaId, t.bemId),
     uniqueIndex("producao_ficha_etapa_bens_principal_uq").on(t.empresaId, t.etapaId).where(sql`${t.principal}`),
     check("producao_ficha_etapa_bens_papel_check", sql`${t.papel} in ('equipamento', 'utensilio')`),
-    check("producao_ficha_etapa_bens_ordem_check", sql`${t.ordem} >= 0`)
+    check("producao_ficha_etapa_bens_ordem_check", sql`${t.ordem} >= 0`),
+    // Entrega 4: com tempo, vêm o modo e o acompanhamento; sem tempo, nenhum dos dois.
+    check(
+      "producao_ficha_etapa_bens_tempo_check",
+      sql`(${t.tempoMin} is null and ${t.tempoModo} is null and ${t.acompanhamento} is null and ${t.minutosPresos} is null) or (${t.tempoMin} >= 0 and ${t.tempoModo} in ('por_ciclo', 'independente') and ${t.acompanhamento} in ('com', 'sem', 'parcial'))`
+    ),
+    check(
+      "producao_ficha_etapa_bens_presos_check",
+      sql`${t.minutosPresos} is null or (${t.acompanhamento} = 'parcial' and ${t.minutosPresos} >= 0 and ${t.minutosPresos} <= ${t.tempoMin})`
+    )
   ]
 );
 
