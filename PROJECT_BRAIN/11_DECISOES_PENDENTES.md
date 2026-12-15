@@ -1484,6 +1484,15 @@ não foi aplicada. As perguntas 1, 2, 5 e 7 mudam conta de custo ou de tempo: pr
 4. **TBCA:** de onde vêm os dados (o site da TBCA/USP não oferece, até onde se sabe, uma planilha oficial para baixar; é preciso conferir a
    licença) e, quando o ingrediente tiver as duas, qual vale. *Recomendação: importar por arquivo, como a TACO importada; a TBCA vale
    quando houver, senão a TACO.*
+   **Andamento (15/12/2026, Zé: "preparar já"):** a TBCA 7.3 (tbca.net.br) não tem download da tabela inteira. Os termos dizem que "não é
+   permitida a reprodução total ou parcial do material" e que, para fins comerciais, é preciso contatar os coordenadores. Por isso o sistema
+   foi **preparado sem nenhum dado da TBCA** (entrega 2, migration 0084):
+   - a TBCA entra por arquivo (aba "Tabela TBCA" em MER - Ingredientes);
+   - o ingrediente liga ao código dela (ex.: BRC0001C);
+   - com ela ligada, a nutrição e o **nome comum** vêm da TBCA, senão da TACO. O nome pela TBCA é recomendação, a confirmar com o
+     Rodrigo.
+   **Falta:** o Zé ou o Rodrigo pedirem a autorização a tbca.contato@usp.br (rascunho do e-mail no chat de 15/12) e importarem o arquivo
+   que receberem.
 5. **Tempo do 5S proporcional:** no ambiente o tempo é fixo por etapa; nos equipamentos e utensílios é **por unidade usada** (ex.: 1 min
    por assadeira, vezes as assadeiras do pedido). *Recomendação: assim, com a opção "fixo" também para equipamento e utensílio.*
 6. **"Ingredientes" como lugar do 5S:** hoje a tarefa de apoio pode ser sobre ingredientes ("separar"). Os áudios citam só ambiente,
