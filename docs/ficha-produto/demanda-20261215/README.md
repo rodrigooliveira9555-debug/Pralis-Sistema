@@ -107,7 +107,15 @@ A entrega 2 (TBCA) foi **preparada em 15/12/2026** (migration 0084):
 - A TBCA entra por arquivo, na aba "Tabela TBCA" de MER - Ingredientes.
 - **Nenhum dado da TBCA vem no sistema:** os termos da USP não permitem reproduzir os dados sem autorização. O pedido vai para tbca.contato@usp.br (P-97, pergunta 4).
 
-As entregas 3 a 8 continuam pendentes.
+A entrega 3 (5S) foi **feita em 15/12/2026** (migration 0085). As "tarefas de apoio" viraram o **5S da etapa**, o primeiro bloco de cada etapa (x.1). Em cada 5S:
+- **o senso (UOHPD):** utilização, organização, higiene, padronização ou disciplina;
+- **onde:** ambiente, equipamentos, utensílios ou ingredientes, e quais bens;
+- **o tempo:** fixo, ou por ciclo da etapa (cresce com o pedido); o ambiente é só fixo;
+- **uma descrição** opcional.
+
+O botão "5S final" higieniza os utensílios da ficha. O tempo do 5S entra no tempo da pessoa (P-97, perguntas 5 e 6).
+
+As entregas 4 a 8 continuam pendentes.
 
 A ordem segue o PDF. As entregas 3 e 4 mudam o formato da etapa, por isso vêm antes do layout, e o layout (5) é feito uma vez só, já com tudo.
 

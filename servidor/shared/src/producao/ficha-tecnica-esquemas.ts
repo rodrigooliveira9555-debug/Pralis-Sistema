@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ACOMPANHAMENTOS_ETAPA, AUTOMATICAS, ESCOPOS_APOIO, NIVEIS_ETAPA, UNIDADES_CAPACIDADE, type ComponenteEntrada, type FichaTecnicaEntrada } from "./ficha-tecnica-regras.ts";
+import { ACOMPANHAMENTOS_ETAPA, AUTOMATICAS, ESCOPOS_APOIO, MODOS_TEMPO_5S, NIVEIS_ETAPA, SENSOS_5S, UNIDADES_CAPACIDADE, type ComponenteEntrada, type FichaTecnicaEntrada } from "./ficha-tecnica-regras.ts";
 
 // Ficha Técnica (Bloco C): os esquemas Zod da entrada (o servidor confere com eles; a tela usa os mesmos tipos). Ficam fora das regras
 // (ficha-tecnica-regras.ts) porque as regras também vão para o site (dist/producao/ficha-tecnica.js), sem o Zod.
@@ -47,7 +47,20 @@ export const etapaFichaSchema = z.object({
   cargosAlternativos: z.array(z.object({ cargoKey: z.string().max(80), cargoNome: z.string().max(120) })).max(10),
   itens: z.array(idLivre).max(300),
   bens: z.array(z.object({ bemId: idLivre, papel: z.enum(["equipamento", "utensilio"]), principal: z.boolean() })).max(30),
-  apoio: z.array(z.object({ id: idLivre, tipo: z.string().trim().min(1).max(40), escopo: z.enum(ESCOPOS_APOIO), tempoMin: z.number().finite() })).max(20)
+  // P-97, entrega 3: o 5S da etapa (senso, onde, quais bens, tempo fixo ou por ciclo e descrição opcional).
+  apoio: z
+    .array(
+      z.object({
+        id: idLivre,
+        senso: z.enum(SENSOS_5S),
+        tipo: z.string().trim().max(80).nullable().optional().transform((v) => (v ? v : null)),
+        escopo: z.enum(ESCOPOS_APOIO),
+        tempoMin: z.number().finite(),
+        tempoModo: z.enum(MODOS_TEMPO_5S),
+        bemIds: z.array(idLivre).max(30)
+      })
+    )
+    .max(20)
 });
 export const fichaTecnicaEntradaSchema = z.object({
   produtoId: idLivre,

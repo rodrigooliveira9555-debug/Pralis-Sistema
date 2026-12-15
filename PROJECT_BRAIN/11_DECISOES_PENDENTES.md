@@ -1495,8 +1495,12 @@ não foi aplicada. As perguntas 1, 2, 5 e 7 mudam conta de custo ou de tempo: pr
    que receberem.
 5. **Tempo do 5S proporcional:** no ambiente o tempo é fixo por etapa; nos equipamentos e utensílios é **por unidade usada** (ex.: 1 min
    por assadeira, vezes as assadeiras do pedido). *Recomendação: assim, com a opção "fixo" também para equipamento e utensílio.*
+   **RESPONDIDA (15/12/2026, Zé aprovou na entrega 3, 0085):** o tempo do 5S é **fixo** ou **por ciclo da etapa** (vezes os ciclos:
+   fornadas, batidas), que cresce com o pedido. O ambiente fica só fixo. "Por assadeira" ficou para quando todas as fichas tiverem quanto
+   cabe em cada utensílio.
 6. **"Ingredientes" como lugar do 5S:** hoje a tarefa de apoio pode ser sobre ingredientes ("separar"). Os áudios citam só ambiente,
    equipamentos e utensílios. *Recomendação: manter "ingredientes" (a pré-pesagem separa os ingredientes, senso de utilização).*
+   **RESPONDIDA (15/12/2026, Zé): manter.** Os lugares são ambiente, equipamentos, utensílios e ingredientes.
 7. **Etapa com vários equipamentos:** o tempo da etapa é o do **maior** (rodam juntos, ex.: duas batedeiras) ou a **soma** (um depois do
    outro)? *Recomendação: cada equipamento diz se roda junto com o anterior ou depois; sem marcar, depois (soma).*
 8. **Lista de pedidos da produção (PDF 6):** o que muda em relação à MER - Pedidos de Produção de hoje (o pedido vira ordem com as

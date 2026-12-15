@@ -117,8 +117,15 @@ ok(capacidade === '25' && tempoCiclo === '12', 'Capacidade e tempo vêm do ciclo
 ok((await etapa.getByRole('group', { name: 'Utensílios (ligados aos equipamentos)' }).innerText()).includes('BACIA INOX'), 'Os utensílios são os ligados ao equipamento escolhido');
 await etapa.getByText('Parcial (a pessoa atua no início ou no fim)').click();
 await etapa.getByLabel('Minutos em que a pessoa fica presa (por ciclo)', { exact: true }).fill('4');
-await etapa.getByRole('switch', { name: 'Tarefas de apoio (organizar, higienizar, separar)' }).click();
-await etapa.getByLabel('Tempo (min)', { exact: true }).fill('5');
+// P-97, entrega 3: o 5S é o primeiro bloco da etapa (2.1); ambiente, organização, 5 min fixos.
+const cincoS = etapa.getByRole('group', { name: '2.1 5S da etapa' });
+ok((await etapa.locator('.rotulo').first().innerText()).startsWith('2.1 · 5S da etapa'), 'O 5S é a primeira coisa da etapa (2.1)');
+await cincoS.getByRole('button', { name: 'Adicionar 5S' }).click();
+ok((await cincoS.getByRole('radiogroup', { name: '5S 1: senso' }).innerText()).includes('Padronização') && (await cincoS.getByRole('radiogroup', { name: 'Onde' }).innerText()).includes('Ambiente'), 'O 5S tem os cinco sensos (UOHPD) e onde (ambiente, equipamentos, utensílios, ingredientes)');
+await cincoS.getByLabel('Tempo do 5S (min)', { exact: true }).fill('5');
+ok((await cincoS.getByRole('radiogroup', { name: 'O tempo é' }).count()) === 0, 'No ambiente o tempo é só fixo');
+await p.getByRole('button', { name: '5S final (higienizar os utensílios usados)' }).click();
+ok((await cincoS.locator('[aria-label="5S 2 da etapa 2"]').count()) === 1 && (await cincoS.getByLabel('O que fazer (opcional)', { exact: true }).nth(1).inputValue()).startsWith('5S final'), 'O 5S final entra na última etapa (higiene dos utensílios)');
 await etapa.getByLabel('Nível profissional mínimo', { exact: true }).selectOption('intermediario');
 const quemFaz = await etapa.getByText('Quem pode fazer:').innerText();
 ok(quemFaz.includes('Pizzaiolo (profissional intermediário)') && !quemFaz.includes('Ajudante'), 'Quem pode fazer: só o cargo do setor com nível ≥ o mínimo (' + quemFaz + ')');
@@ -128,11 +135,11 @@ ok((await p.getByText('Peso bruto (soma da estrutura, sem a embalagem)').locator
 await campo('Peso final / drenado, já frio (kg)').fill('1,6');
 await aviso('Perda de cocção: 0,2 kg (11,1%).');
 ok(true, 'A perda de cocção é bruto − final (0,2 kg, 11,1%)');
-ok((await p.locator('[aria-label="6. Resumo"]').innerText()).includes('Tempo da pessoa (presa + apoio)') && (await p.locator('[aria-label="6. Resumo"]').innerText()).includes('MASSEIRA 25 KG'), 'O resumo traz os tempos e os equipamentos');
+ok((await p.locator('[aria-label="6. Resumo"]').innerText()).includes('Tempo da pessoa (presa + 5S)') && (await p.locator('[aria-label="6. Resumo"]').innerText()).includes('MASSEIRA 25 KG'), 'O resumo traz os tempos e os equipamentos');
 await p.getByRole('button', { name: 'Salvar ficha técnica' }).click();
 await lista().locator('.item', { hasText: 'Com kit' }).waitFor({ timeout: 30000 });
 const nova = (await doServidor()).find((f) => f.nome === 'Com kit');
-ok(nova && nova.etapas.map((e) => e.automatica || e.processoId).join(',') === 'pre_pesagem,proc-misturar' && nova.etapas[1].minutosPresos === 4 && nova.etapas[1].capacidadeMax === 25 && nova.etapas[1].apoio[0].tempoMin === 5 && nova.rende === 10 && nova.pesoFinalKg === 1.6 && !nova.padrao,
+ok(nova && nova.etapas.map((e) => e.automatica || e.processoId).join(',') === 'pre_pesagem,proc-misturar' && nova.etapas[1].minutosPresos === 4 && nova.etapas[1].capacidadeMax === 25 && nova.etapas[1].apoio[0].tempoMin === 5 && nova.etapas[1].apoio[0].senso === 'organizacao' && nova.etapas[1].apoio[0].escopo === 'ambiente' && nova.etapas[1].apoio[0].tempoModo === 'fixo' && nova.etapas[1].apoio[1]?.senso === 'higiene' && nova.etapas[1].apoio[1]?.escopo === 'utensilio' && nova.rende === 10 && nova.pesoFinalKg === 1.6 && !nova.padrao,
   'Salva no servidor: pré-pesagem + misturar, parcial com 4 min presos, capacidade 25, apoio de 5 min, rende 10, não é a padrão');
 ok(nova.estrutura.map((x) => [x.ingredienteId, x.produtoId]).join('|') === [[ING.fermento, P.fermento], [ING.agua, P.agua]].join('|'), 'A linha grava o nome comum e a marca de referência (P-97)');
 
