@@ -112,11 +112,16 @@ await etapa.getByRole('group', { name: 'Equipamentos (os que fazem o processo, n
 // O preenchimento pelo ciclo acontece depois do clique (a tela redesenha): espera o valor chegar, até 3 s.
 const valorQuando = async (campoAlvo, esperado) => { for (let i = 0; i < 30 && (await campoAlvo.inputValue()) !== esperado; i++) await p.waitForTimeout(100); return campoAlvo.inputValue(); };
 const capacidade = await valorQuando(etapa.getByLabel('Capacidade máxima por ciclo', { exact: true }), '25');
-const tempoCiclo = await valorQuando(etapa.getByLabel('Tempo de um ciclo (min)', { exact: true }), '12');
-ok(capacidade === '25' && tempoCiclo === '12', 'Capacidade e tempo vêm do ciclo do equipamento (25 kg, 12 min): ' + capacidade + ' / ' + tempoCiclo);
+// P-97, entrega 4: o tempo do ciclo vai para o próprio equipamento (bloco "MASSEIRA 25 KG na etapa 2").
+const blocoMasseira = etapa.locator('[aria-label="MASSEIRA 25 KG na etapa 2"]');
+const tempoCiclo = await valorQuando(blocoMasseira.getByLabel('Tempo do equipamento (min)', { exact: true }), '12');
+ok(capacidade === '25' && tempoCiclo === '12', 'Capacidade e tempo vêm do ciclo do equipamento, e o tempo fica no próprio equipamento (25 kg, 12 min): ' + capacidade + ' / ' + tempoCiclo);
+ok((await etapa.getByLabel('Tempo de um ciclo (min)', { exact: true }).count()) === 0, 'Com o tempo no equipamento, a etapa não pede outro tempo (um caminho só)');
 ok((await etapa.getByRole('group', { name: 'Utensílios (ligados aos equipamentos)' }).innerText()).includes('BACIA INOX'), 'Os utensílios são os ligados ao equipamento escolhido');
-await etapa.getByText('Parcial (a pessoa atua no início ou no fim)').click();
-await etapa.getByLabel('Minutos em que a pessoa fica presa (por ciclo)', { exact: true }).fill('4');
+await blocoMasseira.getByText('Parcial', { exact: true }).click();
+ok((await blocoMasseira.getByLabel('Minutos em que a pessoa fica presa', { exact: true }).inputValue()) === '6', 'No parcial, a barra começa em 50% e preenche os minutos (6 de 12)');
+await blocoMasseira.getByLabel('Minutos em que a pessoa fica presa', { exact: true }).fill('4');
+ok((await blocoMasseira.getByText('Parte do tempo em que a pessoa fica presa: 33%').count()) === 1, 'Os minutos presos atualizam a porcentagem (4 de 12 = 33%)');
 // P-97, entrega 3: o 5S é o primeiro bloco da etapa (2.1); ambiente, organização, 5 min fixos.
 const cincoS = etapa.getByRole('group', { name: '2.1 5S da etapa' });
 ok((await etapa.locator('.rotulo').first().innerText()).startsWith('2.1 · 5S da etapa'), 'O 5S é a primeira coisa da etapa (2.1)');
@@ -139,7 +144,7 @@ ok((await p.locator('[aria-label="6. Resumo"]').innerText()).includes('Tempo da 
 await p.getByRole('button', { name: 'Salvar ficha técnica' }).click();
 await lista().locator('.item', { hasText: 'Com kit' }).waitFor({ timeout: 30000 });
 const nova = (await doServidor()).find((f) => f.nome === 'Com kit');
-ok(nova && nova.etapas.map((e) => e.automatica || e.processoId).join(',') === 'pre_pesagem,proc-misturar' && nova.etapas[1].minutosPresos === 4 && nova.etapas[1].capacidadeMax === 25 && nova.etapas[1].apoio[0].tempoMin === 5 && nova.etapas[1].apoio[0].senso === 'organizacao' && nova.etapas[1].apoio[0].escopo === 'ambiente' && nova.etapas[1].apoio[0].tempoModo === 'fixo' && nova.etapas[1].apoio[1]?.senso === 'higiene' && nova.etapas[1].apoio[1]?.escopo === 'utensilio' && nova.rende === 10 && nova.pesoFinalKg === 1.6 && !nova.padrao,
+ok(nova && nova.etapas.map((e) => e.automatica || e.processoId).join(',') === 'pre_pesagem,proc-misturar' && nova.etapas[1].bens.find((b) => b.bemId === 'bem-masseira')?.minutosPresos === 4 && nova.etapas[1].bens.find((b) => b.bemId === 'bem-masseira')?.tempoMin === 12 && nova.etapas[1].capacidadeMax === 25 && nova.etapas[1].apoio[0].tempoMin === 5 && nova.etapas[1].apoio[0].senso === 'organizacao' && nova.etapas[1].apoio[0].escopo === 'ambiente' && nova.etapas[1].apoio[0].tempoModo === 'fixo' && nova.etapas[1].apoio[1]?.senso === 'higiene' && nova.etapas[1].apoio[1]?.escopo === 'utensilio' && nova.rende === 10 && nova.pesoFinalKg === 1.6 && !nova.padrao,
   'Salva no servidor: pré-pesagem + misturar, parcial com 4 min presos, capacidade 25, apoio de 5 min, rende 10, não é a padrão');
 ok(nova.estrutura.map((x) => [x.ingredienteId, x.produtoId]).join('|') === [[ING.fermento, P.fermento], [ING.agua, P.agua]].join('|'), 'A linha grava o nome comum e a marca de referência (P-97)');
 
