@@ -3,7 +3,7 @@ import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { documento } from "../fichas/producao-produto.repository.ts";
 import type { ProdutoParaFicha } from "./fichas-tecnicas.repository.ts";
 import { listarIngredientes } from "./ingredientes.repository.ts";
-import { tabelaEmUso } from "./ingredientes.service.ts";
+import { itensTbcaEmUso, tabelaEmUso } from "./ingredientes.service.ts";
 import { lerParametros } from "./parametros-custo.repository.ts";
 
 // P-97, entrega 1 (Zé, 15/12/2026): a marca de cada nome comum (ingrediente) pela compra recente mais barata. As compras recebidas vêm do
@@ -17,11 +17,12 @@ export async function marcasDaEmpresa(
   executor: Executor = banco,
   hoje: Date = new Date()
 ) {
-  const [ingredientes, docCompras, parametros, tabela] = await Promise.all([
+  const [ingredientes, docCompras, parametros, tabela, itensTbca] = await Promise.all([
     listarIngredientes(empresaId, executor),
     documento(empresaId, "cicluz-compras-v1", executor),
     lerParametros(empresaId),
-    tabelaEmUso(empresaId)
+    tabelaEmUso(empresaId),
+    itensTbcaEmUso(empresaId, executor)
   ]);
   const compras = FT.comprasRecebidasDoDocumento(docCompras);
   const usados = new Set(fichas.flatMap((f) => f.estrutura.map((x) => x.ingredienteId).filter((x): x is string => Boolean(x))));
@@ -55,6 +56,6 @@ export async function marcasDaEmpresa(
     marcaDe: FT.marcaDaLinha(marcas),
     produto,
     // O nome comum é o da TACO (Taco.nomeComum); a lista vai para a tela montar a estrutura.
-    ingredientes: ingredientes.map((i) => ({ id: i.id, nome: Taco.nomeComum(i, itensTaco), ativo: i.ativo, produtoIds: i.produtoIds, tacoCodigo: i.tacoCodigo }))
+    ingredientes: ingredientes.map((i) => ({ id: i.id, nome: Taco.nomeComum(i, itensTaco, itensTbca), ativo: i.ativo, produtoIds: i.produtoIds, tacoCodigo: i.tacoCodigo, tbcaCodigo: i.tbcaCodigo ?? null }))
   };
 }

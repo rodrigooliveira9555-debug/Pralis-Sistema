@@ -102,7 +102,12 @@
 - Marca inativa não é escolhida.
 - O nome comum que está em alguma ficha não se exclui.
 
-As entregas 2 a 8 continuam pendentes.
+A entrega 2 (TBCA) foi **preparada em 15/12/2026** (migration 0084):
+- O ingrediente liga à TACO, à TBCA ou às duas. Com a TBCA, a nutrição e o nome comum vêm dela.
+- A TBCA entra por arquivo, na aba "Tabela TBCA" de MER - Ingredientes.
+- **Nenhum dado da TBCA vem no sistema:** os termos da USP não permitem reproduzir os dados sem autorização. O pedido vai para tbca.contato@usp.br (P-97, pergunta 4).
+
+As entregas 3 a 8 continuam pendentes.
 
 A ordem segue o PDF. As entregas 3 e 4 mudam o formato da etapa, por isso vêm antes do layout, e o layout (5) é feito uma vez só, já com tudo.
 

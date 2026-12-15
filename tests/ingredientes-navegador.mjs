@@ -127,6 +127,32 @@ await aviso('Tabela oficial em uso.');
 ok((await doServidor()).tacoImportada === null, 'Voltar à tabela oficial tira a importada');
 await p.getByRole('button', { name: 'Voltar aos ingredientes' }).click();
 
+/* ---------- 5b) TBCA (P-97, entrega 2): importar por arquivo, consultar, ligar e tirar. Dados fictícios. ---------- */
+await p.getByRole('button', { name: 'Tabela TBCA' }).click();
+ok((await p.getByText('tbca.contato@usp.br', { exact: false }).count()) >= 1, 'A aba da TBCA avisa que ela entra por arquivo, com a autorização da USP');
+await p.getByLabel('Arquivo da TBCA (CSV)', { exact: true }).setInputFiles({ name: 'tbca-teste.csv', mimeType: 'text/csv', buffer: Buffer.from('codigo;descricao;grupo;kcal;proteina\nbrc9001a;Farinha ficticia de teste;Cereais;400;10\nBRC9002B;Outro de teste;Cereais;100;1\n', 'utf8') });
+await p.getByRole('button', { name: 'Importar a TBCA' }).click();
+await aviso('TBCA importada.');
+ok((await doServidor()).tbca?.alimentos === 2, 'A TBCA importada foi para o servidor (2 alimentos, código em maiúsculas)');
+await p.getByLabel('Buscar alimento na TBCA (nome ou código)', { exact: true }).fill('brc9001a');
+await p.getByRole('button', { name: 'Ver Farinha ficticia de teste na TBCA' }).click();
+ok((await p.locator('[aria-label="Ficha do alimento BRC9001A"]').innerText()).includes('400 kcal'), 'A consulta da TBCA acha pelo código e mostra os valores');
+await p.getByRole('button', { name: 'Voltar aos ingredientes' }).click();
+await p.getByRole('button', { name: 'Editar ' + DOC }).click();
+await p.getByLabel('Buscar na TBCA (nome ou código)', { exact: true }).fill('farinha ficticia');
+await p.getByRole('button', { name: 'Ligar Farinha ficticia de teste da TBCA' }).click();
+ok((await p.getByLabel('Nome comum *', { exact: true }).inputValue()) === 'Farinha ficticia de teste', 'Com o alimento da TBCA ligado, o nome comum é o dele (a TBCA vale primeiro)');
+await salvar();
+await aviso('Ingrediente salvo.');
+let doDoc = (await doServidor()).ingredientes.find((x) => x.id === 'ing-doc');
+ok(doDoc.tbcaCodigo === 'BRC9001A' && doDoc.nome === 'Farinha ficticia de teste', 'Salvo com o código da TBCA e o nome dela');
+await p.getByRole('button', { name: 'Editar Farinha ficticia de teste' }).click();
+await p.getByRole('button', { name: 'Tirar o vínculo com a TBCA' }).click();
+await salvar();
+await aviso('Ingrediente salvo.');
+doDoc = (await doServidor()).ingredientes.find((x) => x.id === 'ing-doc');
+ok(doDoc.tbcaCodigo === null && doDoc.nome === DOC, 'Sem a TBCA, o nome comum volta a ser o da TACO');
+
 /* ---------- 6) Excluir pede o segundo toque ---------- */
 await p.getByRole('button', { name: 'Excluir ' + NOME_F }).click();
 await aviso('Toque em Excluir de novo para confirmar.');
@@ -150,7 +176,11 @@ for (const tema of ['luz', 'sombra']) {
     await p.getByRole('button', { name: 'Tabela TACO' }).click();
     await p.getByRole('button', { name: 'Ver Arroz, integral, cozido' }).click();
     const taco = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    ok(lista <= 0 && form <= 0 && taco <= 0 && fonte >= 16, `Sem rolagem lateral e campo com 16 px: ingredientes ${largura}px ${tema} (lista ${lista}, formulário ${form}, TACO ${taco}, fonte ${fonte})`);
+    await p.getByRole('button', { name: 'Voltar aos ingredientes' }).click();
+    await p.getByRole('button', { name: 'Tabela TBCA' }).click();
+    await p.getByRole('list', { name: 'Alimentos da TBCA' }).waitFor({ timeout: 30000 });
+    const tbca = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(lista <= 0 && form <= 0 && taco <= 0 && tbca <= 0 && fonte >= 16, `Sem rolagem lateral e campo com 16 px: ingredientes ${largura}px ${tema} (lista ${lista}, formulário ${form}, TACO ${taco}, TBCA ${tbca}, fonte ${fonte})`);
   }
 }
 

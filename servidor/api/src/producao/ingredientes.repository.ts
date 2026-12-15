@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import { producaoFichaEstrutura, producaoIngredienteProdutos, producaoIngredientes, producaoTacoImportada, produtos } from "@cicluz/db/schema";
+import { producaoFichaEstrutura, producaoIngredienteProdutos, producaoIngredientes, producaoTacoImportada, producaoTbcaImportada, produtos } from "@cicluz/db/schema";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
 // MER - Ingredientes / Tabela TACO (0065): o acesso ao banco dos ingredientes, dos produtos ligados a eles e da TACO importada.
@@ -9,6 +9,8 @@ export type DadosIngrediente = {
   nome: string;
   nomeChave: string;
   tacoCodigo: number | null;
+  /** P-97, entrega 2 (0084). */
+  tbcaCodigo: string | null;
   produtoPrincipalId: string | null;
   ativo: boolean;
   atualizadoPor: string;
@@ -144,4 +146,27 @@ export async function gravarTacoImportada(
 }
 export async function apagarTacoImportada(empresaId: string): Promise<void> {
   await banco.delete(producaoTacoImportada).where(eq(producaoTacoImportada.empresaId, empresaId));
+}
+
+/* ---------- TBCA importada (P-97, entrega 2; 0084) ---------- */
+export type LinhaTbcaImportada = typeof producaoTbcaImportada.$inferSelect;
+export async function obterTbcaImportada(empresaId: string, executor: Executor = banco): Promise<LinhaTbcaImportada | null> {
+  const [t] = await executor.select().from(producaoTbcaImportada).where(eq(producaoTbcaImportada.empresaId, empresaId)).limit(1);
+  return t ?? null;
+}
+/** Só o resumo (nome, data e quantos alimentos), sem trazer a tabela inteira. */
+export async function resumoTbcaImportada(empresaId: string): Promise<{ nome: string; importadaEm: Date; alimentos: number } | null> {
+  const [t] = await banco
+    .select({ nome: producaoTbcaImportada.nome, importadaEm: producaoTbcaImportada.importadaEm, alimentos: sql<number>`jsonb_array_length(${producaoTbcaImportada.linhas})::int` })
+    .from(producaoTbcaImportada)
+    .where(eq(producaoTbcaImportada.empresaId, empresaId))
+    .limit(1);
+  return t ?? null;
+}
+export async function gravarTbcaImportada(executor: Executor, empresaId: string, dados: { nome: string; colunas: unknown; linhas: unknown; importadaPor: string }): Promise<void> {
+  const valores = { ...dados, importadaEm: new Date() };
+  await executor.insert(producaoTbcaImportada).values({ empresaId, ...valores }).onConflictDoUpdate({ target: producaoTbcaImportada.empresaId, set: valores });
+}
+export async function apagarTbcaImportada(executor: Executor, empresaId: string): Promise<void> {
+  await executor.delete(producaoTbcaImportada).where(eq(producaoTbcaImportada.empresaId, empresaId));
 }
