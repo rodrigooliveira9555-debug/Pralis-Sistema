@@ -131,7 +131,7 @@ A entrega 5 (layout) foi **feita em 15/12/2026**:
 
 Não teve migration. A regra visual está no topo do `DESIGN_SYSTEM.md`.
 
-A entrega 6 (Pedidos de Produção em React) começou em 15/12/2026, com plano em 6 partes em `entrega6-plano.md`. A parte 1 (tabelas e servidor, 0087) está pronta e espera publicar. As entregas 7 e 8 continuam pendentes.
+A entrega 6 (Pedidos de Produção em React) começou em 15/12/2026, com plano em 6 partes em `entrega6-plano.md`. A parte 1 (tabelas e servidor, 0087) foi publicada em 15/12/2026 (PR #335) e conferida no ar. As entregas 7 e 8 continuam pendentes.
 
 A ordem segue o PDF. As entregas 3 e 4 mudam o formato da etapa, por isso vêm antes do layout, e o layout (5) é feito uma vez só, já com tudo.
 

@@ -36,7 +36,7 @@
   <tr><td>3</td><td>5S em cada etapa (UOHPD)</td><td><span class="selo no-ar">No ar</span></td><td>PR #329 · migration 0085</td></tr>
   <tr><td>4</td><td>Tempo e acompanhamento por equipamento</td><td><span class="selo no-ar">No ar</span></td><td>PR #331 · migration 0086</td></tr>
   <tr><td>5</td><td>Layout da ficha (etapas que abrem e fecham, resumo no alto, ícones)</td><td><span class="selo no-ar">No ar</span></td><td>PR #332 e #334 · sem migration</td></tr>
-  <tr><td>6</td><td>Pedidos da produção: a tela passa para React, com os dados em tabelas</td><td><span class="selo pronta">Em andamento</span></td><td>parte 1 de 6 pronta (migration 0087)</td></tr>
+  <tr><td>6</td><td>Pedidos da produção: a tela passa para React, com os dados em tabelas</td><td><span class="selo pronta">Em andamento</span></td><td>parte 1 de 6 no ar (PR #335, migration 0087)</td></tr>
   <tr><td>7</td><td>Relatórios por dia e por profissional</td><td><span class="selo falta">A fazer</span></td><td>—</td></tr>
   <tr><td>8</td><td>Refino final</td><td><span class="selo falta">A fazer</span></td><td>—</td></tr>
 </table>
@@ -134,7 +134,7 @@
 <div class="secao">
 <h2>6. Pedidos da produção em React <span class="selo pronta">Em andamento</span></h2>
 <p>O "como o produto é pedido" (Como se pede, no cadastro do produto) e a lista de pedidos (MER - Pedidos de Produção) já existiam. O Zé decidiu passar a tela para React com o mesmo funcionamento, junto com a Agenda de Produção e o Abastecimento. Os agendamentos, pedidos e ordens saem do documento do site e vão para tabelas no servidor. O trabalho foi dividido em 6 partes; cada uma é publicada com o sim do Zé.</p>
-<h3>Parte 1: tabelas e servidor (pronta, migration 0087)</h3>
+<h3>Parte 1: tabelas e servidor (no ar: PR #335, migration 0087)</h3>
 <ul>
   <li><b>6 tabelas novas</b>, com o SQL aprovado pelo Zé: agendamentos, datas que já viraram pedido, pedidos, itens do pedido, ordens e etapas da ordem. Nenhuma tabela que já existia mudou.</li>
   <li><b>O número do pedido e da ordem vem do servidor.</b> Antes, dois iPads podiam dar o mesmo número; agora o segundo ganha o próximo livre.</li>
@@ -143,7 +143,7 @@
   <li><b>O site antigo continua igual para quem usa.</b> Mapa, Abastecimento e Relatório passam a ler e gravar nas tabelas. O documento antigo fica guardado.</li>
   <li><b>O que muda:</b> com login, os pedidos só salvam conectados. Quem não tem a permissão "Lançar pedido e ordem de produção" só vê.</li>
 </ul>
-<div class="exemplo"><b>Conferido:</b> os 32 registros do teste completo da Produção (agendamento, pedidos, ordens e abastecimento) passaram nas regras do servidor sem perder nenhum campo. Em produção não há nenhum pedido ainda, então a cópia não tem o que perder.</div>
+<div class="exemplo"><b>Conferido:</b> os 32 registros do teste completo da Produção (agendamento, pedidos, ordens e abastecimento) passaram nas regras do servidor sem perder nenhum campo. Em produção não há nenhum pedido ainda, então a cópia não tem o que perder. <b>No ar (15/12):</b> a rota responde, o site antigo passou a ler do servidor (sem nada na fila) e as 3 fichas mantiveram custo e tempos (71,14 · 77,78 · 51,96).</div>
 <h3>Próximas partes</h3>
 <ul>
   <li><b>2.</b> Regras numa fonte só (TypeScript) para o site antigo e as telas novas.</li>
