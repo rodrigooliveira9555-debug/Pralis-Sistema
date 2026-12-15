@@ -192,6 +192,8 @@
     [/^nacionalidade|^pais/, IC.bandeira], [/^genero|^sexo/, IC.pessoa], // Nacionalidade (bandeira) e Gênero (29/11/2026)
     // Nome de pessoa = bonequinho; nome de empresa (razão social, nome fantasia) = prédio (Rodrigo, 28/11/2026).
     [/^nome (completo|do (responsavel|vendedor|prestador|financeiro|representante|contato|cliente|colaborador|funcionario|usuario|dependente|atendente|socio)|da (pessoa|mae))/, IC.pessoa],
+    // Linha que anexa (Anexar nota, Anexar pagamento...) leva sempre o clipe, antes das regras pelo assunto (Rodrigo, 15/12/2026).
+    [/^anexar|^anexo/, IC.clipe],
     [/razao social|nome fantasia|^nome da empresa/, IC.predio],
     [/^nome\b/, IC.etiqueta], [/^data\b/, IC.calendario], [/^tirar/, IC.voltar],
     // Carga (informada, por semana, por dia) é um ícone só; intervalo (duração, início, fim) também (Rodrigo, 28/11/2026).
