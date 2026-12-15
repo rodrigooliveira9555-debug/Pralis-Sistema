@@ -711,7 +711,9 @@
         const corpo = el('div', 'compras-etapa');
         corpo.append(anexos.no, quadroTransf, quadroRetornos, padrao.quadro('Opções', aceite.no), quadroObs); pintarObs();
         if (!contas.length) corpo.append(el('p', 'profiles-error', 'Nenhuma conta ativa cadastrada. Cadastre as contas em Transferências › Cadastros Geral.'));
-        corpo.append(U.nota('Tela em construção: a transferência ainda não é gravada. O Salvar confere o preenchimento.'));
+        // O aviso fica embaixo dos botões do rodapé: o vão do último bloco aos botões é 60 (Rodrigo, 15/12/2026).
+        const avisoObra = U.nota('Tela em construção: a transferência ainda não é gravada. O Salvar confere o preenchimento.');
+        setTimeout(() => { const ac = [...dlg.querySelectorAll('.compras-dialog-acoes')].pop(); if (ac) ac.after(avisoObra); else corpo.append(avisoObra); }, 0);
         form.append(calc.no, corpo);
         mostrar(); desenharRetornos();
 

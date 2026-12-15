@@ -165,7 +165,7 @@
           const seta = (d) => '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
           const voltar = botao('Voltar', () => U.avisar(NADA_GRAVA), 'btn ghost footer-cancel-accent form-back-action'); voltar.insertAdjacentHTML('beforeend', seta('m15 5-7 7 7 7'));
           const avancar = botao('Avançar', () => U.avisar(NADA_GRAVA), 'btn footer-save-accent form-next-action'); avancar.insertAdjacentHTML('beforeend', seta('m9 5 7 7-7 7'));
-          const linha = el('div', 'actions compras-dialog-acoes compras-modelo-nav'); linha.append(voltar, avancar); acoes.after(linha); form.dispatchEvent(new Event('focusout'));
+          const linha = el('div', 'actions compras-dialog-acoes compras-modelo-nav'); linha.append(voltar, avancar); acoes.after(linha, U.nota(NADA_GRAVA)); // o aviso do modelo fica embaixo dos botões: o vão do último bloco aos botões é 60 (Rodrigo, 15/12/2026) form.dispatchEvent(new Event('focusout'));
         }, 0);
         if (X.subirAoAbrir) X.subirAoAbrir(form);
         const calc = X.calculadora('Valor do lançamento *');
@@ -225,7 +225,7 @@
         const qValores = P.quadro('Valores', P.campo('Valor dos juros (R$)', dinheiro), P.campo('Percentual', pct), P.campo('Quantidade', qtd), P.campo('Nº do documento', doc), P.leitura('Total com juros', 'R$ 0,00'));
 
         const corpo = el('div', 'compras-etapa');
-        corpo.append(anexos.no, documentos(P, repintar), qDatas, qEscolhas, qOpcoes, qValores, repeticao(P, repintar), observacao(P, form), U.nota(NADA_GRAVA));
+        corpo.append(anexos.no, documentos(P, repintar), qDatas, qEscolhas, qOpcoes, qValores, repeticao(P, repintar), observacao(P, form));
         form.append(calc.no, corpo);
         return {};
       },
@@ -306,7 +306,7 @@
           form.dispatchEvent(new Event('focusout'));
           U.subirAoTopo(barra.el, form);
         }
-        form.append(barra.el, ...quadros, U.nota(NADA_GRAVA), nav);
+        form.append(barra.el, ...quadros, nav, U.nota(NADA_GRAVA)); // o aviso embaixo dos botões (vão de 60 do último bloco aos botões)
         U.topoDoCartao(form);
         ir(0);
         return {};
