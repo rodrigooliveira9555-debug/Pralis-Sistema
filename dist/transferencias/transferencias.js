@@ -282,6 +282,8 @@
     // Linha só de leitura: o nome e, na ponta, o texto.
     leitura: (rotulo, texto) => { const v = el('span', 'lancamento-linha-valor', texto); const l = padrao.linha(rotulo, v); l.valor = v; return l; },
     data: (rotulo, valor = '') => { const d = U.campoData({ rotulo, valor }); d.no = padrao.linha(rotulo, d.caixa, d.painel); d.no.classList.add('compras-aniv'); return d; },
+    // Hora no mesmo desenho da data (Rodrigo, 15/12/2026): tocar em qualquer parte da linha abre a roleta embaixo, dentro do bloco, e a linha sobe a 1/5.
+    hora: (rotulo, valor = '') => { const h = U.campoHora({ rotulo, valor }); h.no = padrao.linha(rotulo, h.caixa, h.painel); h.no.classList.add('compras-aniv'); return h; },
     chave: (titulo, ligada, textos, aoMudar, dica = '') => U.quadroSituacao(titulo, ligada, { textos, aoMudar, dica }),
     // Linha com uma ação na ponta: o nome, um texto curto (resumo) e o botão redondo de 36; tocar em qualquer ponto da linha aciona o botão.
     linhaDeAcao(rotulo, desenho, nomeDaAcao, acao) {
@@ -296,7 +298,8 @@
     // comValor (TESTE, Rodrigo, 14/12/2026, só nos Lançamentos de Saídas): a linha de cima é igual à de um campo comum (60) e a barra, de 24, fica
     // logo abaixo, a 12 das laterais e do fundo. Sem escolha, o nome fica grande e a barra toda cinza; escolhido, o nome encolhe e a escolha aparece
     // embaixo dele, como num campo preenchido. Nesse modo a escolha que tem o "sem" abre sem marca (por dentro continua '').
-    barra(rotulo, opcoes, valor = '', aoMudar = null, vazioTexto, comValor = false) {
+    // desmarcavel (Rodrigo, 15/12/2026): tocar de novo na opção marcada desmarca, com ou sem o escolhido escrito em cima (Contar em, Desconto ou acréscimo).
+    barra(rotulo, opcoes, valor = '', aoMudar = null, vazioTexto, comValor = false, desmarcavel = false) {
       const SEM = '(sem)'; const temSem = vazioTexto !== undefined;
       const para = (v) => (temSem && (v === '' || v == null) ? SEM : String(v)); const de = (v) => (v === SEM ? '' : v);
       const sel = seletor([...(temSem ? [[SEM, vazioTexto]] : []), ...opcoes], para(valor));
@@ -307,10 +310,10 @@
         no.querySelector('.compras-rotulo').after(escolhido);
         const pintarValor = () => { const o = sel.options[sel.selectedIndex]; escolhido.textContent = o ? o.textContent : ''; no.classList.toggle('tem-valor', !!o); };
         sel.addEventListener('change', pintarValor); pintarValor();
-        // Tocar de novo na opção marcada desmarca (Rodrigo, 14/12/2026): volta o nome grande e a barra cinza. Só onde ficar sem escolha é um valor
-        // válido (a escolha tem o "sem"); o listener na captura chega antes do clique da própria opção.
-        if (temSem) no.addEventListener('click', (e) => { const b = e.target.closest('.compras-barra-opcao'); if (!b || b.disabled || b.getAttribute('aria-checked') !== 'true') return; e.stopPropagation(); sel.selectedIndex = -1; sel.dispatchEvent(new Event('change')); }, true);
       }
+      // Tocar de novo na opção marcada desmarca (Rodrigo, 14/12/2026): volta o nome grande e a barra cinza. Só onde ficar sem escolha é um valor
+      // válido (a escolha com o escolhido em cima que tem o "sem", ou a barra desmarcavel); o listener na captura chega antes do clique da própria opção.
+      if ((comValor && temSem) || desmarcavel) no.addEventListener('click', (e) => { const b = e.target.closest('.compras-barra-opcao'); if (!b || b.disabled || b.getAttribute('aria-checked') !== 'true') return; e.stopPropagation(); sel.selectedIndex = -1; sel.dispatchEvent(new Event('change')); }, true);
       const peca = {
         no,
         get value() { return de(sel.value); },
@@ -373,8 +376,8 @@
     const MAX_DIAS = 365;
     const MODOS = [['dias', 'Dias'], ['horas', 'Horas'], ['ambos', 'Dias e horas']];
     const estadoAc = { sim: false, modo: 'dias', dias: '1' };
-    const hora = U.campoHora({ rotulo: 'Horas (hh:mm)', valor: '' });
-    const linhaHora = noPadrao ? padrao.linha('Horas (hh:mm)', hora.caixa, hora.painel) : abreAoTocarNaLinha(linha('Horas (hh:mm)', hora.caixa, hora.painel), hora.input, hora.painel);
+    const hora = noPadrao ? padrao.hora('Horas (hh:mm)') : U.campoHora({ rotulo: 'Horas (hh:mm)', valor: '' });
+    const linhaHora = noPadrao ? hora.no : abreAoTocarNaLinha(linha('Horas (hh:mm)', hora.caixa, hora.painel), hora.input, hora.painel);
     // Dias: − e + ou, tocando no campo, a roleta (o mesmo painel da hora) que rola e mostra a quantidade de dias.
     const roleta = U.roletaNumero({ rotulo: 'Dias', titulo: 'Dias', min: 1, max: MAX_DIAS, valor: '1' });
     const diasInput = roleta.input; diasInput.classList.add('transferencia-dias-input');
@@ -388,10 +391,9 @@
     const resumo = el('p', 'transferencia-aceite-resumo'); resumo.setAttribute('role', 'status');
     const linhaResumo = el('div', noPadrao ? 'lancamento-linha-nota' : 'transferencia-linha transferencia-linha-resumo'); linhaResumo.append(resumo);
     const aoTrocarModo = (v) => { if (estadoAc.modo === v) return; estadoAc.modo = v; desenhar(); };
-    const modos = noPadrao ? padrao.barra('Contar em', MODOS, 'dias', aoTrocarModo, undefined, true) : U.chips(MODOS, 'dias', aoTrocarModo);
-    const linhaModo = noPadrao ? modos.no : linha('Contar em', modos);
     // Tocar de novo na opção marcada desmarca (Rodrigo, 14/12/2026): o nome volta ao tamanho normal e as linhas de dias e horas somem; o Salvar pede a escolha.
-    if (noPadrao) linhaModo.addEventListener('click', (e) => { const b = e.target.closest('.compras-barra-opcao'); if (!b || b.disabled || b.getAttribute('aria-checked') !== 'true') return; e.stopPropagation(); modos.value = ''; }, true);
+    const modos = noPadrao ? padrao.barra('Contar em', MODOS, 'dias', aoTrocarModo, undefined, true, true) : U.chips(MODOS, 'dias', aoTrocarModo);
+    const linhaModo = noPadrao ? modos.no : linha('Contar em', modos);
     const aoChavear = (v) => { estadoAc.sim = v; desenhar(); if (v) (estadoAc.modo === 'horas' ? hora.input : diasInput).focus(); };
     const cabeca = noPadrao ? padrao.chave(titulo, false, ['Sim', 'Não'], aoChavear) : linha(titulo, chave(titulo, false, ['Sim', 'Não'], aoChavear));
     const caixa = noPadrao ? cabeca : el('div', 'transferencia-opcao'); if (!noPadrao) caixa.append(cabeca);
@@ -450,7 +452,8 @@
       abre = el('button', 'transferencia-linha transferencia-linha-acao'); abre.type = 'button';
       abre.append(el('span', 'transferencia-linha-rotulo', 'Anexar'), resumo, seta); ancora = abre;
     }
-    const audio = window.CicluzAudioNota ? window.CicluzAudioNota.criar({ rotulo: '', classe: 'transferencia-audio', aoSalvar: 'a transferência' }) : null;
+    // No padrão o áudio grava direto pela opção "Áudio" da folha (gravarNaOpcao, abaixo); o gravador com tela é só do desenho antigo.
+    const audio = !noPadrao && window.CicluzAudioNota ? window.CicluzAudioNota.criar({ rotulo: '', classe: 'transferencia-audio', aoSalvar: 'a transferência' }) : null;
     const painel = el('div', 'compras-escolha-painel compras-aniv-painel compras-data-painel transferencia-anexos-painel');
     painel.setAttribute('aria-label', 'Anexar');
     const vistaMenu = el('div', 'transferencia-anexos-vista'); const vistaAudio = el('div', 'transferencia-anexos-vista');
@@ -488,19 +491,50 @@
       entradaArq.click();
     }
 
-    // Vista do menu: o título e as opções, na ordem pedida.
-    const OPCOES = [
+    /* Opção "Áudio" da folha no padrão (Rodrigo, 15/12/2026): tocar começa a gravar e o ícone vira as ondas da voz, mexendo enquanto grava; tocar de
+       novo para e põe a gravação na lista. A folha fica aberta durante a gravação. */
+    let gravador = null; let relogio = null; let opcaoAudio = null;
+    const tempo = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    async function gravarNaOpcao() {
+      const nome = opcaoAudio.querySelector('.compras-hier-texto > b');
+      if (gravador && gravador.gravando()) {
+        clearInterval(relogio); const r = await gravador.parar();
+        opcaoAudio.classList.remove('gravando'); opcaoAudio.setAttribute('aria-pressed', 'false'); nome.textContent = 'Áudio';
+        if (r) { adicionar({ gravacao: true, url: URL.createObjectURL(r.blob), blob: r.blob }, 'mic', 'Gravação de áudio', tempo(r.segundos)); abrirPainel(false); }
+        return;
+      }
+      gravador = gravador || (window.CicluzAudioNota && window.CicluzAudioNota.gravador ? window.CicluzAudioNota.gravador() : null);
+      if (!gravador || !gravador.suporta) { U.avisar('Gravação de áudio indisponível neste navegador.'); return; }
+      try { await gravador.iniciar(); } catch (e) { U.avisar('Não foi possível acessar o microfone. Verifique a permissão do navegador.'); return; }
+      opcaoAudio.classList.add('gravando'); opcaoAudio.setAttribute('aria-pressed', 'true');
+      const contar = () => { nome.textContent = 'Gravando ' + tempo(gravador.segundos()) + ' · toque para parar'; }; contar(); relogio = setInterval(contar, 500);
+    }
+    const ONDAS = '<span class="anexo-ondas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';
+    const DOCUMENTOS = '.pdf,.doc,.docx,.xls,.xlsx,.ods,.odt,.csv,.txt,application/pdf';
+
+    // Vista do menu: as opções. No padrão (Rodrigo, 15/12/2026), quatro: Documento, Foto, Vídeo e Áudio (no celular, Foto e Vídeo oferecem a câmera
+    // ou a galeria). No desenho antigo, as seis de antes.
+    const OPCOES = noPadrao ? [
+      ['documento', 'Documento', () => escolher(DOCUMENTOS, 'documento')],
+      ['imagem', 'Foto', () => escolher('image/*', 'imagem')],
+      ['video', 'Vídeo', () => escolher('video/*', 'video')],
+      ['mic', 'Áudio', () => gravarNaOpcao(), true],
+    ].filter(([icone]) => !so || so.includes(icone)) : [
       ['mic', 'Gravar áudio', () => { vista('audio'); }, true],
       ['camera', 'Gravar vídeo', () => escolher('video/*', 'video', true)],
       ['audio', 'Anexar áudio', () => escolher('audio/*', 'audio')],
       ['video', 'Anexar vídeo', () => escolher('video/*', 'video')],
       ['imagem', 'Anexar imagem', () => escolher('image/*', 'imagem')],
-      ['documento', 'Anexar documento', () => escolher('.pdf,.doc,.docx,.xls,.xlsx,.ods,.odt,.csv,.txt,application/pdf', 'documento')],
+      ['documento', 'Anexar documento', () => escolher(DOCUMENTOS, 'documento')],
     ].filter(([icone]) => !so || so.includes(icone));
     const opcao = ([icone, titulo, acao, ficaAberto]) => {
       const aoToque = () => { if (!ficaAberto) abrirPainel(false); acao(); };
       // No padrão, a linha da folha é a peça única das listas de escolha (U.itemDeEscolha), aqui como botão de ação (sem marca).
-      if (noPadrao) { const b = U.itemDeEscolha({ nome: titulo, html: U.svg(ICONE[icone]), aoEscolher: aoToque }); b.removeAttribute('role'); b.removeAttribute('aria-checked'); return b; }
+      if (noPadrao) {
+        const b = U.itemDeEscolha({ nome: titulo, html: U.svg(ICONE[icone]) + (icone === 'mic' ? ONDAS : ''), aoEscolher: aoToque }); b.removeAttribute('role'); b.removeAttribute('aria-checked');
+        if (icone === 'mic') { opcaoAudio = b; b.classList.add('anexo-opcao-audio'); b.setAttribute('aria-pressed', 'false'); }
+        return b;
+      }
       const b = el('button', 'transferencia-linha transferencia-folha-op'); b.type = 'button';
       const c = el('span', 'transferencia-circulo transferencia-circulo-grande'); c.setAttribute('aria-hidden', 'true'); c.innerHTML = U.svg(ICONE[icone]);
       b.append(el('span', 'transferencia-linha-rotulo', titulo), c);
@@ -520,12 +554,12 @@
       adicionar({ gravacao: true }, 'mic', 'Gravação de áudio', 'gravada agora');
       abrirPainel(false); vista('menu');
     }, 'btn');
-    vistaAudio.append(voltar, el('p', 'transferencia-folha-titulo', 'Gravar áudio'), ...(audio ? [audio.no, anexarGravacao] : [el('p', 'profiles-note', 'Gravação indisponível neste navegador.')]));
+    if (!noPadrao) vistaAudio.append(voltar, el('p', 'transferencia-folha-titulo', 'Gravar áudio'), ...(audio ? [audio.no, anexarGravacao] : [el('p', 'profiles-note', 'Gravação indisponível neste navegador.')]));
     vista('menu');
     const aoAbrir = () => { if (painel.hidden) vista('menu'); abrirPainel(painel.hidden); };
     if (noPadrao) ancora.onclick = aoAbrir; else abre.onclick = aoAbrir;
     resumir();
-    if (noPadrao) return { abre: OPCOES.length ? abre : null, painel, audio, anexos, escolher };
+    if (noPadrao) return { abre: OPCOES.length ? abre : null, painel, audio: { gravando: () => Boolean(gravador && gravador.gravando()) }, anexos, escolher };
     const no = el('div', 'transferencia-opcao'); no.append(abre, painel, lista);
     return { no, audio, anexos };
   }
@@ -554,8 +588,8 @@
     const foto = el('button', 'btn acao-com-circulo acao-do-quadro lancamento-foto'); foto.type = 'button'; foto.title = 'Abrir a câmera ou escolher uma imagem';
     foto.append(el('span', null, 'Foto')); foto.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true">' + ICONE.foto + '</svg>');
     foto.onclick = () => bloco.escolher('image/*', 'imagem', true, (arquivos) => aoAnexarFoto(arquivos, { status, tela }));
-    // Primeira linha do quadro (Rodrigo, 14/12/2026): o clipe na cor da origem e a palavra "Anexar"; logo abaixo, sem fio, o botão Foto (a mesma pílula
-    // de 126 x 36 do Cancelar/Salvar), a 12 da lateral e do fundo.
+    // Primeira linha do quadro (Rodrigo, 15/12/2026): o clipe na cor da origem, a palavra "Anexar" e, na ponta da MESMA linha, o botão Foto (pílula de
+    // 108 x 36 = 3 x 36). A segunda linha é "Outros anexos" com o + (Documento, Foto, Vídeo, Áudio): o quadro tem duas linhas.
     const linhaAnexar = el('div', 'compras-campo lancamento-anexar-linha'); const botoes = el('div', 'lancamento-anexar-botoes'); botoes.append(foto);
     const clipe = el('span', 'compras-campo-icone'); clipe.setAttribute('aria-hidden', 'true'); clipe.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONE.clipe + '</svg>';
     linhaAnexar.append(clipe, el('span', 'compras-rotulo', rotulo), ...(naLinha ? [naLinha] : []), botoes); if (naLinha) linhaAnexar.classList.add('com-barra');

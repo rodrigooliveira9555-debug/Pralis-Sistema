@@ -135,6 +135,7 @@
    */
   const IC = {
     etiqueta: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+    etiquetaVenda: '<path d="M12.6 2.6a2 2 0 0 0-1.4-.6H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4zM7.5 7.5h.01"/>', // o desenho de telaIcone.tipoVenda (index.html)
     calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     cronometro: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
@@ -201,6 +202,8 @@
     [/data|nascimento|aniversario|vencimento|validade|vigencia|admissao|demissao|periodo|competencia|prazo|\bmes\b|\bano\b|^dia\b/, IC.calendario],
     [/endereco|\brua\b|cep|bairro|cidade|municipio|\buf\b|complemento|logradouro|\blocal\b|sublocal/, IC.local],
     [/%|percent|taxa|margem|comissao|aliquota|juros|desconto/, IC.porcento],
+    // Forma de pagamento (Rodrigo, 15/12/2026): a etiqueta do "VND - Tipos de Venda", antes da regra do dinheiro.
+    [/forma de pagamento|meio de pagamento|tipo de venda/, IC.etiquetaVenda],
     [/valor|preco|custo|salario|total|r\$|pagamento|tarifa|troco|saldo|dinheiro|moeda|parcela/, IC.dinheiro],
     [/cartao|bandeira|operadora|maquininha/, IC.cartao],
     [/banco|\bcontas?\b|agencia|\bpix\b|cofre|origem|destino/, IC.banco],
@@ -1887,7 +1890,8 @@
    * aria-checked); marcar um desmarca os outros e tocar no marcado não desmarca.
    * Devolve o grupo; grupo.marcados() lista os ids marcados.
    */
-  function cartoesEscolha({ rotulo, opcoes, multiplo = true, aoMudar }) {
+  // desmarcavel (Rodrigo, 15/12/2026): na escolha única, tocar de novo no cartão marcado desmarca (Tipo do documento: Produto ou Serviço).
+  function cartoesEscolha({ rotulo, opcoes, multiplo = true, aoMudar, desmarcavel = false }) {
     const grupo = el('div', 'compras-cartoes');
     grupo.setAttribute('role', multiplo ? 'group' : 'radiogroup');
     if (rotulo) grupo.setAttribute('aria-label', rotulo);
@@ -1909,7 +1913,7 @@
       if (!multiplo) b.setAttribute('role', 'radio');
       b.setAttribute(estado, String(Boolean(o.marcado)));
       b.onclick = () => {
-        const ligar = multiplo ? b.getAttribute(estado) !== 'true' : true;
+        const ligar = multiplo || desmarcavel ? b.getAttribute(estado) !== 'true' : true;
         if (!multiplo) itens.forEach((x) => x.b.setAttribute(estado, 'false'));
         b.setAttribute(estado, String(ligar));
         if (aoMudar) aoMudar(grupo.marcados());

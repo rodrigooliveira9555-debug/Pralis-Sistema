@@ -59,6 +59,14 @@
     pintar(); return quadro;
   }
 
+  /* Cartões de escolha (quadrados, como o Tipo de cliente PF / PJ e a Categoria do fornecedor Produto / Serviço), dentro do quadro. desmarcavel: tocar de
+     novo no marcado desmarca. */
+  const desenhoDoMenu = (grupo, linha) => { try { const d = typeof iconeLinha !== 'undefined' && iconeLinha[grupo] && iconeLinha[grupo][linha]; if (typeof d === 'function') return { html: '<svg viewBox="0 0 24 24" aria-hidden="true">' + d() + '</svg>' }; } catch (e) { /* menu ainda não carregado */ } return { icone: 'fornecedor' }; };
+  function caixaDeCartoes(rotulo, opcoes, desmarcavel) {
+    const caixa = el('div', 'account-status compras-situacao-quadro compras-tipo-pessoa');
+    caixa.append(el('span', null, rotulo), U.cartoesEscolha({ rotulo: rotulo.replace(/\s*\*$/, ''), multiplo: false, desmarcavel, opcoes: opcoes.map((o) => ({ cor: 'var(--menu-accent)', ...o })) }));
+    return caixa;
+  }
   const contas = ['Caixa 1', 'Cofre', 'Banco Exemplo', 'Conta Digital Exemplo'].map((nome) => ({ id: nome, nome, detalhe: 'Conta ativa', sigla: 'CNT' }));
 
   /* 1. Lançamento financeiro */
@@ -75,8 +83,7 @@
         const anexos = X.quadroAnexar({ tela: 'modelo' });
 
         // Datas e horários: data com calendário, data vazia, hora com roleta e dias com − e + (Tempo de aceite).
-        const hora = U.campoHora({ rotulo: 'Hora', valor: '' });
-        const linhaHora = P.linha('Hora', hora.caixa, hora.painel);
+        const linhaHora = P.hora('Hora').no;
         const aceite = X.pecas.opcaoAceite('Tempo de aceite', { noPadrao: true });
         const qDatas = P.quadro('Datas e horários', P.data('Data do lançamento *', hoje()).no, P.data('Vencimento').no, linhaHora, aceite.no);
 
@@ -87,11 +94,11 @@
         const forma = seletor([['dinheiro', 'Dinheiro'], ['pix', 'Pix'], ['cartao', 'Cartão'], ['boleto', 'Boleto']], '', 'Selecione');
         const qEscolhas = P.quadro('Escolhas', uma, varias, P.campo('UF', uf), P.campo('Forma de pagamento', forma));
 
-        // Opções: barra de 2, barra de 3 com o escolhido escrito no campo, chave Sim/Não e chave com texto próprio.
+        // Opções: cartões Produto / Serviço (o desenho da Categoria do fornecedor: ícone do menu e a cor da origem, MER verde e DES vermelho), barra de 2 que desmarca (sem o escolhido em cima), barra de 3 com o escolhido escrito no campo, chaves.
         const qOpcoes = P.quadro('Opções',
-          P.barra('Tipo do documento', [['produto', 'Produto'], ['servico', 'Serviço']], 'produto').no,
-          P.barra('Desconto ou acréscimo', [['desconto', 'Desconto'], ['acrescimo', 'Acréscimo']], 'desconto', null, undefined, true).no,
-          P.barra('Situação do pagamento', [['aberto', 'Em aberto'], ['pago', 'Pago'], ['atrasado', 'Atrasado']], 'pago', null, undefined, true).no,
+          caixaDeCartoes('Tipo do documento', [{ id: 'produto', titulo: 'Produto', detalhe: 'Mercadoria', ...desenhoDoMenu('3:Cadastros Geral', 'MER - Fornecedores'), cor: U.corOrigem('mercadorias', U.COR) }, { id: 'servico', titulo: 'Serviço', detalhe: 'Prestação de serviço', ...desenhoDoMenu('2:Cadastros Geral', 'DES - Fornecedores'), cor: U.corOrigem('despesas', '#ef4444') }], true),
+          P.barra('Desconto ou acréscimo', [['desconto', 'Desconto'], ['acrescimo', 'Acréscimo']], '', null, undefined, false, true).no,
+          P.barra('Situação do pagamento', [['aberto', 'Em aberto'], ['pago', 'Pago'], ['atrasado', 'Atrasado']], '', null, undefined, true, true).no,
           P.chave('Realizado', false, ['Sim', 'Não']),
           P.chave('Lacre', false, ['C/lacre', 'S/lacre']));
 
@@ -122,14 +129,13 @@
       montar: (form, d) => {
         // Etapa 1 · Dados: situação, cartões de escolha, barra, texto, CPF, data, lista.
         const situacao = P.chave('Situação', true, ['Ativo', 'Inativo']);
-        const cartoes = U.cartoesEscolha({ rotulo: 'Tipo de cadastro', multiplo: false, opcoes: [{ id: 'pf', titulo: 'Pessoa física', detalhe: 'Cadastro por CPF', icone: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0"/>', marcado: true }, { id: 'pj', titulo: 'Pessoa jurídica', detalhe: 'Cadastro por CNPJ', icone: '<path d="M4 21V5l8-2v18M12 9h8v12M8 8v.01M8 12v.01M8 16v.01M16 13v.01M16 17v.01"/>' }] });
-        const linhaCartoes = el('div', 'compras-campo compras-largo'); linhaCartoes.append(el('span', null, 'Tipo de cadastro *'), cartoes);
+        const tipoCadastro = caixaDeCartoes('Tipo de cadastro *', [{ id: 'pf', titulo: 'Pessoa física', detalhe: 'Cadastro por CPF', icone: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0"/>' }, { id: 'pj', titulo: 'Pessoa jurídica', detalhe: 'Cadastro por CNPJ', icone: '<path d="M4 21V5l8-2v18M12 9h8v12M8 8v.01M8 12v.01M8 16v.01M16 13v.01M16 17v.01"/>' }].map((o, k) => ({ ...o, marcado: k === 0 })), false);
         const nome = entrada('text', '', { placeholder: 'Ex.: Maria Exemplo', maxLength: 120 });
         const cpf = mascara(entrada('text', '', { placeholder: '000.000.000-00', inputMode: 'numeric', maxLength: 14 }), R().cpfMask); cpf.setAttribute('aria-label', 'CPF');
         const nasc = P.data('Data de nascimento');
         const genero = seletor([['f', 'Feminino'], ['m', 'Masculino'], ['o', 'Outro'], ['n', 'Prefere não dizer']], '', 'Selecione');
         const etapa1 = el('div', 'compras-etapa compras-largo');
-        etapa1.append(P.quadro('Situação', situacao), linhaCartoes,
+        etapa1.append(P.quadro('Situação', situacao, tipoCadastro),
           P.quadro('Identificação', P.barra('Tipo de pessoa', [['fisica', 'Física'], ['juridica', 'Jurídica']], 'fisica').no, P.campo('Nome completo *', nome), P.campo('CPF *', cpf), nasc.no, P.campo('Gênero', genero)));
 
         // Etapa 2 · Contato: telefone, e-mail, pílulas de várias escolhas e a chave.
