@@ -589,6 +589,13 @@
       "when": 1797350449843,
       "tag": "0085_ficha_5s",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1797355448345,
+      "tag": "0086_lancamentos_credor",
+      "breakpoints": true
     }
   ]
 }
