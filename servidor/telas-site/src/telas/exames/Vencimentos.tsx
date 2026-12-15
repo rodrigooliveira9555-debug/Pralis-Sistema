@@ -50,7 +50,8 @@ export function ResumoExames({
         icone="relogio"
         titulo={"A vencer em até " + plural(aviso, "dia", "dias")}
         texto={
-          nomes("a_vencer") || "Nenhum exame vence neste prazo. O prazo é o aviso de exames, nos Parâmetros do fim desta tela."
+          nomes("a_vencer") ||
+          "Nenhum exame vence neste prazo. O prazo é o aviso de exames, nos Parâmetros do fim desta tela."
         }
         direita={
           <>
