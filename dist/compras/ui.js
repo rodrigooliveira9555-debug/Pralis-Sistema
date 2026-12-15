@@ -2083,6 +2083,39 @@
       if (b.style.getPropertyValue('--pilula-largura') !== alvo) b.style.setProperty('--pilula-largura', alvo);
     });
   }
+  /**
+   * "Salvar e criar" (Rodrigo, 14/12/2026): Cancelar · Salvar na primeira linha e o Salvar e criar, com o +, sozinho embaixo. antes(): o que marcar
+   * antes de enviar (ex.: abrir outra em branco depois de salvar). Uma peça só para todas as telas de lançamento e os modelos.
+   */
+  function botaoSalvarECriar(dlg, form, antes) {
+    setTimeout(() => {
+      const acoes = dlg.querySelector('.compras-dialog-acoes'); const salvarBtn = acoes && acoes.querySelector('button[type=submit]'); if (!salvarBtn) return;
+      const b = botao('Salvar e criar', () => { if (antes) antes(); form.requestSubmit(); }, 'btn secondary');
+      b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>');
+      salvarBtn.after(b); form.dispatchEvent(new Event('focusout'));
+    }, 0);
+  }
+  /**
+   * Botões do rodapé e o Foto do mesmo tamanho (Rodrigo, 15/12/2026): Cancelar, Salvar, Salvar e criar (e Voltar · Avançar nas etapas) e o Foto do
+   * Anexar ficam todos com a MESMA largura, a do maior nome (círculo de 36, 12, o texto, 12) arredondada para cima em passos de 18 (meio de 36),
+   * no mínimo 108 (3 x 36). A conta vai para --acao-largura do formulário, que o rodapé e o Foto usam; o texto fica no meio do espaço ao lado do círculo
+   * (o nome solto vira <span> para poder centralizar).
+   */
+  function larguraDosBotoes(raiz) {
+    const tela = raiz.closest('dialog, .view, #sector-view') || raiz;
+    const bs = [...tela.querySelectorAll(':is(.compras-dialog-acoes, .compras-etapas-nav) > .btn.acao-com-circulo, .btn.lancamento-foto')].filter((b) => b.offsetParent);
+    if (!bs.length) return;
+    const textoDe = (b) => {
+      let n = b.querySelector(':scope > span.acao-texto, :scope > span:not([class])');
+      if (!n) { const tx = [...b.childNodes].find((x) => x.nodeType === 3 && x.textContent.trim()); if (!tx) return 0; n = el('span', 'acao-texto', tx.textContent.trim()); tx.replaceWith(n); }
+      n.classList.add('acao-texto'); const g = document.createRange(); g.selectNodeContents(n); return g.getBoundingClientRect().width;
+    };
+    const maior = Math.max(...bs.map((b) => { const c = getComputedStyle(b); return 36 + 12 + textoDe(b) + 12 + (parseFloat(c.borderLeftWidth) || 0) + (parseFloat(c.borderRightWidth) || 0); }));
+    const alvo = Math.max(108, Math.ceil((maior - 0.5) / 18) * 18) + 'px';
+    // na própria raiz (o formulário), que fica abaixo da caixa do padrão que dá os 126 de partida
+    raiz.dataset.botoesIguais = ''; bs.forEach((b) => { if (b.parentElement.style.getPropertyValue('--acao-largura')) b.parentElement.style.removeProperty('--acao-largura'); }); // a conta antiga (layout-review) não vale aqui
+    if (raiz.style.getPropertyValue('--acao-largura') !== alvo) raiz.style.setProperty('--acao-largura', alvo);
+  }
   function rotuloNoCampo(raiz) {
     raiz.classList.add('padrao-cadastro');
     // Linha com chave (Situação, Terá contrato?, Preencher endereço…): tocar em qualquer parte da linha liga/desliga a chave (Rodrigo, 10/12/2026).
@@ -2091,7 +2124,7 @@
       if (!linha || e.target.closest('button, a, input, select, textarea, label')) return;
       const chave = linha.querySelector('.account-status-switch'); if (chave && !chave.disabled) chave.click();
     });
-    const pintar = () => { larguraDasPilulas(raiz); pintarCampos(); };
+    const pintar = () => { larguraDosBotoes(raiz); larguraDasPilulas(raiz); pintarCampos(); };
     const pintarCampos = () => raiz.querySelectorAll('.compras-fieldset > .compras-campo').forEach((l) => {
       // Linha com a barra de escolha: o nome fica sempre em cima e a barra embaixo (o <select> escondido dela não "abre" a linha).
       if (l.classList.contains('compras-campo-barra')) { l.classList.remove('campo-aberto'); return; }
@@ -2406,6 +2439,7 @@
     location.assign(caminho + (caminho.includes('?') ? '&' : '?') + 'volta=' + encodeURIComponent(site));
   }
   window.CicluzComprasUI = {
+    botaoSalvarECriar,
     topoDoCartao,
     desfazerTopoDoCartao,
     avisoNoCampo,

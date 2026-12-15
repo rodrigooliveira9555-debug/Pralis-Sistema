@@ -519,11 +519,8 @@
         if (somenteLeitura) { corpo.querySelectorAll('input,select,textarea,button').forEach((n) => { n.disabled = true; }); calc.travar(); corpo.prepend(U.nota('Lançamento pago: você não tem permissão para alterar.')); }
         recalcular();
 
-        // "Salvar e criar nova": ao lado do Salvar; depois de salvar abre a janela em branco.
-        if (criando) setTimeout(() => {
-          const acoes = dlg.querySelector('.compras-dialog-acoes'); const salvarBtn = acoes && acoes.querySelector('button[type=submit]');
-          if (salvarBtn) { const bCriar = botao('Salvar e criar', () => { criarNova = true; form.requestSubmit(); }, 'btn secondary'); bCriar.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'); salvarBtn.after(bCriar); } // Cancelar · Salvar · Salvar e criar nova (Rodrigo, 14/12/2026)
-        }, 0);
+        // "Salvar e criar nova": depois de salvar abre a janela em branco.
+        if (criando) U.botaoSalvarECriar(dlg, form, () => { criarNova = true; });
         credorEscolhido = credor; return { cat, calc, valor, jurosTipo, jurosValor, dataRef, docData, docNumero, grupo, conta, obs: obsBlocos || obs, venc, dataPag, rec, divergencia: () => divergencia() };
       },
       salvar: somenteLeitura ? null : async (c) => {

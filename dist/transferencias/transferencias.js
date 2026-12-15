@@ -690,11 +690,7 @@
         form.append(calc.no, corpo);
         mostrar(); desenharRetornos();
 
-        // "Salvar e criar nova": ao lado do Salvar, como no esboço (por ora só confere, como o Salvar).
-        setTimeout(() => {
-          const acoes = dlg.querySelector('.compras-dialog-acoes'); const salvarBtn = acoes && acoes.querySelector('button[type=submit]');
-          if (salvarBtn) { const bCriar = botao('Salvar e criar', () => form.requestSubmit(), 'btn secondary'); bCriar.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'); salvarBtn.after(bCriar); } // Cancelar · Salvar na primeira linha; Salvar e criar sozinho embaixo (Rodrigo, 14/12/2026)
-        }, 0);
+        U.botaoSalvarECriar(dlg, form); // por ora só confere, como o Salvar
         return { dataTransf, origem, destino, variasContas, calc, estado, obs, lacreNumero, aceite, anexos };
       },
       salvar: async (c) => {

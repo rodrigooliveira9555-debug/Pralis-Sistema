@@ -1754,7 +1754,7 @@ body :is(#sector-view, .view, dialog, .dialog).people-top-hidden .stepper-cartao
 /* RESPIRO DO NOVO CLIENTE (Rodrigo, 11/12/2026, teste só nesta tela, a que usa o cartão de etapas modelo B): laterais de 10 px (eram 14);
    do bloco de cima (ou do cartão de etapas) até o título do bloco seguinte, 20 px (eram 33 e 35); do título até o bloco, 5 px como antes. */
 :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) { --tela-respiro: 12px; }
-:is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-etapa > .compras-fieldset { margin-top: 44px; } /* 36 até o título + 20 do título + 12 até o bloco = 68 (Rodrigo, 12/12/2026) */
+:is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-etapa > .compras-fieldset { margin-top: 32px; } /* 24 do bloco de cima até o título + 20 do título + 12 até o bloco = 56 (Rodrigo, 15/12/2026; era 36 até o título) */
 :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-etapa > .compras-fieldset:first-child { margin-top: 46px; }
 :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto):not(.transferencia-tela) .compras-fieldset > legend { bottom: calc(100% + 13px); } /* 12 do título até o bloco (13 − 1 da borda) */
 /* NOVO PADRÃO DE MEDIDAS (Rodrigo, 11/12/2026, em teste só no Novo cliente): lateral 10; borda do bloco → ícone 10; ícone 24×24; ícone → texto 10;
@@ -2285,7 +2285,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-anexar-linha > .compras-campo-icone:not(#nao-existe) { grid-column: 1; grid-row: 1; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-anexar-linha > .compras-rotulo:not(#nao-existe) { grid-column: 2; grid-row: 1; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-anexar-linha > .lancamento-anexar-botoes:not(#nao-existe) { grid-column: -2; grid-row: 1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin: 0 12px 0 0; }
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-anexar-botoes > .btn.acao-com-circulo.lancamento-foto:not(#nao-existe) { flex: 0 0 auto; margin: 0; --pilula-minimo: 108px; justify-content: space-between; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-anexar-botoes > .btn.acao-com-circulo.lancamento-foto:not(#nao-existe) { flex: 0 0 auto; margin: 0; --pilula-minimo: var(--acao-largura, 108px); justify-content: space-between; }
 /* Fios internos do quadro (Rodrigo, 14/12/2026, nos Lançamentos): começam onde o texto começa, 12 depois do ícone (16 + 18 + 12 = 46). */
 :is(.compras-dialog,.compras-view,#sector-view).lancamento-tela .compras-fieldset > :not(legend) ~ :not(legend)::before { left: 46px; }
 /* LINHAS DO LANÇAMENTO: a ponta da linha (texto curto e o redondo de 36), a linha do anexo, a nota e o aviso da foto. */
@@ -2491,3 +2491,8 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 .anexo-ondas > i:nth-child(5) { animation-delay: -0.45s; }
 @keyframes anexo-voz { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) { .anexo-ondas > i { animation-duration: 2.4s; } }
+
+/* Rodapé e Foto do mesmo tamanho (Rodrigo, 15/12/2026): a largura vem de --acao-largura (U.larguraDosBotoes: o maior nome, em passos de 18, mínimo 108)
+   e o nome fica no MEIO do espaço ao lado do círculo. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) :is(:is(.compras-dialog-acoes, .compras-etapas-nav) > .btn.acao-com-circulo, .btn.acao-com-circulo.lancamento-foto):not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3) { gap: 0; padding-left: 0; padding-right: 0; --acao-pad-esq: 0px; --acao-pad-dir: 0px; } /* o vão fica dentro do texto, igual dos dois lados */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) :is(:is(.compras-dialog-acoes, .compras-etapas-nav) > .btn.acao-com-circulo, .btn.acao-com-circulo.lancamento-foto):not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3) > :is(.acao-texto, span) { flex: 1 1 auto; min-width: 0; padding: 0 12px; text-align: center; }

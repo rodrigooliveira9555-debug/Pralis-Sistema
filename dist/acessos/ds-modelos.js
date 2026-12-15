@@ -76,8 +76,9 @@
     U.dialogo({
       titulo: 'Modelo de lançamento financeiro', subtitulo: 'Design System / Modelos de Tela / Lançamento financeiro', largo: true, padrao: true,
       classe: 'compras-form-padrao lancamento-tela', cor: COR, corTexto: COR_TEXTO, rotuloSalvar: 'Salvar',
-      montar: (form) => {
+      montar: (form, dlg) => {
         const repintar = () => form.dispatchEvent(new Event('focusout'));
+        U.botaoSalvarECriar(dlg, form);
         if (X.subirAoAbrir) X.subirAoAbrir(form);
         const calc = X.calculadora('Valor do lançamento *');
         const anexos = X.quadroAnexar({ tela: 'modelo' });
