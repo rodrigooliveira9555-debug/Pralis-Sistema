@@ -44,17 +44,21 @@ await p.goto(api.url + '/index.html#/saidas-mercadorias/cadastros-geral-producao
 await p.locator('#sector-content .section-card', { hasText: 'MER - Ingredientes Ficha Técnica / Tabela TACO' }).click();
 await p.waitForURL(/\/novo\/ingredientes/, { timeout: 30000 });
 ok(true, 'O cartão MER - Ingredientes abre a tela nova (/novo/ingredientes)');
-await linha('Fermento do documento').waitFor({ timeout: 30000 });
-ok((await linha('Fermento do documento').innerText()).includes('TACO 1 · Arroz, integral, cozido'), 'O ingrediente da tela antiga veio do documento, com o alimento da TACO');
+// P-97, entrega 1: o nome comum é o da TACO; o do documento ("Fermento do documento", TACO 1) passou a ser o nome do alimento.
+const DOC = 'Arroz, integral, cozido';
+await linha(DOC).waitFor({ timeout: 30000 });
+ok((await linha(DOC).innerText()).includes('TACO 1 · Arroz, integral, cozido') && (await linha(DOC).locator('strong').first().innerText()) === DOC, 'O ingrediente da tela antiga veio do documento, com o nome do alimento da TACO');
 
 /* ---------- 2) Novo ingrediente: TACO, produtos ligados e marca principal ---------- */
 await p.getByRole('button', { name: 'Novo ingrediente' }).click();
-await p.getByLabel('Nome do ingrediente *', { exact: true }).fill('Farinha de trigo');
+await p.getByLabel('Nome comum *', { exact: true }).fill('Farinha de trigo');
 await p.getByLabel('Buscar na Tabela TACO (nome ou código)', { exact: true }).fill('farinha trigo');
 const achados = p.getByRole('list', { name: 'Alimentos encontrados na TACO' });
 await achados.locator('.item').first().waitFor();
 ok((await achados.locator('.item').allInnerTexts()).every((t) => /farinha/i.test(t) && /trigo/i.test(t)), 'A busca na TACO acha pelos pedaços do nome, sem acento');
 await achados.getByRole('button', { name: /^Ligar / }).first().click();
+const NOME_F = await p.getByLabel('Nome comum *', { exact: true }).inputValue();
+ok(/^Farinha, de trigo/.test(NOME_F) && (await p.getByLabel('Nome comum *', { exact: true }).getAttribute('readonly')) !== null, 'Com o alimento da TACO ligado, o nome comum é o dele e não se digita (P-97): ' + NOME_F);
 const ligado = p.getByRole('definition').first();
 await ligado.waitFor();
 ok(await p.getByText('Valor energético').count() > 0 && await p.getByText('Alimento ligado · informação nutricional por 100 g').count() === 1, 'O alimento ligado mostra a informação nutricional por 100 g');
@@ -66,27 +70,27 @@ await p.getByLabel('Marca principal', { exact: true }).selectOption(P.b);
 await salvar();
 await aviso('Ingrediente salvo.');
 let s = await doServidor();
-let farinha = s.ingredientes.find((x) => x.nome === 'Farinha de trigo');
+let farinha = s.ingredientes.find((x) => x.nome === NOME_F);
 ok(farinha && farinha.tacoCodigo > 0 && JSON.stringify(farinha.produtoIds) === JSON.stringify([P.a, P.b]) && farinha.produtoPrincipalId === P.b, 'Salvo no servidor: código TACO, os dois produtos na ordem e a marca principal');
 // Nome repetido (sem acento e caixa): recusado na tela.
 await p.getByRole('button', { name: 'Novo ingrediente' }).click();
-await p.getByLabel('Nome do ingrediente *', { exact: true }).fill('FARINHA DE TRÍGO');
+await p.getByLabel('Nome comum *', { exact: true }).fill(NOME_F.toUpperCase().replace('TRIGO', 'TRÍGO'));
 await salvar();
 await aviso('Já existe um ingrediente com este nome.');
 ok(true, 'Nome repetido (sem acento e caixa) é recusado');
 await p.getByRole('button', { name: 'Cancelar' }).click();
 
 /* ---------- 3) Editar: tirar o vínculo e um produto, inativar ---------- */
-await p.getByRole('button', { name: 'Editar Farinha de trigo' }).click();
+await p.getByRole('button', { name: 'Editar ' + NOME_F }).click();
 await p.getByRole('button', { name: 'Tirar o vínculo' }).click();
 await p.getByRole('button', { name: 'Tirar FARINHA TESTE A do ingrediente' }).click();
 await p.getByRole('switch', { name: 'Situação do ingrediente' }).click();
 await salvar();
 await aviso('Ingrediente salvo.');
 s = await doServidor();
-farinha = s.ingredientes.find((x) => x.nome === 'Farinha de trigo');
+farinha = s.ingredientes.find((x) => x.nome === NOME_F);
 ok(farinha.tacoCodigo === null && JSON.stringify(farinha.produtoIds) === JSON.stringify([P.b]) && farinha.produtoPrincipalId === P.b && farinha.ativo === false && farinha.versao === 2, 'Editado: sem vínculo, um produto, inativo, versão 2');
-ok((await linha('Farinha de trigo').innerText()).includes('Sem vínculo com a Tabela TACO') && (await linha('Farinha de trigo').getAttribute('class')).includes('item-inativo'), 'A lista mostra o ingrediente sem vínculo e inativo');
+ok((await linha(NOME_F).innerText()).includes('Sem vínculo com a Tabela TACO') && (await linha(NOME_F).getAttribute('class')).includes('item-inativo'), 'A lista mostra o ingrediente sem vínculo e inativo');
 
 /* ---------- 4) Tabela TACO: consulta, importação do CSV e volta à oficial ---------- */
 await p.getByRole('button', { name: 'Tabela TACO' }).click();
@@ -105,7 +109,7 @@ s = await doServidor();
 ok(s.tacoImportada && s.tacoImportada.nome === 'minha-taco.csv' && JSON.stringify(s.tacoImportada.linhas) === JSON.stringify([[9001, 'Alimento novo', 'Grupo teste', 50.5, 'Tr']]), 'A tabela importada foi para o servidor (com o traço e o decimal)');
 ok(await p.getByText('Tabela em uso: minha-taco.csv · 1 alimentos', { exact: false }).count() === 1, 'A tabela em uso passa a ser a importada');
 await p.getByRole('button', { name: 'Voltar aos ingredientes' }).click();
-ok((await linha('Fermento do documento').innerText()).includes('Código TACO 1 não existe na tabela em uso'), 'Com a tabela importada, o código que ela não tem fica avisado na lista');
+ok((await linha(DOC).innerText()).includes('Código TACO 1 não existe na tabela em uso'), 'Com a tabela importada, o código que ela não tem fica avisado na lista');
 
 /* ---------- 5) O site não tem mais cópia dos ingredientes nem da TACO: a nutrição da ficha técnica é calculada no servidor (Bloco C, C3) ---------- */
 const site = await contexto.newPage();
@@ -124,11 +128,11 @@ ok((await doServidor()).tacoImportada === null, 'Voltar à tabela oficial tira a
 await p.getByRole('button', { name: 'Voltar aos ingredientes' }).click();
 
 /* ---------- 6) Excluir pede o segundo toque ---------- */
-await p.getByRole('button', { name: 'Excluir Farinha de trigo' }).click();
+await p.getByRole('button', { name: 'Excluir ' + NOME_F }).click();
 await aviso('Toque em Excluir de novo para confirmar.');
-await p.getByRole('button', { name: 'Excluir Farinha de trigo' }).click();
+await p.getByRole('button', { name: 'Excluir ' + NOME_F }).click();
 await aviso('Ingrediente excluído.');
-ok(!(await doServidor()).ingredientes.some((x) => x.nome === 'Farinha de trigo'), 'Excluir pede o segundo toque e exclui');
+ok(!(await doServidor()).ingredientes.some((x) => x.nome === NOME_F), 'Excluir pede o segundo toque e exclui');
 
 /* ---------- 7) Larguras e temas: sem rolagem para o lado ---------- */
 for (const tema of ['luz', 'sombra']) {
@@ -136,10 +140,10 @@ for (const tema of ['luz', 'sombra']) {
   for (const largura of [320, 390, 1024]) {
     await p.setViewportSize({ width: largura, height: 800 });
     await p.goto(api.url + '/novo/ingredientes', { waitUntil: 'load' });
-    await linha('Fermento do documento').waitFor({ timeout: 30000 });
+    await linha(DOC).waitFor({ timeout: 30000 });
     const lista = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    await p.getByRole('button', { name: 'Editar Fermento do documento' }).click();
-    await p.getByLabel('Nome do ingrediente *', { exact: true }).waitFor();
+    await p.getByRole('button', { name: 'Editar ' + DOC }).click();
+    await p.getByLabel('Nome comum *', { exact: true }).waitFor();
     const form = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     const fonte = await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector('input')).fontSize));
     await p.getByRole('button', { name: 'Cancelar' }).click();

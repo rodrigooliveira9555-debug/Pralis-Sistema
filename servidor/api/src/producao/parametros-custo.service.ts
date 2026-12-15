@@ -22,7 +22,7 @@ export const podeEditarParametros = (perfil: PerfilSessao) => PERMISSAO_EDITAR_P
 const TELA_NO_MENU = "#/saidas-mercadorias/cadastros-geral-producao/producao-custos";
 const numero = (v: string | null) => (v == null ? null : Number(v));
 const texto = (v: number | null) => (v == null ? null : String(v));
-const VAZIO: ParametrosCusto = { horasMes: null, encargosPct: null, precoKwh: null, precoGasKg: null };
+const VAZIO: ParametrosCusto = { horasMes: null, encargosPct: null, precoKwh: null, precoGasKg: null, janelaCompraDias: null };
 
 function resposta(l: LinhaParametrosCusto | null, perfil: PerfilSessao): ParametrosCustoResposta {
   if (!l) return { ...VAZIO, versao: 0, atualizadoEm: null, atualizadoPor: null, podeEditar: podeEditarParametros(perfil) };
@@ -31,6 +31,7 @@ function resposta(l: LinhaParametrosCusto | null, perfil: PerfilSessao): Paramet
     encargosPct: numero(l.encargosPct),
     precoKwh: numero(l.precoKwh),
     precoGasKg: numero(l.precoGasKg),
+    janelaCompraDias: l.janelaCompraDias ?? null,
     versao: l.versao,
     atualizadoEm: l.atualizadoEm.toISOString(),
     atualizadoPor: l.atualizadoPor, // id de quem salvou, ou "copia-do-documento"
@@ -55,7 +56,9 @@ const paraColunas = (p: ParametrosCusto) => ({
   horasMes: texto(p.horasMes),
   encargosPct: texto(p.encargosPct),
   precoKwh: texto(p.precoKwh),
-  precoGasKg: texto(p.precoGasKg)
+  precoGasKg: texto(p.precoGasKg),
+  // Ausente = mantém o gravado (a coluna não entra no UPDATE).
+  ...(p.janelaCompraDias === undefined ? {} : { janelaCompraDias: p.janelaCompraDias })
 });
 
 export async function obterParametrosCusto(perfil: PerfilSessao): Promise<ParametrosCustoResposta> {

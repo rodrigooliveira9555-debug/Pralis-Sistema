@@ -2,3 +2,4 @@
 export * from "./ficha-tecnica-regras.ts";
 export * from "./ficha-tecnica-esquemas.ts";
 export * from "./ficha-tecnica-contas.ts";
+export * from "./ficha-tecnica-marcas.ts";

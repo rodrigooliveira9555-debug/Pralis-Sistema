@@ -109,7 +109,12 @@ export function Ingredientes() {
       return;
     }
     // A mesma conferência do servidor, antes de enviar (nome repetido, código fora da tabela em uso).
-    const falta = Taco.validarIngrediente({ id: ed.id ?? undefined, ...v.data }, d?.ingredientes ?? [], itens);
+    // P-97, entrega 1: com o alimento da TACO ligado, o nome comum é o dele.
+    const falta = Taco.validarIngrediente(
+      { id: ed.id ?? undefined, ...v.data, nome: Taco.nomeComum(v.data, itens) },
+      d?.ingredientes ?? [],
+      itens,
+    );
     if (falta) {
       setAviso({ tipo: "erro", texto: falta });
       return;
@@ -367,8 +372,17 @@ function FormIngrediente({
           aoMudar={(v) => mudar({ ativo: v })}
         />
         <p className="texto-suave">Ingrediente inativo sai das listas de escolha. Nada é apagado.</p>
-        <Campo rotulo="Nome do ingrediente *">
-          {(p) => <input {...p} maxLength={80} value={e.nome} onChange={(x) => mudar({ nome: x.target.value })} />}
+        <Campo
+          rotulo="Nome comum *"
+          dica="Com o alimento da TACO ligado, o nome comum é o dele (é o que aparece na ficha técnica). Sem alimento, digite o nome."
+        >
+          {(p) =>
+            alimento ? (
+              <input {...p} readOnly value={Taco.nomeComum(e, itens)} />
+            ) : (
+              <input {...p} maxLength={80} value={e.nome} onChange={(x) => mudar({ nome: x.target.value })} />
+            )
+          }
         </Campo>
       </Secao>
       <Secao
@@ -408,7 +422,7 @@ function FormIngrediente({
                       className="botao"
                       aria-label={`Ligar ${a.descricao}`}
                       onClick={() => {
-                        mudar({ tacoCodigo: a.codigo });
+                        mudar({ tacoCodigo: a.codigo, nome: a.descricao.trim().slice(0, 80) });
                         setBuscaT("");
                       }}
                     >

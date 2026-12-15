@@ -1453,3 +1453,46 @@ gravada antes continua com o cargo dela; o cargo antigo das etapas continua guar
 9. **Litro na nutrição e no peso:** o que vai em litro ou ml na ficha pesa pela densidade do ingrediente (campo novo no cadastro, óleo
    0,92 g/ml); sem densidade, 1 g/ml. Antes o litro "não pesava" e a nutrição dizia que faltava o peso. A água da padaria fica por quilo
    (1 L = 1 kg).
+
+## P-97 — Demanda da Ficha de Produção: nome comum, TBCA, 5S, tempo por equipamento, layout, pedidos e relatórios (aberta em 15/12/2026)
+Pedido do Rodrigo de 14/12/2026 (PDF e três áudios), organizado e comparado com o sistema em
+`docs/ficha-produto/demanda-20261215/README.md`, com a transcrição ao lado. Ao lado de cada pergunta está a **recomendação**, que ainda
+não foi aplicada. As perguntas 1, 2, 5 e 7 mudam conta de custo ou de tempo: precisam do sim antes do código (regra 3.6).
+**Entrega 1 — RESPONDIDA (15/12/2026, Zé, no chat; corrige a recomendação inicial):**
+- **O nome comum é o da TACO** (vem de lá): o ingrediente escolhe o item da TACO e o nome é o dele; um item da TACO = um nome comum
+  (ingredientes repetidos no mesmo item viram um só, com todas as marcas). Sem item na TACO (água, melhorador), fica o nome digitado
+  até a TBCA (entrega 2).
+- **Na ficha técnica entra o nome comum**, não o nome do produto cadastrado. Produto feito por nós (base: massa, recheio) continua
+  apontando para o produto.
+- **Custo = a compra mais barata entre as recentes:** as compras **recebidas** nos últimos **90 dias** (o número fica em Parâmetros de
+  Custo) de todas as marcas do nome comum, em R$ por kg ou litro do conteúdo; vale a mais barata. Sem compra no período, a compra mais
+  recente (de qualquer marca); sem compra nenhuma, o custo do cadastro. A marca barata que não se compra mais não entra.
+  Motivo (Zé): "podemos ter produtos baratos mas que já não compramos mais".
+- O custo de produção é calculado em cima desse preço e muda sozinho com compra nova; a linha mostra marca, preço e data da compra.
+- **Baixa do estoque:** a ordem de produção guarda a marca que deu o preço no dia em que foi criada e baixa dela.
+- Fichas existentes: a marca de cada linha vira o nome comum dela; a marca antiga fica guardada na linha.
+- Detalhes de implementação (Zé aprova código, 15/12/2026): sem compra no período, a linha fica com a própria marca se ela tem custo no
+  cadastro ("como hoje"); marca inativa não é escolhida; o recebimento de pedido cancelado depois continua contando; nome comum em uso
+  numa ficha não se exclui (inativa-se); ligar uma marca ao nome comum leva junto as linhas de ficha que estavam só com ela.
+- Ficou para decidir, se aparecer: produto que trocou de unidade de estoque depois da compra (a compra não guarda a unidade; hoje é lida
+  na unidade atual) e marca que muda de um nome comum para outro (as linhas ficam no nome comum de antes).
+
+1. ~~"Última compra mais barata": para cada marca ligada ao nome comum, vale o preço da última compra dela…~~ **SUPERADA em 15/12/2026**
+   → ver "Entrega 1 — RESPONDIDA" acima (janela de 90 dias).
+2. ~~O custo da ficha segue essa marca?~~ **RESPONDIDA (15/12/2026): sim**, pela regra acima.
+3. ~~Linha da ficha que é produto base~~ **RESPONDIDA (15/12/2026): continua apontando para o produto.**
+4. **TBCA:** de onde vêm os dados (o site da TBCA/USP não oferece, até onde se sabe, uma planilha oficial para baixar; é preciso conferir a
+   licença) e, quando o ingrediente tiver as duas, qual vale. *Recomendação: importar por arquivo, como a TACO importada; a TBCA vale
+   quando houver, senão a TACO.*
+5. **Tempo do 5S proporcional:** no ambiente o tempo é fixo por etapa; nos equipamentos e utensílios é **por unidade usada** (ex.: 1 min
+   por assadeira, vezes as assadeiras do pedido). *Recomendação: assim, com a opção "fixo" também para equipamento e utensílio.*
+6. **"Ingredientes" como lugar do 5S:** hoje a tarefa de apoio pode ser sobre ingredientes ("separar"). Os áudios citam só ambiente,
+   equipamentos e utensílios. *Recomendação: manter "ingredientes" (a pré-pesagem separa os ingredientes, senso de utilização).*
+7. **Etapa com vários equipamentos:** o tempo da etapa é o do **maior** (rodam juntos, ex.: duas batedeiras) ou a **soma** (um depois do
+   outro)? *Recomendação: cada equipamento diz se roda junto com o anterior ou depois; sem marcar, depois (soma).*
+8. **Lista de pedidos da produção (PDF 6):** o que muda em relação à MER - Pedidos de Produção de hoje (o pedido vira ordem com as
+   etapas da ficha)? Sem a resposta, a entrega 6 não começa.
+9. **Relatório por profissional (PDF 7):** o tempo gasto vem do início e do fim que a pessoa marca em cada etapa da ordem (os campos
+   já existem na ordem). Quem marca e onde (Mapa de Produção, celular)? *Recomendação: a pessoa toca "Começar" e "Terminar" na etapa.*
+10. **Ideias para depois** (pagar pela entrega, prioridade da lista pelo que mais vende/lucra, mapa por IA, empreitada): ficam fora
+    desta demanda. *Recomendação: assim, registradas no README.*

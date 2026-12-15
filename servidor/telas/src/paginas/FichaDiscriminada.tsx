@@ -96,8 +96,29 @@ export function FichaDiscriminada({
     return p ? p.descricao || p.nome : "Produto não encontrado";
   };
   const componente = (id: string) => componentes.find((c) => c.id === id)?.nome ?? "";
-  const ingredienteDe = (produtoId: string) =>
-    apoio.ingredientes?.ingredientes.find((i) => i.produtoIds.includes(produtoId)) ?? null;
+  // P-97, entrega 1: a linha com nome comum aponta para o ingrediente; a de antes, pela marca.
+  const ingredienteDe = (x: FT.ItemEstrutura) =>
+    (x.ingredienteId
+      ? apoio.ingredientes?.ingredientes.find((i) => i.id === x.ingredienteId)
+      : apoio.ingredientes?.ingredientes.find((i) => i.produtoIds.includes(x.produtoId))) ?? null;
+  const nomeDaLinha = (x: FT.ItemEstrutura) =>
+    (x.ingredienteId ? ingredienteDe(x)?.nome : null) ?? nomeProduto(x.produtoId);
+  /** A marca que valeu na conta e de onde veio o custo (compra recente, compra antiga ou cadastro). */
+  const sobreAMarca = (x: FT.ItemEstrutura) => {
+    const m = contas?.marcas.find((y) => y.itemId === x.id);
+    if (!m) return "";
+    const preco = m.precoBase != null ? ` · ${moeda(m.precoBase)}/${(m.unidadeBase ?? "").toLowerCase()}` : "";
+    const data = m.compraEm ? new Date(m.compraEm).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "";
+    const origem =
+      m.origem === "compra_recente"
+        ? `compra de ${data}`
+        : m.origem === "compra_antiga"
+          ? `última compra, ${data}`
+          : m.origem === "cadastro"
+            ? "custo do cadastro"
+            : "sem custo";
+    return `${nomeProduto(m.produtoId)}${preco} · ${origem}`;
+  };
   const valorDe = (itemId: string) => contas?.custo.itens.find((x) => x.itemId === itemId)?.valor ?? null;
   const totalItens = contas?.custo.ingredientes ?? 0;
   const ehBase = (id: string) => {
@@ -173,12 +194,16 @@ export function FichaDiscriminada({
           </thead>
           <tbody>
             {linhas.map(({ x, valor, pct }) => {
-              const ing = ingredienteDe(x.produtoId);
+              const ing = ingredienteDe(x);
+              const marca = sobreAMarca(x);
               const base = ehBase(x.produtoId);
               const embalagem = x.componenteId === FT.COMPONENTE_EMBALAGEM;
               return (
                 <tr key={x.id}>
-                  <td>{nomeProduto(x.produtoId)}</td>
+                  <td>
+                    {nomeDaLinha(x)}
+                    {marca ? <small className="texto-suave linha-marca">{marca}</small> : null}
+                  </td>
                   <td>{componente(x.componenteId)}</td>
                   <td>{x.corte ?? ""}</td>
                   <td className="numero">{escreverNumero(x.quantidade)}</td>
@@ -262,7 +287,7 @@ export function FichaDiscriminada({
             const doItens = e.itens
               .map((id) => ficha.estrutura.find((y) => y.id === id))
               .filter((y): y is NonNullable<typeof y> => Boolean(y))
-              .map((y) => `${nomeProduto(y.produtoId)} ${escreverNumero(y.quantidade)} ${y.unidade}`);
+              .map((y) => `${nomeDaLinha(y)} ${escreverNumero(y.quantidade)} ${y.unidade}`);
             const ciclos = contas?.tempos.ciclos.find((c) => c.etapaId === e.id)?.ciclos ?? null;
             const partes = [
               e.tempoMin

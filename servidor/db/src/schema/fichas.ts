@@ -15,6 +15,8 @@ export const producaoParametrosCusto = pgTable(
     encargosPct: numeric("encargos_pct", { precision: 6, scale: 2 }),
     precoKwh: numeric("preco_kwh", { precision: 12, scale: 4 }),
     precoGasKg: numeric("preco_gas_kg", { precision: 12, scale: 4 }),
+    // P-97, entrega 1 (0083): quantos dias contam como "compra recente" para o custo do ingrediente. Vazio = 90.
+    janelaCompraDias: smallint("janela_compra_dias"),
     versao: integer("versao").notNull().default(1),
     atualizadoPor: text("atualizado_por"),
     atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
@@ -24,7 +26,8 @@ export const producaoParametrosCusto = pgTable(
     check("producao_parametros_custo_horas_check", sql`${t.horasMes} is null or ${t.horasMes} > 0`),
     check("producao_parametros_custo_encargos_check", sql`${t.encargosPct} is null or ${t.encargosPct} >= 0`),
     check("producao_parametros_custo_kwh_check", sql`${t.precoKwh} is null or ${t.precoKwh} >= 0`),
-    check("producao_parametros_custo_gas_check", sql`${t.precoGasKg} is null or ${t.precoGasKg} >= 0`)
+    check("producao_parametros_custo_gas_check", sql`${t.precoGasKg} is null or ${t.precoGasKg} >= 0`),
+    check("producao_parametros_custo_janela_check", sql`${t.janelaCompraDias} is null or ${t.janelaCompraDias} between 1 and 730`)
   ]
 );
 
@@ -134,6 +137,8 @@ export const producaoIngredientes = pgTable(
     primaryKey({ name: "producao_ingredientes_pk", columns: [t.empresaId, t.id] }),
     foreignKey({ columns: [t.empresaId], foreignColumns: [empresas.id], name: "producao_ingredientes_empresa_fk" }),
     unique("producao_ingredientes_nome_uq").on(t.empresaId, t.nomeChave),
+    // P-97, entrega 1 (Zé, 15/12/2026; 0083): o nome comum é o da TACO, um item da TACO = um nome comum (entre os ativos).
+    uniqueIndex("producao_ingredientes_taco_uq").on(t.empresaId, t.tacoCodigo).where(sql`${t.ativo} AND ${t.tacoCodigo} IS NOT NULL`),
     check("producao_ingredientes_nome_check", sql`length(trim(${t.nome})) between 1 and 80`),
     check("producao_ingredientes_taco_check", sql`${t.tacoCodigo} is null or ${t.tacoCodigo} > 0`)
   ]
@@ -480,14 +485,19 @@ export const producaoFichaEstrutura = pgTable(
     quantidade: numeric("quantidade", { precision: 14, scale: 4 }).notNull(),
     unidade: text("unidade").notNull(),
     // P-96 (planilha do Rodrigo, coluna "Corte"): como o ingrediente entra (peneirada, pomada, gema para pincelar…). Texto livre, opcional.
-    corte: text("corte")
+    corte: text("corte"),
+    // P-97, entrega 1 (0083): o insumo comprado entra pelo nome comum (o ingrediente da TACO); a marca é escolhida pela compra recente mais
+    // barata. produto_id fica com a marca de referência (a de antes da 0083, ou a escolhida quando a linha foi salva). Vazio = produto base.
+    ingredienteId: text("ingrediente_id")
   },
   (t) => [
     primaryKey({ name: "producao_ficha_estrutura_pk", columns: [t.empresaId, t.id] }),
     foreignKey({ columns: [t.empresaId, t.fichaId], foreignColumns: [producaoFichasTecnicas.empresaId, producaoFichasTecnicas.id], name: "producao_ficha_estrutura_ficha_fk" }).onDelete("cascade"),
     foreignKey({ columns: [t.empresaId, t.componenteId], foreignColumns: [producaoComponentes.empresaId, producaoComponentes.id], name: "producao_ficha_estrutura_componente_fk" }),
     foreignKey({ columns: [t.empresaId, t.produtoId], foreignColumns: [produtos.empresaId, produtos.id], name: "producao_ficha_estrutura_produto_fk" }),
+    foreignKey({ columns: [t.empresaId, t.ingredienteId], foreignColumns: [producaoIngredientes.empresaId, producaoIngredientes.id], name: "producao_ficha_estrutura_ingrediente_fk" }),
     index("producao_ficha_estrutura_ficha_idx").on(t.empresaId, t.fichaId),
+    index("producao_ficha_estrutura_ingrediente_idx").on(t.empresaId, t.ingredienteId),
     index("producao_ficha_estrutura_produto_idx").on(t.empresaId, t.produtoId),
     check("producao_ficha_estrutura_ordem_check", sql`${t.ordem} >= 0`),
     check("producao_ficha_estrutura_corte_check", sql`${t.corte} is null or length(trim(${t.corte})) between 1 and 60`),

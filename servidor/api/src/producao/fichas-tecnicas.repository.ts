@@ -87,7 +87,7 @@ export async function listarFichas(empresaId: string, executor: Executor = banco
     pesoUnitarioG: num(f.pesoUnitarioG),
     porcaoG: num(f.porcaoG),
     versao: f.versao,
-    estrutura: (estruturaPor.get(f.id) ?? []).map((x) => ({ id: x.id, componenteId: x.componenteId, produtoId: x.produtoId, quantidade: Number(x.quantidade), unidade: x.unidade, corte: x.corte ?? null })),
+    estrutura: (estruturaPor.get(f.id) ?? []).map((x) => ({ id: x.id, componenteId: x.componenteId, produtoId: x.produtoId, quantidade: Number(x.quantidade), unidade: x.unidade, corte: x.corte ?? null, ingredienteId: x.ingredienteId ?? null })),
     etapas: (etapasPor.get(f.id) ?? []).map(
       (e): EtapaFicha => ({
         id: e.id,
@@ -142,7 +142,7 @@ async function trocarListas(tx: Executor, empresaId: string, f: Pick<FichaTecnic
   await tx.delete(producaoFichaEstrutura).where(and(eq(producaoFichaEstrutura.empresaId, empresaId), eq(producaoFichaEstrutura.fichaId, f.id)));
   if (f.estrutura.length)
     await tx.insert(producaoFichaEstrutura).values(
-      f.estrutura.map((x, ordem) => ({ empresaId, id: x.id, fichaId: f.id, ordem, componenteId: x.componenteId, produtoId: x.produtoId, quantidade: String(x.quantidade), unidade: x.unidade, corte: x.corte ?? null }))
+      f.estrutura.map((x, ordem) => ({ empresaId, id: x.id, fichaId: f.id, ordem, componenteId: x.componenteId, produtoId: x.produtoId, quantidade: String(x.quantidade), unidade: x.unidade, corte: x.corte ?? null, ingredienteId: x.ingredienteId ?? null }))
     );
   if (!f.etapas.length) return;
   await tx.insert(producaoFichaEtapas).values(
@@ -230,6 +230,7 @@ export async function idsEmUso(empresaId: string, executor: Executor = banco): P
 /* ---------- O que a regra precisa saber (produtos, bens, processos dos bens, locais) ---------- */
 export type ProdutoParaFicha = FT.ProdutoDaFicha & {
   fabricado: boolean;
+  ativo: boolean;
   /** Custo da unidade de estoque (custo ÷ quantidade da embalagem de compra, a conta do site); null = sem custo. */
   custoUnitario: number | null;
   margem: number | null;
@@ -239,7 +240,7 @@ export type ProdutoParaFicha = FT.ProdutoDaFicha & {
 };
 export async function produtosParaFicha(empresaId: string, executor: Executor = banco): Promise<Map<string, ProdutoParaFicha>> {
   const linhas = await executor
-    .select({ id: produtos.id, descricao: produtos.descricao, origem: produtos.origem, papel: produtos.papelProducao, insumo: produtos.insumo, dados: produtos.dados, custo: produtos.custo, margem: produtos.margem, grupoId: produtos.grupoId, subgrupoId: produtos.subgrupoId })
+    .select({ id: produtos.id, status: produtos.status, descricao: produtos.descricao, origem: produtos.origem, papel: produtos.papelProducao, insumo: produtos.insumo, dados: produtos.dados, custo: produtos.custo, margem: produtos.margem, grupoId: produtos.grupoId, subgrupoId: produtos.subgrupoId })
     .from(produtos)
     .where(eq(produtos.empresaId, empresaId));
   return new Map(
@@ -252,6 +253,7 @@ export async function produtosParaFicha(empresaId: string, executor: Executor = 
           nome: p.descricao,
           base: serveDeBase(p),
           fabricado: p.origem === "fabricado",
+          ativo: p.status === "ativo",
           unidade: typeof d.unidade === "string" ? d.unidade : null,
           quantidadeIndividual: Number(d.quantidadeIndividual) > 0 ? Number(d.quantidadeIndividual) : null,
           unidadeIndividual: typeof d.unidadeIndividual === "string" ? d.unidadeIndividual : null,

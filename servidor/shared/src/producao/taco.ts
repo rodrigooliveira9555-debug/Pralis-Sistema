@@ -144,7 +144,17 @@ export type IngredienteBasico = {
   id?: string | undefined;
   nome?: unknown;
   tacoCodigo?: unknown;
+  ativo?: unknown;
 };
+/**
+ * P-97, entrega 1 (Zé, 15/12/2026): o nome comum é o da TACO. Com o item da TACO escolhido, o nome do ingrediente é a descrição dele (até
+ * 80 letras); sem item (água, melhorador), vale o nome digitado.
+ */
+export function nomeComum(ing: IngredienteBasico, itens: ItemTaco[]): string {
+  const cod = ing.tacoCodigo;
+  const item = cod !== null && cod !== undefined && cod !== "" ? porCodigo(itens, cod) : null;
+  return item ? item.descricao.trim().slice(0, 80) : String(ing.nome ?? "").trim();
+}
 /** O que impede salvar o ingrediente, ou ''. lista: os ingredientes já gravados; itens: a tabela TACO em uso. */
 export function validarIngrediente(
   ing: IngredienteBasico,
@@ -155,15 +165,23 @@ export function validarIngrediente(
   if (!nome) return "Informe o nome do ingrediente.";
   if (nome.length > 80)
     return "O nome do ingrediente deve ter no máximo 80 caracteres.";
+  const cod = ing.tacoCodigo;
+  if (cod !== null && cod !== undefined && cod !== "" && !porCodigo(itens, cod))
+    return "O código " + String(cod) + " não existe na Tabela TACO em uso.";
+  // Um item da TACO = um nome comum (entre os ativos; o banco confere também, 0083). Vem antes do nome repetido: com a TACO, o nome é o dela.
+  if (cod !== null && cod !== undefined && cod !== "" && ing.ativo !== false) {
+    const outro = (lista || []).find(
+      (x) => x.id !== ing.id && x.ativo !== false && Number(x.tacoCodigo) === Number(cod),
+    );
+    if (outro)
+      return `Este item da TACO já é o nome comum "${String(outro.nome)}": ligue as marcas a ele.`;
+  }
   if (
     (lista || []).some(
       (x) => x.id !== ing.id && semAcento(x.nome) === semAcento(nome),
     )
   )
     return "Já existe um ingrediente com este nome.";
-  const cod = ing.tacoCodigo;
-  if (cod !== null && cod !== undefined && cod !== "" && !porCodigo(itens, cod))
-    return "O código " + String(cod) + " não existe na Tabela TACO em uso.";
   return "";
 }
 
