@@ -211,3 +211,73 @@ describe("lançamentos", () => {
     expect(todos).toMatchObject({ total: 2, valorTotal: "30.00" });
   });
 });
+
+// Credor Colaborador da Despesa (0086, 15/12/2026): DES - Despesas Colaboradores. Dados fictícios, direto no banco (o cadastro do DP tem
+// teste próprio).
+describe("lançamentos: credor Colaborador", () => {
+  async function colaborador(empresaId: string, id: string, nome: string, situacao = "ativo") {
+    const { pool } = await import("../../api/src/banco/conexao.ts");
+    await pool.query(
+      `INSERT INTO colaboradores (empresa_id, id, situacao, nome, cpf_cifrado, cpf_hash) VALUES ($1, $2, $3, $4, 'ficticio', $5)`,
+      [empresaId, id, situacao, nome, "hash-" + id]
+    );
+  }
+  const doColaborador = (cookie: string, id: string) =>
+    app.inject({ method: "GET", url: `/api/lancamentos/despesas?credorTipo=colaborador&credorId=${id}`, headers: comSessao(cookie) });
+
+  it("grava o colaborador com o nome do cadastro, lista só as despesas dele e a série leva o credor", async () => {
+    const admin = await empresaPronta();
+    await colaborador(admin.empresaId, "col-a", "Pessoa Fictícia A");
+    await colaborador(admin.empresaId, "col-b", "Pessoa Fictícia B");
+    const r = await lancar(admin.cookie, "despesas", { ...base(), valorOriginal: "45.50", credor: { tipo: "colaborador", id: "col-a" } });
+    expect(r.statusCode).toBe(201);
+    await lancar(admin.cookie, "despesas", { ...base(), credor: { tipo: "colaborador", id: "col-b" } });
+    await lancar(admin.cookie, "despesas", base());
+    await lancar(admin.cookie, "despesas", {
+      ...base(),
+      valorOriginal: "10",
+      credor: { tipo: "colaborador", id: "col-a" },
+      recorrencia: { frequencia: "mes", repeticoes: 2, diasSemana: [] }
+    });
+    const lista = (await doColaborador(admin.cookie, "col-a")).json().data;
+    expect(lista).toMatchObject({ total: 3, valorTotal: "65.50" });
+    expect(lista.lancamentos.every((l: { credorNome: string }) => l.credorNome === "Pessoa Fictícia A")).toBe(true);
+    const detalhe = (await app.inject({ method: "GET", url: `/api/lancamentos/item/${r.json().data.id}`, headers: comSessao(admin.cookie) })).json().data;
+    expect(detalhe).toMatchObject({ credorTipo: "colaborador", credorId: "col-a", credorNome: "Pessoa Fictícia A" });
+    // Tipo sem id (ou id sem tipo) no filtro: 400.
+    expect((await app.inject({ method: "GET", url: "/api/lancamentos/despesas?credorId=col-a", headers: comSessao(admin.cookie) })).statusCode).toBe(400);
+  });
+
+  it("colaborador de outra empresa, inexistente ou cancelado não vira credor; só a Despesa grava", async () => {
+    const admin = await empresaPronta();
+    const outra = await empresaPronta();
+    await colaborador(outra.empresaId, "col-x", "Pessoa de Outra Empresa");
+    await colaborador(admin.empresaId, "col-c", "Pessoa Cancelada", "cancelado");
+    await colaborador(admin.empresaId, "col-d", "Pessoa Desligada", "inativo");
+    const com = (id: string) => ({ ...base(), credor: { tipo: "colaborador", id } });
+    expect((await lancar(admin.cookie, "despesas", com("col-x"))).json().code).toBe("CREDOR_DESCONHECIDO");
+    expect((await lancar(admin.cookie, "despesas", com("nao-existe"))).json().code).toBe("CREDOR_DESCONHECIDO");
+    expect((await lancar(admin.cookie, "despesas", com("col-c"))).json().code).toBe("CREDOR_DESCONHECIDO");
+    // Desligado continua recebendo despesa (ex.: rescisão).
+    expect((await lancar(admin.cookie, "despesas", com("col-d"))).statusCode).toBe(201);
+    const mercadoria = await lancar(admin.cookie, "mercadorias", { ...base(), grupoId: "g0", credor: { tipo: "colaborador", id: "col-d" } });
+    expect(mercadoria.json().code).toBe("CREDOR_SO_NA_DESPESA");
+    expect((await lancar(admin.cookie, "despesas", { ...base(), credor: { tipo: "fornecedor", id: "f1" } })).statusCode).toBe(400);
+  });
+
+  it("edição: sem o campo o credor fica; null tira; trocar confere de novo", async () => {
+    const admin = await empresaPronta();
+    await colaborador(admin.empresaId, "col-e", "Pessoa Fictícia E");
+    await colaborador(admin.empresaId, "col-f", "Pessoa Fictícia F");
+    const id = (await lancar(admin.cookie, "despesas", { ...base(), credor: { tipo: "colaborador", id: "col-e" } })).json().data.id;
+    const editar = (corpo: Record<string, unknown>) =>
+      app.inject({ method: "PUT", url: `/api/lancamentos/item/${id}`, headers: comSessao(admin.cookie), payload: { ...base(), ...corpo } });
+    const ler = async () => (await app.inject({ method: "GET", url: `/api/lancamentos/item/${id}`, headers: comSessao(admin.cookie) })).json().data;
+    expect((await editar({ observacao: "Vale-transporte" })).statusCode).toBe(200);
+    expect(await ler()).toMatchObject({ credorId: "col-e", observacao: "Vale-transporte" });
+    expect((await editar({ credor: { tipo: "colaborador", id: "col-f" } })).statusCode).toBe(200);
+    expect(await ler()).toMatchObject({ credorId: "col-f", credorNome: "Pessoa Fictícia F" });
+    expect((await editar({ credor: null })).statusCode).toBe(200);
+    expect(await ler()).toMatchObject({ credorTipo: null, credorId: null, credorNome: null });
+  });
+});

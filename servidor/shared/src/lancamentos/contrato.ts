@@ -60,6 +60,15 @@ const discriminacao = {
   descontoGeralValor: informado("Desconto geral").nullable().optional()
 };
 
+// Credor que o servidor grava (0086, 15/12/2026): por enquanto só o Colaborador da Despesa, pelo id do DP. O nome vem do cadastro, não da
+// tela. Fornecedor e Sócio ainda são só de tela (P-47). Na edição, sem o campo o credor gravado fica; null tira.
+export const TIPOS_CREDOR_GRAVADOS = ["colaborador"] as const;
+export type TipoCredorGravado = (typeof TIPOS_CREDOR_GRAVADOS)[number];
+const credorSchema = z.object({
+  tipo: z.enum(TIPOS_CREDOR_GRAVADOS),
+  id: z.string().trim().min(1, "Escolha o colaborador").max(80)
+});
+
 const lancamentoBase = z.object({
   dataReferencia: data,
   dataVencimento: data,
@@ -73,6 +82,7 @@ const lancamentoBase = z.object({
   grupoId: textoOpcional(80),
   numeroDocumentoFiscal: textoOpcional(60),
   dataDocumentoFiscal: dataOpcional,
+  credor: credorSchema.nullable().optional(),
   ...discriminacao,
   // Só na criação; editar uma ocorrência não muda a série.
   recorrencia: recorrenciaSchema.optional(),
@@ -108,9 +118,12 @@ export const listarLancamentosSchema = z.object({
   dataInicio: data.optional(),
   dataFim: data.optional(),
   situacao: z.enum(["todos", "pendentes", "pagos"]).default("todos"),
+  // DES - Despesas Colaboradores: só as despesas de um colaborador (os dois juntos).
+  credorTipo: z.enum(TIPOS_CREDOR_GRAVADOS).optional(),
+  credorId: z.string().trim().min(1).max(80).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(50)
-});
+}).refine((f) => !f.credorId === !f.credorTipo, { message: "Credor: informe o tipo e o id juntos" });
 
 export type LancamentoEntrada = z.infer<typeof lancamentoSchema>;
 export type DiscriminarEntrada = z.infer<typeof discriminarSchema>;
@@ -173,6 +186,9 @@ export type LancamentoResposta = {
   grupoNome: string | null;
   numeroDocumentoFiscal: string | null;
   dataDocumentoFiscal: string | null;
+  credorTipo: TipoCredorGravado | null;
+  credorId: string | null;
+  credorNome: string | null;
   recorrenciaId: string | null;
   recorrenciaOrdem: number | null;
   pendenteDiscriminacao: boolean;

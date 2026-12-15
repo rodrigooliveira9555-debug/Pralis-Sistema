@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, sql, sum } from "drizzle-orm";
-import { contas, finGrupos, lancamentos, lancamentosItens, lancamentosRecorrencias } from "@cicluz/db/schema";
-import type { CategoriaLancamento } from "@cicluz/shared";
+import { colaboradores, contas, finGrupos, lancamentos, lancamentosItens, lancamentosRecorrencias } from "@cicluz/db/schema";
+import type { CategoriaLancamento, TipoCredorGravado } from "@cicluz/shared";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
 export type LinhaLancamento = typeof lancamentos.$inferSelect;
@@ -25,6 +25,16 @@ export async function obterGrupos(empresaId: string, colecao: CategoriaLancament
     .from(finGrupos)
     .where(and(eq(finGrupos.empresaId, empresaId), eq(finGrupos.colecao, colecao), inArray(finGrupos.itemId, ids)));
   return new Map(linhas.map((linha) => [linha.itemId, linha.nome]));
+}
+
+// Credor Colaborador (0086): o colaborador da MESMA empresa, pelo id do DP. Desativar não apaga (o histórico fica); cancelado não vira credor.
+export async function obterColaboradorCredor(empresaId: string, id: string) {
+  const [linha] = await banco
+    .select({ nome: colaboradores.nome, situacao: colaboradores.situacao })
+    .from(colaboradores)
+    .where(and(eq(colaboradores.empresaId, empresaId), eq(colaboradores.id, id)))
+    .limit(1);
+  return linha ?? null;
 }
 
 export async function inserirRecorrencia(tx: TransacaoBanco, dados: typeof lancamentosRecorrencias.$inferInsert) {
@@ -88,6 +98,8 @@ type Filtro = {
   dataInicio?: string | undefined;
   dataFim?: string | undefined;
   situacao: "todos" | "pendentes" | "pagos";
+  credorTipo?: TipoCredorGravado | undefined;
+  credorId?: string | undefined;
 };
 
 function condicoes(filtro: Filtro) {
@@ -99,7 +111,9 @@ function condicoes(filtro: Filtro) {
     filtro.dataInicio ? gte(coluna, filtro.dataInicio) : undefined,
     filtro.dataFim ? lte(coluna, filtro.dataFim) : undefined,
     filtro.situacao === "pendentes" ? isNull(lancamentos.dataPagamento) : undefined,
-    filtro.situacao === "pagos" ? isNotNull(lancamentos.dataPagamento) : undefined
+    filtro.situacao === "pagos" ? isNotNull(lancamentos.dataPagamento) : undefined,
+    filtro.credorTipo && filtro.credorId ? eq(lancamentos.credorTipo, filtro.credorTipo) : undefined,
+    filtro.credorTipo && filtro.credorId ? eq(lancamentos.credorId, filtro.credorId) : undefined
   );
 }
 
