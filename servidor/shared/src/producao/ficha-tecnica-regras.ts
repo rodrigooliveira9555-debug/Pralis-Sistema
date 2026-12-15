@@ -382,8 +382,9 @@ export function validarFichaTecnica(f: FichaTecnicaEntrada, ctx: ContextoFicha):
       if (a.escopo === "ambiente" || a.escopo === "ingrediente") {
         if (a.bemIds.length) return n + q + "equipamentos e utensílios só no 5S de equipamentos ou de utensílios.";
       } else {
-        const daEtapa = new Set(e.bens.filter((b) => b.papel === a.escopo).map((b) => b.bemId));
-        if (a.bemIds.some((id) => !daEtapa.has(id))) return n + q + "marque só " + (a.escopo === "equipamento" ? "equipamentos" : "utensílios") + " desta etapa.";
+        // Os bens das etapas da ficha (o 5S final da produção higieniza os utensílios de todas as etapas).
+        const daFicha = new Set(f.etapas.flatMap((x) => x.bens.filter((b) => b.papel === a.escopo).map((b) => b.bemId)));
+        if (a.bemIds.some((id) => !daFicha.has(id))) return n + q + "marque só " + (a.escopo === "equipamento" ? "equipamentos" : "utensílios") + " das etapas desta ficha.";
         if (new Set(a.bemIds).size !== a.bemIds.length) return n + q + "bem repetido.";
       }
     }
