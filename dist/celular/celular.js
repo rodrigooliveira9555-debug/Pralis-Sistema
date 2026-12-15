@@ -14,6 +14,8 @@
   const escala = document.getElementById('celular-escala');
   const grupo = document.getElementById('celular-aparelhos');
   let escuro = false;
+  // No localhost, a tela começa por local.html (servidor de teste): abre a sessão de revisão só desta aba e vai para o index; fora dele, o index com o login.
+  if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && endereco.value === 'index.html') endereco.value = 'local.html';
 
   const pintarTema = (frame) => { try { const b = frame.contentDocument && frame.contentDocument.body; if (b) b.classList.toggle('dark-theme', escuro); } catch { /* outra origem: deixa como está */ } };
   const destino = () => { const v = endereco.value.trim() || 'index.html'; return /^[a-z][a-z0-9+.-]*:/i.test(v) || v.startsWith('//') ? 'index.html' : v; }; // só telas deste sistema
