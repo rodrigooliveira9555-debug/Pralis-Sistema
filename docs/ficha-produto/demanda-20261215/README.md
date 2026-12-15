@@ -94,6 +94,16 @@
 
 ## 3. Plano proposto (uma entrega por vez, cada uma com teste e SQL mostrado antes)
 
+**Andamento:** a entrega 1 foi **feita em 15/12/2026**, com a regra corrigida pelo Zé (P-97, "Entrega 1 — RESPONDIDA") e a migration 0083 (SQL aprovado). O que mudou:
+- O nome comum é o item da TACO. Sem item, vale o nome digitado.
+- A ficha escolhe o nome comum, não a marca.
+- O custo é a compra recebida mais barata dos últimos 90 dias. O número de dias fica em Parâmetros de Custo. Sem compra nesse período, vale a mais recente; sem compra nenhuma, o custo do cadastro.
+- A ordem de produção guarda a marca e dá baixa dela no estoque.
+- Marca inativa não é escolhida.
+- O nome comum que está em alguma ficha não se exclui.
+
+As entregas 2 a 8 continuam pendentes.
+
 A ordem segue o PDF. As entregas 3 e 4 mudam o formato da etapa, por isso vêm antes do layout, e o layout (5) é feito uma vez só, já com tudo.
 
 | # | Entrega | O que muda | Banco |

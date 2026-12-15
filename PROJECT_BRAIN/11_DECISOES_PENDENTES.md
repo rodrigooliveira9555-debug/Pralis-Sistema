@@ -1471,6 +1471,11 @@ não foi aplicada. As perguntas 1, 2, 5 e 7 mudam conta de custo ou de tempo: pr
 - O custo de produção é calculado em cima desse preço e muda sozinho com compra nova; a linha mostra marca, preço e data da compra.
 - **Baixa do estoque:** a ordem de produção guarda a marca que deu o preço no dia em que foi criada e baixa dela.
 - Fichas existentes: a marca de cada linha vira o nome comum dela; a marca antiga fica guardada na linha.
+- Detalhes de implementação (Zé aprova código, 15/12/2026): sem compra no período, a linha fica com a própria marca se ela tem custo no
+  cadastro ("como hoje"); marca inativa não é escolhida; o recebimento de pedido cancelado depois continua contando; nome comum em uso
+  numa ficha não se exclui (inativa-se); ligar uma marca ao nome comum leva junto as linhas de ficha que estavam só com ela.
+- Ficou para decidir, se aparecer: produto que trocou de unidade de estoque depois da compra (a compra não guarda a unidade; hoje é lida
+  na unidade atual) e marca que muda de um nome comum para outro (as linhas ficam no nome comum de antes).
 
 1. ~~"Última compra mais barata": para cada marca ligada ao nome comum, vale o preço da última compra dela…~~ **SUPERADA em 15/12/2026**
    → ver "Entrega 1 — RESPONDIDA" acima (janela de 90 dias).
