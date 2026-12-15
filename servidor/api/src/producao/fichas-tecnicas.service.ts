@@ -449,6 +449,21 @@ export async function contasDaFichaTecnica(perfil: PerfilSessao, id: string, qua
     gramasUnidade: gramas,
     tempos: { producaoMin: plano.producaoMin, pessoaMin: plano.pessoaMin, apoioMin: plano.apoioMin, porAcompanhamento: plano.porAcompanhamento, ciclos: plano.etapas.map((e) => ({ etapaId: e.etapa.id, ciclos: e.ciclos })) },
     nutricao: { por100g: nutri.por100g, porPorcao, porcaoG: f.porcaoG, faltas: nutri.faltas },
-    avisos: FT.avisosDeCapacidade(f, (x) => bens.get(x))
+    avisos: FT.avisosDeCapacidade(f, (x) => bens.get(x)),
+    marcas: (fichasGravadas.find((x) => x.id === id)?.estrutura ?? [])
+      .filter((x) => x.ingredienteId)
+      .map((x) => {
+        const m = escolha.marcas[x.ingredienteId!];
+        const produtoId = escolha.marcaDe(x) ?? x.produtoId;
+        const mesma = Boolean(m && m.produtoId === produtoId);
+        return {
+          itemId: x.id,
+          produtoId,
+          origem: !m || m.origem === "sem_custo" ? "sem_custo" : mesma ? m.origem : "cadastro",
+          precoBase: mesma ? m!.precoBase : null,
+          unidadeBase: mesma ? m!.unidadeBase : null,
+          compraEm: mesma ? m!.compraEm : null
+        };
+      })
   };
 }

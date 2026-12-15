@@ -24,6 +24,7 @@ import {
   excluirIngrediente,
   gravarTacoImportada,
   inserirIngrediente,
+  ligarLinhasAoIngrediente,
   listarIngredientes,
   obterIngrediente,
   obterTacoImportada,
@@ -198,6 +199,7 @@ export async function criarIngrediente(perfil: PerfilSessao, entrada: Ingredient
   } catch (e) {
     throw erroDeGravacao(e);
   }
+  await ligarLinhasAoIngrediente(empresaId, id, produtoIds);
   await contar(perfil, "producao:salvar-ingrediente");
   return paraResposta((await obterIngrediente(empresaId, id))!);
 }
@@ -214,6 +216,7 @@ export async function editarIngrediente(perfil: PerfilSessao, id: string, entrad
     throw erroDeGravacao(e);
   }
   if (!gravou) throw conflito("Outra pessoa salvou este ingrediente antes de você. A tela foi atualizada: confira e salve de novo.", "VERSAO_DESATUALIZADA");
+  await ligarLinhasAoIngrediente(empresaId, id, produtoIds);
   await contar(perfil, "producao:salvar-ingrediente");
   return paraResposta((await obterIngrediente(empresaId, id))!);
 }

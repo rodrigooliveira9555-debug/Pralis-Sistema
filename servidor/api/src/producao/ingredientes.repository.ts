@@ -75,6 +75,19 @@ export async function renomearIngrediente(executor: Executor, empresaId: string,
     .where(and(eq(producaoIngredientes.empresaId, empresaId), eq(producaoIngredientes.id, id)));
 }
 
+/**
+ * P-97, entrega 1: a marca ligada ao nome comum leva junto as linhas de ficha que estavam só com ela (a mesma regra da 0083: insumo
+ * comprado, não o produto feito por nós). A linha já ligada a outro nome comum fica como está.
+ */
+export async function ligarLinhasAoIngrediente(empresaId: string, ingredienteId: string, produtoIds: string[], executor: Executor = banco): Promise<void> {
+  if (!produtoIds.length) return;
+  await executor.execute(sql`
+    UPDATE ${producaoFichaEstrutura} e SET ingrediente_id = ${ingredienteId}
+    FROM ${produtos} p
+    WHERE e.empresa_id = ${empresaId} AND e.ingrediente_id IS NULL AND e.produto_id IN (${sql.join(produtoIds.map((id) => sql`${id}`), sql`, `)})
+      AND p.empresa_id = e.empresa_id AND p.id = e.produto_id AND p.origem <> 'fabricado'`);
+}
+
 /** Quantas linhas de ficha técnica usam o ingrediente (P-97: a ficha aponta para o nome comum). */
 export async function usosNasFichas(empresaId: string, id: string): Promise<number> {
   const [r] = await banco

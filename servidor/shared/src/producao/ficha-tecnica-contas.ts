@@ -9,6 +9,7 @@ import {
   type ProdutoDaFicha
 } from "./ficha-tecnica-regras.ts";
 import { NOMES_NIVEL_PROFISSIONAL, type NivelProfissional } from "./quem-executa.ts";
+import type { OrigemDoCusto } from "./ficha-tecnica-marcas.ts";
 
 /*
  * Ficha Técnica — as contas (Bloco C, C3, 11/12/2026; fórmulas do plano docs/ficha-produto/estrutura-e-processos.md, seção 5.2, aprovadas pelo
@@ -284,6 +285,11 @@ export type ContasDaFicha = {
   nutricao: { por100g: Record<string, number> | null; porPorcao: Record<string, number> | null; porcaoG: number | null; faltas: string[] };
   /** A capacidade gravada na etapa é diferente do ciclo atual do equipamento (o Patrimônio mudou depois: A6). */
   avisos: string[];
+  /**
+   * P-97, entrega 1: a marca que valeu em cada linha com nome comum e de onde veio o custo (compra recente, compra antiga, cadastro). O preço
+   * por quilo (litro, unidade) e a data só vêm quando o custo saiu de compra ou do cadastro da marca escolhida.
+   */
+  marcas: { itemId: string; produtoId: string; origem: OrigemDoCusto; precoBase: number | null; unidadeBase: string | null; compraEm: string | null }[];
 };
 
 /** Avisos da capacidade (A6): a etapa guarda a capacidade deste produto; se o ciclo do equipamento principal mudou, a pessoa confere. */

@@ -37,6 +37,7 @@ const textosDe = (d: Parametros): Textos => ({
   encargosPct: escrever(d.encargosPct),
   precoKwh: escrever(d.precoKwh),
   precoGasKg: escrever(d.precoGasKg),
+  janelaCompraDias: escrever(d.janelaCompraDias),
 });
 const dataHora = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", {
@@ -49,7 +50,7 @@ const dataHora = (iso: string) =>
 
 export function ParametrosCusto() {
   const [estado, setEstado] = useState<Estado>({ situacao: "carregando" });
-  const [textos, setTextos] = useState<Textos>({ horasMes: "", encargosPct: "", precoKwh: "", precoGasKg: "" });
+  const [textos, setTextos] = useState<Textos>({ horasMes: "", encargosPct: "", precoKwh: "", precoGasKg: "", janelaCompraDias: "" });
   const [avisos, setAvisos] = useState<Partial<Record<ChaveParametroCusto, string>>>({});
   const [aviso, setAviso] = useState<{ tipo: "erro" | "ok"; texto: string } | null>(null);
   const [ocupado, setOcupado] = useState(false);

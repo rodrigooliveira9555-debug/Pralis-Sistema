@@ -152,6 +152,13 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
     };
   }, [d]);
 
+  // P-97, entrega 1: a linha com nome comum aparece pelo nome dele (o da TACO); a do produto base, pelo produto.
+  const nomeDaLinha = useMemo(() => {
+    const nomes = new Map((d?.r.ingredientes ?? []).map((i) => [i.id, i.nome]));
+    return (x: ItemEstrutura) =>
+      (x.ingredienteId ? nomes.get(x.ingredienteId) : null) ?? produtoDaFicha(x.produtoId)?.nome ?? "item";
+  }, [d, produtoDaFicha]);
+
   const voltar = () => irPara("fichas/" + encodeURIComponent(produtoId));
   const titulo = fichaId ? "Ficha técnica" : "Nova ficha técnica";
   if (!d || !f) {
@@ -279,7 +286,8 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
         f={f}
         componentes={componentes}
         produtos={d.produtos}
-        produtoDaFicha={produtoDaFicha}
+        ingredientes={d.r.ingredientes}
+        marcas={d.r.marcas}
         aoMudar={(estrutura) => mudar({ estrutura })}
       />
 
@@ -296,7 +304,7 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
             f={f}
             d={d}
             componentes={componentes}
-            produtoDaFicha={produtoDaFicha}
+            nomeDaLinha={nomeDaLinha}
             aoMudar={(nova) => mudarEtapas(etapas.map((x) => (x.id === e.id ? nova : x)))}
             aoMover={(delta) => {
               const lista = [...etapas];
@@ -420,18 +428,75 @@ function Estrutura(props: {
   f: Rascunho;
   componentes: ComponenteFicha[];
   produtos: ProdutoResposta[];
-  produtoDaFicha: (id: string) => FT.ProdutoDaFicha | null;
+  ingredientes: FichasTecnicasResposta["ingredientes"];
+  marcas: FichasTecnicasResposta["marcas"];
   aoMudar: (e: ItemEstrutura[]) => void;
 }) {
   const { f, componentes } = props;
   const ativos = componentes.filter((c) => c.ativo || f.estrutura.some((x) => x.componenteId === c.id));
-  const opcoesItem = (componenteId: string, atual: string) =>
-    props.produtos
-      .filter((p) => p.id !== f.produtoId && (p.status === "ativo" || p.id === atual))
-      // Massa, recheio e cobertura são sempre um produto base (PDF 2.1).
-      .filter((p) => !FT.COMPONENTES_SO_BASE.includes(componenteId) || serveDeBase(p))
-      .map((p) => [p.id, (p.descricao || p.nome) + (p.origem === "fabricado" ? " (base)" : "")] as const)
-      .sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
+  const produtoPorId = new Map(props.produtos.map((p) => [p.id, p]));
+  const nomeProduto = (id: string) => {
+    const p = produtoPorId.get(id);
+    return p ? p.descricao || p.nome : "produto";
+  };
+  // P-97, entrega 1: o insumo comprado entra pelo NOME COMUM (o da TACO) e a marca sai da compra recente mais barata. O produto base
+  // (massa, recheio…) entra pelo próprio produto. A embalagem, que não é alimento, também pode entrar pelo produto.
+  const naoBase = new Set(
+    props.ingredientes.filter((i) => i.ativo).flatMap((i) => i.produtoIds),
+  );
+  const VALOR_ING = "ing:";
+  const opcoesItem = (x: ItemEstrutura) => {
+    const soBase = FT.COMPONENTES_SO_BASE.includes(x.componenteId);
+    const embalagem = x.componenteId === FT.COMPONENTE_EMBALAGEM;
+    const comuns = soBase
+      ? []
+      : props.ingredientes
+          .filter((i) => (i.ativo && i.produtoIds.length > 0) || i.id === x.ingredienteId)
+          .map((i) => [VALOR_ING + i.id, i.nome] as const);
+    const produtos = props.produtos
+      .filter((p) => p.id !== f.produtoId && (p.status === "ativo" || (!x.ingredienteId && p.id === x.produtoId)))
+      .filter((p) =>
+        serveDeBase(p)
+          ? true
+          : !soBase &&
+            ((embalagem && !naoBase.has(p.id)) || (!x.ingredienteId && p.id === x.produtoId)),
+      )
+      .map((p) => [p.id, (p.descricao || p.nome) + (serveDeBase(p) ? " (base)" : " (marca, sem nome comum)")] as const);
+    return [...comuns, ...produtos].sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
+  };
+  const escolher = (x: ItemEstrutura, v: string) => {
+    if (!v.startsWith(VALOR_ING)) return mudarLinha(x.id, { produtoId: v, ingredienteId: null });
+    const id = v.slice(VALOR_ING.length);
+    const ing = props.ingredientes.find((i) => i.id === id);
+    const marca = props.marcas[id]?.produtoId ?? ing?.produtoIds[0] ?? "";
+    mudarLinha(x.id, { ingredienteId: id, produtoId: marca });
+  };
+  const marcaDe = FT.marcaDaLinha(props.marcas);
+  /** De onde vem a marca e o custo da linha (o servidor escolhe de novo ao calcular). */
+  const sobreAMarca = (x: ItemEstrutura): string => {
+    if (!x.ingredienteId) {
+      const p = produtoPorId.get(x.produtoId);
+      return p && !serveDeBase(p) && x.componenteId !== FT.COMPONENTE_EMBALAGEM
+        ? "Esta marca ainda não tem nome comum: ligue-a a um alimento em MER - Ingredientes."
+        : "";
+    }
+    const m = props.marcas[x.ingredienteId];
+    const marca = marcaDe(x) ?? x.produtoId;
+    if (!m || m.origem === "sem_custo") return `Marca: ${nomeProduto(marca)} · sem custo (nem compra, nem cadastro).`;
+    if (m.produtoId !== marca) return `Marca: ${nomeProduto(marca)} · custo do cadastro (sem compra recebida).`;
+    const preco =
+      m.precoBase != null
+        ? ` · ${m.precoBase.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}/${(m.unidadeBase ?? "").toLowerCase()}`
+        : "";
+    const data = m.compraEm ? new Date(m.compraEm).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "";
+    const origem =
+      m.origem === "compra_recente"
+        ? `compra mais barata dos últimos ${m.janelaDias} dias (${data})`
+        : m.origem === "compra_antiga"
+          ? `compra mais recente (${data}); nenhuma nos últimos ${m.janelaDias} dias`
+          : "custo do cadastro (sem compra recebida)";
+    return `Marca: ${nomeProduto(marca)}${preco} · ${origem}.`;
+  };
   const mudarLinha = (id: string, parte: Partial<ItemEstrutura>) =>
     props.aoMudar(f.estrutura.map((x) => (x.id === id ? { ...x, ...parte } : x)));
   return (
@@ -451,14 +516,17 @@ function Estrutura(props: {
               />
             )}
           </Campo>
-          <Campo rotulo="Item (insumo comprado ou produto base)">
+          <Campo
+            rotulo="Item (nome comum do insumo ou produto base)"
+            dica={sobreAMarca(x) || undefined}
+          >
             {(p) => (
               <Select
                 id={p.id}
-                valor={x.produtoId}
+                valor={x.ingredienteId ? VALOR_ING + x.ingredienteId : x.produtoId}
                 vazio="Escolha"
-                opcoes={opcoesItem(x.componenteId, x.produtoId)}
-                aoMudar={(v) => mudarLinha(x.id, { produtoId: v })}
+                opcoes={opcoesItem(x)}
+                aoMudar={(v) => escolher(x, v)}
               />
             )}
           </Campo>
@@ -527,7 +595,7 @@ function EtapaEditor(props: {
   f: Rascunho;
   d: Dados;
   componentes: ComponenteFicha[];
-  produtoDaFicha: (id: string) => FT.ProdutoDaFicha | null;
+  nomeDaLinha: (x: ItemEstrutura) => string;
   aoMudar: (e: EtapaFicha) => void;
   aoMover: (delta: number) => void;
   aoRemover: () => void;
@@ -543,7 +611,7 @@ function EtapaEditor(props: {
         : (processo?.nome ?? (e.processoAntigo ? `${e.processoAntigo} (lista antiga)` : "Etapa nova"));
   const nomeItem = (id: string) => {
     const x = f.estrutura.find((y) => y.id === id);
-    return x ? (props.produtoDaFicha(x.produtoId)?.nome ?? "item") : "item";
+    return x ? props.nomeDaLinha(x) : "item";
   };
   // O processo filtra os equipamentos (PDF 4.1); o que já estava na etapa continua à vista.
   const marcadosEq = e.bens.filter((b) => b.papel === "equipamento").map((b) => b.bemId);
@@ -640,7 +708,7 @@ function EtapaEditor(props: {
               .filter((x) => x.produtoId)
               .map((x) => ({
                 valor: x.id,
-                titulo: props.produtoDaFicha(x.produtoId)?.nome ?? "item",
+                titulo: props.nomeDaLinha(x),
                 detalhe: `${escreverNumero(x.quantidade)} ${x.unidade}`,
               }))}
             marcados={e.itens}

@@ -1600,6 +1600,11 @@ button.conplus-apontamento:hover {
   max-width: 100%;
 }
 
+/* P-97, entrega 1: a marca que valeu e de onde veio o custo, embaixo do nome comum. */
+.linha-marca {
+  display: block;
+}
+
 .ficha-discriminada > summary {
   cursor: pointer;
   font-weight: 600;
