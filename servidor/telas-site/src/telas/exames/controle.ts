@@ -45,6 +45,8 @@ export type EstadoExames = {
   salvando: boolean;
   menuEnvio: boolean;
   janela: JanelaExame;
+  /** A etapa da guia à vista (R.ETAPAS). */
+  passo: number;
 };
 
 export type ControleExames = ReturnType<typeof criarControle>;
@@ -81,6 +83,7 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
     salvando: false,
     menuEnvio: false,
     janela: null,
+    passo: 0,
   });
   const entrada = () => createRef<HTMLInputElement>();
   const campos = {
@@ -304,16 +307,22 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
       novoCargo: "",
       erro: "",
       menuEnvio: false,
+      passo: R.ETAPA.pessoa,
     });
     preencherPrestador("");
     empresaDaSessao();
     pintarTipo();
     repintarGuia();
   }
+  /** A janela da guia (a do site) no padrão de referência: o cabeçalho na cor da tela e o cartão de etapas por cima dele. */
+  function abrirNaJanela(titulo: string) {
+    U.openEditor(form, titulo, resetar);
+    (w as { CicluzComprasUI?: { topoDoCartao?(no: HTMLElement): void } }).CicluzComprasUI?.topoDoCartao?.(form);
+  }
   function novo() {
     resetar();
     mudar({ aviso: "" });
-    U.openEditor(form, "Novo encaminhamento de exame", resetar);
+    abrirNaJanela("Novo encaminhamento de exame");
   }
   function editar(x: ExameGravado) {
     mudar({
@@ -359,12 +368,14 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
       img.src = s;
     }
     pintarTipo();
+    // Editando, a guia abre na revisão (como o Novo cliente): tudo à vista, e o anel leva a qualquer etapa.
     mudar({
       erro: "",
-      aviso: "Editando o encaminhamento. O resultado é registrado pelo botão Registrar Resultado no histórico.",
+      aviso: "Editando o encaminhamento. O resultado é registrado em Registrar resultado, ao tocar no exame da lista.",
+      passo: R.ETAPA.revisao,
     });
     repintarGuia();
-    U.openEditor(form, loja.ler().titulo, resetar);
+    abrirNaJanela(loja.ler().titulo);
   }
 
   /** window.showExams: prepara a tela; devolve se a guia deve abrir já preenchida (com a pessoa ou o tipo). */
@@ -439,25 +450,22 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
     enviarDepois = canal;
     form.requestSubmit();
   }
-  function salvar(ev: Event) {
-    ev.preventDefault();
-    mudar({ erro: "", aviso: "" });
-    const canal = enviarDepois;
-    enviarDepois = "";
+  /** As conferências da guia como ela está agora, cada uma com a etapa do campo. */
+  function conferir() {
     const e = rascunho(),
       p = P.byId(e.personId);
     const st = loja.ler();
     const proprio = st.editando ? exames().find((x) => x.id === st.editando) : undefined;
-    const erros = R.errosDaGuia(e, p, {
+    const erros = R.errosPorEtapa(e, p, {
       cnpj: ler("cnpj"),
       telefoneAutorizador: ler("telefoneAutorizador"),
       whatsapp: ler("whatsapp"),
       cpf: ler("cpf"),
       datas: [
-        [!!ler("nascimento"), !!iso("nascimento"), "Data de nascimento"],
-        [!!ler("admissao"), !!iso("admissao"), "Data de admissão"],
-        [!!ler("dia"), !!iso("dia"), "Dia do agendamento"],
-        [!!ler("encaminhamento"), !!iso("encaminhamento"), "Data de encaminhamento"],
+        [!!ler("nascimento"), !!iso("nascimento"), "Data de nascimento", R.ETAPA.pessoa],
+        [!!ler("admissao"), !!iso("admissao"), "Data de admissão", R.ETAPA.pessoa],
+        [!!ler("dia"), !!iso("dia"), "Dia do agendamento", R.ETAPA.clinica],
+        [!!ler("encaminhamento"), !!iso("encaminhamento"), "Data de encaminhamento", R.ETAPA.responsavel],
       ],
       hora: ler("hora"),
       cnpjOk: R.cnpjValido,
@@ -467,7 +475,32 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
       apto: !!p && P.isApto(p),
       proprioApto: proprio?.result === "APTO",
     });
-    if (erros || !p) return mudar({ erro: erros });
+    return { e, p, proprio, erros };
+  }
+  /** Etapa liberada no anel: editando, todas; na guia nova, quando as anteriores não têm erro. */
+  const podeIr = (i: number) =>
+    !!loja.ler().editando || i <= loja.ler().passo || conferir().erros.every((x) => x.etapa >= i);
+  const irPara = (i: number) => mudar({ passo: Math.max(0, Math.min(R.ETAPAS.length - 1, i)), erro: "" });
+  /** Avançar: confere só a etapa de agora; com erro, fica nela e diz o que falta. Devolve se avançou. */
+  function avancar() {
+    const st = loja.ler();
+    const falta = R.errosDaEtapa(conferir().erros, st.passo);
+    if (falta) {
+      mudar({ erro: falta });
+      return false;
+    }
+    irPara(st.passo + 1);
+    return true;
+  }
+  function salvar(ev: Event) {
+    ev.preventDefault();
+    mudar({ erro: "", aviso: "" });
+    const canal = enviarDepois;
+    enviarDepois = "";
+    const { e, p, proprio, erros } = conferir();
+    // Com erro, a guia volta à primeira etapa que tem erro e mostra o que falta nela.
+    const etapa = R.primeiraEtapaComErro(erros);
+    if (etapa >= 0 || !p) return mudar({ erro: R.errosDaEtapa(erros, Math.max(etapa, 0)), passo: Math.max(etapa, 0) });
     if (!proprio && e.scheduleStatus === "Pendente" && e.date && R.horaValida(e.time)) e.scheduleStatus = "Agendado";
     // O exame grava no servidor (o id e a versão vêm de lá); a lista de empresas e autorizadores continua neste aparelho.
     const exame = { ...(proprio || {}), ...e, result: proprio?.result || "Aguardando resultado" };
@@ -498,7 +531,7 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
         p.name +
         " · " +
         e.scheduleStatus +
-        ". Registre o resultado no histórico quando recebido.";
+        ". Quando o resultado chegar, toque no exame da lista e use Registrar resultado.";
       if (canal) {
         if (mensagem(salvo)) {
           enviarPor(salvo, canal, p);
@@ -626,7 +659,10 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
     novo,
     editar,
     abrir,
-    abrirGuia: () => U.openEditor(form, "Novo encaminhamento de exame", resetar),
+    abrirGuia: () => abrirNaJanela("Novo encaminhamento de exame"),
+    podeIr,
+    irPara,
+    avancar,
     enviar,
     enviarPor,
     salvar,

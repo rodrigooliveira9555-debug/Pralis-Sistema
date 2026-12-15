@@ -15,15 +15,22 @@ import * as V from "./vencimento.ts";
 export type Filtro = { situacao: string; busca: string };
 const plural = (n: number, um: string, varios: string) => n + " " + (n === 1 ? um : varios);
 
+/**
+ * "Para fazer agora" (topo da aba Exames, 15/12/2026): só o que pede ação — vencidos, a vencer no prazo do aviso, ASO para conferir e
+ * quem está sem vencimento. Quem está em dia fica na aba Vencimentos (filtro Situação).
+ */
 export function ResumoExames({
   lista,
   aviso,
   aoVer,
+  asoParaConferir,
 }: {
   lista: V.Vencimento<ExameGravado>[];
   aviso: number;
   /** Mostra só as pessoas da situação em "Vencimento por colaborador". */
   aoVer: (s: V.Situacao) => void;
+  /** Exames com o ASO recebido e ainda não conferido. */
+  asoParaConferir: ExameGravado[];
 }) {
   const r = V.resumo(lista);
   const nomes = (s: V.Situacao) => V.algunsNomes(lista.filter((v) => v.situacao === s).map((v) => v.nome));
@@ -34,7 +41,7 @@ export function ResumoExames({
       </button>
     ) : null;
   return (
-    <SecaoLista titulo="Resumo">
+    <SecaoLista titulo="Para fazer agora">
       <LinhaLista
         icone="alerta"
         titulo="Exames vencidos"
@@ -72,23 +79,31 @@ export function ResumoExames({
           }
         />
       ) : null}
-      <LinhaLista
-        icone="ok"
-        titulo="Em dia"
-        texto="O exame que vale ainda não chegou no prazo do aviso."
-        direita={<Numero valor={r.em_dia} />}
-      />
-      <LinhaLista
-        icone="lista"
-        titulo="Sem vencimento definido"
-        texto="Sem ASO com o próximo periódico e sem periodicidade do cargo em Exames por cargo."
-        direita={
-          <>
-            <Numero valor={r.sem} />
-            {ver("sem", "quem está sem vencimento definido")}
-          </>
-        }
-      />
+      {asoParaConferir.length ? (
+        <LinhaLista
+          icone="documento"
+          titulo="ASO para conferir"
+          texto={
+            "ASO recebido e ainda não conferido: " +
+            V.algunsNomes(asoParaConferir.map((x) => x.personName)) +
+            ". Toque no exame na lista para conferir."
+          }
+          direita={<Numero valor={asoParaConferir.length} alerta />}
+        />
+      ) : null}
+      {r.sem ? (
+        <LinhaLista
+          icone="lista"
+          titulo="Sem vencimento definido"
+          texto="Sem ASO com o próximo periódico e sem periodicidade do cargo em Exames por cargo."
+          direita={
+            <>
+              <Numero valor={r.sem} />
+              {ver("sem", "quem está sem vencimento definido")}
+            </>
+          }
+        />
+      ) : null}
     </SecaoLista>
   );
 }

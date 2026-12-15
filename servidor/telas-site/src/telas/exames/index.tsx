@@ -30,7 +30,7 @@ export function montarExames() {
 
   // O formulário existe só na janela (soJanela do site): escondido na página, com o quadro "Guia de encaminhamento".
   const form = document.createElement("form");
-  form.className = "form-fields uniforms-form";
+  form.className = "form-fields uniforms-form exames-guia";
   form.noValidate = true;
   form.dataset["soJanela"] = "1";
   form.dataset["quadro"] = "Guia de encaminhamento";
@@ -50,7 +50,8 @@ export function montarExames() {
   vista.view.querySelector(".shortcut-actions")?.append(novo);
 
   flushSync(() => createRoot(vista.corpo).render(<ExamesTela ctl={ctl} cargo={cargo} />));
-  vista.corpo.querySelector(":scope>.uniforms-history")!.before(form);
+  // O formulário fica escondido no fim do corpo (só aparece na janela de edição).
+  vista.corpo.append(form);
   flushSync(() => createRoot(form).render(<Formulario ctl={ctl} />));
   // Cada tecla ou escolha na guia refaz a pré-visualização e a mensagem (depois das máscaras de cada campo).
   // Select avisa "input" antes de "change": redesenhar ali voltaria o select controlado ao valor antigo antes de o React ler a escolha.
