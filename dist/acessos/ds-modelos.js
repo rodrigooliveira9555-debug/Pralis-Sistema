@@ -59,15 +59,13 @@
     pintar(); return quadro;
   }
 
-  /* Cartões de escolha (quadrados, como o Tipo de cliente PF / PJ e a Categoria do fornecedor Produto / Serviço), dentro do quadro. desmarcavel: tocar de
-     novo no marcado desmarca. comValor (Rodrigo, 15/12/2026): escolhido, o nome encolhe e o escolhido aparece embaixo dele, como na barra. */
+  /* Cartões de escolha (quadrados, como o Tipo de cliente PF / PJ e a Categoria do fornecedor Produto / Serviço), dentro do quadro. Só a marcação mostra o
+     escolhido (Rodrigo, 15/12/2026): o nome não repete o texto; tocar de novo no marcado desmarca. */
   const desenhoDoMenu = (grupo, linha) => { try { const d = typeof iconeLinha !== 'undefined' && iconeLinha[grupo] && iconeLinha[grupo][linha]; if (typeof d === 'function') return { html: '<svg viewBox="0 0 24 24" aria-hidden="true">' + d() + '</svg>' }; } catch (e) { /* menu ainda não carregado */ } return { icone: 'fornecedor' }; };
-  function caixaDeCartoes(rotulo, opcoes, desmarcavel, comValor = false) {
+  function caixaDeCartoes(rotulo, opcoes) {
     const caixa = el('div', 'account-status compras-situacao-quadro compras-tipo-pessoa');
-    const nome = el('span', null); nome.append(el('span', 'cartoes-rotulo', rotulo)); const valor = el('span', 'cartoes-valor'); valor.setAttribute('aria-hidden', 'true');
-    const pintar = (ids) => { const o = opcoes.find((x) => x.id === ids[0]); valor.textContent = o ? o.titulo : ''; caixa.classList.toggle('tem-valor', Boolean(o)); };
-    const cartoes = U.cartoesEscolha({ rotulo: rotulo.replace(/\s*\*$/, ''), multiplo: false, desmarcavel, opcoes: opcoes.map((o) => ({ cor: 'var(--menu-accent)', ...o })), aoMudar: comValor ? pintar : undefined });
-    if (comValor) { caixa.classList.add('cartoes-com-valor'); queueMicrotask(() => nome.append(valor)); pintar(cartoes.marcados()); } // o valor entra depois do ícone da linha
+    const nome = el('span', null, rotulo);
+    const cartoes = U.cartoesEscolha({ rotulo: rotulo.replace(/\s*\*$/, ''), multiplo: false, desmarcavel: true, opcoes: opcoes.map((o) => ({ cor: 'var(--menu-accent)', ...o })) });
     caixa.append(nome, cartoes);
     return caixa;
   }
@@ -136,9 +134,9 @@
         // Opções (Rodrigo, 15/12/2026): cartões Produto / Serviço (o desenho da Categoria do fornecedor: ícone do menu e a cor da origem, MER verde e DES vermelho)
         // e as barras de 2 e de 3, todos no mesmo padrão: escolhido, o nome encolhe e o escolhido aparece embaixo; tocar de novo desmarca. Depois, as chaves.
         const qOpcoes = P.quadro('Opções',
-          caixaDeCartoes('Tipo do documento', [{ id: 'produto', titulo: 'Produto', detalhe: 'Mercadoria', ...desenhoDoMenu('3:Cadastros Geral', 'MER - Fornecedores'), cor: U.corOrigem('mercadorias', U.COR) }, { id: 'servico', titulo: 'Serviço', detalhe: 'Prestação de serviço', ...desenhoDoMenu('2:Cadastros Geral', 'DES - Fornecedores'), cor: U.corOrigem('despesas', '#ef4444') }], true, true),
-          P.barra('Desconto ou acréscimo', [['desconto', 'Desconto'], ['acrescimo', 'Acréscimo']], '', null, undefined, true, true).no,
-          P.barra('Situação do pagamento', [['aberto', 'Em aberto'], ['pago', 'Pago'], ['atrasado', 'Atrasado']], '', null, undefined, true, true).no,
+          caixaDeCartoes('Tipo do documento', [{ id: 'produto', titulo: 'Produto', detalhe: 'Mercadoria', ...desenhoDoMenu('3:Cadastros Geral', 'MER - Fornecedores'), cor: U.corOrigem('mercadorias', U.COR) }, { id: 'servico', titulo: 'Serviço', detalhe: 'Prestação de serviço', ...desenhoDoMenu('2:Cadastros Geral', 'DES - Fornecedores'), cor: U.corOrigem('despesas', '#ef4444') }]),
+          P.barra('Desconto ou acréscimo', [['desconto', 'Desconto'], ['acrescimo', 'Acréscimo']], '', null, undefined, true).no,
+          P.barra('Situação do pagamento', [['aberto', 'Em aberto'], ['pago', 'Pago'], ['atrasado', 'Atrasado']], '', null, undefined, true).no,
           P.chave('Realizado', false, ['Sim', 'Não']));
 
         // Valores: dinheiro (máscara R$), percentual, quantidade, texto curto e uma linha só de leitura.
@@ -168,7 +166,7 @@
       montar: (form, d) => {
         // Etapa 1 · Dados: situação, cartões de escolha, barra, texto, CPF, data, lista.
         const situacao = P.chave('Situação', true, ['Ativo', 'Inativo']);
-        const tipoCadastro = caixaDeCartoes('Tipo de cadastro *', [{ id: 'pf', titulo: 'Pessoa física', detalhe: 'Cadastro por CPF', icone: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0"/>' }, { id: 'pj', titulo: 'Pessoa jurídica', detalhe: 'Cadastro por CNPJ', icone: '<path d="M4 21V5l8-2v18M12 9h8v12M8 8v.01M8 12v.01M8 16v.01M16 13v.01M16 17v.01"/>' }].map((o, k) => ({ ...o, marcado: k === 0 })), false);
+        const tipoCadastro = caixaDeCartoes('Tipo de cadastro *', [{ id: 'pf', titulo: 'Pessoa física', detalhe: 'Cadastro por CPF', icone: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0"/>' }, { id: 'pj', titulo: 'Pessoa jurídica', detalhe: 'Cadastro por CNPJ', icone: '<path d="M4 21V5l8-2v18M12 9h8v12M8 8v.01M8 12v.01M8 16v.01M16 13v.01M16 17v.01"/>' }].map((o, k) => ({ ...o, marcado: k === 0 })));
         const nome = entrada('text', '', { placeholder: 'Ex.: Maria Exemplo', maxLength: 120 });
         const cpf = mascara(entrada('text', '', { placeholder: '000.000.000-00', inputMode: 'numeric', maxLength: 14 }), R().cpfMask); cpf.setAttribute('aria-label', 'CPF');
         const nasc = P.data('Data de nascimento');

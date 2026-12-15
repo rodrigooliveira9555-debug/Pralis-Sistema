@@ -105,13 +105,11 @@
     // O campo de dinheiro escreve o "R$ 0,00" DEPOIS de quem ouve a digitação: a leitura espera a máscara terminar (senão lê "R$ 0,011" e acusa valor inválido).
     const depoisDaMascara = (fn) => () => setTimeout(fn, 0);
     const barraSolta = (sel, nome) => { const b = U.barraDeEscolha(sel); b.classList.add('barra-24'); b.setAttribute('aria-label', nome); return b; };
-    // Barra de 24 na frente do nome (Rodrigo, 14/12/2026): escolhido, o nome encolhe e a escolha aparece embaixo dele (como no campo preenchido);
-    // tocar de novo na opção marcada desmarca (desmarca = true): o nome volta a ficar grande e a barra toda cinza.
-    const barraNaLinha = (linha, sel, desmarca) => {
-      linha.classList.add('barra-na-linha'); const escolhido = el('span', 'compras-barra-valor'); escolhido.setAttribute('aria-hidden', 'true'); linha.querySelector('.compras-rotulo').after(escolhido);
-      const pintar = () => { const o = sel.options[sel.selectedIndex]; escolhido.textContent = o ? o.textContent : ''; linha.classList.toggle('tem-valor', !!o); };
-      sel.addEventListener('change', pintar); pintar();
-      if (desmarca) linha.addEventListener('click', (e) => { const b = e.target.closest('.compras-barra-opcao'); if (!b || b.disabled || b.getAttribute('aria-checked') !== 'true') return; e.stopPropagation(); sel.selectedIndex = -1; sel.dispatchEvent(new Event('change')); }, true);
+    // Barra de 24 na frente do nome (Rodrigo, 14/12/2026). Só a marcação mostra o escolhido (15/12/2026): o nome não repete o texto da opção;
+    // tocar de novo na opção marcada desmarca e a barra fica toda cinza.
+    const barraNaLinha = (linha, sel) => {
+      linha.classList.add('barra-na-linha');
+      linha.addEventListener('click', (e) => { const b = e.target.closest('.compras-barra-opcao'); if (!b || b.disabled || b.getAttribute('aria-checked') !== 'true') return; e.stopPropagation(); sel.selectedIndex = -1; sel.dispatchEvent(new Event('change')); }, true);
       return linha;
     };
     const hoje = R.diaNegocio(new Date());
@@ -229,7 +227,7 @@
         // Nos blocos, o tipo do documento (Produto, Serviço, Prod. + Serviço) é UMA escolha só, mostrada em duas barras: a do Anexar e a do Fornecedor.
         // Só tela, como o credor (ainda não grava).
         const tipoDoc = seletor(TIPOS_DOC, ''); tipoDoc.selectedIndex = -1; const forma = seletor(FORMAS, ''); forma.selectedIndex = -1;
-        const tipoCredor = emBlocos ? { no: (() => { const b = barraSolta(tipoDoc, 'Tipo'); b.classList.add('barra-tipo-doc'); return barraNaLinha(P.linha('Tipo', b), tipoDoc, true); })() }
+        const tipoCredor = emBlocos ? { no: (() => { const b = barraSolta(tipoDoc, 'Tipo'); b.classList.add('barra-tipo-doc'); return barraNaLinha(P.linha('Tipo', b), tipoDoc); })() }
           : P.barra('Tipo', CREDORES[cat], estadoCredor.tipo, (v) => { estadoCredor.tipo = v; pintarCredor(); repintar(); }, undefined, true);
         const gCredor = P.quadro(emBlocos ? 'Fornecedor' : 'Credor', tipoCredor.no, P.campo('Nome', credor), notaCredor);
         pintarCredor();
@@ -267,7 +265,7 @@
             anexar = T.quadroAnexar({ so: [], tela: cat, rotulo: 'Anexar doc conferência', naLinha: barraDoc });
             const anexarPag = T.quadroAnexar({ so: [], tela: cat, rotulo: 'Anexar doc pagamento', naLinha: barraSolta(forma, 'Forma de pagamento') });
             anexar.no.append(...[...anexarPag.no.children].filter((n) => n.tagName !== 'LEGEND'));
-            const [linhaDoc, linhaPag] = anexar.no.querySelectorAll('.lancamento-anexar-linha'); barraNaLinha(linhaDoc, tipoDoc, true); barraNaLinha(linhaPag, forma, true);
+            const [linhaDoc, linhaPag] = anexar.no.querySelectorAll('.lancamento-anexar-linha'); barraNaLinha(linhaDoc, tipoDoc); barraNaLinha(linhaPag, forma);
           } else {
             fotoA = linhaDeArquivo('Recibo / Boleto / Nota'); fotoB = linhaDeArquivo('Nota / interno');
             anexar = T.quadroAnexar({ so: [], linhas: [fotoA.no, fotoA.input, fotoB.no, fotoB.input], tela: cat });
@@ -379,7 +377,7 @@
             const totalBruto = P.leitura('Valor total do produto', ''); const diferenca = P.leitura('Desconto', ''); const unitarioFinal = P.leitura('Valor unitário com desconto', '');
             const informado = entrada('text', it.totalInformado, { inputMode: 'decimal', placeholder: '0,00' }); const linhaInformado = P.campo('Valor total com desconto (R$)', informado);
             const ajusteSel = seletor([['desconto', 'Desconto'], ['acrescimo', 'Acréscimo']], it.ajuste); if (!it.ajuste) ajusteSel.selectedIndex = -1;
-            const linhaAjuste = barraNaLinha(P.linha('Desconto ou acréscimo', barraSolta(ajusteSel, 'Desconto ou acréscimo')), ajusteSel, true);
+            const linhaAjuste = barraNaLinha(P.linha('Desconto ou acréscimo', barraSolta(ajusteSel, 'Desconto ou acréscimo')), ajusteSel);
             const sincronizar = () => {
               const b = bruto(); const t = centavosDe(it.totalInformado); const d = it.ajuste && t !== null ? (it.ajuste === 'desconto' ? b - t : t - b) : 0;
               if (it.ajuste === 'desconto' && d > 0) { it.descontoTipo = ''; it.descontoValor = ''; it.descontoTotalTipo = 'valor'; it.descontoTotalValor = texto2(d); }
@@ -467,8 +465,8 @@
             notaSel.addEventListener('change', () => { estado.notaAjuste = notaSel.value; if (!estado.notaAjuste) { estado.notaValor = ''; estado.notaTodos = ''; estado.notaItens.clear(); } aplicarNota(); desenhar(); });
             ondeSel.addEventListener('change', () => { estado.notaTodos = ondeSel.value; aplicarNota(); desenhar(); });
             aplicarNota();
-            const gNota = P.quadro('Desconto ou acréscimo da nota', barraNaLinha(P.linha('Desconto ou acréscimo', barraSolta(notaSel, 'Desconto ou acréscimo da nota')), notaSel, true),
-              ...(estado.notaAjuste ? [P.campo('Valor total da nota com ' + nomeNota + ' (R$)', notaValor), notaDif, barraNaLinha(P.linha('Aplicar em', barraSolta(ondeSel, 'Aplicar em')), ondeSel, true), notaPct] : []));
+            const gNota = P.quadro('Desconto ou acréscimo da nota', barraNaLinha(P.linha('Desconto ou acréscimo', barraSolta(notaSel, 'Desconto ou acréscimo da nota')), notaSel),
+              ...(estado.notaAjuste ? [P.campo('Valor total da nota com ' + nomeNota + ' (R$)', notaValor), notaDif, barraNaLinha(P.linha('Aplicar em', barraSolta(ondeSel, 'Aplicar em')), ondeSel), notaPct] : []));
             if (estado.notaAjuste && estado.notaTodos === 'alguns') gNota.append(escolha);
             itensBox.append(gItens, gNota, avisoSoma);
             U.iconarLinhas(itensBox); iconeDaLinha(gNota.querySelector(':scope > .barra-na-linha'), DES.maisMenos); iconeDaLinha(notaValor.closest('.compras-campo'), ICONE.dinheiro); iconeDaLinha(notaDif, DES.valorOuPct); repintar();

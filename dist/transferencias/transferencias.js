@@ -323,25 +323,19 @@
     },
     // Escolha curta em barra (U.campoEmBarra). A barra não desenha opção de valor vazio; quando a escolha tem o "sem" (Sem juros, Sem desconto), ele
     // entra como opção de verdade e por dentro viaja com a marca SEM: para quem lê (.value), continua ''. Devolve a peça com .no, .value, 'change' e .disabled.
-    // comValor (TESTE, Rodrigo, 14/12/2026, só nos Lançamentos de Saídas): a linha de cima é igual à de um campo comum (60) e a barra, de 24, fica
-    // logo abaixo, a 12 das laterais e do fundo. Sem escolha, o nome fica grande e a barra toda cinza; escolhido, o nome encolhe e a escolha aparece
-    // embaixo dele, como num campo preenchido. Nesse modo a escolha que tem o "sem" abre sem marca (por dentro continua '').
-    // desmarcavel (Rodrigo, 15/12/2026): tocar de novo na opção marcada desmarca, com ou sem o escolhido escrito em cima (Contar em, Desconto ou acréscimo).
-    barra(rotulo, opcoes, valor = '', aoMudar = null, vazioTexto, comValor = false, desmarcavel = false) {
+    // comValor (Rodrigo, 14/12/2026): a linha de cima é igual à de um campo comum (60) e a barra, de 24, fica logo abaixo, a 12 das laterais e do fundo.
+    // Nesse modo a escolha que tem o "sem" abre sem marca (por dentro continua ''). Só a marcação mostra o escolhido (15/12/2026): o nome não repete
+    // o texto da opção. Toda barra desmarca: tocar de novo na marcada deixa a barra toda cinza.
+    barra(rotulo, opcoes, valor = '', aoMudar = null, vazioTexto, comValor = false) {
       const SEM = '(sem)'; const temSem = vazioTexto !== undefined;
       const para = (v) => (temSem && (v === '' || v == null) ? SEM : String(v)); const de = (v) => (v === SEM ? '' : v);
       const sel = seletor([...(temSem ? [[SEM, vazioTexto]] : []), ...opcoes], para(valor));
       if (comValor && temSem && (valor === '' || valor == null)) sel.selectedIndex = -1;
       const no = U.campoEmBarra(rotulo, sel); no.querySelector('.compras-barra-escolha').classList.add('barra-24'); // toda barra de escolha com 24 de altura (Rodrigo, 15/12/2026)
-      if (comValor) {
-        no.classList.add('barra-com-valor'); const escolhido = el('span', 'compras-barra-valor'); escolhido.setAttribute('aria-hidden', 'true');
-        no.querySelector('.compras-rotulo').after(escolhido);
-        const pintarValor = () => { const o = sel.options[sel.selectedIndex]; escolhido.textContent = o ? o.textContent : ''; no.classList.toggle('tem-valor', !!o); };
-        sel.addEventListener('change', pintarValor); pintarValor();
-      }
-      // Tocar de novo na opção marcada desmarca (Rodrigo, 14/12/2026): volta o nome grande e a barra cinza. Só onde ficar sem escolha é um valor
-      // válido (a escolha com o escolhido em cima que tem o "sem", ou a barra desmarcavel); o listener na captura chega antes do clique da própria opção.
-      if ((comValor && temSem) || desmarcavel) no.addEventListener('click', (e) => { const b = e.target.closest('.compras-barra-opcao'); if (!b || b.disabled || b.getAttribute('aria-checked') !== 'true') return; e.stopPropagation(); sel.selectedIndex = -1; sel.dispatchEvent(new Event('change')); }, true);
+      if (comValor) no.classList.add('barra-com-valor'); // nome numa linha e a barra embaixo
+      // Só a marcação mostra o escolhido (Rodrigo, 15/12/2026): o nome não repete o texto da opção. Toda barra desmarca: tocar de novo na opção marcada
+      // deixa a barra toda cinza (sem escolha). O listener na captura chega antes do clique da própria opção.
+      no.addEventListener('click', (e) => { const b = e.target.closest('.compras-barra-opcao'); if (!b || b.disabled || b.getAttribute('aria-checked') !== 'true') return; e.stopPropagation(); sel.selectedIndex = -1; sel.dispatchEvent(new Event('change')); }, true);
       const peca = {
         no,
         get value() { return de(sel.value); },
@@ -420,7 +414,7 @@
     const linhaResumo = el('div', noPadrao ? 'lancamento-linha-nota' : 'transferencia-linha transferencia-linha-resumo'); linhaResumo.append(resumo);
     const aoTrocarModo = (v) => { if (estadoAc.modo === v) return; estadoAc.modo = v; desenhar(); };
     // Tocar de novo na opção marcada desmarca (Rodrigo, 14/12/2026): o nome volta ao tamanho normal e as linhas de dias e horas somem; o Salvar pede a escolha.
-    const modos = noPadrao ? padrao.barra('Contar em', MODOS, 'dias', aoTrocarModo, undefined, true, true) : U.chips(MODOS, 'dias', aoTrocarModo);
+    const modos = noPadrao ? padrao.barra('Contar em', MODOS, 'dias', aoTrocarModo, undefined, true) : U.chips(MODOS, 'dias', aoTrocarModo);
     const linhaModo = noPadrao ? modos.no : linha('Contar em', modos);
     const aoChavear = (v) => { estadoAc.sim = v; desenhar(); if (v) (estadoAc.modo === 'horas' ? hora.input : diasInput).focus(); };
     const cabeca = noPadrao ? padrao.chave(titulo, false, ['Sim', 'Não'], aoChavear) : linha(titulo, chave(titulo, false, ['Sim', 'Não'], aoChavear));
