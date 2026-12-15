@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Ficha de Produção — o que foi feito (P-97)</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  body { font-family: "Segoe UI", Montserrat, Arial, sans-serif; color: #1d1d1f; font-size: 11pt; line-height: 1.45; }
+  h1 { font-size: 20pt; margin: 0 0 4px; }
+  .sub { color: #6e6e73; margin: 0 0 14px; }
+  h2 { font-size: 14pt; margin: 22px 0 6px; padding-top: 8px; border-top: 2px solid #7c3aed; page-break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 12px 0 4px; page-break-after: avoid; }
+  .selo { display: inline-block; font-size: 9pt; font-weight: 700; padding: 1px 8px; border-radius: 999px; margin-left: 6px; vertical-align: 2px; }
+  .no-ar { background: #dcfce7; color: #166534; }
+  .pronta { background: #fef3c7; color: #92400e; }
+  .falta { background: #f1f1f4; color: #4b4b52; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-size: 10pt; }
+  th, td { border: 1px solid #d4d4d8; padding: 5px 7px; text-align: left; vertical-align: top; }
+  th { background: #f5f3ff; }
+  .exemplo { background: #f8f8fa; border-left: 3px solid #7c3aed; padding: 6px 10px; margin: 6px 0; }
+  ul { margin: 4px 0 8px 18px; padding: 0; }
+  li { margin: 2px 0; }
+  .nota { color: #6e6e73; font-size: 9.5pt; }
+  .secao { page-break-inside: avoid; }
+</style>
+</head>
+<body>
+<h1>Ficha de Produção: o que foi feito</h1>
+<p class="sub">Demanda do Rodrigo de 14/12/2026 (PDF e três áudios) · Entregas de 15/12/2026 · Atualizado em 15/12/2026, entrega 5</p>
+
+<h2>Situação de cada entrega</h2>
+<table>
+  <tr><th>#</th><th>Entrega</th><th>Situação</th><th>Onde</th></tr>
+  <tr><td>1</td><td>Nome comum da TACO e preço pela compra recente mais barata</td><td><span class="selo no-ar">No ar</span></td><td>PR #327 · migration 0083</td></tr>
+  <tr><td>2</td><td>TBCA (preparada, sem dados até a autorização da USP)</td><td><span class="selo no-ar">No ar</span></td><td>PR #328 · migration 0084</td></tr>
+  <tr><td>3</td><td>5S em cada etapa (UOHPD)</td><td><span class="selo no-ar">No ar</span></td><td>PR #329 · migration 0085</td></tr>
+  <tr><td>4</td><td>Tempo e acompanhamento por equipamento</td><td><span class="selo no-ar">No ar</span></td><td>PR #331 · migration 0086</td></tr>
+  <tr><td>5</td><td>Layout da ficha (etapas que abrem e fecham, resumo no alto, ícones)</td><td><span class="selo pronta">Pronta, publicando</span></td><td>sem migration</td></tr>
+  <tr><td>6</td><td>Lista de pedidos da produção</td><td><span class="selo falta">A fazer</span></td><td>espera a proposta (P-97, pergunta 8)</td></tr>
+  <tr><td>7</td><td>Relatórios por dia e por profissional</td><td><span class="selo falta">A fazer</span></td><td>—</td></tr>
+  <tr><td>8</td><td>Refino final</td><td><span class="selo falta">A fazer</span></td><td>—</td></tr>
+</table>
+<p class="nota">Toda migration teve o SQL aprovado pelo Zé antes. Depois de cada publicação, os custos e os tempos das fichas foram conferidos em produção e não mudaram.</p>
+
+<div class="secao">
+<h2>1. Nome comum e o preço pela compra recente mais barata <span class="selo no-ar">No ar</span></h2>
+<h3>O problema</h3>
+<p>A ficha guardava uma marca específica, como "FARINHA ALTEROSA 25KG". Quando a padaria trocava de marca ou achava uma mais barata, a ficha não percebia.</p>
+<h3>Como ficou</h3>
+<ul>
+  <li><b>O ingrediente entra pelo nome comum, que é o nome da TACO.</b> Na ficha você escolhe "Farinha, de trigo", não a marca. As marcas ficam ligadas a esse nome comum na tela <i>MER - Ingredientes</i>, e cada item da TACO só pode ser o nome comum de um ingrediente.</li>
+  <li><b>O sistema escolhe a marca e o preço sozinho:</b> junta as compras <b>recebidas</b> no Compras nos últimos <b>90 dias</b>, de todas as marcas daquele nome comum, compara por quilo (ou litro) e usa a <b>mais barata</b>.</li>
+  <li><b>Sem compra nos 90 dias:</b> vale a compra mais recente. <b>Sem compra nenhuma:</b> vale o custo do cadastro. Os 90 dias podem ser mudados em <i>Parâmetros de Custo › Compras recentes (dias)</i>.</li>
+  <li><b>A ordem de produção</b> guarda a marca escolhida e dá baixa do estoque dela.</li>
+</ul>
+<div class="exemplo"><b>Exemplo:</b> a marca A foi comprada há 10 dias a R$ 4,50/kg e a B há 20 dias a R$ 4,40/kg. A C saiu a R$ 3,20/kg, mas há 150 dias. O sistema usa a <b>B</b>, porque a C não se compra mais. Na linha da ficha aparece "Farinha, de trigo · marca B, R$ 4,40/kg (compra de 02/12)".</div>
+<p class="nota">Hoje o Compras ainda não tem compras recebidas, então os custos continuam vindo do cadastro, iguais a antes. Quando as compras forem lançadas, o preço passa a vir delas sozinho.</p>
+</div>
+
+<div class="secao">
+<h2>2. TBCA (a tabela de nutrição mais completa) <span class="selo no-ar">No ar, sem dados</span></h2>
+<p>A TBCA (USP, versão 7.3) não tem arquivo oficial para baixar, e os termos dela <b>proíbem reproduzir os dados</b> sem autorização da coordenação. Por isso o sistema foi <b>preparado</b>, mas nenhum dado da TBCA foi colocado nele.</p>
+<ul>
+  <li>Em <i>MER - Ingredientes</i> há a aba <b>"Tabela TBCA"</b>, para importar o arquivo, consultar e baixar o modelo do CSV.</li>
+  <li>O nome comum pode ficar ligado à TACO, à TBCA ou às duas. <b>Com a TBCA ligada, a nutrição e o nome vêm dela</b>; sem ela, vêm da TACO.</li>
+  <li><b>Falta:</b> pedir a autorização em <b>tbca.contato@usp.br</b> e importar o arquivo que vier.</li>
+</ul>
+</div>
+
+<div class="secao">
+<h2>3. O 5S em cada etapa (UOHPD) <span class="selo no-ar">No ar</span></h2>
+<p>A organização e a limpeza viraram parte de cada etapa, como o Rodrigo explicou nos áudios: tudo o que se usa fica à mão e no mesmo lugar.</p>
+<ul>
+  <li><b>O 5S é a primeira coisa de cada etapa</b> (1.1, 2.1, 3.1…). Em cada linha você escolhe:
+    <ul>
+      <li>o <b>senso</b>: Utilização, Organização, Higiene, Padronização ou Disciplina;</li>
+      <li><b>onde</b>: Ambiente, Equipamentos, Utensílios ou Ingredientes, e quais;</li>
+      <li>o <b>tempo</b>: fixo, ou por ciclo (o ambiente é sempre fixo);</li>
+      <li><b>o que fazer</b>, opcional.</li>
+    </ul>
+  </li>
+  <li><b>O tempo por ciclo</b> é multiplicado pelas fornadas: lavar as assadeiras de 3 fornadas conta 3 vezes.</li>
+  <li><b>O botão "5S final"</b> põe na última etapa a higiene de todos os utensílios que a ficha usa.</li>
+  <li><b>O tempo do 5S entra no tempo da pessoa</b> e, por isso, no custo de mão de obra.</li>
+</ul>
+</div>
+
+<div class="secao">
+<h2>4. Tempo e acompanhamento por equipamento <span class="selo no-ar">No ar</span></h2>
+<p>Antes o tempo era da etapa inteira. Agora <b>cada equipamento e utensílio tem um bloco próprio</b> com:</p>
+<ul>
+  <li><b>o tempo</b>: por ciclo, que cresce com o pedido, ou independente, que conta uma vez;</li>
+  <li><b>o acompanhamento</b> em 3 botões: com, sem ou parcial. No parcial há uma barra de % e o campo de minutos, e um preenche o outro (4 de 12 min = 33%);</li>
+  <li><b>"roda junto com o anterior"</b>.</li>
+</ul>
+<h3>Como a conta funciona</h3>
+<ul>
+  <li>Quem roda <b>junto</b> conta pelo <b>maior</b> tempo; quem não roda junto <b>soma</b>.</li>
+  <li>O <b>tempo da pessoa</b> é a soma do tempo em que ela fica presa em cada equipamento, mais o 5S.</li>
+  <li>A <b>energia</b> conta cada equipamento pelo tempo dele.</li>
+</ul>
+<div class="exemplo"><b>Exemplo:</b> o forno leva 18 min por ciclo, com acompanhamento parcial de 4 min. A batedeira roda junto, 10 min, sem acompanhamento. A mesa leva 5 min, independente. Em 3 fornadas: a <b>etapa dá 59 min</b> (54 + 5) e a <b>pessoa 17 min</b> (12 + 5).</div>
+<p class="nota">Ao escolher o equipamento, o tempo do ciclo cadastrado no Patrimônio já entra nele. Nas fichas que já existiam, o tempo de cada etapa passou para o equipamento principal, e os números ficaram idênticos.</p>
+</div>
+
+<div class="secao">
+<h2>5. Layout da ficha <span class="selo pronta">Pronta, publicando</span></h2>
+<ul>
+  <li><b>As etapas viram blocos que abrem e fecham.</b> O cabeçalho mostra o número, o nome e um resumo: ingredientes, equipamentos, tempo por ciclo, 5S e o custo da etapa. Dentro, na ordem:
+    <ul>
+      <li><b>x.1</b> o 5S;</li>
+      <li>o processo;</li>
+      <li><b>x.2</b> os ingredientes, com quantidade e custo (ex.: "1,2 KG · R$ 4,10 (12%)");</li>
+      <li><b>x.3</b> os equipamentos e utensílios, com o tempo de cada um.</li>
+    </ul>
+  </li>
+  <li><b>A ficha salva abre fechada, a nova abre aberta.</b> Ao abrir uma etapa, ela sobe e deixa 3/4 da tela livres embaixo.</li>
+  <li><b>O resumo da ficha fica no alto</b>:
+    <ul>
+      <li>custo total e por unidade;</li>
+      <li>tempos por acompanhamento;</li>
+      <li>valor de venda;</li>
+      <li>nutrição;</li>
+      <li>o botão "Ver o custo de cada etapa", que abre uma tabela com ingredientes, mão de obra, energia e total de cada etapa.</li>
+    </ul>
+  </li>
+  <li><b>Símbolos:</b> relógio no tempo, moeda no custo, lista nos ingredientes, ferramenta nos equipamentos e vassoura no 5S.</li>
+  <li><b>Máscara de tempo:</b> os campos aceitam "90" ou "1:30" e mostram "= 1 h 30 min".</li>
+  <li><b>A ficha discriminada</b> mostra o custo de cada ingrediente dentro de cada etapa.</li>
+</ul>
+</div>
+
+<div class="secao">
+<h2>O que vem depois</h2>
+<ul>
+  <li><b>6. Lista de pedidos da produção:</b> antes de começar, comparar com a tela "MER - Pedidos de Produção" de hoje e trazer uma proposta.</li>
+  <li><b>7. Relatórios por dia e por profissional:</b> o que cada um produziu, o tempo gasto e a estimativa de tempo e de consumo pelos pedidos.</li>
+  <li><b>8. Refino final.</b></li>
+</ul>
+<h2>O que depende de vocês</h2>
+<ul>
+  <li>Pedir a autorização da TBCA (tbca.contato@usp.br) e importar o arquivo.</li>
+  <li>Lançar as compras recebidas no Compras, para o preço vir da compra mais barata.</li>
+  <li>Lançar os salários no DP, para a mão de obra entrar no custo (hoje está em R$ 0,00).</li>
+  <li>O Rodrigo confirmar as recomendações registradas na P-97 (PROJECT_BRAIN/11_DECISOES_PENDENTES.md).</li>
+</ul>
+<p class="nota">Documentação completa: docs/ficha-produto/demanda-20261215/README.md (demanda, plano e andamento) e transcricao.md (os três áudios).</p>
+</div>
+</body>
+</html>
