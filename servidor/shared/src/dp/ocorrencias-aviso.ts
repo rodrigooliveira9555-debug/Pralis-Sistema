@@ -105,7 +105,7 @@ export function duracaoTexto(min: number) {
 export function textoDoAviso(s: SituacaoAviso, excecaoGrave: boolean, antecedenciaMin: number): string {
   const excecao = excecaoGrave ? " Exceção grave registrada: não cabe medida pela falta de aviso." : "";
   const medida = s.cabeMedida ? " Cabe medida pela falta de aviso: só sugere, a decisão é do DP." : "";
-  const parametro = `${antecedenciaMin} min antes da entrada, Parâmetros do DP`;
+  const parametro = `${antecedenciaMin} min antes da entrada, Parâmetros de DES - Tipos de Ocorrência`;
   if (s.estado === "nao_comunicado") return `Falta sem aviso.${excecao}${medida}`;
   if (s.estado === "sem_dados") return "Informe quando a pessoa avisou, por onde e a entrada prevista para conferir o prazo do aviso.";
   const veio =

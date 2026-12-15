@@ -187,7 +187,7 @@ function Reincidencia({ lista, cat }: { lista: R.RegistroOcorrencia[]; cat: R.Es
         <div className="compras-vazio">
           <b>Ninguém com medida no período da escada.</b>
           <p>
-            Contam advertência, suspensão e justa causa da mesma categoria e nível, no período dos Parâmetros do DP.
+            Contam advertência, suspensão e justa causa da mesma categoria e nível, no período dos Parâmetros de DES - Tipos de Ocorrência.
           </p>
         </div>
       )}

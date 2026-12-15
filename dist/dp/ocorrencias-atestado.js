@@ -111,7 +111,7 @@
       }
       if (!e) { nota.hidden = true; return; }
       const b = el('div', 'people-alert');
-      b.textContent = K().textoDoAtestado(e, prazo) + (prazo === gravado.prazo ? '' : ' Prazo de ' + horas() + ' h a partir da ciência, Parâmetros do DP.');
+      b.textContent = K().textoDoAtestado(e, prazo) + (prazo === gravado.prazo ? '' : ' Prazo de ' + horas() + ' h a partir da ciência, Parâmetros de DES - Tipos de Ocorrência.');
       nota.append(b); nota.hidden = false;
     }
     function preencher(a) {
