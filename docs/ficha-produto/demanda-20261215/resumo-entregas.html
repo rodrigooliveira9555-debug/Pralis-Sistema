@@ -26,7 +26,7 @@
 </head>
 <body>
 <h1>Ficha de Produção: o que foi feito</h1>
-<p class="sub">Demanda do Rodrigo de 14/12/2026 (PDF e três áudios) · Entregas de 15/12/2026 · Atualizado em 15/12/2026, entrega 5</p>
+<p class="sub">Demanda do Rodrigo de 14/12/2026 (PDF e três áudios) · Entregas de 15/12/2026 · Atualizado em 15/12/2026, entrega 6 parte 1</p>
 
 <h2>Situação de cada entrega</h2>
 <table>
@@ -35,8 +35,8 @@
   <tr><td>2</td><td>TBCA (preparada, sem dados até a autorização da USP)</td><td><span class="selo no-ar">No ar</span></td><td>PR #328 · migration 0084</td></tr>
   <tr><td>3</td><td>5S em cada etapa (UOHPD)</td><td><span class="selo no-ar">No ar</span></td><td>PR #329 · migration 0085</td></tr>
   <tr><td>4</td><td>Tempo e acompanhamento por equipamento</td><td><span class="selo no-ar">No ar</span></td><td>PR #331 · migration 0086</td></tr>
-  <tr><td>5</td><td>Layout da ficha (etapas que abrem e fecham, resumo no alto, ícones)</td><td><span class="selo no-ar">No ar</span></td><td>PR #332 · sem migration</td></tr>
-  <tr><td>6</td><td>Lista de pedidos da produção</td><td><span class="selo falta">A fazer</span></td><td>espera a proposta (P-97, pergunta 8)</td></tr>
+  <tr><td>5</td><td>Layout da ficha (etapas que abrem e fecham, resumo no alto, ícones)</td><td><span class="selo no-ar">No ar</span></td><td>PR #332 e #334 · sem migration</td></tr>
+  <tr><td>6</td><td>Pedidos da produção: a tela passa para React, com os dados em tabelas</td><td><span class="selo pronta">Em andamento</span></td><td>parte 1 de 6 pronta (migration 0087)</td></tr>
   <tr><td>7</td><td>Relatórios por dia e por profissional</td><td><span class="selo falta">A fazer</span></td><td>—</td></tr>
   <tr><td>8</td><td>Refino final</td><td><span class="selo falta">A fazer</span></td><td>—</td></tr>
 </table>
@@ -128,13 +128,35 @@
   <li><b>Máscara de tempo:</b> os campos aceitam "90" ou "1:30" e mostram "= 1 h 30 min".</li>
   <li><b>A ficha discriminada</b> mostra o custo de cada ingrediente dentro de cada etapa.</li>
 </ul>
-<p class="nota">Conferido no ar: custos e tempos das 3 fichas iguais a antes (pizza R$ 71,14, bolo R$ 77,78, pão de sal R$ 51,96). Na conferência, a soma da tabela por etapa dava 1 a 2 centavos a mais que o total, por arredondar cada etapa sozinha; foi corrigido para fechar no centavo (PR seguinte).</p>
+<p class="nota">Conferido no ar: custos e tempos das 3 fichas iguais a antes (pizza R$ 71,14, bolo R$ 77,78, pão de sal R$ 51,96). Na conferência, a soma da tabela por etapa dava 1 a 2 centavos a mais que o total, por arredondar cada etapa sozinha; foi corrigido para fechar no centavo (PR #334, no ar e conferido: 71,14 · 77,78 · 51,96 nas etapas e no total).</p>
 </div>
 
 <div class="secao">
+<h2>6. Pedidos da produção em React <span class="selo pronta">Em andamento</span></h2>
+<p>O "como o produto é pedido" (Como se pede, no cadastro do produto) e a lista de pedidos (MER - Pedidos de Produção) já existiam. O Zé decidiu passar a tela para React com o mesmo funcionamento, junto com a Agenda de Produção e o Abastecimento. Os agendamentos, pedidos e ordens saem do documento do site e vão para tabelas no servidor. O trabalho foi dividido em 6 partes; cada uma é publicada com o sim do Zé.</p>
+<h3>Parte 1: tabelas e servidor (pronta, migration 0087)</h3>
+<ul>
+  <li><b>6 tabelas novas</b>, com o SQL aprovado pelo Zé: agendamentos, datas que já viraram pedido, pedidos, itens do pedido, ordens e etapas da ordem. Nenhuma tabela que já existia mudou.</li>
+  <li><b>O número do pedido e da ordem vem do servidor.</b> Antes, dois iPads podiam dar o mesmo número; agora o segundo ganha o próximo livre.</li>
+  <li><b>Gravação em bloco:</b> o que um clique muda (por exemplo, enviar o pedido muda o pedido e cria as ordens) é salvo inteiro ou não é salvo.</li>
+  <li><b>Duas pessoas mexendo ao mesmo tempo:</b> quem salvar com uma versão velha recebe aviso, e a tela volta ao que está salvo.</li>
+  <li><b>O site antigo continua igual para quem usa.</b> Mapa, Abastecimento e Relatório passam a ler e gravar nas tabelas. O documento antigo fica guardado.</li>
+  <li><b>O que muda:</b> com login, os pedidos só salvam conectados. Quem não tem a permissão "Lançar pedido e ordem de produção" só vê.</li>
+</ul>
+<div class="exemplo"><b>Conferido:</b> os 32 registros do teste completo da Produção (agendamento, pedidos, ordens e abastecimento) passaram nas regras do servidor sem perder nenhum campo. Em produção não há nenhum pedido ainda, então a cópia não tem o que perder.</div>
+<h3>Próximas partes</h3>
+<ul>
+  <li><b>2.</b> Regras numa fonte só (TypeScript) para o site antigo e as telas novas.</li>
+  <li><b>3.</b> Agenda de Produção em React; os pedidos agendados passam a ser gerados pelo servidor.</li>
+  <li><b>4.</b> Pedidos de Produção em React; o envio e a criação das ordens vão para o servidor.</li>
+  <li><b>5.</b> Abastecimento em React.</li>
+  <li><b>6.</b> Tirar as telas antigas.</li>
+</ul>
+</div>
+<div class="secao">
 <h2>O que vem depois</h2>
 <ul>
-  <li><b>6. Lista de pedidos da produção:</b> antes de começar, comparar com a tela "MER - Pedidos de Produção" de hoje e trazer uma proposta.</li>
+  <li><b>6. Pedidos da produção:</b> o "como o produto é pedido" (Como se pede, no cadastro) e a lista (MER - Pedidos de Produção) já existiam. O Zé decidiu passar a tela para React com o mesmo funcionamento, junto com a Agenda de Produção e o Abastecimento. Os agendamentos, pedidos e ordens saem do documento do site para tabelas no servidor. Em produção ainda não há nenhum, então nada se perde.</li>
   <li><b>7. Relatórios por dia e por profissional:</b> o que cada um produziu, o tempo gasto e a estimativa de tempo e de consumo pelos pedidos.</li>
   <li><b>8. Refino final.</b></li>
 </ul>

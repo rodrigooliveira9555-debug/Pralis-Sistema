@@ -1512,6 +1512,11 @@ não foi aplicada. As perguntas 1, 2, 5 e 7 mudam conta de custo ou de tempo: pr
    - A etapa sem equipamento com tempo continua com o tempo da própria etapa.
 8. **Lista de pedidos da produção (PDF 6):** o que muda em relação à MER - Pedidos de Produção de hoje (o pedido vira ordem com as
    etapas da ficha)? Sem a resposta, a entrega 6 não começa.
+   **RESPONDIDA (15/12/2026, Zé, no chat):** passar a tela para React, mantendo o mesmo funcionamento de hoje. O "como o produto é pedido" já
+   existe (Como se pede, no cadastro do produto) e a lista também (MER - Pedidos de Produção). A entrega 6 é a migração dessa tela: as
+   entregas 7 (Agenda) e 8 (Pedidos + Abastecimento) do `docs/PLANO_MIGRACAO_REACT_ZE.md`. Segue a regra de 08/12, tela e tabela juntas:
+   agendas, ocorrências, pedidos e ordens saem do documento `cicluz-producao-v1` para tabelas. Em 15/12 o documento de produção não tinha
+   nenhum desses registros.
 9. **Relatório por profissional (PDF 7):** o tempo gasto vem do início e do fim que a pessoa marca em cada etapa da ordem (os campos
    já existem na ordem). Quem marca e onde (Mapa de Produção, celular)? *Recomendação: a pessoa toca "Começar" e "Terminar" na etapa.*
 10. **Ideias para depois** (pagar pela entrega, prioridade da lista pelo que mais vende/lucra, mapa por IA, empreitada): ficam fora

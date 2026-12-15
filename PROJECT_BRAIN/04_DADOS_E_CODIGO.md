@@ -183,6 +183,17 @@
   `produtoIds`) e `fichas[].porcaoG` (porção da tabela nutricional estimada).
 - **Preço por canal (P-71 item 1, 01/12/2026, sem migração):** no produto do Compras, `precosCanal: { subgrupoVndId: preço }` (no servidor,
   dentro de `produtos.dados`); vazio = o `precoVenda`. Regras: `produto-regras.js` (`indicadoresDoCanal`, `precoNoCanal`).
+- **Agendamentos, pedidos e ordens em tabelas (P-97, entrega 6, parte 1; 0087; 15/12/2026):**
+  - `agendas`, `ocorrencias`, `pedidos` e `ordens` saem de `cicluz-producao-v1` para as tabelas:
+    - `producao_agendas`;
+    - `producao_agenda_ocorrencias`;
+    - `producao_pedidos` e `producao_pedido_itens`;
+    - `producao_ordens` e `producao_ordem_etapas`.
+  - Na primeira leitura há uma cópia única, marcada em `producao_copias_documento` (parte `pedidos`). O documento fica como estava; os
+    campos abaixo de 01/12 continuam valendo no formato.
+  - Com login, o site lê e grava pela porta `dist/producao/pedidos-api.js`. A cópia no aparelho fica em `cicluz-producao-pedidos-v1`, que não é sincronizada.
+  - Sem login (modo local), segue no documento.
+  - O número do pedido e da ordem é dado pelo servidor.
 - **Pedido entre unidades, motor e cronograma (P-71 F4–F6, 01/12/2026, sem migração):** em `cicluz-producao-v1`: `agendas[].unidadeId`;
   `pedidos[]` ganham `unidadeId`, `motor: [{ nome, massaBaseId, kg, batidas, abaixoDoMinimo }]` e, se liberado abaixo do mínimo,
   `ciente: { usuarioId, nome, motivo, em, bloqueios }`; cada item do pedido guarda `comEstoque`, `conferencia`, `localProducaoId` e
