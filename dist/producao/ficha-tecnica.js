@@ -38,11 +38,14 @@ var fichaTecnica = (() => {
     COMPONENTE_MASSA: () => COMPONENTE_MASSA,
     COMPONENTE_RECHEIO: () => COMPONENTE_RECHEIO,
     ESCOPOS_APOIO: () => ESCOPOS_APOIO,
+    MODOS_TEMPO_5S: () => MODOS_TEMPO_5S,
     NIVEIS_ETAPA: () => NIVEIS_ETAPA,
     NOMES_ACOMPANHAMENTO: () => NOMES_ACOMPANHAMENTO,
+    NOMES_ESCOPO_5S: () => NOMES_ESCOPO_5S,
     NOMES_NIVEL: () => NOMES_NIVEL,
+    NOMES_SENSO: () => NOMES_SENSO,
     PROCESSO_DA_AUTOMATICA: () => PROCESSO_DA_AUTOMATICA,
-    TAREFAS_APOIO_SUGERIDAS: () => TAREFAS_APOIO_SUGERIDAS,
+    SENSOS_5S: () => SENSOS_5S,
     UNIDADES_CAPACIDADE: () => UNIDADES_CAPACIDADE,
     acompanhamentoDeAntes: () => acompanhamentoDeAntes,
     cicloDeBases: () => cicloDeBases,
@@ -54,6 +57,8 @@ var fichaTecnica = (() => {
     gramasDoItem: () => gramasDoItem,
     itensPorTipo: () => itensPorTipo,
     marcaDaLinha: () => marcaDaLinha,
+    minutosDo5S: () => minutosDo5S,
+    nomeDo5S: () => nomeDo5S,
     perdaDeCoccao: () => perdaDeCoccao,
     pesoBruto: () => pesoBruto,
     sincronizarAutomaticas: () => sincronizarAutomaticas,
@@ -193,8 +198,19 @@ var fichaTecnica = (() => {
   };
   var NIVEIS_ETAPA = NIVEIS_PROFISSIONAIS;
   var NOMES_NIVEL = NOMES_NIVEL_PROFISSIONAL;
-  var ESCOPOS_APOIO = ["equipamento", "utensilio", "ingrediente"];
-  var TAREFAS_APOIO_SUGERIDAS = ["Organizar", "Higienizar", "Separar"];
+  var SENSOS_5S = ["utilizacao", "organizacao", "higiene", "padronizacao", "disciplina"];
+  var NOMES_SENSO = {
+    utilizacao: "Utilização",
+    organizacao: "Organização",
+    higiene: "Higiene",
+    padronizacao: "Padronização",
+    disciplina: "Disciplina"
+  };
+  var ESCOPOS_APOIO = ["ambiente", "equipamento", "utensilio", "ingrediente"];
+  var NOMES_ESCOPO_5S = { ambiente: "Ambiente", equipamento: "Equipamentos", utensilio: "Utensílios", ingrediente: "Ingredientes" };
+  var MODOS_TEMPO_5S = ["fixo", "por_ciclo"];
+  var minutosDo5S = (a, ciclos) => a.tempoModo === "por_ciclo" ? a.tempoMin * Math.max(1, ciclos) : a.tempoMin;
+  var nomeDo5S = (a) => `${NOMES_SENSO[a.senso]} · ${NOMES_ESCOPO_5S[a.escopo]}${a.tipo ? ` (${a.tipo})` : ""}`;
   var UNIDADES_CAPACIDADE = ["KG", "LT", "UN", "UTS"];
   var AUTOMATICAS = ["pre_pesagem", "separar_bases"];
   var PROCESSO_DA_AUTOMATICA = { pre_pesagem: "proc-pre-pesar", separar_bases: "proc-separar-bases" };
@@ -377,8 +393,17 @@ var fichaTecnica = (() => {
       }
       if (e.gargalo) gargalos++;
       for (const [k, a] of e.apoio.entries()) {
-        if (!a.tipo.trim()) return n + "tarefa de apoio " + (k + 1) + " sem nome.";
-        if (!naoNegativo(a.tempoMin)) return n + "o tempo da tarefa de apoio não pode ser negativo.";
+        const q = "5S " + (k + 1) + ": ";
+        if (!SENSOS_5S.includes(a.senso)) return n + q + "escolha o senso (utilização, organização, higiene, padronização ou disciplina).";
+        if (!naoNegativo(a.tempoMin)) return n + q + "o tempo não pode ser negativo.";
+        if (a.escopo === "ambiente" && a.tempoModo !== "fixo") return n + q + "no ambiente o tempo é fixo (não cresce com os ciclos).";
+        if (a.escopo === "ambiente" || a.escopo === "ingrediente") {
+          if (a.bemIds.length) return n + q + "equipamentos e utensílios só no 5S de equipamentos ou de utensílios.";
+        } else {
+          const daEtapa = new Set(e.bens.filter((b) => b.papel === a.escopo).map((b) => b.bemId));
+          if (a.bemIds.some((id) => !daEtapa.has(id))) return n + q + "marque só " + (a.escopo === "equipamento" ? "equipamentos" : "utensílios") + " desta etapa.";
+          if (new Set(a.bemIds).size !== a.bemIds.length) return n + q + "bem repetido.";
+        }
       }
     }
     if (gargalos > 1) return "Marque um só equipamento principal (gargalo) na ficha.";
@@ -497,6 +522,7 @@ var fichaTecnica = (() => {
     if (e.acompanhamento === "sem") return 0;
     return e.tempoMin > 0 && e.minutosPresos != null ? Math.min(1, e.minutosPresos / e.tempoMin) : 0;
   }
+  var capacidadeDoMotor = (e) => e.capacidadeMax != null && e.capacidadeMax > 0 && (e.capacidadeUnidade === "KG" || e.capacidadeUnidade === "UN") ? { valor: e.capacidadeMax, unidade: e.capacidadeUnidade } : null;
   function fichaParaMotor(ficha, extras = {}) {
     const f = extras.marcaDe ? comMarcas(ficha, extras.marcaDe) : ficha;
     const dono = /* @__PURE__ */ new Map();
@@ -532,17 +558,19 @@ var fichaTecnica = (() => {
           automatica: e.automatica,
           ingredientes: f.estrutura.filter((x) => dono.get(x.id) === e.id).map((x) => ({ produtoId: x.produtoId, quantidade: x.quantidade, unidade: x.unidade, componenteId: x.componenteId })),
           recursos: [
-            {
-              patrimonioId: principal ? principal.bemId : "",
-              tempoMin: e.tempoMin,
-              acompanhamento: fracaoPresa(e),
+            { patrimonioId: principal ? principal.bemId : "", tempoMin: e.tempoMin, acompanhamento: fracaoPresa(e), ...pessoa, principal: e.gargalo, faixaDe: null, faixaAte: null, capacidade: capacidadeDoMotor(e) },
+            // P-97, entrega 3: o 5S por ciclo repete como a etapa (a mesma capacidade dá os mesmos lotes no motor); o fixo conta uma vez.
+            ...e.apoio.map((a) => ({
+              patrimonioId: "",
+              tempoMin: a.tempoMin,
+              acompanhamento: 1,
               ...pessoa,
-              principal: e.gargalo,
+              principal: false,
               faixaDe: null,
               faixaAte: null,
-              capacidade: e.capacidadeMax != null && e.capacidadeMax > 0 && (e.capacidadeUnidade === "KG" || e.capacidadeUnidade === "UN") ? { valor: e.capacidadeMax, unidade: e.capacidadeUnidade } : null
-            },
-            ...e.apoio.map((a) => ({ patrimonioId: "", tempoMin: a.tempoMin, acompanhamento: 1, ...pessoa, principal: false, faixaDe: null, faixaAte: null, apoio: a.tipo }))
+              apoio: nomeDo5S(a),
+              capacidade: a.tempoModo === "por_ciclo" ? capacidadeDoMotor(e) : null
+            }))
           ]
         };
       })

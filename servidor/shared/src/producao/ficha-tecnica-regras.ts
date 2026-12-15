@@ -39,10 +39,30 @@ export const NOMES_ACOMPANHAMENTO: Record<AcompanhamentoEtapa, string> = {
 export const NIVEIS_ETAPA = NIVEIS_PROFISSIONAIS;
 export type NivelEtapa = NivelProfissional;
 export const NOMES_NIVEL = NOMES_NIVEL_PROFISSIONAL;
-export const ESCOPOS_APOIO = ["equipamento", "utensilio", "ingrediente"] as const;
+/*
+ * P-97, entrega 3 (0085; Zé aprovou em 15/12/2026): o 5S da etapa (UOHPD), antes "tarefas de apoio". Senso, onde (e quais bens), o tempo
+ * fixo ou por ciclo da etapa (vezes os ciclos: cresce com o pedido; o ambiente fica fixo) e uma descrição opcional. Entra no tempo da pessoa.
+ */
+export const SENSOS_5S = ["utilizacao", "organizacao", "higiene", "padronizacao", "disciplina"] as const;
+export type Senso5S = (typeof SENSOS_5S)[number];
+export const NOMES_SENSO: Record<Senso5S, string> = {
+  utilizacao: "Utilização",
+  organizacao: "Organização",
+  higiene: "Higiene",
+  padronizacao: "Padronização",
+  disciplina: "Disciplina"
+};
+export const ESCOPOS_APOIO = ["ambiente", "equipamento", "utensilio", "ingrediente"] as const;
 export type EscopoApoio = (typeof ESCOPOS_APOIO)[number];
-/** Sugestões da tarefa de apoio (PDF 5.3); a pessoa pode escrever outra. */
-export const TAREFAS_APOIO_SUGERIDAS = ["Organizar", "Higienizar", "Separar"] as const;
+export const NOMES_ESCOPO_5S: Record<EscopoApoio, string> = { ambiente: "Ambiente", equipamento: "Equipamentos", utensilio: "Utensílios", ingrediente: "Ingredientes" };
+export const MODOS_TEMPO_5S = ["fixo", "por_ciclo"] as const;
+export type ModoTempo5S = (typeof MODOS_TEMPO_5S)[number];
+/** Minutos do 5S na etapa: fixo, ou o tempo vezes os ciclos da etapa. */
+export const minutosDo5S = (a: Pick<TarefaApoio, "tempoMin" | "tempoModo">, ciclos: number) =>
+  a.tempoModo === "por_ciclo" ? a.tempoMin * Math.max(1, ciclos) : a.tempoMin;
+/** O nome do 5S para mostrar: "Higiene · Utensílios" (com a descrição, se houver). */
+export const nomeDo5S = (a: Pick<TarefaApoio, "senso" | "escopo" | "tipo">) =>
+  `${NOMES_SENSO[a.senso]} · ${NOMES_ESCOPO_5S[a.escopo]}${a.tipo ? ` (${a.tipo})` : ""}`;
 export const UNIDADES_CAPACIDADE = ["KG", "LT", "UN", "UTS"] as const;
 export const AUTOMATICAS = ["pre_pesagem", "separar_bases"] as const;
 export type Automatica = (typeof AUTOMATICAS)[number];
@@ -63,7 +83,17 @@ export type ItemEstrutura = {
   ingredienteId?: string | null;
 };
 export type BemDaEtapa = { bemId: string; papel: "equipamento" | "utensilio"; principal: boolean };
-export type TarefaApoio = { id: string; tipo: string; escopo: EscopoApoio; tempoMin: number };
+export type TarefaApoio = {
+  id: string;
+  senso: Senso5S;
+  /** Descrição opcional (o que fazer: "lavar as assadeiras"). */
+  tipo: string | null;
+  escopo: EscopoApoio;
+  tempoMin: number;
+  tempoModo: ModoTempo5S;
+  /** Quais equipamentos ou utensílios da etapa (vazio = todos os da etapa). */
+  bemIds: string[];
+};
 export type CargoDaEtapa = { cargoKey: string; cargoNome: string };
 export type EtapaFicha = {
   id: string;
@@ -343,9 +373,19 @@ export function validarFichaTecnica(f: FichaTecnicaEntrada, ctx: ContextoFicha):
       }
     }
     if (e.gargalo) gargalos++;
+    // P-97, entrega 3: o 5S da etapa.
     for (const [k, a] of e.apoio.entries()) {
-      if (!a.tipo.trim()) return n + "tarefa de apoio " + (k + 1) + " sem nome.";
-      if (!naoNegativo(a.tempoMin)) return n + "o tempo da tarefa de apoio não pode ser negativo.";
+      const q = "5S " + (k + 1) + ": ";
+      if (!SENSOS_5S.includes(a.senso)) return n + q + "escolha o senso (utilização, organização, higiene, padronização ou disciplina).";
+      if (!naoNegativo(a.tempoMin)) return n + q + "o tempo não pode ser negativo.";
+      if (a.escopo === "ambiente" && a.tempoModo !== "fixo") return n + q + "no ambiente o tempo é fixo (não cresce com os ciclos).";
+      if (a.escopo === "ambiente" || a.escopo === "ingrediente") {
+        if (a.bemIds.length) return n + q + "equipamentos e utensílios só no 5S de equipamentos ou de utensílios.";
+      } else {
+        const daEtapa = new Set(e.bens.filter((b) => b.papel === a.escopo).map((b) => b.bemId));
+        if (a.bemIds.some((id) => !daEtapa.has(id))) return n + q + "marque só " + (a.escopo === "equipamento" ? "equipamentos" : "utensílios") + " desta etapa.";
+        if (new Set(a.bemIds).size !== a.bemIds.length) return n + q + "bem repetido.";
+      }
     }
   }
   if (gargalos > 1) return "Marque um só equipamento principal (gargalo) na ficha.";
@@ -529,6 +569,9 @@ export function fracaoPresa(e: Pick<EtapaFicha, "acompanhamento" | "minutosPreso
  * marca, na automática. A etapa vira um recurso (o equipamento principal, ou o primeiro, ou só mão de obra) e cada tarefa de apoio vira um
  * recurso sem equipamento, com a pessoa presa o tempo todo (PDF 5.3: entra no tempo da pessoa e no custo de mão de obra).
  */
+/** C15: a capacidade de um ciclo gravada na etapa, no formato do motor (só peso e unidade repetem o processo lá). */
+const capacidadeDoMotor = (e: EtapaFicha) =>
+  e.capacidadeMax != null && e.capacidadeMax > 0 && (e.capacidadeUnidade === "KG" || e.capacidadeUnidade === "UN") ? { valor: e.capacidadeMax, unidade: e.capacidadeUnidade } : null;
 export function fichaParaMotor(
   ficha: Omit<FichaTecnica, "versao">,
   extras: { pesoBrutoKg?: number | null; cargosLigados?: readonly CargoParaEtapa[]; marcaDe?: (x: ItemEstrutura) => string | null | undefined } = {}
@@ -555,11 +598,12 @@ export function fichaParaMotor(
         faixaDe: e.faixaDe, faixaAte: e.faixaAte, localId: e.localId ?? "", instrucao: e.instrucao, automatica: e.automatica,
         ingredientes: f.estrutura.filter((x) => dono.get(x.id) === e.id).map((x) => ({ produtoId: x.produtoId, quantidade: x.quantidade, unidade: x.unidade, componenteId: x.componenteId })),
         recursos: [
-          {
-            patrimonioId: principal ? principal.bemId : "", tempoMin: e.tempoMin, acompanhamento: fracaoPresa(e), ...pessoa, principal: e.gargalo, faixaDe: null, faixaAte: null,
-            capacidade: e.capacidadeMax != null && e.capacidadeMax > 0 && (e.capacidadeUnidade === "KG" || e.capacidadeUnidade === "UN") ? { valor: e.capacidadeMax, unidade: e.capacidadeUnidade } : null
-          },
-          ...e.apoio.map((a) => ({ patrimonioId: "", tempoMin: a.tempoMin, acompanhamento: 1, ...pessoa, principal: false, faixaDe: null, faixaAte: null, apoio: a.tipo }))
+          { patrimonioId: principal ? principal.bemId : "", tempoMin: e.tempoMin, acompanhamento: fracaoPresa(e), ...pessoa, principal: e.gargalo, faixaDe: null, faixaAte: null, capacidade: capacidadeDoMotor(e) },
+          // P-97, entrega 3: o 5S por ciclo repete como a etapa (a mesma capacidade dá os mesmos lotes no motor); o fixo conta uma vez.
+          ...e.apoio.map((a) => ({
+            patrimonioId: "", tempoMin: a.tempoMin, acompanhamento: 1, ...pessoa, principal: false, faixaDe: null, faixaAte: null, apoio: nomeDo5S(a),
+            capacidade: a.tempoModo === "por_ciclo" ? capacidadeDoMotor(e) : null
+          }))
         ]
       };
     })

@@ -5,6 +5,7 @@ import {
   producaoComponentes,
   producaoFichaEstrutura,
   producaoFichaEtapaApoio,
+  producaoFichaEtapaApoioBens,
   producaoFichaEtapaBens,
   producaoFichaEtapaItens,
   producaoFichaEtapas,
@@ -56,13 +57,14 @@ export async function listarFichas(empresaId: string, executor: Executor = banco
   if (ids && !ids.length) return [];
   const daEmpresa = <T extends { empresaId: unknown }>(t: T) => eq(t.empresaId as never, empresaId);
   const fichaFiltro = ids ? and(daEmpresa(producaoFichasTecnicas), inArray(producaoFichasTecnicas.id, ids)) : daEmpresa(producaoFichasTecnicas);
-  const [fichas, estrutura, etapas, itens, bens, apoio] = await Promise.all([
+  const [fichas, estrutura, etapas, itens, bens, apoio, apoioBens] = await Promise.all([
     executor.select().from(producaoFichasTecnicas).where(fichaFiltro).orderBy(asc(producaoFichasTecnicas.nome)),
     executor.select().from(producaoFichaEstrutura).where(daEmpresa(producaoFichaEstrutura)).orderBy(asc(producaoFichaEstrutura.ordem)),
     executor.select().from(producaoFichaEtapas).where(daEmpresa(producaoFichaEtapas)).orderBy(asc(producaoFichaEtapas.ordem)),
     executor.select().from(producaoFichaEtapaItens).where(daEmpresa(producaoFichaEtapaItens)),
     executor.select().from(producaoFichaEtapaBens).where(daEmpresa(producaoFichaEtapaBens)).orderBy(asc(producaoFichaEtapaBens.ordem)),
-    executor.select().from(producaoFichaEtapaApoio).where(daEmpresa(producaoFichaEtapaApoio)).orderBy(asc(producaoFichaEtapaApoio.ordem))
+    executor.select().from(producaoFichaEtapaApoio).where(daEmpresa(producaoFichaEtapaApoio)).orderBy(asc(producaoFichaEtapaApoio.ordem)),
+    executor.select().from(producaoFichaEtapaApoioBens).where(daEmpresa(producaoFichaEtapaApoioBens))
   ]);
   const agrupar = <T, K>(lista: T[], chave: (x: T) => K) => {
     const m = new Map<K, T[]>();
@@ -74,6 +76,7 @@ export async function listarFichas(empresaId: string, executor: Executor = banco
   const itensPor = agrupar(itens, (x) => x.etapaId);
   const bensPor = agrupar(bens, (x) => x.etapaId);
   const apoioPor = agrupar(apoio, (x) => x.etapaId);
+  const bensDoApoio = agrupar(apoioBens, (x) => x.apoioId);
   return fichas.map((f) => ({
     id: f.id,
     produtoId: f.produtoId,
@@ -112,7 +115,15 @@ export async function listarFichas(empresaId: string, executor: Executor = banco
         cargosAlternativos: Array.isArray(e.cargosAlternativos) ? (e.cargosAlternativos as EtapaFicha["cargosAlternativos"]) : [],
         itens: (itensPor.get(e.id) ?? []).map((x) => x.estruturaId),
         bens: (bensPor.get(e.id) ?? []).map((b) => ({ bemId: b.bemId, papel: b.papel as "equipamento" | "utensilio", principal: b.principal })),
-        apoio: (apoioPor.get(e.id) ?? []).map((a) => ({ id: a.id, tipo: a.tipo, escopo: a.escopo as FT.EscopoApoio, tempoMin: Number(a.tempoMin) }))
+        apoio: (apoioPor.get(e.id) ?? []).map((a) => ({
+          id: a.id,
+          senso: a.senso as FT.Senso5S,
+          tipo: a.tipo ?? null,
+          escopo: a.escopo as FT.EscopoApoio,
+          tempoMin: Number(a.tempoMin),
+          tempoModo: a.tempoModo as FT.ModoTempo5S,
+          bemIds: (bensDoApoio.get(a.id) ?? []).map((b) => b.bemId)
+        }))
       })
     )
   }));
@@ -176,8 +187,13 @@ async function trocarListas(tx: Executor, empresaId: string, f: Pick<FichaTecnic
   if (itens.length) await tx.insert(producaoFichaEtapaItens).values(itens);
   const bens = f.etapas.flatMap((e) => e.bens.map((b, ordem) => ({ empresaId, etapaId: e.id, bemId: b.bemId, papel: b.papel, principal: b.principal, ordem })));
   if (bens.length) await tx.insert(producaoFichaEtapaBens).values(bens);
-  const apoio = f.etapas.flatMap((e) => e.apoio.map((a, ordem) => ({ empresaId, id: a.id, etapaId: e.id, ordem, tipo: a.tipo, escopo: a.escopo, tempoMin: String(a.tempoMin) })));
+  const apoio = f.etapas.flatMap((e) =>
+    e.apoio.map((a, ordem) => ({ empresaId, id: a.id, etapaId: e.id, ordem, senso: a.senso, tipo: a.tipo ?? null, escopo: a.escopo, tempoMin: String(a.tempoMin), tempoModo: a.tempoModo }))
+  );
   if (apoio.length) await tx.insert(producaoFichaEtapaApoio).values(apoio);
+  // P-97, entrega 3: quais bens cada 5S trata (sai em cascata com o 5S).
+  const apoioBens = f.etapas.flatMap((e) => e.apoio.flatMap((a) => a.bemIds.map((bemId) => ({ empresaId, apoioId: a.id, bemId }))));
+  if (apoioBens.length) await tx.insert(producaoFichaEtapaApoioBens).values(apoioBens);
 }
 
 /** A ficha padrão do produto é esta: as outras deixam de ser (antes de marcar esta, por causa do índice único). */
