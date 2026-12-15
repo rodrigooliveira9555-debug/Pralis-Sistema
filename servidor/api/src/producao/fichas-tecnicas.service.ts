@@ -210,7 +210,7 @@ function idsDaFicha(f: FichaTecnicaEntrada, fichaId: string, usadosPorOutras: Se
     id: livre(e.id, "eta"),
     instrucao: e.instrucao.trim(),
     itens: e.itens.map((i) => trocaEstrutura.get(i) ?? i),
-    apoio: e.apoio.map((a) => ({ ...a, tipo: a.tipo.trim(), id: livre(a.id, "apo") }))
+    apoio: e.apoio.map((a) => ({ ...a, tipo: a.tipo?.trim() || null, id: livre(a.id, "apo") }))
   }));
   return { estrutura, etapas };
 }

@@ -3,6 +3,7 @@ import {
   COMPONENTE_EMBALAGEM,
   fracaoPresa,
   gramasDoItem,
+  minutosDo5S,
   type EtapaFicha,
   type FichaTecnica,
   type ItemEstrutura,
@@ -125,7 +126,8 @@ export function planoDaFichaTecnica(f: Ficha, quantidade: number, ctx: { produto
       }
       const ciclos = cap && carga > 0 ? Math.max(1, Math.ceil(carga / cap.max - 1e-9)) : 1;
       const producaoMin = arred(e.tempoMin * ciclos, 2);
-      const apoioMin = arred(e.apoio.reduce((s, a) => s + a.tempoMin, 0), 2);
+      // P-97, entrega 3: o 5S por ciclo multiplica pelos ciclos da etapa; o fixo conta uma vez.
+      const apoioMin = arred(e.apoio.reduce((s, a) => s + minutosDo5S(a, ciclos), 0), 2);
       return { etapa: e, itens, ciclos, producaoMin, apoioMin, pessoaMin: arred(producaoMin * fracaoPresa(e) + apoioMin, 2) };
     });
   const soma = (fn: (x: EtapaDoPlano) => number) => arred(etapas.reduce((s, x) => s + fn(x), 0), 2);

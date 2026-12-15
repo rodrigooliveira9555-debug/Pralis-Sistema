@@ -55,7 +55,7 @@ const etapa = (id: string, extra: Record<string, unknown> = {}) => ({
 });
 const ficha = (extra: Record<string, unknown> = {}) => ({
   produtoId: "p-pizza", nome: "Do zero", padrao: false, ativa: true, rende: 10, producaoDe: null, producaoAte: null, pesoFinalKg: 1.5, pesoUnitarioG: null, porcaoG: null,
-  estrutura: ESTRUTURA, etapas: [etapa("e-misturar"), etapa("e-porcionar", { processoId: "proc-porcionar", itens: [], bens: [], apoio: [{ id: "a1", tipo: "Higienizar", escopo: "utensilio", tempoMin: 5 }] })],
+  estrutura: ESTRUTURA, etapas: [etapa("e-misturar"), etapa("e-porcionar", { processoId: "proc-porcionar", itens: [], bens: [], apoio: [{ id: "a1", senso: "higiene", tipo: null, escopo: "utensilio", tempoMin: 5, tempoModo: "fixo", bemIds: [] }] })],
   ...extra
 });
 
@@ -114,7 +114,7 @@ describe("fichas técnicas no servidor", () => {
       [null, "proc-misturar"],
       [null, "proc-porcionar"]
     ]);
-    expect(f.etapas[2].apoio).toMatchObject([{ tipo: "Higienizar", escopo: "utensilio", tempoMin: 5 }]);
+    expect(f.etapas[2].apoio).toMatchObject([{ senso: "higiene", tipo: null, escopo: "utensilio", tempoMin: 5, tempoModo: "fixo", bemIds: [] }]);
     expect(f.etapas[1].itens).toHaveLength(2);
 
     const casos: [Record<string, unknown>, RegExp][] = [

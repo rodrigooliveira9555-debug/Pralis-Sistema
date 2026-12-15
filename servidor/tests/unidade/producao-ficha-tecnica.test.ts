@@ -196,7 +196,7 @@ describe("ficha técnica: cópia da ficha antiga e o motor da Produção", () =>
     }
     // A tarefa de apoio entra no tempo da pessoa (PDF 5.3).
     const nova = FT.fichaDeAntes(semMassa, ctxCopia)!;
-    nova.etapas[0]!.apoio = [{ id: "a1", tipo: "Higienizar", escopo: "equipamento", tempoMin: 4 }];
+    nova.etapas[0]!.apoio = [{ id: "a1", senso: "higiene", tipo: null, escopo: "equipamento", tempoMin: 4, tempoModo: "fixo", bemIds: [] }];
     const p = motor.planoDaFicha(FT.fichaParaMotor(nova), 100, bem);
     expect(p.tempoEquipe).toBe(motor.planoDaFicha(semMassa, 100, bem).tempoEquipe + 4);
   });

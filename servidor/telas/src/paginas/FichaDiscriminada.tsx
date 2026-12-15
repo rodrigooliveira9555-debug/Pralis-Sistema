@@ -305,6 +305,18 @@ export function FichaDiscriminada({
               <li key={e.id}>
                 <strong>{nome}</strong>
                 {partes.length ? <span className="texto-suave"> · {partes.join(" · ")}</span> : null}
+                {/* P-97, entrega 3: o 5S da etapa (senso, onde e o tempo). */}
+                {e.apoio.length ? (
+                  <div className="texto-suave">
+                    5S:{" "}
+                    {e.apoio
+                      .map(
+                        (a) =>
+                          `${FT.nomeDo5S(a)} ${escreverNumero(a.tempoMin)} min${a.tempoModo === "por_ciclo" ? " por ciclo" : ""}`,
+                      )
+                      .join("; ")}
+                  </div>
+                ) : null}
                 {e.instrucao ? <div>{e.instrucao}</div> : null}
                 {doItens.length ? <div className="texto-suave">Itens: {doItens.join("; ")}</div> : null}
               </li>
