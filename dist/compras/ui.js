@@ -1965,10 +1965,10 @@
     const aviso = el('small', 'profiles-note compras-mensagem-aviso'); aviso.setAttribute('role', 'status');
     const acoes = el('div', 'compras-mensagem-acoes');
     const pilula = (rotulo, desenho, acao) => {
-      const b = el('button', 'btn acao-com-circulo compras-mensagem-botao', rotulo); b.type = 'button';
+      const b = el('button', 'btn acao-com-circulo compras-mensagem-botao'); b.type = 'button'; const nome = el('span', 'acao-texto', rotulo); b.append(nome);
       b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true">' + desenho + '</svg>');
       b.onclick = (e) => { e.preventDefault(); acao(); };
-      b.nome = (x) => { b.firstChild.nodeValue = x; };
+      b.nome = (x) => { nome.textContent = x; };
       return b;
     };
     const MIC = '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>';
@@ -2100,14 +2100,14 @@
     }, 0);
   }
   /**
-   * Botões do rodapé e o Foto do mesmo tamanho (Rodrigo, 15/12/2026): Cancelar, Salvar, Salvar e criar (e Voltar · Avançar nas etapas) e o Foto do
-   * Anexar ficam todos com a MESMA largura, a do maior nome (círculo de 36, 12, o texto, 12) arredondada para cima em passos de 18 (meio de 36),
+   * Botões do rodapé e o Foto do mesmo tamanho (Rodrigo, 15/12/2026): Cancelar, Salvar, Salvar e criar (e Voltar · Avançar nas etapas), o Foto do
+   * Anexar e o Ditar texto · Gravar áudio da mensagem ficam todos com a MESMA largura, a do maior nome (círculo de 36, 12, o texto, 12) arredondada para cima em passos de 18 (meio de 36),
    * no mínimo 108 (3 x 36). A conta vai para --acao-largura do formulário, que o rodapé e o Foto usam; o texto fica no meio do espaço ao lado do círculo
    * (o nome solto vira <span> para poder centralizar).
    */
   function larguraDosBotoes(raiz) {
     const tela = raiz.closest('dialog, .view, #sector-view') || raiz;
-    const bs = [...tela.querySelectorAll(':is(.compras-dialog-acoes, .compras-etapas-nav) > .btn.acao-com-circulo, .btn.lancamento-foto')].filter((b) => b.offsetParent);
+    const bs = [...tela.querySelectorAll(':is(.compras-dialog-acoes, .compras-etapas-nav, .compras-mensagem-acoes) > .btn.acao-com-circulo, .btn.lancamento-foto')].filter((b) => b.offsetParent);
     if (!bs.length) return;
     const textoDe = (b) => {
       let n = b.querySelector(':scope > span.acao-texto, :scope > span:not([class])');

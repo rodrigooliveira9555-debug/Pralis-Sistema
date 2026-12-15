@@ -83,6 +83,14 @@
       montar: (form, dlg) => {
         const repintar = () => form.dispatchEvent(new Event('focusout'));
         U.botaoSalvarECriar(dlg, form);
+        // Linha de Voltar · Avançar embaixo do rodapé (Rodrigo, 15/12/2026), para mostrar o par de navegação no mesmo tamanho e vão dos outros botões.
+        setTimeout(() => {
+          const acoes = dlg.querySelector('.compras-dialog-acoes'); if (!acoes) return;
+          const seta = (d) => '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
+          const voltar = botao('Voltar', () => U.avisar(NADA_GRAVA), 'btn ghost footer-cancel-accent form-back-action'); voltar.insertAdjacentHTML('beforeend', seta('m15 5-7 7 7 7'));
+          const avancar = botao('Avançar', () => U.avisar(NADA_GRAVA), 'btn footer-save-accent form-next-action'); avancar.insertAdjacentHTML('beforeend', seta('m9 5 7 7-7 7'));
+          const linha = el('div', 'actions compras-dialog-acoes compras-modelo-nav'); linha.append(voltar, avancar); acoes.after(linha); form.dispatchEvent(new Event('focusout'));
+        }, 0);
         if (X.subirAoAbrir) X.subirAoAbrir(form);
         const calc = X.calculadora('Valor do lançamento *');
         const anexos = X.quadroAnexar({ tela: 'modelo' });
