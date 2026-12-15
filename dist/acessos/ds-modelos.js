@@ -59,6 +59,31 @@
     pintar(); return quadro;
   }
 
+  /* Cláusulas do contrato (Rodrigo, 15/12/2026), no desenho dos tipos de contrato: a linha "Cláusulas" com o Adicionar na ponta (como os Lacres) e, para
+     cada uma, o título (opcional, com a lixeira) e o texto no quadro do Enviar (Ditar texto e Gravar áudio). O sistema não escreve cláusula nenhuma. */
+  function clausulas(P, repintar) {
+    const quadro = P.quadro('Cláusulas do contrato'); const itens = []; let abertas = true;
+    const nota = el('div', 'lancamento-linha-nota'); nota.append(el('p', null, 'Escreva só o texto aprovado pela empresa. O sistema não cria cláusulas.'));
+    const linhaBotao = P.linhaAdicionar('Cláusulas', 'Adicionar', () => { itens.push({ titulo: '', texto: '' }); abertas = true; pintar(itens.length - 1); }, () => { abertas = !abertas; pintar(); });
+    linhaBotao.botao.setAttribute('aria-label', 'Adicionar cláusula');
+    function pintar(focar) {
+      linhaBotao.contar(itens.length, abertas, 'cláusula', 'cláusulas');
+      const linhas = !abertas ? [] : itens.flatMap((c, k) => {
+        const n = k + 1; const titulo = entrada('text', c.titulo, { maxLength: 120, placeholder: 'Título' }); titulo.dataset.textoLivre = '1'; titulo.oninput = () => { c.titulo = titulo.value; };
+        const linhaTitulo = P.campo('Cláusula ' + n, titulo); linhaTitulo.classList.add('lancamento-retorno');
+        const lixo = el('button', 'shortcut-circle compras-redondo perigo lancamento-retorno-excluir'); lixo.type = 'button'; lixo.title = 'Excluir cláusula ' + n; lixo.setAttribute('aria-label', 'Excluir cláusula ' + n); lixo.innerHTML = U.svg(T().pecas.ICONE.lixeira);
+        lixo.onclick = () => { itens.splice(k, 1); pintar(); }; linhaTitulo.append(lixo);
+        const msg = U.mensagemEnvio(''); const caixa = msg.campos[0].querySelector('textarea'); caixa.maxLength = 4000; caixa.value = c.texto; caixa.dataset.textoLivre = '1'; caixa.placeholder = 'Texto da cláusula'; caixa.setAttribute('aria-label', 'Texto da cláusula ' + n); caixa.oninput = () => { c.texto = caixa.value; };
+        msg.campos[0].querySelector('.compras-rotulo').textContent = 'Texto da cláusula ' + n;
+        if (focar === k) queueMicrotask(() => titulo.focus());
+        return [linhaTitulo, ...msg.campos];
+      });
+      P.repor(quadro, nota, linhaBotao, ...linhas); U.iconarLinhas(quadro); repintar();
+    }
+    pintar();
+    return { quadro, itens };
+  }
+
   /* Cartões de escolha (quadrados, como o Tipo de cliente PF / PJ e a Categoria do fornecedor Produto / Serviço), dentro do quadro. Só a marcação mostra o
      escolhido (Rodrigo, 15/12/2026): o nome não repete o texto; tocar de novo no marcado desmarca. */
   const desenhoDoMenu = (grupo, linha) => { try { const d = typeof iconeLinha !== 'undefined' && iconeLinha[grupo] && iconeLinha[grupo][linha]; if (typeof d === 'function') return { html: '<svg viewBox="0 0 24 24" aria-hidden="true">' + d() + '</svg>' }; } catch (e) { /* menu ainda não carregado */ } return { icone: 'fornecedor' }; };
@@ -72,14 +97,16 @@
   const contas = ['Caixa 1', 'Cofre', 'Banco Exemplo', 'Conta Digital Exemplo'].map((nome) => ({ id: nome, nome, detalhe: 'Conta ativa', sigla: 'CNT' }));
 
   /* 1. Lançamento financeiro */
-  /* Anexar documentos (Rodrigo, 15/12/2026): primeiro "Anexar nota" — a IA lê a foto e traz o fornecedor, o tipo da nota (nota fiscal, série única ou
-     nota branca), a data da emissão e o número (nota branca não tem número, então a linha some). Depois a forma de pagamento (À vista / A prazo) e
-     "Anexar pagamento"; a prazo, a foto do pagamento traz o vencimento e o código (Pix ou código de barras). Cada anexo tem o redondo da câmera e,
-     com a foto tirada, a seta que abre e recolhe a miniatura. A leitura ainda não está ligada: os campos ficam vazios para preencher. */
+  /* Anexar documentos (Rodrigo, 15/12/2026): só as duas câmeras, "Anexar nota" e depois "Anexar pagamento". O resto fica escondido e aparece preenchido
+     pela leitura da foto (a IA):
+     - nota: fornecedor, tipo da nota (NF-e, NFC-e, NFS-e ou Outros), data da emissão e o número (Outros não tem número). Sem identificar o documento
+       fiscal, o tipo vem Outros;
+     - pagamento: fornecedor, vencimento, a forma (Pix, Boleto, Boleto com Pix ou Dinheiro) e o código. Sem identificar boleto nem Pix, vem Dinheiro:
+       o vencimento é posto à mão e não há código.
+     A leitura ainda não está ligada: no modelo a foto chega como "não identificado" (Outros / Dinheiro) e os campos ficam para preencher. */
   function documentos(P, repintar) {
-    const ICONE = T().pecas.ICONE; let prazo = false;
-    const forma = P.barra('Forma de pagamento', [['vista', 'À vista'], ['prazo', 'A prazo']], '', (v) => { prazo = v === 'prazo'; pintar(); }, undefined, true);
-    function comFoto(rotulo) {
+    const ICONE = T().pecas.ICONE;
+    function comFoto(rotulo, aoTirar) {
       const entradaFoto = el('input'); entradaFoto.type = 'file'; entradaFoto.accept = 'image/*'; entradaFoto.setAttribute('capture', 'environment'); entradaFoto.hidden = true;
       const l = P.linhaDeAcao(rotulo, ICONE.foto, rotulo + ': tirar foto', () => entradaFoto.click());
       const seta = el('button', 'shortcut-circle compras-redondo lancamento-anexo-seta'); seta.type = 'button'; seta.hidden = true; seta.innerHTML = U.svg('<path d="m6 9 6 6 6-6"/>');
@@ -89,30 +116,34 @@
         seta.hidden = !peca.arquivo; seta.classList.toggle('aberto', peca.aberto); seta.setAttribute('aria-expanded', String(peca.aberto));
         seta.title = (peca.aberto ? 'Recolher ' : 'Ver ') + 'o anexo'; seta.setAttribute('aria-label', rotulo + ': ' + seta.title.toLowerCase());
         previa.replaceChildren();
-        if (peca.arquivo) { const img = el('img'); img.src = peca.arquivo.url; img.alt = ''; const nome = el('span', 'lancamento-anexo-nome', peca.arquivo.nome); previa.append(img, nome); }
+        if (peca.arquivo) { const img = el('img'); img.src = peca.arquivo.url; img.alt = ''; previa.append(img, el('span', 'lancamento-anexo-nome', peca.arquivo.nome)); }
       };
       seta.onclick = (e) => { e.stopPropagation(); peca.aberto = !peca.aberto; desenhar(); pintar(); };
-      entradaFoto.onchange = () => { const f = entradaFoto.files && entradaFoto.files[0]; if (!f) return; if (peca.arquivo) URL.revokeObjectURL(peca.arquivo.url); peca.arquivo = { url: URL.createObjectURL(f), nome: f.name || 'foto' }; peca.aberto = true; entradaFoto.value = ''; desenhar(); pintar(); if (rotulo === 'Anexar pagamento' && prazo) U.avisar('A leitura por IA ainda é só o desenho: confira e preencha os campos do boleto.'); };
+      entradaFoto.onchange = () => { const f = entradaFoto.files && entradaFoto.files[0]; if (!f) return; if (peca.arquivo) URL.revokeObjectURL(peca.arquivo.url); peca.arquivo = { url: URL.createObjectURL(f), nome: f.name || 'foto' }; peca.aberto = false; entradaFoto.value = ''; desenhar(); aoTirar(); pintar(); };
       desenhar(); return peca;
     }
-    const nota = comFoto('Anexar nota'); const pagamento = comFoto('Anexar pagamento');
+    const lido = (ph = 'Lido da foto') => entrada('text', '', { placeholder: ph });
     const avisoDe = (texto) => { const a = el('div', 'lancamento-linha-nota'); a.append(el('p', null, texto)); return a; };
-    // Da nota: fornecedor, tipo, emissão e número (só quando não é nota branca).
-    let notaBranca = false;
-    const fornecedor = entrada('text', '', { placeholder: 'Lido da foto' });
-    const tipoNota = P.barra('Tipo da nota', [['fiscal', 'Fiscal'], ['serie-unica', 'S. única'], ['branca', 'Branca']], '', (v) => { notaBranca = v === 'branca'; pintar(); }, undefined, true);
-    const emissao = P.data('Data da emissão');
-    const numeroNota = entrada('text', '', { placeholder: 'Lido da foto', inputMode: 'numeric', maxLength: 20 }); const linhaNumero = P.campo('Nº da nota', numeroNota);
-    const linhasNota = [avisoDe('A IA lê a foto da nota e preenche estes campos.'), P.campo('Fornecedor', fornecedor), tipoNota.no, emissao.no];
-    // Do pagamento, a prazo: vencimento e o código, Pix ou código de barras.
-    const venc = P.data('Vencimento');
-    const tipoCodigo = P.barra('Tipo do código', [['pix', 'Pix'], ['barras', 'Código de barras']], '', null, undefined, true);
-    const codigo = entrada('text', '', { placeholder: 'Lido da foto', inputMode: 'numeric' });
-    const linhasPrazo = [avisoDe('A prazo, a IA lê a foto do pagamento e preenche estes campos.'), venc.no, tipoCodigo.no, P.campo('Código', codigo)];
+    const NAO_LIGADA = 'A leitura por IA ainda é só o desenho: o que não foi identificado fica para preencher.';
+    // Nota
+    let tipoNotaV = '';
+    const fornecedorNota = lido(); const emissao = P.data('Data da emissão');
+    const tipoNota = P.barra('Tipo da nota', [['nfe', 'NF-e'], ['nfce', 'NFC-e'], ['nfse', 'NFS-e'], ['outros', 'Outros']], '', (v) => { tipoNotaV = v; pintar(); }, undefined, true);
+    const linhaNumero = P.campo('Nº da nota', entrada('text', '', { placeholder: 'Lido da foto', inputMode: 'numeric', maxLength: 20 }));
+    const nota = comFoto('Anexar nota', () => { tipoNota.value = 'outros'; U.avisar(NAO_LIGADA); });
+    // Pagamento
+    let formaV = '';
+    const fornecedorPag = lido(); const venc = P.data('Vencimento');
+    const forma = seletor([['pix', 'Pix'], ['boleto', 'Boleto'], ['boleto-pix', 'Boleto com Pix'], ['dinheiro', 'Dinheiro']], '', 'Selecione');
+    forma.addEventListener('change', () => { formaV = forma.value; pintar(); });
+    const linhaCodigo = P.campo('Código', entrada('text', '', { placeholder: 'Lido da foto', inputMode: 'numeric' }));
+    const pagamento = comFoto('Anexar pagamento', () => { forma.value = 'dinheiro'; formaV = 'dinheiro'; U.avisar(NAO_LIGADA); });
+    const linhaFornNota = P.campo('Fornecedor', fornecedorNota); const linhaFornPag = P.campo('Fornecedor', fornecedorPag); const linhaForma = P.campo('Forma de pagamento', forma);
     const quadro = P.quadro('Anexar documentos');
     function pintar() {
-      P.repor(quadro, nota.no, ...(nota.aberto && nota.arquivo ? [nota.previa] : []), ...linhasNota, ...(notaBranca ? [] : [linhaNumero]),
-        forma.no, pagamento.no, ...(pagamento.aberto && pagamento.arquivo ? [pagamento.previa] : []), ...(prazo ? linhasPrazo : []));
+      const daNota = !nota.arquivo ? [] : [...(nota.aberto ? [nota.previa] : []), avisoDe('Preenchido pela leitura da foto da nota.'), linhaFornNota, tipoNota.no, emissao.no, ...(tipoNotaV && tipoNotaV !== 'outros' ? [linhaNumero] : [])];
+      const doPag = !pagamento.arquivo ? [] : [...(pagamento.aberto ? [pagamento.previa] : []), avisoDe(formaV === 'dinheiro' ? 'Em dinheiro: o vencimento é posto à mão e não há código.' : 'Preenchido pela leitura da foto do pagamento.'), linhaFornPag, venc.no, linhaForma, ...(formaV && formaV !== 'dinheiro' ? [linhaCodigo] : [])];
+      P.repor(quadro, nota.no, ...daNota, pagamento.no, ...doPag);
       U.iconarLinhas(quadro); repintar();
     }
     pintar(); return quadro;
@@ -205,7 +236,7 @@
   function modeloPreenchimento() {
     const X = T(); if (!X || !X.padrao || !window.CicluzStepper) return U.avisar('Modelo indisponível: as peças do cadastro não foram carregadas.');
     const P = X.padrao;
-    const ETAPAS = ['Dados', 'Contato', 'Endereço', 'Revisão'];
+    const ETAPAS = ['Dados', 'Contato', 'Endereço', 'Contrato', 'Revisão'];
     const dlg = U.dialogo({
       titulo: 'Modelo de preenchimento', subtitulo: 'Design System / Modelos de Tela / Preenchimento em etapas', largo: true, padrao: true,
       classe: 'compras-form-padrao', cor: COR, corTexto: COR_TEXTO, rotuloSalvar: 'Salvar',
@@ -216,7 +247,7 @@
         const nome = entrada('text', '', { placeholder: 'Ex.: Maria Exemplo', maxLength: 120 });
         const cpf = mascara(entrada('text', '', { placeholder: '000.000.000-00', inputMode: 'numeric', maxLength: 14 }), R().cpfMask); cpf.setAttribute('aria-label', 'CPF');
         const nasc = P.data('Data de nascimento');
-        const genero = seletor([['f', 'Feminino'], ['m', 'Masculino'], ['o', 'Outro'], ['n', 'Prefere não dizer']], '', 'Selecione');
+        const genero = seletor([['masculino', 'Masculino'], ['feminino', 'Feminino'], ['nao-informar', 'Prefiro não informar']], '', 'Selecione');
         const etapa1 = el('div', 'compras-etapa compras-largo');
         etapa1.append(P.quadro('Situação', situacao, tipoCadastro),
           P.quadro('Identificação', P.barra('Tipo de pessoa', [['fisica', 'Física'], ['juridica', 'Jurídica']], 'fisica').no, P.campo('Nome completo *', nome), P.campo('CPF *', cpf), nasc.no, P.campo('Gênero', genero)));
@@ -241,15 +272,20 @@
         const etapa3 = el('div', 'compras-etapa compras-largo');
         etapa3.append(P.quadro('Endereço', P.campo('CEP', cep), P.campo('Rua / logradouro', rua), P.campo('Número', numero), P.campo('Bairro', bairro), P.campo('Cidade', cidade), P.campo('UF', uf)));
 
-        // Etapa 4 · Revisão: cada bloco com as linhas preenchidas e o Editar que leva à etapa.
+        // Etapa 4 · Contrato: as cláusulas, como nos tipos de contrato.
+        const contrato = clausulas(P, () => form.dispatchEvent(new Event('focusout')));
+        const etapaContrato = el('div', 'compras-etapa compras-largo'); etapaContrato.append(contrato.quadro);
+
+        // Etapa 5 · Revisão: cada bloco com as linhas preenchidas e o Editar que leva à etapa.
         const etapa4 = el('div', 'compras-etapa compras-largo');
-        const quadros = [etapa1, etapa2, etapa3, etapa4];
+        const quadros = [etapa1, etapa2, etapa3, etapaContrato, etapa4];
         let atual = 0;
         const pintarRevisao = () => {
           const blocos = [
             ['Dados', 0, [['Situação', situacao.ativo ? 'Ativo' : 'Inativo'], ['Nome completo', nome.value], ['CPF', cpf.value], ['Data de nascimento', nasc.input.value]]],
             ['Contato', 1, [['WhatsApp', tel.value], ['E-mail', email.value]]],
             ['Endereço', 2, [['CEP', cep.value], ['Rua / logradouro', rua.value], ['Número', numero.value], ['Cidade', cidade.value], ['UF', uf.value]]],
+            ['Contrato', 3, [['Cláusulas', contrato.itens.length ? contrato.itens.length + (contrato.itens.length === 1 ? ' cláusula' : ' cláusulas') : '']]],
           ];
           etapa4.replaceChildren(...blocos.map(([titulo, k, linhas]) => { const fs0 = el('fieldset', 'compras-fieldset compras-revisao'); fs0.append(el('legend', null, titulo), U.listaDaRevisao(linhas.filter(([, v]) => v))); return U.quadroComEditar(fs0, titulo, () => ir(k)); }));
         };

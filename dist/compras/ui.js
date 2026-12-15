@@ -430,6 +430,8 @@
     lista.append(barra, caixaItens);
     if (!soControle) linha.append(el('span', transf ? 'transferencia-linha-rotulo' : 'compras-rotulo', rotulo));
     linha.append(abre, lista, aviso);
+    // Um toque em qualquer ponto da linha (o nome, o ícone) abre a lista, como no próprio botão (Rodrigo, 15/12/2026).
+    if (!soControle) linha.addEventListener('click', (e) => { if (!e.target.closest('button, input, a, .compras-escolha-lista, .compras-folha') && !abre.disabled) abre.click(); });
     const seloDe = (it) => { const ic = el('span', 'compras-hier-icone'); ic.setAttribute('aria-hidden', 'true'); if (it.html) ic.innerHTML = it.html; else ic.append(el('span', 'sigla-text', it.sigla || '')); pintarSelo(ic, it.cor); return ic; };
     const pintar = () => {
       if (varios) {
@@ -556,9 +558,10 @@
     if (vazioTexto !== undefined) s.add(new Option(vazioTexto, ''));
     // Lista de estados (Rodrigo, 10/12/2026): a sigla, tracinho e o nome por extenso ("SP - São Paulo"); o valor gravado continua só a sigla.
     const deUf = opcoes.length > 0 && opcoes.every((o) => BANDEIRAS_UF[Array.isArray(o) ? o[0] : o]);
+    const comSelo = opcoes.length > 0 && opcoes.every((o) => seloDaOpcao(Array.isArray(o) ? o[0] : o));
     opcoes.forEach((o) => s.add(Array.isArray(o) ? new Option(o[1], o[0]) : new Option(deUf && NOMES_UF[o] ? o + ' - ' + NOMES_UF[o] : o, o)));
     s.value = valor == null ? '' : valor;
-    if (deUf) seloNaSelecao(s);
+    if (comSelo) seloNaSelecao(s);
     return s;
   }
   /** O escolhido aparece com o selo (a bandeira da UF) antes do nome, como nas outras escolhas; acompanha a troca pela lista e a feita por código (CEP, CNPJ). */
@@ -1614,7 +1617,9 @@
     };
   })();
   /** O selo de uma opção de seleção: a bandeira do estado quando a lista é de UF. */
-  const seloDaOpcao = (valor) => (BANDEIRAS_UF[valor] ? { html: '<svg class="bandeira-uf" viewBox="0 0 24 24" aria-hidden="true">' + BANDEIRAS_UF[valor] + '<rect x=".5" y=".5" width="23" height="23" rx="5.7" fill="none" stroke="#000" stroke-opacity=".18"/></svg>' } : null);
+  // Gênero (Rodrigo, 15/12/2026): o símbolo no mesmo quadro e tamanho da bandeira do estado, na cor do cabeçalho; "prefiro não informar" é a exclamação.
+  const SELOS_GENERO = { masculino: '<circle cx="10" cy="14" r="5"/><path d="M13.6 10.4 20 4m-5 0h5v5"/>', feminino: '<circle cx="12" cy="9" r="5"/><path d="M12 14v7m-3.5-3.5h7"/>', 'nao-informar': '<path d="M12 5v9m0 4.5v.5"/>' };
+  const seloDaOpcao = (valor) => (SELOS_GENERO[valor] ? { html: '<svg class="selo-genero" viewBox="0 0 24 24" aria-hidden="true">' + SELOS_GENERO[valor] + '</svg>' } : BANDEIRAS_UF[valor] ? { html: '<svg class="bandeira-uf" viewBox="0 0 24 24" aria-hidden="true">' + BANDEIRAS_UF[valor] + '<rect x=".5" y=".5" width="23" height="23" rx="5.7" fill="none" stroke="#000" stroke-opacity=".18"/></svg>' } : null);
   /**
    * SELEÇÃO NA LINHA (Rodrigo, 28/11/2026 — supera a SELEÇÃO EM PAINEL de 26/11/2026, a lista flutuante na borda do quadro): nos formulários, tocar num
    * campo de seleção (<select>) abre a lista PARA BAIXO, dentro da própria linha, no padrão do grupo de produtos (U.escolhaNaLinha): a barra com a busca e o
@@ -1742,7 +1747,9 @@
       const m = lista.querySelector('[aria-checked=true]'); if (m) lista.scrollTop = Math.max(0, m.offsetTop - lista.clientHeight / 2);
       document.addEventListener('pointerdown', fora, true);
     }
-    document.addEventListener('mousedown', (e) => { const sel = e.target.closest && e.target.closest('select'); if (e.button === 0 && pode(sel)) { e.preventDefault(); abrirPara(sel); } }, true);
+    // Um toque abre (Rodrigo, 15/12/2026): no select ou em qualquer outro ponto da linha dele (o nome, o ícone, o vazio), fora de outro controle.
+    const selDaLinha = (alvo) => { if (!alvo.closest || alvo.closest('input, textarea, button, a, .compras-folha, .compras-escolha-painel')) return null; const l = alvo.closest('.compras-fieldset > .compras-campo'); return l && l.querySelector(':scope > select'); };
+    document.addEventListener('mousedown', (e) => { const sel = (e.target.closest && e.target.closest('select')) || selDaLinha(e.target); if (e.button === 0 && pode(sel)) { e.preventDefault(); abrirPara(sel); } }, true);
     document.addEventListener('keydown', (e) => {
       const sel = e.target;
       if (aberta && aberta.sel === sel && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(true); return; }

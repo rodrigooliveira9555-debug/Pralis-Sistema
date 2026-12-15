@@ -281,7 +281,8 @@
     linha: (rotulo, ...controles) => { const l = el('div', 'compras-campo'); l.append(el('span', 'compras-rotulo', rotulo), ...controles); U.iconarLinhas(l); return l; },
     // Linha só de leitura: o nome e, na ponta, o texto.
     leitura: (rotulo, texto) => { const v = el('span', 'lancamento-linha-valor', texto); const l = padrao.linha(rotulo, v); l.valor = v; return l; },
-    data: (rotulo, valor = '') => { const d = U.campoData({ rotulo, valor }); d.no = padrao.linha(rotulo, d.caixa, d.painel); d.no.classList.add('compras-aniv'); return d; },
+    // Data e hora: um toque em qualquer ponto da linha abre a folha (Rodrigo, 15/12/2026), não só o campo.
+    data: (rotulo, valor = '') => { const d = U.campoData({ rotulo, valor }); d.no = padrao.linha(rotulo, d.caixa, d.painel); d.no.classList.add('compras-aniv'); abreAoTocarNaLinha(d.no, d.input, d.painel); return d; },
     /* Linha de lacre (Rodrigo, 14/12/2026), a mesma na transferência, em cada retorno e nos modelos: a chave C/lacre · S/lacre e, com lacre, o número na
        PRÓPRIA linha (sem linha nova). Vazio, mostra o exemplo na ponta; com o cursor ou preenchido, o nome encolhe para cima ("… Nº") e o número fica embaixo.
        guarda: { com, numero } (a tela lê dali). */
@@ -311,7 +312,7 @@
       l.botao = b; return l;
     },
     // Hora no mesmo desenho da data (Rodrigo, 15/12/2026): tocar em qualquer parte da linha abre a roleta embaixo, dentro do bloco, e a linha sobe a 1/5.
-    hora: (rotulo, valor = '') => { const h = U.campoHora({ rotulo, valor }); h.no = padrao.linha(rotulo, h.caixa, h.painel); h.no.classList.add('compras-aniv'); return h; },
+    hora: (rotulo, valor = '') => { const h = U.campoHora({ rotulo, valor }); h.no = padrao.linha(rotulo, h.caixa, h.painel); h.no.classList.add('compras-aniv'); abreAoTocarNaLinha(h.no, h.input, h.painel); return h; },
     chave: (titulo, ligada, textos, aoMudar, dica = '') => U.quadroSituacao(titulo, ligada, { textos, aoMudar, dica }),
     // Linha com uma ação na ponta: o nome, um texto curto (resumo) e o botão redondo de 36; tocar em qualquer ponto da linha aciona o botão.
     linhaDeAcao(rotulo, desenho, nomeDaAcao, acao) {
