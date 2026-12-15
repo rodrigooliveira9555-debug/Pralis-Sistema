@@ -1453,3 +1453,29 @@ gravada antes continua com o cargo dela; o cargo antigo das etapas continua guar
 9. **Litro na nutrição e no peso:** o que vai em litro ou ml na ficha pesa pela densidade do ingrediente (campo novo no cadastro, óleo
    0,92 g/ml); sem densidade, 1 g/ml. Antes o litro "não pesava" e a nutrição dizia que faltava o peso. A água da padaria fica por quilo
    (1 L = 1 kg).
+
+## P-97 — Demanda da Ficha de Produção: nome comum, TBCA, 5S, tempo por equipamento, layout, pedidos e relatórios (aberta em 15/12/2026)
+Pedido do Rodrigo de 14/12/2026 (PDF e três áudios), organizado e comparado com o sistema em
+`docs/ficha-produto/demanda-20261215/README.md`, com a transcrição ao lado. Ao lado de cada pergunta está a **recomendação**, que ainda
+não foi aplicada. As perguntas 1, 2, 5 e 7 mudam conta de custo ou de tempo: precisam do sim antes do código (regra 3.6).
+1. **"Última compra mais barata":** para cada marca ligada ao nome comum, vale o preço da **última** compra dela, convertido em R$ por
+   quilo ou litro do conteúdo; ganha a mais barata. A marca que nunca foi comprada entra pelo custo do cadastro. *Recomendação: assim.*
+2. **O custo da ficha segue essa marca** e muda sozinho quando chega uma compra mais barata? *Recomendação: sim, é o que o PDF descreve.*
+   O custo de cada ficha fica com a data e a marca usada, para conferir depois.
+3. **Linha da ficha que é produto base** (massa, recheio) e não insumo comprado: continua apontando para o produto, sem nome comum.
+   *Recomendação: assim.*
+4. **TBCA:** de onde vêm os dados (o site da TBCA/USP não oferece, até onde se sabe, uma planilha oficial para baixar; é preciso conferir a
+   licença) e, quando o ingrediente tiver as duas, qual vale. *Recomendação: importar por arquivo, como a TACO importada; a TBCA vale
+   quando houver, senão a TACO.*
+5. **Tempo do 5S proporcional:** no ambiente o tempo é fixo por etapa; nos equipamentos e utensílios é **por unidade usada** (ex.: 1 min
+   por assadeira, vezes as assadeiras do pedido). *Recomendação: assim, com a opção "fixo" também para equipamento e utensílio.*
+6. **"Ingredientes" como lugar do 5S:** hoje a tarefa de apoio pode ser sobre ingredientes ("separar"). Os áudios citam só ambiente,
+   equipamentos e utensílios. *Recomendação: manter "ingredientes" (a pré-pesagem separa os ingredientes, senso de utilização).*
+7. **Etapa com vários equipamentos:** o tempo da etapa é o do **maior** (rodam juntos, ex.: duas batedeiras) ou a **soma** (um depois do
+   outro)? *Recomendação: cada equipamento diz se roda junto com o anterior ou depois; sem marcar, depois (soma).*
+8. **Lista de pedidos da produção (PDF 6):** o que muda em relação à MER - Pedidos de Produção de hoje (o pedido vira ordem com as
+   etapas da ficha)? Sem a resposta, a entrega 6 não começa.
+9. **Relatório por profissional (PDF 7):** o tempo gasto vem do início e do fim que a pessoa marca em cada etapa da ordem (os campos
+   já existem na ordem). Quem marca e onde (Mapa de Produção, celular)? *Recomendação: a pessoa toca "Começar" e "Terminar" na etapa.*
+10. **Ideias para depois** (pagar pela entrega, prioridade da lista pelo que mais vende/lucra, mapa por IA, empreitada): ficam fora
+    desta demanda. *Recomendação: assim, registradas no README.*
