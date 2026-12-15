@@ -87,7 +87,7 @@ export async function listarFichas(empresaId: string, executor: Executor = banco
     pesoUnitarioG: num(f.pesoUnitarioG),
     porcaoG: num(f.porcaoG),
     versao: f.versao,
-    estrutura: (estruturaPor.get(f.id) ?? []).map((x) => ({ id: x.id, componenteId: x.componenteId, produtoId: x.produtoId, quantidade: Number(x.quantidade), unidade: x.unidade, corte: x.corte ?? null })),
+    estrutura: (estruturaPor.get(f.id) ?? []).map((x) => ({ id: x.id, componenteId: x.componenteId, produtoId: x.produtoId, quantidade: Number(x.quantidade), unidade: x.unidade, corte: x.corte ?? null, ingredienteId: x.ingredienteId ?? null })),
     etapas: (etapasPor.get(f.id) ?? []).map(
       (e): EtapaFicha => ({
         id: e.id,
@@ -142,7 +142,7 @@ async function trocarListas(tx: Executor, empresaId: string, f: Pick<FichaTecnic
   await tx.delete(producaoFichaEstrutura).where(and(eq(producaoFichaEstrutura.empresaId, empresaId), eq(producaoFichaEstrutura.fichaId, f.id)));
   if (f.estrutura.length)
     await tx.insert(producaoFichaEstrutura).values(
-      f.estrutura.map((x, ordem) => ({ empresaId, id: x.id, fichaId: f.id, ordem, componenteId: x.componenteId, produtoId: x.produtoId, quantidade: String(x.quantidade), unidade: x.unidade, corte: x.corte ?? null }))
+      f.estrutura.map((x, ordem) => ({ empresaId, id: x.id, fichaId: f.id, ordem, componenteId: x.componenteId, produtoId: x.produtoId, quantidade: String(x.quantidade), unidade: x.unidade, corte: x.corte ?? null, ingredienteId: x.ingredienteId ?? null }))
     );
   if (!f.etapas.length) return;
   await tx.insert(producaoFichaEtapas).values(

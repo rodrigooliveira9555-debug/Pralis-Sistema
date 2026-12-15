@@ -4,7 +4,7 @@ import { banco } from "../banco/conexao.ts";
 
 // MER - Parâmetros de Custo (0052): o acesso ao banco da tabela producao_parametros_custo (uma linha por empresa).
 export type LinhaParametrosCusto = typeof producaoParametrosCusto.$inferSelect;
-type Valores = { horasMes: string | null; encargosPct: string | null; precoKwh: string | null; precoGasKg: string | null };
+type Valores = { horasMes: string | null; encargosPct: string | null; precoKwh: string | null; precoGasKg: string | null; janelaCompraDias: number | null };
 
 export async function lerParametros(empresaId: string): Promise<LinhaParametrosCusto | null> {
   const [l] = await banco.select().from(producaoParametrosCusto).where(eq(producaoParametrosCusto.empresaId, empresaId)).limit(1);

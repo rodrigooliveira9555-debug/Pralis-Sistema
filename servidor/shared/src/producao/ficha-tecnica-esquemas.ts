@@ -20,7 +20,9 @@ export const itemEstruturaSchema = z.object({
     .max(60, "O corte tem no máximo 60 caracteres.")
     .nullable()
     .optional()
-    .transform((v) => (v ? v : null))
+    .transform((v) => (v ? v : null)),
+  // P-97, entrega 1: o nome comum do insumo comprado (vazio = produto base).
+  ingredienteId: idLivre.nullable().optional().transform((v) => v ?? null)
 });
 export const etapaFichaSchema = z.object({
   id: idLivre,

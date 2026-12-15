@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import { producaoIngredienteProdutos, producaoIngredientes, producaoTacoImportada, produtos } from "@cicluz/db/schema";
+import { producaoFichaEstrutura, producaoIngredienteProdutos, producaoIngredientes, producaoTacoImportada, produtos } from "@cicluz/db/schema";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
 // MER - Ingredientes / Tabela TACO (0065): o acesso ao banco dos ingredientes, dos produtos ligados a eles e da TACO importada.
@@ -65,6 +65,23 @@ export async function atualizarIngrediente(empresaId: string, id: string, versao
     await trocarProdutos(tx, empresaId, id, produtoIds);
     return true;
   });
+}
+
+/** P-97, entrega 1: o nome comum passa a ser o da TACO (acerto único; não mexe na versão: é o mesmo ingrediente). */
+export async function renomearIngrediente(executor: Executor, empresaId: string, id: string, nome: string, nomeChave: string): Promise<void> {
+  await executor
+    .update(producaoIngredientes)
+    .set({ nome, nomeChave, atualizadoEm: new Date() })
+    .where(and(eq(producaoIngredientes.empresaId, empresaId), eq(producaoIngredientes.id, id)));
+}
+
+/** Quantas linhas de ficha técnica usam o ingrediente (P-97: a ficha aponta para o nome comum). */
+export async function usosNasFichas(empresaId: string, id: string): Promise<number> {
+  const [r] = await banco
+    .select({ n: sql<number>`count(*)::int` })
+    .from(producaoFichaEstrutura)
+    .where(and(eq(producaoFichaEstrutura.empresaId, empresaId), eq(producaoFichaEstrutura.ingredienteId, id)));
+  return r?.n ?? 0;
 }
 
 export async function excluirIngrediente(empresaId: string, id: string): Promise<boolean> {

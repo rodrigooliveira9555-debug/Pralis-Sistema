@@ -13,7 +13,7 @@ import {
   type TacoImportadaEntrada
 } from "@cicluz/shared";
 import { acaoFeita } from "../agenda/acoes-tela.service.ts";
-import { banco } from "../banco/conexao.ts";
+import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { conflito, ErroDominio } from "../erros.ts";
 import { documento } from "../fichas/producao-produto.repository.ts";
 import { copiaFeita, marcarCopia } from "./locais.repository.ts";
@@ -28,6 +28,8 @@ import {
   obterIngrediente,
   obterTacoImportada,
   produtosDaEmpresa,
+  renomearIngrediente,
+  usosNasFichas,
   type DadosIngrediente,
   type LinhaIngrediente
 } from "./ingredientes.repository.ts";
@@ -93,6 +95,39 @@ async function trazerDoDocumento(empresaId: string): Promise<void> {
   });
 }
 
+/* ---------- P-97, entrega 1: o nome comum é o da TACO ---------- */
+const PARTE_NOMES = "ingredientes-nome-taco";
+/**
+ * Dá a cada ingrediente ligado à TACO o nome do item dela (Taco.nomeComum). O nome que já é de outro ingrediente não é tomado (fica como
+ * está, para a pessoa resolver na tela). Roda dentro da transação de quem chama.
+ */
+async function renomearPelaTaco(tx: TransacaoBanco, empresaId: string, itens: ReturnType<typeof Taco.itensDe>): Promise<number> {
+  const lista = await listarIngredientes(empresaId, tx);
+  const chaves = new Map(lista.map((i) => [i.nomeChave, i.id]));
+  let n = 0;
+  for (const i of lista) {
+    const nome = Taco.nomeComum(i, itens);
+    if (!nome || nome === i.nome) continue;
+    const chave = chaveDoNomeIngrediente(nome);
+    const dono = chaves.get(chave);
+    if (dono && dono !== i.id) continue;
+    chaves.delete(i.nomeChave);
+    chaves.set(chave, i.id);
+    await renomearIngrediente(tx, empresaId, i.id, nome, chave);
+    n++;
+  }
+  return n;
+}
+/** O acerto único dos nomes (na primeira leitura depois da 0083); a marca fica em producao_copias_documento. */
+export async function acertarNomesPelaTaco(empresaId: string): Promise<void> {
+  if (await copiaFeita(empresaId, PARTE_NOMES)) return;
+  const itens = Taco.itensDe(await tabelaEmUso(empresaId));
+  await banco.transaction(async (tx) => {
+    if (!(await marcarCopia(tx, empresaId, PARTE_NOMES, 0))) return;
+    await renomearPelaTaco(tx, empresaId, itens);
+  });
+}
+
 /* ---------- Leitura ---------- */
 const paraResposta = (i: LinhaIngrediente): Ingrediente => ({
   id: i.id,
@@ -108,6 +143,7 @@ export async function obterIngredientes(perfil: PerfilSessao): Promise<Ingredien
   exigirVerParametros(perfil);
   const empresaId = perfil.empresa.id;
   await trazerDoDocumento(empresaId);
+  await acertarNomesPelaTaco(empresaId);
   const [ingredientes, taco] = await Promise.all([listarIngredientes(empresaId), obterTacoImportada(empresaId)]);
   return {
     ingredientes: ingredientes.map(paraResposta),
@@ -121,8 +157,11 @@ export async function obterIngredientes(perfil: PerfilSessao): Promise<Ingredien
 /* ---------- Gravação ---------- */
 async function conferir(empresaId: string, entrada: IngredienteEntrada, id?: string): Promise<{ dados: Omit<DadosIngrediente, "atualizadoPor">; produtoIds: string[] }> {
   const [existentes, tabela] = await Promise.all([listarIngredientes(empresaId), tabelaEmUso(empresaId)]);
-  const msg = Taco.validarIngrediente({ id, nome: entrada.nome, tacoCodigo: entrada.tacoCodigo }, existentes, Taco.itensDe(tabela));
-  if (msg) throw invalido(msg, msg.includes("código") ? "tacoCodigo" : "nome");
+  const itens = Taco.itensDe(tabela);
+  // P-97, entrega 1: com o item da TACO, o nome comum é o dele (o digitado só vale sem item).
+  const nome = Taco.nomeComum({ nome: entrada.nome, tacoCodigo: entrada.tacoCodigo }, itens);
+  const msg = Taco.validarIngrediente({ id, nome, tacoCodigo: entrada.tacoCodigo, ativo: entrada.ativo }, existentes, itens);
+  if (msg) throw invalido(msg, msg.includes("código") || msg.includes("TACO") ? "tacoCodigo" : "nome");
   const produtoIds = [...new Set(entrada.produtoIds)];
   const doBanco = await produtosDaEmpresa(empresaId, produtoIds);
   const antes = new Set(existentes.find((x) => x.id === id)?.produtoIds ?? []);
@@ -135,7 +174,7 @@ async function conferir(empresaId: string, entrada: IngredienteEntrada, id?: str
   }
   const principal = entrada.produtoPrincipalId && produtoIds.includes(entrada.produtoPrincipalId) ? entrada.produtoPrincipalId : (produtoIds[0] ?? null);
   return {
-    dados: { nome: entrada.nome.trim(), nomeChave: chaveDoNomeIngrediente(entrada.nome), tacoCodigo: entrada.tacoCodigo, produtoPrincipalId: principal, ativo: entrada.ativo },
+    dados: { nome, nomeChave: chaveDoNomeIngrediente(nome), tacoCodigo: entrada.tacoCodigo, produtoPrincipalId: principal, ativo: entrada.ativo },
     produtoIds
   };
 }
@@ -145,7 +184,7 @@ const contar = async (perfil: PerfilSessao, acao: string) => {
   await acaoFeita(perfil, ACAO_GERAL, 1, new Date(), TELA_NO_MENU).catch(() => undefined);
 };
 // Duas pessoas ao mesmo tempo: o banco barra o nome ou o produto repetido; a mensagem é a mesma da conferência.
-const erroDeGravacao = (e: unknown) => (repetido(e) ? invalido("Já existe um ingrediente com este nome, ou um dos produtos já está noutro ingrediente.", "nome") : e);
+const erroDeGravacao = (e: unknown) => (repetido(e) ? invalido("Já existe um ingrediente com este nome ou com este item da TACO, ou um dos produtos já está noutro ingrediente.", "nome") : e);
 
 export async function criarIngrediente(perfil: PerfilSessao, entrada: IngredienteEntrada): Promise<Ingrediente> {
   exigirEditarParametros(perfil);
@@ -179,9 +218,14 @@ export async function editarIngrediente(perfil: PerfilSessao, id: string, entrad
   return paraResposta((await obterIngrediente(empresaId, id))!);
 }
 
-/** Excluir (a ficha técnica usa os produtos, não o ingrediente: nada aponta para ele). Os vínculos com os produtos saem junto. */
+/**
+ * Excluir: os vínculos com os produtos saem junto. P-97, entrega 1: a ficha técnica aponta para o nome comum, então o que está em alguma ficha
+ * não se exclui (inativa-se).
+ */
 export async function removerIngrediente(perfil: PerfilSessao, id: string): Promise<void> {
   exigirEditarParametros(perfil);
+  const usos = await usosNasFichas(perfil.empresa.id, id);
+  if (usos) throw conflito(`Este nome comum está em ${usos} ${usos === 1 ? "linha" : "linhas"} de ficha técnica: inative-o em vez de excluir.`, "INGREDIENTE_EM_USO");
   if (!(await excluirIngrediente(perfil.empresa.id, id))) throw naoEncontrado();
 }
 
@@ -190,7 +234,11 @@ export async function importarTaco(perfil: PerfilSessao, entrada: TacoImportadaE
   exigirEditarParametros(perfil);
   const empresaId = perfil.empresa.id;
   await trazerDoDocumento(empresaId);
-  await gravarTacoImportada(banco, empresaId, { nome: entrada.nome, colunas: entrada.colunas, linhas: entrada.linhas, importadaPor: perfil.usuarioId });
+  await banco.transaction(async (tx) => {
+    await gravarTacoImportada(tx, empresaId, { nome: entrada.nome, colunas: entrada.colunas, linhas: entrada.linhas, importadaPor: perfil.usuarioId });
+    // O nome comum acompanha a tabela em uso.
+    await renomearPelaTaco(tx, empresaId, Taco.itensDe({ colunas: entrada.colunas, linhas: entrada.linhas as LinhaTaco[] }));
+  });
   await contar(perfil, "producao:importar-taco");
   return obterIngredientes(perfil);
 }
@@ -201,5 +249,6 @@ export async function voltarTacoOficial(perfil: PerfilSessao): Promise<Ingredien
   const empresaId = perfil.empresa.id;
   await trazerDoDocumento(empresaId);
   await apagarTacoImportada(empresaId);
+  await banco.transaction((tx) => renomearPelaTaco(tx, empresaId, Taco.itensDe(TACO_OFICIAL)));
   return obterIngredientes(perfil);
 }
