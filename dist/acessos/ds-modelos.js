@@ -97,7 +97,7 @@
   const contas = ['Caixa 1', 'Cofre', 'Banco Exemplo', 'Conta Digital Exemplo'].map((nome) => ({ id: nome, nome, detalhe: 'Conta ativa', sigla: 'CNT' }));
 
   /* 1. Lançamento financeiro */
-  /* Anexar documentos (Rodrigo, 15/12/2026): só as duas câmeras, "Anexar nota" e depois "Anexar pagamento". O resto fica escondido e aparece preenchido
+  /* Anexar documentos (Rodrigo, 15/12/2026): só as linhas "Anexar nota" e depois "Anexar pagamento", cada uma com a seta (sempre: mesmo sem foto ela abre os campos para preencher à mão) e a câmera; a foto tirada abre a linha sozinha. O resto fica escondido e aparece preenchido
      pela leitura da foto (a IA):
      - nota: fornecedor, tipo da nota (NF-e, NFC-e, NFS-e ou Outros), data da emissão e o número (Outros não tem número). Sem identificar o documento
        fiscal, o tipo vem Outros;
@@ -109,17 +109,17 @@
     function comFoto(rotulo, aoTirar) {
       const entradaFoto = el('input'); entradaFoto.type = 'file'; entradaFoto.accept = 'image/*'; entradaFoto.setAttribute('capture', 'environment'); entradaFoto.hidden = true;
       const l = P.linhaDeAcao(rotulo, ICONE.foto, rotulo + ': tirar foto', () => entradaFoto.click());
-      const seta = el('button', 'shortcut-circle compras-redondo lancamento-anexo-seta'); seta.type = 'button'; seta.hidden = true; seta.innerHTML = U.svg('<path d="m6 9 6 6 6-6"/>');
+      const seta = el('button', 'shortcut-circle compras-redondo lancamento-anexo-seta'); seta.type = 'button'; seta.innerHTML = U.svg('<path d="m6 9 6 6 6-6"/>');
       l.botao.before(seta); l.no.append(entradaFoto);
       const previa = el('div', 'lancamento-anexo-previa'); const peca = { no: l.no, previa, aberto: false, arquivo: null };
       const desenhar = () => {
-        seta.hidden = !peca.arquivo; seta.classList.toggle('aberto', peca.aberto); seta.setAttribute('aria-expanded', String(peca.aberto));
-        seta.title = (peca.aberto ? 'Recolher ' : 'Ver ') + 'o anexo'; seta.setAttribute('aria-label', rotulo + ': ' + seta.title.toLowerCase());
+        seta.classList.toggle('aberto', peca.aberto); seta.setAttribute('aria-expanded', String(peca.aberto));
+        seta.title = peca.aberto ? 'Recolher' : 'Expandir'; seta.setAttribute('aria-label', rotulo + ': ' + seta.title.toLowerCase());
         previa.replaceChildren();
         if (peca.arquivo) { const img = el('img'); img.src = peca.arquivo.url; img.alt = ''; previa.append(img, el('span', 'lancamento-anexo-nome', peca.arquivo.nome)); }
       };
       seta.onclick = (e) => { e.stopPropagation(); peca.aberto = !peca.aberto; desenhar(); pintar(); };
-      entradaFoto.onchange = () => { const f = entradaFoto.files && entradaFoto.files[0]; if (!f) return; if (peca.arquivo) URL.revokeObjectURL(peca.arquivo.url); peca.arquivo = { url: URL.createObjectURL(f), nome: f.name || 'foto' }; peca.aberto = false; entradaFoto.value = ''; desenhar(); aoTirar(); pintar(); };
+      entradaFoto.onchange = () => { const f = entradaFoto.files && entradaFoto.files[0]; if (!f) return; if (peca.arquivo) URL.revokeObjectURL(peca.arquivo.url); peca.arquivo = { url: URL.createObjectURL(f), nome: f.name || 'foto' }; peca.aberto = true; entradaFoto.value = ''; desenhar(); aoTirar(); pintar(); };
       desenhar(); return peca;
     }
     const lido = (ph = 'Lido da foto') => entrada('text', '', { placeholder: ph });
@@ -141,8 +141,8 @@
     const linhaFornNota = P.campo('Fornecedor', fornecedorNota); const linhaFornPag = P.campo('Fornecedor', fornecedorPag); const linhaForma = P.campo('Forma de pagamento', forma);
     const quadro = P.quadro('Anexar documentos');
     function pintar() {
-      const daNota = !nota.arquivo ? [] : [...(nota.aberto ? [nota.previa] : []), avisoDe('Preenchido pela leitura da foto da nota.'), linhaFornNota, tipoNota.no, emissao.no, ...(tipoNotaV && tipoNotaV !== 'outros' ? [linhaNumero] : [])];
-      const doPag = !pagamento.arquivo ? [] : [...(pagamento.aberto ? [pagamento.previa] : []), avisoDe(formaV === 'dinheiro' ? 'Em dinheiro: o vencimento é posto à mão e não há código.' : 'Preenchido pela leitura da foto do pagamento.'), linhaFornPag, venc.no, linhaForma, ...(formaV && formaV !== 'dinheiro' ? [linhaCodigo] : [])];
+      const daNota = !nota.aberto ? [] : [...(nota.arquivo ? [nota.previa, avisoDe('Preenchido pela leitura da foto da nota.')] : [avisoDe('Sem foto: preencha à mão ou tire a foto da nota.')]), linhaFornNota, tipoNota.no, emissao.no, ...(tipoNotaV && tipoNotaV !== 'outros' ? [linhaNumero] : [])];
+      const doPag = !pagamento.aberto ? [] : [...(pagamento.arquivo ? [pagamento.previa] : []), avisoDe(formaV === 'dinheiro' ? 'Em dinheiro: o vencimento é posto à mão e não há código.' : pagamento.arquivo ? 'Preenchido pela leitura da foto do pagamento.' : 'Sem foto: preencha à mão ou tire a foto do pagamento.'), linhaFornPag, venc.no, linhaForma, ...(formaV && formaV !== 'dinheiro' ? [linhaCodigo] : [])];
       P.repor(quadro, nota.no, ...daNota, pagamento.no, ...doPag);
       U.iconarLinhas(quadro); repintar();
     }
