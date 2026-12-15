@@ -42,6 +42,9 @@ describe("tempo por equipamento", () => {
     const c = FT.custoDaFichaTecnica(ficha(e), { ...ctx, fichaPadrao: () => null, custoMinuto: () => 0, precoEnergia: (t) => (t === "gas" ? 6 : 1) }, 10);
     // Forno 30 min × 1 kg/h × R$ 6 = 3,00; batedeira 15 min × 2 kWh × R$ 1 = 0,50.
     expect(c.energia).toBe(3.5);
+    // P-97, entrega 5: o custo de cada etapa soma o total (o resumo da ficha abre por etapa).
+    expect(c.etapas).toEqual([{ etapaId: "e1", ciclos: 1, producaoMin: 30, pessoaMin: 45, apoioMin: 0, ingredientes: 0, maoDeObra: 0, energia: 3.5, total: 3.5 }]);
+    expect(c.etapas.reduce((s, x) => s + x.total, 0)).toBe(c.total);
   });
 
   it("o motor do site chega ao mesmo tempo da etapa e da pessoa", () => {
