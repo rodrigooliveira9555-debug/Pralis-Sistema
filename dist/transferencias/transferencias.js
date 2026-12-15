@@ -282,6 +282,17 @@
     // Linha só de leitura: o nome e, na ponta, o texto.
     leitura: (rotulo, texto) => { const v = el('span', 'lancamento-linha-valor', texto); const l = padrao.linha(rotulo, v); l.valor = v; return l; },
     data: (rotulo, valor = '') => { const d = U.campoData({ rotulo, valor }); d.no = padrao.linha(rotulo, d.caixa, d.painel); d.no.classList.add('compras-aniv'); return d; },
+    /* Linha de lacre (Rodrigo, 14/12/2026), a mesma na transferência, em cada retorno e nos modelos: a chave C/lacre · S/lacre e, com lacre, o número na
+       PRÓPRIA linha (sem linha nova). Vazio, mostra o exemplo na ponta; com o cursor ou preenchido, o nome encolhe para cima ("… Nº") e o número fica embaixo.
+       guarda: { com, numero } (a tela lê dali). */
+    lacre(nome, guarda, aoChavear) {
+      const l = padrao.chave(nome, guarda.com, ['C/lacre', 'S/lacre'], (v) => { guarda.com = v; aoChavear(v); }); l.classList.add('lancamento-lacre');
+      const titulo = l.querySelector('span'); const caixaDaChave = l.querySelector('.account-status-row');
+      const campo = entrada('text', guarda.numero, { placeholder: 'Ex.: 001', maxLength: 100 }); campo.classList.add('lancamento-lacre-numero'); campo.setAttribute('aria-label', (nome === 'Lacre' ? 'Nº do lacre' : 'Nº do lacre do ' + nome.toLowerCase()));
+      const pintar = () => { titulo.lastChild.textContent = guarda.com ? (/^Lacre\b/.test(nome) ? nome + ' Nº *' : nome + ' · Lacre Nº *') : nome; l.classList.toggle('tem-valor', guarda.com && campo.value.trim() !== ''); if (guarda.com) { if (!campo.isConnected) caixaDaChave.before(campo); } else campo.remove(); };
+      campo.addEventListener('input', () => { guarda.numero = campo.value; pintar(); });
+      l.pintar = pintar; l.campo = campo; pintar(); return l;
+    },
     // Hora no mesmo desenho da data (Rodrigo, 15/12/2026): tocar em qualquer parte da linha abre a roleta embaixo, dentro do bloco, e a linha sobe a 1/5.
     hora: (rotulo, valor = '') => { const h = U.campoHora({ rotulo, valor }); h.no = padrao.linha(rotulo, h.caixa, h.painel); h.no.classList.add('compras-aniv'); return h; },
     chave: (titulo, ligada, textos, aoMudar, dica = '') => U.quadroSituacao(titulo, ligada, { textos, aoMudar, dica }),
@@ -304,7 +315,7 @@
       const para = (v) => (temSem && (v === '' || v == null) ? SEM : String(v)); const de = (v) => (v === SEM ? '' : v);
       const sel = seletor([...(temSem ? [[SEM, vazioTexto]] : []), ...opcoes], para(valor));
       if (comValor && temSem && (valor === '' || valor == null)) sel.selectedIndex = -1;
-      const no = U.campoEmBarra(rotulo, sel);
+      const no = U.campoEmBarra(rotulo, sel); no.querySelector('.compras-barra-escolha').classList.add('barra-24'); // toda barra de escolha com 24 de altura (Rodrigo, 15/12/2026)
       if (comValor) {
         no.classList.add('barra-com-valor'); const escolhido = el('span', 'compras-barra-valor'); escolhido.setAttribute('aria-hidden', 'true');
         no.querySelector('.compras-rotulo').after(escolhido);
@@ -623,17 +634,8 @@
           variasContas.value = variasContas.value.filter((n) => lista.includes(n));
         });
 
-        /* Lacre da transferência normal: Com lacre ou Sem lacre; com lacre, pede o número (a linha entra logo depois da chave). */
-        /* Linha de lacre (Rodrigo, 14/12/2026), a mesma na transferência e em cada retorno: a chave C/lacre · S/lacre e, com lacre, o número na PRÓPRIA
-           linha (sem linha nova). Vazio, mostra o exemplo na ponta; com o cursor ou preenchido, o nome encolhe para cima ("… Nº") e o número fica embaixo. */
-        const linhaDeLacre = (nome, guarda, aoChavear, extra = '') => {
-          const l = padrao.chave(nome, guarda.com, ['C/lacre', 'S/lacre'], (v) => { guarda.com = v; aoChavear(v); }); l.classList.add('lancamento-lacre');
-          const titulo = l.querySelector('span'); const caixaDaChave = l.querySelector('.account-status-row');
-          const campo = entrada('text', guarda.numero, { placeholder: 'Ex.: 001', maxLength: 100 }); campo.classList.add('lancamento-lacre-numero'); campo.setAttribute('aria-label', (nome === 'Lacre' ? 'Nº do lacre' : 'Nº do lacre do ' + nome.toLowerCase()));
-          const pintar = () => { titulo.lastChild.textContent = guarda.com ? (nome === 'Lacre' ? 'Lacre Nº *' : nome + ' · Lacre Nº *') : nome; l.classList.toggle('tem-valor', guarda.com && campo.value.trim() !== ''); if (guarda.com) { if (!campo.isConnected) caixaDaChave.before(campo); } else campo.remove(); };
-          campo.addEventListener('input', () => { guarda.numero = campo.value; pintar(); });
-          l.pintar = pintar; l.campo = campo; pintar(); return l;
-        };
+        /* Lacre da transferência normal: Com lacre ou Sem lacre; com lacre, pede o número na própria linha (padrao.lacre). */
+        const linhaDeLacre = padrao.lacre;
         const lacreNormal = linhaDeLacre('Lacre', estado.lacre, (v) => { lacreNormal.pintar(); if (v) lacreNumero.focus(); });
         const lacreNumero = lacreNormal.campo;
 

@@ -60,11 +60,15 @@
   }
 
   /* Cartões de escolha (quadrados, como o Tipo de cliente PF / PJ e a Categoria do fornecedor Produto / Serviço), dentro do quadro. desmarcavel: tocar de
-     novo no marcado desmarca. */
+     novo no marcado desmarca. comValor (Rodrigo, 15/12/2026): escolhido, o nome encolhe e o escolhido aparece embaixo dele, como na barra. */
   const desenhoDoMenu = (grupo, linha) => { try { const d = typeof iconeLinha !== 'undefined' && iconeLinha[grupo] && iconeLinha[grupo][linha]; if (typeof d === 'function') return { html: '<svg viewBox="0 0 24 24" aria-hidden="true">' + d() + '</svg>' }; } catch (e) { /* menu ainda não carregado */ } return { icone: 'fornecedor' }; };
-  function caixaDeCartoes(rotulo, opcoes, desmarcavel) {
+  function caixaDeCartoes(rotulo, opcoes, desmarcavel, comValor = false) {
     const caixa = el('div', 'account-status compras-situacao-quadro compras-tipo-pessoa');
-    caixa.append(el('span', null, rotulo), U.cartoesEscolha({ rotulo: rotulo.replace(/\s*\*$/, ''), multiplo: false, desmarcavel, opcoes: opcoes.map((o) => ({ cor: 'var(--menu-accent)', ...o })) }));
+    const nome = el('span', null); nome.append(el('span', 'cartoes-rotulo', rotulo)); const valor = el('span', 'cartoes-valor'); valor.setAttribute('aria-hidden', 'true');
+    const pintar = (ids) => { const o = opcoes.find((x) => x.id === ids[0]); valor.textContent = o ? o.titulo : ''; caixa.classList.toggle('tem-valor', Boolean(o)); };
+    const cartoes = U.cartoesEscolha({ rotulo: rotulo.replace(/\s*\*$/, ''), multiplo: false, desmarcavel, opcoes: opcoes.map((o) => ({ cor: 'var(--menu-accent)', ...o })), aoMudar: comValor ? pintar : undefined });
+    if (comValor) { caixa.classList.add('cartoes-com-valor'); queueMicrotask(() => nome.append(valor)); pintar(cartoes.marcados()); } // o valor entra depois do ícone da linha
+    caixa.append(nome, cartoes);
     return caixa;
   }
   const contas = ['Caixa 1', 'Cofre', 'Banco Exemplo', 'Conta Digital Exemplo'].map((nome) => ({ id: nome, nome, detalhe: 'Conta ativa', sigla: 'CNT' }));
@@ -88,20 +92,45 @@
         const aceite = X.pecas.opcaoAceite('Tempo de aceite', { noPadrao: true });
         const qDatas = P.quadro('Datas e horários', P.data('Data do lançamento *', hoje()).no, P.data('Vencimento').no, linhaHora, aceite.no);
 
-        // Escolhas: uma da lista (conta), várias da lista, lista com bandeira (UF) e lista comum.
-        const uma = U.escolhaNaLinha({ rotulo: 'CNT Origem (-) *', itens: () => contas, textoVazio: 'Selecione', vazio: 'Nenhuma conta.', rotuloBusca: 'Buscar conta' });
-        const varias = U.escolhaNaLinha({ rotulo: 'CNT Destinos (+)', itens: () => contas, valor: [], textoVazio: 'Escolher', vazio: 'Nenhuma conta.', rotuloBusca: 'Buscar conta', varios: true });
-        const uf = seletor(C().UFS || [['MG', 'MG - Minas Gerais'], ['SP', 'SP - São Paulo']], '', 'Selecione');
+        // Transferências (Rodrigo, 15/12/2026, no desenho da Nova Transferência): origem, destino (ou vários destinos com a chave Múltiplos), o lacre e
+        // "Adicionar lacre" para os lacres seguintes (cada um com a lixeira); depois a forma de pagamento e, no fim, a UF.
+        const origem = U.escolhaNaLinha({ rotulo: 'CNT Origem (-) *', itens: () => contas, textoVazio: 'Selecione', vazio: 'Nenhuma conta.', rotuloBusca: 'Buscar conta' });
+        const destino = U.escolhaNaLinha({ rotulo: 'CNT Destino (+) *', itens: () => contas, textoVazio: 'Selecione', vazio: 'Nenhuma conta.', rotuloBusca: 'Buscar conta' });
+        const destinos = U.escolhaNaLinha({ rotulo: 'CNT Destinos (+) *', itens: () => contas, valor: [], textoVazio: 'Escolher', vazio: 'Nenhuma conta.', rotuloBusca: 'Buscar conta', varios: true });
+        let multiplo = false;
+        const linhaMultiplo = P.chave('Múltiplos CNT Destinos (+)', false, ['Sim', 'Não'], (v) => { multiplo = v; pintarTransf(); });
+        const lacre = P.lacre('Lacre', { com: false, numero: '' }, (v) => { lacre.pintar(); if (v) lacre.campo.focus(); });
+        const extras = [];
+        const botaoLacre = el('button', 'btn acao-com-circulo acao-do-quadro'); botaoLacre.type = 'button'; botaoLacre.append(el('span', null, 'Adicionar lacre'));
+        botaoLacre.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>');
+        botaoLacre.onclick = () => { extras.push({ com: true, numero: '' }); pintarTransf(extras.length - 1); };
+        const linhaBotao = el('div', 'compras-campo lancamento-item-acoes'); const caixaBotao = el('div', 'lancamento-anexar-botoes'); caixaBotao.append(botaoLacre); linhaBotao.append(caixaBotao);
+        const ufT = seletor(C().UFS || [['MG', 'MG - Minas Gerais'], ['SP', 'SP - São Paulo']], '', 'Selecione');
         const forma = seletor([['dinheiro', 'Dinheiro'], ['pix', 'Pix'], ['cartao', 'Cartão'], ['boleto', 'Boleto']], '', 'Selecione');
-        const qEscolhas = P.quadro('Escolhas', uma, varias, P.campo('UF', uf), P.campo('Forma de pagamento', forma));
+        const linhaForma = P.campo('Forma de pagamento', forma); const linhaUf = P.campo('UF', ufT);
+        const qEscolhas = P.quadro('Transferências');
+        function pintarTransf(focar) {
+          const linhasLacre = extras.map((g, k) => {
+            const nome = 'Lacre ' + (k + 2);
+            const l = P.lacre(nome, g, (v) => { l.pintar(); if (v) l.campo.focus(); }); l.classList.add('lancamento-retorno');
+            const lixo = el('button', 'shortcut-circle compras-redondo perigo lancamento-retorno-excluir'); lixo.type = 'button'; lixo.title = 'Excluir ' + nome.toLowerCase(); lixo.setAttribute('aria-label', 'Excluir ' + nome.toLowerCase()); lixo.innerHTML = U.svg(X.pecas.ICONE.lixeira);
+            lixo.onclick = () => { extras.splice(k, 1); pintarTransf(); };
+            l.querySelector('.account-status-row').after(lixo);
+            if (focar === k) queueMicrotask(() => l.campo.focus());
+            return l;
+          });
+          P.repor(qEscolhas, origem, multiplo ? destinos : destino, linhaMultiplo, lacre, ...linhasLacre, linhaBotao, linhaForma, linhaUf);
+          U.iconarLinhas(qEscolhas); repintar();
+        }
+        pintarTransf();
 
-        // Opções: cartões Produto / Serviço (o desenho da Categoria do fornecedor: ícone do menu e a cor da origem, MER verde e DES vermelho), barra de 2 que desmarca (sem o escolhido em cima), barra de 3 com o escolhido escrito no campo, chaves.
+        // Opções (Rodrigo, 15/12/2026): cartões Produto / Serviço (o desenho da Categoria do fornecedor: ícone do menu e a cor da origem, MER verde e DES vermelho)
+        // e as barras de 2 e de 3, todos no mesmo padrão: escolhido, o nome encolhe e o escolhido aparece embaixo; tocar de novo desmarca. Depois, as chaves.
         const qOpcoes = P.quadro('Opções',
-          caixaDeCartoes('Tipo do documento', [{ id: 'produto', titulo: 'Produto', detalhe: 'Mercadoria', ...desenhoDoMenu('3:Cadastros Geral', 'MER - Fornecedores'), cor: U.corOrigem('mercadorias', U.COR) }, { id: 'servico', titulo: 'Serviço', detalhe: 'Prestação de serviço', ...desenhoDoMenu('2:Cadastros Geral', 'DES - Fornecedores'), cor: U.corOrigem('despesas', '#ef4444') }], true),
-          P.barra('Desconto ou acréscimo', [['desconto', 'Desconto'], ['acrescimo', 'Acréscimo']], '', null, undefined, false, true).no,
+          caixaDeCartoes('Tipo do documento', [{ id: 'produto', titulo: 'Produto', detalhe: 'Mercadoria', ...desenhoDoMenu('3:Cadastros Geral', 'MER - Fornecedores'), cor: U.corOrigem('mercadorias', U.COR) }, { id: 'servico', titulo: 'Serviço', detalhe: 'Prestação de serviço', ...desenhoDoMenu('2:Cadastros Geral', 'DES - Fornecedores'), cor: U.corOrigem('despesas', '#ef4444') }], true, true),
+          P.barra('Desconto ou acréscimo', [['desconto', 'Desconto'], ['acrescimo', 'Acréscimo']], '', null, undefined, true, true).no,
           P.barra('Situação do pagamento', [['aberto', 'Em aberto'], ['pago', 'Pago'], ['atrasado', 'Atrasado']], '', null, undefined, true, true).no,
-          P.chave('Realizado', false, ['Sim', 'Não']),
-          P.chave('Lacre', false, ['C/lacre', 'S/lacre']));
+          P.chave('Realizado', false, ['Sim', 'Não']));
 
         // Valores: dinheiro (máscara R$), percentual, quantidade, texto curto e uma linha só de leitura.
         const dinheiro = entrada('text', '', { placeholder: 'R$ 0,00', inputMode: 'numeric' }); dinheiro.dataset.money = 'true'; dinheiro.setAttribute('aria-label', 'Valor dos juros');

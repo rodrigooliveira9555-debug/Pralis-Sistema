@@ -166,6 +166,9 @@
     // A maleta é o ícone do cadastro de cargos (DES - Cargos C/Salários, no menu): o campo Cargo usa o mesmo desenho.
     maleta: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
     banco: '<path d="M3 10 12 4l9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>',
+    // Conta de origem e de destino (Rodrigo, 15/12/2026): a casinha do banco com o − (sai) ou o + (entra) dentro.
+    bancoMenos: '<path d="M3 10 12 4l9 6M5 10v8M19 10v8M3 20h18M9 14h6"/>',
+    bancoMais: '<path d="M3 10 12 4l9 6M5 10v8M19 10v8M3 20h18M9 14h6M12 11v6"/>',
     cartao: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
     caixa: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
     paleta: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-1.2-1-1.6-1-2.7 0-1 .9-1.8 2-1.8h2a4 4 0 0 0 4-4C21 6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/>',
@@ -206,7 +209,8 @@
     [/forma de pagamento|meio de pagamento|tipo de venda/, IC.etiquetaVenda],
     [/valor|preco|custo|salario|total|r\$|pagamento|tarifa|troco|saldo|dinheiro|moeda|parcela/, IC.dinheiro],
     [/cartao|bandeira|operadora|maquininha/, IC.cartao],
-    [/banco|\bcontas?\b|agencia|\bpix\b|cofre|origem|destino/, IC.banco],
+    [/\borigem\b/, IC.bancoMenos], [/\bdestinos?\b/, IC.bancoMais], // antes da regra do banco
+    [/banco|\bcontas?\b|agencia|\bpix\b|cofre/, IC.banco],
     [/lacre/, IC.cadeado], [/retorno/, IC.troca], [/tempo de aceite|aceite/, IC.relogio],
     [/fornecedor|transportadora|frete|entrega/, IC.caminhao],
     [/cargo/, IC.cargo], [/funcao|setor|area|departamento|contratacao/, IC.maleta],
@@ -2090,7 +2094,7 @@
   function botaoSalvarECriar(dlg, form, antes) {
     setTimeout(() => {
       const acoes = dlg.querySelector('.compras-dialog-acoes'); const salvarBtn = acoes && acoes.querySelector('button[type=submit]'); if (!salvarBtn) return;
-      const b = botao('Salvar e criar', () => { if (antes) antes(); form.requestSubmit(); }, 'btn secondary');
+      const b = botao('Salvar e criar', () => { if (antes) antes(); form.requestSubmit(); }, 'btn secondary acao-salvar-criar');
       b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>');
       salvarBtn.after(b); form.dispatchEvent(new Event('focusout'));
     }, 0);
