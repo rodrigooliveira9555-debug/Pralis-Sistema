@@ -2,7 +2,7 @@
 // servidor/api/src/lancamentos/lancamentos.controller.ts (regras e banco: servidor/tests/integracao/lancamentos.test.ts, "credor Colaborador").
 // Confere: o cartão abre a tela (não a vazia), sem colaborador a lista pede a escolha, a busca por colaborador e mês, a lista e o total, o mês
 // anterior, "Nova despesa" abre a DES - Despesas com o Colaborador já escolhido e o POST leva o credor, a lista relê depois de salvar, a linha
-// abre o lançamento, quem não cria não vê "Nova despesa", 403, 4 larguras sem rolagem lateral, tema escuro e nenhum erro de JavaScript.
+// abre o lançamento, quem não cria não vê "Nova despesa", sem acesso ao DP a tela não mostra nada, 403, 4 larguras sem rolagem lateral, tema escuro e nenhum erro de JavaScript.
 // Dados fictícios. Uso: node tests/despesas-colaboradores-telas.mjs
 import { abrirNavegador } from './navegador.mjs';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
@@ -20,7 +20,7 @@ const lanc = (id, venc, obs, valor, pago = null) => ({
   recorrenciaId: null, recorrenciaOrdem: null, pendenteDiscriminacao: true, atualizadoEm: '2026-12-01T10:00:00.000Z',
 });
 let despesas = [];
-let modo = 'cria'; // 'cria' | 've' | 'sem-acesso'
+let modo = 'cria'; // 'cria' | 've' | 'sem-acesso' | 'sem-dp'
 const pedidos = [];
 const json = (r, status, corpo) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(corpo) });
 
@@ -35,7 +35,8 @@ const erros = [];
 
 async function abrirPagina(largura, tema = 'luz') {
   const ctx = await navegador.newContext({ viewport: { width: largura, height: 900 } });
-  const permissoes = modo === 'cria' ? ['lancamentos_visualizar', 'lancamentos_criar', 'lancamentos_editar'] : ['lancamentos_visualizar'];
+  const permissoes = modo === 'cria' ? ['lancamentos_visualizar', 'lancamentos_criar', 'lancamentos_editar', 'pessoas_visualizar']
+    : modo === 'sem-dp' ? ['lancamentos_visualizar', 'lancamentos_criar'] : ['lancamentos_visualizar', 'pessoas_visualizar'];
   const sessao = { ...SESSAO_LOCAL, perfil: { ...SESSAO_LOCAL.perfil, papel: 'usuario', permissoes } };
   await ctx.addInitScript(([s, t]) => { sessionStorage.setItem('cicluz-sync-aba', s); localStorage.setItem('cicluz-tema', t); }, [JSON.stringify(sessao), tema]);
   const s = await ctx.newPage();
@@ -162,6 +163,18 @@ try {
     await s.locator('#despesas-colaboradores [role=alert]').waitFor();
     ok(/não tem permissão/.test(await s.locator('#despesas-colaboradores [role=alert]').innerText()), '403: avisa sem permissão');
     ok((await s.getByRole('button', { name: 'Tentar de novo' }).count()) === 1, '403: "Tentar de novo"');
+    ok(erros.length === 0, 'sem erro de JavaScript', erros.splice(0));
+    await ctx.close();
+  }
+  // Sem acesso ao DP (Marco, 15/12/2026): a tela avisa e não busca nada; o servidor também recusa (CREDOR_SO_DP, teste de integração).
+  modo = 'sem-dp';
+  {
+    const { ctx, s } = await abrirPagina(1024);
+    const antes = pedidos.length;
+    await s.evaluate(() => window.CicluzDespesasColaboradores.abrir({ colaboradorId: 'c1' }));
+    await s.locator('#despesas-colaboradores .compras-vazio').waitFor();
+    ok(/Só quem tem acesso ao DP/.test(await s.locator('#despesas-colaboradores .compras-vazio').innerText()), 'sem DP: avisa que só o DP vê');
+    ok(!pedidos.slice(antes).some((p) => p.caminho === '/api/lancamentos/despesas'), 'sem DP: nenhuma busca por colaborador');
     ok(erros.length === 0, 'sem erro de JavaScript', erros.splice(0));
     await ctx.close();
   }

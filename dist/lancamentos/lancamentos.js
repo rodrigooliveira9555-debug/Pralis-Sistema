@@ -48,8 +48,10 @@
     mercadorias: 'Fornecedor, fotos e leitura por IA ainda não são gravados (em construção). O resto do lançamento é salvo normalmente.',
     retiradas: 'O credor ainda não é gravado (em construção). O resto do lançamento é salvo normalmente.',
   };
-  // Só o Colaborador da Despesa vai para o servidor (0087).
-  const credorGravado = (cat, tipo) => cat === 'despesas' && tipo === 'colaborador';
+  // Só o Colaborador da Despesa vai para o servidor (0087), e só quem tem acesso ao DP liga a despesa a alguém e vê de quem ela é (Marco,
+  // 15/12/2026; a mesma regra do servidor: administrador, pessoas_visualizar ou pessoas_editar).
+  const podeDp = () => Boolean(window.CicluzSessao && window.CicluzSessao.perfil && (window.CicluzSessao.perfil.papel === 'administrador' || pode('pessoas_visualizar') || pode('pessoas_editar')));
+  const credorGravado = (cat, tipo) => cat === 'despesas' && tipo === 'colaborador' && podeDp();
   const FREQUENCIAS = [['dia', 'Todo dia'], ['semana', 'Toda semana'], ['quinzena', 'A cada 15 dias'], ['mes', 'Todo mês'], ['trimestre', 'A cada 3 meses'], ['ano', 'Todo ano']];
   const DIAS = [[1, 'Sg', 'Segunda'], [2, 'Te', 'Terça'], [3, 'Qa', 'Quarta'], [4, 'Qi', 'Quinta'], [5, 'Sx', 'Sexta'], [6, 'Sa', 'Sábado']];
   const casas = (tipo) => (tipo === 'percentual' ? 4 : 2); // R$ = 2; % = 4 (como no principal)
@@ -224,6 +226,8 @@
         const gDatas = P.quadro('Datas', dataRef.no, ...(retirada ? [] : [docData.no, P.campo('Nº do documento fiscal', docNumero)]));
         const gClass = P.quadro('Classificação', retirada ? P.campo('Grupo', grupo) : null, P.campo('Conta', conta), P.campo('Observação *', obs));
         /* Credor: o Colaborador da Despesa grava (0087); Fornecedor e Sócio, só tela */
+        // Sem o DP o servidor não diz de quem é a despesa (credorId vem vazio): a tela avisa e não manda o credor (o gravado fica).
+        const credorOculto = Boolean(lanc && lanc.credorTipo && !lanc.credorId);
         const credorInicial = (lanc && lanc.credorTipo ? { tipo: lanc.credorTipo, id: lanc.credorId, nome: lanc.credorNome } : opcoes.credor) || null;
         const tipoInicial = credorInicial && CREDORES[cat].some(([v]) => v === credorInicial.tipo) ? credorInicial.tipo : CREDORES[cat][0][0];
         const estadoCredor = { tipo: tipoInicial };
@@ -237,6 +241,7 @@
           if (doInicial && doInicial.id && !lista.some(([v]) => v === doInicial.id)) lista = [...lista, [doInicial.id, doInicial.nome || doInicial.id]];
           credor.replaceChildren(new Option('—', ''), ...lista.map(([v, t]) => new Option(t, v))); credor.value = doInicial ? doInicial.id || '' : '';
           notaCredor.textContent = lista.length ? '' : estadoCredor.tipo === 'socio' ? 'O cadastro de Sócios e Gestores ainda não existe.' : 'Nenhum cadastro encontrado neste aparelho.';
+          if (credorOculto && estadoCredor.tipo === 'colaborador') notaCredor.textContent = 'Despesa de um colaborador: só quem tem acesso ao DP vê quem é.';
           notaCredor.hidden = !notaCredor.textContent;
         };
         // Nos blocos, o tipo do documento (Produto, Serviço, Prod. + Serviço) é UMA escolha só, mostrada em duas barras: a do Anexar e a do Fornecedor.
@@ -526,7 +531,7 @@
           }
           corpo.append(q);
         }
-        corpo.append(U.nota(AVISO_NAO_GRAVA[cat]));
+        corpo.append(U.nota(cat === 'despesas' && !podeDp() ? 'Credor, fotos e leitura por IA não são gravados por aqui: o credor Colaborador é ligado por quem tem acesso ao DP. O resto do lançamento é salvo normalmente.' : AVISO_NAO_GRAVA[cat]));
         form.append(calc.no, corpo);
 
         if (somenteLeitura) { corpo.querySelectorAll('input,select,textarea,button').forEach((n) => { n.disabled = true; }); calc.travar(); corpo.prepend(U.nota('Lançamento pago: você não tem permissão para alterar.')); }
@@ -587,7 +592,7 @@
           descontoGeralValor: disc && estado.descontoTipo ? R.numeroParaApi(estado.descontoValor, casas(estado.descontoTipo)) : null,
         };
         // Despesa: o Colaborador vai; Fornecedor (ou nenhum) tira o que estava gravado. Mercadoria e Retirada não mandam credor.
-        if (cat === 'despesas') corpo.credor = credorGravado(cat, tipoDoCredor()) && credorEscolhido && credorEscolhido.value ? { tipo: 'colaborador', id: credorEscolhido.value } : null;
+        if (cat === 'despesas' && podeDp()) corpo.credor = credorGravado(cat, tipoDoCredor()) && credorEscolhido && credorEscolhido.value ? { tipo: 'colaborador', id: credorEscolhido.value } : null;
         if (!criando) corpo.atualizadoEmBase = lanc.atualizadoEm;
         if (criando && c.rec.ligada) corpo.recorrencia = { frequencia: c.rec.frequencia, repeticoes: Number(c.rec.repeticoes) || 1, diasSemana: c.rec.frequencia === 'semana' ? c.rec.dias : [] };
         try {
@@ -597,7 +602,8 @@
             msg = r && r.serie ? 'Série criada com ' + r.serie + ' lançamentos' + (r.serieLimitada ? ' (limitada a 12 meses).' : '.') : 'Lançamento salvo.';
           } else await Sync.api('/lancamentos/item/' + lanc.id, { metodo: 'PUT', corpo });
           const usouCampoDeTela = (credorEscolhido && credorEscolhido.value && !credorGravado(cat, tipoDoCredor())) || (fotoA && fotoA.input.files.length) || (fotoB && fotoB.input.files.length) || (anexar && anexar.anexos.length);
-          U.avisar(usouCampoDeTela ? msg + (retirada ? ' O credor ainda não é gravado.' : ' Fornecedor e fotos ainda não são gravados.') : msg);
+          const naoLigou = cat === 'despesas' && tipoDoCredor() === 'colaborador' && !podeDp();
+          U.avisar(usouCampoDeTela ? msg + (retirada ? ' O credor ainda não é gravado.' : naoLigou ? ' O colaborador não foi ligado: só quem tem acesso ao DP liga.' : ' Fornecedor e fotos ainda não são gravados.') : msg);
           window.dispatchEvent(new CustomEvent('cicluz-lancamento-salvo', { detail: { cat } })); // a DES - Despesas Colaboradores relê a lista
           reabrir = querCriarNova && criando;
         } catch (e) {

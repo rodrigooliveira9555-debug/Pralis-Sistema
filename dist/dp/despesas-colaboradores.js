@@ -13,6 +13,9 @@
   const POR_PAGINA = 100;
   const cores = () => ({ cor: U.corOrigem('despesas', '#ef4444'), corTexto: '#a11c1c' });
   const pode = (chave) => Boolean(window.CicluzSessao && window.CicluzSessao.perfil && (window.CicluzSessao.perfil.permissoes || []).includes(chave));
+  // De quem é cada despesa só o DP vê (Marco, 15/12/2026; a mesma regra do servidor, CREDOR_SO_DP).
+  const podeDp = () => Boolean(window.CicluzSessao && window.CicluzSessao.perfil && (window.CicluzSessao.perfil.papel === 'administrador' || pode('pessoas_visualizar') || pode('pessoas_editar')));
+  const SEM_DP = 'Só quem tem acesso ao DP vê as despesas de cada colaborador.';
   const reais = (decimal) => Number(decimal || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const dataBr = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '—');
   const mesHoje = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
@@ -47,7 +50,7 @@
 
   async function carregar() {
     const meu = ++pedido;
-    if (!pessoaId) { estado.resposta = null; estado.erro = ''; estado.carregando = false; desenhar(); return; }
+    if (!pessoaId || !podeDp()) { estado.resposta = null; estado.erro = ''; estado.carregando = false; desenhar(); return; }
     estado.carregando = true; estado.erro = ''; desenhar();
     const q = new URLSearchParams({ credorTipo: 'colaborador', credorId: pessoaId, dataInicio: mes + '-01', dataFim: fimDoMes(mes), pageSize: String(POR_PAGINA) });
     try {
@@ -55,7 +58,7 @@
       if (meu !== pedido) return; estado.resposta = r;
     } catch (e) {
       if (meu !== pedido) return; estado.resposta = null;
-      estado.erro = e && e.status === 403 ? 'Você não tem permissão para ver lançamentos.' : (e && e.message) || 'Não foi possível carregar as despesas.';
+      estado.erro = e && e.codigo === 'CREDOR_SO_DP' ? SEM_DP : e && e.status === 403 ? 'Você não tem permissão para ver lançamentos.' : (e && e.message) || 'Não foi possível carregar as despesas.';
     }
     estado.carregando = false; desenhar();
   }
@@ -112,6 +115,7 @@
 
   function desenhar() {
     if (!tela) return;
+    if (!podeDp()) { tela.body.replaceChildren(U.vazio(SEM_DP, 'Peça ao DP a permissão Ver colaboradores.')); return; }
     const gente = pessoas();
     const nota = U.nota('Hora extra, vale e adiantamento entram como despesa com o colaborador como credor e o valor já calculado. Atestado e advertência ficam em DES - Ocorrências.');
     tela.body.replaceChildren(barra(gente), nota, lista());

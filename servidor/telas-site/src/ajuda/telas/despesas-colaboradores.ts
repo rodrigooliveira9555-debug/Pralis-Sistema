@@ -18,6 +18,7 @@ export const AJUDA: AjudaDaTela = {
     "Atestado, falta e advertência não são despesa: ficam em DES - Ocorrências.",
     "Candidatos e desligados também aparecem na lista, para o exame admissional e a rescisão; cadastro cancelado não recebe despesa.",
     "Em DES - Despesas, o credor Colaborador é gravado; o credor Fornecedor ainda não.",
+    "Só quem tem acesso ao DP vê de quem é cada despesa e liga a despesa a um colaborador; nas listas de Despesas, os outros veem só que ela é de um colaborador.",
   ],
   ligadas: ["cadastro-colaborador", "ocorrencias"],
 };

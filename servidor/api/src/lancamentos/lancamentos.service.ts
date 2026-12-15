@@ -13,6 +13,7 @@ import {
   type PerfilSessao,
   type TipoCredorGravado
 } from "@cicluz/shared";
+import { podeVer as podeVerColaboradores } from "../dp/colaboradores.service.ts";
 import { ErroDominio } from "../erros.ts";
 import {
   apagarFuturasDaSerie,
@@ -67,6 +68,13 @@ async function conferirCadastros(
 
 // Credor (0087): só o Colaborador da Despesa, pelo id do DP; o nome vem do cadastro. undefined = não mexe (edição sem o campo); null = sem
 // credor. Colaborador cancelado não vira credor novo; o que já estava gravado continua editável.
+// Quem é o colaborador de cada despesa (vale, adiantamento, hora extra) só o DP vê e liga (Marco, 15/12/2026): sem a permissão do DP, o
+// credor nem aparece na resposta nem muda (null na edição é ignorado; ligar a alguém volta 403).
+function exigirDpParaCredor(perfil: PerfilSessao) {
+  if (!podeVerColaboradores(perfil)) {
+    throw new ErroDominio("Só quem tem acesso ao DP liga a despesa a um colaborador ou vê de quem ela é.", 403, "CREDOR_SO_DP");
+  }
+}
 type CamposCredor = Pick<NovoLancamento, "credorTipo" | "credorId" | "credorNome">;
 const SEM_CREDOR: CamposCredor = { credorTipo: null, credorId: null, credorNome: null };
 async function conferirCredor(
@@ -76,7 +84,8 @@ async function conferirCredor(
   atual?: { credorTipo: string | null; credorId: string | null }
 ): Promise<CamposCredor | undefined> {
   if (credor === undefined) return atual ? undefined : SEM_CREDOR;
-  if (credor === null) return SEM_CREDOR;
+  if (credor === null) return atual && !podeVerColaboradores(perfil) ? undefined : SEM_CREDOR;
+  exigirDpParaCredor(perfil);
   if (categoria !== "despesas") throw new ErroDominio("Só a Despesa grava o credor Colaborador.", 400, "CREDOR_SO_NA_DESPESA");
   const colaborador = await obterColaboradorCredor(perfil.empresa.id, credor.id);
   const jaEra = atual?.credorTipo === credor.tipo && atual.credorId === credor.id;
@@ -237,7 +246,7 @@ export async function cancelarSerie(perfil: PerfilSessao, recorrenciaId: string)
   return { removidas };
 }
 
-function paraResposta(linha: LinhaLancamento, temItens: boolean): LancamentoResposta {
+function paraResposta(linha: LinhaLancamento, temItens: boolean, verCredor: boolean): LancamentoResposta {
   const categoria = linha.categoria as CategoriaLancamento;
   return {
     id: linha.id,
@@ -262,8 +271,9 @@ function paraResposta(linha: LinhaLancamento, temItens: boolean): LancamentoResp
     numeroDocumentoFiscal: linha.numeroDocumentoFiscal,
     dataDocumentoFiscal: linha.dataDocumentoFiscal,
     credorTipo: linha.credorTipo as TipoCredorGravado | null,
-    credorId: linha.credorId,
-    credorNome: linha.credorNome,
+    // Sem o DP: só se sabe que a despesa é de um colaborador, não de quem.
+    credorId: verCredor ? linha.credorId : null,
+    credorNome: verCredor ? linha.credorNome : null,
     recorrenciaId: linha.recorrenciaId,
     recorrenciaOrdem: linha.recorrenciaOrdem,
     pendenteDiscriminacao: categoria !== "retiradas" && !temItens,
@@ -285,6 +295,8 @@ export async function listar(
   }
 ) {
   exigir(perfil, "visualizar", "Sem permissão para ver lançamentos.");
+  if (filtro.credorId) exigirDpParaCredor(perfil);
+  const verCredor = podeVerColaboradores(perfil);
   const { linhas, totais, idsComItens } = await listarLancamentos(
     {
       empresaId: perfil.empresa.id,
@@ -298,7 +310,7 @@ export async function listar(
     { page: filtro.page, pageSize: filtro.pageSize }
   );
   return {
-    lancamentos: linhas.map((linha) => paraResposta(linha, idsComItens.has(linha.id))),
+    lancamentos: linhas.map((linha) => paraResposta(linha, idsComItens.has(linha.id), verCredor)),
     total: totais?.quantidade ?? 0,
     page: filtro.page,
     pageSize: filtro.pageSize,
@@ -317,7 +329,7 @@ export async function obter(perfil: PerfilSessao, id: string): Promise<Lancament
   const linha = await obterLancamento(perfil.empresa.id, id);
   if (!linha) throw naoEncontrado();
   return {
-    ...paraResposta(linha, linha.itens.length > 0),
+    ...paraResposta(linha, linha.itens.length > 0, podeVerColaboradores(perfil)),
     itens: linha.itens.map((item) => ({
       posicao: item.posicao,
       descricao: item.descricao,

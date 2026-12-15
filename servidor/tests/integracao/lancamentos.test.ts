@@ -300,4 +300,32 @@ describe("lançamentos: credor Colaborador", () => {
     expect((await editar("col-h")).json().code).toBe("CREDOR_DESCONHECIDO");
     expect((await doColaborador(outra.cookie, "col-g")).json().data).toMatchObject({ total: 0 });
   });
+
+  it("sem acesso ao DP: não vê de quem é, não filtra, não liga e a edição não apaga o credor (Marco, 15/12/2026)", async () => {
+    const admin = await empresaPronta();
+    await colaborador(admin.empresaId, "col-i", "Pessoa Fictícia I");
+    const id = (await lancar(admin.cookie, "despesas", { ...base(), credor: { tipo: "colaborador", id: "col-i" } })).json().data.id;
+    // Usuário com Lançamentos e sem DP (como o cargo Caixa).
+    const { pool } = await import("../../api/src/banco/conexao.ts");
+    const u = await criarConta("usuario", admin.empresaNome);
+    await pool.query(`UPDATE perfis_usuarios SET acessos_configurados_em = now() WHERE usuario_id = $1`, [u.usuarioId]);
+    const { rows } = await pool.query<{ id: string }>(`INSERT INTO cargos_acesso (empresa_id, nome) VALUES ($1, 'Só lançamentos') RETURNING id`, [admin.empresaId]);
+    for (const permissao of ["lancamentos_visualizar", "lancamentos_criar", "lancamentos_editar"]) {
+      await pool.query(`INSERT INTO cargos_acesso_permissoes (cargo_id, permissao) VALUES ($1, $2)`, [rows[0]!.id, permissao]);
+    }
+    await pool.query(`INSERT INTO usuarios_cargos_acesso (usuario_id, cargo_id) VALUES ($1, $2)`, [u.usuarioId, rows[0]!.id]);
+    const { cookie } = await entrar(app, u.email, u.senha);
+    const detalhe = (await app.inject({ method: "GET", url: `/api/lancamentos/item/${id}`, headers: comSessao(cookie) })).json().data;
+    expect(detalhe).toMatchObject({ credorTipo: "colaborador", credorId: null, credorNome: null });
+    const lista = (await app.inject({ method: "GET", url: "/api/lancamentos/despesas", headers: comSessao(cookie) })).json().data;
+    expect(lista.lancamentos[0]).toMatchObject({ credorId: null, credorNome: null });
+    expect((await doColaborador(cookie, "col-i")).json().code).toBe("CREDOR_SO_DP");
+    expect((await lancar(cookie, "despesas", { ...base(), credor: { tipo: "colaborador", id: "col-i" } })).json().code).toBe("CREDOR_SO_DP");
+    const editar = (credor: unknown) =>
+      app.inject({ method: "PUT", url: `/api/lancamentos/item/${id}`, headers: comSessao(cookie), payload: { ...base(), observacao: "Vale", credor } });
+    expect((await editar(null)).statusCode).toBe(200);
+    const visto = (await app.inject({ method: "GET", url: `/api/lancamentos/item/${id}`, headers: comSessao(admin.cookie) })).json().data;
+    expect(visto).toMatchObject({ observacao: "Vale", credorId: "col-i", credorNome: "Pessoa Fictícia I" });
+    expect((await editar({ tipo: "colaborador", id: "col-i" })).json().code).toBe("CREDOR_SO_DP");
+  });
 });
