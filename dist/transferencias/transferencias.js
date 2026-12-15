@@ -293,6 +293,23 @@
       campo.addEventListener('input', () => { guarda.numero = campo.value; pintar(); });
       l.pintar = pintar; l.campo = campo; pintar(); return l;
     },
+    /* Linha de lista com "Adicionar" (Rodrigo, 15/12/2026), no desenho do Anexar + Foto: o ícone, o nome ("Retornos", "Lacres") e, na ponta direita da
+       MESMA linha, o botão "Adicionar …" do tamanho do rodapé. Havendo itens, o nome vira a contagem ("3 retornos") e tocar nele abre e recolhe a lista. */
+    linhaAdicionar(rotulo, textoBotao, aoAdicionar, aoAlternar) {
+      const l = el('div', 'compras-campo lancamento-anexar-linha lancamento-lista-linha');
+      const nome = el('span', 'compras-rotulo', rotulo);
+      const b = el('button', 'btn acao-com-circulo lancamento-foto lancamento-adicionar'); b.type = 'button'; b.append(el('span', null, textoBotao));
+      b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'); b.onclick = aoAdicionar;
+      const botoes = el('div', 'lancamento-anexar-botoes'); botoes.append(b); l.append(nome, botoes); U.iconarLinhas(l);
+      let tem = false; const alternar = () => { if (tem) aoAlternar(); };
+      nome.addEventListener('click', alternar); nome.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternar(); } });
+      l.contar = (n, aberto, singular, plural) => {
+        tem = n > 0; nome.textContent = tem ? n + ' ' + (n === 1 ? singular : plural) : rotulo;
+        if (tem) { nome.setAttribute('role', 'button'); nome.tabIndex = 0; nome.setAttribute('aria-expanded', String(aberto)); } else { nome.removeAttribute('role'); nome.removeAttribute('tabindex'); nome.removeAttribute('aria-expanded'); }
+        l.classList.toggle('tem-itens', tem); l.classList.toggle('aberto', tem && aberto);
+      };
+      l.botao = b; return l;
+    },
     // Hora no mesmo desenho da data (Rodrigo, 15/12/2026): tocar em qualquer parte da linha abre a roleta embaixo, dentro do bloco, e a linha sobe a 1/5.
     hora: (rotulo, valor = '') => { const h = U.campoHora({ rotulo, valor }); h.no = padrao.linha(rotulo, h.caixa, h.painel); h.no.classList.add('compras-aniv'); return h; },
     chave: (titulo, ligada, textos, aoMudar, dica = '') => U.quadroSituacao(titulo, ligada, { textos, aoMudar, dica }),
@@ -640,19 +657,17 @@
         const lacreNumero = lacreNormal.campo;
 
         /* Transferência de retorno (Rodrigo, 14/12/2026): UM bloco só. Em cima, a chave "Retornos novos" (como nasce o próximo); embaixo, dois
-           botões: "Adicionar retorno" e, havendo retornos, o contador ("3 retornos"), que abre e recolhe a lista. Cada retorno é UMA linha do
+           a linha "Retornos" com o Adicionar na ponta (padrao.linhaAdicionar); havendo retornos, o nome vira "3 retornos" e abre e recolhe a lista. Cada retorno é UMA linha do
            bloco: nome, número do lacre (quando tem), a chave C/lacre · S/lacre e a lixeira. Tocar fora do bloco recolhe a lista. Sem limite. */
         const quadroRetornos = padrao.quadro('Transferência de retorno', padrao.chave('Retornos novos', false, ['C/lacre', 'S/lacre'], (v) => { estado.padraoLacre = v; }, 'Como nasce cada retorno que for adicionado; depois dá para mudar em cada um.'));
-        const pilula = (texto, desenho, acao) => { const b = el('button', 'btn acao-com-circulo acao-do-quadro'); b.type = 'button'; b.append(el('span', null, texto)); b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true">' + desenho + '</svg>'); b.onclick = acao; return b; };
         let retornosAbertos = false;
-        const botaoQtd = pilula('', '<path d="m5 9 7 7 7-7"/>', () => { retornosAbertos = !retornosAbertos; desenharRetornos(); }); botaoQtd.classList.add('lancamento-retornos-qtd');
-        const botaoMais = pilula('Adicionar retorno', '<path d="M12 5v14M5 12h14"/>', () => { estado.retornos.push({ com: estado.padraoLacre, numero: '' }); retornosAbertos = true; desenharRetornos(estado.padraoLacre ? estado.retornos.length - 1 : undefined); });
-        const linhaBotoesRet = el('div', 'compras-campo lancamento-item-acoes'); const caixaBotoesRet = el('div', 'lancamento-anexar-botoes'); caixaBotoesRet.append(botaoMais, botaoQtd); linhaBotoesRet.append(caixaBotoesRet);
-        quadroRetornos.append(linhaBotoesRet);
+        const linhaRetornos = padrao.linhaAdicionar('Retornos', 'Adicionar', () => { estado.retornos.push({ com: estado.padraoLacre, numero: '' }); retornosAbertos = true; desenharRetornos(estado.padraoLacre ? estado.retornos.length - 1 : undefined); }, () => { retornosAbertos = !retornosAbertos; desenharRetornos(); });
+        linhaRetornos.botao.setAttribute('aria-label', 'Adicionar retorno');
+        quadroRetornos.append(linhaRetornos);
         document.addEventListener('click', (e) => { if (!retornosAbertos || !quadroRetornos.isConnected || quadroRetornos.contains(e.target) || !e.target.isConnected) return; retornosAbertos = false; desenharRetornos(); });
         function desenharRetornos(focar) {
           const n = estado.retornos.length; if (!n) retornosAbertos = false;
-          botaoQtd.hidden = !n; botaoQtd.firstChild.textContent = n + (n === 1 ? ' retorno' : ' retornos'); botaoQtd.setAttribute('aria-expanded', String(retornosAbertos)); botaoQtd.classList.toggle('aberto', retornosAbertos);
+          linhaRetornos.contar(n, retornosAbertos, 'retorno', 'retornos');
           quadroRetornos.querySelectorAll('.lancamento-retorno').forEach((x) => x.remove());
           let foco = null;
           if (retornosAbertos) estado.retornos.forEach((r, k) => {

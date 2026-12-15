@@ -108,26 +108,27 @@
         let multiplo = false;
         const linhaMultiplo = P.chave('Múltiplos CNT Destinos (+)', false, ['Sim', 'Não'], (v) => { multiplo = v; pintarTransf(); });
         const lacre = P.lacre('Lacre', { com: false, numero: '' }, (v) => { lacre.pintar(); if (v) lacre.campo.focus(); });
-        const extras = [];
-        const botaoLacre = el('button', 'btn acao-com-circulo acao-do-quadro'); botaoLacre.type = 'button'; botaoLacre.append(el('span', null, 'Adicionar lacre'));
-        botaoLacre.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>');
-        botaoLacre.onclick = () => { extras.push({ com: true, numero: '' }); pintarTransf(extras.length - 1); };
-        const linhaBotao = el('div', 'compras-campo lancamento-item-acoes'); const caixaBotao = el('div', 'lancamento-anexar-botoes'); caixaBotao.append(botaoLacre); linhaBotao.append(caixaBotao);
+        // Lacres seguintes no desenho dos retornos da Transferência: "Lacres novos" (como nasce cada um) e a linha "Lacres" com o Adicionar na ponta.
+        const extras = []; let lacresNovos = true; let lacresAbertos = true;
+        const linhaNovos = P.chave('Lacres novos', true, ['C/lacre', 'S/lacre'], (v) => { lacresNovos = v; }, 'Como nasce cada lacre que for adicionado; depois dá para mudar em cada um.');
+        const linhaBotao = P.linhaAdicionar('Lacres', 'Adicionar', () => { extras.push({ com: lacresNovos, numero: '' }); lacresAbertos = true; pintarTransf(lacresNovos ? extras.length - 1 : undefined); }, () => { lacresAbertos = !lacresAbertos; pintarTransf(); });
+        linhaBotao.botao.setAttribute('aria-label', 'Adicionar lacre');
         const ufT = seletor(C().UFS || [['MG', 'MG - Minas Gerais'], ['SP', 'SP - São Paulo']], '', 'Selecione');
         const forma = seletor([['dinheiro', 'Dinheiro'], ['pix', 'Pix'], ['cartao', 'Cartão'], ['boleto', 'Boleto']], '', 'Selecione');
         const linhaForma = P.campo('Forma de pagamento', forma); const linhaUf = P.campo('UF', ufT);
         const qEscolhas = P.quadro('Transferências');
         function pintarTransf(focar) {
-          const linhasLacre = extras.map((g, k) => {
+          linhaBotao.contar(extras.length, lacresAbertos, 'lacre', 'lacres');
+          const linhasLacre = !lacresAbertos ? [] : extras.map((g, k) => {
             const nome = 'Lacre ' + (k + 2);
             const l = P.lacre(nome, g, (v) => { l.pintar(); if (v) l.campo.focus(); }); l.classList.add('lancamento-retorno');
             const lixo = el('button', 'shortcut-circle compras-redondo perigo lancamento-retorno-excluir'); lixo.type = 'button'; lixo.title = 'Excluir ' + nome.toLowerCase(); lixo.setAttribute('aria-label', 'Excluir ' + nome.toLowerCase()); lixo.innerHTML = U.svg(X.pecas.ICONE.lixeira);
             lixo.onclick = () => { extras.splice(k, 1); pintarTransf(); };
             l.querySelector('.account-status-row').after(lixo);
-            if (focar === k) queueMicrotask(() => l.campo.focus());
+            if (focar === k && g.com) queueMicrotask(() => l.campo.focus());
             return l;
           });
-          P.repor(qEscolhas, origem, multiplo ? destinos : destino, linhaMultiplo, lacre, ...linhasLacre, linhaBotao, linhaForma, linhaUf);
+          P.repor(qEscolhas, origem, multiplo ? destinos : destino, linhaMultiplo, lacre, linhaNovos, linhaBotao, ...linhasLacre, linhaForma, linhaUf);
           U.iconarLinhas(qEscolhas); repintar();
         }
         pintarTransf();
