@@ -40,9 +40,16 @@ const produto = (nome, extra) => pedir('POST', '/produtos', { nome, descricao: n
 await produto('Massa de pizza teste', { tipo: 'transformacao', grupoId: 'g11', setorResponsavelId: 's-cozinha' });
 await produto('Farinha teste');
 await produto('Agua teste');
+await produto('Fermento teste');
 const todos = (await pedir('GET', '/produtos/resumo')).produtos;
 const idDe = (nome) => todos.find((x) => x.descricao === nome.toUpperCase()).id;
-const P = { pizza: idDe('Massa de pizza teste'), farinha: idDe('Farinha teste'), agua: idDe('Agua teste') };
+const P = { pizza: idDe('Massa de pizza teste'), farinha: idDe('Farinha teste'), agua: idDe('Agua teste'), fermento: idDe('Fermento teste') };
+// P-97, entrega 1: a ficha usa o nome comum. Fermento e água têm nome comum (sem item da TACO: o nome digitado); a farinha fica só com a marca
+// (a ficha antiga a usa assim), para o 5b ligar pela ficha discriminada.
+const ING = {
+  fermento: (await pedir('POST', '/producao/ingredientes', { nome: 'Fermento de teste', tacoCodigo: null, ativo: true, produtoIds: [P.fermento], produtoPrincipalId: P.fermento })).id,
+  agua: (await pedir('POST', '/producao/ingredientes', { nome: 'Agua da rede de teste', tacoCodigo: null, ativo: true, produtoIds: [P.agua], produtoPrincipalId: P.agua })).id,
+};
 ok(todos.find((x) => x.id === P.pizza).origem === 'fabricado', 'A massa de pizza nasceu fabricada (base) no cadastro de produtos');
 // Patrimônio: a masseira faz "Misturar" (catálogo do Bloco A) e tem o ciclo de 5 a 25 kg em 12 min; o forno não mistura.
 const bem = (id, extra) => pedir('POST', '/patrimonio/bens', { id, numero: null, nome: id, categoria: 'MAC', situacao: 'ativo', localId: null, processoIds: [], utensilioIds: [], dados: {}, ...extra });
@@ -81,22 +88,26 @@ ok(['1. Produto', '2. Estoque', '3. Estrutura', '4. Etapas', '5. Rendimento', '6
 ok((await p.locator('[aria-label="2. Estoque"]').innerText()).includes('Falta o Como se pede') && await p.getByRole('link', { name: 'Preencher o Como se pede' }).count() === 1, 'O passo 2 (estoque) mostra a resposta do cadastro e leva até lá');
 await campo('Nome da ficha').fill('Com kit');
 await p.getByRole('button', { name: 'Adicionar à estrutura' }).click();
-await campo('Item (insumo comprado ou produto base)').first().selectOption(P.farinha);
+await campo('Item (nome comum do insumo ou produto base)').first().selectOption('ing:' + ING.fermento);
 await campo('Quantidade').first().fill('1,2');
+const dicaMarca = await p.locator('[aria-label="Linha 1 da estrutura"]').innerText();
+ok(dicaMarca.includes('Marca: FERMENTO TESTE'), 'A linha entra pelo nome comum e mostra a marca que vale e de onde vem o custo (P-97)');
+const opcoesItem = await campo('Item (nome comum do insumo ou produto base)').first().locator('option').allTextContents();
+ok(opcoesItem.includes('Fermento de teste') && !opcoesItem.some((t) => t.includes('FERMENTO TESTE')) && !opcoesItem.some((t) => t.includes('FARINHA TESTE')), 'O insumo comprado aparece pelo nome comum, não pela marca');
 await p.getByRole('button', { name: 'Adicionar à estrutura' }).click();
-await campo('Item (insumo comprado ou produto base)').nth(1).selectOption(P.agua);
+await campo('Item (nome comum do insumo ou produto base)').nth(1).selectOption('ing:' + ING.agua);
 await campo('Quantidade').nth(1).fill('0,6');
 await campo('Unidade').nth(1).selectOption('LT');
 ok(await p.getByRole('heading', { name: /Pré-pesagem \(automática\)/ }).count() === 1, 'A pré-pesagem aparece sozinha quando a estrutura tem insumo comprado');
-const opcoesMassa = async () => { await campo('Linha 1: componente').selectOption('comp-massa'); const o = await campo('Item (insumo comprado ou produto base)').first().locator('option').allTextContents(); await campo('Linha 1: componente').selectOption('comp-ingrediente'); return o; };
-ok((await opcoesMassa()).every((t) => !t.includes('FARINHA TESTE')), 'Massa só oferece produto base (a farinha comprada não aparece)');
-await campo('Item (insumo comprado ou produto base)').first().selectOption(P.farinha);
+const opcoesMassa = async () => { await campo('Linha 1: componente').selectOption('comp-massa'); const o = await campo('Item (nome comum do insumo ou produto base)').first().locator('option').allTextContents(); await campo('Linha 1: componente').selectOption('comp-ingrediente'); return o; };
+ok((await opcoesMassa()).every((t) => !t.includes('Fermento de teste')), 'Massa só oferece produto base (o fermento comprado não aparece)');
+await campo('Item (nome comum do insumo ou produto base)').first().selectOption('ing:' + ING.fermento);
 await p.getByRole('button', { name: 'Adicionar etapa' }).click();
 const etapa = p.locator('[aria-label^="Etapa 2"]');
 await etapa.getByLabel('Processo', { exact: true }).selectOption('proc-misturar');
 const equipamentos = await etapa.getByRole('group', { name: 'Equipamentos (os que fazem o processo, no Patrimônio)' }).innerText();
 ok(equipamentos.includes('MASSEIRA 25 KG') && !equipamentos.includes('FORNO TURBO'), 'O processo filtra os equipamentos (só a masseira mistura)');
-await etapa.getByRole('group', { name: 'Ingredientes desta etapa' }).getByLabel(/FARINHA TESTE/).check();
+await etapa.getByRole('group', { name: 'Ingredientes desta etapa' }).getByLabel(/Fermento de teste/).check();
 await etapa.getByRole('group', { name: 'Equipamentos (os que fazem o processo, no Patrimônio)' }).getByLabel(/MASSEIRA 25 KG/).check();
 // O preenchimento pelo ciclo acontece depois do clique (a tela redesenha): espera o valor chegar, até 3 s.
 const valorQuando = async (campoAlvo, esperado) => { for (let i = 0; i < 30 && (await campoAlvo.inputValue()) !== esperado; i++) await p.waitForTimeout(100); return campoAlvo.inputValue(); };
@@ -123,6 +134,7 @@ await lista().locator('.item', { hasText: 'Com kit' }).waitFor({ timeout: 30000 
 const nova = (await doServidor()).find((f) => f.nome === 'Com kit');
 ok(nova && nova.etapas.map((e) => e.automatica || e.processoId).join(',') === 'pre_pesagem,proc-misturar' && nova.etapas[1].minutosPresos === 4 && nova.etapas[1].capacidadeMax === 25 && nova.etapas[1].apoio[0].tempoMin === 5 && nova.rende === 10 && nova.pesoFinalKg === 1.6 && !nova.padrao,
   'Salva no servidor: pré-pesagem + misturar, parcial com 4 min presos, capacidade 25, apoio de 5 min, rende 10, não é a padrão');
+ok(nova.estrutura.map((x) => [x.ingredienteId, x.produtoId]).join('|') === [[ING.fermento, P.fermento], [ING.agua, P.agua]].join('|'), 'A linha grava o nome comum e a marca de referência (P-97)');
 
 /* ---------- 3) Regra do servidor na tela: sem ingrediente não salva ---------- */
 await lista().getByRole('button', { name: 'Abrir a ficha técnica Com kit' }).click();
@@ -168,17 +180,31 @@ ok(await site.evaluate(() => !document.getElementById('producao-fichas')), 'A te
 await site.close();
 
 /* ---------- 5b) A ficha discriminada na página da Ficha, com a ligação à TACO (13/12/2026) ---------- */
-await pedir('POST', '/producao/ingredientes', { nome: 'Farinha de trigo', tacoCodigo: 35, ativo: true, produtoIds: [], produtoPrincipalId: null });
+{
+  // A ficha padrão ganha uma linha como as de antes da 0083: só com a marca (farinha sem nome comum).
+  const padrao = (await doServidor()).find((x) => x.padrao);
+  const { id: _id, ...resto } = padrao;
+  await pedir('PUT', '/producao/fichas-tecnicas/' + encodeURIComponent(padrao.id), { ...resto, estrutura: [...padrao.estrutura, { id: 'x-farinha-antiga', componenteId: 'comp-ingrediente', produtoId: P.farinha, quantidade: 0.5, unidade: 'KG' }] });
+}
+const criadoFarinha = await pedir('POST', '/producao/ingredientes', { nome: 'Farinha de trigo', tacoCodigo: 35, ativo: true, produtoIds: [], produtoPrincipalId: null });
+ok(criadoFarinha.nome === 'Farinha, de trigo', 'Com o item da TACO, o nome comum é o da TACO (P-97): ' + criadoFarinha.nome);
 await p.goto(api.url + '/novo/fichas/' + encodeURIComponent(P.pizza), { waitUntil: 'load' });
 const tabelaFicha = p.locator('details.ficha-discriminada[open] table.tabela').first();
 await tabelaFicha.waitFor({ timeout: 30000 });
 const textoTabela = await tabelaFicha.innerText();
 ok(/Farinha teste/i.test(textoTabela) && /Quant\./.test(textoTabela) && /% custo/.test(textoTabela) && /Tabela TACO/.test(textoTabela), 'A ficha padrão aparece discriminada: ingrediente, quantidade, unidade, % do custo, valor e TACO');
 ok(await p.locator('details.ficha-discriminada[open] ol.ficha-etapas li').count() >= 1, 'A ficha discriminada lista as etapas na ordem');
-await p.getByRole('combobox', { name: /Ligar Farinha teste ao ingrediente da TACO/i }).first().selectOption({ label: 'Farinha de trigo (TACO 35)' });
-await p.locator('details.ficha-discriminada[open] table.tabela td', { hasText: /^Farinha de trigo \(TACO 35\)$/ }).first().waitFor({ timeout: 15000 });
-const ingFarinha = (await pedir('GET', '/producao/ingredientes')).ingredientes.find((i) => i.nome === 'Farinha de trigo');
+await p.getByRole('combobox', { name: /Ligar Farinha teste ao ingrediente da TACO/i }).first().selectOption({ label: 'Farinha, de trigo (TACO 35)' });
+await p.locator('details.ficha-discriminada[open] table.tabela td', { hasText: /^Farinha, de trigo \(TACO 35\)$/ }).first().waitFor({ timeout: 15000 });
+const ingFarinha = (await pedir('GET', '/producao/ingredientes')).ingredientes.find((i) => i.nome === 'Farinha, de trigo');
 ok(ingFarinha.produtoIds.includes(P.farinha), 'Ligar na ficha grava a mesma ligação do MER - Ingredientes (produto → ingrediente da TACO)');
+const linhaFarinha = (await pedir('GET', '/producao/fichas-tecnicas')).fichas.find((x) => x.produtoId === P.pizza && x.padrao).estrutura.find((x) => x.produtoId === P.farinha);
+ok(linhaFarinha.ingredienteId === ingFarinha.id, 'A linha que estava só com a marca passa ao nome comum quando a marca é ligada (P-97)');
+await p.reload({ waitUntil: 'load' });
+const celulaFarinha = p.locator('details.ficha-discriminada[open] table.tabela tbody tr td:first-child', { hasText: 'Farinha, de trigo' }).first();
+await celulaFarinha.locator('.linha-marca').waitFor({ timeout: 30000 });
+const comNomeComum = await celulaFarinha.innerText();
+ok(comNomeComum.includes('Farinha, de trigo') && comNomeComum.includes('FARINHA TESTE'), 'A ficha discriminada mostra o nome comum e, embaixo, a marca: ' + comNomeComum.replace(/\s+/g, ' '));
 for (const largura of [320, 390]) {
   await p.setViewportSize({ width: largura, height: 800 });
   const sobra = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

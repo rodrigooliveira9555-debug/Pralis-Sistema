@@ -165,16 +165,10 @@ export function validarIngrediente(
   if (!nome) return "Informe o nome do ingrediente.";
   if (nome.length > 80)
     return "O nome do ingrediente deve ter no máximo 80 caracteres.";
-  if (
-    (lista || []).some(
-      (x) => x.id !== ing.id && semAcento(x.nome) === semAcento(nome),
-    )
-  )
-    return "Já existe um ingrediente com este nome.";
   const cod = ing.tacoCodigo;
   if (cod !== null && cod !== undefined && cod !== "" && !porCodigo(itens, cod))
     return "O código " + String(cod) + " não existe na Tabela TACO em uso.";
-  // Um item da TACO = um nome comum (entre os ativos; o banco confere também, 0083).
+  // Um item da TACO = um nome comum (entre os ativos; o banco confere também, 0083). Vem antes do nome repetido: com a TACO, o nome é o dela.
   if (cod !== null && cod !== undefined && cod !== "" && ing.ativo !== false) {
     const outro = (lista || []).find(
       (x) => x.id !== ing.id && x.ativo !== false && Number(x.tacoCodigo) === Number(cod),
@@ -182,6 +176,12 @@ export function validarIngrediente(
     if (outro)
       return `Este item da TACO já é o nome comum "${String(outro.nome)}": ligue as marcas a ele.`;
   }
+  if (
+    (lista || []).some(
+      (x) => x.id !== ing.id && semAcento(x.nome) === semAcento(nome),
+    )
+  )
+    return "Já existe um ingrediente com este nome.";
   return "";
 }
 

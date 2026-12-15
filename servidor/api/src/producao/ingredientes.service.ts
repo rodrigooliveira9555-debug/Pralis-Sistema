@@ -122,6 +122,9 @@ async function renomearPelaTaco(tx: TransacaoBanco, empresaId: string, itens: Re
 /** O acerto único dos nomes (na primeira leitura depois da 0083); a marca fica em producao_copias_documento. */
 export async function acertarNomesPelaTaco(empresaId: string): Promise<void> {
   if (await copiaFeita(empresaId, PARTE_NOMES)) return;
+  // Antes, a cópia dos ingredientes do documento antigo: o acerto não pode passar na frente dela (senão os copiados depois ficariam com o
+  // nome digitado).
+  await trazerDoDocumento(empresaId);
   const itens = Taco.itensDe(await tabelaEmUso(empresaId));
   await banco.transaction(async (tx) => {
     if (!(await marcarCopia(tx, empresaId, PARTE_NOMES, 0))) return;
