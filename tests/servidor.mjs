@@ -42,8 +42,12 @@ export function iniciar(porta = 0) {
       res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
       return res.end(fs.readFileSync(arquivoDemo));
     }
+    // O pedido extra da demonstração: sem servidor, o mesmo planejamento do servidor no navegador (tests/ajuda-pedidos-producao.mjs).
+    if (p === '/demo-pedidos.js') {
+      return import('./ajuda-pedidos-producao.mjs').then((m) => m.scriptDosPedidos()).then((js) => { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(js); });
+    }
     if ((p === '/' || p === '/index.html') && /[?&]demo=producao\b/.test(req.url)) {
-      const html = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8').replace('</body>', '<script src="/demo-producao.js"></script></body>');
+      const html = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8').replace('</body>', '<script src="/demo-pedidos.js"></script><script src="/demo-producao.js"></script></body>');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       return res.end(html);
     }

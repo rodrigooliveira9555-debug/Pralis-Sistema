@@ -278,7 +278,7 @@ export function andarMes(ym: string, n: number) {
   return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0");
 }
 const dois = (n: number) => String(n).padStart(2, "0");
-/** Agora na hora local da loja, no formato do servidor (como dist/dp/ocorrencias-atestado.js). */
+/** Agora na hora local da loja, no formato do servidor (como telas/ocorrencias/falta.ts). */
 export function agoraLocal(d = new Date()) {
   return (
     d.getFullYear() +

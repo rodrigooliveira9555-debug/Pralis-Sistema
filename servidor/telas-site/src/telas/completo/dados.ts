@@ -5,7 +5,8 @@ import { DEPENDENTE, ENDERECO, IDENTIFICACAO, MARCAS, ORIGEM, type DefCampo } fr
 // que achava o campo pelo rótulo. Nada do Completo fica guardado no aparelho: só a tela tem os dados até gravar.
 
 export type Valores = Record<string, string>;
-export type Dependente = Valores & Partial<Record<(typeof MARCAS)[number][0], boolean>>;
+/** Os campos do dependente (texto) e as marcas de "Informado para" (sim ou não). */
+export type Dependente = Record<string, string | boolean | undefined>;
 export type DadosDoCompleto = {
   pessoais: Valores;
   endereco: Valores;

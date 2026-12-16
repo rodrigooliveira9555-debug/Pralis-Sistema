@@ -26,8 +26,15 @@ Segunda tela do DP no molde dos Exames (React, `servidor/telas-site/src/telas/oc
   de botões em cada linha. Busca à vista; Tipo e Situação em "Filtrar por tipo e situação".
 - **Lançamento em 5 etapas com o anel** (o mesmo `GuiaEmEtapas` dos Exames, `componentes/GuiaEmEtapas.tsx`): Quem e o quê · Categoria e dias ·
   Motivo e documentos · Situação e aviso · Revisar e salvar. As mensagens e a ordem das regras não mudaram (`errosPorEtapa`); o "Avançar" para
-  na etapa com erro. Os quadros que ainda são do site — categoria e escada (`occurrence-matrix.js`), aviso da falta (`dp/ocorrencias-aviso.js`) e
-  atestado (`dp/ocorrencias-atestado.js`) — entram nas etapas como linhas do quadro (`QuadroDoSite`, `Encaixe.tsx`); vão para React na PR seguinte.
+  na etapa com erro.
+- **Categoria, aviso da falta e atestado em React (mesmo dia, PR seguinte):** a Categoria (Categoria · Subcategoria · Documento associado ·
+  Apoio à decisão) é um quadro do padrão (`Categoria.tsx`); o **Histórico de ocorrências** da pessoa na categoria virou quadro próprio no fim
+  da etapa 2, com o período e **linhas** (data · tipo, categoria · subcategoria · status, pílula "Conta"/"Não conta") no lugar da tabela. O
+  **Aviso da falta** e o **Atestado** (`Falta.tsx`) são quadros da etapa 4, só na falta, com os mesmos nomes de campo; o WhatsApp da empresa
+  (`zap.ts`) é um botão só por ato, como antes. A **prévia do documento** abre pelo botão "Visualizar documento" da revisão. Apagados:
+  `dist/dp/ocorrencias-aviso.js`, `dist/dp/ocorrencias-atestado.js`, `dist/dp/whatsapp-canal.js` e `dist/dp/ocorrencias-aviso-regras.js` (as
+  regras vêm direto de `shared/src/dp/ocorrencias-aviso.ts`). `dist/occurrence-matrix.js` ficou só com a lista de categorias do DP, que
+  DES - Tipos de Ocorrência e as Avaliações usam. Só o áudio (`dist/audio-nota.js`, peça comum) ainda entra como nó do site.
 - **Peças comuns novas** (tiradas do piloto, para as próximas telas): `GuiaEmEtapas`, `Abas`/`PainelDaAba`, `Etapas.tsx` (`Quadro`, `Nota`,
   `Data`, `mostrar`) e `site/etapas.ts` (`errosDaEtapa`, `primeiraEtapaComErro`, `podeIrPara`).
 - **Conferido:** 390, 768, 1024 e 1440, claro e escuro, sem rolagem lateral (`node tests/ocorrencias-telas.mjs [pasta]` e

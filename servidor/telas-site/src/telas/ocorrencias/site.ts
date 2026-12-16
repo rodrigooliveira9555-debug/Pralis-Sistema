@@ -1,10 +1,9 @@
 import type { EstadoDoServidor, Envio, Ocorrencia, Resposta } from "./tipos.ts";
 
-// As peças do site em JavaScript que DES - Ocorrências usa (como a tela antiga, dist/occurrences.js): a API (dist/dp/ocorrencias-api.js),
-// o catálogo de Tipos (dist/occurrence-catalog.js), a matriz de categorias com o histórico, o áudio e a prévia do documento
-// (dist/occurrence-matrix.js), o aviso de falta e o atestado (dist/dp/ocorrencias-aviso.js e -atestado.js), a leitura do documento
-// (dist/occurrence-reader.js) e as ferramentas (câmera e impressão, dist/occurrence-tools.js). Elas desenham os próprios campos: a
-// tela React os põe no lugar (Encaixe.tsx). Passá-las a React é a entrega seguinte.
+// As peças do site em JavaScript que DES - Ocorrências ainda usa: a API (dist/dp/ocorrencias-api.js), o catálogo de Tipos
+// (dist/occurrence-catalog.js), a lista de categorias do DP (dist/occurrence-matrix.js, que DES - Tipos de Ocorrência e as Avaliações
+// também leem), o áudio (dist/audio-nota.js, peça comum), a leitura do documento (dist/occurrence-reader.js) e as ferramentas (câmera e
+// impressão, dist/occurrence-tools.js). A categoria, o aviso da falta, o atestado e o WhatsApp são React desde 16/12/2026.
 
 export type LinhaDoCatalogo = {
   id: string;
@@ -15,42 +14,15 @@ export type LinhaDoCatalogo = {
   subcategory: string;
   active: boolean;
   nivel: string | null;
-  config?: { needsDP?: boolean; needsLegal?: boolean };
+  docCatId?: string;
+  config?: { needsDP?: boolean; needsLegal?: boolean; guidance?: string; severity?: string };
 };
-export type Sub = { id: string; name: string; needsDP?: boolean; needsLegal?: boolean; row: LinhaDoCatalogo };
-export type Matriz = {
-  nodes: HTMLElement[];
-  audioBox: HTMLElement;
-  previewBtn: HTMLElement;
-  fillRow(rowId: string, cid: string, sid: string): void;
-  row(): LinhaDoCatalogo | null;
-  refresh(): void;
-  docText(): string;
-  paintHistory(): void;
-  value(): { matrixCatId: string; matrixSubId: string; matrixLabel: string; rowId: string };
-  saveAudio(): Promise<{ error?: string; meta?: { id: string; seconds: number } } | null>;
-  hasAudio(): boolean;
-  clearAudio(): void;
-  sub(): Sub | null;
-};
-/** Campos do aviso de falta ou do atestado (o mesmo jeito de usar nas duas peças). */
-export type PecaDaFalta = {
-  nodes: HTMLElement[];
-  valor(): Record<string, unknown> | null;
-  erros(): string[];
-  pintar(): void;
-  preencher(a: unknown): void;
+/** A observação por áudio (dist/audio-nota.js): o nó pronto, guardado só neste aparelho. */
+export type AudioNota = {
+  no: HTMLElement;
+  temNovo(): boolean;
+  guardar(): Promise<{ error?: string; meta?: { id: string; seconds: number } } | null>;
   limpar(): void;
-};
-type Botao = (texto: string, fazer: () => void, classe?: string) => HTMLButtonElement;
-type OpcoesDaPeca = {
-  id(): string;
-  tipo(): string;
-  data(): string;
-  pessoa(): string;
-  comunicado?(): string;
-  button: Botao;
-  aoMudar(): void;
 };
 export type EstadoDoCatalogo = {
   escala: Record<
@@ -60,6 +32,8 @@ export type EstadoDoCatalogo = {
   periodos: Record<string, number>;
   hoje: string;
   imediatidadeDias: number;
+  avisoFaltaMin?: number;
+  atestadoPrazoH?: number;
 };
 export type Leitura = { text: string; method: string };
 export type Achado = Partial<Record<"clinic" | "cid" | "doctor" | "crm" | "date" | "days", string | number>>;
@@ -85,36 +59,19 @@ type DoSite = {
     catText(c: LinhaDoCatalogo): string;
     docInfo(c: LinhaDoCatalogo): { name: string; url?: string; note?: string } | null;
     estado(): EstadoDoCatalogo | null;
+    grupoText(c: LinhaDoCatalogo): string;
+    nivelText(c: LinhaDoCatalogo): string;
   };
   CicluzMatrix?: {
-    create(ctx: {
-      collab(): string;
-      date(): string;
-      type(): string;
-      days(): number;
-      reason(): string;
-      note(): string;
-      records(): Ocorrencia[];
-      editingId(): string | null;
-      modelName(): string;
-      onRow(row: LinhaDoCatalogo | null): void;
-    }): Matriz;
+    catById(id: string): { id: string; name: string; subs: { id: string; name: string }[] } | null;
     FLOW: [string, string][];
-    playAudio(meta: unknown): Promise<string | null>;
   };
-  CicluzOcorrenciasAvisoTela?: {
-    criar(o: OpcoesDaPeca): PecaDaFalta;
-    rotuloComunicado(r: Ocorrencia): string;
-    linhasDetalhe(r: Ocorrencia): [string, string][];
-    cabeMedida(r: Ocorrencia, lista: Ocorrencia[]): boolean;
+  CicluzAudioNota?: {
+    criar(o: { rotulo: string; classe: string; aoSalvar: string }): AudioNota;
+    ouvir(meta: unknown): Promise<string | null>;
   };
-  CicluzOcorrenciasAtestadoTela?: {
-    criar(o: OpcoesDaPeca): PecaDaFalta;
-    rotulo(r: Ocorrencia): string;
-    linhasDetalhe(r: Ocorrencia): [string, string][];
-    podeLembrar(r: Ocorrencia): boolean;
-    lembrete(r: Ocorrencia, button: Botao): HTMLElement[];
-  };
+  CicluzGP?: { companyName?(): string };
+  CicluzPeople?: { byId?(id: string): { name?: string; jobName?: string } | undefined };
   CicluzOccurrenceReader?: {
     read(f: File, progresso: (p: number) => void): Promise<Leitura>;
     extract(texto: string): Achado;
@@ -127,6 +84,5 @@ type DoSite = {
   CicluzAvaliacoes?: {
     relatedToOccurrence?(r: Ocorrencia): { date: string; mode: string; pct: number | null; bad: string[] }[];
   };
-  CicluzUniformUI?: { button: Botao };
 };
 export const doSite = () => window as unknown as DoSite;
