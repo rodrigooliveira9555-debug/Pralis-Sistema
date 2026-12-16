@@ -15,6 +15,12 @@
   as barrinhas até ir para React).
 - **Onde se liga:** `U.topoDoCartao` (`dist/compras/ui.js`) e o `openSection` de `dist/groups.js` (submenus). Nenhuma tela liga à mão.
 
+## Telas do DP por etapas (Marco, 15/12/2026)
+- Pedido do Marco: as telas do DP tinham informação demais numa página só. Molde aprovado no piloto **DES - Exames Ocupacionais**:
+  abas para separar o que é diferente (lista · vencimentos · por cargo), lista em linhas que abrem o registro com as ações em botões
+  grandes, e lançamento em etapas com o anel e a revisão do Novo cliente (uma etapa à vista; "Avançar" só passa com a etapa certa).
+- Regras de negócio e API não mudam com o molde. As próximas telas do DP vão para ele uma por PR. Detalhe no `DESIGN_SYSTEM.md`.
+
 ## Cor por origem
 - VND (vendas, tipos, bandeiras, operadoras) = amarelo `#eab308`
 - CNT (contas, transferências) = laranja `#f97316`

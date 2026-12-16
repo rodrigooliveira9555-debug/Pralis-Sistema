@@ -23,6 +23,13 @@ let caio: string;
 let duda: string;
 let edu: string;
 const hoje = diaNegocio(new Date());
+// "AAAA-MM-DDTHH:MM" em São Paulo de um instante em segundos (o mesmo formato de chegouEm e avisoEm), calculado aqui, fora do servidor.
+const horaSaoPaulo = (segundos: number) => {
+  const formato = { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" } as const;
+  const partes = new Intl.DateTimeFormat("en-CA", formato).formatToParts(new Date(segundos * 1000));
+  const p = (tipo: Intl.DateTimeFormatPartTypes) => partes.find((x) => x.type === tipo)?.value ?? "";
+  return `${p("year")}-${p("month")}-${p("day")}T${p("hour")}:${p("minute")}`;
+};
 
 // Evolution falsa: guarda o que foi mandado e devolve um key.id novo a cada envio.
 const enviados: { numero: string; texto: string }[] = [];
@@ -270,13 +277,16 @@ describe("aviso de ausência pelo WhatsApp (Ocorrências)", () => {
   const BASE = "/api/dp/ocorrencias";
   it("a mensagem recebida vira o aviso: a hora é a da chegada, não a digitada", async () => {
     await pool.query(`UPDATE colaboradores SET situacao = 'ativo' WHERE empresa_id = $1 AND id = $2`, [empresaId, duda]);
-    // 10:00 em São Paulo (13:00 UTC) do dia de hoje.
-    const chegou = Math.floor(new Date(`${hoje}T13:00:00Z`).getTime() / 1000);
+    // A hora da chegada fica SEMPRE no passado (hora futura o servidor troca pela de agora: horaQueVale). Dois minutos atrás,
+    // no minuto cheio, e no mesmo dia de hoje em São Paulo; logo depois da meia-noite, o minuto de agora.
+    const minutoCheio = Math.floor(Date.now() / 60_000) * 60;
+    const chegou = horaSaoPaulo(minutoCheio - 120).startsWith(hoje) ? minutoCheio - 120 : minutoCheio;
+    const esperado = horaSaoPaulo(chegou);
     expect((await webhook("5532999990102", "Bom dia, não vou conseguir ir hoje", { ts: chegou })).statusCode).toBe(200);
     const lista = await app.inject({ method: "GET", url: `/api/whatsapp/recebidas?colaboradorId=${duda}&dia=${hoje}`, headers: comSessao(admin) });
     const recebidas = lista.json<{ data: { ativo: boolean; mensagens: Whatsapp.MensagemRecebidaTela[] } }>().data;
     const aviso = recebidas.mensagens.find((m) => m.texto?.startsWith("Bom dia"))!;
-    expect(aviso.chegouEm).toBe(`${hoje}T10:00`);
+    expect(aviso.chegouEm).toBe(esperado);
     const r = await app.inject({
       method: "POST",
       url: BASE,
@@ -301,7 +311,7 @@ describe("aviso de ausência pelo WhatsApp (Ocorrências)", () => {
     expect(r.statusCode).toBe(201);
     const corpo = r.json<{ data: { id: string } & Ocorrencias.OcorrenciasResposta }>().data;
     const gravada = corpo.ocorrencias.find((o) => o.id === corpo.id)!;
-    expect(gravada).toMatchObject({ avisoEm: `${hoje}T10:00`, avisoCanal: "whatsapp", avisoMensagemId: aviso.id });
+    expect(gravada).toMatchObject({ avisoEm: esperado, avisoCanal: "whatsapp", avisoMensagemId: aviso.id });
 
     const conf = await app.inject({ method: "POST", url: `${BASE}/${corpo.id}/whatsapp`, headers: comSessao(admin), payload: { finalidade: "aviso_confirmacao" } });
     expect(conf.json<{ data: Whatsapp.ResultadoEnvio }>().data.canal).toBe("evolution");

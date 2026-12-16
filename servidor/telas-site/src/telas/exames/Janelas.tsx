@@ -4,13 +4,14 @@ import { dataBR } from "../../site/formato.ts";
 import { useLoja } from "../../site/loja.ts";
 import { BotaoRedondo } from "../../componentes/BotaoRedondo.tsx";
 import { Janela } from "../../componentes/Janela.tsx";
+import { acoesDoExame } from "./Acoes.ts";
 import type { ControleExames } from "./controle.ts";
 import { Previa } from "./Previa.tsx";
 import * as R from "./regras.ts";
 import type { ExameGravado } from "./tipos.ts";
 
-// Janelas do histórico de exames (dialog do site, como no antigo dist/exams.js): os detalhes (a guia), o registro do resultado, a
-// exclusão (ou o aviso de que o APTO não sai) e o link do Cadastro Completo.
+// Janelas do histórico de exames (dialog do site, como no antigo dist/exams.js): o exame (o que fazer com ele e a guia), o registro do
+// resultado, a exclusão (ou o aviso de que o APTO não sai) e o link do Cadastro Completo.
 
 const ICO = {
   link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1",
@@ -29,7 +30,28 @@ export function JanelaDoExame({ ctl }: { ctl: ControleExames }) {
       const { x } = janela;
       const m = ctl.mensagem(x);
       return (
-        <Janela titulo={"Guia — " + x.personName} aoFechar={fechar}>
+        <Janela titulo={"Exame — " + x.personName} aoFechar={fechar}>
+          <p className="profiles-note">
+            {R.rotuloDoTipo(x.type) +
+              (x.date ? " · " + dataBR(x.date) + (x.time ? " " + x.time : "") : "") +
+              " · " +
+              x.scheduleStatus +
+              " · " +
+              x.result}
+          </p>
+          {/* O que se faz com o exame, por extenso (antes, ícones em cada linha da tabela). */}
+          <div className="exames-acoes" role="group" aria-label={"O que fazer com o exame de " + x.personName}>
+            {acoesDoExame(ctl, x).map((a) => (
+              <button
+                key={a.rotulo}
+                type="button"
+                className={"btn" + (a.perigo ? " ghost" : a.destaque ? "" : " secondary")}
+                onClick={a.fazer}
+              >
+                {a.rotulo}
+              </button>
+            ))}
+          </div>
           <Previa
             e={x}
             u={ctl.unidade(x.unit)}

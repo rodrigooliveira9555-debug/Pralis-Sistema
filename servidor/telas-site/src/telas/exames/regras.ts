@@ -260,47 +260,71 @@ export type PessoaDaGuia = {
   demo?: boolean;
   simple?: { status?: string };
 };
-export function errosDaGuia(
-  e: GuiaDeExame,
-  p: PessoaDaGuia | undefined,
-  c: {
-    cnpj: string;
-    telefoneAutorizador: string;
-    whatsapp: string;
-    cpf: string;
-    datas: [preenchida: boolean, valida: boolean, nome: string][];
-    hora: string;
-    cnpjOk: (v: string) => boolean;
-    telefoneOk: (v: string) => boolean;
-    cpfOk: (v: string) => boolean;
-    /** Exame Admissional: o Cadastro Simples OK (P.examReady), o APTO (P.isApto) e se o exame editado já é o APTO. */
-    simplesOk: boolean;
-    apto: boolean;
-    proprioApto: boolean;
-  },
-) {
-  const erros: string[] = [];
-  if (!p) erros.push("Selecione o colaborador.");
-  if (!e.type) erros.push("Selecione o tipo de exame clínico.");
-  if (!e.unit) erros.push("Selecione o prestador e o endereço de atendimento.");
-  if (c.cnpj && !c.cnpjOk(c.cnpj)) erros.push("CNPJ inválido.");
-  if (c.telefoneAutorizador && !c.telefoneOk(c.telefoneAutorizador)) erros.push("Telefone de quem autorizou inválido.");
-  if (c.whatsapp && !c.telefoneOk(c.whatsapp)) erros.push("WhatsApp do colaborador inválido.");
-  if (c.cpf && !c.cpfOk(c.cpf)) erros.push("CPF inválido.");
-  for (const [preenchida, valida, nome] of c.datas)
-    if (preenchida && !valida) erros.push(nome + " inválida (DD/MM/AAAA).");
-  if (c.hora && !horaValida(c.hora)) erros.push("Hora inválida (HH:MM).");
+/**
+ * Etapas da guia (Marco, 15/12/2026: "trabalhar por etapa"): a guia, que era uma página com nove seções, abre em cinco etapas com o
+ * cartão de etapas (anel). As conferências não mudaram: cada uma só diz em qual etapa está o campo dela.
+ */
+export const ETAPAS = ["Quem e qual exame", "Empresa", "Clínica e horário", "Responsável", "Revisar e enviar"] as const;
+export const ETAPA = { pessoa: 0, empresa: 1, clinica: 2, responsavel: 3, revisao: 4 } as const;
+export type ErroDaGuia = { etapa: number; texto: string };
+type ConferenciaDaGuia = {
+  cnpj: string;
+  telefoneAutorizador: string;
+  whatsapp: string;
+  cpf: string;
+  /** Cada data com a etapa em que está o campo dela. */
+  datas: [preenchida: boolean, valida: boolean, nome: string, etapa: number][];
+  hora: string;
+  cnpjOk: (v: string) => boolean;
+  telefoneOk: (v: string) => boolean;
+  cpfOk: (v: string) => boolean;
+  /** Exame Admissional: o Cadastro Simples OK (P.examReady), o APTO (P.isApto) e se o exame editado já é o APTO. */
+  simplesOk: boolean;
+  apto: boolean;
+  proprioApto: boolean;
+};
+/** As conferências da guia, cada uma com a etapa do campo (na ordem de sempre). */
+export function errosPorEtapa(e: GuiaDeExame, p: PessoaDaGuia | undefined, c: ConferenciaDaGuia): ErroDaGuia[] {
+  const erros: ErroDaGuia[] = [];
+  const erro = (etapa: number, texto: string) => erros.push({ etapa, texto });
+  if (!p) erro(ETAPA.pessoa, "Selecione o colaborador.");
+  if (!e.type) erro(ETAPA.pessoa, "Selecione o tipo de exame clínico.");
+  if (!e.unit) erro(ETAPA.clinica, "Selecione o prestador e o endereço de atendimento.");
+  if (c.cnpj && !c.cnpjOk(c.cnpj)) erro(ETAPA.empresa, "CNPJ inválido.");
+  if (c.telefoneAutorizador && !c.telefoneOk(c.telefoneAutorizador))
+    erro(ETAPA.empresa, "Telefone de quem autorizou inválido.");
+  if (c.whatsapp && !c.telefoneOk(c.whatsapp)) erro(ETAPA.pessoa, "WhatsApp do colaborador inválido.");
+  if (c.cpf && !c.cpfOk(c.cpf)) erro(ETAPA.pessoa, "CPF inválido.");
+  for (const [preenchida, valida, nome, etapa] of c.datas)
+    if (preenchida && !valida) erro(etapa, nome + " inválida (DD/MM/AAAA).");
+  if (c.hora && !horaValida(c.hora)) erro(ETAPA.clinica, "Hora inválida (HH:MM).");
   if (e.scheduleStatus === "Agendado" && (!e.date || !horaValida(e.time)))
-    erros.push("Para marcar como Agendado, informe dia e hora.");
+    erro(ETAPA.clinica, "Para marcar como Agendado, informe dia e hora.");
   if (p && e.type === "ADMISSIONAL") {
     if (p.demo || p.status !== "CANDIDATO")
-      erros.push("Exame ADMISSIONAL é para candidatos em admissão; use outro tipo para colaboradores já cadastrados.");
+      erro(
+        ETAPA.pessoa,
+        "Exame ADMISSIONAL é para candidatos em admissão; use outro tipo para colaboradores já cadastrados.",
+      );
     else if (p.simple?.status !== "ok" || !c.simplesOk)
-      erros.push("O Cadastro Simples de " + p.name + " ainda não está OK.");
-    else if (c.apto && !c.proprioApto) erros.push(p.name + " já possui exame admissional APTO.");
+      erro(ETAPA.pessoa, "O Cadastro Simples de " + p.name + " ainda não está OK.");
+    else if (c.apto && !c.proprioApto) erro(ETAPA.pessoa, p.name + " já possui exame admissional APTO.");
   }
-  return erros.join(" ");
+  return erros;
 }
+export const errosDaGuia = (e: GuiaDeExame, p: PessoaDaGuia | undefined, c: ConferenciaDaGuia) =>
+  errosPorEtapa(e, p, c)
+    .map((x) => x.texto)
+    .join(" ");
+/** A primeira etapa com erro (a guia volta para ela ao salvar), ou -1. */
+export const primeiraEtapaComErro = (erros: ErroDaGuia[]) =>
+  erros.length ? Math.min(...erros.map((x) => x.etapa)) : -1;
+/** O texto dos erros de uma etapa (o Avançar só olha a etapa de agora). */
+export const errosDaEtapa = (erros: ErroDaGuia[], etapa: number) =>
+  erros
+    .filter((x) => x.etapa === etapa)
+    .map((x) => x.texto)
+    .join(" ");
 
 /** Do agendamento mais recente ao mais antigo (sem data, pela criação). */
 export const ordenarHistorico = <T extends { date?: string; createdAt?: string }>(l: T[]) =>
