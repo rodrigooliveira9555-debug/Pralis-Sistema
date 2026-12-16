@@ -110,12 +110,12 @@
       const entradaFoto = el('input'); entradaFoto.type = 'file'; entradaFoto.accept = 'image/*'; entradaFoto.setAttribute('capture', 'environment'); entradaFoto.hidden = true;
       const l = P.linhaDeAcao(rotulo, ICONE.foto, rotulo + ': tirar foto', () => entradaFoto.click());
       // O expandir no desenho do "Selecione ⌄" das escolhas (Rodrigo, 15/12/2026): o texto e a setinha, sem o redondo.
-      const seta = el('button', 'lancamento-anexo-seta'); seta.type = 'button'; const setaTexto = el('span', null, 'Ver campos'); seta.append(setaTexto); seta.insertAdjacentHTML('beforeend', U.svg('<path d="m6 9 6 6 6-6"/>'));
+      const seta = el('button', 'lancamento-anexo-seta'); seta.type = 'button'; const setaTexto = el('span', null, 'Expandir'); seta.append(setaTexto); seta.insertAdjacentHTML('beforeend', U.svg('<path d="m6 9 6 6 6-6"/>'));
       l.botao.before(seta); l.no.append(entradaFoto);
       const previa = el('div', 'lancamento-anexo-previa'); const peca = { no: l.no, previa, aberto: false, arquivo: null };
       const desenhar = () => {
         seta.classList.toggle('aberto', peca.aberto); seta.setAttribute('aria-expanded', String(peca.aberto));
-        seta.title = peca.aberto ? 'Recolher' : 'Ver campos'; setaTexto.textContent = seta.title; seta.setAttribute('aria-label', rotulo + ': ' + seta.title.toLowerCase());
+        seta.title = peca.aberto ? 'Recolher' : 'Expandir'; setaTexto.textContent = seta.title; seta.setAttribute('aria-label', rotulo + ': ' + seta.title.toLowerCase());
         previa.replaceChildren();
         if (peca.arquivo) { const img = el('img'); img.src = peca.arquivo.url; img.alt = ''; previa.append(img, el('span', 'lancamento-anexo-nome', peca.arquivo.nome)); }
       };
@@ -132,12 +132,12 @@
     const tipoNota = P.barra('Tipo da nota', [['nfe', 'NF-e'], ['nfce', 'NFC-e'], ['nfse', 'NFS-e'], ['outros', 'Outros']], '', (v) => { tipoNotaV = v; pintar(); }, undefined, true);
     const linhaNumero = P.campo('Nº da nota', entrada('text', '', { placeholder: 'Lido da foto', inputMode: 'numeric', maxLength: 20 }));
     const nota = comFoto('Anexar nota', () => { tipoNota.value = 'outros'; U.avisar(NAO_LIGADA); });
-    // Pagamento (Rodrigo, 15/12/2026): fornecedor, forma de pagamento (barra), vencimento e o código, nessa ordem, como a nota (fornecedor, emissão,
+    // Pagamento (Rodrigo, 16/12/2026): fornecedor, vencimento, forma de pagamento (barra) e o código, nessa ordem, como a nota (fornecedor, emissão,
     // tipo e número). Boleto: o vencimento e o código vêm do próprio boleto. Pix: o código é posto à mão. Dinheiro (nota branca): sem código, e o
     // vencimento só numa sexta-feira, da data do lançamento em diante.
     let formaV = '';
     const fornecedorPag = lido(); const venc = P.data('Vencimento');
-    const forma = P.barra('Forma de pagamento', [['boleto-barras', 'Bol. barras'], ['boleto-pix', 'Bol. Pix'], ['pix', 'Pix'], ['dinheiro', 'Dinheiro']], '', (v) => { formaV = v; regraDoVencimento(); pintar(); }, undefined, true);
+    const forma = P.barra('Forma de pagamento', [['boleto-barras', 'Cód. barra'], ['boleto-pix', 'Cód. Pix'], ['pix', 'Pix'], ['dinheiro', 'Dinheiro']], '', (v) => { formaV = v; regraDoVencimento(); pintar(); }, undefined, true);
     const campoCodigo = entrada('text', '', { placeholder: 'Lido do boleto', inputMode: 'numeric' });
     const linhaCodigo = P.campo('Código', campoCodigo);
     const pagamento = comFoto('Anexar pagamento', () => { forma.value = 'dinheiro'; formaV = 'dinheiro'; regraDoVencimento(); U.avisar(NAO_LIGADA); });
@@ -152,13 +152,13 @@
     function pintar() {
       const daNota = !nota.aberto ? [] : [...(nota.arquivo ? [nota.previa, avisoDe('Preenchido pela leitura da foto da nota.')] : [avisoDe('Sem foto: preencha à mão ou tire a foto da nota.')]), linhaFornNota, emissao.no, tipoNota.no, ...(tipoNotaV && tipoNotaV !== 'outros' ? [linhaNumero] : [])];
       const comCodigo = formaV && formaV !== 'dinheiro';
-      linhaCodigo.querySelector('.compras-rotulo').textContent = formaV === 'boleto-barras' ? 'Código de barras' : formaV === 'pix' || formaV === 'boleto-pix' ? 'Código Pix' : 'Código';
-      campoCodigo.placeholder = formaV === 'pix' ? 'Digite ou cole o código' : 'Lido do boleto';
+      linhaCodigo.querySelector('.compras-rotulo').textContent = formaV === 'boleto-barras' ? 'Código de barras' : formaV === 'boleto-pix' ? 'Código Pix' : formaV === 'pix' ? 'Número do Pix' : 'Código';
+      campoCodigo.placeholder = formaV === 'pix' ? 'Digite ou cole o número' : 'Lido do boleto';
       const aviso = formaV === 'dinheiro' ? 'Em dinheiro (nota branca): o vencimento é numa sexta-feira, do lançamento em diante, e não há código.'
         : formaV === 'pix' ? 'Pix: o código é posto à mão.'
         : formaV ? 'Boleto: o vencimento e o código vêm do próprio boleto.'
         : pagamento.arquivo ? 'Preenchido pela leitura da foto do pagamento.' : 'Sem foto: preencha à mão ou tire a foto do pagamento.';
-      const doPag = !pagamento.aberto ? [] : [...(pagamento.arquivo ? [pagamento.previa] : []), avisoDe(aviso), linhaFornPag, forma.no, venc.no, ...(comCodigo ? [linhaCodigo] : [])];
+      const doPag = !pagamento.aberto ? [] : [...(pagamento.arquivo ? [pagamento.previa] : []), avisoDe(aviso), linhaFornPag, venc.no, forma.no, ...(comCodigo ? [linhaCodigo] : [])];
       P.repor(quadro, nota.no, ...daNota, pagamento.no, ...doPag);
       U.iconarLinhas(quadro); repintar();
     }
