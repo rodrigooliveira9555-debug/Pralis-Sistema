@@ -3,8 +3,8 @@ import { LinhaLista } from "../../componentes/LinhaLista.tsx";
 import { QuadroHistorico } from "../../componentes/QuadroHistorico.tsx";
 import { dataBR } from "../../site/formato.ts";
 import type { ControleOcorrencias } from "./controle.ts";
+import * as F from "./falta.ts";
 import * as R from "./regras.ts";
-import { doSite } from "./site.ts";
 import type { Ocorrencia } from "./tipos.ts";
 import type { EstadoDosDados } from "./dados.ts";
 
@@ -134,9 +134,8 @@ function Escolha(p: { rotulo: string; nome: string; valor: string; opcoes: strin
 
 /** Uma linha por ocorrência: tocar abre a ocorrência (o que fazer com ela). */
 function LinhaDaOcorrencia({ ctl, r }: { ctl: ControleOcorrencias; r: Ocorrencia }) {
-  const S = doSite();
-  const comunicado = S.CicluzOcorrenciasAvisoTela?.rotuloComunicado(r) || r.communicated;
-  const atestado = S.CicluzOcorrenciasAtestadoTela?.rotulo(r) || "";
+  const comunicado = F.rotuloComunicado(r);
+  const atestado = F.rotuloDoAtestado(r);
   const nome = r.collaboratorName + (r.collaboratorActive === false ? " (inativo)" : "");
   const texto = [r.type, r.matrixLabel, dataBR(r.date), r.days ? R.conta(r.days, "dia", "dias") : ""].filter(Boolean);
   return (

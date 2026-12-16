@@ -180,3 +180,25 @@ export type LotePedidosResposta = {
   pedidos: { id: string; versao: number; numero: number }[];
   ordens: { id: string; versao: number; numero: number }[];
 };
+
+/* ---------- P-97, entrega 6, parte 4: o que as telas mandam para enviar, pedir extra, aprovar reposição e ver a prévia do motor ---------- */
+const itensDaTela = z.array(z.object({ produtoId: id, quantidade: z.number().finite().min(0).max(1_000_000).nullable() })).max(500);
+export const enviarPedidoSchema = z.object({ itens: itensDaTela, responsavelId: z.string().trim().max(80).default(""), unidadeId: z.string().trim().max(80).optional() });
+export const pedidoExtraSchema = z.object({
+  dataEntrega: dataISO,
+  janelaDe: horaHM,
+  janelaAte: horaHM,
+  itens: itensDaTela,
+  responsavelId: z.string().trim().min(1, "Escolha quem está pedindo.").max(80),
+  observacao: z.string().trim().max(1000).default(""),
+  unidadeId: z.string().trim().max(80).default("")
+});
+export const aprovarReposicaoSchema = z.object({
+  produtoId: id,
+  quantidade: z.number().finite().positive().max(1_000_000),
+  dataEntrega: dataISO,
+  janelaDe: horaHM,
+  janelaAte: horaHM,
+  responsavelId: z.string().trim().min(1, "Escolha quem aprovou.").max(80)
+});
+export const previaMotorSchema = z.object({ itens: itensDaTela, unidadeId: z.string().trim().max(80).default(""), pedidoId: z.string().trim().max(80).optional() });

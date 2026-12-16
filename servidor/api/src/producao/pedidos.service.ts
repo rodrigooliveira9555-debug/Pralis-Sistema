@@ -15,6 +15,7 @@ import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { conflito, ErroDominio } from "../erros.ts";
 import { documento } from "../fichas/producao-produto.repository.ts";
 import { gerarPedidosAgendados } from "./agendas.service.ts";
+import { gerarAutomaticos } from "./pedidos-envio.service.ts";
 import { trazerFichasDoDocumento } from "./fichas-tecnicas.service.ts";
 import { copiaFeita, marcarCopia } from "./locais.repository.ts";
 import {
@@ -101,6 +102,8 @@ export async function obterPedidosProducao(perfil: PerfilSessao): Promise<Pedido
   await trazerDoDocumento(perfil.empresa.id);
   // P-97, entrega 6, parte 3: as datas da Agenda de Produção que chegaram viram pedido aqui (uma vez, no servidor).
   await gerarPedidosAgendados(perfil);
+  // P-97, entrega 6, parte 4: o pedido do dia dos estoques de horário e a reposição automática também nascem aqui (antes, no aparelho).
+  await gerarAutomaticos(perfil).catch((e: unknown) => console.warn("Pedidos de produção: a geração automática fica para a próxima leitura", e instanceof Error ? e.message : e));
   return { ...(await lerTudo(perfil.empresa.id)), podeLancar: podeLancar(perfil) };
 }
 
@@ -128,13 +131,20 @@ async function gravar<T extends { id: string }>(
  */
 export async function gravarLotePedidos(perfil: PerfilSessao, lote: LotePedidosProducao): Promise<LotePedidosResposta> {
   exigirLancar(perfil);
-  const empresaId = perfil.empresa.id;
-  const por = perfil.usuarioId;
-  await trazerDoDocumento(empresaId);
+  await trazerDoDocumento(perfil.empresa.id);
+  return aplicarLote(perfil.empresa.id, perfil.usuarioId, lote);
+}
+
+/**
+ * Grava o lote sem conferir a permissão (quem chama já conferiu, ou é o próprio servidor: a geração automática dos pedidos do estoque de
+ * horário e da reposição). conferir: roda dentro da transação, com a trava da empresa, antes de gravar (recusa se o que valia mudou).
+ */
+export async function aplicarLote(empresaId: string, por: string, lote: LotePedidosProducao, conferir?: (tx: TransacaoBanco) => Promise<void>): Promise<LotePedidosResposta> {
   const resposta: LotePedidosResposta = { agendas: [], pedidos: [], ordens: [] };
   try {
     await banco.transaction(async (tx) => {
       await travarEmpresa(tx, empresaId);
+      if (conferir) await conferir(tx);
       for (const x of lote.agendas) {
         const versao = await gravar(tx, "agendas", empresaId, x, (a) => inserirAgenda(tx, empresaId, a, por), (a, v) => atualizarAgenda(tx, empresaId, a, v, por));
         resposta.agendas.push({ id: x.registro.id, versao });

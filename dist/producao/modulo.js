@@ -76,6 +76,8 @@
   registrar('estoque-cascata', telaNova('/novo/estoque-cascata'));
   // MER - Agenda de Produção: tela nova (React), agendas em tabela (0087); os pedidos agendados nascem no servidor (P-97, entrega 6, parte 3).
   registrar('agendamento', telaNova('/novo/agenda-producao'));
+  // MER - Pedidos de Produção: tela nova (React), o envio e as ordens no servidor (P-97, entrega 6, parte 4).
+  registrar('pedidos', telaNova('/novo/pedidos-producao'));
   // MER - Parâmetros de Custo: tela nova (React), dados na tabela (0052); migração para React, entrega 1 (08/12/2026).
   registrar('custos', telaNova('/novo/parametros-custo'));
   // MER - Locais de Produção: tela nova (React), dados nas tabelas (0055); migração para React, entrega 2 (08/12/2026).

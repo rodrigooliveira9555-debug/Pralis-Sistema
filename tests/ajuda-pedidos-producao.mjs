@@ -1,0 +1,77 @@
+// Ajudante dos testes da Produção no site antigo SEM servidor (tests/producao-telas.mjs, tests/demo-producao.js). Desde a P-97 (entrega 6,
+// parte 4) o envio do pedido, o pedido extra, o cancelamento, a reposição e o pedido do estoque de horário são feitos no SERVIDOR, com o
+// planejamento de servidor/shared/src/producao/pedido-planejamento.ts. Sem servidor, este ajudante põe na página o mesmo planejamento
+// (gerado aqui, na hora, com o esbuild do servidor) e o expõe como window.PedidosTeste, gravando o resultado no documento do aparelho —
+// é o que o servidor faria. Só para teste: não vai para o site.
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const raiz = fileURLToPath(new URL('../', import.meta.url));
+
+let codigo = null;
+/** O planejamento (window.PPTeste) e o ajudante (window.PedidosTeste), num script só, para addInitScript. */
+export async function scriptDosPedidos() {
+  if (codigo) return codigo;
+  // O esbuild da raiz (devDependencies, o mesmo do servidor): a CI das telas só instala a raiz.
+  const { build } = createRequire(raiz + 'package.json')('esbuild');
+  const r = await build({
+    entryPoints: [raiz + 'servidor/shared/src/producao/pedido-planejamento.ts'],
+    bundle: true, write: false, format: 'iife', globalName: 'PPTeste', target: 'es2020', charset: 'utf8', logLevel: 'silent',
+    footer: { js: 'window.PPTeste = PPTeste;' },
+  });
+  codigo = r.outputFiles[0].text + '\n(' + ajudante.toString() + ')();\n';
+  return codigo;
+}
+/** Põe o ajudante em todas as páginas do contexto. */
+export async function instalarPedidos(contexto) {
+  await contexto.addInitScript({ content: await scriptDosPedidos() });
+}
+
+// Roda na página: monta o contexto com o que o site tem (o mesmo que o servidor monta das tabelas) e grava pelo armazém.
+function ajudante() {
+  window.addEventListener('load', () => {
+    const espera = setInterval(() => {
+      const S = window.CicluzProducaoDados, C = window.CicluzComprasDados, PP = window.PPTeste;
+      if (!S || !C || !PP || !window.CicluzProducaoServico) return;
+      clearInterval(espera);
+      const P = S.producao;
+      const clone = (x) => JSON.parse(JSON.stringify(x));
+      let seq = 0;
+      const ctx = () => {
+        const regras = clone(window.CicluzFichasApi ? window.CicluzFichasApi.regras() : []);
+        const locIds = [...new Set(regras.map((r) => r.producao && r.producao.localProducaoId).filter(Boolean))];
+        return {
+          hoje: S.hojeIso(), agoraIso: S.agoraIso(), horaDaLoja: new Date().getHours(), regras,
+          produtos: C.dados.produtos.map((p) => ({ id: p.id, nome: p.descricao, unidade: p.unidade, saldo: Number(p.saldo) || 0, estoqueMin: p.estoqueMin, estoqueMax: p.estoqueMax })),
+          empresas: S.empresas().map((e) => ({ id: e.id, nome: e.nomeFantasia || e.razaoSocial || 'Empresa', vinculo: e.vinculo || '' })),
+          locais: locIds.map((id) => S.localProducao(id)).filter(Boolean).map((l) => ({ id: l.id, nome: l.nome, empresaId: l.empresaId || l.unidadeId || null, modelo: l.modelo, atende: l.atende || [], ativo: l.ativo !== false })),
+          regrasVinculo: window.CicluzProducaoServico.regrasVinculo(), fichas: clone(S.fichas()), bens: clone(S.patrimonio.dados.bens), processos: clone(S.processos()),
+          cascatas: window.CicluzEstoqueCascataApi ? clone(window.CicluzEstoqueCascataApi.produtos()) : [],
+          pedidos: clone(P.dados.pedidos), ordens: clone(P.dados.ordens), novoId: (p) => p + '-t' + Date.now().toString(36) + (++seq),
+        };
+      };
+      const aplicar = (r) => P.transacao((d) => {
+        for (const p of r.pedidos || []) { const i = d.pedidos.findIndex((x) => x.id === p.id); if (i >= 0) d.pedidos[i] = p; else d.pedidos.push(p); }
+        for (const o of r.ordens || []) { const i = d.ordens.findIndex((x) => x.id === o.id); if (i >= 0) d.ordens[i] = o; else d.ordens.push(o); }
+      });
+      const naoSalvou = () => ({ erro: P.motivoFalha || 'Não foi possível salvar neste navegador.' });
+      const horaLocal = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+      window.PedidosTeste = {
+        enviarPedido(id, itens, responsavelId, op = {}) { const r = PP.enviarPedido(ctx(), id, itens, responsavelId, op.unidadeId); return r.erro ? r : aplicar(r) ? { ok: true } : naoSalvou(); },
+        pedidoExtra(e) { const r = PP.pedidoExtra(ctx(), e); return r.erro ? r : aplicar(r) ? { ok: true, id: r.pedidos[0].id } : naoSalvou(); },
+        cancelarPedido(id) { const r = PP.cancelarPedido(ctx(), id); return r.erro ? r : aplicar(r) ? { ok: true } : naoSalvou(); },
+        aprovarReposicao(e) { const r = PP.aprovarReposicao(ctx(), e); return r.erro ? r : aplicar({ ordens: [r] }) ? { ok: true } : naoSalvou(); },
+        reporAutomatico() { const ordens = PP.reposicaoAutomatica(ctx(), new Date()); return ordens.length && aplicar({ ordens }) ? ordens.length : 0; },
+        processarEstoquesHorario() { const r = PP.pedidosDoEstoqueHorario(ctx()); return r.pedidos.length && aplicar(r) ? r.pedidos.length : 0; },
+        sugestoesReposicao: () => PP.abaixoDoMinimo(ctx(), 'aval', new Date()),
+        estoqueLivre: (id) => PP.estoqueLivre(ctx(), id),
+        previaDoMotor: (itens, op) => PP.previaDoMotor(ctx(), itens, op || {}),
+        motorDosItens: (itens) => PP.motorDosItens(ctx(), itens),
+        motivoSemPedido: (id) => PP.motivoSemPedido(ctx(), id),
+        motivoSemOrdemAutomatica: (id) => PP.motivoSemOrdemAutomatica(ctx(), id),
+        avisoFichaIncompleta: (id) => PP.avisoFichaIncompleta(ctx(), id),
+        passouDoLimite: (p) => Boolean(p.origem === 'estoque_horario' && p.status === 'rascunho' && p.horarioLimite && p.dataEntrega === S.hojeIso() && horaLocal() > p.horarioLimite),
+      };
+    }, 20);
+  });
+}
