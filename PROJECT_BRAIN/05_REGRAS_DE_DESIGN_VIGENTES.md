@@ -22,8 +22,8 @@
 - Regras de negócio e API não mudam com o molde. As próximas telas do DP vão para ele uma por PR. Detalhe no `DESIGN_SYSTEM.md`.
 - **DES - Ocorrências no molde (16/12/2026):** abas Ocorrências · Resumo do mês · Por pessoa; lista em linhas que abrem a ocorrência
   com as ações (Editar, Cancelar, Visualizar documento, Lançar medida pela falta de aviso, Ouvir áudio); lançamento em 5 etapas (Quem e o
-  quê · Categoria e dias · Motivo e documentos · Situação e aviso · Revisar e salvar). Os quadros de matriz, aviso da falta e atestado
-  ainda são do site (JS), encaixados nas etapas; vão para React na PR seguinte.
+  quê · Categoria e dias · Motivo e documentos · Situação e aviso · Revisar e salvar). Categoria, histórico da pessoa, aviso da falta,
+  atestado e WhatsApp também em React (PR seguinte, mesmo dia); o histórico virou linhas, sem tabela.
 
 ## Cor por origem
 - VND (vendas, tipos, bandeiras, operadoras) = amarelo `#eab308`

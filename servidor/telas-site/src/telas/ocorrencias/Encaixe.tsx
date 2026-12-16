@@ -1,10 +1,9 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { useEncaixe } from "../grupos/pecas.tsx";
 
-// As peças do site que desenham os próprios campos (a matriz de categorias, dist/occurrence-matrix.js; o aviso de falta e o atestado,
-// dist/dp/ocorrencias-aviso.js e -atestado.js) entram no quadro do padrão (fieldset.compras-fieldset) como linhas dele: a <label> com o
-// nome solto vira .compras-campo com o nome em .compras-rotulo (o nome dentro do campo e o ícone, dist/compras/ui.js), e o resto (notas,
-// botões, o histórico da pessoa) ocupa a largura toda. A peça continua sendo do site: ela esconde e mostra as próprias linhas.
+// Peça do site que desenha os próprios campos (hoje só a observação por áudio, dist/audio-nota.js, peça comum a outras telas) entra no
+// quadro do padrão (fieldset.compras-fieldset) como linha dele: a <label> com o nome solto vira .compras-campo com o nome em
+// .compras-rotulo (o nome dentro do campo e o ícone, dist/compras/ui.js), e o resto ocupa a largura toda. A peça continua sendo do site.
 
 const adaptados = new WeakSet<HTMLElement>();
 function adaptar(no: HTMLElement) {

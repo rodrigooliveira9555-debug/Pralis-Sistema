@@ -3,12 +3,14 @@ import { dobrar, mascaraData } from "../../site/formato.ts";
 import type { ControleOcorrencias, EstadoOcorrencias } from "./controle.ts";
 import * as D from "./dados.ts";
 import { diasDaSugestao, escadaDoLancamento } from "./escada.ts";
-import { QuadroDoSite } from "./Encaixe.tsx";
+import { CamposDaCategoria, HistoricoDaCategoria } from "./Categoria.tsx";
+import * as M from "./matriz.ts";
 import * as R from "./regras.ts";
 import { doSite } from "./site.ts";
 
 // Etapas 1 e 2 do lançamento de ocorrência: quem, quando e o tipo (com a orientação do tipo); depois a categoria e a subcategoria do
-// cadastro (a matriz do site, com o histórico da pessoa e o documento associado), a sugestão da escada, os avisos e os dias.
+// cadastro (Categoria.tsx, com o documento associado e o apoio à decisão), a sugestão da escada, os avisos, os dias e o histórico da
+// pessoa na mesma categoria.
 
 type P = { ctl: ControleOcorrencias; e: EstadoOcorrencias };
 const MENOS = "M5 12h14",
@@ -80,7 +82,7 @@ export function EtapaCategoria({ ctl, e }: P) {
   const S = doSite();
   const C = S.CicluzOccurrenceCatalog;
   const cfg = R.configDoTipo(e.tipo);
-  const linha = ctl.matriz?.row() || null;
+  const linha = M.linhaPorId(M.escolha(e.tipo, e.categoria, e.linha).linha);
   const data = ctl.iso();
   const escada = escadaDoLancamento(
     {
@@ -104,8 +106,8 @@ export function EtapaCategoria({ ctl, e }: P) {
   const chips = e.tipo === "SUSPENSÃO" ? diasDaSugestao(escada.sugestao) : [];
   return (
     <>
-      {ctl.matriz ? (
-        <QuadroDoSite titulo="Categoria" nos={ctl.matriz.nodes}>
+      {C ? (
+        <CamposDaCategoria ctl={ctl} e={e}>
           {e.tipo ? (
             <div className="compras-largo occurrences-model">
               {doc ? (
@@ -142,7 +144,7 @@ export function EtapaCategoria({ ctl, e }: P) {
               </div>
             ))}
           </div>
-        </QuadroDoSite>
+        </CamposDaCategoria>
       ) : (
         <Nota>A classificação por categoria não carregou: recarregue a página.</Nota>
       )}
@@ -186,6 +188,7 @@ export function EtapaCategoria({ ctl, e }: P) {
               : "Informe a quantidade de dias para ver o período."}
         </p>
       </Quadro>
+      <HistoricoDaCategoria ctl={ctl} e={e} />
     </>
   );
 }
