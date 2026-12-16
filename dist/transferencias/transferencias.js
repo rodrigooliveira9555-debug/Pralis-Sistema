@@ -697,7 +697,7 @@
 
         /* Lacre da transferência normal: Com lacre ou Sem lacre; com lacre, pede o número na própria linha (padrao.lacre). */
         const linhaDeLacre = padrao.lacre;
-        const lacreNormal = linhaDeLacre('Lacre Destinos (+)', estado.lacre, (v) => { lacreNormal.pintar(); if (v) lacreNumero.focus(); });
+        const lacreNormal = linhaDeLacre('Lacre Destino (+)', estado.lacre, (v) => { lacreNormal.pintar(); if (v) lacreNumero.focus(); });
         const lacreNumero = lacreNormal.campo;
 
         /* Transferências de retorno: a peça padrao.retornos (o próximo nasce igual ao anterior; com lacre, só adiciona depois do número). */

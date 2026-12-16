@@ -2516,7 +2516,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 
 /* Outros anexos (Rodrigo, 15/12/2026). Celular: ícone redondo de 48 na cor do menu com o nome embaixo, em grade. Tela maior (561+): a pílula do Foto,
    36 de altura, círculo de 36 à esquerda e o nome no meio, na largura dos botões do rodapé (--acao-largura). */
-.compras-folha-caixa .anexo-opcoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 12px; padding: 12px 0; }
+.compras-folha-caixa .anexo-opcoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 12px; padding: 24px 0 0; } /* 36 do cabeçalho (a folha já tem 12) e 12 das laterais (os da folha) e entre as peças (Rodrigo, 16/12/2026) */
 .anexo-opcao { display: grid; justify-items: center; align-content: start; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: var(--layout-ink, #27272a); font: 500 12px/16px var(--ui-font); text-align: center; cursor: pointer; }
 .anexo-opcao > .anexo-icone { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: color-mix(in srgb, var(--muted, #8e8e93) 18%, transparent); color: var(--layout-ink, #606066); transition: background-color .15s, color .15s; }
 /* Cinza parado; ao passar o mouse (ou com o foco), toda a peça na cor do cabeçalho, como os botões do quadro (Rodrigo, 15/12/2026). */
@@ -2526,7 +2526,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 .anexo-opcao:focus-visible { outline: 2px solid var(--menu-accent, #7c3aed); outline-offset: 4px; border-radius: 12px; }
 .anexo-opcao.gravando > .anexo-icone { background: var(--cor-da-origem, #eab308); color: #fff; }
 @media (min-width: 561px) {
-  .compras-folha-caixa .anexo-opcoes { display: flex; flex-wrap: wrap; gap: var(--acao-vao, 10px); }
+  .compras-folha-caixa .anexo-opcoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; } /* centralizadas, 12 entre elas */
   .anexo-opcao { display: inline-flex; align-items: center; gap: 0; width: var(--acao-largura, 162px); height: 36px; border-radius: 999px; background: color-mix(in srgb, var(--muted, #8e8e93) 18%, transparent); font: 500 15px/20px var(--ui-font); }
   .anexo-opcao > .anexo-icone { flex: none; width: 36px; height: 36px; box-shadow: 0 0 0 2px var(--theme-card, #fff); }
   .anexo-opcao > .anexo-icone > svg { width: 18px; height: 18px; }

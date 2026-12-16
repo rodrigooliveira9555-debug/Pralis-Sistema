@@ -199,7 +199,7 @@
         const destinos = U.escolhaNaLinha({ rotulo: 'CNT Destinos (+) *', itens: () => contas, valor: [], textoVazio: 'Escolher', vazio: 'Nenhuma conta.', rotuloBusca: 'Buscar conta', varios: true });
         let multiplo = false;
         const linhaMultiplo = P.chave('Múltiplos CNT Destinos (+)', false, ['Sim', 'Não'], (v) => { multiplo = v; pintarTransf(); });
-        const lacre = P.lacre('Lacre Destinos (+)', { com: false, numero: '' }, (v) => { lacre.pintar(); if (v) lacre.campo.focus(); });
+        const lacre = P.lacre('Lacre Destino (+)', { com: false, numero: '' }, (v) => { lacre.pintar(); if (v) lacre.campo.focus(); });
         const qEscolhas = P.quadro('Transferências');
         function pintarTransf() { P.repor(qEscolhas, origem, multiplo ? destinos : destino, linhaMultiplo, lacre); U.iconarLinhas(qEscolhas); repintar(); }
         const qRetornos = P.retornos('Transferência/Retorno', [], () => repintar());
