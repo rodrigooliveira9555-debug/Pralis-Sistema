@@ -233,7 +233,7 @@ try {
   await j.getByLabel('Por onde avisou', { exact: true }).selectOption('whatsapp');
   await j.getByLabel('Entrada prevista no dia', { exact: true }).fill('08:00');
   const notaAviso = await j.locator('.occurrences-aviso').innerText();
-  ok(/Aviso fora do prazo: precisava ser até \d\d\/\d\d às 07h35 \(25 min antes da entrada, Parâmetros do DP\)/.test(notaAviso) && /Veio 20 min antes/.test(notaAviso) && /Cabe medida pela falta de aviso/.test(notaAviso), 'aviso 20 min antes com prazo de 25 min (do servidor): fora do prazo, cabe medida ' + JSON.stringify(notaAviso));
+  ok(/Aviso fora do prazo: precisava ser até \d\d\/\d\d às 07h35 \(25 min antes da entrada, Parâmetros de DES - Tipos de Ocorrência\)/.test(notaAviso) && /Veio 20 min antes/.test(notaAviso) && /Cabe medida pela falta de aviso/.test(notaAviso), 'aviso 20 min antes com prazo de 25 min (do servidor): fora do prazo, cabe medida ' + JSON.stringify(notaAviso));
   ok(await j.getByRole('button', { name: 'Confirmar pelo WhatsApp' }).isVisible(), 'com o aviso preenchido, aparece a confirmação pelo WhatsApp (link wa.me)');
   ok(!(await j.getByLabel('Justificativa da exceção grave', { exact: true }).isVisible()), 'a justificativa só aparece com a exceção grave marcada');
   await j.getByRole('button', { name: 'Salvar Ocorrência' }).click();

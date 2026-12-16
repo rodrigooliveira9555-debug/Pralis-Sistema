@@ -1,7 +1,16 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { comUnidade, dataBr, pedeConfirmacao, resumoDosParametros, situacaoVigencia } from "@cicluz/shared";
+import {
+  comUnidade,
+  dataBr,
+  GRUPOS_PARAMETRO_DP,
+  ONDE_VALE_GRUPO,
+  ondeMudaParametro,
+  pedeConfirmacao,
+  situacaoVigencia,
+  TELA_DO_GRUPO
+} from "@cicluz/shared";
 
 // Regras das telas do DP no site: as cópias geradas têm de ser iguais à fonte (shared). O Quadro de Lotação é React e importa a
 // fonte direto (servidor/telas-site/src/telas/lotacao).
@@ -31,18 +40,20 @@ describe("Parâmetros do DP: textos da tela", () => {
   });
 });
 
-describe("Parâmetros do DP: resumo da tela (10/12/2026)", () => {
-  it("conta mudados, agendadas e os que pedem confirmação (no padrão com fonte a definir/confirmar, ou do contador)", () => {
-    const r = resumoDosParametros([
-      { chave: "tolerancia_marcacao_min", atual: { vigenteDesde: "2026-06-01" }, proxima: null },
-      { chave: "atestado_prazo_h", atual: { vigenteDesde: null }, proxima: { valor: 24 } },
-      { chave: "desconto_uniforme_danificado_pct", atual: { vigenteDesde: null }, proxima: null }
-    ] as Parameters<typeof resumoDosParametros>[0]);
-    expect(r.total).toBe(3);
-    expect(r.mudados).toBe(1);
-    expect(r.noPadrao).toBe(2);
-    expect(r.agendadas).toHaveLength(1);
-    expect(r.paraConfirmar).toHaveLength(2);
+describe("Parâmetros do DP: cada grupo na tela onde vale (15/12/2026)", () => {
+  it("todo grupo tem tela e texto de onde vale", () => {
+    for (const [grupo] of GRUPOS_PARAMETRO_DP) {
+      expect(TELA_DO_GRUPO[grupo]).toMatch(/^DES - /);
+      expect(ONDE_VALE_GRUPO[grupo].length).toBeGreaterThan(10);
+    }
+    expect(ondeMudaParametro("reincidencia")).toBe("Parâmetros de DES - Tipos de Ocorrência");
+    expect(ondeMudaParametro("ponto")).toBe("Parâmetros de DES - Ponto Eletrônico Importação");
+  });
+
+  it("pede confirmação só no padrão com fonte a definir/confirmar, ou do contador", () => {
+    expect(pedeConfirmacao("atestado_prazo_h", null)).toBe(true);
+    expect(pedeConfirmacao("desconto_uniforme_danificado_pct", null)).toBe(true);
+    expect(pedeConfirmacao("tolerancia_marcacao_min", null)).toBe(false);
     expect(pedeConfirmacao("atestado_prazo_h", "2026-12-01")).toBe(false);
   });
 });

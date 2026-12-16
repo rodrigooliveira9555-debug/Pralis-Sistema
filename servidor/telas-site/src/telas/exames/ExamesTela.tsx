@@ -3,6 +3,7 @@ import { site } from "../../site/globais.ts";
 import { dataBR, hoje } from "../../site/formato.ts";
 import { useLoja } from "../../site/loja.ts";
 import { BotaoIcone } from "../../componentes/Basicos.tsx";
+import { ParametrosDoDp } from "../../componentes/ParametrosDoDp.tsx";
 import { Tabela } from "../../componentes/Campos.tsx";
 import { QuadroHistorico } from "../../componentes/QuadroHistorico.tsx";
 import type { ControleExames } from "./controle.ts";
@@ -19,6 +20,8 @@ import { PorColaborador, ResumoExames, type Filtro } from "./Vencimentos.tsx";
 
 const NOTA =
   "Guia de encaminhamento de exames. Os exames e o ASO gravam no servidor; a assinatura desenhada fica só na memória e não tem validade jurídica. Nenhuma mensagem é enviada automaticamente.";
+/** O aviso do exame periódico muda aqui (15/12/2026, antes na tela DES - Parâmetros do DP). */
+const GRUPOS_PARAMETRO = ["exames"] as const;
 const SEM_SAUDE =
   'Seu acesso não inclui dado de saúde (exames e ASO). Peça a quem cuida das permissões para ligar "Dado de saúde" na sua conta, em Configurações › Usuários › Pessoas com Acesso.';
 
@@ -31,7 +34,7 @@ export function ExamesTela({ ctl, cargo }: { ctl: ControleExames; cargo: Control
   // Sem a permissão de saúde o servidor não manda exame nenhum: o resumo e o vencimento não aparecem (o histórico diz por quê).
   const saude = P.podeVerSaude();
   const todos = saude ? ctl.exames() : [];
-  // A antecedência é o parâmetro do DP; até a primeira leitura dos exames por cargo, o padrão dele (30 dias).
+  // A antecedência é o parâmetro do DP (no fim desta tela); até a primeira leitura dos exames por cargo, o padrão dele (30 dias).
   const aviso = avisoDias ?? 30;
   const vencimentos = saude ? V.vencimentoPorPessoa(P.get().people, todos, hoje(), aviso) : [];
   const ver = (s: V.Situacao) => {
@@ -59,6 +62,7 @@ export function ExamesTela({ ctl, cargo }: { ctl: ControleExames; cargo: Control
       ) : null}
       <Historico ctl={ctl} saude={saude} todos={todos} />
       <PorCargo ctl={cargo} />
+      <ParametrosDoDp grupos={GRUPOS_PARAMETRO} />
       <JanelaDoExame ctl={ctl} />
     </>
   );

@@ -43,7 +43,7 @@ export function SecaoExperiencia({ linhas, avisoDias }: { linhas: LinhaExperienc
       <p className="profiles-note">
         {"Até 90 dias somados, com uma prorrogação só. O aviso aparece " +
           RP.plural(avisoDias, "dia", "dias") +
-          " antes do fim de cada etapa (DES - Parâmetros do DP). Os prazos são registrados em DES - Contrato de Trabalho."}
+          " antes do fim de cada etapa (muda nos Parâmetros, logo abaixo). Os prazos são registrados em DES - Contrato de Trabalho."}
       </p>
       {ativos.length ? (
         <div className="uniforms-table-wrap">

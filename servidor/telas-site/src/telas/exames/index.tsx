@@ -65,7 +65,12 @@ export function montarExames() {
     void cargo.mostrar();
     pecas.normalizeHeaderActions(vista.view);
     if (comGuia) ctl.abrirGuia();
+    void site().CicluzParametrosDp?.atualizar();
   };
+  // O aviso do periódico mudou nos Parâmetros da tela: relê os exames por cargo, que trazem a antecedência nova.
+  window.addEventListener("cicluz-parametros-dp", (ev) => {
+    if ((ev as CustomEvent<{ grupo?: string }>).detail?.grupo === "exames") void cargo.carregar();
+  });
   // O link do Cadastro Completo também abre do Período de Teste e do Cadastro Colaborador; a janela dos exames por cargo lê as opções
   // de complementares daqui.
   w.CicluzExams = { linkDialog: ctl.janelaDoLink, complementares: R.opcoesComplementares };

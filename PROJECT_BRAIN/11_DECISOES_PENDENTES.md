@@ -1524,3 +1524,23 @@ não foi aplicada. As perguntas 1, 2, 5 e 7 mudam conta de custo ou de tempo: pr
    já existem na ordem). Quem marca e onde (Mapa de Produção, celular)? *Recomendação: a pessoa toca "Começar" e "Terminar" na etapa.*
 10. **Ideias para depois** (pagar pela entrega, prioridade da lista pelo que mais vende/lucra, mapa por IA, empreitada): ficam fora
     desta demanda. *Recomendação: assim, registradas no README.*
+
+## P-98 — DP: a fala do Rodrigo de 15/12/2026 (decidido pelo Marco em 15/12)
+Fonte: transcrição do Rodrigo sobre o DP, comparada com a main. Decidido, em entregas separadas (uma PR cada):
+1. **Parâmetros do DP nas telas onde valem (feito, entrega 1):** a tela e o cartão "DES - Parâmetros do DP" saíram. Aviso de ausência e
+   reincidência → DES - Tipos de Ocorrência; tolerâncias → Ponto; descontos de uniforme → Tipos de Uniforme; aviso do periódico → Exames;
+   aviso do fim da experiência → Período de Teste. Mesmo servidor, mesma vigência.
+2. **Admissão, Período de Teste e Demissão** saem de Lançamentos; Relatórios ganha "Processo admissional" e "Processo demissional".
+3. **Exames** em duas telas (Emissão da guia · Resultado) + cadastro **Tipos de exame** com clínica e preparatórios (tem migration).
+4. **DES - Vinculação Rápida:** uma tela com abas Cargo×Uniforme, Cargo×EPI, Cargo×Risco e Cargo×Exame, gravando nos dados de hoje.
+5. **Despesas Colaboradores (feito, PR #333):** o cartão lista as despesas de cada colaborador gravadas em DES - Despesas (credor
+   Colaborador, migration 0088, P-47); a hora extra entra como despesa com o valor digitado. Só quem tem acesso ao DP vê de quem é
+   cada despesa (decisão do Marco). *Em aberto:* a tela de Horas Extras (`dist/overtime.js`, só no navegador e fora do menu desde
+   19/11): remover ou levar ao servidor (decisão do Marco).
+6. **Contabilidade:** na ficha, um botão baixa o .txt da ConPlus e abre o e-mail já endereçado.
+7. **Link com prazo** (o mesmo de Clientes, `CicluzConviteLink`) no Simples e no Completo.
+8. **Contrato de teste de 3 dias**, que pede só o cadastro simples e o exame — depois das respostas abaixo.
+
+**Perguntas ao Rodrigo:** teste de 3 dias (paga como freelance ou é o começo da experiência? quem assina? contabilidade e jurídico
+liberaram?); o PGR real da Julimara; os exames de cada função (PCMSO); a clínica (nome, endereço, e-mail, agenda online); a lista de
+custos de uniforme da Bianca; o e-mail da analista da ConPlus.

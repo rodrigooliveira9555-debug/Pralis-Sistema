@@ -1,5 +1,6 @@
 import { useLoja } from "../../site/loja.ts";
 import { Svg } from "../../componentes/Basicos.tsx";
+import { ParametrosDoDp } from "../../componentes/ParametrosDoDp.tsx";
 import type { ControlePonto, Modo } from "./controle.ts";
 import { Importacoes, JanelaApagar, JanelaExemplo } from "./Importacoes.tsx";
 import { JanelaAjuste } from "./JanelaAjuste.tsx";
@@ -8,7 +9,10 @@ import * as R from "./regras.ts";
 import { Diaria, Mensal, Vazio } from "./Visoes.tsx";
 
 // DES - Ponto Eletrônico Importação (DP bloco 10; antes dist/ponto.js, que lia CSV e guardava no aparelho). Mesma moldura e mesma barra
-// da tela antiga (navegador do dia/mês, visões em chips, tolerância só para ler); as batidas, o previsto e os ajustes vêm do servidor.
+// da tela antiga (navegador do dia/mês, visões em chips, tolerância para ler); as batidas, o previsto e os ajustes vêm do servidor.
+// As tolerâncias mudam nos Parâmetros do fim da tela (15/12/2026, antes na tela DES - Parâmetros do DP).
+
+const GRUPOS_PARAMETRO = ["ponto"] as const;
 
 const VISOES: [Modo, string][] = [
   ["dia", "Diária"],
@@ -85,7 +89,7 @@ export function PontoTela({ ctl }: { ctl: ControlePonto }) {
           {tol ? (
             <div className="ponto-tolerancia" role="status">
               <strong>{"Tolerância: " + tol.marcacaoMin + " min por marcação · " + tol.diaMin + " min no dia"}</strong>
-              <small>Definida em DES - Parâmetros do DP</small>
+              <small>Muda nos Parâmetros, no fim desta tela</small>
             </div>
           ) : null}
         </div>
@@ -129,6 +133,7 @@ export function PontoTela({ ctl }: { ctl: ControlePonto }) {
       ) : e.modo === "importacoes" && e.importacoes ? (
         <Importacoes ctl={ctl} d={e.importacoes} />
       ) : null}
+      <ParametrosDoDp grupos={GRUPOS_PARAMETRO} />
       {j?.tipo === "ajuste" ? (
         <JanelaAjuste key={j.pessoa.colaboradorId + j.data} ctl={ctl} p={j.pessoa} data={j.data} />
       ) : null}

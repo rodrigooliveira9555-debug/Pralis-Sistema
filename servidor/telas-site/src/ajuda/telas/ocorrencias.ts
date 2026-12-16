@@ -23,10 +23,10 @@ export const AJUDA: AjudaDaTela = {
     "Suspensão e justa causa só chegam à formalização depois de passar pela análise do DP; a justa causa, e as linhas que exigem revisão jurídica, passam também pela análise jurídica.",
     "Da formalização em diante, suspensão e justa causa são do DP: só quem tem a permissão “Formalizar suspensão e justa causa” leva a medida a essa fase ou mexe nela depois.",
     "A suspensão vai até 30 dias, a justa causa exige a fundamentação no motivo e o sistema não aceita duas medidas ativas para a mesma pessoa, na mesma data e subcategoria.",
-    "Na falta sem aviso ou avisada fora do prazo de DES - Parâmetros do DP, aparece “Lançar medida pela falta de aviso”, que só abre uma advertência para o DP conferir; nada é gravado antes de salvar.",
+    "Na falta sem aviso ou avisada fora do prazo dos Parâmetros de DES - Tipos de Ocorrência, aparece “Lançar medida pela falta de aviso”, que só abre uma advertência para o DP conferir; nada é gravado antes de salvar.",
     "A Reincidência mostra quem já tem medida contada na escada e a próxima que ela sugere; o destaque fica só para suspensão e justa causa. Medida em tipo sem nível não entra na escada: o aviso leva a DES - Tipos de Ocorrência.",
     "Clínica, CID, médico e CRM são dado de saúde: só quem tem “Dado de saúde” liberado na conta vê e preenche.",
     "Cancelar não apaga: a ocorrência fica no histórico como cancelada. Os anexos ainda não ficam guardados no sistema (somem ao atualizar a página) e o áudio fica só neste aparelho.",
   ],
-  ligadas: ["tipos-ocorrencia", "parametros-dp", "exames", "cadastro-colaborador", "mapa-loja"],
+  ligadas: ["tipos-ocorrencia", "exames", "cadastro-colaborador", "mapa-loja"],
 };
