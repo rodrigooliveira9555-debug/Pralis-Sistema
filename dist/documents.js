@@ -251,7 +251,7 @@ const ccLeitor=blk=>!!blk.querySelector('.doc-capture-type');
 const ccCampo=re=>{const achados=[...cc.querySelectorAll('input')].filter(i=>!i.closest('.dep-card')&&re.test(i.closest('label')?.textContent||''));return achados.find(i=>i.dataset.dateNative)||achados[0]};
 /* Com a pessoa vinculada (escolhida do Cadastro Simples), a leitura só completa campo vazio e avisa o que ficou diferente do documento. */
 function ccPreencher(found){const done=[],set=(re,v,nome)=>{const i=ccCampo(re);if(i&&v&&ccPerson&&i.value){if(i.value.replace(/\D/g,'')!==String(v).replace(/\D/g,'')&&i.value!==v)(done.manteve=done.manteve||[]).push(nome);return}if(i&&v){i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));done.push(nome)}};
- set(/^\s*nome completo/i,found.name,'nome');set(/^\s*cpf/i,found.cpf&&F.cpfMask(found.cpf),'CPF');set(/nascimento/i,found.birth,'data de nascimento');return done}
+ set(/^\s*nome completo/i,found.name,'nome');set(/^\s*cpf/i,found.cpf&&F.cpfMask(found.cpf),'CPF');set(/nascimento/i,found.birth&&found.birth.replace(/^(\d{4})-(\d{2})-(\d{2})$/,'$3/$2/$1'),'data de nascimento');return done}
 function paintScan(){if(!cc)return;load();if(ccNote)ccNote.textContent=ccPerson?'Os dados preenchidos e os documentos anexados ficam salvos somente neste navegador e aparecem em Pastas Documentos → Documentos Colaboradores → '+PERSONAL_NAME+'.':ccNoteText;
  cc.querySelectorAll('.doc-capture').forEach(blk=>{const meta=scanMeta(blk),leitor=ccLeitor(blk);
   if(!ccPerson){CicluzDocCapture.estado(blk,{texto:leitor?'Os dados são preenchidos pela foto; o arquivo só é guardado ao abrir pelo link do candidato.':'Disponível ao abrir pelo link do candidato',ativo:leitor});return}

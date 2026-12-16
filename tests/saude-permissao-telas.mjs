@@ -70,14 +70,14 @@ try {
   await s.evaluate(() => { window.showAdmission({ personId: 'c1' }); });
   const adm = s.locator('#admission-view');
   await s.waitForFunction(() => !document.querySelector('#admission-view [role=status]').textContent);
-  await adm.locator('tbody tr', { hasText: 'Exame Admissional APTO' }).first().waitFor();
-  ok(/Sem acesso a dado de saúde/.test(await adm.locator('tbody tr', { hasText: 'Exame Admissional APTO' }).first().innerText()), 'checklist da admissão: o exame aparece como "Sem acesso a dado de saúde"');
+  await adm.locator('.dp-checklist .compras-linha', { hasText: 'Exame Admissional APTO' }).first().waitFor();
+  ok(/Sem acesso a dado de saúde/.test(await adm.locator('.dp-checklist .compras-linha', { hasText: 'Exame Admissional APTO' }).first().innerText()), 'checklist da admissão: o exame aparece como "Sem acesso a dado de saúde"');
 
   await s.evaluate(() => { window.showDismissal({ personId: 'c2' }); });
   const dem = s.locator('#dismissal-view');
   await s.waitForFunction(() => !document.querySelector('#dismissal-view [role=status]').textContent);
-  await dem.locator('tbody tr', { hasText: 'Exame Demissional' }).first().waitFor();
-  ok(/Sem acesso a dado de saúde/.test(await dem.locator('tbody tr', { hasText: 'Exame Demissional' }).first().innerText()), 'checklist da demissão: o exame aparece como "Sem acesso a dado de saúde"');
+  await dem.locator('.dp-checklist .compras-linha', { hasText: 'Exame Demissional' }).first().waitFor();
+  ok(/Sem acesso a dado de saúde/.test(await dem.locator('.dp-checklist .compras-linha', { hasText: 'Exame Demissional' }).first().innerText()), 'checklist da demissão: o exame aparece como "Sem acesso a dado de saúde"');
 
   ok(!pedidos.some((p) => p.caminho === '/api/dp/exames'), 'em nenhuma tela o site pediu os exames');
   for (const largura of [390, 768, 1024, 1440]) {
