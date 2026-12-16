@@ -270,7 +270,9 @@ export function AtestadoDaFalta({ ctl, e }: P) {
               : F.textoDoAtestado(est!, prazo) +
                 (prazo === a.gravado.prazo
                   ? ""
-                  : " Prazo de " + F.horasDoAtestado() + " h a partir da ciência, Parâmetros do DP.")}
+                  : " Prazo de " +
+                    F.horasDoAtestado() +
+                    " h a partir da ciência, Parâmetros de DES - Tipos de Ocorrência.")}
           </div>
         </div>
       ) : null}

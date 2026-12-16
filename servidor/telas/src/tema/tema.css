@@ -1952,6 +1952,13 @@ button.conplus-apontamento:hover {
   gap: 6px;
 }
 
+/* Item da grade do .bloco: sem min-width 0 ele cresce até a largura da tabela (680px) e empurra a página para o lado no celular; assim a
+   tabela rola dentro dela (achado no teste no ar, 16/12/2026). */
+.resumo-ficha-etapas {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .resumo-ficha-etapas > summary {
   cursor: pointer;
   font-weight: 600;
@@ -2033,4 +2040,31 @@ button.conplus-apontamento:hover {
 .campo-com-icone > input {
   flex: 1;
   min-width: 0;
+}
+
+/* ---------- MER - Agenda de Produção (P-97, entrega 6, parte 3; 16/12/2026) ---------- */
+/* O agendamento ocupa a linha inteira: o resumo, as próximas datas (cada uma com as ações dela) e as ações do agendamento. */
+.item-coluna {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.agenda-datas {
+  display: grid;
+  gap: 6px;
+}
+
+.agenda-data {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--borda);
+}
+
+.agenda-datas .lista-simples {
+  list-style: none;
+  padding-left: 0;
 }

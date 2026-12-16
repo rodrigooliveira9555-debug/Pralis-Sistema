@@ -118,120 +118,12 @@
     return { box, atualizar };
   }
 
-  /* =====================================================================
-   * Agendamento de pedidos de produção
-   * ===================================================================== */
-  let telaA = null;
-  function abrirAgendamento() {
-    if (!telaA) {
-      telaA = U.criarTela({ id: 'producao-agendamento', titulo: 'MER - Agenda de Produção', caminho: M.CAMINHO + 'MER - Agenda de Produção', icone: 'agenda', voltar: M.voltarProducao });
-      U.atalho(telaA, 'Novo agendamento', 'M12 5v14M5 12h14', () => formularioAgenda(), { criar: true });
-      U.topoDoCartao(telaA.view); // cabeçalho e lista no padrão de referência do Design System (VND - Clientes, 13/12/2026)
-      document.addEventListener('cicluz-producao-mudou', () => { if (telaA.view.classList.contains('show')) renderAgendas(); });
-    }
-    telaA.ativar();
-    renderAgendas();
-  }
-
-  function renderAgendas() {
-    const ativas = S.producao.dados.agendas.filter((a) => a.status === 'ativa').sort((a, b) => (a.janelaDe + a.inicio).localeCompare(b.janelaDe + b.inicio));
-    const sec = U.faixaDaLista(U.secao('Agendamentos'), { botoes: [U.botaoTitulo('Novo Agendamento', 'Novo agendamento', () => formularioAgenda())], quantidade: ativas.length, descricao: ativas.length + ' agendamento(s) ativo(s)' });
-    const lista = el('div', 'compras-lista');
-    if (!pediveis().length) lista.append(U.vazio('Nenhum produto com a Ficha do Produto.', 'Cadastre o produto fabricado em Saídas · Mercadorias → Cadastros Geral Produção → MER - Ficha do Produto.'));
-    else if (!ativas.length) lista.append(U.vazio('Nenhum agendamento.', 'Crie o primeiro com "Novo Agendamento".'));
-    ativas.forEach((a) => {
-      const box = el('div', 'compras-agenda');
-      box.append(U.linhaLista({
-        icone: 'agenda', titulo: 'Janela ' + janelaTxt(a) + ' · ' + a.produtoIds.length + ' produto(s)',
-        detalhe: CD.resumoRegra(a.regra, a.inicio) + ' às ' + a.hora + ' · entrega ' + (a.entrega === 'seguinte' ? 'no dia seguinte' : 'no mesmo dia') + ' · ' + S.responsavel(a.responsavelId),
-        direita: [botao('Editar', () => formularioAgenda(a)), botao('Excluir todas as futuras', () => U.confirmar('Excluir todas as futuras', 'As próximas datas deixam de existir. Pedidos já gerados continuam.', 'Excluir', () => { const r = SV.encerrarAgenda(a.id); if (r.erro) return r.erro; U.avisar('Agendamento encerrado.'); }), 'btn secondary perigo-texto')],
-      }));
-      const datas = el('div', 'compras-datas');
-      datas.append(el('span', 'compras-rotulo', 'Próximos pedidos'));
-      const prox = SV.proximasDatas(a);
-      if (!prox.length) datas.append(el('small', 'profiles-note', 'Sem próximas datas.'));
-      prox.forEach((o) => datas.append(botao(CD.dataCurta(o.data) + ' ' + o.hora, () => acoesData(a, o), 'compras-chip')));
-      box.append(datas);
-      lista.append(box);
-    });
-    sec.append(lista);
-    telaA.body.replaceChildren(U.infoDaLista(sec, 'O pedido da loja para a produção, programado: produtos, janela de demanda (ex.: 06:00–08:00) e repetição. Na hora marcada, o pedido aparece em MER - Pedidos de Produção para conferir as quantidades e enviar.', 'producao-agenda'));
-  }
-
-  function acoesData(a, o) {
-    U.dialogo({
-      titulo: 'Pedido de ' + CD.dataLonga(o.data) + ' às ' + o.hora,
-      subtitulo: 'Janela ' + janelaTxt(a),
-      montar: (form) => {
-        form.append(el('p', null, 'Exclua só esta data ou gere o pedido agora para testar. As demais datas continuam iguais.'));
-        const rod = el('div', 'compras-form-rodape');
-        rod.append(
-          botao('Excluir só esta data', () => { const r = SV.cancelarData(a.id, o.previsto); form.closest('dialog').close(); U.avisar(r.erro || 'Data excluída.'); }),
-          botao('Gerar o pedido agora (simulação)', () => { form.closest('dialog').close(); const n = SV.processarAgendas({ agendaId: a.id, previsto: o.previsto }); U.avisar(n ? 'Pedido gerado: veja em MER - Pedidos de Produção.' : 'Nada gerado.'); }),
-        );
-        form.append(rod, U.nota('A simulação faz o papel do agendador: cria o pedido como se a hora tivesse chegado.'));
-      },
-    });
-  }
-
-  /** Sem produto com o Como se pede não há o que pedir: explica o caminho e leva aos produtos fabricados. */
+  /* MER - Agenda de Produção: tela nova (React, /novo/agenda-producao; P-97, entrega 6, parte 3). O agendamento e a geração dos
+   * pedidos agendados moram no servidor (producao/agendas). */
   function semProdutos() {
     U.confirmar('Nenhum produto com o Como se pede',
       'Para pedir à produção, o produto fabricado é cadastrado em MER - Produtos (Novo produto › Produto de fabricação própria): 1) preencha a etapa Como se pede (como fica pronto e como se pede); 2) crie a ficha técnica dele em MER - Ficha Técnica de Produtos, para a ficha ficar completa. Com a ficha incompleta o pedido manual segue, com aviso; a ordem automática espera a ficha completa.',
       'Abrir os produtos fabricados', () => { M.abrir('ficha-produto'); });
-  }
-
-  function formularioAgenda(a) {
-    const produzidos = pediveis();
-    if (!produzidos.length && !a) return semProdutos();
-    const marcados = new Set(a ? a.produtoIds : []);
-    const qtd = { ...(a?.quantidades || {}) };
-    U.dialogo({
-      titulo: a ? 'Editar agendamento' : 'Novo agendamento', largo: true,
-      montar: (form) => {
-        const sec = (t) => { const s = el('fieldset', 'compras-fieldset'); s.append(el('legend', null, t)); form.append(s); return s; };
-        const s1 = sec('Quando a loja pede');
-        const inicio = entrada('date', a?.inicio || amanha(), { min: a ? '' : S.hojeIso() });
-        const hora = entrada('time', a?.hora || '18:00');
-        s1.append(campo('Primeiro pedido em *', inicio), campo('Hora do pedido *', hora));
-        const repeticao = window.CicluzComprasPedido.campoRepeticao(s1, a?.regra || { tipo: 'diaria' }, a?.termino, inicio);
-        s1.append(U.nota('Semestral: escolha "Personalizado…", mensal, a cada 6.'));
-        let aPartir = null;
-        if (a) { aPartir = entrada('date', S.hojeIso() > a.inicio ? S.hojeIso() : a.inicio); s1.append(campo('Mudanças valem a partir de', aPartir)); }
-        const s2 = sec('Para quando');
-        const de = entrada('time', a?.janelaDe || '06:00');
-        const ate = entrada('time', a?.janelaAte || '08:00');
-        const entrega = seletor([['seguinte', 'No dia seguinte (pedido na véspera)'], ['mesmo', 'No mesmo dia']], a?.entrega || 'seguinte');
-        s2.append(campo('Janela de demanda: de *', de), campo('Até *', ate), campo('Entrega', entrega));
-        const s3 = sec('Quem pede');
-        const resp = seletor(S.RESPONSAVEIS.map((u) => [u.id, u.nome]), a?.responsavelId || '', 'Selecione');
-        s3.append(campo('Responsável pelo pedido *', resp, 'Pessoas com Acesso. Na hora agendada, o pedido vira tarefa na Agenda dela.'));
-        const unidade = seletorUnidade(a?.unidadeId);
-        if (unidade) s3.append(campo('Unidade que pede *', unidade, 'A cozinha de cada produto precisa atender esta unidade (MER - Locais de Produção).'));
-        const s4 = sec('Produtos');
-        s4.classList.add('compras-fieldset-lista');
-        const caixa = el('div', 'compras-largo');
-        s4.append(U.nota('Marque os produtos. A quantidade é opcional: preenchida, o pedido já nasce com ela (pedido pré-programado); vazia, quem pede informa na hora.'), caixa);
-        const desenha = () => {
-          caixa.replaceChildren(U.tabela([
-            // RN01: produto sem o Como se pede não pode ser marcado (o que já estava marcado pode ser desmarcado). A ficha incompleta só avisa (B7).
-            ['', ({ p }) => { const c = entrada('checkbox'); c.checked = marcados.has(p.id); c.disabled = Boolean(SV.motivoSemPedido(p.id)) && !c.checked; c.setAttribute('aria-label', 'Marcar ' + p.descricao); c.onchange = () => { c.checked ? marcados.add(p.id) : marcados.delete(p.id); desenha(); }; return c; }, 'centro'],
-            ['Produto', ({ p }) => { const s = el('span', 'compras-produto-celula'); const motivo = SV.motivoSemPedido(p.id); s.append(el('b', null, p.descricao), el('small', motivo ? 'producao-erro' : null, motivo || [textoRegra(p.id), SV.avisoFichaIncompleta(p.id)].filter(Boolean).join(' · '))); return s; }],
-          ], produzidos, { vazioTexto: 'Nenhum produto ligado à produção.' }));
-          const ids = produzidos.filter(({ p }) => marcados.has(p.id)).map(({ p }) => p.id);
-          if (ids.length) { caixa.append(el('span', 'compras-rotulo', 'Quantidade pré-programada (opcional)')); caixa.append(tabelaQuantidades(ids, qtd)); }
-        };
-        desenha();
-        return { inicio, hora, repeticao, aPartir, de, ate, entrega, resp, unidade };
-      },
-      salvar: (c) => {
-        const quantidades = {};
-        [...marcados].forEach((id) => { if (qtd[id] != null) quantidades[id] = qtd[id]; });
-        const r = SV.salvarAgenda({ produtoIds: [...marcados], quantidades, inicio: c.inicio.value, hora: c.hora.value, regra: c.repeticao.regra(), termino: c.repeticao.termino(), janelaDe: c.de.value, janelaAte: c.ate.value, entrega: c.entrega.value, responsavelId: c.resp.value, unidadeId: c.unidade ? c.unidade.value : '' }, a, c.aPartir?.value);
-        if (r.erro) return r.erro;
-        U.avisar('Agendamento salvo.');
-      },
-    });
   }
 
   /* =====================================================================
@@ -245,7 +137,8 @@
       U.topoDoCartao(telaP.view); // cabeçalho e cartão de botões no padrão de referência do Design System (13/12/2026)
       document.addEventListener('cicluz-producao-mudou', () => { if (telaP.view.classList.contains('show')) renderPedidos(); });
     }
-    SV.processarAgendas();
+    // Os pedidos agendados nascem no servidor ao ler os pedidos (P-97, entrega 6, parte 3): abrir a tela relê.
+    if (window.CicluzPedidosProducaoApi) window.CicluzPedidosProducaoApi.atualizar().catch(() => {});
     SV.processarEstoquesHorario(); // P-76: o pedido do dia de cada estoque de horário
     SV.lancarEstoque();
     telaP.ativar();
@@ -304,7 +197,7 @@
     grupos.forEach(([titulo, lista, acao], gi) => {
       const sec = U.secao(titulo, lista.length);
       const box = el('div', 'compras-lista');
-      if (!lista.length) box.append(U.vazio(gi === 0 ? 'Nada para fazer agora.' : 'Nenhum pedido.', gi === 0 ? 'Pedidos agendados aparecem aqui na hora marcada (para testar: Agendamento → próxima data → "Gerar o pedido agora").' : null));
+      if (!lista.length) box.append(U.vazio(gi === 0 ? 'Nada para fazer agora.' : 'Nenhum pedido.', gi === 0 ? 'Pedidos agendados aparecem aqui na hora marcada (para testar: MER - Agenda de Produção → próxima data → "Gerar agora").' : null));
       lista.forEach((p) => box.append(U.linhaLista({
         icone: p.origem === 'extra' ? 'raio' : 'lista',
         titulo: 'Nº ' + p.numero + ' · ' + CD.dataCurta(p.dataEntrega) + ' · janela ' + janelaTxt(p),
@@ -447,7 +340,6 @@
     });
   }
 
-  M.registrar('agendamento', abrirAgendamento);
   M.registrar('pedidos', abrirPedidos);
   window.CicluzProducaoPedidos = { tabelaQuantidades };
 })();

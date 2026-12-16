@@ -10,8 +10,10 @@ import {
   type DiscriminarEntrada,
   type LancamentoEntrada,
   type LancamentoResposta,
-  type PerfilSessao
+  type PerfilSessao,
+  type TipoCredorGravado
 } from "@cicluz/shared";
+import { podeVer as podeVerColaboradores } from "../dp/colaboradores.service.ts";
 import { ErroDominio } from "../erros.ts";
 import {
   apagarFuturasDaSerie,
@@ -20,6 +22,7 @@ import {
   inserirLancamento,
   inserirRecorrencia,
   listarLancamentos,
+  obterColaboradorCredor,
   obterConta,
   obterGrupos,
   obterLancamento,
@@ -63,6 +66,35 @@ async function conferirCadastros(
   return nomes;
 }
 
+// Credor (0088): só o Colaborador da Despesa, pelo id do DP; o nome vem do cadastro. undefined = não mexe (edição sem o campo); null = sem
+// credor. Colaborador cancelado não vira credor novo; o que já estava gravado continua editável.
+// Quem é o colaborador de cada despesa (vale, adiantamento, hora extra) só o DP vê e liga (Marco, 15/12/2026): sem a permissão do DP, o
+// credor nem aparece na resposta nem muda (null na edição é ignorado; ligar a alguém volta 403).
+function exigirDpParaCredor(perfil: PerfilSessao) {
+  if (!podeVerColaboradores(perfil)) {
+    throw new ErroDominio("Só quem tem acesso ao DP liga a despesa a um colaborador ou vê de quem ela é.", 403, "CREDOR_SO_DP");
+  }
+}
+type CamposCredor = Pick<NovoLancamento, "credorTipo" | "credorId" | "credorNome">;
+const SEM_CREDOR: CamposCredor = { credorTipo: null, credorId: null, credorNome: null };
+async function conferirCredor(
+  perfil: PerfilSessao,
+  categoria: CategoriaLancamento,
+  credor: LancamentoEntrada["credor"],
+  atual?: { credorTipo: string | null; credorId: string | null }
+): Promise<CamposCredor | undefined> {
+  if (credor === undefined) return atual ? undefined : SEM_CREDOR;
+  if (credor === null) return atual && !podeVerColaboradores(perfil) ? undefined : SEM_CREDOR;
+  exigirDpParaCredor(perfil);
+  if (categoria !== "despesas") throw new ErroDominio("Só a Despesa grava o credor Colaborador.", 400, "CREDOR_SO_NA_DESPESA");
+  const colaborador = await obterColaboradorCredor(perfil.empresa.id, credor.id);
+  const jaEra = atual?.credorTipo === credor.tipo && atual.credorId === credor.id;
+  if (!colaborador || (colaborador.situacao === "cancelado" && !jaEra)) {
+    throw new ErroDominio("Colaborador não encontrado no cadastro do DP.", 400, "CREDOR_DESCONHECIDO");
+  }
+  return { credorTipo: credor.tipo, credorId: credor.id, credorNome: colaborador.nome.slice(0, 200) };
+}
+
 function cabecalho(
   perfil: PerfilSessao,
   entrada: Omit<LancamentoEntrada, "recorrencia">,
@@ -99,8 +131,15 @@ export async function criarLancamento(perfil: PerfilSessao, categoria: Categoria
   if (recorrente) exigir(perfil, "recorrencia", "Sem permissão para criar recorrência.");
   conferirDataPagamento(categoria, perfil, entrada.dataPagamento);
   const nomes = await conferirCadastros(perfil, categoria, entrada);
+  const credor = (await conferirCredor(perfil, categoria, entrada.credor)) ?? SEM_CREDOR;
   const { itens, valorDescontoCentavos } = calcularItens(categoria, entrada.valorOriginal, entrada, nomes);
-  const base = { ...cabecalho(perfil, entrada, nomes, valorDescontoCentavos), empresaId: perfil.empresa.id, categoria, criadoPor: perfil.usuarioId };
+  const base = {
+    ...cabecalho(perfil, entrada, nomes, valorDescontoCentavos),
+    ...credor,
+    empresaId: perfil.empresa.id,
+    categoria,
+    criadoPor: perfil.usuarioId
+  };
 
   if (!recorrente || !entrada.recorrencia) {
     const id = await executarEmTransacao((tx) => inserirLancamento(tx, base, itens));
@@ -163,8 +202,9 @@ export async function editarLancamento(perfil: PerfilSessao, id: string, entrada
       exigir(perfil, "pagar", "Sem permissão para alterar o pagamento.");
     }
     conferirDataPagamento(categoria, perfil, entrada.dataPagamento, atual.dataPagamento);
+    const credor = await conferirCredor(perfil, categoria, entrada.credor, atual);
     const { itens, valorDescontoCentavos } = calcularItens(categoria, entrada.valorOriginal, entrada, nomes);
-    await atualizarLancamento(tx, id, cabecalho(perfil, entrada, nomes, valorDescontoCentavos), itens);
+    await atualizarLancamento(tx, id, { ...cabecalho(perfil, entrada, nomes, valorDescontoCentavos), ...credor }, itens);
   });
   return { id };
 }
@@ -206,7 +246,7 @@ export async function cancelarSerie(perfil: PerfilSessao, recorrenciaId: string)
   return { removidas };
 }
 
-function paraResposta(linha: LinhaLancamento, temItens: boolean): LancamentoResposta {
+function paraResposta(linha: LinhaLancamento, temItens: boolean, verCredor: boolean): LancamentoResposta {
   const categoria = linha.categoria as CategoriaLancamento;
   return {
     id: linha.id,
@@ -230,6 +270,10 @@ function paraResposta(linha: LinhaLancamento, temItens: boolean): LancamentoResp
     grupoNome: linha.grupoNome,
     numeroDocumentoFiscal: linha.numeroDocumentoFiscal,
     dataDocumentoFiscal: linha.dataDocumentoFiscal,
+    credorTipo: linha.credorTipo as TipoCredorGravado | null,
+    // Sem o DP: só se sabe que a despesa é de um colaborador, não de quem.
+    credorId: verCredor ? linha.credorId : null,
+    credorNome: verCredor ? linha.credorNome : null,
     recorrenciaId: linha.recorrenciaId,
     recorrenciaOrdem: linha.recorrenciaOrdem,
     pendenteDiscriminacao: categoria !== "retiradas" && !temItens,
@@ -240,15 +284,33 @@ function paraResposta(linha: LinhaLancamento, temItens: boolean): LancamentoResp
 export async function listar(
   perfil: PerfilSessao,
   categoria: CategoriaLancamento,
-  filtro: { dataInicio?: string | undefined; dataFim?: string | undefined; situacao: "todos" | "pendentes" | "pagos"; page: number; pageSize: number }
+  filtro: {
+    dataInicio?: string | undefined;
+    dataFim?: string | undefined;
+    situacao: "todos" | "pendentes" | "pagos";
+    credorTipo?: TipoCredorGravado | undefined;
+    credorId?: string | undefined;
+    page: number;
+    pageSize: number;
+  }
 ) {
   exigir(perfil, "visualizar", "Sem permissão para ver lançamentos.");
+  if (filtro.credorId) exigirDpParaCredor(perfil);
+  const verCredor = podeVerColaboradores(perfil);
   const { linhas, totais, idsComItens } = await listarLancamentos(
-    { empresaId: perfil.empresa.id, categoria, dataInicio: filtro.dataInicio, dataFim: filtro.dataFim, situacao: filtro.situacao },
+    {
+      empresaId: perfil.empresa.id,
+      categoria,
+      dataInicio: filtro.dataInicio,
+      dataFim: filtro.dataFim,
+      situacao: filtro.situacao,
+      credorTipo: filtro.credorTipo,
+      credorId: filtro.credorId
+    },
     { page: filtro.page, pageSize: filtro.pageSize }
   );
   return {
-    lancamentos: linhas.map((linha) => paraResposta(linha, idsComItens.has(linha.id))),
+    lancamentos: linhas.map((linha) => paraResposta(linha, idsComItens.has(linha.id), verCredor)),
     total: totais?.quantidade ?? 0,
     page: filtro.page,
     pageSize: filtro.pageSize,
@@ -267,7 +329,7 @@ export async function obter(perfil: PerfilSessao, id: string): Promise<Lancament
   const linha = await obterLancamento(perfil.empresa.id, id);
   if (!linha) throw naoEncontrado();
   return {
-    ...paraResposta(linha, linha.itens.length > 0),
+    ...paraResposta(linha, linha.itens.length > 0, podeVerColaboradores(perfil)),
     itens: linha.itens.map((item) => ({
       posicao: item.posicao,
       descricao: item.descricao,

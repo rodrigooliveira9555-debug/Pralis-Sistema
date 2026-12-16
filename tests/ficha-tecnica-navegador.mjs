@@ -255,6 +255,11 @@ for (const tema of ['luz', 'sombra']) {
     const noEditor = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     const fonte = await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector('input')).fontSize));
     ok(naLista <= 0 && noEditor <= 0 && fonte >= 16, `Sem rolagem lateral e campo com 16 px: ficha técnica ${largura}px ${tema} (lista ${naLista}, editor ${noEditor}, fonte ${fonte})`);
+    // P-97, entrega 5 (achado no teste no ar, 16/12/2026): com "Ver o custo de cada etapa" aberto, a tabela rola dentro do bloco, não a página.
+    await p.locator('.resumo-ficha-etapas > summary').click();
+    await p.getByRole('table', { name: 'Custo de cada etapa' }).waitFor({ timeout: 30000 });
+    const comTabela = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    ok(comTabela <= 0, `Custo de cada etapa aberto sem rolagem lateral da página: ${largura}px ${tema} (${comTabela})`);
   }
 }
 

@@ -194,6 +194,10 @@
   - Com login, o site lê e grava pela porta `dist/producao/pedidos-api.js`. A cópia no aparelho fica em `cicluz-producao-pedidos-v1`, que não é sincronizada.
   - Sem login (modo local), segue no documento.
   - O número do pedido e da ordem é dado pelo servidor.
+  - **Parte 3 (16/12/2026):**
+    - os agendamentos são gravados pela tela nova `/novo/agenda-producao` (rotas `/api/producao/agendas`);
+    - os pedidos agendados nascem no servidor a cada leitura dos pedidos (`gerarPedidosAgendados`, hora da loja, uma ocorrência por data);
+    - o site antigo não grava mais agendas.
 - **Pedido entre unidades, motor e cronograma (P-71 F4–F6, 01/12/2026, sem migração):** em `cicluz-producao-v1`: `agendas[].unidadeId`;
   `pedidos[]` ganham `unidadeId`, `motor: [{ nome, massaBaseId, kg, batidas, abaixoDoMinimo }]` e, se liberado abaixo do mínimo,
   `ciente: { usuarioId, nome, motivo, em, bloqueios }`; cada item do pedido guarda `comEstoque`, `conferencia`, `localProducaoId` e
