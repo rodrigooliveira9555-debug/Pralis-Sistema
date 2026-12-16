@@ -35,8 +35,6 @@ body.dark-theme .account-status-switch[aria-checked=true]{background:var(--menu-
 body.dark-theme .account-status-switch:not([aria-checked=true])>span{background:var(--muted,#b5b3be)!important}
 
 /* Step navigation keeps the dark canvas visible through the back control. */
-body.dark-theme #cadastro-completo #prev-step:not(:disabled){background:transparent!important;border:1px solid var(--menu-accent,var(--panel-color,#7c3aed))!important;color:var(--menu-accent,var(--panel-color,#7c3aed))!important;box-shadow:none!important}
-body.dark-theme #cadastro-completo #next-step:not(:disabled){background:var(--menu-accent,var(--panel-color,#7c3aed))!important;border:1px solid var(--menu-accent,var(--panel-color,#7c3aed))!important;color:#fff!important;box-shadow:none!important}
 
 /* Modo escuro — componentes que ficavam claros ou ilegíveis. Tudo pelos tokens do tema; as cores dos módulos não mudam. */
 body.dark-theme .p-green{background:color-mix(in srgb,#22c55e 20%,var(--theme-card));color:#86efac}

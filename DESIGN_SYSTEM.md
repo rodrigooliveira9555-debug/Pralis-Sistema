@@ -1,5 +1,37 @@
 # CICLUZ — referência de interface
 
+## DES - Admissão / Contratação e DES - Demissão / Desligamento no molde (Marco, 16/12/2026)
+Terceira e quarta telas do DP no molde dos Exames (a mesma tela de checklist, React, `servidor/telas-site/src/telas/checklist/`).
+- **Duas abas:** **Em aberto** (o Resumo e a lista Admissões/Desligamentos em aberto) e **Por pessoa** (Colaborador, o Andamento ou a
+  Situação, os atos do desligamento, Crachá, chave e EPI, a barra de progresso e os itens). Tocar na pessoa da lista abre a aba Por pessoa.
+- **Pessoas e itens em linhas** (`LinhaLista`): a pessoa com cargo, "N em aberto", "sem responsável" e "vencido" em âmbar e a barra à
+  direita; o item com o ícone, responsável · prazo · observação e o selo da situação. Os itens ficam em duas seções, **Pendências** e
+  **Feitos ou não aplicáveis**, com a contagem na ponta. **Tocar no item abre a janela dele** (Responsável, Prazo, Observação e, onde
+  houver, Situação) com o botão **Abrir a tela de …** para a tela de origem. Sem edição (desligamento não iniciado), tocar leva direto à
+  tela de origem.
+- **Crachá, chave e EPI:** cada item é uma linha; tocar abre a devolução, com **Retirar … da lista** enquanto estiver a devolver.
+- **Substitui:** as tabelas de seis colunas (Item · Situação · Responsável · Prazo · Observação · Ações), a da lista em aberto e a da
+  devolução, com os botões de lápis, olho, visto e lixeira em cada linha (`Tabelas.tsx` virou `Listas.tsx`).
+- **Regras e API:** as mesmas. O item tem poucos campos: abre numa janela só, sem guia em etapas.
+- **Conferido:** 390, 768, 1024 e 1440, claro e escuro, sem rolagem lateral (`tests/checklist-telas.mjs`, `desligamento-telas.mjs`,
+  `devolucao-telas.mjs`, `dp-pessoas-rico-telas.mjs`).
+
+## DES - Completo Colaborador por etapas, no molde do piloto (Marco, 16/12/2026)
+Quinta tela do DP no molde dos Exames (React, `servidor/telas-site/src/telas/completo/`). **Substitui** o assistente de 4 etapas do
+`dist/index.html` (`CicluzStepper` "wizard", `#prev-step`/`#next-step`), `dist/dp/cadastro-completo.js` e `dist/complete-registration.js`
+(o atalho "Avançar etapa" do cabeçalho). Apagados.
+- **Seis etapas com o anel** (`GuiaEmEtapas`), o cartão colado no cabeçalho: Identificação (documento, nome, CPF, nascimento, sexo, estado
+  civil, raça/cor) · Origem e família · Endereço e contato · Outros documentos · Dependentes · Revisar e salvar (os `Blocos` do Novo cliente,
+  com "Editar" em cada bloco). A etapa 1 antiga, com 16 campos, virou as duas primeiras.
+- **Campos:** os mesmos, com as mesmas opções (agora de `shared/src/dp/completo-opcoes.ts`, que o contrato também usa) e os mesmos
+  obrigatórios; cada campo tem o nome do contrato (`name="pessoais.cpf"`). Datas em DD/MM/AAAA (vão ao servidor em AAAA-MM-DD). "Avançar"
+  só passa com a etapa certa e diz o que falta; o Salvar com erro volta à etapa do campo. "Cancelar" volta à lista.
+- **Dependentes:** um quadro por dependente (`fieldset.dep-card`), com os dois documentos, os campos, "Informado para" e "Remover
+  dependente N"; "+ Adicionar dependente" embaixo.
+- **Fica com o site:** a lista de entrada (padrão de VND - Clientes), a escolha da pessoa do Cadastro Simples e a faixa da pessoa (people.js,
+  agora dentro da etapa 1), a gravação (`cicluz-registration-save`) e os blocos de foto/anexo (`doc-capture.js` e `documents.js`).
+- **Conferido:** 390, 768, 1024 e 1440, claro e escuro, sem rolagem lateral (`node tests/completo-telas.mjs [pasta-de-prints]`).
+
 ## DES - Ficha de Cargos: a ficha do cargo por etapas, no molde do piloto (Marco, 16/12/2026)
 A janela "Ficha do cargo — Nome" (Preencher / Editar ficha do cargo, React em `servidor/telas-site/src/telas/fichas/`) vai em **7 etapas
 com o anel** (`GuiaEmEtapas` dentro da janela do site, como o Novo cliente): Identificação · Contratação e horários (tipo, documentos e os

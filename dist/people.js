@@ -220,7 +220,6 @@ simpleFields.append(lbl('Nome completo *',nameIn),lbl('CPF *',cpfIn),lbl('WhatsA
 /* ---------- Etapa 3: Cadastro Completo bound to one person ---------- */
 const completeView=document.getElementById('cadastro-completo'),steps=document.getElementById('form-steps');let boundId=null,versaoCompleto=null;
 const fieldsOf=()=>[...steps.querySelectorAll('input,select,textarea')].filter(x=>x.type!=='file'&&!x.dataset.dateDisplay&&!x.dataset.datePicker);
-const textOf=node=>{const l=node.closest('label');return l?[...l.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').replace(/\s*\*\s*$/,'').trim():''};
 const banner=el('div','form-note people-complete-banner');
 let syncPick=null;
 if(completeView&&steps){completeView.querySelector('.form-note').after(banner);
@@ -253,7 +252,7 @@ if(completeView&&steps){completeView.querySelector('.form-note').after(banner);
  /* Tabela de entrada (mesmo padrão de VND - Clientes). O formulário em etapas e o vínculo com o Cadastro Simples seguem como estavam. */
  {const ct=completeView.querySelector('.content'),fb=el('div','gp-form');[...ct.children].forEach(c=>{if(c.id!=='back-forms')fb.append(c)});ct.append(fb)}
  let entradaC=null;
- const abrirFormCompleto=id=>{completeView.dataset.entrada='form-lista';completeView.classList.remove('gp-lista');if(!id){window.CicluzCadastroCompleto?.preencher(steps,null);statusCompleto('');try{showStep(0)}catch{}}bindComplete(id||null,!!id);completeView.querySelector('.content').scrollTo({top:0})};
+ const abrirFormCompleto=id=>{completeView.dataset.entrada='form-lista';completeView.classList.remove('gp-lista');if(!id){window.CicluzCadastroCompleto?.preencher(steps,null);statusCompleto('');window.CicluzCadastroCompleto?.irPara(0)}bindComplete(id||null,!!id);completeView.querySelector('.content').scrollTo({top:0})};
  const renderCompleteList=()=>{load();const G=window.CicluzGPEntrada;if(!G||!window.CicluzComprasUI)return;
   if(!entradaC){entradaC=G.criar({grade:'grade-colab-c',titulo:'Colaboradores',rotuloNovo:'Novo Colaborador',dicaNovo:'Cadastrar colaborador',preferencia:'cicluz-colab-completo-colunas',
    colunas:[{chave:'nome',rotulo:'Colaborador'},{chave:'cpf',rotulo:'CPF',ocultavel:true},{chave:'funcao',rotulo:'Função',ocultavel:true},{chave:'estado',rotulo:'Cadastro completo'}],
@@ -270,12 +269,12 @@ if(completeView&&steps){completeView.querySelector('.form-note').after(banner);
  }
 function renderBanner(){banner.replaceChildren();const p=boundId&&byId(boundId);if(!p){banner.append(el('span',null,'Sem candidato vinculado. Para vincular, gere o link após o Exame Admissional APTO (Colaboradores Cadastrados → Acompanhamento ou Exame Admissional).'));return}
  banner.append(el('b',null,'Cadastro de '+p.name),el('span',null,' · link demonstrativo: funciona somente neste navegador; nada é enviado a outro dispositivo. '+(p.complete?.status==='concluido'?'Cadastro concluído.':'Preencha as etapas e conclua.')));
- const tools=el('div','people-banner-tools');tools.append(button('Concluir Cadastro',()=>document.dispatchEvent(new Event('cicluz-registration-save')),'btn'),button('Ver acompanhamento',()=>window.showCollaborators?.({tab:'tracking',personId:p.id})));banner.append(tools)}
+ const tools=el('div','people-banner-tools');tools.append(button('Concluir Cadastro',()=>steps.requestSubmit(),'btn'),button('Ver acompanhamento',()=>window.showCollaborators?.({tab:'tracking',personId:p.id})));banner.append(tools)}
 /* A pasted link lands on the form itself: the start-up menu covering the screen is closed. */
 function openFromHash(){const m=/^#cadastro-completo\/([\w-]+)$/.exec(location.hash);if(!m)return;load();const p=data.people.find(x=>x.complete?.token===m[1]);completeView.dataset.entrada='form';completeView.classList.remove('gp-lista');openView('cadastro-completo',menuCrumb(2,'Cadastros Geral Colaboradores','DES - Completo Colaborador C/Dependente'));document.dispatchEvent(new Event('cicluz-close-menu'));if(!p){bindComplete(null);banner.replaceChildren(el('b',null,'Link não encontrado neste navegador. '),el('span',null,'Links demonstrativos só existem no navegador em que foram gerados.'));return}bindComplete(p.id,true)}
 function bindComplete(id,fill){boundId=id;versaoCompleto=null;renderBanner();syncPick?.(id||'');document.dispatchEvent(new CustomEvent('cicluz-complete-bound',{detail:{id}}));if(!id||!fill)return;const p=byId(id),CC=window.CicluzCadastroCompleto;
- CC.preencher(steps,null);const set=(re,v)=>{const x=fieldsOf().find(f=>re.test(textOf(f))&&!f.closest('.dep-card')&&(f.dataset.dateNative||f.tagName!=='INPUT'||f.type!=='hidden'));if(x&&v)x.value=v};set(/^Nome completo/,p.name);set(/^CPF/,p.cpf&&!String(p.cpf).includes('•')?F.cpfMask(p.cpf):'');set(/^Data de nascimento/,p.birthDate);set(/^Telefone/,p.whatsapp?PH.mask(p.whatsapp):'');set(/^E-?mail/,p.email);
- try{showStep(0)}catch{}const status=t=>{const s=completeView.querySelector('.registration-status');if(s)s.textContent=t};status('Buscando o Cadastro Completo de '+p.name+' no servidor…');
+ /* Abre em branco, com o que o Cadastro Simples já tem, na primeira etapa (telas/completo/, em React). */
+ CC.preencher(steps,{pessoais:{nomeCompleto:p.name||'',cpf:p.cpf&&!String(p.cpf).includes('•')?F.cpfMask(p.cpf):''||'',nascimento:p.birthDate||''},endereco:{telefone:p.whatsapp?PH.mask(p.whatsapp):'',email:p.email||''}});CC.irPara(0);const status=t=>{const s=completeView.querySelector('.registration-status');if(s)s.textContent=t};status('Buscando o Cadastro Completo de '+p.name+' no servidor…');
  CC.ler(id).then(r=>{if(boundId!==id)return;if(!r.ok){status(r.erro);return}const c=r.data.completo;if(!c){status('Dados já cadastrados de '+p.name+' preenchidos. Complete as demais informações.');return}CC.preencher(steps,c.dados);versaoCompleto=c.versao;status('Cadastro Completo de '+p.name+' aberto do servidor.')})}
 function openComplete(id){const p=byId(id);if(!p?.complete?.token)return false;if(location.hash==='#cadastro-completo/'+p.complete.token)openFromHash();else location.hash='cadastro-completo/'+p.complete.token;return true}
 function openView(id,crumb){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));document.getElementById(id).classList.add('show');const c=document.getElementById('crumb');if(c)c.textContent=crumb}

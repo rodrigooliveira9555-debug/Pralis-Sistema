@@ -104,7 +104,8 @@ const gravarFichas = (p, antigas, cargosPorProduto = {}) => p.evaluate(([lista, 
   ok((await p.locator('#sector-content .section-card', { hasText: 'MER - Produção do Produto' }).textContent()).includes('Cozinha, local do estoque, conferência e por unidade'), 'O cartão antigo virou MER - Produção do Produto, só com os extras');
   // (MER - Agenda de Produção abre a tela nova, em React: tests/agenda-producao-navegador.mjs; P-97, entrega 6, parte 3)
   // (MER - Pedidos de Produção abre a tela nova, em React: tests/pedidos-producao-navegador.mjs; P-97, entrega 6, parte 4)
-  for (const [sub, titulo, id] of [['Lançamentos Produção', 'MER - Mapa de Produção', 'mapa'], ['Lançamentos Produção', 'MER - Abastecimento', 'abastecimento'], ['Relatórios', 'MER - Produção', 'relatorios']]) {
+  // (MER - Abastecimento abre a tela nova, em React: tests/abastecimento-navegador.mjs; P-97, entrega 6, parte 5)
+  for (const [sub, titulo, id] of [['Lançamentos Produção', 'MER - Mapa de Produção', 'mapa'], ['Relatórios', 'MER - Produção', 'relatorios']]) {
     // (MER - Locais de Produção também abre tela nova, em React: tests/locais-producao-navegador.mjs)
     // (MER - Parâmetros de Custo abre a tela nova, em React: tests/parametros-custo-navegador.mjs)
     await p.evaluate((x) => menuBack(3, x)(), sub);
@@ -177,7 +178,7 @@ const gravarFichas = (p, antigas, cargosPorProduto = {}) => p.evaluate(([lista, 
   ok(plano.tempo === 60 && plano.equipe === 20, 'A ficha da tabela no motor: 60 min no total, 20 min de equipe (' + plano.tempo + ', ' + plano.equipe + ')');
   ok(plano.etapas === 'pre_pesagem,proc-misturar,proc-assar' && plano.principal && plano.peso === 65 && /^padeiro$/i.test(plano.aptos) && !plano.cargoFixo, 'A pré-pesagem de antes virou a automática; o motor tem o peso, o equipamento principal e quem pode fazer (sem cargo fixo): ' + JSON.stringify(plano));
   ok(await p.evaluate(() => !document.getElementById('producao-fichas') && typeof CicluzProducaoServico.salvarFicha === 'undefined'), 'A tela antiga das fichas e o salvar dela saíram (um caminho só)');
-  ok(await p.evaluate(() => !document.getElementById('producao-pedidos') && typeof window.CicluzProducaoPedidos === 'undefined' && ['enviarPedido', 'pedidoExtra', 'cancelarPedido', 'aprovarReposicao', 'reporAutomatico', 'processarEstoquesHorario', 'estoqueLivre', 'previaDoMotor', 'sugestoesReposicao'].every((f) => !(f in CicluzProducaoServico))), 'A tela antiga de Pedidos e o envio, a reposição e o estoque de horário saíram do site (são do servidor; um caminho só)');
+  ok(await p.evaluate(() => !document.getElementById('producao-pedidos') && !document.getElementById('producao-abastecimento') && typeof window.CicluzProducaoPedidos === 'undefined' && ['enviarPedido', 'pedidoExtra', 'cancelarPedido', 'aprovarReposicao', 'reporAutomatico', 'processarEstoquesHorario', 'estoqueLivre', 'previaDoMotor', 'sugestoesReposicao', 'abastecer', 'conferirNaLoja', 'fecharFolha', 'enviarEntradasHorario'].every((f) => !(f in CicluzProducaoServico))), 'As telas antigas de Pedidos e de Abastecimento e o envio, a reposição, o estoque de horário e o abastecer saíram do site (são do servidor; um caminho só)');
   // Custo, valor de venda e nutrição da ficha técnica: calculados no servidor (Bloco C, C3; servidor/tests/unidade/producao-ficha-tecnica-contas.test.ts
   // prova a mesma conta de antes). O site não tem mais essas contas nem a cópia dos parâmetros de custo e da TACO.
   ok(await p.evaluate(() => typeof CicluzProducaoServico.custoDaFicha === 'undefined' && typeof CicluzProducaoServico.nutricaoDaFicha === 'undefined' && typeof window.CicluzParametrosCustoApi === 'undefined' && typeof window.CicluzTaco === 'undefined' && typeof CicluzProducaoServico.salvarParametros === 'undefined' && !document.getElementById('producao-custos')), 'Custo, nutrição, parâmetros de custo e TACO saíram do site (as contas são do servidor; um caminho só)');
@@ -290,21 +291,17 @@ const gravarFichas = (p, antigas, cargosPorProduto = {}) => p.evaluate(([lista, 
   await p.locator('#producao-mapa .compras-chip', { hasText: 'Por cargo' }).click();
   ok((await p.locator('#producao-mapa .compras-secao:not(.secao-faixa) .compras-secao-cab h3').allTextContents()).some((x) => /ajudante: padeiro/i.test(x)), 'Visão por cargo agrupa pelo nível e quem pode fazer');
 
-  // Abastecimento e fechamento
-  await p.evaluate(() => CicluzProducao.abrir('abastecimento'));
-  await p.locator('#producao-abastecimento button', { hasText: 'Abastecer' }).click();
-  await salvar(p); await fechado(p);
-  ok((await prod(p)).pedidos[0].status === 'abastecido' && (await prod(p)).pedidos[0].itens[0].real === 72, 'Abastecido sem conferência, real = pedido');
+  // Abastecimento e fechamento: a tela nova (React) manda ao servidor, que grava o pedido e o estoque juntos (tests/abastecimento-navegador.mjs);
+  // aqui o ajudante faz o mesmo cálculo, no aparelho.
+  const idAb = await p.evaluate(() => CicluzProducaoDados.producao.dados.pedidos[0].id);
+  const ab1 = await p.evaluate((id) => { const x = CicluzProducaoDados.producao.dados.pedidos.find((y) => y.id === id); return PedidosTeste.abastecer(id, Object.fromEntries(x.itens.map((i) => [i.produtoId, i.quantidade])), ''); }, idAb);
+  ok(ab1.ok && (await prod(p)).pedidos[0].status === 'abastecido' && (await prod(p)).pedidos[0].itens[0].real === 72, 'Abastecido sem conferência, real = pedido: ' + JSON.stringify(ab1));
   ok(await saldoDe(p, 'p-pao-teste') === 0, 'Abastecimento tira do saldo o que foi para a loja');
   await p.evaluate(() => CicluzProducaoServico.lancarEstoque());
   ok(await p.evaluate(() => CicluzComprasDados.dados.movimentos.filter((m) => m.produtoId === 'p-pao-teste').length) === 2, 'Movimentos não se repetem ao reconciliar');
-  await p.locator('#producao-abastecimento button', { hasText: 'Fechar' }).click();
-  await dialogo(p).getByLabel('Sobra de PÃO DE SAL', { exact: true }).fill('70');
-  await dialogo(p).getByLabel('Descarte de PÃO DE SAL', { exact: true }).fill('5');
-  await salvar(p);
-  ok((await erroDialogo(p)).includes('não podem passar'), 'Sobra + descarte não passam do produzido');
-  await dialogo(p).getByLabel('Sobra de PÃO DE SAL', { exact: true }).fill('4');
-  await salvar(p); await fechado(p);
+  const fechar = (v) => p.evaluate(([id, x]) => PedidosTeste.fecharFolha(id, { 'p-pao-teste': x }), [idAb, v]);
+  ok(((await fechar({ sobra: 70, descarte: 5 })).erro || '').includes('não podem passar'), 'Sobra + descarte não passam do produzido');
+  ok((await fechar({ sobra: 4, descarte: 5 })).ok, 'Fechar com sobra e descarte');
   dados = await prod(p);
   ok(dados.pedidos[0].fechadoEm && dados.pedidos[0].itens[0].sobra === 4 && dados.pedidos[0].itens[0].descarte === 5, 'Fechamento grava sobra e descarte');
   ok(await saldoDe(p, 'p-pao-teste') === 4, 'A sobra de produto com estoque volta para o saldo (descarte não)');
@@ -458,13 +455,13 @@ const gravarFichas = (p, antigas, cargosPorProduto = {}) => p.evaluate(([lista, 
     C.transacao((d) => { d.produtos.find((x) => x.id === 'p-pao-teste').saldo = 10; });
     let r = PedidosTeste.pedidoExtra({ dataEntrega: hoje, janelaDe: '20:00', janelaAte: '21:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 72 }], responsavelId: 'conta-ana', unidadeId: 'emp-m' });
     out.erro1 = r.erro || '';
-    concluir(r.id); SV.abastecer(r.id, { 'p-pao-teste': 72 }, '');
+    concluir(r.id); PedidosTeste.abastecer(r.id, { 'p-pao-teste': 72 }, '');
     out.saldo1 = saldo();
     // 1b) P-76: vale a Ficha. "Direto da produção" com a unidade antiga "sai do estoque": a unidade não é mais lida; nada entra, nada sai.
     modelo('direto', 'nenhuma', { 'emp-m': { comEstoque: true, conferencia: '' } });
     C.transacao((d) => { d.produtos.find((x) => x.id === 'p-pao-teste').saldo = 0; });
     r = PedidosTeste.pedidoExtra({ dataEntrega: hoje, janelaDe: '21:00', janelaAte: '22:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 72 }], responsavelId: 'conta-ana', unidadeId: 'emp-m' });
-    concluir(r.id); SV.abastecer(r.id, { 'p-pao-teste': 72 }, '');
+    concluir(r.id); PedidosTeste.abastecer(r.id, { 'p-pao-teste': 72 }, '');
     out.saldo2 = saldo();
     // 2) A prévia desconta o estoque livre como o envio: 36 livres em 72 pedidos = produzir 36 (2,34 kg) em vez de 72 (4,68 kg).
     modelo('estoque');
@@ -491,16 +488,16 @@ const gravarFichas = (p, antigas, cargosPorProduto = {}) => p.evaluate(([lista, 
     const { id } = PedidosTeste.pedidoExtra({ dataEntrega: hoje, janelaDe: '10:00', janelaAte: '12:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 36 }], responsavelId: 'conta-jose', unidadeId: 'emp-m' });
     const o = CicluzProducaoDados.producao.dados.ordens.find((x) => x.pedidoId === id);
     o.etapas.forEach((e) => SV.marcarEtapa(o.id, e.numero, 'concluir'));
-    const semConferente = SV.abastecer(id, { 'p-pao-teste': 36 }, '');
-    const ab = SV.abastecer(id, { 'p-pao-teste': 36 }, 'conta-jose');
-    const mesma = SV.conferirNaLoja(id, { 'p-pao-teste': 36 }, 'conta-jose');
-    const outra = SV.conferirNaLoja(id, { 'p-pao-teste': 34 }, 'conta-ana');
+    const semConferente = PedidosTeste.abastecer(id, { 'p-pao-teste': 36 }, '');
+    const ab = PedidosTeste.abastecer(id, { 'p-pao-teste': 36 }, 'conta-jose');
+    const mesma = PedidosTeste.conferirNaLoja(id, { 'p-pao-teste': 36 }, 'conta-jose');
+    const outra = PedidosTeste.conferirNaLoja(id, { 'p-pao-teste': 34 }, 'conta-ana');
     const ped = CicluzProducaoDados.producao.dados.pedidos.find((x) => x.id === id);
     // Só a curva A: produto fora da curva (sem vendas) não espera a conferência na loja
     const { id: id2 } = PedidosTeste.pedidoExtra({ dataEntrega: hoje, janelaDe: '12:00', janelaAte: '13:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 18 }], responsavelId: 'conta-jose', unidadeId: 'emp-m' });
     const o2 = CicluzProducaoDados.producao.dados.ordens.find((x) => x.pedidoId === id2);
     o2.etapas.forEach((e) => SV.marcarEtapa(o2.id, e.numero, 'concluir'));
-    const curva = SV.abastecer(id2, { 'p-pao-teste': 18 }, 'conta-jose', 'curva');
+    const curva = PedidosTeste.abastecer(id2, { 'p-pao-teste': 18 }, 'conta-jose', 'curva');
     const ped2 = CicluzProducaoDados.producao.dados.pedidos.find((x) => x.id === id2);
     return { semConferente: semConferente.erro, ab: ab.status, mesma: mesma.erro, outra: outra.ok, status: ped.status, recebido: ped.itens[0].recebido, curva: curva.status, recebidoCurva: ped2.itens[0].recebido };
   });
@@ -547,7 +544,7 @@ async function semear(p) {
   });
 }// MER - Produção do Produto é tela nova (React): as larguras dela são conferidas em tests/producao-produto-navegador.mjs.
 // MER - Parâmetros de Custo também é tela nova (React, 08/12/2026): larguras em tests/parametros-custo-navegador.mjs.
-const telas = ['mapa', 'abastecimento', 'relatorios']; // Pedidos e Agenda são telas novas (React); RET - Patrimônios é tela nova: matriz em tests/patrimonios-navegador.mjs
+const telas = ['mapa', 'relatorios']; // Pedidos, Agenda e Abastecimento são telas novas (React); RET - Patrimônios é tela nova: matriz em tests/patrimonios-navegador.mjs
 let combinacoes = 0;
 const medir = (p) => p.evaluate(() => {
   const v = document.querySelector('.view.show');

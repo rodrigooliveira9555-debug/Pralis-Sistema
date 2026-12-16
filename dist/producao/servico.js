@@ -14,7 +14,6 @@
   'use strict';
   const D = window.CicluzProducaoDominio;
   const S = window.CicluzProducaoDados;
-  const CD = () => window.CicluzComprasDominio;
   const P = S.producao;
   const B = S.patrimonio;
   const erro = (m) => ({ erro: m });
@@ -22,11 +21,8 @@
   // Patrimônio no servidor: sem conexão o armazém recusa e diz por quê (producao/patrimonio-api.js).
   const naoSalvouBem = () => erro(B.motivoFalha || NAO_SALVOU);
   // Pedidos de produção no servidor (P-97, entrega 6): sem conexão ou sem permissão, o armazém recusa e diz por quê (producao/pedidos-api.js).
-  const naoSalvou = () => erro(P.motivoFalha || NAO_SALVOU);
   const PD = () => window.CicluzPatrimonioDominio;
-  const proximoNumero = (lista) => lista.reduce((m, x) => Math.max(m, x.numero || 0), 0) + 1;
   const texto = (v) => String(v == null ? '' : v).trim();
-  const num = (v) => (v === '' || v == null || Number.isNaN(Number(v)) ? null : Number(v));
 
   /* =================== Patrimônio =================== */
 
@@ -144,29 +140,7 @@
   /* Agendamento de pedidos de produção: no servidor (P-97, entrega 6, parte 3): a tela nova /novo/agenda-producao agenda e o servidor cria
    * os pedidos agendados ao ler os pedidos (producao/agendas.service.ts), com a tarefa na Agenda de quem pede. */
 
-  /* O pedido do dia de cada estoque de horário nasce no servidor (P-97, entrega 6, parte 4). Aqui fica só a entrada do abastecido no estoque da janela. */
-  /**
-   * O pedido do estoque de horário foi abastecido: o real de cada produto entra no estoque da janela (servidor, /api/estoques-horario/dia).
-   * Sem internet, fica marcado para mandar depois; o servidor não repete o mesmo pedido e produto.
-   */
-  let enviandoHorario = false;
-  async function enviarEntradasHorario() {
-    const api = window.CicluzSync && window.CicluzSync.api;
-    if (!api || enviandoHorario) return;
-    const pendentes = P.dados.pedidos.filter((p) => p.origem === 'estoque_horario' && p.abastecidoEm && p.itens.some((i) => i.real > 0 && !i.entradaHorarioEm));
-    if (!pendentes.length) return;
-    enviandoHorario = true;
-    try {
-      for (const p of pendentes) {
-        for (const i of p.itens.filter((x) => x.real > 0 && !x.entradaHorarioEm)) {
-          try {
-            await api('/estoques-horario/dia/entrada', { metodo: 'POST', corpo: { data: p.dataEntrega, estoqueId: p.estoqueHorarioId, produtoId: i.produtoId, quantidade: i.real, origemId: p.id } });
-            P.transacao((d) => { const x = d.pedidos.find((y) => y.id === p.id); const it = x && x.itens.find((y) => y.produtoId === i.produtoId); if (it) it.entradaHorarioEm = S.agoraIso(); });
-          } catch (e) { console.warn('Estoque de horário: a entrada fica para depois', e); return; }
-        }
-      }
-    } finally { enviandoHorario = false; }
-  }
+  /* O pedido do dia de cada estoque de horário nasce no servidor (parte 4) e a entrada do abastecido no estoque da janela também (parte 5). */
 
   /* Pedido de produção (o envio, o pedido extra, o cancelamento, o estoque livre e a criação das ordens): no servidor (P-97, entrega 6,
    * parte 4; servidor/shared/src/producao/pedido-planejamento.ts). A tela é a nova /novo/pedidos-producao. Aqui ficam o Mapa e o Abastecimento. */
@@ -282,84 +256,8 @@
 
   /* Reposição (automática, semiautomática e a aprovação): no servidor (P-97, entrega 6, parte 4; producao/pedidos-envio.service.ts). */
 
-  /* =================== Abastecimento e fechamento =================== */
-
-  // Conferência e estoque do item: os gravados no pedido (modelo da unidade, P-71 F4); pedido antigo usa os do produto.
-  const conferenciaDoPedido = (p) => p.itens.reduce((m, i) => { const c = i.conferencia || (S.config(i.produtoId) || {}).conferencia || 'nenhuma'; return c === '2' || m === '2' ? '2' : c === '1' || m === '1' ? '1' : 'nenhuma'; }, 'nenhuma');
-
-  /**
-   * "Conferir só a curva" (decisão do Zé, 05/11: curva ABC). Enquanto o S2 não tem as vendas, a curva A é o
-   * mesmo critério da bolinha "Mais vende" do Compras: os 20% do topo em vendas dos últimos 3 meses.
-   */
-  const curvaA = () => C().bolinhas().vende;
-  const itensAConferir = (p) => (p.conferirSo === 'curva' ? p.itens.filter((i) => curvaA().has(i.produtoId)) : p.itens);
-
-  /** Saída da produção: quanto foi de fato (real). Com conferência, alguém confere (todos ou só a curva A). */
-  function abastecer(pedidoId, reais, conferenteId, conferirSo = 'todos') {
-    const p = P.dados.pedidos.find((x) => x.id === pedidoId);
-    if (!p || p.status !== 'pronto') return erro('O pedido ainda não está pronto.');
-    const conf = conferenciaDoPedido(p);
-    if (conf !== 'nenhuma' && !conferenteId) return erro('Este pedido tem conferência: escolha quem conferiu.');
-    for (const i of p.itens) { const v = reais[i.produtoId]; if (!(v >= 0)) return erro('Informe quanto foi de ' + S.nomeProduto(i.produtoId) + ' (pode ser 0).'); }
-    // Produto com estoque: o que foi para a loja sai do saldo do Compras (uma vez por pedido e produto).
-    const comEstoque = p.itens.filter((i) => (typeof i.comEstoque === 'boolean' ? i.comEstoque : comEstoquePadrao(i.produtoId)) && reais[i.produtoId] > 0
-      && !C().dados.movimentos.some((m) => m.tipo === 'saida_abastecimento' && m.producaoPedidoId === p.id && m.produtoId === i.produtoId));
-    if (comEstoque.length && !C().transacao((d) => comEstoque.forEach((i) => {
-      const prod = d.produtos.find((x) => x.id === i.produtoId);
-      if (prod) movimento(d, prod, 'saida_abastecimento', -reais[i.produtoId], { producaoPedidoId: p.id, producaoPedidoNumero: p.numero });
-    }))) return erro('Não foi possível baixar o estoque neste navegador.');
-    let resultado = '';
-    return P.transacao((d) => {
-      const x = d.pedidos.find((y) => y.id === pedidoId);
-      x.itens.forEach((i) => { i.real = reais[i.produtoId]; });
-      x.conferenteId = conferenteId || null;
-      x.conferirSo = conf !== 'nenhuma' && conferirSo === 'curva' ? 'curva' : 'todos';
-      x.abastecidoEm = S.agoraIso();
-      // 2 etapas: a loja confere a chegada; se nada estiver na curva A, não há o que conferir.
-      const naLoja = conf === '2' && itensAConferir(x).length > 0;
-      if (conf === '2' && !naLoja) x.itens.forEach((i) => { i.recebido = i.real; });
-      x.status = naLoja ? 'conferencia_loja' : 'abastecido';
-      resultado = x.status;
-      x.eventos.push({ tipo: 'abastecido', em: S.agoraIso(), por: conferenteId || null });
-    }) ? (enviarEntradasHorario(), { ok: true, status: resultado }) : naoSalvou();
-  }
-  /** Conferência em 2 etapas: a loja confere o que chegou. */
-  function conferirNaLoja(pedidoId, recebidos, conferenteId) {
-    const p = P.dados.pedidos.find((x) => x.id === pedidoId);
-    if (!p || p.status !== 'conferencia_loja') return erro('Este pedido não espera conferência na loja.');
-    if (!conferenteId) return erro('Escolha quem conferiu na loja.');
-    if (conferenteId === p.conferenteId) return erro('A conferência na loja deve ser feita por outra pessoa, não por quem conferiu a saída.');
-    const conferir = new Set(itensAConferir(p).map((i) => i.produtoId));
-    for (const i of p.itens) { const v = recebidos[i.produtoId]; if (conferir.has(i.produtoId) && !(v >= 0)) return erro('Informe quanto chegou de ' + S.nomeProduto(i.produtoId) + '.'); }
-    return P.transacao((d) => {
-      const x = d.pedidos.find((y) => y.id === pedidoId);
-      // Fora da curva (quando a conferência é só da curva A): chegou o que saiu.
-      x.itens.forEach((i) => { i.recebido = conferir.has(i.produtoId) ? recebidos[i.produtoId] : i.real; });
-      x.conferenteLojaId = conferenteId;
-      x.status = 'abastecido';
-      x.eventos.push({ tipo: 'conferido_loja', em: S.agoraIso(), por: conferenteId });
-    }) ? { ok: true } : naoSalvou();
-  }
-  /** Fechamento da janela: sobra e descarte (substitui as colunas da folha de produção). */
-  function fecharFolha(pedidoId, valores) {
-    const p = P.dados.pedidos.find((x) => x.id === pedidoId);
-    if (!p || p.status !== 'abastecido') return erro('Só dá para fechar pedido abastecido.');
-    const itens = p.itens.map((i) => ({ nome: S.nomeProduto(i.produtoId), real: i.recebido ?? i.real, sobra: num((valores[i.produtoId] || {}).sobra), descarte: num((valores[i.produtoId] || {}).descarte) }));
-    const msg = D.validarFechamento(itens);
-    if (msg) return erro(msg);
-    // Decisão do Zé (05/11): a sobra de produto com estoque volta para o saldo; o descarte só fica registrado.
-    const voltam = p.itens.map((i, k) => ({ i, sobra: itens[k].sobra || 0 })).filter(({ i, sobra }) => sobra > 0 && (typeof i.comEstoque === 'boolean' ? i.comEstoque : comEstoquePadrao(i.produtoId))
-      && !C().dados.movimentos.some((m) => m.tipo === 'sobra_retorno' && m.producaoPedidoId === p.id && m.produtoId === i.produtoId));
-    if (voltam.length && !C().transacao((d) => voltam.forEach(({ i, sobra }) => {
-      const prod = d.produtos.find((x) => x.id === i.produtoId);
-      if (prod) movimento(d, prod, 'sobra_retorno', sobra, { producaoPedidoId: p.id, producaoPedidoNumero: p.numero });
-    }))) return erro('Não foi possível devolver a sobra ao estoque neste navegador.');
-    return P.transacao((d) => {
-      const x = d.pedidos.find((y) => y.id === pedidoId);
-      x.itens.forEach((i, k) => { i.sobra = itens[k].sobra ?? 0; i.descarte = itens[k].descarte ?? 0; });
-      x.fechadoEm = S.agoraIso();
-    }) ? { ok: true } : naoSalvou();
-  }
+  /* Abastecimento (a saída para a loja, a conferência na loja e o fechamento com sobra e descarte): no servidor, que grava o pedido e o
+   * estoque do Compras juntos (P-97, entrega 6, parte 5; servidor/shared/src/producao/abastecimento.ts). A tela é a nova /novo/abastecimento. */
 
   /* Custos (C1–C5): os parâmetros saíram daqui em 08/12/2026; a tela nova grava no servidor (MER - Parâmetros de Custo, 0052). */
   /* Locais de produção, regra por vínculo e equipe: saíram daqui em 08/12/2026; a tela nova grava no servidor (MER - Locais de
@@ -391,7 +289,6 @@
     salvarBem, ligarUtensilioAosEquipamentos, nomeDaMaquina, definirNomeMaquina, bensParaEquipamento, excluirBem, alternarBem, usosDoBem,
     gruposInvestimento, nomeDoGrupo,
     marcarEtapa: contar('producao:concluir-etapa', marcarEtapa, (ordemId, numero, acao) => acao === 'concluir'),
-    conferenciaDoPedido, abastecer: contar('producao:abastecer', abastecer), conferirNaLoja: contar('producao:conferir-loja', conferirNaLoja), fecharFolha,
-    lancarEstoque, enviarEntradasCascata, enviarEntradasHorario, itensAConferir,
+    lancarEstoque, enviarEntradasCascata,
   };
 })();

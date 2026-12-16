@@ -345,11 +345,9 @@ type Janela = Window & {
     get(): { jornadas: Jornada[] };
     jornadaText(j: Jornada): string;
   };
-  CicluzCadastroCompleto?: {
-    ler(
-      pessoaId: string,
-    ): Promise<{ ok: true; data: { completo?: { dados?: unknown } } } | { ok: false; erro: string }>;
-    linhas(dados: unknown): { resumo: [string, string][]; dependentes: [string, string][][] };
+  /** O bloco de foto ou anexo de documento (dist/doc-capture.js). */
+  CicluzDocCapture?: {
+    markup(titulo: string, ajuda: string, opcoes?: { tipos?: string[]; frenteVerso?: boolean }): string;
   };
   /** A conta de 3 letras dos identificadores (dist/bakery-icons.js). */
   CicluzIdentity?: { compact(texto: string): string };
