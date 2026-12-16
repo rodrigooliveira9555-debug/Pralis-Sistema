@@ -181,88 +181,8 @@
 
   /* Fichas técnicas: gravadas pela tela nova no servidor (Bloco C, C2, 11/12/2026); aqui só se lê (S.fichas, pela porta fichas-tecnicas-api.js). */
 
-  /* =================== Agendamento de pedidos de produção =================== */
-
-  function validarAgenda(a) {
-    if (!a.produtoIds || !a.produtoIds.length) return 'Marque ao menos um produto.';
-    if (!a.inicio || !a.hora) return 'Informe a data e a hora do primeiro pedido.';
-    if (!a.janelaDe || !a.janelaAte) return 'Informe a janela de demanda (de … até …).';
-    if (a.janelaAte <= a.janelaDe) return 'O fim da janela de demanda deve ser depois do início.';
-    if (!a.responsavelId) return 'Escolha quem faz o pedido.';
-    if (a.termino && a.termino.tipo === 'data' && a.termino.data && a.termino.data < a.inicio) return 'O término não pode ser antes do início.';
-    for (const id of a.produtoIds) {
-      // RN01: sem o Como se pede não entra. A ficha incompleta entra (B7): o pedido da agenda nasce para fazer e uma pessoa o envia.
-      const motivo = motivoSemPedido(id);
-      if (motivo) return motivo;
-      const q = a.quantidades && a.quantidades[id];
-      if (q != null) { const m = D.validarQuantidade(q, D.regraDaLoja(S.regra(id))); if (m) return S.nomeProduto(id) + ': ' + m; }
-    }
-    return '';
-  }
-  function salvarAgenda(entrada, existente, aPartirDe) {
-    const a = { ...entrada };
-    const msg = validarAgenda(a);
-    if (msg) return erro(msg);
-    const mu = validarUnidade(a.unidadeId);
-    if (mu) return erro(mu);
-    a.unidadeId = texto(a.unidadeId);
-    if (!existente && a.inicio < S.hojeIso()) return erro('A data do primeiro pedido não pode estar no passado.');
-    const ok = P.transacao((d) => {
-      if (!existente) { d.agendas.push({ id: S.novoId('agp'), status: 'ativa', excecoes: {}, criadaEm: S.agoraIso(), ...a }); return; }
-      const antiga = d.agendas.find((x) => x.id === existente.id);
-      const corte = aPartirDe || S.hojeIso();
-      if (corte <= antiga.inicio) { Object.assign(antiga, a); return; }
-      antiga.termino = { tipo: 'data', data: CD().isoData(CD().somarDias(CD().lerData(corte), -1)) };
-      d.agendas.push({ id: S.novoId('agp'), status: 'ativa', excecoes: {}, criadaEm: S.agoraIso(), serieAnteriorId: antiga.id, ...a, inicio: corte });
-    });
-    return ok ? { ok: true } : naoSalvou();
-  }
-  function encerrarAgenda(id) {
-    return P.transacao((d) => { d.agendas.find((x) => x.id === id).status = 'encerrada'; }) ? { ok: true } : naoSalvou();
-  }
-  const dataHora = (iso, hora) => new Date(iso + 'T' + (hora || '00:00') + ':00');
-  function proximasDatas(agenda, limite = 6) {
-    const feitas = new Set(P.dados.ocorrencias.filter((o) => o.agendaId === agenda.id).map((o) => o.previsto));
-    return CD().ocorrencias(agenda, { limite: limite + feitas.size + 2 }).filter((o) => !feitas.has(o.previsto) && dataHora(o.data, o.hora) > new Date()).slice(0, limite);
-  }
-  function cancelarData(agendaId, previsto) {
-    if (P.dados.ocorrencias.some((o) => o.agendaId === agendaId && o.previsto === previsto)) return erro('Esta data já virou pedido.');
-    return P.transacao((d) => { d.agendas.find((x) => x.id === agendaId).excecoes[previsto] = { cancelada: true }; }) ? { ok: true } : naoSalvou();
-  }
-
-  /**
-   * Agendador: quando chega a data e a hora, cria o pedido "para fazer" com os produtos (e as
-   * quantidades pré-programadas, se houver). Entrega no mesmo dia ou no seguinte (pedido feito na véspera [19:24]).
-   */
-  function processarAgendas(forcar) {
-    let criados = 0;
-    const novos = [];
-    const ok = P.transacao((d) => {
-      for (const a of d.agendas.filter((x) => x.status === 'ativa')) {
-        const feitas = new Set(d.ocorrencias.filter((o) => o.agendaId === a.id).map((o) => o.previsto));
-        const vencidas = CD().ocorrencias(a, { ate: S.hojeIso(), limite: 400 }).filter((o) => dataHora(o.data, o.hora) <= new Date());
-        if (forcar && forcar.agendaId === a.id) vencidas.push(...CD().ocorrencias(a, { limite: 400 }).filter((o) => o.previsto === forcar.previsto));
-        for (const o of vencidas) {
-          if (feitas.has(o.previsto)) continue;
-          feitas.add(o.previsto);
-          const pedidoId = S.novoId('pp');
-          const entrega = a.entrega === 'seguinte' ? CD().isoData(CD().somarDias(CD().lerData(o.data), 1)) : o.data;
-          d.pedidos.push({
-            id: pedidoId, numero: proximoNumero(d.pedidos), origem: 'agendamento', agendaId: a.id, status: 'rascunho',
-            dataEntrega: entrega, janelaDe: a.janelaDe, janelaAte: a.janelaAte, responsavelId: a.responsavelId, unidadeId: a.unidadeId || '',
-            itens: a.produtoIds.map((produtoId) => ({ produtoId, quantidade: (a.quantidades || {})[produtoId] ?? null })),
-            criadoEm: S.agoraIso(), eventos: [],
-          });
-          d.ocorrencias.push({ id: S.novoId('ocp'), agendaId: a.id, previsto: o.previsto, data: o.data, hora: o.hora, pedidoId, criadaEm: S.agoraIso() });
-          novos.push({ pedidoId, numero: d.pedidos.find((x) => x.id === pedidoId).numero, data: o.data, hora: o.hora, responsavelId: a.responsavelId });
-          criados++;
-        }
-      }
-    });
-    // Chegou na hora: vira tarefa na Agenda do responsável, que leva à tela dos pedidos (P-46).
-    if (ok && window.CicluzAgendaRotina) novos.forEach((n) => window.CicluzAgendaRotina.tarefaDoPedidoDeProducao(n));
-    return ok ? criados : 0;
-  }
+  /* Agendamento de pedidos de produção: no servidor (P-97, entrega 6, parte 3): a tela nova /novo/agenda-producao agenda e o servidor cria
+   * os pedidos agendados ao ler os pedidos (producao/agendas.service.ts), com a tarefa na Agenda de quem pede. */
 
   /* =================== Estoque de horário: o pedido do dia (P-76, itens 1 a 3 da P-74) =================== */
   /**
@@ -795,7 +715,7 @@
     regrasVinculo,
     salvarBem, ligarUtensilioAosEquipamentos, nomeDaMaquina, definirNomeMaquina, bensParaEquipamento, excluirBem, alternarBem, usosDoBem,
     gruposInvestimento, nomeDoGrupo,
-    salvarAgenda: contar('producao:agendar', salvarAgenda), encerrarAgenda, proximasDatas, cancelarData, processarAgendas,
+    
     enviarPedido: contar('producao:enviar-pedido', enviarPedido), pedidoExtra: contar('producao:pedido-extra', pedidoExtra), cancelarPedido,
     marcarEtapa: contar('producao:concluir-etapa', marcarEtapa, (ordemId, numero, acao) => acao === 'concluir'),
     conferenciaDoPedido, abastecer: contar('producao:abastecer', abastecer), conferirNaLoja: contar('producao:conferir-loja', conferirNaLoja), fecharFolha,

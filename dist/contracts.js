@@ -86,7 +86,7 @@ function saveExperience(){const p=person();expMsg.textContent='';if(!P.podeEdita
 const expBox=el('div','uniforms-wide');
 function renderExpiry(){expBox.replaceChildren();const p=person(),x=p?experienceOf(p):null;
  if(x&&x.etapa)expBox.append(el('p',x.aviso?'people-alert':'profiles-note','Situação da experiência: '+x.status));
- const ir=button('Ver vencimentos em DES - Período de Teste',()=>window.showTrial&&window.showTrial());expBox.append(el('p','profiles-note','Os vencimentos de todos os contratos de experiência, com o aviso de '+P.avisoExperiencia()+' dia(s) (DES - Parâmetros do DP), ficam em DES - Período de Teste.'),ir)}
+ const ir=button('Ver vencimentos em DES - Período de Teste',()=>window.showTrial&&window.showTrial());expBox.append(el('p','profiles-note','Os vencimentos de todos os contratos de experiência, com o aviso de '+P.avisoExperiencia()+' dia(s) (muda nos Parâmetros de lá), ficam em DES - Período de Teste.'),ir)}
 gForm.append(el('h3','uniforms-wide uniforms-heading','Preparar contrato'),lbl('Colaborador *',who),start.label,lbl('Modelo oficial',model),el('h4','uniforms-wide','Contrato de experiência'),lbl('Duração de referência',dur),lbl('1ª etapa (dias)',d1),lbl('Prorrogação (dias)',d2),el('p','uniforms-wide profiles-note','A experiência começa na Data de início do contrato (a admissão). O limite total é de 90 dias e a prorrogação é uma só. As datas são calculadas como na planilha de contratos e nada é gravado antes da sua confirmação. Os dias são informados pelo DP e ficam no servidor.'),expPrev,expSave,expMsg,expBox,stPill,dataBox,gErr,gSt,gAct);
 const vBox=el('div');body.append(mForm,gForm,el('h3','uniforms-heading','Versões geradas'),vBox);
 const person=()=>P.byId(who.value);

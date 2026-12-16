@@ -67,6 +67,13 @@ export const lancamentos = pgTable(
     dataDocumentoFiscal: date("data_documento_fiscal"),
     recorrenciaId: uuid("recorrencia_id").references(() => lancamentosRecorrencias.id),
     recorrenciaOrdem: integer("recorrencia_ordem"),
+    // Credor da Despesa (0088, 15/12/2026, decisão do Marco sobre a fala do Rodrigo: "aproveitar o lançamento de despesas já existente"
+    // para as despesas do colaborador; P-47 c/g). Por enquanto só "colaborador", pelo id do DP (colaboradores.id da mesma empresa, que a
+    // API confere) e com o nome guardado junto, como o grupo. Fornecedor e Sócio ainda não gravam (dado pessoal de fornecedor; cadastro
+    // de sócios inexistente).
+    credorTipo: text("credor_tipo"),
+    credorId: text("credor_id"),
+    credorNome: text("credor_nome"),
     criadoPor: text("criado_por")
       .notNull()
       .references(() => usuarioAutenticacao.id),
@@ -87,7 +94,15 @@ export const lancamentos = pgTable(
     // Retirada não tem desconto (só juros), D12.
     check("lancamentos_retirada_sem_desconto_check", sql`${t.categoria} <> 'retiradas' or ${t.valorDesconto} = 0`),
     check("lancamentos_serie_check", sql`(${t.recorrenciaId} is null) = (${t.recorrenciaOrdem} is null)`),
+    // Os três juntos ou nenhum; só a Despesa tem credor colaborador.
+    check(
+      "lancamentos_credor_check",
+      sql`(${t.credorTipo} is null and ${t.credorId} is null and ${t.credorNome} is null) or (${t.credorTipo} = 'colaborador' and ${t.categoria} = 'despesas' and length(${t.credorId}) between 1 and 80 and length(${t.credorNome}) between 1 and 200)`
+    ),
     index("lancamentos_empresa_categoria_vencimento_idx").on(t.empresaId, t.categoria, t.dataVencimento),
+    index("lancamentos_credor_idx")
+      .on(t.empresaId, t.credorTipo, t.credorId)
+      .where(sql`${t.credorTipo} is not null`),
     index("lancamentos_recorrencia_idx").on(t.recorrenciaId)
   ]
 );

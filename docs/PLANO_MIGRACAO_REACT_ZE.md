@@ -141,6 +141,16 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
     - Comparado lado a lado com o antigo: idêntico em todos os casos.
     - **Fica para a parte 4:** planejar os itens e o estoque livre ainda leem dados do aparelho (`servico.js`). Viram regra pura junto
       com o envio pelo servidor.
+    - Publicada em 16/12/2026 (PR #337).
+  - **Parte 3 (MER - Agenda de Produção em React; entrega 7 deste plano):**
+    - Tela `/novo/agenda-producao` com os mesmos campos de antes: repetição do calendário, término, janela, entrega, quem pede, unidade e
+      produtos com quantidade opcional. Também "gerar agora", "excluir esta data", editar a partir de uma data e "excluir todas as futuras".
+    - Servidor: rotas `/api/producao/agendas`.
+      - A repetição foi para `servidor/shared/src/producao/agenda-producao.ts` e dá o mesmo resultado do Compras nas 270 séries comparadas.
+      - Os pedidos agendados passam a nascer **no servidor**, uma vez só, a cada leitura dos pedidos. O site lê ao abrir qualquer página,
+        na hora da loja (America/Sao_Paulo), e a tarefa vai para a Agenda de quem pede.
+    - **Saíram:** a agenda do `telas-pedidos.js` e `salvarAgenda`, `processarAgendas` e companhia do `servico.js`. O cartão do menu abre a
+      tela nova.
 - **Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.
 
 ## Riscos conhecidos

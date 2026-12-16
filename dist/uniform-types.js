@@ -94,7 +94,7 @@ function montar(){if(montado)return true;const P=window.CicluzTransferencias?.pe
  montado=true;return true}
 /* A chave nasce a cada abertura, com a situação do tipo aberto, e troca a anterior dentro da mesma linha. */
 function pintarSituacao(){linhaSit.querySelector('.account-status-row')?.remove();linhaSit.append(window.CicluzTransferencias.pecas.chave('Situação do tipo de uniforme',ativa,['Ativo','Inativo'],v=>{ativa=v}))}
-const resumo=el('div','uniform-types-resumo'),wrap=el('div'),kits=el('div','uniform-types-kits');body.append(aviso,form,resumo,wrap,kits);/* resumo e kits: React (src/telas/uniformes/Tipos.tsx, 10/12/2026). */
+const resumo=el('div','uniform-types-resumo'),wrap=el('div'),kits=el('div','uniform-types-kits'),parametrosBox=el('div');body.append(aviso,form,resumo,wrap,kits,parametrosBox);/* parametrosBox: descontos de uniforme danificado e não devolvido (15/12/2026, antes em DES - Parâmetros do DP). *//* resumo e kits: React (src/telas/uniformes/Tipos.tsx, 10/12/2026). */
 let editando=null;
 function reset(){U.closeEditor(form);form.hidden=true;editando=null;nome.value='';grupo.value='';categoria.value='';ativa=true;icone.definir('');erro.textContent=''}
 function abrir(titulo){if(!montar()){aviso.textContent='A tela não carregou por completo. Recarregue a página.';return}grupos.replaceChildren(...[...new Set(D.uniforms.map(u=>u.family))].map(f=>new Option(f)));pintarSituacao();repintarIcones();pintarPrevia();erro.textContent='';U.openEditor(form,titulo,reset)}
@@ -121,5 +121,5 @@ function render(){const cu=window.CicluzComprasUI;wrap.replaceChildren();aviso.t
  sec.append(linhas);wrap.append(sec);window.CicluzUniformesTelas?.tipos?.()}
 
 window.CicluzUniformTypes={ICONES_PECA,NOMES_PECA,iconeDaPeca,abrirQuadro};
-window.showUniformTypes=()=>{document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=PATH;const t=document.getElementById('title');if(t)t.textContent=TITULO;D.recarregar();reset();render();window.CicluzUniformStore?.carregar().then(()=>{if(view.classList.contains('show'))render()});normalizeHeaderActions(view)};
+window.showUniformTypes=()=>{document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=PATH;const t=document.getElementById('title');if(t)t.textContent=TITULO;D.recarregar();reset();render();window.CicluzParametrosDp?.montar(parametrosBox,['uniforme']);window.CicluzParametrosDp?.atualizar();window.CicluzUniformStore?.carregar().then(()=>{if(view.classList.contains('show'))render()});normalizeHeaderActions(view)};
 })();

@@ -5,6 +5,7 @@ import { useLoja } from "../../site/loja.ts";
 import { Botao, BotaoIcone } from "../../componentes/Basicos.tsx";
 import { Tabela } from "../../componentes/Campos.tsx";
 import { Janela } from "../../componentes/Janela.tsx";
+import { ParametrosDoDp } from "../../componentes/ParametrosDoDp.tsx";
 import { QuadroHistorico } from "../../componentes/QuadroHistorico.tsx";
 import { Barra, Mostrar } from "../pessoas/Pecas.tsx";
 import * as RP from "../pessoas/regras.ts";
@@ -25,6 +26,8 @@ const NOTA =
 const SEM_SAUDE =
   'Seu acesso não inclui dado de saúde (exames e ASO). Peça a quem cuida das permissões para ligar "Dado de saúde" na sua conta, em Configurações › Usuários › Pessoas com Acesso. Sem esse acesso, quem tem exame APTO não aparece para o período de teste.';
 const QUADRO = "Lançamento de Período de Teste";
+/** O aviso do fim da experiência muda aqui (15/12/2026, antes na tela DES - Parâmetros do DP). */
+const GRUPOS_PARAMETRO = ["experiencia"] as const;
 const DICA_NOVO = "Registrar período de teste de um candidato";
 
 export function PeriodoTela({ ctl }: { ctl: ControlePeriodo }) {
@@ -53,6 +56,7 @@ export function PeriodoTela({ ctl }: { ctl: ControlePeriodo }) {
       </div>
       <Historico ctl={ctl} todos={todos} r={r} />
       <SecaoExperiencia linhas={exp} avisoDias={avisoDias} />
+      <ParametrosDoDp grupos={GRUPOS_PARAMETRO} />
       <JanelaDoPeriodo ctl={ctl} />
     </>
   );
