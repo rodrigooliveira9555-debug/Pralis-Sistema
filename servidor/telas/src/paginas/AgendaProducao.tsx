@@ -377,7 +377,9 @@ export function AgendaProducao() {
                         a.termino?.tipo === "data" && a.termino.data
                           ? "até " + dataCurta(a.termino.data)
                           : a.termino?.tipo === "vezes"
-                            ? `${a.termino.vezes ?? 1} vezes`
+                            ? (a.termino.vezes ?? 1) === 1
+                              ? "1 vez"
+                              : `${a.termino.vezes ?? 1} vezes`
                             : "",
                       ]
                         .filter(Boolean)
