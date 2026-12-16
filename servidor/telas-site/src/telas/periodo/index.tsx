@@ -41,7 +41,12 @@ export function montarPeriodo() {
     vista.mostrar();
     ctl.abrir((o ?? {}) as { personId?: string });
     pecas.normalizeHeaderActions(vista.view);
+    void site().CicluzParametrosDp?.atualizar();
   };
+  // O aviso do fim da experiência mudou nos Parâmetros da tela: relê o cadastro, que traz o novo número, e a lista se refaz.
+  window.addEventListener("cicluz-parametros-dp", (ev) => {
+    if ((ev as CustomEvent<{ grupo?: string }>).detail?.grupo === "experiencia") void P.sincronizar();
+  });
   // Gravação daqui ou de outro aparelho refaz alertas, lista e histórico.
   window.addEventListener("cicluz-pessoas-atualizadas", () => {
     if (vista.visivel()) ctl.repintar();

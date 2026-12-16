@@ -16,6 +16,7 @@ export const AJUDA: AjudaDaTela = {
     "Em Uniforme por cargo, no fim da tela, confira o que cada cargo recebe; “Editar” abre o quadro já no cargo.",
   ],
   dicas: [
+    "Em “Parâmetros: Uniformes”, no fim da tela, ficam os percentuais de desconto do uniforme danificado e do não devolvido, sugeridos na devolução. Mudar cria uma vigência nova, a partir de uma data, e não altera o que já passou; só muda quem tem a permissão “Editar parâmetros do DP”.",
     "Tipo de uniforme não se apaga: “Desativar” tira a peça das escolhas novas, e o estoque e o histórico continuam como estão.",
     "O sistema não aceita dois tipos com o mesmo nome.",
     "No quadro do vínculo, célula vazia ou 0 quer dizer que o cargo não usa a peça; nada é gravado antes do “Salvar”.",

@@ -18,7 +18,7 @@ export const AJUDA: AjudaDaTela = {
     "Agendamentos próximos são os agendados para hoje ou para os dias seguintes, do mais perto ao mais longe.",
     "Exames realizados são os marcados como Realizado ou com o resultado APTO ou NÃO APTO registrado.",
     "Exames cancelados não entram em nenhum dos quadros.",
-    "Vencidos e A vencer contam pessoas ativas e em admissão pelo exame que vale; o prazo é o aviso de exames de DES - Parâmetros do DP.",
+    "Vencidos e A vencer contam pessoas ativas e em admissão pelo exame que vale; o prazo é o aviso de exames, nos Parâmetros de DES - Exames Ocupacionais.",
     "A tela só consulta: os números saem dos mesmos registros de DES - Exames Ocupacionais.",
     "Sem a permissão “Dado de saúde” na conta, os exames não chegam a esta tela e os números ficam zerados.",
   ],
