@@ -69,7 +69,13 @@ export function ExamesTela({ ctl, cargo }: { ctl: ControleExames; cargo: Control
   };
   return (
     <>
-      <div className="uniforms-tabs exames-abas" role="tablist" aria-label="Exames Ocupacionais" ref={abas} onKeyDown={teclas}>
+      <div
+        className="uniforms-tabs exames-abas"
+        role="tablist"
+        aria-label="Exames Ocupacionais"
+        ref={abas}
+        onKeyDown={teclas}
+      >
         {ABAS.map(([k, rotulo]) => (
           <button
             key={k}

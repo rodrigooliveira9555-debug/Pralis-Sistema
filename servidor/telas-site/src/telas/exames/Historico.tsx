@@ -148,17 +148,17 @@ function LinhaDoExame({ ctl, x }: { ctl: ControleExames; x: ExameGravado }) {
   const unidade = ctl.unidade(x.unit)?.label || "";
   return (
     <LinhaLista
-        icone="exame"
-        titulo={x.personName}
-        texto={[R.rotuloDoTipo(x.type), quando, unidade].filter(Boolean).join(" · ")}
-        rotulo={"Abrir exame de " + x.personName + ": " + R.rotuloDoTipo(x.type) + ", " + quando + ", " + situacao}
-        aoClicar={() => ctl.abrirJanela({ tipo: "detalhes", x })}
-        direita={
-          <span className="exames-linha-pilulas">
-            <span className={"pill " + cor}>{situacao}</span>
-            <span className={"pill " + R.PILL_DO_RESULTADO[x.result]}>{x.result}</span>
-          </span>
-        }
-      />
+      icone="exame"
+      titulo={x.personName}
+      texto={[R.rotuloDoTipo(x.type), quando, unidade].filter(Boolean).join(" · ")}
+      rotulo={"Abrir exame de " + x.personName + ": " + R.rotuloDoTipo(x.type) + ", " + quando + ", " + situacao}
+      aoClicar={() => ctl.abrirJanela({ tipo: "detalhes", x })}
+      direita={
+        <span className="exames-linha-pilulas">
+          <span className={"pill " + cor}>{situacao}</span>
+          <span className={"pill " + R.PILL_DO_RESULTADO[x.result]}>{x.result}</span>
+        </span>
+      }
+    />
   );
 }

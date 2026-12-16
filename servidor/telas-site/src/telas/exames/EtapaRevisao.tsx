@@ -101,7 +101,12 @@ export function EtapaRevisao({ ctl, g }: { ctl: ControleExames; g: GuiaDeExame }
         aria-label="Pré-visualização da guia"
         style={mostrar(verGuia)}
       >
-        <Previa e={g} u={ctl.unidade(g.unit)} nome={ctl.P.byId(g.personId)?.name || ""} assinatura={ctl.imagemDaAssinatura()} />
+        <Previa
+          e={g}
+          u={ctl.unidade(g.unit)}
+          nome={ctl.P.byId(g.personId)?.name || ""}
+          assinatura={ctl.imagemDaAssinatura()}
+        />
       </div>
     </>
   );

@@ -86,30 +86,30 @@ export function EtapaPessoa({ ctl, e }: { ctl: ControleExames; e: EstadoExames }
         </Nota>
       </Quadro>
       <Quadro titulo="Dados da pessoa" visivel={dadosAbertos} id="exames-dados-pessoa">
-          <Campo rotulo="WhatsApp do colaborador" iconeDe="WhatsApp">
-            <input
-              ref={campos.whatsapp}
-              type="tel"
-              inputMode="tel"
-              placeholder="(32) 99999-9999"
-              maxLength={15}
-              onInput={telefone}
-            />
-          </Campo>
-          <Data rotulo="Data de nascimento" campo={campos.nascimento} />
-          <Campo rotulo="CPF">
-            <input ref={campos.cpf} type="text" maxLength={14} inputMode="numeric" />
-          </Campo>
-          <Campo rotulo="RG" iconeDe="Documento">
-            <input ref={campos.rg} type="text" maxLength={20} />
-          </Campo>
-          <Campo rotulo="Cargo atual" iconeDe="Cargo">
-            <input ref={campos.cargo} type="text" maxLength={120} />
-          </Campo>
-          <Campo rotulo="Setor atual" iconeDe="Setor">
-            <input ref={campos.setor} type="text" maxLength={80} />
-          </Campo>
-          <Data rotulo="Data de admissão" campo={campos.admissao} />
+        <Campo rotulo="WhatsApp do colaborador" iconeDe="WhatsApp">
+          <input
+            ref={campos.whatsapp}
+            type="tel"
+            inputMode="tel"
+            placeholder="(32) 99999-9999"
+            maxLength={15}
+            onInput={telefone}
+          />
+        </Campo>
+        <Data rotulo="Data de nascimento" campo={campos.nascimento} />
+        <Campo rotulo="CPF">
+          <input ref={campos.cpf} type="text" maxLength={14} inputMode="numeric" />
+        </Campo>
+        <Campo rotulo="RG" iconeDe="Documento">
+          <input ref={campos.rg} type="text" maxLength={20} />
+        </Campo>
+        <Campo rotulo="Cargo atual" iconeDe="Cargo">
+          <input ref={campos.cargo} type="text" maxLength={120} />
+        </Campo>
+        <Campo rotulo="Setor atual" iconeDe="Setor">
+          <input ref={campos.setor} type="text" maxLength={80} />
+        </Campo>
+        <Data rotulo="Data de admissão" campo={campos.admissao} />
       </Quadro>
       <Quadro titulo="Exame">
         <Campo rotulo="Tipo de exame clínico *" iconeDe="Tipo">
@@ -166,7 +166,9 @@ export function EtapaPessoa({ ctl, e }: { ctl: ControleExames; e: EstadoExames }
               Adicionar opção
             </button>
           </div>
-          <p className="profiles-note">A indicação dos exames complementares segue o PCMSO e a orientação profissional.</p>
+          <p className="profiles-note">
+            A indicação dos exames complementares segue o PCMSO e a orientação profissional.
+          </p>
         </div>
       </Quadro>
       <TrocaDeFuncao ctl={ctl} e={e} />
@@ -186,39 +188,39 @@ function TrocaDeFuncao({ ctl, e }: { ctl: ControleExames; e: EstadoExames }) {
   const setores = setoresDoCargo(e.novoCargo);
   return (
     <Quadro titulo="Se trocar de função e setor" visivel={e.mudanca}>
-        <Campo rotulo="Novo cargo" iconeDe="Cargo">
-          <select
-            value={e.novoCargo}
-            onChange={(ev) => {
-              const nome = ev.currentTarget.value;
-              ctl.mudar({ novoCargo: nome });
-              if (campos.cbo.current) campos.cbo.current.value = catalogo().find((x) => x.name === nome)?.cbo || "";
-              ctl.repintarGuia();
-            }}
-          >
-            {cargos.map((o) => (
-              <option key={o.valor} value={o.valor}>
-                {o.texto}
-              </option>
-            ))}
-          </select>
-        </Campo>
-        <Campo rotulo="Novo setor" iconeDe="Setor">
-          <input ref={campos.novoSetor} type="text" maxLength={80} list="exam-new-sector-options" />
-        </Campo>
-        <datalist id="exam-new-sector-options">
-          {setores.map((a) => (
-            <option key={a} value={a}>
-              {a}
+      <Campo rotulo="Novo cargo" iconeDe="Cargo">
+        <select
+          value={e.novoCargo}
+          onChange={(ev) => {
+            const nome = ev.currentTarget.value;
+            ctl.mudar({ novoCargo: nome });
+            if (campos.cbo.current) campos.cbo.current.value = catalogo().find((x) => x.name === nome)?.cbo || "";
+            ctl.repintarGuia();
+          }}
+        >
+          {cargos.map((o) => (
+            <option key={o.valor} value={o.valor}>
+              {o.texto}
             </option>
           ))}
-        </datalist>
-        <p className="profiles-note compras-largo" aria-live="polite">
-          {R.dicaDosSetores(e.novoCargo, setores)}
-        </p>
-        <Campo rotulo="CBO" iconeDe="Código">
-          <input ref={campos.cbo} type="text" maxLength={10} placeholder="Preenchido pelo cadastro de Cargos" />
-        </Campo>
+        </select>
+      </Campo>
+      <Campo rotulo="Novo setor" iconeDe="Setor">
+        <input ref={campos.novoSetor} type="text" maxLength={80} list="exam-new-sector-options" />
+      </Campo>
+      <datalist id="exam-new-sector-options">
+        {setores.map((a) => (
+          <option key={a} value={a}>
+            {a}
+          </option>
+        ))}
+      </datalist>
+      <p className="profiles-note compras-largo" aria-live="polite">
+        {R.dicaDosSetores(e.novoCargo, setores)}
+      </p>
+      <Campo rotulo="CBO" iconeDe="Código">
+        <input ref={campos.cbo} type="text" maxLength={10} placeholder="Preenchido pelo cadastro de Cargos" />
+      </Campo>
     </Quadro>
   );
 }

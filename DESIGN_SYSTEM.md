@@ -1,5 +1,25 @@
 # CICLUZ — referência de interface
 
+## DES - Exames Ocupacionais por etapas: piloto do DP (Marco, 15/12/2026)
+**Pedido do Marco:** as telas do DP têm informação demais numa página só; trabalhar por etapas, com o desenho de lançar mercadoria (Novo cliente),
+fácil e 100% responsivo. **Piloto:** DES - Exames Ocupacionais (React, `servidor/telas-site/src/telas/exames/`). As outras telas do DP seguem o mesmo
+molde depois, uma por PR.
+- **Três abas** (`uniforms-tabs`, setas/Home/End no teclado): **Exames** (Para fazer agora + a lista), **Vencimentos** (vencimento por colaborador) e
+  **Por cargo** (Exames por cargo). Uma coisa à vista por vez.
+- **Para fazer agora** (antes "Resumo"): exames vencidos, a vencer no prazo do aviso e ASO para conferir; "Ver" abre a aba Vencimentos já filtrada.
+  "Em dia" saiu; "Sem vencimento definido" só aparece quando há.
+- **Lista:** cada exame é uma linha de 52 px (`LinhaLista`: nome, tipo · dia · unidade, pílulas de status e resultado). **Tocar na linha abre o
+  exame** ("Exame — Nome") com as ações em botões grandes, na ordem: Registrar resultado, Receber/Conferir/Ver ASO, Dar Continuidade, Cadastro
+  Completo, Desligamento, Editar exame, WhatsApp, Excluir exame. **Substitui** a tabela com a fileira de botões de ícone em cada linha. A busca
+  fica à vista; Tipo e Andamento ficam em "Filtrar por tipo e andamento".
+- **Guia em 5 etapas com o anel** (o mesmo `CicluzStepper` `anel` e as mesmas peças do Novo cliente: `rotuloNoCampo`, `topoDoCartao`,
+  `compras-etapa`, rodapé Voltar · Cancelar · Avançar): Quem e qual exame · Empresa · Clínica e horário · Responsável · Revisar e enviar.
+  "Avançar" só passa com a etapa certa e mostra só o que falta nela; o Salvar com erro volta à etapa do erro. Os dados do cadastro da pessoa
+  ficam guardados em "Conferir dados da pessoa". A revisão é a do Novo cliente (`Blocos`, com "Editar" em cada bloco); a guia impressa abre em
+  "Ver a guia como vai sair". Editar um exame abre na revisão. **Substitui** o formulário de uma página com todos os quadros abertos.
+- **Regras e API:** as mesmas (as mensagens de erro e a ordem não mudaram; só foram divididas por etapa em `errosPorEtapa`).
+- **Conferido:** 390, 768, 1024 e 1440, claro e escuro, sem rolagem lateral (`node tests/exames-etapas-telas.mjs [pasta-de-prints]`).
+
 ## Ficha técnica: etapas que abrem e fecham, resumo no alto e ícones (Rodrigo, áudios de 14/12/2026; P-97, entrega 5, 15/12/2026)
 **Regra:** na Ficha Técnica (React, `servidor/telas/src/paginas/FichaTecnicaForm.tsx`) as etapas não ficam todas abertas uma embaixo da
 outra.

@@ -35,7 +35,10 @@ type DoSite = {
       onSelect(i: number): void;
     }): Barra;
   };
-  CicluzComprasUI?: { rotuloNoCampo?(raiz: HTMLElement): () => void; sinalizarObrigatorios?(raiz: HTMLElement): number };
+  CicluzComprasUI?: {
+    rotuloNoCampo?(raiz: HTMLElement): () => void;
+    sinalizarObrigatorios?(raiz: HTMLElement): number;
+  };
 };
 const doSite = () => window as unknown as DoSite;
 const PASSOS = R.ETAPAS.map((label) => ({ label }));
@@ -80,7 +83,8 @@ export function Formulario({ ctl }: { ctl: ControleExames }) {
       return;
     }
     let n = ctl.form.parentElement;
-    while (n && !(n.scrollHeight > n.clientHeight && /auto|scroll/.test(getComputedStyle(n).overflowY))) n = n.parentElement;
+    while (n && !(n.scrollHeight > n.clientHeight && /auto|scroll/.test(getComputedStyle(n).overflowY)))
+      n = n.parentElement;
     n?.scrollTo({ top: 0 });
   }, [ctl, e.passo]);
 
@@ -215,7 +219,13 @@ function Enviar({ ctl, aberto, desligado }: { ctl: ControleExames; aberto: boole
           desligado={desligado}
           aoClicar={() => ctl.enviar("whatsapp")}
         />
-        <BotaoRedondo rotulo="SMS" d={ICO.sms} papel="menuitem" desligado={desligado} aoClicar={() => ctl.enviar("sms")} />
+        <BotaoRedondo
+          rotulo="SMS"
+          d={ICO.sms}
+          papel="menuitem"
+          desligado={desligado}
+          aoClicar={() => ctl.enviar("sms")}
+        />
       </div>
     </div>
   );
