@@ -603,6 +603,13 @@
       "when": 1797363783054,
       "tag": "0087_producao_pedidos",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1797421572618,
+      "tag": "0088_lancamentos_credor",
+      "breakpoints": true
     }
   ]
 }

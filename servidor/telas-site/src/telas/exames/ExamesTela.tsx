@@ -1,6 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import { hoje } from "../../site/formato.ts";
 import { useLoja } from "../../site/loja.ts";
+import { ParametrosDoDp } from "../../componentes/ParametrosDoDp.tsx";
 import type { ControleExames } from "./controle.ts";
 import { Historico } from "./Historico.tsx";
 import { JanelaDoExame } from "./Janelas.tsx";
@@ -12,6 +13,9 @@ import { PorColaborador, ResumoExames, type Filtro } from "./Vencimentos.tsx";
 // todas as páginas", "trabalhar por etapa"), em três abas, uma coisa por vez: Exames (o que fazer agora e a lista, em que cada exame
 // abre com as ações dele), Vencimentos (o vencimento de cada pessoa, com a linha do tempo) e Por cargo (periodicidade e sugestão de
 // cada cargo). O formulário da guia não está aqui: tem raiz própria (Formulario.tsx), abre na janela de edição em cinco etapas.
+
+/** O aviso do exame periódico muda aqui (15/12/2026, antes na tela DES - Parâmetros do DP): no fim da página, fora das abas. */
+const GRUPOS_PARAMETRO = ["exames"] as const;
 
 type Aba = "exames" | "vencimentos" | "cargo";
 const ABAS: [Aba, string][] = [
@@ -31,7 +35,7 @@ export function ExamesTela({ ctl, cargo }: { ctl: ControleExames; cargo: Control
   // Sem a permissão de saúde o servidor não manda exame nenhum: o resumo e o vencimento não aparecem (a lista diz por quê).
   const saude = P.podeVerSaude();
   const todos = saude ? ctl.exames() : [];
-  // A antecedência é o parâmetro do DP; até a primeira leitura dos exames por cargo, o padrão dele (30 dias).
+  // A antecedência é o parâmetro do DP (no fim desta tela); até a primeira leitura dos exames por cargo, o padrão dele (30 dias).
   const aviso = avisoDias ?? 30;
   const vencimentos = saude ? V.vencimentoPorPessoa(P.get().people, todos, hoje(), aviso) : [];
   const asoParaConferir = todos.filter((x) => x.scheduleStatus !== "Cancelado" && x.aso && !x.aso.checkedAt);
@@ -138,6 +142,7 @@ export function ExamesTela({ ctl, cargo }: { ctl: ControleExames; cargo: Control
       >
         <PorCargo ctl={cargo} />
       </div>
+      <ParametrosDoDp grupos={GRUPOS_PARAMETRO} />
       <JanelaDoExame ctl={ctl} />
     </>
   );

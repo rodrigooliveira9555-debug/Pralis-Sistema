@@ -70,3 +70,4 @@ export * as Clientes from "./clientes.ts";
 export * as QuemExecuta from "./producao/quem-executa.ts";
 export * from "./producao/pedidos.ts";
 export * as ProducaoDominio from "./producao/producao-dominio.ts";
+export * as AgendaProducaoRegras from "./producao/agenda-producao.ts";

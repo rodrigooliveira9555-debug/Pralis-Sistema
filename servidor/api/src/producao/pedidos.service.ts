@@ -14,6 +14,7 @@ import { exigirPermissao, tem } from "../auth/permissoes.ts";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { conflito, ErroDominio } from "../erros.ts";
 import { documento } from "../fichas/producao-produto.repository.ts";
+import { gerarPedidosAgendados } from "./agendas.service.ts";
 import { trazerFichasDoDocumento } from "./fichas-tecnicas.service.ts";
 import { copiaFeita, marcarCopia } from "./locais.repository.ts";
 import {
@@ -98,6 +99,8 @@ export async function trazerDoDocumento(empresaId: string): Promise<void> {
 export async function obterPedidosProducao(perfil: PerfilSessao): Promise<PedidosProducaoResposta> {
   exigirVer(perfil);
   await trazerDoDocumento(perfil.empresa.id);
+  // P-97, entrega 6, parte 3: as datas da Agenda de Produção que chegaram viram pedido aqui (uma vez, no servidor).
+  await gerarPedidosAgendados(perfil);
   return { ...(await lerTudo(perfil.empresa.id)), podeLancar: podeLancar(perfil) };
 }
 

@@ -52,7 +52,7 @@ Cada parte é um PR com testes e só é publicada com o sim do Zé.
    - sugestão de reposição;
    - motor de ciclo;
    - relatório.
-3. **MER - Agenda de Produção em React** (`/novo/producao/agenda`):
+3. **(Feita em 16/12/2026: /novo/agenda-producao; os pedidos agendados nascem no servidor a cada leitura dos pedidos.)** **MER - Agenda de Produção em React** (`/novo/producao/agenda`):
    - lista, formulário e "excluir só esta data";
    - a geração dos pedidos agendados vai para o servidor, que não depende de alguém abrir a tela.
 4. **MER - Pedidos de Produção em React** (`/novo/producao/pedidos`):

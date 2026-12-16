@@ -100,7 +100,7 @@ Organização do Rodrigo (vídeo de 06/11/2026); detalhes no `DESIGN_SYSTEM.md`,
   exige transferir antes (`preserve-history.js`).
 - ✅ **Simples Colaborador** — tela do site (`#cadastro-simples`, people.js) gravando no servidor desde 04/12/2026 (DP 04a): candidatos e colaboradores no servidor
   (CPF, WhatsApp e e-mail cifrados), abas por situação, um posto por vez com histórico; CPF repetido recusado.
-- ✅ **Parâmetros do DP** — tela do site (`dist/dp/parametros-dp.js`) desde 04/12/2026; antes era React em `/novo/parametros-dp` (apagada).
+- ✅ **Parâmetros do DP** — desde 15/12/2026 **não é mais tela**: cada grupo fica na tela onde vale (Tipos de Ocorrência, Tipos de Uniforme, Ponto, Exames, Período de Teste), pelo bloco `dist/dp/parametros-dp.js`. A tela e o cartão saíram (fala do Rodrigo de 15/12, decisão do Marco).
   Valores com vigência no servidor (`dp_parametros`), histórico e Nova vigência na janela.
   Desde o DP 06 tem o grupo **Exames ocupacionais** (`aviso_periodico_dias`, antecedência do aviso do periódico).
 - ✅ **Quadro de Lotação** (em DES › Relatórios) — tela do site desde 04/12/2026, em React dentro do site desde 08/12/2026 (`servidor/telas-site/src/telas/lotacao/`; antes
@@ -113,6 +113,9 @@ Organização do Rodrigo (vídeo de 06/11/2026); detalhes no `DESIGN_SYSTEM.md`,
   APTO + período aprovado + Completo (a API confere). Nada de exame guardado no aparelho; o arquivo do ASO ainda fica nele (05d).
   Desde o DP 06 (06/12/2026): seção **Exames por cargo** dentro de Exames (periodicidade + sugestão de complementares) e o vencimento
   do exame vem do servidor.
+- ✅ **DES - Despesas Colaboradores** (Lançamentos Colaboradores) — o cartão que estava vazio virou a lista das **despesas de cada
+  colaborador por mês** (15/12/2026, P-98 item 5, dist/dp/despesas-colaboradores.js): DES - Despesas gravadas com o credor Colaborador
+  (migration 0088, P-47), total do mês, `Nova despesa` com a pessoa já escolhida e a linha abre o lançamento. Não lança nada à parte.
 - ✅ **DES - Admissão / Contratação** (Lançamentos Colaboradores) — o cartão que estava vazio virou o **checklist da admissão** (06/12/2026,
   DP 05b): 9 itens por pessoa, situação lida da tela de cada um, responsável/prazo/observação no servidor; lista "Admissões em aberto".
 - ✅ **DES - Demissão / Desligamento** (Lançamentos Colaboradores) — o cartão que estava vazio virou o **desligamento no servidor + checklist

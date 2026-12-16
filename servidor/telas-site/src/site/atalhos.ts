@@ -6,7 +6,6 @@ type ComTelas = Window & {
   showJobs?: () => void;
   showSalaryUpdate?: () => void;
   showPlanoCargos?: () => void;
-  showParametrosDp?: () => void;
   showJobProfiles?: () => void;
   showQuadroLotacao?: () => void;
   showMapaLoja?: () => void;
@@ -21,7 +20,6 @@ const se = (f: unknown, chamar: () => void): Abrir => (typeof f === "function" ?
 export const abrirCargos = (): Abrir => se(w().showJobs, () => w().showJobs!());
 export const abrirAtualizacaoSalarios = (): Abrir => se(w().showSalaryUpdate, () => w().showSalaryUpdate!());
 export const abrirPlanoCargos = (): Abrir => se(w().showPlanoCargos, () => w().showPlanoCargos!());
-export const abrirParametrosDp = (): Abrir => se(w().showParametrosDp, () => w().showParametrosDp!());
 export const abrirFichaDeCargos = (): Abrir => se(w().showJobProfiles, () => w().showJobProfiles!());
 export const abrirQuadroLotacao = (): Abrir => se(w().showQuadroLotacao, () => w().showQuadroLotacao!());
 export const abrirMapaLoja = (): Abrir => se(w().showMapaLoja, () => w().showMapaLoja!());
