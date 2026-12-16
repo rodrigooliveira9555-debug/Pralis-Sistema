@@ -55,7 +55,7 @@ Cada parte é um PR com testes e só é publicada com o sim do Zé.
 3. **(Feita em 16/12/2026: /novo/agenda-producao; os pedidos agendados nascem no servidor a cada leitura dos pedidos.)** **MER - Agenda de Produção em React** (`/novo/producao/agenda`):
    - lista, formulário e "excluir só esta data";
    - a geração dos pedidos agendados vai para o servidor, que não depende de alguém abrir a tela.
-4. **MER - Pedidos de Produção em React** (`/novo/producao/pedidos`):
+4. **(Feita em 16/12/2026: /novo/pedidos-producao; o envio, o pedido extra, o cancelamento, a reposição e o pedido do estoque de horário no servidor, com as regras em `servidor/shared/src/producao/pedido-planejamento.ts`; a tela antiga e o cálculo do site saíram junto.)** **MER - Pedidos de Produção em React** (`/novo/producao/pedidos`):
    - as seções Repor estoque, Transferir entre níveis, Para fazer, Na produção e Recentes;
    - Fazer o pedido (com o motor), Pedido extra, Ver pedido, Cancelar e Aprovar reposição;
    - o envio e a criação das ordens vão para o servidor.
@@ -63,7 +63,7 @@ Cada parte é um PR com testes e só é publicada com o sim do Zé.
    - O estoque (saldo e movimentos) ainda mora no documento do Compras. Gravar nele pelo servidor é um passo novo, decidido na hora,
      com o teste de não lançar duas vezes.
 6. **Tirar o antigo:**
-   - telas e funções de pedidos do `telas-pedidos.js` e do `servico.js`;
+   - ~~telas e funções de pedidos do `telas-pedidos.js` e do `servico.js`~~ (saíram na parte 4, 16/12/2026);
    - o Abastecimento do `telas-mapa.js`;
    - os testes de tela passam para as telas novas;
    - o Mapa de Produção e o Relatório continuam no site antigo (entregas 9 e 10 do plano; o Relatório entra na entrega 7 da demanda).
