@@ -26,7 +26,7 @@
 </head>
 <body>
 <h1>Ficha de Produção: o que foi feito</h1>
-<p class="sub">Demanda do Rodrigo de 14/12/2026 (PDF e três áudios) · Entregas de 15/12/2026 · Atualizado em 15/12/2026, entrega 6 parte 1</p>
+<p class="sub">Demanda do Rodrigo de 14/12/2026 (PDF e três áudios) · Entregas de 15/12/2026 · Atualizado em 15/12/2026, entrega 6 parte 2</p>
 
 <h2>Situação de cada entrega</h2>
 <table>
@@ -36,7 +36,7 @@
   <tr><td>3</td><td>5S em cada etapa (UOHPD)</td><td><span class="selo no-ar">No ar</span></td><td>PR #329 · migration 0085</td></tr>
   <tr><td>4</td><td>Tempo e acompanhamento por equipamento</td><td><span class="selo no-ar">No ar</span></td><td>PR #331 · migration 0086</td></tr>
   <tr><td>5</td><td>Layout da ficha (etapas que abrem e fecham, resumo no alto, ícones)</td><td><span class="selo no-ar">No ar</span></td><td>PR #332 e #334 · sem migration</td></tr>
-  <tr><td>6</td><td>Pedidos da produção: a tela passa para React, com os dados em tabelas</td><td><span class="selo pronta">Em andamento</span></td><td>parte 1 de 6 no ar (PR #335, migration 0087)</td></tr>
+  <tr><td>6</td><td>Pedidos da produção: a tela passa para React, com os dados em tabelas</td><td><span class="selo pronta">Em andamento</span></td><td>parte 1 no ar (PR #335, 0087); parte 2 pronta</td></tr>
   <tr><td>7</td><td>Relatórios por dia e por profissional</td><td><span class="selo falta">A fazer</span></td><td>—</td></tr>
   <tr><td>8</td><td>Refino final</td><td><span class="selo falta">A fazer</span></td><td>—</td></tr>
 </table>
@@ -146,7 +146,7 @@
 <div class="exemplo"><b>Conferido:</b> os 32 registros do teste completo da Produção (agendamento, pedidos, ordens e abastecimento) passaram nas regras do servidor sem perder nenhum campo. Em produção não há nenhum pedido ainda, então a cópia não tem o que perder. <b>No ar (15/12):</b> a rota responde, o site antigo passou a ler do servidor (sem nada na fila) e as 3 fichas mantiveram custo e tempos (71,14 · 77,78 · 51,96).</div>
 <h3>Próximas partes</h3>
 <ul>
-  <li><b>2.</b> Regras numa fonte só (TypeScript) para o site antigo e as telas novas.</li>
+  <li><b>2. Pronta:</b> as regras da Produção (situações, janela, motor de ciclo, cronograma, estoque, reposição e relatório) estão numa fonte só, em TypeScript. O arquivo do site antigo passou a ser gerado dela. Comparei o antigo com o novo lado a lado, nas mesmas entradas, e deram o mesmo resultado em todas as funções. Planejar os itens do pedido e o estoque livre ficaram para a parte 4, junto com o envio pelo servidor.</li>
   <li><b>3.</b> Agenda de Produção em React; os pedidos agendados passam a ser gerados pelo servidor.</li>
   <li><b>4.</b> Pedidos de Produção em React; o envio e a criação das ordens vão para o servidor.</li>
   <li><b>5.</b> Abastecimento em React.</li>

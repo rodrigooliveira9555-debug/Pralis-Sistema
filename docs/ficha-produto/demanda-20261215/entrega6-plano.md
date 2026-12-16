@@ -44,7 +44,7 @@ Cada parte é um PR com testes e só é publicada com o sim do Zé.
    - Uma porta no site antigo (`dist/producao/pedidos-api.js`), no padrão do Patrimônio: o `servico.js`, o Mapa, o Abastecimento e o
      Relatório continuam iguais, mas lendo e gravando nas tabelas.
    - A exclusão de ficha técnica passa a conferir as ordens na tabela; o banco também impede.
-2. **Regras em TypeScript** (`servidor/shared/src/producao/pedidos-*.ts`), gerando o arquivo do site, como já se faz com a ficha
+2. **(Feita em 15/12/2026: o `dominio.js` passou a ser gerado; planejar os itens e o estoque livre ficaram para a parte 4, junto do envio.)** **Regras em TypeScript** (`servidor/shared/src/producao/pedidos-*.ts`), gerando o arquivo do site, como já se faz com a ficha
    técnica. A fonte é única para o site antigo e a tela nova:
    - situações e janela;
    - planejar os itens;
