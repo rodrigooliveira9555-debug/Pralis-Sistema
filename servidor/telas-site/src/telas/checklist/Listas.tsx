@@ -124,10 +124,20 @@ export function ListaEmAberto({
 }) {
   const [filtro, setFiltro] = useState<FiltroChecklist>("todos");
   const lista = filtrarChecklist(abertas, filtro);
+  const ponta = abertas.length + (abertas.length === 1 ? " pessoa" : " pessoas");
+  // A lista fica direto no quadro (sem o compras-corpo, que tem recuo): a faixa da esquerda é uma só, a da borda.
   return (
-    <SecaoLista titulo={titulo} corpo="livre" contagem={{ total: abertas.length, um: "pessoa", varios: "pessoas" }}>
+    <section className="compras-secao">
+      <div className="compras-secao-cab">
+        <h3>{titulo}</h3>
+        <span className="compras-secao-ponta">
+          <span className="compras-contagem" role="img" aria-label={ponta} title={ponta}>
+            {String(abertas.length)}
+          </span>
+        </span>
+      </div>
       {abertas.length > 1 ? (
-        <div className="dp-filtros">
+        <div className="compras-corpo-filtros dp-filtros">
           <Mostrar
             rotulo="Mostrar"
             valor={filtro}
@@ -137,7 +147,9 @@ export function ListaEmAberto({
         </div>
       ) : null}
       {!abertas.length ? (
-        <p className="profiles-empty">{vazio}</p>
+        <div className="compras-corpo">
+          <p className="profiles-empty">{vazio}</p>
+        </div>
       ) : lista.length ? (
         <div className="compras-lista dp-checklist-pessoas" role="group" aria-label={titulo}>
           {lista.map(({ p, r }) => (
@@ -167,15 +179,17 @@ export function ListaEmAberto({
           ))}
         </div>
       ) : (
-        <div className="compras-vazio">
-          <b>Ninguém com este filtro.</b>
-          <p>
-            <button className="btn secondary" type="button" onClick={() => setFiltro("todos")}>
-              Mostrar todos
-            </button>
-          </p>
+        <div className="compras-corpo">
+          <div className="compras-vazio">
+            <b>Ninguém com este filtro.</b>
+            <p>
+              <button className="btn secondary" type="button" onClick={() => setFiltro("todos")}>
+                Mostrar todos
+              </button>
+            </p>
+          </div>
         </div>
       )}
-    </SecaoLista>
+    </section>
   );
 }
