@@ -66,7 +66,7 @@ async function conferirCadastros(
   return nomes;
 }
 
-// Credor (0087): só o Colaborador da Despesa, pelo id do DP; o nome vem do cadastro. undefined = não mexe (edição sem o campo); null = sem
+// Credor (0088): só o Colaborador da Despesa, pelo id do DP; o nome vem do cadastro. undefined = não mexe (edição sem o campo); null = sem
 // credor. Colaborador cancelado não vira credor novo; o que já estava gravado continua editável.
 // Quem é o colaborador de cada despesa (vale, adiantamento, hora extra) só o DP vê e liga (Marco, 15/12/2026): sem a permissão do DP, o
 // credor nem aparece na resposta nem muda (null na edição é ignorado; ligar a alguém volta 403).

@@ -42,6 +42,8 @@ import { acertarNomesPelaTaco, itensTbcaEmUso, tabelaEmUso } from "./ingrediente
 import { marcasDaEmpresa } from "./fichas-tecnicas-marcas.ts";
 import { cargosPorProduto } from "./quem-executa.repository.ts";
 import { copiaFeita, marcarCopia } from "./locais.repository.ts";
+import { ordensComFicha } from "./pedidos.repository.ts";
+import { trazerDoDocumento as trazerPedidosDoDocumento } from "./pedidos.service.ts";
 import { lerParametros } from "./parametros-custo.repository.ts";
 import { exigirEditarParametros, exigirVerParametros, podeEditarParametros } from "./parametros-custo.service.ts";
 
@@ -327,7 +329,7 @@ export async function definirFichaPadrao(perfil: PerfilSessao, id: string): Prom
 
 /**
  * Excluir só a ficha que nunca virou ordem de produção (Rodrigo, 27/11/2026; Zé, 30/11/2026): a usada se inativa. As ordens ainda moram no
- * documento da Produção (cicluz-producao-v1 › ordens). Se era a padrão, outra ativa do produto passa a ser.
+ * tabela producao_ordens (0087). Se era a padrão, outra ativa do produto passa a ser.
  */
 export async function excluirFichaTecnica(perfil: PerfilSessao, id: string): Promise<void> {
   exigirEditarParametros(perfil);
@@ -335,8 +337,9 @@ export async function excluirFichaTecnica(perfil: PerfilSessao, id: string): Pro
   await trazerFichasDoDocumento(empresaId);
   const f = await obterFicha(empresaId, id);
   if (!f) throw naoEncontrada();
-  const doc = (await documento(empresaId, "cicluz-producao-v1")) as { ordens?: unknown } | null;
-  const usos = (Array.isArray(doc?.ordens) ? (doc.ordens as { fichaId?: unknown }[]) : []).filter((o) => o.fichaId === id).length;
+  // P-97, entrega 6 (0087): as ordens moram na tabela (trazidas do documento na primeira leitura); o banco também impede (chave estrangeira).
+  await trazerPedidosDoDocumento(empresaId);
+  const usos = await ordensComFicha(empresaId, id);
   if (usos) throw conflito("Esta ficha já foi usada em " + usos + (usos === 1 ? " ordem" : " ordens") + " de produção: inative-a em vez de excluir.", "FICHA_EM_USO");
   const outra = f.padrao ? (await listarFichas(empresaId)).find((x) => x.produtoId === f.produtoId && x.id !== id && x.ativa) : null;
   await banco.transaction(async (tx) => {

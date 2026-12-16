@@ -287,7 +287,11 @@ export function FichaDiscriminada({
             const doItens = e.itens
               .map((id) => ficha.estrutura.find((y) => y.id === id))
               .filter((y): y is NonNullable<typeof y> => Boolean(y))
-              .map((y) => `${nomeDaLinha(y)} ${escreverNumero(y.quantidade)} ${y.unidade}`);
+              .map((y) => {
+                // P-97, entrega 5 (Zé): a quantidade e o custo de cada ingrediente também em cada etapa.
+                const v = valorDe(y.id);
+                return `${nomeDaLinha(y)} ${escreverNumero(y.quantidade)} ${y.unidade}${v != null ? ` (${moeda(v)})` : ""}`;
+              });
             const ciclos = contas?.tempos.ciclos.find((c) => c.etapaId === e.id)?.ciclos ?? null;
             // P-97, entrega 4: com tempo por equipamento, cada um com o tempo e o acompanhamento dele; senão, o da etapa (como antes).
             const acomp = (a: FT.AcompanhamentoEtapa | null | undefined, presos?: number | null) =>

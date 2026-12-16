@@ -27,7 +27,7 @@ export async function obterGrupos(empresaId: string, colecao: CategoriaLancament
   return new Map(linhas.map((linha) => [linha.itemId, linha.nome]));
 }
 
-// Credor Colaborador (0087): o colaborador da MESMA empresa, pelo id do DP. Desativar não apaga (o histórico fica); cancelado não vira credor.
+// Credor Colaborador (0088): o colaborador da MESMA empresa, pelo id do DP. Desativar não apaga (o histórico fica); cancelado não vira credor.
 export async function obterColaboradorCredor(empresaId: string, id: string) {
   const [linha] = await banco
     .select({ nome: colaboradores.nome, situacao: colaboradores.situacao })

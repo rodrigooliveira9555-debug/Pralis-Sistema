@@ -83,7 +83,8 @@ ok(await p.getByText('Ficha técnica (processo produtivo)', { exact: true }).cou
 await p.getByRole('button', { name: 'Nova ficha técnica' }).click();
 await campo('Nome da ficha').waitFor({ timeout: 30000 });
 const titulos = await p.locator('.secao-titulo').allInnerTexts();
-ok(['1. Produto', '2. Estoque', '3. Estrutura', '4. Etapas', '5. Rendimento', '6. Resumo'].every((t, i, a) => titulos.indexOf(t) >= 0 && (i === 0 || titulos.indexOf(a[i - 1]) < titulos.indexOf(t))), 'As seções seguem a ordem do PDF: produto → estoque → estrutura → etapas → rendimento → resumo');
+ok(['Resumo da ficha', '1. Produto', '2. Estoque', '3. Estrutura', '4. Etapas', '5. Rendimento'].every((t, i, a) => titulos.indexOf(t) >= 0 && (i === 0 || titulos.indexOf(a[i - 1]) < titulos.indexOf(t))), 'O resumo da ficha fica no alto (P-97, entrega 5); as seções seguem a ordem do PDF: produto → estoque → estrutura → etapas → rendimento');
+ok((await p.locator('[aria-label="Resumo da ficha"]').first().innerText()).includes('Salve a ficha para ver o custo'), 'Na ficha nova, o resumo pede para salvar antes de mostrar o custo');
 // D1: o passo 2 mostra a resposta do produto (a base sem Como se pede ainda não respondeu) e leva ao cadastro para mudar.
 ok((await p.locator('[aria-label="2. Estoque"]').innerText()).includes('Falta o Como se pede') && await p.getByRole('link', { name: 'Preencher o Como se pede' }).count() === 1, 'O passo 2 (estoque) mostra a resposta do cadastro e leva até lá');
 await campo('Nome da ficha').fill('Com kit');
@@ -98,7 +99,7 @@ await p.getByRole('button', { name: 'Adicionar à estrutura' }).click();
 await campo('Item (nome comum do insumo ou produto base)').nth(1).selectOption('ing:' + ING.agua);
 await campo('Quantidade').nth(1).fill('0,6');
 await campo('Unidade').nth(1).selectOption('LT');
-ok(await p.getByRole('heading', { name: /Pré-pesagem \(automática\)/ }).count() === 1, 'A pré-pesagem aparece sozinha quando a estrutura tem insumo comprado');
+ok(await p.locator('summary.etapa-ficha-cabecalho', { hasText: 'Pré-pesagem (automática)' }).count() === 1, 'A pré-pesagem aparece sozinha quando a estrutura tem insumo comprado');
 const opcoesMassa = async () => { await campo('Linha 1: componente').selectOption('comp-massa'); const o = await campo('Item (nome comum do insumo ou produto base)').first().locator('option').allTextContents(); await campo('Linha 1: componente').selectOption('comp-ingrediente'); return o; };
 ok((await opcoesMassa()).every((t) => !t.includes('Fermento de teste')), 'Massa só oferece produto base (o fermento comprado não aparece)');
 await campo('Item (nome comum do insumo ou produto base)').first().selectOption('ing:' + ING.fermento);
@@ -140,7 +141,14 @@ ok((await p.getByText('Peso bruto (soma da estrutura, sem a embalagem)').locator
 await campo('Peso final / drenado, já frio (kg)').fill('1,6');
 await aviso('Perda de cocção: 0,2 kg (11,1%).');
 ok(true, 'A perda de cocção é bruto − final (0,2 kg, 11,1%)');
-ok((await p.locator('[aria-label="6. Resumo"]').innerText()).includes('Tempo da pessoa (presa + 5S)') && (await p.locator('[aria-label="6. Resumo"]').innerText()).includes('MASSEIRA 25 KG'), 'O resumo traz os tempos e os equipamentos');
+// P-97, entrega 5: a etapa é um bloco que abre e fecha, com o número, o nome e os chips (ingredientes, equipamentos, tempo, 5S).
+const cabecalho = etapa.locator('summary.etapa-ficha-cabecalho');
+const textoCabecalho = (await cabecalho.innerText()).replace(/\s+/g, ' ');
+ok(textoCabecalho.includes('Misturar') && textoCabecalho.includes('1 ingrediente') && textoCabecalho.includes('1 equipamento') && textoCabecalho.includes('12 min por ciclo') && textoCabecalho.includes('5S'), 'O cabeçalho da etapa resume: ingredientes, equipamentos, tempo por ciclo e 5S: ' + textoCabecalho);
+ok((await etapa.getByRole('group', { name: '2.2 Ingredientes da etapa' }).count()) === 1 && (await etapa.getByRole('group', { name: '2.3 Equipamentos e utensílios' }).count()) === 1, 'A etapa tem 2.1 5S, 2.2 ingredientes e 2.3 equipamentos e utensílios');
+await cabecalho.click();
+ok(!(await etapa.evaluate((el) => el.open)), 'A etapa fecha e abre pelo cabeçalho');
+await cabecalho.click();
 await p.getByRole('button', { name: 'Salvar ficha técnica' }).click();
 await lista().locator('.item', { hasText: 'Com kit' }).waitFor({ timeout: 30000 });
 const nova = (await doServidor()).find((f) => f.nome === 'Com kit');

@@ -67,7 +67,7 @@ export const lancamentos = pgTable(
     dataDocumentoFiscal: date("data_documento_fiscal"),
     recorrenciaId: uuid("recorrencia_id").references(() => lancamentosRecorrencias.id),
     recorrenciaOrdem: integer("recorrencia_ordem"),
-    // Credor da Despesa (0087, 15/12/2026, decisão do Marco sobre a fala do Rodrigo: "aproveitar o lançamento de despesas já existente"
+    // Credor da Despesa (0088, 15/12/2026, decisão do Marco sobre a fala do Rodrigo: "aproveitar o lançamento de despesas já existente"
     // para as despesas do colaborador; P-47 c/g). Por enquanto só "colaborador", pelo id do DP (colaboradores.id da mesma empresa, que a
     // API confere) e com o nome guardado junto, como o grupo. Fornecedor e Sócio ainda não gravam (dado pessoal de fornecedor; cadastro
     // de sócios inexistente).

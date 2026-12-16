@@ -212,7 +212,7 @@ describe("lançamentos", () => {
   });
 });
 
-// Credor Colaborador da Despesa (0087, 15/12/2026): DES - Despesas Colaboradores. Dados fictícios, direto no banco (o cadastro do DP tem
+// Credor Colaborador da Despesa (0088, 15/12/2026): DES - Despesas Colaboradores. Dados fictícios, direto no banco (o cadastro do DP tem
 // teste próprio).
 describe("lançamentos: credor Colaborador", () => {
   async function colaborador(empresaId: string, id: string, nome: string, situacao = "ativo") {

@@ -1,5 +1,5 @@
 {
-  "id": "f305d2ec-481d-48df-b7a7-a84fb11417aa",
+  "id": "e556676c-9dde-43b3-abd3-c61d61e3c5b5",
   "prevId": "94df1b1e-e736-4a36-a633-c482fda3d5b1",
   "version": "7",
   "dialect": "postgresql",
@@ -15437,24 +15437,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "credor_tipo": {
-          "name": "credor_tipo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "credor_id": {
-          "name": "credor_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "credor_nome": {
-          "name": "credor_nome",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "criado_por": {
           "name": "criado_por",
           "type": "text",
@@ -15506,34 +15488,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "lancamentos_credor_idx": {
-          "name": "lancamentos_credor_idx",
-          "columns": [
-            {
-              "expression": "empresa_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "credor_tipo",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "credor_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"lancamentos\".\"credor_tipo\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -15635,10 +15589,6 @@
         "lancamentos_serie_check": {
           "name": "lancamentos_serie_check",
           "value": "(\"lancamentos\".\"recorrencia_id\" is null) = (\"lancamentos\".\"recorrencia_ordem\" is null)"
-        },
-        "lancamentos_credor_check": {
-          "name": "lancamentos_credor_check",
-          "value": "(\"lancamentos\".\"credor_tipo\" is null and \"lancamentos\".\"credor_id\" is null and \"lancamentos\".\"credor_nome\" is null) or (\"lancamentos\".\"credor_tipo\" = 'colaborador' and \"lancamentos\".\"categoria\" = 'despesas' and length(\"lancamentos\".\"credor_id\") between 1 and 80 and length(\"lancamentos\".\"credor_nome\") between 1 and 200)"
         }
       },
       "isRLSEnabled": false
@@ -18988,6 +18938,1243 @@
         "dp_ponto_relogios_rep_check": {
           "name": "dp_ponto_relogios_rep_check",
           "value": "\"dp_ponto_relogios\".\"rep_numero\" ~ '^[0-9]{17}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.producao_agenda_ocorrencias": {
+      "name": "producao_agenda_ocorrencias",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "agenda_id": {
+          "name": "agenda_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "previsto": {
+          "name": "previsto",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data": {
+          "name": "data",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hora": {
+          "name": "hora",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pedido_id": {
+          "name": "pedido_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "producao_agenda_ocorrencias_agenda_fk": {
+          "name": "producao_agenda_ocorrencias_agenda_fk",
+          "tableFrom": "producao_agenda_ocorrencias",
+          "tableTo": "producao_agendas",
+          "columnsFrom": [
+            "empresa_id",
+            "agenda_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "producao_agenda_ocorrencias_pk": {
+          "name": "producao_agenda_ocorrencias_pk",
+          "columns": [
+            "empresa_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "producao_agenda_ocorrencias_uq": {
+          "name": "producao_agenda_ocorrencias_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "empresa_id",
+            "agenda_id",
+            "previsto"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.producao_agendas": {
+      "name": "producao_agendas",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'ativa'"
+        },
+        "produto_ids": {
+          "name": "produto_ids",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "quantidades": {
+          "name": "quantidades",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "inicio": {
+          "name": "inicio",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hora": {
+          "name": "hora",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "regra": {
+          "name": "regra",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "termino": {
+          "name": "termino",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "excecoes": {
+          "name": "excecoes",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "janela_de": {
+          "name": "janela_de",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "janela_ate": {
+          "name": "janela_ate",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entrega": {
+          "name": "entrega",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'seguinte'"
+        },
+        "responsavel_id": {
+          "name": "responsavel_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "unidade_id": {
+          "name": "unidade_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "serie_anterior_id": {
+          "name": "serie_anterior_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "versao": {
+          "name": "versao",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "atualizado_por": {
+          "name": "atualizado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "atualizado_em": {
+          "name": "atualizado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "producao_agendas_empresa_fk": {
+          "name": "producao_agendas_empresa_fk",
+          "tableFrom": "producao_agendas",
+          "tableTo": "empresas",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "producao_agendas_pk": {
+          "name": "producao_agendas_pk",
+          "columns": [
+            "empresa_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "producao_agendas_status_check": {
+          "name": "producao_agendas_status_check",
+          "value": "\"producao_agendas\".\"status\" in ('ativa', 'encerrada')"
+        },
+        "producao_agendas_entrega_check": {
+          "name": "producao_agendas_entrega_check",
+          "value": "\"producao_agendas\".\"entrega\" in ('seguinte', 'mesmo')"
+        },
+        "producao_agendas_inicio_check": {
+          "name": "producao_agendas_inicio_check",
+          "value": "\"producao_agendas\".\"inicio\" ~ '^\\d{4}-\\d{2}-\\d{2}$'"
+        },
+        "producao_agendas_horas_check": {
+          "name": "producao_agendas_horas_check",
+          "value": "\"producao_agendas\".\"hora\" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and \"producao_agendas\".\"janela_de\" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and \"producao_agendas\".\"janela_ate\" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'"
+        },
+        "producao_agendas_produtos_check": {
+          "name": "producao_agendas_produtos_check",
+          "value": "jsonb_typeof(\"producao_agendas\".\"produto_ids\") = 'array'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.producao_ordem_etapas": {
+      "name": "producao_ordem_etapas",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ordem_id": {
+          "name": "ordem_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero": {
+          "name": "numero",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "etapa_id": {
+          "name": "etapa_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "processo": {
+          "name": "processo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "parte": {
+          "name": "parte",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "local_id": {
+          "name": "local_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "instrucao": {
+          "name": "instrucao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kg": {
+          "name": "kg",
+          "type": "numeric(12, 3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lotes": {
+          "name": "lotes",
+          "type": "numeric(10, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tempo": {
+          "name": "tempo",
+          "type": "numeric(10, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tempo_equipe": {
+          "name": "tempo_equipe",
+          "type": "numeric(10, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ingredientes": {
+          "name": "ingredientes",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "recursos": {
+          "name": "recursos",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "inicio": {
+          "name": "inicio",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fim": {
+          "name": "fim",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "responsavel_id": {
+          "name": "responsavel_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "producao_ordem_etapas_ordem_fk": {
+          "name": "producao_ordem_etapas_ordem_fk",
+          "tableFrom": "producao_ordem_etapas",
+          "tableTo": "producao_ordens",
+          "columnsFrom": [
+            "empresa_id",
+            "ordem_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "producao_ordem_etapas_pk": {
+          "name": "producao_ordem_etapas_pk",
+          "columns": [
+            "empresa_id",
+            "ordem_id",
+            "numero"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "producao_ordem_etapas_numero_check": {
+          "name": "producao_ordem_etapas_numero_check",
+          "value": "\"producao_ordem_etapas\".\"numero\" > 0"
+        },
+        "producao_ordem_etapas_tempos_check": {
+          "name": "producao_ordem_etapas_tempos_check",
+          "value": "(\"producao_ordem_etapas\".\"tempo\" is null or \"producao_ordem_etapas\".\"tempo\" >= 0) and (\"producao_ordem_etapas\".\"tempo_equipe\" is null or \"producao_ordem_etapas\".\"tempo_equipe\" >= 0)"
+        },
+        "producao_ordem_etapas_fim_check": {
+          "name": "producao_ordem_etapas_fim_check",
+          "value": "\"producao_ordem_etapas\".\"fim\" is null or \"producao_ordem_etapas\".\"inicio\" is null or \"producao_ordem_etapas\".\"fim\" >= \"producao_ordem_etapas\".\"inicio\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.producao_ordens": {
+      "name": "producao_ordens",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero": {
+          "name": "numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pedido_id": {
+          "name": "pedido_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "origem": {
+          "name": "origem",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aprovado_por": {
+          "name": "aprovado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "produto_id": {
+          "name": "produto_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ficha_id": {
+          "name": "ficha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "quantidade": {
+          "name": "quantidade",
+          "type": "numeric(12, 3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data_entrega": {
+          "name": "data_entrega",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "janela_de": {
+          "name": "janela_de",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "janela_ate": {
+          "name": "janela_ate",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'ativa'"
+        },
+        "local_producao_id": {
+          "name": "local_producao_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "unidade_id": {
+          "name": "unidade_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tratamento": {
+          "name": "tratamento",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "estoque_lancado": {
+          "name": "estoque_lancado",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pendencias_estoque": {
+          "name": "pendencias_estoque",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cascata_pendente": {
+          "name": "cascata_pendente",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "entrada_cascata_em": {
+          "name": "entrada_cascata_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "entrada_cascata_recusada": {
+          "name": "entrada_cascata_recusada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "versao": {
+          "name": "versao",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "atualizado_por": {
+          "name": "atualizado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "atualizado_em": {
+          "name": "atualizado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "producao_ordens_pedido_idx": {
+          "name": "producao_ordens_pedido_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "pedido_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "producao_ordens_entrega_idx": {
+          "name": "producao_ordens_entrega_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "data_entrega",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "producao_ordens_ficha_idx": {
+          "name": "producao_ordens_ficha_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "ficha_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "producao_ordens_empresa_fk": {
+          "name": "producao_ordens_empresa_fk",
+          "tableFrom": "producao_ordens",
+          "tableTo": "empresas",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "producao_ordens_pedido_fk": {
+          "name": "producao_ordens_pedido_fk",
+          "tableFrom": "producao_ordens",
+          "tableTo": "producao_pedidos",
+          "columnsFrom": [
+            "empresa_id",
+            "pedido_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "producao_ordens_produto_fk": {
+          "name": "producao_ordens_produto_fk",
+          "tableFrom": "producao_ordens",
+          "tableTo": "produtos",
+          "columnsFrom": [
+            "empresa_id",
+            "produto_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "producao_ordens_ficha_fk": {
+          "name": "producao_ordens_ficha_fk",
+          "tableFrom": "producao_ordens",
+          "tableTo": "producao_fichas_tecnicas",
+          "columnsFrom": [
+            "empresa_id",
+            "ficha_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "producao_ordens_pk": {
+          "name": "producao_ordens_pk",
+          "columns": [
+            "empresa_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "producao_ordens_numero_uq": {
+          "name": "producao_ordens_numero_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "empresa_id",
+            "numero"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "producao_ordens_numero_check": {
+          "name": "producao_ordens_numero_check",
+          "value": "\"producao_ordens\".\"numero\" > 0"
+        },
+        "producao_ordens_origem_check": {
+          "name": "producao_ordens_origem_check",
+          "value": "\"producao_ordens\".\"origem\" in ('pedido', 'massa_base', 'reposicao')"
+        },
+        "producao_ordens_status_check": {
+          "name": "producao_ordens_status_check",
+          "value": "\"producao_ordens\".\"status\" in ('ativa', 'cancelada')"
+        },
+        "producao_ordens_quantidade_check": {
+          "name": "producao_ordens_quantidade_check",
+          "value": "\"producao_ordens\".\"quantidade\" > 0"
+        },
+        "producao_ordens_data_check": {
+          "name": "producao_ordens_data_check",
+          "value": "\"producao_ordens\".\"data_entrega\" ~ '^\\d{4}-\\d{2}-\\d{2}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.producao_pedido_itens": {
+      "name": "producao_pedido_itens",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pedido_id": {
+          "name": "pedido_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "produto_id": {
+          "name": "produto_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "posicao": {
+          "name": "posicao",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "quantidade": {
+          "name": "quantidade",
+          "type": "numeric(12, 3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "do_estoque": {
+          "name": "do_estoque",
+          "type": "numeric(12, 3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "produzir": {
+          "name": "produzir",
+          "type": "numeric(12, 3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "com_estoque": {
+          "name": "com_estoque",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "conferencia": {
+          "name": "conferencia",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "local_producao_id": {
+          "name": "local_producao_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tratamento": {
+          "name": "tratamento",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "entrou_estoque": {
+          "name": "entrou_estoque",
+          "type": "numeric(12, 3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "real": {
+          "name": "real",
+          "type": "numeric(12, 3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "recebido": {
+          "name": "recebido",
+          "type": "numeric(12, 3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sobra": {
+          "name": "sobra",
+          "type": "numeric(12, 3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "descarte": {
+          "name": "descarte",
+          "type": "numeric(12, 3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "entrada_horario_em": {
+          "name": "entrada_horario_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "producao_pedido_itens_produto_idx": {
+          "name": "producao_pedido_itens_produto_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "produto_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "producao_pedido_itens_pedido_fk": {
+          "name": "producao_pedido_itens_pedido_fk",
+          "tableFrom": "producao_pedido_itens",
+          "tableTo": "producao_pedidos",
+          "columnsFrom": [
+            "empresa_id",
+            "pedido_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "producao_pedido_itens_produto_fk": {
+          "name": "producao_pedido_itens_produto_fk",
+          "tableFrom": "producao_pedido_itens",
+          "tableTo": "produtos",
+          "columnsFrom": [
+            "empresa_id",
+            "produto_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "producao_pedido_itens_pk": {
+          "name": "producao_pedido_itens_pk",
+          "columns": [
+            "empresa_id",
+            "pedido_id",
+            "produto_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "producao_pedido_itens_qtd_check": {
+          "name": "producao_pedido_itens_qtd_check",
+          "value": "(\"producao_pedido_itens\".\"quantidade\" is null or \"producao_pedido_itens\".\"quantidade\" >= 0) and (\"producao_pedido_itens\".\"do_estoque\" is null or \"producao_pedido_itens\".\"do_estoque\" >= 0) and (\"producao_pedido_itens\".\"produzir\" is null or \"producao_pedido_itens\".\"produzir\" >= 0)"
+        },
+        "producao_pedido_itens_saida_check": {
+          "name": "producao_pedido_itens_saida_check",
+          "value": "(\"producao_pedido_itens\".\"entrou_estoque\" is null or \"producao_pedido_itens\".\"entrou_estoque\" >= 0) and (\"producao_pedido_itens\".\"real\" is null or \"producao_pedido_itens\".\"real\" >= 0) and (\"producao_pedido_itens\".\"recebido\" is null or \"producao_pedido_itens\".\"recebido\" >= 0) and (\"producao_pedido_itens\".\"sobra\" is null or \"producao_pedido_itens\".\"sobra\" >= 0) and (\"producao_pedido_itens\".\"descarte\" is null or \"producao_pedido_itens\".\"descarte\" >= 0)"
+        },
+        "producao_pedido_itens_conferencia_check": {
+          "name": "producao_pedido_itens_conferencia_check",
+          "value": "\"producao_pedido_itens\".\"conferencia\" is null or \"producao_pedido_itens\".\"conferencia\" in ('nenhuma', '1', '2')"
+        },
+        "producao_pedido_itens_tratamento_check": {
+          "name": "producao_pedido_itens_tratamento_check",
+          "value": "\"producao_pedido_itens\".\"tratamento\" is null or \"producao_pedido_itens\".\"tratamento\" in ('', 'transferencia', 'compra_venda', 'a_definir')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.producao_pedidos": {
+      "name": "producao_pedidos",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero": {
+          "name": "numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "origem": {
+          "name": "origem",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "agenda_id": {
+          "name": "agenda_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "estoque_horario_id": {
+          "name": "estoque_horario_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "estoque_horario_nome": {
+          "name": "estoque_horario_nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "horario_limite": {
+          "name": "horario_limite",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'rascunho'"
+        },
+        "data_entrega": {
+          "name": "data_entrega",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "janela_de": {
+          "name": "janela_de",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "janela_ate": {
+          "name": "janela_ate",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "responsavel_id": {
+          "name": "responsavel_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "unidade_id": {
+          "name": "unidade_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "observacao": {
+          "name": "observacao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motor": {
+          "name": "motor",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "eventos": {
+          "name": "eventos",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "conferente_id": {
+          "name": "conferente_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "conferir_so": {
+          "name": "conferir_so",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "conferente_loja_id": {
+          "name": "conferente_loja_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ciente": {
+          "name": "ciente",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "enviado_em": {
+          "name": "enviado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "abastecido_em": {
+          "name": "abastecido_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fechado_em": {
+          "name": "fechado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "versao": {
+          "name": "versao",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "atualizado_por": {
+          "name": "atualizado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "atualizado_em": {
+          "name": "atualizado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "producao_pedidos_entrega_idx": {
+          "name": "producao_pedidos_entrega_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "data_entrega",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "producao_pedidos_empresa_fk": {
+          "name": "producao_pedidos_empresa_fk",
+          "tableFrom": "producao_pedidos",
+          "tableTo": "empresas",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "producao_pedidos_agenda_fk": {
+          "name": "producao_pedidos_agenda_fk",
+          "tableFrom": "producao_pedidos",
+          "tableTo": "producao_agendas",
+          "columnsFrom": [
+            "empresa_id",
+            "agenda_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "producao_pedidos_pk": {
+          "name": "producao_pedidos_pk",
+          "columns": [
+            "empresa_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "producao_pedidos_numero_uq": {
+          "name": "producao_pedidos_numero_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "empresa_id",
+            "numero"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "producao_pedidos_numero_check": {
+          "name": "producao_pedidos_numero_check",
+          "value": "\"producao_pedidos\".\"numero\" > 0"
+        },
+        "producao_pedidos_origem_check": {
+          "name": "producao_pedidos_origem_check",
+          "value": "\"producao_pedidos\".\"origem\" in ('agendamento', 'extra', 'estoque_horario')"
+        },
+        "producao_pedidos_status_check": {
+          "name": "producao_pedidos_status_check",
+          "value": "\"producao_pedidos\".\"status\" in ('rascunho', 'enviado', 'pronto', 'conferencia_loja', 'abastecido', 'cancelado')"
+        },
+        "producao_pedidos_conferir_check": {
+          "name": "producao_pedidos_conferir_check",
+          "value": "\"producao_pedidos\".\"conferir_so\" is null or \"producao_pedidos\".\"conferir_so\" in ('todos', 'curva')"
+        },
+        "producao_pedidos_data_check": {
+          "name": "producao_pedidos_data_check",
+          "value": "\"producao_pedidos\".\"data_entrega\" ~ '^\\d{4}-\\d{2}-\\d{2}$'"
+        },
+        "producao_pedidos_janela_check": {
+          "name": "producao_pedidos_janela_check",
+          "value": "\"producao_pedidos\".\"janela_de\" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and \"producao_pedidos\".\"janela_ate\" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'"
         }
       },
       "isRLSEnabled": false
