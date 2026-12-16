@@ -79,6 +79,12 @@ describe("pedidos de produção: o envio no servidor", () => {
     expect([assar.lotes, assar.tempo, assar.ingredientes[0]?.quantidade]).toEqual([1, 25, 3]);
     const t = await pool.query(`SELECT titulo FROM agenda_compromissos WHERE empresa_id = $1 AND vinculo_ref = $2`, [admin.empresaId, "producao:lancar:" + d.pedidos[0].id]);
     expect(t.rows.map((x) => x["titulo"])).toEqual(["Lançar a produção do pedido nº 1"]);
+    // O painel da tela: o produto com a regra, o pedido com o andamento, o prazo pelo cronograma e a ordem do item.
+    const painel = (await chamar("GET", "/producao/pedidos/painel")).json().data;
+    expect(painel.produtos.find((x: { produtoId: string }) => x.produtoId === pao)).toMatchObject({ regra: "De 30 em 30 un · máximo 600 · ASSADEIRA 70X60", motivo: "", comEstoque: false });
+    const pp = painel.pedidos[0];
+    expect([pp.origemTexto, pp.progresso, pp.itens[0].ordem.situacao, Boolean(pp.prontoPorVoltaDe)]).toEqual(["Pedido extra", "0 de 1 produto(s) pronto(s)", "Aguardando", true]);
+    expect(pp.motorTexto).toMatch(/^Massa: .* 3 kg/);
     // Cancelar: o pedido e a ordem; a tarefa de lançar sai da Agenda.
     expect((await chamar("POST", `/producao/pedidos/${d.pedidos[0].id}/cancelar`)).statusCode).toBe(200);
     const depois = (await chamar("GET", "/producao/pedidos")).json().data;

@@ -508,3 +508,39 @@ export function pedidosDoEstoqueHorario(c: Contexto): Resultado {
   }
   return saida;
 }
+
+/* ---------- Textos da tela (os mesmos da tela antiga, dist/producao/telas-pedidos.js) ---------- */
+const numeroBR = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
+/** A quantidade do pedido está na unidade do Como se pede (un ou kg); a do cadastro de produtos só vale sem ele. */
+export const unidadeDoPedido = (c: Contexto, id: string) => {
+  const r = regra(c, id);
+  if (r?.unidade) return String(r.unidade);
+  const p = produto(c, id);
+  return p?.unidade ? p.unidade.toLowerCase() : "un";
+};
+const nomeBem = (c: Contexto, id: string) => String((bem(c, id) as { nome?: string } | null)?.nome ?? "Utensílio");
+/** Como se pede, pela regra da Ficha: "De 18 em 18 un · máximo 216 · ASSADEIRA". */
+function textoDaRegra(c: Contexto, id: string, r: RegraDoResumo): string {
+  const passo = FR.passoDaRegra(r);
+  const un = unidadeDoPedido(c, id);
+  const partes = [passo ? "De " + numeroBR(passo) + " em " + numeroBR(passo) + " " + un : r.minimo != null ? "Mínimo " + numeroBR(r.minimo) + " " + un : "Quantidade livre"];
+  if (r.maximo != null) partes.push("máximo " + numeroBR(r.maximo));
+  if (r.utensilioPadraoId) partes.push(nomeBem(c, r.utensilioPadraoId));
+  return partes.join(" · ");
+}
+/** O pedido da loja (padrão) e o da produção (na reposição). No "pede ao estoque" (P-76), as duas regras. */
+export function textoRegra(c: Contexto, id: string, daProducao = false): string {
+  const r = regra(c, id);
+  if (!r) return "Sem o Como se pede (cadastro do produto)";
+  if (daProducao || r.modelo !== "estoque") return textoDaRegra(c, id, r);
+  const loja = D.regraDaLoja(r) ?? r;
+  return "Loja: de " + numeroBR(Number(loja.minimo)) + " em " + numeroBR(Number(loja.minimo)) + " " + unidadeDoPedido(c, id) + " do estoque · produção: " + textoDaRegra(c, id, r);
+}
+/** Ciclos (RN06/RN07) ou horas no contínuo, só como informação: "Isso equivale a 1,5 ciclos." */
+export function textoCiclosDe(r: RegraDoResumo | undefined, q: number): string {
+  if (!r || !(q > 0)) return "";
+  const ciclos = FR.ciclosDoPedido(q, Number(r.porUtensilio), Number(r.utensiliosPorCiclo));
+  if (ciclos != null) return FR.textoCiclos(ciclos);
+  const horas = FR.horasDoPedido(q, Number(r.capacidadeHora));
+  return horas != null ? "Isso equivale a " + numeroBR(Math.round(horas * 100) / 100) + (Math.round(horas * 100) === 100 ? " hora de produção." : " horas de produção.") : "";
+}

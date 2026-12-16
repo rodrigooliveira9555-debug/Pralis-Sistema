@@ -14,6 +14,9 @@ import { cancelarPorVinculo, concluirPorVinculo, criarTarefaDeTela } from "../ag
 import { exigirPermissao } from "../auth/permissoes.ts";
 import type { TransacaoBanco } from "../banco/conexao.ts";
 import { conflito, ErroDominio } from "../erros.ts";
+import { ProducaoDominio as D, PERMISSAO_VER_PEDIDOS_PRODUCAO } from "@cicluz/shared";
+import { tem } from "../auth/permissoes.ts";
+import { listarEquipe } from "./locais.repository.ts";
 import { montarContexto } from "./pedidos-contexto.ts";
 import { aplicarLote, trazerDoDocumento } from "./pedidos.service.ts";
 
@@ -155,3 +158,86 @@ export async function gerarAutomaticos(perfil: PerfilSessao, instante = new Date
   for (const p of horario.pedidos) await tarefaDeLancar(perfil, { ...p, numero: numeroGravado(gravado, p) });
   return { pedidos: tudo.pedidos.length, ordens: tudo.ordens.length };
 }
+
+/* ---------- O painel da tela MER - Pedidos de Produção (React) ---------- */
+const ORIGEM: Record<string, string> = { extra: "Pedido extra", agendamento: "Agendado" };
+const numeroBR = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
+/**
+ * Tudo o que a tela mostra, já calculado: os produtos que a loja pode pedir (regra, aviso, estoque livre), as sugestões de reposição, as
+ * transferências da cascata e os pedidos (andamento, prazo pelo cronograma do dia, itens com a ordem de cada um).
+ */
+export async function painel(perfil: PerfilSessao, instante = new Date()) {
+  exigirPermissao(perfil, PERMISSAO_VER_PEDIDOS_PRODUCAO, "Você não tem acesso aos pedidos de produção.");
+  const c = await montarContexto(perfil, instante);
+  const equipe = Object.fromEntries((await listarEquipe(perfil.empresa.id)).map((e) => [e.cargoNome, e.pessoas]));
+  const nome = (id: string) => PP.nomeProduto(c, id);
+  const nomeLocal = (id: string | null | undefined) => (id ? (c.locais.find((l) => l.id === id)?.nome ?? "Local de produção não encontrado") : "");
+  const nomeUnidade = (id: string | null | undefined) => (id ? (c.empresas.find((e) => e.id === id)?.nome ?? "Empresa não encontrada") : "");
+  const agoraMin = c.horaDaLoja * 60 + instante.getUTCMinutes();
+  const cronogramas = new Map<string, ReturnType<typeof D.cronograma>>();
+  const cronogramaDoDia = (dia: string) => {
+    const ja = cronogramas.get(dia);
+    if (ja) return ja;
+    const ordens = c.ordens.filter((o) => o.dataEntrega === dia && o.status !== "cancelada" && D.situacaoOrdem(o) !== "pronta");
+    const r = D.cronograma(ordens as unknown as Parameters<typeof D.cronograma>[0], { inicioMin: dia === c.hoje ? agoraMin : 300, equipe });
+    cronogramas.set(dia, r);
+    return r;
+  };
+  const horaLoja = String(c.horaDaLoja).padStart(2, "0") + ":" + String(instante.getUTCMinutes()).padStart(2, "0");
+  const produtos = c.regras
+    .filter((r) => r.papel !== "base")
+    .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
+    .map((r) => ({
+      produtoId: r.produtoId,
+      nome: r.nome,
+      unidade: PP.unidadeDoPedido(c, r.produtoId),
+      regra: PP.textoRegra(c, r.produtoId),
+      regraProducao: PP.textoRegra(c, r.produtoId, true),
+      motivo: PP.motivoSemPedido(c, r.produtoId),
+      aviso: PP.avisoFichaIncompleta(c, r.produtoId),
+      livre: PP.estoqueLivre(c, r.produtoId),
+      comEstoque: D.comEstoqueDaRegra(r)
+    }));
+  const pedidos = c.pedidos.map((p) => {
+    const ordens = c.ordens.filter((o) => o.pedidoId === p.id);
+    const ativas = ordens.filter((o) => o.status !== "cancelada");
+    const prontas = ativas.filter((o) => D.situacaoOrdem(o) === "pronta").length;
+    const cron = p.status === "enviado" ? cronogramaDoDia(p.dataEntrega) : null;
+    const fim = cron ? Math.max(0, ...ordens.map((o) => cron.fimPorOrdem[o.id] ?? 0)) : 0;
+    const inicioJanela = D.minutosDaHora(p.janelaDe);
+    return {
+      ...p,
+      origemTexto: p.origem === "estoque_horario" ? "Estoque de horário " + (p.estoqueHorarioNome || "") + (p.responsavelId === "automatico" ? " (automático)" : "") : (ORIGEM[p.origem] ?? p.origem),
+      unidadeNome: nomeUnidade(p.unidadeId),
+      progresso: ativas.length ? `${prontas} de ${ativas.length} produto(s) pronto(s)` : "",
+      prontoPorVoltaDe: fim ? D.horaDosMinutos(fim) + (inicioJanela != null && fim > inicioJanela && p.dataEntrega === c.hoje ? " (depois do início da janela)" : "") : "",
+      passouDoLimite: Boolean(p.origem === "estoque_horario" && p.status === "rascunho" && p.horarioLimite && p.dataEntrega === c.hoje && horaLoja > p.horarioLimite),
+      motorTexto: (p.motor ?? []).length
+        ? "Massa: " + (p.motor as { nome: string; kg: number; batidas: number | null }[]).map((g) => g.nome + " " + numeroBR(g.kg) + " kg" + (g.batidas ? " em " + g.batidas + (g.batidas > 1 ? " batidas" : " batida") : "")).join(" · ")
+        : "",
+      itens: p.itens.map((i) => {
+        const o = ordens.find((x) => x.produtoId === i.produtoId);
+        const situacao = o ? D.situacaoOrdem(o) : null;
+        return {
+          ...i,
+          nome: nome(i.produtoId),
+          unidade: PP.unidadeDoPedido(c, i.produtoId),
+          cozinha: i.localProducaoId ? nomeLocal(i.localProducaoId) + (i.tratamento ? " · " + D.nomeTratamento(i.tratamento) : "") : "",
+          ordem: o && situacao ? { numero: o.numero, situacao: D.SITUACOES_ORDEM[situacao]?.[0] ?? situacao, tom: D.SITUACOES_ORDEM[situacao]?.[1] ?? "neutro" } : null
+        };
+      })
+    };
+  });
+  return {
+    podeLancar: PERMISSAO_LANCAR_PEDIDOS_PRODUCAO.some((k) => tem(perfil, k)),
+    hoje: c.hoje,
+    horaDaLoja: c.horaDaLoja,
+    unidades: c.empresas.map((e) => ({ id: e.id, nome: e.nome })),
+    produtos,
+    regras: c.regras.filter((r) => r.papel !== "base"),
+    sugestoes: PP.abaixoDoMinimo(c, "aval", instante).map((x) => ({ ...x, nome: nome(x.produtoId), unidade: PP.unidadeDoPedido(c, x.produtoId), regra: PP.textoRegra(c, x.produtoId, true) })),
+    transferencias: PP.transferenciasPedidas(c, instante).map((x) => ({ ...x, nome: nome(x.produtoId) })),
+    pedidos
+  };
+}
+export type PainelPedidos = Awaited<ReturnType<typeof painel>>;
