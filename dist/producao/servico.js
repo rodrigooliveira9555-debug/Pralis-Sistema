@@ -21,6 +21,8 @@
   const NAO_SALVOU = 'Não foi possível salvar neste navegador.';
   // Patrimônio no servidor: sem conexão o armazém recusa e diz por quê (producao/patrimonio-api.js).
   const naoSalvouBem = () => erro(B.motivoFalha || NAO_SALVOU);
+  // Pedidos de produção no servidor (P-97, entrega 6): sem conexão ou sem permissão, o armazém recusa e diz por quê (producao/pedidos-api.js).
+  const naoSalvou = () => erro(P.motivoFalha || NAO_SALVOU);
   const PD = () => window.CicluzPatrimonioDominio;
   const proximoNumero = (lista) => lista.reduce((m, x) => Math.max(m, x.numero || 0), 0) + 1;
   const texto = (v) => String(v == null ? '' : v).trim();
@@ -213,10 +215,10 @@
       antiga.termino = { tipo: 'data', data: CD().isoData(CD().somarDias(CD().lerData(corte), -1)) };
       d.agendas.push({ id: S.novoId('agp'), status: 'ativa', excecoes: {}, criadaEm: S.agoraIso(), serieAnteriorId: antiga.id, ...a, inicio: corte });
     });
-    return ok ? { ok: true } : erro(NAO_SALVOU);
+    return ok ? { ok: true } : naoSalvou();
   }
   function encerrarAgenda(id) {
-    return P.transacao((d) => { d.agendas.find((x) => x.id === id).status = 'encerrada'; }) ? { ok: true } : erro(NAO_SALVOU);
+    return P.transacao((d) => { d.agendas.find((x) => x.id === id).status = 'encerrada'; }) ? { ok: true } : naoSalvou();
   }
   const dataHora = (iso, hora) => new Date(iso + 'T' + (hora || '00:00') + ':00');
   function proximasDatas(agenda, limite = 6) {
@@ -225,7 +227,7 @@
   }
   function cancelarData(agendaId, previsto) {
     if (P.dados.ocorrencias.some((o) => o.agendaId === agendaId && o.previsto === previsto)) return erro('Esta data já virou pedido.');
-    return P.transacao((d) => { d.agendas.find((x) => x.id === agendaId).excecoes[previsto] = { cancelada: true }; }) ? { ok: true } : erro(NAO_SALVOU);
+    return P.transacao((d) => { d.agendas.find((x) => x.id === agendaId).excecoes[previsto] = { cancelada: true }; }) ? { ok: true } : naoSalvou();
   }
 
   /**
@@ -497,7 +499,7 @@
       criarOrdens(d, p);
     });
     if (ok) agendaPedidoEnviado(id);
-    return ok ? { ok: true, id } : erro(NAO_SALVOU);
+    return ok ? { ok: true, id } : naoSalvou();
   }
   function cancelarPedido(pedidoId) {
     const p = P.dados.pedidos.find((x) => x.id === pedidoId);
@@ -510,7 +512,7 @@
       d.ordens.filter((o) => o.pedidoId === pedidoId).forEach((o) => { o.status = 'cancelada'; });
     });
     if (ok && agendaRotina()) agendaRotina().producaoCancelada(pedidoId);
-    return ok ? { ok: true } : erro(NAO_SALVOU);
+    return ok ? { ok: true } : naoSalvou();
   }
 
   /* =================== Mapa: etapas =================== */
@@ -681,7 +683,7 @@
     if (!dataEntrega) return erro('Informe o dia.');
     if (!janelaDe || !janelaAte || janelaAte <= janelaDe) return erro('Informe até quando precisa ficar pronto (de … até …).');
     if (!responsavelId) return erro('Escolha quem aprovou.');
-    return P.transacao((d) => { criarOrdem(d, { origem: 'reposicao', produtoId, quantidade, dataEntrega, janelaDe, janelaAte, aprovadoPor: responsavelId }); }) ? { ok: true } : erro(NAO_SALVOU);
+    return P.transacao((d) => { criarOrdem(d, { origem: 'reposicao', produtoId, quantidade, dataEntrega, janelaDe, janelaAte, aprovadoPor: responsavelId }); }) ? { ok: true } : naoSalvou();
   }
 
   /* =================== Abastecimento e fechamento =================== */
@@ -723,7 +725,7 @@
       x.status = naLoja ? 'conferencia_loja' : 'abastecido';
       resultado = x.status;
       x.eventos.push({ tipo: 'abastecido', em: S.agoraIso(), por: conferenteId || null });
-    }) ? (reporAutomatico(), enviarEntradasHorario(), { ok: true, status: resultado }) : erro(NAO_SALVOU);
+    }) ? (reporAutomatico(), enviarEntradasHorario(), { ok: true, status: resultado }) : naoSalvou();
   }
   /** Conferência em 2 etapas: a loja confere o que chegou. */
   function conferirNaLoja(pedidoId, recebidos, conferenteId) {
@@ -740,7 +742,7 @@
       x.conferenteLojaId = conferenteId;
       x.status = 'abastecido';
       x.eventos.push({ tipo: 'conferido_loja', em: S.agoraIso(), por: conferenteId });
-    }) ? { ok: true } : erro(NAO_SALVOU);
+    }) ? { ok: true } : naoSalvou();
   }
   /** Fechamento da janela: sobra e descarte (substitui as colunas da folha de produção). */
   function fecharFolha(pedidoId, valores) {
@@ -760,7 +762,7 @@
       const x = d.pedidos.find((y) => y.id === pedidoId);
       x.itens.forEach((i, k) => { i.sobra = itens[k].sobra ?? 0; i.descarte = itens[k].descarte ?? 0; });
       x.fechadoEm = S.agoraIso();
-    }) ? { ok: true } : erro(NAO_SALVOU);
+    }) ? { ok: true } : naoSalvou();
   }
 
   /* Custos (C1–C5): os parâmetros saíram daqui em 08/12/2026; a tela nova grava no servidor (MER - Parâmetros de Custo, 0052). */
