@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { pecasDoSite, site } from "../../site/globais.ts";
 import { criarVista } from "../../site/vista.ts";
+import { ICONE } from "../../site/icones.ts";
 import { criarControle } from "./controle.ts";
 import { Formulario } from "./Formulario.tsx";
 import { PeriodoTela } from "./PeriodoTela.tsx";
@@ -22,9 +23,10 @@ export function montarPeriodo() {
     grupo: "Lançamentos Colaboradores",
   });
 
-  // O formulário existe só na janela (soJanela do site): escondido na página, com o quadro "Dados do período de teste".
+  // O formulário existe só na janela (soJanela do site): escondido na página, com o quadro "Dados do período de teste". No padrão
+  // de referência (Novo cliente), em etapas como DES - Exames Ocupacionais (16/12/2026).
   const form = document.createElement("form");
-  form.className = "form-fields uniforms-form";
+  form.className = "compras-form periodo-guia";
   form.noValidate = true;
   form.dataset["soJanela"] = "1";
   form.dataset["quadro"] = "Dados do período de teste";
@@ -32,10 +34,26 @@ export function montarPeriodo() {
   const ctl = criarControle(P, U, form);
   form.onsubmit = ctl.salvar;
 
+  // Atalho "Novo período" no cabeçalho, ao lado de Voltar e Fechar.
+  const novo = document.createElement("button");
+  novo.className = "shortcut-circle";
+  novo.type = "button";
+  novo.onclick = ctl.novo;
+  novo.title = "Registrar período de teste";
+  novo.setAttribute("aria-label", "Registrar período de teste");
+  novo.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONE.mais + '"/></svg>';
+  vista.view.querySelector(".shortcut-actions")?.append(novo);
+
   flushSync(() => createRoot(vista.corpo).render(<PeriodoTela ctl={ctl} />));
-  vista.corpo.querySelector(":scope>.uniforms-history")!.before(form);
+  // O formulário fica escondido no fim do corpo (só aparece na janela de edição).
+  vista.corpo.append(form);
   flushSync(() => createRoot(form).render(<Formulario ctl={ctl} />));
   ctl.recalcular();
+  // Cada tecla nas datas e nas observações refaz os dias, o prazo e a revisão. Select avisa "input" antes de "change": redesenhar
+  // ali voltaria o select controlado ao valor antigo antes de o React ler a escolha.
+  form.addEventListener("input", (ev) => {
+    if (!(ev.target instanceof HTMLSelectElement)) ctl.recalcular();
+  });
 
   site().showTrial = (o) => {
     vista.mostrar();

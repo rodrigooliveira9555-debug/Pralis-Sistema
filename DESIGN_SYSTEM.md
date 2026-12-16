@@ -1,5 +1,20 @@
 # CICLUZ — referência de interface
 
+## DES - Período de Teste por etapas, no molde do piloto (Marco, 16/12/2026)
+Terceira tela do DP no molde dos Exames (React, `servidor/telas-site/src/telas/periodo/`).
+- **Duas abas:** **Períodos** ("Para fazer agora" + a lista) e **Contrato de experiência** (os prazos de cada contrato, em linhas que abrem
+  DES - Contrato de Trabalho na pessoa). **Saíram:** a explicação fixa do topo, o Resumo de seis números (`Resumo.tsx`, apagado), os avisos
+  soltos com botão próprio e as duas tabelas (oito e sete colunas) com botões de ícone.
+- **Para fazer agora:** uma linha por prazo que pede a decisão do DP (abre o período), uma por contrato de experiência perto do fim (abre o
+  contrato) e "Podem começar o período" (abre o lançamento). Sem nada pendente, "Nada para fazer agora".
+- **Lista:** cada período é uma linha (`LinhaLista`: nome, cargo · datas, a barra dos dias passados, pílula do status e do prazo). **Tocar
+  na linha abre o período** com as ações em botões grandes: Aprovar Continuidade, Não aprovar continuidade, o link do Cadastro Completo
+  (aprovado e ainda candidato) e Editar período. O "Mostrar" continua.
+- **Lançamento em 3 etapas com o anel** (`GuiaEmEtapas`): Candidato · Datas e situação · Revisar e salvar. A **decisão do DP saiu do
+  formulário** e ficou só na janela do período (um caminho por ato). Gravado, a janela fecha e o aviso aparece acima da lista; depois da
+  decisão a janela do período volta, já com o link do Cadastro Completo. Mensagens e regras de gravação iguais (`errosPorEtapa`).
+- **Conferido:** 390, 768, 1024 e 1440, claro e escuro, sem rolagem lateral (`node tests/periodo-etapas-telas.mjs [pasta]`).
+
 ## DES - Admissão / Contratação e DES - Demissão / Desligamento no molde (Marco, 16/12/2026)
 Terceira e quarta telas do DP no molde dos Exames (a mesma tela de checklist, React, `servidor/telas-site/src/telas/checklist/`).
 - **Duas abas:** **Em aberto** (o Resumo e a lista Admissões/Desligamentos em aberto) e **Por pessoa** (Colaborador, o Andamento ou a
