@@ -4,7 +4,8 @@
 // escada com a próxima medida, o aviso das medidas sem nível, o histórico da pessoa (Ver abre os detalhes da tela; "Nova ocorrência
 // para …" abre o formulário com a pessoa), nenhum dado médico no painel; nos Tipos, o resumo (sem nível e repetidos), os grupos A–E com
 // a escada e "Ver a escada" abrindo o painel da escada; 390/768/1024/1440, claro e escuro, sem rolagem lateral e sem erro de
-// JavaScript. Dados fictícios.
+// JavaScript. Desde 16/12/2026 a tela de Ocorrências é React com abas: os atestados pendentes ficam na aba Ocorrências, o resumo do
+// mês e a reincidência em "Resumo do mês" e o histórico em "Por pessoa". Dados fictícios.
 // Uso: node tests/ocorrencias-painel-telas.mjs [pasta-dos-prints]
 import { mkdirSync } from 'node:fs';
 import { abrirNavegador } from './navegador.mjs';
@@ -71,11 +72,15 @@ await s.route(/\/api\/dp\/ocorrencias/, async (r) => {
 await s.goto(site.url, { waitUntil: 'load' });
 await s.waitForFunction(() => window.CicluzPeople.get().people.some((x) => x.name === 'Ana Teste'));
 await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); window.showOccurrences(); });
-const painel = s.locator('#occurrences-view .dp-painel');
-await s.waitForFunction(() => document.querySelector('#occurrences-view .dp-painel')?.textContent.includes('Reincidência') && window.CicluzOccurrenceCatalog.estado());
-await s.waitForFunction(() => document.querySelector('#occurrences-view .dp-painel')?.textContent.includes('Próxima'));
+// Os painéis ficam nas abas; todos montados, só o da aba aberta à vista.
+const textoDosPaineis = () => [...document.querySelectorAll('#occurrences-view .dp-painel')].map((p) => p.textContent).join(' ');
+await s.waitForFunction((f) => new Function('return ' + f)()().includes('Reincidência') && window.CicluzOccurrenceCatalog.estado(), textoDosPaineis.toString());
+await s.waitForFunction((f) => new Function('return ' + f)()().includes('Próxima'), textoDosPaineis.toString());
+const aba = (nome) => s.locator('#occurrences-view').getByRole('tab', { name: nome, exact: true }).click();
+const painel = s.locator('#occurrences-view [role=tabpanel]:not([hidden]) .dp-painel');
 
 // ---------- Ocorrências ----------
+await aba('Resumo do mês');
 const texto = await painel.innerText();
 const mes = HOJE.slice(0, 7);
 ok(/Resumo de \w+ de \d{4}/.test(texto), 'resumo do mês com o nome do mês');
@@ -84,18 +89,22 @@ const secao = (titulo) => painel.locator('.compras-secao').filter({ has: s.locat
 ok((await secao('Resumo de').locator('.compras-linha').first().innerText()).includes(String(doMes)), `ocorrências no mês = ${doMes} (cancelada fora)`);
 ok(/Leve \d+ · Médio 0 · Grave 0/.test(texto), 'medidas por nível (Leve · Médio · Grave)');
 ok(/Ver os \d/.test(texto), 'sem nível no catálogo com o atalho para os Tipos');
+await aba('Ocorrências');
 const atestados = secao('Atestados pendentes');
 ok((await atestados.locator('.compras-contagem').innerText()) === '2', 'dois atestados pendentes na contagem');
 ok((await atestados.innerText()).includes('Vencido') && (await atestados.innerText()).includes('prazo venceu em'), 'atestado vencido marcado');
 ok((await atestados.locator('.compras-linha').first().innerText()).includes('Bia Teste'), 'o vencido (prazo mais antigo) vem primeiro');
+await aba('Resumo do mês');
 const reinc = secao('Reincidência');
 const rt = await reinc.innerText();
 ok(rt.includes('Ana Teste') && rt.includes('2 medidas') && rt.includes('Próxima: Suspensão de 1 a 2 dias'), 'reincidência da Ana: 2 medidas, próxima suspensão de 1 a 2 dias (cancelada não conta)');
 ok((await reinc.locator('.compras-alerta-texto').count()) >= 1, 'reincidente (2 ou mais) em âmbar');
 ok(rt.includes('1 medida disciplinar está em cadastro sem nível'), 'aviso da medida em cadastro sem nível');
-ok(!texto.includes('Z99.9') && !texto.includes('Clínica Fictícia') && !texto.includes('Dr. Fictício'), 'nenhum dado médico no painel');
+const todos = await s.evaluate((f) => new Function('return ' + f)()(), textoDosPaineis.toString());
+ok(!todos.includes('Z99.9') && !todos.includes('Clínica Fictícia') && !todos.includes('Dr. Fictício') && !texto.includes('Z99.9') && !texto.includes('Clínica Fictícia') && !texto.includes('Dr. Fictício'), 'nenhum dado médico no painel');
 
 // Histórico da pessoa
+await aba('Por pessoa');
 const hist = secao('Histórico da pessoa');
 await hist.getByLabel('Colaborador do histórico').selectOption('c1');
 const ht = await hist.innerText();
@@ -104,7 +113,7 @@ ok((await hist.locator('[role=listitem]').count()) === 4, 'as 4 ocorrências da 
 ok((await hist.locator('[role=listitem]').first().innerText()).includes('Falta injustificada'), 'da mais recente à mais antiga');
 await hist.locator('[role=listitem]').first().getByRole('button', { name: /Ver a ocorrência/ }).click();
 await s.waitForSelector('dialog[open]');
-ok((await s.locator('dialog[open]').last().innerText()).includes('Detalhes da ocorrência'), 'Ver abre os detalhes da própria tela');
+ok((await s.locator('dialog[open]').last().innerText()).includes('Editar ocorrência'), 'Ver abre a ocorrência na própria tela, com o que fazer com ela');
 await s.keyboard.press('Escape');
 await s.waitForFunction(() => !document.querySelector('dialog[open]'));
 await hist.getByRole('button', { name: 'Nova ocorrência para Ana Teste' }).click();
@@ -113,6 +122,7 @@ ok(await s.evaluate(() => [...document.querySelectorAll('dialog[open] select')].
 await s.keyboard.press('Escape');
 await s.waitForFunction(() => !document.querySelector('dialog[open]'));
 // Setas da ponta mudam o mês do resumo (e voltam).
+await aba('Resumo do mês');
 const tituloMes = () => secao('Resumo de').locator('h3').innerText();
 const antes = await tituloMes();
 await secao('Resumo de').getByRole('button', { name: 'Mês anterior' }).click();
@@ -134,9 +144,15 @@ async function larguras(nome, seletor) {
   await s.evaluate(() => document.body.classList.remove('dark-theme'));
   await s.setViewportSize({ width: 1024, height: 900 });
 }
-await larguras('ocorrencias', '#occurrences-view .dp-painel');
+for (const [nome, chave] of [['Ocorrências', 'ocorrencias'], ['Resumo do mês', 'mes'], ['Por pessoa', 'pessoa']]) {
+  await aba(nome);
+  await larguras('ocorrencias-' + chave, '#occurrences-view');
+}
 
-// Teclado: o seletor do histórico e as setas do mês chegam pelo Tab.
+// Teclado: as abas trocam pelas setas; o seletor do histórico e as setas do mês chegam pelo Tab.
+await s.locator('#occurrences-view').getByRole('tab', { name: 'Por pessoa', exact: true }).focus();
+await s.keyboard.press('ArrowLeft');
+ok((await s.locator('#occurrences-view [role=tab][aria-selected=true]').innerText()).includes('Resumo do mês'), 'seta para a esquerda vai à aba anterior');
 const focaveis = await s.evaluate(() => [...document.querySelectorAll('#occurrences-view .dp-painel :is(button, select)')].every((n) => n.tabIndex >= 0 && !n.disabled));
 ok(focaveis, 'botões e seletor do painel alcançáveis pelo teclado');
 

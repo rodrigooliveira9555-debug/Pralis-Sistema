@@ -10,6 +10,8 @@
 // WhatsApp da empresa (Evolution, TESTE desde 10/12/2026; servidor/tests/integracao/whatsapp-evolution.test.ts): com o canal ligado,
 // "Confirmar pelo WhatsApp" e "Lembrar pelo WhatsApp" saem pelo servidor (POST /api/dp/ocorrencias/:id/whatsapp) só com a ocorrência
 // gravada; fora da lista de teste o mesmo botão vira o wa.me; "Usar mensagem recebida" trava a hora do aviso na da chegada.
+// Desde 16/12/2026 a tela é React (servidor/telas-site/src/telas/ocorrencias): o lançamento em cinco etapas (o anel do Novo cliente) e
+// a lista em linhas que abrem a ocorrência com o que fazer com ela (Editar, Cancelar, Lançar medida, Lembrar pelo WhatsApp).
 // Uso: node tests/ocorrencias-telas.mjs [pasta-dos-prints]
 import { mkdirSync } from 'node:fs';
 import { abrirNavegador } from './navegador.mjs';
@@ -121,32 +123,70 @@ async function abrir(semente) {
   await s.goto(site.url, { waitUntil: 'load' });
   await s.waitForFunction(() => window.CicluzPeople.get().people.some((x) => x.name === 'Ana Teste'));
   await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); window.showOccurrences(); });
-  await s.waitForFunction(() => window.CicluzOccurrences.list().length > 0 || document.querySelector('#occurrences-view .profiles-note')?.textContent.includes('Nenhuma'));
+  await s.waitForFunction(() => window.CicluzOccurrences.list().length > 0 || document.querySelector('#occurrences-view .compras-vazio')?.textContent.includes('Nenhuma'));
   return { ctx, s };
 }
 const janela = (s) => s.locator('dialog[open]').last();
+// O lançamento mostra uma etapa por vez (todas montadas): a etapa à vista e a do campo.
+const etapaAtual = (j) => j.locator('form > .compras-etapa').evaluateAll((l) => l.findIndex((e) => e.style.display !== 'none'));
+const etapaDo = (loc) => loc.evaluate((n) => { const e = n.closest('form > .compras-etapa'); return e ? [...e.parentElement.querySelectorAll(':scope > .compras-etapa')].indexOf(e) : -1; });
+/** Vai à etapa i: pelo anel (que só libera a etapa cujas anteriores estão certas) ou, sem ele, pelo Avançar (que para na etapa com erro). */
+async function irPara(j, i) {
+  if ((await etapaAtual(j)) === i) return;
+  const b = j.locator(`.stepper-anel button[aria-label^="Etapa ${i + 1}"]`);
+  if (await b.count() && await b.isEnabled() && (await b.getAttribute('aria-disabled')) !== 'true') await b.click();
+  for (let k = 0; k < 5 && (await etapaAtual(j)) < i; k++) {
+    const antes = await etapaAtual(j);
+    await j.getByRole('button', { name: 'Avançar' }).click();
+    if ((await etapaAtual(j)) === antes) break;
+  }
+}
+/** O campo pelo nome, já na etapa dele. */
+async function campo(j, rotulo) {
+  const c = (typeof rotulo === 'string' ? j.getByLabel(rotulo, { exact: true }) : j.getByLabel(rotulo)).first();
+  const i = await etapaDo(c);
+  if (i >= 0) await irPara(j, i);
+  return c;
+}
+/** Salvar Ocorrência: na revisão (ou já, editando); com erro, o Avançar para na etapa e mostra o que falta. */
+async function salvar(j) {
+  for (let k = 0; k < 6; k++) {
+    const b = j.getByRole('button', { name: 'Salvar Ocorrência' });
+    if (await b.isVisible()) return b.click();
+    const antes = await etapaAtual(j);
+    await j.getByRole('button', { name: 'Avançar' }).click();
+    if ((await etapaAtual(j)) === antes) return;
+  }
+}
+const erroDe = (j) => j.locator('.profiles-error').allInnerTexts();
 async function preencher(s, { tipo, dias, comunicado }) {
   await s.evaluate(() => window.CicluzOccurrences.show({ collaboratorId: 'c1' }));
   const j = janela(s);
-  await j.getByLabel('Tipo de ocorrência', { exact: true }).selectOption(tipo);
+  await (await campo(j, 'Tipo de ocorrência')).selectOption(tipo);
   // Categoria e subcategoria da matriz (DES - Tipos de Ocorrência): a primeira cadastrada para o tipo.
-  for (const campo of ['Categoria', 'Subcategoria']) {
-    const sel = j.getByLabel(campo, { exact: true });
-    if (await sel.count() && await sel.isVisible()) {
+  for (const nome of ['Categoria', 'Subcategoria']) {
+    const sel = await campo(j, nome);
+    if (await sel.count() && await sel.isVisible() && await sel.isEnabled()) {
       const valor = await sel.evaluate((n) => [...n.options].find((o) => o.value)?.value || '');
       if (valor) await sel.selectOption(valor);
     }
   }
-  if (dias !== undefined) await j.getByLabel('Quantidade de dias', { exact: true }).fill(String(dias));
-  await j.getByLabel('Foi comunicado?', { exact: true }).selectOption(comunicado);
+  if (dias !== undefined) await (await campo(j, 'Quantidade de dias')).fill(String(dias));
+  await (await campo(j, 'Foi comunicado?')).selectOption(comunicado);
   return j;
+}
+/** A linha da ocorrência na lista; tocar abre a ocorrência com o que fazer com ela. */
+const linhas = (tela) => tela.locator('.ocorrencias-lista > .compras-linha');
+async function acao(s, linha, nome) {
+  await linha.click();
+  await janela(s).getByRole('button', { name: nome }).click();
 }
 
 try {
   // 1. Transferência do aparelho: uma vez, e a chave local some
   const { ctx, s } = await abrir(LOCAL);
   const tela = s.locator('#occurrences-view');
-  await tela.locator('tbody tr', { hasText: 'FALTA INJUSTIFICADA' }).first().waitFor();
+  await linhas(tela).filter({ hasText: 'FALTA INJUSTIFICADA' }).first().waitFor();
   const imp = ultimo('/importacao')?.corpo;
   const o1 = imp?.ocorrencias[0];
   ok(imp?.ocorrencias.length === 1 && o1.id === 'loc1' && o1.tipo === 'falta_injustificada' && o1.situacao === 'nao_justificada' && o1.comunicado === false, 'a ocorrência do aparelho vai ao servidor com os códigos (a sem tipo conhecido fica de fora)');
@@ -160,7 +200,7 @@ try {
   const nomes = await tela.locator('form select').first().evaluate((s) => [...s.options].map((o) => o.text));
   ok(nomes.includes('Bia Período (em período de teste)') && !nomes.some((n) => n.startsWith('Caio')), 'candidato em período de teste aparece para receber ocorrência; sem período, não ' + JSON.stringify(nomes));
   // A falta que veio do aparelho (Não justificada); a falta com aviso do 09a, de hoje, fica acima dela na lista.
-  const linhaLoc = tela.locator('tbody tr', { hasText: 'FALTA INJUSTIFICADA' }).filter({ hasText: 'Não justificada' }).first();
+  const linhaLoc = linhas(tela).filter({ hasText: 'FALTA INJUSTIFICADA' }).filter({ hasText: 'Não justificada' }).first();
   ok(!cat.ultimo('/importacao'), 'sem catálogo no servidor, nada é criado sozinho (a carga inicial é por clique do administrador)');
   const cargaErro = await s.evaluate(async () => { try { const r = await window.CicluzOcorrenciasCatalogoApi.criarCargaInicial(); return r.erro || ''; } catch (e) { return 'exceção: ' + e.message; } });
   ok(!cargaErro, 'a carga inicial vai ao servidor sem erro ' + cargaErro);
@@ -174,12 +214,12 @@ try {
 
   // 2. Nova falta justificada com dados médicos: vai ao servidor; nada no navegador
   let j = await preencher(s, { tipo: 'FALTA JUSTIFICADA', dias: 2, comunicado: 'SIM' });
-  await j.getByLabel('CID Nº', { exact: true }).fill('J11');
-  await j.getByLabel('CRM', { exact: true }).fill('12345-mg');
-  await j.getByLabel('Clínica / Posto / Hospital', { exact: true }).fill('UPA Centro');
-  await j.getByRole('button', { name: 'Salvar Ocorrência' }).click();
+  await (await campo(j, 'CID Nº')).fill('J11');
+  await (await campo(j, 'CRM')).fill('12345-mg');
+  await (await campo(j, 'Clínica / Posto / Hospital')).fill('UPA Centro');
+  await salvar(j);
   await s.getByText(/Ocorrência salva: FALTA JUSTIFICADA · Ana Teste/).first().waitFor({ timeout: 5000 }).catch(async () => {
-    throw new Error('não salvou: ' + (await j.locator('.profiles-error').allInnerTexts()).join(' | '));
+    throw new Error('não salvou: ' + (await erroDe(j)).join(' | '));
   });
   const post = ultimo('/api/dp/ocorrencias')?.corpo;
   ok(post?.tipo === 'falta_justificada' && post.situacao === 'pendente' && post.dias === 2 && post.comunicado === true && post.versao === null, 'a ocorrência nova vai com tipo, situação, dias e comunicado ' + JSON.stringify(post && { tipo: post.tipo, situacao: post.situacao }));
@@ -189,6 +229,7 @@ try {
   // 2b. Avisos e escada (só avisam e sugerem; nada é aplicado nem bloqueado)
   j = await preencher(s, { tipo: 'FALTA JUSTIFICADA', dias: 30, comunicado: 'SIM' });
   const regras = j.locator('.occurrences-rules');
+  await irPara(j, 1);
   await regras.getByText(/exame de retorno é obrigatório/).waitFor({ timeout: 3000 }).catch(() => {});
   let aviso = await regras.innerText();
   ok(/exame de retorno é obrigatório/.test(aviso) && /32 dias de atestado em 60 dias/.test(aviso), 'falta justificada de 30 dias avisa o exame de retorno e o INSS (somando o atestado anterior) ' + JSON.stringify(aviso));
@@ -198,23 +239,33 @@ try {
   j = await preencher(s, { tipo: 'AFASTAMENTO', dias: 35, comunicado: 'SIM' });
   await regras.getByText(/Afastamento de 35 dias/).waitFor({ timeout: 3000 }).catch(() => {});
   ok(/Afastamento de 35 dias: o exame de retorno é obrigatório/.test(await regras.innerText()), 'afastamento de 35 dias avisa o exame de retorno');
-  ok(await j.getByLabel('CID Nº', { exact: true }).isVisible() && await j.getByLabel('Quantidade de dias', { exact: true }).isVisible(), 'afastamento mostra os dias e os dados médicos');
-  await j.getByLabel('Tipo de ocorrência', { exact: true }).selectOption('RECONHECIMENTO');
-  ok(!(await j.getByLabel('Quantidade de dias', { exact: true }).isVisible()) && !(await j.getByLabel('CID Nº', { exact: true }).isVisible()), 'reconhecimento não pede dias nem dados médicos');
+  await irPara(j, 1);
+  ok(/Afastamento de 35 dias: o exame de retorno é obrigatório/.test(await regras.innerText()), 'na etapa Categoria e dias, o aviso aparece');
+  ok(await (await campo(j, 'Quantidade de dias')).isVisible() && await (await campo(j, 'CID Nº')).isVisible(), 'afastamento mostra os dias e os dados médicos');
+  await (await campo(j, 'Tipo de ocorrência')).selectOption('RECONHECIMENTO');
+  await irPara(j, 1);
+  ok(!(await j.getByLabel('Quantidade de dias', { exact: true }).isVisible()), 'reconhecimento não pede dias');
+  await irPara(j, 2);
+  ok(!(await j.getByLabel('CID Nº', { exact: true }).isVisible()), 'nem dados médicos');
+  // Fechar e abrir outra na mesma hora (o close da janela fechada chega depois): a janela nova continua aberta (CI de 16/12/2026).
+  await s.evaluate(() => { document.querySelector('dialog[open]').close(); window.CicluzOccurrences.show({ collaboratorId: 'c1' }); });
+  await s.waitForTimeout(300);
+  ok(await janela(s).getByLabel('Tipo de ocorrência', { exact: true }).first().isVisible(), 'fechar e abrir na mesma hora: a janela nova não fecha sozinha');
   await s.keyboard.press('Escape');
   await s.waitForFunction(() => !document.querySelector('dialog[open]'));
   j = await preencher(s, { tipo: 'ADVERTÊNCIA', comunicado: 'SIM' });
-  await j.getByLabel(/^Data da ocorrência/).fill(diaBR(menosDias(HOJE, 40)));
-  await j.getByLabel('Motivo declarado pelo colaborador', { exact: true }).click();
+  await (await campo(j, /^Data da ocorrência/)).fill(diaBR(menosDias(HOJE, 40)));
+  await irPara(j, 1);
   aviso = await regras.innerText();
   ok(/Sugestão da escada \(Leve\): Comunicado formal/.test(aviso) && /Nenhuma medida anterior/.test(aviso), 'sem medida anterior, a escada Leve sugere o comunicado formal ' + JSON.stringify(aviso));
   ok(/40 dias depois do fato \(limite configurado: 30\)/.test(aviso), 'medida lançada 40 dias depois do fato avisa a imediatidade');
   ok(/Leve/.test(await j.locator('.matrix-panel').innerText()), 'o apoio à decisão mostra o nível do cadastro');
-  await j.getByRole('button', { name: 'Salvar Ocorrência' }).click();
+  await salvar(j);
   await s.getByText(/Ocorrência salva: ADVERTÊNCIA/).first().waitFor({ timeout: 5000 }).catch(async () => {
-    throw new Error('advertência não salvou: ' + (await j.locator('.profiles-error').allInnerTexts()).join(' | '));
+    throw new Error('advertência não salvou: ' + (await erroDe(j)).join(' | '));
   });
   j = await preencher(s, { tipo: 'ADVERTÊNCIA', comunicado: 'SIM' });
+  await irPara(j, 1);
   await regras.getByText(/Sugestão da escada/).waitFor({ timeout: 3000 }).catch(() => {});
   aviso = await regras.innerText();
   ok(/Sugestão da escada \(Leve\): Advertência escrita\.\s+1 medida anterior nesta categoria e nível/.test(aviso), 'com 1 medida anterior na mesma categoria e nível, sugere o passo seguinte ' + JSON.stringify(aviso));
@@ -228,37 +279,37 @@ try {
   await s.keyboard.press('Escape');
   await s.waitForFunction(() => !document.querySelector('dialog[open]'));
   j = await preencher(s, { tipo: 'FALTA INJUSTIFICADA', dias: 1, comunicado: 'SIM' });
-  await j.getByLabel(/^Data do aviso/).fill(diaBR(HOJE));
-  await j.getByLabel('Hora do aviso', { exact: true }).fill('07:40');
-  await j.getByLabel('Por onde avisou', { exact: true }).selectOption('whatsapp');
-  await j.getByLabel('Entrada prevista no dia', { exact: true }).fill('08:00');
+  await (await campo(j, /^Data do aviso/)).fill(diaBR(HOJE));
+  await (await campo(j, 'Hora do aviso')).fill('07:40');
+  await (await campo(j, 'Por onde avisou')).selectOption('whatsapp');
+  await (await campo(j, 'Entrada prevista no dia')).fill('08:00');
   const notaAviso = await j.locator('.occurrences-aviso').innerText();
   ok(/Aviso fora do prazo: precisava ser até \d\d\/\d\d às 07h35 \(25 min antes da entrada, Parâmetros de DES - Tipos de Ocorrência\)/.test(notaAviso) && /Veio 20 min antes/.test(notaAviso) && /Cabe medida pela falta de aviso/.test(notaAviso), 'aviso 20 min antes com prazo de 25 min (do servidor): fora do prazo, cabe medida ' + JSON.stringify(notaAviso));
   ok(await j.getByRole('button', { name: 'Confirmar pelo WhatsApp' }).isVisible(), 'com o aviso preenchido, aparece a confirmação pelo WhatsApp (link wa.me)');
   ok(!(await j.getByLabel('Justificativa da exceção grave', { exact: true }).isVisible()), 'a justificativa só aparece com a exceção grave marcada');
-  await j.getByRole('button', { name: 'Salvar Ocorrência' }).click();
+  await salvar(j);
   await s.getByText(/Ocorrência salva: FALTA INJUSTIFICADA/).first().waitFor({ timeout: 5000 }).catch(async () => {
-    throw new Error('falta com aviso não salvou: ' + (await j.locator('.profiles-error').allInnerTexts()).join(' | '));
+    throw new Error('falta com aviso não salvou: ' + (await erroDe(j)).join(' | '));
   });
   const postAviso = ultimo('/api/dp/ocorrencias')?.corpo;
   ok(postAviso?.avisoEm === HOJE + 'T07:40' && postAviso.avisoCanal === 'whatsapp' && postAviso.entradaPrevista === '08:00' && postAviso.excecaoGrave === false && postAviso.excecaoJustificativa === null, 'o aviso vai ao servidor em hora local ' + JSON.stringify(postAviso && { em: postAviso.avisoEm, canal: postAviso.avisoCanal }));
-  const linhaAviso = tela.locator('tbody tr', { hasText: 'fora do prazo' }).first();
-  ok(await linhaAviso.count() === 1, 'a lista mostra "SIM · fora do prazo" na coluna Foi comunicado?');
+  const linhaAviso = linhas(tela).filter({ hasText: 'fora do prazo' }).first();
+  ok(await linhaAviso.count() === 1, 'a linha mostra "Comunicado: SIM · fora do prazo"');
   const qtdAntes = pedidos.length;
-  await linhaAviso.getByRole('button', { name: 'Lançar medida pela falta de aviso' }).click();
+  await acao(s, linhaAviso, 'Lançar medida pela falta de aviso');
   j = janela(s);
   ok((await j.getByLabel('Tipo de ocorrência', { exact: true }).inputValue()) === 'ADVERTÊNCIA' && /Falta de .* sem aviso no prazo da empresa\./.test(await j.getByLabel('Motivo declarado pelo colaborador', { exact: true }).inputValue()), 'o botão abre uma advertência nova, com a mesma pessoa, data e o motivo preenchidos');
   ok(pedidos.length === qtdAntes, 'nada é gravado sozinho');
   await s.keyboard.press('Escape');
   await s.waitForFunction(() => !document.querySelector('dialog[open]'));
   // Edição: exceção grave tira a sugestão
-  await linhaAviso.getByRole('button', { name: 'Editar ocorrência' }).click();
+  await acao(s, linhaAviso, 'Editar ocorrência');
   j = janela(s);
   ok((await j.getByLabel('Hora do aviso', { exact: true }).inputValue()) === '07:40', 'ao editar, o aviso gravado volta para os campos');
-  await j.getByLabel('Exceção grave (situação grave e atípica)?', { exact: true }).selectOption('SIM');
-  await j.getByLabel('Justificativa da exceção grave', { exact: true }).fill('Internação do filho');
+  await (await campo(j, 'Exceção grave (situação grave e atípica)?')).selectOption('SIM');
+  await (await campo(j, 'Justificativa da exceção grave')).fill('Internação do filho');
   ok(/Exceção grave registrada/.test(await j.locator('.occurrences-aviso').innerText()) && !/Cabe medida/.test(await j.locator('.occurrences-aviso').innerText()), 'com a exceção grave, a tela não sugere medida');
-  await j.getByRole('button', { name: 'Salvar Ocorrência' }).click();
+  await salvar(j);
   await s.getByText(/Ocorrência atualizada: FALTA INJUSTIFICADA/).first().waitFor({ timeout: 5000 });
   const putAviso = ultimo('/api/dp/ocorrencias/')?.corpo;
   ok(putAviso?.excecaoGrave === true && putAviso.excecaoJustificativa === 'Internação do filho', 'a exceção vai ao servidor com a justificativa');
@@ -268,33 +319,34 @@ try {
   ok(await j.getByLabel('Vai entregar atestado?', { exact: true }).isVisible() && !(await j.getByLabel('Hora da ciência', { exact: true }).isVisible()), 'na falta aparece "Vai entregar atestado?"; os campos só com Sim');
   await j.getByLabel('Vai entregar atestado?', { exact: true }).selectOption('SIM');
   const dCiencia = menosDias(HOJE, 3);
-  await j.getByLabel(/^Data da ocorrência/).fill(diaBR(dCiencia));
-  await j.getByLabel(/^Ciência do prazo em/).fill(diaBR(dCiencia));
-  await j.getByLabel('Hora da ciência', { exact: true }).fill('09:00');
-  await j.getByLabel('Por onde foi avisada', { exact: true }).selectOption('ligacao');
+  await (await campo(j, /^Data da ocorrência/)).fill(diaBR(dCiencia));
+  await (await campo(j, /^Ciência do prazo em/)).fill(diaBR(dCiencia));
+  await (await campo(j, 'Hora da ciência')).fill('09:00');
+  await (await campo(j, 'Por onde foi avisada')).selectOption('ligacao');
   const notaAt = await j.locator('.occurrences-atestado').innerText();
   ok(/Prazo do atestado vencido em \d\d\/\d\d às 21h00 sem entrega: a falta segue sem justificativa/.test(notaAt) && /Prazo de 36 h a partir da ciência/.test(notaAt), 'ciência há 3 dias com prazo de 36 h (do servidor): vencido, só sugere ' + JSON.stringify(notaAt));
   ok(!(await j.getByRole('button', { name: 'Lembrar pelo WhatsApp' }).isVisible()), 'antes de salvar o prazo é prévia: sem lembrete');
-  await j.getByRole('button', { name: 'Salvar Ocorrência' }).click();
+  await salvar(j);
   await s.getByText(/Ocorrência salva: FALTA INJUSTIFICADA/).first().waitFor({ timeout: 5000 }).catch(async () => {
-    throw new Error('falta com atestado não salvou: ' + (await j.locator('.profiles-error').allInnerTexts()).join(' | '));
+    throw new Error('falta com atestado não salvou: ' + (await erroDe(j)).join(' | '));
   });
   const postAt = ultimo('/api/dp/ocorrencias')?.corpo;
   ok(postAt?.atestadoCienciaEm === dCiencia + 'T09:00' && postAt.atestadoCienciaCanal === 'ligacao' && postAt.atestadoEntregueEm === null && !('atestadoPrazoEm' in postAt), 'a ciência vai ao servidor; o prazo não (é do servidor) ' + JSON.stringify(postAt && { c: postAt.atestadoCienciaEm }));
-  ok(await tela.locator('.dp-painel').getByText('Vencido', { exact: true }).count() === 1, 'o painel do alto mostra o atestado vencido (o topo da tabela não repete)');
-  const linhaAt = tela.locator('tbody tr', { hasText: 'atestado vencido' }).first();
-  ok(await linhaAt.count() === 1, 'a linha mostra "atestado vencido"');
-  await linhaAt.getByRole('button', { name: 'Editar ocorrência' }).click();
+  ok(await tela.locator('.dp-painel').getByText('Vencido', { exact: true }).count() === 1, 'os atestados pendentes mostram o vencido (a lista não repete)');
+  const linhaAt = linhas(tela).filter({ hasText: 'atestado vencido' }).first();
+  ok(await linhaAt.count() === 1, 'a linha mostra "Atestado vencido"');
+  await acao(s, linhaAt, 'Editar ocorrência');
   j = janela(s);
   ok((await j.getByLabel('Hora da ciência', { exact: true }).inputValue()) === '09:00', 'ao editar, a ciência gravada volta para os campos');
+  await irPara(j, 3);
   ok(await j.getByRole('button', { name: 'Lembrar pelo WhatsApp' }).isVisible(), 'com o prazo gravado e vencido, aparece o lembrete pelo WhatsApp (link wa.me)');
-  await j.getByLabel(/^Atestado entregue em/).fill(diaBR(menosDias(HOJE, 2)));
-  await j.getByLabel('Hora da entrega', { exact: true }).fill('10:00');
+  await (await campo(j, /^Atestado entregue em/)).fill(diaBR(menosDias(HOJE, 2)));
+  await (await campo(j, 'Hora da entrega')).fill('10:00');
   ok(/Atestado entregue no prazo/.test(await j.locator('.occurrences-atestado').innerText()) && !(await j.getByRole('button', { name: 'Lembrar pelo WhatsApp' }).isVisible()), 'entregue antes do prazo: no prazo, sem lembrete');
-  await j.getByRole('button', { name: 'Salvar Ocorrência' }).click();
+  await salvar(j);
   await s.getByText(/Ocorrência atualizada: FALTA INJUSTIFICADA/).first().waitFor({ timeout: 5000 });
   ok(ultimo('/api/dp/ocorrencias/')?.corpo?.atestadoEntregueEm === menosDias(HOJE, 2) + 'T10:00', 'a entrega vai ao servidor');
-  ok(await tela.locator('tbody tr', { hasText: 'atestado entregue' }).count() >= 1 && await tela.locator('.dp-painel').getByText('Vencido', { exact: true }).count() === 0, 'a linha mostra "atestado entregue" e o painel não mostra mais o vencido');
+  ok(await linhas(tela).filter({ hasText: 'atestado entregue' }).count() >= 1 && await tela.locator('.dp-painel').getByText('Vencido', { exact: true }).count() === 0, 'a linha mostra "Atestado entregue" e o painel não mostra mais o vencido');
 
   // 2e. WhatsApp da empresa ligado (Evolution, TESTE). Até aqui a situação não respondia (canal desligado: wa.me, como antes).
   const PASTA = process.argv[2];
@@ -308,8 +360,8 @@ try {
   await s.route('**/api/whatsapp/recebidas**', (r) => { pedidasRecebidas.push(new URL(r.request().url()).search); return r.fulfill(json({ ativo: true, mensagens: recebidasDaVez() })); });
   j = await preencher(s, { tipo: 'FALTA INJUSTIFICADA', dias: 1, comunicado: 'SIM' });
   await j.getByRole('button', { name: 'Usar mensagem recebida' }).waitFor({ timeout: 3000 });
-  await j.getByLabel(/^Data do aviso/).fill(diaBR(HOJE));
-  await j.getByLabel('Hora do aviso', { exact: true }).fill('07:00');
+  await (await campo(j, /^Data do aviso/)).fill(diaBR(HOJE));
+  await (await campo(j, 'Hora do aviso')).fill('07:00');
   ok(!(await j.getByRole('button', { name: 'Confirmar pelo WhatsApp' }).isVisible()) && await j.getByText('Salve a ocorrência para confirmar pelo WhatsApp da empresa.').isVisible(), 'canal ligado: sem ocorrência gravada, a confirmação espera o salvar (nada de wa.me)');
   await j.getByRole('button', { name: 'Usar mensagem recebida' }).click();
   const recebida = j.locator('.occurrences-recebidas .compras-linha', { hasText: 'Bom dia, hoje não consigo ir' });
@@ -320,15 +372,16 @@ try {
   ok((await horaAviso.inputValue()) === '06:50' && await horaAviso.isDisabled() && (await j.getByLabel('Por onde avisou', { exact: true }).inputValue()) === 'whatsapp' && await j.getByLabel('Por onde avisou', { exact: true }).isDisabled(), 'a mensagem escolhida trava a hora (a da chegada) e o canal WhatsApp');
   ok(/a hora é a da chegada/.test(await j.locator('.occurrences-aviso').innerText()), 'a nota diz que a hora é a da chegada');
   await j.getByLabel('Entrada prevista no dia', { exact: true }).fill('08:00');
-  await j.getByRole('button', { name: 'Salvar Ocorrência' }).click();
+  await salvar(j);
   await s.getByText(/Ocorrência salva: FALTA INJUSTIFICADA/).first().waitFor({ timeout: 5000 }).catch(async () => {
-    throw new Error('falta pela mensagem não salvou: ' + (await j.locator('.profiles-error').allInnerTexts()).join(' | '));
+    throw new Error('falta pela mensagem não salvou: ' + (await erroDe(j)).join(' | '));
   });
   const postMsg = ultimo('/api/dp/ocorrencias')?.corpo;
   ok(postMsg?.avisoMensagemId === 'm1' && postMsg.avisoEm === HOJE + 'T06:50' && postMsg.avisoCanal === 'whatsapp', 'a mensagem escolhida vai ao servidor como o aviso ' + JSON.stringify(postMsg && { id: postMsg.avisoMensagemId, em: postMsg.avisoEm }));
-  const linhaMsg = tela.locator('tbody tr', { hasText: 'no prazo' }).first();
-  await linhaMsg.getByRole('button', { name: 'Editar ocorrência' }).click();
+  const linhaMsg = linhas(tela).filter({ hasText: 'no prazo' }).first();
+  await acao(s, linhaMsg, 'Editar ocorrência');
   j = janela(s);
+  await irPara(j, 3);
   ok(await j.getByLabel('Hora do aviso', { exact: true }).isDisabled() && await j.getByRole('button', { name: 'Não usar a mensagem' }).isVisible(), 'ao editar, o aviso pela mensagem volta travado, com "Não usar a mensagem"');
   recebidasOcultas = true;
   await j.getByRole('button', { name: 'Não usar a mensagem' }).click();
@@ -362,14 +415,14 @@ try {
   zapModo = 'evolution';
   j = await preencher(s, { tipo: 'FALTA INJUSTIFICADA', dias: 1, comunicado: 'NÃO' });
   await j.getByLabel('Vai entregar atestado?', { exact: true }).selectOption('SIM');
-  await j.getByLabel(/^Data da ocorrência/).fill(diaBR(dCiencia));
-  await j.getByLabel(/^Ciência do prazo em/).fill(diaBR(dCiencia));
-  await j.getByLabel('Hora da ciência', { exact: true }).fill('09:00');
-  await j.getByLabel('Por onde foi avisada', { exact: true }).selectOption('ligacao');
-  await j.getByRole('button', { name: 'Salvar Ocorrência' }).click();
+  await (await campo(j, /^Data da ocorrência/)).fill(diaBR(dCiencia));
+  await (await campo(j, /^Ciência do prazo em/)).fill(diaBR(dCiencia));
+  await (await campo(j, 'Hora da ciência')).fill('09:00');
+  await (await campo(j, 'Por onde foi avisada')).selectOption('ligacao');
+  await salvar(j);
   await s.getByText(/Ocorrência salva: FALTA INJUSTIFICADA/).first().waitFor({ timeout: 5000 });
   const idAt = srv.at(-1).id;
-  await tela.locator('tbody tr', { hasText: 'atestado vencido' }).first().getByRole('button', { name: 'Visualizar detalhes' }).click();
+  await linhas(tela).filter({ hasText: 'atestado vencido' }).first().click();
   j = janela(s);
   await j.getByRole('button', { name: 'Lembrar pelo WhatsApp' }).click();
   await j.getByText(/Enviado pelo WhatsApp da empresa às/).waitFor({ timeout: 3000 }).catch(() => {});
@@ -380,14 +433,16 @@ try {
 
   // 3. As regras da tela são as do servidor: suspensão até 30 dias, sem pedido ao servidor
   const antes = pedidos.length;
-  j = await preencher(s, { tipo: 'SUSPENSÃO', dias: 31, comunicado: 'SIM' });
-  await j.getByRole('button', { name: 'Salvar Ocorrência' }).click();
+  // Os dias por último: com 31, o Avançar para na etapa dos dias.
+  j = await preencher(s, { tipo: 'SUSPENSÃO', dias: 2, comunicado: 'SIM' });
+  await (await campo(j, 'Quantidade de dias')).fill('31');
+  await salvar(j);
   await j.getByText(/A suspensão não pode passar de 30 dias consecutivos/).first().waitFor();
-  ok(pedidos.length === antes, 'suspensão de 31 dias não sai do aparelho');
+  ok(pedidos.length === antes && (await etapaAtual(j)) === 1, 'suspensão de 31 dias não sai do aparelho: o Avançar para na etapa dos dias');
   // Formalizar suspensão é do DP: sem a permissão (podeFormalizar falso no servidor fingido), a tela recusa antes de enviar.
-  await j.getByLabel('Quantidade de dias', { exact: true }).fill('2');
-  await j.getByLabel(/^Status da ocorrência/).selectOption({ label: 'Aprovado para formalização' });
-  await j.getByRole('button', { name: 'Salvar Ocorrência' }).click();
+  await (await campo(j, 'Quantidade de dias')).fill('2');
+  await (await campo(j, /^Status da ocorrência/)).selectOption({ label: 'Aprovado para formalização' });
+  await salvar(j);
   ok(await j.getByText(/da formalização em diante, são do DP/).first().waitFor({ timeout: 3000 }).then(() => true, () => false) && pedidos.length === antes, 'formalizar suspensão sem a permissão do DP é recusado na tela');
   for (const largura of [390, 768, 1024, 1440]) {
     await s.setViewportSize({ width: largura, height: 800 });
@@ -401,11 +456,11 @@ try {
 
   // 4. Sem Excluir; Cancelar vai ao servidor e a ocorrência fica no histórico
   ok(await tela.getByRole('button', { name: 'Excluir ocorrência' }).count() === 0, 'não há botão Excluir (a ocorrência não se apaga)');
-  await linhaLoc.getByRole('button', { name: 'Cancelar ocorrência' }).click();
+  await acao(s, linhaLoc, 'Cancelar ocorrência');
   await janela(s).getByRole('button', { name: 'Confirmar cancelamento' }).click();
   await s.getByText('Ocorrência cancelada.').first().waitFor();
   ok(!!ultimo('/loc1/cancelar') && ultimo('/loc1/cancelar').corpo.versao === 1, 'cancelar vai ao servidor com a versão');
-  ok((await tela.locator('tbody tr', { hasText: 'FALTA INJUSTIFICADA' }).filter({ hasText: 'Cancelada' }).count()) === 1, 'a cancelada continua na lista');
+  ok((await linhas(tela).filter({ hasText: 'FALTA INJUSTIFICADA' }).filter({ hasText: 'Cancelada' }).count()) === 1, 'a cancelada continua na lista');
   for (const largura of [390, 768, 1024, 1440]) {
     await s.setViewportSize({ width: largura, height: 800 });
     const pagina = await s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -423,16 +478,17 @@ try {
   await s.waitForFunction(() => window.CicluzOccurrences.list().length > 1);
   const b = { s, ctx };
   const tela2 = b.s.locator('#occurrences-view');
-  const linhaJ = tela2.locator('tbody tr', { hasText: 'FALTA JUSTIFICADA' }).first();
+  const linhaJ = linhas(tela2).filter({ hasText: 'FALTA JUSTIFICADA' }).first();
   await linhaJ.waitFor({ timeout: 5000 }).catch(async () => {
-    throw new Error('lista depois de recarregar: ' + JSON.stringify(await b.s.evaluate(() => ({ visivel: document.getElementById('occurrences-view').classList.contains('show'), linhas: [...document.querySelectorAll('#occurrences-view tbody tr')].map((t) => t.innerText.slice(0, 80)), nota: document.querySelector('#occurrences-view [role=alert]')?.textContent }))));
+    throw new Error('lista depois de recarregar: ' + JSON.stringify(await b.s.evaluate(() => ({ visivel: document.getElementById('occurrences-view').classList.contains('show'), linhas: [...document.querySelectorAll('#occurrences-view .ocorrencias-lista > .compras-linha')].map((t) => t.innerText.slice(0, 80)), nota: document.querySelector('#occurrences-view [role=alert]')?.textContent }))));
   });
-  await linhaJ.getByRole('button', { name: 'Editar ocorrência' }).click();
+  await acao(b.s, linhaJ, 'Editar ocorrência');
   const j2 = janela(b.s);
+  await irPara(j2, 2);
   ok(await j2.getByLabel('CID Nº', { exact: true }).isHidden(), 'sem "Dado de saúde", os campos médicos ficam escondidos');
   ok(await j2.getByText(/só quem edita pessoas e tem “Dado de saúde” liberado na conta vê e preenche/).isVisible(), 'e a tela explica por quê');
-  await j2.getByLabel('Quantidade de dias', { exact: true }).fill('3');
-  await j2.getByRole('button', { name: 'Salvar Ocorrência' }).click();
+  await (await campo(j2, 'Quantidade de dias')).fill('3');
+  await salvar(j2);
   await b.s.getByText(/Ocorrência atualizada: FALTA JUSTIFICADA/).first().waitFor({ timeout: 5000 }).catch(async () => {
     throw new Error('não salvou: ' + (await j2.locator('.profiles-error').allInnerTexts()).join(' | '));
   });

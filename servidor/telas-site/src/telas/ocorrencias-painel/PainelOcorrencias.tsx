@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { quandoTexto } from "@cicluz/shared/dp/ocorrencias-aviso.ts";
 import { Svg } from "../../componentes/Basicos.tsx";
 import { BotaoDeTexto } from "../../componentes/BotaoDeTexto.tsx";
@@ -9,9 +9,9 @@ import { abrirTipos, catalogo, erro, ocorrencias, pronto, useVersao, verDetalhes
 import { HistoricoPessoa } from "./HistoricoPessoa.tsx";
 import * as R from "./regras.ts";
 
-// Painel no alto de DES - Ocorrências (pedido do Marco, 10/12/2026): Atestados pendentes com o prazo (o que pede ação, primeiro) · Resumo do mês por nível ·
-// Reincidência pela escada · Histórico da pessoa. Peças do Quadro de Lotação e do PGR (seção com contagem, linha de 52 px, âmbar
-// para o que pede atenção, vazio que ensina). O formulário e a tabela de sempre continuam logo abaixo, na tela em JavaScript.
+// Painel de DES - Ocorrências (pedido do Marco, 10/12/2026): Atestados pendentes com o prazo (o que pede ação, primeiro) · Resumo do mês
+// por nível · Reincidência pela escada · Histórico da pessoa. Peças do Quadro de Lotação e do PGR (seção com contagem, linha de 52 px,
+// âmbar para o que pede atenção, vazio que ensina). Desde 16/12/2026 a tela é React (src/telas/ocorrencias) e cada aba usa a sua parte.
 
 const Redondo = ({ rotulo, d, acao }: { rotulo: string; d: string; acao: () => void }) => (
   <button className="shortcut-circle compras-redondo" type="button" title={rotulo} aria-label={rotulo} onClick={acao}>
@@ -210,9 +210,13 @@ function Reincidencia({ lista, cat }: { lista: R.RegistroOcorrencia[]; cat: R.Es
   );
 }
 
-export function PainelOcorrencias() {
+/** Espera a lista do servidor; com ela, desenha a seção (cada aba de DES - Ocorrências usa a sua). */
+function ComLista({
+  children,
+}: {
+  children: (lista: R.RegistroOcorrencia[], cat: R.EstadoCatalogo | null) => ReactNode;
+}) {
   useVersao();
-  const [mes, setMes] = useState(() => R.agoraLocal().slice(0, 7));
   if (erro())
     return (
       <p className="profiles-note" role="status">
@@ -225,14 +229,26 @@ export function PainelOcorrencias() {
         Carregando o resumo…
       </p>
     );
-  const lista = ocorrencias();
-  const cat = catalogo();
+  return <>{children(ocorrencias(), catalogo())}</>;
+}
+
+/** Aba Ocorrências: os atestados pendentes, o que pede ação primeiro. */
+export const PainelAtestados = () => <ComLista>{(lista) => <Atestados lista={lista} />}</ComLista>;
+
+/** Aba Resumo do mês: o mês por nível e a reincidência pela escada. */
+export function PainelDoMes() {
+  const [mes, setMes] = useState(() => R.agoraLocal().slice(0, 7));
   return (
-    <>
-      <Atestados lista={lista} />
-      <ResumoDoMes lista={lista} cat={cat} mes={mes} mudarMes={(n) => setMes((m) => R.andarMes(m, n))} />
-      <Reincidencia lista={lista} cat={cat} />
-      <HistoricoPessoa lista={lista} />
-    </>
+    <ComLista>
+      {(lista, cat) => (
+        <>
+          <ResumoDoMes lista={lista} cat={cat} mes={mes} mudarMes={(n) => setMes((m) => R.andarMes(m, n))} />
+          <Reincidencia lista={lista} cat={cat} />
+        </>
+      )}
+    </ComLista>
   );
 }
+
+/** Aba Por pessoa: o histórico de uma pessoa. */
+export const PainelDaPessoa = () => <ComLista>{(lista) => <HistoricoPessoa lista={lista} />}</ComLista>;

@@ -1,4 +1,5 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState } from "react";
+import { Abas, PainelDaAba } from "../../componentes/Abas.tsx";
 import { hoje } from "../../site/formato.ts";
 import { useLoja } from "../../site/loja.ts";
 import { ParametrosDoDp } from "../../componentes/ParametrosDoDp.tsx";
@@ -18,7 +19,7 @@ import { PorColaborador, ResumoExames, type Filtro } from "./Vencimentos.tsx";
 const GRUPOS_PARAMETRO = ["exames"] as const;
 
 type Aba = "exames" | "vencimentos" | "cargo";
-const ABAS: [Aba, string][] = [
+const ABAS: readonly (readonly [Aba, string])[] = [
   ["exames", "Exames"],
   ["vencimentos", "Vencimentos"],
   ["cargo", "Por cargo"],
@@ -30,7 +31,6 @@ export function ExamesTela({ ctl, cargo }: { ctl: ControleExames; cargo: Control
   const [aba, setAba] = useState<Aba>("exames");
   const [filtro, mudarFiltro] = useState<Filtro>({ situacao: "", busca: "" });
   const secao = useRef<HTMLDivElement>(null);
-  const abas = useRef<HTMLDivElement>(null);
   const { P } = ctl;
   // Sem a permissão de saúde o servidor não manda exame nenhum: o resumo e o vencimento não aparecem (a lista diz por quê).
   const saude = P.podeVerSaude();
@@ -53,56 +53,17 @@ export function ExamesTela({ ctl, cargo }: { ctl: ControleExames; cargo: Control
         ?.focus({ preventScroll: true });
     });
   };
-  // Setas do teclado andam entre as abas (o padrão das abas do site).
-  const teclas = (ev: KeyboardEvent<HTMLDivElement>) => {
-    const i = ABAS.findIndex(([k]) => k === aba);
-    const j =
-      ev.key === "ArrowRight"
-        ? (i + 1) % ABAS.length
-        : ev.key === "ArrowLeft"
-          ? (i + ABAS.length - 1) % ABAS.length
-          : ev.key === "Home"
-            ? 0
-            : ev.key === "End"
-              ? ABAS.length - 1
-              : -1;
-    if (j < 0) return;
-    ev.preventDefault();
-    setAba(ABAS[j]![0]);
-    abas.current?.querySelectorAll<HTMLButtonElement>("[role=tab]")[j]?.focus();
-  };
   return (
     <>
-      <div
-        className="uniforms-tabs exames-abas"
-        role="tablist"
-        aria-label="Exames Ocupacionais"
-        ref={abas}
-        onKeyDown={teclas}
-      >
-        {ABAS.map(([k, rotulo]) => (
-          <button
-            key={k}
-            className="uniforms-tab"
-            type="button"
-            role="tab"
-            id={"exames-aba-" + k}
-            aria-controls={"exames-painel-" + k}
-            aria-selected={aba === k}
-            tabIndex={aba === k ? 0 : -1}
-            onClick={() => setAba(k)}
-          >
-            {rotulo}
-          </button>
-        ))}
-      </div>
-      <div
-        className="uniforms-section"
-        role="tabpanel"
-        id="exames-painel-exames"
-        aria-labelledby="exames-aba-exames"
-        hidden={aba !== "exames"}
-      >
+      <Abas
+        prefixo="exames"
+        rotulo="Exames Ocupacionais"
+        abas={ABAS}
+        atual={aba}
+        aoTrocar={setAba}
+        classe="exames-abas"
+      />
+      <PainelDaAba prefixo="exames" chave="exames" atual={aba}>
         {/* O que a guia ou o resultado acabou de gravar (com a guia aberta, o aviso aparece dentro dela). */}
         <p className="profiles-note exames-aviso" role="status">
           {ctl.form.hidden ? avisoDaGuia : ""}
@@ -111,14 +72,8 @@ export function ExamesTela({ ctl, cargo }: { ctl: ControleExames; cargo: Control
           <ResumoExames lista={vencimentos} aviso={aviso} aoVer={ver} asoParaConferir={asoParaConferir} />
         ) : null}
         <Historico ctl={ctl} saude={saude} todos={todos} />
-      </div>
-      <div
-        className="uniforms-section"
-        role="tabpanel"
-        id="exames-painel-vencimentos"
-        aria-labelledby="exames-aba-vencimentos"
-        hidden={aba !== "vencimentos"}
-      >
+      </PainelDaAba>
+      <PainelDaAba prefixo="exames" chave="vencimentos" atual={aba}>
         {saude ? (
           <PorColaborador
             lista={vencimentos}
@@ -132,16 +87,10 @@ export function ExamesTela({ ctl, cargo }: { ctl: ControleExames; cargo: Control
             Seu acesso não inclui dado de saúde (exames e ASO): o vencimento de cada pessoa não aparece.
           </p>
         )}
-      </div>
-      <div
-        className="uniforms-section"
-        role="tabpanel"
-        id="exames-painel-cargo"
-        aria-labelledby="exames-aba-cargo"
-        hidden={aba !== "cargo"}
-      >
+      </PainelDaAba>
+      <PainelDaAba prefixo="exames" chave="cargo" atual={aba}>
         <PorCargo ctl={cargo} />
-      </div>
+      </PainelDaAba>
       <ParametrosDoDp grupos={GRUPOS_PARAMETRO} />
       <JanelaDoExame ctl={ctl} />
     </>
