@@ -209,8 +209,17 @@ export function PedidosProducao() {
     }
     return "";
   }
+  /** O que falta escolher antes de mandar ao servidor (ele confere de novo). */
+  function faltaEscolher(): string {
+    if (!modo || !p || modo.tipo === "ver") return "";
+    if (modo.tipo === "repor") return modo.responsavelId ? "" : "Escolha quem aprovou.";
+    if (modo.tipo === "extra" && !modo.responsavelId) return "Escolha quem está pedindo.";
+    return p.unidades.length && !modo.unidadeId ? "Escolha a unidade que pede." : "";
+  }
   function enviar() {
     if (!modo || !p) return;
+    const falta = faltaEscolher();
+    if (falta) return setAviso({ tipo: "erro", texto: falta });
     if (modo.tipo === "fazer") {
       const ids = modo.pedido.itens.map((i) => i.produtoId);
       const m = conferirQtd(modo.qtd, ids);

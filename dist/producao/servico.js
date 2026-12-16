@@ -130,112 +130,21 @@
    * MER - Produção do Produto (cozinha, local do estoque, conferência e por unidade) é gravada pela tela nova (/novo/producao-produto)
    * no servidor (PUT /api/fichas/item/:id/producao) e lida aqui por S.config (resumo da Ficha). Não há mais gravação pelo documento. */
 
-  /* ---------- O que a Ficha do Produto diz (regra de pedido) ---------- */
-  /**
-   * '' se o produto pode ser pedido à produção À MÃO; senão, o motivo (sem o Como se pede: RN01; produto base). Desde o Bloco B da Ficha
-   * (B7, 10/12/2026) a ficha incompleta não barra o pedido manual: ele segue com o aviso (avisoFichaIncompleta).
-   */
-  function motivoSemPedido(produtoId) {
-    const r = S.regra(produtoId);
-    const m = D.motivoSemPedido(S.nomeProduto(produtoId), r);
-    if (m) return m;
-    // P-72 resposta 1: o produto base nunca é vendido; a quantidade dele sai da ficha técnica dos produtos finais pedidos.
-    if (r.papel === 'base') return S.nomeProduto(produtoId) + ' é produto base: não é pedido à produção; ' + (baseComEstoque(produtoId) ? 'a produção o repõe pelo estoque.' : 'a ordem dele sai junto com o pedido dos produtos que o usam.');
-    return '';
-  }
-  /** B7: a ordem que o sistema gera sozinho (reposição automática e semiautomática, pedido fixo do estoque de horário) só com a ficha completa. */
-  function motivoSemOrdemAutomatica(produtoId) {
-    return motivoSemPedido(produtoId) || D.fichaRegras().motivoSemOrdemAutomatica(S.nomeProduto(produtoId), S.regra(produtoId));
-  }
   /* ---------- Estoque em cascata (Bloco D, 0073): a base em níveis encadeados (congelado → resfriado) ----------
    * Regras em servidor/shared/src/estoque-cascata-regras.ts (cópia gerada producao/estoque-cascata-regras.js); níveis e saldo dos níveis de
    * cima pela porta producao/estoque-cascata-api.js. O último nível é o estoque de sempre (o saldo do Compras). A base com cascata trabalha
    * com estoque: o nível 1 abaixo do mínimo pede a ordem de produção (reposição, no modo da Ficha) e a massa não sai mais junto do pedido. */
   const EC = () => window.CicluzEstoqueCascataApi;
-  const CR = () => window.CicluzEstoqueCascata;
-  const cascataDe = (produtoId) => (EC() && CR() ? EC().doProduto(produtoId) : null);
-  /**
-   * D1 (11/12/2026): a base trabalha com estoque (o Como se pede diz "estoque", ou, sem resposta, tem cascata, como antes) ou é produzida
-   * direto (sai junto do pedido dos finais). A base com estoque é reposta pela produção: pelo nível 1 da cascata ou pelo mínimo e máximo dela.
-   */
-  const baseComEstoque = (produtoId) => { const r = S.regra(produtoId) || {}; return r.papel === 'base' && r.modelo !== 'direto' && (r.modelo === 'estoque' || Boolean(cascataDe(produtoId))); };
-  /** Saldo de cada nível e o que a cascata pede agora (as transferências e a ordem do nível 1); null sem cascata. */
-  function estadoCascata(produtoId) {
-    const c = cascataDe(produtoId);
-    if (!c) return null;
-    const saldos = CR().saldosDosNiveis(c.niveis, c.brutos, saldo(produtoId), new Date());
-    return { ...c, saldos, acoes: CR().acoesDaCascata(c.niveis, saldos, { emProducao: emReposicao(produtoId) }) };
-  }
-  /** As transferências que a cascata pede agora, de todos os produtos (a tela MER - Estoque em Cascata registra a feita). */
-  const transferenciasPedidas = () => (EC() ? EC().produtos() : [])
-    .map((c) => estadoCascata(c.produtoId))
-    .filter(Boolean)
-    .flatMap((e) => e.acoes.transferencias.filter((t) => t.quantidade > 0).map((t) => ({ ...t, produtoId: e.produtoId, unidade: e.unidade, de: e.niveis.find((n) => n.id === t.deNivelId).nome, para: e.niveis.find((n) => n.id === t.paraNivelId).nome })));
 
-  /** B7: o aviso do pedido manual de um produto com a ficha incompleta ('' = completa). */
-  const avisoFichaIncompleta = (produtoId) => D.fichaRegras().avisoFichaIncompleta(S.nomeProduto(produtoId), S.regra(produtoId));
   /** Com estoque pelo que a Ficha diz (o "comEstoque" antigo da configuração não é mais lido). */
   const comEstoquePadrao = (produtoId) => D.comEstoqueDaRegra(S.regra(produtoId));
-  /** Modelo da unidade: o padrão da Ficha com o que a configuração extra muda por unidade. */
-  const modeloDe = (produtoId, unidadeId) => D.modeloDaUnidade(S.config(produtoId), unidadeId, comEstoquePadrao(produtoId));
 
   /* Fichas técnicas: gravadas pela tela nova no servidor (Bloco C, C2, 11/12/2026); aqui só se lê (S.fichas, pela porta fichas-tecnicas-api.js). */
 
   /* Agendamento de pedidos de produção: no servidor (P-97, entrega 6, parte 3): a tela nova /novo/agenda-producao agenda e o servidor cria
    * os pedidos agendados ao ler os pedidos (producao/agendas.service.ts), com a tarefa na Agenda de quem pede. */
 
-  /* =================== Estoque de horário: o pedido do dia (P-76, itens 1 a 3 da P-74) =================== */
-  /**
-   * Um pedido por estoque de horário e dia, criado a partir da meia-noite (quando a Produção abre no dia), para a janela do estoque, com
-   * os produtos da Ficha (modelo "estoque por horário", ficha completa). Automático (pedido fixo diário): vai direto para a produção, com
-   * a quantidade fixa de cada produto; se não puder sair sozinho (ex.: mais de uma unidade e nenhuma escolhida), fica "para fazer" com o
-   * motivo. Manual: fica "para fazer", com a quantidade fixa já posta (se houver), para o responsável do setor pedir até o horário
-   * limite; depois dele a tela avisa, não trava.
-   */
-  function processarEstoquesHorario() {
-    const hoje = S.hojeIso();
-    const porEstoque = new Map();
-    for (const { r, p } of S.produzidos()) {
-      if (r.papel === 'base' || r.modelo !== 'estoque_horario' || motivoSemPedido(p.id)) continue;
-      for (const e of r.estoquesHorario || []) {
-        if (e.ativo === false) continue;
-        const g = porEstoque.get(e.estoqueId) || { e, itens: [] };
-        g.itens.push({ produtoId: p.id, quantidade: e.quantidadePadrao != null ? e.quantidadePadrao : null, horarioLimite: e.horarioLimite || '' });
-        porEstoque.set(e.estoqueId, g);
-      }
-    }
-    const empresas = S.empresas();
-    const unidadeId = empresas.length === 1 ? empresas[0].id : '';
-    const jaTem = (d, e) => d.pedidos.some((x) => x.origem === 'estoque_horario' && x.estoqueHorarioId === e.estoqueId && x.dataEntrega === hoje);
-    let criados = 0;
-    for (const { e, itens } of porEstoque.values()) {
-      if (jaTem(P.dados, e)) continue;
-      const limite = itens.map((i) => i.horarioLimite).filter(Boolean).sort()[0] || '';
-      const comum = { origem: 'estoque_horario', estoqueHorarioId: e.estoqueId, estoqueHorarioNome: e.nome, horarioLimite: limite, dataEntrega: hoje, janelaDe: e.janelaInicio, janelaAte: e.janelaFim, unidadeId };
-      // B7: o pedido fixo é ordem automática: com a ficha de algum produto incompleta, fica "para fazer" com o motivo (o manual segue).
-      const semAutomatica = e.forma === 'automatico' ? itens.map((i) => motivoSemOrdemAutomatica(i.produtoId)).find(Boolean) : '';
-      const plano = e.forma === 'automatico' ? (semAutomatica ? { erro: semAutomatica } : planejarItens(itens.filter((i) => i.quantidade > 0).map((i) => ({ produtoId: i.produtoId, quantidade: i.quantidade })), undefined, { unidadeId })) : null;
-      let id = null;
-      const ok = P.transacao((d) => {
-        if (jaTem(d, e)) return;
-        id = S.novoId('pp');
-        const base = { id, numero: proximoNumero(d.pedidos), ...comum, criadoEm: S.agoraIso() };
-        if (plano && !plano.erro) {
-          const p = { ...base, status: 'enviado', responsavelId: 'automatico', itens: plano.itens, motor: plano.motor, enviadoEm: S.agoraIso(), eventos: [{ tipo: 'enviado', em: S.agoraIso(), por: 'automatico' }] };
-          d.pedidos.push(p);
-          criarOrdens(d, p);
-        } else {
-          d.pedidos.push({ ...base, status: 'rascunho', responsavelId: '', observacao: plano ? 'O pedido automático não saiu sozinho: ' + plano.erro : '', itens: itens.map((i) => ({ produtoId: i.produtoId, quantidade: i.quantidade })), eventos: [] });
-        }
-      });
-      if (ok && id) { criados++; if (plano && !plano.erro) agendaPedidoEnviado(id); }
-    }
-    enviarEntradasHorario();
-    return criados;
-  }
-  /** Passou do horário limite do pedido manual do estoque de horário? (só avisa; P-76) */
-  const horaLocal = (d = new Date()) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-  const passouDoLimite = (p) => Boolean(p.origem === 'estoque_horario' && p.status === 'rascunho' && p.horarioLimite && p.dataEntrega === S.hojeIso() && horaLocal() > p.horarioLimite);
+  /* O pedido do dia de cada estoque de horário nasce no servidor (P-97, entrega 6, parte 4). Aqui fica só a entrada do abastecido no estoque da janela. */
   /**
    * O pedido do estoque de horário foi abastecido: o real de cada produto entra no estoque da janela (servidor, /api/estoques-horario/dia).
    * Sem internet, fica marcado para mandar depois; o servidor não repete o mesmo pedido e produto.
@@ -259,181 +168,10 @@
     } finally { enviandoHorario = false; }
   }
 
-  /* =================== Pedido de produção =================== */
-
-  /* Estoque livre do produto produzido: saldo do Compras menos o que pedidos em andamento já reservaram
-     (o que vai sair do estoque + o que a ordem deles já pôs no estoque e ainda não foi abastecido). */
-  const ABERTOS = ['enviado', 'pronto'];
-  function reservado(produtoId, excetoPedidoId) {
-    const doPedido = P.dados.pedidos.filter((p) => ABERTOS.includes(p.status) && p.id !== excetoPedidoId)
-      .reduce((s, p) => s + p.itens.filter((i) => i.produtoId === produtoId).reduce((t, i) => t + (i.doEstoque || 0) + Math.min(i.entrouEstoque || 0, i.produzir || 0), 0), 0);
-    // Massa base feita para um pedido (P-71): já está no saldo, mas é daquele pedido até as outras ordens dele a consumirem.
-    const daMassa = P.dados.ordens.filter((o) => o.origem === 'massa_base' && o.produtoId === produtoId && o.estoqueLancado && o.status !== 'cancelada' && o.pedidoId !== excetoPedidoId
-      && P.dados.ordens.some((x) => x.pedidoId === o.pedidoId && x.origem !== 'massa_base' && x.status !== 'cancelada' && !x.estoqueLancado)).reduce((s, o) => s + o.quantidade, 0);
-    return D.arred(doPedido + daMassa);
-  }
-  const saldo = (produtoId) => Number((S.produto(produtoId) || {}).saldo) || 0;
-  const estoqueLivre = (produtoId, excetoPedidoId) => D.arred(saldo(produtoId) - reservado(produtoId, excetoPedidoId));
-
-  /** Unidade do pedido (P-71 F4): obrigatória só quando há empresas cadastradas; tem de existir. */
-  function validarUnidade(unidadeId) {
-    const empresas = S.empresas();
-    if (!empresas.length) return '';
-    if (!unidadeId) return 'Escolha a unidade que pede.';
-    return empresas.some((e) => e.id === unidadeId) ? '' : 'A unidade escolhida não existe mais em Configurações › Empresa.';
-  }
-  const empresaPorId = (id) => S.empresas().find((e) => e.id === id) || null;
-  /** Prévia do motor igual ao envio: o que vai ser produzido (o total menos o que sai do estoque livre, pelo modelo da unidade). */
-  function previaDoMotor(itens, { unidadeId = '', pedidoId } = {}) {
-    const aProduzir = (itens || []).filter((i) => i.quantidade > 0 && !motivoSemPedido(i.produtoId)).map((i) => {
-      const { produzir } = modeloDe(i.produtoId, unidadeId).comEstoque ? D.aProduzir(i.quantidade, estoqueLivre(i.produtoId, pedidoId), S.regra(i.produtoId)) : { produzir: i.quantidade };
-      return produzir > 0 ? { produtoId: i.produtoId, quantidade: produzir } : null;
-    }).filter(Boolean);
-    return motorDosItens(aProduzir);
-  }
-  /** Motor de ciclo (P-71 F5) para itens a produzir: [{ produtoId, quantidade }]. Só informação (P-72 resposta 3). */
-  const motorDosItens = (itens) => D.motorDeCiclo(itens, { ficha: (id) => S.fichaPadrao(id), regra: S.regra, bem: S.bem, nome: S.nomeProduto, processos: S.processos() });
-  /**
-   * Valida e planeja: com estoque, sai do livre e só o que falta vira ordem (decisão do Zé, 05/11). Desde a F4 (P-71), o modelo vale por
-   * unidade, a cozinha do produto precisa atender a unidade e cada item guarda a regra entre as partes. Desde 02/12/2026 a regra de
-   * pedido vem do Como se pede; desde 10/12/2026 (B7) o pedido manual segue com a ficha incompleta, com o aviso, e só a ordem automática
-   * espera a ficha completa. A ordem ainda precisa da ficha técnica (é dela que saem as etapas). O motor de ciclo só informa.
-   */
-  function planejarItens(itens, pedidoId, { unidadeId = '' } = {}) {
-    if (!itens.length) return { erro: 'Ponha a quantidade de ao menos um produto.' };
-    const mu = validarUnidade(unidadeId);
-    if (mu) return { erro: mu };
-    const regras = regrasVinculo();
-    const plano = [];
-    for (const i of itens) {
-      const motivo = motivoSemPedido(i.produtoId);
-      if (motivo) return { erro: motivo };
-      const r = S.regra(i.produtoId);
-      // P-76: a loja pede pela regra dela (no "pede ao estoque", de N em N); o que falta produzir segue a regra da Ficha (aProduzir).
-      const m = D.validarQuantidade(i.quantidade, D.regraDaLoja(r));
-      if (m) return { erro: S.nomeProduto(i.produtoId) + ': ' + m };
-      const c = S.config(i.produtoId) || {};
-      const modelo = modeloDe(i.produtoId, unidadeId);
-      const lp = c.localProducaoId ? S.localProducao(c.localProducaoId) : null;
-      if (!D.cozinhaAtende(lp, unidadeId)) return { erro: S.nomeProduto(i.produtoId) + ': a cozinha ' + lp.nome + ' não atende a unidade ' + S.nomeEmpresa(unidadeId) + ' (MER - Locais de Produção).' };
-      const { doEstoque, produzir } = modelo.comEstoque ? D.aProduzir(i.quantidade, estoqueLivre(i.produtoId, pedidoId), r) : { doEstoque: 0, produzir: i.quantidade };
-      if (produzir > 0 && !S.fichaPadrao(i.produtoId)) return { erro: S.nomeProduto(i.produtoId) + ' ainda não tem ficha técnica. Cadastre na Ficha do Produto (MER - Produtos › o produto › Ficha › Ficha técnica).' };
-      const tratamento = lp ? D.tratamentoEntre(empresaPorId(lp.empresaId), empresaPorId(unidadeId), regras) : '';
-      plano.push({ produtoId: i.produtoId, quantidade: i.quantidade, doEstoque, produzir, comEstoque: modelo.comEstoque, conferencia: modelo.conferencia, localProducaoId: lp ? lp.id : '', tratamento });
-    }
-    const motor = motorDosItens(plano.filter((x) => x.produzir > 0).map((x) => ({ produtoId: x.produtoId, quantidade: x.produzir })));
-    const resumoMotor = motor.grupos.map((g) => ({ nome: g.nome, massaBaseId: g.massaBaseId, kg: g.kg, kgConhecido: g.kgConhecido, batidas: g.batidas, abaixoDoMinimo: g.abaixoDoMinimo }));
-    return { itens: plano, motor: resumoMotor };
-  }
-  /**
-   * Massa base junto com o pedido (pendência (i) da P-71, 01/12/2026; P-72 resposta 1, 02/12/2026): o produto BASE nunca é vendido; o
-   * pedido que produz produtos com essa massa base (ficha técnica, massaBaseId) gera antes a ordem dela, na quantidade somada pelo motor
-   * de ciclo, e a massa entra no estoque (o base trabalha sempre com estoque) reservada para o pedido. Vale sempre para o papel 'base' da
-   * Ficha (o antigo interruptor "gerarComPedidos" saiu). Só com a ficha do base COMPLETA (é ordem automática: RN02 e B7) e a unidade KG ou G (a conta é em peso);
-   * sem isso, não gera (a massa sai do estoque, como antes).
-   */
-  function criarOrdensDaMassa(d, pedido) {
-    for (const g of pedido.motor || []) {
-      if (!g.massaBaseId || !(g.kg > 0) || g.kgConhecido === false) continue; // falta o peso em alguma ficha: não gera massa a menos
-      // Bloco D e D1: a base que trabalha com estoque sai do estoque; quem a produz é a reposição (nível 1 da cascata ou o mínimo dela).
-      if (baseComEstoque(g.massaBaseId)) continue;
-      const r = S.regra(g.massaBaseId);
-      const prod = S.produto(g.massaBaseId);
-      const temFicha = S.fichasDo(g.massaBaseId).some((x) => x.ativa !== false);
-      // Unidade de estoque do base; o criado na Ficha antes de 04/12 não a tinha: vale a unidade da Ficha (kg).
-      const unidade = String((prod && prod.unidade) || (r && r.unidade === 'kg' ? 'KG' : '')).toUpperCase();
-      if (!r || r.papel !== 'base' || D.fichaRegras().motivoSemOrdemAutomatica(S.nomeProduto(g.massaBaseId), r) || !prod || !temFicha || !['KG', 'G'].includes(unidade)) continue;
-      const quantidade = D.arred(unidade === 'G' ? g.kg * 1000 : g.kg, 3);
-      criarOrdem(d, { pedidoId: pedido.id, origem: 'massa_base', produtoId: g.massaBaseId, quantidade, dataEntrega: pedido.dataEntrega, janelaDe: pedido.janelaDe, janelaAte: pedido.janelaAte, unidadeId: pedido.unidadeId });
-    }
-  }
-  function criarOrdens(d, pedido) {
-    criarOrdensDaMassa(d, pedido);
-    for (const i of pedido.itens) if (i.produzir > 0) criarOrdem(d, { pedidoId: pedido.id, origem: 'pedido', produtoId: i.produtoId, quantidade: i.produzir, dataEntrega: pedido.dataEntrega, janelaDe: pedido.janelaDe, janelaAte: pedido.janelaAte, localProducaoId: i.localProducaoId, unidadeId: pedido.unidadeId, tratamento: i.tratamento });
-    // Tudo saiu do estoque: o pedido já está pronto para abastecer.
-    if (!d.ordens.some((o) => o.pedidoId === pedido.id && o.status !== 'cancelada')) { pedido.status = 'pronto'; pedido.eventos.push({ tipo: 'pronto', em: S.agoraIso(), obs: 'atendido pelo estoque' }); }
-  }
-  function criarOrdem(d, { pedidoId, origem, produtoId, quantidade, dataEntrega, janelaDe, janelaAte, aprovadoPor, localProducaoId = '', unidadeId = '', tratamento = '' }) {
-    {
-      const i = { produtoId, quantidade };
-      const f = S.fichaPadrao(i.produtoId);
-      const plano = D.planoDaFicha(f, i.quantidade, S.bem, { formato: D.formatoDaRegra(S.regra(i.produtoId)), bens: S.patrimonio.dados.bens });
-      d.ordens.push({
-        id: S.novoId('op'), numero: proximoNumero(d.ordens), pedidoId: pedidoId || null, origem, aprovadoPor: aprovadoPor || null, produtoId: i.produtoId, fichaId: f.id,
-        quantidade: i.quantidade, dataEntrega, janelaDe, janelaAte, status: 'ativa',
-        // Cozinha, unidade que pediu e a regra entre as partes (P-71 F4).
-        localProducaoId: localProducaoId || (S.config(i.produtoId) || {}).localProducaoId || '', unidadeId: unidadeId || '', tratamento: tratamento || '',
-        // Cópia do plano no momento do envio: editar a ficha depois não mexe em produção em andamento.
-        etapas: plano.etapas.map((e) => ({
-          etapaId: e.id, numero: e.numero, processo: e.processo, parte: e.parte || '', localId: e.localId || '', instrucao: e.instrucao || '',
-          ingredientes: e.ingredientes, kg: e.kg, lotes: e.lotes, tempo: e.tempo, tempoEquipe: e.tempoEquipe,
-          recursos: e.recursos.map((r) => ({ patrimonioId: r.patrimonioId || '', cargosAptos: Array.isArray(r.cargosAptos) ? r.cargosAptos : [], nivel: r.nivel || '', acompanhamento: r.acompanhamento, lotes: r.lotes, tempo: r.tempo })),
-          inicio: null, fim: null, responsavelId: null,
-        })),
-        criadaEm: S.agoraIso(),
-      });
-    }
-  }
-  /** A loja envia o pedido "para fazer": as quantidades viram ordens de produção. */
-  /**
-   * Agenda (P-46 item 1): pedido enviado e ainda não pronto vira "Lançar a produção" para quem tem a permissão de
-   * lançar; fica pronto → a tarefa conclui; cancelado → a tarefa sai. Atendido todo pelo estoque já nasce pronto.
-   */
+  /* Pedido de produção (o envio, o pedido extra, o cancelamento, o estoque livre e a criação das ordens): no servidor (P-97, entrega 6,
+   * parte 4; servidor/shared/src/producao/pedido-planejamento.ts). A tela é a nova /novo/pedidos-producao. Aqui ficam o Mapa e o Abastecimento. */
+  // Agenda (P-46): a produção lançada conclui a tarefa "Lançar a produção" (marcarEtapa).
   const agendaRotina = () => window.CicluzAgendaRotina;
-  function agendaPedidoEnviado(pedidoId) {
-    const p = P.dados.pedidos.find((x) => x.id === pedidoId);
-    if (!p || !agendaRotina()) return;
-    if (p.status === 'enviado') agendaRotina().producaoParaLancar({ pedidoId, numero: p.numero, data: p.dataEntrega, hora: p.janelaDe });
-  }
-  function enviarPedido(pedidoId, itensEntrada, responsavelId, { unidadeId } = {}) {
-    const atual = P.dados.pedidos.find((x) => x.id === pedidoId);
-    const unidade = unidadeId !== undefined ? texto(unidadeId) : (atual && atual.unidadeId) || '';
-    const plano = planejarItens(itensEntrada.filter((i) => i.quantidade != null && Number(i.quantidade) !== 0), pedidoId, { unidadeId: unidade });
-    if (plano.erro) return { erro: plano.erro };
-    const ok = P.transacao((d) => {
-      const p = d.pedidos.find((x) => x.id === pedidoId);
-      if (p.status !== 'rascunho') throw new Error('estado');
-      p.itens = plano.itens;
-      p.unidadeId = unidade; p.motor = plano.motor;
-      p.status = 'enviado';
-      p.enviadoEm = S.agoraIso();
-      p.eventos.push({ tipo: 'enviado', em: S.agoraIso(), por: responsavelId || p.responsavelId });
-      criarOrdens(d, p);
-    });
-    // O pedido foi enviado à produção: a tarefa da Agenda é concluída (P-46) e nasce a de lançar a produção.
-    if (ok && agendaRotina()) { agendaRotina().pedidoDeProducaoFeito(pedidoId); agendaPedidoEnviado(pedidoId); }
-    return ok ? { ok: true } : erro('Este pedido já foi enviado ou não pôde ser salvo.');
-  }
-  /** Pedido extra (pelo celular, durante o dia): já vai enviado. Provisório: pedido separado (pergunta 5). */
-  function pedidoExtra({ dataEntrega, janelaDe, janelaAte, itens: itensEntrada, responsavelId, observacao, unidadeId = '' }) {
-    if (!dataEntrega) return erro('Informe o dia.');
-    if (!janelaDe || !janelaAte || janelaAte <= janelaDe) return erro('Informe a janela de demanda (de … até …).');
-    if (!responsavelId) return erro('Escolha quem está pedindo.');
-    const plano = planejarItens(itensEntrada.filter((i) => i.quantidade != null && Number(i.quantidade) !== 0), undefined, { unidadeId: texto(unidadeId) });
-    if (plano.erro) return { erro: plano.erro };
-    let id;
-    const ok = P.transacao((d) => {
-      id = S.novoId('pp');
-      const p = { id, numero: proximoNumero(d.pedidos), origem: 'extra', status: 'enviado', dataEntrega, janelaDe, janelaAte, responsavelId, unidadeId: texto(unidadeId), observacao: texto(observacao), itens: plano.itens, motor: plano.motor, criadoEm: S.agoraIso(), enviadoEm: S.agoraIso(), eventos: [{ tipo: 'enviado', em: S.agoraIso(), por: responsavelId }] };
-      d.pedidos.push(p);
-      criarOrdens(d, p);
-    });
-    if (ok) agendaPedidoEnviado(id);
-    return ok ? { ok: true, id } : naoSalvou();
-  }
-  function cancelarPedido(pedidoId) {
-    const p = P.dados.pedidos.find((x) => x.id === pedidoId);
-    if (!p || !['rascunho', 'enviado'].includes(p.status)) return erro('Só dá para cancelar pedido que ainda não ficou pronto.');
-    if (P.dados.ordens.some((o) => o.pedidoId === pedidoId && D.situacaoOrdem(o) !== 'aguardando')) return erro('A produção já começou este pedido. Fale com a produção antes de cancelar.');
-    const ok = P.transacao((d) => {
-      const x = d.pedidos.find((y) => y.id === pedidoId);
-      x.status = 'cancelado';
-      x.eventos.push({ tipo: 'cancelado', em: S.agoraIso() });
-      d.ordens.filter((o) => o.pedidoId === pedidoId).forEach((o) => { o.status = 'cancelada'; });
-    });
-    if (ok && agendaRotina()) agendaRotina().producaoCancelada(pedidoId);
-    return ok ? { ok: true } : naoSalvou();
-  }
 
   /* =================== Mapa: etapas =================== */
 
@@ -542,69 +280,7 @@
     } finally { enviandoCascata = false; }
   }
 
-  /* =================== Reposição (P-76, resposta 9: automático, semiautomático ou manual, pela Ficha) =================== */
-  function emReposicao(produtoId, d = P.dados) {
-    return d.ordens.filter((o) => o.origem === 'reposicao' && o.produtoId === produtoId && o.status !== 'cancelada' && !o.estoqueLancado).reduce((s, o) => s + o.quantidade, 0);
-  }
-  /**
-   * Produtos finais com estoque (Ficha: modelo "estoque") abaixo do mínimo, contando o livre e o que já está em reposição, no modo pedido
-   * (D.reposicaoDoModo). Só com a ficha completa: é ordem automática (RN02 e B7). O produto base sem cascata não entra: a quantidade dele vem
-   * dos pedidos dos finais (P-72 resposta 1). Mínimo e máximo: os do cadastro do produto no Compras (fonte única, P-71).
-   * Bloco D: a base com estoque em cascata entra pelo nível 1 (o primeiro nível abaixo do mínimo pede a ordem de produção), no mesmo modo.
-   */
-  function abaixoDoMinimo(modo) {
-    const finais = S.produzidos().filter(({ r, p }) => r.papel !== 'base' && D.comEstoqueDaRegra(r) && D.reposicaoDoModo(r) === modo && !motivoSemOrdemAutomatica(p.id) && p.estoqueMin != null && p.estoqueMin !== '').map(({ r, p }) => {
-      const livre = D.arred(estoqueLivre(p.id) + emReposicao(p.id));
-      return { produtoId: p.id, saldo: saldo(p.id), livre, minimo: Number(p.estoqueMin), maximo: p.estoqueMax == null || p.estoqueMax === '' ? null : Number(p.estoqueMax), quantidade: D.sugestaoReposicao(livre, r, p), setor: r.setorResponsavelNome || '' };
-    });
-    // D1: a base que trabalha com estoque sem cascata repõe pelo mínimo e máximo do cadastro, como o produto final.
-    const basesSimples = S.produzidos().filter(({ r, p }) => r.papel === 'base' && r.modelo === 'estoque' && !cascataDe(p.id) && D.reposicaoDoModo(r) === modo
-      && !D.motivoSemPedido(S.nomeProduto(p.id), r) && !D.fichaRegras().motivoSemOrdemAutomatica(S.nomeProduto(p.id), r) && p.estoqueMin != null && p.estoqueMin !== '').map(({ r, p }) => {
-      const livre = D.arred(estoqueLivre(p.id) + emReposicao(p.id));
-      return { produtoId: p.id, saldo: saldo(p.id), livre, minimo: Number(p.estoqueMin), maximo: p.estoqueMax == null || p.estoqueMax === '' ? null : Number(p.estoqueMax), quantidade: D.sugestaoReposicao(livre, r, p), setor: r.setorResponsavelNome || '' };
-    });
-    const bases = S.produzidos().filter(({ r, p }) => r.papel === 'base' && r.modelo !== 'direto' && D.reposicaoDoModo(r) === modo && cascataDe(p.id)
-      && !D.motivoSemPedido(S.nomeProduto(p.id), r) && !D.fichaRegras().motivoSemOrdemAutomatica(S.nomeProduto(p.id), r)).map(({ r, p }) => {
-      const e = estadoCascata(p.id);
-      if (!e || !e.acoes.producao) return null;
-      const n1 = e.niveis[0];
-      return { produtoId: p.id, saldo: e.saldos[0].saldo, livre: D.arred(e.saldos[0].saldo + emReposicao(p.id)), minimo: n1.minimo, maximo: n1.maximo, quantidade: D.arred(D.fichaRegras().arredondarAoPedido(e.acoes.producao.quantidade, r)), setor: r.setorResponsavelNome || '', nivel: n1.nome };
-    }).filter(Boolean);
-    return [...finais, ...basesSimples, ...bases].filter((x) => x.quantidade > 0);
-  }
-  /** Semiautomático (e o produto sem o modo escolhido): a sugestão espera o aval. O manual não tem sugestão. */
-  const sugestoesReposicao = () => abaixoDoMinimo('aval');
-  /**
-   * Automático: abaixo do mínimo, a ordem de reposição sai sozinha, para hoje, na janela sugerida (daqui a 1 hora, por 3 horas). Roda ao
-   * abrir os Pedidos e o Mapa de produção e depois do abastecimento (quando o estoque baixa). Outro aparelho que já repôs não repete: o
-   * que está em reposição é conferido de novo dentro da gravação.
-   */
-  function reporAutomatico() {
-    enviarEntradasCascata();
-    const lista = abaixoDoMinimo('automatica').filter((x) => S.fichaPadrao(x.produtoId));
-    if (!lista.length) return 0;
-    const j = D.janelaSugerida(new Date(), 3);
-    let criadas = 0;
-    const ok = P.transacao((d) => lista.forEach((x) => {
-      if (emReposicao(x.produtoId, d) > emReposicao(x.produtoId)) return;
-      criarOrdem(d, { origem: 'reposicao', produtoId: x.produtoId, quantidade: x.quantidade, dataEntrega: S.hojeIso(), janelaDe: j.de, janelaAte: j.ate, aprovadoPor: 'automatico' });
-      criadas++;
-    }));
-    return ok ? criadas : 0;
-  }
-  function aprovarReposicao({ produtoId, quantidade, dataEntrega, janelaDe, janelaAte, responsavelId }) {
-    // Bloco D e D1: a base com estoque é reposta (pelo nível 1 da cascata ou pelo mínimo); a base produzida direto não tem pedido próprio.
-    const motivo = baseComEstoque(produtoId) ? D.motivoSemPedido(S.nomeProduto(produtoId), S.regra(produtoId)) : motivoSemPedido(produtoId);
-    if (motivo) return erro(motivo);
-    if (!comEstoquePadrao(produtoId)) return erro('Este produto não trabalha com estoque (Ficha do Produto: modelo de pedido).');
-    const m = D.validarQuantidade(quantidade, S.regra(produtoId));
-    if (m) return erro(m);
-    if (!S.fichaPadrao(produtoId)) return erro(S.nomeProduto(produtoId) + ' ainda não tem ficha técnica.');
-    if (!dataEntrega) return erro('Informe o dia.');
-    if (!janelaDe || !janelaAte || janelaAte <= janelaDe) return erro('Informe até quando precisa ficar pronto (de … até …).');
-    if (!responsavelId) return erro('Escolha quem aprovou.');
-    return P.transacao((d) => { criarOrdem(d, { origem: 'reposicao', produtoId, quantidade, dataEntrega, janelaDe, janelaAte, aprovadoPor: responsavelId }); }) ? { ok: true } : naoSalvou();
-  }
+  /* Reposição (automática, semiautomática e a aprovação): no servidor (P-97, entrega 6, parte 4; producao/pedidos-envio.service.ts). */
 
   /* =================== Abastecimento e fechamento =================== */
 
@@ -645,7 +321,7 @@
       x.status = naLoja ? 'conferencia_loja' : 'abastecido';
       resultado = x.status;
       x.eventos.push({ tipo: 'abastecido', em: S.agoraIso(), por: conferenteId || null });
-    }) ? (reporAutomatico(), enviarEntradasHorario(), { ok: true, status: resultado }) : naoSalvou();
+    }) ? (enviarEntradasHorario(), { ok: true, status: resultado }) : naoSalvou();
   }
   /** Conferência em 2 etapas: a loja confere o que chegou. */
   function conferirNaLoja(pedidoId, recebidos, conferenteId) {
@@ -711,14 +387,11 @@
   };
 
   window.CicluzProducaoServico = {
-    motorDosItens, previaDoMotor, motivoSemPedido, motivoSemOrdemAutomatica, avisoFichaIncompleta, cronogramaDoDia,
-    regrasVinculo,
+    cronogramaDoDia, regrasVinculo,
     salvarBem, ligarUtensilioAosEquipamentos, nomeDaMaquina, definirNomeMaquina, bensParaEquipamento, excluirBem, alternarBem, usosDoBem,
     gruposInvestimento, nomeDoGrupo,
-    
-    enviarPedido: contar('producao:enviar-pedido', enviarPedido), pedidoExtra: contar('producao:pedido-extra', pedidoExtra), cancelarPedido,
     marcarEtapa: contar('producao:concluir-etapa', marcarEtapa, (ordemId, numero, acao) => acao === 'concluir'),
     conferenciaDoPedido, abastecer: contar('producao:abastecer', abastecer), conferirNaLoja: contar('producao:conferir-loja', conferirNaLoja), fecharFolha,
-    estoqueLivre, lancarEstoque, sugestoesReposicao, reporAutomatico, estadoCascata, transferenciasPedidas, enviarEntradasCascata, processarEstoquesHorario, enviarEntradasHorario, passouDoLimite, aprovarReposicao: contar('producao:aprovar-reposicao', aprovarReposicao), itensAConferir,
+    lancarEstoque, enviarEntradasCascata, enviarEntradasHorario, itensAConferir,
   };
 })();

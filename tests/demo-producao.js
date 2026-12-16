@@ -8,7 +8,7 @@
   'use strict';
   const MARCA = 'cicluz-demo-producao-v1';
   const PESSOAS = [{ id: 'demo-ana', nome: 'Ana (demonstração)' }, { id: 'demo-bruno', nome: 'Bruno (demonstração)' }, { id: 'demo-carla', nome: 'Carla (demonstração)' }];
-  const pronto = () => window.CicluzProducaoServico && window.CicluzComprasDados && window.CicluzProducaoDados && window.CicluzLocationTree && window.CicluzEmpresa && window.CicluzAgendaDados && window.CicluzComprasUI && window.CicluzProdutoForm;
+  const pronto = () => window.CicluzProducaoServico && window.CicluzComprasDados && window.CicluzProducaoDados && window.CicluzLocationTree && window.CicluzEmpresa && window.CicluzAgendaDados && window.CicluzComprasUI && window.CicluzProdutoForm && window.PedidosTeste;
 
   function esperar(n = 0) {
     if (pronto()) return iniciar();
@@ -130,7 +130,8 @@
     const hora = (h) => String(Math.min(23, h)).padStart(2, '0') + ':00';
     const agora = new Date().getHours();
     // Janela de 2 horas que cabe no dia mesmo à noite (depois das 21h, de 21:00 às 23:00).
-    exigir(SV.pedidoExtra({ dataEntrega: hoje, janelaDe: hora(Math.min(agora + 2, 21)), janelaAte: hora(Math.min(agora + 4, 23)), itens: [{ produtoId: 'p-demo-pao', quantidade: 480 }], responsavelId: 'demo-bruno', unidadeId: 'emp-demo-franquia', observacao: 'Pedido de demonstração' }), 'pedido extra');
+    // O pedido extra é do servidor (P-97, entrega 6, parte 4); sem servidor aqui, o mesmo planejamento no navegador (tests/servidor.mjs).
+    exigir(window.PedidosTeste.pedidoExtra({ dataEntrega: hoje, janelaDe: hora(Math.min(agora + 2, 21)), janelaAte: hora(Math.min(agora + 4, 23)), itens: [{ produtoId: 'p-demo-pao', quantidade: 480 }], responsavelId: 'demo-bruno', unidadeId: 'emp-demo-franquia', observacao: 'Pedido de demonstração' }), 'pedido extra');
   }
 
   if (document.readyState === 'complete') esperar(); else window.addEventListener('load', () => esperar());
