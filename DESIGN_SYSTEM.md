@@ -15,7 +15,7 @@ Mínimo, Agenda…) **continuam como estão** (P-93 item 2).
 | Calculadora | abre **dentro do cartão**, ao tocar no valor; a conta não mudou (centavos, termos, soma) | 16 teclas de 72 × 36 (54 × 36 até 359 de tela), 6 entre elas, 12 ou mais até a borda do cartão; ponta de 18 (concêntrica: 30 − 12) |
 | Teclas | cinza paradas; cor da origem ao passar o mouse, no foco e no toque; o "=" (fecha a conta) cheio na cor da origem | — |
 | Notas e Moedas | duas pílulas de 36, opcionais: abrem **desmarcadas** | juntas têm a largura do teclado, 6 entre elas |
-| Quadros | `compras-fieldset` com legenda; nome dentro do campo (`rotuloNoCampo`); chave em pílula; escolha curta em barra; data e contas na folha de baixo | quadro a 12 das laterais, canto 30; legenda 700 14 a 12; linhas de 60; chave 72 × 24 a 12 da lateral |
+| Quadros | `compras-fieldset` com legenda; nome dentro do campo (`rotuloNoCampo`); chave em pílula; escolha curta em barra; data e contas na folha de baixo | quadro a 12 das laterais, canto 30; legenda 700 14 a 12; linhas de 60; chave 84 × 24 a 12 da lateral |
 | Anexar | primeiro quadro depois do valor; na linha do título, à direita, o botão **Foto** (`acao-com-circulo`, câmera no círculo) | 126 × 36, círculo de 36, 12 acima do quadro |
 | Rodapé | `standard-form-action` (Cancelar · Salvar e criar nova · Salvar) | pílulas de 36 |
 
@@ -82,7 +82,7 @@ nas três larguras e nos dois temas os números abaixo se repetem, só a largura
   - quadro com o **fio colorido à esquerda** (desenhado pelo próprio quadro), canto 30;
   - linhas de **60**; **ícone 18** a 16 do fio; **nome do campo dentro do campo** (coluna de 144; o que se digita começa 12 depois);
     tocando ou com informação, o nome sobe pequeno e a informação fica embaixo;
-  - **chaves Sim/Não em pílula** (72 × 24, a 12 da borda); tipo de pessoa em cartões com ícone 36.
+  - **chaves Sim/Não em pílula** (84 × 24 — três vezes e meia a altura —, bolinha de 24 e o nome centralizado nos 60; Rodrigo, 16/12/2026; a 12 da borda); tipo de pessoa em cartões com ícone 36.
 - **Barra de escolha** (`U.campoEmBarra`, `.compras-barra-escolha`): **30** de altura, marca na cor da origem, a 12 do título da linha.
 - **Folhas que sobem de baixo:** sobem em **0,26 s** (só `transform`); o cursor só entra **depois** da subida (`focarNaFolha`, `compras/ui.js`); campo de digitar de 36.
 - **Telas:** 320, 390 e 1024, claro e escuro, sem rolagem para o lado.
@@ -135,7 +135,7 @@ Salvar/Cancelar com o círculo, como no Novo cliente; e, no começo de toda list
   (`QuadroDoCadastro` = fieldset/legend, `Campo` com o nome dentro, `CampoEmBarra`/`BarraDeEscolha` com o `<select>` escondido como
   fonte do valor, `Situacao`, `BotaoDoRodape`, `BlocoDeLinhas`); título de quadro **14 / 700**, a **12** da lateral e a **12** do quadro;
   primeiro título a **12** da faixa (ou a **36** do cartão de etapas na Operadora, que passou ao **anel**); **36** do quadro de cima ao título
-  seguinte, também nos blocos de linhas (horário, equipamento, fechamento, taxas, máquinas, custos); linhas de 60; chave 72 × 24 a **12** da
+  seguinte, também nos blocos de linhas (horário, equipamento, fechamento, taxas, máquinas, custos); linhas de 60; chave 84 × 24 a **12** da
   lateral direita; barras de 30 (a Referência de Custo quebra em 2 linhas no 390 e no 320); rodapé 126 × 36 com o círculo.
 - **Referência de Custo:** "R$ VARIÁVEL / {código} - VARIÁVEL", "R$ FIXO / {código} - VARIÁVEL", "R$ VARIÁVEL / {código} - FIXO",
   "R$ FIXO / {código} - FIXO" (`regras.ts groupValueKinds`). **Só o texto muda: as chaves gravadas são as mesmas.**

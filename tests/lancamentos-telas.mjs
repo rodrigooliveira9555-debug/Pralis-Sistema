@@ -3,7 +3,7 @@
 //  A. o cartão BRANCO do valor: colado na faixa de 60 do cabeçalho, a 12 das laterais, canto 30; o valor em 700 24/36;
 //  B. a calculadora dentro do cartão: 16 teclas de 36 de altura (72 de largura; 54 até 359 de tela), 6 entre elas, ponta de 18;
 //     Notas e Moedas desmarcadas ao abrir; e a CONTA, que não mudou (1, 2, 5, 0 e "=" dão R$ 12,50);
-//  C. os quadros: compras-fieldset a 12 das laterais, canto 30, título 700 14 px a 12; linhas de 60; chave 72 × 24; rodapé padrão;
+//  C. os quadros: compras-fieldset a 12 das laterais, canto 30, título 700 14 px a 12; linhas de 60; chave 84 × 24 (Rodrigo, 16/12/2026); rodapé padrão;
 //  D. o quadro "Anexar" é o primeiro depois do valor (a Retirada não tem anexos), com o botão Foto (126 × 36, acao-com-circulo) na linha do
 //     título, à direita; a foto entra na lista de anexos, o aviso neutro aparece e NENHUM campo é preenchido (não há leitura por IA: P-66);
 //  E. a data e o "Outros anexos" abrem na FOLHA que sobe de baixo (Rodrigo, 15/12/2026: volta a folha em todas as expansões): fixa, na largura da tela,
@@ -81,7 +81,7 @@ try {
         confere(onde, 'título "' + f.nome + '" em 700 14 px a 12', f.legenda.letra.startsWith('700 14px/') && perto(f.legenda.x, 12), [f.legenda.letra, f.legenda.x]);
       }
       confere(onde, 'linhas simples com 60 ou mais (nome em duas linhas)', m.linhas.length > 0 && m.linhas.every((h) => h >= 60), m.linhas);
-      if (m.chave) confere(onde, 'chave em pílula 72 × 24', perto(m.chave.w, 72) && perto(m.chave.h, 24), [m.chave.w, m.chave.h]);
+      if (m.chave) confere(onde, 'chave em pílula 84 × 24', perto(m.chave.w, 84) && perto(m.chave.h, 24), [m.chave.w, m.chave.h]);
       confere(onde, 'rodapé padrão (standard-form-action)', m.rodape);
       confere(onde, 'sem <style> em linha', m.semEstilo === 0, m.semEstilo);
 

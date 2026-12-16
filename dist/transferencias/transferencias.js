@@ -293,10 +293,13 @@
        anterior (com ou sem lacre; o primeiro, sem). Se o anterior está com lacre e sem o número, não adiciona: avisa e leva o cursor ao número.
        Havendo retornos, o nome vira a contagem e abre e recolhe a lista; tocar fora do bloco recolhe. lista: [{ com, numero }] (a tela lê dali). */
     retornos(titulo, lista, repintar) {
+      // Nome de cada retorno (Rodrigo, 16/12/2026): o último da lista é SEMPRE "Retorno último (-)" (um só também é o último); havendo dois ou mais, o
+      // primeiro é "Retorno primeiro (-)" e os do meio levam o número da posição ("Retorno 2 (-)"…).
+      const nomeDoRetorno = (k, n) => 'Retorno ' + (k === n - 1 ? 'último' : k === 0 ? 'primeiro' : String(k + 1)) + ' (-)';
       const quadro = padrao.quadro(titulo); let abertos = false;
       const adicionar = () => {
         const ult = lista[lista.length - 1];
-        if (ult && ult.com && !String(ult.numero || '').trim()) { abertos = true; desenhar(lista.length - 1); U.avisar('Insira o lacre do Retorno ' + lista.length + ' (-) antes de adicionar o próximo.'); return; }
+        if (ult && ult.com && !String(ult.numero || '').trim()) { abertos = true; desenhar(lista.length - 1); U.avisar('Insira o lacre do ' + nomeDoRetorno(lista.length - 1, lista.length) + ' antes de adicionar o próximo.'); return; }
         lista.push({ com: ult ? ult.com : false, numero: '' }); abertos = true; desenhar(lista[lista.length - 1].com ? lista.length - 1 : undefined);
       };
       const linha = padrao.linhaAdicionar('Retorno (-)', 'Adicionar', adicionar, () => { abertos = !abertos; desenhar(); });
@@ -309,7 +312,7 @@
         quadro.querySelectorAll('.lancamento-retorno').forEach((x) => x.remove());
         let foco = null;
         if (abertos) lista.forEach((r, k) => {
-          const rotulo = 'Retorno ' + (k + 1) + ' (-)'; // (Rodrigo, 16/12/2026) Retorno 1 (-), Retorno 2 (-)…
+          const rotulo = nomeDoRetorno(k, lista.length);
           const l = padrao.lacre(rotulo, r, (v) => { l.pintar(); if (v) l.campo.focus(); }); l.classList.add('lancamento-retorno');
           if (r.com && focar === k) foco = l.campo;
           const lixo = el('button', 'shortcut-circle compras-redondo perigo lancamento-retorno-excluir'); lixo.type = 'button'; lixo.title = 'Excluir ' + rotulo.toLowerCase(); lixo.setAttribute('aria-label', 'Excluir ' + rotulo.toLowerCase()); lixo.innerHTML = U.svg(ICONE.lixeira);
