@@ -68,76 +68,76 @@ export function Entrega({ loja }: { loja: Loja<EstadoEntrega> }) {
     <>
       <Abas prefixo="uniformes" rotulo="Uniformes" abas={ABAS} atual={aba} aoTrocar={setAba} classe="exames-abas" />
       <PainelDaAba prefixo="uniformes" chave="lancamentos" atual={aba}>
-      {st.carregado() ? (
-        <SecaoLista titulo="Para fazer agora">
-          <LinhaLista
-            icone="termo"
-            titulo="Termos pendentes"
-            texto={
-              r.termosPendentes.length
-                ? "Entregas sem o termo assinado (sem ele, nenhum desconto vale): " +
-                  algunsNomes([...new Set(r.termosPendentes.map((m) => m.collaboratorName || "Sem nome"))]) +
-                  "."
-                : "Todas as entregas têm o termo assinado."
-            }
-            direita={
-              <>
-                <Numero valor={r.termosPendentes.length} alerta={r.termosPendentes.length > 0} />
-                {r.termosPendentes.length ? (
-                  <button
-                    className="btn ghost"
-                    type="button"
-                    aria-label="Ver as entregas com termo pendente"
-                    onClick={() => filtrarTermo((n) => n + 1)}
-                  >
-                    Ver
-                  </button>
-                ) : null}
-              </>
-            }
-          />
-          <LinhaLista
-            icone="camisa"
-            titulo="Uniforme incompleto"
-            texto={
-              incompletos.length
-                ? "Colaboradores ativos com peça do cargo ainda por entregar: " +
-                  incompletos
-                    .slice(0, 3)
-                    .map((p) => p.name)
-                    .join(", ") +
-                  (incompletos.length > 3 ? " e mais " + (incompletos.length - 3) : "") +
-                  ". Em Por colaborador, escolha a pessoa para ver o que falta."
-                : "Todo colaborador ativo com uniforme no cargo já recebeu o kit."
-            }
-            direita={
-              <>
-                <Numero valor={incompletos.length} alerta={incompletos.length > 0} />
-                {incompletos.length ? (
-                  <button
-                    className="btn ghost"
-                    type="button"
-                    aria-label="Ver quem está com o uniforme incompleto"
-                    onClick={() => {
-                      escolher(incompletos[0]!.id);
-                      setAba("colaborador");
-                    }}
-                  >
-                    Ver
-                  </button>
-                ) : null}
-              </>
-            }
-          />
-          <LinhaLista
-            icone="calendario"
-            titulo={"Lançamentos de " + dataBR(dia).slice(3)}
-            texto={mes + " · " + plural(r.pecasNoMes, "peça entregue", "peças entregues") + " no mês."}
-            direita={<Numero valor={Object.values(r.noMes).reduce((a, b) => a + b, 0)} />}
-          />
-        </SecaoLista>
-      ) : null}
-      <HistoricoEntrega movimentos={movimentos} podeEditar={!!dados.podeEditar} termo={termo} />
+        {st.carregado() ? (
+          <SecaoLista titulo="Para fazer agora">
+            <LinhaLista
+              icone="termo"
+              titulo="Termos pendentes"
+              texto={
+                r.termosPendentes.length
+                  ? "Entregas sem o termo assinado (sem ele, nenhum desconto vale): " +
+                    algunsNomes([...new Set(r.termosPendentes.map((m) => m.collaboratorName || "Sem nome"))]) +
+                    "."
+                  : "Todas as entregas têm o termo assinado."
+              }
+              direita={
+                <>
+                  <Numero valor={r.termosPendentes.length} alerta={r.termosPendentes.length > 0} />
+                  {r.termosPendentes.length ? (
+                    <button
+                      className="btn ghost"
+                      type="button"
+                      aria-label="Ver as entregas com termo pendente"
+                      onClick={() => filtrarTermo((n) => n + 1)}
+                    >
+                      Ver
+                    </button>
+                  ) : null}
+                </>
+              }
+            />
+            <LinhaLista
+              icone="camisa"
+              titulo="Uniforme incompleto"
+              texto={
+                incompletos.length
+                  ? "Colaboradores ativos com peça do cargo ainda por entregar: " +
+                    incompletos
+                      .slice(0, 3)
+                      .map((p) => p.name)
+                      .join(", ") +
+                    (incompletos.length > 3 ? " e mais " + (incompletos.length - 3) : "") +
+                    ". Em Por colaborador, escolha a pessoa para ver o que falta."
+                  : "Todo colaborador ativo com uniforme no cargo já recebeu o kit."
+              }
+              direita={
+                <>
+                  <Numero valor={incompletos.length} alerta={incompletos.length > 0} />
+                  {incompletos.length ? (
+                    <button
+                      className="btn ghost"
+                      type="button"
+                      aria-label="Ver quem está com o uniforme incompleto"
+                      onClick={() => {
+                        escolher(incompletos[0]!.id);
+                        setAba("colaborador");
+                      }}
+                    >
+                      Ver
+                    </button>
+                  ) : null}
+                </>
+              }
+            />
+            <LinhaLista
+              icone="calendario"
+              titulo={"Lançamentos de " + dataBR(dia).slice(3)}
+              texto={mes + " · " + plural(r.pecasNoMes, "peça entregue", "peças entregues") + " no mês."}
+              direita={<Numero valor={Object.values(r.noMes).reduce((a, b) => a + b, 0)} />}
+            />
+          </SecaoLista>
+        ) : null}
+        <HistoricoEntrega movimentos={movimentos} podeEditar={!!dados.podeEditar} termo={termo} />
       </PainelDaAba>
       <PainelDaAba prefixo="uniformes" chave="colaborador" atual={aba}>
         <Destaque pessoa={pessoa} escolher={escolher} pessoas={pessoas} movimentos={movimentos} versao={versao} />

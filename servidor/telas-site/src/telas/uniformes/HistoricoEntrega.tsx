@@ -148,9 +148,9 @@ export function HistoricoEntrega({
           <div className="compras-vazio dp-vazio">
             <b>Nenhum uniforme entregue ainda.</b>
             <p>
-              Toque em Lançamento de Uniforme e siga as etapas: quem e o quê, as peças (o bonequinho mostra as do cargo e
-              quantas faltam) e a revisão. Depois da entrega, toque no lançamento aqui para imprimir o termo e marcar a data
-              em que ele assinou.
+              Toque em Lançamento de Uniforme e siga as etapas: quem e o quê, as peças (o bonequinho mostra as do cargo
+              e quantas faltam) e a revisão. Depois da entrega, toque no lançamento aqui para imprimir o termo e marcar
+              a data em que ele assinou.
             </p>
           </div>
         ) : lista.length ? (
@@ -183,13 +183,24 @@ function LinhaDoLancamento({ m, aoAbrir }: { m: Lancamento; aoAbrir: () => void 
   const [statusTexto, statusCor] = STATUS[m.status] || [m.status, ""];
   const nome = m.collaboratorName + (ativo ? "" : " (inativo)");
   const texto = [dataBR(m.date), m.type, pecas(m), m.type === "VENDIDO" ? U.money(saleTotal(m)) : ""].filter(Boolean);
-  const termo = m.type === "ENTREGUE" && m.status !== "CANCELADO" ? (m.termoAssinadoEm ? "Termo assinado" : "Termo pendente") : "";
+  const termo =
+    m.type === "ENTREGUE" && m.status !== "CANCELADO" ? (m.termoAssinadoEm ? "Termo assinado" : "Termo pendente") : "";
   return (
     <LinhaLista
       icone="camisa"
       titulo={nome}
       texto={texto.join(" · ")}
-      rotulo={"Abrir lançamento de " + nome + ": " + m.type + ", " + dataBR(m.date) + ", " + statusTexto + (termo ? ", " + termo : "")}
+      rotulo={
+        "Abrir lançamento de " +
+        nome +
+        ": " +
+        m.type +
+        ", " +
+        dataBR(m.date) +
+        ", " +
+        statusTexto +
+        (termo ? ", " + termo : "")
+      }
       aoClicar={aoAbrir}
       direita={
         <span className="exames-linha-pilulas">
@@ -231,7 +242,12 @@ function JanelaDoLancamento({ m, podeEditar, aoFechar }: { m: Lancamento; podeEd
       </p>
       <div className="exames-acoes" role="group" aria-label={"O que fazer com o lançamento de " + m.collaboratorName}>
         {acoes.map((a) => (
-          <button key={a.rotulo} type="button" className={"btn" + (a.destaque ? "" : " secondary")} onClick={fazer(a.fazer)}>
+          <button
+            key={a.rotulo}
+            type="button"
+            className={"btn" + (a.destaque ? "" : " secondary")}
+            onClick={fazer(a.fazer)}
+          >
             {a.rotulo}
           </button>
         ))}
