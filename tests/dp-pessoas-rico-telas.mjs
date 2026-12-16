@@ -139,20 +139,20 @@ try {
   ok(await ambar(resumoA, 'Itens sem responsável'), 'Admissão: itens sem responsável em âmbar');
   ok(await valor(resumoA, 'Período de teste aguardando decisão') === '1', 'Admissão: 1 período aguardando decisão');
   ok((await linha(resumoA, 'Prontos para ativar').getByRole('button', { name: 'Abrir DES - Cadastro Colaborador' }).count()) === 1 && await valor(resumoA, 'Prontos para ativar') === '1', 'Admissão: atalho para ativar em DES - Cadastro Colaborador');
-  ok((await adm.locator('table').last().locator('[role=progressbar]').count()) === 5, 'Admissão: a lista mostra o progresso em barra');
-  await adm.locator('tbody tr', { hasText: 'Carla Teste' }).getByRole('button', { name: 'Ver checklist de Carla Teste' }).click();
+  ok((await adm.locator('.dp-checklist-pessoas [role=progressbar]').count()) === 5, 'Admissão: a lista mostra o progresso em barra');
+  await adm.getByRole('button', { name: 'Ver checklist de Carla Teste' }).click();
   const andamento = adm.locator('.compras-secao', { hasText: 'Andamento de Carla Teste' });
   await andamento.waitFor();
-  ok((await adm.locator('.compras-secao', { hasText: 'Prontos para ativar' }).count()) === 0, 'Admissão: com a pessoa escolhida, o resumo geral sai da frente da ficha');
+  ok(!(await adm.locator('.compras-secao', { hasText: 'Prontos para ativar' }).isVisible()) && (await adm.getByRole('tab', { name: 'Por pessoa' }).getAttribute('aria-selected')) === 'true', 'Admissão: tocar na pessoa abre a aba Por pessoa e o resumo geral sai da frente');
   ok(/Etapa atual: Período de Teste/.test(await andamento.innerText()), 'Admissão: a etapa atual da Carla');
   ok(/Prazo encerrado/.test(await linha(andamento, 'Período de teste').innerText()), 'Admissão: o prazo do período de teste visível');
   ok((await linha(andamento, 'Decisão do DP').count()) === 1, 'Admissão: o alerta da decisão do DP em destaque');
   const barraA = adm.locator('.dp-progresso-pessoa [role=progressbar]');
   ok(/de 9$/.test(await barraA.getAttribute('aria-valuetext')), 'Admissão: barra do progresso da admissão: ' + (await barraA.getAttribute('aria-valuetext')));
-  const ficha = adm.locator('table').first();
-  const grupos = await ficha.locator('tr.dp-grupo').allInnerTexts();
-  ok(grupos.length === 2 && /^Pendências · \d+ itens$/i.test(grupos[0].trim()) && /^Feitos ou não aplicáveis/i.test(grupos[1].trim()), 'Admissão: pendências primeiro, depois os feitos: ' + JSON.stringify(grupos));
-  ok((await ficha.locator('tbody tr:not(.dp-grupo)').count()) === 9, 'Admissão: os 9 itens continuam na ficha');
+  const ficha = adm.locator('.dp-checklist');
+  const grupos = await ficha.locator('.compras-secao h3').allInnerTexts();
+  ok(grupos.length === 2 && /^Pendências$/i.test(grupos[0].trim()) && /^Feitos ou não aplicáveis/i.test(grupos[1].trim()), 'Admissão: pendências primeiro, depois os feitos: ' + JSON.stringify(grupos));
+  ok((await ficha.locator('.compras-linha').count()) === 9, 'Admissão: os 9 itens continuam na ficha');
   await s.screenshot({ path: PRINTS + '/admissao-1440.png', fullPage: true });
 
   // ---------- DES - Demissão / Desligamento ----------
@@ -164,7 +164,7 @@ try {
   ok(await valor(resumoD, 'Desligamentos em andamento') === '1', 'Demissão: 1 desligamento em andamento');
   ok(await valor(resumoD, 'Exame demissional pendente') === '1' && await ambar(resumoD, 'Exame demissional pendente'), 'Demissão: exame demissional pendente em âmbar');
   ok(await valor(resumoD, 'Uniforme a devolver') === '1' && /Davi Teste/.test(await linha(resumoD, 'Uniforme a devolver').innerText()), 'Demissão: Davi com uniforme a devolver');
-  await dem.locator('tbody tr', { hasText: 'Davi Teste' }).getByRole('button', { name: 'Ver checklist de Davi Teste' }).click();
+  await dem.getByRole('button', { name: 'Ver checklist de Davi Teste' }).click();
   const sit = dem.locator('.compras-secao', { hasText: 'Situação de Davi Teste' });
   await sit.waitFor();
   ok(await valor(sit, 'A devolver') === '2 peças' && /Uniforme: .+ ×2\./.test(await linha(sit, 'A devolver').innerText()), 'Demissão: o que a pessoa tem a devolver, por peça: ' + (await linha(sit, 'A devolver').innerText()).replace(/\n/g, ' '));

@@ -79,13 +79,13 @@ try {
   const tela = s.locator('#admission-view');
   await tela.locator('h3', { hasText: 'Admissões em aberto' }).waitFor();
   await s.waitForFunction(() => !document.querySelector('#admission-view [role=status]').textContent);
-  const abertas = await tela.locator('table').last().locator('tbody tr').allInnerTexts();
+  const abertas = await tela.locator('.dp-checklist-pessoas > .compras-linha').allInnerTexts();
   ok(abertas.length === 2 && abertas.some((t) => /Ana Teste/.test(t) && /4 de 9/.test(t)), 'lista de admissões em aberto, Ana com 4 de 9 feitos: ' + JSON.stringify(abertas));
 
   // Ficha da Ana: situação lida de cada fonte.
-  await tela.locator('tbody tr', { hasText: 'Ana Teste' }).getByRole('button', { name: 'Ver checklist de Ana Teste' }).click();
-  const ficha = tela.locator('table').first();
-  const linhas = await ficha.locator('tbody tr:not(.dp-grupo)').allInnerTexts();
+  await tela.getByRole('button', { name: 'Ver checklist de Ana Teste' }).click();
+  const ficha = tela.locator('.dp-checklist');
+  const linhas = await ficha.locator('.compras-linha').allInnerTexts();
   const linha = (nome) => linhas.find((t) => t.startsWith(nome)) || '';
   ok(linhas.length === 9, '9 itens no checklist');
   ok(/APTO/.test(linha('Exame Admissional APTO')) && /Aprovado/i.test(linha('Período de Teste aprovado')) && /Concluído/.test(linha('Cadastro Completo')), 'exame, período e Completo vêm das etapas do servidor');
@@ -105,7 +105,7 @@ try {
   const cap = pedidos.at(-1);
   ok(cap.metodo === 'PUT' && cap.caminho === '/api/dp/colaboradores/c1/checklist/admissao/capacitacao' && cap.corpo.situacao === 'entregue' && cap.corpo.concluidoEm === HOJE
     && cap.corpo.responsavelId === 'u1' && cap.corpo.versao === null, 'PUT da capacitação: ' + JSON.stringify(cap.corpo));
-  ok(new RegExp('Feito em ' + br(HOJE)).test(await ficha.locator('tbody tr', { hasText: 'Capacitação inicial' }).innerText()), 'a linha mostra a capacitação feita');
+  ok(new RegExp('Feito em ' + br(HOJE)).test(await ficha.locator('.compras-linha', { hasText: 'Capacitação inicial' }).innerText()), 'a linha mostra a capacitação feita');
 
   // Uniforme não aplicável exige o motivo.
   await ficha.getByRole('button', { name: 'Editar Uniforme do cargo entregue' }).click();
@@ -119,7 +119,7 @@ try {
   await uni.getByRole('button', { name: 'Salvar', exact: true }).first().click();
   await tela.getByText('Uniforme do cargo entregue de Ana Teste salvo.').waitFor();
   ok(pedidos.at(-1).corpo.situacao === 'nao_aplicavel' && pedidos.at(-1).corpo.observacao === 'Prestador sem uniforme' && pedidos.at(-1).corpo.prazo === HOJE, 'PUT do uniforme não aplicável com motivo e prazo');
-  ok(/Não aplicável/.test(await ficha.locator('tbody tr', { hasText: 'Uniforme do cargo entregue' }).innerText()), 'a linha do uniforme fica não aplicável');
+  ok(/Não aplicável/.test(await ficha.locator('.compras-linha', { hasText: 'Uniforme do cargo entregue' }).innerText()), 'a linha do uniforme fica não aplicável');
 
   // Item da etapa: só responsável, prazo e observação (sem campo de situação).
   await ficha.getByRole('button', { name: 'Editar Colaborador ativado' }).click();
@@ -129,7 +129,7 @@ try {
   await at.getByRole('button', { name: 'Salvar', exact: true }).first().click();
   await tela.getByText('Colaborador ativado de Ana Teste salvo.').waitFor();
   ok(pedidos.at(-1).corpo.situacao === null && pedidos.at(-1).corpo.responsavelId === 'u2', 'item de etapa grava só o responsável');
-  ok(/Edu Gerente/.test(await ficha.locator('tbody tr', { hasText: 'Colaborador ativado' }).innerText()), 'o responsável aparece na linha');
+  ok(/Edu Gerente/.test(await ficha.locator('.compras-linha', { hasText: 'Colaborador ativado' }).innerText()), 'o responsável aparece na linha');
 
   // Outro aparelho mudou o item: avisa e não grava.
   itens.find((i) => i.item === 'capacitacao').versao += 1;
