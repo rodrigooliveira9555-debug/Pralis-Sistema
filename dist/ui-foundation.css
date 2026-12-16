@@ -673,7 +673,6 @@ body :is(.location-tree.unidades-arvore .location-row,.uniforms-options .uniform
 .schedules-month td.schedules-off{background:color-mix(in srgb,var(--menu-accent,#7c3aed) 8%,transparent)}
 .schedules-month .schedules-holiday{color:var(--menu-accent,#7c3aed);font-weight:600}
 .schedules-day{min-height:32px;min-width:32px;padding:2px 6px;border:0;background:none;color:inherit;font:600 13px/18px var(--ui-font);text-decoration:underline;cursor:pointer}
-.overtime-memory{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font:400 var(--ui-note,13px)/20px var(--ui-font)}
 
 /* Avaliações: cartões das modalidades e critérios com Conforme / Não conforme / N/A */
 .avaliacoes-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;min-width:0}
