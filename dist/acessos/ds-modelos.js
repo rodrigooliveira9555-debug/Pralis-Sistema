@@ -192,37 +192,17 @@
         const dataLanc = P.data('Data do lançamento *', hoje());
         const qDatas = P.quadro('Datas e horários', dataLanc.no, P.data('Vencimento').no, linhaHora, aceite.no);
 
-        // Transferências (Rodrigo, 15/12/2026, no desenho da Nova Transferência): origem, destino (ou vários destinos com a chave Múltiplos), o lacre e
-        // "Adicionar lacre" para os lacres seguintes (cada um com a lixeira); depois a forma de pagamento e, no fim, a UF.
+        // Transferências (Rodrigo, 16/12/2026): origem, destino (ou vários destinos com a chave Múltiplos) e o lacre; o bloco termina aí.
+        // Depois, o bloco "Transferências de retorno" (a mesma peça da Nova Transferência).
         const origem = U.escolhaNaLinha({ rotulo: 'CNT Origem (-) *', itens: () => contas, textoVazio: 'Selecione', vazio: 'Nenhuma conta.', rotuloBusca: 'Buscar conta' });
         const destino = U.escolhaNaLinha({ rotulo: 'CNT Destino (+) *', itens: () => contas, textoVazio: 'Selecione', vazio: 'Nenhuma conta.', rotuloBusca: 'Buscar conta' });
         const destinos = U.escolhaNaLinha({ rotulo: 'CNT Destinos (+) *', itens: () => contas, valor: [], textoVazio: 'Escolher', vazio: 'Nenhuma conta.', rotuloBusca: 'Buscar conta', varios: true });
         let multiplo = false;
         const linhaMultiplo = P.chave('Múltiplos CNT Destinos (+)', false, ['Sim', 'Não'], (v) => { multiplo = v; pintarTransf(); });
         const lacre = P.lacre('Lacre', { com: false, numero: '' }, (v) => { lacre.pintar(); if (v) lacre.campo.focus(); });
-        // Lacres seguintes no desenho dos retornos da Transferência: "Lacres novos" (como nasce cada um) e a linha "Lacres" com o Adicionar na ponta.
-        const extras = []; let lacresNovos = true; let lacresAbertos = true;
-        const linhaNovos = P.chave('Lacres novos', true, ['C/lacre', 'S/lacre'], (v) => { lacresNovos = v; }, 'Como nasce cada lacre que for adicionado; depois dá para mudar em cada um.');
-        const linhaBotao = P.linhaAdicionar('Lacres', 'Adicionar', () => { extras.push({ com: lacresNovos, numero: '' }); lacresAbertos = true; pintarTransf(lacresNovos ? extras.length - 1 : undefined); }, () => { lacresAbertos = !lacresAbertos; pintarTransf(); });
-        linhaBotao.botao.setAttribute('aria-label', 'Adicionar lacre');
-        const ufT = seletor(C().UFS || [['MG', 'MG - Minas Gerais'], ['SP', 'SP - São Paulo']], '', 'Selecione');
-        const forma = seletor([['dinheiro', 'Dinheiro'], ['pix', 'Pix'], ['cartao', 'Cartão'], ['boleto', 'Boleto']], '', 'Selecione');
-        const linhaForma = P.campo('Forma de pagamento', forma); const linhaUf = P.campo('UF', ufT);
         const qEscolhas = P.quadro('Transferências');
-        function pintarTransf(focar) {
-          linhaBotao.contar(extras.length, lacresAbertos, 'lacre', 'lacres');
-          const linhasLacre = !lacresAbertos ? [] : extras.map((g, k) => {
-            const nome = 'Lacre ' + (k + 2);
-            const l = P.lacre(nome, g, (v) => { l.pintar(); if (v) l.campo.focus(); }); l.classList.add('lancamento-retorno');
-            const lixo = el('button', 'shortcut-circle compras-redondo perigo lancamento-retorno-excluir'); lixo.type = 'button'; lixo.title = 'Excluir ' + nome.toLowerCase(); lixo.setAttribute('aria-label', 'Excluir ' + nome.toLowerCase()); lixo.innerHTML = U.svg(X.pecas.ICONE.lixeira);
-            lixo.onclick = () => { extras.splice(k, 1); pintarTransf(); };
-            l.querySelector('.account-status-row').after(lixo);
-            if (focar === k && g.com) queueMicrotask(() => l.campo.focus());
-            return l;
-          });
-          P.repor(qEscolhas, origem, multiplo ? destinos : destino, linhaMultiplo, lacre, linhaNovos, linhaBotao, ...linhasLacre, linhaForma, linhaUf);
-          U.iconarLinhas(qEscolhas); repintar();
-        }
+        function pintarTransf() { P.repor(qEscolhas, origem, multiplo ? destinos : destino, linhaMultiplo, lacre); U.iconarLinhas(qEscolhas); repintar(); }
+        const qRetornos = P.retornos('Transferências de retorno', [], () => repintar());
         pintarTransf();
 
         // Opções (Rodrigo, 15/12/2026): cartões Produto / Serviço (o desenho da Categoria do fornecedor: ícone do menu e a cor da origem, MER verde e DES vermelho)
@@ -241,7 +221,7 @@
         const qValores = P.quadro('Valores', P.campo('Valor dos juros (R$)', dinheiro), P.campo('Percentual', pct), P.campo('Quantidade', qtd), P.campo('Nº do documento', doc), P.leitura('Total com juros', 'R$ 0,00'));
 
         const corpo = el('div', 'compras-etapa');
-        corpo.append(anexos.no, documentos(P, repintar, () => dataLanc.valor(), (fn) => dataLanc.input.addEventListener('change', fn)), qDatas, qEscolhas, qOpcoes, qValores, repeticao(P, repintar), observacao(P, form));
+        corpo.append(anexos.no, documentos(P, repintar, () => dataLanc.valor(), (fn) => dataLanc.input.addEventListener('change', fn)), qDatas, qEscolhas, qRetornos, qOpcoes, qValores, repeticao(P, repintar), observacao(P, form));
         form.append(calc.no, corpo);
         return {};
       },

@@ -288,6 +288,40 @@
     leitura: (rotulo, texto) => { const v = el('span', 'lancamento-linha-valor', texto); const l = padrao.linha(rotulo, v); l.valor = v; return l; },
     // Data e hora: um toque em qualquer ponto da linha abre a folha (Rodrigo, 15/12/2026), não só o campo.
     data: (rotulo, valor = '') => { const d = U.campoData({ rotulo, valor }); d.no = padrao.linha(rotulo, d.caixa, d.painel); d.no.classList.add('compras-aniv'); abreAoTocarNaLinha(d.no, d.input, d.painel); return d; },
+    /* Transferências de retorno (Rodrigo, 16/12/2026), a mesma na Transferência e no modelo: a linha "Retornos" com o Adicionar na ponta; cada toque cria
+       "Retorno 1", "Retorno 2"…, cada um com a chave C/lacre · S/lacre (com lacre, o número na própria linha) e a lixeira. O próximo nasce IGUAL ao
+       anterior (com ou sem lacre; o primeiro, sem). Se o anterior está com lacre e sem o número, não adiciona: avisa e leva o cursor ao número.
+       Havendo retornos, o nome vira a contagem e abre e recolhe a lista; tocar fora do bloco recolhe. lista: [{ com, numero }] (a tela lê dali). */
+    retornos(titulo, lista, repintar) {
+      const quadro = padrao.quadro(titulo); let abertos = false;
+      const adicionar = () => {
+        const ult = lista[lista.length - 1];
+        if (ult && ult.com && !String(ult.numero || '').trim()) { abertos = true; desenhar(lista.length - 1); U.avisar('Insira o lacre do Retorno ' + lista.length + ' antes de adicionar o próximo.'); return; }
+        lista.push({ com: ult ? ult.com : false, numero: '' }); abertos = true; desenhar(lista[lista.length - 1].com ? lista.length - 1 : undefined);
+      };
+      const linha = padrao.linhaAdicionar('Retornos', 'Adicionar', adicionar, () => { abertos = !abertos; desenhar(); });
+      linha.botao.setAttribute('aria-label', 'Adicionar retorno');
+      quadro.append(linha);
+      document.addEventListener('click', (e) => { if (!abertos || !quadro.isConnected || quadro.contains(e.target) || !e.target.isConnected) return; abertos = false; desenhar(); });
+      function desenhar(focar, semRepintar) {
+        const n = lista.length; if (!n) abertos = false;
+        linha.contar(n, abertos, 'retorno', 'retornos');
+        quadro.querySelectorAll('.lancamento-retorno').forEach((x) => x.remove());
+        let foco = null;
+        if (abertos) lista.forEach((r, k) => {
+          const rotulo = 'Retorno ' + (k + 1);
+          const l = padrao.lacre(rotulo, r, (v) => { l.pintar(); if (v) l.campo.focus(); }); l.classList.add('lancamento-retorno');
+          if (r.com && focar === k) foco = l.campo;
+          const lixo = el('button', 'shortcut-circle compras-redondo perigo lancamento-retorno-excluir'); lixo.type = 'button'; lixo.title = 'Excluir ' + rotulo.toLowerCase(); lixo.setAttribute('aria-label', 'Excluir ' + rotulo.toLowerCase()); lixo.innerHTML = U.svg(ICONE.lixeira);
+          lixo.onclick = () => { lista.splice(k, 1); desenhar(); };
+          l.querySelector('.account-status-row').after(lixo);
+          quadro.append(l);
+        });
+        U.iconarLinhas(quadro); if (repintar && !semRepintar) repintar();
+        if (foco) foco.focus();
+      }
+      quadro.desenhar = desenhar; desenhar(undefined, true); return quadro; // a 1ª pintura não chama a repintura (a tela ainda está montando)
+    },
     /* Linha de lacre (Rodrigo, 14/12/2026), a mesma na transferência, em cada retorno e nos modelos: a chave C/lacre · S/lacre e, com lacre, o número na
        PRÓPRIA linha (sem linha nova). Vazio, mostra o exemplo na ponta; com o cursor ou preenchido, o nome encolhe para cima ("… Nº") e o número fica embaixo.
        guarda: { com, numero } (a tela lê dali). */
@@ -636,7 +670,7 @@
   }
 
   function formulario(contas) {
-    const estado = { multiplo: false, lacre: { com: false, numero: '' }, retornos: [], padraoLacre: false };
+    const estado = { multiplo: false, lacre: { com: false, numero: '' }, retornos: [] };
     U.dialogo({
       titulo: 'Nova Transferência', subtitulo: CAMINHO, largo: true, padrao: true, classe: 'compras-form-padrao lancamento-tela', cor: cor(), corTexto: COR_TEXTO, rotuloSalvar: 'Salvar',
       montar: (form, dlg) => {
@@ -664,32 +698,8 @@
         const lacreNormal = linhaDeLacre('Lacre', estado.lacre, (v) => { lacreNormal.pintar(); if (v) lacreNumero.focus(); });
         const lacreNumero = lacreNormal.campo;
 
-        /* Transferência de retorno (Rodrigo, 14/12/2026): UM bloco só. Em cima, a chave "Retornos novos" (como nasce o próximo); embaixo, dois
-           a linha "Retornos" com o Adicionar na ponta (padrao.linhaAdicionar); havendo retornos, o nome vira "3 retornos" e abre e recolhe a lista. Cada retorno é UMA linha do
-           bloco: nome, número do lacre (quando tem), a chave C/lacre · S/lacre e a lixeira. Tocar fora do bloco recolhe a lista. Sem limite. */
-        const quadroRetornos = padrao.quadro('Transferência de retorno', padrao.chave('Retornos novos', false, ['C/lacre', 'S/lacre'], (v) => { estado.padraoLacre = v; }, 'Como nasce cada retorno que for adicionado; depois dá para mudar em cada um.'));
-        let retornosAbertos = false;
-        const linhaRetornos = padrao.linhaAdicionar('Retornos', 'Adicionar', () => { estado.retornos.push({ com: estado.padraoLacre, numero: '' }); retornosAbertos = true; desenharRetornos(estado.padraoLacre ? estado.retornos.length - 1 : undefined); }, () => { retornosAbertos = !retornosAbertos; desenharRetornos(); });
-        linhaRetornos.botao.setAttribute('aria-label', 'Adicionar retorno');
-        quadroRetornos.append(linhaRetornos);
-        document.addEventListener('click', (e) => { if (!retornosAbertos || !quadroRetornos.isConnected || quadroRetornos.contains(e.target) || !e.target.isConnected) return; retornosAbertos = false; desenharRetornos(); });
-        function desenharRetornos(focar) {
-          const n = estado.retornos.length; if (!n) retornosAbertos = false;
-          linhaRetornos.contar(n, retornosAbertos, 'retorno', 'retornos');
-          quadroRetornos.querySelectorAll('.lancamento-retorno').forEach((x) => x.remove());
-          let foco = null;
-          if (retornosAbertos) estado.retornos.forEach((r, k) => {
-            const rotulo = 'Retorno ' + (k + 1);
-            const l = linhaDeLacre(rotulo, r, (v) => { l.pintar(); if (v) l.campo.focus(); }); l.classList.add('lancamento-retorno');
-            const caixaDaChave = l.querySelector('.account-status-row'); if (r.com && focar === k) foco = l.campo;
-            const lixo = el('button', 'shortcut-circle compras-redondo perigo lancamento-retorno-excluir'); lixo.type = 'button'; lixo.title = 'Excluir ' + rotulo.toLowerCase(); lixo.setAttribute('aria-label', 'Excluir ' + rotulo.toLowerCase()); lixo.innerHTML = U.svg(ICONE.lixeira);
-            lixo.onclick = () => { estado.retornos.splice(k, 1); desenharRetornos(); };
-            caixaDaChave.after(lixo);
-            quadroRetornos.append(l);
-          });
-          U.iconarLinhas(quadroRetornos); repintar();
-          if (foco) foco.focus();
-        }
+        /* Transferências de retorno: a peça padrao.retornos (o próximo nasce igual ao anterior; com lacre, só adiciona depois do número). */
+        const quadroRetornos = padrao.retornos('Transferências de retorno', estado.retornos, () => repintar());
 
         /* Opções: Múltiplo destino e Tempo de aceite */
         const linhaMultiplo = padrao.chave('Múltiplos CNT Destinos (+)', false, ['Sim', 'Não'], (v) => { estado.multiplo = v; mostrar(); });
@@ -715,7 +725,7 @@
         const avisoObra = U.nota('Tela em construção: a transferência ainda não é gravada. O Salvar confere o preenchimento.');
         setTimeout(() => { const ac = [...dlg.querySelectorAll('.compras-dialog-acoes')].pop(); if (ac) ac.after(avisoObra); else corpo.append(avisoObra); }, 0);
         form.append(calc.no, corpo);
-        mostrar(); desenharRetornos();
+        mostrar(); quadroRetornos.desenhar();
 
         U.botaoSalvarECriar(dlg, form); // por ora só confere, como o Salvar
         return { dataTransf, origem, destino, variasContas, calc, estado, obs, lacreNumero, aceite, anexos };
