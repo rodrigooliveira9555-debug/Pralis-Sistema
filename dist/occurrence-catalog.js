@@ -1,6 +1,6 @@
 /* DES - Tipos de Ocorrência — cadastro único: tipo de ocorrência + grupo (A–E) + categoria + subcategoria + nível + tipo de documento +
    status, com a revisão do DP e a jurídica e a orientação dentro do próprio cadastro. O cadastro alimenta o Lançamento de Ocorrências
-   (tipo → categorias → subcategorias → documento). Os tipos continuam fixos em occurrences.js porque definem os campos do formulário.
+   (tipo → categorias → subcategorias → documento). Os tipos continuam fixos na tela de Ocorrências (servidor/telas-site/src/telas/ocorrencias/regras.ts) porque definem os campos do formulário.
    Categorias e subcategorias são listas do DP (CicluzMatrix guarda só os nomes). O documento é escolhido entre os modelos que já existem
    em Documentações: nada é duplicado. Nada aqui aplica penalidade: a escada por reincidência (painel recolhível) só sugere.
    Desde o bloco 08c (08/12/2026) o cadastro e a escada moram no servidor (dist/dp/ocorrencias-catalogo-api.js); o que estava no aparelho

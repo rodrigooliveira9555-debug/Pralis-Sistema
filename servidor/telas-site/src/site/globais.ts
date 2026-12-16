@@ -489,16 +489,16 @@ type Janela = Window & {
   /** Cadastro Simples de uma pessoa (dist/people.js): onde se troca o posto. */
   CicluzSimpleForm?: { edit(id: string): void };
   showPontoEletronico?: () => void;
-  /** DES - Ocorrências e DES - Tipos de Ocorrência (dist/occurrences.js e dist/occurrence-catalog.js): os painéis só leem. */
-  showOccurrences?: () => void;
+  /** DES - Ocorrências (src/telas/ocorrencias) e DES - Tipos de Ocorrência (dist/occurrence-catalog.js). */
+  showOccurrences?: (o?: { collaboratorId?: string }) => void;
   showOccurrenceCatalog?: () => void;
   CicluzOccurrenceCatalog?: {
     estado(): EstadoCatalogo | null;
     /** Abre o painel "Escada por reincidência" da tela de Tipos (painel de Tipos, 10/12/2026). */
     abrirEscada?(): void;
   };
-  /** Painéis em React dentro das telas em JavaScript de Ocorrências e de Tipos (src/telas/ocorrencias-painel). */
-  CicluzPaineisDp?: { ocorrencias(caixa: HTMLElement): void; tipos(caixa: HTMLElement): void };
+  /** Painel em React dentro da tela em JavaScript de Tipos de Ocorrência (src/telas/ocorrencias-painel). */
+  CicluzPaineisDp?: { tipos(caixa: HTMLElement): void };
   /** Cadastro de produtos de Compras (dist/compras/dados.js): só a unidade do estoque. */
   CicluzComprasDados?: {
     produto(id: string): { unidade?: string } | null | undefined;

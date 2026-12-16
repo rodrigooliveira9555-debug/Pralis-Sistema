@@ -66,7 +66,7 @@ export function GuiaEmEtapas(p: PropsDaGuia) {
   const atual = useRef(p);
   atual.current = p;
 
-  // O anel e o nome dentro do campo, uma vez: o anel repinta sozinho a cada tecla (vigiar) e libera a etapa cujas anteriores estão certas.
+  // O anel, uma vez: o anel repinta sozinho a cada tecla (vigiar) e libera a etapa cujas anteriores estão certas.
   useLayoutEffect(() => {
     const S = doSite().CicluzStepper;
     if (S) {
@@ -81,7 +81,6 @@ export function GuiaEmEtapas(p: PropsDaGuia) {
       });
       caixaDoAnel.current!.replaceChildren(anel.current.el);
     }
-    pintarRotulos.current = doSite().CicluzComprasUI?.rotuloNoCampo?.(atual.current.form) || null;
   }, []);
   // A cada troca de etapa ou valor escrito pelo controle: o anel na etapa de agora e o nome dentro do campo.
   useLayoutEffect(() => {
@@ -89,6 +88,8 @@ export function GuiaEmEtapas(p: PropsDaGuia) {
       atual.current.etapas.map((label) => ({ label })),
       p.passo,
     );
+    // dist/compras/ui.js carrega depois deste pacote: o nome dentro do campo liga na primeira pintura em que ele já existe.
+    if (!pintarRotulos.current) pintarRotulos.current = doSite().CicluzComprasUI?.rotuloNoCampo?.(atual.current.form) || null;
     pintarRotulos.current?.();
   }, [p.passo, p.pintura]);
 

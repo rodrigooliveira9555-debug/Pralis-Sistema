@@ -772,7 +772,7 @@ button.stepper-node:focus-visible{outline:2px solid var(--stepper-accent);outlin
 .matrix-panel{display:grid;gap:6px;padding:10px 12px;border:1px solid var(--layout-line,#d4d4d8);border-radius:10px;background:color-mix(in srgb,var(--menu-accent,#7c3aed) 5%,transparent);min-width:0}
 .matrix-panel b{font:600 13px/18px var(--ui-font)}.matrix-panel .profiles-info{margin:0}
 .form-fields input.is-pending{border-color:#ef4444;color:#b91c1c}
-.occurrences-summary{display:grid;gap:6px;min-width:0}.occurrences-summary h4{margin:0}
+
 
 /* Botão redondo reutilizável (compartilhamento): círculo na cor de destaque, ícone branco, dica no hover, foco e toque longo */
 .share-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:4px}
