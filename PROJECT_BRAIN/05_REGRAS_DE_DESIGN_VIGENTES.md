@@ -68,8 +68,7 @@
 - **Uma única faixa** na cor do menu, contínua nas duas colunas, fica parada no meio; os números rolam por baixo e nenhuma célula troca de cor ao rolar
   (sem piscar). Rolar só o minuto com o campo vazio escolhe a hora 00 (e o inverso). Detalhe e histórico no `DESIGN_SYSTEM.md` (seção "Campo de hora")
   e no Manual de Design (Campos de Preenchimento).
-- **Ainda não vale nos outros campos de hora** (seguem com o seletor nativo do navegador): Horário / Escala e vínculo (`schedules.js`), Hora Extra
-  (`overtime.js`), Ponto (horário informado no ajuste, `servidor/telas-site/src/telas/ponto/JanelaAjuste.tsx`), Agenda, Compras (conferência, pedido, produto, prazo da cotação), Produção (pedidos) e Caixa (início das vendas).
+- **Ainda não vale nos outros campos de hora** (seguem com o seletor nativo do navegador): Horário / Escala e vínculo (`schedules.js`), Ponto (horário informado no ajuste, `servidor/telas-site/src/telas/ponto/JanelaAjuste.tsx`), Agenda, Compras (conferência, pedido, produto, prazo da cotação), Produção (pedidos) e Caixa (início das vendas).
   A troca não muda o dado; está à espera da decisão do Washington.
 
 ## Layout
