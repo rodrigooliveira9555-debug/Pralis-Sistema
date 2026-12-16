@@ -1952,6 +1952,13 @@ button.conplus-apontamento:hover {
   gap: 6px;
 }
 
+/* Item da grade do .bloco: sem min-width 0 ele cresce até a largura da tabela (680px) e empurra a página para o lado no celular; assim a
+   tabela rola dentro dela (achado no teste no ar, 16/12/2026). */
+.resumo-ficha-etapas {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .resumo-ficha-etapas > summary {
   cursor: pointer;
   font-weight: 600;
