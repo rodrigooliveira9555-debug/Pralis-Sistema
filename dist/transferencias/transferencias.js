@@ -295,7 +295,8 @@
     retornos(titulo, lista, repintar) {
       // Nome de cada retorno (Rodrigo, 16/12/2026): o último da lista é SEMPRE "Retorno último (-)" (um só também é o último); havendo dois ou mais, o
       // primeiro é "Retorno primeiro (-)" e os do meio levam o número da posição ("Retorno 2 (-)"…).
-      const nomeDoRetorno = (k, n) => 'Retorno ' + (k === n - 1 ? 'último' : k === 0 ? 'primeiro' : String(k + 1)) + ' (-)';
+      // (Rodrigo, 16/12/2026, revisto) sempre o número da posição; o primeiro leva também "primeiro" e o último "último" (um só é o último).
+      const nomeDoRetorno = (k, n) => 'Retorno ' + (k + 1) + (k === n - 1 ? ' último' : k === 0 ? ' primeiro' : '') + ' (-)';
       const quadro = padrao.quadro(titulo); let abertos = false;
       const adicionar = () => {
         const ult = lista[lista.length - 1];
@@ -309,6 +310,7 @@
       function desenhar(focar, semRepintar) {
         const n = lista.length; if (!n) abertos = false;
         linha.contar(n, abertos, 'Retorno (-)', 'Retornos (-)');
+        if (n) linha.querySelector('.compras-rotulo').textContent = (n === 1 ? 'Retorno ' : 'Retornos ') + n + ' (-)'; // em cima, o mesmo padrão: o nome e depois o número
         quadro.querySelectorAll('.lancamento-retorno').forEach((x) => x.remove());
         let foco = null;
         if (abertos) lista.forEach((r, k) => {
