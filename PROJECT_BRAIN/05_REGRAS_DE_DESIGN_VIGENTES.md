@@ -28,6 +28,8 @@
   com as ações (Editar, Cancelar, Visualizar documento, Lançar medida pela falta de aviso, Ouvir áudio); lançamento em 5 etapas (Quem e o
   quê · Categoria e dias · Motivo e documentos · Situação e aviso · Revisar e salvar). Categoria, histórico da pessoa, aviso da falta,
   atestado e WhatsApp também em React (PR seguinte, mesmo dia); o histórico virou linhas, sem tabela.
+- **Admissão e Desligamento no molde (16/12/2026):** duas abas (Em aberto · Por pessoa); pessoas, itens do checklist e devoluções em
+  linhas; tocar no item abre a janela dele com "Abrir a tela de …". Sem tabela e sem botões de ícone por linha.
 
 ## Cor por origem
 - VND (vendas, tipos, bandeiras, operadoras) = amarelo `#eab308`

@@ -5,17 +5,26 @@ import type { PecasDoSite, Pessoa } from "../../site/globais.ts";
 import type { Vista } from "../../site/vista.ts";
 import { dobrar } from "../../site/formato.ts";
 import { lerChecklist } from "../../api/dp.ts";
+import { Abas, PainelDaAba } from "../../componentes/Abas.tsx";
 import { CampoBusca } from "../../componentes/Campos.tsx";
 import { Barra } from "../pessoas/Pecas.tsx";
 import { feitos } from "../pessoas/regras.ts";
-import { Ficha, ListaEmAberto } from "./Tabelas.tsx";
+import { Ficha, ListaEmAberto } from "./Listas.tsx";
 import { JanelaItem } from "./JanelaItem.tsx";
 import { chave, fraseDoResumo, indexar, resumo as resumir, type ItemTela, type Manuais } from "./regras.ts";
 import type { Abertura, ConfigChecklist, Controle, Extra } from "./tipos.ts";
 
 // Tela de checklist do DP (Admissão e Desligamento): a ficha da pessoa, a lista "em aberto" e a janela do item. Lê e grava em
 // /api/dp/checklist (a situação que tem fonte nunca é copiada: vem das pessoas do site, CicluzPeople). As pessoas moram fora do
-// React (dist/people.js); por isso a tela repinta (repintar) quando o site avisa que elas mudaram.
+// React (dist/people.js); por isso a tela repinta (repintar) quando o site avisa que elas mudaram. Desde 16/12/2026 (molde dos Exames
+// e das Ocorrências), em duas abas, uma coisa por vez: "Em aberto" (o resumo e as pessoas, uma linha cada) e "Por pessoa" (a escolha,
+// o andamento e os itens da pessoa, uma linha cada).
+
+type Aba = "abertas" | "pessoa";
+const ABAS: readonly (readonly [Aba, string])[] = [
+  ["abertas", "Em aberto"],
+  ["pessoa", "Por pessoa"],
+];
 
 export function ChecklistTela({
   cfg,
@@ -38,6 +47,7 @@ export function ChecklistTela({
   const [busca, setBusca] = useState("");
   const [selecionado, setSelecionado] = useState("");
   const [janela, setJanela] = useState<ReactNode>(null);
+  const [aba, setAba] = useState<Aba>("abertas");
   const buscaRef = useRef<HTMLInputElement>(null);
   const fichaRef = useRef<HTMLDivElement>(null);
   const lendo = useRef<Promise<string> | null>(null);
@@ -94,6 +104,7 @@ export function ChecklistTela({
         setAviso("");
         setBusca("");
         setSelecionado(o.personId || "");
+        setAba(o.personId ? "pessoa" : "abertas");
         P.load();
         pintar();
       });
@@ -140,6 +151,7 @@ export function ChecklistTela({
         pessoa={p}
         def={def}
         manual={manuais.get(chave(p.id, def.id)) ?? null}
+        {...(def.abrir ? { abrir: () => def.abrir!(p) } : {})}
         responsaveis={responsaveis}
         processo={cfg.processo}
         aoGravar={(d, mensagem) => {
@@ -158,6 +170,7 @@ export function ChecklistTela({
     flushSync(() => {
       setBusca("");
       setSelecionado(p.id);
+      setAba("pessoa");
     });
     fichaRef.current?.scrollIntoView({ block: "nearest" });
   };
@@ -165,64 +178,84 @@ export function ChecklistTela({
   return (
     <>
       <div className="form-note">{cfg.nota}</div>
-      <p className="profiles-error" role="alert">
+      <p className="profiles-error" role="alert" hidden={!aviso}>
         {aviso}
       </p>
       <p className="profiles-note" role="status">
         {status}
       </p>
-      {Resumo && !pessoa ? <Resumo pessoas={pessoas} abertas={abertas} ctl={ctl} /> : null}
-      <div className="form-fields uniforms-selector">
-        <CampoBusca
-          nome="Colaborador"
-          dicaBusca="Buscar colaborador"
-          classe="uniforms-wide"
-          buscaRef={buscaRef}
-          aoBuscar={setBusca}
-          valor={pessoa ? selecionado : ""}
-          aoEscolher={setSelecionado}
-        >
-          <option value="">Selecione a pessoa</option>
-          {opcoes.map((p) => (
-            <option key={p.id} value={p.id}>
-              {cfg.rotulo(P, p)}
-            </option>
-          ))}
-        </CampoBusca>
-      </div>
-      <div className="people-track" hidden={!pessoa || !Topo}>
-        {pessoa && Topo ? <Topo key={pessoa.id} pessoa={pessoa} ctl={ctl} /> : null}
-      </div>
-      <div className="dp-progresso-pessoa" hidden={!r}>
-        {r && pessoa ? (
-          <Barra feitos={feitos(r)} total={r.linhas.length} rotulo={cfg.rotuloProgresso + " de " + pessoa.name} />
-        ) : null}
-        <p className="people-next" aria-live="polite">
-          {r ? fraseDoResumo(r, cfg.textoCompleto) : ""}
-        </p>
-      </div>
-      <div ref={fichaRef} className="uniforms-table-wrap" hidden={!pessoa}>
-        {pessoa && r ? (
-          <Ficha
-            pessoa={pessoa}
-            resumo={r}
-            nomeDe={nomeDe}
-            podeEditar={cfg.podeEditar(pessoa)}
-            editar={(def) => editar(pessoa, def)}
+      <Abas
+        prefixo={cfg.viewId}
+        rotulo={cfg.tituloCurto}
+        abas={ABAS}
+        atual={aba}
+        aoTrocar={setAba}
+        classe="exames-abas"
+      />
+      <PainelDaAba prefixo={cfg.viewId} chave="abertas" atual={aba}>
+        <div className="dp-painel">
+          {Resumo ? <Resumo pessoas={pessoas} abertas={abertas} ctl={ctl} /> : null}
+          <ListaEmAberto
+            titulo={cfg.tituloLista}
+            abertas={abertas}
+            total={cfg.itens.length}
+            vazio={cfg.vazio}
+            rotuloCompleto={cfg.rotuloCompleto}
+            rotuloProgresso={cfg.rotuloProgresso}
+            ver={ver}
           />
-        ) : null}
-      </div>
-      <h3 className="uniforms-heading">{cfg.tituloLista}</h3>
-      <div className="uniforms-table-wrap">
-        <ListaEmAberto
-          abertas={abertas}
-          total={cfg.itens.length}
-          vazio={cfg.vazio}
-          rotuloCompleto={cfg.rotuloCompleto}
-          rotuloProgresso={cfg.rotuloProgresso}
-          ver={ver}
-        />
-      </div>
+        </div>
+      </PainelDaAba>
+      <PainelDaAba prefixo={cfg.viewId} chave="pessoa" atual={aba}>
+        <div className="dp-painel" ref={fichaRef}>
+          <div className="form-fields uniforms-selector">
+            <CampoBusca
+              nome="Colaborador"
+              dicaBusca="Buscar colaborador"
+              classe="uniforms-wide"
+              buscaRef={buscaRef}
+              aoBuscar={setBusca}
+              valor={pessoa ? selecionado : ""}
+              aoEscolher={setSelecionado}
+            >
+              <option value="">Selecione a pessoa</option>
+              {opcoes.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {cfg.rotulo(P, p)}
+                </option>
+              ))}
+            </CampoBusca>
+          </div>
+          {!pessoa ? (
+            <p className="profiles-empty">
+              Escolha a pessoa para ver o andamento e os itens do checklist. Tocar no item abre o responsável, o prazo e
+              a observação.
+            </p>
+          ) : null}
+          {pessoa && Topo ? (
+            <div className="people-track">
+              <Topo key={pessoa.id} pessoa={pessoa} ctl={ctl} />
+            </div>
+          ) : null}
+          {r && pessoa ? (
+            <div className="dp-progresso-pessoa">
+              <Barra feitos={feitos(r)} total={r.linhas.length} rotulo={cfg.rotuloProgresso + " de " + pessoa.name} />
+              <p className="people-next" aria-live="polite">
+                {fraseDoResumo(r, cfg.textoCompleto)}
+              </p>
+            </div>
+          ) : null}
+          {pessoa && r ? (
+            <Ficha
+              pessoa={pessoa}
+              resumo={r}
+              nomeDe={nomeDe}
+              podeEditar={cfg.podeEditar(pessoa)}
+              editar={(def) => editar(pessoa, def)}
+            />
+          ) : null}
+        </div>
+      </PainelDaAba>
       {janela}
     </>
   );
