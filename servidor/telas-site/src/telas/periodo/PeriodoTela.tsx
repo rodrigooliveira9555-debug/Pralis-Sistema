@@ -152,7 +152,7 @@ function LinhaDoPeriodo({ ctl, p }: { ctl: ControlePeriodo; p: Pessoa }) {
       direita={
         <span className="exames-linha-pilulas">
           <span className={"pill " + R.PILL[t.status]}>{t.status}</span>
-          {aberto && i ? <span className={"pill " + (R.PILL_DO_PRAZO[i.kind] || "")}>{i.text}</span> : null}
+          {aberto && i && !i.text.startsWith(t.status) ? <span className={"pill " + (R.PILL_DO_PRAZO[i.kind] || "")}>{i.text}</span> : null}
         </span>
       }
     />

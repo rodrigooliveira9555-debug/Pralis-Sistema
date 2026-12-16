@@ -158,27 +158,35 @@ try {
   await dlg.getByRole('button', { name: 'Cancelar' }).click();
   await s.evaluate(() => window.CicluzPeople.sincronizar());
 
-  // Período de Teste: a tela de sempre, gravando no servidor; a decisão é do DP.
+  // Período de Teste (por etapas): o candidato já vem escolhido e o lançamento abre nas datas; grava no servidor; a decisão é do DP,
+  // na janela do período (tocar na linha da lista).
   await (await abrirExame('Ana Teste')).getByRole('button', { name: 'Dar Continuidade — Período de Teste' }).click();
   const trial = s.locator('#trial-view');
   const tj = s.locator('#trial-view dialog[open]');
   await tj.waitFor();
   await tj.getByLabel('Data de início do teste').fill(br(HOJE));
   await tj.getByLabel('Data final do teste').fill(br(diaMais(14)));
+  await tj.getByRole('button', { name: 'Avançar', exact: true }).click();
   await tj.locator('button[type=submit]', { hasText: 'Salvar' }).first().click();
   await trial.getByText(/Período de teste salvo: Ana Teste · 15 dias corridos/).waitFor();
   const per = pedidos.at(-1);
   ok(per.metodo === 'PUT' && per.caminho === '/api/dp/colaboradores/c1/periodo-teste' && per.corpo.inicio === HOJE && per.corpo.fim === diaMais(14) && per.corpo.cancelado === false && per.corpo.versao === null, 'PUT do período de teste: ' + JSON.stringify(per.corpo));
   ok(await s.evaluate(() => { const t = window.CicluzPeople.byId('c1').trial; return t.days === 15 && t.status === 'Em andamento' && t.versao === 1; }), 'o período vem do servidor (15 dias, em andamento)');
-  await tj.getByRole('button', { name: 'Aprovar Continuidade', exact: true }).click();
+  await tj.waitFor({ state: 'detached' });
+  await trial.getByRole('button', { name: /^Abrir período de teste de Ana Teste/ }).click();
+  const jp = s.locator('dialog[open]', { hasText: 'Período de teste — Ana Teste' });
+  await jp.getByRole('button', { name: 'Aprovar Continuidade', exact: true }).click();
   await s.locator('dialog[open]', { hasText: 'Aprovar continuidade?' }).getByRole('button', { name: 'Aprovar Continuidade' }).click();
   await trial.getByText(/Ana Teste aprovado\(a\) para continuidade/).waitFor();
   const dec = pedidos.at(-1);
   ok(dec.metodo === 'POST' && dec.caminho === '/api/dp/colaboradores/c1/periodo-teste/decisao' && dec.corpo.decisao === 'aprovado' && dec.corpo.versao === 1, 'POST da decisão com a versão: ' + JSON.stringify(dec.corpo));
   ok(await s.evaluate(() => window.CicluzPeople.byId('c1').trial.decision === 'aprovado' && window.CicluzPeople.completeReady(window.CicluzPeople.byId('c1'))), 'aprovado libera o Cadastro Completo');
 
-  await tj.getByRole('button', { name: 'Cancelar', exact: true }).click();
-  await tj.waitFor({ state: 'detached' });
+  // Depois da decisão, a janela do período volta com o link do Cadastro Completo.
+  const jl = s.locator('dialog[open]', { hasText: 'Período de teste — Ana Teste' });
+  ok((await jl.getByRole('button', { name: 'Gerar Link de Cadastro Completo' }).count()) === 1, 'a janela do período traz o link do Cadastro Completo');
+  await jl.getByRole('button', { name: 'Fechar', exact: true }).first().click();
+  await jl.waitFor({ state: 'detached' });
 
   // Cadastro Completo e ativação vêm do servidor.
   const ana = colaboradores[0];

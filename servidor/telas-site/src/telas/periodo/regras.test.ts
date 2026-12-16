@@ -81,6 +81,18 @@ describe("período de teste: datas e prazo do formulário", () => {
     );
     expect(R.errosDaGravacao(P(), pessoa(), "2026-12-01", "2026-12-10")).toBe("");
   });
+
+  it("etapas: cada erro na etapa em que se corrige, e a primeira etapa com erro", () => {
+    const erros = R.errosPorEtapa(P(), undefined, "2026-12-10", "2026-12-01");
+    expect(R.errosDaEtapa(erros, R.ETAPA.candidato)).toBe("Selecione o candidato.");
+    expect(R.errosDaEtapa(erros, R.ETAPA.datas)).toBe("A data final não pode ser anterior à inicial.");
+    expect(R.errosDaEtapa(erros, R.ETAPA.revisao)).toBe("");
+    expect(R.primeiraEtapaComErro(erros)).toBe(R.ETAPA.candidato);
+    const soDatas = R.errosPorEtapa(P(), pessoa(), "", "");
+    expect(R.primeiraEtapaComErro(soDatas)).toBe(R.ETAPA.datas);
+    expect(R.primeiraEtapaComErro(R.errosPorEtapa(P(), pessoa(), "2026-12-01", "2026-12-10"))).toBe(-1);
+    expect(R.ETAPAS).toEqual(["Candidato", "Datas e situação", "Revisar e salvar"]);
+  });
 });
 
 describe("período de teste: histórico e decisão", () => {

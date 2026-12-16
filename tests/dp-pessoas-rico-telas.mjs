@@ -105,19 +105,20 @@ try {
   ok(true, 'Simples: o atalho da etapa abre o DES - Período de Teste');
 
   // ---------- DES - Período de Teste ----------
-  const resumoP = periodoTela.locator('.compras-secao', { hasText: 'Resumo' }).first();
-  ok(await valor(resumoP, 'Aguardando decisão do DP') === '1' && await ambar(resumoP, 'Aguardando decisão do DP'), 'Período: 1 aguardando decisão, em âmbar');
-  ok(!/Carla Teste/.test(await linha(resumoP, 'Aguardando decisão do DP').innerText()) && /Carla Teste/.test(await periodoTela.locator('.people-alerts').innerText()), 'Período: o nome de quem espera a decisão só no aviso (sem repetir no resumo)');
-  ok(await valor(resumoP, 'Decididos') === '1', 'Período: 1 decidido (Ana aprovada)');
+  // Por etapas (16/12/2026): "Para fazer agora" no lugar do resumo de números e dos avisos soltos; a lista em linhas que abrem o período.
+  const fazerP = periodoTela.locator('.compras-secao', { hasText: 'Para fazer agora' }).first();
+  ok(/Carla Teste/.test(await fazerP.innerText()) && (await fazerP.getByRole('button', { name: 'Registrar a decisão do período de teste de Carla Teste' }).count()) === 1, 'Período: a Carla (prazo encerrado) está no "Para fazer agora"');
+  ok(!/Ana Teste/.test(await fazerP.innerText()), 'Período: a Ana, já decidida, não pede nada');
+  ok((await periodoTela.locator('.people-alerts').count()) === 0 && (await periodoTela.locator('table').count()) === 0, 'Período: sem avisos soltos e sem tabela');
   const mostrarP = periodoTela.getByLabel('Mostrar', { exact: true });
   ok((await mostrarP.locator('option').allInnerTexts()).includes('Aguardando decisão (1)'), 'Período: o Mostrar conta cada opção');
   await mostrarP.selectOption('decidir');
-  const linhasP = await periodoTela.locator('table tbody tr').allInnerTexts();
+  const linhasP = await periodoTela.locator('.exames-lista > .compras-linha').allInnerTexts();
   ok(linhasP.length === 1 && /Carla Teste/.test(linhasP[0]), 'Período: Mostrar "Aguardando decisão" deixa só a Carla: ' + JSON.stringify(linhasP));
-  const barraP = periodoTela.locator('table [role=progressbar]').first();
+  const barraP = periodoTela.locator('.exames-lista [role=progressbar]').first();
   ok((await barraP.getAttribute('aria-valuetext')) === '30 de 30', 'Período: a barra dos dias da Carla está cheia (30 de 30)');
   await mostrarP.selectOption('todos');
-  ok((await periodoTela.locator('table tbody tr').count()) === 2, 'Período: Mostrar "Todos" volta a lista inteira');
+  ok((await periodoTela.locator('.exames-lista > .compras-linha').count()) === 2, 'Período: Mostrar "Todos" volta a lista inteira');
   await s.screenshot({ path: PRINTS + '/periodo-1440.png', fullPage: true });
 
   // ---------- DES - Completo Colaborador C/Dependente ----------
