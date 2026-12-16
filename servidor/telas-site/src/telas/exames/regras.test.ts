@@ -103,7 +103,7 @@ describe("exames: conferência da guia", () => {
     telefoneAutorizador: "",
     whatsapp: "",
     cpf: "",
-    datas: [] as [boolean, boolean, string][],
+    datas: [] as [boolean, boolean, string, number][],
     hora: "",
     cnpjOk: R.cnpjValido,
     telefoneOk: () => true,
@@ -121,9 +121,22 @@ describe("exames: conferência da guia", () => {
   it("agendado pede dia e hora; data inválida avisa pelo nome", () => {
     const e = R.errosDaGuia(guia({ date: "" }), candidato, {
       ...base,
-      datas: [[true, false, "Dia do agendamento"]],
+      datas: [[true, false, "Dia do agendamento", R.ETAPA.clinica]],
     });
     expect(e).toBe("Dia do agendamento inválida (DD/MM/AAAA). Para marcar como Agendado, informe dia e hora.");
+  });
+  it("cada erro diz a etapa do campo: o Avançar trava só na etapa de agora e o Salvar volta à primeira com erro", () => {
+    const erros = R.errosPorEtapa(guia({ type: "", unit: "" }), candidato, {
+      ...base,
+      cnpj: "11.111.111/1111-11",
+      datas: [[true, false, "Data de encaminhamento", R.ETAPA.responsavel]],
+    });
+    expect(erros.map((x) => x.etapa)).toEqual([R.ETAPA.pessoa, R.ETAPA.clinica, R.ETAPA.empresa, R.ETAPA.responsavel]);
+    expect(R.primeiraEtapaComErro(erros)).toBe(R.ETAPA.pessoa);
+    expect(R.errosDaEtapa(erros, R.ETAPA.empresa)).toBe("CNPJ inválido.");
+    expect(R.errosDaEtapa(erros, R.ETAPA.revisao)).toBe("");
+    expect(R.primeiraEtapaComErro([])).toBe(-1);
+    expect(R.ETAPAS).toHaveLength(5);
   });
   it("admissional: só candidato, com o Cadastro Simples OK e sem outro APTO", () => {
     const adm = guia({ type: "ADMISSIONAL" });

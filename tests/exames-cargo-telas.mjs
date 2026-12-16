@@ -92,6 +92,8 @@ try {
   // A seção dentro de DES - Exames Ocupacionais.
   await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); window.showExams(); });
   const secao = s.locator('#exams-view section.exams-cargo');
+  // Desde 15/12/2026 a tela é em abas: Exames por cargo fica na aba Por cargo.
+  await s.locator('#exams-view').getByRole('tab', { name: 'Por cargo' }).click();
   await secao.locator('h3', { hasText: 'Exames por cargo' }).waitFor();
   await s.waitForFunction(() => !document.querySelector('#exams-view section.exams-cargo [role=status]').textContent);
   const linha0 = await secao.locator('tbody tr', { hasText: c0 }).first().innerText();
@@ -139,7 +141,7 @@ try {
   const guia = s.locator('#exams-view dialog[open]');
   await guia.waitFor();
   const marcados = await s.evaluate(() => [...document.querySelectorAll('#exams-view dialog[open] .exam-comp-list input:checked')].map((i) => i.value));
-  ok(JSON.stringify(marcados) === '["Audiometria","Hemograma"]' && (await guia.getByLabel('Possui exames complementares?').inputValue()) === 'SIM', 'guia de Ana vem com a sugestão do cargo: ' + JSON.stringify(marcados));
+  ok(JSON.stringify(marcados) === '["Audiometria","Hemograma"]' && (await guia.getByRole('radiogroup', { name: 'Possui exames complementares?' }).getByRole('radio', { checked: true }).getAttribute('data-valor')) === 'SIM', 'guia de Ana vem com a sugestão do cargo: ' + JSON.stringify(marcados));
   await guia.getByRole('button', { name: 'Cancelar', exact: true }).first().click();
   await s.evaluate(() => window.showExams({ personId: 'c2', type: 'PERIÓDICO' }));
   await guia.waitFor();
