@@ -10,6 +10,7 @@ export const AJUDA: AjudaDaTela = {
   passos: [
     "Escolha a “Área” do quadro, toque em “+ Vincular cargo” e em “+ Adicionar exigência”, e marque nas caixas em quais cargos cada exigência vale.",
     "Toque no nome do cargo para abrir a ficha e use “Preencher ficha do cargo” (ou “Editar ficha do cargo”) para preencher atividades e marcar as áreas e setores do cargo.",
+    "A ficha do cargo abre em etapas, uma de cada vez: Identificação, Contratação e horários, Atividades, Respeito e qualidade, Premiações, benefícios e carreira, Salário e locais. Use “Avançar” e, no fim, confira em Revisar e salvar (“Editar” volta à etapa) e toque em “Salvar ficha”. Editando uma ficha que já existe, o “Salvar ficha” aparece em todas as etapas.",
     "Em “Atividades sugeridas pelas etapas”, toque em “Incluir nas atividades primárias” só no que este cargo faz de verdade.",
     "Em “Rotina do setor na Agenda”, toque em “Levar para a Agenda” para as atividades primárias virarem a rotina de todo dia; depois de mudar a ficha, use “Atualizar na Agenda”.",
     "Para uma vaga diferente, escolha “Vaga: …” em “Ficha de”, toque em “Criar ficha da vaga” e marque como “Próprio desta vaga” só o que muda ali.",
