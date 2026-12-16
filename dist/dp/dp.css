@@ -289,7 +289,11 @@ body.dark-theme .profiles-rotina .rotina-resumo { color: inherit; }
 .ocorrencias-pecas > [hidden] { display: none !important; }
 .ocorrencias-ferramentas { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
 .ocorrencias-ferramentas:empty { display: none; }
-#occurrences-view .dp-painel { gap: 12px; }
+#occurrences-view .dp-painel,
+#admission-view .dp-painel,
+#dismissal-view .dp-painel { gap: 12px; }
+/* Itens do checklist dentro do painel da pessoa: as duas seções (Pendências, Feitos) com o mesmo respiro. */
+.dp-checklist { gap: 12px; }
 /* DES - Uniformes Entrega (-) Recebimento (+) por etapas (16/12/2026, Marco: "trabalhar por etapa"), no molde dos Exames: o lançamento
    escondido na página (ele só aparece na janela) e as peças antigas do lançamento (bonequinho, lista de peças, tabela de quantidades)
    dentro do quadro do padrão, de ponta a ponta. */

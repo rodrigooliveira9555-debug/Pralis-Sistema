@@ -21,6 +21,7 @@ export function JanelaItem({
   aoGravar,
   aoFechar,
   depois,
+  abrir,
 }: {
   pessoa: Pessoa;
   def: ItemTela;
@@ -30,6 +31,8 @@ export function JanelaItem({
   aoGravar: (dados: ChecklistResposta, mensagem: string) => void;
   aoFechar: () => void;
   depois: () => void;
+  /** A tela de origem do item (Exames, Período de Teste, Documentos, Uniformes…), quando ele tem uma. */
+  abrir?: () => void;
 }) {
   const feito = marcaFeito(def);
   const [situacao, setSituacao] = useState(manual?.situacao || "");
@@ -92,6 +95,20 @@ export function JanelaItem({
         <textarea ref={obs.ref} aria-label="Observação" rows={3} maxLength={500} />
       </Rotulo>
       {feito ? null : <p className="profiles-note">{def.fonte === "servidor" ? NOTA.etapa : NOTA.tela}</p>}
+      {abrir ? (
+        <div className="people-banner-tools">
+          <button
+            className="btn secondary"
+            type="button"
+            onClick={() => {
+              aoFechar();
+              abrir();
+            }}
+          >
+            {"Abrir a tela de " + def.nome}
+          </button>
+        </div>
+      ) : null}
     </Janela>
   );
 }

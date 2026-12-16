@@ -1,7 +1,7 @@
 // DES - Completo Colaborador C/Dependente no site (a tela de sempre, 4 etapas) gravando no servidor — DP bloco 04b. A API é FINGIDA,
 // com o contrato de servidor/api/src/dp/colaboradores.controller.ts (as regras e o banco estão em
 // servidor/tests/integracao/dp-completo.test.ts). Dados fictícios; os CPFs são números de teste válidos, de ninguém.
-// Uso: node tests/completo-telas.mjs
+// Uso: node tests/completo-telas.mjs [pasta-de-prints]   (com a pasta: prints em 390/768/1024/1440, claro e escuro)
 import { abrirNavegador } from './navegador.mjs';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
 
@@ -52,6 +52,8 @@ function atender(metodo, caminho, corpo) {
   return [200, { ok: true, data: { completo: gravar(id, corpo.dados) } }];
 }
 
+const prints = process.argv[2] || '';
+if (prints) (await import('node:fs')).mkdirSync(prints, { recursive: true });
 let falhas = 0;
 const ok = (cond, msg) => {
   console.log(`${cond ? 'ok  ' : 'FALHOU'} ${msg}`);
@@ -110,13 +112,30 @@ try {
   const lido = await s.evaluate(() => window.CicluzCadastroCompleto.coletar(document.getElementById('form-steps')));
   ok(lido.pessoais.nomeMae === 'Maria Teste' && lido.endereco.uf === 'MG' && lido.dependentes.length === 1 && lido.dependentes[0].impostoRenda === true && lido.dependentes[0].nascimento === '2018-02-03', 'campos e dependente preenchidos do servidor: ' + JSON.stringify(lido.dependentes));
   ok((await tela.locator('.dep-card').count()) === 1, 'um cartão de dependente');
+  ok(/Filhos informados: 1/.test(await tela.evaluate((n) => n.textContent)), 'conta o filho informado');
 
-  // Gravar a Ana: PUT com a versão lida e os campos com nome.
-  const salvar = async () => {
-    await s.evaluate(() => showStep(3));
-    await s.locator('#next-step').click();
-  };
+  // Em etapas (16/12/2026): o anel, uma etapa à vista e Voltar · Cancelar · Avançar; a etapa 1 antiga virou duas e a última é a revisão.
+  const form = tela.locator('#form-steps');
+  const etapas = form.locator(':scope > .compras-etapa');
+  const aVista = () => etapas.evaluateAll((l) => l.findIndex((e) => e.style.display !== 'none'));
+  ok((await etapas.count()) === 6 && (await form.locator('.stepper-anel').count()) === 1, 'seis etapas no cartão de anel');
+  ok((await aVista()) === 0 && (await form.getByRole('button', { name: 'Avançar' }).isVisible()), 'abre na primeira etapa, com Avançar');
+  ok((await tela.locator('#prev-step, #next-step, .registration-next, .form-step').count()) === 0, 'o assistente antigo saiu');
+  const avancar = () => form.getByRole('button', { name: 'Avançar' }).click();
+  await avancar();
+  ok((await aVista()) === 1, 'Avançar passa para Origem e família');
   await tela.getByRole('textbox', { name: 'Nome da mãe' }).fill('Maria Teste Silva');
+  for (let i = 0; i < 4; i++) await avancar();
+  ok((await aVista()) === 5, 'chega à revisão');
+  const revisao = await etapas.nth(5).innerText();
+  ok(/Maria Teste Silva/.test(revisao) && /Dependente 1/.test(revisao) && /Caio Teste/.test(revisao), 'a revisão mostra o que foi preenchido, por etapa');
+  await etapas.nth(5).getByRole('button', { name: 'Editar Origem e família' }).click();
+  ok((await aVista()) === 1, 'Editar volta à etapa do bloco');
+  // Gravar a Ana: PUT com a versão lida e os campos com nome (o Salvar da última etapa).
+  const salvar = async () => {
+    await s.evaluate(() => window.CicluzCadastroCompleto.irPara(5));
+    await form.getByRole('button', { name: 'Salvar', exact: true }).click();
+  };
   await salvar();
   await tela.getByText(/Cadastro Completo gravado no servidor para Ana Teste/).waitFor();
   const put = pedidos.at(-1);
@@ -127,12 +146,20 @@ try {
 
   // Novo Colaborador sem escolher a pessoa, com o CPF do Bruno: pergunta e completa o cadastro dele (sem duplicar).
   const novo = async (nome, cpf) => {
+    const quantos = pedidos.length;
     // O "voltar" do formulário (o mesmo que a seta ‹ da barra de baixo usa) volta à lista do Completo.
     await s.evaluate(() => document.getElementById('back-forms').click());
     const botaoNovo = tela.locator('.compras-secao-cab h3 button').first();
     ok(/Novo Colaborador/.test(await botaoNovo.innerText()), 'botão Novo Colaborador no título da lista');
     await botaoNovo.click();
-    ok((await tela.getByRole('textbox', { name: 'Nome da mãe' }).inputValue()) === '', 'Novo Colaborador abre em branco');
+    ok((await tela.locator('[name="pessoais.nomeMae"]').inputValue()) === '', 'Novo Colaborador abre em branco');
+    ok((await aVista()) === 0, 'Novo Colaborador abre na primeira etapa');
+    if (nome === 'Bruno Teste') {
+      await avancar();
+      ok((await aVista()) === 0 && /Nome completo/.test(await form.locator('.profiles-error').innerText()), 'em branco, o Avançar fica na etapa e diz o que falta');
+      await salvar();
+      ok((await aVista()) === 0 && pedidos.length === quantos, 'Salvar em branco volta à primeira etapa com erro e não grava');
+    }
     await s.evaluate(([n, c, d]) => window.CicluzCadastroCompleto.preencher(document.getElementById('form-steps'), { ...d, pessoais: { ...d.pessoais, nomeCompleto: n, cpf: c } }), [nome, cpf, dadosDe('', '', { temDependentes: 'Não', dependentes: [] })]);
     await salvar();
   };
@@ -166,6 +193,28 @@ try {
     const sobra = await s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     ok(sobra <= 0, `${largura}px sem rolagem para o lado (${sobra})`);
   }
+  // As etapas nas quatro larguras, no claro e no escuro: sem rolagem para o lado em nenhuma (e os prints, com a pasta).
+  await tela.getByText('Ana Teste').first().click();
+  await tela.getByText('Cadastro Completo de Ana Teste aberto do servidor.').waitFor();
+  for (const escuro of [false, true]) {
+    await s.evaluate((e) => document.body.classList.toggle('dark-theme', e), escuro);
+    for (const largura of [390, 768, 1024, 1440]) {
+      await s.setViewportSize({ width: largura, height: 900 });
+      for (const [i, nome] of [[0, 'identificacao'], [1, 'origem'], [4, 'dependentes'], [5, 'revisao']]) {
+        await s.evaluate((n) => window.CicluzCadastroCompleto.irPara(n), i);
+        await s.waitForTimeout(80);
+        const sobra = await s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        if (sobra > 0) ok(false, `${nome} ${largura}px ${escuro ? 'escuro' : 'claro'} sem rolagem para o lado (${sobra})`);
+        if (prints) await s.screenshot({ path: `${prints}/completo-${nome}-${largura}-${escuro ? 'escuro' : 'claro'}.png`, fullPage: true });
+        if (prints) {
+          // O fim da etapa (o rodapé Voltar · Cancelar · Avançar): a tela rola por dentro.
+          await s.evaluate(() => { let n = document.getElementById('form-steps'); while (n && !(n.scrollHeight > n.clientHeight && /auto|scroll/.test(getComputedStyle(n).overflowY))) n = n.parentElement; (n || document.scrollingElement).scrollTo({ top: 1e6 }); });
+          await s.screenshot({ path: `${prints}/completo-${nome}-${largura}-${escuro ? 'escuro' : 'claro'}-fim.png` });
+        }
+      }
+    }
+  }
+  ok(true, 'etapas em 390/768/1024/1440, claro e escuro, sem rolagem para o lado');
   await ctx.close();
   ok(erros.length === 0, 'sem erro de JavaScript' + (erros.length ? ': ' + erros.join(' | ') : ''));
 } finally {
