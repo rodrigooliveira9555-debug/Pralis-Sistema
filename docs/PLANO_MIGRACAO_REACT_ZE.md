@@ -162,6 +162,17 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
     - **Saíram:** `dist/producao/telas-pedidos.js` e, do `servico.js`, o envio, o extra, o cancelamento, o estoque livre, a reposição e o
       estoque de horário (de 724 para 397 linhas). O cartão do menu abre a tela nova.
     - **Muda para quem usa:** sem login (revisão local) não se faz pedido; os testes sem servidor usam `tests/ajuda-pedidos-producao.mjs`.
+  - **Parte 5 (MER - Abastecimento em React; completa a entrega 8 deste plano):**
+    - Tela `/novo/abastecimento` com as mesmas listas: Prontos para abastecer, Conferir na loja, Fechar (sobra e descarte) e Fechados
+      (com a folha). Abastecer com quem conferiu e "só a curva A"; a chegada conferida por outra pessoa.
+    - Regras: `servidor/shared/src/producao/abastecimento.ts` (as do `servico.js`). Servidor: `GET /api/producao/abastecimento` e
+      `POST /api/producao/pedidos/:id/abastecer`, `/conferir-loja` e `/fechar`.
+    - **Decisão do Zé (16/12/2026):** o servidor grava o pedido e o movimento do estoque no documento do Compras (`cicluz-compras-v1`,
+      saldo e `movimentos[]` no mesmo formato) na mesma transação, com a versão nova e o histórico. O mesmo pedido, produto e tipo não
+      entra duas vezes. Os outros aparelhos veem "dados salvos em outro aparelho", como quando outro iPad abastecia.
+    - A entrada do estoque de horário abastecido também vai do servidor. Sem migration.
+    - **Saíram:** o Abastecimento do `telas-mapa.js` e, do `servico.js`, abastecer, conferir na loja, fechar e a entrada do estoque de
+      horário. O Mapa de Produção (com a baixa dos ingredientes da ordem pronta) e o Relatório continuam no site antigo.
 - **Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.
 
 ## Riscos conhecidos

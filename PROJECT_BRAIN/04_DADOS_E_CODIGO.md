@@ -204,6 +204,13 @@
     - a reposição automática e o pedido do dia dos estoques de horário nascem no servidor a cada leitura dos pedidos (`gerarAutomaticos`,
       no máximo a cada 30 s por empresa);
     - o site antigo não cria mais pedidos nem ordens: o Mapa e o Abastecimento seguem gravando pelo lote (`/api/producao/pedidos/lote`).
+  - **Parte 5 (16/12/2026, sem migração; decisão do Zé):**
+    - o Abastecimento é a tela nova `/novo/abastecimento`; o servidor grava o pedido (tabela) e o estoque do Compras no documento
+      `cicluz-compras-v1` (`produtos[].saldo` e `movimentos[]` dos tipos `saida_abastecimento` e `sobra_retorno`, com `producaoPedidoId`)
+      na MESMA transação, com versão nova e histórico (`gravada`); é a primeira gravação do servidor nesse documento;
+    - o mesmo pedido, produto e tipo não movimenta duas vezes; a entrada do estoque de horário abastecido vai do servidor
+      (`entradaHorarioEm` no item);
+    - o site antigo só grava pelo lote o que o Mapa muda (etapas e a baixa dos ingredientes da ordem pronta, ainda pelo aparelho).
 - **Pedido entre unidades, motor e cronograma (P-71 F4–F6, 01/12/2026, sem migração):** em `cicluz-producao-v1`: `agendas[].unidadeId`;
   `pedidos[]` ganham `unidadeId`, `motor: [{ nome, massaBaseId, kg, batidas, abaixoDoMinimo }]` e, se liberado abaixo do mínimo,
   `ciente: { usuarioId, nome, motivo, em, bloqueios }`; cada item do pedido guarda `comEstoque`, `conferencia`, `localProducaoId` e

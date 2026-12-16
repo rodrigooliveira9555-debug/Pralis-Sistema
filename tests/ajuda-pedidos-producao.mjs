@@ -1,5 +1,5 @@
 // Ajudante dos testes da Produção no site antigo SEM servidor (tests/producao-telas.mjs, tests/demo-producao.js). Desde a P-97 (entrega 6,
-// parte 4) o envio do pedido, o pedido extra, o cancelamento, a reposição e o pedido do estoque de horário são feitos no SERVIDOR, com o
+// partes 4 e 5) o envio do pedido, o pedido extra, o cancelamento, a reposição, o pedido do estoque de horário e o Abastecimento são feitos no SERVIDOR, com o
 // planejamento de servidor/shared/src/producao/pedido-planejamento.ts. Sem servidor, este ajudante põe na página o mesmo planejamento
 // (gerado aqui, na hora, com o esbuild do servidor) e o expõe como window.PedidosTeste, gravando o resultado no documento do aparelho —
 // é o que o servidor faria. Só para teste: não vai para o site.
@@ -15,9 +15,10 @@ export async function scriptDosPedidos() {
   // O esbuild da raiz (devDependencies, o mesmo do servidor): a CI das telas só instala a raiz.
   const { build } = createRequire(raiz + 'package.json')('esbuild');
   const r = await build({
-    entryPoints: [raiz + 'servidor/shared/src/producao/pedido-planejamento.ts'],
-    bundle: true, write: false, format: 'iife', globalName: 'PPTeste', target: 'es2020', charset: 'utf8', logLevel: 'silent',
-    footer: { js: 'window.PPTeste = PPTeste;' },
+    // O planejamento do pedido (parte 4) e o Abastecimento (parte 5), as mesmas regras do servidor.
+    stdin: { contents: "export * as PP from './producao/pedido-planejamento.ts'; export * as AB from './producao/abastecimento.ts';", resolveDir: raiz + 'servidor/shared/src', loader: 'ts' },
+    bundle: true, write: false, format: 'iife', globalName: 'RegrasTeste', target: 'es2020', charset: 'utf8', logLevel: 'silent',
+    footer: { js: 'window.PPTeste = RegrasTeste.PP; window.ABTeste = RegrasTeste.AB;' },
   });
   codigo = r.outputFiles[0].text + '\n(' + ajudante.toString() + ')();\n';
   return codigo;
@@ -31,8 +32,8 @@ export async function instalarPedidos(contexto) {
 function ajudante() {
   window.addEventListener('load', () => {
     const espera = setInterval(() => {
-      const S = window.CicluzProducaoDados, C = window.CicluzComprasDados, PP = window.PPTeste;
-      if (!S || !C || !PP || !window.CicluzProducaoServico) return;
+      const S = window.CicluzProducaoDados, C = window.CicluzComprasDados, PP = window.PPTeste, AB = window.ABTeste;
+      if (!S || !C || !PP || !AB || !window.CicluzProducaoServico) return;
       clearInterval(espera);
       const P = S.producao;
       const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -56,7 +57,19 @@ function ajudante() {
       });
       const naoSalvou = () => ({ erro: P.motivoFalha || 'Não foi possível salvar neste navegador.' });
       const horaLocal = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+      // Abastecimento (parte 5): o pedido e o movimento no Compras do aparelho (no servidor, os dois numa transação).
+      const ctxAB = () => ({ agoraIso: S.agoraIso(), regras: clone(window.CicluzFichasApi ? window.CicluzFichasApi.regras() : []), curvaA: C.bolinhas().vende, nome: (id) => S.nomeProduto(id) });
+      const pedido = (id) => clone(P.dados.pedidos.find((x) => x.id === id) || null);
+      const gravarAB = (r) => {
+        if (r.erro) return r;
+        if (r.movimentos.length && !C.transacao((d) => { const m = AB.movimentarCompras(d, r.movimentos, { pedidoId: r.pedido.id, numero: r.pedido.numero, agoraIso: S.agoraIso(), novoId: S.novoId }); d.produtos = m.doc.produtos || d.produtos; d.movimentos = m.doc.movimentos || d.movimentos; })) return { erro: 'Não foi possível baixar o estoque neste navegador.' };
+        return aplicar({ pedidos: [r.pedido] }) ? { ok: true, status: r.pedido.status } : naoSalvou();
+      };
+      const semPedido = { erro: 'Pedido não encontrado.' };
       window.PedidosTeste = {
+        abastecer(id, reais, conferenteId, conferirSo) { const p = pedido(id); return p ? gravarAB(AB.abastecer(ctxAB(), p, reais, conferenteId, conferirSo)) : semPedido; },
+        conferirNaLoja(id, recebidos, conferenteId) { const p = pedido(id); return p ? gravarAB(AB.conferirNaLoja(ctxAB(), p, recebidos, conferenteId)) : semPedido; },
+        fecharFolha(id, valores) { const p = pedido(id); return p ? gravarAB(AB.fecharFolha(ctxAB(), p, valores)) : semPedido; },
         enviarPedido(id, itens, responsavelId, op = {}) { const r = PP.enviarPedido(ctx(), id, itens, responsavelId, op.unidadeId); return r.erro ? r : aplicar(r) ? { ok: true } : naoSalvou(); },
         pedidoExtra(e) { const r = PP.pedidoExtra(ctx(), e); return r.erro ? r : aplicar(r) ? { ok: true, id: r.pedidos[0].id } : naoSalvou(); },
         cancelarPedido(id) { const r = PP.cancelarPedido(ctx(), id); return r.erro ? r : aplicar(r) ? { ok: true } : naoSalvou(); },
