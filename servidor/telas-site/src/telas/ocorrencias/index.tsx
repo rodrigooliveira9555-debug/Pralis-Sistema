@@ -19,7 +19,7 @@ type UiDoSite = Parameters<typeof criarControle>[0];
 export function montarOcorrencias() {
   const pecas = pecasDoSite();
   const U = site().CicluzUniformUI as unknown as UiDoSite | undefined;
-  if (!pecas || !U?.button) return;
+  if (!pecas || !U?.openEditor) return;
   const vista = criarVista(pecas, {
     viewId: "occurrences-view",
     titulo: "DES - Ocorrências",
@@ -89,8 +89,6 @@ export function montarOcorrencias() {
   });
   // Os Tipos mudaram (outra tela ou outro aparelho): os tipos, a categoria, a escada, o aviso e o atestado se refazem.
   window.addEventListener("cicluz-ocorrencias-catalogo-atualizado", () => {
-    ctl.pecaAviso?.pintar();
-    ctl.pecaAtestado?.pintar();
     ctl.repintar();
   });
 }

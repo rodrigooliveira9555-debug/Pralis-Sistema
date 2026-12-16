@@ -1,7 +1,7 @@
 import { Ocorrencias as O } from "@cicluz/shared";
 import { describe, expect, it } from "vitest";
 
-// Aviso de ausência da falta (DP bloco 09a): as mesmas regras na tela (dist/dp/ocorrencias-aviso-regras.js, gerado) e no servidor.
+// Aviso de ausência da falta (DP bloco 09a): as mesmas regras na tela (React, telas-site/src/telas/ocorrencias/falta.ts) e no servidor.
 const A = O.Aviso;
 const base = {
   tipo: "falta_injustificada",

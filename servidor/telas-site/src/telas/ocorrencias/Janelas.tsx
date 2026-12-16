@@ -6,13 +6,16 @@ import { useLoja } from "../../site/loja.ts";
 import * as A from "./anexos.ts";
 import type { ControleOcorrencias } from "./controle.ts";
 import * as D from "./dados.ts";
+import * as F from "./falta.ts";
+import { LembreteDoAtestado } from "./Falta.tsx";
+import * as M from "./matriz.ts";
 import * as R from "./regras.ts";
 import { doSite, type Achado, type Leitura } from "./site.ts";
 import type { Anexo, Ocorrencia } from "./tipos.ts";
 
 // Janelas de DES - Ocorrências (dialog do site, como em dist/occurrences.js): a ocorrência (os dados e o que fazer com ela, por
 // extenso; antes, ícones em cada linha da tabela), cancelar, descartar o que não foi salvo, ver os anexos e conferir o que a leitura do
-// documento achou.
+// documento achou, e a prévia do documento (antes da matriz de dist/occurrence-matrix.js).
 
 export function JanelaDaOcorrencia({ ctl }: { ctl: ControleOcorrencias }) {
   const { janela } = useLoja(ctl.loja);
@@ -66,6 +69,8 @@ export function JanelaDaOcorrencia({ ctl }: { ctl: ControleOcorrencias }) {
       return <Arquivos anexos={janela.anexos} aoFechar={fechar} />;
     case "leitura":
       return <ConferirLeitura key={janela.anexo.id} ctl={ctl} {...janela} />;
+    case "previa":
+      return <Previa ctl={ctl} />;
     default:
       return null;
   }
@@ -96,8 +101,8 @@ function linhas(r: Ocorrencia, anexos: Anexo[]): [string, string][] {
     ...(r.days ? [["Período demonstrativo", R.textoDoPeriodo(r.date, r.days)] as [string, string]] : []),
     ["Status", r.status],
     ["Foi comunicado?", r.communicated],
-    ...(S.CicluzOcorrenciasAvisoTela?.linhasDetalhe(r) || []),
-    ...(S.CicluzOcorrenciasAtestadoTela?.linhasDetalhe(r) || []),
+    ...F.linhasDoAviso(r),
+    ...F.linhasDoAtestado(r),
     ["Motivo declarado", r.reason || "Não informado"],
     ["Observação", r.note || "Não informada"],
     ...(r.documentName ? [["Documento associado", r.documentName] as [string, string]] : []),
@@ -150,23 +155,13 @@ function Detalhes({ ctl, r }: { ctl: ControleOcorrencias; r: Ocorrencia }) {
   const pode = D.dados().podeEditar;
   const ferramentas = useRef<HTMLDivElement>(null);
   const [audio, setAudio] = useState("");
-  // A impressão e o PDF (dist/occurrence-tools.js) e o lembrete do atestado pelo WhatsApp: nós prontos do site.
+  // A impressão e o PDF: nó pronto do site (dist/occurrence-tools.js).
   useNosDoSite(
     () => [
       S.CicluzOccTools?.docActions(
         "Ocorrência — " + r.collaboratorName,
         rows.filter(([k]) => !DE_SAUDE.has(k)),
       ),
-      ...(pode && S.CicluzOcorrenciasAtestadoTela?.podeLembrar(r)
-        ? S.CicluzOcorrenciasAtestadoTela.lembrete(r, (texto, fazer, classe) => {
-            const b = document.createElement("button");
-            b.type = "button";
-            b.className = classe || "btn";
-            b.textContent = texto;
-            b.onclick = fazer;
-            return b;
-          })
-        : []),
     ],
     (nos) => ferramentas.current?.append(...nos),
   );
@@ -177,12 +172,12 @@ function Detalhes({ ctl, r }: { ctl: ControleOcorrencias; r: Ocorrencia }) {
     acoes.push(["Cancelar ocorrência", () => ctl.abrirJanela({ tipo: "cancelar", id: r.id }), "btn ghost"]);
   if (anexos.length)
     acoes.push(["Visualizar documento", () => ctl.abrirJanela({ tipo: "arquivos", anexos }), "btn secondary"]);
-  if (pode && S.CicluzOcorrenciasAvisoTela?.cabeMedida(r, D.registros()))
+  if (pode && F.cabeMedida(r, D.registros()))
     acoes.push(["Lançar medida pela falta de aviso", () => ctl.lancarMedida(r), "btn secondary"]);
-  if (r.audio && S.CicluzMatrix)
+  if (r.audio && S.CicluzAudioNota)
     acoes.push([
       "Ouvir áudio",
-      () => void S.CicluzMatrix!.playAudio(r.audio).then((u) => u && setAudio(u)),
+      () => void S.CicluzAudioNota!.ouvir(r.audio).then((u) => u && setAudio(u)),
       "btn secondary",
     ]);
   return (
@@ -202,6 +197,11 @@ function Detalhes({ ctl, r }: { ctl: ControleOcorrencias; r: Ocorrencia }) {
           </button>
         ))}
       </div>
+      {pode && F.podeLembrar(r) ? (
+        <div className="people-banner-tools">
+          <LembreteDoAtestado r={r} />
+        </div>
+      ) : null}
       <div className="ocorrencias-ferramentas" ref={ferramentas} />
       {audio ? <audio controls autoPlay src={audio} /> : null}
     </Janela>
@@ -272,6 +272,55 @@ function ConferirLeitura({
           <pre>{leitura.text.trim().slice(0, 4000)}</pre>
         </details>
       ) : null}
+    </Janela>
+  );
+}
+
+/** A prévia do documento com os dados do formulário: não é documento emitido e não muda o status (a mesma da matriz antiga). */
+function Previa({ ctl }: { ctl: ControleOcorrencias }) {
+  const e = useLoja(ctl.loja);
+  const S = doSite();
+  const ferramentas = useRef<HTMLDivElement>(null);
+  const p = S.CicluzPeople?.byId?.(e.pessoa);
+  const mx = M.valorDaMatriz(e.tipo, e.categoria, e.linha);
+  const sub = M.subDe(mx.rowId),
+    linha = M.linhaPorId(mx.rowId);
+  const modelo = (linha && S.CicluzOccurrenceCatalog?.docInfo(linha)?.name) || "";
+  const data = ctl.iso();
+  const rows: [string, string][] = [
+    ["Empresa", S.CicluzGP?.companyName?.() || "Empresa não identificada pela sessão"],
+    ["Colaborador", p?.name || "—"],
+    ["Cargo", p?.jobName || "—"],
+    ["Data da ocorrência", data ? dataBR(data) : "—"],
+    ["Tipo de ocorrência", e.tipo || "—"],
+    ["Categoria", mx.matrixLabel.split(" · ")[0] || "—"],
+    ["Subcategoria", sub?.name || "—"],
+    ["Documento associado", M.documentoDaLinha(mx.rowId).texto || "—"],
+  ];
+  if (e.tipo === "SUSPENSÃO" && Number(e.dias)) rows.push(["Quantidade de dias", String(Number(e.dias))]);
+  rows.push(["Motivo declarado", e.motivo.trim() || "—"], ["Observação", e.observacao.trim() || "—"]);
+  if (sub?.severity) rows.push(["Nível (classificação administrativa)", sub.severity]);
+  rows.push(["Modelo", modelo ? "Modelo cadastrado: " + modelo : "Sem modelo oficial: prévia demonstrativa"]);
+  useNosDoSite(
+    () => [S.CicluzOccTools?.docActions("Documento de ocorrência" + (modelo ? "" : " (prévia demonstrativa)"), rows)],
+    (nos) => ferramentas.current?.append(...nos),
+  );
+  return (
+    <Janela titulo="Prévia do documento" aoFechar={ctl.fecharJanela}>
+      <p className="people-alert">
+        {"Prévia" +
+          (modelo ? "" : " demonstrativa") +
+          ": não é um documento emitido. Visualizar não altera o status da ocorrência e a plataforma não gera o texto jurídico."}
+      </p>
+      <dl className="profiles-info">
+        {rows.map(([k, v], i) => (
+          <Fragment key={i}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </Fragment>
+        ))}
+      </dl>
+      <div className="ocorrencias-ferramentas" ref={ferramentas} />
     </Janela>
   );
 }

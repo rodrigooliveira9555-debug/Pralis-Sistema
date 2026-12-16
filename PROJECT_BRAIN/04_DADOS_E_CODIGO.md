@@ -1139,7 +1139,7 @@ webhook: `docs/WHATSAPP_EVOLUTION_COOLIFY.md`.
   convite em aberto, senão a pessoa é avisada para responder na mensagem; a resposta não vai à auditoria em nome do gerente (P-88). Quem aceitou aparece em "Quem deveria estar" como "Cobre a vaga · aceitou às HH:MM" e
   aquela vaga deixa de ser vaga.
 - **API:** `GET /api/whatsapp/situacao`, `GET /api/whatsapp/recebidas`, `POST /api/dp/ocorrencias/:id/whatsapp`,
-  `POST /api/dp/mapa-loja/convites`. Site: `dist/dp/whatsapp-canal.js` e `servidor/telas-site/src/telas/mapa/ReservaLinha.tsx`.
+  `POST /api/dp/mapa-loja/convites`. Site: `servidor/telas-site/src/telas/ocorrencias/zap.ts` (antes `dist/dp/whatsapp-canal.js`) e `servidor/telas-site/src/telas/mapa/ReservaLinha.tsx`.
 - **Fica para depois:** foto do atestado pelo canal (mídia recebida; o cliente já tem `enviarMidia`); intermitente (11.4); a despesa da
   cobertura (bloco 12); número oficial e produção, com decisão do Rodrigo.
 - Código: `servidor/api/src/whatsapp/`, `servidor/shared/src/whatsapp*.ts`, `servidor/api/src/dp/ocorrencias-whatsapp.service.ts`,
@@ -1351,7 +1351,7 @@ SQL aprovado pelo Marco em 09/12 ("Aprovo a 0058"). Só acrescenta 4 colunas e 5
 pendência. Rollback em `servidor/db/rollback/0058_dp_ocorrencias_atestado.sql` (apaga o que foi lançado: exportar antes). Fontes: bloco 09
 ("pendências com prazo") e D-06 (prazo de atestado: o Rodrigo define; nasce como parâmetro com vigência e não trava o código).
 - **Sem tela nova:** na FALTA, "Vai entregar atestado?" Sim → Ciência do prazo em (data e hora em que a pessoa foi avisada), Por onde foi
-  avisada e, depois, Atestado entregue em. Hora local da loja, sem fuso. Módulo à parte: `dist/dp/ocorrencias-atestado.js`.
+  avisada e, depois, Atestado entregue em. Hora local da loja, sem fuso. Tela: `servidor/telas-site/src/telas/ocorrencias/Falta.tsx` e `falta.ts` (React desde 16/12/2026).
 - **Prazo é do servidor:** ciência + "Prazo para entregar atestado" (`atestado_prazo_h`, grupo Aviso de ausência dos Parâmetros do DP,
   **48 h** até o Rodrigo responder a D-06, de 1 a 168 h), com o valor vigente no dia da ciência. Gravado em `atestado_prazo_em`: mudar o
   parâmetro depois não muda prazo já informado; mudar a ciência recalcula. O catálogo devolve o valor de hoje em `atestadoPrazoH` (prévia
@@ -1375,7 +1375,7 @@ acrescenta 5 colunas e 6 CHECKs em `ocorrencias`; registros antigos ficam sem av
 ocorrência sugerida"), PLT §4.3, ESP §3 (exceção = situação grave e atípica, marcada pelo gestor com justificativa) e D-05 (na época só wa.me; desde 10/12 Evolution em teste).
 - **Sem tela nova:** na ocorrência de FALTA (injustificada e justificada), com "Foi comunicado?" = Sim, aparecem Data e Hora do aviso, Por
   onde (WhatsApp, Ligação, Pessoalmente, Outro) e Entrada prevista no dia. Hora local da loja, sem fuso (`aviso_em timestamp`,
-  `entrada_prevista time`). Módulo à parte: `dist/dp/ocorrencias-aviso.js`.
+  `entrada_prevista time`). Tela: `servidor/telas-site/src/telas/ocorrencias/Falta.tsx` e `falta.ts` (React desde 16/12/2026).
 - **Prazo:** `aviso_em ≤ data + entrada_prevista − aviso_falta_min` (Parâmetros do DP, padrão 30 min; o catálogo devolve o valor vigente
   hoje em `avisoFaltaMin`). Entrada de madrugada leva o limite para o dia anterior. A tela mostra "Aviso no prazo" ou "Aviso fora do prazo:
   precisava ser até …".

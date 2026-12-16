@@ -1,16 +1,17 @@
 import { useRef } from "react";
 import { temAviso } from "@cicluz/shared/dp/ocorrencias-aviso.ts";
 import { tipoDoRotulo } from "@cicluz/shared/dp/ocorrencias-regras.ts";
-import { Campo, Nota, Quadro } from "../../componentes/Etapas.tsx";
+import { Campo, Quadro } from "../../componentes/Etapas.tsx";
 import * as A from "./anexos.ts";
 import type { ControleOcorrencias, EstadoOcorrencias } from "./controle.ts";
 import * as D from "./dados.ts";
 import { QuadroDoSite } from "./Encaixe.tsx";
+import { AtestadoDaFalta, AvisoDaFalta } from "./Falta.tsx";
 import * as R from "./regras.ts";
 import { doSite } from "./site.ts";
 
 // Etapas 3 e 4 do lançamento de ocorrência: o motivo, a observação (com o áudio), os anexos com a leitura do documento e os dados
-// médicos (só de quem tem "Dado de saúde"); depois a situação, se foi comunicada, o aviso da falta e o atestado (peças do site).
+// médicos (só de quem tem "Dado de saúde"); depois a situação, se foi comunicada, o aviso da falta e o atestado (Falta.tsx).
 
 type P = { ctl: ControleOcorrencias; e: EstadoOcorrencias };
 const ICO = {
@@ -38,7 +39,7 @@ export function EtapaMotivo({ ctl, e }: P) {
   const semMaiuscula = (ev: { stopPropagation(): void }) => ev.stopPropagation();
   return (
     <>
-      <QuadroDoSite titulo="Motivo" nos={ctl.matriz ? [ctl.matriz.audioBox] : []} antes={2}>
+      <QuadroDoSite titulo="Motivo" nos={ctl.audio ? [ctl.audio.no] : []} antes={2}>
         <Campo rotulo="Motivo declarado pelo colaborador" iconeDe="Motivo">
           <textarea
             rows={4}
@@ -185,8 +186,6 @@ export function EtapaSituacao({ ctl, e }: P) {
   const lista = R.ehDisciplinar(e.tipo) && ctl.fluxo().length ? ctl.fluxo() : R.SITUACOES;
   const situacoes = lista.map(([s]) => s);
   if (e.situacao && !situacoes.includes(e.situacao)) situacoes.push(e.situacao);
-  const aviso = ctl.pecaAviso?.nodes || [],
-    atestado = ctl.pecaAtestado?.nodes || [];
   // O aviso da falta e o atestado são só das faltas (09a e 09b); nos outros tipos, os quadros nem aparecem.
   const falta = temAviso(tipoDoRotulo(e.tipo) || "");
   return (
@@ -209,10 +208,11 @@ export function EtapaSituacao({ ctl, e }: P) {
           </select>
         </Campo>
       </Quadro>
-      {aviso.length ? <QuadroDoSite titulo="Aviso da falta" nos={aviso} visivel={falta} /> : null}
-      {atestado.length ? <QuadroDoSite titulo="Atestado" nos={atestado} visivel={falta} /> : null}
-      {falta && !aviso.length && !atestado.length ? (
-        <Nota>O aviso da falta e o atestado não carregaram: recarregue a página.</Nota>
+      {falta ? (
+        <>
+          <AvisoDaFalta key={"aviso-" + e.abertura} ctl={ctl} e={e} />
+          <AtestadoDaFalta key={"atestado-" + e.abertura} ctl={ctl} e={e} />
+        </>
       ) : null}
     </>
   );

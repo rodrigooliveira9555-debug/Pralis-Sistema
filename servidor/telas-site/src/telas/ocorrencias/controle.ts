@@ -10,12 +10,13 @@ import { dataBR, hoje, lerData } from "../../site/formato.ts";
 import { criarLoja } from "../../site/loja.ts";
 import * as D from "./dados.ts";
 import * as R from "./regras.ts";
-import { doSite, type Achado, type Leitura, type Matriz, type PecaDaFalta } from "./site.ts";
+import * as F from "./falta.ts";
+import * as M from "./matriz.ts";
+import { doSite, type Achado, type AudioNota, type Leitura } from "./site.ts";
 import type { Anexo, DadosMedicos, Envio, Ocorrencia } from "./tipos.ts";
 
-// Controle de DES - Ocorrências (antes dist/occurrences.js): o lançamento em cinco etapas, as peças do site que desenham os próprios
-// campos (a matriz de categorias, o aviso de falta e o atestado, criadas uma vez e lidas por funções, como na tela antiga), gravar,
-// cancelar e as janelas. Os campos simples são controlados pelo React (a loja); as peças do site leem a loja pelas funções.
+// Controle de DES - Ocorrências (antes dist/occurrences.js): o lançamento em cinco etapas, a categoria (matriz.ts), o aviso da falta e
+// o atestado (falta.ts), gravar, cancelar e as janelas. Tudo fica na loja do React; do site, só o áudio (dist/audio-nota.js).
 
 export type CamposMedicos = Record<R.CampoMedico, string>;
 const SEM_MEDICO: CamposMedicos = { clinic: "", cid: "", doctor: "", crm: "" };
@@ -25,7 +26,8 @@ export type JanelaOcorrencia =
   | { tipo: "cancelar"; id: string }
   | { tipo: "descartar" }
   | { tipo: "arquivos"; anexos: Anexo[] }
-  | { tipo: "leitura"; achado: Achado; leitura: Leitura; anexo: Anexo };
+  | { tipo: "leitura"; achado: Achado; leitura: Leitura; anexo: Anexo }
+  | { tipo: "previa" };
 
 export type EstadoOcorrencias = {
   editando: string | null;
@@ -35,6 +37,11 @@ export type EstadoOcorrencias = {
   /** DD/MM/AAAA, como digitado. */
   data: string;
   tipo: string;
+  /** A categoria (lista do DP) e a linha do cadastro de DES - Tipos de Ocorrência (a subcategoria). */
+  categoria: string;
+  linha: string;
+  /** O período do histórico da pessoa na categoria (De e Até em DD/MM/AAAA). */
+  historico: { faixa: M.Faixa; de: string; ate: string };
   dias: string;
   motivo: string;
   observacao: string;
@@ -44,6 +51,8 @@ export type EstadoOcorrencias = {
   manuais: R.CampoMedico[];
   situacao: string;
   comunicado: string;
+  avisoFalta: F.FormAviso;
+  atestado: F.FormAtestado;
   anexos: Anexo[];
   /** O documento sendo lido agora (a leitura local, com o andamento) e o aviso da área de anexos. */
   lendo: { id: string; pct: number } | null;
@@ -53,17 +62,22 @@ export type EstadoOcorrencias = {
   aviso: string;
   salvando: boolean;
   sujo: boolean;
-  /** Sobe quando uma peça do site muda (a matriz escolheu a linha, o aviso mudou): o resumo e o anel se refazem. */
+  /** Sobe quando algo de fora muda (o catálogo, o áudio, a janela abriu): o anel e os rótulos se repintam. */
   pintura: number;
+  /** Sobe a cada formulário novo: as peças com estado próprio (os botões do WhatsApp) voltam ao início. */
+  abertura: number;
   janela: JanelaOcorrencia | null;
 };
-const VAZIO = (): Omit<EstadoOcorrencias, "aviso" | "janela"> => ({
+const VAZIO = (): Omit<EstadoOcorrencias, "aviso" | "janela" | "abertura"> => ({
   editando: null,
   titulo: "Nova ocorrência",
   pessoa: "",
   busca: "",
   data: dataBR(hoje()),
   tipo: "",
+  categoria: "",
+  linha: "",
+  historico: { faixa: "90", de: "", ate: "" },
   dias: "",
   motivo: "",
   observacao: "",
@@ -72,6 +86,8 @@ const VAZIO = (): Omit<EstadoOcorrencias, "aviso" | "janela"> => ({
   manuais: [],
   situacao: "Pendente",
   comunicado: "",
+  avisoFalta: { ...F.AVISO_VAZIO },
+  atestado: { ...F.ATESTADO_VAZIO, gravado: { ciencia: "", prazo: "" } },
   anexos: [],
   lendo: null,
   avisoDosAnexos: "",
@@ -85,11 +101,10 @@ const VAZIO = (): Omit<EstadoOcorrencias, "aviso" | "janela"> => ({
 type U = {
   openEditor(form: HTMLFormElement, titulo: string, aoCancelar: () => void): void;
   closeEditor(form: HTMLFormElement): void;
-  button(texto: string, fazer: () => void, classe?: string): HTMLButtonElement;
 };
 
 export function criarControle(U: U, form: HTMLFormElement) {
-  const loja = criarLoja<EstadoOcorrencias>({ ...VAZIO(), aviso: "", janela: null });
+  const loja = criarLoja<EstadoOcorrencias>({ ...VAZIO(), aviso: "", janela: null, abertura: 0 });
   const ler = () => loja.ler();
   const mudar = (p: Partial<EstadoOcorrencias>) => loja.mudar(p);
   const repintar = () => mudar({ pintura: ler().pintura + 1 });
@@ -98,42 +113,13 @@ export function criarControle(U: U, form: HTMLFormElement) {
   const fluxo = () => doSite().CicluzMatrix?.FLOW || [];
   const S = doSite();
 
-  /* ---------- As peças do site (criadas uma vez; leem a loja pelas funções) ---------- */
-  const matriz: Matriz | null =
-    S.CicluzMatrix?.create({
-      collab: () => ler().pessoa,
-      date: iso,
-      type: () => ler().tipo,
-      days: () => Number(ler().dias) || 0,
-      reason: () => ler().motivo.trim(),
-      note: () => ler().observacao.trim(),
-      records: D.registros,
-      editingId: () => ler().editando,
-      modelName: () => {
-        const C = doSite().CicluzOccurrenceCatalog,
-          r = matriz?.row();
-        return (r && C?.docInfo(r)?.name) || "";
-      },
-      onRow: () => repintar(),
+  /* ---------- O áudio do site (criado uma vez; fica só neste aparelho) ---------- */
+  const audio: AudioNota | null =
+    S.CicluzAudioNota?.criar({
+      rotulo: "Observação por áudio (opcional)",
+      classe: "uniforms-wide matrix-audio",
+      aoSalvar: "a ocorrência",
     }) || null;
-  const opcoes = {
-    id: () => ler().editando || "",
-    tipo: () => ler().tipo,
-    data: iso,
-    pessoa: () => ler().pessoa,
-    button: U.button,
-    aoMudar: repintar,
-  };
-  const aviso: PecaDaFalta | null =
-    S.CicluzOcorrenciasAvisoTela?.criar({ ...opcoes, comunicado: () => ler().comunicado }) || null;
-  const atestado: PecaDaFalta | null = S.CicluzOcorrenciasAtestadoTela?.criar(opcoes) || null;
-  /** Depois de mudar o que as peças do site leem: a matriz, o aviso e o atestado se repintam. */
-  function pintarPecas(o: { tipo?: boolean; pessoa?: boolean } = {}) {
-    if (o.tipo) matriz?.refresh();
-    if (o.tipo || o.pessoa) matriz?.paintHistory();
-    aviso?.pintar();
-    atestado?.pintar();
-  }
 
   /* ---------- Campos ---------- */
   function campo<K extends keyof EstadoOcorrencias>(k: K, v: EstadoOcorrencias[K]) {
@@ -143,10 +129,13 @@ export function criarControle(U: U, form: HTMLFormElement) {
       const lista = R.ehDisciplinar(String(v)) && fluxo().length ? fluxo() : R.SITUACOES;
       if (!lista.some(([s]) => s === ler().situacao))
         mudar({ situacao: R.ehDisciplinar(String(v)) && fluxo().length ? "Registrado" : "Pendente" });
-      pintarPecas({ tipo: true });
-    } else if (k === "pessoa" || k === "data") pintarPecas({ pessoa: true });
-    else if (k === "comunicado") pintarPecas();
+      // Tipo novo: a categoria e a subcategoria voltam ao início (as do tipo são outras).
+      mudar({ categoria: "", linha: "" });
+    } else if (k === "categoria") mudar({ linha: "" });
   }
+  /** Os campos do aviso da falta e do atestado. */
+  const avisoFalta = (p: Partial<F.FormAviso>) => mudar({ avisoFalta: { ...ler().avisoFalta, ...p }, sujo: true });
+  const atestado = (p: Partial<F.FormAtestado>) => mudar({ atestado: { ...ler().atestado, ...p }, sujo: true });
   function medico(k: R.CampoMedico, v: string) {
     const e = ler();
     mudar({
@@ -159,7 +148,7 @@ export function criarControle(U: U, form: HTMLFormElement) {
   const passoDeDias = (d: number) => campo("dias", String(Math.max(1, (parseInt(ler().dias, 10) || 0) + d)));
 
   /* ---------- Conferência (conferencia.ts) ---------- */
-  const conferir = () => conferirLancamento(ler(), { matriz, aviso, atestado });
+  const conferir = () => conferirLancamento(ler());
 
   /* ---------- Etapas ---------- */
   const podeIr = (i: number) => podeIrPara(i, ler().passo, !!ler().editando, conferir().erros);
@@ -177,12 +166,8 @@ export function criarControle(U: U, form: HTMLFormElement) {
   /* ---------- Abrir, fechar ---------- */
   function limpar() {
     for (const a of ler().anexos) D.soltar(a);
-    mudar({ ...VAZIO() });
-    matriz?.fillRow("", "", "");
-    matriz?.clearAudio();
-    aviso?.limpar();
-    atestado?.limpar();
-    pintarPecas({ tipo: true });
+    mudar({ ...VAZIO(), abertura: ler().abertura + 1 });
+    audio?.limpar();
   }
   /** Fechar a janela pelo X ou pelo Esc: o site devolve o formulário; aqui só se limpa. */
   const resetar = () => {
@@ -205,7 +190,6 @@ export function criarControle(U: U, form: HTMLFormElement) {
     }
     limpar();
     mudar({ aviso: "", pessoa });
-    if (pessoa) pintarPecas({ pessoa: true });
     abrirNaJanela("Nova ocorrência");
   }
   /** Cancelar do rodapé: sem nada escrito, fecha; com algo, pergunta antes de descartar. */
@@ -222,12 +206,20 @@ export function criarControle(U: U, form: HTMLFormElement) {
   function editar(r: Ocorrencia) {
     limpar();
     const comMedico = { ...SEM_MEDICO, ...(r.medical || {}) };
+    // A linha do cadastro pelo id e, se ela não estiver mais no servidor, pelo tipo + categoria + subcategoria (como a matriz antiga).
+    const linha =
+      M.linhaPorId(r.categoryId) ||
+      (r.matrixCatId && r.matrixSubId
+        ? M.linhasDoTipo(r.type).find((x) => x.catId === r.matrixCatId && x.subId === r.matrixSubId) || null
+        : null);
     mudar({
       editando: r.id,
       titulo: "Editar ocorrência de " + dataBR(r.date),
       pessoa: r.collaboratorId,
       data: dataBR(r.date),
       tipo: r.type,
+      categoria: linha?.catId || r.matrixCatId || "",
+      linha: linha?.id || "",
       dias: r.days ? String(r.days) : "",
       motivo: r.reason || "",
       observacao: r.note || "",
@@ -235,37 +227,32 @@ export function criarControle(U: U, form: HTMLFormElement) {
       manuais: R.MEDICOS.map(([k]) => k).filter((k) => comMedico[k]),
       situacao: r.status,
       comunicado: r.communicated === "SIM" || r.communicated === "NÃO" ? r.communicated : "",
+      avisoFalta: F.formDoAviso(r.aviso),
+      atestado: F.formDoAtestado(r.atestado),
       anexos: [...D.anexosDe(r.id)],
       janela: null,
       aviso:
         "Editando a ocorrência." +
         (r.hasMedical && !D.dados().podeVerSaude ? " Os dados médicos gravados ficam como estão." : ""),
     });
-    aviso?.preencher(r.aviso);
-    atestado?.preencher(r.atestado);
-    pintarPecas({ tipo: true });
-    matriz?.fillRow(r.categoryId || "", r.matrixCatId || "", r.matrixSubId || "");
     abrirNaJanela(ler().titulo);
   }
   /** Medida pela falta de aviso (09a): uma advertência nova com a mesma pessoa e data; a categoria e a confirmação ficam com o DP. */
   function lancarMedida(r: Ocorrencia) {
     if (!D.dados().podeEditar) return;
     limpar();
-    const AV = (window as unknown as { CicluzOcorrenciasAviso?: { motivoDaMedida(d: string): string } })
-      .CicluzOcorrenciasAviso;
     mudar({
       pessoa: r.collaboratorId,
       tipo: "ADVERTÊNCIA",
       situacao: fluxo().length ? "Registrado" : "Pendente",
       data: dataBR(r.date),
-      motivo: AV?.motivoDaMedida(r.date) || "",
+      motivo: F.motivoDaMedida(r.date),
       janela: null,
       aviso:
         "Medida pela falta de aviso de " +
         dataBR(r.date) +
         ": escolha a categoria e confira antes de salvar. Nada foi gravado ainda.",
     });
-    pintarPecas({ tipo: true });
     abrirNaJanela("Nova ocorrência");
   }
 
@@ -278,12 +265,12 @@ export function criarControle(U: U, form: HTMLFormElement) {
     // Com erro, o lançamento volta à primeira etapa que tem erro e mostra o que falta nela.
     if (etapa >= 0) return mudar({ erro: errosDaEtapa(c.erros, etapa), passo: etapa });
     const { e, propria, linha, mx, sub } = c;
-    let audio = propria?.audio || null,
+    let audioGravado = propria?.audio || null,
       novoAudio = false;
-    if (matriz?.hasAudio()) {
-      const sv = await matriz.saveAudio();
+    if (audio?.temNovo()) {
+      const sv = await audio.guardar();
       if (sv?.error) return mudar({ erro: sv.error });
-      audio = sv?.meta || null;
+      audioGravado = sv?.meta || null;
       novoAudio = true;
     }
     // Dado médico só de quem vê saúde (undefined = não manda e o servidor mantém o gravado); tipo sem dado médico apaga.
@@ -302,7 +289,7 @@ export function criarControle(U: U, form: HTMLFormElement) {
       matrixSubId: mx.matrixSubId,
       category: linha?.name || (mx.matrixLabel || "").split(" · ")[0] || "",
       subcategory: linha?.subcategory || "",
-      document: matriz?.docText() || "",
+      document: M.documentoDaLinha(mx.rowId).texto,
       status: e.situacao,
       communicated: e.comunicado,
       reason: e.motivo,
@@ -311,7 +298,7 @@ export function criarControle(U: U, form: HTMLFormElement) {
       exigeDp: !!sub?.needsDP,
       exigeJuridico: !!sub?.needsLegal,
       aviso: c.valorDoAviso,
-      atestado: atestado?.valor() || null,
+      atestado: F.valorDoAtestado(e.tipo, e.atestado),
       versao: propria?.versao ?? null,
     };
     const res = await API.gravar(propria?.id || null, f);
@@ -323,14 +310,14 @@ export function criarControle(U: U, form: HTMLFormElement) {
       return;
     }
     const gravada = res.estado.records.find((r) => r.id === res.id);
-    if (gravada && audio) {
-      if (novoAudio || !propria) API.guardarAudio(res.id, audio);
-      gravada.audio = audio;
+    if (gravada && audioGravado) {
+      if (novoAudio || !propria) API.guardarAudio(res.id, audioGravado);
+      gravada.audio = audioGravado;
     }
     D.guardarAnexos(res.id, e.anexos);
     const anexos = e.anexos.length;
     mudar({ anexos: [] });
-    matriz?.clearAudio();
+    audio?.limpar();
     D.aplicar(res.estado);
     const msg = R.mensagemDeGravado(!!propria, e.tipo, gravada?.collaboratorName || "", c.data, c.dias, anexos);
     resetar();
@@ -370,9 +357,9 @@ export function criarControle(U: U, form: HTMLFormElement) {
   return {
     loja,
     form,
-    matriz,
-    pecaAviso: aviso,
-    pecaAtestado: atestado,
+    audio,
+    avisoFalta,
+    atestado,
     fluxo,
     iso,
     editada,
