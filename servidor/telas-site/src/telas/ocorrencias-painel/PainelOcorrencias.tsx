@@ -210,7 +210,11 @@ function Reincidencia({ lista, cat }: { lista: R.RegistroOcorrencia[]; cat: R.Es
 }
 
 /** Espera a lista do servidor; com ela, desenha a seção (cada aba de DES - Ocorrências usa a sua). */
-function ComLista({ children }: { children: (lista: R.RegistroOcorrencia[], cat: R.EstadoCatalogo | null) => ReactNode }) {
+function ComLista({
+  children,
+}: {
+  children: (lista: R.RegistroOcorrencia[], cat: R.EstadoCatalogo | null) => ReactNode;
+}) {
   useVersao();
   if (erro())
     return (

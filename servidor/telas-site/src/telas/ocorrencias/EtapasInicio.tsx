@@ -65,7 +65,9 @@ export function EtapaQuem({ ctl, e }: P) {
                 {t}
               </option>
             ))}
-            {e.tipo && !tipos.includes(e.tipo) ? <option value={e.tipo}>{e.tipo + " (sem cadastro ativo)"}</option> : null}
+            {e.tipo && !tipos.includes(e.tipo) ? (
+              <option value={e.tipo}>{e.tipo + " (sem cadastro ativo)"}</option>
+            ) : null}
           </select>
         </Campo>
         <Nota>{e.tipo ? cfg.hint : "Selecione o tipo para ver as orientações do registro."}</Nota>
@@ -129,8 +131,8 @@ export function EtapaCategoria({ ctl, e }: P) {
           <div className="compras-largo people-alerts occurrences-rules" aria-live="polite">
             {escada.semNivel ? (
               <p className="profiles-note">
-                Este cadastro não tem nível Leve, Médio ou Grave: defina em DES - Tipos de Ocorrência para ver a sugestão
-                da escada.
+                Este cadastro não tem nível Leve, Médio ou Grave: defina em DES - Tipos de Ocorrência para ver a
+                sugestão da escada.
               </p>
             ) : null}
             {escada.textoDaSugestao ? <div className="people-alert">{escada.textoDaSugestao}</div> : null}
@@ -188,7 +190,17 @@ export function EtapaCategoria({ ctl, e }: P) {
   );
 }
 
-const Botao = ({ rotulo, d, fazer, desligado }: { rotulo: string; d: string; fazer: () => void; desligado?: boolean }) => (
+const Botao = ({
+  rotulo,
+  d,
+  fazer,
+  desligado,
+}: {
+  rotulo: string;
+  d: string;
+  fazer: () => void;
+  desligado?: boolean;
+}) => (
   <button
     className="shortcut-circle compras-redondo"
     type="button"

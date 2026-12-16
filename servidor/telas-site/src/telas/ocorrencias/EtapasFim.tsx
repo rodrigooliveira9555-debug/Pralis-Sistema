@@ -89,7 +89,12 @@ function Anexos({ ctl, e }: P) {
     qual = useRef<number | null>(null);
   const T = doSite().CicluzOccTools;
   const tirarFoto = () =>
-    T ? T.camera((f) => A.adicionar(ctl, [f]), () => camera.current?.click()) : camera.current?.click();
+    T
+      ? T.camera(
+          (f) => A.adicionar(ctl, [f]),
+          () => camera.current?.click(),
+        )
+      : camera.current?.click();
   const pegar = (ev: { currentTarget: HTMLInputElement }, troca?: number) => {
     const l = [...(ev.currentTarget.files || [])];
     ev.currentTarget.value = "";

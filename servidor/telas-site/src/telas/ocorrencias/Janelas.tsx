@@ -50,7 +50,12 @@ export function JanelaDaOcorrencia({ ctl }: { ctl: ControleOcorrencias }) {
     }
     case "descartar":
       return (
-        <Janela titulo="Descartar alterações?" salvar={() => (ctl.descartar(), null)} rotuloSalvar="Descartar alterações" aoFechar={fechar}>
+        <Janela
+          titulo="Descartar alterações?"
+          salvar={() => (ctl.descartar(), null)}
+          rotuloSalvar="Descartar alterações"
+          aoFechar={fechar}
+        >
           <p className="uniforms-confirm-text">
             As alterações não salvas deste formulário serão descartadas. Ocorrências já salvas não são alteradas nem
             excluídas.
@@ -98,7 +103,8 @@ function linhas(r: Ocorrencia, anexos: Anexo[]): [string, string][] {
     ...(r.documentName ? [["Documento associado", r.documentName] as [string, string]] : []),
   ];
   if (r.medical) for (const [k, nome] of R.MEDICOS) l.push([nome, r.medical[k] || "Não informado"]);
-  else if (r.hasMedical) l.push(["Dados médicos", "Registrados; só quem edita pessoas e tem “Dado de saúde” liberado vê."]);
+  else if (r.hasMedical)
+    l.push(["Dados médicos", "Registrados; só quem edita pessoas e tem “Dado de saúde” liberado vê."]);
   const rel = S.CicluzAvaliacoes?.relatedToOccurrence?.(r) || [];
   if (rel.length)
     l.push([
@@ -119,7 +125,10 @@ function linhas(r: Ocorrencia, anexos: Anexo[]): [string, string][] {
     l.push([
       "Histórico de decisões",
       r.decisions
-        .map((d) => dataBR(d.at.slice(0, 10)) + ": " + (d.from ? d.from + " → " : "") + d.to + (d.by ? " (" + d.by + ")" : ""))
+        .map(
+          (d) =>
+            dataBR(d.at.slice(0, 10)) + ": " + (d.from ? d.from + " → " : "") + d.to + (d.by ? " (" + d.by + ")" : ""),
+        )
         .join(" | "),
     ]);
   l.push(
@@ -164,8 +173,10 @@ function Detalhes({ ctl, r }: { ctl: ControleOcorrencias; r: Ocorrencia }) {
   const cancelada = R.ehCancelada(r.status);
   const acoes: [string, () => void, string][] = [];
   if (pode) acoes.push(["Editar ocorrência", () => ctl.editar(r), "btn"]);
-  if (pode && !cancelada) acoes.push(["Cancelar ocorrência", () => ctl.abrirJanela({ tipo: "cancelar", id: r.id }), "btn ghost"]);
-  if (anexos.length) acoes.push(["Visualizar documento", () => ctl.abrirJanela({ tipo: "arquivos", anexos }), "btn secondary"]);
+  if (pode && !cancelada)
+    acoes.push(["Cancelar ocorrência", () => ctl.abrirJanela({ tipo: "cancelar", id: r.id }), "btn ghost"]);
+  if (anexos.length)
+    acoes.push(["Visualizar documento", () => ctl.abrirJanela({ tipo: "arquivos", anexos }), "btn secondary"]);
   if (pode && S.CicluzOcorrenciasAvisoTela?.cabeMedida(r, D.registros()))
     acoes.push(["Lançar medida pela falta de aviso", () => ctl.lancarMedida(r), "btn secondary"]);
   if (r.audio && S.CicluzMatrix)
@@ -245,12 +256,16 @@ function ConferirLeitura({
               onChange={(ev) => muda(i, { valor: ev.currentTarget.value })}
             />
             {s.digitado && s.digitado !== s.valor.trim() ? (
-              <small className="profiles-note">{'Já preenchido manualmente: "' + s.digitado + '". Marque para substituir.'}</small>
+              <small className="profiles-note">
+                {'Já preenchido manualmente: "' + s.digitado + '". Marque para substituir.'}
+              </small>
             ) : null}
           </label>
         </div>
       ))}
-      {lista.length && faltam.length ? <p className="profiles-note">{"Não identificado: " + faltam.join(", ") + "."}</p> : null}
+      {lista.length && faltam.length ? (
+        <p className="profiles-note">{"Não identificado: " + faltam.join(", ") + "."}</p>
+      ) : null}
       {leitura.text.trim() && saude ? (
         <details className="occurrences-raw">
           <summary>Ver texto lido</summary>

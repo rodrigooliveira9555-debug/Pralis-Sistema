@@ -27,9 +27,9 @@ export function OcorrenciasTela({ ctl }: { ctl: ControleOcorrencias }) {
   return (
     <>
       <div className="form-note">
-        As ocorrências ficam no servidor. Dados médicos (clínica, CID, médico e CRM) ficam protegidos: só quem tem “Dado de
-        saúde” vê. Anexos ficam só nesta página e o áudio só neste aparelho. Nenhuma penalidade, desconto ou desligamento é
-        aplicado automaticamente.
+        As ocorrências ficam no servidor. Dados médicos (clínica, CID, médico e CRM) ficam protegidos: só quem tem “Dado
+        de saúde” vê. Anexos ficam só nesta página e o áudio só neste aparelho. Nenhuma penalidade, desconto ou
+        desligamento é aplicado automaticamente.
       </div>
       <p className="profiles-error" role="alert" hidden={!erro}>
         {erro}

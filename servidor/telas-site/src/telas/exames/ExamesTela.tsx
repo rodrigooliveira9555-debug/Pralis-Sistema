@@ -51,7 +51,14 @@ export function ExamesTela({ ctl, cargo }: { ctl: ControleExames; cargo: Control
   };
   return (
     <>
-      <Abas prefixo="exames" rotulo="Exames Ocupacionais" abas={ABAS} atual={aba} aoTrocar={setAba} classe="exames-abas" />
+      <Abas
+        prefixo="exames"
+        rotulo="Exames Ocupacionais"
+        abas={ABAS}
+        atual={aba}
+        aoTrocar={setAba}
+        classe="exames-abas"
+      />
       <PainelDaAba prefixo="exames" chave="exames" atual={aba}>
         {/* O que a guia ou o resultado acabou de gravar (com a guia aberta, o aviso aparece dentro dela). */}
         <p className="profiles-note exames-aviso" role="status">

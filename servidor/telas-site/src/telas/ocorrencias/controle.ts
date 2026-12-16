@@ -1,4 +1,10 @@
-import { ehFormalizacaoDoDp, MENSAGEM_SO_DP, situacaoDoRotulo, tipoDoRotulo } from "@cicluz/shared/dp/ocorrencias-regras.ts";
+import {
+  ehFormalizacaoDoDp,
+  MENSAGEM_SO_DP,
+  situacaoDoRotulo,
+  tipoDoRotulo,
+} from "@cicluz/shared/dp/ocorrencias-regras.ts";
+import { conferirLancamento } from "./conferencia.ts";
 import { errosDaEtapa, podeIrPara, primeiraEtapaComErro } from "../../site/etapas.ts";
 import { dataBR, hoje, lerData } from "../../site/formato.ts";
 import { criarLoja } from "../../site/loja.ts";
@@ -152,69 +158,8 @@ export function criarControle(U: U, form: HTMLFormElement) {
   }
   const passoDeDias = (d: number) => campo("dias", String(Math.max(1, (parseInt(ler().dias, 10) || 0) + d)));
 
-  /* ---------- Conferência ---------- */
-  function conferir() {
-    const e = ler(),
-      propria = editada(),
-      C = doSite().CicluzOccurrenceCatalog,
-      tipo = tipoDoRotulo(e.tipo);
-    const linha = matriz?.row() || null,
-      mx = matriz?.value() || { matrixCatId: "", matrixSubId: "", matrixLabel: "", rowId: "" },
-      sub = matriz?.sub() || null,
-      data = iso();
-    const dias = e.dias.trim() === "" ? null : Number(e.dias);
-    const valorDoAviso = aviso?.valor() || null;
-    const errosDoAviso = [...(aviso?.erros() || [])];
-    if (valorDoAviso && tipo)
-      errosDoAviso.push(
-        ...((
-          window as unknown as {
-            CicluzOcorrenciasAviso?: { errosDoAviso(v: Record<string, unknown>): string[] };
-          }
-        ).CicluzOcorrenciasAviso?.errosDoAviso({
-          tipo,
-          comunicado: e.comunicado === "SIM",
-          avisoEm: valorDoAviso["em"] || null,
-          avisoCanal: valorDoAviso["canal"] || null,
-          entradaPrevista: valorDoAviso["entrada"] || null,
-          excecaoGrave: valorDoAviso["excecao"],
-          excecaoJustificativa: valorDoAviso["justificativa"] || null,
-        }) || []),
-      );
-    const duplicada =
-      R.ehDisciplinar(e.tipo) && !R.ehCancelada(e.situacao)
-        ? D.registros().find(
-            (r) =>
-              r.id !== propria?.id &&
-              R.ehDisciplinar(r.type) &&
-              !R.ehCancelada(r.status) &&
-              r.collaboratorId === e.pessoa &&
-              r.date === data &&
-              !!r.matrixSubId &&
-              r.matrixSubId === mx.matrixSubId,
-          ) || null
-        : null;
-    const erros = R.errosPorEtapa({
-      pessoa: e.pessoa,
-      tipo: e.tipo,
-      data,
-      dias,
-      situacao: e.situacao,
-      comunicado: e.comunicado,
-      motivo: e.motivo,
-      propria,
-      pedeCategoria: !!matriz && (R.ehDisciplinar(e.tipo) || !!C?.catsOf(e.tipo).length),
-      linhaEscolhida: mx.rowId,
-      linhaInvalida: !!linha && (!linha.active || linha.type !== e.tipo) && !(propria && propria.categoryId === linha.id),
-      exigeDp: !!sub?.needsDP,
-      exigeJuridico: !!sub?.needsLegal,
-      podeFormalizar: D.dados().podeFormalizar,
-      errosDoAviso,
-      errosDoAtestado: atestado?.erros() || [],
-      duplicada,
-    });
-    return { e, propria, linha, mx, sub, data, dias, valorDoAviso, erros };
-  }
+  /* ---------- Conferência (conferencia.ts) ---------- */
+  const conferir = () => conferirLancamento(ler(), { matriz, aviso, atestado });
 
   /* ---------- Etapas ---------- */
   const podeIr = (i: number) => podeIrPara(i, ler().passo, !!ler().editando, conferir().erros);
@@ -408,10 +353,7 @@ export function criarControle(U: U, form: HTMLFormElement) {
   async function cancelarOcorrencia(r: Ocorrencia): Promise<string | null> {
     const API = doSite().CicluzOcorrenciasApi;
     if (!API) return "A tela não carregou por completo. Recarregue a página.";
-    if (
-      !D.dados().podeFormalizar &&
-      ehFormalizacaoDoDp(tipoDoRotulo(r.type) || "", situacaoDoRotulo(r.status) || "")
-    )
+    if (!D.dados().podeFormalizar && ehFormalizacaoDoDp(tipoDoRotulo(r.type) || "", situacaoDoRotulo(r.status) || ""))
       return MENSAGEM_SO_DP;
     const res = await API.cancelar(r);
     if ("erro" in res) {

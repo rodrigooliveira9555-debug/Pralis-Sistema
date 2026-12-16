@@ -89,7 +89,8 @@ export function GuiaEmEtapas(p: PropsDaGuia) {
       p.passo,
     );
     // dist/compras/ui.js carrega depois deste pacote: o nome dentro do campo liga na primeira pintura em que ele já existe.
-    if (!pintarRotulos.current) pintarRotulos.current = doSite().CicluzComprasUI?.rotuloNoCampo?.(atual.current.form) || null;
+    if (!pintarRotulos.current)
+      pintarRotulos.current = doSite().CicluzComprasUI?.rotuloNoCampo?.(atual.current.form) || null;
     pintarRotulos.current?.();
   }, [p.passo, p.pintura]);
 

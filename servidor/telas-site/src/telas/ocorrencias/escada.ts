@@ -30,7 +30,15 @@ const linhaDa = (C: Catalogo | undefined, r: Ocorrencia) =>
     : null) ||
   null;
 
-export type Atual = { id: string; pessoa: string; tipo: string; data: string; dias: number | null; situacao: string; comunicado: string };
+export type Atual = {
+  id: string;
+  pessoa: string;
+  tipo: string;
+  data: string;
+  dias: number | null;
+  situacao: string;
+  comunicado: string;
+};
 export type Escada = { sugestao: Sugestao | null; textoDaSugestao: string; semNivel: boolean; avisos: string[] };
 
 export function escadaDoLancamento(

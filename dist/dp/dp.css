@@ -288,6 +288,7 @@ body.dark-theme .profiles-rotina .rotina-resumo { color: inherit; }
 .ocorrencias-pecas > [hidden] { display: none !important; }
 .ocorrencias-ferramentas { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
 .ocorrencias-ferramentas:empty { display: none; }
+#occurrences-view .dp-painel { gap: 12px; }
 
 /* DES - Uniformes Entrega (-) Recebimento (+): o colaborador em destaque — o bonequinho do lançamento (só para ver) em cima e o histórico
    da pessoa embaixo, numa coluna só, para o bonequinho ter a largura que tem na janela de lançamento. */

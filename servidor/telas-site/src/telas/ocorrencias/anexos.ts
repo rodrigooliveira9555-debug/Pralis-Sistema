@@ -72,7 +72,8 @@ export async function analisar(ctl: ControleOcorrencias, item: Anexo) {
     ctl.mudar({ avisoDosAnexos: "", janela: { tipo: "leitura", achado, leitura, anexo: item } });
   } catch {
     ctl.mudar({
-      avisoDosAnexos: "Não foi possível ler este documento neste navegador. O preenchimento manual continua disponível.",
+      avisoDosAnexos:
+        "Não foi possível ler este documento neste navegador. O preenchimento manual continua disponível.",
     });
   } finally {
     lendoAgora = false;
@@ -87,7 +88,10 @@ const CAMPOS_DA_DATA: (readonly [Chave, string])[] = [
   ["date", "Data do documento → Data da ocorrência"],
   ["days", "Dias de afastamento → Quantidade de dias"],
 ];
-const camposDaLeitura = (): (readonly [Chave, string])[] => [...(dados().podeVerSaude ? R.MEDICOS : []), ...CAMPOS_DA_DATA];
+const camposDaLeitura = (): (readonly [Chave, string])[] => [
+  ...(dados().podeVerSaude ? R.MEDICOS : []),
+  ...CAMPOS_DA_DATA,
+];
 
 export function sugestoes(ctl: ControleOcorrencias, achado: Achado): Sugestao[] {
   const e = ctl.loja.ler();
@@ -109,7 +113,8 @@ export const comoLeu = (l: Leitura) =>
     ? "Texto obtido do PDF."
     : l.method === "pdf-ocr"
       ? "Primeira página do PDF lida por reconhecimento de texto."
-      : "Imagem lida por reconhecimento de texto.") + " São sugestões: confira e corrija antes de aplicar. Nada foi preenchido ainda.";
+      : "Imagem lida por reconhecimento de texto.") +
+  " São sugestões: confira e corrija antes de aplicar. Nada foi preenchido ainda.";
 
 /** Aplica as sugestões marcadas; devolve a mensagem que impede, ou null. */
 export function aplicarLeitura(ctl: ControleOcorrencias, lista: Sugestao[]): string | null {

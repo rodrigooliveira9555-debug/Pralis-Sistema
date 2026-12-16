@@ -69,7 +69,13 @@ export function Lista({ ctl, d }: { ctl: ControleOcorrencias; d: EstadoDosDados 
               {filtrosAbertos ? "Menos filtros" : "Filtrar por tipo e situação"}
             </button>
             <div id="ocorrencias-mais-filtros" className="exames-mais-filtros" hidden={!filtrosAbertos}>
-              <Escolha rotulo="Tipo" nome="Tipo de ocorrência" valor={f.tipo} opcoes={tipos} aoMudar={(tipo) => mudar((a) => ({ ...a, tipo }))} />
+              <Escolha
+                rotulo="Tipo"
+                nome="Tipo de ocorrência"
+                valor={f.tipo}
+                opcoes={tipos}
+                aoMudar={(tipo) => mudar((a) => ({ ...a, tipo }))}
+              />
               <Escolha
                 rotulo="Situação"
                 nome="Situação da ocorrência"
@@ -144,10 +150,16 @@ function LinhaDaOcorrencia({ ctl, r }: { ctl: ControleOcorrencias; r: Ocorrencia
         <span className="exames-linha-pilulas">
           <span className={"pill " + R.pilulaDaSituacao(r.status, ctl.fluxo())}>{r.status}</span>
           {comunicado ? (
-            <span className={"pill" + (/fora do prazo/.test(comunicado) ? " p-red" : "")}>{"Comunicado: " + comunicado}</span>
+            <span className={"pill" + (/fora do prazo/.test(comunicado) ? " p-red" : "")}>
+              {"Comunicado: " + comunicado}
+            </span>
           ) : null}
           {atestado ? (
-            <span className={"pill " + (/vencido|fora/.test(atestado) ? "p-red" : /pendente/.test(atestado) ? "p-yellow" : "p-green")}>
+            <span
+              className={
+                "pill " + (/vencido|fora/.test(atestado) ? "p-red" : /pendente/.test(atestado) ? "p-yellow" : "p-green")
+              }
+            >
               {atestado.charAt(0).toUpperCase() + atestado.slice(1)}
             </span>
           ) : null}
