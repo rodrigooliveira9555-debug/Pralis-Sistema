@@ -17,10 +17,10 @@ import { situacaoDoAtestado, type EstadoAtestado } from "@cicluz/shared/dp/ocorr
 
 // Regras do painel de DES - Ocorrências (pedido do Marco, 10/12/2026: telas do DP "mais ricas, profissionais e fáceis de usar"): o
 // resumo do mês por nível, os atestados pendentes com o prazo, a reincidência pela escada e o histórico de uma pessoa. Só LEEM a lista
-// que a tela já tem (dist/occurrences.js) e o catálogo (dist/occurrence-catalog.js); a escada e o atestado usam as regras do servidor
+// que a tela já tem (src/telas/ocorrencias) e o catálogo (dist/occurrence-catalog.js); a escada e o atestado usam as regras do servidor
 // (@cicluz/shared). Nada é gravado nem aplicado: a escada só sugere. Sem dado médico (CID, clínica, médico): o painel não os lê.
 
-/** Ocorrência como dist/occurrences.js guarda (window.CicluzOccurrences.list()). Só os campos que o painel usa. */
+/** Ocorrência como a tela de Ocorrências guarda (window.CicluzOccurrences.list()). Só os campos que o painel usa. */
 export type RegistroOcorrencia = {
   id: string;
   collaboratorId: string;
@@ -62,7 +62,7 @@ export const cancelada = (r: { status: string }) => /^Cancelad/.test(r.status ||
 const ativas = (lista: readonly RegistroOcorrencia[]) => lista.filter((r) => !cancelada(r));
 export const plural = (n: number, um: string, varios: string) => n + " " + (n === 1 ? um : varios);
 
-/** A linha do catálogo da ocorrência: pelo id e, sem ele, pelo tipo + categoria + subcategoria (como dist/occurrences.js faz). */
+/** A linha do catálogo da ocorrência: pelo id e, sem ele, pelo tipo + categoria + subcategoria (como a tela de Ocorrências faz, escada.ts). */
 export function linhaDaOcorrencia(linhas: readonly LinhaCatalogo[], r: RegistroOcorrencia): LinhaCatalogo | null {
   return (
     (r.categoryId ? linhas.find((c) => c.id === r.categoryId) : undefined) ??
@@ -117,7 +117,7 @@ export function atestadosPendentes(lista: readonly RegistroOcorrencia[], agora: 
 }
 
 // ---------- Reincidência (escada) ----------
-/** A lista da pessoa no formato da escada (o mesmo que o formulário monta em dist/occurrences.js, daPessoa). */
+/** A lista da pessoa no formato da escada (o mesmo que o lançamento monta, src/telas/ocorrencias/escada.ts). */
 export function anterioresDaPessoa(
   lista: readonly RegistroOcorrencia[],
   linhas: readonly LinhaCatalogo[],
@@ -243,7 +243,7 @@ export function historicoDaPessoa(lista: readonly RegistroOcorrencia[], pessoaId
   };
 }
 
-/** Cor do selo da situação, a mesma da tabela de dist/occurrences.js (STATUSES e o fluxo disciplinar). */
+/** Cor do selo da situação, a mesma da lista de Ocorrências (src/telas/ocorrencias/regras.ts e o fluxo disciplinar). */
 const CORES: Record<string, string> = {
   Pendente: "p-yellow",
   "Em análise": "p-yellow",

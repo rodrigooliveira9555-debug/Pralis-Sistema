@@ -1,5 +1,22 @@
 # CICLUZ — referência de interface
 
+## DES - Ocorrências por etapas, no molde do piloto (Marco, 16/12/2026)
+Segunda tela do DP no molde dos Exames (React, `servidor/telas-site/src/telas/ocorrencias/`). **Substitui** `dist/occurrences.js` (apagado).
+- **Três abas:** **Ocorrências** (Atestados pendentes + a lista), **Resumo do mês** (por nível, com as setas do mês, e a Reincidência pela
+  escada) e **Por pessoa** (o histórico de quem for escolhido). Os quadros do alto saíram da página única e foram para as abas.
+- **Lista:** cada ocorrência é uma linha (`LinhaLista`: nome, tipo · categoria · dia, pílulas de status, comunicado e atestado). **Tocar na
+  linha abre a ocorrência** (os detalhes em `dl.profiles-info`) com as ações em botões grandes: Editar ocorrência, Cancelar ocorrência,
+  Visualizar documento, Lançar medida pela falta de aviso, Lembrar pelo WhatsApp (atestado), Ouvir áudio. **Substitui** a tabela com a fileira
+  de botões em cada linha. Busca à vista; Tipo e Situação em "Filtrar por tipo e situação".
+- **Lançamento em 5 etapas com o anel** (o mesmo `GuiaEmEtapas` dos Exames, `componentes/GuiaEmEtapas.tsx`): Quem e o quê · Categoria e dias ·
+  Motivo e documentos · Situação e aviso · Revisar e salvar. As mensagens e a ordem das regras não mudaram (`errosPorEtapa`); o "Avançar" para
+  na etapa com erro. Os quadros que ainda são do site — categoria e escada (`occurrence-matrix.js`), aviso da falta (`dp/ocorrencias-aviso.js`) e
+  atestado (`dp/ocorrencias-atestado.js`) — entram nas etapas como linhas do quadro (`QuadroDoSite`, `Encaixe.tsx`); vão para React na PR seguinte.
+- **Peças comuns novas** (tiradas do piloto, para as próximas telas): `GuiaEmEtapas`, `Abas`/`PainelDaAba`, `Etapas.tsx` (`Quadro`, `Nota`,
+  `Data`, `mostrar`) e `site/etapas.ts` (`errosDaEtapa`, `primeiraEtapaComErro`, `podeIrPara`).
+- **Conferido:** 390, 768, 1024 e 1440, claro e escuro, sem rolagem lateral (`node tests/ocorrencias-telas.mjs [pasta]` e
+  `node tests/ocorrencias-painel-telas.mjs [pasta]`).
+
 ## DES - Exames Ocupacionais por etapas: piloto do DP (Marco, 15/12/2026)
 **Pedido do Marco:** as telas do DP têm informação demais numa página só; trabalhar por etapas, com o desenho de lançar mercadoria (Novo cliente),
 fácil e 100% responsivo. **Piloto:** DES - Exames Ocupacionais (React, `servidor/telas-site/src/telas/exames/`). As outras telas do DP seguem o mesmo

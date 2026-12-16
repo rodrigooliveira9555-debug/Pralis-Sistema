@@ -1,13 +1,13 @@
 /* Ocorrências — categorias e subcategorias configuráveis (4 categorias principais), matriz disciplinar, histórico de reincidências,
    observação por áudio e prévia do documento. Categoria = o que aconteceu; subcategoria = detalhamento; tipo de ocorrência (advertência,
-   suspensão, justa causa…) = a medida registrada, e continua em occurrences.js. Grupo (A–E) e nível (Leve, Médio, Grave, Registro, Positiva)
+   suspensão, justa causa…) = a medida registrada, e continua na tela de Ocorrências (servidor/telas-site/src/telas/ocorrencias). Grupo (A–E) e nível (Leve, Médio, Grave, Registro, Positiva)
    vêm do cadastro em DES - Tipos de Ocorrência (servidor, bloco 08c); a escada por reincidência só sugere, no lançamento. Nada aqui aplica
    penalidade, calcula prazo legal ou conclui juridicamente. Os campos da matriz começam vazios.
    `cicluz-ocorrencias-matriz-v1`. O áudio fica no IndexedDB (nunca no localStorage) e não sai do aparelho: sem transcrição automática. */
 (()=>{
 'use strict';
 const U=window.CicluzUniformUI,DB=window.CicluzDateBR,G=window.CicluzGP;if(!U||!DB||!G||!window.CicluzAudioNota)return;
-/* occurrences.js carrega antes de people.js: o cadastro de pessoas é lido só quando necessário. */
+/* A matriz carrega antes de people.js: o cadastro de pessoas é lido só quando necessário. */
 const P=new Proxy({},{get:(_,k)=>window.CicluzPeople?.[k]});
 const {el,button,iconButton,ICON,fold,newId,dateBR,today,dialog,confirmDialog}=U;
 const KEY='cicluz-ocorrencias-matriz-v1',ACCENT='var(--section-accent,#ef4444)',TITLE='DES - Categorias e Matriz Disciplinar',GROUP='Cadastros Geral Colaboradores';

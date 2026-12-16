@@ -3,11 +3,10 @@ import { createRoot, type Root } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { site } from "../../site/globais.ts";
 import { PainelTipos } from "../tipos-ocorrencia/PainelTipos.tsx";
-import { PainelOcorrencias } from "./PainelOcorrencias.tsx";
 
-// Publica window.CicluzPaineisDp: DES - Ocorrências e DES - Tipos de Ocorrência continuam em JavaScript (dist/occurrences.js e
-// dist/occurrence-catalog.js; migrar é o último passo da lista do DP), mas o que é novo nelas (10/12/2026) é TypeScript/React. Cada
-// tela chama o painel com a sua caixa ao abrir; a raiz nasce na primeira vez e depois só se redesenha pelos avisos de mudança.
+// Publica window.CicluzPaineisDp: DES - Tipos de Ocorrência continua em JavaScript (dist/occurrence-catalog.js), mas o painel dela
+// (10/12/2026) é React. A tela chama o painel com a sua caixa ao abrir; a raiz nasce na primeira vez e depois só se redesenha pelos
+// avisos de mudança. DES - Ocorrências virou React (16/12/2026) e usa as partes do painel dela direto (src/telas/ocorrencias).
 
 const raizes = new WeakMap<HTMLElement, Root>();
 function montar(caixa: HTMLElement, desenhar: () => ReactNode) {
@@ -22,7 +21,6 @@ function montar(caixa: HTMLElement, desenhar: () => ReactNode) {
 
 export function montarPaineisOcorrencias() {
   site().CicluzPaineisDp = {
-    ocorrencias: (caixa) => montar(caixa, () => <PainelOcorrencias />),
     tipos: (caixa) => montar(caixa, () => <PainelTipos />),
   };
 }
