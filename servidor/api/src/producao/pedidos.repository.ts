@@ -183,6 +183,22 @@ export async function numeroLivre(tx: TransacaoBanco, tabela: "pedidos" | "orden
   return Number(m?.n ?? 0) + 1;
 }
 
+/** O próximo número livre (o maior + 1) do pedido ou da ordem. */
+export async function proximoNumero(tx: TransacaoBanco, tabela: "pedidos" | "ordens", empresaId: string): Promise<number> {
+  const t = tabela === "pedidos" ? producaoPedidos : producaoOrdens;
+  const [m] = await tx.select({ n: max(t.numero) }).from(t).where(eq(t.empresaId, empresaId));
+  return Number(m?.n ?? 0) + 1;
+}
+
+/** As agendas e as datas que já viraram pedido (para gerar os pedidos agendados e mostrar a Agenda de Produção). */
+export async function lerAgendas(empresaId: string, executor: Executor = banco) {
+  const [agendas, ocorrencias] = await Promise.all([
+    executor.select().from(producaoAgendas).where(eq(producaoAgendas.empresaId, empresaId)).orderBy(asc(producaoAgendas.criadoEm), asc(producaoAgendas.id)),
+    executor.select().from(producaoAgendaOcorrencias).where(eq(producaoAgendaOcorrencias.empresaId, empresaId)).orderBy(asc(producaoAgendaOcorrencias.criadoEm))
+  ]);
+  return { agendas: agendas.map(agendaDaLinha), ocorrencias: ocorrencias.map(ocorrenciaDaLinha) };
+}
+
 /** Já existe outro pedido do mesmo estoque de horário no mesmo dia? (um por estoque e dia, P-76) */
 export async function outroPedidoDoEstoque(tx: TransacaoBanco, empresaId: string, p: PedidoProducao): Promise<boolean> {
   if (p.origem !== "estoque_horario" || !p.estoqueHorarioId) return false;
