@@ -17,6 +17,7 @@ import { montarPonto } from "./telas/ponto/index.tsx";
 import { montarAvaliacaoSetor } from "./telas/avaliacao-setor/index.tsx";
 import { montarPlanoCargos } from "./telas/plano-cargos/index.tsx";
 import { montarTopoDasEntradas } from "./telas/pessoas/index.tsx";
+import { montarCompleto } from "./telas/completo/index.tsx";
 import { montarReajuste } from "./telas/reajuste/index.tsx";
 import { montarUniformes } from "./telas/uniformes/index.tsx";
 import { ligarAjudaDasTelas } from "./ajuda/botao.ts";
@@ -68,6 +69,9 @@ montarPlanoCargos();
 // Topo das listas do DES - Simples Colaborador e do DES - Completo Colaborador (telas do site, dist/people.js): etapas da admissão e
 // resumo, em React (10/12/2026). A lista pede o topo na primeira vez que abre (window.CicluzDPTopo).
 montarTopoDasEntradas();
+// O formulário do DES - Completo Colaborador C/Dependente em etapas (16/12/2026): no lugar do assistente de 4 etapas do dist/index.html
+// e de dist/dp/cadastro-completo.js e dist/complete-registration.js. Publica window.CicluzCadastroCompleto, que o people.js chama.
+montarCompleto();
 // DES - Atualização Salários Dissídio Coletivo (10/12/2026): a tela segue no dist/index.html; daqui, o resumo, o percentual e a prévia.
 montarReajuste();
 // Uniformes (10/12/2026, telas do DP mais ricas): o estoque, o histórico e o colaborador em destaque da entrega e o topo e o fim de

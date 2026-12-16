@@ -9,6 +9,8 @@ import { Pasta } from "./Pasta.tsx";
 import { Secao, Termos } from "./Pecas.tsx";
 import { Documentos, Registros } from "./Registros.tsx";
 import * as R from "./regras.ts";
+import { ler as lerCompleto } from "../completo/api.ts";
+import { linhas as linhasDoCompleto } from "../completo/dados.ts";
 
 // Ficha individual (antes dist/collaborators.js, openFile): situação, ações, etapas da admissão, desligamento, dados pessoais (o
 // Cadastro Completo vem do servidor ao abrir), dependentes, documentos, as seções Jornada e Documentações (nós prontos do site) e os
@@ -111,24 +113,23 @@ const NAO_CONCLUIDO: Completo = {
 
 /** Dados Pessoais e Dependentes: o Cadastro Simples e, só para quem edita colaboradores, o Cadastro Completo lido do servidor. */
 function DadosPessoais({ ctl, p }: { ctl: ControleColaboradores; p: Pessoa }) {
-  const CC = site().CicluzCadastroCompleto;
-  const buscar = p.complete?.status === "concluido" && !!CC;
+  const buscar = p.complete?.status === "concluido";
   const [completo, setCompleto] = useState<Completo>(
     buscar ? { aviso: ["Buscando o Cadastro Completo no servidor…", "Buscando no servidor…"] } : NAO_CONCLUIDO,
   );
   useEffect(() => {
     if (!buscar) return;
     let vivo = true;
-    void CC!.ler(p.id).then((r) => {
+    void lerCompleto(p.id).then((r) => {
       if (!vivo) return;
       if (!r.ok) return setCompleto({ aviso: [r.erro, r.erro] });
-      const L = CC!.linhas(r.data.completo?.dados);
+      const L = linhasDoCompleto(r.data.completo?.dados);
       setCompleto(L.resumo.length ? L : NAO_CONCLUIDO);
     });
     return () => {
       vivo = false;
     };
-  }, [CC, buscar, p.id]);
+  }, [buscar, p.id]);
   return (
     <>
       <section className="profiles-section">
