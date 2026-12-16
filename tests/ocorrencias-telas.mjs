@@ -247,6 +247,10 @@ try {
   ok(!(await j.getByLabel('Quantidade de dias', { exact: true }).isVisible()), 'reconhecimento não pede dias');
   await irPara(j, 2);
   ok(!(await j.getByLabel('CID Nº', { exact: true }).isVisible()), 'nem dados médicos');
+  // Fechar e abrir outra na mesma hora (o close da janela fechada chega depois): a janela nova continua aberta (CI de 16/12/2026).
+  await s.evaluate(() => { document.querySelector('dialog[open]').close(); window.CicluzOccurrences.show({ collaboratorId: 'c1' }); });
+  await s.waitForTimeout(300);
+  ok(await janela(s).getByLabel('Tipo de ocorrência', { exact: true }).first().isVisible(), 'fechar e abrir na mesma hora: a janela nova não fecha sozinha');
   await s.keyboard.press('Escape');
   await s.waitForFunction(() => !document.querySelector('dialog[open]'));
   j = await preencher(s, { tipo: 'ADVERTÊNCIA', comunicado: 'SIM' });
