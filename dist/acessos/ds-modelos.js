@@ -96,7 +96,8 @@
   }
   // As contas: as do cadastro CNT - Grupos de Contas, com o ícone de cada uma; sem cadastro, as de exemplo do modelo.
   const contasExemplo = ['Caixa 1', 'Cofre', 'Banco Exemplo', 'Conta Digital Exemplo'].map((nome) => ({ id: nome, nome, detalhe: 'Conta ativa', sigla: 'CNT' }));
-  const contasDoModelo = () => { const nomes = typeof contasAtivas === 'function' ? contasAtivas() : []; return nomes.length && T() && T().padrao.itensDeContas ? T().padrao.itensDeContas(nomes) : contasExemplo; };
+  // Só as liberadas para quem entrou: lado 'o' (origem, −) ou 'd' (destino, +), como na Transferência.
+  const contasDoModelo = (lado) => () => { const H = window.CicluzHierarquia; const todas = typeof contasAtivas === 'function' ? contasAtivas() : []; const nomes = H && H.filtrarContas ? H.filtrarContas(todas, lado) : todas; return todas.length && T() && T().padrao.itensDeContas ? T().padrao.itensDeContas(nomes) : contasExemplo; };
 
   /* 1. Lançamento financeiro */
   /* Anexar documentos (Rodrigo, 15/12/2026): só as linhas "Anexar nota" e depois "Anexar pagamento", cada uma com a seta (sempre: mesmo sem foto ela abre os campos para preencher à mão) e a câmera; a foto tirada abre a linha sozinha. O resto fica escondido e aparece preenchido
@@ -248,9 +249,9 @@
 
         // Transferências (Rodrigo, 16/12/2026): origem, destino (ou vários destinos com a chave Múltiplos) e o lacre; o bloco termina aí.
         // Depois, o bloco "Transferências de retorno" (a mesma peça da Nova Transferência).
-        const origem = U.escolhaNaLinha({ rotulo: 'CNT Origem (-) *', itens: contasDoModelo, textoVazio: 'Selecione', vazio: 'Nenhuma conta.', rotuloBusca: 'Buscar conta' });
-        const destino = U.escolhaNaLinha({ rotulo: 'CNT Destino (+) *', itens: contasDoModelo, textoVazio: 'Selecione', vazio: 'Nenhuma conta.', rotuloBusca: 'Buscar conta' });
-        const destinos = U.escolhaNaLinha({ rotulo: 'CNT Destinos (+) *', itens: contasDoModelo, valor: [], textoVazio: 'Escolher', vazio: 'Nenhuma conta.', rotuloBusca: 'Buscar conta', varios: true });
+        const origem = U.escolhaNaLinha({ rotulo: 'CNT Origem (-) *', itens: contasDoModelo('o'), textoVazio: 'Selecione', vazio: 'Nenhuma conta.', rotuloBusca: 'Buscar conta' });
+        const destino = U.escolhaNaLinha({ rotulo: 'CNT Destino (+) *', itens: contasDoModelo('d'), textoVazio: 'Selecione', vazio: 'Nenhuma conta.', rotuloBusca: 'Buscar conta' });
+        const destinos = U.escolhaNaLinha({ rotulo: 'CNT Destinos (+) *', itens: contasDoModelo('d'), valor: [], textoVazio: 'Escolher', vazio: 'Nenhuma conta.', rotuloBusca: 'Buscar conta', varios: true });
         P.seloDoMenu(origem, 'menos', '#f97316'); P.seloDoMenu(destino, 'mais', '#f97316'); P.seloDoMenu(destinos, 'mais', '#f97316'); // −$ sai, +$ entra (Rodrigo, 16/12/2026)
         let multiplo = false;
         const linhaMultiplo = P.chave('Múltiplos CNT Destinos (+)', false, ['Sim', 'Não'], (v) => { multiplo = v; pintarTransf(); });

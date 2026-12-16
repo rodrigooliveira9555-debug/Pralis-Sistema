@@ -21,7 +21,7 @@
   let modoDesenhado = 'telas';
   let seq = 0;
   const novoBloco = (tipo) => ({ id: ++seq, alvo: null, tipo, quem: tipo, recolhida: false });
-  const estado = { modo: 'telas', focus: 0, abertos: new Set(), secAbertas: new Set(), blocos: [], linhas: { pessoa: 0, cargo: 0, area: 0 } };
+  const estado = { modo: 'telas', focus: 0, abertos: new Set(), secAbertas: new Set(), detAbertos: new Set(), blocos: [], linhas: { pessoa: 0, cargo: 0, area: 0 } };
   const ocultaCol = (b) => estado.linhas[b.tipo] >= 1 || b.recolhida;
   const registros = new Map();
 
@@ -193,19 +193,38 @@
    * Primeira vez que alguém é escolhido: todas as permissões de todas as telas que existem AGORA vêm ligadas. Telas que entram
    * no menu depois não estão em "conhecidas": aparecem desligadas, com a etiqueta "Novo", até alguém ligar.
    */
+  /*
+   * O detalhe dos grupos de Cadastros Geral (Rodrigo, 16/12/2026): a tela do grupo abre, embaixo, um item por conta / grupo, com as mesmas
+   * permissões ao lado. Nas CONTAS a marcação tem lado — cada toque passa por − (só origem: o dinheiro sai), + (só destino: entra) e ± (os
+   * dois) e volta ao vazio; nos outros grupos é o check de sempre. Sem nada marcado, a pessoa não vê o item. Os itens são ligados pelo nome,
+   * que é como o cadastro guarda hoje (ainda sem id; o desenho do banco em PROJECT_BRAIN/11, P-98, dá um id a cada conta).
+   */
+  const DETALHE = {
+    'ti-contas': { lados: true, itens: () => (typeof contasAtivas === 'function' ? contasAtivas() : []) },
+    'ti-vendas': { itens: () => doGrupo('vendas') },
+    'ti-despesas': { itens: () => doGrupo('despesas') },
+    'ti-mercadorias': { itens: () => doGrupo('mercadorias') },
+    'ti-retiradas': { itens: () => doGrupo('retiradas') },
+  };
+  function doGrupo(k) { try { return (typeof tiGroups !== 'undefined' && Array.isArray(tiGroups[k]) ? tiGroups[k] : []).filter((n) => typeof n === 'string' && n); } catch (e) { return []; } }
+  function copiarItens(it) { const out = {}; Object.keys(it || {}).forEach((t) => { out[t] = {}; Object.keys(it[t] || {}).forEach((n) => { out[t][n] = { ...(it[t][n] || {}) }; }); }); return out; }
+  const CICLO = ['', 'o', 'd', 'od'];
+  const NOME_LADO = { '': 'sem acesso', o: 'só origem (−)', d: 'só destino (+)', od: 'origem e destino (±)', s: 'liberado' };
+  const DESENHO_LADO = { o: 'M7 12h10', d: 'M12 7v10M7 12h10', od: 'M12 4.5v7M8.5 8h7M8.5 18h7' };
+
   /** Guarda a configuração da coluna (chave nova cicluz-acessos-telas-v1). */
   function guardar(r) {
     const H = window.CicluzHierarquia;
     if (!H || !r || !r.chave) return;
     const telas = {};
     Object.keys(r.telas).forEach((c) => { telas[c] = [...r.telas[c]]; });
-    H.salvarConfig(r.chave, { telas, acoes: [...r.acoes], conhecidas: [...r.conhecidas] });
+    H.salvarConfig(r.chave, { telas, acoes: [...r.acoes], conhecidas: [...r.conhecidas], itens: copiarItens(r.itens) });
   }
   function lerConfigSalva(k) {
     const H = window.CicluzHierarquia;
     const c = H && H.configs()[k];
     if (!c) return null;
-    const r = { telas: {}, conhecidas: new Set(c.conhecidas || []), acoes: new Set(c.acoes || []), chave: k, propria: !k.startsWith('area:') };
+    const r = { telas: {}, conhecidas: new Set(c.conhecidas || []), acoes: new Set(c.acoes || []), itens: copiarItens(c.itens), chave: k, propria: !k.startsWith('area:') };
     Object.keys(c.telas || {}).forEach((t) => { r.telas[t] = new Set(c.telas[t]); });
     return r;
   }
@@ -247,13 +266,14 @@
     if (!r) {
       const salva = lerConfigSalva(k);
       if (salva) { registros.set(k, salva); return salva; }
-      r = { telas: {}, conhecidas: new Set(), acoes: new Set(), chave: k };
+      r = { telas: {}, conhecidas: new Set(), acoes: new Set(), itens: {}, chave: k };
       const pai = alvo.tipo === 'area' ? null : modeloDe(alvo);
       if (pai) {
         // Configuração própria: começa como cópia do que valia (a do cargo ou a da área) e, daqui para a frente, não segue mais a de cima.
         Object.keys(pai.telas).forEach((c) => { r.telas[c] = new Set(pai.telas[c]); });
         pai.conhecidas.forEach((c) => r.conhecidas.add(c));
         pai.acoes.forEach((a) => r.acoes.add(a));
+        r.itens = copiarItens(pai.itens);
         r.propria = true;
       } else menu.forEach((g) => g.secoes.forEach((s) => s.telas.forEach((t) => { r.telas[t.chave] = new Set(TODAS); r.conhecidas.add(t.chave); })));
       if (alvo.tipo !== 'area') r.propria = true;
@@ -741,6 +761,26 @@
     nome.append(ics, el('b', null, t.rotulo));
     esq.append(nome);
     if (nova) { const et = U.situacao('Novo · desligado', 'atencao'); et.classList.add('acessos-tl-novo'); esq.append(et); }
+    const det = DETALHE[t.chave.split('/').pop()];
+    const detAberto = Boolean(det) && estado.detAbertos.has(t.chave);
+    if (det) {
+      const qtd = det.itens().length;
+      const abre = el('button', 'acessos-tl-sec-nome acessos-tl-det-abre');
+      abre.type = 'button';
+      abre.dataset.detalhe = t.chave;
+      abre.setAttribute('aria-expanded', String(detAberto));
+      abre.setAttribute('aria-label', (detAberto ? 'Recolher ' : 'Expandir ') + 'os itens de ' + t.rotulo);
+      const seta = el('span', 'acessos-tl-seta' + (detAberto ? ' aberta' : ''));
+      seta.innerHTML = U.svg('<path d="' + G.seta + '"/>');
+      abre.append(el('small', null, String(qtd)), seta);
+      abre.onclick = () => {
+        if (estado.detAbertos.has(t.chave)) estado.detAbertos.delete(t.chave); else estado.detAbertos.add(t.chave);
+        desenhar();
+        const volta = tela.body.querySelector('[data-detalhe="' + t.chave + '"]');
+        if (volta) volta.focus();
+      };
+      nome.append(abre);
+    }
     linha.append(esq);
     const celulas = new Map();
     regs.forEach((reg, i) => {
@@ -767,6 +807,72 @@
         w.append(cel);
       });
       celulas.set(colunas()[i], w);
+    });
+    gruposDaLinha(linha, (b) => celulas.get(b));
+    if (!detAberto) return linha;
+    const tudo = document.createDocumentFragment();
+    tudo.append(linha);
+    const nomes = det.itens();
+    if (!nomes.length) { const vazio = el('div', 'acessos-tl acessos-tl-item'); vazio.append(el('div', 'acessos-tl-esq', 'Nenhum item cadastrado em ' + t.rotulo + '.')); gruposDaLinha(vazio, (b) => blocoEl(b)); tudo.append(vazio); }
+    nomes.forEach((nome) => tudo.append(linhaItem(g, t, det, nome, regs)));
+    return tudo;
+  }
+
+  /** Um item do grupo (uma conta, um grupo de vendas…): o nome e, em cada coluna, a marcação de cada permissão (com lado nas contas). */
+  function linhaItem(g, t, det, nome, regs) {
+    const chaveTela = t.chave.split('/').pop();
+    const linha = el('div', 'acessos-tl acessos-tl-item');
+    const icone = el('span', 'compras-linha-icone');
+    icone.style.setProperty('--menu-accent', g.c);
+    const sigla = /^([A-Z]{3}) - /.exec(t.rotulo);
+    icone.innerHTML = '<span class="sigla-text">' + (sigla ? sigla[1] : '') + '</span>';
+    const esq = el('div', 'acessos-tl-esq');
+    const nomeEl = el('span', 'acessos-tl-nome');
+    const ics = el('span', 'compras-linha-icones');
+    ics.append(icone);
+    nomeEl.append(ics, el('span', null, typeof formatFinancialName === 'function' ? formatFinancialName(nome) : nome));
+    esq.append(nomeEl);
+    linha.append(esq);
+    const celulas = new Map();
+    regs.forEach((reg, i) => {
+      const col = colunas()[i];
+      const w = blocoEl(col);
+      const quem = col.alvo ? col.alvo.nome : 'coluna sem escolha';
+      PERMS.forEach((p) => {
+        const cel = el('span', 'acessos-tl-cel');
+        if (p.id === 'esp') { w.append(cel); return; }
+        const valor = () => (reg && reg.itens && reg.itens[chaveTela] && reg.itens[chaveTela][nome] && reg.itens[chaveTela][nome][p.id]) || '';
+        const gravar = (v) => {
+          const it = (reg.itens = reg.itens || {});
+          const porItem = ((it[chaveTela] = it[chaveTela] || {})[nome] = it[chaveTela][nome] || {});
+          if (v) porItem[p.id] = v; else delete porItem[p.id];
+          if (!Object.keys(porItem).length) delete it[chaveTela][nome];
+          guardar(reg);
+        };
+        const rotulo = p.nome + ' — ' + nome + ' (' + quem + ')';
+        if (!det.lados) {
+          cel.append(interruptor(rotulo, valor() === 's', !reg, (liga) => gravar(liga ? 's' : '')));
+          w.append(cel);
+          return;
+        }
+        const b = el('button', 'acessos-marca acessos-marca-lado');
+        b.type = 'button';
+        b.disabled = !reg;
+        const pintar = () => {
+          const v = valor();
+          b.dataset.lado = v;
+          b.setAttribute('aria-checked', String(Boolean(v)));
+          b.setAttribute('aria-label', rotulo + ': ' + NOME_LADO[v] + '. Toque para trocar.');
+          b.title = p.nome + ': ' + NOME_LADO[v];
+          b.innerHTML = v ? U.svg('<path d="' + DESENHO_LADO[v] + '"/>') : '';
+        };
+        b.setAttribute('role', 'checkbox');
+        b.onclick = () => { gravar(CICLO[(CICLO.indexOf(valor()) + 1) % CICLO.length]); pintar(); };
+        pintar();
+        cel.append(b);
+        w.append(cel);
+      });
+      celulas.set(col, w);
     });
     gruposDaLinha(linha, (b) => celulas.get(b));
     return linha;

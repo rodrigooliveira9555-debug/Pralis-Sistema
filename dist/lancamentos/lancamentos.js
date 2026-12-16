@@ -59,6 +59,7 @@
     const pais = new Map(g.grupos.filter((x) => !x.paiId).map((x) => [x.itemId, x.nome]));
     return {
       grupos: g.grupos.filter((x) => x.ativo).map((x) => [x.itemId, x.paiId ? (pais.get(x.paiId) || '') + ' › ' + x.nome : x.nome]),
+      // A conta única do lançamento é a de onde o dinheiro sai: só as liberadas como origem (− ou ±) para quem entrou (Rodrigo, 16/12/2026).
       contas: c.contas.filter((x) => x.situacao === 'ATIVA').map((x) => [x.nome, x.nome]),
     };
   }
@@ -163,7 +164,9 @@
         const docData = P.data('Data do documento fiscal', (lanc && lanc.dataDocumentoFiscal) || '');
         const docNumero = entrada('text', (lanc && lanc.numeroDocumentoFiscal) || '', { maxLength: 60 });
         const grupo = seletor(comAtual(cadastros.grupos, lanc && lanc.grupoId), (lanc && lanc.grupoId) || '', 'Sem grupo');
-        const conta = seletor(comAtual(cadastros.contas, lanc && lanc.contaNome), (lanc && lanc.contaNome) || '', 'Sem conta');
+        const H = window.CicluzHierarquia;
+        const liberadas = H && H.filtrarContas ? new Set(H.filtrarContas(cadastros.contas.map(([n]) => n), 'o')) : null;
+        const conta = seletor(comAtual(liberadas ? cadastros.contas.filter(([n]) => liberadas.has(n)) : cadastros.contas, lanc && lanc.contaNome), (lanc && lanc.contaNome) || '', 'Sem conta');
         const obs = entrada('text', (lanc && lanc.observacao) || '', { maxLength: 500, placeholder: 'Ex.: conta de luz de novembro' });
         const venc = P.data('Vencimento *', (lanc && lanc.dataVencimento) || hoje);
         const dataPag = P.data('Data', (lanc && lanc.dataPagamento) || '');

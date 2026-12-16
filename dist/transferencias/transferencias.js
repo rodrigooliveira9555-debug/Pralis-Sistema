@@ -706,10 +706,12 @@
         /* Origem e destino (um só, ou várias contas com Múltiplo destino): a escolha na linha do sistema (U.escolhaNaLinha), que no padrão abre
            na folha que sobe de baixo, com a busca, o ícone CNT, o nome e a situação. */
         const itensDe = (lista) => padrao.itensDeContas(lista);
+        // Só as contas liberadas para quem entrou (Rodrigo, 16/12/2026): na Origem as marcadas com − ou ±, no Destino as com + ou ±.
+        const doLado = (lista, lado) => (window.CicluzHierarquia && window.CicluzHierarquia.filtrarContas ? window.CicluzHierarquia.filtrarContas(lista, lado) : lista);
         const candidatas = () => contas.filter((n) => n !== origem.value);
-        const origem = U.escolhaNaLinha({ rotulo: 'CNT Origem (-) *', itens: () => itensDe(contas), textoVazio: 'Selecione', vazio: 'Nenhuma conta disponível.', rotuloBusca: 'Buscar conta' });
-        const destino = U.escolhaNaLinha({ rotulo: 'CNT Destino (+) *', itens: () => itensDe(candidatas()), textoVazio: 'Selecione', vazio: 'Nenhuma conta disponível.', rotuloBusca: 'Buscar conta' });
-        const variasContas = U.escolhaNaLinha({ rotulo: 'CNT Destinos (+) *', itens: () => itensDe(candidatas()), valor: [], textoVazio: 'Escolher', vazio: 'Nenhuma conta disponível.', rotuloBusca: 'Buscar conta', varios: true });
+        const origem = U.escolhaNaLinha({ rotulo: 'CNT Origem (-) *', itens: () => itensDe(doLado(contas, 'o')), textoVazio: 'Selecione', vazio: 'Nenhuma conta liberada para você. O administrador libera em Acesso por Tela › Cadastros Geral › CNT - Grupos de Contas.', rotuloBusca: 'Buscar conta' });
+        const destino = U.escolhaNaLinha({ rotulo: 'CNT Destino (+) *', itens: () => itensDe(doLado(candidatas(), 'd')), textoVazio: 'Selecione', vazio: 'Nenhuma conta liberada para você. O administrador libera em Acesso por Tela › Cadastros Geral › CNT - Grupos de Contas.', rotuloBusca: 'Buscar conta' });
+        const variasContas = U.escolhaNaLinha({ rotulo: 'CNT Destinos (+) *', itens: () => itensDe(doLado(candidatas(), 'd')), valor: [], textoVazio: 'Escolher', vazio: 'Nenhuma conta liberada para você. O administrador libera em Acesso por Tela › Cadastros Geral › CNT - Grupos de Contas.', rotuloBusca: 'Buscar conta', varios: true });
         padrao.seloDoMenu(origem, 'menos', '#f97316'); padrao.seloDoMenu(destino, 'mais', '#f97316'); padrao.seloDoMenu(variasContas, 'mais', '#f97316'); // −$ sai, +$ entra
         // A conta de origem não pode ser destino: ao trocar a origem, sai do destino (e das várias) se estava lá.
         origem.addEventListener('change', () => {
