@@ -252,18 +252,14 @@
   const linhaDe = (rotulo, controle) => {
     const l = el('div', 'transferencia-linha'); const nome = el('span', 'transferencia-linha-rotulo', rotulo);
     controle.classList.add('transferencia-linha-controle'); controle.setAttribute('aria-label', rotulo.replace(' *', ''));
-    l.onclick = (e) => { if (e.target === l || e.target === nome) controle.focus(); };
+    l._aoTocar = () => controle.focus(); // o toque na linha (U, acaoDaLinha) leva ao campo
     l.append(nome, controle); return l;
   };
   // Tocar em QUALQUER ponto da linha (data, hora, dias) abre o painel do campo, não só na caixinha. Se o painel já estava aberto, o toque na linha só o fecha (o fechamento por toque fora acontece antes do clique).
   function abreAoTocarNaLinha(linhaEl, input, painel) {
     let estavaAberto = false;
     linhaEl.addEventListener('pointerdown', (e) => { estavaAberto = !painel.hidden && !painel.contains(e.target); });
-    linhaEl.addEventListener('click', (e) => {
-      if (e.target.closest('input, button, .compras-escolha-painel')) return;
-      if (estavaAberto) { estavaAberto = false; return; }
-      input.focus(); input.click();
-    });
+    linhaEl._aoTocar = () => { if (estavaAberto) { estavaAberto = false; return; } input.focus(); input.click(); }; // chamado pelo toque na linha (U)
     linhaEl.classList.add('transferencia-linha-abre');
     return linhaEl;
   }
@@ -365,6 +361,8 @@
       seta.onclick = (e) => { e.stopPropagation(); alternar(); };
       const botoes = el('div', 'lancamento-anexar-botoes'); botoes.append(seta, b); l.append(nome, botoes); U.iconarLinhas(l);
       let tem = false; const alternar = () => { if (tem) aoAlternar(); };
+      // Toque no resto da linha: com itens, expande / recolhe (como o nome); vazia, adiciona.
+      l._aoTocar = () => (tem ? alternar() : b.click());
       nome.addEventListener('click', alternar); nome.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternar(); } });
       l.contar = (n, aberto, singular, plural) => {
         tem = n > 0; nome.textContent = tem ? n + ' ' + (n === 1 ? singular : plural) : rotulo;
@@ -382,7 +380,7 @@
       const b = el('button', 'shortcut-circle compras-redondo'); b.type = 'button'; b.title = nomeDaAcao; b.setAttribute('aria-label', nomeDaAcao); b.innerHTML = U.svg(desenho); if (acao) b.onclick = acao;
       const resumo = el('span', 'lancamento-linha-valor'); const ponta = el('div', 'lancamento-linha-ponta'); ponta.append(resumo, b);
       const l = padrao.linha(rotulo, ponta); l.classList.add('lancamento-linha-acao');
-      l.addEventListener('click', (e) => { if (!e.target.closest('button, .compras-escolha-painel, .compras-folha') && !b.disabled) b.click(); });
+      l._aoTocar = () => { if (!b.disabled) b.click(); }; // o toque na linha (U) aciona o botão da ponta
       return { no: l, botao: b, resumo, ponta };
     },
     // Escolha curta em barra (U.campoEmBarra). A barra não desenha opção de valor vazio; quando a escolha tem o "sem" (Sem juros, Sem desconto), ele
@@ -681,6 +679,7 @@
     const bloco = blocoAnexos({ so, noPadrao: true, por: (l) => status.before(l), aoMudar: (lista) => { if (!lista.some((a) => a.foto)) status.textContent = ''; } });
     const foto = el('button', 'shortcut-circle compras-redondo lancamento-foto'); foto.type = 'button'; foto.title = 'Abrir a câmera ou escolher uma imagem';
     foto.innerHTML = U.svg(ICONE.foto);
+    foto.dataset.principal = ''; // a linha do Anexar foto tem a câmera como ação (a barra da linha, quando há, tem as opções dela)
     foto.onclick = () => bloco.escolher('image/*', 'imagem', true, (arquivos) => aoAnexarFoto(arquivos, { status, tela }));
     // Primeira linha do quadro (Rodrigo, 15/12/2026): o clipe na cor da origem, "Anexar foto" e, na ponta da MESMA linha, só o botão redondo da câmera
     // (36, como o +). A segunda linha é "Anexar outros" com o + (a folha das outras opções): o quadro tem duas linhas.

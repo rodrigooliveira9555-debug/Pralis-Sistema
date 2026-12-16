@@ -179,7 +179,13 @@ levar ao cartão é migrar a tela, pedido à parte. As escolhas de várias opç�
 - **Faixa amarela das linhas:** continua o desenho de antes — de fora a fora e, na 1ª e na última linha, contorna o canto arredondado.
 - **Confirmação ao escolher:** na folha, o item escolhido (estado, dia e mês) aparece marcado na cor do cabeçalho por 280 ms e só então a folha fecha. Se ainda falta escolher algo (só o dia, sem o mês), a folha fica aberta com o escolhido marcado.
 - Linha preenchida escondida pela tela ("Preencher endereço = Não", `[hidden]`) continua escondida: o nome dentro do quadro não pode trazê-la de volta.
-- **Linha com chave tocável:** tocar em qualquer parte da linha (nome, frase) liga/desliga a chave, como tocar na própria chave.
+- **Toque na linha, regra única de todo o sistema (Rodrigo, 16/12/2026; substitui a antiga "linha com chave tocável"):** tocar em **qualquer ponto** de uma linha de campo (o ícone, o nome, o vazio) faz a ação da linha. Quem decide é um só lugar, `acaoDaLinha` em `dist/compras/ui.js`; as peças só dizem qual é a sua ação (`linha._aoTocar` ou o botão com `data-principal`). O critério, na ordem:
+  1. **a peça disse:** escolha → abre a lista; data e hora → abre o calendário ou a roleta (tocar de novo fecha); linha de ação → o botão da ponta (Anexar → **Foto**); lista com Adicionar → vazia **adiciona**, com itens **expande / recolhe**;
+  2. **chave** (Situação, Lacre, Múltiplos destinos…) → liga / desliga;
+  3. **campo de digitar** → o cursor vai para o campo;
+  4. **um botão só** na linha → aciona esse botão.
+  - **Sem ação de linha:** a barra de opções e o Tipo de cadastro (as opções já estão à vista; o toque vale nelas), a linha com `<select>` (a folha de escolha abre no toque, por conta própria) e a linha só de leitura (Total, Custo).
+  - Tocar num controle da linha (outro botão, a chave, o check de conferência, a lista aberta) é sempre do próprio controle, nunca da linha.
 - **Ícones da direita parados:** o botão do calendário e a setinha da escolha ficam no meio dos 52 px e a 14 px da borda, com o campo vazio ou preenchido.
 - `ui-foundation.css`: a setinha do `select` passou a ler `--ui-seta-topo` (padrão 50%, sem mudança fora daqui).
 - **Seletor grade/roleta como chave:** a bolinha na cor do cabeçalho desliza até o modelo em uso; tocar no modelo já em uso passa para o outro. Os dois ícones ficam sempre à vista.

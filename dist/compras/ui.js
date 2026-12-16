@@ -417,6 +417,37 @@
    * varios (Rodrigo, 28/11/2026 — operadoras de uma taxa): marca VÁRIOS itens (marca quadrada de marcar), a lista fica aberta ao marcar e .value é a
    * lista de ids; a linha mostra o escolhido, ou os selos e "N escolhidas".
    */
+  /*
+   * Toque na linha (Rodrigo, 16/12/2026): tocar em QUALQUER ponto de uma linha de campo (o ícone, o nome, o vazio) faz a ação dela. É o único lugar
+   * que decide isso, para todas as telas; as peças só dizem qual é a sua ação. Critério, na ordem:
+   *   1. a peça disse (linha._aoTocar): abrir a lista, abrir o calendário / a roleta, a ação da ponta (Foto, Adicionar / Expandir);
+   *   2. linha de chave: liga / desliga;
+   *   3. linha com um campo de digitar: o cursor vai para o campo;
+   *   4. linha com UM botão (ou o marcado com data-principal): aciona o botão.
+   * A barra de opções e o Tipo de cadastro não têm ação de linha: as opções já estão à vista e o toque vale nelas. Linha com <select> é da folha de
+   * escolha (abre no mousedown, mais abaixo). Tocar num controle (botão, campo, chave, check, lista aberta) é sempre do próprio controle.
+   */
+  const FORA_DA_LINHA = 'button, a, input, select, textarea, label, [role=button], [role=switch], [role=checkbox], [role=radio], [role=option], [contenteditable=true], .compras-folha, .compras-escolha-painel, .compras-escolha-lista, .compras-barra, .lancamento-previa';
+  const visivel = (x) => Boolean(x && x.getClientRects().length) && !x.closest('[hidden]');
+  function acaoDaLinha(l) {
+    if (typeof l._aoTocar === 'function') return l._aoTocar;
+    if (l.matches('.compras-campo-barra, .compras-tipo-pessoa, .lancamento-linha-nota') || l.querySelector('select')) return null;
+    const chave = l.querySelector('.account-status-switch');
+    if (chave) return chave.disabled ? null : () => chave.click();
+    const campo = [...l.querySelectorAll('input:not([type=hidden], [type=file], [type=checkbox], [type=radio]), textarea')].find(visivel);
+    if (campo) return campo.disabled ? null : () => campo.focus();
+    const principal = l.querySelector('[data-principal]');
+    const botoes = [...l.querySelectorAll('button')].filter((b) => visivel(b) && !b.disabled && !b.classList.contains('lancamento-conferir'));
+    const alvo = principal && visivel(principal) && !principal.disabled ? principal : botoes.length === 1 ? botoes[0] : null;
+    return alvo ? () => alvo.click() : null;
+  }
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || !(e.target instanceof Element) || e.target.closest(FORA_DA_LINHA)) return;
+    const l = e.target.closest('.compras-campo, .account-status, .transferencia-linha');
+    const acao = l && acaoDaLinha(l);
+    if (acao) acao(e);
+  });
+
   function escolhaNaLinha({ rotulo, itens, valor = '', textoVazio = 'Selecione', vazio = 'Nada cadastrado.', rotuloBusca = 'Buscar', modelo = '', obrigatorio = false, soControle = false, varios = false }) {
     let atual = varios ? [...(Array.isArray(valor) ? valor : [])] : (valor || '');
     const marcado = (id) => (varios ? atual.includes(id) : id === atual);
@@ -436,7 +467,7 @@
     if (!soControle) linha.append(el('span', transf ? 'transferencia-linha-rotulo' : 'compras-rotulo', rotulo));
     linha.append(abre, lista, aviso);
     // Um toque em qualquer ponto da linha (o nome, o ícone) abre a lista, como no próprio botão (Rodrigo, 15/12/2026).
-    if (!soControle) linha.addEventListener('click', (e) => { if (!e.target.closest('button, input, a, .compras-escolha-lista, .compras-folha') && !abre.disabled) abre.click(); });
+    if (!soControle) linha._aoTocar = () => { if (!abre.disabled) abre.click(); }; // o toque na linha (acaoDaLinha) abre a lista
     const seloDe = (it) => { const ic = el('span', 'compras-hier-icone'); ic.setAttribute('aria-hidden', 'true'); if (it.html) ic.innerHTML = it.html; else ic.append(el('span', 'sigla-text', it.sigla || '')); pintarSelo(ic, it.cor); return ic; };
     const pintar = () => {
       if (varios) {
@@ -2136,12 +2167,7 @@
   }
   function rotuloNoCampo(raiz) {
     raiz.classList.add('padrao-cadastro');
-    // Linha com chave (Situação, Terá contrato?, Preencher endereço…): tocar em qualquer parte da linha liga/desliga a chave (Rodrigo, 10/12/2026).
-    raiz.addEventListener('click', (e) => {
-      const linha = e.target.closest('.compras-fieldset > .account-status:not(.compras-tipo-pessoa)');
-      if (!linha || e.target.closest('button, a, input, select, textarea, label')) return;
-      const chave = linha.querySelector('.account-status-switch'); if (chave && !chave.disabled) chave.click();
-    });
+    // Linha com chave: o toque em qualquer parte dela liga / desliga — agora é o toque na linha de todo o sistema (acaoDaLinha).
     const pintar = () => { larguraDosBotoes(raiz); larguraDasPilulas(raiz); pintarCampos(); };
     const pintarCampos = () => raiz.querySelectorAll('.compras-fieldset > .compras-campo').forEach((l) => {
       // Linha com a barra de escolha: o nome fica sempre em cima e a barra embaixo (o <select> escondido dela não "abre" a linha).
