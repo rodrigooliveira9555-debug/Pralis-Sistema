@@ -2578,3 +2578,13 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
    o atalho Hoje, quando hoje não vale, também. */
 .compras-data-grade > .compras-grade-celula:disabled:not(#nao-existe) { opacity: .3; border-color: transparent; background: none; box-shadow: none; cursor: not-allowed; }
 .compras-data-pe > .compras-chip:disabled:not(#nao-existe) { opacity: .4; cursor: not-allowed; }
+/* Chave de palavra longa (C/lacre, S/lacre; Rodrigo, 16/12/2026): a mesma folga de 12 do "Não" até a ponta, sem o texto encostar. A chave cresce para 88. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-lacre .account-status-switch:not(#nao-existe) { width: 88px; min-width: 88px; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-lacre .account-status-row > .account-status-switch + .account-status-text:not(#nao-existe) { width: 64px; }
+/* Botão de pílula com círculo DENTRO do quadro (Adicionar…; Rodrigo, 16/12/2026): parado, igual ao Cancelar do rodapé (cinza cheio, texto na cor da letra e a
+   separação do círculo na cor do cartão); com o mouse, continua na cor da tela. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset .btn.acao-com-circulo:not(:disabled):not(:hover):not(:focus-visible):not(#nao-existe):not(#nao-existe-2) { --botao-fundo: var(--botao-cinza); --texto-vazado: var(--theme-card, #fff); background: var(--botao-cinza); color: var(--layout-ink, #606066); }
+/* Nome do lacre encolhido (em cima do número): corta com reticências antes da chave. Celular pequeno: o Adicionar da linha de lista fica com 126, para
+   o nome ("3 Retornos (-)") caber sem quebrar em três linhas. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .lancamento-lacre:is(.tem-valor, :has(> .lancamento-lacre-numero:focus)) .lancamento-lacre-nome:not(#nao-existe) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@media (max-width: 380px) { body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-lista-linha .btn.acao-com-circulo.lancamento-adicionar:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { --acao-largura: 126px; } }

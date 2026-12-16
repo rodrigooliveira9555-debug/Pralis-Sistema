@@ -211,9 +211,10 @@
     [/forma de pagamento|meio de pagamento|tipo de venda/, IC.etiquetaVenda],
     [/valor|preco|custo|salario|total|r\$|pagamento|tarifa|troco|saldo|dinheiro|moeda|parcela/, IC.dinheiro],
     [/cartao|bandeira|operadora|maquininha/, IC.cartao],
+    [/^lacre/, IC.cadeado], // "Lacre Destinos (+)" continua com o cadeado
     [/\borigem\b/, IC.bancoMenos], [/\bdestinos?\b/, IC.bancoMais], // antes da regra do banco
     [/banco|\bcontas?\b|agencia|\bpix\b|cofre/, IC.banco],
-    [/lacre/, IC.cadeado], [/retorno/, IC.troca], [/tempo de aceite|aceite/, IC.relogio],
+    [/retorno/, IC.voltar], [/lacre/, IC.cadeado], [/tempo de aceite|aceite/, IC.relogio],
     [/fornecedor|transportadora|frete|entrega/, IC.caminhao],
     [/cargo/, IC.cargo], [/funcao|setor|area|departamento|contratacao/, IC.maleta],
     [/cliente|colaborador|pessoa|responsavel|funcionario|usuario|contato|dependente|filia|mae|pai\b|conjuge|vendedor|atendente/, IC.pessoa],

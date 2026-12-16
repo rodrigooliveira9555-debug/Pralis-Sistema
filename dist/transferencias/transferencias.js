@@ -296,20 +296,20 @@
       const quadro = padrao.quadro(titulo); let abertos = false;
       const adicionar = () => {
         const ult = lista[lista.length - 1];
-        if (ult && ult.com && !String(ult.numero || '').trim()) { abertos = true; desenhar(lista.length - 1); U.avisar('Insira o lacre do Retorno ' + lista.length + ' antes de adicionar o próximo.'); return; }
+        if (ult && ult.com && !String(ult.numero || '').trim()) { abertos = true; desenhar(lista.length - 1); U.avisar('Insira o lacre do Retorno ' + lista.length + ' (-) antes de adicionar o próximo.'); return; }
         lista.push({ com: ult ? ult.com : false, numero: '' }); abertos = true; desenhar(lista[lista.length - 1].com ? lista.length - 1 : undefined);
       };
-      const linha = padrao.linhaAdicionar('Retornos', 'Adicionar', adicionar, () => { abertos = !abertos; desenhar(); });
+      const linha = padrao.linhaAdicionar('Retorno (-)', 'Adicionar', adicionar, () => { abertos = !abertos; desenhar(); });
       linha.botao.setAttribute('aria-label', 'Adicionar retorno');
       quadro.append(linha);
       document.addEventListener('click', (e) => { if (!abertos || !quadro.isConnected || quadro.contains(e.target) || !e.target.isConnected) return; abertos = false; desenhar(); });
       function desenhar(focar, semRepintar) {
         const n = lista.length; if (!n) abertos = false;
-        linha.contar(n, abertos, 'retorno', 'retornos');
+        linha.contar(n, abertos, 'Retorno (-)', 'Retornos (-)');
         quadro.querySelectorAll('.lancamento-retorno').forEach((x) => x.remove());
         let foco = null;
         if (abertos) lista.forEach((r, k) => {
-          const rotulo = 'Retorno ' + (k + 1);
+          const rotulo = 'Retorno ' + (k + 1) + ' (-)'; // (Rodrigo, 16/12/2026) Retorno 1 (-), Retorno 2 (-)…
           const l = padrao.lacre(rotulo, r, (v) => { l.pintar(); if (v) l.campo.focus(); }); l.classList.add('lancamento-retorno');
           if (r.com && focar === k) foco = l.campo;
           const lixo = el('button', 'shortcut-circle compras-redondo perigo lancamento-retorno-excluir'); lixo.type = 'button'; lixo.title = 'Excluir ' + rotulo.toLowerCase(); lixo.setAttribute('aria-label', 'Excluir ' + rotulo.toLowerCase()); lixo.innerHTML = U.svg(ICONE.lixeira);
@@ -328,8 +328,10 @@
     lacre(nome, guarda, aoChavear) {
       const l = padrao.chave(nome, guarda.com, ['C/lacre', 'S/lacre'], (v) => { guarda.com = v; aoChavear(v); }); l.classList.add('lancamento-lacre');
       const titulo = l.querySelector('span'); const caixaDaChave = l.querySelector('.account-status-row');
-      const campo = entrada('text', guarda.numero, { placeholder: 'Ex.: 001', maxLength: 100 }); campo.classList.add('lancamento-lacre-numero'); campo.setAttribute('aria-label', (nome === 'Lacre' ? 'Nº do lacre' : 'Nº do lacre do ' + nome.toLowerCase()));
-      const pintar = () => { titulo.lastChild.textContent = guarda.com ? (/^Lacre\b/.test(nome) ? nome + ' Nº *' : nome + ' · Lacre Nº *') : nome; l.classList.toggle('tem-valor', guarda.com && campo.value.trim() !== ''); if (guarda.com) { if (!campo.isConnected) caixaDaChave.before(campo); } else campo.remove(); };
+      // O nome numa caixa própria: encolhido em cima do número, corta com reticências antes da chave em vez de passar por baixo dela (celular pequeno).
+      const nomeTxt = el('span', 'lancamento-lacre-nome'); nomeTxt.append(titulo.lastChild); titulo.append(nomeTxt);
+      const campo = entrada('text', guarda.numero, { placeholder: 'Ex.: 001', maxLength: 100 }); campo.classList.add('lancamento-lacre-numero'); campo.setAttribute('aria-label', (/^Lacre\b/.test(nome) ? 'Nº do lacre' : 'Nº do lacre do ' + nome.toLowerCase()));
+      const pintar = () => { nomeTxt.textContent = guarda.com ? (/^Lacre\b/.test(nome) ? nome + ' Nº *' : nome + ' · Lacre Nº *') : nome; l.classList.toggle('tem-valor', guarda.com && campo.value.trim() !== ''); if (guarda.com) { if (!campo.isConnected) caixaDaChave.before(campo); } else campo.remove(); };
       campo.addEventListener('input', () => { guarda.numero = campo.value; pintar(); });
       l.pintar = pintar; l.campo = campo; pintar(); return l;
     },
@@ -695,11 +697,11 @@
 
         /* Lacre da transferência normal: Com lacre ou Sem lacre; com lacre, pede o número na própria linha (padrao.lacre). */
         const linhaDeLacre = padrao.lacre;
-        const lacreNormal = linhaDeLacre('Lacre', estado.lacre, (v) => { lacreNormal.pintar(); if (v) lacreNumero.focus(); });
+        const lacreNormal = linhaDeLacre('Lacre Destinos (+)', estado.lacre, (v) => { lacreNormal.pintar(); if (v) lacreNumero.focus(); });
         const lacreNumero = lacreNormal.campo;
 
         /* Transferências de retorno: a peça padrao.retornos (o próximo nasce igual ao anterior; com lacre, só adiciona depois do número). */
-        const quadroRetornos = padrao.retornos('Transferências de retorno', estado.retornos, () => repintar());
+        const quadroRetornos = padrao.retornos('Transferência/Retorno', estado.retornos, () => repintar());
 
         /* Opções: Múltiplo destino e Tempo de aceite */
         const linhaMultiplo = padrao.chave('Múltiplos CNT Destinos (+)', false, ['Sim', 'Não'], (v) => { estado.multiplo = v; mostrar(); });

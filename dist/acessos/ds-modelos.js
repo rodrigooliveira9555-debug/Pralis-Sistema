@@ -190,7 +190,7 @@
         const linhaHora = P.hora('Hora').no;
         const aceite = X.pecas.opcaoAceite('Tempo de aceite', { noPadrao: true });
         const dataLanc = P.data('Data do lançamento *', hoje());
-        const qDatas = P.quadro('Datas e horários', dataLanc.no, P.data('Vencimento').no, linhaHora, aceite.no);
+        const qDatas = P.quadro('Data/Horário', dataLanc.no, P.data('Vencimento').no, linhaHora, aceite.no);
 
         // Transferências (Rodrigo, 16/12/2026): origem, destino (ou vários destinos com a chave Múltiplos) e o lacre; o bloco termina aí.
         // Depois, o bloco "Transferências de retorno" (a mesma peça da Nova Transferência).
@@ -199,10 +199,10 @@
         const destinos = U.escolhaNaLinha({ rotulo: 'CNT Destinos (+) *', itens: () => contas, valor: [], textoVazio: 'Escolher', vazio: 'Nenhuma conta.', rotuloBusca: 'Buscar conta', varios: true });
         let multiplo = false;
         const linhaMultiplo = P.chave('Múltiplos CNT Destinos (+)', false, ['Sim', 'Não'], (v) => { multiplo = v; pintarTransf(); });
-        const lacre = P.lacre('Lacre', { com: false, numero: '' }, (v) => { lacre.pintar(); if (v) lacre.campo.focus(); });
+        const lacre = P.lacre('Lacre Destinos (+)', { com: false, numero: '' }, (v) => { lacre.pintar(); if (v) lacre.campo.focus(); });
         const qEscolhas = P.quadro('Transferências');
         function pintarTransf() { P.repor(qEscolhas, origem, multiplo ? destinos : destino, linhaMultiplo, lacre); U.iconarLinhas(qEscolhas); repintar(); }
-        const qRetornos = P.retornos('Transferências de retorno', [], () => repintar());
+        const qRetornos = P.retornos('Transferência/Retorno', [], () => repintar());
         pintarTransf();
 
         // Opções (Rodrigo, 15/12/2026): cartões Produto / Serviço (o desenho da Categoria do fornecedor: ícone do menu e a cor da origem, MER verde e DES vermelho)
