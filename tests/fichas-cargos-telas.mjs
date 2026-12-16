@@ -25,6 +25,7 @@ const navegador = await abrirNavegador();
 const site = await iniciar();
 const erros = [];
 try {
+  const prints = process.argv[2] || '';
   const ctx = await navegador.newContext({ viewport: { width: 1280, height: 900 } });
   await ctx.addInitScript(([s, o, f]) => {
     sessionStorage.setItem('cicluz-sync-aba', s);
@@ -45,6 +46,8 @@ try {
   const janela = s.locator('dialog[open]');
   const salvar = async () => { await janela.locator('button.footer-save-accent').click(); await s.waitForTimeout(200); };
   const fechar = async () => { await janela.locator('button.footer-cancel-accent').click(); await janela.waitFor({ state: 'detached' }).catch(() => {}); };
+  // A ficha do cargo em etapas (16/12/2026): o anel, uma etapa à vista; ir a uma etapa pelo número do anel.
+  const etapaDaFicha = async (n) => { await janela.locator(`.stepper-anel button[aria-label^="Etapa ${n}"]`).click(); };
   const botao = (nome) => tela.locator('button').filter({ hasText: new RegExp('^\\s*' + nome + '\\s*$') }).first();
 
   await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); window.showJobProfiles(); });
@@ -107,9 +110,21 @@ try {
   // Preencher a ficha do cargo.
   await botao(nome).click();
   await botao('Preencher ficha do cargo').click();
+  const etapasDaFicha = janela.locator('.compras-etapa[role=group]');
+  ok((await etapasDaFicha.count()) === 7 && (await janela.locator('.stepper-anel').count()) === 1, 'ficha do cargo em 7 etapas com o anel');
+  ok((await janela.getByRole('button', { name: 'Avançar' }).isVisible()) && !(await janela.getByRole('button', { name: 'Salvar ficha' }).isVisible()), 'ficha nova: Avançar, e o Salvar só no fim');
+  await janela.getByRole('button', { name: 'Avançar' }).click();
   await janela.getByLabel('Tipo de contratação').selectOption('CLT - MÊS');
+  await janela.getByRole('button', { name: 'Avançar' }).click();
   await janela.getByLabel('Atividades primárias (uma por linha)').fill('Montar o salão\n\nDesmontar o salão');
-  await salvar();
+  await etapaDaFicha(7);
+  const rev = await etapasDaFicha.nth(6).innerText();
+  ok(/CLT - MÊS/.test(rev) && /Montar o salão · Desmontar o salão/.test(rev), 'a revisão mostra o que foi preenchido: ' + rev.replace(/\s+/g, ' ').slice(0, 160));
+  await etapasDaFicha.nth(6).getByRole('button', { name: 'Editar Atividades' }).click();
+  ok(await janela.getByLabel('Atividades primárias (uma por linha)').isVisible(), 'Editar volta à etapa');
+  await etapaDaFicha(7);
+  await janela.getByRole('button', { name: 'Salvar ficha' }).click();
+  await s.waitForTimeout(200);
   d = await dados();
   const c = d.cards[v.sourceId];
   ok(!!c && c.contractType === 'CLT - MÊS' && c.primary?.length === 2, 'ficha gravada (contratação e atividades)');
@@ -126,8 +141,33 @@ try {
 
   // Editar a ficha guarda a versão anterior no histórico.
   await botao('Editar ficha do cargo').click();
+  ok(await janela.getByRole('button', { name: 'Salvar ficha' }).isVisible(), 'editando, o Salvar aparece já na primeira etapa');
+  // As etapas da ficha nas quatro larguras, no claro e no escuro: sem rolagem para o lado (e os prints, com a pasta).
+  for (const escuro of [false, true]) {
+    await s.evaluate((e) => document.body.classList.toggle('dark-theme', e), escuro);
+    for (const largura of [390, 768, 1024, 1440]) {
+      await s.setViewportSize({ width: largura, height: 900 });
+      for (const [n, nome] of [[1, 'identificacao'], [2, 'contratacao'], [3, 'atividades'], [6, 'salario'], [7, 'revisao']]) {
+        await etapaDaFicha(n);
+        await s.waitForTimeout(80);
+        const sobra = await janela.evaluate((d) => d.scrollWidth - d.clientWidth);
+        if (sobra > 0) ok(false, `ficha ${nome} ${largura}px ${escuro ? 'escuro' : 'claro'} sem rolagem para o lado (${sobra})`);
+        if (prints) await janela.screenshot({ path: `${prints}/ficha-${nome}-${largura}-${escuro ? 'escuro' : 'claro'}.png` });
+        if (prints) {
+          // O fim da etapa (Voltar · Cancelar · Avançar acima da barra de baixo): a janela rola por dentro.
+          await janela.evaluate((d) => { let n = d.querySelector('.compras-etapas-nav'); while (n && n !== d && !(n.scrollHeight > n.clientHeight && /auto|scroll/.test(getComputedStyle(n).overflowY))) n = n.parentElement; (n || d).scrollTo({ top: 1e6 }); });
+          await s.waitForTimeout(60);
+          await janela.screenshot({ path: `${prints}/ficha-${nome}-${largura}-${escuro ? 'escuro' : 'claro'}-fim.png` });
+        }
+      }
+    }
+  }
+  await s.evaluate(() => document.body.classList.remove('dark-theme'));
+  await s.setViewportSize({ width: 1280, height: 900 });
+  await etapaDaFicha(2);
   await janela.getByLabel('Tipo de contratação').selectOption('CLT - HORA');
-  await salvar();
+  await janela.getByRole('button', { name: 'Salvar ficha' }).click();
+  await s.waitForTimeout(200);
   d = await dados();
   ok(d.cards[v.sourceId].contractType === 'CLT - HORA' && d.cards[v.sourceId].history?.length === 1 && !('history' in d.cards[v.sourceId].history[0].before), 'histórico com a versão anterior');
 
