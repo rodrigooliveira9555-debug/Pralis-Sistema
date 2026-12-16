@@ -2574,3 +2574,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 /* Barra de 4 opções no celular pequeno (Forma de pagamento): partes iguais, letra 12 e 2 de cada lado, para as quatro caberem numa linha só, de 24. A barra tem
    o marcador como 1º filho: 4 opções = 5 filhos. */
 @media (max-width: 380px) { .compras-barra-escolha:has(> .compras-barra-opcao:nth-child(5)):not(:has(> .compras-barra-opcao:nth-child(6))) > .compras-barra-opcao { flex: 1 1 0; min-width: 0; padding: 0 2px; font-size: 12px; white-space: nowrap; } }
+/* Calendário com dias liberados (vencimento em dinheiro só nas sextas, Rodrigo 15/12/2026): o dia fora da regra fica apagado, sem contorno e sem toque;
+   o atalho Hoje, quando hoje não vale, também. */
+.compras-data-grade > .compras-grade-celula:disabled:not(#nao-existe) { opacity: .3; border-color: transparent; background: none; box-shadow: none; cursor: not-allowed; }
+.compras-data-pe > .compras-chip:disabled:not(#nao-existe) { opacity: .4; cursor: not-allowed; }
