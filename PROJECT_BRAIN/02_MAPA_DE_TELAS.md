@@ -113,6 +113,9 @@ Organização do Rodrigo (vídeo de 06/11/2026); detalhes no `DESIGN_SYSTEM.md`,
   APTO + período aprovado + Completo (a API confere). Nada de exame guardado no aparelho; o arquivo do ASO ainda fica nele (05d).
   Desde o DP 06 (06/12/2026): seção **Exames por cargo** dentro de Exames (periodicidade + sugestão de complementares) e o vencimento
   do exame vem do servidor.
+- ✅ **DES - Despesas Colaboradores** (Lançamentos Colaboradores) — o cartão que estava vazio virou a lista das **despesas de cada
+  colaborador por mês** (15/12/2026, P-98 item 5, dist/dp/despesas-colaboradores.js): DES - Despesas gravadas com o credor Colaborador
+  (migration 0088, P-47), total do mês, `Nova despesa` com a pessoa já escolhida e a linha abre o lançamento. Não lança nada à parte.
 - ✅ **DES - Admissão / Contratação** (Lançamentos Colaboradores) — o cartão que estava vazio virou o **checklist da admissão** (06/12/2026,
   DP 05b): 9 itens por pessoa, situação lida da tela de cada um, responsável/prazo/observação no servidor; lista "Admissões em aberto".
 - ✅ **DES - Demissão / Desligamento** (Lançamentos Colaboradores) — o cartão que estava vazio virou o **desligamento no servidor + checklist
