@@ -11,6 +11,7 @@ const TELAS_DO_DP = [
   "admissao",
   "periodo-teste",
   "demissao",
+  "despesas-colaboradores",
   "cargos",
   "dissidio",
   "plano-cargos",
