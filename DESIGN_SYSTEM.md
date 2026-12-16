@@ -1,5 +1,16 @@
 # CICLUZ — referência de interface
 
+## DES - Ficha de Cargos: a ficha do cargo por etapas, no molde do piloto (Marco, 16/12/2026)
+A janela "Ficha do cargo — Nome" (Preencher / Editar ficha do cargo, React em `servidor/telas-site/src/telas/fichas/`) vai em **7 etapas
+com o anel** (`GuiaEmEtapas` dentro da janela do site, como o Novo cliente): Identificação · Contratação e horários (tipo, documentos e os
+Horários / Escalas compatíveis) · Atividades · Respeito e qualidade · Premiações, benefícios e carreira · Salário e locais (salário de
+referência e Áreas e setores do cargo) · Revisar e salvar (os `Blocos`, com "Editar" em cada bloco). **Substitui** a janela de uma página
+com os 7 quadros abertos.
+- Os campos, os nomes e o que é gravado não mudaram; a ficha não tem obrigatório, então o "Avançar" sempre passa. Ficha nova: "Salvar
+  ficha" na última etapa; editando uma ficha que já existe, em todas.
+- `abrirJanela` (`componentes/JanelaDoSite.tsx`) aceita o corpo em função do `<form>` da janela, para o lançamento em etapas.
+- **Conferido:** 390, 768, 1024 e 1440, claro e escuro (`SO_ESTADOS='fichas-preencher|fichas-ficha-editar' node tests/dp-react-prints.mjs`).
+
 ## DES - Ocorrências por etapas, no molde do piloto (Marco, 16/12/2026)
 Segunda tela do DP no molde dos Exames (React, `servidor/telas-site/src/telas/ocorrencias/`). **Substitui** `dist/occurrences.js` (apagado).
 - **Três abas:** **Ocorrências** (Atestados pendentes + a lista), **Resumo do mês** (por nível, com as setas do mês, e a Reincidência pela

@@ -20,6 +20,9 @@
   abas para separar o que é diferente (lista · vencimentos · por cargo), lista em linhas que abrem o registro com as ações em botões
   grandes, e lançamento em etapas com o anel e a revisão do Novo cliente (uma etapa à vista; "Avançar" só passa com a etapa certa).
 - Regras de negócio e API não mudam com o molde. As próximas telas do DP vão para ele uma por PR. Detalhe no `DESIGN_SYSTEM.md`.
+- **DES - Ficha de Cargos no molde (16/12/2026):** a janela da ficha do cargo vai em 7 etapas com o anel (Identificação ·
+  Contratação e horários · Atividades · Respeito e qualidade · Premiações, benefícios e carreira · Salário e locais · Revisar e salvar).
+  Mesmos campos e mesma gravação; saiu a janela de uma página com os 7 quadros abertos.
 - **DES - Ocorrências no molde (16/12/2026):** abas Ocorrências · Resumo do mês · Por pessoa; lista em linhas que abrem a ocorrência
   com as ações (Editar, Cancelar, Visualizar documento, Lançar medida pela falta de aviso, Ouvir áudio); lançamento em 5 etapas (Quem e o
   quê · Categoria e dias · Motivo e documentos · Situação e aviso · Revisar e salvar). Categoria, histórico da pessoa, aviso da falta,

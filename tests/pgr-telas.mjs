@@ -208,7 +208,8 @@ try {
   ok(/Anotação antiga.*Calor do forno/.test(tb), 'o texto livre antigo aparece como anotação antiga');
   await fichas.getByRole('button', { name: 'Editar ficha do cargo' }).click();
   ok((await s.locator('dialog[open]').last().getByText('Riscos ocupacionais / legais').count()) === 0, 'a janela da ficha não tem mais o campo livre de riscos');
-  await s.locator('dialog[open]').last().locator('form.account-editor').getByRole('button', { name: 'Cancelar' }).click();
+  // A ficha em etapas tem o Cancelar do rodapé das etapas (o da janela do site fica fora da vista).
+  await s.locator('dialog[open]').last().locator('form.account-editor .compras-etapas-nav').getByRole('button', { name: 'Cancelar' }).click();
   await bloco.getByRole('button', { name: 'Apagar a anotação antiga' }).click();
   await bloco.getByText(/Apagar a anotação\? A versão anterior da ficha fica no histórico/).waitFor();
   await bloco.getByRole('button', { name: 'Sim, apagar' }).click();
