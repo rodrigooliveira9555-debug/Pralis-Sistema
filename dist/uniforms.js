@@ -136,6 +136,8 @@ const voltarEtapa=button('Voltar',()=>irEtapa(etapaAtual-1),'btn secondary foote
 const avancarEtapa=button('Avançar',()=>{const falta=errosDaEtapa(etapaAtual);if(falta){formError.textContent=falta;window.CicluzComprasUI?.sinalizarObrigatorios?.(etapasDoForm[etapaAtual]);return}irEtapa(etapaAtual+1)},'btn form-next-action');
 let etapaAtual=0,anel=null;
 form.append(formTitle,caixaDoAnel,etapaQuem,etapaPecas,etapaRevisao,formError,formStatus,navEtapas);
+/* O que faltava some assim que a pessoa mexe no lançamento (o Avançar confere de novo). */
+form.addEventListener('change',()=>{formError.textContent=''});
 /* Cada erro na etapa em que se corrige: data, colaborador e tipo na 1ª; as peças (quantidade, valor, devolução e o máximo do cargo) na 2ª. */
 const ETAPA_DO_CAMPO={date:0,collaborator:0,type:0};
 function errosPorEtapa(){const erros=S.validateMovement(lerMovimento(),data,D.uniforms).map(x=>({etapa:ETAPA_DO_CAMPO[x.field]??1,texto:x.message}));
@@ -149,8 +151,11 @@ function irEtapa(i){etapaAtual=Math.max(0,Math.min(ETAPAS.length-1,i));const ult
 function pintarRevisao(){const U=window.CicluzComprasUI;if(!U)return;const m=lerMovimento(),venda=m.type==='VENDIDO';
  const pecas=m.items.map(i=>[uniformName(i.uniformId),i.quantity+' un.'+(venda&&i.unitPrice?' × '+money(i.unitPrice)+' = '+money(i.unitPrice*i.quantity):'')]);
  if(venda)pecas.push(['Valor total da venda',money(S.saleTotal(m))]);if(excecaoCampo.node.value.trim()&&!excecao.hidden)pecas.push(['Motivo da entrega acima do máximo',excecaoCampo.node.value.trim()]);
- const q=el('fieldset','compras-fieldset compras-revisao');q.append(el('legend',null,'2 · Peças'),U.listaDaRevisao(pecas,'Nenhuma peça escolhida'));
- etapaRevisao.replaceChildren(el('p','profiles-note','Confira o lançamento antes de salvar. Para corrigir, toque em Editar no bloco.'),...U.revisaoDasEtapas([etapaQuem],ETAPAS,irEtapa),U.quadroComEditar(q,'Peças',()=>irEtapa(1)))}
+ /* O colaborador vem de um seletor com busca, que a leitura genérica da etapa não entende: os dois blocos são montados aqui. */
+ const texto=s=>s.node.selectedOptions?.[0]?.value?s.node.selectedOptions[0].text:'';
+ const quem=[['Data',m.date?dateBR(m.date):''],['Colaborador',texto(collab)],['Cargo',jobField.node.value],['Situação do colaborador',statusField.node.value],['Tipo',texto(typeField)],...(m.type==='DEVOLVIDO'?[['Movimentação de origem',texto(origin)]]:[])];
+ const bloco=(n,titulo,linhas,vazio)=>{const q=el('fieldset','compras-fieldset compras-revisao');q.append(el('legend',null,n+' · '+titulo),U.listaDaRevisao(linhas,vazio));return U.quadroComEditar(q,titulo,()=>irEtapa(n-1))};
+ etapaRevisao.replaceChildren(el('p','profiles-note','Confira o lançamento antes de salvar. Para corrigir, toque em Editar no bloco.'),bloco(1,ETAPAS[0],quem.filter(x=>x[1])),bloco(2,ETAPAS[1],pecas,'Nenhuma peça escolhida'))}
 /* A janela do lançamento no padrão de referência: o cabeçalho na cor da tela, o cartão de etapas com o anel por cima dele. */
 function abrirGuia(titulo,etapa){avisoSalvo.hidden=true;openEditor(form,titulo,resetForm);form._ed?.d.classList.add('compras-dialog','largo','compras-form-padrao');
  if(!anel&&window.CicluzStepper){anel=window.CicluzStepper.create({layout:'anel',steps:ETAPAS.map(label=>({label})),current:etapa,label:'Etapas do lançamento de uniforme',podeIr:i=>!!draft.editingId||i<=etapaAtual||errosPorEtapa().every(x=>x.etapa>=i),vigiar:form,onSelect:i=>irEtapa(i)});caixaDoAnel.replaceChildren(anel.el)}
