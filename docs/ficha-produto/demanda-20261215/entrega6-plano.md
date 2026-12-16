@@ -59,13 +59,13 @@ Cada parte é um PR com testes e só é publicada com o sim do Zé.
    - as seções Repor estoque, Transferir entre níveis, Para fazer, Na produção e Recentes;
    - Fazer o pedido (com o motor), Pedido extra, Ver pedido, Cancelar e Aprovar reposição;
    - o envio e a criação das ordens vão para o servidor.
-5. **MER - Abastecimento em React:** abastecer, conferir na loja e fechar a folha.
+5. **(Feita em 16/12/2026: /novo/abastecimento; o servidor grava o pedido e o movimento no documento do Compras na mesma transação, decisão do Zé de 16/12; regras em `servidor/shared/src/producao/abastecimento.ts`.)** **MER - Abastecimento em React:** abastecer, conferir na loja e fechar a folha.
    - O estoque (saldo e movimentos) ainda mora no documento do Compras. Gravar nele pelo servidor é um passo novo, decidido na hora,
      com o teste de não lançar duas vezes.
-6. **Tirar o antigo:**
+6. **(Feita junto das partes 4 e 5, 16/12/2026.)** **Tirar o antigo:**
    - ~~telas e funções de pedidos do `telas-pedidos.js` e do `servico.js`~~ (saíram na parte 4, 16/12/2026);
-   - o Abastecimento do `telas-mapa.js`;
-   - os testes de tela passam para as telas novas;
+   - ~~o Abastecimento do `telas-mapa.js`~~ (saiu na parte 5, com abastecer, conferir e fechar do `servico.js`);
+   - ~~os testes de tela passam para as telas novas~~ (`tests/pedidos-producao-navegador.mjs` e `tests/abastecimento-navegador.mjs`; os sem servidor usam `tests/ajuda-pedidos-producao.mjs`);
    - o Mapa de Produção e o Relatório continuam no site antigo (entregas 9 e 10 do plano; o Relatório entra na entrega 7 da demanda).
 
 ## Fica igual

@@ -202,3 +202,12 @@ export const aprovarReposicaoSchema = z.object({
   responsavelId: z.string().trim().min(1, "Escolha quem aprovou.").max(80)
 });
 export const previaMotorSchema = z.object({ itens: itensDaTela, unidadeId: z.string().trim().max(80).default(""), pedidoId: z.string().trim().max(80).optional() });
+
+/* ---------- P-97, entrega 6, parte 5: o Abastecimento (tela React), calculado no servidor ---------- */
+/** Quantidade por produto, como a tela manda (vazio = não informado). */
+const valoresPorProduto = z.record(id, qtd.nullable()).refine((r) => Object.keys(r).length <= 500, "Produtos demais.");
+export const abastecerSchema = z.object({ reais: valoresPorProduto, conferenteId: z.string().trim().max(80).default(""), conferirSo: z.enum(["todos", "curva"]).default("todos") });
+export const conferirLojaSchema = z.object({ recebidos: valoresPorProduto, conferenteId: z.string().trim().max(80).default("") });
+export const fecharPedidoSchema = z.object({
+  valores: z.record(id, z.object({ sobra: qtd.nullable().default(null), descarte: qtd.nullable().default(null) })).refine((r) => Object.keys(r).length <= 500, "Produtos demais.")
+});

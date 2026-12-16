@@ -1,7 +1,18 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { aprovarReposicaoSchema, enviarPedidoSchema, lotePedidosProducaoSchema, ok, pedidoExtraSchema, previaMotorSchema } from "@cicluz/shared";
+import {
+  abastecerSchema,
+  aprovarReposicaoSchema,
+  conferirLojaSchema,
+  enviarPedidoSchema,
+  fecharPedidoSchema,
+  lotePedidosProducaoSchema,
+  ok,
+  pedidoExtraSchema,
+  previaMotorSchema
+} from "@cicluz/shared";
 import { perfilDaRequisicao } from "../auth/guards.ts";
+import { abastecer, conferirNaLoja, fecharPedido, painelAbastecimento } from "./abastecimento.service.ts";
 import { aprovarReposicao, cancelarPedido, enviarPedido, painel, pedidoExtra, previaDoMotor } from "./pedidos-envio.service.ts";
 import { gravarLotePedidos, obterPedidosProducao } from "./pedidos.service.ts";
 
@@ -30,4 +41,18 @@ export async function registrarRotasPedidosProducao(app: FastifyInstance) {
     return ok(await cancelarPedido(perfilDaRequisicao(request), id));
   });
   app.post("/api/producao/reposicao/aprovar", async (request) => ok(await aprovarReposicao(perfilDaRequisicao(request), aprovarReposicaoSchema.parse(request.body))));
+  // P-97, entrega 6, parte 5: o Abastecimento (a saída para a loja, a conferência na loja e o fechamento), com o estoque do Compras junto.
+  app.get("/api/producao/abastecimento", async (request) => ok(await painelAbastecimento(perfilDaRequisicao(request))));
+  app.post("/api/producao/pedidos/:id/abastecer", async (request) => {
+    const { id } = idParams.parse(request.params);
+    return ok(await abastecer(perfilDaRequisicao(request), id, abastecerSchema.parse(request.body)));
+  });
+  app.post("/api/producao/pedidos/:id/conferir-loja", async (request) => {
+    const { id } = idParams.parse(request.params);
+    return ok(await conferirNaLoja(perfilDaRequisicao(request), id, conferirLojaSchema.parse(request.body)));
+  });
+  app.post("/api/producao/pedidos/:id/fechar", async (request) => {
+    const { id } = idParams.parse(request.params);
+    return ok(await fecharPedido(perfilDaRequisicao(request), id, fecharPedidoSchema.parse(request.body)));
+  });
 }
