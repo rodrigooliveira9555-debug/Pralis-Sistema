@@ -43,14 +43,20 @@ export function OcorrenciasTela({ ctl }: { ctl: ControleOcorrencias }) {
         <p className="profiles-note exames-aviso" role="status">
           {ctl.form.hidden ? aviso : ""}
         </p>
-        <PainelAtestados />
+        <div className="dp-painel">
+          <PainelAtestados />
+        </div>
         <Lista ctl={ctl} d={d} />
       </PainelDaAba>
       <PainelDaAba prefixo="ocorrencias" chave="mes" atual={aba}>
-        <PainelDoMes />
+        <div className="dp-painel">
+          <PainelDoMes />
+        </div>
       </PainelDaAba>
       <PainelDaAba prefixo="ocorrencias" chave="pessoa" atual={aba}>
-        <PainelDaPessoa />
+        <div className="dp-painel">
+          <PainelDaPessoa />
+        </div>
       </PainelDaAba>
       <JanelaDaOcorrencia ctl={ctl} />
     </>

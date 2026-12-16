@@ -33,7 +33,9 @@ export function Lista({ ctl, d }: { ctl: ControleOcorrencias; d: EstadoDosDados 
       : "Lista indisponível: o servidor não respondeu."
     : filtrando
       ? "Mostrando " + lista.length + " de " + R.conta(todas.length, "ocorrência", "ocorrências") + "."
-      : R.fraseDaLista(todas.length);
+      : todas.length
+        ? R.fraseDaLista(todas.length)
+        : "";
   return (
     <div className="uniforms-history">
       <QuadroHistorico

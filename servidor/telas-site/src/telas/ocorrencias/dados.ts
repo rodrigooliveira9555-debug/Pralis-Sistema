@@ -17,6 +17,8 @@ export type EstadoDosDados = {
   /** Avisos da leitura: o sucesso da transferência (status) e o erro (alerta). Somem depois de mostrados uma vez. */
   ok: string;
   erro: string;
+  /** Os avisos já apareceram numa abertura da tela: na próxima, somem. */
+  vistos: boolean;
 };
 export const lojaDosDados = criarLoja<EstadoDosDados>({
   dados: { records: [], podeEditar: false, podeVerSaude: false, podeFormalizar: false },
@@ -25,6 +27,7 @@ export const lojaDosDados = criarLoja<EstadoDosDados>({
   falhou: false,
   ok: "",
   erro: "",
+  vistos: false,
 });
 const mudar = (p: Partial<EstadoDosDados>) => lojaDosDados.mudar(p);
 export const dados = () => lojaDosDados.ler().dados;
@@ -75,7 +78,8 @@ export function carregar(): Promise<void> {
     }
     const rc = await catalogo;
     if (rc?.erro && !erro) erro = "Tipos de ocorrência: " + rc.erro;
-    mudar({ ok, erro });
+    // Uma releitura sem nada novo (a transferência é uma vez só) não apaga o aviso que ainda não foi visto.
+    if (ok || erro) mudar({ ok, erro, vistos: false });
   })().finally(() => {
     lendo = null;
     mudar({ lendo: false });
@@ -93,9 +97,11 @@ export function recarregar() {
   mudar({ carregado: false });
   return carregar();
 }
-/** Os avisos da leitura aparecem uma vez: ao abrir a tela de novo, somem. */
+/** Os avisos da leitura aparecem uma vez (como o paintLoad antigo): na abertura seguinte da tela, somem. */
 export const esquecerAvisos = () => {
-  if (!lendo) mudar({ ok: "", erro: "" });
+  if (lendo) return;
+  if (lojaDosDados.ler().vistos) mudar({ ok: "", erro: "", vistos: false });
+  else mudar({ vistos: true });
 };
 
 /* ---------- Anexos: só na memória desta página (perdidos ao atualizar), até o armazenamento de arquivos ---------- */

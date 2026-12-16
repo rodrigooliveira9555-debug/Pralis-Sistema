@@ -22,22 +22,25 @@ function adaptar(no: HTMLElement) {
 
 type Ui = { iconarLinhas?(raiz: HTMLElement): void };
 
-/** Quadro com as linhas de uma peça do site; depois delas, as peças do React (children). */
+/** Quadro com as linhas de uma peça do site e as peças do React (children): as `antes` primeiras em cima, o resto embaixo. */
 export function QuadroDoSite({
   titulo,
   nos,
   children,
+  antes = 0,
   visivel = true,
 }: {
   titulo: string;
   nos: HTMLElement[];
   children?: ReactNode;
+  /** Quantos nós do React vêm antes das linhas do site (cada filho desenha um nó). */
+  antes?: number;
   visivel?: boolean;
 }) {
   const caixa = useRef<HTMLFieldSetElement>(null);
   for (const n of nos) adaptar(n);
-  // A legenda em cima, as linhas do site e, embaixo, o que o React desenha (useEncaixe põe o que sobra no fim).
-  useEncaixe(caixa, [true, ...nos]);
+  // A legenda, os nós do React de antes, as linhas do site e, embaixo, o resto do React (useEncaixe põe o que sobra no fim).
+  useEncaixe(caixa, [true, ...Array<true>(antes).fill(true), ...nos]);
   // O ícone de cada linha (dist/compras/ui.js carrega depois deste pacote: põe quando já existe; não repete).
   useLayoutEffect(() => {
     if (caixa.current) (window as unknown as { CicluzComprasUI?: Ui }).CicluzComprasUI?.iconarLinhas?.(caixa.current);

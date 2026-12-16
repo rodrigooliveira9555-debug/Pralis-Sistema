@@ -250,6 +250,8 @@ export function criarControle(U: U, form: HTMLFormElement) {
     (
       window as unknown as { CicluzComprasUI?: { topoDoCartao?(no: HTMLElement): void } }
     ).CicluzComprasUI?.topoDoCartao?.(form);
+    // Na janela, o anel e os rótulos dentro do campo se pintam de novo (o CSS da janela muda as larguras).
+    repintar();
   }
   function novo(pessoa = "") {
     if (D.lojaDosDados.ler().carregado && !D.dados().podeEditar) {

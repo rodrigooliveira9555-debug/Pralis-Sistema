@@ -38,7 +38,7 @@ export function EtapaMotivo({ ctl, e }: P) {
   const semMaiuscula = (ev: { stopPropagation(): void }) => ev.stopPropagation();
   return (
     <>
-      <QuadroDoSite titulo="Motivo" nos={ctl.matriz ? [ctl.matriz.audioBox] : []}>
+      <QuadroDoSite titulo="Motivo" nos={ctl.matriz ? [ctl.matriz.audioBox] : []} antes={2}>
         <Campo rotulo="Motivo declarado pelo colaborador" iconeDe="Motivo">
           <textarea
             rows={4}
