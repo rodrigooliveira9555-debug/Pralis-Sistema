@@ -42,7 +42,14 @@ export function PeriodoTela({ ctl }: { ctl: ControlePeriodo }) {
   const exp = experiencias(P.get().people, hoje(), avisoDias);
   return (
     <>
-      <Abas prefixo="periodo" rotulo="Período de Teste" abas={ABAS} atual={aba} aoTrocar={setAba} classe="exames-abas" />
+      <Abas
+        prefixo="periodo"
+        rotulo="Período de Teste"
+        abas={ABAS}
+        atual={aba}
+        aoTrocar={setAba}
+        classe="exames-abas"
+      />
       <PainelDaAba prefixo="periodo" chave="periodos" atual={aba}>
         {/* O que o lançamento ou a decisão acabou de gravar (com o lançamento aberto, o aviso aparece dentro dele). */}
         <p className="profiles-note exames-aviso" role="status">
@@ -152,7 +159,9 @@ function LinhaDoPeriodo({ ctl, p }: { ctl: ControlePeriodo; p: Pessoa }) {
       direita={
         <span className="exames-linha-pilulas">
           <span className={"pill " + R.PILL[t.status]}>{t.status}</span>
-          {aberto && i && !i.text.startsWith(t.status) ? <span className={"pill " + (R.PILL_DO_PRAZO[i.kind] || "")}>{i.text}</span> : null}
+          {aberto && i && !i.text.startsWith(t.status) ? (
+            <span className={"pill " + (R.PILL_DO_PRAZO[i.kind] || "")}>{i.text}</span>
+          ) : null}
         </span>
       }
     />
