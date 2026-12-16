@@ -4,6 +4,7 @@ import { criarLoja } from "../../site/loja.ts";
 import { dataBR, hoje, lerData } from "../../site/formato.ts";
 import { site, type CicluzPeople, type CicluzUniformUI, type Pessoa } from "../../site/globais.ts";
 import * as R from "./regras.ts";
+import { errosDaEtapa, podeIrPara, primeiraEtapaComErro } from "../../site/etapas.ts";
 
 // Controle do Período de Teste: o estado compartilhado pelas duas raízes React da tela (o corpo e o <form>, que o site leva para a
 // janela de edição) e os passos que o antigo dist/trial.js fazia (carregar um período, mudar as datas, gravar, decidir). Os campos
@@ -124,13 +125,12 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
     return R.errosPorEtapa(P, P.byId(st.candidato), iso("inicio"), iso("fim"));
   };
   /** Editando um período gravado, o anel leva a qualquer etapa; no novo, só até a primeira etapa com o que falta. */
-  const podeIr = (i: number) =>
-    !!P.byId(loja.ler().candidato)?.trial || i <= loja.ler().passo || conferir().every((x) => x.etapa >= i);
+  const podeIr = (i: number) => podeIrPara(i, loja.ler().passo, !!P.byId(loja.ler().candidato)?.trial, conferir());
   const irPara = (i: number) => mudar({ passo: Math.max(0, Math.min(R.ETAPAS.length - 1, i)), erro: "" });
   /** Avançar: confere só a etapa de agora; com erro, fica nela e diz o que falta. Devolve se avançou. */
   function avancar() {
     const st = loja.ler();
-    const falta = R.errosDaEtapa(conferir(), st.passo);
+    const falta = errosDaEtapa(conferir(), st.passo);
     if (falta) {
       mudar({ erro: falta });
       return false;
@@ -160,8 +160,8 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
       f = iso("fim");
     // Com erro, o lançamento volta à primeira etapa que tem erro e mostra o que falta nela.
     const erros = R.errosPorEtapa(P, p, s, f);
-    const etapa = R.primeiraEtapaComErro(erros);
-    if (etapa >= 0 || !p) return mudar({ erro: R.errosDaEtapa(erros, Math.max(etapa, 0)), passo: Math.max(etapa, 0) });
+    const etapa = primeiraEtapaComErro(erros);
+    if (etapa >= 0 || !p) return mudar({ erro: errosDaEtapa(erros, Math.max(etapa, 0)), passo: Math.max(etapa, 0) });
     // Grava no servidor (só candidato com exame admissional APTO; a situação sai das datas e da decisão do DP).
     const st = p.trial?.decision ? p.trial.status : loja.ler().situacao;
     const dias = P.trialDays(s, f),

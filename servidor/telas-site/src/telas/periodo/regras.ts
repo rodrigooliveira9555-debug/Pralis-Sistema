@@ -1,5 +1,6 @@
 import type { CicluzPeople, InfoPeriodo, Pessoa } from "../../site/globais.ts";
 import { dataBR, dobrar } from "../../site/formato.ts";
+import type { ErroDaEtapa } from "../../site/etapas.ts";
 
 // Regras de tela do Período de Teste (antes em dist/trial.js), sem React e sem DOM. O prazo e a decisão continuam calculados pelo
 // site (people.js: trialInfo, trialAlerts, trialDays) e gravados no servidor; aqui só o que a tela decide e os textos dela.
@@ -88,7 +89,7 @@ export const ETAPA = { candidato: 0, datas: 1, revisao: 2 } as const;
 
 /** O que impede gravar, cada mensagem com a etapa em que se corrige (as mesmas mensagens da tela antiga). */
 export function errosPorEtapa(P: CicluzPeople, p: Pessoa | undefined, inicio: string, fim: string) {
-  const erros: { etapa: number; texto: string }[] = [];
+  const erros: ErroDaEtapa[] = [];
   const em = (etapa: number, texto: string) => erros.push({ etapa, texto });
   if (!p) em(ETAPA.candidato, "Selecione o candidato.");
   else if (!elegivel(P, p) && !p.trial)
@@ -98,17 +99,6 @@ export function errosPorEtapa(P: CicluzPeople, p: Pessoa | undefined, inicio: st
   if (inicio && fim && fim < inicio) em(ETAPA.datas, "A data final não pode ser anterior à inicial.");
   return erros;
 }
-
-/** As mensagens de uma etapa numa frase ("" = a etapa está certa). */
-export const errosDaEtapa = (erros: { etapa: number; texto: string }[], etapa: number) =>
-  erros
-    .filter((x) => x.etapa === etapa)
-    .map((x) => x.texto)
-    .join(" ");
-
-/** A primeira etapa com erro (-1 = nenhuma). */
-export const primeiraEtapaComErro = (erros: { etapa: number }[]) =>
-  erros.length ? Math.min(...erros.map((x) => x.etapa)) : -1;
 
 /** O que impede gravar (as mesmas mensagens da tela antiga, juntas numa frase). */
 export const errosDaGravacao = (P: CicluzPeople, p: Pessoa | undefined, inicio: string, fim: string) =>

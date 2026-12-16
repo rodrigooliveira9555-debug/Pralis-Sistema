@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CicluzPeople, InfoPeriodo, Pessoa } from "../../site/globais.ts";
 import * as R from "./regras.ts";
+import { errosDaEtapa, primeiraEtapaComErro } from "../../site/etapas.ts";
 
 // Regras de tela do Período de Teste (sem React e sem DOM), com as mesmas mensagens do antigo dist/trial.js. O prazo (trialInfo) e os
 // dias (trialDays) são do site (people.js); aqui vão fingidos. A tela inteira é coberta por tests/admissao-telas.mjs. Dados fictícios.
@@ -84,13 +85,13 @@ describe("período de teste: datas e prazo do formulário", () => {
 
   it("etapas: cada erro na etapa em que se corrige, e a primeira etapa com erro", () => {
     const erros = R.errosPorEtapa(P(), undefined, "2026-12-10", "2026-12-01");
-    expect(R.errosDaEtapa(erros, R.ETAPA.candidato)).toBe("Selecione o candidato.");
-    expect(R.errosDaEtapa(erros, R.ETAPA.datas)).toBe("A data final não pode ser anterior à inicial.");
-    expect(R.errosDaEtapa(erros, R.ETAPA.revisao)).toBe("");
-    expect(R.primeiraEtapaComErro(erros)).toBe(R.ETAPA.candidato);
+    expect(errosDaEtapa(erros, R.ETAPA.candidato)).toBe("Selecione o candidato.");
+    expect(errosDaEtapa(erros, R.ETAPA.datas)).toBe("A data final não pode ser anterior à inicial.");
+    expect(errosDaEtapa(erros, R.ETAPA.revisao)).toBe("");
+    expect(primeiraEtapaComErro(erros)).toBe(R.ETAPA.candidato);
     const soDatas = R.errosPorEtapa(P(), pessoa(), "", "");
-    expect(R.primeiraEtapaComErro(soDatas)).toBe(R.ETAPA.datas);
-    expect(R.primeiraEtapaComErro(R.errosPorEtapa(P(), pessoa(), "2026-12-01", "2026-12-10"))).toBe(-1);
+    expect(primeiraEtapaComErro(soDatas)).toBe(R.ETAPA.datas);
+    expect(primeiraEtapaComErro(R.errosPorEtapa(P(), pessoa(), "2026-12-01", "2026-12-10"))).toBe(-1);
     expect(R.ETAPAS).toEqual(["Candidato", "Datas e situação", "Revisar e salvar"]);
   });
 });
