@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fila de demandas · 16/12/2026</title>
+<style>
+body{margin:0;font:15px/1.5 system-ui,sans-serif;color:#222;background:#f6f6f8}
+main{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:0 0 4px}
+.resumo{margin:0 0 16px;color:#555}
+.item{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:start;background:#fff;border:1px solid #e3e3e8;border-radius:14px;padding:12px;margin:0 0 10px}
+.n{font-weight:600;font-size:18px;text-align:center}
+.st{display:inline-block;font-size:12px;padding:2px 10px;border-radius:12px;margin:0 0 4px}
+.ok{background:#e6f6ec;color:#16653a}.pend{background:#fff3d6;color:#7a5200}.and{background:#e8eefc;color:#1d3f9a}
+.cmd{margin:0;color:#333}.feito{margin:4px 0 0;color:#555;font-size:14px}
+.fotos{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:260px}
+.fotos a img{width:78px;height:58px;object-fit:cover;border-radius:8px;border:1px solid #ddd}
+.grande{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);align-items:center;justify-content:center;z-index:9}
+.grande:target{display:flex}.grande img{max-width:94vw;max-height:90vh;border-radius:8px;background:#fff}
+@media (max-width:600px){.item{grid-template-columns:36px 1fr}.fotos{grid-column:1/-1;justify-content:flex-start;max-width:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Fila de demandas · 16/12/2026</h1>
+<p class="resumo">Concluído 11 de 13 · em andamento: 7 (toque nas linhas) · pendente de resposta: 12 (permissão de conta por usuário). Clique na miniatura para ver grande; clique fora para fechar.</p>
+
+<div class="item"><div class="n">1</div><div><span class="st ok">Concluído</span><p class="cmd">Expandir / Recolher nos retornos da Transferência.</p><p class="feito">Texto e setinha antes do Adicionar; no celular só a setinha.</p></div><div class="fotos"><a href="#f233"><img src="pedido-233-expandir.png" alt="Pedido 1"></a><a href="#f234"><img src="pedido-234-retorno-expandir.png" alt="Pedido 1"></a><a href="#r1"><img src="retorno-recolher-390.png" alt="Resultado 1"></a></div></div>
+
+<div class="item"><div class="n">2</div><div><span class="st ok">Concluído</span><p class="cmd">Nº e valor da nota e do pagamento; diferença vira custo com despesa.</p><p class="feito">Tipo, Nº e Valor nos dois anexos; Custo (diferença) e a Despesa só aparecem quando os valores diferem.</p></div><div class="fotos"><a href="#f235"><img src="pedido-235-documentos-numeros-valores.png" alt="Pedido 2"></a><a href="#r2"><img src="documentos-valores-custo-390.png" alt="Resultado 2"></a></div></div>
+
+<div class="item"><div class="n">3</div><div><span class="st ok">Concluído</span><p class="cmd">Nomes: Anexar nota/recebimento e Anexar doc./pagamento (e Tipo / Valor acompanhando).</p></div><div class="fotos"><a href="#f236"><img src="pedido-236-nomes-anexar.png" alt="Pedido 3"></a></div></div>
+
+<div class="item"><div class="n">4</div><div><span class="st ok">Concluído</span><p class="cmd">Chave C/conf · S/conf e o check redondo de 24 em cada campo.</p><p class="feito">Ordem Expandir, Foto, Conferência, com o vão do rodapé (10).</p></div><div class="fotos"><a href="#f237"><img src="pedido-237-conferencia.png" alt="Pedido 4"></a><a href="#f238"><img src="pedido-238-chave-nao.png" alt="Pedido 4"></a><a href="#r4"><img src="conferencia-completa-390.png" alt="Resultado 4"></a></div></div>
+
+<div class="item"><div class="n">5</div><div><span class="st ok">Concluído</span><p class="cmd">Retornos numerados (Retorno 1, 2, 3…) e "Retornos N (-)" em cima.</p></div><div class="fotos"><a href="#r5"><img src="retornos-numerados-390.png" alt="Resultado 5"></a></div></div>
+
+<div class="item"><div class="n">6</div><div><span class="st ok">Concluído</span><p class="cmd">Só o último retorno leva o texto ("Retorno 5 último"); sem "primeiro".</p></div><div class="fotos"></div></div>
+
+<div class="item"><div class="n">7</div><div><span class="st and">Em andamento</span><p class="cmd">Tocar em qualquer ponto da linha tem que funcionar (selecionar, adicionar, foto), com um critério único quando a linha tem mais de um botão.</p><p class="feito">Falta: o levantamento linha a linha e o critério aplicado em todas.</p></div><div class="fotos"></div></div>
+
+<div class="item"><div class="n">8</div><div><span class="st ok">Concluído</span><p class="cmd">Anexar documentos em dois blocos colados, cada um com a sua borda.</p></div><div class="fotos"><a href="#r8a"><img src="blocos-colados-390-fechado.png" alt="Resultado 8"></a><a href="#r8b"><img src="blocos-colados-390-aberto.png" alt="Resultado 8"></a></div></div>
+
+<div class="item"><div class="n">9</div><div><span class="st ok">Concluído</span><p class="cmd">C/conf só quando todos os campos estão conferidos; enquanto pendente, o Salvar não salva.</p><p class="feito">Pendente só quando o anexo está em uso (aberto, com foto ou com check) — falta você confirmar.</p></div><div class="fotos"></div></div>
+
+<div class="item"><div class="n">10</div><div><span class="st ok">Concluído</span><p class="cmd">Relatório da fila com as imagens de cada pedido (esta página).</p></div><div class="fotos"></div></div>
+
+<div class="item"><div class="n">11</div><div><span class="st ok">Concluído</span><p class="cmd">Ícone de Transferências com + e − (opção 2), do mesmo tamanho dos outros sinais do menu.</p></div><div class="fotos"><a href="#f241"><img src="pedido-241-icone-transferencia.png" alt="Pedido 11"></a><a href="#r11"><img src="menu-icone-transferencia-mais-menos.png" alt="Resultado 11"></a></div></div>
+
+<div class="item"><div class="n">12</div><div><span class="st pend">Parcial</span><p class="cmd">Origem (−$) e Destino (+$) com as contas do cadastro e os ícones delas, só as que o usuário pode movimentar.</p><p class="feito">Feito: os selos −$/+$ e as contas do cadastro, no modelo e na tela real. Falta: a permissão por usuário (não existe ainda — pergunta para você).</p></div><div class="fotos"><a href="#r12a"><img src="origem-destino-sinais-390.png" alt="Resultado 12"></a><a href="#r12b"><img src="origem-lista-contas-390.png" alt="Resultado 12"></a></div></div>
+
+<div class="item"><div class="n">13</div><div><span class="st ok">Concluído</span><p class="cmd">Despesa da diferença igual ao "DES - Grupos de Despesas" da Bandeira, com o −$ vermelho e grupos / subgrupos.</p></div><div class="fotos"><a href="#f239"><img src="pedido-239-des-bandeira.png" alt="Pedido 13"></a><a href="#f240"><img src="pedido-240-bandeira-associacoes.png" alt="Pedido 13"></a><a href="#r13"><img src="des-grupos-despesas-390.png" alt="Resultado 13"></a></div></div>
+</main>
+
+<a class="grande" id="f233" href="#"><img src="pedido-233-expandir.png" alt=""></a>
+<a class="grande" id="f234" href="#"><img src="pedido-234-retorno-expandir.png" alt=""></a>
+<a class="grande" id="r1" href="#"><img src="retorno-recolher-390.png" alt=""></a>
+<a class="grande" id="f235" href="#"><img src="pedido-235-documentos-numeros-valores.png" alt=""></a>
+<a class="grande" id="r2" href="#"><img src="documentos-valores-custo-390.png" alt=""></a>
+<a class="grande" id="f236" href="#"><img src="pedido-236-nomes-anexar.png" alt=""></a>
+<a class="grande" id="f237" href="#"><img src="pedido-237-conferencia.png" alt=""></a>
+<a class="grande" id="f238" href="#"><img src="pedido-238-chave-nao.png" alt=""></a>
+<a class="grande" id="r4" href="#"><img src="conferencia-completa-390.png" alt=""></a>
+<a class="grande" id="r5" href="#"><img src="retornos-numerados-390.png" alt=""></a>
+<a class="grande" id="r8a" href="#"><img src="blocos-colados-390-fechado.png" alt=""></a>
+<a class="grande" id="r8b" href="#"><img src="blocos-colados-390-aberto.png" alt=""></a>
+<a class="grande" id="f241" href="#"><img src="pedido-241-icone-transferencia.png" alt=""></a>
+<a class="grande" id="r11" href="#"><img src="menu-icone-transferencia-mais-menos.png" alt=""></a>
+<a class="grande" id="r12a" href="#"><img src="origem-destino-sinais-390.png" alt=""></a>
+<a class="grande" id="r12b" href="#"><img src="origem-lista-contas-390.png" alt=""></a>
+<a class="grande" id="f239" href="#"><img src="pedido-239-des-bandeira.png" alt=""></a>
+<a class="grande" id="f240" href="#"><img src="pedido-240-bandeira-associacoes.png" alt=""></a>
+<a class="grande" id="r13" href="#"><img src="des-grupos-despesas-390.png" alt=""></a>
+</body>
+</html>

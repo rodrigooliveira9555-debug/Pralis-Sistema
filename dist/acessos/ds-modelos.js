@@ -94,7 +94,9 @@
     caixa.append(nome, cartoes);
     return caixa;
   }
-  const contas = ['Caixa 1', 'Cofre', 'Banco Exemplo', 'Conta Digital Exemplo'].map((nome) => ({ id: nome, nome, detalhe: 'Conta ativa', sigla: 'CNT' }));
+  // As contas: as do cadastro CNT - Grupos de Contas, com o ícone de cada uma; sem cadastro, as de exemplo do modelo.
+  const contasExemplo = ['Caixa 1', 'Cofre', 'Banco Exemplo', 'Conta Digital Exemplo'].map((nome) => ({ id: nome, nome, detalhe: 'Conta ativa', sigla: 'CNT' }));
+  const contasDoModelo = () => { const nomes = typeof contasAtivas === 'function' ? contasAtivas() : []; return nomes.length && T() && T().padrao.itensDeContas ? T().padrao.itensDeContas(nomes) : contasExemplo; };
 
   /* 1. Lançamento financeiro */
   /* Anexar documentos (Rodrigo, 15/12/2026): só as linhas "Anexar nota" e depois "Anexar pagamento", cada uma com a seta (sempre: mesmo sem foto ela abre os campos para preencher à mão) e a câmera; a foto tirada abre a linha sozinha. O resto fica escondido e aparece preenchido
@@ -161,8 +163,16 @@
     const valorNota = dinheiroEm('Valor nota/recebimento'); const linhaValorNota = P.campo('Valor nota/\u200Brecebimento', valorNota);
     const valorPag = dinheiroEm('Valor doc./pagamento'); const linhaValorPag = P.campo('Valor doc./\u200Bpagamento', valorPag);
     const linhaCusto = P.leitura('Custo (diferença)', 'R$ 0,00');
-    const gruposDespesa = () => ((window.CicluzProducaoDados && window.CicluzProducaoDados.gruposDespesa && window.CicluzProducaoDados.gruposDespesa()) || []).filter((g) => g.ativo).flatMap((g) => [{ id: g.id, nome: g.nome, detalhe: 'Grupo de despesa', sigla: 'DES' }, ...(g.subgrupos || []).filter((s) => s.ativo).map((s) => ({ id: g.id + '|' + s.id, nome: g.nome + ' › ' + s.nome, detalhe: 'Subgrupo de despesa', sigla: 'DES' }))]);
-    const despesa = U.escolhaNaLinha({ rotulo: 'Despesa *', itens: gruposDespesa, textoVazio: 'Selecione', vazio: 'Nenhum grupo de despesa cadastrado.', rotuloBusca: 'Buscar despesa' });
+    // A despesa do custo (Rodrigo, 16/12/2026): o mesmo campo "DES - Grupos de Despesas" das Associações da Bandeira, com o ícone do menu de
+    // despesas (o −$ vermelho) e a lista em níveis: o grupo e, dentro dele, os subgrupos ativos (lidos do cadastro, por id).
+    const COR_DES = '#ef4444';
+    const gruposDespesa = () => ((window.CicluzProducaoDados && window.CicluzProducaoDados.gruposDespesa && window.CicluzProducaoDados.gruposDespesa()) || []).filter((g) => g.ativo).map((g) => {
+      const subs = (g.subgrupos || []).filter((s) => s.ativo);
+      return { id: g.id, nome: 'DES - ' + g.nome, detalhe: subs.length === 1 ? '1 subgrupo' : subs.length + ' subgrupos', sigla: 'DES', cor: COR_DES,
+        filhos: subs.map((s) => ({ id: g.id + '|' + s.id, nome: s.nome, detalhe: 'DES - ' + g.nome, sigla: 'DES', cor: COR_DES })) };
+    });
+    const despesa = U.escolhaNaLinha({ rotulo: 'DES - Grupos de Despesas *', itens: gruposDespesa, textoVazio: 'Selecione', vazio: 'Nenhum grupo de despesa cadastrado.', rotuloBusca: 'Buscar grupo ou subgrupo' });
+    P.seloDoMenu(despesa, 'menos', COR_DES); despesa.classList.add('lancamento-linha-des'); // o −$ vermelho do menu de despesas
     // A diferença só mostra ou esconde as duas linhas (sem redesenhar o bloco: o cursor continua no valor que está sendo digitado).
     function pintarDiferenca() { const n = centavos(valorNota), p = centavos(valorPag); const dif = n != null && p != null ? p - n : 0; linhaCusto.valor.textContent = reais(dif); linhaCusto.hidden = despesa.hidden = dif === 0; if (typeof pagamento !== 'undefined' && pagamento.chave) pintarChecks(); }
     const nota = comFoto('Anexar nota/\u200Brecebimento', () => { tipoNota.value = 'outros'; U.avisar(NAO_LIGADA); });
@@ -238,9 +248,10 @@
 
         // Transferências (Rodrigo, 16/12/2026): origem, destino (ou vários destinos com a chave Múltiplos) e o lacre; o bloco termina aí.
         // Depois, o bloco "Transferências de retorno" (a mesma peça da Nova Transferência).
-        const origem = U.escolhaNaLinha({ rotulo: 'CNT Origem (-) *', itens: () => contas, textoVazio: 'Selecione', vazio: 'Nenhuma conta.', rotuloBusca: 'Buscar conta' });
-        const destino = U.escolhaNaLinha({ rotulo: 'CNT Destino (+) *', itens: () => contas, textoVazio: 'Selecione', vazio: 'Nenhuma conta.', rotuloBusca: 'Buscar conta' });
-        const destinos = U.escolhaNaLinha({ rotulo: 'CNT Destinos (+) *', itens: () => contas, valor: [], textoVazio: 'Escolher', vazio: 'Nenhuma conta.', rotuloBusca: 'Buscar conta', varios: true });
+        const origem = U.escolhaNaLinha({ rotulo: 'CNT Origem (-) *', itens: contasDoModelo, textoVazio: 'Selecione', vazio: 'Nenhuma conta.', rotuloBusca: 'Buscar conta' });
+        const destino = U.escolhaNaLinha({ rotulo: 'CNT Destino (+) *', itens: contasDoModelo, textoVazio: 'Selecione', vazio: 'Nenhuma conta.', rotuloBusca: 'Buscar conta' });
+        const destinos = U.escolhaNaLinha({ rotulo: 'CNT Destinos (+) *', itens: contasDoModelo, valor: [], textoVazio: 'Escolher', vazio: 'Nenhuma conta.', rotuloBusca: 'Buscar conta', varios: true });
+        P.seloDoMenu(origem, 'menos', '#f97316'); P.seloDoMenu(destino, 'mais', '#f97316'); P.seloDoMenu(destinos, 'mais', '#f97316'); // −$ sai, +$ entra (Rodrigo, 16/12/2026)
         let multiplo = false;
         const linhaMultiplo = P.chave('Múltiplos CNT Destinos (+)', false, ['Sim', 'Não'], (v) => { multiplo = v; pintarTransf(); });
         const lacre = P.lacre('Lacre Destino (+)', { com: false, numero: '' }, (v) => { lacre.pintar(); if (v) lacre.campo.focus(); });

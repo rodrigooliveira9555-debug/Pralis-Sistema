@@ -284,6 +284,19 @@
     repor: (q, ...linhas) => { q.replaceChildren(q.querySelector(':scope > legend'), ...linhas.filter(Boolean)); U.iconarLinhas(q); },
     campo: (rotulo, controle, dica) => campo(rotulo, controle, dica),
     linha: (rotulo, ...controles) => { const l = el('div', 'compras-campo'); l.append(el('span', 'compras-rotulo', rotulo), ...controles); U.iconarLinhas(l); return l; },
+    // Selo do menu (Rodrigo, 16/12/2026): o sinal e o $ brancos no quadrado da cor da origem, o mesmo desenho do menu principal (−$ despesas,
+    // ±$ transferências...). Entra no lugar do ícone da linha: Origem −$ e Destino +$ em laranja, DES - Grupos de Despesas −$ em vermelho.
+    seloDoMenu: (linha, sinal, cor) => {
+      const SINAL = { mais: 'M6.5 8.5v7M3 12h7', menos: 'M3 12h7', mais_menos: 'M6.5 4v7M3 7.5h7M3 16.5h7' };
+      const selo = el('span', 'compras-campo-icone lancamento-selo-menu'); selo.setAttribute('aria-hidden', 'true'); selo.style.setProperty('--selo-cor', cor);
+      selo.innerHTML = U.svg('<path d="' + SINAL[sinal] + '"/><path d="M17 3.5v17M20.2 7.2H16a2.6 2.6 0 0 0 0 5.2h2a2.6 2.6 0 0 1 0 5.2H13.4"/>');
+      const velho = linha.querySelector(':scope > .compras-campo-icone'); if (velho) velho.replaceWith(selo); else linha.insertBefore(selo, linha.querySelector(':scope > .compras-rotulo') || linha.firstChild);
+      return linha;
+    },
+    // As contas do cadastro CNT - Grupos de Contas com o ícone de cada uma (o mesmo da lista do cadastro), por nome como o resto da tela.
+    itensDeContas: (nomes) => nomes.map((nome) => { const d = (typeof accountDetails !== 'undefined' && accountDetails[nome]) || {}; let html = '';
+      if (typeof paintAccountIcon === 'function') { const s = el('span'); paintAccountIcon(s, d.icon, '#f97316'); html = s.innerHTML; }
+      return { id: nome, nome: typeof formatFinancialName === 'function' ? formatFinancialName(nome) : nome, detalhe: 'Conta ativa', ...(html ? { html } : { sigla: 'CNT' }), cor: d.color || '#f97316' }; }),
     // Linha só de leitura: o nome e, na ponta, o texto.
     leitura: (rotulo, texto) => { const v = el('span', 'lancamento-linha-valor', texto); const l = padrao.linha(rotulo, v); l.valor = v; return l; },
     // Data e hora: um toque em qualquer ponto da linha abre a folha (Rodrigo, 15/12/2026), não só o campo.
@@ -692,11 +705,12 @@
 
         /* Origem e destino (um só, ou várias contas com Múltiplo destino): a escolha na linha do sistema (U.escolhaNaLinha), que no padrão abre
            na folha que sobe de baixo, com a busca, o ícone CNT, o nome e a situação. */
-        const itensDe = (lista) => lista.map((nome) => ({ id: nome, nome, detalhe: 'Conta ativa', sigla: 'CNT' }));
+        const itensDe = (lista) => padrao.itensDeContas(lista);
         const candidatas = () => contas.filter((n) => n !== origem.value);
         const origem = U.escolhaNaLinha({ rotulo: 'CNT Origem (-) *', itens: () => itensDe(contas), textoVazio: 'Selecione', vazio: 'Nenhuma conta disponível.', rotuloBusca: 'Buscar conta' });
         const destino = U.escolhaNaLinha({ rotulo: 'CNT Destino (+) *', itens: () => itensDe(candidatas()), textoVazio: 'Selecione', vazio: 'Nenhuma conta disponível.', rotuloBusca: 'Buscar conta' });
         const variasContas = U.escolhaNaLinha({ rotulo: 'CNT Destinos (+) *', itens: () => itensDe(candidatas()), valor: [], textoVazio: 'Escolher', vazio: 'Nenhuma conta disponível.', rotuloBusca: 'Buscar conta', varios: true });
+        padrao.seloDoMenu(origem, 'menos', '#f97316'); padrao.seloDoMenu(destino, 'mais', '#f97316'); padrao.seloDoMenu(variasContas, 'mais', '#f97316'); // −$ sai, +$ entra
         // A conta de origem não pode ser destino: ao trocar a origem, sai do destino (e das várias) se estava lá.
         origem.addEventListener('change', () => {
           const lista = candidatas();
