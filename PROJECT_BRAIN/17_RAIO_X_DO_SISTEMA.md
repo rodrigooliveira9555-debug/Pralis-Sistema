@@ -399,7 +399,7 @@ O `if/else` de `openSection` trata estes alvos, mas nenhum cartão do `menuTree`
 | `prestadores` | `showPrestadores()` | `dist/prestadores.js` | Chave `cicluz-prestadores-v1` é sincronizada; sem cartão |
 | `gp-config` | `showGpConfig()` | `dist/gp-common.js` | Chamada por dentro de `exam-aso.js` |
 | `payment-refs` | `showPaymentRefs()` | `dist/payment-refs.js` | Sem chamador encontrado |
-| `overtime` | `showOvertime()` | `dist/overtime.js` | Sem chamador encontrado |
+| ~~`overtime`~~ | — | — | **Apagada em 16/12/2026** (decisão do Marco; P-35, P-98 item 5) |
 | `folhaconplus-*` | `showFolhaConplus()` | `dist/folhas-conplus.js` | Dados fictícios (`folhas-conplus-demo.js`) |
 | `uniform-purchases` | `showUniformPurchases()` | `dist/uniform-purchases.js` | Chamada por dentro do próprio arquivo |
 | `ti-groups` | `openSection(...,'Grupos','ti-groups')` | `dist/index.html` | Subgrade antiga com os 9 grupos financeiros; nenhum cartão aponta para ela |
@@ -1674,7 +1674,8 @@ Reúne do cadastro, Ficha do cargo, estrutura, Horário/Escala na data de iníci
 ### 3.16 DES - Referências de Pagamento — `payment-refs.js` (rota `payment-refs`; sem cartão encontrado)
 "Setor *" (texto com sugestões), "Tipo de pagamento *" (Período de teste/por dia, Diária/por dia, Dobra/por dobra, Hora extra/por hora, Vale-transporte/por vale), "Valor *" (centavos), "Início da vigência *" (DD/MM/AAAA), "Fonte da informação *", "Observação". Vigente = último com `from ≤ dia` por **nome do setor** + tipo. Nada é calculado nem lançado. Chave **`cicluz-referencias-pagamento-v1`** `{version:1, refs:[{id, sector, kind, valueCents, from, source, notes, createdAt, cancelledAt?}]}`. Servidor: **não**.
 
-### 3.17 DES - Horas Extras e Noturno — `overtime.js` (sem cartão)
+### 3.17 DES - Horas Extras e Noturno — `overtime.js` (APAGADA em 16/12/2026)
+**Apagada** por decisão do Marco (16/12/2026): a hora extra entra como despesa em DES - Despesas Colaboradores, com o valor digitado (P-98 item 5). O registro abaixo fica só como histórico do que a tela fazia; os dados `cicluz-horas-v1` ficaram só nos navegadores e não iam para o servidor.
 **Parâmetros**: Início da vigência*, Divisor mensal — CLT - MÊS (horas), Divisor — CLT - HORA (horas), Hora extra: percentual de acréscimo, Adicional noturno: percentual, Período noturno início/fim (**não usado em conta**), Limite diário de jornada para alerta, Fonte da informação (aprovação)*. Nada vem preenchido.
 **Lançamento**: Colaborador*, Data*, Tipo de contratação (padrão = da ficha do cargo, por nome), Horas normais / extras / noturnas (hh:mm), Divisor deste lançamento, Observação (≤140), Memória do cálculo. Bloqueia 2 lançamentos da mesma pessoa no mesmo dia.
 Conta (copiada): `base(m) = round(salárioCentavos × m / (divisor × 60))`; `addExtra = round(baseExtra × %HE/100)`; `addNight = round(baseNight × %noturno/100)`; `total = baseNormal + (baseExtra+addExtra) + (baseNight+addNight)`; faltando dado ⇒ "Total pendente". **Salário = vigente de HOJE do cargo casado pelo NOME**, não pela data do lançamento. Um único percentual (sem 50%/100%, sem domingo/feriado).
