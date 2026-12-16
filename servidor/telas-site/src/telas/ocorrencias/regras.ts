@@ -156,7 +156,7 @@ export type Conferencia = {
   exigeDp: boolean;
   exigeJuridico: boolean;
   podeFormalizar: boolean;
-  /** Erros das peças do aviso e do atestado (dist/dp/ocorrencias-aviso.js e -atestado.js) e do aviso pelas regras do servidor. */
+  /** Erros das peças do aviso e do atestado (falta.ts) e do aviso pelas regras do servidor. */
   errosDoAviso: string[];
   errosDoAtestado: string[];
   /** A medida disciplinar ativa da mesma pessoa, data e subcategoria (não se aplica duas penalidades ao mesmo fato). */
