@@ -15,6 +15,7 @@ import { TiposPatrimonio } from "./paginas/TiposPatrimonio";
 import { Ingredientes } from "./paginas/Ingredientes";
 import { Patrimonios } from "./paginas/Patrimonios";
 import { AgendaProducao } from "./paginas/AgendaProducao";
+import { PedidosProducao } from "./paginas/PedidosProducao";
 import { ProvedorSessao } from "./sessao/sessao";
 
 // Tabela de rotas: "" é /novo/. Cada tela nova entra aqui com o seu endereço.
@@ -33,6 +34,7 @@ const ROTAS: Record<string, ComponentType> = {
   ingredientes: Ingredientes,
   patrimonios: Patrimonios,
   "agenda-producao": AgendaProducao,
+  "pedidos-producao": PedidosProducao,
 };
 
 export function App() {
