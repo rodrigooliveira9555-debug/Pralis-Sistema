@@ -1,3 +1,4 @@
+import type { ErroDaEtapa } from "../../site/etapas.ts";
 import { dataBR, dobrar } from "../../site/formato.ts";
 import type { GuiaDeExame, Prestadores, Unidade } from "./tipos.ts";
 
@@ -266,7 +267,7 @@ export type PessoaDaGuia = {
  */
 export const ETAPAS = ["Quem e qual exame", "Empresa", "Clínica e horário", "Responsável", "Revisar e enviar"] as const;
 export const ETAPA = { pessoa: 0, empresa: 1, clinica: 2, responsavel: 3, revisao: 4 } as const;
-export type ErroDaGuia = { etapa: number; texto: string };
+export type ErroDaGuia = ErroDaEtapa;
 type ConferenciaDaGuia = {
   cnpj: string;
   telefoneAutorizador: string;
@@ -316,15 +317,7 @@ export const errosDaGuia = (e: GuiaDeExame, p: PessoaDaGuia | undefined, c: Conf
   errosPorEtapa(e, p, c)
     .map((x) => x.texto)
     .join(" ");
-/** A primeira etapa com erro (a guia volta para ela ao salvar), ou -1. */
-export const primeiraEtapaComErro = (erros: ErroDaGuia[]) =>
-  erros.length ? Math.min(...erros.map((x) => x.etapa)) : -1;
-/** O texto dos erros de uma etapa (o Avançar só olha a etapa de agora). */
-export const errosDaEtapa = (erros: ErroDaGuia[], etapa: number) =>
-  erros
-    .filter((x) => x.etapa === etapa)
-    .map((x) => x.texto)
-    .join(" ");
+export { errosDaEtapa, primeiraEtapaComErro } from "../../site/etapas.ts";
 
 /** Do agendamento mais recente ao mais antigo (sem data, pela criação). */
 export const ordenarHistorico = <T extends { date?: string; createdAt?: string }>(l: T[]) =>
