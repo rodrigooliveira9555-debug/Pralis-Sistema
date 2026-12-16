@@ -345,13 +345,17 @@
       const nome = el('span', 'compras-rotulo', rotulo);
       const b = el('button', 'btn acao-com-circulo lancamento-foto lancamento-adicionar'); b.type = 'button'; b.append(el('span', null, textoBotao));
       b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'); b.onclick = aoAdicionar;
-      const botoes = el('div', 'lancamento-anexar-botoes'); botoes.append(b); l.append(nome, botoes); U.iconarLinhas(l);
+      // Expandir / Recolher (Rodrigo, 16/12/2026), o mesmo do Anexar documentos: o texto e a setinha antes do Adicionar; aparece quando há itens na lista.
+      const seta = el('button', 'lancamento-anexo-seta'); seta.type = 'button'; seta.hidden = true; const setaTexto = el('span', null, 'Expandir'); seta.append(setaTexto); seta.insertAdjacentHTML('beforeend', U.svg('<path d="m6 9 6 6 6-6"/>'));
+      seta.onclick = (e) => { e.stopPropagation(); alternar(); };
+      const botoes = el('div', 'lancamento-anexar-botoes'); botoes.append(seta, b); l.append(nome, botoes); U.iconarLinhas(l);
       let tem = false; const alternar = () => { if (tem) aoAlternar(); };
       nome.addEventListener('click', alternar); nome.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternar(); } });
       l.contar = (n, aberto, singular, plural) => {
         tem = n > 0; nome.textContent = tem ? n + ' ' + (n === 1 ? singular : plural) : rotulo;
         if (tem) { nome.setAttribute('role', 'button'); nome.tabIndex = 0; nome.setAttribute('aria-expanded', String(aberto)); } else { nome.removeAttribute('role'); nome.removeAttribute('tabindex'); nome.removeAttribute('aria-expanded'); }
         l.classList.toggle('tem-itens', tem); l.classList.toggle('aberto', tem && aberto);
+        seta.hidden = !tem; seta.classList.toggle('aberto', tem && aberto); setaTexto.textContent = tem && aberto ? 'Recolher' : 'Expandir'; seta.title = setaTexto.textContent; seta.setAttribute('aria-expanded', String(tem && aberto)); seta.setAttribute('aria-label', rotulo + ': ' + setaTexto.textContent.toLowerCase());
       };
       l.botao = b; return l;
     },
