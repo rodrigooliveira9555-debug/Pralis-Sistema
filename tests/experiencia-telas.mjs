@@ -70,21 +70,24 @@ try {
   ok(await s.evaluate(() => window.CicluzPeople.avisoExperiencia() === 12 && window.CicluzPeople.byId('e1').experience?.versao === 3 && !window.CicluzPeople.byId('e2').experience),
     'a experiência e o aviso vêm do servidor; o aparelho não conta');
 
-  // DES - Período de Teste: Resumo, aviso e a seção com os prazos.
+  // DES - Período de Teste (por etapas, 16/12/2026): o aviso no "Para fazer agora" da aba Períodos e os prazos na aba Contrato de experiência.
   await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); window.showTrial(); });
   const tela = s.locator('#trial-view');
+  const fazer = tela.locator('section.compras-secao', { has: s.locator('h3', { hasText: 'Para fazer agora' }) });
+  await fazer.waitFor();
+  const aviso = fazer.getByRole('button', { name: /^Abrir o contrato de experiência de Carla Ficticia/ });
+  ok((await aviso.count()) === 1 && (await aviso.innerText()).includes('A 1ª etapa vence em ' + br(diaMais(4))), 'o aviso de vencimento aparece no "Para fazer agora"');
+  ok(await tela.locator('section.compras-secao', { has: s.locator('h3', { hasText: 'Contrato de experiência' }) }).isHidden(), 'os prazos ficam na outra aba');
+  await tela.getByRole('tab', { name: 'Contrato de experiência' }).click();
   const secao = tela.locator('section.compras-secao', { has: s.locator('h3', { hasText: 'Contrato de experiência' }) });
   await secao.waitFor();
-  const linha = secao.locator('tbody tr');
-  ok((await linha.count()) === 1 && /Carla Ficticia/.test(await linha.innerText()), 'a seção lista só quem tem contrato');
+  const linha = secao.locator('.compras-linha');
+  ok((await linha.count()) === 1 && /Carla Ficticia/.test(await linha.innerText()), 'a aba lista só quem tem contrato');
+  ok((await secao.locator('table').count()) === 0, 'os prazos não são mais uma tabela');
   const texto = await linha.innerText();
   ok(texto.includes(br(diaMais(4))) && texto.includes('Vence em 4 dias') && texto.includes('1ª etapa'), 'prazos da 1ª etapa e a pílula do aviso: ' + texto.replace(/\s+/g, ' '));
   ok(/12 dias antes do fim/.test(await secao.innerText()), 'a nota cita o aviso do parâmetro (12 dias)');
-  const aviso = tela.locator('.people-alert', { hasText: 'contrato de experiência' });
-  ok((await aviso.count()) === 1 && (await aviso.innerText()).includes('A 1ª etapa vence em ' + br(diaMais(4))), 'o aviso de vencimento aparece com os demais avisos');
-  const resumo = tela.locator('.compras-linha', { hasText: 'Experiência vencendo' });
-  ok((await resumo.count()) === 1 && /Carla Ficticia/.test(await resumo.innerText()), 'o Resumo conta a experiência vencendo');
-
+  await tela.getByRole('tab', { name: 'Períodos' }).click();
   // Larguras: sem rolagem para o lado.
   for (const largura of [390, 768, 1024, 1440]) {
     await s.setViewportSize({ width: largura, height: 800 });
@@ -94,7 +97,7 @@ try {
   await s.setViewportSize({ width: 1024, height: 900 });
 
   // O atalho abre DES - Contrato de Trabalho na pessoa, com os dias lidos do servidor.
-  await aviso.getByRole('button', { name: 'Abrir contrato' }).click();
+  await aviso.click();
   const ct = s.locator('#contracts-view');
   await ct.waitFor({ state: 'visible' });
   const valores = await ct.evaluate((v) => { const sel = v.querySelectorAll('select'); const n = [...v.querySelectorAll('input[type=number]')]; return { quem: sel[0].value, d1: n[0].value, d2: n[1].value }; });

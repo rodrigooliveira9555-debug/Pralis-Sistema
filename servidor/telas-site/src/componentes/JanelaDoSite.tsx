@@ -17,7 +17,8 @@ const COR_TEXTO = "var(--section-text,#9c1c1c)";
  */
 export function abrirJanela(o: {
   titulo: string;
-  corpo: ReactNode;
+  /** O corpo; em função do <form> da janela quando ele precisa do form (o lançamento em etapas, GuiaEmEtapas). */
+  corpo: ReactNode | ((form: HTMLFormElement) => ReactNode);
   salvar?: () => string | null | undefined | void;
   depois?: () => void;
 }): boolean {
@@ -33,7 +34,7 @@ export function abrirJanela(o: {
       const corpo = document.createElement("div");
       corpo.className = "transferencia-corpo";
       form.append(corpo);
-      flushSync(() => createRoot(corpo).render(o.corpo));
+      flushSync(() => createRoot(corpo).render(typeof o.corpo === "function" ? o.corpo(form) : o.corpo));
       return null;
     },
     ...(o.salvar
