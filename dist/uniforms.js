@@ -70,7 +70,7 @@ function dialog(titleText,build,onSave,saveLabel='Salvar',after=renderTab){const
 /* Painel de edição único: o formulário existente abre em janela própria (sem rolar a página) e volta ao lugar ao fechar. */
 function openEditor(form,titleText,onCancel){if(form._ed)return;if(form.dataset.soJanela)padronizarCampos(form);window.CicluzComprasUI&&CicluzComprasUI.iconarLinhas(form);const d=el('dialog','location-dialog profiles-dialog uniforms-dialog edit-panel');d.style.setProperty('--menu-accent',ACCENT);const host=form.closest('.view')||document.body,home=document.createComment('editor');form.before(home);form.hidden=false;d.append(el('h2',null,titleText),form);host.append(d);form._ed={d,home,onCancel};d.addEventListener('close',()=>{const e=form._ed;/* o close chega depois (tarefa): se a janela já foi fechada por closeEditor e outra abriu, não mexe na nova */if(!e||e.d!==d)return;form._ed=null;e.home.replaceWith(form);if(form.dataset.soJanela)form.hidden=true;e.d.remove();e.onCancel?.()});d.showModal();d.querySelector('input:not([type=hidden]),select,textarea')?.focus({preventScroll:true})}
 /* Padrão do sistema nas janelas antigas (19/11/2026, Rodrigo). padronizarCampos: os rótulos ganham o formato dos cadastros novos (.compras-campo > .compras-rotulo), para o aviso de campo obrigatório vazio (CicluzComprasUI.sinalizarObrigatorios) funcionar; faz uma vez só por formulário. campoSituacao: o seletor Ativo/Inativo continua guardando o valor, mas quem aparece é o interruptor padrão; chame .pintar() depois de mudar o valor do seletor. */
-function padronizarCampos(form){if(form.dataset.camposPadrao)return;form.dataset.camposPadrao='1';for(const l of form.querySelectorAll(':scope>label,:scope>.job-identity>label')){const t=[...l.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());if(!t)continue;const r=el('span','compras-rotulo',t.textContent.trim());t.replaceWith(r);l.classList.add('compras-campo')}
+function padronizarCampos(form){if(form.dataset.camposPadrao)return;form.dataset.camposPadrao='1';for(const l of form.querySelectorAll(':scope>label,:scope>.job-identity>label,:scope>.compras-etapa>fieldset>label')){const t=[...l.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());if(!t)continue;const r=el('span','compras-rotulo',t.textContent.trim());t.replaceWith(r);l.classList.add('compras-campo')}
  /* Campos compostos (busca + lista, áudio, anexos): o título deles é um span próprio; ganha o mesmo rótulo dos outros campos. */
  for(const t of form.querySelectorAll('.uniforms-enum-label')){t.classList.add('compras-rotulo');if(t.parentElement.tagName==='LABEL')t.parentElement.classList.add('compras-campo')}}
 function campoSituacao(select,titulo,dica,feminino){const slot=el('div','uniforms-wide');slot.pintar=()=>{const cu=window.CicluzComprasUI;if(!cu){const l=el('label',null,titulo);l.append(select);slot.replaceChildren(l);return}const q=cu.quadroSituacao(titulo,select.value==='1',{dica,feminino:!!feminino,aoMudar:()=>{select.value=q.ativo?'1':'0'}});slot.replaceChildren(q)};return slot}
@@ -101,7 +101,9 @@ function confirmDialog(titleText,text,confirmLabel,onConfirm,after){return dialo
 
 /* ---------- Seção 1: formulário de lançamento ---------- */
 const launch=tabPanels.launch;
-const form=el('form','form-fields uniforms-form');form.noValidate=true;
+/* Desde 16/12/2026 (Marco: "trabalhar por etapa"; o molde de DES - Exames Ocupacionais) o lançamento abre em 3 etapas com o anel, no
+   padrão do Novo cliente (compras-form): Quem e o quê · Peças · Revisar e salvar. Os campos e as regras são os mesmos de antes. */
+const form=el('form','compras-form uniforms-form uniformes-guia');form.noValidate=true;
 const formTitle=el('h3','uniforms-wide uniforms-heading','Novo lançamento');
 const field=(name,node,cls)=>{const l=el('label',cls,name);node.setAttribute('aria-label',name.replace(/\s*\*$/,''));l.append(node);return {label:l,node}};
 /* Searchable ENUM: one label holds the search field (collapsed to the shared magnifier) and the select it filters. */
@@ -121,14 +123,44 @@ const excecao=el('div','uniforms-wide uniforms-excecao'),excecaoTexto=el('p','pr
 function paintExcecao(){const lista=excessosDoRascunho();excecao.hidden=!lista.length;excecaoCampo.label.hidden=!data.podeAutorizarExcecao;if(!lista.length)return;
  excecaoTexto.textContent=lista.map(e=>e.message).join(' ')+(data.podeAutorizarExcecao?' Como administrador, você pode autorizar: informe o motivo.':' Só um administrador autoriza entrega acima do máximo. Ajuste a quantidade ou peça a um administrador.')}
 const formError=el('p','uniforms-wide profiles-error');formError.setAttribute('role','alert');const formStatus=el('p','uniforms-wide profiles-note');formStatus.setAttribute('role','status');
-const formActions=el('div','uniforms-wide actions');const cancelEdit=button('Cancelar',()=>{resetForm();formStatus.textContent='Lançamento descartado.'});const saveButton=el('button','btn','Salvar');saveButton.type='submit';formActions.append(cancelEdit,saveButton);
-form.append(formTitle,date.label,collab.label,jobField.label,statusField.label,reference,picker,items,excecao,typeField.label,origin.label,formError,formStatus,formActions);
+const cancelEdit=button('Cancelar',()=>{resetForm();formStatus.textContent='Lançamento descartado.'},'btn secondary footer-cancel-accent');const saveButton=el('button','btn','Salvar');saveButton.type='submit';
+/* As etapas: cada uma é um quadro do padrão; a revisão é refeita ao entrar nela. O anel (CicluzStepper) nasce na primeira abertura. */
+const ETAPAS=['Quem e o quê','Peças','Revisar e salvar'];
+const quadroEtapa=(titulo,...nos)=>{const f=el('fieldset','compras-fieldset compras-largo');f.append(el('legend',null,titulo),...nos);return f};
+const etapaQuem=el('div','compras-etapa'),etapaPecas=el('div','compras-etapa'),etapaRevisao=el('div','compras-etapa');
+etapaQuem.append(quadroEtapa('Quem e o quê',date.label,collab.label,jobField.label,statusField.label,typeField.label,origin.label));
+etapaPecas.append(quadroEtapa('Peças',reference,picker,items,excecao));
+const etapasDoForm=[etapaQuem,etapaPecas,etapaRevisao];etapasDoForm.forEach((e,k)=>{e.setAttribute('role','group');e.setAttribute('aria-label','Etapa '+(k+1)+' de 3: '+ETAPAS[k])});
+const caixaDoAnel=el('div','compras-largo stepper-caixa'),navEtapas=el('div','compras-form-rodape compras-etapas-nav');
+const voltarEtapa=button('Voltar',()=>irEtapa(etapaAtual-1),'btn secondary footer-cancel-accent form-back-action');voltarEtapa.insertAdjacentHTML('beforeend','<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>');
+const avancarEtapa=button('Avançar',()=>{const falta=errosDaEtapa(etapaAtual);if(falta){formError.textContent=falta;window.CicluzComprasUI?.sinalizarObrigatorios?.(etapasDoForm[etapaAtual]);return}irEtapa(etapaAtual+1)},'btn form-next-action');
+let etapaAtual=0,anel=null;
+form.append(formTitle,caixaDoAnel,etapaQuem,etapaPecas,etapaRevisao,formError,formStatus,navEtapas);
+/* Cada erro na etapa em que se corrige: data, colaborador e tipo na 1ª; as peças (quantidade, valor, devolução e o máximo do cargo) na 2ª. */
+const ETAPA_DO_CAMPO={date:0,collaborator:0,type:0};
+function errosPorEtapa(){const erros=S.validateMovement(lerMovimento(),data,D.uniforms).map(x=>({etapa:ETAPA_DO_CAMPO[x.field]??1,texto:x.message}));
+ const acima=excessosDoRascunho();if(acima.length){if(!data.podeAutorizarExcecao)erros.push({etapa:1,texto:acima.map(x=>x.message).join(' ')+' Só um administrador autoriza entrega acima do máximo.'});else if(excecaoCampo.node.value.trim().length<10)erros.push({etapa:1,texto:'Informe o motivo da entrega acima do máximo (pelo menos 10 letras).'})}return erros}
+const errosDaEtapa=k=>errosPorEtapa().filter(x=>x.etapa===k).map(x=>x.texto).join(' ');
+function irEtapa(i){etapaAtual=Math.max(0,Math.min(ETAPAS.length-1,i));const ultima=etapaAtual===ETAPAS.length-1;if(ultima)pintarRevisao();
+ etapasDoForm.forEach((e,k)=>{e.style.display=k===etapaAtual?'':'none'});anel?.update(ETAPAS.map(label=>({label})),etapaAtual);formError.textContent='';
+ /* Voltar a partir da 2ª; Salvar na última (e em qualquer uma, editando); Avançar até a penúltima. */
+ navEtapas.replaceChildren(...[etapaAtual>0&&voltarEtapa,cancelEdit,(ultima||draft.editingId)&&saveButton,!ultima&&avancarEtapa].filter(Boolean));
+ if(form._ed){window.CicluzComprasUI?.subirAoTopo?.(caixaDoAnel,form);etapasDoForm[etapaAtual].querySelector('input:not([type=checkbox]):not([readonly]),select')?.focus({preventScroll:true})}}
+function pintarRevisao(){const U=window.CicluzComprasUI;if(!U)return;const m=lerMovimento(),venda=m.type==='VENDIDO';
+ const pecas=m.items.map(i=>[uniformName(i.uniformId),i.quantity+' un.'+(venda&&i.unitPrice?' × '+money(i.unitPrice)+' = '+money(i.unitPrice*i.quantity):'')]);
+ if(venda)pecas.push(['Valor total da venda',money(S.saleTotal(m))]);if(excecaoCampo.node.value.trim()&&!excecao.hidden)pecas.push(['Motivo da entrega acima do máximo',excecaoCampo.node.value.trim()]);
+ const q=el('fieldset','compras-fieldset compras-revisao');q.append(el('legend',null,'2 · Peças'),U.listaDaRevisao(pecas,'Nenhuma peça escolhida'));
+ etapaRevisao.replaceChildren(el('p','profiles-note','Confira o lançamento antes de salvar. Para corrigir, toque em Editar no bloco.'),...U.revisaoDasEtapas([etapaQuem],ETAPAS,irEtapa),U.quadroComEditar(q,'Peças',()=>irEtapa(1)))}
+/* A janela do lançamento no padrão de referência: o cabeçalho na cor da tela, o cartão de etapas com o anel por cima dele. */
+function abrirGuia(titulo,etapa){openEditor(form,titulo,resetForm);form._ed?.d.classList.add('compras-dialog','largo','compras-form-padrao');
+ if(!anel&&window.CicluzStepper){anel=window.CicluzStepper.create({layout:'anel',steps:ETAPAS.map(label=>({label})),current:etapa,label:'Etapas do lançamento de uniforme',podeIr:i=>!!draft.editingId||i<=etapaAtual||errosPorEtapa().every(x=>x.etapa>=i),vigiar:form,onSelect:i=>irEtapa(i)});caixaDoAnel.replaceChildren(anel.el)}
+ window.CicluzComprasUI?.topoDoCartao?.(form);irEtapa(etapa)}
 const history=el('div','uniforms-history');launch.append(form,history);soJanela(form,'Dados do lançamento',formTitle);
-function novoLancamento(){resetForm();openEditor(form,'Novo lançamento de uniforme',resetForm)}
+function novoLancamento(){resetForm();abrirGuia('Novo lançamento de uniforme',0)}
 
 /* Draft: selected uniforms keep their own quantity and price text while typing. */
 let draft={editingId:null,items:new Map()};
-function resetForm(){closeEditor(form);draft={editingId:null,items:new Map()};formTitle.textContent='Novo lançamento';dateInput.value=today();collabSearch.node.value='';collab.node.value='';typeField.node.value='';origin.node.value='';pickerSearch.node.value='';excecaoCampo.node.value='';formError.textContent='';renderForm()}
+function resetForm(){closeEditor(form);draft={editingId:null,items:new Map()};formTitle.textContent='Novo lançamento';dateInput.value=today();collabSearch.node.value='';collab.node.value='';typeField.node.value='';origin.node.value='';pickerSearch.node.value='';excecaoCampo.node.value='';formError.textContent='';renderForm();irEtapa(0)}
 function editingMovement(){return draft.editingId?data.movements.find(m=>m.id===draft.editingId):null}
 function currentTotals(){return S.totals(data,D.uniforms.map(u=>u.id))}
 /* Balance available to the draft: an edited outflow gives its own quantity back. */
@@ -199,21 +231,22 @@ typeField.node.addEventListener('change',()=>{renderOrigins();renderPicker();ren
 origin.node.addEventListener('change',()=>{const allowed=allowedUniforms();if(allowed)for(const id of [...draft.items.keys()])if(!allowed.has(id))draft.items.delete(id);renderPicker();renderItems()});
 pickerSearch.node.addEventListener('input',renderPicker);
 
-form.onsubmit=async e=>{e.preventDefault();formError.textContent='';formStatus.textContent='';
- const own=editingMovement(),type=typeField.node.value;
- const movement={id:own?.id||newId(),...(own?{versao:own.versao}:{}),date:dateInput.value,collaboratorId:collab.node.value,type,returnOf:type==='DEVOLVIDO'&&origin.node.value?origin.node.value:null,status:own?'CORRIGIDO':'ATIVO',
+/* O lançamento como vai ao servidor, lido do formulário (o Salvar e a conferência de cada etapa). */
+function lerMovimento(){const own=editingMovement(),type=typeField.node.value;
+ return {id:own?.id||newId(),...(own?{versao:own.versao}:{}),date:dateInput.value,collaboratorId:collab.node.value,type,returnOf:type==='DEVOLVIDO'&&origin.node.value?origin.node.value:null,status:own?'CORRIGIDO':'ATIVO',
   items:[...draft.items].map(([uniformId,v])=>({uniformId,quantity:Number(v.quantity),...(type==='VENDIDO'?{unitPrice:cents(v.price)}:{}),...(type==='DEVOLVIDO'&&origin.node.value?{returnOf:origin.node.value}:{}),
-   ...(type==='DEVOLVIDO'?{estado:v.estado||null,destino:v.estado==='nao_devolvido'?null:v.destino||null,motivo:String(v.motivo||'').trim()||null,contestacao:String(v.contestacao||'').trim()||null}:{})}))};
- /* As mesmas regras do servidor, antes de enviar: o erro aparece com o nome da peça e sem esperar a rede. */
- const errors=S.validateMovement(movement,data,D.uniforms);if(errors.length){formError.textContent=errors.map(x=>x.message).join(' ');return}
- const acima=excessosDoRascunho();if(acima.length){const motivo=excecaoCampo.node.value.trim();
-  if(!data.podeAutorizarExcecao){formError.textContent=acima.map(x=>x.message).join(' ')+' Só um administrador autoriza entrega acima do máximo.';return}
-  if(motivo.length<10){formError.textContent='Informe o motivo da entrega acima do máximo (pelo menos 10 letras).';excecaoCampo.node.focus();return}movement.excecaoMotivo=motivo}
+   ...(type==='DEVOLVIDO'?{estado:v.estado||null,destino:v.estado==='nao_devolvido'?null:v.destino||null,motivo:String(v.motivo||'').trim()||null,contestacao:String(v.contestacao||'').trim()||null}:{})}))}}
+form.onsubmit=async e=>{e.preventDefault();formError.textContent='';formStatus.textContent='';
+ const movement=lerMovimento();
+ /* As mesmas regras do servidor, antes de enviar: o erro aparece com o nome da peça e sem esperar a rede. Com erro, o lançamento volta
+    à primeira etapa que tem erro e mostra o que falta nela. */
+ const erros=errosPorEtapa();if(erros.length){const k=Math.min(...erros.map(x=>x.etapa));irEtapa(k);formError.textContent=erros.filter(x=>x.etapa===k).map(x=>x.texto).join(' ');return}
+ if(excessosDoRascunho().length)movement.excecaoMotivo=excecaoCampo.node.value.trim();
  saveButton.disabled=true;const r=await API().gravarMovimento(movement);saveButton.disabled=false;
  if(r.erro){formError.textContent=r.erro+' O formulário foi mantido.';return}aplicar(r.estado);const salvo=data.movements.find(m=>m.id===r.id)||movement;
  const message=(own?'Lançamento corrigido':'Lançamento salvo')+': '+salvo.type+' · '+salvo.items.map(i=>uniformName(i.uniformId)+' ×'+i.quantity).join(', ')+'.';resetForm();renderHistory();formStatus.textContent=message;if(RECEIPT_TYPES.has(salvo.type))formStatus.append(' ',button('Ver comprovante',()=>receiptDialog(salvo),'btn'))};
 
-function editMovement(m){if(m.status==='CANCELADO')return;selectTab('launch');draft={editingId:m.id,items:new Map(m.items.map(i=>[i.uniformId,{quantity:String(i.quantity),price:moneyInput(i.unitPrice),estado:i.estado||null,destino:i.destino||null,motivo:i.motivo||null,contestacao:i.contestacao||null}]))};formTitle.textContent='Editar lançamento de '+dateBR(m.date);dateInput.value=m.date;collabSearch.node.value='';collab.node.value='';renderCollaborators();collab.node.value=m.collaboratorId;if(collab.node.value!==m.collaboratorId){collab.node.add(new Option(m.collaboratorName+' (preservado)',m.collaboratorId));collab.node.value=m.collaboratorId}typeField.node.value=m.type;excecaoCampo.node.value=m.excecaoMotivo||'';renderForm();if(m.type==='DEVOLVIDO'){origin.node.value=m.returnOf||'';renderPicker();renderItems()}formError.textContent='';formStatus.textContent='Editando: ao salvar, o lançamento fica marcado como corrigido e a versão anterior é preservada nos detalhes.';openEditor(form,formTitle.textContent,resetForm);dateInput.focus({preventScroll:true})}
+function editMovement(m){if(m.status==='CANCELADO')return;selectTab('launch');draft={editingId:m.id,items:new Map(m.items.map(i=>[i.uniformId,{quantity:String(i.quantity),price:moneyInput(i.unitPrice),estado:i.estado||null,destino:i.destino||null,motivo:i.motivo||null,contestacao:i.contestacao||null}]))};formTitle.textContent='Editar lançamento de '+dateBR(m.date);dateInput.value=m.date;collabSearch.node.value='';collab.node.value='';renderCollaborators();collab.node.value=m.collaboratorId;if(collab.node.value!==m.collaboratorId){collab.node.add(new Option(m.collaboratorName+' (preservado)',m.collaboratorId));collab.node.value=m.collaboratorId}typeField.node.value=m.type;excecaoCampo.node.value=m.excecaoMotivo||'';renderForm();if(m.type==='DEVOLVIDO'){origin.node.value=m.returnOf||'';renderPicker();renderItems()}formError.textContent='';formStatus.textContent='Editando: ao salvar, o lançamento fica marcado como corrigido e a versão anterior é preservada nos detalhes.';/* Editando, abre na revisão: tudo à vista, o anel leva a qualquer etapa. */abrirGuia(formTitle.textContent,2)}
 
 /* ---------- Seção 1: histórico ---------- */
 /* Desde 10/12/2026 (telas do DP mais ricas, pedido do Marco) o resumo, o colaborador em destaque (bonequinho e histórico da pessoa) e
@@ -281,7 +314,7 @@ function configureStock(u){dialog('Configurar '+u.name,f=>{const current=data.st
 function jobsWithStored(){const list=jobCatalog();for(const [key,ref] of Object.entries(data.references))if(!list.some(j=>j.key===key))list.push({key,name:(ref.jobName||key)+' (cargo preservado)',full:ref.jobName||'',cbo:''});return list}
 
 /* ---------- Entrada ---------- */
-function showUniforms(tab='launch',opts={}){D.recarregar();document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=PATH;const t=document.getElementById('title');if(t)t.textContent='Uniformes';carregar();resetForm();selectTab(tabPanels[tab]?tab:'launch');if(opts.collaboratorId){collab.node.value=opts.collaboratorId;collab.node.dispatchEvent(new Event('change'));openEditor(form,'Novo lançamento de uniforme',resetForm)}normalizeHeaderActions(view)}
+function showUniforms(tab='launch',opts={}){D.recarregar();document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=PATH;const t=document.getElementById('title');if(t)t.textContent='Uniformes';carregar();resetForm();selectTab(tabPanels[tab]?tab:'launch');if(opts.collaboratorId){collab.node.value=opts.collaboratorId;collab.node.dispatchEvent(new Event('change'));abrirGuia('Novo lançamento de uniforme',0)}normalizeHeaderActions(view)}
 window.showUniforms=showUniforms;
 /* Shared with Compras de Uniformes: one store, one set of components. */
 /* Bloco 05b: quanto do previsto para o cargo a pessoa já tem (por peça, somando os tamanhos), para o checklist de admissão. Só lê. */
