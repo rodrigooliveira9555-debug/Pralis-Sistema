@@ -1,5 +1,21 @@
 # CICLUZ — referência de interface
 
+## DES - Completo Colaborador por etapas, no molde do piloto (Marco, 16/12/2026)
+Terceira tela do DP no molde dos Exames (React, `servidor/telas-site/src/telas/completo/`). **Substitui** o assistente de 4 etapas do
+`dist/index.html` (`CicluzStepper` "wizard", `#prev-step`/`#next-step`), `dist/dp/cadastro-completo.js` e `dist/complete-registration.js`
+(o atalho "Avançar etapa" do cabeçalho). Apagados.
+- **Seis etapas com o anel** (`GuiaEmEtapas`), o cartão colado no cabeçalho: Identificação (documento, nome, CPF, nascimento, sexo, estado
+  civil, raça/cor) · Origem e família · Endereço e contato · Outros documentos · Dependentes · Revisar e salvar (os `Blocos` do Novo cliente,
+  com "Editar" em cada bloco). A etapa 1 antiga, com 16 campos, virou as duas primeiras.
+- **Campos:** os mesmos, com as mesmas opções (agora de `shared/src/dp/completo-opcoes.ts`, que o contrato também usa) e os mesmos
+  obrigatórios; cada campo tem o nome do contrato (`name="pessoais.cpf"`). Datas em DD/MM/AAAA (vão ao servidor em AAAA-MM-DD). "Avançar"
+  só passa com a etapa certa e diz o que falta; o Salvar com erro volta à etapa do campo. "Cancelar" volta à lista.
+- **Dependentes:** um quadro por dependente (`fieldset.dep-card`), com os dois documentos, os campos, "Informado para" e "Remover
+  dependente N"; "+ Adicionar dependente" embaixo.
+- **Fica com o site:** a lista de entrada (padrão de VND - Clientes), a escolha da pessoa do Cadastro Simples e a faixa da pessoa (people.js,
+  agora dentro da etapa 1), a gravação (`cicluz-registration-save`) e os blocos de foto/anexo (`doc-capture.js` e `documents.js`).
+- **Conferido:** 390, 768, 1024 e 1440, claro e escuro, sem rolagem lateral (`node tests/completo-telas.mjs [pasta-de-prints]`).
+
 ## DES - Ocorrências por etapas, no molde do piloto (Marco, 16/12/2026)
 Segunda tela do DP no molde dos Exames (React, `servidor/telas-site/src/telas/ocorrencias/`). **Substitui** `dist/occurrences.js` (apagado).
 - **Três abas:** **Ocorrências** (Atestados pendentes + a lista), **Resumo do mês** (por nível, com as setas do mês, e a Reincidência pela

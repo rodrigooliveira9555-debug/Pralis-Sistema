@@ -475,7 +475,7 @@ body:is(.dark-theme,:not(.dark-theme)) dialog.docs-pdf-dialog form{display:grid;
    de fora: são vermelhos em todo o sistema (23/11/2026; antes esta regra os pintava na cor da tela). */
 body :is(#sector-view,.view,dialog,.dialog).app-screen-shell .btn:not(.standard-form-action):not(.footer-save-accent):not(.footer-cancel-accent):not(.perigo):not(.perigo-texto){background:var(--botao-fundo,var(--menu-accent,var(--panel-color,#7c3aed)));border-color:var(--botao-borda,var(--menu-accent,var(--panel-color,#7c3aed)));color:var(--texto-vazado,#fff)}
 /* Botão retangular de ação (Salvar, Cancelar, Voltar, Avançar e todo .btn com ícone): texto à esquerda e o ícone em um círculo à direita, na cor do texto do botão. O círculo fica a --acao-respiro da borda de cima, de baixo e da direita (40 px de altura, 1 px de borda, 28 px de círculo). */
-.footer-action-icon,body #cadastro-completo :is(#prev-step,#next-step) svg{box-sizing:border-box;flex:none;width:var(--acao-circulo);height:var(--acao-circulo);padding:5px;border:1.5px solid currentColor;border-radius:50%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.footer-action-icon{box-sizing:border-box;flex:none;width:var(--acao-circulo);height:var(--acao-circulo);padding:5px;border:1.5px solid currentColor;border-radius:50%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .footer-action-pair>:is(.footer-save-accent,.footer-cancel-accent){min-width:var(--acao-largura)}
 body .btn.acao-com-circulo{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:space-between;gap:10px;height:40px;min-height:40px;padding:0 var(--acao-pad-dir,var(--acao-respiro)) 0 var(--acao-pad-esq,16px);text-align:left;white-space:nowrap}
 body .btn.acao-com-circulo[hidden]{display:none}
@@ -913,10 +913,6 @@ dialog .form-fields[data-quadro]::before,.modal .form-fields[data-quadro]::befor
 :is(.form-fields,#id-inexistente):not(.form-fields .form-fields)>:is(.actions,.form-actions):last-child{position:relative;margin:0 -15px -15px;padding:24px 0 0;width:calc(100% + 30px);max-width:none;box-sizing:border-box;background:var(--layout-gap,#f5f5f7)}
 .form-fields:not(.form-fields .form-fields)>:is(.actions,.form-actions):last-child::before{content:"";position:absolute;inset:0 0 auto 0;height:12px;box-sizing:border-box;border:1px solid var(--layout-line,#dedee3);border-top:0;border-radius:0 0 12px 12px;pointer-events:none}
 /* Quadro do dependente (Cadastro Completo) no padrão dos quadros (18/11/2026, Rodrigo): borda fina sobre o fundo da página, campos brancos dentro; o bloco de campos interno não repete borda nem fundo. As caixas de marcar ("Informado para") ficam à esquerda do texto, uma por linha. */
-.dep-card{background:transparent;border-color:var(--layout-line,#dedee3);padding:14px}
-.dep-card .form-fields{border:0;border-radius:0;padding:0;background:transparent}
-.dep-card label:has(>input[type=checkbox]){flex-direction:row;align-items:center;gap:8px;font-weight:500;margin:6px 0}
-.dep-card label>input[type=checkbox]{flex:none}
 /* Título na moldura também nos quadros antigos (18/11/2026, Rodrigo): quando o quadro começa por um título (h3 .uniforms-heading), ele sobe para a borda, igual ao data-quadro e à legenda dos cadastros em etapas. */
 .form-fields:has(>.uniforms-heading:first-child){position:relative;margin-top:12px;padding-top:18px}
 .form-fields>.uniforms-heading:first-child{position:absolute;top:-10px;left:12px;margin:0;padding:0 6px;background:var(--layout-gap,#f5f5f7);font:600 13px/18px var(--ui-font,inherit)}
