@@ -132,6 +132,15 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
     - **Muda para quem usa:**
       - com login, os pedidos só gravam conectados;
       - quem não tem "Lançar pedido e ordem de produção" só vê.
+    - Publicada em 15/12/2026 (PR #335) e conferida no ar.
+  - **Parte 2 (regras numa fonte só):**
+    - `servidor/shared/src/producao/producao-dominio.ts` passa a ser a fonte das regras puras da Produção: situações, janela, plano da
+      ficha, motor de ciclo, cronograma, estoque, reposição e relatório.
+    - O `dist/producao/dominio.js`, antes escrito à mão, passa a ser gerado por `servidor/scripts/gerar-regras-producao.mjs`; o teste roda
+      `--conferir`.
+    - Comparado lado a lado com o antigo: idêntico em todos os casos.
+    - **Fica para a parte 4:** planejar os itens e o estoque livre ainda leem dados do aparelho (`servico.js`). Viram regra pura junto
+      com o envio pelo servidor.
 - **Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.
 
 ## Riscos conhecidos
