@@ -156,6 +156,7 @@
     numero: '<path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/>',
     regua: '<path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/>',
     codigo: '<path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12"/>',
+    qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18v2M18 18h2v2h-2"/>',
     vinculo: '<path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/>',
     identificador: '<rect x="3" y="3.5" width="18" height="17" rx="3.5"/><path d="M8 12h.01M12 12h.01M16 12h.01" stroke-width="3.2"/>',
     pasta: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
@@ -208,7 +209,9 @@
     [/endereco|\brua\b|cep|bairro|cidade|municipio|\buf\b|complemento|logradouro|\blocal\b|sublocal/, IC.local],
     [/%|percent|taxa|margem|comissao|aliquota|juros|desconto/, IC.porcento],
     // Forma de pagamento (Rodrigo, 15/12/2026): a etiqueta do "VND - Tipos de Venda", antes da regra do dinheiro.
-    [/^tipo d[ae] (nota|pagamento)/, IC.pasta], [/^despesa\b/, IC.pasta], // Tipo da nota e Tipo de pagamento: o mesmo ícone (Rodrigo, 16/12/2026)
+    [/^tipo (d[ae] )?(nota|pagamento|doc)/, IC.pasta],
+    // O código do pagamento (Rodrigo, 16/12/2026): barras no boleto, o quadrado do QR no código Pix, números no Pix digitado.
+    [/^n\S* do codigo pix/, IC.qr], [/^n\S* do codigo de barras/, IC.codigo], [/^n\S* do (pix|doc)/, IC.numero], [/^despesa\b/, IC.pasta], // Tipo da nota e Tipo de pagamento: o mesmo ícone (Rodrigo, 16/12/2026)
     [/forma de pagamento|meio de pagamento|tipo de venda/, IC.etiquetaVenda],
     [/valor|preco|custo|salario|total|r\$|pagamento|tarifa|troco|saldo|dinheiro|moeda|parcela/, IC.dinheiro],
     [/cartao|bandeira|operadora|maquininha/, IC.cartao],
@@ -2146,6 +2149,8 @@
       // Linha de escolha com lista (conta, fornecedor): quem diz se está preenchida é o próprio resumo, não a busca da lista. Sem isto a linha ganhava e perdia
       // o 'campo-aberto' conforme o cursor entrava e saía da busca, e o bloco tremia a cada toque (Rodrigo, 14/12/2026).
       if (l.classList.contains('compras-escolha-linha')) { l.classList.remove('campo-aberto'); return; }
+      // Linha de ação (Anexar…): nunca abre; o arquivo escondido e a chave de conferência não são o valor da linha.
+      if (l.classList.contains('lancamento-linha-acao')) { l.classList.remove('campo-aberto'); return; }
       const x = l.querySelector('input:not([type=checkbox], [type=radio], [type=hidden]), select, textarea');
       l.classList.toggle('campo-aberto', Boolean(x) && (l.contains(document.activeElement) || String(x.value || '').trim() !== ''));
     });

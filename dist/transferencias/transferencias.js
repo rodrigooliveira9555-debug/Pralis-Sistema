@@ -296,7 +296,7 @@
       // Nome de cada retorno (Rodrigo, 16/12/2026): o último da lista é SEMPRE "Retorno último (-)" (um só também é o último); havendo dois ou mais, o
       // primeiro é "Retorno primeiro (-)" e os do meio levam o número da posição ("Retorno 2 (-)"…).
       // (Rodrigo, 16/12/2026, revisto) sempre o número da posição; o primeiro leva também "primeiro" e o último "último" (um só é o último).
-      const nomeDoRetorno = (k, n) => 'Retorno ' + (k + 1) + (k === n - 1 ? ' último' : k === 0 ? ' primeiro' : '') + ' (-)';
+      const nomeDoRetorno = (k, n) => 'Retorno ' + (k + 1) + (k === n - 1 ? ' último' : '') + ' (-)'; // só o último leva o texto (Rodrigo, 16/12/2026)
       const quadro = padrao.quadro(titulo); let abertos = false;
       const adicionar = () => {
         const ult = lista[lista.length - 1];

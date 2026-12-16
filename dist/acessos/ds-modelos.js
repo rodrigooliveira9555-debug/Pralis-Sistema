@@ -112,7 +112,13 @@
       // O expandir no desenho do "Selecione ⌄" das escolhas (Rodrigo, 15/12/2026): o texto e a setinha, sem o redondo.
       const seta = el('button', 'lancamento-anexo-seta'); seta.type = 'button'; const setaTexto = el('span', null, 'Expandir'); seta.append(setaTexto); seta.insertAdjacentHTML('beforeend', U.svg('<path d="m6 9 6 6 6-6"/>'));
       l.botao.before(seta); l.no.append(entradaFoto);
-      const previa = el('div', 'lancamento-anexo-previa'); const peca = { no: l.no, previa, aberto: false, arquivo: null };
+      const previa = el('div', 'lancamento-anexo-previa'); const peca = { no: l.no, previa, aberto: false, arquivo: null, campos: () => [], conferidos: new Set() };
+      // Conferência (Rodrigo, 16/12/2026): a chave C/conf · S/conf (como C/lacre · S/lacre) marca ou desmarca o check de todos os campos de baixo;
+      // cada campo tem o seu check redondo de 24, e com todos marcados a chave fica em C/conf sozinha.
+      const conf = U.quadroSituacao(rotulo.replace('\u200B', '') + ': conferência', false, { textos: ['C/conf', 'S/conf'], aoMudar: (v) => { peca.conferidos.clear(); if (v) peca.campos().forEach((c) => peca.conferidos.add(c)); pintarChecks(); } });
+      // A chave não se liga à mão (Rodrigo, 16/12/2026): ela só vira C/conf quando todos os campos de baixo estão conferidos; até lá fica pendente.
+      const botaoConf = conf.querySelector('[role=switch]'); botaoConf.onclick = (e) => { e.preventDefault(); e.stopPropagation(); U.avisar('Confira os campos um por um: a chave fica em C/conf quando todos estiverem conferidos.'); }; botaoConf.setAttribute('aria-readonly', 'true');
+      peca.chave = conf; const chaveConf = conf.querySelector('.account-status-row'); chaveConf.classList.add('lancamento-conf'); l.botao.after(chaveConf); // ordem (Rodrigo, 16/12/2026, opção 2): Expandir, a foto, a chave
       const desenhar = () => {
         seta.classList.toggle('aberto', peca.aberto); seta.setAttribute('aria-expanded', String(peca.aberto));
         seta.title = peca.aberto ? 'Recolher' : 'Expandir'; setaTexto.textContent = seta.title; seta.setAttribute('aria-label', rotulo + ': ' + seta.title.toLowerCase());
@@ -123,32 +129,49 @@
       entradaFoto.onchange = () => { const f = entradaFoto.files && entradaFoto.files[0]; if (!f) return; if (peca.arquivo) URL.revokeObjectURL(peca.arquivo.url); peca.arquivo = { url: URL.createObjectURL(f), nome: f.name || 'foto' }; peca.aberto = true; entradaFoto.value = ''; desenhar(); aoTirar(); pintar(); };
       desenhar(); return peca;
     }
+    // Os checks de conferência: um botão redondo de 24 na ponta de cada campo do anexo (nasce uma vez por linha).
+    function pintarChecks() {
+      for (const peca of [nota, pagamento]) {
+        const campos = peca.campos();
+        for (const c of campos) {
+          if (!c._conferir) {
+            const b = el('button', 'lancamento-conferir'); b.type = 'button';
+            const nome = ((c.querySelector('.compras-rotulo, legend, span') || {}).textContent || 'campo').replace(/\s*\*$/, '').trim();
+            b.setAttribute('aria-label', 'Conferido: ' + nome); b.title = 'Conferir ' + nome;
+            b.onclick = (e) => { e.stopPropagation(); e.preventDefault(); if (peca.conferidos.has(c)) peca.conferidos.delete(c); else peca.conferidos.add(c); pintarChecks(); };
+            c._conferir = b; c.classList.add('tem-conferir'); c.append(b);
+          }
+          c._conferir.setAttribute('aria-pressed', String(peca.conferidos.has(c)));
+        }
+        peca.chave.ativo = campos.length > 0 && campos.every((c) => peca.conferidos.has(c));
+      }
+    }
     const lido = (ph = 'Lido da foto') => entrada('text', '', { placeholder: ph });
     const avisoDe = (texto) => { const a = el('div', 'lancamento-linha-nota'); a.append(el('p', null, texto)); return a; };
     const NAO_LIGADA = 'A leitura por IA ainda é só o desenho: o que não foi identificado fica para preencher.';
     // Nota
     let tipoNotaV = '';
     const fornecedorNota = lido(); const emissao = P.data('Data da emissão');
-    const tipoNota = P.barra('Tipo da nota', [['nfe', 'NF-e'], ['nfce', 'NFC-e'], ['nfse', 'NFS-e'], ['outros', 'Outros']], '', (v) => { tipoNotaV = v; pintar(); }, undefined, true);
+    const tipoNota = P.barra('Tipo nota/\u200Brecebimento', [['nfe', 'NF-e'], ['nfce', 'NFC-e'], ['nfse', 'NFS-e'], ['outros', 'Outros']], '', (v) => { tipoNotaV = v; pintar(); }, undefined, true);
     const linhaNumero = P.campo('Nº da nota', entrada('text', '', { placeholder: 'Lido da foto', inputMode: 'numeric', maxLength: 20 }));
     // Valores (Rodrigo, 16/12/2026): o da nota e o do documento de pagamento; diferentes, aparece o custo (a diferença) e a despesa em que ele entra.
     const dinheiroEm = (rotulo) => { const i = entrada('text', '', { placeholder: 'R$ 0,00', inputMode: 'numeric' }); i.dataset.money = 'true'; i.setAttribute('aria-label', rotulo); i.addEventListener('input', () => pintarDiferenca()); i.addEventListener('change', () => pintarDiferenca()); return i; };
     const centavos = (i) => { const d = String(i.value || '').replace(/\D/g, ''); return d ? Number(d) : null; };
     const reais = (c) => (c < 0 ? '−' : '') + 'R$ ' + (Math.abs(c) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const valorNota = dinheiroEm('Valor da nota'); const linhaValorNota = P.campo('Valor da nota', valorNota);
-    const valorPag = dinheiroEm('Valor do pagamento'); const linhaValorPag = P.campo('Valor do pagamento', valorPag);
+    const valorNota = dinheiroEm('Valor nota/recebimento'); const linhaValorNota = P.campo('Valor nota/\u200Brecebimento', valorNota);
+    const valorPag = dinheiroEm('Valor doc./pagamento'); const linhaValorPag = P.campo('Valor doc./\u200Bpagamento', valorPag);
     const linhaCusto = P.leitura('Custo (diferença)', 'R$ 0,00');
     const gruposDespesa = () => ((window.CicluzProducaoDados && window.CicluzProducaoDados.gruposDespesa && window.CicluzProducaoDados.gruposDespesa()) || []).filter((g) => g.ativo).flatMap((g) => [{ id: g.id, nome: g.nome, detalhe: 'Grupo de despesa', sigla: 'DES' }, ...(g.subgrupos || []).filter((s) => s.ativo).map((s) => ({ id: g.id + '|' + s.id, nome: g.nome + ' › ' + s.nome, detalhe: 'Subgrupo de despesa', sigla: 'DES' }))]);
     const despesa = U.escolhaNaLinha({ rotulo: 'Despesa *', itens: gruposDespesa, textoVazio: 'Selecione', vazio: 'Nenhum grupo de despesa cadastrado.', rotuloBusca: 'Buscar despesa' });
     // A diferença só mostra ou esconde as duas linhas (sem redesenhar o bloco: o cursor continua no valor que está sendo digitado).
-    function pintarDiferenca() { const n = centavos(valorNota), p = centavos(valorPag); const dif = n != null && p != null ? p - n : 0; linhaCusto.valor.textContent = reais(dif); linhaCusto.hidden = despesa.hidden = dif === 0; }
+    function pintarDiferenca() { const n = centavos(valorNota), p = centavos(valorPag); const dif = n != null && p != null ? p - n : 0; linhaCusto.valor.textContent = reais(dif); linhaCusto.hidden = despesa.hidden = dif === 0; if (typeof pagamento !== 'undefined' && pagamento.chave) pintarChecks(); }
     const nota = comFoto('Anexar nota/\u200Brecebimento', () => { tipoNota.value = 'outros'; U.avisar(NAO_LIGADA); });
     // Pagamento (Rodrigo, 16/12/2026): fornecedor, vencimento, forma de pagamento (barra) e o código, nessa ordem, como a nota (fornecedor, emissão,
     // tipo e número). Boleto: o vencimento e o código vêm do próprio boleto. Pix: o código é posto à mão. Dinheiro (nota branca): sem código, e o
     // vencimento só numa sexta-feira, da data do lançamento em diante.
     let formaV = '';
     const fornecedorPag = lido(); const venc = P.data('Vencimento');
-    const forma = P.barra('Tipo de pagamento', [['boleto-barras', 'Cód. barra'], ['boleto-pix', 'Cód. Pix'], ['pix', 'Pix'], ['dinheiro', 'Dinheiro']], '', (v) => { formaV = v; regraDoVencimento(); pintar(); }, undefined, true);
+    const forma = P.barra('Tipo doc./\u200Bpagamento', [['boleto-barras', 'Cód. barra'], ['boleto-pix', 'Cód. Pix'], ['pix', 'Pix'], ['dinheiro', 'Dinheiro']], '', (v) => { formaV = v; regraDoVencimento(); pintar(); }, undefined, true);
     const campoCodigo = entrada('text', '', { placeholder: 'Lido do boleto', inputMode: 'numeric' });
     const linhaCodigo = P.campo('Código', campoCodigo);
     const pagamento = comFoto('Anexar doc./\u200Bpagamento', () => { forma.value = 'dinheiro'; formaV = 'dinheiro'; regraDoVencimento(); U.avisar(NAO_LIGADA); });
@@ -159,11 +182,14 @@
       venc.limitar((iso) => iso >= desde && new Date(iso + 'T12:00:00Z').getUTCDay() === 5, 'Em dinheiro o vencimento é numa sexta-feira, da data do lançamento em diante.');
     }
     if (aoMudarLancamento) aoMudarLancamento(regraDoVencimento);
-    const quadro = P.quadro('Anexar documentos');
+    // Dois blocos colados (Rodrigo, 16/12/2026): a nota/recebimento e o doc./pagamento, cada um com a sua borda; ao expandir, o fim de um encosta no começo do outro.
+    const quadro = P.quadro('Anexar documentos'); const quadroPag = el('fieldset', 'compras-fieldset compras-largo lancamento-bloco-colado');
+    const blocos = el('div', 'lancamento-blocos-colados'); blocos.append(quadro, quadroPag);
     function pintar() {
       const daNota = !nota.aberto ? [] : [...(nota.arquivo ? [nota.previa, avisoDe('Preenchido pela leitura da foto da nota.')] : [avisoDe('Sem foto: preencha à mão ou tire a foto da nota.')]), linhaFornNota, emissao.no, tipoNota.no, ...(tipoNotaV !== 'outros' ? [linhaNumero] : []), linhaValorNota];
       const comCodigo = formaV !== 'dinheiro';
       linhaCodigo.querySelector('.compras-rotulo').textContent = formaV === 'boleto-barras' ? 'Nº do código de barras do boleto' : formaV === 'boleto-pix' ? 'Nº do código Pix do boleto' : formaV === 'pix' ? 'Nº do Pix' : 'Nº do doc.';
+      { const ic = linhaCodigo.querySelector('.compras-campo-icone'); if (ic) ic.innerHTML = U.svg(U.iconeDoCampo(linhaCodigo.querySelector('.compras-rotulo').textContent)); } // o ícone acompanha o tipo
       linhaNumero.querySelector('.compras-rotulo').textContent = tipoNotaV === 'nfe' ? 'Nº da NF-e' : tipoNotaV === 'nfce' ? 'Nº da NFC-e' : tipoNotaV === 'nfse' ? 'Nº da NFS-e' : 'Nº da nota';
       campoCodigo.placeholder = formaV === 'pix' ? 'Digite ou cole o número' : 'Lido do boleto';
       const aviso = formaV === 'dinheiro' ? 'Em dinheiro (nota branca): o vencimento é numa sexta-feira, do lançamento em diante, e não há código.'
@@ -171,13 +197,19 @@
         : formaV ? 'Boleto: o vencimento e o código vêm do próprio boleto.'
         : pagamento.arquivo ? 'Preenchido pela leitura da foto do pagamento.' : 'Sem foto: preencha à mão ou tire a foto do pagamento.';
       const doPag = !pagamento.aberto ? [] : [...(pagamento.arquivo ? [pagamento.previa] : []), avisoDe(aviso), linhaFornPag, venc.no, forma.no, ...(comCodigo ? [linhaCodigo] : []), linhaValorPag, linhaCusto, despesa];
-      P.repor(quadro, nota.no, ...daNota, pagamento.no, ...doPag); pintarDiferenca();
-      U.iconarLinhas(quadro); repintar();
+      P.repor(quadro, nota.no, ...daNota); quadroPag.replaceChildren(pagamento.no, ...doPag.filter(Boolean)); pintarDiferenca();
+      nota.campos = () => daNota.filter((c) => !c.hidden && c !== nota.previa && !c.classList.contains('lancamento-linha-nota'));
+      pagamento.campos = () => doPag.filter((c) => !c.hidden && c !== pagamento.previa && !c.classList.contains('lancamento-linha-nota'));
+      pintarChecks();
+      U.iconarLinhas(quadro); U.iconarLinhas(quadroPag); repintar();
     }
-    pintar(); return quadro;
+    // Pendente: um anexo em uso (aberto, com foto ou com algum check) que ainda tem campo sem conferir. Enquanto houver, o Salvar não salva.
+    blocos.pendente = () => { for (const [peca, nome] of [[nota, 'Anexar nota/recebimento'], [pagamento, 'Anexar doc./pagamento']]) { const c = peca.campos(); if ((peca.aberto || peca.arquivo || peca.conferidos.size) && !(c.length && c.every((x) => peca.conferidos.has(x)))) return 'Conferência pendente em ' + nome + ': confira todos os campos antes de salvar.'; } return ''; };
+    pintar(); return blocos;
   }
 
   function modeloFinanceiro() {
+    let docs = null; // os dois blocos do Anexar documentos (dizem se a conferência está pendente)
     const X = T(); if (!X || !X.padrao) return U.avisar('Modelo indisponível: a tela de Transferências não foi carregada.');
     const P = X.padrao;
     U.dialogo({
@@ -233,11 +265,12 @@
         const qValores = P.quadro('Valores', P.campo('Valor dos juros (R$)', dinheiro), P.campo('Percentual', pct), P.campo('Quantidade', qtd), P.campo('Nº do documento', doc), P.leitura('Total com juros', 'R$ 0,00'));
 
         const corpo = el('div', 'compras-etapa');
-        corpo.append(anexos.no, documentos(P, repintar, () => dataLanc.valor(), (fn) => dataLanc.input.addEventListener('change', fn)), qDatas, qEscolhas, qRetornos, qOpcoes, qValores, repeticao(P, repintar), observacao(P, form));
+        docs = documentos(P, repintar, () => dataLanc.valor(), (fn) => dataLanc.input.addEventListener('change', fn));
+        corpo.append(anexos.no, docs, qDatas, qEscolhas, qRetornos, qOpcoes, qValores, repeticao(P, repintar), observacao(P, form));
         form.append(calc.no, corpo);
         return {};
       },
-      salvar: () => { U.avisar(NADA_GRAVA); },
+      salvar: () => { const p = docs && docs.pendente(); if (p) return p; U.avisar(NADA_GRAVA); },
     });
   }
 
