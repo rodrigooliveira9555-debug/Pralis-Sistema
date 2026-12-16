@@ -112,7 +112,10 @@ try {
   // 2. Tela de lançamento
   await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); window.showUniforms(); });
   const tela = s.locator('#uniforms-view');
-  await tela.locator('tbody tr', { hasText: 'Pessoa Antiga' }).first().waitFor();
+  // Desde 16/12/2026 o histórico é uma lista de linhas que abrem o lançamento, e o lançamento vai em 3 etapas (Quem e o quê · Peças · Revisar).
+  const linhaDe = (nome) => tela.locator('.exames-lista > .compras-linha', { hasText: nome }).first();
+  const avancar = (j) => j.getByRole('button', { name: 'Avançar', exact: true }).click();
+  await linhaDe('Pessoa Antiga').waitFor();
   ok(!(await tela.getByText(/Simulação local/).count()), 'não há mais o aviso "Simulação local"');
   ok(!(await tela.getByRole('button', { name: /Excluir lançamento/ }).count()), 'não há botão de excluir lançamento (só cancelar)');
   ok(await tela.getByText(/foram transferidos ao servidor/).count() > 0, 'a tela avisa a transferência do que estava no navegador');
@@ -122,9 +125,11 @@ try {
   const janela = s.locator('dialog[open]').last();
   await janela.getByLabel('Colaborador', { exact: true }).selectOption('c1');
   await janela.getByLabel('Tipo', { exact: true }).selectOption('ENTREGUE');
+  await avancar(janela);
   await janela.getByLabel('Selecionar LOJA/ATENDIMENTO - CAMISA M').check();
+  await avancar(janela);
   await janela.locator('button[type=submit]').first().click();
-  await tela.locator('tbody tr', { hasText: 'Ana Teste' }).first().waitFor();
+  await linhaDe('Ana Teste').waitFor();
   const mov = ultimo('/movimentos');
   ok(mov?.metodo === 'POST' && mov.corpo.tipo === 'entregue' && mov.corpo.colaboradorId === 'c1' && mov.corpo.versao === null && mov.corpo.devolucaoDe === null, 'a entrega vai ao servidor (POST) sem versão e sem origem');
   ok(JSON.stringify(mov?.corpo.itens) === JSON.stringify([{ pecaId: 'uni-05', quantidade: 1, valorUnitarioCentavos: null }]), 'com a peça e a quantidade, sem valor (só a venda tem valor)');
@@ -135,12 +140,14 @@ try {
   const j2 = s.locator('dialog[open]').last();
   await j2.getByLabel('Colaborador', { exact: true }).selectOption('c1');
   await j2.getByLabel('Tipo', { exact: true }).selectOption('ENTREGUE');
+  await avancar(j2);
   await j2.getByLabel('Selecionar LOJA/ATENDIMENTO - CAMISA M').check();
   await j2.getByLabel('Quantidade de LOJA/ATENDIMENTO - CAMISA M', { exact: true }).fill('50');
-  await j2.locator('button[type=submit]').first().click();
+  await avancar(j2);
   await j2.getByText(/Saldo insuficiente/).first().waitFor();
-  ok(pedidos.length === antes, 'saldo insuficiente é barrado antes de enviar (as mesmas regras do servidor)');
+  ok(pedidos.length === antes, 'saldo insuficiente é barrado antes de enviar (as mesmas regras do servidor), na etapa das peças');
   await j2.getByLabel('Quantidade de LOJA/ATENDIMENTO - CAMISA M', { exact: true }).fill('1');
+  await avancar(j2);
   recusarProxima = true;
   await j2.locator('button[type=submit]').first().click();
   await j2.getByText(/O formulário foi mantido/).first().waitFor();
@@ -148,9 +155,10 @@ try {
   await j2.getByRole('button', { name: 'Cancelar' }).click();
 
   // 5. Cancelar o lançamento
-  await tela.locator('tbody tr', { hasText: 'Ana Teste' }).first().getByRole('button', { name: 'Cancelar lançamento' }).click();
+  await linhaDe('Ana Teste').click();
+  await s.locator('dialog[open]', { hasText: 'Lançamento — Ana Teste' }).getByRole('button', { name: 'Cancelar lançamento' }).click();
   await s.locator('dialog[open]').last().getByRole('button', { name: /Confirmar cancelamento/ }).click();
-  await tela.locator('tbody tr.is-cancelled', { hasText: 'Ana Teste' }).first().waitFor();
+  await tela.locator('.exames-lista > .compras-linha', { hasText: 'Ana Teste' }).filter({ hasText: 'Cancelado' }).first().waitFor();
   const canc = ultimo('/cancelar');
   ok(canc?.caminho.endsWith('/movimentos/m1/cancelar') && canc.corpo.versao === 1, 'cancelar manda a versão e o lançamento fica no histórico como cancelado');
 

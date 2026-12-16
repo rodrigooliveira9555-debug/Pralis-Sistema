@@ -79,12 +79,19 @@ try {
     await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); window.showUniforms(); });
     return s;
   };
-  const novoEm = async (s, pessoa = 'c1') => {
+  // Desde 16/12/2026 o lançamento vai em etapas: na 1ª (Quem e o quê) a pessoa e o tipo; o boneco fica na 2ª (Peças).
+  const avancar = (j) => j.getByRole('button', { name: 'Avançar', exact: true }).click();
+  const novoEm = async (s, pessoa = 'c1', irParaPecas = true) => {
     await s.evaluate(() => document.querySelector('#uniforms-view .shortcut-circle[aria-label="Novo lançamento"]')?.click());
     const j = s.locator('dialog[open]').last();
     await j.getByLabel('Colaborador', { exact: true }).selectOption(pessoa);
+    if (irParaPecas) {
+      await j.getByLabel('Tipo', { exact: true }).selectOption('ENTREGUE');
+      await avancar(j);
+    }
     return j;
   };
+  const linhaDoHistorico = (texto) => s.locator('#uniforms-view .exames-lista > .compras-linha', { hasText: texto });
   const s = await abrirTela('reduce');
   const tela = s.locator('#uniforms-view');
   const novo = () => novoEm(s);
@@ -158,7 +165,7 @@ try {
 
   // 4. Dar o número: preenche a lista do lançamento
   await j.locator('.boneco-peca', { hasText: 'BONÉ' }).getByRole('button', { name: 'Entregar 2', exact: true }).click();
-  ok(await j.getByLabel('Tipo', { exact: true }).inputValue() === 'ENTREGUE', 'escolher no boneco já marca o tipo Entrega');
+  ok(await j.getByLabel('Tipo', { exact: true }).inputValue() === 'ENTREGUE', 'o tipo escolhido na 1ª etapa continua Entrega');
   ok(await j.getByLabel('Quantidade de LOJA/ATENDIMENTO - BONÉ UC', { exact: true }).inputValue() === '2', 'o boné vai para a lista com quantidade 2');
   ok(await j.locator('.boneco-peca', { hasText: 'BONÉ' }).getByRole('button', { name: /Entregar 3/ }).isDisabled(), 'o 3º boné (acima do máximo) fica travado para quem não é administrador');
 
@@ -167,14 +174,15 @@ try {
   await j.getByLabel('Quantidade de LOJA/ATENDIMENTO - BONÉ UC', { exact: true }).fill('5');
   await j.locator('.uniforms-excecao').getByText(/Máximo 3 de LOJA\/ATENDIMENTO - BONÉ para o cargo; já está com o colaborador 1/).waitFor();
   ok(await j.getByLabel('Motivo da entrega acima do máximo').count() === 0 || !(await j.getByLabel('Motivo da entrega acima do máximo').isVisible()), 'quem não é administrador não vê o campo de motivo');
-  await j.locator('button[type=submit]').first().click();
+  await avancar(j);
   await j.locator('.profiles-error', { hasText: /Só um administrador autoriza/ }).first().waitFor();
-  ok(pedidos.length === antes, 'a entrega acima do máximo é barrada antes de enviar');
+  ok(pedidos.length === antes, 'a entrega acima do máximo é barrada na etapa das peças, antes de enviar');
 
   // 6. Dentro do máximo grava, sem exceção
   await j.getByLabel('Quantidade de LOJA/ATENDIMENTO - BONÉ UC', { exact: true }).fill('2');
+  await avancar(j);
   await j.locator('button[type=submit]').first().click();
-  await tela.locator('tbody tr', { hasText: 'BONÉ' }).nth(1).waitFor();
+  await linhaDoHistorico('BONÉ').nth(1).waitFor();
   const mov = ultimo('/movimentos');
   ok(mov?.corpo.tipo === 'entregue' && mov.corpo.excecaoMotivo === null && mov.corpo.itens[0].pecaId === 'uni-01' && mov.corpo.itens[0].quantidade === 2, 'a entrega de 2 bonés vai ao servidor sem exceção');
 
@@ -186,17 +194,19 @@ try {
   ok(await j.locator('.boneco-peca', { hasText: 'BONÉ' }).getByText('BONÉ 3 de 3 — completo').count() === 1, 'com 3 bonés, o cartão mostra "completo"');
   await j.getByLabel('Motivo da entrega acima do máximo').waitFor();
   const antes2 = pedidos.length;
-  await j.locator('button[type=submit]').first().click();
+  await avancar(j);
   await j.getByText(/Informe o motivo da entrega acima do máximo/).first().waitFor();
   ok(pedidos.length === antes2, 'sem o motivo, nem o administrador grava acima do máximo');
   await j.getByLabel('Motivo da entrega acima do máximo').fill('Boné rasgou na troca do forno');
+  await avancar(j);
   await j.locator('button[type=submit]').first().click();
   await s.waitForFunction(() => window.CicluzUniformStore.get().movements.length === 3);
   ok(ultimo('/movimentos')?.corpo.excecaoMotivo?.toLowerCase() === 'boné rasgou na troca do forno', 'o administrador grava com o motivo da exceção');
 
   // 8. Termo de responsabilidade
-  ok(await tela.locator('tbody tr', { hasText: 'Ana Teste' }).first().getByText('Termo pendente').count() === 1, 'o histórico mostra "Termo pendente" na entrega');
-  await tela.locator('tbody tr', { hasText: 'Ana Teste' }).first().getByRole('button', { name: /Comprovante de Ana Teste/ }).click();
+  ok(await linhaDoHistorico('Ana Teste').first().getByText('Termo pendente').count() === 1, 'o histórico mostra "Termo pendente" na entrega');
+  await linhaDoHistorico('Ana Teste').first().click();
+  await s.locator('dialog[open]', { hasText: 'Lançamento — Ana Teste' }).getByRole('button', { name: 'Termo de responsabilidade' }).click();
   const termo = s.locator('dialog[open]').last();
   ok(await termo.getByText('Termo de responsabilidade — entrega de uniforme').count() === 1, 'a entrega gera o termo de responsabilidade');
   ok(await termo.getByText(/× R\$\s?15,00 = R\$\s?15,00/).count() === 1, 'com o valor de venda de cada peça');
@@ -209,12 +219,14 @@ try {
   await termo.getByRole('button', { name: 'Fechar' }).click().catch(() => s.keyboard.press('Escape'));
 
   // 9. Candidato no período de teste aparece com o boneco; sem período, não aparece
-  j = await novo();
+  j = await novoEm(s, 'c1', false);
   const opcoes = await j.getByLabel('Colaborador', { exact: true }).locator('option').allTextContents();
   ok(opcoes.includes('Caio Candidato (em período de teste)'), 'o candidato no período de teste entra na lista');
   ok(!opcoes.some((o) => o.includes('Dora')), 'o candidato sem período de teste não entra');
   await j.getByLabel('Colaborador', { exact: true }).selectOption('c2');
   ok((await j.getByLabel('Situação do colaborador').inputValue()) === 'Em período de teste', 'a situação mostra "Em período de teste"');
+  await j.getByLabel('Tipo', { exact: true }).selectOption('ENTREGUE');
+  await avancar(j);
   ok(await j.locator('.boneco-painel').getByText('Uniforme do cargo FAXINEIRO').count() === 1, 'e o boneco do cargo aparece para ele');
   await s.keyboard.press('Escape');
 

@@ -135,18 +135,24 @@ try {
   const j = s.locator('dialog[open]').last();
   await j.getByLabel('Colaborador', { exact: true }).selectOption('c1');
   await j.getByLabel('Tipo', { exact: true }).selectOption('ENTREGUE');
+  // Desde 16/12/2026 o lançamento vai em etapas: a peça e o aviso do CA ficam na 2ª (Peças); a data, na 1ª.
+  const avancar = () => j.getByRole('button', { name: 'Avançar', exact: true }).click();
+  const voltar = () => j.locator('.compras-etapas-nav').getByRole('button', { name: 'Voltar', exact: true }).click();
+  await avancar();
   await j.getByLabel('Selecionar ' + nomes.epi).check();
   const aviso = j.locator('.uniformes-epi-avisos.tom-atencao');
   await aviso.waitFor();
   ok(/o CA 41987 venceu em 01\/01\/2020\. A entrega não é bloqueada/.test(await aviso.innerText()), 'a entrega de EPI com CA vencido avisa');
   ok(await j.locator('.uniformes-epi-avisos-lugar[role=status] .uniformes-epi-avisos').count() === 1, 'o aviso fica numa região viva fixa (o leitor de tela anuncia a troca)');
   const data = j.getByRole('textbox', { name: 'Data', exact: true });
+  await voltar();
   const dataHoje = await data.inputValue();
   await data.fill('31/12/19');
   await data.dispatchEvent('change');
-  ok(/vence em 01\/01\/2020/.test(await aviso.innerText()), 'mudar a data refaz o aviso (na véspera: "vence em")');
+  ok(/vence em 01\/01\/2020/.test(await aviso.textContent()), 'mudar a data refaz o aviso (na véspera: "vence em")');
   await data.fill(dataHoje);
   await data.dispatchEvent('change');
+  await avancar();
   for (const largura of [390, 768, 1024, 1440]) {
     await s.setViewportSize({ width: largura, height: 800 });
     const sobra = await j.evaluate((d) => d.scrollWidth - d.clientWidth);
@@ -154,6 +160,7 @@ try {
     ok(sobra <= 0 && pagina <= 0, `${largura}px: a janela da entrega sem rolagem para o lado (${sobra}/${pagina})`);
   }
   await s.setViewportSize({ width: 1024, height: 900 });
+  await avancar();
   await j.locator('button[type=submit]').first().click();
   await tela.getByText(/Lançamento salvo: ENTREGUE/).first().waitFor();
   ok(ultimo('/movimentos')?.corpo.tipo === 'entregue', 'com o CA vencido, a entrega foi salva (só avisa)');

@@ -152,10 +152,12 @@ function pintarRevisao(){const U=window.CicluzComprasUI;if(!U)return;const m=ler
  const q=el('fieldset','compras-fieldset compras-revisao');q.append(el('legend',null,'2 · Peças'),U.listaDaRevisao(pecas,'Nenhuma peça escolhida'));
  etapaRevisao.replaceChildren(el('p','profiles-note','Confira o lançamento antes de salvar. Para corrigir, toque em Editar no bloco.'),...U.revisaoDasEtapas([etapaQuem],ETAPAS,irEtapa),U.quadroComEditar(q,'Peças',()=>irEtapa(1)))}
 /* A janela do lançamento no padrão de referência: o cabeçalho na cor da tela, o cartão de etapas com o anel por cima dele. */
-function abrirGuia(titulo,etapa){openEditor(form,titulo,resetForm);form._ed?.d.classList.add('compras-dialog','largo','compras-form-padrao');
+function abrirGuia(titulo,etapa){avisoSalvo.hidden=true;openEditor(form,titulo,resetForm);form._ed?.d.classList.add('compras-dialog','largo','compras-form-padrao');
  if(!anel&&window.CicluzStepper){anel=window.CicluzStepper.create({layout:'anel',steps:ETAPAS.map(label=>({label})),current:etapa,label:'Etapas do lançamento de uniforme',podeIr:i=>!!draft.editingId||i<=etapaAtual||errosPorEtapa().every(x=>x.etapa>=i),vigiar:form,onSelect:i=>irEtapa(i)});caixaDoAnel.replaceChildren(anel.el)}
  window.CicluzComprasUI?.topoDoCartao?.(form);irEtapa(etapa)}
-const history=el('div','uniforms-history');launch.append(form,history);soJanela(form,'Dados do lançamento',formTitle);
+/* O aviso do que foi salvo fica na página (a janela fecha ao salvar), acima do histórico. */
+const avisoSalvo=el('p','profiles-note uniformes-aviso-salvo');avisoSalvo.setAttribute('role','status');avisoSalvo.hidden=true;
+const history=el('div','uniforms-history');launch.append(form,avisoSalvo,history);soJanela(form,'Dados do lançamento',formTitle);
 function novoLancamento(){resetForm();abrirGuia('Novo lançamento de uniforme',0)}
 
 /* Draft: selected uniforms keep their own quantity and price text while typing. */
@@ -237,14 +239,14 @@ function lerMovimento(){const own=editingMovement(),type=typeField.node.value;
   items:[...draft.items].map(([uniformId,v])=>({uniformId,quantity:Number(v.quantity),...(type==='VENDIDO'?{unitPrice:cents(v.price)}:{}),...(type==='DEVOLVIDO'&&origin.node.value?{returnOf:origin.node.value}:{}),
    ...(type==='DEVOLVIDO'?{estado:v.estado||null,destino:v.estado==='nao_devolvido'?null:v.destino||null,motivo:String(v.motivo||'').trim()||null,contestacao:String(v.contestacao||'').trim()||null}:{})}))}}
 form.onsubmit=async e=>{e.preventDefault();formError.textContent='';formStatus.textContent='';
- const movement=lerMovimento();
+ const own=editingMovement(),movement=lerMovimento();
  /* As mesmas regras do servidor, antes de enviar: o erro aparece com o nome da peça e sem esperar a rede. Com erro, o lançamento volta
     à primeira etapa que tem erro e mostra o que falta nela. */
  const erros=errosPorEtapa();if(erros.length){const k=Math.min(...erros.map(x=>x.etapa));irEtapa(k);formError.textContent=erros.filter(x=>x.etapa===k).map(x=>x.texto).join(' ');return}
  if(excessosDoRascunho().length)movement.excecaoMotivo=excecaoCampo.node.value.trim();
  saveButton.disabled=true;const r=await API().gravarMovimento(movement);saveButton.disabled=false;
  if(r.erro){formError.textContent=r.erro+' O formulário foi mantido.';return}aplicar(r.estado);const salvo=data.movements.find(m=>m.id===r.id)||movement;
- const message=(own?'Lançamento corrigido':'Lançamento salvo')+': '+salvo.type+' · '+salvo.items.map(i=>uniformName(i.uniformId)+' ×'+i.quantity).join(', ')+'.';resetForm();renderHistory();formStatus.textContent=message;if(RECEIPT_TYPES.has(salvo.type))formStatus.append(' ',button('Ver comprovante',()=>receiptDialog(salvo),'btn'))};
+ const message=(own?'Lançamento corrigido':'Lançamento salvo')+': '+salvo.type+' · '+salvo.items.map(i=>uniformName(i.uniformId)+' ×'+i.quantity).join(', ')+'.';resetForm();renderHistory();avisoSalvo.textContent=message;avisoSalvo.hidden=false;if(RECEIPT_TYPES.has(salvo.type))avisoSalvo.append(' ',button('Ver comprovante',()=>receiptDialog(salvo),'btn'))};
 
 function editMovement(m){if(m.status==='CANCELADO')return;selectTab('launch');draft={editingId:m.id,items:new Map(m.items.map(i=>[i.uniformId,{quantity:String(i.quantity),price:moneyInput(i.unitPrice),estado:i.estado||null,destino:i.destino||null,motivo:i.motivo||null,contestacao:i.contestacao||null}]))};formTitle.textContent='Editar lançamento de '+dateBR(m.date);dateInput.value=m.date;collabSearch.node.value='';collab.node.value='';renderCollaborators();collab.node.value=m.collaboratorId;if(collab.node.value!==m.collaboratorId){collab.node.add(new Option(m.collaboratorName+' (preservado)',m.collaboratorId));collab.node.value=m.collaboratorId}typeField.node.value=m.type;excecaoCampo.node.value=m.excecaoMotivo||'';renderForm();if(m.type==='DEVOLVIDO'){origin.node.value=m.returnOf||'';renderPicker();renderItems()}formError.textContent='';formStatus.textContent='Editando: ao salvar, o lançamento fica marcado como corrigido e a versão anterior é preservada nos detalhes.';/* Editando, abre na revisão: tudo à vista, o anel leva a qualquer etapa. */abrirGuia(formTitle.textContent,2)}
 
