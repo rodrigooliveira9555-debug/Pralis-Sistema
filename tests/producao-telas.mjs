@@ -99,7 +99,8 @@ const gravarFichas = (p, antigas, cargosPorProduto = {}) => p.evaluate(([lista, 
   // P-76: sem o cartão "MER - Ficha do Produto" (o fabricado nasce em MER - Produtos › Novo produto; os fabricados são um filtro de lá).
   ok(c === 'MER - Produção do Produto|MER - Estoques de Horário|MER - Ficha Técnica de Produtos|MER - Parâmetros de Custo|MER - Locais de Produção|MER - Ingredientes Ficha Técnica / Tabela TACO', 'Cadastros Geral Produção: ' + c);
   ok((await p.locator('#sector-content .section-card', { hasText: 'MER - Produção do Produto' }).textContent()).includes('Cozinha, local do estoque, conferência e por unidade'), 'O cartão antigo virou MER - Produção do Produto, só com os extras');
-  for (const [sub, titulo, id] of [['Lançamentos Produção', 'MER - Agenda de Produção', 'agendamento'], ['Lançamentos Produção', 'MER - Pedidos de Produção', 'pedidos'], ['Lançamentos Produção', 'MER - Mapa de Produção', 'mapa'], ['Lançamentos Produção', 'MER - Abastecimento', 'abastecimento'], ['Relatórios', 'MER - Produção', 'relatorios']]) {
+  // (MER - Agenda de Produção abre a tela nova, em React: tests/agenda-producao-navegador.mjs; P-97, entrega 6, parte 3)
+  for (const [sub, titulo, id] of [['Lançamentos Produção', 'MER - Pedidos de Produção', 'pedidos'], ['Lançamentos Produção', 'MER - Mapa de Produção', 'mapa'], ['Lançamentos Produção', 'MER - Abastecimento', 'abastecimento'], ['Relatórios', 'MER - Produção', 'relatorios']]) {
     // (MER - Locais de Produção também abre tela nova, em React: tests/locais-producao-navegador.mjs)
     // (MER - Parâmetros de Custo abre a tela nova, em React: tests/parametros-custo-navegador.mjs)
     await p.evaluate((x) => menuBack(3, x)(), sub);
@@ -112,10 +113,10 @@ const gravarFichas = (p, antigas, cargosPorProduto = {}) => p.evaluate(([lista, 
   ok(agenda === 'Agenda|Configurações da Agenda', 'Menu Agenda sem os agendamentos de compras e de produção: ' + agenda);
   ok(await p.locator('#asset-view').count() === 0, 'A prévia antiga de Patrimônios (que não salvava) saiu');
 
-  // Sem produto com o Como se pede, o "+" do agendamento explica o caminho (Bloco B: o fabricado nasce em MER - Produtos) e leva aos fabricados
-  await p.evaluate(() => CicluzProducao.abrir('agendamento'));
+  // Sem produto com o Como se pede, o "+" do pedido extra explica o caminho (Bloco B: o fabricado nasce em MER - Produtos) e leva aos fabricados
+  await p.evaluate(() => CicluzProducao.abrir('pedidos'));
   await mais(p);
-  ok((await dialogo(p).locator('h2').textContent()) === 'Nenhum produto com o Como se pede', 'Agendamento sem produto explica o que falta');
+  ok((await dialogo(p).locator('h2').textContent()) === 'Nenhum produto com o Como se pede', 'Pedido extra sem produto explica o que falta');
   await dialogo(p).locator('.people-save-control[aria-label="Abrir os produtos fabricados"]').waitFor();
   ok((await dialogo(p).textContent()).includes('Produto de fabricação própria'), '...e leva aos produtos fabricados (botão "Abrir os produtos fabricados")');
   await p.locator('dialog.compras-dialog[open] .people-close-control').click(); await fechado(p);
@@ -210,11 +211,7 @@ const gravarFichas = (p, antigas, cargosPorProduto = {}) => p.evaluate(([lista, 
   let d = dialogo(p);
   ok(!(await d.getByLabel('Quantidade de PÃO DE SAL', { exact: true }).isDisabled()) && (await d.locator('.compras-produto-celula small').filter({ hasText: 'pedido manual segue' }).count()) >= 1, 'B7: ficha pendente, o campo do pedido manual fica livre e a tela avisa');
   await p.locator('dialog.compras-dialog[open] .people-close-control').click(); await fechado(p);
-  await p.evaluate(() => CicluzProducao.abrir('agendamento'));
-  await mais(p);
-  d = dialogo(p);
-  ok(!(await d.getByRole('checkbox', { name: 'Marcar PÃO DE SAL' }).isDisabled()) && (await d.locator('.compras-produto-celula small', { hasText: 'pedido manual segue' }).count()) >= 1, 'B7: agendamento (pedido da pessoa) marca o produto com a ficha pendente e mostra o aviso');
-  await p.locator('dialog.compras-dialog[open] .people-close-control').click(); await fechado(p);
+  // (O agendamento com a ficha pendente é a tela nova: tests/agenda-producao-navegador.mjs.)
   const trava = await p.evaluate(() => {
     const SV = CicluzProducaoServico;
     return { manual: SV.motivoSemPedido('p-pao-teste'), automatica: SV.motivoSemOrdemAutomatica('p-pao-teste'), aviso: SV.avisoFichaIncompleta('p-pao-teste'), semComoSePede: SV.motivoSemPedido('p-farinha') };
@@ -224,15 +221,27 @@ const gravarFichas = (p, antigas, cargosPorProduto = {}) => p.evaluate(([lista, 
   // A ficha técnica ativa completa a ficha (o servidor calcula e o resumo chega): agora pode pedir.
   await mudarRegra(p, 'p-pao-teste', { situacaoFicha: 'completa' });
 
-  // Agendamento → pedido
+  // Agendamento → pedido. A Agenda de Produção é tela nova (React) e o pedido agendado nasce no servidor (P-97, entrega 6, parte 3;
+  // tests/agenda-producao-navegador.mjs). Aqui o pedido "para fazer" que ela gera entra direto, no mesmo formato, para seguir o fluxo.
   // P-76: a loja pede ao estoque de 18 em 18 (como a produção), para estes avisos; o de 1 em 1 padrão é conferido mais adiante.
   await mudarRegra(p, 'p-pao-teste', { pedidoLoja: 18 });
-  await p.evaluate(() => CicluzProducao.abrir('agendamento'));
-  await mais(p);
+  await p.evaluate(() => {
+    const CD = CicluzComprasDominio; const hoje = CicluzProducaoDados.hojeIso(); const amanha = CD.isoData(CD.somarDias(CD.lerData(hoje), 1));
+    CicluzProducaoDados.producao.transacao((x) => {
+      x.agendas.push({ id: 'agp-teste', status: 'ativa', produtoIds: ['p-pao-teste'], quantidades: { 'p-pao-teste': 72 }, inicio: hoje, hora: '00:00', regra: { tipo: 'diaria' }, termino: { tipo: 'nunca' }, excecoes: {}, janelaDe: '06:00', janelaAte: '08:00', entrega: 'seguinte', responsavelId: 'conta-jose', unidadeId: 'emp-m' });
+      x.ocorrencias.push({ id: 'ocp-teste', agendaId: 'agp-teste', previsto: hoje, data: hoje, hora: '00:00', pedidoId: 'pp-teste' });
+      x.pedidos.push({ id: 'pp-teste', numero: 1, origem: 'agendamento', agendaId: 'agp-teste', status: 'rascunho', dataEntrega: amanha, janelaDe: '06:00', janelaAte: '08:00', responsavelId: 'conta-jose', unidadeId: 'emp-m', itens: [{ produtoId: 'p-pao-teste', quantidade: 72 }], criadoEm: new Date().toISOString(), eventos: [] });
+    });
+  });
+  dados = await prod(p);
+  ok(dados.pedidos.length === 1 && dados.pedidos[0].status === 'rascunho' && dados.pedidos[0].itens[0].quantidade === 72 && dados.pedidos[0].unidadeId === 'emp-m', 'O pedido agendado chega "para fazer" com a quantidade pré-programada e a unidade');
+  const diaEntrega = dados.pedidos[0].dataEntrega;
+
+  await p.evaluate(() => CicluzProducao.abrir('pedidos'));
+  await p.locator('#producao-pedidos button', { hasText: 'Fazer o pedido' }).click();
   d = dialogo(p);
-  await d.getByRole('checkbox', { name: 'Marcar PÃO DE SAL' }).check();
-  ok((await d.locator('.compras-produto-celula small').first().textContent()).startsWith('Loja: de 18 em 18 un do estoque · produção:'), 'No pede ao estoque, o agendamento mostra a regra da loja e a da produção');
-  ok((await d.locator('.compras-produto-celula small').first().textContent()).includes('De 18 em 18 un · ASSADEIRA 58X68 (6 TIRAS)'), 'O agendamento mostra como se pede, pela Ficha');
+  ok((await d.locator('.compras-produto-celula small').first().textContent()).startsWith('Loja: de 18 em 18 un do estoque · produção:'), 'No pede ao estoque, o pedido mostra a regra da loja e a da produção');
+  ok((await d.locator('.compras-produto-celula small').first().textContent()).includes('De 18 em 18 un · ASSADEIRA 58X68 (6 TIRAS)'), 'O pedido mostra como se pede, pela Ficha');
   await d.getByLabel('Quantidade de PÃO DE SAL', { exact: true }).fill('40');
   ok((await d.locator('.producao-erro').textContent()).includes('múltiplos de 18'), 'Quantidade fora dos múltiplos da Ficha avisa na hora');
   await d.getByLabel('Quantidade de PÃO DE SAL', { exact: true }).fill('9');
@@ -240,22 +249,6 @@ const gravarFichas = (p, antigas, cargosPorProduto = {}) => p.evaluate(([lista, 
   await d.getByLabel('Quantidade de PÃO DE SAL', { exact: true }).fill('72');
   ok(await d.getByLabel('Quantidade de PÃO DE SAL', { exact: true }).getAttribute('step') === '18', 'O campo de quantidade anda nos múltiplos da Ficha (step 18)');
   { const t = await d.locator('.compras-produto-celula small').allTextContents(); ok(t.some((x) => x.includes('Isso equivale a 0,5 ciclos.')), '72 un = 0,5 ciclo (36 por assadeira × 4 por ciclo), só informação: ' + t.join(' | ')); }
-  await d.getByLabel('Responsável pelo pedido *', { exact: true }).selectOption('conta-jose');
-  // Unidade que pede (P-71 F4): com empresas cadastradas, é obrigatória.
-  await salvar(p);
-  ok((await erroDialogo(p)).includes('Escolha a unidade que pede'), 'Com empresas cadastradas, o agendamento pede a unidade');
-  await d.getByLabel('Unidade que pede *', { exact: true }).selectOption('emp-m');
-  await salvar(p); await fechado(p);
-  ok((await prod(p)).agendas.length === 1 && (await prod(p)).agendas[0].unidadeId === 'emp-m', 'Agendamento salvo com a unidade');
-  await p.locator('#producao-agendamento .compras-datas .compras-chip').first().click();
-  await dialogo(p).getByRole('button', { name: 'Gerar o pedido agora (simulação)' }).click();
-  dados = await prod(p);
-  ok(dados.pedidos.length === 1 && dados.pedidos[0].status === 'rascunho' && dados.pedidos[0].itens[0].quantidade === 72, 'Pedido nasce "para fazer" com a quantidade pré-programada');
-  ok(dados.pedidos[0].dataEntrega > dados.ocorrencias[0].data, 'Entrega no dia seguinte ao pedido (pedido na véspera)');
-  const diaEntrega = dados.pedidos[0].dataEntrega;
-
-  await p.evaluate(() => CicluzProducao.abrir('pedidos'));
-  await p.locator('#producao-pedidos button', { hasText: 'Fazer o pedido' }).click();
   // Motor de ciclo (P-71 F5): 72 pães × 65 g = 4,68 kg, uma batida na masseira; os ciclos do equipamento da Ficha só como informação.
   const motorTxt = await dialogo(p).locator('.producao-motor').textContent();
   ok(motorTxt.includes('4,68 kg em 1 batida') && motorTxt.includes('MASSEIRA 40 KG: Isso equivale a 0,5 ciclos.'), 'O pedido mostra a massa, as batidas e os ciclos (informação): ' + motorTxt);
@@ -562,12 +555,12 @@ async function semear(p) {
   ] }]);
   await p.evaluate(() => {
     const SV = CicluzProducaoServico;
-    SV.salvarAgenda({ produtoIds: ['p-pao-teste'], quantidades: {}, inicio: CicluzComprasDominio.isoData(CicluzComprasDominio.somarDias(new Date(), 1)), hora: '18:00', regra: { tipo: 'diaria' }, termino: { tipo: 'nunca' }, janelaDe: '06:00', janelaAte: '08:00', entrega: 'seguinte', responsavelId: 'conta-jose' });
+    // (A Agenda de Produção é tela nova, em React: matriz de larguras em tests/agenda-producao-navegador.mjs.)
     SV.pedidoExtra({ dataEntrega: CicluzProducaoDados.hojeIso(), janelaDe: '06:00', janelaAte: '08:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 54 }], responsavelId: 'conta-jose', observacao: 'Teste' });
   });
 }// MER - Produção do Produto é tela nova (React): as larguras dela são conferidas em tests/producao-produto-navegador.mjs.
 // MER - Parâmetros de Custo também é tela nova (React, 08/12/2026): larguras em tests/parametros-custo-navegador.mjs.
-const telas = ['agendamento', 'pedidos', 'mapa', 'abastecimento', 'relatorios']; // RET - Patrimônios é tela nova: matriz em tests/patrimonios-navegador.mjs
+const telas = ['pedidos', 'mapa', 'abastecimento', 'relatorios']; // RET - Patrimônios é tela nova: matriz em tests/patrimonios-navegador.mjs
 let combinacoes = 0;
 const medir = (p) => p.evaluate(() => {
   const v = document.querySelector('.view.show');
