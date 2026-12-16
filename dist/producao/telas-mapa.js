@@ -1,11 +1,9 @@
 /*
- * Mapa de produção e Abastecimento (Saídas · Mercadorias → Lançamentos Produção).
+ * Mapa de produção (Saídas · Mercadorias → Lançamentos Produção). O Abastecimento é a tela nova /novo/abastecimento (P-97, entrega 6, parte 5).
  * Mapa [34:04]: as etapas das ordens do dia, vistas por horário (janela de demanda), por processo
  * (modelo "por etapa": uma pessoa faz a mesma etapa para todos), por setor (local da etapa) ou por
  * produto (modelo "por produto": uma pessoa faz a ordem de cima a baixo) [35:05]. Iniciar/concluir
  * registra a hora: "isso tudo vai ser cronometrado" [09:28].
- * Abastecimento: saída da produção (real), conferência em 1 ou 2 etapas e o fechamento com sobra e
- * descarte, no lugar das colunas PEDIDO | REAL | SOBRA | DESC. da folha de produção.
  */
 (function () {
   'use strict';
@@ -15,7 +13,7 @@
   const U = window.CicluzComprasUI;
   const CD = window.CicluzComprasDominio;
   const M = window.CicluzProducao;
-  const { el, botao, campo, entrada, seletor } = U;
+  const { el, botao, campo, entrada } = U;
   const un = (produtoId) => { const p = S.produto(produtoId); return p && p.unidade ? p.unidade.toLowerCase() : 'un'; };
   const horaDe = (iso) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   const nomeNivel = (n) => (n && window.CicluzFichaTecnica && window.CicluzFichaTecnica.NOMES_NIVEL[n]) || '';
@@ -140,118 +138,7 @@
     telaM.body.replaceChildren(...corpo);
   }
 
-  /* =====================================================================
-   * Abastecimento
-   * ===================================================================== */
-  let telaB = null;
-  function abrirAbastecimento() {
-    if (!telaB) {
-      telaB = U.criarTela({ id: 'producao-abastecimento', titulo: 'MER - Abastecimento', caminho: M.CAMINHO + 'MER - Abastecimento', icone: 'entrega', voltar: M.voltarProducao });
-      U.topoDoCartao(telaB.view); // cabeçalho e cartão de cima no padrão de referência do Design System (13/12/2026)
-      document.addEventListener('cicluz-producao-mudou', () => { if (telaB.view.classList.contains('show')) renderAbastecimento(); });
-    }
-    telaB.ativar();
-    renderAbastecimento();
-  }
-
-  const titulo = (p) => 'Nº ' + p.numero + ' · ' + CD.dataCurta(p.dataEntrega) + ' · janela ' + p.janelaDe + '–' + p.janelaAte;
-  const nomeConferencia = (p) => D.nomeDe(D.CONFERENCIAS, SV.conferenciaDoPedido(p));
-
-  function renderAbastecimento() {
-    const todos = S.producao.dados.pedidos;
-    const ord = (a, b) => (a.dataEntrega + a.janelaDe).localeCompare(b.dataEntrega + b.janelaDe);
-    const grupos = [
-      ['Prontos para abastecer', todos.filter((p) => p.status === 'pronto').sort(ord), (p) => botao('Abastecer', () => abastecer(p), 'btn'), 'Nada pronto agora. Os pedidos aparecem aqui quando todas as etapas são concluídas no mapa.'],
-      ['Conferir na loja', todos.filter((p) => p.status === 'conferencia_loja').sort(ord), (p) => botao('Conferir chegada', () => conferirLoja(p), 'btn'), 'Nenhum pedido esperando conferência na loja.'],
-      ['Fechar: sobra e descarte', todos.filter((p) => p.status === 'abastecido' && !p.fechadoEm).sort(ord), (p) => botao('Fechar', () => fechar(p), 'btn'), 'Nada para fechar.'],
-      ['Fechados', todos.filter((p) => p.fechadoEm).sort((a, b) => ord(b, a)).slice(0, 10), (p) => botao('Ver folha', () => folha(p)), 'Nenhum pedido fechado ainda.'],
-    ];
-    const corpo = [U.infoDaLista(U.faixaDaLista(U.secao('Pedidos da produção')), 'A produção entrega na loja. Com conferência, alguém confere a saída; em 2 etapas, outra pessoa confere a chegada. No fim da janela, registre sobra e descarte: a sobra de produto com estoque volta para o saldo.', 'producao-abastecimento')];
-    grupos.forEach(([t, lista, acao, vazio]) => {
-      const sec = U.secao(t, lista.length);
-      const box = el('div', 'compras-lista');
-      if (!lista.length) box.append(U.vazio(vazio));
-      lista.forEach((p) => box.append(U.linhaLista({ icone: 'entrega', titulo: titulo(p), detalhe: p.itens.length + ' produto(s) · ' + nomeConferencia(p), direita: acao(p) })));
-      sec.append(box);
-      corpo.push(sec);
-    });
-    telaB.body.replaceChildren(...corpo);
-  }
-
-  function dialogoValores({ p, tituloD, rotulo, colunas, salvar, comConferente, conferenteRotulo, itens = p.itens, extra }) {
-    const valores = {};
-    U.dialogo({
-      titulo: tituloD, subtitulo: titulo(p), largo: true, rotuloSalvar: rotulo,
-      montar: (form) => {
-        let conferente = null;
-        if (comConferente) { conferente = seletor(S.RESPONSAVEIS.map((u) => [u.id, u.nome]), '', 'Selecione'); form.append(campo(conferenteRotulo, conferente, nomeConferencia(p) + '.')); }
-        if (extra) extra(form);
-        form.append(U.tabela([
-          ['Produto', (i) => S.nomeProduto(i.produtoId)],
-          ['Pedido', (i) => CD.numero(i.quantidade) + ' ' + un(i.produtoId), 'num'],
-          ...colunas.map(([rot, chave, inicial]) => [rot, (i) => {
-            valores[i.produtoId] = valores[i.produtoId] || {};
-            const v0 = inicial(i);
-            if (v0 != null) valores[i.produtoId][chave] = v0;
-            const inp = entrada('number', v0 ?? '', { min: 0, step: 'any', inputMode: 'decimal' });
-            inp.className = 'producao-qtd';
-            inp.setAttribute('aria-label', rot + ' de ' + S.nomeProduto(i.produtoId));
-            inp.oninput = () => { valores[i.produtoId][chave] = String(inp.value).trim() === '' ? null : Number(inp.value); };
-            return inp;
-          }]),
-        ], itens, { vazioTexto: 'Nenhum produto da curva A neste pedido.' }));
-        return { conferente };
-      },
-      salvar: (c) => salvar(valores, c.conferente && c.conferente.value),
-    });
-  }
-
-  function abastecer(p) {
-    const temConferencia = SV.conferenciaDoPedido(p) !== 'nenhuma';
-    let conferirSo = 'todos';
-    dialogoValores({
-      p, tituloD: 'Abastecer a loja', rotulo: 'Registrar abastecimento', comConferente: temConferencia, conferenteRotulo: 'Conferido por (saída) *',
-      extra: temConferencia ? (form) => {
-        const box = el('div', 'compras-campo');
-        box.append(el('span', 'compras-rotulo', 'Conferir'), U.chips([['todos', 'Todos os produtos'], ['curva', 'Só a curva A']], conferirSo, (v) => { conferirSo = v; }));
-        box.append(el('small', 'profiles-note', 'Curva A: os 20% que mais vendem nos últimos 3 meses (a bolinha verde do Compras), até o S2 ter as vendas.'));
-        form.append(box);
-      } : null,
-      colunas: [['Real (foi para a loja)', 'real', (i) => i.quantidade]],
-      salvar: (v, conf) => { const reais = Object.fromEntries(p.itens.map((i) => [i.produtoId, (v[i.produtoId] || {}).real])); const r = SV.abastecer(p.id, reais, conf, conferirSo); if (r.erro) return r.erro; U.avisar(r.status === 'conferencia_loja' ? 'Abastecido: falta a conferência na loja.' : 'Abastecimento registrado.'); },
-    });
-  }
-  function conferirLoja(p) {
-    dialogoValores({
-      p, tituloD: 'Conferir chegada na loja', rotulo: 'Confirmar chegada', comConferente: true, conferenteRotulo: 'Conferido na loja por *', itens: SV.itensAConferir(p),
-      colunas: [['Chegou', 'recebido', () => null]],
-      salvar: (v, conf) => { const rec = Object.fromEntries(p.itens.map((i) => [i.produtoId, (v[i.produtoId] || {}).recebido])); const r = SV.conferirNaLoja(p.id, rec, conf); if (r.erro) return r.erro; U.avisar('Chegada conferida.'); },
-    });
-  }
-  function fechar(p) {
-    dialogoValores({
-      p, tituloD: 'Fechar: sobra e descarte', rotulo: 'Fechar pedido',
-      colunas: [['Sobra', 'sobra', () => null], ['Descarte', 'descarte', () => null]],
-      salvar: (v) => { const r = SV.fecharFolha(p.id, v); if (r.erro) return r.erro; U.avisar('Pedido fechado.'); },
-    });
-  }
-  function folha(p) {
-    U.dialogo({
-      titulo: 'Folha do pedido nº ' + p.numero, subtitulo: titulo(p), largo: true,
-      montar: (form) => {
-        form.append(U.tabela([
-          ['Produto', (i) => S.nomeProduto(i.produtoId)],
-          ['Pedido', (i) => CD.numero(i.quantidade), 'num'],
-          ['Real', (i) => CD.numero(i.recebido ?? i.real), 'num'],
-          ['Sobra', (i) => CD.numero(i.sobra), 'num'],
-          ['Descarte', (i) => CD.numero(i.descarte), 'num'],
-        ], p.itens));
-        const quem = [p.conferenteId ? 'Saída conferida por ' + S.responsavel(p.conferenteId) : '', p.conferenteLojaId ? 'chegada por ' + S.responsavel(p.conferenteLojaId) : ''].filter(Boolean).join(' · ');
-        if (quem) form.append(U.nota(quem + '.'));
-      },
-    });
-  }
+  /* MER - Abastecimento: tela nova (React, /novo/abastecimento), com o estoque do Compras gravado pelo servidor (P-97, entrega 6, parte 5). */
 
   M.registrar('mapa', abrirMapa);
-  M.registrar('abastecimento', abrirAbastecimento);
 })();
