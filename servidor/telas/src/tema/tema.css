@@ -2068,3 +2068,15 @@ button.conplus-apontamento:hover {
   list-style: none;
   padding-left: 0;
 }
+
+/* ---------- MER - Pedidos de Produção (P-97, entrega 6, parte 4; 16/12/2026) ---------- */
+.etiqueta-erro {
+  border-color: var(--erro);
+  color: var(--erro);
+}
+
+/* Quantidade na tabela do pedido: ocupa a célula (no celular a tabela rola dentro do bloco). */
+.campo-qtd {
+  width: 100%;
+  min-width: 90px;
+}

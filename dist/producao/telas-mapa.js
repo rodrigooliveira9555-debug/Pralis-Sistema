@@ -41,8 +41,8 @@
     }
     estado.dia = typeof dia === 'string' ? dia : estado.dia || S.hojeIso();
     SV.lancarEstoque();
-    SV.reporAutomatico(); // P-76: reposição automática pelo modo da Ficha
-    SV.processarEstoquesHorario(); // P-76: o pedido do dia de cada estoque de horário
+    // A reposição automática e o pedido do dia dos estoques de horário nascem no servidor (P-97, entrega 6, parte 4): abrir o Mapa relê.
+    if (window.CicluzPedidosProducaoApi) window.CicluzPedidosProducaoApi.atualizar().catch(() => {});
     telaM.ativar();
     renderMapa();
   }

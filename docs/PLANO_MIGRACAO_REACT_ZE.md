@@ -139,7 +139,7 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
     - O `dist/producao/dominio.js`, antes escrito à mão, passa a ser gerado por `servidor/scripts/gerar-regras-producao.mjs`; o teste roda
       `--conferir`.
     - Comparado lado a lado com o antigo: idêntico em todos os casos.
-    - **Fica para a parte 4:** planejar os itens e o estoque livre ainda leem dados do aparelho (`servico.js`). Viram regra pura junto
+    - **Ficou para a parte 4 (feito):** planejar os itens e o estoque livre ainda leem dados do aparelho (`servico.js`). Viram regra pura junto
       com o envio pelo servidor.
     - Publicada em 16/12/2026 (PR #337).
   - **Parte 3 (MER - Agenda de Produção em React; entrega 7 deste plano):**
@@ -151,6 +151,17 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
         na hora da loja (America/Sao_Paulo), e a tarefa vai para a Agenda de quem pede.
     - **Saíram:** a agenda do `telas-pedidos.js` e `salvarAgenda`, `processarAgendas` e companhia do `servico.js`. O cartão do menu abre a
       tela nova.
+  - **Parte 4 (MER - Pedidos de Produção em React; entrega 8 deste plano, sem o Abastecimento):**
+    - Tela `/novo/pedidos-producao` com as mesmas seções de antes: Repor estoque, Transferir entre níveis, Para fazer, Na produção e
+      Recentes. Fazer o pedido (a regra da Ficha conferida na hora e o motor de ciclo), Pedido extra, Ver, Cancelar e Aprovar reposição.
+    - Regras: `servidor/shared/src/producao/pedido-planejamento.ts` (planejar os itens, estoque livre, a massa base, as ordens, a
+      reposição e o pedido do estoque de horário), comparadas lado a lado com o `servico.js` no fluxo completo: 190 chamadas iguais.
+    - Servidor: `POST /api/producao/pedidos/previa`, `/extra`, `/:id/enviar`, `/:id/cancelar`, `POST /api/producao/reposicao/aprovar` e
+      `GET /api/producao/pedidos/painel`. A reposição automática e o pedido do dia dos estoques de horário nascem no servidor ao ler os
+      pedidos (no máximo a cada 30 s por empresa). Sem migration.
+    - **Saíram:** `dist/producao/telas-pedidos.js` e, do `servico.js`, o envio, o extra, o cancelamento, o estoque livre, a reposição e o
+      estoque de horário (de 724 para 397 linhas). O cartão do menu abre a tela nova.
+    - **Muda para quem usa:** sem login (revisão local) não se faz pedido; os testes sem servidor usam `tests/ajuda-pedidos-producao.mjs`.
 - **Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.
 
 ## Riscos conhecidos

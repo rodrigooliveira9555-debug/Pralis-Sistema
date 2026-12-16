@@ -198,6 +198,12 @@
     - os agendamentos são gravados pela tela nova `/novo/agenda-producao` (rotas `/api/producao/agendas`);
     - os pedidos agendados nascem no servidor a cada leitura dos pedidos (`gerarPedidosAgendados`, hora da loja, uma ocorrência por data);
     - o site antigo não grava mais agendas.
+  - **Parte 4 (16/12/2026, sem migração):**
+    - o pedido é feito, enviado, cancelado e a reposição aprovada pela tela nova `/novo/pedidos-producao` (rotas `/api/producao/pedidos/*`
+      e `/api/producao/reposicao/aprovar`); o servidor cria as ordens com as regras de `servidor/shared/src/producao/pedido-planejamento.ts`;
+    - a reposição automática e o pedido do dia dos estoques de horário nascem no servidor a cada leitura dos pedidos (`gerarAutomaticos`,
+      no máximo a cada 30 s por empresa);
+    - o site antigo não cria mais pedidos nem ordens: o Mapa e o Abastecimento seguem gravando pelo lote (`/api/producao/pedidos/lote`).
 - **Pedido entre unidades, motor e cronograma (P-71 F4–F6, 01/12/2026, sem migração):** em `cicluz-producao-v1`: `agendas[].unidadeId`;
   `pedidos[]` ganham `unidadeId`, `motor: [{ nome, massaBaseId, kg, batidas, abaixoDoMinimo }]` e, se liberado abaixo do mínimo,
   `ciente: { usuarioId, nome, motivo, em, bloqueios }`; cada item do pedido guarda `comEstoque`, `conferencia`, `localProducaoId` e
