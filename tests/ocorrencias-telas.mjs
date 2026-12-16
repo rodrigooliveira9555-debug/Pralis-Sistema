@@ -247,6 +247,10 @@ try {
   ok(!(await j.getByLabel('Quantidade de dias', { exact: true }).isVisible()), 'reconhecimento não pede dias');
   await irPara(j, 2);
   ok(!(await j.getByLabel('CID Nº', { exact: true }).isVisible()), 'nem dados médicos');
+  // Fechar e abrir outra na mesma hora (o close da janela fechada chega depois): a janela nova continua aberta (CI de 16/12/2026).
+  await s.evaluate(() => { document.querySelector('dialog[open]').close(); window.CicluzOccurrences.show({ collaboratorId: 'c1' }); });
+  await s.waitForTimeout(300);
+  ok(await janela(s).getByLabel('Tipo de ocorrência', { exact: true }).first().isVisible(), 'fechar e abrir na mesma hora: a janela nova não fecha sozinha');
   await s.keyboard.press('Escape');
   await s.waitForFunction(() => !document.querySelector('dialog[open]'));
   j = await preencher(s, { tipo: 'ADVERTÊNCIA', comunicado: 'SIM' });
@@ -280,7 +284,7 @@ try {
   await (await campo(j, 'Por onde avisou')).selectOption('whatsapp');
   await (await campo(j, 'Entrada prevista no dia')).fill('08:00');
   const notaAviso = await j.locator('.occurrences-aviso').innerText();
-  ok(/Aviso fora do prazo: precisava ser até \d\d\/\d\d às 07h35 \(25 min antes da entrada, Parâmetros do DP\)/.test(notaAviso) && /Veio 20 min antes/.test(notaAviso) && /Cabe medida pela falta de aviso/.test(notaAviso), 'aviso 20 min antes com prazo de 25 min (do servidor): fora do prazo, cabe medida ' + JSON.stringify(notaAviso));
+  ok(/Aviso fora do prazo: precisava ser até \d\d\/\d\d às 07h35 \(25 min antes da entrada, Parâmetros de DES - Tipos de Ocorrência\)/.test(notaAviso) && /Veio 20 min antes/.test(notaAviso) && /Cabe medida pela falta de aviso/.test(notaAviso), 'aviso 20 min antes com prazo de 25 min (do servidor): fora do prazo, cabe medida ' + JSON.stringify(notaAviso));
   ok(await j.getByRole('button', { name: 'Confirmar pelo WhatsApp' }).isVisible(), 'com o aviso preenchido, aparece a confirmação pelo WhatsApp (link wa.me)');
   ok(!(await j.getByLabel('Justificativa da exceção grave', { exact: true }).isVisible()), 'a justificativa só aparece com a exceção grave marcada');
   await salvar(j);

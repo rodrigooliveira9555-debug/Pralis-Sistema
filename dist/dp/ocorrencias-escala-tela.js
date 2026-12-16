@@ -1,6 +1,6 @@
 /*
  * Escada por reincidência (DP bloco 08c, 08/12/2026): o painel recolhível "Regras Disciplinares" de DES - Tipos de Ocorrência agora mostra
- * e edita a escada da especificação (Rodrigo 2.8) por nível — Leve, Médio e Grave. O período de cada nível vem dos Parâmetros do DP
+ * e edita a escada da especificação (Rodrigo 2.8) por nível — Leve, Médio e Grave. O período de cada nível vem dos Parâmetros da reincidência (na mesma tela)
  * (reincidência leve/média/grave, com vigência); aqui ele só aparece. A escada só SUGERE a próxima medida no lançamento: nada é aplicado.
  * Antes: regra por categoria (quantas advertências → suspensão, quantas suspensões → justa causa) e dias de suspensão permitidos.
  */
@@ -33,14 +33,14 @@
       tb.append(tr);
     }
     const w = el('div', 'uniforms-table-wrap'); w.append(t);
-    caixa.append(w, el('p', 'profiles-note', 'O período de cada nível vem de Parâmetros do DP (reincidência). Contam as medidas da mesma pessoa, na mesma categoria e no mesmo nível, dentro do período; canceladas não contam.' + (e.podeEditarEscala ? '' : ' Editar a escada é de quem edita os Parâmetros do DP.')));
+    caixa.append(w, el('p', 'profiles-note', 'O período de cada nível vem dos Parâmetros da reincidência, logo acima. Contam as medidas da mesma pessoa, na mesma categoria e no mesmo nível, dentro do período; canceladas não contam.' + (e.podeEditarEscala ? '' : ' Editar a escada é de quem edita os Parâmetros do DP.')));
   }
 
   function ver(nivel) {
     const U = window.CicluzUniformUI, e = API().estado(), esc = e.escala[nivel], rot = K().NIVEL_ROTULO[nivel];
     U.dialog('Escada — ' + rot, (f, form) => {
       const dl = el('dl', 'profiles-info');
-      for (const [k, v] of [['Nível', rot], ['Período', meses(e.periodos[nivel]) + ' (Parâmetros do DP)'], ...esc.passos.map((p) => [p.passo + 'ª medida', K().textoDoPasso(p)]), ['Origem', esc.padrao ? 'Padrão da especificação' : 'Definida pela empresa']]) dl.append(el('dt', null, k), el('dd', null, v));
+      for (const [k, v] of [['Nível', rot], ['Período', meses(e.periodos[nivel]) + ' (Parâmetros da reincidência)'], ...esc.passos.map((p) => [p.passo + 'ª medida', K().textoDoPasso(p)]), ['Origem', esc.padrao ? 'Padrão da especificação' : 'Definida pela empresa']]) dl.append(el('dt', null, k), el('dd', null, v));
       form.append(dl, el('p', 'profiles-note', 'Depois do último passo, a sugestão repete o último. A decisão é do Departamento Pessoal: nada é aplicado automaticamente.'));
     });
   }
@@ -76,7 +76,7 @@
         const botoes = el('div', 'uniforms-wide actions'); botoes.append(menos, mais);
         const linhaResumo = el('div', 'transferencia-linha transferencia-linha-resumo'); linhaResumo.append(resumo);
         const corpo = el('div', 'transferencia-corpo');
-        corpo.append(el('p', 'profiles-note', 'Período: ' + meses(e.periodos[nivel]) + ' (muda em Parâmetros do DP). A sugestão conta as medidas anteriores da mesma categoria e nível dentro do período.'), lista, botoes,
+        corpo.append(el('p', 'profiles-note', 'Período: ' + meses(e.periodos[nivel]) + ' (muda nos Parâmetros da reincidência, nesta tela). A sugestão conta as medidas anteriores da mesma categoria e nível dentro do período.'), lista, botoes,
           secao('Resumo da escada', quadro(linhaResumo), el('p', 'profiles-note', 'A escada só sugere a próxima medida. Nada é aplicado automaticamente: a decisão é do Departamento Pessoal.')));
         form.append(corpo);
         pintarPassos();

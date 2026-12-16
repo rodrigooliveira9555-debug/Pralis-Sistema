@@ -104,7 +104,7 @@ export function escadaDoLancamento(
       dataBR(sugestao.desde) +
       " (" +
       meses +
-      " meses, Parâmetros do DP). Só sugere: a decisão é do DP e do jurídico; nada é aplicado automaticamente.",
+      " meses, Parâmetros de DES - Tipos de Ocorrência). Só sugere: a decisão é do DP e do jurídico; nada é aplicado automaticamente.",
   };
 }
 

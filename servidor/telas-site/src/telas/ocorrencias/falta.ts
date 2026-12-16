@@ -6,7 +6,7 @@ import type { Ocorrencia } from "./tipos.ts";
 
 // O aviso da falta (DP bloco 09a) e o atestado pendente (09b) de DES - Ocorrências, antes dist/dp/ocorrencias-aviso.js e
 // dist/dp/ocorrencias-atestado.js: as regras são as de servidor/shared/src/dp/ocorrencias-aviso.ts (fonte única com o servidor). O prazo
-// do aviso (aviso_falta_min) e o do atestado (atestado_prazo_h) vêm dos Parâmetros do DP, pelo catálogo. Nada aqui aplica medida: a tela
+// do aviso (aviso_falta_min) e o do atestado (atestado_prazo_h) vêm dos Parâmetros de DES - Tipos de Ocorrência, pelo catálogo. Nada aqui aplica medida: a tela
 // só avisa e sugere.
 
 /** O aviso no formulário: datas DD/MM/AAAA, como digitadas; gravadoEm é o aviso que está no servidor (a confirmação sai com ele). */

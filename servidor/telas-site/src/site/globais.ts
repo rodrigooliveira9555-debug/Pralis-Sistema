@@ -1,3 +1,4 @@
+import type { GrupoParametroDp } from "@cicluz/shared/dp/parametros-definicoes.ts";
 import type { ExamesDoCargo, Prestadores } from "../telas/exames/tipos.ts";
 import type { Ficha, Jornada, Unidade } from "../telas/fichas/tipos.ts";
 import type { EstadoCatalogo } from "../telas/ocorrencias-painel/regras.ts";
@@ -124,6 +125,8 @@ export type CicluzPeople = {
   decidirPeriodo(id: string, aprovado: boolean): Promise<string | null>;
   /** Antecedência do aviso do fim da experiência (parâmetro do DP aviso_experiencia_dias, P-89). */
   avisoExperiencia(): number;
+  /** Relê o cadastro do servidor (o aviso de experiência vem junto) e avisa as telas (cicluz-pessoas-atualizadas). */
+  sincronizar(): Promise<boolean>;
   anotar(id: string, texto: string): void;
   completeReady(p: Pessoa): boolean;
   inAdmission(p: Pessoa): boolean;
@@ -499,6 +502,11 @@ type Janela = Window & {
   };
   /** Painel em React dentro da tela em JavaScript de Tipos de Ocorrência (src/telas/ocorrencias-painel). */
   CicluzPaineisDp?: { tipos(caixa: HTMLElement): void };
+  /** Parâmetros do DP de cada tela (dist/dp/parametros-dp.js, 15/12/2026): montar registra a caixa; atualizar lê o servidor. */
+  CicluzParametrosDp?: {
+    montar(caixa: HTMLElement, grupos: readonly GrupoParametroDp[]): void;
+    atualizar(): Promise<boolean>;
+  };
   /** Cadastro de produtos de Compras (dist/compras/dados.js): só a unidade do estoque. */
   CicluzComprasDados?: {
     produto(id: string): { unidade?: string } | null | undefined;

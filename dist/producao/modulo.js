@@ -74,6 +74,8 @@
   registrar('estoque-horario-dia', telaNova('/novo/estoque-horario-dia'));
   // Bloco D da Ficha do Produto: o estoque da base em cascata no dia a dia (tela nova, dados em tabela, 0073).
   registrar('estoque-cascata', telaNova('/novo/estoque-cascata'));
+  // MER - Agenda de Produção: tela nova (React), agendas em tabela (0087); os pedidos agendados nascem no servidor (P-97, entrega 6, parte 3).
+  registrar('agendamento', telaNova('/novo/agenda-producao'));
   // MER - Parâmetros de Custo: tela nova (React), dados na tabela (0052); migração para React, entrega 1 (08/12/2026).
   registrar('custos', telaNova('/novo/parametros-custo'));
   // MER - Locais de Produção: tela nova (React), dados nas tabelas (0055); migração para React, entrega 2 (08/12/2026).
