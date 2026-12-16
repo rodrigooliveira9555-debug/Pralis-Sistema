@@ -7,7 +7,6 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { scriptDosPedidos } from './ajuda-pedidos-producao.mjs';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 const tipos = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
@@ -45,7 +44,7 @@ export function iniciar(porta = 0) {
     }
     // O pedido extra da demonstração: sem servidor, o mesmo planejamento do servidor no navegador (tests/ajuda-pedidos-producao.mjs).
     if (p === '/demo-pedidos.js') {
-      return scriptDosPedidos().then((js) => { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(js); });
+      return import('./ajuda-pedidos-producao.mjs').then((m) => m.scriptDosPedidos()).then((js) => { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(js); });
     }
     if ((p === '/' || p === '/index.html') && /[?&]demo=producao\b/.test(req.url)) {
       const html = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8').replace('</body>', '<script src="/demo-pedidos.js"></script><script src="/demo-producao.js"></script></body>');

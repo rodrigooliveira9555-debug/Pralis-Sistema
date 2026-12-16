@@ -7,12 +7,13 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const raiz = fileURLToPath(new URL('../', import.meta.url));
-const { build } = createRequire(raiz + 'servidor/package.json')('esbuild');
 
 let codigo = null;
 /** O planejamento (window.PPTeste) e o ajudante (window.PedidosTeste), num script só, para addInitScript. */
 export async function scriptDosPedidos() {
   if (codigo) return codigo;
+  // O esbuild da raiz (devDependencies, o mesmo do servidor): a CI das telas só instala a raiz.
+  const { build } = createRequire(raiz + 'package.json')('esbuild');
   const r = await build({
     entryPoints: [raiz + 'servidor/shared/src/producao/pedido-planejamento.ts'],
     bundle: true, write: false, format: 'iife', globalName: 'PPTeste', target: 'es2020', charset: 'utf8', logLevel: 'silent',
