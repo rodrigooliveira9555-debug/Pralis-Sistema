@@ -110,7 +110,8 @@ try {
   await tempo.press('Enter');
   ok((await tempo.getAttribute('aria-expanded')) === 'false', 'fecha pelo teclado (Enter)');
 
-  // Histórico com filtros
+  // Histórico com filtros (aba Exames; o "Ver" levou à aba Vencimentos)
+  await ex.getByRole('tab', { name: 'Exames' }).click();
   await buscar(ex, 'Buscar exame pelo colaborador', 'Caio');
   await ex.getByText(/Mostrando 1 de 3 exame/).first().waitFor();
   ok(true, 'o histórico filtra pela busca e conta "Mostrando 1 de 3"');

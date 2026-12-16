@@ -21,7 +21,7 @@ const ABAS: [Aba, string][] = [
 ];
 
 export function ExamesTela({ ctl, cargo }: { ctl: ControleExames; cargo: ControlePorCargo }) {
-  useLoja(ctl.loja);
+  const { aviso: avisoDaGuia } = useLoja(ctl.loja);
   const avisoDias = useLoja(cargo.loja).avisoDias;
   const [aba, setAba] = useState<Aba>("exames");
   const [filtro, mudarFiltro] = useState<Filtro>({ situacao: "", busca: "" });
@@ -93,6 +93,10 @@ export function ExamesTela({ ctl, cargo }: { ctl: ControleExames; cargo: Control
         aria-labelledby="exames-aba-exames"
         hidden={aba !== "exames"}
       >
+        {/* O que a guia ou o resultado acabou de gravar (com a guia aberta, o aviso aparece dentro dela). */}
+        <p className="profiles-note exames-aviso" role="status">
+          {ctl.form.hidden ? avisoDaGuia : ""}
+        </p>
         {saude && vencimentos.length ? (
           <ResumoExames lista={vencimentos} aviso={aviso} aoVer={ver} asoParaConferir={asoParaConferir} />
         ) : null}

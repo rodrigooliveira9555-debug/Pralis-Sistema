@@ -30,7 +30,8 @@ export function montarExames() {
 
   // O formulário existe só na janela (soJanela do site): escondido na página, com o quadro "Guia de encaminhamento".
   const form = document.createElement("form");
-  form.className = "form-fields uniforms-form exames-guia";
+  // O formulário no padrão de referência (Novo cliente): o quadro com o título e a linha com o nome dentro do campo (compras.css).
+  form.className = "compras-form exames-guia";
   form.noValidate = true;
   form.dataset["soJanela"] = "1";
   form.dataset["quadro"] = "Guia de encaminhamento";

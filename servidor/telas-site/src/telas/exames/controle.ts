@@ -24,7 +24,6 @@ export type EstadoExames = {
   titulo: string;
   editando: string | null;
   pessoa: string;
-  busca: string;
   tipo: string;
   complementar: string;
   marcados: string[];
@@ -65,7 +64,6 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
     titulo: "Novo encaminhamento",
     editando: null,
     pessoa: "",
-    busca: "",
     tipo: "",
     complementar: "",
     marcados: [],
@@ -87,7 +85,6 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
   });
   const entrada = () => createRef<HTMLInputElement>();
   const campos = {
-    busca: entrada(),
     cnpj: entrada(),
     autorizador: entrada(),
     telefoneAutorizador: entrada(),
@@ -283,7 +280,6 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
       "cbo",
       "encaminhador",
       "hora",
-      "busca",
       "nascimento",
       "admissao",
       "dia",
@@ -297,7 +293,6 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
       titulo: "Novo encaminhamento",
       empresa: "",
       pessoa: "",
-      busca: "",
       tipo: "",
       complementar: "",
       marcados: [],
@@ -317,6 +312,8 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
   /** A janela da guia (a do site) no padrão de referência: o cabeçalho na cor da tela e o cartão de etapas por cima dele. */
   function abrirNaJanela(titulo: string) {
     U.openEditor(form, titulo, resetar);
+    // A janela é criada a cada abertura (e some ao fechar): ganha as classes da janela do padrão (compras.css só vale dentro delas).
+    form.closest("dialog")?.classList.add("compras-dialog", "largo", "compras-form-padrao");
     (w as { CicluzComprasUI?: { topoDoCartao?(no: HTMLElement): void } }).CicluzComprasUI?.topoDoCartao?.(form);
   }
   function novo() {
@@ -330,7 +327,6 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
       titulo: "Editar encaminhamento de " + x.personName,
       empresa: x.company.name,
       pessoa: x.personId,
-      busca: "",
       tipo: x.type,
       complementar: x.complementary,
       marcados: x.complementaryList || [],
@@ -341,7 +337,6 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
     escrever("cnpj", x.company.cnpj ? R.mascaraCnpj(x.company.cnpj) : "");
     escrever("autorizador", x.company.authorizer);
     escrever("telefoneAutorizador", x.company.authorizerPhone ? PH.mask(x.company.authorizerPhone) : "");
-    escrever("busca", "");
     porData("nascimento", x.snapshot.birthDate);
     escrever("cpf", x.snapshot.cpf ? F.cpfMask(x.snapshot.cpf) : "");
     escrever("rg", x.snapshot.rg);

@@ -267,6 +267,21 @@ body.dark-theme .profiles-rotina .rotina-resumo { color: inherit; }
 #exams-view .exames-tempo .actions { margin-top: 12px; justify-content: flex-start; }
 @media (max-width: 600px) { #exams-view .exames-tempo { padding-left: 24px; padding-right: 12px; } }
 
+/* DES - Exames Ocupacionais por etapas (15/12/2026, Marco: "trabalhar por etapa"). A guia usa as peças do Novo cliente (compras.css: anel,
+   quadro, linha com o nome dentro do campo, barra de escolha, rodapé das etapas); aqui só o que é desta tela: a guia escondida na página
+   (ela só aparece na janela), os botões em linha da etapa 1, o resumo da revisão, as pílulas da linha do exame e as ações do exame. */
+#exams-view .exames-guia[hidden] { display: none; }
+#exams-view .exames-linha-botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+#exams-view .exames-revisao-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; }
+#exams-view .exames-revisao-linha > .compras-rotulo { grid-column: 1; }
+#exams-view .exames-revisao-texto { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
+#exams-view .exames-revisao-linha > .btn { grid-column: 2; grid-row: 1 / span 2; }
+#exams-view .exames-linha-pilulas { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+#exams-view .exames-mais-filtros { display: contents; }
+#exams-view .exames-mais-filtros[hidden] { display: none; }
+#exams-view .exames-filtros-botao { align-self: end; }
+.exames-acoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 8px; margin: 0 0 14px; }
+
 /* DES - Uniformes Entrega (-) Recebimento (+): o colaborador em destaque — o bonequinho do lançamento (só para ver) em cima e o histórico
    da pessoa embaixo, numa coluna só, para o bonequinho ter a largura que tem na janela de lançamento. */
 #uniforms-view .uniformes-destaque { display: grid; gap: 16px; min-width: 0; margin-top: 8px; }

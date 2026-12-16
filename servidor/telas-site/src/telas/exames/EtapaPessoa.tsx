@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { cargosVigentes, site } from "../../site/globais.ts";
-import { dobrar } from "../../site/formato.ts";
 import type { EstadoExames, ControleExames } from "./controle.ts";
 import { Campo, CampoEmBarra, Data, mostrar, Nota, Quadro } from "./pecas.tsx";
 import * as R from "./regras.ts";
@@ -42,8 +41,7 @@ export function EtapaPessoa({ ctl, e }: { ctl: ControleExames; e: EstadoExames }
   const PH = site().CicluzPhoneBR!;
   const [verDados, setVerDados] = useState(false);
   const dadosAbertos = verDados || ERRO_DOS_DADOS.test(e.erro);
-  const q = dobrar(e.busca);
-  const pessoas = P.get().people.filter((p) => p.id === e.pessoa || dobrar(p.name).includes(q));
+  const pessoas = P.get().people;
   const pessoa = P.byId(e.pessoa);
   const opcoes = R.opcoesComplementares();
   const marcados = new Set(e.marcados);
@@ -53,14 +51,6 @@ export function EtapaPessoa({ ctl, e }: { ctl: ControleExames; e: EstadoExames }
   return (
     <>
       <Quadro titulo="Colaborador">
-        <Campo rotulo="Buscar colaborador" iconeDe="Buscar">
-          <input
-            ref={campos.busca}
-            type="search"
-            autoComplete="off"
-            onInput={(ev) => ctl.mudar({ busca: ev.currentTarget.value })}
-          />
-        </Campo>
         <Campo rotulo="Nome do colaborador *" iconeDe="Colaborador">
           <select value={e.pessoa} onChange={(ev) => ctl.escolherPessoa(ev.currentTarget.value)}>
             <option value="">Selecione o colaborador</option>
@@ -72,8 +62,14 @@ export function EtapaPessoa({ ctl, e }: { ctl: ControleExames; e: EstadoExames }
           </select>
         </Campo>
         <div className="compras-largo exames-linha-botoes">
-          <button className="btn secondary" type="button" disabled={e.salvando} onClick={() => P.editSimple(null)}>
-            Pessoa não cadastrada? Abrir Cadastro Simples
+          <button
+            className="btn secondary"
+            type="button"
+            title="Pessoa não cadastrada? Abrir Cadastro Simples"
+            disabled={e.salvando}
+            onClick={() => P.editSimple(null)}
+          >
+            Cadastrar pessoa nova
           </button>
           <button
             className="btn ghost"

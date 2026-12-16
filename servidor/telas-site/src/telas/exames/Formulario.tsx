@@ -72,6 +72,18 @@ export function Formulario({ ctl }: { ctl: ControleExames }) {
     pintarRotulos.current?.();
   }, [e.passo, e.guia, e.pintura]);
 
+  // Ao trocar de etapa, a janela volta ao topo (no celular a etapa anterior podia estar rolada até o fim; o anel fica preso em cima).
+  const primeira = useRef(true);
+  useLayoutEffect(() => {
+    if (primeira.current) {
+      primeira.current = false;
+      return;
+    }
+    let n = ctl.form.parentElement;
+    while (n && !(n.scrollHeight > n.clientHeight && /auto|scroll/.test(getComputedStyle(n).overflowY))) n = n.parentElement;
+    n?.scrollTo({ top: 0 });
+  }, [ctl, e.passo]);
+
   const ultima = e.passo === R.ETAPAS.length - 1;
   const desligado = e.salvando || undefined;
   const avancar = () => {
@@ -148,8 +160,9 @@ export function Formulario({ ctl }: { ctl: ControleExames }) {
       <p className="uniforms-wide profiles-error" role="alert">
         {e.erro}
       </p>
+      {/* Com a guia fechada, o aviso aparece na página (ExamesTela). */}
       <p className="uniforms-wide profiles-note" role="status">
-        {e.aviso}
+        {ctl.form.hidden ? "" : e.aviso}
       </p>
       <div className="uniforms-wide compras-form-rodape compras-etapas-nav exam-actions">{rodape.filter(Boolean)}</div>
     </>

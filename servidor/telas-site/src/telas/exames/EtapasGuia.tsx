@@ -2,7 +2,7 @@ import { useLayoutEffect } from "react";
 import { site } from "../../site/globais.ts";
 import { dobrar } from "../../site/formato.ts";
 import type { ControleExames, EstadoExames } from "./controle.ts";
-import { Campo, CampoEmBarra, Data, Nota, Quadro } from "./pecas.tsx";
+import { Campo, Data, Nota, Quadro } from "./pecas.tsx";
 import * as R from "./regras.ts";
 
 // Etapas 2, 3 e 4 da guia: Empresa (CNPJ pela empresa escolhida; quem autorizou, com os nomes já usados), Clínica e horário (prestador,
@@ -11,7 +11,6 @@ import * as R from "./regras.ts";
 
 const NOTA_AUTORIZOU =
   'Aparece nos detalhes do exame como "Autorizado por"; nomes e telefones já usados ficam sugeridos para a mesma empresa.';
-const AGENDAS: [string, string][] = R.AGENDAS.map((s) => [s, s]);
 
 export function EtapaEmpresa({ ctl, e }: { ctl: ControleExames; e: EstadoExames }) {
   const { P, campos } = ctl;
@@ -136,14 +135,16 @@ export function EtapaClinica({ ctl, e }: { ctl: ControleExames; e: EstadoExames 
           />
         </Campo>
         <Nota visivel={!!u?.clinic.hours}>{u ? u.clinic.hours : ""}</Nota>
-        <CampoEmBarra
-          key={e.pintura}
-          rotulo="Status do agendamento"
-          iconeDe="Situação"
-          opcoes={AGENDAS}
-          inicial={e.agenda}
-          aoMudar={(v) => ctl.mudar({ agenda: v })}
-        />
+        {/* Quatro opções longas não cabem numa barra no celular: a lista, como os outros campos. */}
+        <Campo rotulo="Status do agendamento" iconeDe="Situação">
+          <select value={e.agenda} onChange={(ev) => ctl.mudar({ agenda: ev.currentTarget.value })}>
+            {R.AGENDAS.map((a) => (
+              <option key={a} value={a}>
+                {a}
+              </option>
+            ))}
+          </select>
+        </Campo>
       </Quadro>
     </>
   );
