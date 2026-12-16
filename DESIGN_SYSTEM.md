@@ -61,7 +61,7 @@ nas três larguras e nos dois temas os números abaixo se repetem, só a largura
   - caminho embaixo, **12 / 400**, a 4 do título; os dois somam os 36 do meio da faixa;
   - **cor da letra:** na referência o título e o caminho são **brancos** também sobre o amarelo e o verde (`--theme-surface: var(--texto-vazado)`
     no escopo do padrão); isso fica abaixo do contraste AA (≈ 2:1 no amarelo). **Pendente: o Rodrigo confirma o branco ou volta à letra escura de `corEscura`**;
-  - o **Fixo / Solto** (72 × 24) fica: no **menu**, na ponta direita da faixa (a 12 da borda, a 18 do topo); na **lista**, no cartão de botões;
+  - o **Fixo / Solto** (84 × 24, como as chaves Sim/Não) fica: no **menu**, na ponta direita da faixa (a 12 da borda, a 18 do topo); na **lista**, no cartão de botões;
     no **formulário em etapas**, no cartão de etapas. Um só por tela. Nas telas do DP que têm ajuda, o "?" fica na faixa.
 - **Letra:** Montserrat; texto de dentro **14 / 400**; nome da linha da lista e do menu **14 / 500**; título de quadro (legend) **14 / 700**.
 - **Medidas:** múltiplos de 36 ou de 18 (60 = 36 + 2 × 12 de respiro); **cantos concêntricos** (regra 9 do CLAUDE.md).
