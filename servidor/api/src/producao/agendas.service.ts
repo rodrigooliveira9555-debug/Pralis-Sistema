@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   AgendaProducaoRegras as A,
+  ACAO_GERAL,
   FUSO_NEGOCIO,
   PERMISSAO_LANCAR_PEDIDOS_PRODUCAO,
   PERMISSAO_VER_PEDIDOS_PRODUCAO,
@@ -10,6 +11,7 @@ import {
   type PerfilSessao,
   type RegraDoResumo
 } from "@cicluz/shared";
+import { acaoFeita } from "../agenda/acoes-tela.service.ts";
 import { criarTarefaDeTela } from "../agenda/rotina.service.ts";
 import { exigirPermissao, tem } from "../auth/permissoes.ts";
 import { banco } from "../banco/conexao.ts";
@@ -28,6 +30,13 @@ const invalida = (mensagem: string) => new ErroDominio(mensagem, 400, "AGENDA_IN
 const naoEncontrada = () => new ErroDominio("Agendamento não encontrado.", 404, "NAO_ENCONTRADO");
 const mudouAntes = () => conflito("Outra pessoa mudou este agendamento antes de você. A tela voltou ao que está salvo; confira e faça de novo.", "AGENDA_MUDOU");
 const TELA_PEDIDOS = { endereco: "#/saidas-mercadorias/lancamentos-producao/producao-pedidos", titulo: "MER - Pedidos de Produção" };
+// Agenda (P-53): "Lançar/criar agendamento de produção" e "Salvar algo nesta tela" contam como contavam na tela antiga (o endereço no menu
+// continua o mesmo; o cartão é que abre a tela nova).
+const TELA_NO_MENU = "#/saidas-mercadorias/lancamentos-producao/producao-agendamento";
+const contar = async (perfil: PerfilSessao) => {
+  await acaoFeita(perfil, "producao:agendar", 1).catch(() => undefined);
+  await acaoFeita(perfil, ACAO_GERAL, 1, new Date(), TELA_NO_MENU).catch(() => undefined);
+};
 
 /** Data e hora da loja agora (America/Sao_Paulo), em "AAAA-MM-DD" e "HH:MM". */
 export function agoraDaLoja(instante = new Date()): { data: string; hora: string } {
@@ -103,6 +112,7 @@ export async function criarAgenda(perfil: PerfilSessao, a: A.AgendaEntrada, inst
     await travarEmpresa(tx, perfil.empresa.id);
     await inserirAgenda(tx, perfil.empresa.id, registro(id, a), perfil.usuarioId);
   });
+  await contar(perfil);
   return { id };
 }
 
@@ -130,6 +140,7 @@ export async function editarAgenda(perfil: PerfilSessao, id: string, e: A.Agenda
     resultado = "agp-" + randomUUID();
     await inserirAgenda(tx, empresaId, registro(resultado, { ...e, inicio: corte }, { serieAnteriorId: id }), perfil.usuarioId);
   });
+  await contar(perfil);
   return { id: resultado };
 }
 
