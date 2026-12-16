@@ -115,7 +115,23 @@ A entrega 3 (5S) foi **feita em 15/12/2026** (migration 0085). As "tarefas de ap
 
 O botão "5S final" higieniza os utensílios da ficha. O tempo do 5S entra no tempo da pessoa (P-97, perguntas 5 e 6).
 
-As entregas 4 a 8 continuam pendentes.
+A entrega 4 (tempo por equipamento) foi **feita em 15/12/2026** (migration 0086). Cada equipamento e cada utensílio da etapa tem:
+- o tempo, por ciclo ou independente do pedido;
+- o acompanhamento: com, sem ou parcial, com o parcial em % (barra) ou em minutos;
+- a opção "roda junto com o anterior". Os que rodam juntos contam pelo maior tempo; os outros somam.
+
+O tempo da pessoa é a soma do tempo em que ela fica presa em cada equipamento. A energia conta cada equipamento pelo tempo dele. O tempo de hoje das etapas passou para o equipamento principal, sem mudar as contas (P-97, pergunta 7).
+
+A entrega 5 (layout) foi **feita em 15/12/2026**:
+- as etapas viram blocos que abrem e fecham: 5S em x.1, ingredientes com quantidade e custo em x.2, equipamentos com tempo em x.3;
+- o resumo de custos fica no alto e abre o custo de cada etapa;
+- os campos ganharam ícones e máscara de tempo (1:30);
+- ao abrir, a etapa sobe para deixar 3/4 da tela livres;
+- a ficha discriminada mostra o custo de cada ingrediente nas etapas.
+
+Não teve migration. A regra visual está no topo do `DESIGN_SYSTEM.md`.
+
+A entrega 6 (Pedidos de Produção em React) começou em 15/12/2026, com plano em 6 partes em `entrega6-plano.md`. A parte 1 (tabelas e servidor, 0087) foi publicada em 15/12/2026 (PR #335) e conferida no ar. A parte 2 (as regras da Produção numa fonte só, em TypeScript) está pronta. As entregas 7 e 8 continuam pendentes.
 
 A ordem segue o PDF. As entregas 3 e 4 mudam o formato da etapa, por isso vêm antes do layout, e o layout (5) é feito uma vez só, já com tudo.
 
@@ -126,7 +142,7 @@ A ordem segue o PDF. As entregas 3 e 4 mudam o formato da etapa, por isso vêm a
 | 3 | **5S na etapa** | As tarefas de apoio viram o **5S da etapa**: senso (U/O/H/P/D), onde (ambiente, equipamentos ou utensílios, escolhendo quais) e tempo fixo ou por unidade. Há também o 5S final opcional. O caminho antigo (texto livre) sai e os dados de hoje são convertidos. | Migration: colunas novas no apoio e a conversão. |
 | 4 | **Tempo e acompanhamento por equipamento** | Cada equipamento ou utensílio da etapa tem seu tempo, por ciclo ou independente, e seu acompanhamento, com o parcial em % ou minutos. O tempo da etapa sai deles (pergunta 7). | Migration: colunas em `producao_ficha_etapa_bens` e cópia do tempo atual da etapa para o equipamento principal. |
 | 5 | **Layout da ficha** | Etapas numeradas que abrem e fecham. Dentro de cada uma: x.1 5S, x.2 ingredientes com quantidade e custo, x.3 equipamentos e utensílios. No alto, o resumo de custos, que abre por etapa. Entram também os ícones, a máscara de tempo e o campo que rola para 3/4. A discriminada também ganha a visão por etapa. | Não muda. |
-| 6 | **Pedidos da produção** | Conforme a resposta da pergunta 8. | A definir. |
+| 6 | **Pedidos da produção** | Passar MER - Pedidos de Produção (com a Agenda e o Abastecimento) para React, mantendo o funcionamento de hoje (Zé, 15/12/2026). Os dados vão para tabelas. | A migration é mostrada antes. |
 | 7 | **Relatórios** | Relatório por dia e por profissional, e estimativa de tempo e consumo pelos pedidos, com a mesma tabela do resumo da ficha. | Conforme a pergunta 9. |
 | 8 | **Refino final** | O que faltar depois de usar com produtos reais. | — |
 

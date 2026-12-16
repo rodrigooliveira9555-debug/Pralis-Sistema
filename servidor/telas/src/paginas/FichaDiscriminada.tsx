@@ -287,19 +287,37 @@ export function FichaDiscriminada({
             const doItens = e.itens
               .map((id) => ficha.estrutura.find((y) => y.id === id))
               .filter((y): y is NonNullable<typeof y> => Boolean(y))
-              .map((y) => `${nomeDaLinha(y)} ${escreverNumero(y.quantidade)} ${y.unidade}`);
+              .map((y) => {
+                // P-97, entrega 5 (Zé): a quantidade e o custo de cada ingrediente também em cada etapa.
+                const v = valorDe(y.id);
+                return `${nomeDaLinha(y)} ${escreverNumero(y.quantidade)} ${y.unidade}${v != null ? ` (${moeda(v)})` : ""}`;
+              });
             const ciclos = contas?.tempos.ciclos.find((c) => c.etapaId === e.id)?.ciclos ?? null;
-            const partes = [
-              e.tempoMin
-                ? `${escreverNumero(e.tempoMin)} min por ciclo${ciclos ? ` (${ciclos} ciclo${ciclos === 1 ? "" : "s"})` : ""}`
-                : "",
-              bens.length ? bens.join(", ") : "",
-              e.nivelMinimo ? FT.NOMES_NIVEL[e.nivelMinimo] : "",
-              e.acompanhamento === "sem"
+            // P-97, entrega 4: com tempo por equipamento, cada um com o tempo e o acompanhamento dele; senão, o da etapa (como antes).
+            const acomp = (a: FT.AcompanhamentoEtapa | null | undefined, presos?: number | null) =>
+              a === "sem"
                 ? "sem acompanhamento"
-                : e.acompanhamento === "parcial"
-                  ? "acompanhamento parcial"
+                : a === "parcial"
+                  ? `parcial (${escreverNumero(presos ?? 0)} min presa)`
+                  : "";
+            const porBem = FT.bensComTempo(e).map((b) =>
+              [
+                `${nomeBem(b.bemId)} ${escreverNumero(Number(b.tempoMin))} min ${b.tempoModo === "independente" ? "por pedido" : "por ciclo"}`,
+                acomp(b.acompanhamento, b.minutosPresos),
+                b.juntoAnterior ? "junto com o anterior" : "",
+              ]
+                .filter(Boolean)
+                .join(", "),
+            );
+            const partes = [
+              porBem.length
+                ? porBem.join(" + ") + (ciclos ? ` (${ciclos} ciclo${ciclos === 1 ? "" : "s"})` : "")
+                : e.tempoMin
+                  ? `${escreverNumero(e.tempoMin)} min por ciclo${ciclos ? ` (${ciclos} ciclo${ciclos === 1 ? "" : "s"})` : ""}`
                   : "",
+              porBem.length ? "" : bens.length ? bens.join(", ") : "",
+              e.nivelMinimo ? FT.NOMES_NIVEL[e.nivelMinimo] : "",
+              porBem.length ? "" : acomp(e.acompanhamento, e.minutosPresos),
             ].filter(Boolean);
             return (
               <li key={e.id}>

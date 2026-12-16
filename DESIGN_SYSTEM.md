@@ -1,5 +1,17 @@
 # CICLUZ — referência de interface
 
+## Ficha técnica: etapas que abrem e fecham, resumo no alto e ícones (Rodrigo, áudios de 14/12/2026; P-97, entrega 5, 15/12/2026)
+**Regra:** na Ficha Técnica (React, `servidor/telas/src/paginas/FichaTecnicaForm.tsx`) as etapas não ficam todas abertas uma embaixo da
+outra.
+- **A etapa é um bloco que abre e fecha** (`details.etapa-ficha`):
+  - no cabeçalho, o número num círculo de 36 na cor da origem, o nome do processo e chips (pílulas de 24 com ícone): ingredientes, equipamentos, tempo por ciclo, 5S e o custo da etapa;
+  - dentro, na ordem: **x.1 5S** (a primeira coisa da etapa), o processo, **x.2 ingredientes** (com a quantidade e o custo de cada um) e **x.3 equipamentos e utensílios** (com o tempo e o acompanhamento de cada um); o resto vem depois.
+- **Abrir e fechar:** a ficha salva abre com as etapas fechadas; a nova e a etapa nova, abertas. Ao abrir, a etapa sobe até 1/4 da altura da tela, para sobrar 3/4 embaixo para montar.
+- **Resumo da ficha no alto:** custo total e por unidade, tempo de produção e da pessoa (por acompanhamento), valor de venda e nutrição. Ele abre "Ver o custo de cada etapa", uma tabela por etapa com ciclos, produção, pessoa (5S), ingredientes, mão de obra, energia e total. Substitui o "6. Resumo" e o "Custo e valor de venda" que ficavam no fim.
+- **Ícones** (`componentes/Icone.tsx`): traço de 2, 18 × 18, na cor do texto, só decoração (o texto ao lado diz o que é): relógio (tempo), moeda (custo), lista (ingredientes), ferramenta (equipamentos), vassoura (5S), etapas.
+- **Máscara de tempo** (`CampoMinutos`): aceita minutos (90) ou horas e minutos (1:30 ou 1h30). Mostra "= 1 h 30 min" a partir de 60 e o relógio à esquerda do campo.
+- **Substitui:** a etapa sempre aberta com o título `h3` e os blocos "6. Resumo" e "Custo e valor de venda" no fim da ficha.
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral (`node tests/ficha-tecnica-navegador.mjs`).
 ## Lançamentos no padrão de referência (Rodrigo, 14/12/2026)
 **Pedido do Rodrigo, resumido:** a "Nova Mercadoria" (Saídas · Mercadorias / CMV / Criar / Lançar) fica igual ao **Novo cliente**: o valor
 num cartão branco, a calculadora com as medidas da referência, os blocos de baixo como os quadros do cadastro, e o "Anexar" em primeiro,

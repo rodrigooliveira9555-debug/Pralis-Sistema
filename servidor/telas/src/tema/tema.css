@@ -1924,3 +1924,113 @@ button.conplus-apontamento:hover {
   cursor: default;
   font-size: 14px;
 }
+
+/* ---------- P-97, entrega 5 (15/12/2026): o layout da ficha técnica ---------- */
+/* Ícone de traço (componentes/Icone.tsx): na cor do texto, alinhado à linha. */
+.icone {
+  flex: none;
+  vertical-align: -3px;
+}
+
+/* Chip de resumo (no cabeçalho da etapa e no resumo da ficha): pílula com ícone e texto curto. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--texto);
+  white-space: nowrap;
+}
+
+.resumo-ficha-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.resumo-ficha-etapas > summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: var(--respiro) 0;
+}
+
+/* A etapa da ficha: um bloco que abre e fecha (Rodrigo, áudio 6: não as etapas todas abertas uma embaixo da outra). */
+.etapa-ficha {
+  border: 1px solid var(--borda);
+  border-radius: var(--canto);
+  padding: 0;
+  gap: 0;
+  min-width: 0;
+}
+
+.etapa-ficha-cabecalho {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 12px;
+  padding: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.etapa-ficha-cabecalho::-webkit-details-marker {
+  display: none;
+}
+
+.etapa-ficha-numero {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--cor-origem);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.etapa-ficha-nome {
+  font-weight: 700;
+  min-width: 0;
+}
+
+.etapa-ficha-chips {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.etapa-ficha-corpo {
+  display: grid;
+  gap: 16px;
+  padding: 0 12px 12px;
+  min-width: 0;
+}
+
+.etapa-ficha[open] > .etapa-ficha-cabecalho {
+  border-bottom: 1px solid var(--borda);
+  margin-bottom: 12px;
+}
+
+.lista-simples {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+
+/* Campo de tempo com o relógio à esquerda (máscara de horário: 90 ou 1:30). */
+.campo-com-icone {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.campo-com-icone > input {
+  flex: 1;
+  min-width: 0;
+}

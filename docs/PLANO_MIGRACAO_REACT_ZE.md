@@ -121,6 +121,26 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
     - os testes do formulário do site saíram (o formulário novo é testado em `tests/patrimonio-form-navegador.mjs`); o teste do escâner foi para `servidor/tests/unidade/scanner-nucleo.test.ts`.
   - Inventário completo da tela antiga levantado em 09/12/2026 (lista, ficha, 7 blocos do formulário, regras, quem mais lê e grava os bens).
   - Achado: o histórico de manutenção grava `documentoId`, mas a limpeza do bem só guarda `documento`; o documento escolhido numa manutenção se perde ao salvar. Corrigir na parte 4.
+- **Entregas 7 e 8, Agenda de Produção, Pedidos de Produção e Abastecimento (P-97, entrega 6 da demanda da Ficha; Zé, 15/12/2026):**
+  - plano em 6 partes em `docs/ficha-produto/demanda-20261215/entrega6-plano.md`.
+  - **Parte 1 (tabelas e servidor):**
+    - migration 0087, com SQL aprovado pelo Zé: 6 tabelas, de `producao_agendas` a `producao_ordem_etapas`;
+    - rotas `GET /api/producao/pedidos` e `POST /api/producao/pedidos/lote` (tudo ou nada, com versão e número dado pelo servidor);
+    - cópia única do documento;
+    - porta `dist/producao/pedidos-api.js`: o armazém do site aceita várias coleções no servidor;
+    - a ficha em uso passa a ler a tabela.
+    - **Muda para quem usa:**
+      - com login, os pedidos só gravam conectados;
+      - quem não tem "Lançar pedido e ordem de produção" só vê.
+    - Publicada em 15/12/2026 (PR #335) e conferida no ar.
+  - **Parte 2 (regras numa fonte só):**
+    - `servidor/shared/src/producao/producao-dominio.ts` passa a ser a fonte das regras puras da Produção: situações, janela, plano da
+      ficha, motor de ciclo, cronograma, estoque, reposição e relatório.
+    - O `dist/producao/dominio.js`, antes escrito à mão, passa a ser gerado por `servidor/scripts/gerar-regras-producao.mjs`; o teste roda
+      `--conferir`.
+    - Comparado lado a lado com o antigo: idêntico em todos os casos.
+    - **Fica para a parte 4:** planejar os itens e o estoque livre ainda leem dados do aparelho (`servico.js`). Viram regra pura junto
+      com o envio pelo servidor.
 - **Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.
 
 ## Riscos conhecidos

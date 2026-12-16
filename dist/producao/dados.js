@@ -14,7 +14,9 @@
   'use strict';
 
   /**
-   * externo (opcional): uma coleção que mora no SERVIDOR (hoje só os bens do Patrimônio, producao/patrimonio-api.js). Quando
+   * externo (opcional): coleções que moram no SERVIDOR: os bens do Patrimônio (externo.colecao, producao/patrimonio-api.js) e os
+   * agendamentos, pedidos e ordens da Produção (externo.colecoes, producao/pedidos-api.js; P-97, entrega 6). Com várias coleções, a
+   * transação entrega a gravar(antes, depois) um objeto { coleção: lista }. Quando
    * externo.ativo(documento) for verdadeiro, as telas veem essa coleção vinda do servidor, cada transação entrega a lista de
    * antes e a de depois para externo.gravar e o documento guarda só o resto (a coleção antiga fica como estava, sem apagar).
    */
@@ -27,12 +29,15 @@
     let erroLeitura = false;
     let motivoFalha = '';
     const externoAtivo = () => Boolean(externo && externo.ativo(doc));
+    const varias = Boolean(externo && externo.colecoes);
+    const colecoesExternas = externo ? (externo.colecoes || [externo.colecao]) : [];
     // Com a coleção externa, as telas veem uma CÓPIA do documento (sem a coleção antiga) mais a coleção do servidor: assim uma
     // mudança feita na transação não altera o documento por baixo (a comparação do que mudou fica certa e o erro volta atrás inteiro).
     const montar = () => {
       if (!externoAtivo()) { dados = doc; return; }
-      const resto = Object.assign({}, doc); delete resto[externo.colecao];
-      dados = Object.assign(structuredClone(resto), { [externo.colecao]: externo.lista() });
+      const resto = Object.assign({}, doc);
+      for (const c of colecoesExternas) delete resto[c];
+      dados = Object.assign(structuredClone(resto), Object.fromEntries(colecoesExternas.map((c) => [c, externo.lista(c)])));
     };
     try {
       const salvo = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -57,12 +62,13 @@
         const texto = JSON.stringify(dados);
         if (texto !== textoAntes) {
           if (comExterno) {
-            const c = externo.colecao;
-            const novoDoc = Object.assign({}, dados, { [c]: doc[c] });
+            const novoDoc = Object.assign({}, dados, Object.fromEntries(colecoesExternas.map((c) => [c, doc[c]])));
             const textoDoc = JSON.stringify(novoDoc);
             if (textoDoc !== JSON.stringify(doc)) localStorage.setItem(KEY, textoDoc);
             doc = novoDoc;
-            if (JSON.stringify(antes[c]) !== JSON.stringify(dados[c])) externo.gravar(antes[c], dados[c]);
+            const mudou = colecoesExternas.filter((c) => JSON.stringify(antes[c]) !== JSON.stringify(dados[c]));
+            if (varias && mudou.length) externo.gravar(Object.fromEntries(colecoesExternas.map((c) => [c, antes[c]])), Object.fromEntries(colecoesExternas.map((c) => [c, dados[c]])));
+            else if (mudou.length) externo.gravar(antes[mudou[0]], dados[mudou[0]]);
           } else {
             localStorage.setItem(KEY, texto);
             doc = dados;
@@ -87,7 +93,8 @@
 
   // "ingredientes" (18/11/2026): coleção nova e opcional; documento antigo sem ela ganha a lista vazia ao abrir, sem migração.
   // "locaisProducao" (P-71 F2, 01/12/2026): coleção nova e opcional, mesma regra (documento antigo ganha a lista vazia, sem migração).
-  const producao = criarArmazem('cicluz-producao-v1', ['produtos', 'fichas', 'agendas', 'ocorrencias', 'pedidos', 'ordens', 'ingredientes', 'locaisProducao'], 'cicluz-producao-mudou');
+  // Agendamentos, pedidos e ordens no servidor (P-97, entrega 6, 0087): producao/pedidos-api.js, carregado antes deste arquivo.
+  const producao = criarArmazem('cicluz-producao-v1', ['produtos', 'fichas', 'agendas', 'ocorrencias', 'pedidos', 'ordens', 'ingredientes', 'locaisProducao'], 'cicluz-producao-mudou', window.CicluzPedidosProducaoApi ? window.CicluzPedidosProducaoApi.externo : null);
   // Bens no servidor (passo 2 da Ficha do Produto): producao/patrimonio-api.js, carregado antes deste arquivo.
   const patrimonio = criarArmazem('cicluz-patrimonio-v1', ['bens', 'tipos'], 'cicluz-patrimonio-mudou', window.CicluzPatrimonioApi ? window.CicluzPatrimonioApi.externo : null); // "tipos" (27/11/2026): lista editável de Tipo do bem (desde o P-65, cada tipo com o grupoId = subgrupo de RET › INVESTIMENTO); coleção nova e opcional, sem migração
 
