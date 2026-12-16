@@ -1,15 +1,18 @@
-// DES - Parâmetros do DP no site (moldura do site, 04/12/2026), no navegador. A API é FINGIDA aqui, com o contrato de
-// servidor/api/src/dp/parametros.controller.ts (contrato e regras do banco: servidor/tests/integracao/dp-parametros.test.ts).
-// Confere: o cartão abre a tela no site (sem /novo/), a lista por grupo, a janela com histórico e Nova vigência, a regra do
-// passado e do motivo na tela, agendar e cancelar o agendamento, quem só consulta, sem acesso, 4 larguras e o tema escuro.
+// Parâmetros do DP, cada grupo na tela onde vale (15/12/2026: a tela "DES - Parâmetros do DP" saiu do menu), no navegador. A API dos
+// parâmetros é FINGIDA aqui, com o contrato de servidor/api/src/dp/parametros.controller.ts (contrato e regras do banco:
+// servidor/tests/integracao/dp-parametros.test.ts); o resto da API responde 503 (tests/servidor.mjs), como num servidor fora do ar.
+// Confere: o cartão antigo e a função dele não existem mais; cada tela mostra só os seus grupos (Tipos de Ocorrência, Tipos de
+// Uniforme, Ponto, Exames e Período de Teste); a janela com histórico e Nova vigência, a regra do passado e do motivo na tela,
+// agendar e cancelar o agendamento, o aviso às telas, quem só consulta, sem acesso, 4 larguras e o tema escuro.
 // Dados fictícios. Uso: node tests/parametros-dp-telas.mjs
 import { abrirNavegador } from './navegador.mjs';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
 
 const HOJE = '2026-12-03';
 const PADROES = {
-  tolerancia_marcacao_min: 5, tolerancia_dia_min: 10, aviso_atraso_min: 10, aviso_falta_min: 30, reincidencia_leve_meses: 6,
-  reincidencia_media_meses: 12, reincidencia_grave_meses: 12, desconto_uniforme_danificado_pct: 50, desconto_uniforme_nao_devolvido_pct: 100,
+  tolerancia_marcacao_min: 5, tolerancia_dia_min: 10, aviso_atraso_min: 10, aviso_falta_min: 30, atestado_prazo_h: 48,
+  reincidencia_leve_meses: 6, reincidencia_media_meses: 12, reincidencia_grave_meses: 12, imediatidade_dias: 30,
+  desconto_uniforme_danificado_pct: 50, desconto_uniforme_nao_devolvido_pct: 100, aviso_periodico_dias: 30, aviso_experiencia_dias: 10,
 };
 let vigencias = [];
 let modo = 'edita'; // 'edita' | 've' | 'sem-acesso'
@@ -54,6 +57,15 @@ const ok = (cond, msg) => {
   if (!cond) falhas++;
 };
 
+// Cada tela, a função que o cartão do menu chama, a view e os títulos dos grupos que ela mostra (com quantas linhas).
+const TELAS = [
+  { nome: 'Tipos de Ocorrência', abrir: 'showOccurrenceCatalog', view: '#occurrence-catalog-view', grupos: { 'Parâmetros: Aviso de ausência': 3, 'Parâmetros: Reincidência de ocorrências': 4 } },
+  { nome: 'Tipos de Uniforme', abrir: 'showUniformTypes', view: '#uniform-types-view', grupos: { 'Parâmetros: Uniformes': 2 } },
+  { nome: 'Ponto', abrir: 'showPontoEletronico', view: '#ponto-eletronico', grupos: { 'Parâmetros: Ponto': 2 } },
+  { nome: 'Exames', abrir: 'showExams', view: '#exams-view', grupos: { 'Parâmetros: Exames ocupacionais': 1 } },
+  { nome: 'Período de Teste', abrir: 'showTrial', view: '#trial-view', grupos: { 'Parâmetros: Contrato de experiência': 1 } },
+];
+
 const navegador = await abrirNavegador();
 const site = await iniciar();
 const erros = [];
@@ -70,31 +82,38 @@ try {
     await r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(corpo) });
   });
   await s.goto(site.url, { waitUntil: 'load' });
-  await s.waitForFunction(() => typeof menuBack === 'function' && window.showParametrosDp && window.CicluzParametrosDpRegras);
-
-  // O cartão abre a tela no site (cabeçalho com o caminho), não a tela React antiga.
+  await s.waitForFunction(() => typeof menuBack === 'function' && window.CicluzParametrosDp && window.CicluzParametrosDpRegras && window.showPontoEletronico);
   await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); });
-  await s.evaluate(() => menuBack(2, 'Cadastros Geral Colaboradores')());
-  const cartao = s.locator('#sector-content .section-card', { hasText: 'DES - Parâmetros do DP' });
-  ok((await cartao.count()) === 1, 'um cartão só dos Parâmetros');
-  await cartao.click();
-  const tela = s.locator('#parametros-dp');
-  await tela.locator('.compras-linha').first().waitFor();
-  ok(!s.url().includes('/novo/'), 'continua no site');
-  ok((await tela.locator('.head h2').innerText()) === 'DES - Parâmetros do DP', 'título no cabeçalho');
-  ok(/Cadastros Geral Colaboradores/.test(await tela.locator('.head p').innerText()), 'caminho no cabeçalho');
-  ok((await tela.locator('.compras-secao').count()) === 5 && (await tela.locator('.compras-linha').count()) === 3 + 9, 'resumo e quatro grupos, nove parâmetros');
-  // Resumo (10/12/2026): total, mudanças agendadas e os que pedem confirmação, em âmbar quando há.
-  const resumo = tela.locator('.compras-secao').first();
-  ok((await resumo.locator('h3').innerText()) === 'Resumo' && (await resumo.locator('.compras-linha').count()) === 3, 'resumo com três linhas no topo');
-  ok(/Parâmetros/.test(await resumo.innerText()) && /Mudanças agendadas/.test(await resumo.innerText()) && /Pedem confirmação/.test(await resumo.innerText()), 'resumo: parâmetros, agendadas e a confirmar');
-  ok((await tela.locator('.parametro-dp-onde').count()) >= 1, 'cada grupo diz onde o valor é usado');
-  // Pela etiqueta da linha do parâmetro: o Resumo também cita o nome em "Mudanças agendadas".
-  const tol = tela.locator('.compras-linha[aria-label*="Tolerância por marcação"]');
-  ok(/5 min · padrão/.test(await tol.innerText()), 'valor de hoje com "padrão"');
-  ok((await tela.locator('.compras-linha', { hasText: 'Validar com o contador' }).count()) === 2, 'os dois de uniforme pedem o contador');
 
-  // Janela: histórico com o padrão e a Nova vigência; o passado e o motivo são barrados na tela.
+  // A tela antiga saiu: nem o cartão em Cadastros Geral Colaboradores, nem a função que ele chamava.
+  await s.evaluate(() => menuBack(2, 'Cadastros Geral Colaboradores')());
+  await s.locator('#sector-content .section-card').first().waitFor();
+  ok((await s.locator('#sector-content .section-card', { hasText: 'Parâmetros do DP' }).count()) === 0, 'sem o cartão DES - Parâmetros do DP no menu');
+  ok(await s.evaluate(() => window.showParametrosDp === undefined && !document.getElementById('parametros-dp')), 'sem a tela antiga e sem showParametrosDp');
+
+  // Cada tela mostra só os seus grupos, com as linhas de cada um.
+  for (const t of TELAS) {
+    await s.evaluate((f) => window[f](), t.abrir);
+    const caixa = s.locator(t.view + ' .parametros-dp-caixa');
+    await caixa.locator('.compras-linha').first().waitFor();
+    const titulos = await caixa.locator('.parametros-dp-secao h3').allInnerTexts();
+    const esperados = Object.keys(t.grupos);
+    ok(titulos.length === esperados.length && esperados.every((g) => titulos.some((x) => x.startsWith(g))), `${t.nome}: só os grupos dela (${titulos.join(' · ')})`);
+    for (const [g, n] of Object.entries(t.grupos)) {
+      const linhas = await caixa.locator('.parametros-dp-secao', { hasText: g }).locator('.compras-linha').count();
+      ok(linhas === n, `${t.nome}: ${g} com ${n} linha(s) (${linhas})`);
+    }
+    ok((await caixa.locator('.parametro-dp-onde').count()) === esperados.length, `${t.nome}: cada grupo diz o que muda`);
+  }
+  ok((await s.locator('#uniform-types-view .compras-linha', { hasText: 'Validar com o contador' }).count()) === 2, 'os dois de uniforme pedem o contador');
+
+  // Janela, no Ponto: histórico com o padrão e a Nova vigência; o passado e o motivo são barrados na tela.
+  await s.evaluate(() => window.showPontoEletronico());
+  const ponto = s.locator('#ponto-eletronico .parametros-dp-caixa');
+  const tol = ponto.locator('.compras-linha[aria-label*="Tolerância por marcação"]');
+  await tol.waitFor();
+  ok(/5 min · padrão/.test(await tol.innerText()), 'valor de hoje com "padrão"');
+  await s.evaluate(() => { window.__avisos = []; window.addEventListener('cicluz-parametros-dp', (e) => window.__avisos.push(e.detail)); });
   await tol.click();
   const dlg = s.locator('dialog[open]');
   await dlg.getByText('Nova vigência').waitFor();
@@ -118,6 +137,8 @@ try {
   const post = pedidos.at(-1);
   ok(post?.metodo === 'POST' && post.corpo.chave === 'tolerancia_marcacao_min' && post.corpo.valor === 4 && post.corpo.vigenteDesde === '2027-01-01' && post.corpo.motivo === 'Acordo coletivo fictício', 'POST da nova vigência: ' + JSON.stringify(post?.corpo));
   ok(/muda para 4 min em 01\/01\/2027/.test(await tol.innerText()) && /Mudança agendada/.test(await tol.innerText()), 'linha mostra a mudança agendada');
+  const avisos = await s.evaluate(() => window.__avisos);
+  ok(avisos.length === 1 && avisos[0].chave === 'tolerancia_marcacao_min' && avisos[0].grupo === 'ponto', 'as telas são avisadas da mudança: ' + JSON.stringify(avisos));
 
   // Cancelar a mudança agendada, com confirmação.
   await tol.click();
@@ -130,11 +151,15 @@ try {
   ok(pedidos.at(-1)?.metodo === 'DELETE' && pedidos.at(-1).caminho.endsWith('/tolerancia_marcacao_min/2027-01-01'), 'DELETE do agendamento');
   ok(!/Mudança agendada/.test(await tol.innerText()), 'linha volta ao valor de hoje');
 
-  // Responsivo e tema escuro: sem rolagem para o lado, na lista e na janela.
-  for (const largura of [390, 768, 1024, 1440]) {
-    await s.setViewportSize({ width: largura, height: 900 });
-    const sobra = await s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    ok(sobra <= 0, `${largura}px sem rolagem para o lado (${sobra})`);
+  // Responsivo e tema escuro: sem rolagem para o lado, nas telas e na janela.
+  for (const t of [TELAS[0], TELAS[2]]) {
+    await s.evaluate((f) => window[f](), t.abrir);
+    await s.locator(t.view + ' .parametros-dp-caixa .compras-linha').first().waitFor();
+    for (const largura of [390, 768, 1024, 1440]) {
+      await s.setViewportSize({ width: largura, height: 900 });
+      const sobra = await s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      ok(sobra <= 0, `${t.nome} a ${largura}px sem rolagem para o lado (${sobra})`);
+    }
   }
   await s.setViewportSize({ width: 390, height: 900 });
   await s.evaluate(() => document.body.classList.add('dark-theme'));
@@ -146,20 +171,21 @@ try {
   await s.evaluate(() => document.body.classList.remove('dark-theme'));
   await s.setViewportSize({ width: 1024, height: 900 });
 
-  // Quem só consulta: a janela tem só o histórico e Fechar.
+  // Quem só consulta: a nota diz o que pedir e a janela tem só o histórico e Fechar.
   modo = 've';
-  await s.evaluate(() => window.showParametrosDp());
-  await tela.getByText(/Você só consulta/).waitFor();
-  await tol.click();
+  await s.evaluate(() => window.showUniformTypes());
+  const uni = s.locator('#uniform-types-view .parametros-dp-caixa');
+  await uni.getByText(/Você só consulta/).first().waitFor();
+  await uni.locator('.compras-linha').first().click();
   await dlg.getByText('Histórico').first().waitFor();
   ok((await dlg.getByText('Nova vigência').count()) === 0 && (await dlg.locator('.compras-dialog-acoes button[type=submit]', { hasText: 'Salvar' }).count()) === 0, 'quem só vê não tem Nova vigência nem Salvar');
   await dlg.locator('.compras-dialog-acoes button', { hasText: 'Fechar' }).click();
 
-  // Sem acesso: diz o que pedir.
+  // Sem acesso: o bloco some da tela (a tela continua para quem a usa por outra permissão).
   modo = 'sem-acesso';
-  await s.evaluate(() => window.showParametrosDp());
-  await tela.getByText('Peça a permissão "Ver colaboradores" ao administrador.', { exact: false }).waitFor();
-  ok(true, 'sem acesso diz o que pedir');
+  await s.evaluate(() => window.showUniformTypes());
+  await s.waitForFunction(() => { const c = document.querySelector('#uniform-types-view .parametros-dp-caixa'); return c && c.hidden && !c.children.length; });
+  ok(true, 'sem acesso o bloco fica escondido');
 
   await ctx.close();
   ok(erros.length === 0, 'sem erro de JavaScript' + (erros.length ? ': ' + erros.join(' | ') : ''));

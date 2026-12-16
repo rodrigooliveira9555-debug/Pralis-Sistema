@@ -14,7 +14,6 @@ const TELAS_DO_DP = [
   "cargos",
   "dissidio",
   "plano-cargos",
-  "parametros-dp",
   "area-setor",
   "ficha-cargos",
   "quadro-lotacao",

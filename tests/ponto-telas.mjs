@@ -249,7 +249,8 @@ try {
   ok((await s.locator('dialog[open]').count()) === 0, 'teclado: Esc fecha a janela sem gravar');
   ok((await tela.locator('table th[scope=rowgroup]').count()) > 0 && (await tela.locator('table th[scope=row]').count()) > 0, 'leitor de tela: a pessoa e as linhas (previsto, realizado, ajustado) são cabeçalhos da tabela');
 
-  // Estados: carregando, falha com "Tentar de novo", e vazio.
+  // Estados: carregando, falha com "Tentar de novo", e vazio. O bloco Parâmetros do fim da tela tem o próprio "Tentar de novo" (a API dos parâmetros não é fingida aqui): este é o do Ponto.
+  const tentarPonto = tela.locator('button:not(.parametros-dp-caixa *)', { hasText: 'Tentar de novo' });
   atraso = 600;
   await tela.getByRole('button', { name: 'Dia anterior' }).click();
   ok(await tela.getByText('Carregando…').isVisible(), 'estado carregando');
@@ -258,9 +259,9 @@ try {
   modo = 'falha';
   await tela.getByRole('button', { name: 'Dia anterior' }).click();
   await tela.getByText('O servidor não respondeu.').waitFor();
-  ok(await tela.getByRole('button', { name: 'Tentar de novo' }).isVisible(), 'estado de falha com "Tentar de novo"');
+  ok(await tentarPonto.isVisible(), 'estado de falha com "Tentar de novo"');
   modo = 'vazio';
-  await tela.getByRole('button', { name: 'Tentar de novo' }).click();
+  await tentarPonto.click();
   await tela.getByText('Nenhum colaborador ativo.').waitFor();
   ok(/Nenhuma batida neste dia/.test(await tela.innerText()), 'estado vazio: sem colaborador e sem batida');
   modo = 'edita';

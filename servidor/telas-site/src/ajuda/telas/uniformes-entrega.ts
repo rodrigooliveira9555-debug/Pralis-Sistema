@@ -26,5 +26,5 @@ export const AJUDA: AjudaDaTela = {
     "Peça EPI sem CA, com o CA vencido ou vencendo mostra um aviso na entrega e na venda, mas o lançamento não é bloqueado.",
     "Aparecem para escolha os colaboradores ativos, os inativos e os candidatos em período de teste.",
   ],
-  ligadas: ["tipos-uniforme", "uniformes-estoque", "parametros-dp", "admissao", "demissao"],
+  ligadas: ["tipos-uniforme", "uniformes-estoque", "admissao", "demissao"],
 };
