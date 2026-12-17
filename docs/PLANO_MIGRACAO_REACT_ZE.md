@@ -173,6 +173,12 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
     - A entrada do estoque de horário abastecido também vai do servidor. Sem migration.
     - **Saíram:** o Abastecimento do `telas-mapa.js` e, do `servico.js`, abastecer, conferir na loja, fechar e a entrada do estoque de
       horário. O Mapa de Produção (com a baixa dos ingredientes da ordem pronta) e o Relatório continuam no site antigo.
+- **Entrega 10, MER - Produção (relatório) (P-97, entrega 7 da demanda da Ficha; 17/12/2026; sem migration):**
+  - Tela `/novo/relatorio-producao` com quatro vistas: por produto (o de antes), por dia, por profissional e as estimativas das ordens abertas.
+  - Regras: `servidor/shared/src/producao/relatorio-producao.ts`; servidor: `GET /api/producao/relatorio`. O custo é a conta da Ficha
+    Técnica na quantidade de cada ordem (`calculadoraDeCustos`, a mesma preparação das contas da ficha).
+  - O Mapa de Produção (site antigo) grava quem fez cada etapa: a conta logada, com a troca no alto do Mapa (P-97, pergunta 9, Zé).
+  - **Saiu:** `dist/producao/telas-relatorios.js`. Na Produção, só o Mapa continua no site antigo (entrega 9 do plano).
 - **Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.
 
 ## Riscos conhecidos
