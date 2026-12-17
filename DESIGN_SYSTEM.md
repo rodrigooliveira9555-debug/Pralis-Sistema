@@ -69,9 +69,10 @@ nas três larguras e nos dois temas os números abaixo se repetem, só a largura
   **60**; ícone quadrado **36** (desenho 18) e o nome a **12** dele; a setinha na ponta direita. **Todo submenu** do menu
   principal (Criar / Lançar, Relatórios, Cadastros Geral…, Estoque, Pastas Documentos, API, Configurações, Desenvolvimento) usa este desenho.
 - **Menu principal em quadros (Rodrigo, 17/12/2026):** cada seção (GESTÃO, AGENDA, CONFIGURAÇÕES, DESENVOLVIMENTO DO SISTEMA) é um
-  quadro de canto **26** com o nome à esquerda e a palavra **Expandir / Recolher** + seta à direita; dentro, a **6** do fio, cada item é um
-  **bloco** independente de canto **20** (como os cartões PF/PJ), o escolhido com o fio na cor da origem. O item aberto mostra o submenu
-  como **quadro do formulário** (canto 14, faixa de **4** na cor da origem, linhas de **52** com ícone 18 e nome a 12, fio entre as linhas
+  quadro de canto **26** com o nome à esquerda e a palavra de ação + seta à direita, em **ciclo**: fechado **Expandir** (mostra os
+  itens) → **Expandir tudo** (abre os submenus) → **Recolher** (fecha tudo e volta ao começo); a seta só aponta para cima no Recolher; dentro, a **6** do fio, cada item é um
+  **bloco** independente de canto **19** (concêntrico: 26 − 7; ícone quadrado **36**, como no resto do menu), o escolhido com o fio na cor da origem. O item aberto mostra o submenu
+  como **quadro do formulário** (canto 12 = 19 − 7, faixa de **4** na cor da origem, linhas de **52** com ícone 18 e nome a 12, fio entre as linhas
   começando no nome). Primeiro quadro a **12** da linha colorida, **12** entre quadros e **12** das laterais.
 - **Rodapé do menu em vidro (Rodrigo, 17/12/2026):** os botões que ficavam no alto descem para uma **barra de vidro** flutuante (o mesmo
   vidro da barra das telas: película, desfoque 34, canto 30, altura 60) a **12** das laterais e do fundo; botões redondos de **32** com fio
