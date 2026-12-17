@@ -39,6 +39,12 @@ const contar = async (perfil: PerfilSessao) => {
 };
 
 /** Data e hora da loja agora (America/Sao_Paulo), em "AAAA-MM-DD" e "HH:MM". */
+/**
+ * A data prevista da ocorrência (AAAA-MM-DD). A cópia do documento antigo pode trazer a hora junto ("2026-12-16T18:00"): sem cortar, o
+ * servidor não reconhece a data como já pedida e gera o pedido de novo.
+ */
+const dataPrevista = (previsto: string) => previsto.slice(0, 10);
+
 export function agoraDaLoja(instante = new Date()): { data: string; hora: string } {
   const p = Object.fromEntries(
     new Intl.DateTimeFormat("en-CA", { timeZone: FUSO_NEGOCIO, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
@@ -65,7 +71,7 @@ export async function obterAgendas(perfil: PerfilSessao, instante = new Date()):
     agendas: agendas
       .filter((a) => a.status === "ativa")
       .map((a) => {
-        const feitas = new Set(ocorrencias.filter((o) => o.agendaId === a.id).map((o) => o.previsto));
+        const feitas = new Set(ocorrencias.filter((o) => o.agendaId === a.id).map((o) => dataPrevista(o.previsto)));
         const proximas = A.ocorrencias(a, { limite: 6 + feitas.size + 2, desde: a.inicio > agora.data ? a.inicio : agora.data })
           .filter((o) => !feitas.has(o.previsto) && o.data + o.hora > agora.data + agora.hora)
           .slice(0, 6);
@@ -163,7 +169,7 @@ export async function cancelarData(perfil: PerfilSessao, id: string, previsto: s
   const { agendas, ocorrencias } = await lerAgendas(empresaId);
   const atual = agendas.find((x) => x.id === id);
   if (!atual) throw naoEncontrada();
-  if (ocorrencias.some((o) => o.agendaId === id && o.previsto === previsto)) throw conflito("Esta data já virou pedido.", "DATA_JA_PEDIDA");
+  if (ocorrencias.some((o) => o.agendaId === id && dataPrevista(o.previsto) === previsto)) throw conflito("Esta data já virou pedido.", "DATA_JA_PEDIDA");
   await banco.transaction(async (tx) => {
     await travarEmpresa(tx, empresaId);
     const excecoes = { ...(atual.excecoes ?? {}), [previsto]: { cancelada: true } };
@@ -187,7 +193,7 @@ export async function gerarPedidosAgendados(perfil: PerfilSessao, instante = new
   const temAlgo = (dados: typeof antes) =>
     dados.agendas.some((a) => {
       if (a.status !== "ativa") return false;
-      const feitas = new Set(dados.ocorrencias.filter((o) => o.agendaId === a.id).map((o) => o.previsto));
+      const feitas = new Set(dados.ocorrencias.filter((o) => o.agendaId === a.id).map((o) => dataPrevista(o.previsto)));
       return Boolean(forcar && forcar.agendaId === a.id) || A.datasVencidas(a, feitas, agora).length > 0;
     });
   if (!temAlgo(antes)) return 0;
@@ -196,7 +202,7 @@ export async function gerarPedidosAgendados(perfil: PerfilSessao, instante = new
     await travarEmpresa(tx, empresaId);
     const { agendas, ocorrencias } = await lerAgendas(empresaId, tx);
     for (const a of agendas.filter((x) => x.status === "ativa")) {
-      const feitas = new Set(ocorrencias.filter((o) => o.agendaId === a.id).map((o) => o.previsto));
+      const feitas = new Set(ocorrencias.filter((o) => o.agendaId === a.id).map((o) => dataPrevista(o.previsto)));
       const datas = A.datasVencidas(a, feitas, agora);
       if (forcar && forcar.agendaId === a.id && !feitas.has(forcar.previsto) && !datas.some((o) => o.previsto === forcar.previsto)) {
         const o = A.ocorrencias(a, { limite: 400 }).find((x) => x.previsto === forcar.previsto);

@@ -94,7 +94,8 @@ describe("pedidos de produção: a cópia única do documento antigo", () => {
 describe("pedidos de produção: o lote", () => {
   it("grava agenda, pedido e ordem; a versão sobe; versão velha recusa o lote inteiro (nada grava)", async () => {
     const { cookie } = await empresa();
-    const r1 = await lote(cookie, { agendas: [{ registro: agenda(), versao: null }], pedidos: [{ registro: pedido(), versao: null }] });
+    // A agenda começa num futuro distante: ler os pedidos não gera sozinho o pedido agendado (o teste fica igual em qualquer dia).
+    const r1 = await lote(cookie, { agendas: [{ registro: agenda({ inicio: "2099-01-05" }), versao: null }], pedidos: [{ registro: pedido(), versao: null }] });
     expect(r1.statusCode).toBe(200);
     expect(r1.json().data).toEqual({ agendas: [{ id: "agp-1", versao: 1 }], pedidos: [{ id: "pp-1", versao: 1, numero: 1 }], ordens: [] });
     // Enviar: o pedido muda e a ordem nasce no mesmo lote.
