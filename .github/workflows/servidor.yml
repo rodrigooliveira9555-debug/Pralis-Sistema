@@ -55,4 +55,8 @@ jobs:
           npm run formato
           npm run test:telas
       - name: Testes (unitários e integração com Postgres)
+        # O Docker Hub passou a recusar o pull no runner (401, 16/12/2026): o Postgres vem do espelho da AWS
+        # (public.ecr.aws/docker/library) e o ryuk, que também viria do Docker Hub, fica desligado (o runner é descartado no fim).
+        env:
+          TESTCONTAINERS_RYUK_DISABLED: "true"
         run: npm run test --workspace @cicluz/tests

@@ -31,7 +31,7 @@ async function sql(texto: string, valores: unknown[] = []) {
 }
 
 beforeAll(async () => {
-  container = await new PostgreSqlContainer("postgres:17-alpine").start();
+  container = await new PostgreSqlContainer("public.ecr.aws/docker/library/postgres:17-alpine").start();
   pool = new pg.Pool({ connectionString: container.getConnectionUri() });
   pasta77 = mkdtempSync(join(tmpdir(), "migr77-"));
   cpSync(pastaMigrations, pasta77, { recursive: true });

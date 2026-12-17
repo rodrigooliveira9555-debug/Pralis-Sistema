@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { PostgreSqlContainer } from "@testcontainers/postgresql";
 import { aplicarMigrations } from "@cicluz/db/migrar";
 
-const container = await new PostgreSqlContainer("postgres:17-alpine").start();
+const container = await new PostgreSqlContainer("public.ecr.aws/docker/library/postgres:17-alpine").start();
 await aplicarMigrations(container.getConnectionUri());
 
 const porta = 4300 + Math.floor(Math.random() * 500);
