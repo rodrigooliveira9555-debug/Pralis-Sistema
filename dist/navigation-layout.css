@@ -40,7 +40,6 @@ body .view.show>.panel{height:100%;max-height:100%!important;min-height:0}
 body .side .sidebar-footer>.side-controls{flex:none;position:relative;display:flex;align-items:center;justify-content:flex-start;gap:6px;isolation:isolate;box-sizing:border-box;width:100%;min-height:60px;padding:0 11px;margin:0;border:1px solid var(--layout-line,#dedee3);border-radius:30px;background:var(--vidro-fundo,rgba(255,255,255,.5));box-shadow:var(--vidro-sombra,0 10px 28px rgba(0,0,0,.1));color:var(--navigation-ink)}
 body .side .side-controls .tree-control,body .side .side-controls .theme-switch,body .side .side-controls .theme-icon{color:inherit;border-color:currentColor}
 body.dark-theme .side .side-controls{color:var(--navigation-ink)}
-body .side .side-controls button:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
 body .side>.nav{width:calc(100% + 12px);min-height:0;margin:0 -6px} /* quadros a 12 das laterais, alinhados com a barra de vidro */
 body .side>.brand{padding:0 10px!important;margin:0!important;min-height:0;align-items:flex-start}
 
@@ -64,7 +63,7 @@ body.dark-theme .side .sidebar-section-toggle{color:var(--navigation-ink)!import
 
 /* Three shared circular controls, fixed above the scrollable menu. */
 body .side .side-controls,body.dark-theme .side .side-controls{color:var(--navigation-ink);align-items:center}
-body .side .side-controls>.menu-layout-toggle,body .side .side-controls>.tree-control,body .side .side-controls>.theme-switch,body .side .side-controls>.sidebar-user-sair,body .side .side-controls>.menu-vidro-atalho{position:static!important;display:grid;place-items:center;flex:0 0 32px;width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;padding:0!important;margin:0!important;border:1px solid var(--vidro-borda-botao,rgba(110,110,125,.35))!important;border-radius:50%!important;color:inherit!important;background:transparent!important;color:var(--navigation-ink)!important;opacity:1!important}
+body .side .side-controls>.menu-layout-toggle,body .side .side-controls>.tree-control,body .side .side-controls>.theme-switch,body .side .side-controls>.sidebar-user-sair,body .side .side-controls>.menu-vidro-atalho{position:static!important;display:grid;place-items:center;flex:0 0 32px;width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;padding:0!important;margin:0!important;border:1px solid var(--vidro-botao-borda,var(--vidro-borda-botao,rgba(110,110,125,.35)))!important;border-radius:50%!important;color:inherit!important;background:var(--vidro-botao-fundo,transparent)!important;color:var(--vidro-botao-cor,var(--navigation-ink))!important;opacity:1!important}
 body .side .side-controls svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 body .side .side-controls .theme-icon{display:grid;place-items:center;color:inherit!important}
 body .side.collapsed>.side-controls>.menu-layout-toggle{margin:0!important}
@@ -233,27 +232,29 @@ body .side .nav-tree>.menu-quadro>details>.children>button+button::before{conten
 body .side .nav-tree>.menu-quadro>details>.children .icone-sub{width:18px;height:18px;margin-right:12px}
 body .side.collapsed .nav-tree>.menu-quadro{padding:0;border:0;background:transparent}
 body .side.collapsed .nav-tree>.menu-quadro>:is(details,.overview-item){border:0;box-shadow:none}
-/* Ordem na barra de vidro (Rodrigo, 17/12/2026): à esquerda só usuário e sair; logomarca; à direita expandir tudo, agenda, conversas e
-   buscar. Tema e recolher ficam no fim só onde cabem (a partir de 380), como o Rodrigo decidiu. */
+/* Ordem na barra de vidro (Rodrigo, 17/12/2026): à esquerda usuário, dia/noite, buscar e sair; Lançar no meio; à direita expandir tudo,
+   agenda, conversas e recolher. Abaixo de 380 o dia/noite e o recolher saem (nove botões de 32 não cabem a 320). */
 body .side .side-controls>.sidebar-user{order:1}
-body .side .side-controls>.sidebar-user-sair{order:2}
-body .side .side-controls>.unified-expand-toggle{order:4}
-body .side .side-controls>.menu-vidro-agenda{order:5}
-body .side .side-controls>.menu-vidro-conversas{order:6}
-body .side .side-controls>.menu-search-toggle{order:7}
-body .side .side-controls>.theme-switch{order:8}
+body .side .side-controls>.theme-switch{order:2}
+body .side .side-controls>.menu-search-toggle{order:3}
+body .side .side-controls>.sidebar-user-sair{order:4}
+body .side .side-controls>.unified-expand-toggle{order:6}
+body .side .side-controls>.menu-vidro-agenda{order:7}
+body .side .side-controls>.menu-vidro-conversas{order:8}
 body .side .side-controls>.menu-layout-toggle{order:9}
 @media (max-width:379px){body .side .sidebar-footer>.side-controls>:is(.theme-switch,.menu-layout-toggle){display:none}}
-body .side .side-controls>.menu-vidro-marca{order:3;flex:0 0 32px;width:32px;height:32px;margin:0 auto;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer}
-/* Painel Lançar: o mesmo vidro da barra, 12 acima dela; quadradinhos de canto 18 (30 do painel - 12 de espaço), ícone da origem e o nome. */
-body .side .sidebar-footer>.menu-vidro-lancar{position:absolute;left:0;right:0;bottom:calc(100% + 12px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:12px 11px;isolation:isolate;border:1px solid var(--layout-line,#dedee3);border-radius:30px;background:var(--vidro-fundo,rgba(255,255,255,.5));box-shadow:var(--vidro-sombra,0 10px 28px rgba(0,0,0,.1))}
+body .side .side-controls>.menu-vidro-marca{order:5;flex:0 0 32px;width:32px;height:32px;margin:0 auto;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer}
+/* Passar o mouse (ou focar): o botão redondo enche de roxo, a cor do menu, como os da barra das telas. */
+body .side .side-controls>:is(.sidebar-user-sair,.tree-control,.theme-switch,.menu-layout-toggle,.menu-vidro-atalho):is(:hover,:focus-visible){--vidro-botao-fundo:#7c3aed;--vidro-botao-borda:#7c3aed;--vidro-botao-cor:#fff}
+/* Painel Lançar: sobe 12 acima da barra, no mesmo vidro e formato (altura 60, canto 30); só os ícones das origens, 36 x 36, como no menu.
+   Ao passar o mouse o ícone ganha o anel roxo. */
+body .side .sidebar-footer>.menu-vidro-lancar{position:absolute;left:0;right:0;bottom:calc(100% + 12px);display:flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;min-height:60px;padding:0 11px;isolation:isolate;border:1px solid var(--layout-line,#dedee3);border-radius:30px;background:var(--vidro-fundo,rgba(255,255,255,.5));box-shadow:var(--vidro-sombra,0 10px 28px rgba(0,0,0,.1))}
 body .side .sidebar-footer>.menu-vidro-lancar::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;-webkit-backdrop-filter:blur(34px) saturate(1.8) brightness(1.04);backdrop-filter:blur(34px) saturate(1.8) brightness(1.04)}
 body .side .sidebar-footer>.menu-vidro-lancar[hidden]{display:none}
-body .side .menu-vidro-lancar>.menu-vidro-lancar-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:84px;margin:0;padding:10px 2px;border:1px solid var(--vidro-borda-botao,rgba(110,110,125,.35));border-radius:18px;background:transparent;color:var(--navigation-ink);font:500 11px/16px var(--ui-font);cursor:pointer}
-body .side .menu-vidro-lancar>.menu-vidro-lancar-item>:first-child{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:26%;background:var(--item-color,#7c3aed);color:#fff}
-body .side .menu-vidro-lancar>.menu-vidro-lancar-item>:first-child svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-body .side .menu-vidro-lancar>.menu-vidro-lancar-item:is(:hover,:focus-visible){background:color-mix(in srgb,var(--item-color,#7c3aed) 12%,transparent);border-color:var(--item-color,#7c3aed);color:var(--item-color,#7c3aed)}
-body .side .menu-vidro-lancar>.menu-vidro-lancar-item>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body .side .menu-vidro-lancar>.menu-vidro-lancar-item{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;margin:0;padding:0;border:0;border-radius:26%;background:var(--item-color,#7c3aed);color:#fff;cursor:pointer;transition:box-shadow .15s}
+body .side .menu-vidro-lancar>.menu-vidro-lancar-item>:first-child{display:grid;place-items:center;width:100%;height:100%}
+body .side .menu-vidro-lancar>.menu-vidro-lancar-item svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+body .side .menu-vidro-lancar>.menu-vidro-lancar-item:is(:hover,:focus-visible){outline:0;box-shadow:0 0 0 2px var(--theme-card,#fff),0 0 0 4px #7c3aed}
 body .side .sidebar-footer>.side-controls::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;-webkit-backdrop-filter:blur(34px) saturate(1.8) brightness(1.04);backdrop-filter:blur(34px) saturate(1.8) brightness(1.04)} /* o desfoque fica no ::before, como na barra das telas */
 body .side .side-controls>.menu-vidro-marca .people-footer-symbol{display:block;width:100%;height:100%;stroke:none;overflow:hidden}
 /* O usuário é o primeiro botão da barra: só a bolinha com as iniciais; o nome fica para o leitor de tela e na dica. */

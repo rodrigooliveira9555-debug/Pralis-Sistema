@@ -75,12 +75,15 @@ nas três larguras e nos dois temas os números abaixo se repetem, só a largura
   começando no nome). Primeiro quadro a **12** da linha colorida, **12** entre quadros e **12** das laterais.
 - **Rodapé do menu em vidro (Rodrigo, 17/12/2026):** os botões que ficavam no alto descem para uma **barra de vidro** flutuante (o mesmo
   vidro da barra das telas: película, desfoque 34, canto 30, altura 60) a **12** das laterais e do fundo; botões redondos de **32** com fio
-  cinza, **6 entre eles e 12 das bordas**; ordem: **usuário** (bolinha com as iniciais; toque abre Minha senha), **sair** ·
-  **logomarca no meio = botão Lançar** · **expandir tudo, agenda, conversas, buscar** (tema e recolher só a partir de 380 — decidido pelo Rodrigo em 17/12/2026).
-  O **Lançar** sobe um painel do mesmo vidro, 12 acima da barra, com quadradinhos (canto 18) de Venda, Transferência, Despesa,
-  Mercadoria e Retirada, cada um com o ícone da origem; o toque aciona o mesmo "Criar / Lançar" do menu. **Conversas** abre a Agenda
-  (os chats moram nos compromissos e grupos) até existir a tela própria. A **busca** abre dentro da barra, em cima dos botões, como a
+  cinza, **6 entre eles e 12 das bordas**; ordem: **usuário** (bolinha com as iniciais; toque abre Minha senha), **dia/noite, buscar, sair** ·
+  **logomarca no meio = botão Lançar** · **expandir tudo, agenda, conversas, recolher** (dia/noite e recolher só a partir de 380).
+  Ao passar o mouse, o botão redondo **enche de roxo** (a cor do menu) com o ícone branco, como a barra das telas.
+  O **Lançar** sobe um painel do mesmo vidro e formato (altura 60, canto 30), 12 acima da barra, só com os **ícones das origens de
+  36 × 36** (Venda, Transferência, Despesa, Mercadoria, Retirada; nome na dica); ao passar o mouse, anel roxo; o toque aciona o mesmo
+  "Criar / Lançar" do menu. **Conversas** abre a aba
+  **Mensagens** da Agenda (grupos e chats dos compromissos). A **busca** abre dentro da barra, em cima dos botões, como a
   das telas: campo de 48, canto 24, brilho da CICLUZ no contorno, 12 das bordas. O usuário não tem mais faixa própria.
+  A barra de baixo das **telas** usa o mesmo vidro em todas (altura 60, canto 30, 12 por dentro); antes só as telas piloto.
 - **Forma do ícone tem significado (Rodrigo, 17/12/2026):** **quadrado** (canto 26 %) é **origem** de dinheiro ou cadastro (menu, painel
   Lançar, cadastros); **redondo** é **botão de ação** (barra de vidro, botões de 32). Não trocar um pelo outro.
 - **Lista (VND - Clientes):**

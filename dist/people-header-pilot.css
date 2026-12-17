@@ -33,7 +33,6 @@ body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view,dialog,.dialog).ap
  body :is(#sector-view,.view,dialog,.dialog).app-screen-shell:is(.show,[open]){width:100%!important;height:100%!important;margin:0!important}
  body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view,dialog,.dialog).app-screen-shell:is(.show,[open])>.panel{height:100%!important;border:0!important;border-radius:0!important}
  body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view,dialog,.dialog).app-screen-shell>.panel>.head[data-header-standard]{border-radius:var(--shell-head-top,0) var(--shell-head-top,0) var(--shell-radius,12px) var(--shell-radius,12px)!important;padding-top:max(var(--shell-head-pad-top,8px),env(safe-area-inset-top))!important;flex-basis:auto!important;height:auto!important}
- body :is(#sector-view,.view,dialog,.dialog).app-screen-shell .people-bottom-header{border-radius:var(--shell-radius,12px)}
  body :is(#sector-view,.view,dialog,.dialog).app-screen-shell .people-bottom-search input{font-size:16px}
 }
 
