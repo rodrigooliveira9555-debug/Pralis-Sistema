@@ -127,43 +127,45 @@ export function RelatorioProducao() {
 
   return (
     <Tela origem="mercadorias" titulo="MER - Produção" subtitulo="Relatórios da produção">
-      {periodo ? (
-        <>
-          <Campo rotulo="De">
-            {(a) => (
-              <input
-                {...a}
-                type="date"
-                value={periodo.de}
-                max={periodo.ate}
-                onChange={(e) => mudarPeriodo({ ...periodo, de: e.target.value })}
-              />
-            )}
-          </Campo>
-          <Campo rotulo="Até">
-            {(a) => (
-              <input
-                {...a}
-                type="date"
-                value={periodo.ate}
-                min={periodo.de}
-                onChange={(e) => mudarPeriodo({ ...periodo, ate: e.target.value })}
-              />
-            )}
-          </Campo>
-        </>
-      ) : null}
-      <EscolhaUnica
-        rotulo="Ver"
-        opcoes={[
-          { valor: "produto", titulo: "Por produto", detalhe: "Pedido, produzido, abastecido, sobra e descarte" },
-          { valor: "dia", titulo: "Por dia", detalhe: "O que ficou pronto, o tempo gasto e o custo" },
-          { valor: "profissional", titulo: "Por profissional", detalhe: "As etapas que cada pessoa fez no Mapa" },
-          { valor: "estimativas", titulo: "Estimativas", detalhe: "O que as ordens abertas vão pedir" },
-        ]}
-        valor={vista}
-        aoEscolher={setVista}
-      />
+      <div className="bloco">
+        {periodo ? (
+          <>
+            <Campo rotulo="De">
+              {(a) => (
+                <input
+                  {...a}
+                  type="date"
+                  value={periodo.de}
+                  max={periodo.ate}
+                  onChange={(e) => mudarPeriodo({ ...periodo, de: e.target.value })}
+                />
+              )}
+            </Campo>
+            <Campo rotulo="Até">
+              {(a) => (
+                <input
+                  {...a}
+                  type="date"
+                  value={periodo.ate}
+                  min={periodo.de}
+                  onChange={(e) => mudarPeriodo({ ...periodo, ate: e.target.value })}
+                />
+              )}
+            </Campo>
+          </>
+        ) : null}
+        <EscolhaUnica
+          rotulo="Ver"
+          opcoes={[
+            { valor: "produto", titulo: "Por produto", detalhe: "Pedido, produzido, abastecido, sobra e descarte" },
+            { valor: "dia", titulo: "Por dia", detalhe: "O que ficou pronto, o tempo gasto e o custo" },
+            { valor: "profissional", titulo: "Por profissional", detalhe: "As etapas que cada pessoa fez no Mapa" },
+            { valor: "estimativas", titulo: "Estimativas", detalhe: "O que as ordens abertas vão pedir" },
+          ]}
+          valor={vista}
+          aoEscolher={setVista}
+        />
+      </div>
       {erro ? (
         <p className="aviso aviso-erro" role="alert">
           {erro}
