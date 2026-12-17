@@ -211,6 +211,13 @@
     - o mesmo pedido, produto e tipo não movimenta duas vezes; a entrada do estoque de horário abastecido vai do servidor
       (`entradaHorarioEm` no item);
     - o site antigo só grava pelo lote o que o Mapa muda (etapas e a baixa dos ingredientes da ordem pronta, ainda pelo aparelho).
+  - **Entrega 7 (17/12/2026, sem migração):** o Mapa grava em `producao_ordem_etapas.responsavel_id` quem fez a etapa (a conta logada ou a
+    pessoa escolhida no alto do Mapa; P-97, pergunta 9); desfazer a etapa limpa o responsável. Os relatórios (`/novo/relatorio-producao`,
+    `GET /api/producao/relatorio`) leem início, fim e responsável das etapas; o custo vem da conta da Ficha Técnica na quantidade da ordem.
+  - **Entrega 8 (17/12/2026, sem migração):** a etapa é marcada no servidor (`POST /api/producao/ordens/:id/etapas/:numero`); a ordem que
+    fica pronta grava no documento `cicluz-compras-v1` os movimentos `consumo_producao` e `entrada_producao` (com `ordemProducaoId`; a mesma
+    ordem não lança duas vezes) na mesma transação da ordem e do pedido. O Mapa (React) também lança a ordem pronta que ficou sem baixa.
+    O site antigo não grava mais pedidos nem ordens (só lê pela porta).
 - **Pedido entre unidades, motor e cronograma (P-71 F4–F6, 01/12/2026, sem migração):** em `cicluz-producao-v1`: `agendas[].unidadeId`;
   `pedidos[]` ganham `unidadeId`, `motor: [{ nome, massaBaseId, kg, batidas, abaixoDoMinimo }]` e, se liberado abaixo do mínimo,
   `ciente: { usuarioId, nome, motivo, em, bloqueios }`; cada item do pedido guarda `comEstoque`, `conferencia`, `localProducaoId` e

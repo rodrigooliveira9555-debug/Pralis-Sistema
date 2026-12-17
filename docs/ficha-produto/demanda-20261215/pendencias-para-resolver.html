@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Ficha de Produção: o que falta resolver</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #1d1d1f; font-size: 10.5pt; line-height: 1.45; margin: 0; }
+  h1 { font-size: 18pt; margin: 0 0 2px; color: #4c1d95; }
+  .sub { color: #6e6e73; margin: 0 0 14px; }
+  h2 { font-size: 13pt; margin: 18px 0 6px; color: #4c1d95; border-bottom: 1px solid #e4e4e7; padding-bottom: 3px; page-break-after: avoid; }
+  h3 { font-size: 11pt; margin: 10px 0 4px; page-break-after: avoid; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-size: 9.5pt; }
+  th, td { border: 1px solid #d4d4d8; padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { background: #f5f3ff; }
+  td.marca { width: 34px; text-align: center; }
+  .email { background: #f8f8fa; border-left: 3px solid #7c3aed; padding: 8px 12px; margin: 6px 0; white-space: pre-line; }
+  .quem { background: #fef3c7; color: #92400e; font-weight: 700; padding: 1px 8px; border-radius: 999px; font-size: 9pt; }
+  ul, ol { margin: 4px 0 8px 18px; padding: 0; }
+  li { margin: 2px 0; }
+  .nota { color: #6e6e73; font-size: 9.5pt; }
+  .secao { page-break-inside: avoid; }
+</style>
+</head>
+<body>
+<h1>Ficha de Produção: o que falta resolver</h1>
+<p class="sub">17/12/2026 · As 8 entregas estão no ar. Estes 4 pontos dependem de pessoas, não de código. Os números foram lidos do sistema em produção hoje, só olhando.</p>
+
+<table>
+  <tr><th>#</th><th>O que falta</th><th>Quem</th><th>O que acontece enquanto não resolver</th></tr>
+  <tr><td>1</td><td>Pedir a autorização da TBCA</td><td>Zé ou Rodrigo</td><td>A nutrição e o nome comum seguem pela TACO.</td></tr>
+  <tr><td>2</td><td>Lançar no Compras as compras recebidas</td><td>Quem recebe mercadoria</td><td>Os 17 ingredientes das fichas usam o preço do cadastro.</td></tr>
+  <tr><td>3</td><td>Lançar os salários no DP</td><td>DP (Rodrigo ou Marco)</td><td>A mão de obra aparece R$ 0,00 em todas as fichas e relatórios.</td></tr>
+  <tr><td>4</td><td>Confirmar as regras decididas pela recomendação</td><td>Rodrigo</td><td>Valem as recomendações; todas podem voltar atrás sem perder dado.</td></tr>
+</table>
+
+<div class="secao">
+<h2>1. Autorização da TBCA <span class="quem">Zé ou Rodrigo</span></h2>
+<p>A TBCA (tabela da USP) não deixa copiar os dados sem autorização, por isso o sistema foi preparado sem nenhum dado dela. Basta enviar o
+e-mail abaixo do e-mail da empresa. Quando chegar o arquivo, ele é importado em <i>MER - Ingredientes › Tabela TBCA</i>.</p>
+<div class="email"><b>Para:</b> tbca.contato@usp.br
+<b>Assunto:</b> Pedido de autorização de uso da TBCA em sistema interno de padaria
+
+Prezados coordenadores da TBCA,
+
+Somos a Pralis, uma padaria, e temos um sistema próprio de fichas técnicas de produção. Gostaríamos de usar a composição nutricional da TBCA para calcular a informação nutricional dos nossos produtos, somente no nosso sistema interno, citando a TBCA como fonte.
+
+Pedimos, por favor:
+1. a autorização para esse uso;
+2. se possível, o arquivo da tabela (planilha ou CSV), com os códigos dos alimentos (por exemplo, BRC0001C) e os nutrientes por 100 g;
+3. as condições de uso que devemos seguir, como a forma de citar a fonte.
+
+Não vamos publicar nem repassar a tabela a terceiros.
+
+Ficamos à disposição para qualquer informação.
+
+Atenciosamente,
+[nome] · Pralis</div>
+</div>
+
+<div class="secao">
+<h2>2. Compras recebidas no Compras <span class="quem">quem recebe mercadoria</span></h2>
+<p>O custo da ficha usa a <b>compra recebida mais barata dos últimos 90 dias</b>. Hoje nenhum ingrediente das fichas tem compra recebida
+lançada, então os 17 usam o preço do cadastro. Para mudar, basta lançar no Compras o recebimento das notas (quantidade e valor) dos
+produtos abaixo. O custo das fichas muda sozinho.</p>
+<table>
+  <tr><th>Produto no cadastro</th><th>Usado na ficha de</th><th>Preço que a ficha usa hoje</th></tr>
+  <tr><td>FARINHA DE TRIGO PÃO DE SAL KG</td><td>Pão de sal</td><td>—</td></tr>
+  <tr><td>FARINHA DE TRIGO PIZZA 5KG</td><td>Massa de pizza</td><td>R$ 4,54/kg</td></tr>
+  <tr><td>FARINHA DE TRIGO ROSA BRANCA 5KG</td><td>Bolo de cenoura</td><td>—</td></tr>
+  <tr><td>FERMENTO BIOLOGICO INSTANTANEO SECO MAURI</td><td>Pizza, Pão de sal</td><td>R$ 73,82/kg</td></tr>
+  <tr><td>FERMENTO QUIMICO MAURI 2KG</td><td>Bolo de cenoura</td><td>R$ 14,86/kg</td></tr>
+  <tr><td>SAL REFINADO ALMIRANTE 1KG</td><td>Pizza, Pão de sal</td><td>R$ 2,69/kg</td></tr>
+  <tr><td>AÇUCAR REFINADO REI FINO 1KG</td><td>Bolo de cenoura, Pão de sal</td><td>R$ 3,13/kg</td></tr>
+  <tr><td>ACUCAR EXTRA FINO REIFINO 1KG (fardo)</td><td>Massa de pizza</td><td>—</td></tr>
+  <tr><td>OLEO DE SOJA ABC 900ML</td><td>Pizza, Bolo de cenoura</td><td>R$ 19,06/L</td></tr>
+  <tr><td>MARGARINA 75 KG</td><td>Pão de sal</td><td>R$ 8,99/kg</td></tr>
+  <tr><td>MELHORADOR FARINHA GRADINA 4KG</td><td>Pão de sal</td><td>R$ 10,00/kg</td></tr>
+  <tr><td>CENOURA KG</td><td>Bolo de cenoura</td><td>R$ 4,32/kg</td></tr>
+  <tr><td>OVOS UND</td><td>Bolo de cenoura</td><td>R$ 0,45/un</td></tr>
+  <tr><td>LEITE CONDENSADO ITAMBE 5KG</td><td>Bolo de cenoura</td><td>R$ 17,80/kg</td></tr>
+  <tr><td>CHOCOLATE EM PO 50 DU PORTO 1KG</td><td>Bolo de cenoura</td><td>R$ 23,99/kg</td></tr>
+  <tr><td>CREME DE LEITE 15% ITALAC 1,03 KG</td><td>Bolo de cenoura</td><td>R$ 11,66/kg</td></tr>
+  <tr><td>AGUA FILTRADA DA REDE</td><td>Pão de sal</td><td>R$ 0,02/kg (não se compra)</td></tr>
+</table>
+<p class="nota">"—" = o sistema não mostra o preço por quilo dessa linha (a ficha usa o custo do cadastro). Ao lançar a compra, o preço dela passa a contar.</p>
+</div>
+
+<div class="secao">
+<h2>3. Salários no DP <span class="quem">DP</span></h2>
+<p>A mão de obra de cada etapa usa <b>o maior salário vigente entre os cargos do nível da etapa</b>. As 3 fichas pedem os níveis
+<b>ajudante, iniciante e intermediário</b>, e nenhum cargo desses níveis tem salário lançado. Basta lançar em <i>DP › Atualização
+Salários</i> (com a data de início) <b>pelo menos um salário em cada nível</b>:</p>
+<table>
+  <tr><th>Nível</th><th>Cargos com esse nível</th><th>As fichas usam?</th></tr>
+  <tr><td>Ajudante</td><td>Ajudante</td><td>Sim</td></tr>
+  <tr><td>Iniciante</td><td>Operador de Alimentos e Máq., Masseiro</td><td>Sim</td></tr>
+  <tr><td>Intermediário</td><td>Padeiro, Confeiteiro, Salgadeiro, Cozinheiro, Forneiro</td><td>Sim</td></tr>
+  <tr><td>Avançado</td><td>Gerente de Produção</td><td>Ainda não</td></tr>
+  <tr><td>Especialista</td><td>Mestre Padeiro, Mestre Doceiro</td><td>Ainda não</td></tr>
+</table>
+<p class="nota">A faixa que aparece na lista de cargos é a tabela de referência de 2025, não o salário da Pralis. Eu não lanço salário: é dado
+pessoal e real e fica com o DP. A conta usa também 220 horas por mês e 35% de encargos (item 4).</p>
+</div>
+
+<div class="secao">
+<h2>4. Para o Rodrigo confirmar <span class="quem">Rodrigo</span></h2>
+<p>São regras que o Zé decidiu pela recomendação para não parar a entrega. Marque Sim ou Não; no "Não", escreva como deve ser.</p>
+<table>
+  <tr><th>#</th><th>Regra que está valendo</th><th>Sim</th><th>Não</th></tr>
+  <tr><td>1</td><td><b>Preço do ingrediente:</b> a compra recebida mais barata dos últimos 90 dias, entre todas as marcas do nome comum. Sem compra no período, a mais recente; sem nenhuma, o cadastro.</td><td class="marca"></td><td class="marca"></td></tr>
+  <tr><td>2</td><td><b>TBCA x TACO:</b> quando o ingrediente tiver as duas, valem a nutrição e o nome comum da TBCA.</td><td class="marca"></td><td class="marca"></td></tr>
+  <tr><td>3</td><td><b>Tempo do 5S:</b> fixo, ou por ciclo da etapa (cresce com o pedido); o do ambiente é só fixo.</td><td class="marca"></td><td class="marca"></td></tr>
+  <tr><td>4</td><td><b>Lugares do 5S:</b> ambiente, equipamentos, utensílios e também ingredientes (a pré-pesagem separa).</td><td class="marca"></td><td class="marca"></td></tr>
+  <tr><td>5</td><td><b>Vários equipamentos na etapa:</b> os marcados "junto com o anterior" contam pelo maior tempo; os outros somam.</td><td class="marca"></td><td class="marca"></td></tr>
+  <tr><td>6</td><td><b>Quem fez a etapa:</b> quem toca Iniciar ou Concluir no Mapa; vem a conta logada e dá para trocar a pessoa.</td><td class="marca"></td><td class="marca"></td></tr>
+  <tr><td>7</td><td><b>Custo nos relatórios:</b> a conta da Ficha Técnica refeita para a quantidade de cada ordem.</td><td class="marca"></td><td class="marca"></td></tr>
+  <tr><td>8</td><td><b>Níveis dos 11 cargos</b>, como na tabela do item 3.</td><td class="marca"></td><td class="marca"></td></tr>
+  <tr><td>9</td><td><b>O nível não muda o tempo</b> da etapa até existir a métrica de produtividade do plano de cargos.</td><td class="marca"></td><td class="marca"></td></tr>
+  <tr><td>10</td><td><b>Encargos de 35%</b> (Simples Nacional) e <b>220 horas por mês</b>. Se não for Simples, os encargos ficam entre 70% e 80%: conferir com o contador.</td><td class="marca"></td><td class="marca"></td></tr>
+  <tr><td>11</td><td><b>Peso drenado no custo:</b> a ficha pesa o que se aproveita (milho sem o líquido).</td><td class="marca"></td><td class="marca"></td></tr>
+  <tr><td>12</td><td><b>Margem por canal:</b> digitar a margem (%) calcula o preço do canal.</td><td class="marca"></td><td class="marca"></td></tr>
+  <tr><td>13</td><td><b>Nome do produto sem a marca</b> (a marca tem campo próprio).</td><td class="marca"></td><td class="marca"></td></tr>
+  <tr><td>14</td><td><b>Unidade do pedido</b> vem do cadastro (o que se vende por quilo é pedido por quilo).</td><td class="marca"></td><td class="marca"></td></tr>
+  <tr><td>15</td><td><b>Dias e horário de pedir ao estoque</b> viram tarefa repetida na Agenda; a loja faz o pedido.</td><td class="marca"></td><td class="marca"></td></tr>
+  <tr><td>16</td><td><b>Coluna Corte</b> na ficha (peneirada, pomada…) e <b>densidade</b> dos líquidos (óleo 0,92 g/ml; sem densidade, 1 g/ml).</td><td class="marca"></td><td class="marca"></td></tr>
+</table>
+<p class="nota">De onde vêm: itens 1 a 7 na P-97, 8 e 9 na P-95 e P-96, 10 no relatório da chamada de 11/12, 11 a 16 na P-96
+(PROJECT_BRAIN/11_DECISOES_PENDENTES.md). As respostas do Rodrigo entram lá como RESPONDIDA, e o que mudar vira entrega.</p>
+</div>
+</body>
+</html>

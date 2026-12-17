@@ -2080,3 +2080,81 @@ button.conplus-apontamento:hover {
   width: 100%;
   min-width: 90px;
 }
+
+/* A Agenda nas telas novas (P-97, entrega 8.3; DESIGN_SYSTEM: ícone de agendar). O ícone fica sempre no roxo da Agenda, qualquer que
+   seja a cor da tela; o aviso "Hoje nesta tela" flutua acima do rodapé, à direita, como no site antigo (agenda.css › .agenda-aviso-tela). */
+.botao-agendar {
+  border-color: #7c3aed;
+  color: #7c3aed;
+}
+
+:root[data-tema="sombra"] .botao-agendar {
+  border-color: #a78bfa;
+  color: #a78bfa;
+}
+
+.aviso-agenda {
+  position: fixed;
+  z-index: 40;
+  right: 14px;
+  bottom: calc(var(--rodape) + 20px);
+  width: min(340px, calc(100vw - 28px));
+  padding: 8px;
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  background: var(--fundo);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+}
+
+.aviso-agenda-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px 6px;
+  color: #7c3aed;
+  font-size: 13px;
+}
+
+:root[data-tema="sombra"] .aviso-agenda-cab {
+  color: #a78bfa;
+}
+
+.aviso-agenda-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: 12px;
+  background: var(--superficie);
+}
+
+.aviso-agenda-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 10px;
+}
+
+.aviso-agenda-linha + .aviso-agenda-linha {
+  border-top: 1px solid var(--fundo);
+}
+
+.aviso-agenda-texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.aviso-agenda-texto small {
+  color: var(--texto-suave);
+  font-size: 11px;
+}
+
+.aviso-agenda-mais {
+  margin: 6px 4px 0;
+  color: var(--texto-suave);
+  font-size: 12px;
+}

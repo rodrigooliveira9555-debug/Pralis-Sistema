@@ -1,6 +1,6 @@
 // P-97, entrega 6, parte 1 (0087): agendamentos, pedidos e ordens da Produção no servidor, de ponta a ponta: navegador + API de verdade +
-// Postgres limpo. O site antigo (servico.js, Mapa, Abastecimento, Relatório) continua igual, lendo e gravando pela porta
-// producao/pedidos-api.js. Dados 100% fictícios. Rodar: node tests/producao-pedidos-servidor-navegador.mjs (precisa do Docker).
+// Postgres limpo. O site antigo lê e grava pela porta producao/pedidos-api.js (as telas de Pedidos, Agenda, Mapa, Abastecimento e Relatório
+// passaram a ser novas, em React, nas entregas 6 a 8; a porta continua, e a leitura dela faz nascer os pedidos agendados). Dados 100% fictícios. Rodar: node tests/producao-pedidos-servidor-navegador.mjs (precisa do Docker).
 import assert from 'node:assert/strict';
 import { abrirNavegador } from './navegador.mjs';
 import { iniciarApi } from './servidor-api.mjs';
@@ -57,9 +57,9 @@ try {
   const doc = await p.evaluate(() => JSON.parse(localStorage.getItem('cicluz-producao-v1')));
   ok(doc.pedidos.length === 1 && doc.ordens.length === 1, 'o documento antigo ficou como estava (nada apagado)');
 
-  /* ---------- 2) Marcar a etapa pelo serviço da tela vai para o servidor ---------- */
-  const r1 = await p.evaluate(() => CicluzProducaoServico.marcarEtapa('op-antiga', 1, 'iniciar'));
-  ok(!r1 || !r1.erro, 'etapa 1 iniciada pelo serviço do Mapa ' + JSON.stringify(r1));
+  /* ---------- 2) Mudar a etapa pela porta do site vai para o servidor ---------- */
+  const r1 = await transacao("d.ordens.find((x) => x.id === 'op-antiga').etapas[0].inicio = new Date().toISOString();");
+  ok(r1 === true, 'etapa 1 iniciada pela porta do site')
   await espere(async () => Boolean((await CicluzSync.api('/producao/pedidos')).ordens[0].etapas[0].inicio));
   ok(true, 'o início da etapa chegou ao servidor (producao_ordem_etapas)');
 
@@ -92,7 +92,7 @@ try {
   });
   ok(semRede.r === false && /só salvam conectados/.test(semRede.motivo), 'sem conexão: recusa com o motivo (' + semRede.motivo + ')');
 
-  /* ---------- 7) O Relatório e a ficha em uso leem as tabelas ---------- */
+  /* ---------- 7) As regras do relatório leem as tabelas (a tela é a nova: tests/relatorio-producao-navegador.mjs) ---------- */
   const rel = await p.evaluate(() => CicluzProducaoDominio.relatorio(CicluzProducaoDados.producao.dados.pedidos, CicluzProducaoDados.producao.dados.ordens, '2026-12-01', '2026-12-31'));
   ok(rel && typeof rel === 'object', 'o relatório da Produção continua calculando com os dados do servidor');
 

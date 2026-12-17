@@ -73,3 +73,5 @@ export * as ProducaoDominio from "./producao/producao-dominio.ts";
 export * as AgendaProducaoRegras from "./producao/agenda-producao.ts";
 export * as PedidoPlanejamento from "./producao/pedido-planejamento.ts";
 export * as Abastecimento from "./producao/abastecimento.ts";
+export * as RelatorioProducao from "./producao/relatorio-producao.ts";
+export * as ExecucaoOrdem from "./producao/execucao-ordem.ts";

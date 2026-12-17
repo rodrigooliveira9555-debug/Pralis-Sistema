@@ -7,12 +7,15 @@ import {
   enviarPedidoSchema,
   fecharPedidoSchema,
   lotePedidosProducaoSchema,
+  marcarEtapaSchema,
   ok,
   pedidoExtraSchema,
   previaMotorSchema
 } from "@cicluz/shared";
 import { perfilDaRequisicao } from "../auth/guards.ts";
 import { abastecer, conferirNaLoja, fecharPedido, painelAbastecimento } from "./abastecimento.service.ts";
+import { relatorioProducao } from "./relatorio.service.ts";
+import { mapaDoDia, marcarEtapa } from "./execucao.service.ts";
 import { aprovarReposicao, cancelarPedido, enviarPedido, painel, pedidoExtra, previaDoMotor } from "./pedidos-envio.service.ts";
 import { gravarLotePedidos, obterPedidosProducao } from "./pedidos.service.ts";
 
@@ -54,5 +57,19 @@ export async function registrarRotasPedidosProducao(app: FastifyInstance) {
   app.post("/api/producao/pedidos/:id/fechar", async (request) => {
     const { id } = idParams.parse(request.params);
     return ok(await fecharPedido(perfilDaRequisicao(request), id, fecharPedidoSchema.parse(request.body)));
+  });
+  // P-97, entrega 7: os relatórios da produção (por produto, por dia, por profissional e as estimativas).
+  app.get("/api/producao/relatorio", async (request) => {
+    const q = z.object({ de: z.string().max(10).optional(), ate: z.string().max(10).optional() }).parse(request.query);
+    return ok(await relatorioProducao(perfilDaRequisicao(request), q));
+  });
+  // P-97, entrega 8: a execução da ordem (o Mapa de Produção); a ordem pronta baixa o estoque do Compras na mesma transação.
+  app.post("/api/producao/ordens/:id/etapas/:numero", async (request) => {
+    const { id, numero } = z.object({ id: z.string().trim().min(1).max(80), numero: z.coerce.number().int().positive().max(999) }).parse(request.params);
+    return ok(await marcarEtapa(perfilDaRequisicao(request), id, numero, marcarEtapaSchema.parse(request.body)));
+  });
+  app.get("/api/producao/mapa", async (request) => {
+    const { dia } = z.object({ dia: z.string().max(10).optional() }).parse(request.query);
+    return ok(await mapaDoDia(perfilDaRequisicao(request), dia));
   });
 }

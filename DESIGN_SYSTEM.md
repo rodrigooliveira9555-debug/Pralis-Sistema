@@ -17,6 +17,19 @@ Mesmo molde dos Exames e Ocorrências (Marco: "trabalhar por etapa"; "muita info
   "Lançamento salvo" passou para a página, acima da lista (a janela fecha ao salvar).
 - **Não mudou nesta entrega:** Estoque (aba Estoque, `Estoque.tsx`) e DES - Tipos de Uniforme continuam como estavam.
 
+## Agenda nas telas novas (React): aviso "Hoje nesta tela" e ícone de agendar (Zé, 17/12/2026; P-97, entrega 8.3)
+**Regra:** toda tela nova (`servidor/telas`) que tem lugar no menu mostra a Agenda como as antigas: o aviso **"Hoje nesta tela"** e o
+ícone roxo **"Agendar tarefa desta tela"** (a regra da Agenda de 24/11/2026, abaixo, vale igual).
+- **Onde está:** na moldura comum (`moldura/Tela.tsx` + `moldura/AgendaDaTela.tsx`), pela tabela `telasDoMenu.ts` (a rota da tela nova →
+  o endereço do menu que a Agenda guarda). Tela fora da tabela não mostra nem o aviso nem o ícone.
+- **Ícone:** no rodapé, antes de Luz/Sombra, no roxo da Agenda (#7c3aed; no tema Sombra, #a78bfa para o contraste), qualquer que seja a
+  cor da tela. Some com a Agenda ainda no aparelho, fora do expediente ou desligado pelo administrador para a tela. Abre uma janela
+  curta (título, lista, dia e hora) com a tela já ligada; atividades, pessoas e repetição se editam depois na Agenda.
+- **Aviso:** cartão flutuante acima do rodapé, à direita (largura até 340 px), com até 3 tarefas abertas de hoje ou atrasadas, o
+  "Feito", o progresso das ações ("… N de Q · conclui sozinha ao chegar") e "+ N na Agenda"; o × fecha para estas tarefas na aba.
+- **Substitui:** a pendência "falta nas telas React o aviso roxo e o ícone de agendar" (`docs/PLANO_MIGRACAO_REACT_ZE.md`).
+- **Conferido:** `tests/mapa-producao-navegador.mjs` (aviso, Feito, agendar e 320 px com o aviso aberto).
+
 ## DES - Período de Teste por etapas, no molde do piloto (Marco, 16/12/2026)
 Terceira tela do DP no molde dos Exames (React, `servidor/telas-site/src/telas/periodo/`).
 - **Duas abas:** **Períodos** ("Para fazer agora" + a lista) e **Contrato de experiência** (os prazos de cada contrato, em linhas que abrem
