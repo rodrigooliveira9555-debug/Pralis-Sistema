@@ -6,6 +6,7 @@ import { banco } from "../banco/conexao.ts";
 import { ErroDominio } from "../erros.ts";
 import { resumo as resumoDasRegras } from "../fichas/fichas.service.ts";
 import { documento } from "../fichas/producao-produto.repository.ts";
+import { resumo as resumoPatrimonio } from "../patrimonio/patrimonio.service.ts";
 import { agoraDaLoja } from "./agendas.service.ts";
 import { calculadoraDeCustos } from "./fichas-tecnicas.service.ts";
 import { lerTudo } from "./pedidos.repository.ts";
@@ -30,7 +31,9 @@ export async function relatorioProducao(perfil: PerfilSessao, filtro: { de?: str
   if (de > ate) throw new ErroDominio("O início do período não pode ser depois do fim.", 400, "PERIODO_INVALIDO");
   if (somarDias(de, 366) < ate) throw new ErroDominio("O período vai até um ano.", 400, "PERIODO_INVALIDO");
   await trazerDoDocumento(empresaId);
-  const [dados, regras, compras] = await Promise.all([lerTudo(empresaId), resumoDasRegras(perfil), documento(empresaId, "cicluz-compras-v1")]);
+  const [dados, regras, compras, patrimonio] = await Promise.all([lerTudo(empresaId), resumoDasRegras(perfil), documento(empresaId, "cicluz-compras-v1"), resumoPatrimonio(perfil)]);
+  // O nome de cada processo (a etapa da ordem guarda o id do processo do catálogo).
+  const processos = Object.fromEntries(patrimonio.tiposProcesso.map((p) => [p.id, p.nome]));
   // Custo: a conta da ficha, para quem vê os parâmetros de custo (quem não vê recebe o relatório sem os valores).
   let custoDe: R.CustoDaOrdem = () => null;
   let comCusto = false;
@@ -66,6 +69,6 @@ export async function relatorioProducao(perfil: PerfilSessao, filtro: { de?: str
         .where(and(eq(produtos.empresaId, empresaId), inArray(produtos.id, ids)))
     : [];
   const nomes = Object.fromEntries(linhas.map((l) => [l.id, { nome: l.descricao || l.nome, unidade: String(((l.dados ?? {}) as { unidade?: string }).unidade ?? "").toLowerCase() || "un" }]));
-  return { de, ate, hoje, comCusto, nomes, porProduto, porDia, porProfissional, estimativas };
+  return { de, ate, hoje, comCusto, nomes, processos, porProduto, porDia, porProfissional, estimativas };
 }
 export type RelatorioProducaoResposta = Awaited<ReturnType<typeof relatorioProducao>>;
