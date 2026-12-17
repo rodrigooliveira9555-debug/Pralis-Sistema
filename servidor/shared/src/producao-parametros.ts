@@ -17,7 +17,7 @@ export const CAMPOS_PARAMETROS_CUSTO = [
   { chave: "precoKwh", rotulo: "Preço do kWh", unidade: "R$", casas: 4, maximo: 99999999.9999, dica: "Energia elétrica dos equipamentos." },
   { chave: "precoGasKg", rotulo: "Preço do kg de gás", unidade: "R$", casas: 4, maximo: 99999999.9999, dica: "Equipamentos a gás." },
   // P-97, entrega 1 (Zé, 15/12/2026; 0083): o período das compras que contam para o custo do ingrediente. Vazio = 90 dias.
-  { chave: "janelaCompraDias", rotulo: "Compras recentes (dias)", unidade: "dias", casas: 0, maximo: 730, dica: "O custo do ingrediente é a compra mais barata deste período. Vazio = 90 dias." }
+  { chave: "janelaCompraDias", rotulo: "Compras recentes", unidade: "dias", casas: 0, maximo: 730, dica: "O custo do ingrediente é a compra mais barata deste período. Vazio = 90 dias." }
 ] as const;
 export type ChaveParametroCusto = (typeof CAMPOS_PARAMETROS_CUSTO)[number]["chave"];
 

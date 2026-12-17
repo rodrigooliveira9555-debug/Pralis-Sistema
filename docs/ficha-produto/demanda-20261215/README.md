@@ -6,6 +6,8 @@
 - as anotações do Zé (15/12/2026);
 - o print de referência do bloco "Retornos novos", [referencia-retornos-novos.png](referencia-retornos-novos.png).
 
+**Teste completo (17/12/2026):** [apresentacao-ficha-producao.pdf](apresentacao-ficha-producao.pdf) percorre as 8 entregas no navegador, clicando nas telas com dados fictícios (46 conferências, 35 prints; `node tests/apresentacao-ficha-producao.mjs`). O que falta resolver fora do código: [pendencias-para-resolver.pdf](pendencias-para-resolver.pdf).
+
 **Situação:** documentado e comparado com o sistema publicado (main em 15/12/2026). Nenhum código foi mudado. As perguntas que faltam estão na **P-97** (`PROJECT_BRAIN/11_DECISOES_PENDENTES.md`).
 
 ---

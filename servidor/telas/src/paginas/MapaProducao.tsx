@@ -140,37 +140,41 @@ export function MapaProducao() {
 
   return (
     <Tela origem="mercadorias" titulo="MER - Mapa de Produção" subtitulo="As etapas das ordens do dia">
-      {dia ? (
-        <Campo rotulo="Dia">
-          {(a) => (
-            <input
-              {...a}
-              type="date"
-              value={dia}
-              onChange={(e) => {
-                const d = e.target.value || mapa?.hoje || "";
-                setDia(d);
-                void carregar(d);
-              }}
-            />
-          )}
+      <div className="bloco">
+        {dia ? (
+          <Campo rotulo="Dia">
+            {(a) => (
+              <input
+                {...a}
+                type="date"
+                value={dia}
+                onChange={(e) => {
+                  const d = e.target.value || mapa?.hoje || "";
+                  setDia(d);
+                  void carregar(d);
+                }}
+              />
+            )}
+          </Campo>
+        ) : null}
+        {mapa?.podeLancar ? (
+          <Campo rotulo="Quem está fazendo" dica="Quem toca Iniciar ou Concluir fica como responsável da etapa.">
+            {(a) => (
+              <Select
+                id={a.id}
+                valor={quem ?? ""}
+                vazio="Selecione"
+                opcoes={pessoas.map((x) => [x.id, x.nome] as const)}
+                aoMudar={setQuem}
+              />
+            )}
+          </Campo>
+        ) : null}
+        <Campo rotulo="Ver o mapa">
+          {(a) => <Select id={a.id} valor={visao} opcoes={VISOES} aoMudar={setVisao} />}
         </Campo>
-      ) : null}
-      {mapa?.podeLancar ? (
-        <Campo rotulo="Quem está fazendo" dica="Quem toca Iniciar ou Concluir fica como responsável da etapa.">
-          {(a) => (
-            <Select
-              id={a.id}
-              valor={quem ?? ""}
-              vazio="Selecione"
-              opcoes={pessoas.map((x) => [x.id, x.nome] as const)}
-              aoMudar={setQuem}
-            />
-          )}
-        </Campo>
-      ) : null}
-      <Campo rotulo="Ver o mapa">{(a) => <Select id={a.id} valor={visao} opcoes={VISOES} aoMudar={setVisao} />}</Campo>
-      <Interruptor rotulo="Mostrar concluídas" ligado={concluidas} aoMudar={setConcluidas} />
+        <Interruptor rotulo="Mostrar concluídas" ligado={concluidas} aoMudar={setConcluidas} />
+      </div>
       {aviso ? (
         <p
           className={aviso.tipo === "erro" ? "aviso aviso-erro" : "aviso aviso-ok"}
