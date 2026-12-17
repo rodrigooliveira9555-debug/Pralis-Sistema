@@ -277,10 +277,10 @@ body.dark-theme .profiles-rotina .rotina-resumo { color: inherit; }
 #exams-view .exames-revisao-linha > .compras-rotulo { grid-column: 1; }
 #exams-view .exames-revisao-texto { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
 #exams-view .exames-revisao-linha > .btn { grid-column: 2; grid-row: 1 / span 2; }
-:is(#exams-view, #occurrences-view, #trial-view) .exames-linha-pilulas { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-:is(#exams-view, #occurrences-view) .exames-mais-filtros { display: contents; }
-:is(#exams-view, #occurrences-view) .exames-mais-filtros[hidden] { display: none; }
-:is(#exams-view, #occurrences-view) .exames-filtros-botao { align-self: end; }
+:is(#exams-view, #occurrences-view, #trial-view, #uniforms-view) .exames-linha-pilulas { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+:is(#exams-view, #occurrences-view, #uniforms-view) .exames-mais-filtros { display: contents; }
+:is(#exams-view, #occurrences-view, #uniforms-view) .exames-mais-filtros[hidden] { display: none; }
+:is(#exams-view, #occurrences-view, #uniforms-view) .exames-filtros-botao { align-self: end; }
 .exames-acoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 8px; margin: 0 0 14px; }
 /* DES - Ocorrências por etapas (16/12/2026, Marco: "trabalhar por etapa"), no molde dos Exames (componentes/GuiaEmEtapas.tsx). Aqui só o
    que é desta tela: o lançamento escondido na página (ele só aparece na janela) e as linhas das peças do site (matriz, aviso, atestado)
@@ -298,6 +298,17 @@ body.dark-theme .profiles-rotina .rotina-resumo { color: inherit; }
    (ele só aparece na janela) e a barra dos dias dentro da linha do período, embaixo do cargo e das datas. */
 #trial-view .periodo-guia[hidden] { display: none; }
 #trial-view .compras-linha-texto .dp-progresso { display: flex; margin-top: 6px; max-width: 260px; }
+/* DES - Uniformes Entrega (-) Recebimento (+) por etapas (16/12/2026, Marco: "trabalhar por etapa"), no molde dos Exames: o lançamento
+   escondido na página (ele só aparece na janela) e as peças antigas do lançamento (bonequinho, lista de peças, tabela de quantidades)
+   dentro do quadro do padrão, de ponta a ponta. */
+#uniforms-view .uniformes-guia[hidden] { display: none; }
+.uniformes-guia .compras-fieldset > :is(.uniforms-reference, .uniforms-picker, .uniforms-items, .uniforms-excecao) { grid-column: 1 / -1; min-width: 0; padding: 12px 16px; }
+.uniformes-guia .compras-fieldset > [hidden] { display: none !important; }
+/* O Colaborador (seletor com busca) na mesma linha dos outros campos do quadro: ícone, nome, a escolha e a lupa na ponta. */
+body .uniformes-guia .compras-fieldset > label.uniforms-enum.compras-campo { display: flex !important; flex-wrap: wrap; align-items: center; }
+.uniformes-guia .compras-fieldset > label.uniforms-enum > select { flex: 1 1 0; min-width: 0; }
+.uniformes-guia .compras-fieldset > label.uniforms-enum > .local-search-control { order: 1; }
+.uniformes-guia .compras-fieldset > label.uniforms-enum > .local-search-control:has(input:not([hidden])) { flex-basis: 100%; }
 
 /* DES - Uniformes Entrega (-) Recebimento (+): o colaborador em destaque — o bonequinho do lançamento (só para ver) em cima e o histórico
    da pessoa embaixo, numa coluna só, para o bonequinho ter a largura que tem na janela de lançamento. */

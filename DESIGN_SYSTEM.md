@@ -1,5 +1,22 @@
 # CICLUZ — referência de interface
 
+## DES - Uniformes Entrega (-) Recebimento (+) por etapas (Marco, 16/12/2026)
+Mesmo molde dos Exames e Ocorrências (Marco: "trabalhar por etapa"; "muita informação em todas as páginas").
+- **Duas abas** (React, `telas/uniformes/Entrega.tsx`): **Lançamentos** ("Para fazer agora": Termos pendentes, Uniforme incompleto e
+  Lançamentos do mês; depois a lista) e **Por colaborador** (o colaborador em destaque com o bonequinho e o histórico dele).
+- **Lista** (`HistoricoEntrega.tsx`): cada lançamento é uma linha (`LinhaLista`: pessoa, data · tipo · peças · total da venda; pílulas de
+  status e de termo). **Tocar na linha abre o lançamento** com as ações por extenso: Termo de responsabilidade/Comprovante, Ver detalhes,
+  Editar lançamento, Cancelar lançamento. **Substitui** a tabela de dez colunas com quatro ícones por linha. Busca à vista; Tipo, Situação e
+  Termo em "Filtrar por tipo, situação e termo".
+- **Lançamento em 3 etapas com o anel** (o formulário continua em `dist/uniforms.js`, com o `CicluzStepper` e o rodapé
+  `compras-etapas-nav`, no padrão do Novo cliente): **Quem e o quê** (Data, Colaborador, Cargo, Situação, Tipo, Origem) · **Peças**
+  (boneco, escolha das peças, quantidades, devolução, EPI, exceção do máximo) · **Revisar e salvar** (`revisaoDasEtapas` + o bloco das
+  peças). Os erros são os mesmos de `validateMovement`, cada um na etapa em que se corrige (data, colaborador e tipo na 1ª; o resto na 2ª);
+  o "Avançar" para na etapa com erro e o Salvar volta à primeira etapa com erro. Editando, abre na revisão e o anel leva a qualquer etapa.
+- **Removido:** a fileira Cancelar/Salvar antiga do formulário (o rodapé das etapas a substitui) e a tabela do histórico. O aviso
+  "Lançamento salvo" passou para a página, acima da lista (a janela fecha ao salvar).
+- **Não mudou nesta entrega:** Estoque (aba Estoque, `Estoque.tsx`) e DES - Tipos de Uniforme continuam como estavam.
+
 ## Agenda nas telas novas (React): aviso "Hoje nesta tela" e ícone de agendar (Zé, 17/12/2026; P-97, entrega 8.3)
 **Regra:** toda tela nova (`servidor/telas`) que tem lugar no menu mostra a Agenda como as antigas: o aviso **"Hoje nesta tela"** e o
 ícone roxo **"Agendar tarefa desta tela"** (a regra da Agenda de 24/11/2026, abaixo, vale igual).

@@ -3,6 +3,7 @@ import { site, type MovimentoUniforme } from "../../site/globais.ts";
 import { dataBR, hoje } from "../../site/formato.ts";
 import { useLoja, type Loja } from "../../site/loja.ts";
 import { useNosDoSite } from "../../componentes/NoDoSite.ts";
+import { Abas, PainelDaAba } from "../../componentes/Abas.tsx";
 import { LinhaLista, Numero } from "../../componentes/LinhaLista.tsx";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
 import { algunsNomes } from "../exames/vencimento.ts";
@@ -12,7 +13,9 @@ import { HistoricoEntrega } from "./HistoricoEntrega.tsx";
 // DES - Uniformes Entrega (-) Recebimento (+) (antes renderHistory de dist/uniforms.js). Pedido do Marco, 10/12/2026: telas do DP
 // "mais ricas, profissionais". Ordem: o resumo (termos pendentes, uniforme incompleto, o mês), o colaborador em destaque (o bonequinho
 // com o kit do cargo, só para ver, e o histórico da pessoa, com o atalho para lançar para ela) e o histórico de todos com filtros. As
-// janelas de lançar, ver, comprovante e cancelar continuam as do site (window.CicluzUniformLancamento).
+// janelas de lançar, ver, comprovante e cancelar continuam as do site (window.CicluzUniformLancamento). Desde 16/12/2026 (Marco: "trabalhar
+// por etapa"; o molde de DES - Exames Ocupacionais), em duas abas, uma coisa por vez: Lançamentos ("Para fazer agora" e o histórico em
+// linhas) e Por colaborador (o colaborador em destaque).
 
 export type EstadoEntrega = { versao: number };
 
@@ -33,8 +36,15 @@ export const lancamentos = () =>
 
 const plural = (n: number, um: string, varios: string) => n + " " + (n === 1 ? um : varios);
 
+type Aba = "lancamentos" | "colaborador";
+const ABAS: readonly (readonly [Aba, string])[] = [
+  ["lancamentos", "Lançamentos"],
+  ["colaborador", "Por colaborador"],
+];
+
 export function Entrega({ loja }: { loja: Loja<EstadoEntrega> }) {
   const { versao } = useLoja(loja);
+  const [aba, setAba] = useState<Aba>("lancamentos");
   const [pessoa, escolher] = useState("");
   const [termo, filtrarTermo] = useState(0);
   const w = site();
@@ -56,60 +66,82 @@ export function Entrega({ loja }: { loja: Loja<EstadoEntrega> }) {
   const mes = R.TIPOS.map(([t, nome]) => nome + " " + (r.noMes[t] ?? 0)).join(" · ");
   return (
     <>
-      {st.carregado() ? (
-        <SecaoLista titulo="Resumo">
-          <LinhaLista
-            icone="termo"
-            titulo="Termos pendentes"
-            texto={
-              r.termosPendentes.length
-                ? "Entregas sem o termo assinado (sem ele, nenhum desconto vale): " +
-                  algunsNomes([...new Set(r.termosPendentes.map((m) => m.collaboratorName || "Sem nome"))]) +
-                  "."
-                : "Todas as entregas têm o termo assinado."
-            }
-            direita={
-              <>
-                <Numero valor={r.termosPendentes.length} alerta={r.termosPendentes.length > 0} />
-                {r.termosPendentes.length ? (
-                  <button
-                    className="btn ghost"
-                    type="button"
-                    aria-label="Ver as entregas com termo pendente"
-                    onClick={() => filtrarTermo((n) => n + 1)}
-                  >
-                    Ver
-                  </button>
-                ) : null}
-              </>
-            }
-          />
-          <LinhaLista
-            icone="camisa"
-            titulo="Uniforme incompleto"
-            texto={
-              incompletos.length
-                ? "Colaboradores ativos com peça do cargo ainda por entregar: " +
-                  incompletos
-                    .slice(0, 3)
-                    .map((p) => p.name)
-                    .join(", ") +
-                  (incompletos.length > 3 ? " e mais " + (incompletos.length - 3) : "") +
-                  ". Escolha a pessoa em Colaborador para ver o que falta."
-                : "Todo colaborador ativo com uniforme no cargo já recebeu o kit."
-            }
-            direita={<Numero valor={incompletos.length} alerta={incompletos.length > 0} />}
-          />
-          <LinhaLista
-            icone="calendario"
-            titulo={"Lançamentos de " + dataBR(dia).slice(3)}
-            texto={mes + " · " + plural(r.pecasNoMes, "peça entregue", "peças entregues") + " no mês."}
-            direita={<Numero valor={Object.values(r.noMes).reduce((a, b) => a + b, 0)} />}
-          />
-        </SecaoLista>
-      ) : null}
-      <Destaque pessoa={pessoa} escolher={escolher} pessoas={pessoas} movimentos={movimentos} versao={versao} />
-      <HistoricoEntrega movimentos={movimentos} podeEditar={!!dados.podeEditar} termo={termo} />
+      <Abas prefixo="uniformes" rotulo="Uniformes" abas={ABAS} atual={aba} aoTrocar={setAba} classe="exames-abas" />
+      <PainelDaAba prefixo="uniformes" chave="lancamentos" atual={aba}>
+        {st.carregado() ? (
+          <SecaoLista titulo="Para fazer agora">
+            <LinhaLista
+              icone="termo"
+              titulo="Termos pendentes"
+              texto={
+                r.termosPendentes.length
+                  ? "Entregas sem o termo assinado (sem ele, nenhum desconto vale): " +
+                    algunsNomes([...new Set(r.termosPendentes.map((m) => m.collaboratorName || "Sem nome"))]) +
+                    "."
+                  : "Todas as entregas têm o termo assinado."
+              }
+              direita={
+                <>
+                  <Numero valor={r.termosPendentes.length} alerta={r.termosPendentes.length > 0} />
+                  {r.termosPendentes.length ? (
+                    <button
+                      className="btn ghost"
+                      type="button"
+                      aria-label="Ver as entregas com termo pendente"
+                      onClick={() => filtrarTermo((n) => n + 1)}
+                    >
+                      Ver
+                    </button>
+                  ) : null}
+                </>
+              }
+            />
+            <LinhaLista
+              icone="camisa"
+              titulo="Uniforme incompleto"
+              texto={
+                incompletos.length
+                  ? "Colaboradores ativos com peça do cargo ainda por entregar: " +
+                    incompletos
+                      .slice(0, 3)
+                      .map((p) => p.name)
+                      .join(", ") +
+                    (incompletos.length > 3 ? " e mais " + (incompletos.length - 3) : "") +
+                    ". Em Por colaborador, escolha a pessoa para ver o que falta."
+                  : "Todo colaborador ativo com uniforme no cargo já recebeu o kit."
+              }
+              direita={
+                <>
+                  <Numero valor={incompletos.length} alerta={incompletos.length > 0} />
+                  {incompletos.length ? (
+                    <button
+                      className="btn ghost"
+                      type="button"
+                      aria-label="Ver quem está com o uniforme incompleto"
+                      onClick={() => {
+                        escolher(incompletos[0]!.id);
+                        setAba("colaborador");
+                      }}
+                    >
+                      Ver
+                    </button>
+                  ) : null}
+                </>
+              }
+            />
+            <LinhaLista
+              icone="calendario"
+              titulo={"Lançamentos de " + dataBR(dia).slice(3)}
+              texto={mes + " · " + plural(r.pecasNoMes, "peça entregue", "peças entregues") + " no mês."}
+              direita={<Numero valor={Object.values(r.noMes).reduce((a, b) => a + b, 0)} />}
+            />
+          </SecaoLista>
+        ) : null}
+        <HistoricoEntrega movimentos={movimentos} podeEditar={!!dados.podeEditar} termo={termo} />
+      </PainelDaAba>
+      <PainelDaAba prefixo="uniformes" chave="colaborador" atual={aba}>
+        <Destaque pessoa={pessoa} escolher={escolher} pessoas={pessoas} movimentos={movimentos} versao={versao} />
+      </PainelDaAba>
     </>
   );
 }

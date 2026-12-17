@@ -159,14 +159,17 @@ try {
   // 4. Entrega: resumo, destaque e filtro de termo
   await abrir('showUniforms');
   await un.getByText('Termos pendentes', { exact: true }).first().waitFor();
+  // Desde 16/12/2026 em duas abas: Lançamentos (Para fazer agora e o histórico em linhas) e Por colaborador (o destaque).
+  await un.getByRole('tab', { name: 'Por colaborador' }).click();
   await un.getByLabel('Colaborador em destaque').selectOption('c1');
   await un.getByRole('list', { name: /Lançamentos de Ana Teste/ }).waitFor();
   ok((await un.locator('.uniformes-destaque-boneco').locator('*').count()) > 0, 'entrega: o bonequinho aparece em destaque');
   ok(/Termo pendente/.test(await un.getByRole('list', { name: /Lançamentos de Ana Teste/ }).innerText()), 'entrega: o histórico da pessoa mostra o termo pendente');
   ok((await un.getByRole('button', { name: 'Lançar para Ana' }).count()) === 1, 'entrega: botão para lançar para a pessoa');
+  await un.getByRole('tab', { name: 'Lançamentos' }).click();
   await un.getByRole('button', { name: 'Ver as entregas com termo pendente' }).click();
   await s.waitForFunction(() => document.querySelector('#uniforms-view [aria-label="Termo de responsabilidade"]')?.value === 'pendente');
-  const hist = await un.locator('#uniforms-panel-launch .uniforms-history tbody tr').allInnerTexts();
+  const hist = await un.locator('#uniforms-panel-launch .exames-lista > .compras-linha').allInnerTexts();
   ok(hist.length === 1 && hist[0].includes('Ana Teste'), 'entrega: "Ver" filtra o histórico pelos termos pendentes');
 
   // 5. Tipos: resumo, uniforme por cargo e o total do quadro
