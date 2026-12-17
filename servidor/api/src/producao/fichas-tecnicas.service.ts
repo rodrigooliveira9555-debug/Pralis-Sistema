@@ -392,7 +392,8 @@ function margemDoGrupo(arvore: unknown, grupoId: string | null, subgrupoId: stri
  * As contas da ficha para a quantidade (padrão: o que ela rende). Quem vê a ficha vê as contas; o salário dos cargos não sai daqui (só o
  * total da mão de obra), e o que não dá para calcular vai em `faltas` (a conta fica parcial, sem valor inventado).
  */
-export async function contasDaFichaTecnica(perfil: PerfilSessao, id: string, quantidade?: number): Promise<FT.ContasDaFicha> {
+/** O que a conta da ficha precisa (as fichas com as marcas da compra recente, o contexto de custo e os dados da empresa), lido uma vez. */
+async function prepararContas(perfil: PerfilSessao) {
   exigirVerParametros(perfil);
   const empresaId = perfil.empresa.id;
   await trazerFichasDoDocumento(empresaId);
@@ -413,8 +414,6 @@ export async function contasDaFichaTecnica(perfil: PerfilSessao, id: string, qua
   // P-97, entrega 1: cada linha com nome comum usa a marca da compra recente mais barata, com o custo dessa compra.
   const escolha = await marcasDaEmpresa(empresaId, fichasGravadas, produtos);
   const fichas = fichasGravadas.map((x) => FT.comMarcas(x, escolha.marcaDe));
-  const f = fichas.find((x) => x.id === id);
-  if (!f) throw naoEncontrada();
   const fichaPadrao = (produtoId: string) =>
     fichas.find((x) => x.produtoId === produtoId && x.padrao && x.ativa) ?? fichas.find((x) => x.produtoId === produtoId && x.ativa) ?? null;
   const horasMes = numero(parametros?.horasMes);
@@ -431,6 +430,30 @@ export async function contasDaFichaTecnica(perfil: PerfilSessao, id: string, qua
     return v != null && v > 0 ? v : null;
   };
   const ctx: FT.ContextoContas = { produto: escolha.produto, bem: (x) => bens.get(x), fichaPadrao, custoMinuto, precoEnergia };
+  return { fichasGravadas, fichas, escolha, ctx, produtos, bens, passo, arvore, ingredientes, tabela, itensTbca };
+}
+
+/**
+ * P-97, entrega 7 (Zé, 17/12/2026): o custo de cada ordem do relatório pela ficha dela, na quantidade da ordem — a mesma conta da Ficha
+ * Técnica, lida uma vez para todas as ordens. Ficha que não existe mais: sem custo (null). Exige ver os parâmetros de custo, como as contas.
+ */
+export async function calculadoraDeCustos(perfil: PerfilSessao): Promise<(fichaId: string, quantidade: number) => FT.Custo | null> {
+  const { fichas, ctx } = await prepararContas(perfil);
+  const feitas = new Map<string, FT.Custo | null>();
+  return (fichaId, quantidade) => {
+    const chave = fichaId + "|" + quantidade;
+    if (!feitas.has(chave)) {
+      const f = fichas.find((x) => x.id === fichaId);
+      feitas.set(chave, f && quantidade > 0 ? FT.custoDaFichaTecnica(f, ctx, quantidade) : null);
+    }
+    return feitas.get(chave) ?? null;
+  };
+}
+
+export async function contasDaFichaTecnica(perfil: PerfilSessao, id: string, quantidade?: number): Promise<FT.ContasDaFicha> {
+  const { fichasGravadas, fichas, escolha, ctx, produtos, bens, passo, arvore, ingredientes, tabela, itensTbca } = await prepararContas(perfil);
+  const f = fichas.find((x) => x.id === id);
+  if (!f) throw naoEncontrada();
   const q = quantidade && quantidade > 0 ? quantidade : f.rende;
   const custo = FT.custoDaFichaTecnica(f, ctx, q);
   const plano = FT.planoDaFichaTecnica(f, q, ctx);
@@ -446,7 +469,7 @@ export async function contasDaFichaTecnica(perfil: PerfilSessao, id: string, qua
       (ing?.tbcaCodigo ? Taco.porCodigoTbca(itensTbca, ing.tbcaCodigo) : null) ?? (ing?.tacoCodigo != null ? Taco.porCodigo(itensTaco, ing.tacoCodigo) : null);
     return alimento ? (alimento.valores as Record<string, number | null>) : null;
   };
-  const nutri = FT.nutricaoDaFichaTecnica(f, { produto: escolha.produto, fichaPadrao, valoresDe });
+  const nutri = FT.nutricaoDaFichaTecnica(f, { produto: escolha.produto, fichaPadrao: ctx.fichaPadrao, valoresDe });
   const porPorcao = nutri.por100g && f.porcaoG ? Object.fromEntries(Object.entries(nutri.por100g).map(([k, v]) => [k, Math.round(((v * f.porcaoG!) / 100) * 100) / 100])) : null;
   return {
     quantidade: q,

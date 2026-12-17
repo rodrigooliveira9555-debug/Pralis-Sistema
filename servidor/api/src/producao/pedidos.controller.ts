@@ -13,6 +13,7 @@ import {
 } from "@cicluz/shared";
 import { perfilDaRequisicao } from "../auth/guards.ts";
 import { abastecer, conferirNaLoja, fecharPedido, painelAbastecimento } from "./abastecimento.service.ts";
+import { relatorioProducao } from "./relatorio.service.ts";
 import { aprovarReposicao, cancelarPedido, enviarPedido, painel, pedidoExtra, previaDoMotor } from "./pedidos-envio.service.ts";
 import { gravarLotePedidos, obterPedidosProducao } from "./pedidos.service.ts";
 
@@ -54,5 +55,10 @@ export async function registrarRotasPedidosProducao(app: FastifyInstance) {
   app.post("/api/producao/pedidos/:id/fechar", async (request) => {
     const { id } = idParams.parse(request.params);
     return ok(await fecharPedido(perfilDaRequisicao(request), id, fecharPedidoSchema.parse(request.body)));
+  });
+  // P-97, entrega 7: os relatórios da produção (por produto, por dia, por profissional e as estimativas).
+  app.get("/api/producao/relatorio", async (request) => {
+    const q = z.object({ de: z.string().max(10).optional(), ate: z.string().max(10).optional() }).parse(request.query);
+    return ok(await relatorioProducao(perfilDaRequisicao(request), q));
   });
 }

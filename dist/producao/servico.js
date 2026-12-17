@@ -162,8 +162,8 @@
       const o = d.ordens.find((x) => x.id === ordemId);
       const e = o.etapas.find((x) => x.numero === numero);
       if (acao === 'iniciar') { if (e.inicio) throw new Error('já'); e.inicio = S.agoraIso(); e.responsavelId = responsavelId || null; }
-      else if (acao === 'concluir') { if (!e.inicio) e.inicio = S.agoraIso(); e.fim = S.agoraIso(); if (responsavelId) e.responsavelId = responsavelId; }
-      else if (acao === 'desfazer') { const p = d.pedidos.find((x) => x.id === o.pedidoId); if (p && p.status !== 'enviado') throw new Error('estado'); e.fim = null; e.inicio = null; }
+      else if (acao === 'concluir') { if (!e.inicio) e.inicio = S.agoraIso(); e.fim = S.agoraIso(); if (responsavelId && !e.responsavelId) e.responsavelId = responsavelId; }
+      else if (acao === 'desfazer') { const p = d.pedidos.find((x) => x.id === o.pedidoId); if (p && p.status !== 'enviado') throw new Error('estado'); e.fim = null; e.inicio = null; e.responsavelId = null; }
       atualizarPedidoPronto(d, o.pedidoId);
     });
     if (!ok) return erro(acao === 'desfazer' ? 'O pedido já saiu da produção: não dá para desfazer.' : 'Esta etapa já foi marcada.');
