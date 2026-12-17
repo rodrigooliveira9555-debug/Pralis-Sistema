@@ -13,7 +13,7 @@
   const U = window.CicluzComprasUI;
   const CD = window.CicluzComprasDominio;
   const M = window.CicluzProducao;
-  const { el, botao, campo, entrada } = U;
+  const { el, botao, campo, entrada, seletor } = U;
   const un = (produtoId) => { const p = S.produto(produtoId); return p && p.unidade ? p.unidade.toLowerCase() : 'un'; };
   const horaDe = (iso) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   const nomeNivel = (n) => (n && window.CicluzFichaTecnica && window.CicluzFichaTecnica.NOMES_NIVEL[n]) || '';
@@ -29,7 +29,10 @@
    * Mapa de produção
    * ===================================================================== */
   let telaM = null;
-  const estado = { dia: '', visao: 'horario', concluidas: false };
+  const estado = { dia: '', visao: 'horario', concluidas: false, quem: null };
+  // P-97, pergunta 9 (Zé, 17/12/2026): quem toca Iniciar ou Concluir fica como responsável da etapa (o relatório por profissional lê
+  // daqui). Por padrão, a pessoa da conta logada; num iPad compartilhado, escolhe-se outra pessoa no alto do Mapa.
+  const euId = () => (window.CicluzSessao && window.CicluzSessao.perfil ? window.CicluzSessao.perfil.usuarioId : '');
 
   function abrirMapa(dia) {
     if (!telaM) {
@@ -73,6 +76,7 @@
     const niveis = quemFaz(e);
     if (niveis.length) det.push(niveis.join(', '));
     if (t.setor) det.push(t.setor);
+    if (e.responsavelId) det.push((e.fim ? 'feita por ' : 'com ') + S.responsavel(e.responsavelId));
     const p = el('p', 'producao-tarefa-det', det.join(' · '));
     box.append(cab, p);
     if (e.instrucao) box.append(el('p', 'producao-tarefa-instrucao', e.instrucao));
@@ -86,7 +90,7 @@
       box.append(d);
     }
     const acoes = el('div', 'producao-tarefa-acoes');
-    const marcar = (acao, msg) => { const r = SV.marcarEtapa(o.id, e.numero, acao); U.avisar(r.erro || msg); };
+    const marcar = (acao, msg) => { const r = SV.marcarEtapa(o.id, e.numero, acao, estado.quem || null); U.avisar(r.erro || msg); };
     // Etapa que espera a anterior não mostra ação: a etiqueta "Aguarda a etapa anterior" já explica.
     if (!e.fim && t.anteriorFeita) {
       if (!e.inicio) acoes.append(botao('Iniciar', () => marcar('iniciar', 'Etapa iniciada.')));
@@ -111,7 +115,13 @@
     conc.append(concI, el('span', null, 'Mostrar concluídas'));
     const campoDia = campo('Dia', dia);
     campoDia.classList.add('producao-campo-dia');
-    topo.append(campoDia, visao, conc);
+    const pessoas = S.RESPONSAVEIS;
+    if (estado.quem === null) estado.quem = pessoas.some((x) => x.id === euId()) ? euId() : '';
+    const quem = seletor(pessoas.map((x) => [x.id, x.nome]), estado.quem, 'Selecione');
+    quem.onchange = () => { estado.quem = quem.value; };
+    const campoQuem = campo('Quem está fazendo', quem);
+    campoQuem.classList.add('producao-campo-dia');
+    topo.append(campoDia, campoQuem, visao, conc);
     const ordensDia = new Set(todas.map((t) => t.ordemId));
     const falta = todas.filter((t) => !t.etapa.fim);
     const resumo = U.nota(ordensDia.size ? ordensDia.size + ' ordem(ns) · ' + falta.length + ' etapa(s) por fazer · tempo de equipe restante ' + D.minutos(falta.reduce((s, t) => s + (t.etapa.tempoEquipe || 0), 0)) : 'Nenhuma ordem de produção neste dia. As ordens nascem quando a loja envia um pedido.');

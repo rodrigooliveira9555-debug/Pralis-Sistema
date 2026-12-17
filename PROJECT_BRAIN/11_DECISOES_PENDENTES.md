@@ -1522,6 +1522,11 @@ não foi aplicada. As perguntas 1, 2, 5 e 7 mudam conta de custo ou de tempo: pr
    nenhum desses registros.
 9. **Relatório por profissional (PDF 7):** o tempo gasto vem do início e do fim que a pessoa marca em cada etapa da ordem (os campos
    já existem na ordem). Quem marca e onde (Mapa de Produção, celular)? *Recomendação: a pessoa toca "Começar" e "Terminar" na etapa.*
+   **RESPONDIDA (17/12/2026, Zé, no chat):** no Mapa de Produção, quem toca Iniciar ou Concluir fica como responsável da etapa: por padrão
+   a pessoa da conta logada; num iPad compartilhado dá para escolher outra pessoa da lista antes de marcar. O relatório por profissional
+   lê o início, o fim e o responsável de cada etapa da ordem.
+   **Custos no relatório (17/12/2026, Zé):** a mesma conta da Ficha Técnica (ingredientes, mão de obra, energia, total e por etapa),
+   refeita para a quantidade de cada ordem; nenhuma fórmula nova de dinheiro. Por profissional, o custo das etapas que a pessoa fez.
 10. **Ideias para depois** (pagar pela entrega, prioridade da lista pelo que mais vende/lucra, mapa por IA, empreitada): ficam fora
     desta demanda. *Recomendação: assim, registradas no README.*
 

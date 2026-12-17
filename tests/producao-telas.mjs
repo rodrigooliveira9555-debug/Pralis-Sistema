@@ -105,7 +105,8 @@ const gravarFichas = (p, antigas, cargosPorProduto = {}) => p.evaluate(([lista, 
   // (MER - Agenda de Produção abre a tela nova, em React: tests/agenda-producao-navegador.mjs; P-97, entrega 6, parte 3)
   // (MER - Pedidos de Produção abre a tela nova, em React: tests/pedidos-producao-navegador.mjs; P-97, entrega 6, parte 4)
   // (MER - Abastecimento abre a tela nova, em React: tests/abastecimento-navegador.mjs; P-97, entrega 6, parte 5)
-  for (const [sub, titulo, id] of [['Lançamentos Produção', 'MER - Mapa de Produção', 'mapa'], ['Relatórios', 'MER - Produção', 'relatorios']]) {
+  // (MER - Produção, os relatórios, abre a tela nova, em React: tests/relatorio-producao-navegador.mjs; P-97, entrega 7)
+  for (const [sub, titulo, id] of [['Lançamentos Produção', 'MER - Mapa de Produção', 'mapa']]) {
     // (MER - Locais de Produção também abre tela nova, em React: tests/locais-producao-navegador.mjs)
     // (MER - Parâmetros de Custo abre a tela nova, em React: tests/parametros-custo-navegador.mjs)
     await p.evaluate((x) => menuBack(3, x)(), sub);
@@ -178,7 +179,7 @@ const gravarFichas = (p, antigas, cargosPorProduto = {}) => p.evaluate(([lista, 
   ok(plano.tempo === 60 && plano.equipe === 20, 'A ficha da tabela no motor: 60 min no total, 20 min de equipe (' + plano.tempo + ', ' + plano.equipe + ')');
   ok(plano.etapas === 'pre_pesagem,proc-misturar,proc-assar' && plano.principal && plano.peso === 65 && /^padeiro$/i.test(plano.aptos) && !plano.cargoFixo, 'A pré-pesagem de antes virou a automática; o motor tem o peso, o equipamento principal e quem pode fazer (sem cargo fixo): ' + JSON.stringify(plano));
   ok(await p.evaluate(() => !document.getElementById('producao-fichas') && typeof CicluzProducaoServico.salvarFicha === 'undefined'), 'A tela antiga das fichas e o salvar dela saíram (um caminho só)');
-  ok(await p.evaluate(() => !document.getElementById('producao-pedidos') && !document.getElementById('producao-abastecimento') && typeof window.CicluzProducaoPedidos === 'undefined' && ['enviarPedido', 'pedidoExtra', 'cancelarPedido', 'aprovarReposicao', 'reporAutomatico', 'processarEstoquesHorario', 'estoqueLivre', 'previaDoMotor', 'sugestoesReposicao', 'abastecer', 'conferirNaLoja', 'fecharFolha', 'enviarEntradasHorario'].every((f) => !(f in CicluzProducaoServico))), 'As telas antigas de Pedidos e de Abastecimento e o envio, a reposição, o estoque de horário e o abastecer saíram do site (são do servidor; um caminho só)');
+  ok(await p.evaluate(() => !document.getElementById('producao-pedidos') && !document.getElementById('producao-abastecimento') && !document.getElementById('producao-relatorios') && typeof window.CicluzProducaoPedidos === 'undefined' && ['enviarPedido', 'pedidoExtra', 'cancelarPedido', 'aprovarReposicao', 'reporAutomatico', 'processarEstoquesHorario', 'estoqueLivre', 'previaDoMotor', 'sugestoesReposicao', 'abastecer', 'conferirNaLoja', 'fecharFolha', 'enviarEntradasHorario'].every((f) => !(f in CicluzProducaoServico))), 'As telas antigas de Pedidos e de Abastecimento e o envio, a reposição, o estoque de horário e o abastecer saíram do site (são do servidor; um caminho só)');
   // Custo, valor de venda e nutrição da ficha técnica: calculados no servidor (Bloco C, C3; servidor/tests/unidade/producao-ficha-tecnica-contas.test.ts
   // prova a mesma conta de antes). O site não tem mais essas contas nem a cópia dos parâmetros de custo e da TACO.
   ok(await p.evaluate(() => typeof CicluzProducaoServico.custoDaFicha === 'undefined' && typeof CicluzProducaoServico.nutricaoDaFicha === 'undefined' && typeof window.CicluzParametrosCustoApi === 'undefined' && typeof window.CicluzTaco === 'undefined' && typeof CicluzProducaoServico.salvarParametros === 'undefined' && !document.getElementById('producao-custos')), 'Custo, nutrição, parâmetros de custo e TACO saíram do site (as contas são do servidor; um caminho só)');
@@ -398,12 +399,7 @@ const gravarFichas = (p, antigas, cargosPorProduto = {}) => p.evaluate(([lista, 
   await p.evaluate(() => CicluzProducaoDados.producao.transacao((d) => d.pedidos.filter((x) => x.origem === 'estoque_horario').forEach((x) => { x.status = 'cancelado'; x.dataEntrega = '2000-01-01'; })));
   await mudarRegra(p, 'p-pao-teste', { modelo: 'estoque', estoquesHorario: [] });
 
-  // Relatórios
-  await p.evaluate(() => CicluzProducao.abrir('relatorios'));
-  // O pedido agendado é entregue depois de amanhã: amplia o período.
-  await p.evaluate(() => { const i = document.querySelector('#producao-relatorios input[data-date-native][aria-label="Até"]'); i.value = '2099-12-31'; i.dispatchEvent(new Event('change', { bubbles: true })); });
-  const rel =await p.locator('#producao-relatorios tbody tr').first().locator('td').allTextContents();
-  ok(rel[0] === 'PÃO DE SAL' && rel[2] !== '0', 'Relatório lista o produto com o produzido no período: ' + rel.join(' | '));
+  // (MER - Produção, os relatórios, é tela nova, em React, calculada no servidor: tests/relatorio-producao-navegador.mjs; P-97, entrega 7)
 
   // Bem em uso não é excluído
   const exclusao = await p.evaluate((id) => CicluzProducaoServico.excluirBem(id), masseiraId);
@@ -544,7 +540,7 @@ async function semear(p) {
   });
 }// MER - Produção do Produto é tela nova (React): as larguras dela são conferidas em tests/producao-produto-navegador.mjs.
 // MER - Parâmetros de Custo também é tela nova (React, 08/12/2026): larguras em tests/parametros-custo-navegador.mjs.
-const telas = ['mapa', 'relatorios']; // Pedidos, Agenda e Abastecimento são telas novas (React); RET - Patrimônios é tela nova: matriz em tests/patrimonios-navegador.mjs
+const telas = ['mapa']; // Pedidos, Agenda, Abastecimento e Relatórios são telas novas (React); RET - Patrimônios é tela nova: matriz em tests/patrimonios-navegador.mjs
 let combinacoes = 0;
 const medir = (p) => p.evaluate(() => {
   const v = document.querySelector('.view.show');
