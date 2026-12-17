@@ -11,12 +11,11 @@ body .side>.brand{flex:none;position:static}
 body .side>.menu-toggle{flex:none;position:static!important;min-height:32px;margin:0 0 0 auto!important}
 body .side>.nav{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .sidebar-footer{flex:none;display:flex;flex-direction:column;gap:10px;margin-top:10px;padding-top:12px;border-top:0;background:inherit}
-body .side>.side-controls{position:static;display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:0;margin:0;background:transparent}
 .sidebar-user{display:flex;align-items:center;gap:10px;min-width:0;padding:4px 0}
 .sidebar-user .avatar{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;padding:0}
 .sidebar-user-name{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .side.collapsed .sidebar-user-name{display:none}
-.side.collapsed>.side-controls{flex-direction:column}
+.side.collapsed .side-controls{flex-direction:column}
 body .view.show>.panel{max-height:calc(100dvh - 32px);}
 body .view.show>.panel>.head{top:0}
 body .view.show>.panel>.content{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
@@ -37,11 +36,12 @@ body .view.show:has(>.panel){height:100%;min-height:0}
 body .view.show>.panel{height:100%;max-height:100%!important;min-height:0}
 
 /* Shared full-screen navigation: preferences above Gestão, stationary account below. */
-body .side>.side-controls{flex:none;position:absolute;top:env(safe-area-inset-top,0px);right:calc(max(18px,env(safe-area-inset-right)) + var(--menu-rail-inset));height:calc(var(--menu-brand-inset) + 64px);justify-content:flex-end;gap:8px;padding:0;margin:0;background:transparent;color:var(--navigation-ink);z-index:26}
-body .side>.side-controls .tree-control,body .side>.side-controls .theme-switch,body .side>.side-controls .theme-icon{color:inherit;border-color:currentColor}
-body.dark-theme .side>.side-controls{color:var(--navigation-ink)}
-body .side>.side-controls button:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
-body .side>.nav{width:100%;min-height:0}
+/* Barra de vidro do rodapé do menu: o mesmo desenho da barra de baixo das telas (película, fio fino, canto 30, botões de 32 com fio cinza, logomarca no meio). */
+body .side .sidebar-footer>.side-controls{flex:none;position:relative;display:flex;align-items:center;justify-content:flex-start;gap:6px;isolation:isolate;box-sizing:border-box;width:100%;min-height:60px;padding:0 11px;margin:0;border:1px solid var(--layout-line,#dedee3);border-radius:30px;background:var(--vidro-fundo,rgba(255,255,255,.5));box-shadow:var(--vidro-sombra,0 10px 28px rgba(0,0,0,.1));color:var(--navigation-ink)}
+body .side .side-controls .tree-control,body .side .side-controls .theme-switch,body .side .side-controls .theme-icon{color:inherit;border-color:currentColor}
+body.dark-theme .side .side-controls{color:var(--navigation-ink)}
+body .side .side-controls button:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+body .side>.nav{width:calc(100% + 12px);min-height:0;margin:0 -6px} /* quadros a 12 das laterais, alinhados com a barra de vidro */
 body .side>.brand{padding:0 10px!important;margin:0!important;min-height:0;align-items:flex-start}
 
 body .side .sidebar-footer{background:transparent;box-shadow:none}
@@ -63,10 +63,10 @@ body .side .sidebar-section-toggle{color:var(--navigation-ink)!important}
 body.dark-theme .side .sidebar-section-toggle{color:var(--navigation-ink)!important}
 
 /* Three shared circular controls, fixed above the scrollable menu. */
-body .side>.side-controls,body.dark-theme .side>.side-controls{color:var(--navigation-ink);align-items:center}
-body .side>.side-controls>.menu-layout-toggle,body .side>.side-controls>.tree-control,body .side>.side-controls>.theme-switch{position:static!important;display:grid!important;place-items:center;flex:0 0 32px;width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;padding:0!important;margin:0!important;border:1px solid var(--navigation-ink)!important;border-radius:50%!important;color:inherit!important;background:transparent!important;color:var(--navigation-ink)!important;opacity:1!important}
-body .side>.side-controls svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-body .side>.side-controls .theme-icon{display:grid;place-items:center;color:inherit!important}
+body .side .side-controls,body.dark-theme .side .side-controls{color:var(--navigation-ink);align-items:center}
+body .side .side-controls>.menu-layout-toggle,body .side .side-controls>.tree-control,body .side .side-controls>.theme-switch,body .side .side-controls>.sidebar-user-sair,body .side .side-controls>.menu-vidro-atalho{position:static!important;display:grid;place-items:center;flex:0 0 32px;width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;padding:0!important;margin:0!important;border:1px solid var(--vidro-borda-botao,rgba(110,110,125,.35))!important;border-radius:50%!important;color:inherit!important;background:transparent!important;color:var(--navigation-ink)!important;opacity:1!important}
+body .side .side-controls svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body .side .side-controls .theme-icon{display:grid;place-items:center;color:inherit!important}
 body .side.collapsed>.side-controls>.menu-layout-toggle{margin:0!important}
 
 /* Marca aberta: o início da arte acompanha o ícone do usuário no rodapé. */
@@ -91,19 +91,11 @@ body.mobile-menu-visible .side{padding-top:calc(env(safe-area-inset-top,0px) + v
 .divider-beam{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:hidden;pointer-events:none}
 .side.collapsed>.menu-top-divider{display:none}
 .cicluz-spectrum-divider{display:none!important}
-body .side .nav-tree>.sidebar-section-toggle:first-child::before{display:none}
-body .side .nav-tree>.sidebar-section-toggle::before{left:10px;right:10px;width:auto;height:var(--divider-thickness);border:0;border-radius:0;box-shadow:none}
-.sidebar-footer{position:relative}
-.sidebar-footer::before{content:"";position:absolute;top:0;left:10px;right:10px;width:auto;height:var(--divider-thickness);border:0;border-radius:0;box-shadow:none;background:#eeedf1}
-.dark-theme .sidebar-footer::before{background:#3b3942}
-body .side .nav-tree>details[data-menu-name^="Configuração"]{border-top:0!important}
 body .side.collapsed>.brand>.mini-brand{display:block!important;width:40px;height:44px}
 body .side.collapsed>.brand>.mini-brand>.vector-logo{display:block!important;width:40px;height:44px}
 body .side.collapsed>.brand:focus-visible{outline:2px solid var(--muted);outline-offset:2px;border-radius:8px}
 
 /* The plain collapse arrow shares the circles' center above the spectrum. */
-body .side>.side-controls>.menu-layout-toggle{order:1;position:static!important;display:grid!important;place-items:center;flex:0 0 24px;width:24px!important;min-width:24px!important;height:24px!important;min-height:24px!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;color:var(--navigation-ink)!important}
-body .side>.side-controls>.menu-layout-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 body .side.collapsed>.brand{padding-top:28px!important}
 
 /* Raise brand contrast while preserving the supplied artwork and animation. */
@@ -168,8 +160,6 @@ body .side .sidebar-user{margin-left:10px}
 /* All principal-navigation chevrons share the section-title palette. */
 body .side .nav-tree summary::after{color:var(--navigation-ink)}
 /* Gestão is outside the touch scroller, so even scroll-edge gestures cannot move it. */
-body .side>.menu-management-heading{flex:none;position:static;display:flex;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box;border:0;background:transparent;padding:var(--menu-brand-gap) 10px 5px;margin:0 0 3px;color:var(--navigation-ink);font:650 12px/18px var(--ui-font);letter-spacing:.4px;cursor:pointer}
-body .side>.menu-management-heading[hidden]{display:none!important}
 body .mobile-menu-open{color:var(--navigation-ink)!important;border-color:currentColor}
 
 /* Navigation landing screens take the available area; the menu button reopens the sidebar. */
@@ -187,9 +177,12 @@ body :is(#sector-view,.view) .record-grid[data-navigation-menu=true]>.record>.ca
 body.mobile-menu-visible .side{min-height:0!important;overscroll-behavior:contain}
 body.mobile-menu-visible .side>.nav{min-height:0!important;flex:1 1 0!important;overflow-y:auto!important;touch-action:pan-y;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;pointer-events:auto}
 body.mobile-menu-visible .side>.nav :is(summary,button,a){touch-action:pan-y}
-body .side>.menu-search-box{flex:none;padding:8px var(--menu-rail-inset);min-width:0}
-body .side>.menu-search-box[hidden],body .side .nav-tree [hidden]{display:none!important}
-body .side .menu-search-box input{box-sizing:border-box;width:100%;min-width:0;height:var(--ui-field-height,42px);border:1px solid var(--navigation-ink);border-radius:var(--ui-field-radius,8px);padding:10px 12px;font:400 var(--ui-input-size,14px)/20px var(--ui-font);background:#fff;color:#27272a}
+body .side .side-controls>.menu-search-box{--contorno-raio:24px;position:relative;order:0;flex:0 0 100%;box-sizing:border-box;min-width:0;margin:0;padding:0}
+body .side:has(.menu-search-box:not([hidden])) .nav-tree.sidebar-sectioned{padding-bottom:146px} /* com a busca aberta a barra cresce para 122: o último quadro continua subindo acima dela */
+body .side .side-controls>.menu-search-box>.people-search-outline{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:none;z-index:2;overflow:visible}
+body .side .sidebar-footer>.side-controls:has(>.menu-search-box:not([hidden])){flex-wrap:wrap;row-gap:14px;padding-top:12px;padding-bottom:14px}
+body .side .menu-search-box[hidden],body .side .nav-tree [hidden]{display:none!important}
+body .side .menu-search-box input{box-sizing:border-box;width:100%;min-width:0;height:48px;border:1px solid transparent;border-radius:24px;padding:10px 16px;font:400 var(--ui-input-size,14px)/20px var(--ui-font);background:#fff;color:#27272a}
 body.dark-theme .side .menu-search-box input{background:#302f37;color:#f5f5f7}
 body .side .menu-search-box input:focus{outline:2px solid color-mix(in srgb,var(--navigation-ink) 25%,transparent);outline-offset:1px}
 body .side-controls .menu-search-toggle[aria-pressed=true]{background:transparent!important}
@@ -213,7 +206,6 @@ body .view.show>.panel>.head.header-identity-collapsed>.header-identity-toggle{g
 body .view.show>.panel>.head.header-identity-collapsed>.fixed-header-tools{grid-row:2}
 
 /* Search shares the spectrum bounds and equal space above/below its field. */
-body .side:has(>.menu-search-box:not([hidden]))>.menu-management-heading{padding-top:0}
 
 /* Every principal-menu entry shares its own accent on hover and keyboard focus. */
 body .side .nav-tree :is(summary,.children>button):is(:hover,:focus-visible){--menu-entry-accent:var(--item-color,#7c3aed);background:color-mix(in srgb,var(--menu-entry-accent) var(--menu-hover-tint,12%),var(--theme-surface,#fff))!important;color:var(--menu-entry-accent)!important}
@@ -222,3 +214,52 @@ body .side .nav-tree button.overview-link:is(:hover,:focus-visible){color:var(--
 body .side .nav-tree summary:is(:hover,:focus-visible) :is(.menu-name,.menu-name span,.menu-name small){color:var(--menu-entry-accent)!important}
 /* Conta de posto do caixa (P-66): o menu só tem Entradas › Criar / Lançar; a Visão Geral não é dela. */
 body.conta-posto .side .nav-tree button.overview-link{display:none}
+/* Menu em quadros (Rodrigo, 17/12/2026): cada seção (GESTÃO, AGENDA, CONFIGURAÇÕES, DESENVOLVIMENTO) é um quadro;
+   o título leva o nome à esquerda e a palavra Expandir/Recolher à direita; cada item é um bloco independente dentro do
+   quadro, como os cartões PF/PJ dentro do quadro do cadastro; o submenu aberto é um quadro do formulário dentro do item
+   (faixa de 4 na cor da origem, linhas de 52 com ícone e nome, fio entre as linhas começando no nome).
+   Cantos concêntricos: o ícone de 38 (canto 10) fica a 10 da borda do bloco -> bloco 20; espaço 6 -> quadro 26;
+   bloco 20, espaço 6 -> quadro do submenu 14. */
+body .side .nav-tree.sidebar-sectioned{display:flex;flex-direction:column;gap:12px;padding:12px 0 84px} /* 12 da linha colorida até o GESTÃO e 12 entre os quadros; no fim, 12 + a barra de 60 + 12 para o último quadro subir acima do vidro */
+body .side .nav-tree>.menu-quadro{display:flex;flex-direction:column;gap:6px;margin:0;padding:6px;border:1px solid var(--layout-line,#dedee3);border-radius:26px;background:var(--theme-card,#fff)}
+body .side .nav-tree>.menu-quadro>.sidebar-section-toggle{position:static;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:36px;margin:0;padding:0 8px 0 10px;border:0;border-radius:20px;background:transparent;color:var(--navigation-ink);font:650 12px/16px var(--ui-font);letter-spacing:.4px;text-align:left;cursor:pointer}
+body .side .nav-tree>.menu-quadro>.sidebar-section-toggle .menu-quadro-acao{display:inline-flex;align-items:center;gap:6px;color:var(--muted,#6e6e73);font:400 13px/18px var(--ui-font);letter-spacing:0;white-space:nowrap}
+body .side .nav-tree>.menu-quadro>:is(details,.overview-item){margin:0;border:1px solid var(--layout-line,#dedee3);border-radius:20px}
+body .side .nav-tree>.menu-quadro>details>summary,body .side .nav-tree>.menu-quadro>.overview-item>.overview-link{border-radius:19px}
+body .side .nav-tree>.menu-quadro>details:has(>summary.menu-selected),body .side .nav-tree>.menu-quadro>.overview-item:has(.menu-selected){border-color:var(--item-color,#7c3aed);box-shadow:inset 0 0 0 1px var(--item-color,#7c3aed)}
+body .side .nav-tree>.menu-quadro>details>.children{display:block;margin:0 6px 6px;padding:0;border:1px solid var(--layout-line,#dedee3);border-left:4px solid var(--item-color,#7c3aed);border-radius:14px;overflow:hidden;background:var(--theme-card,#fff)}
+body .side .nav-tree>.menu-quadro>details>.children>button{position:relative;display:flex;align-items:center;gap:0;width:100%;min-height:52px;margin:0;padding:0 12px;border:0;border-radius:0}
+body .side .nav-tree>.menu-quadro>details>.children>button+button::before{content:"";position:absolute;top:0;left:42px;right:0;height:1px;background:var(--layout-line,#dedee3)}
+body .side .nav-tree>.menu-quadro>details>.children .icone-sub{width:18px;height:18px;margin-right:12px}
+body .side.collapsed .nav-tree>.menu-quadro{padding:0;border:0;background:transparent}
+body .side.collapsed .nav-tree>.menu-quadro>:is(details,.overview-item){border:0;box-shadow:none}
+/* Ordem na barra de vidro (Rodrigo, 17/12/2026): à esquerda só usuário e sair; logomarca; à direita expandir tudo, agenda, conversas e
+   buscar. Tema e recolher ficam no fim só onde cabem (a partir de 380), até o Rodrigo dizer onde moram. */
+body .side .side-controls>.sidebar-user{order:1}
+body .side .side-controls>.sidebar-user-sair{order:2}
+body .side .side-controls>.unified-expand-toggle{order:4}
+body .side .side-controls>.menu-vidro-agenda{order:5}
+body .side .side-controls>.menu-vidro-conversas{order:6}
+body .side .side-controls>.menu-search-toggle{order:7}
+body .side .side-controls>.theme-switch{order:8}
+body .side .side-controls>.menu-layout-toggle{order:9}
+@media (max-width:379px){body .side .sidebar-footer>.side-controls>:is(.theme-switch,.menu-layout-toggle){display:none}}
+body .side .side-controls>.menu-vidro-marca{order:3;flex:0 0 32px;width:32px;height:32px;margin:0 auto;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer}
+/* Painel Lançar: o mesmo vidro da barra, 12 acima dela; quadradinhos de canto 18 (30 do painel - 12 de espaço), ícone da origem e o nome. */
+body .side .sidebar-footer>.menu-vidro-lancar{position:absolute;left:0;right:0;bottom:calc(100% + 12px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:12px 11px;isolation:isolate;border:1px solid var(--layout-line,#dedee3);border-radius:30px;background:var(--vidro-fundo,rgba(255,255,255,.5));box-shadow:var(--vidro-sombra,0 10px 28px rgba(0,0,0,.1))}
+body .side .sidebar-footer>.menu-vidro-lancar::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;-webkit-backdrop-filter:blur(34px) saturate(1.8) brightness(1.04);backdrop-filter:blur(34px) saturate(1.8) brightness(1.04)}
+body .side .sidebar-footer>.menu-vidro-lancar[hidden]{display:none}
+body .side .menu-vidro-lancar>.menu-vidro-lancar-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:84px;margin:0;padding:10px 2px;border:1px solid var(--vidro-borda-botao,rgba(110,110,125,.35));border-radius:18px;background:transparent;color:var(--navigation-ink);font:500 11px/16px var(--ui-font);cursor:pointer}
+body .side .menu-vidro-lancar>.menu-vidro-lancar-item>:first-child{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:26%;background:var(--item-color,#7c3aed);color:#fff}
+body .side .menu-vidro-lancar>.menu-vidro-lancar-item>:first-child svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+body .side .menu-vidro-lancar>.menu-vidro-lancar-item:is(:hover,:focus-visible){background:color-mix(in srgb,var(--item-color,#7c3aed) 12%,transparent);border-color:var(--item-color,#7c3aed);color:var(--item-color,#7c3aed)}
+body .side .menu-vidro-lancar>.menu-vidro-lancar-item>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body .side .sidebar-footer>.side-controls::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;-webkit-backdrop-filter:blur(34px) saturate(1.8) brightness(1.04);backdrop-filter:blur(34px) saturate(1.8) brightness(1.04)} /* o desfoque fica no ::before, como na barra das telas */
+body .side .side-controls>.menu-vidro-marca .people-footer-symbol{display:block;width:100%;height:100%;stroke:none;overflow:hidden}
+/* O usuário é o primeiro botão da barra: só a bolinha com as iniciais; o nome fica para o leitor de tela e na dica. */
+body .side .side-controls>.sidebar-user{flex:0 0 32px;width:32px;height:32px;min-height:32px;margin:0;padding:0}
+body .side .side-controls>.sidebar-user:has(>a){cursor:pointer}
+body .side .side-controls>.sidebar-user .avatar{flex:0 0 32px;width:32px;height:32px;min-height:32px}
+body .side .side-controls>.sidebar-user>.sidebar-user-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+body .side.collapsed .sidebar-footer>.side-controls{width:auto;min-height:0;padding:8px 0;border-radius:30px}
+body .side.collapsed .side-controls>.menu-vidro-marca{display:none}

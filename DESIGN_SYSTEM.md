@@ -68,6 +68,19 @@ nas três larguras e nos dois temas os números abaixo se repetem, só a largura
 - **Menu (Cadastros Geral):** quadro a **12** do cabeçalho e das laterais, canto **30**, fio fino de 1 (`--layout-line`); linhas de
   **60**; ícone quadrado **36** (desenho 18) e o nome a **12** dele; a setinha na ponta direita. **Todo submenu** do menu
   principal (Criar / Lançar, Relatórios, Cadastros Geral…, Estoque, Pastas Documentos, API, Configurações, Desenvolvimento) usa este desenho.
+- **Menu principal em quadros (Rodrigo, 17/12/2026):** cada seção (GESTÃO, AGENDA, CONFIGURAÇÕES, DESENVOLVIMENTO DO SISTEMA) é um
+  quadro de canto **26** com o nome à esquerda e a palavra **Expandir / Recolher** + seta à direita; dentro, a **6** do fio, cada item é um
+  **bloco** independente de canto **20** (como os cartões PF/PJ), o escolhido com o fio na cor da origem. O item aberto mostra o submenu
+  como **quadro do formulário** (canto 14, faixa de **4** na cor da origem, linhas de **52** com ícone 18 e nome a 12, fio entre as linhas
+  começando no nome). Primeiro quadro a **12** da linha colorida, **12** entre quadros e **12** das laterais.
+- **Rodapé do menu em vidro (Rodrigo, 17/12/2026):** os botões que ficavam no alto descem para uma **barra de vidro** flutuante (o mesmo
+  vidro da barra das telas: película, desfoque 34, canto 30, altura 60) a **12** das laterais e do fundo; botões redondos de **32** com fio
+  cinza, **6 entre eles e 12 das bordas**; ordem: **usuário** (bolinha com as iniciais; toque abre Minha senha), **sair** ·
+  **logomarca no meio = botão Lançar** · **expandir tudo, agenda, conversas, buscar** (tema e recolher só a partir de 380, até decisão).
+  O **Lançar** sobe um painel do mesmo vidro, 12 acima da barra, com quadradinhos (canto 18) de Venda, Transferência, Despesa,
+  Mercadoria e Retirada, cada um com o ícone da origem; o toque aciona o mesmo "Criar / Lançar" do menu. **Conversas** abre a Agenda
+  (os chats moram nos compromissos e grupos) até existir a tela própria. A **busca** abre dentro da barra, em cima dos botões, como a
+  das telas: campo de 48, canto 24, brilho da CICLUZ no contorno, 12 das bordas. O usuário não tem mais faixa própria.
 - **Lista (VND - Clientes):**
   - **cartão de botões colado no cabeçalho** (y = 60), a 12 das laterais, canto **30**, fio de 1 e **12** por dentro (11 + 1 do fio);
     a cor da faixa desce reta até o meio dele;

@@ -35,7 +35,7 @@ body :is(.location-icon,.card-inherited-icon){--circle-size:30px}
  body .view .head .fixed-header-tools .header-query-controls:has(input.header-search-open)>select{grid-column:1!important;grid-row:auto!important}
  body :is(.view,dialog,.modal) .local-search-control{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
  body :is(.view,dialog,.modal) .local-search-control>input{flex:1 1 0;min-width:0!important;width:0;max-width:100%;box-sizing:border-box}
- body .side>.menu-search-box{width:100%;max-width:100%;box-sizing:border-box}
+ 
  body .side .nav :is(summary,button){min-width:0;overflow-wrap:anywhere}
  
  body :is(.view,dialog,.modal) :is(input,select,textarea){max-width:100%;box-sizing:border-box}
