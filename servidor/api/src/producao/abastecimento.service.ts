@@ -11,26 +11,23 @@ import {
 import { acaoFeita } from "../agenda/acoes-tela.service.ts";
 import { exigirPermissao, tem } from "../auth/permissoes.ts";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
-import { atualizarDocumento, registrarHistorico, travarDocumentos } from "../documentos/documentos.repository.ts";
-import { conflito, ErroDominio } from "../erros.ts";
+import { ErroDominio } from "../erros.ts";
 import { resumo as resumoDasRegras } from "../fichas/fichas.service.ts";
 import { entrada as entradaHorario } from "../fichas/estoque-horario-dia.service.ts";
 import { documento } from "../fichas/producao-produto.repository.ts";
 import { aplicarLote, trazerDoDocumento } from "./pedidos.service.ts";
 import { lerTudo } from "./pedidos.repository.ts";
+import { CHAVE_COMPRAS, gravarNoCompras, novoIdMovimento } from "./compras-documento.ts";
 
 // P-97, entrega 6, parte 5 (16/12/2026; Zé aprovou o servidor gravar no documento do Compras): o Abastecimento no servidor. A saída para
 // a loja, a conferência na loja e o fechamento com sobra e descarte seguem as regras de servidor/shared/src/producao/abastecimento.ts (as
 // do site antigo). O pedido (tabela) e o movimento de estoque (documento do Compras, cicluz-compras-v1) gravam na MESMA transação: os dois
 // ou nenhum. Antes o aparelho gravava em dois passos. Os outros aparelhos veem o Compras novo como "dados salvos em outro aparelho".
-const CHAVE_COMPRAS = "cicluz-compras-v1";
 const TELA = "#/saidas-mercadorias/lancamentos-producao/producao-abastecimento";
 const exigirLancar = (perfil: PerfilSessao) => exigirPermissao(perfil, PERMISSAO_LANCAR_PEDIDOS_PRODUCAO, "Você não pode lançar pedido nem ordem de produção.");
 const invalido = (mensagem: string) => new ErroDominio(mensagem, 400, "PEDIDO_INVALIDO");
 type PedidoLido = PedidoProducao & { versao?: number };
 
-let contador = 0;
-const novoId = (prefixo: string) => `${prefixo}-${Date.now().toString(36)}-${(++contador).toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 /** O que as regras do Abastecimento precisam: as regras da Ficha, a curva A e os nomes; mais os pedidos lidos (com a versão). */
 async function montar(perfil: PerfilSessao, instante = new Date()) {
@@ -83,21 +80,7 @@ async function gravar(perfil: PerfilSessao, lido: PedidoLido, r: { pedido: Pedid
   );
 }
 async function movimentarNoCompras(tx: TransacaoBanco, perfil: PerfilSessao, p: PedidoProducao, movimentos: A.Movimento[]) {
-  const empresaId = perfil.empresa.id;
-  const [doc] = await travarDocumentos(tx, empresaId, [CHAVE_COMPRAS]);
-  if (!doc) throw conflito("O estoque do Compras ainda não existe nesta empresa: abra o Compras uma vez antes de abastecer.", "COMPRAS_SEM_DOCUMENTO");
-  let atual: Record<string, unknown>;
-  try {
-    atual = JSON.parse(doc.valor) as Record<string, unknown>;
-  } catch {
-    throw conflito("O documento do Compras está ilegível: o estoque não foi mexido.", "COMPRAS_ILEGIVEL");
-  }
-  const r = A.movimentarCompras(atual, movimentos, { pedidoId: p.id, numero: p.numero, agoraIso: new Date().toISOString(), novoId });
-  if (!r.entraram) return;
-  const valor = JSON.stringify(r.doc);
-  const gravado = await atualizarDocumento(tx, { empresaId, chave: CHAVE_COMPRAS, valor, usuarioId: perfil.usuarioId, versaoBase: doc.versao });
-  if (!gravado) throw conflito("O Compras mudou neste instante: tente de novo.", "COMPRAS_MUDOU");
-  await registrarHistorico(tx, [{ empresaId, chave: CHAVE_COMPRAS, valor, versao: gravado.versao, tipo: "gravada", usuarioId: perfil.usuarioId }]);
+  await gravarNoCompras(tx, perfil, (doc) => A.movimentarCompras(doc, movimentos, { pedidoId: p.id, numero: p.numero, agoraIso: new Date().toISOString(), novoId: novoIdMovimento }));
 }
 
 function pedidoDe(pedidos: PedidoLido[], id: string) {

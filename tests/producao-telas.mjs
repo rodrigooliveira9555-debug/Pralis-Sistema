@@ -106,14 +106,7 @@ const gravarFichas = (p, antigas, cargosPorProduto = {}) => p.evaluate(([lista, 
   // (MER - Pedidos de Produção abre a tela nova, em React: tests/pedidos-producao-navegador.mjs; P-97, entrega 6, parte 4)
   // (MER - Abastecimento abre a tela nova, em React: tests/abastecimento-navegador.mjs; P-97, entrega 6, parte 5)
   // (MER - Produção, os relatórios, abre a tela nova, em React: tests/relatorio-producao-navegador.mjs; P-97, entrega 7)
-  for (const [sub, titulo, id] of [['Lançamentos Produção', 'MER - Mapa de Produção', 'mapa']]) {
-    // (MER - Locais de Produção também abre tela nova, em React: tests/locais-producao-navegador.mjs)
-    // (MER - Parâmetros de Custo abre a tela nova, em React: tests/parametros-custo-navegador.mjs)
-    await p.evaluate((x) => menuBack(3, x)(), sub);
-    await p.locator('#sector-content .section-card', { hasText: titulo }).click();
-    const tela = p.locator('#producao-' + id);
-    ok(await p.locator('#producao-' + id + '.show').count() === 1 && (await tela.locator('.head h2').first().textContent()).trim() === titulo && (await tela.locator('.head p').first().textContent()).includes('Saídas · Mercadorias / ' + await p.evaluate((x) => window.rotuloMenu(x), sub) + ' / ' + titulo), sub + ' → ' + titulo + ': abre a tela com o mesmo nome e a trilha certa');
-  }
+  // (MER - Mapa de Produção abre a tela nova, em React: tests/mapa-producao-navegador.mjs; P-97, entrega 8. Não sobrou tela antiga da Produção.)
   // Os agendamentos saíram do menu Agenda (Zé, 23/11/2026); o menu tem só Agenda e Configurações da Agenda (P-46, 24/11/2026).
   const agenda = await p.evaluate(() => [...document.querySelectorAll('details[data-menu-name="Agenda/Atividades"] .children button')].map((b) => b.textContent.trim()).join('|'));
   ok(agenda === 'Agenda|Configurações da Agenda', 'Menu Agenda sem os agendamentos de compras e de produção: ' + agenda);
@@ -179,7 +172,7 @@ const gravarFichas = (p, antigas, cargosPorProduto = {}) => p.evaluate(([lista, 
   ok(plano.tempo === 60 && plano.equipe === 20, 'A ficha da tabela no motor: 60 min no total, 20 min de equipe (' + plano.tempo + ', ' + plano.equipe + ')');
   ok(plano.etapas === 'pre_pesagem,proc-misturar,proc-assar' && plano.principal && plano.peso === 65 && /^padeiro$/i.test(plano.aptos) && !plano.cargoFixo, 'A pré-pesagem de antes virou a automática; o motor tem o peso, o equipamento principal e quem pode fazer (sem cargo fixo): ' + JSON.stringify(plano));
   ok(await p.evaluate(() => !document.getElementById('producao-fichas') && typeof CicluzProducaoServico.salvarFicha === 'undefined'), 'A tela antiga das fichas e o salvar dela saíram (um caminho só)');
-  ok(await p.evaluate(() => !document.getElementById('producao-pedidos') && !document.getElementById('producao-abastecimento') && !document.getElementById('producao-relatorios') && typeof window.CicluzProducaoPedidos === 'undefined' && ['enviarPedido', 'pedidoExtra', 'cancelarPedido', 'aprovarReposicao', 'reporAutomatico', 'processarEstoquesHorario', 'estoqueLivre', 'previaDoMotor', 'sugestoesReposicao', 'abastecer', 'conferirNaLoja', 'fecharFolha', 'enviarEntradasHorario'].every((f) => !(f in CicluzProducaoServico))), 'As telas antigas de Pedidos e de Abastecimento e o envio, a reposição, o estoque de horário e o abastecer saíram do site (são do servidor; um caminho só)');
+  ok(await p.evaluate(() => !document.getElementById('producao-pedidos') && !document.getElementById('producao-abastecimento') && !document.getElementById('producao-relatorios') && !document.getElementById('producao-mapa') && typeof window.CicluzProducaoPedidos === 'undefined' && ['enviarPedido', 'pedidoExtra', 'cancelarPedido', 'aprovarReposicao', 'reporAutomatico', 'processarEstoquesHorario', 'estoqueLivre', 'previaDoMotor', 'sugestoesReposicao', 'abastecer', 'conferirNaLoja', 'fecharFolha', 'enviarEntradasHorario', 'marcarEtapa', 'lancarEstoque', 'cronogramaDoDia', 'enviarEntradasCascata'].every((f) => !(f in CicluzProducaoServico))), 'As telas antigas de Pedidos, Abastecimento, Relatórios e Mapa e o envio, a reposição, o estoque de horário, o abastecer e a etapa do Mapa saíram do site (são do servidor; um caminho só)');
   // Custo, valor de venda e nutrição da ficha técnica: calculados no servidor (Bloco C, C3; servidor/tests/unidade/producao-ficha-tecnica-contas.test.ts
   // prova a mesma conta de antes). O site não tem mais essas contas nem a cópia dos parâmetros de custo e da TACO.
   ok(await p.evaluate(() => typeof CicluzProducaoServico.custoDaFicha === 'undefined' && typeof CicluzProducaoServico.nutricaoDaFicha === 'undefined' && typeof window.CicluzParametrosCustoApi === 'undefined' && typeof window.CicluzTaco === 'undefined' && typeof CicluzProducaoServico.salvarParametros === 'undefined' && !document.getElementById('producao-custos')), 'Custo, nutrição, parâmetros de custo e TACO saíram do site (as contas são do servidor; um caminho só)');
@@ -269,28 +262,19 @@ const gravarFichas = (p, antigas, cargosPorProduto = {}) => p.evaluate(([lista, 
 
   const farinhaAntes = await saldoDe(p, 'p-farinha');
   // Mapa de produção
-  await p.evaluate((dia) => CicluzProducao.abrir('mapa', dia), diaEntrega);
-  ok(await p.locator('#producao-mapa .producao-tarefa').count() === 3, 'Mapa mostra as 3 etapas da ordem do dia');
-  ok((await p.locator('#producao-mapa .producao-cronograma summary').textContent()).includes('Cronograma estimado · tudo pronto por volta de') && await p.locator('#producao-mapa .producao-cronograma li').count() === 3, 'Mapa mostra o cronograma estimado das etapas (P-71 F6)');
-  ok((await p.locator('#producao-mapa .producao-tarefa').first().textContent()).toLowerCase().includes('ajudante: padeiro'), 'Mapa mostra o nível e quem pode fazer a etapa');
-  ok(await p.locator('#producao-mapa .producao-tarefa').nth(1).getByRole('button', { name: 'Concluir' }).count() === 0, 'Etapa só começa depois da anterior');
-  for (let i = 0; i < 3; i++) {
-    await p.locator('#producao-mapa .producao-tarefa button', { hasText: 'Concluir' }).first().click();
-    await p.waitForTimeout(60);
-  }
+  // Mapa de produção: a tela nova (React) marca a etapa no servidor, que baixa o estoque da ordem pronta numa transação
+  // (tests/mapa-producao-navegador.mjs confere a tela, as visões e o cronograma); aqui o ajudante faz o mesmo, no aparelho.
+  const ordem1 = (await prod(p)).ordens[0];
+  const marcar = (numero, acao) => p.evaluate(([id, n, a]) => PedidosTeste.marcarEtapa(id, n, a, 'conta-jose'), [ordem1.id, numero, acao]);
+  ok((await marcar(1, 'iniciar')).ok && (await prod(p)).ordens[0].etapas[0].responsavelId === 'conta-jose', 'Iniciar a etapa grava quem está fazendo');
+  ok(((await marcar(1, 'iniciar')).erro || '').includes('já foi marcada'), 'A mesma etapa não inicia duas vezes');
+  for (const e of ordem1.etapas) await marcar(e.numero, 'concluir');
   ok((await prod(p)).pedidos[0].status === 'pronto', 'Todas as etapas concluídas: pedido pronto');
   ok(await saldoDe(p, 'p-pao-teste') === 72, 'Produto com estoque (Ficha: pede ao estoque; o "comEstoque: false" antigo não é lido): a produção pronta entra no saldo do Compras (72)');
   ok(Math.abs((farinhaAntes - await saldoDe(p, 'p-farinha')) - 4.8) < 1e-6, 'Baixa dos ingredientes: 120 kg de farinha = 4,8 sacos de 25 kg');
   ok(await p.evaluate(() => CicluzComprasDados.dados.movimentos.filter((m) => m.tipo === 'consumo_producao').length) === 2, 'Extrato do Compras com o consumo da produção');
   ok((await prod(p)).ordens[0].estoqueLancado && (await prod(p)).pedidos[0].itens[0].entrouEstoque === 72, 'Ordem marcada como lançada no estoque');
-  await p.locator('#producao-mapa .compras-interruptor input').check();
-  await p.locator('#producao-mapa .compras-chip', { hasText: 'Por processo' }).click();
-  const titulos = await p.locator('#producao-mapa .compras-secao:not(.secao-faixa) .compras-secao-cab h3').allTextContents();
-  ok(titulos.length === 3 && titulos[0].startsWith('Pré-pesar'), 'Visão por processo agrupa pela ordem das etapas');
-  await p.locator('#producao-mapa .compras-chip', { hasText: 'Por turno' }).click();
-  ok((await p.locator('#producao-mapa .compras-secao:not(.secao-faixa) .compras-secao-cab h3').allTextContents()).join('|').startsWith('Manhã'), 'Visão por turno: janela 06:00 é manhã');
-  await p.locator('#producao-mapa .compras-chip', { hasText: 'Por cargo' }).click();
-  ok((await p.locator('#producao-mapa .compras-secao:not(.secao-faixa) .compras-secao-cab h3').allTextContents()).some((x) => /ajudante: padeiro/i.test(x)), 'Visão por cargo agrupa pelo nível e quem pode fazer');
+  ok(((await marcar(1, 'desfazer')).erro || '').includes('lançada no estoque'), 'Ordem lançada no estoque não se desfaz');
 
   // Abastecimento e fechamento: a tela nova (React) manda ao servidor, que grava o pedido e o estoque juntos (tests/abastecimento-navegador.mjs);
   // aqui o ajudante faz o mesmo cálculo, no aparelho.
@@ -298,8 +282,7 @@ const gravarFichas = (p, antigas, cargosPorProduto = {}) => p.evaluate(([lista, 
   const ab1 = await p.evaluate((id) => { const x = CicluzProducaoDados.producao.dados.pedidos.find((y) => y.id === id); return PedidosTeste.abastecer(id, Object.fromEntries(x.itens.map((i) => [i.produtoId, i.quantidade])), ''); }, idAb);
   ok(ab1.ok && (await prod(p)).pedidos[0].status === 'abastecido' && (await prod(p)).pedidos[0].itens[0].real === 72, 'Abastecido sem conferência, real = pedido: ' + JSON.stringify(ab1));
   ok(await saldoDe(p, 'p-pao-teste') === 0, 'Abastecimento tira do saldo o que foi para a loja');
-  await p.evaluate(() => CicluzProducaoServico.lancarEstoque());
-  ok(await p.evaluate(() => CicluzComprasDados.dados.movimentos.filter((m) => m.produtoId === 'p-pao-teste').length) === 2, 'Movimentos não se repetem ao reconciliar');
+  ok(await p.evaluate(() => CicluzComprasDados.dados.movimentos.filter((m) => m.produtoId === 'p-pao-teste').length) === 2, 'Movimentos não se repetem (a entrada da ordem e a saída do abastecimento)');
   const fechar = (v) => p.evaluate(([id, x]) => PedidosTeste.fecharFolha(id, { 'p-pao-teste': x }), [idAb, v]);
   ok(((await fechar({ sobra: 70, descarte: 5 })).erro || '').includes('não podem passar'), 'Sobra + descarte não passam do produzido');
   ok((await fechar({ sobra: 4, descarte: 5 })).ok, 'Fechar com sobra e descarte');
@@ -444,7 +427,7 @@ const gravarFichas = (p, antigas, cargosPorProduto = {}) => p.evaluate(([lista, 
     // O modelo de pedido (com ou sem estoque) vem da Ficha do Produto; o que muda por unidade fica na Produção do Produto.
     // A Produção do Produto chega do servidor no resumo da Ficha (regra.producao): aqui gravada no aparelho junto com o modelo.
     const modelo = (m, conferencia = 'nenhuma', porUnidade = {}) => { const c = JSON.parse(regras0); c.regras = c.regras.map((x) => (x.produtoId === 'p-pao-teste' ? { ...x, modelo: m, producao: { localProducaoId: null, localEstoqueId: null, conferencia, porUnidade } } : x)); localStorage.setItem(k, JSON.stringify(c)); };
-    const concluir = (id) => { const o = P.dados.ordens.find((x) => x.pedidoId === id && x.origem !== 'massa_base'); o.etapas.forEach((e) => SV.marcarEtapa(o.id, e.numero, 'concluir')); SV.lancarEstoque(); };
+    const concluir = (id) => { const o = P.dados.ordens.find((x) => x.pedidoId === id && x.origem !== 'massa_base'); o.etapas.forEach((e) => PedidosTeste.marcarEtapa(o.id, e.numero, 'concluir')); };
     const out = {};
     // 1a) Ficha "direto da produção" (com o "pede do estoque? não" antigo guardado na unidade): o saldo não muda no fim.
     modelo('direto', 'nenhuma', { 'emp-m': { comEstoque: false, conferencia: '' } });
@@ -483,7 +466,7 @@ const gravarFichas = (p, antigas, cargosPorProduto = {}) => p.evaluate(([lista, 
     const hoje = CicluzProducaoDados.hojeIso();
     const { id } = PedidosTeste.pedidoExtra({ dataEntrega: hoje, janelaDe: '10:00', janelaAte: '12:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 36 }], responsavelId: 'conta-jose', unidadeId: 'emp-m' });
     const o = CicluzProducaoDados.producao.dados.ordens.find((x) => x.pedidoId === id);
-    o.etapas.forEach((e) => SV.marcarEtapa(o.id, e.numero, 'concluir'));
+    o.etapas.forEach((e) => PedidosTeste.marcarEtapa(o.id, e.numero, 'concluir'));
     const semConferente = PedidosTeste.abastecer(id, { 'p-pao-teste': 36 }, '');
     const ab = PedidosTeste.abastecer(id, { 'p-pao-teste': 36 }, 'conta-jose');
     const mesma = PedidosTeste.conferirNaLoja(id, { 'p-pao-teste': 36 }, 'conta-jose');
@@ -492,7 +475,7 @@ const gravarFichas = (p, antigas, cargosPorProduto = {}) => p.evaluate(([lista, 
     // Só a curva A: produto fora da curva (sem vendas) não espera a conferência na loja
     const { id: id2 } = PedidosTeste.pedidoExtra({ dataEntrega: hoje, janelaDe: '12:00', janelaAte: '13:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 18 }], responsavelId: 'conta-jose', unidadeId: 'emp-m' });
     const o2 = CicluzProducaoDados.producao.dados.ordens.find((x) => x.pedidoId === id2);
-    o2.etapas.forEach((e) => SV.marcarEtapa(o2.id, e.numero, 'concluir'));
+    o2.etapas.forEach((e) => PedidosTeste.marcarEtapa(o2.id, e.numero, 'concluir'));
     const curva = PedidosTeste.abastecer(id2, { 'p-pao-teste': 18 }, 'conta-jose', 'curva');
     const ped2 = CicluzProducaoDados.producao.dados.pedidos.find((x) => x.id === id2);
     return { semConferente: semConferente.erro, ab: ab.status, mesma: mesma.erro, outra: outra.ok, status: ped.status, recebido: ped.itens[0].recebido, curva: curva.status, recebidoCurva: ped2.itens[0].recebido };
@@ -517,66 +500,11 @@ const gravarFichas = (p, antigas, cargosPorProduto = {}) => p.evaluate(([lista, 
   await p.close();
 }
 
-async function semear(p) {
-  await criarPao(p);
-  const masseira = await p.evaluate(([k, base]) => {
-    const SV = CicluzProducaoServico;
-    const b = SV.salvarBem({ nome: 'Assadeira 58x68', categoria: 'utensilio', medidas: { largura: 58, comprimento: 68 } });
-    const m = SV.salvarBem({ nome: 'Masseira 40 kg', categoria: 'maquina', capacidade: { valor: 40, unidade: 'KG' }, energia: 'eletrica', consumoHora: 3 });
-    // Regra da Ficha do Produto (resumo do servidor guardado no aparelho): pedido de 18 em 18, assadeira com 36, 2 assadeiras por ciclo.
-    // A Produção do Produto (sem conferência) vem junto no resumo, como o servidor manda.
-    localStorage.setItem(k, JSON.stringify({ em: new Date().toISOString(), regras: [{ ...base, produtoId: 'p-pao-teste', minimo: 18, multiplo: true, utensilioPadraoId: b.id, porUtensilio: 36, equipamentoId: m.id, utensiliosPorCiclo: 2, producao: { localProducaoId: null, localEstoqueId: null, conferencia: 'nenhuma', porUnidade: {} } }] }));
-    return m.id;
-  }, [CHAVE_REGRAS, regraTeste({})]);
-  // A ficha técnica do pão (cópia do servidor no aparelho), antes do pedido: o pedido à produção pede a ficha técnica.
-  await gravarFichas(p, [{ id: 'ft-pao', produtoId: 'p-pao-teste', nome: 'Do zero', padrao: true, quantidadeBase: 36, etapas: [
-    { id: 'et-a', processo: 'pre-pesar', ingredientes: [{ produtoId: 'p-farinha', quantidade: 5, unidade: 'KG' }], recursos: [{ patrimonioId: '', tempoMin: 15, acompanhamento: 1, nivel: 'ajudante' }] },
-    { id: 'et-b', processo: 'misturar', ingredientes: [], recursos: [{ patrimonioId: masseira, tempoMin: 20, acompanhamento: 0 }] },
-  ] }]);
-  await p.evaluate(() => {
-    const SV = CicluzProducaoServico;
-    // (A Agenda de Produção é tela nova, em React: matriz de larguras em tests/agenda-producao-navegador.mjs.)
-    PedidosTeste.pedidoExtra({ dataEntrega: CicluzProducaoDados.hojeIso(), janelaDe: '06:00', janelaAte: '08:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 54 }], responsavelId: 'conta-jose', observacao: 'Teste' });
-  });
-}// MER - Produção do Produto é tela nova (React): as larguras dela são conferidas em tests/producao-produto-navegador.mjs.
-// MER - Parâmetros de Custo também é tela nova (React, 08/12/2026): larguras em tests/parametros-custo-navegador.mjs.
-const telas = ['mapa']; // Pedidos, Agenda, Abastecimento e Relatórios são telas novas (React); RET - Patrimônios é tela nova: matriz em tests/patrimonios-navegador.mjs
-let combinacoes = 0;
-const medir = (p) => p.evaluate(() => {
-  const v = document.querySelector('.view.show');
-  const visivel = (el) => el && el.getBoundingClientRect().height > 0 && getComputedStyle(el).display !== 'none';
-  const dlg = document.querySelector('dialog[open]');
-  return {
-    id: v && v.id,
-    lateral: document.documentElement.scrollWidth - innerWidth,
-    dialogoLateral: dlg ? dlg.scrollWidth - dlg.clientWidth : 0,
-    cabecalho: visivel(v && v.querySelector('.head')),
-    rodapes: v ? [...v.querySelectorAll('.people-bottom-header')].filter(visivel).length : 0,
-  };
-});
-for (const largura of [320, 390, 1024]) {
-  const p = await abrirPagina(largura);
-  await semear(p);
-  for (const escuro of [false, true]) {
-    await p.evaluate((e) => document.body.classList.toggle('dark-theme', e), escuro);
-    for (const t of telas) {
-      await p.evaluate((nome) => CicluzProducao.abrir(nome), t);
-      await p.waitForTimeout(80);
-      const m = await medir(p);
-      const rotulo = t + ' ' + largura + 'px ' + (escuro ? 'escuro' : 'claro');
-      ok(m.id === 'producao-' + t, 'Tela aberta: ' + rotulo);
-      ok(m.lateral <= 0, 'Sem rolagem lateral: ' + rotulo + ' (' + m.lateral + 'px)');
-      ok(m.cabecalho, 'Cabeçalho visível: ' + rotulo);
-      ok(m.rodapes === 1, 'Um rodapé: ' + rotulo + ' (' + m.rodapes + ')');
-      combinacoes++;
-    }
-    // (O pedido com o motor de ciclo é a tela nova: larguras em tests/pedidos-producao-navegador.mjs.)
-    // O editor da ficha técnica é a tela nova: larguras em tests/ficha-tecnica-navegador.mjs.
-  }
-  await p.close();
-}
+// Matriz de layout: na Produção não sobrou tela antiga (Mapa, Pedidos, Agenda, Abastecimento e Relatórios são telas novas, em React,
+// com as larguras 320/390/1024 nos testes delas: mapa-producao-navegador, pedidos-producao-navegador, agenda-producao-navegador,
+// abastecimento-navegador e relatorio-producao-navegador). RET - Patrimônios: tests/patrimonios-navegador.mjs.
 
 await navegador.close();
 servidor.close();
 assert.deepEqual(erros, [], 'Erros de página: ' + erros.join(' | '));
-console.log(verificacoes + ' verificações da Produção no navegador passaram (fluxo + ' + combinacoes + ' combinações de tela × largura × tema)');
+console.log(verificacoes + ' verificações da Produção no navegador passaram (o fluxo no aparelho, com as regras do servidor)');

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Ficha de Produção — roteiro de teste com produtos reais</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  body { font-family: "Segoe UI", Montserrat, Arial, sans-serif; color: #1d1d1f; font-size: 11pt; line-height: 1.45; }
+  h1 { font-size: 20pt; margin: 0 0 4px; }
+  .sub { color: #6e6e73; margin: 0 0 14px; }
+  h2 { font-size: 14pt; margin: 20px 0 6px; padding-top: 8px; border-top: 2px solid #7c3aed; page-break-after: avoid; }
+  .onde { display: inline-block; font-size: 9.5pt; background: #f5f3ff; color: #4c1d95; padding: 1px 8px; border-radius: 999px; margin: 0 0 6px; }
+  ol, ul { margin: 4px 0 8px 20px; padding: 0; }
+  li { margin: 3px 0; }
+  .confira { background: #f8f8fa; border-left: 3px solid #7c3aed; padding: 6px 10px; margin: 6px 0; }
+  .cuidado { background: #fff7ed; border-left: 3px solid #ea580c; padding: 6px 10px; margin: 6px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-size: 10pt; }
+  th, td { border: 1px solid #d4d4d8; padding: 6px 7px; text-align: left; vertical-align: top; }
+  th { background: #f5f3ff; }
+  td.linha { height: 26px; }
+  .nota { color: #6e6e73; font-size: 9.5pt; }
+  .passo { page-break-inside: avoid; }
+</style>
+</head>
+<body>
+<h1>Ficha de Produção: roteiro de teste com produtos reais</h1>
+<p class="sub">Para o Rodrigo · P-97, entrega 8.4 · 17/12/2026 · Use um produto que vocês fazem todo dia (ex.: o pão de sal) do começo ao fim e anote, no fim de cada passo, o que estranhou ou faltou. As anotações viram o refino.</p>
+
+<div class="passo">
+<h2>0. Antes de começar</h2>
+<ul>
+  <li><b>Salários no DP:</b> sem o salário dos cargos, a mão de obra aparece R$ 0,00 em toda conta (ficha e relatórios).</li>
+  <li><b>Compras recebidas:</b> o custo do ingrediente vem da compra recebida mais barata dos últimos 90 dias. Sem compra lançada, vale o custo do cadastro.</li>
+  <li><b>Cargos e níveis:</b> cada cargo da produção com o nível (ajudante, iniciante, intermediário, avançado, especialista). Sem isso, o Mapa mostra "nenhum cargo do setor pode fazer".</li>
+  <li><b>Equipamentos:</b> em RET - Patrimônios, os equipamentos com os processos que fazem e os ciclos (quanto cabe e quanto tempo leva).</li>
+</ul>
+</div>
+
+<div class="passo">
+<h2>1. O produto e como ele é pedido</h2>
+<span class="onde">MER - Produtos › Novo produto (fabricado)</span>
+<ol>
+  <li>Abra o produto fabricado (ou crie) e preencha o <b>Como se pede</b>: processo, equipamento, utensílio e quanto cabe nele, mínimo e múltiplo.</li>
+  <li>Escolha como a loja recebe: <b>direto da produção</b> ou <b>pede ao estoque</b> (e, no estoque, o modo da reposição).</li>
+</ol>
+<div class="confira">Confira: o texto "De N em N · …" aparece igual ao que vocês usam no dia a dia.</div>
+</div>
+
+<div class="passo">
+<h2>2. Os ingredientes</h2>
+<span class="onde">MER - Ingredientes Ficha Técnica / Tabela TACO</span>
+<ol>
+  <li>Ligue cada ingrediente ao item da TACO (o nome comum) e às marcas que vocês compram.</li>
+</ol>
+<div class="confira">Confira: na ficha técnica, a linha mostra o nome comum e a marca da compra mais barata recente, com o preço e a data.</div>
+</div>
+
+<div class="passo">
+<h2>3. A ficha técnica</h2>
+<span class="onde">MER - Ficha Técnica de Produtos (ou a Ficha do Produto › Ficha técnica)</span>
+<ol>
+  <li>Monte as etapas na ordem de vocês. Em cada uma: <b>x.1 o 5S</b> (senso, onde e tempo), <b>x.2 os ingredientes</b> com a quantidade, <b>x.3 os equipamentos e utensílios</b> com o tempo (por ciclo ou fixo) e o acompanhamento (com, sem ou parcial).</li>
+  <li>Abra o <b>resumo no alto</b> e "Ver o custo de cada etapa".</li>
+</ol>
+<div class="confira">Confira: o tempo de cada etapa, o tempo da pessoa, o custo dos ingredientes, da energia e da mão de obra, e o custo total por unidade batem com a planilha de vocês.</div>
+</div>
+
+<div class="passo">
+<h2>4. Agendar o pedido de produção</h2>
+<span class="onde">Saídas · Mercadorias › Lançamentos Produção › MER - Agenda de Produção</span>
+<ol>
+  <li>Agende o pedido de todo dia (repetição, janela de entrega, quem pede, unidade e as quantidades).</li>
+  <li>Use "Gerar agora" para ver o pedido nascer sem esperar a hora.</li>
+</ol>
+<div class="confira">Confira: o pedido aparece "para fazer" em MER - Pedidos de Produção e a tarefa aparece na Agenda de quem pede.</div>
+</div>
+
+<div class="passo">
+<h2>5. Fazer o pedido e o pedido extra</h2>
+<span class="onde">MER - Pedidos de Produção</span>
+<ol>
+  <li>Toque em "Fazer o pedido", ajuste as quantidades e envie. Teste também um "Pedido extra".</li>
+  <li>Veja o motor de ciclo: a massa, as batidas e os ciclos.</li>
+</ol>
+<div class="confira">Confira: quantidade fora da regra avisa na hora; a ordem de produção nasce com as etapas da ficha; "Ver" mostra o pronto por volta de.</div>
+</div>
+
+<div class="passo">
+<h2>6. Produzir pelo Mapa</h2>
+<span class="onde">MER - Mapa de Produção</span>
+<ol>
+  <li>Em "Quem está fazendo", deixe a sua conta ou escolha quem está no iPad.</li>
+  <li>Toque em <b>Iniciar</b> e em <b>Concluir</b> em cada etapa, na hora em que acontece de verdade.</li>
+  <li>Teste as visões: por horário, turno, processo, setor, cargo e produto. Abra o cronograma estimado.</li>
+</ol>
+<div class="cuidado">Atenção: quando a última etapa é concluída, o sistema <b>baixa os ingredientes do estoque do Compras</b> e, se o produto trabalha com estoque, dá entrada do que foi produzido. É o estoque de verdade.</div>
+<div class="confira">Confira: o cartão diz quem fez; o pedido fica "pronto para abastecer"; o estoque do Compras mostra o consumo da produção.</div>
+</div>
+
+<div class="passo">
+<h2>7. Abastecer a loja e fechar</h2>
+<span class="onde">MER - Abastecimento</span>
+<ol>
+  <li>"Abastecer": informe o real que foi para a loja (e quem conferiu, se tiver conferência).</li>
+  <li>Em 2 etapas, outra pessoa confere a chegada na loja.</li>
+  <li>No fim da janela, "Fechar" com a sobra e o descarte; veja a folha do pedido.</li>
+</ol>
+<div class="cuidado">Atenção: o abastecimento tira do saldo do Compras o que foi para a loja, e a sobra volta para o saldo.</div>
+</div>
+
+<div class="passo">
+<h2>8. Os relatórios</h2>
+<span class="onde">Saídas · Mercadorias › Relatórios › MER - Produção</span>
+<ol>
+  <li>Veja <b>por produto</b>, <b>por dia</b>, <b>por profissional</b> e as <b>estimativas</b> do dia seguinte.</li>
+</ol>
+<div class="confira">Confira: o tempo gasto de cada pessoa bate com o que aconteceu; o custo do dia e as estimativas de ingredientes fazem sentido para a compra do dia seguinte.</div>
+</div>
+
+<div class="passo">
+<h2>Anotações para o refino</h2>
+<table>
+  <tr><th style="width:14%">Passo</th><th style="width:43%">O que estranhou ou faltou</th><th>Como deveria ser</th></tr>
+  <tr><td class="linha"></td><td></td><td></td></tr>
+  <tr><td class="linha"></td><td></td><td></td></tr>
+  <tr><td class="linha"></td><td></td><td></td></tr>
+  <tr><td class="linha"></td><td></td><td></td></tr>
+  <tr><td class="linha"></td><td></td><td></td></tr>
+  <tr><td class="linha"></td><td></td><td></td></tr>
+  <tr><td class="linha"></td><td></td><td></td></tr>
+  <tr><td class="linha"></td><td></td><td></td></tr>
+</table>
+<p class="nota">Pode mandar as anotações por áudio, como na demanda de 14/12: elas entram no documento da demanda e viram as próximas entregas.</p>
+</div>
+</body>
+</html>

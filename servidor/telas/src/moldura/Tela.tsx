@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { sairDoSistema } from "../api/cliente";
-import { irPara, voltaSegura } from "../navegacao";
+import { irPara, rotaDoCaminho, voltaSegura } from "../navegacao";
+import { TELAS_DO_MENU } from "../telasDoMenu";
+import { AvisoDaAgenda, BotaoAgendar, JanelaAgendar, useAgendaDaTela } from "./AgendaDaTela";
 import { useSessao } from "../sessao/sessao";
 import { estiloDaOrigem, type Origem } from "../tema/cores";
 import { salvarTema, temaSalvo, type Tema } from "../tema/tema";
@@ -26,6 +28,11 @@ export function Tela({ origem, titulo, subtitulo, acoes, voltarPara, children }:
   // Aberta por outra tela nova (ex.: a Ficha aberta pelo cadastro do produto): a seta volta para ela, não para a lista de dentro.
   const voltaNova = Boolean(pedida && volta === pedida && pedida.startsWith("/novo/"));
   const dentro = voltaNova ? undefined : voltarPara;
+  // A Agenda da tela (P-97, entrega 8.3): o aviso "Hoje nesta tela" e o ícone de agendar, pela tela do menu que esta rota é.
+  const telaDoMenu = TELAS_DO_MENU[rotaDoCaminho(window.location.pathname)] ?? null;
+  const agenda = useAgendaDaTela(telaDoMenu);
+  const [agendando, setAgendando] = useState(false);
+  const [agendado, setAgendado] = useState("");
 
   function alternarTema() {
     const novo: Tema = tema === "sombra" ? "luz" : "sombra";
@@ -61,12 +68,25 @@ export function Tela({ origem, titulo, subtitulo, acoes, voltarPara, children }:
           </div>
         </header>
         <main id="conteudo" className="tela-conteudo" tabIndex={-1}>
+          {agendado ? (
+            <p className="aviso aviso-ok" role="status">
+              {agendado}
+            </p>
+          ) : null}
           {children}
         </main>
         <footer className="tela-rodape">
           <span className="usuario">{perfil.nome}</span>
           <div className="acoes">
             {acoes}
+            {telaDoMenu && agenda.dados?.noServidor && agenda.dados.iconeLigado ? (
+              <BotaoAgendar
+                aoTocar={() => {
+                  setAgendado("");
+                  setAgendando(true);
+                }}
+              />
+            ) : null}
             <button
               type="button"
               className="botao-icone"
@@ -89,6 +109,19 @@ export function Tela({ origem, titulo, subtitulo, acoes, voltarPara, children }:
           </div>
         </footer>
       </div>
+      {telaDoMenu ? <AvisoDaAgenda tela={telaDoMenu} dados={agenda.dados} aoMudar={() => void agenda.ler()} /> : null}
+      {telaDoMenu && agendando && agenda.dados ? (
+        <JanelaAgendar
+          tela={telaDoMenu}
+          dados={agenda.dados}
+          aoFechar={() => setAgendando(false)}
+          aoSalvar={(texto: string) => {
+            setAgendando(false);
+            setAgendado(texto);
+            void agenda.ler();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

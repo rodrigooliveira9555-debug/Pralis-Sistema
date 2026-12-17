@@ -1,26 +1,19 @@
 /*
- * Produção: operações. Cada uma valida, grava numa transação e devolve { ok, ... } ou { erro }.
+ * Produção: o que ainda é do site antigo — o Patrimônio (gravar o bem, o nome da máquina que o Caixa e as Vendas leem, os grupos de
+ * investimento) e a regra por vínculo. Cada operação valida, grava numa transação e devolve { ok, ... } ou { erro }.
  *
- * Fluxo (só TNP): agendamento → (na data) pedido "para fazer" → a loja põe as quantidades e envia →
- * uma ordem de produção por produto, com a ficha padrão → etapas iniciadas e concluídas no mapa →
- * pedido pronto → abastecimento (com ou sem conferência) → fechamento: real, sobra e descarte.
- *
- * Estoque (decisões do Zé, 05/11/2026): usa o saldo do produto no Compras. Produto com estoque: o pedido
- * sai do estoque livre e só o que falta vira ordem; a ordem pronta entra no saldo; o abastecimento sai dele.
- * Toda ordem pronta baixa os ingredientes da ficha. Abaixo do mínimo, a reposição segue o modo da Ficha (P-76): automático (a ordem sai
- * sozinha), semiautomático (sugestão que espera o aval) ou manual (sem sugestão).
+ * O fluxo da produção (agendamento → pedido → ordens → etapas no mapa → abastecimento → fechamento → relatórios) e o estoque que ele mexe
+ * no Compras estão no servidor, com as telas novas (P-97, entregas 6 a 8; servidor/shared/src/producao/*.ts).
  */
 (function () {
   'use strict';
   const D = window.CicluzProducaoDominio;
   const S = window.CicluzProducaoDados;
-  const P = S.producao;
   const B = S.patrimonio;
   const erro = (m) => ({ erro: m });
   const NAO_SALVOU = 'Não foi possível salvar neste navegador.';
   // Patrimônio no servidor: sem conexão o armazém recusa e diz por quê (producao/patrimonio-api.js).
   const naoSalvouBem = () => erro(B.motivoFalha || NAO_SALVOU);
-  // Pedidos de produção no servidor (P-97, entrega 6): sem conexão ou sem permissão, o armazém recusa e diz por quê (producao/pedidos-api.js).
   const PD = () => window.CicluzPatrimonioDominio;
   const texto = (v) => String(v == null ? '' : v).trim();
 
@@ -126,15 +119,6 @@
    * MER - Produção do Produto (cozinha, local do estoque, conferência e por unidade) é gravada pela tela nova (/novo/producao-produto)
    * no servidor (PUT /api/fichas/item/:id/producao) e lida aqui por S.config (resumo da Ficha). Não há mais gravação pelo documento. */
 
-  /* ---------- Estoque em cascata (Bloco D, 0073): a base em níveis encadeados (congelado → resfriado) ----------
-   * Regras em servidor/shared/src/estoque-cascata-regras.ts (cópia gerada producao/estoque-cascata-regras.js); níveis e saldo dos níveis de
-   * cima pela porta producao/estoque-cascata-api.js. O último nível é o estoque de sempre (o saldo do Compras). A base com cascata trabalha
-   * com estoque: o nível 1 abaixo do mínimo pede a ordem de produção (reposição, no modo da Ficha) e a massa não sai mais junto do pedido. */
-  const EC = () => window.CicluzEstoqueCascataApi;
-
-  /** Com estoque pelo que a Ficha diz (o "comEstoque" antigo da configuração não é mais lido). */
-  const comEstoquePadrao = (produtoId) => D.comEstoqueDaRegra(S.regra(produtoId));
-
   /* Fichas técnicas: gravadas pela tela nova no servidor (Bloco C, C2, 11/12/2026); aqui só se lê (S.fichas, pela porta fichas-tecnicas-api.js). */
 
   /* Agendamento de pedidos de produção: no servidor (P-97, entrega 6, parte 3): a tela nova /novo/agenda-producao agenda e o servidor cria
@@ -142,118 +126,9 @@
 
   /* O pedido do dia de cada estoque de horário nasce no servidor (parte 4) e a entrada do abastecido no estoque da janela também (parte 5). */
 
-  /* Pedido de produção (o envio, o pedido extra, o cancelamento, o estoque livre e a criação das ordens): no servidor (P-97, entrega 6,
-   * parte 4; servidor/shared/src/producao/pedido-planejamento.ts). A tela é a nova /novo/pedidos-producao. Aqui ficam o Mapa e o Abastecimento. */
-  // Agenda (P-46): a produção lançada conclui a tarefa "Lançar a produção" (marcarEtapa).
-  const agendaRotina = () => window.CicluzAgendaRotina;
-
-  /* =================== Mapa: etapas =================== */
-
-  function atualizarPedidoPronto(d, pedidoId) {
-    const p = d.pedidos.find((x) => x.id === pedidoId);
-    if (!p || p.status !== 'enviado') return;
-    const ordens = d.ordens.filter((o) => o.pedidoId === pedidoId && o.status !== 'cancelada');
-    if (ordens.length && ordens.every((o) => D.situacaoOrdem(o) === 'pronta')) { p.status = 'pronto'; p.eventos.push({ tipo: 'pronto', em: S.agoraIso() }); }
-  }
-  function marcarEtapa(ordemId, numero, acao, responsavelId) {
-    const o0 = P.dados.ordens.find((x) => x.id === ordemId);
-    if (acao === 'desfazer' && o0 && o0.estoqueLancado) return erro('Esta ordem já foi concluída e lançada no estoque: não dá para desfazer.');
-    const ok = P.transacao((d) => {
-      const o = d.ordens.find((x) => x.id === ordemId);
-      const e = o.etapas.find((x) => x.numero === numero);
-      if (acao === 'iniciar') { if (e.inicio) throw new Error('já'); e.inicio = S.agoraIso(); e.responsavelId = responsavelId || null; }
-      else if (acao === 'concluir') { if (!e.inicio) e.inicio = S.agoraIso(); e.fim = S.agoraIso(); if (responsavelId && !e.responsavelId) e.responsavelId = responsavelId; }
-      else if (acao === 'desfazer') { const p = d.pedidos.find((x) => x.id === o.pedidoId); if (p && p.status !== 'enviado') throw new Error('estado'); e.fim = null; e.inicio = null; e.responsavelId = null; }
-      atualizarPedidoPronto(d, o.pedidoId);
-    });
-    if (!ok) return erro(acao === 'desfazer' ? 'O pedido já saiu da produção: não dá para desfazer.' : 'Esta etapa já foi marcada.');
-    lancarEstoque();
-    // A produção do pedido foi toda lançada: a tarefa "Lançar a produção" da Agenda é concluída (P-46 item 1).
-    const pedido = o0 && P.dados.pedidos.find((x) => x.id === o0.pedidoId);
-    if (pedido && pedido.status === 'pronto' && agendaRotina()) agendaRotina().producaoLancada(pedido.id);
-    return { ok: true };
-  }
-
-  /* =================== Estoque do Compras =================== */
-  // Duas chaves (Compras e Produção) não gravam juntas: primeiro o movimento no Compras, marcado com o id da
-  // ordem/pedido; depois a marca na Produção. Se a segunda falhar, a próxima chamada vê o movimento e não repete.
-  const C = () => window.CicluzComprasDados;
-  function movimento(d, prod, tipo, quantidade, extra) {
-    const antes = Number(prod.saldo) || 0;
-    prod.saldo = D.arred(antes + quantidade, 4);
-    d.movimentos.push({ id: S.novoId('mov'), em: S.agoraIso(), produtoId: prod.id, tipo, entrada: D.arred(quantidade, 4), saldoAnterior: antes, saldoPosterior: prod.saldo, conferente: 'Produção', ...extra });
-  }
-  /**
-   * Ordem pronta: baixa os ingredientes da ficha (consumo da produção) e, se o produto trabalha com estoque,
-   * põe a produção no saldo. Ingrediente sem conversão de unidade fica como pendência na ordem.
-   */
-  /**
-   * A ordem mexe no estoque? A de pedido segue o modelo gravado no item (o da unidade, P-71 F4); a de reposição e a de massa base, o que
-   * a Ficha diz (o base sempre com estoque); pedido antigo (sem o campo), a Ficha.
-   */
-  function ordemComEstoque(o, d = P.dados) {
-    const ped = o.pedidoId && o.origem !== 'massa_base' ? d.pedidos.find((p) => p.id === o.pedidoId) : null;
-    const item = ped && ped.itens.find((i) => i.produtoId === o.produtoId);
-    if (item && typeof item.comEstoque === 'boolean') return item.comEstoque;
-    return comEstoquePadrao(o.produtoId);
-  }
-  function lancarEstoque() {
-    for (const o of P.dados.ordens.filter((x) => x.status !== 'cancelada' && !x.estoqueLancado && D.situacaoOrdem(x) === 'pronta')) {
-      const pendencias = [];
-      const jaLancado = C().dados.movimentos.some((m) => m.ordemProducaoId === o.id);
-      if (!jaLancado) {
-        const ok = C().transacao((d) => {
-          const extra = { ordemProducaoId: o.id, ordemNumero: o.numero };
-          o.etapas.forEach((e) => (e.ingredientes || []).forEach((x) => {
-            const prod = d.produtos.find((p) => p.id === x.produtoId);
-            const q = D.converter(x.quantidade, x.unidade, prod);
-            if (q == null) { pendencias.push((prod ? prod.descricao : 'Ingrediente') + ': sem conversão de ' + x.unidade + ' para ' + (prod ? prod.unidade : '?')); return; }
-            if (q > 0) movimento(d, prod, 'consumo_producao', -q, extra);
-          }));
-          const feito = d.produtos.find((p) => p.id === o.produtoId);
-          if (ordemComEstoque(o) && feito) movimento(d, feito, 'entrada_producao', o.quantidade, extra);
-        });
-        if (!ok) continue;
-      }
-      P.transacao((d) => {
-        const x = d.ordens.find((y) => y.id === o.id);
-        x.estoqueLancado = S.agoraIso();
-        if (!jaLancado) x.pendenciasEstoque = pendencias;
-        // Bloco D: a reposição da base (só existe com cascata) entra no nível 1 no servidor; marcada aqui, mandada por
-        // enviarEntradasCascata (sem internet, depois). Não depende da cópia do aparelho: quem decide se há cascata é o servidor. A massa
-        // feita para um pedido é daquele pedido e não passa pelos níveis.
-        if (x.origem === 'reposicao' && (S.regra(x.produtoId) || {}).papel === 'base') x.cascataPendente = true;
-        const ped = x.pedidoId && x.origem !== 'massa_base' && d.pedidos.find((p) => p.id === x.pedidoId);
-        const item = ped && ped.itens.find((i) => i.produtoId === x.produtoId);
-        if (item && ordemComEstoque(x, d)) item.entrouEstoque = D.arred((item.entrouEstoque || 0) + x.quantidade);
-      });
-    }
-    enviarEntradasCascata();
-  }
-  /** Bloco D: a reposição pronta da base com cascata entra no nível 1 no servidor (a mesma ordem não entra duas vezes). */
-  let enviandoCascata = false;
-  async function enviarEntradasCascata() {
-    if (!EC() || enviandoCascata) return;
-    const pendentes = P.dados.ordens.filter((o) => o.cascataPendente && !o.entradaCascataEm && o.status !== 'cancelada');
-    if (!pendentes.length) return;
-    enviandoCascata = true;
-    try {
-      for (const o of pendentes) {
-        let recusou = '';
-        try {
-          if (!(await EC().entrar(o.produtoId, o.quantidade, o.id))) return;
-        } catch (e) {
-          // Sem conexão, sessão vencida, sem permissão ou servidor ocupado: fica para depois. Só a recusa da regra (ex.: a cascata foi
-          // tirada) é definitiva: não adianta repetir; fica registrado na ordem.
-          if (!(e && e.codigo === 'ESTOQUE_CASCATA_INVALIDO')) { console.warn('Estoque em cascata: a entrada fica para depois', e); return; }
-          recusou = e.message || 'recusada';
-        }
-        P.transacao((d) => { const x = d.ordens.find((y) => y.id === o.id); if (x) { x.entradaCascataEm = S.agoraIso(); if (recusou) x.entradaCascataRecusada = recusou; } });
-      }
-      EC().atualizar();
-    } finally { enviandoCascata = false; }
-  }
-
+  /* Pedido, agenda, abastecimento, mapa (etapas, quem fez e a baixa da ordem pronta no estoque do Compras) e relatórios: no servidor e nas
+   * telas novas (P-97, entregas 6 a 8; servidor/shared/src/producao/*.ts). O site antigo só lê os pedidos (producao/pedidos-api.js), o que faz
+   * nascer os agendados e as tarefas da Agenda ao abrir qualquer página. */
   /* Reposição (automática, semiautomática e a aprovação): no servidor (P-97, entrega 6, parte 4; producao/pedidos-envio.service.ts). */
 
   /* Abastecimento (a saída para a loja, a conferência na loja e o fechamento com sobra e descarte): no servidor, que grava o pedido e o
@@ -265,30 +140,11 @@
   /** Regras por vínculo em uso: { vinculo: 'transferencia' | 'compra_venda' | '' (a definir) }, as gravadas por cima do padrão. */
   const regrasVinculo = () => D.regrasVinculo(S.parametros().regrasVinculo);
 
-  /**
-   * Cronograma do dia (P-71 F6): as ordens ativas da data, etapas em sequência e equipamentos um por vez. Hoje começa agora; outro dia
-   * começa às 05:00 (início do turno da manhã, decisão do Zé de 06/11/2026).
-   */
-  function cronogramaDoDia(dia) {
-    const ordens = P.dados.ordens.filter((o) => o.dataEntrega === dia && o.status !== 'cancelada' && D.situacaoOrdem(o) !== 'pronta');
-    const agora = new Date();
-    const inicioMin = dia === S.hojeIso() ? agora.getHours() * 60 + agora.getMinutes() : 300;
-    return { ...D.cronograma(ordens, { inicioMin, equipe: S.parametros().equipe || {} }), inicioMin };
-  }
-
   /* Custo, valor de venda e nutrição da ficha técnica: calculados no servidor (/api/producao/fichas-tecnicas/:id/contas; Bloco C, C3). */
 
-  // Ações programadas da Agenda (P-53): o ato que deu certo conta para a tarefa ligada à tela que espera por ele.
-  const contar = (acao, fn, quando = () => true) => (...a) => {
-    const r = fn(...a);
-    return window.CicluzAgendaRotina && quando(...a) ? window.CicluzAgendaRotina.contarSe(acao, r) : r;
-  };
-
   window.CicluzProducaoServico = {
-    cronogramaDoDia, regrasVinculo,
+    regrasVinculo,
     salvarBem, ligarUtensilioAosEquipamentos, nomeDaMaquina, definirNomeMaquina, bensParaEquipamento, excluirBem, alternarBem, usosDoBem,
     gruposInvestimento, nomeDoGrupo,
-    marcarEtapa: contar('producao:concluir-etapa', marcarEtapa, (ordemId, numero, acao) => acao === 'concluir'),
-    lancarEstoque, enviarEntradasCascata,
   };
 })();

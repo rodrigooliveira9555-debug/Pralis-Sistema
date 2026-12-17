@@ -179,7 +179,18 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
     Técnica na quantidade de cada ordem (`calculadoraDeCustos`, a mesma preparação das contas da ficha).
   - O Mapa de Produção (site antigo) grava quem fez cada etapa: a conta logada, com a troca no alto do Mapa (P-97, pergunta 9, Zé).
   - **Saiu:** `dist/producao/telas-relatorios.js`. Na Produção, só o Mapa continua no site antigo (entrega 9 do plano).
-- **Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.
+- **Entrega 9, MER - Mapa de Produção (P-97, entrega 8 da demanda da Ficha; 17/12/2026; sem migration):**
+  - Tela `/novo/mapa-producao`: as etapas do dia por horário, turno, processo, setor, cargo ou produto; "Quem está fazendo" (a conta
+    logada ou a escolhida); iniciar, concluir e desfazer; o cronograma estimado.
+  - Servidor: `GET /api/producao/mapa` e `POST /api/producao/ordens/:id/etapas/:numero`. A ordem que fica pronta baixa os ingredientes e
+    dá entrada do produzido no estoque do Compras **na mesma transação** da ordem e do pedido (antes, dois passos no aparelho); o pedido fica
+    pronto e a tarefa "Lançar a produção" é concluída. Regras: `servidor/shared/src/producao/execucao-ordem.ts`; o documento do Compras é
+    mexido por uma peça só (`estoque-compras.ts` e `compras-documento.ts`), a mesma do Abastecimento.
+  - **Saiu:** `dist/producao/telas-mapa.js` e o resto do cálculo da Produção no `servico.js` (marcar etapa, lançar no estoque, cronograma).
+    O site antigo da Produção fica só com o Patrimônio e a regra por vínculo; a porta `pedidos-api.js` continua (a leitura dela faz nascer
+    os pedidos agendados).
+  - **A Produção inteira está em React.**
+- ~~**Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.~~ **Feito em 17/12/2026 (P-97, entrega 8.3):** a moldura das telas novas mostra o aviso "Hoje nesta tela" e o ícone de agendar (`GET /api/agenda/tela`; regra no topo do `DESIGN_SYSTEM.md`).
 
 ## Riscos conhecidos
 - **Mesma coleção lida pela tela antiga e pela nova:** enquanto uma coleção não for para a tabela, a tela antiga que a usa continua lendo o documento. Cada entrega lista quem mais lê aquela coleção e liga todos à tabela.

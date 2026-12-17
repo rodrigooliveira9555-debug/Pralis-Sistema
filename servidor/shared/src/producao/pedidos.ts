@@ -211,3 +211,6 @@ export const conferirLojaSchema = z.object({ recebidos: valoresPorProduto, confe
 export const fecharPedidoSchema = z.object({
   valores: z.record(id, z.object({ sobra: qtd.nullable().default(null), descarte: qtd.nullable().default(null) })).refine((r) => Object.keys(r).length <= 500, "Produtos demais.")
 });
+
+/* ---------- P-97, entrega 8: a execução da ordem no Mapa (iniciar, concluir e desfazer a etapa), no servidor ---------- */
+export const marcarEtapaSchema = z.object({ acao: z.enum(["iniciar", "concluir", "desfazer"]), responsavelId: z.string().trim().max(80).optional() });

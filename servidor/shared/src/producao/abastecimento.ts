@@ -1,5 +1,6 @@
 import type { RegraDoResumo } from "../ficha.ts";
 import type { ItemPedidoProducao, PedidoProducao } from "./pedidos.ts";
+import { movimentarDocumento } from "./estoque-compras.ts";
 import * as D from "./producao-dominio.ts";
 
 // P-97, entrega 6, parte 5 (16/12/2026): o Abastecimento (a saída da produção para a loja, a conferência na loja e o fechamento com sobra
@@ -117,45 +118,17 @@ export function fecharFolha(c: Contexto, p0: PedidoProducao, valores: Record<str
   return { pedido: p, movimentos };
 }
 
-/* ---------- O estoque no documento do Compras (cicluz-compras-v1 › produtos[].saldo e movimentos[]) ---------- */
-type ProdutoDoc = { id?: unknown; saldo?: unknown } & Record<string, unknown>;
-type MovimentoDoc = { tipo?: unknown; producaoPedidoId?: unknown; produtoId?: unknown } & Record<string, unknown>;
-/**
- * Põe os movimentos no documento do Compras, como o site fazia (o mesmo formato de movimento): o saldo muda e o movimento fica registrado.
- * O mesmo pedido, produto e tipo não entra duas vezes. Produto que ainda não tem estado no documento ganha a linha (só o estado da loja,
- * como o site grava no modo servidor). Devolve o documento novo e quantos movimentos entraram.
- */
+/* ---------- O estoque no documento do Compras (servidor/shared/src/producao/estoque-compras.ts) ---------- */
+/** Os movimentos do pedido no documento do Compras: o mesmo pedido, produto e tipo não entra duas vezes. */
 export function movimentarCompras(
   doc: Record<string, unknown>,
   movimentos: Movimento[],
   origem: { pedidoId: string; numero: number; agoraIso: string; novoId: (prefixo: string) => string }
 ): { doc: Record<string, unknown>; entraram: number } {
-  const produtos = (Array.isArray(doc["produtos"]) ? [...(doc["produtos"] as ProdutoDoc[])] : []) as ProdutoDoc[];
-  const lista = (Array.isArray(doc["movimentos"]) ? [...(doc["movimentos"] as MovimentoDoc[])] : []) as MovimentoDoc[];
-  let entraram = 0;
-  for (const m of movimentos) {
-    if (lista.some((x) => x.tipo === m.tipo && x.producaoPedidoId === origem.pedidoId && x.produtoId === m.produtoId)) continue;
-    let k = produtos.findIndex((x) => String(x.id) === m.produtoId);
-    if (k < 0) {
-      produtos.push({ id: m.produtoId, saldo: 0, vendas3m: 0, compras3m: 0, lucro3m: 0 });
-      k = produtos.length - 1;
-    }
-    const antes = Number(produtos[k]!.saldo) || 0;
-    const depois = D.arred(antes + m.quantidade, 4);
-    produtos[k] = { ...produtos[k]!, saldo: depois };
-    lista.push({
-      id: origem.novoId("mov"),
-      em: origem.agoraIso,
-      produtoId: m.produtoId,
-      tipo: m.tipo,
-      entrada: D.arred(m.quantidade, 4),
-      saldoAnterior: antes,
-      saldoPosterior: depois,
-      conferente: "Produção",
-      producaoPedidoId: origem.pedidoId,
-      producaoPedidoNumero: origem.numero
-    });
-    entraram++;
-  }
-  return { doc: entraram ? { ...doc, produtos, movimentos: lista } : doc, entraram };
+  return movimentarDocumento(doc, movimentos, {
+    marca: { producaoPedidoId: origem.pedidoId, producaoPedidoNumero: origem.numero },
+    jaFeito: (feitos, m) => feitos.some((x) => x.tipo === m.tipo && x["producaoPedidoId"] === origem.pedidoId && x.produtoId === m.produtoId),
+    agoraIso: origem.agoraIso,
+    novoId: origem.novoId
+  });
 }
