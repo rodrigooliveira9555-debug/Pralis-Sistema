@@ -1,0 +1,428 @@
+{
+  "data": "2026-12-17",
+  "roteiro": [
+    {
+      "entrega": 1,
+      "titulo": "Nome comum e a marca pela compra mais barata recente",
+      "pedido": "Cada produto comprado se liga à ficha por um nome comum; na ficha aparece nome comum + marca, a da última compra mais barata.",
+      "fotos": [
+        {
+          "arquivo": "01.png",
+          "legenda": "MER - Ingredientes, \"Novo ingrediente\": busco \"farinha trigo\" na TACO."
+        },
+        {
+          "arquivo": "02.png",
+          "legenda": "O nome comum \"Farinha, de trigo\" com as duas marcas ligadas e a informação nutricional da TACO."
+        },
+        {
+          "arquivo": "03.png",
+          "legenda": "A lista de ingredientes (nomes comuns)."
+        },
+        {
+          "arquivo": "04.png",
+          "legenda": "MER - Parâmetros de Custo: a janela das compras recentes (90 dias) fica aqui."
+        }
+      ],
+      "conferidos": [
+        {
+          "ok": true,
+          "msg": "Ao ligar o alimento da TACO, o nome comum vira o da TACO"
+        },
+        {
+          "ok": true,
+          "msg": "A lista mostra o nome comum com as marcas"
+        },
+        {
+          "ok": true,
+          "msg": "Parâmetros de Custo: \"Compras recentes\" vazio vale 90 dias"
+        }
+      ]
+    },
+    {
+      "entrega": 2,
+      "titulo": "TACO ou TBCA",
+      "pedido": "O nome comum se liga à TACO ou à TBCA (mais completa); dessa ligação sai a nutrição da ficha.",
+      "fotos": [
+        {
+          "arquivo": "05.png",
+          "legenda": "Aba \"Tabela TBCA\": sem dados até chegar a autorização da USP."
+        },
+        {
+          "arquivo": "06.png",
+          "legenda": "O fermento ligado ao alimento (fictício) da TBCA: o nome e a nutrição passam a vir dela."
+        }
+      ],
+      "conferidos": [
+        {
+          "ok": true,
+          "msg": "A aba da TBCA explica que ela entra por arquivo, com a autorização da USP"
+        },
+        {
+          "ok": true,
+          "msg": "Um arquivo de TBCA (fictício, 1 alimento) é importado pela tela"
+        },
+        {
+          "ok": true,
+          "msg": "Com a TBCA ligada, o nome comum e a nutrição vêm dela"
+        },
+        {
+          "ok": true,
+          "msg": "Sem a TBCA (e sem TACO), o nome volta a ser digitado"
+        }
+      ]
+    },
+    {
+      "entrega": 3,
+      "titulo": "A ficha técnica montada na tela: 5S em cada etapa (UOHPD)",
+      "pedido": "O 5S é a primeira coisa de cada etapa: o senso (U, O, H, P, D), onde (ambiente, equipamentos, utensílios) e o tempo; e um 5S final.",
+      "fotos": [
+        {
+          "arquivo": "07.png",
+          "legenda": "3. Estrutura: a farinha entra pelo nome comum; embaixo, a marca que vale (a B, compra mais barata dos últimos 90 dias)."
+        },
+        {
+          "arquivo": "08.png",
+          "legenda": "2.1 · 5S da etapa: o senso (UOHPD), onde é feito e o tempo. É o primeiro bloco da etapa."
+        },
+        {
+          "arquivo": "09.png",
+          "legenda": "O 5S final entra na última etapa (Assar): higienizar os utensílios usados."
+        }
+      ],
+      "conferidos": [
+        {
+          "ok": true,
+          "msg": "Entrega 1 na ficha: a linha entra pelo nome comum e a marca que vale é a B (compra de 11/12/26, a mais barata dos 90 dias)"
+        },
+        {
+          "ok": true,
+          "msg": "A ficha nova já vem com a pré-pesagem (automática) e a etapa Assar, do Como se pede do produto"
+        },
+        {
+          "ok": true,
+          "msg": "\"Subir\" troca a ordem: Misturar vem antes de Assar"
+        },
+        {
+          "ok": true,
+          "msg": "O 5S tem os cinco sensos UOHPD"
+        },
+        {
+          "ok": true,
+          "msg": "O 5S diz onde: ambiente, equipamentos, utensílios ou ingredientes"
+        },
+        {
+          "ok": true,
+          "msg": "A ficha fica com 3 etapas: pré-pesagem, misturar e assar"
+        },
+        {
+          "ok": true,
+          "msg": "O botão \"5S final\" entra na última etapa, para higienizar os utensílios usados"
+        }
+      ]
+    },
+    {
+      "entrega": 4,
+      "titulo": "Tempo e acompanhamento por equipamento",
+      "pedido": "Cada equipamento ou utensílio é um bloco com o tempo (por ciclo ou independente) e o acompanhamento: com, sem ou parcial (em % ou minutos).",
+      "fotos": [
+        {
+          "arquivo": "10.png",
+          "legenda": "O bloco da masseira na etapa 2: tempo por ciclo, e o acompanhamento parcial em % (barra) ou em minutos (4 de 12 = 33%)."
+        },
+        {
+          "arquivo": "11.png",
+          "legenda": "O bloco do forno na etapa 3: 18 min por ciclo (fornada), sem acompanhamento."
+        }
+      ],
+      "conferidos": [
+        {
+          "ok": true,
+          "msg": "O tempo vem do ciclo do equipamento (masseira: 12 min por ciclo) e fica no próprio equipamento"
+        },
+        {
+          "ok": true,
+          "msg": "No parcial, a barra começa em 50% e mostra os minutos equivalentes (6 de 12)"
+        },
+        {
+          "ok": true,
+          "msg": "Digitar os minutos (4 de 12) atualiza a porcentagem (33%)"
+        },
+        {
+          "ok": true,
+          "msg": "O forno tem o próprio bloco, com o tempo e o acompanhamento dele"
+        }
+      ]
+    },
+    {
+      "entrega": 5,
+      "titulo": "O layout da ficha",
+      "pedido": "Etapas numeradas que abrem e fecham (x.1 5S, x.2 ingredientes, x.3 equipamentos), o resumo de custos no alto que abre por etapa, ícones e máscara de tempo.",
+      "fotos": [
+        {
+          "arquivo": "12.png",
+          "legenda": "A etapa 2 aberta (o começo): 2.1 5S, 2.2 ingredientes, 2.3 equipamentos e utensílios."
+        },
+        {
+          "arquivo": "13.png",
+          "legenda": "As etapas fechadas: cada uma é uma linha com o número, o nome e os resumos (chips)."
+        },
+        {
+          "arquivo": "14.png",
+          "legenda": "O resumo no alto da ficha: etapas, custo de ingredientes, energia, mão de obra (salários fictícios), tempo com/sem/parcial e o custo do produto."
+        },
+        {
+          "arquivo": "15.png",
+          "legenda": "\"Ver o custo de cada etapa\": a mesma tabela que depois aparece por dia e por profissional nos relatórios."
+        },
+        {
+          "arquivo": "16.png",
+          "legenda": "A ficha discriminada: cada ingrediente com o nome comum e a marca, quantidade, % do custo, valor e a ligação à TACO, e as etapas."
+        },
+        {
+          "arquivo": "17.png",
+          "legenda": "A mesma ficha no celular (390 px)."
+        }
+      ],
+      "conferidos": [
+        {
+          "ok": true,
+          "msg": "O cabeçalho da etapa resume ingredientes, equipamentos, tempo e 5S"
+        },
+        {
+          "ok": true,
+          "msg": "A etapa 2 tem 2.1 5S, 2.2 ingredientes e 2.3 equipamentos e utensílios"
+        },
+        {
+          "ok": true,
+          "msg": "A etapa fecha e abre pelo cabeçalho (não ficam todas abertas uma embaixo da outra)"
+        },
+        {
+          "ok": true,
+          "msg": "A ficha foi salva no servidor; sendo a primeira do produto, já é a padrão"
+        },
+        {
+          "ok": true,
+          "msg": "O resumo no alto mostra as etapas, ingredientes, energia, mão de obra e o custo"
+        },
+        {
+          "ok": true,
+          "msg": "Ao abrir, o resumo mostra o custo de cada etapa (pessoas, tempo, processo)"
+        },
+        {
+          "ok": true,
+          "msg": "A ficha discriminada mostra nome comum + marca, quantidade, % do custo, valor e TACO"
+        },
+        {
+          "ok": true,
+          "msg": "No celular (390 px) a ficha não rola para o lado"
+        }
+      ]
+    },
+    {
+      "entrega": 6,
+      "titulo": "Pedidos da produção",
+      "pedido": "\"Como o produto é pedido, como funciona o pedido\": a Agenda de Produção gera os pedidos, a lista de pedidos manda para a produção.",
+      "fotos": [
+        {
+          "arquivo": "18.png",
+          "legenda": "MER - Agenda de Produção: o pedido do pão de sal todo dia às 18:00, 60 pães."
+        },
+        {
+          "arquivo": "19.png",
+          "legenda": "O agendamento salvo, com as próximas 6 datas."
+        },
+        {
+          "arquivo": "20.png",
+          "legenda": "MER - Pedidos de Produção: o pedido agendado em \"Para fazer\"."
+        },
+        {
+          "arquivo": "21.png",
+          "legenda": "Fazer o pedido: a quantidade é conferida pela regra da ficha e o motor de ciclo mostra a massa e as fornadas."
+        },
+        {
+          "arquivo": "22.png",
+          "legenda": "Enviado: o pedido vai para \"Na produção\"."
+        }
+      ],
+      "conferidos": [
+        {
+          "ok": true,
+          "msg": "Cada produto mostra como se pede (de 30 em 30, uma assadeira)"
+        },
+        {
+          "ok": true,
+          "msg": "\"Gerar agora\": o pedido nasce no servidor, em \"Para fazer\""
+        },
+        {
+          "ok": true,
+          "msg": "O motor de ciclo mostra a massa e as fornadas"
+        },
+        {
+          "ok": true,
+          "msg": "Enviado: nasce a ordem de produção com as 3 etapas da ficha (pré-pesagem, misturar, assar)"
+        }
+      ]
+    },
+    {
+      "entrega": 7,
+      "titulo": "Mapa de Produção: quem faz cada etapa",
+      "pedido": "Para o relatório por profissional, cada pessoa marca o início e o fim da etapa que fez (P-97, pergunta 9).",
+      "fotos": [
+        {
+          "arquivo": "23.png",
+          "legenda": "MER - Mapa de Produção: as etapas do dia; no alto, quem está fazendo."
+        },
+        {
+          "arquivo": "24.png",
+          "legenda": "A etapa 2 iniciada: o cartão mostra o equipamento, os ingredientes e quem está fazendo."
+        },
+        {
+          "arquivo": "25.png",
+          "legenda": "Com \"Mostrar concluídas\": cada etapa diz quem fez. A ordem pronta já baixou os ingredientes no Compras."
+        },
+        {
+          "arquivo": "26.png",
+          "legenda": "O Mapa no celular (390 px), no tema escuro."
+        }
+      ],
+      "conferidos": [
+        {
+          "ok": true,
+          "msg": "\"Quem está fazendo\" já vem com a conta logada (e dá para trocar)"
+        },
+        {
+          "ok": true,
+          "msg": "Na última etapa: a ordem fica pronta e o servidor lança o estoque"
+        },
+        {
+          "ok": true,
+          "msg": "O servidor baixou a farinha da marca B no Compras (60 pães = 3 kg: 100 → 97)"
+        },
+        {
+          "ok": true,
+          "msg": "Cada cartão concluído diz quem fez"
+        },
+        {
+          "ok": true,
+          "msg": "No celular (390 px), tema escuro, o Mapa não rola para o lado"
+        }
+      ]
+    },
+    {
+      "entrega": 6,
+      "titulo": "Abastecimento",
+      "pedido": "O pedido pronto é abastecido na loja e fechado com a sobra e o descarte.",
+      "fotos": [
+        {
+          "arquivo": "27.png",
+          "legenda": "MER - Abastecimento: o pedido pronto aparece para abastecer."
+        },
+        {
+          "arquivo": "28.png",
+          "legenda": "Abastecer: quanto foi de verdade para a loja (58 de 60)."
+        },
+        {
+          "arquivo": "29.png",
+          "legenda": "Fechado: o pedido vai para \"Fechados\", com a folha do pedido."
+        }
+      ],
+      "conferidos": [
+        {
+          "ok": true,
+          "msg": "Fechar: sobra 4 e descarte 1 registrados"
+        }
+      ]
+    },
+    {
+      "entrega": 7,
+      "titulo": "Relatórios: por produto, por dia, por profissional e estimativas",
+      "pedido": "Relatório diário ou por profissional (o que cada um produziu e o tempo gasto) e estimativas de tempo e de consumo a partir dos pedidos.",
+      "fotos": [
+        {
+          "arquivo": "30.png",
+          "legenda": "Relatório \"Por produto\": pedido, produzido, abastecido, sobra, descarte e desperdício."
+        },
+        {
+          "arquivo": "31.png",
+          "legenda": "\"Por dia\": o que ficou pronto hoje, o tempo gasto (no teste as etapas foram tocadas em segundos, por isso 0 min) e o custo, na mesma tabela do resumo da ficha."
+        },
+        {
+          "arquivo": "32.png",
+          "legenda": "\"Por profissional\": as etapas que cada pessoa fez no Mapa, com o tempo gasto e o custo."
+        },
+        {
+          "arquivo": "33.png",
+          "legenda": "\"Estimativas\": o que as ordens abertas vão pedir (tempo, equipe por tipo de profissional, ingredientes e custo)."
+        }
+      ],
+      "conferidos": [
+        {
+          "ok": true,
+          "msg": "Por produto (até o dia de entrega do pedido agendado): pedido, produzido, abastecido, sobra, descarte e desperdício"
+        },
+        {
+          "ok": true,
+          "msg": "Por dia: o que ficou pronto, o tempo gasto e o custo (a mesma tabela da ficha)"
+        },
+        {
+          "ok": true,
+          "msg": "Por profissional: as 3 etapas que a pessoa fez no Mapa, com o tempo e o custo"
+        },
+        {
+          "ok": true,
+          "msg": "Estimativas: o pedido aberto de 90 pães pede tempo de produção, de equipe por nível, ingredientes e custo"
+        }
+      ]
+    },
+    {
+      "entrega": 8,
+      "titulo": "Refino: a Agenda nas telas novas",
+      "pedido": "As telas novas mostram a Agenda como as antigas: o aviso \"Hoje nesta tela\" e o ícone de agendar.",
+      "fotos": [
+        {
+          "arquivo": "34.png",
+          "legenda": "O aviso \"Hoje nesta tela\" (canto de baixo, o × fecha) e o ícone roxo de agendar (no rodapé)."
+        },
+        {
+          "arquivo": "35.png",
+          "legenda": "O ícone roxo abre a tarefa nova já ligada a esta tela."
+        }
+      ],
+      "conferidos": [
+        {
+          "ok": true,
+          "msg": "O aviso \"Hoje nesta tela\" mostra a tarefa da Agenda ligada ao Mapa, com o botão \"Feito\""
+        },
+        {
+          "ok": true,
+          "msg": "O ícone abre a tarefa já ligada à tela e com o dia de hoje"
+        }
+      ]
+    },
+    {
+      "entrega": 8,
+      "titulo": "Refino: um caminho só",
+      "pedido": "Toda a Produção está em telas novas; os cartões do site antigo abrem as novas.",
+      "fotos": [],
+      "conferidos": [
+        {
+          "ok": true,
+          "msg": "As telas antigas da Produção saíram do site"
+        },
+        {
+          "ok": true,
+          "msg": "O cartão \"mapa\" do site abre a tela nova"
+        },
+        {
+          "ok": true,
+          "msg": "O cartão \"relatorios\" do site abre a tela nova"
+        },
+        {
+          "ok": true,
+          "msg": "Nenhum erro de JavaScript nas telas"
+        }
+      ]
+    }
+  ],
+  "falhas": []
+}
