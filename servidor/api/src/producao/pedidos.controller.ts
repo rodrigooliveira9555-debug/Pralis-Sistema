@@ -15,7 +15,7 @@ import {
 import { perfilDaRequisicao } from "../auth/guards.ts";
 import { abastecer, conferirNaLoja, fecharPedido, painelAbastecimento } from "./abastecimento.service.ts";
 import { relatorioProducao } from "./relatorio.service.ts";
-import { marcarEtapa } from "./execucao.service.ts";
+import { mapaDoDia, marcarEtapa } from "./execucao.service.ts";
 import { aprovarReposicao, cancelarPedido, enviarPedido, painel, pedidoExtra, previaDoMotor } from "./pedidos-envio.service.ts";
 import { gravarLotePedidos, obterPedidosProducao } from "./pedidos.service.ts";
 
@@ -67,5 +67,9 @@ export async function registrarRotasPedidosProducao(app: FastifyInstance) {
   app.post("/api/producao/ordens/:id/etapas/:numero", async (request) => {
     const { id, numero } = z.object({ id: z.string().trim().min(1).max(80), numero: z.coerce.number().int().positive().max(999) }).parse(request.params);
     return ok(await marcarEtapa(perfilDaRequisicao(request), id, numero, marcarEtapaSchema.parse(request.body)));
+  });
+  app.get("/api/producao/mapa", async (request) => {
+    const { dia } = z.object({ dia: z.string().max(10).optional() }).parse(request.query);
+    return ok(await mapaDoDia(perfilDaRequisicao(request), dia));
   });
 }
