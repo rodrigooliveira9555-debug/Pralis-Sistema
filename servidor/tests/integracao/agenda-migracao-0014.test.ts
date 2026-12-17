@@ -20,7 +20,7 @@ let pasta13: string;
 const EMPRESA = "00000000-0000-4000-8000-000000000001";
 
 beforeAll(async () => {
-  container = await new PostgreSqlContainer("postgres:17-alpine").start();
+  container = await new PostgreSqlContainer("public.ecr.aws/docker/library/postgres:17-alpine").start();
   pool = new pg.Pool({ connectionString: container.getConnectionUri() });
   // Cópia das migrations até a 0013 (o journal termina nela; as de depois ficam de fora, senão o drizzle pula a 0014).
   pasta13 = mkdtempSync(join(tmpdir(), "migr13-"));
