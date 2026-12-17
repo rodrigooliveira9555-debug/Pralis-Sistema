@@ -76,11 +76,13 @@ nas três larguras e nos dois temas os números abaixo se repetem, só a largura
 - **Rodapé do menu em vidro (Rodrigo, 17/12/2026):** os botões que ficavam no alto descem para uma **barra de vidro** flutuante (o mesmo
   vidro da barra das telas: película, desfoque 34, canto 30, altura 60) a **12** das laterais e do fundo; botões redondos de **32** com fio
   cinza, **6 entre eles e 12 das bordas**; ordem: **usuário** (bolinha com as iniciais; toque abre Minha senha), **sair** ·
-  **logomarca no meio = botão Lançar** · **expandir tudo, agenda, conversas, buscar** (tema e recolher só a partir de 380, até decisão).
+  **logomarca no meio = botão Lançar** · **expandir tudo, agenda, conversas, buscar** (tema e recolher só a partir de 380 — decidido pelo Rodrigo em 17/12/2026).
   O **Lançar** sobe um painel do mesmo vidro, 12 acima da barra, com quadradinhos (canto 18) de Venda, Transferência, Despesa,
   Mercadoria e Retirada, cada um com o ícone da origem; o toque aciona o mesmo "Criar / Lançar" do menu. **Conversas** abre a Agenda
   (os chats moram nos compromissos e grupos) até existir a tela própria. A **busca** abre dentro da barra, em cima dos botões, como a
   das telas: campo de 48, canto 24, brilho da CICLUZ no contorno, 12 das bordas. O usuário não tem mais faixa própria.
+- **Forma do ícone tem significado (Rodrigo, 17/12/2026):** **quadrado** (canto 26 %) é **origem** de dinheiro ou cadastro (menu, painel
+  Lançar, cadastros); **redondo** é **botão de ação** (barra de vidro, botões de 32). Não trocar um pelo outro.
 - **Lista (VND - Clientes):**
   - **cartão de botões colado no cabeçalho** (y = 60), a 12 das laterais, canto **30**, fio de 1 e **12** por dentro (11 + 1 do fio);
     a cor da faixa desce reta até o meio dele;

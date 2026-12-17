@@ -234,7 +234,7 @@ body .side .nav-tree>.menu-quadro>details>.children .icone-sub{width:18px;height
 body .side.collapsed .nav-tree>.menu-quadro{padding:0;border:0;background:transparent}
 body .side.collapsed .nav-tree>.menu-quadro>:is(details,.overview-item){border:0;box-shadow:none}
 /* Ordem na barra de vidro (Rodrigo, 17/12/2026): à esquerda só usuário e sair; logomarca; à direita expandir tudo, agenda, conversas e
-   buscar. Tema e recolher ficam no fim só onde cabem (a partir de 380), até o Rodrigo dizer onde moram. */
+   buscar. Tema e recolher ficam no fim só onde cabem (a partir de 380), como o Rodrigo decidiu. */
 body .side .side-controls>.sidebar-user{order:1}
 body .side .side-controls>.sidebar-user-sair{order:2}
 body .side .side-controls>.unified-expand-toggle{order:4}
