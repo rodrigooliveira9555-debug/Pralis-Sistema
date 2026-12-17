@@ -26,7 +26,7 @@
 </head>
 <body>
 <h1>Ficha de Produção: o que foi feito</h1>
-<p class="sub">Demanda do Rodrigo de 14/12/2026 (PDF e três áudios) · Entregas de 15/12/2026 · Atualizado em 17/12/2026, entregas 7 e 8 prontas</p>
+<p class="sub">Demanda do Rodrigo de 14/12/2026 (PDF e três áudios) · Entregas de 15/12/2026 · Atualizado em 17/12/2026: as 8 entregas estão no ar</p>
 
 <h2>Situação de cada entrega</h2>
 <table>
@@ -36,9 +36,9 @@
   <tr><td>3</td><td>5S em cada etapa (UOHPD)</td><td><span class="selo no-ar">No ar</span></td><td>PR #329 · migration 0085</td></tr>
   <tr><td>4</td><td>Tempo e acompanhamento por equipamento</td><td><span class="selo no-ar">No ar</span></td><td>PR #331 · migration 0086</td></tr>
   <tr><td>5</td><td>Layout da ficha (etapas que abrem e fecham, resumo no alto, ícones)</td><td><span class="selo no-ar">No ar</span></td><td>PR #332 e #334 · sem migration</td></tr>
-  <tr><td>6</td><td>Pedidos da produção: a tela passa para React, com os dados em tabelas</td><td><span class="selo pronta">Em andamento</span></td><td>partes 1, 2 e 3 no ar (PR #335, #337, #341 e #342)</td></tr>
-  <tr><td>7</td><td>Relatórios por dia e por profissional</td><td><span class="selo falta">A fazer</span></td><td>—</td></tr>
-  <tr><td>8</td><td>Refino final</td><td><span class="selo falta">A fazer</span></td><td>—</td></tr>
+  <tr><td>6</td><td>Pedidos da produção: a tela passa para React, com os dados em tabelas</td><td><span class="selo no-ar">No ar</span></td><td>PR #335, #337, #341, #342, #344 e #347 · migration 0087</td></tr>
+  <tr><td>7</td><td>Relatórios por dia e por profissional</td><td><span class="selo no-ar">No ar</span></td><td>PR #351 · sem migration</td></tr>
+  <tr><td>8</td><td>Refino final (estoque pelo servidor, Mapa em React, Agenda nas telas novas, roteiro de teste)</td><td><span class="selo no-ar">No ar</span></td><td>PR #352 · sem migration</td></tr>
 </table>
 <p class="nota">Toda migration teve o SQL aprovado pelo Zé antes. Depois de cada publicação, os custos e os tempos das fichas foram conferidos em produção e não mudaram.</p>
 
@@ -132,7 +132,7 @@
 </div>
 
 <div class="secao">
-<h2>6. Pedidos da produção em React <span class="selo pronta">Em andamento</span></h2>
+<h2>6. Pedidos da produção em React <span class="selo no-ar">No ar</span></h2>
 <p>O "como o produto é pedido" (Como se pede, no cadastro do produto) e a lista de pedidos (MER - Pedidos de Produção) já existiam. O Zé decidiu passar a tela para React com o mesmo funcionamento, junto com a Agenda de Produção e o Abastecimento. Os agendamentos, pedidos e ordens saem do documento do site e vão para tabelas no servidor. O trabalho foi dividido em 6 partes; cada uma é publicada com o sim do Zé.</p>
 <h3>Parte 1: tabelas e servidor (no ar: PR #335, migration 0087)</h3>
 <ul>
@@ -151,14 +151,19 @@
   <li><b>Teste no ar com o Zé (16/12):</b> agendar, "Gerar agora", a tarefa na Agenda, o envio (ordem de 30 bolos com as 8 etapas no Mapa) e o cancelamento funcionaram. Os dados de teste foram cancelados ou encerrados. Apareceram dois defeitos, corrigidos e publicados no PR #342: a tabela "Ver o custo de cada etapa" empurrava a página em tela estreita, e aparecia "1 vezes" em vez de "1 vez".</li>
   <li><b>4. No ar (PR #344, 16/12):</b> os Pedidos de Produção viraram tela nova (<i>MER - Pedidos de Produção</i>), com as mesmas seções de antes: Repor estoque, Transferir entre níveis, Para fazer, Na produção e Recentes. Também tem "Fazer o pedido", "Pedido extra", "Ver", "Cancelar" e "Aprovar e produzir". <b>Agora quem cria as ordens de produção é o servidor</b>, e não mais o aparelho. Ele cuida do envio, do pedido extra, do cancelamento, da reposição (a automática e a que espera o aval) e do pedido do dia dos estoques de horário. A quantidade continua conferida na hora pela regra da Ficha, e o motor de ciclo mostra a massa, as batidas e os ciclos. Comparei o cálculo novo com o antigo no teste completo da Produção: as 190 chamadas deram o mesmo resultado. A tela antiga e o cálculo do site saíram. <b>Conferido no ar:</b> a tela abre com o pedido de teste cancelado em "Recentes", os 4 produtos com o Como se pede aparecem no pedido extra, e o site antigo não tem mais a tela nem o envio.</li>
   <li><b>5. No ar (PR #347, 16/12):</b> o Abastecimento virou tela nova (<i>MER - Abastecimento</i>), com as mesmas listas: Prontos para abastecer, Conferir na loja, Fechar (sobra e descarte) e Fechados, com a folha do pedido. <b>Agora quem grava o estoque é o servidor:</b> ao abastecer, o que foi para a loja sai do saldo do Compras; ao fechar, a sobra volta. O pedido e o estoque são gravados juntos, os dois ou nenhum (antes o aparelho gravava em dois passos e, se caísse no meio, ficava meio gravado). O mesmo pedido não baixa o estoque duas vezes. A entrada do estoque de horário também vai do servidor. Os outros aparelhos veem o aviso "dados novos salvos em outro aparelho", como quando outro iPad abastecia. <b>Conferido no ar:</b> a tela abre com as quatro listas (sem pedido pronto agora) e o site antigo não tem mais o Abastecimento.</li>
-  <li><b>6. Feita junto das partes 4 e 5:</b> as telas antigas de Pedidos e de Abastecimento saíram, junto com o cálculo do site. O Mapa de Produção e o Relatório continuam no site antigo, como planejado.</li>
+  <li><b>6. Feita junto das partes 4 e 5:</b> as telas antigas de Pedidos e de Abastecimento saíram, junto com o cálculo do site. O Mapa de Produção e o Relatório viraram telas novas nas entregas 8 e 7.</li>
 </ul>
 </div>
 <div class="secao">
+<h2>7 e 8. Relatórios e refino final <span class="selo no-ar">No ar</span></h2>
+<ul>
+  <li><b>7. Relatórios (no ar: PR #351, 17/12):</b> o relatório <i>MER - Produção</i> virou tela nova, com quatro vistas. <b>Por produto</b>, o de antes: pedido, produzido, abastecido, sobra, descarte e desperdício. <b>Por dia</b>: o que ficou pronto em cada dia, o tempo gasto e o custo. <b>Por profissional</b>: as etapas que cada pessoa fez, com o tempo gasto e o custo de cada etapa. <b>Estimativas</b>: o que as ordens abertas vão pedir, por dia de entrega: tempo de produção, de equipe e por tipo de profissional, ingredientes e custo. <b>Quem fez</b> (a pergunta 9, decidida pelo Zé): no Mapa de Produção, quem toca Iniciar ou Concluir fica como responsável da etapa; vem a pessoa da conta logada, e num iPad compartilhado dá para escolher outra no alto do Mapa. <b>O custo</b> é a mesma conta da Ficha Técnica, refeita para a quantidade de cada ordem; não há fórmula nova de dinheiro. A mão de obra aparece zerada enquanto os salários não estiverem no DP.</li>
+  <li><b>8. Refino final (no ar: PR #352, 17/12):</b> o Zé escolheu quatro partes. <b>8.1 e 8.2:</b> o <i>MER - Mapa de Produção</i> virou tela nova, e quem marca a etapa e baixa o estoque agora é o servidor. Quando a ordem fica pronta, ele baixa os ingredientes e dá entrada do que foi produzido no Compras, junto com a ordem e o pedido, os dois ou nenhum (antes, o aparelho gravava em dois passos). O pedido fica pronto para abastecer e a tarefa "Lançar a produção" se conclui sozinha. Com isso, <b>toda a Produção está em telas novas</b>. <b>8.3:</b> as telas novas mostram a Agenda como as antigas: o aviso "Hoje nesta tela", com as tarefas de hoje ligadas à tela e o botão "Feito", e o ícone roxo "Agendar tarefa desta tela", que cria a tarefa já ligada à tela. <b>8.4:</b> o roteiro de teste para o Rodrigo usar a ficha com produtos reais, do cadastro ao relatório, com espaço para anotar o refino (roteiro-teste-rodrigo.pdf).</li>
+  <li><b>Conferido no ar (17/12), só olhando, sem marcar etapa nem mexer no estoque:</b> o Mapa abre com o Rodrigo em "Quem está fazendo" e o ícone Agendar; o Relatório abre pelo menu antigo (MER - Produção) com as quatro vistas; a Agenda das telas novas responde. Nenhum erro na tela.</li>
+</ul>
 <h2>O que vem depois</h2>
 <ul>
-  <li><b>7. Relatórios (pronta, falta publicar):</b> o relatório <i>MER - Produção</i> virou tela nova, com quatro vistas. <b>Por produto</b>, o de antes: pedido, produzido, abastecido, sobra, descarte e desperdício. <b>Por dia</b>: o que ficou pronto em cada dia, o tempo gasto e o custo. <b>Por profissional</b>: as etapas que cada pessoa fez, com o tempo gasto e o custo de cada etapa. <b>Estimativas</b>: o que as ordens abertas vão pedir, por dia de entrega: tempo de produção, de equipe e por tipo de profissional, ingredientes e custo. <b>Quem fez</b> (a pergunta 9, decidida pelo Zé): no Mapa de Produção, quem toca Iniciar ou Concluir fica como responsável da etapa; vem a pessoa da conta logada, e num iPad compartilhado dá para escolher outra no alto do Mapa. <b>O custo</b> é a mesma conta da Ficha Técnica, refeita para a quantidade de cada ordem; não há fórmula nova de dinheiro. A mão de obra aparece zerada enquanto os salários não estiverem no DP.</li>
-  <li><b>8. Refino final (em andamento):</b> o Zé escolheu quatro partes. <b>8.1 e 8.2, prontas (falta publicar):</b> o <i>MER - Mapa de Produção</i> virou tela nova, e quem marca a etapa e baixa o estoque agora é o servidor. Quando a ordem fica pronta, ele baixa os ingredientes e dá entrada do que foi produzido no Compras, junto com a ordem e o pedido, os dois ou nenhum (antes, o aparelho gravava em dois passos). O pedido fica pronto para abastecer e a tarefa "Lançar a produção" se conclui sozinha. Com isso, <b>toda a Produção está em telas novas</b>. <b>8.3, pronta:</b> as telas novas mostram a Agenda como as antigas: o aviso "Hoje nesta tela", com as tarefas de hoje ligadas à tela e o botão "Feito", e o ícone roxo "Agendar tarefa desta tela", que cria a tarefa já ligada à tela. <b>8.4, pronta:</b> o roteiro de teste para o Rodrigo usar a ficha com produtos reais, do cadastro ao relatório, com espaço para anotar o refino (roteiro-teste-rodrigo.pdf).</li>
+  <li>As 8 entregas do plano estão no ar. A próxima é o refino que sair do teste do Rodrigo com o roteiro: o que ele anotar vira a próxima entrega.</li>
 </ul>
 <h2>O que depende de vocês</h2>
 <ul>
