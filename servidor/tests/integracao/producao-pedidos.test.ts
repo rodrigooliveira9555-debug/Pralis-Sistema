@@ -35,9 +35,11 @@ async function empresa(documentos: Record<string, unknown> = {}) {
   return { cookie, conta };
 }
 
+// A agenda tem UMA data só (16/12/2026, já virou a ocorrência ocp-1): ler os pedidos gera sozinho o pedido de toda data que já chegou,
+// e uma agenda diária sem fim ganhava, a cada dia às 18:00 de Brasília, um pedido novo que o teste não espera (falhou em 17/12/2026).
 const agenda = (extra: Record<string, unknown> = {}) => ({
   id: "agp-1", status: "ativa", produtoIds: ["p-pao"], quantidades: { "p-pao": 30 }, inicio: "2026-12-16", hora: "18:00",
-  regra: { tipo: "diaria" }, termino: { tipo: "nunca" }, excecoes: {}, janelaDe: "06:00", janelaAte: "08:00", entrega: "seguinte",
+  regra: { tipo: "diaria" }, termino: { tipo: "vezes", vezes: 1 }, excecoes: {}, janelaDe: "06:00", janelaAte: "08:00", entrega: "seguinte",
   responsavelId: "", unidadeId: "", criadaEm: "2026-12-15T10:00:00.000Z", ...extra
 });
 const pedido = (extra: Record<string, unknown> = {}) => ({
