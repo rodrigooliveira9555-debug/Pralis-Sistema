@@ -94,6 +94,31 @@ ok((await p.getByRole('heading', { level: 2 }).allTextContents()).some((x) => x.
 await p.getByLabel('Ver o mapa').selectOption('turno');
 ok((await p.getByRole('heading', { level: 2 }).allTextContents()).some((x) => x.startsWith('Manhã')), 'Por turno: a janela das 06:00 é de manhã');
 
+/* ---------- 3b) A Agenda na tela nova (P-97, entrega 8.3): o aviso "Hoje nesta tela", o "Feito" e o ícone de agendar ---------- */
+ok((await p.getByRole('button', { name: 'Agendar tarefa desta tela' }).count()) === 0, 'Com a Agenda ainda no aparelho (não levada ao servidor), a tela não mostra o ícone');
+await chamar('POST', '/agenda/transferencia', { documentoVersao: null, gestorSemCriador: eu.usuarioId });
+const listas = (await chamar('GET', '/agenda/tela?endereco=' + encodeURIComponent('#/saidas-mercadorias/lancamentos-producao/producao-mapa'))).listas;
+await chamar('POST', '/agenda/compromissos', { id: 'ag-' + Date.now(), grupoId: listas[0].id, titulo: 'Conferir o forno antes de assar', data: hoje, vinculoTela: '#/saidas-mercadorias/lancamentos-producao/producao-mapa', vinculoTitulo: 'MER - Mapa de Produção' });
+await abrir();
+const aviso = p.getByRole('status', { name: 'Tarefas da Agenda nesta tela' });
+await aviso.waitFor({ timeout: 30000 });
+ok((await aviso.textContent()).includes('Hoje nesta tela') && (await aviso.textContent()).includes('Conferir o forno antes de assar'), 'O aviso "Hoje nesta tela" mostra a tarefa da Agenda ligada ao Mapa');
+await aviso.getByRole('button', { name: 'Feito: Conferir o forno antes de assar' }).click();
+await aviso.waitFor({ state: 'detached', timeout: 15000 });
+ok((await chamar('GET', '/agenda')).compromissos.find((c) => c.titulo === 'Conferir o forno antes de assar').concluida === true, 'Feito: a tarefa fica concluída na Agenda e o aviso some');
+await p.getByRole('button', { name: 'Agendar tarefa desta tela' }).click();
+const janela = p.getByRole('dialog', { name: 'Agendar tarefa desta tela' });
+ok((await janela.getByLabel('Título').inputValue()) === 'MER - Mapa de Produção' && (await janela.getByLabel('Dia').inputValue()) === hoje, 'O ícone roxo abre a tarefa nova já com o nome da tela e o dia de hoje');
+await janela.getByLabel('Título').fill('Limpar a masseira');
+await janela.getByRole('button', { name: 'Agendar' }).click();
+await p.locator('.aviso-ok', { hasText: 'Tarefa agendada na Agenda' }).waitFor({ timeout: 30000 });
+const nova = (await chamar('GET', '/agenda')).compromissos.find((c) => c.titulo === 'Limpar a masseira');
+ok(nova && nova.vinculoTela === '#/saidas-mercadorias/lancamentos-producao/producao-mapa' && nova.vinculoTitulo === 'MER - Mapa de Produção' && nova.data === hoje, 'A tarefa nasce na Agenda ligada ao Mapa, para hoje');
+await aviso.waitFor({ timeout: 30000 });
+ok((await aviso.textContent()).includes('Limpar a masseira'), 'A tarefa nova aparece no aviso desta tela');
+await p.setViewportSize({ width: 320, height: 700 });
+ok((await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, 'Com o aviso aberto em 320 px, sem rolagem para o lado');
+await p.setViewportSize({ width: 1024, height: 900 });
 /* ---------- 4) O cartão do site abre a tela nova; o Mapa antigo saiu ---------- */
 await p.goto(api.url + '/index.html', { waitUntil: 'load' });
 await p.waitForFunction(() => window.CicluzProducao && window.CicluzPedidosProducaoApi);
