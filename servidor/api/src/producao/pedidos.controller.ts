@@ -7,6 +7,7 @@ import {
   enviarPedidoSchema,
   fecharPedidoSchema,
   lotePedidosProducaoSchema,
+  marcarEtapaSchema,
   ok,
   pedidoExtraSchema,
   previaMotorSchema
@@ -14,6 +15,7 @@ import {
 import { perfilDaRequisicao } from "../auth/guards.ts";
 import { abastecer, conferirNaLoja, fecharPedido, painelAbastecimento } from "./abastecimento.service.ts";
 import { relatorioProducao } from "./relatorio.service.ts";
+import { marcarEtapa } from "./execucao.service.ts";
 import { aprovarReposicao, cancelarPedido, enviarPedido, painel, pedidoExtra, previaDoMotor } from "./pedidos-envio.service.ts";
 import { gravarLotePedidos, obterPedidosProducao } from "./pedidos.service.ts";
 
@@ -60,5 +62,10 @@ export async function registrarRotasPedidosProducao(app: FastifyInstance) {
   app.get("/api/producao/relatorio", async (request) => {
     const q = z.object({ de: z.string().max(10).optional(), ate: z.string().max(10).optional() }).parse(request.query);
     return ok(await relatorioProducao(perfilDaRequisicao(request), q));
+  });
+  // P-97, entrega 8: a execução da ordem (o Mapa de Produção); a ordem pronta baixa o estoque do Compras na mesma transação.
+  app.post("/api/producao/ordens/:id/etapas/:numero", async (request) => {
+    const { id, numero } = z.object({ id: z.string().trim().min(1).max(80), numero: z.coerce.number().int().positive().max(999) }).parse(request.params);
+    return ok(await marcarEtapa(perfilDaRequisicao(request), id, numero, marcarEtapaSchema.parse(request.body)));
   });
 }
