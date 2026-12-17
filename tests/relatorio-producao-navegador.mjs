@@ -1,5 +1,5 @@
 // MER - Produção, os relatórios (tela nova em React, P-97 entrega 7) no navegador, com a API de verdade (Playwright + Chromium + Postgres
-// limpo, dados fictícios): o Mapa de Produção grava quem fez cada etapa (a conta logada; P-97, pergunta 9), e o relatório mostra por
+// limpo, dados fictícios): a etapa marcada fica com quem fez (a conta logada; P-97, pergunta 9), e o relatório mostra por
 // produto, por dia, por profissional e as estimativas, com o custo pela ficha. Também o cartão do site e as larguras 320/390/1024 nos dois
 // temas. Rodar: node tests/relatorio-producao-navegador.mjs (precisa do Docker).
 import assert from 'node:assert/strict';
@@ -55,27 +55,14 @@ const extra = (quantidade, janelaDe) => chamar('POST', '/producao/pedidos/extra'
 await extra(60, '06:00');
 await extra(30, '07:00');
 
-/* ---------- 1) O Mapa grava quem fez cada etapa (a conta logada) ---------- */
-await p.goto(api.url + '/index.html', { waitUntil: 'load' });
-await p.waitForFunction(() => window.CicluzProducao && window.CicluzPedidosProducaoApi && window.CicluzProducaoDados.producao.dados.ordens.length === 2, null, { timeout: 60000 });
-await p.evaluate(() => CicluzProducao.abrir('mapa'));
-const mapa = p.locator('#producao-mapa');
-ok((await mapa.getByLabel('Quem está fazendo', { exact: true }).inputValue()) === eu.usuarioId, 'O Mapa já vem com a pessoa da conta logada em "Quem está fazendo"');
-// Faz as etapas da ordem de 60 (a primeira da janela 06:00), uma por vez: Iniciar e Concluir (o clique vai direto ao botão: o aviso da
-// ação anterior fica por cima dos cartões por uns segundos).
-for (let i = 0; i < 10; i++) {
-  const cartao = mapa.locator('.producao-tarefa', { hasText: '60 un' }).filter({ hasText: 'Concluir' }).first();
-  if (!(await cartao.count())) break;
-  if (await cartao.locator('button', { hasText: 'Iniciar' }).count()) await cartao.locator('button', { hasText: 'Iniciar' }).dispatchEvent('click');
-  await p.waitForTimeout(300);
-    await mapa.locator('.producao-tarefa', { hasText: '60 un' }).filter({ hasText: 'Concluir' }).first().locator('button', { hasText: 'Concluir' }).dispatchEvent('click');
-  await p.waitForTimeout(300);
+/* ---------- 1) As etapas da ordem de 60 feitas pela rota que o Mapa usa, por quem está logado (a tela: tests/mapa-producao-navegador.mjs) ---------- */
+const o60 = (await chamar('GET', '/producao/pedidos')).ordens.find((o) => o.quantidade === 60);
+for (const e of o60.etapas) {
+  await chamar('POST', `/producao/ordens/${o60.id}/etapas/${e.numero}`, { acao: 'iniciar' });
+  await chamar('POST', `/producao/ordens/${o60.id}/etapas/${e.numero}`, { acao: 'concluir' });
 }
-await p.waitForFunction(() => { const o = CicluzProducaoDados.producao.dados.ordens.find((x) => x.quantidade === 60); return o && o.etapas.every((e) => e.fim); }, null, { timeout: 30000 });
-await p.waitForTimeout(1500); // o lote vai ao servidor
 const gravada = (await chamar('GET', '/producao/pedidos')).ordens.find((o) => o.quantidade === 60);
 ok(gravada.etapas.every((e) => e.fim && e.responsavelId === eu.usuarioId), 'No servidor: cada etapa da ordem com o fim e quem fez (a conta logada)');
-
 /* ---------- 2) O relatório ---------- */
 const abrir = async () => { await p.goto(api.url + '/novo/relatorio-producao?volta=' + encodeURIComponent('/index.html'), { waitUntil: 'load' }); await p.getByRole('radio', { name: /Por produto/ }).waitFor({ timeout: 30000 }); await p.getByRole('table', { name: 'Relatório por produto' }).waitFor({ timeout: 30000 }); };
 await abrir();
@@ -126,4 +113,4 @@ for (const tema of ['luz', 'sombra']) {
 ok(erros.length === 0, 'Sem erros de JavaScript: ' + erros.join(' | '));
 await navegador.close();
 api.parar();
-console.log(verificacoes + ' verificações dos relatórios da produção (tela nova + servidor + Mapa) passaram (' + combinacoes + ' combinações de largura × tema)');
+console.log(verificacoes + ' verificações dos relatórios da produção (tela nova + servidor) passaram (' + combinacoes + ' combinações de largura × tema)');
