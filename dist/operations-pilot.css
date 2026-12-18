@@ -1,5 +1,5 @@
 /* Pilot applies exclusively to the Diretor de Operação landing screen. */
-#sector-view.operations-layout-pilot{--pilot-ink:#606066;--pilot-line:#dedee3}
+#sector-view.operations-layout-pilot{--pilot-ink:#606066;--pilot-line: #8080804d}
 body #sector-view.operations-layout-pilot>.panel{background:#fff!important;border:1px solid var(--pilot-line)!important;border-radius:20px!important;overflow:hidden}
 body #sector-view.operations-layout-pilot>.panel>.head[data-header-standard]{background:var(--panel-color,#7c3aed)!important;border-color:var(--pilot-line)!important;padding:12px 14px 24px!important;border-radius:20px 20px 0 0!important}
 body #sector-view.operations-layout-pilot .header-identity{background:transparent;border-radius:8px;padding:6px 10px;width:fit-content;max-width:100%}

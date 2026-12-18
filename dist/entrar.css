@@ -8,7 +8,7 @@
   --ui-font: Montserrat, system-ui, sans-serif;
   --menu-accent: #7c3aed;
   /* Acento usado como TEXTO, borda ou foco sobre a superfície: no escuro ele clareia para passar
-     de 4,5:1 (o #7c3aed sobre #222128 dá 2,8:1). */
+     de 4,5:1 (o #7c3aed sobre #000 dá 2,8:1). */
   --acento-texto: #7c3aed;
   --layout-gap: #f5f5f7;
   --entrada-area: #f5f5f7;
@@ -19,7 +19,7 @@
   --ui-label-color: #52525b;
   --ui-input-color: #27272a;
   --ui-placeholder: #71717a;
-  --ui-border-base: #d4d4d8;
+  --ui-border-base: #8080804d;
   --navigation-ink: #a2a0aa;
   --texto-suave: #808080;
   --erro: #c24141;
@@ -38,15 +38,15 @@
 }
 
 .tema-sombra {
-  --layout-gap: #151419;
-  --entrada-area: #222128;
+  --layout-gap: #000;
+  --entrada-area: #000;
   --entrada-bloco: #2e2d36;
-  --theme-surface: #222128;
-  --theme-field: #222128;
+  --theme-surface: #000;
+  --theme-field: #000;
   --ui-label-color: #d4d4d8;
   --ui-input-color: #f2f1f6;
   --ui-placeholder: #aaa7b3;
-  --ui-border-base: #4a4851;
+  --ui-border-base: #8080804d;
   --navigation-ink: #9896a1;
   --texto-suave: #b5b3be;
   --erro: #f87171;

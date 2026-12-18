@@ -1,6 +1,6 @@
 /* Página pública do link de cadastro do fornecedor (P-29). Sem login; só esta página, o ui-foundation.css e o field-validation.js.
    Cor de Mercadorias (verde), a mesma da página de cotação do fornecedor. Tema escuro pelo aparelho. */
-:root { --menu-accent: #22c55e; --cf-tinta: #12672e; --cf-fundo: #f5f5f7; --cf-cartao: #fff; --cf-linha: #dedee3; --cf-texto: #3f3f46; --cf-fraco: #71717a; }
+:root { --menu-accent: #22c55e; --cf-tinta: #12672e; --cf-fundo: #f5f5f7; --cf-cartao: #fff; --cf-linha: #8080804d; --cf-texto: #3f3f46; --cf-fraco: #71717a; }
 @media (prefers-color-scheme: dark) {
   :root { --cf-tinta: #86efac; --cf-fundo: #18181b; --cf-cartao: #232327; --cf-linha: #3f3f46; --cf-texto: #e4e4e7; --cf-fraco: #a1a1aa;
     --ui-label-color: #d4d4d8; --ui-input-color: #f4f4f5; --ui-placeholder: #a1a1aa; --ui-control-bg: #2a2a2f; --ui-border-base: #52525b; }

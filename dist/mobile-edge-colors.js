@@ -11,7 +11,7 @@
   const menu=document.body.classList.contains('mobile-menu-visible');
   const scheme=document.body.classList.contains('dark-theme')?'dark':'light';if(root.style.colorScheme!==scheme)root.style.colorScheme=scheme;
   const view=document.querySelector('.view.show'),head=view?.querySelector(':scope>.panel>.head');
-  let value=document.body.classList.contains('dark-theme')?'#222128':'#ffffff';
+  let value=document.body.classList.contains('dark-theme')?'#000':'#ffffff';
   const topHidden=view?.classList.contains('people-top-hidden')||head?.hidden||head&&getComputedStyle(head).display==='none';
   if(!menu&&head&&!topHidden){
    value=colour(head);
