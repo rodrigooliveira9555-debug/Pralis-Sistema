@@ -183,6 +183,7 @@ body .side .sidebar-footer>.side-controls:has(>.menu-search-box:not([hidden])){f
 body .side .menu-search-box[hidden],body .side .nav-tree [hidden]{display:none!important}
 body .side .menu-search-box input{box-sizing:border-box;width:100%;min-width:0;height:36px;border:1px solid transparent;border-radius:18px;padding:0 14px;font:400 var(--ui-input-size,14px)/20px var(--ui-font);background:#fff;color:#27272a}
 body.dark-theme .side .menu-search-box input{background:#302f37;color:#f5f5f7}
+body .side .menu-search-box input::placeholder{color:var(--navigation-ink);opacity:1} /* cinza único (Rodrigo, 17/12/2026) */
 body .side .menu-search-box input:focus{outline:2px solid color-mix(in srgb,var(--navigation-ink) 25%,transparent);outline-offset:1px}
 body .side-controls .menu-search-toggle[aria-pressed=true]{background:transparent!important}
 .menu-search-status{margin:8px 0 0;font:400 var(--ui-note,11px)/16px var(--ui-font);color:var(--navigation-ink)}
