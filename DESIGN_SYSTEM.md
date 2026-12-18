@@ -68,8 +68,10 @@ nas três larguras e nos dois temas os números abaixo se repetem, só a largura
 - **Menu (Cadastros Geral):** quadro a **12** do cabeçalho e das laterais, canto **30**, fio fino de 1 (`--layout-line`); linhas de
   **60**; ícone quadrado **36** (desenho 18) e o nome a **12** dele; a setinha na ponta direita. **Todo submenu** do menu
   principal (Criar / Lançar, Relatórios, Cadastros Geral…, Estoque, Pastas Documentos, API, Configurações, Desenvolvimento) usa este desenho.
-- **Menu principal em quadros (Rodrigo, 17/12/2026):** cada seção (GESTÃO, AGENDA, CONFIGURAÇÕES, DESENVOLVIMENTO DO SISTEMA) é um
-  quadro de canto **26** com o nome à esquerda e a palavra de ação + seta à direita, em **ciclo**: fechado **Expandir** (mostra os
+- **Menu principal em quadros (Rodrigo, 17/12/2026):** cada seção (Gestão, Agenda, Configurações, **Sistema** — título curto do quadro de
+  Desenvolvimento do Sistema; o item de dentro mantém o nome completo) é um
+  quadro de canto **26** com o nome à esquerda (**16**, seminegrito, só a primeira letra maiúscula: "Gestão") e a palavra de ação
+  (**12**) + seta à direita; nome do item **14**, linha de baixo **12**, linhas do submenu **14** (escala das telas, Rodrigo 17/12/2026), em **ciclo**: fechado **Expandir** (mostra os
   itens) → **Expandir tudo** (abre os submenus) → **Recolher** (fecha tudo e volta ao começo); a seta só aponta para cima no Recolher; dentro, a **6** do fio, cada item é um
   **bloco** independente de canto **19** (concêntrico: 26 − 7; ícone quadrado **36**, como no resto do menu), o escolhido com o fio na cor da origem. O item aberto mostra o submenu
   como **quadro do formulário** (canto 12 = 19 − 7, faixa de **4** na cor da origem, linhas de **52** com ícone 18 e nome a 12, fio entre as linhas

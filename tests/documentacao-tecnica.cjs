@@ -80,6 +80,6 @@ ok(index.includes("['Desenvolvimento do Sistema',['Equipe de Desenvolvedores','A
 ok(!/arquitetura-tecnica.js|padroes-desenvolvimento.js/.test(index) && !fs.existsSync(path.join(dist, 'documentacao', 'arquitetura-tecnica.js')) && !fs.existsSync(path.join(dist, 'documentacao', 'padroes-desenvolvimento.js')), 'os documentos antigos saíram (arquivo e index)');
 ok(index.indexOf('quadro-tarefas-migracao.js') < index.indexOf('arquitetura-software.js'), 'index: o quadro carrega antes do documento único');
 const agendaMenu = fs.readFileSync(path.join(dist, 'agenda-menu.js'), 'utf8');
-ok(agendaMenu.includes("if(dev)other.after(dev)") && agendaMenu.includes("'DESENVOLVIMENTO DO SISTEMA'"), 'menu lateral: Desenvolvimento do Sistema depois das Configurações');
+ok(agendaMenu.includes("if(dev)other.after(dev)") && agendaMenu.includes("section('desenvolvimento','Sistema'"), 'menu lateral: Desenvolvimento do Sistema depois das Configurações');
 
 console.log(n + ' documentation checks passed');
