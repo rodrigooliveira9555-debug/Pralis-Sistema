@@ -69,6 +69,9 @@ body .side .side-controls>.menu-layout-toggle,body .side .side-controls>.tree-co
 body .side .side-controls{--menu-botao:32px}
 /* TESTE (Rodrigo, 17/12/2026): as linhas finas do menu principal no mesmo cinza dos ícones, só aqui, para ele ver como fica */
 body .side{--layout-line:var(--navigation-ink)}
+/* TESTE (Rodrigo, 17/12/2026): no escuro, cinza único #a0a0a0 (sem o tom roxo do #9896a1), só no menu principal */
+body.dark-theme .side{--navigation-ink:#a0a0a0;--muted:#a0a0a0}
+body.dark-theme .side .nav-tree :is(summary,.overview-link),body.dark-theme .side .nav button{color:var(--navigation-ink)} /* no claro os nomes já seguem o cinza único; no escuro estavam no #d1cfda */
 @media (min-width:540px){body .side .side-controls{--menu-botao:36px}}
 body .side .side-controls svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 body .side .side-controls .theme-icon{display:grid;place-items:center;color:inherit!important}
