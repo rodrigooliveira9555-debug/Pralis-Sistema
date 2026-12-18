@@ -85,7 +85,7 @@ nas três larguras e nos dois temas os números abaixo se repetem, só a largura
   36 × 36** (Venda, Transferência, Despesa, Mercadoria, Retirada; nome na dica); ao passar o mouse, anel roxo; o toque aciona o mesmo
   "Criar / Lançar" do menu. **Conversas** abre a aba
   **Mensagens** da Agenda (grupos e chats dos compromissos). A **busca** abre dentro da barra, em cima dos botões, como a
-  das telas: campo de 48, canto 24, brilho da CICLUZ no contorno, 12 das bordas. O usuário não tem mais faixa própria.
+  das telas: campo **enxuto de 36**, canto 18 (Rodrigo, 17/12/2026; era 48), letra do campo pela regra única (16 até 1024 para o iPhone não dar zoom, 14 acima), brilho da CICLUZ no contorno, 12 das bordas. O usuário não tem mais faixa própria.
   A barra de baixo das **telas** usa o mesmo vidro em todas (altura 60, canto 30, 12 por dentro); antes só as telas piloto.
 - **Forma do ícone tem significado (Rodrigo, 17/12/2026):** **quadrado** (canto 26 %) é **origem** de dinheiro ou cadastro (menu, painel
   Lançar, cadastros); **redondo** é **botão de ação** (barra de vidro, botões de 32). Não trocar um pelo outro.
