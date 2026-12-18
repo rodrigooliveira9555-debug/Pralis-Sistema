@@ -528,8 +528,8 @@ body.dark-theme .agenda-avatar { background: color-mix(in srgb, var(--menu-accen
 /* Aviso na tela (P-53): tarefas de hoje da tela aberta, com "Feito". Cartão flutuante no canto, acima da barra de baixo,
    no modelo dos painéis (cartão cinza do fundo, quadro branco de linhas). */
 .agenda-aviso-tela {
-  position: fixed; right: var(--margem-lateral, 14px); bottom: calc(var(--margem-lateral, 14px) * 2 + 60px); z-index: 40;
-  width: min(340px, calc(100vw - 2 * var(--margem-lateral, 14px))); padding: 12px;
+  position: fixed; right: var(--margem-lateral, 12px); bottom: calc(var(--margem-lateral, 12px) * 2 + 60px); z-index: 40;
+  width: min(340px, calc(100vw - 2 * var(--margem-lateral, 12px))); padding: 12px;
   background: var(--layout-gap, #f2f2f4); border: 1px solid var(--layout-line, #e4e4e7); border-radius: 14px;
   box-shadow: 0 12px 32px rgba(15, 23, 42, .18); --menu-accent: #7c3aed;
 }

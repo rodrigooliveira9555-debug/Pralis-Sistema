@@ -71,7 +71,7 @@ vm.runInContext(fs.readFileSync(path.join(dist, 'desenvolvimento-menu.js'), 'utf
 const cartoes = (g) => pagina.window.CicluzDesenvolvimento.cards(g).map((c) => c[0] + '|' + c[2]);
 ok(JSON.stringify(cartoes('Equipe de Desenvolvedores')) === JSON.stringify(['Quadro de Tarefas|desenvolvimento:quadro', 'Processo de Desenvolvimento|desenvolvimento:processo']), 'menu: Equipe de Desenvolvedores: ' + cartoes('Equipe de Desenvolvedores').join(', '));
 ok(JSON.stringify(cartoes('Arquitetura de Software / Stack Tecnológica')) === JSON.stringify(['Padrão Técnico de Arquitetura de Software|desenvolvimento:arquiteturaSoftware']), 'menu: Arquitetura de Software tem só o documento único');
-ok(JSON.stringify(cartoes('Arquitetura de Design / Design System')) === JSON.stringify(['Padrão do Cadastro de Cliente|desenvolvimento:designsystem']), 'menu: Arquitetura de Design tem o documento do Design System');
+ok(JSON.stringify(cartoes('Arquitetura de Design / Design System')) === '[]' && JSON.stringify(cartoes('Componentes de Tela')) === JSON.stringify(['Padrão do Cadastro de Cliente|desenvolvimento:designsystem']), 'menu: o documento do Design System mora em Componentes de Tela (Rodrigo, 17/12/2026)');
 ok(JSON.stringify(Object.keys(pagina.menuTree[7])) === JSON.stringify(['Equipe de Desenvolvedores', 'Arquitetura de Software / Stack Tecnológica', 'Arquitetura de Design / Design System']), 'menu: menuTree com os três grupos');
 const index = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 // Com ou sem a versão (?v=) que o scripts/atualizar-versoes.cjs mantém.
@@ -80,6 +80,8 @@ ok(index.includes("['Desenvolvimento do Sistema',['Equipe de Desenvolvedores','A
 ok(!/arquitetura-tecnica.js|padroes-desenvolvimento.js/.test(index) && !fs.existsSync(path.join(dist, 'documentacao', 'arquitetura-tecnica.js')) && !fs.existsSync(path.join(dist, 'documentacao', 'padroes-desenvolvimento.js')), 'os documentos antigos saíram (arquivo e index)');
 ok(index.indexOf('quadro-tarefas-migracao.js') < index.indexOf('arquitetura-software.js'), 'index: o quadro carrega antes do documento único');
 const agendaMenu = fs.readFileSync(path.join(dist, 'agenda-menu.js'), 'utf8');
-ok(agendaMenu.includes("if(dev)other.after(dev)") && agendaMenu.includes("'DESENVOLVIMENTO DO SISTEMA'"), 'menu lateral: Desenvolvimento do Sistema depois das Configurações');
+// Toda tela registrada em acessos/ (A.registrar) precisa estar no index: uma juncao com a main tirou o ds-modelos.js da lista (17/12/2026).
+for (const arq of fs.readdirSync(path.join(dist, 'acessos')).filter((a) => a.endsWith('.js'))) { const src = fs.readFileSync(path.join(dist, 'acessos', arq), 'utf8'); if (/A\.registrar\(/.test(src)) ok(index.includes('<script src="acessos/' + arq), 'index: carrega acessos/' + arq); }
+ok(agendaMenu.includes("if(dev)other.after(dev)") && agendaMenu.includes("section('desenvolvimento','Sistema'"), 'menu lateral: Desenvolvimento do Sistema depois das Configurações');
 
 console.log(n + ' documentation checks passed');

@@ -1530,6 +1530,61 @@ não foi aplicada. As perguntas 1, 2, 5 e 7 mudam conta de custo ou de tempo: pr
 10. **Ideias para depois** (pagar pela entrega, prioridade da lista pelo que mais vende/lucra, mapa por IA, empreitada): ficam fora
     desta demanda. *Recomendação: assim, registradas no README.*
 
+## P-98 — Quem pode movimentar cada conta (decidido pelo Rodrigo em 16/12/2026; tela feita, banco só desenhado)
+
+**Decidido (Rodrigo, 16/12/2026):**
+1. **Onde se marca:** em Configurações › Permissões › Acesso por Tela, começando pela **área**. Se for preciso, afunila até o cargo ou o colaborador. Vale a mais específica, como nas outras permissões (`resolverConfig`).
+2. **Como se marca:** em Cadastros Geral, cada grupo abre embaixo a lista dos seus itens, com as mesmas permissões ao lado (Lançar, Discriminar, Editar, Ver, Pagar…). Os grupos são CNT Contas, VND Vendas, DES Despesas, MER Mercadorias e RET Retiradas.
+   - **Contas:** a marcação tem lado. Cada toque troca: **−** (só origem: o dinheiro sai), **+** (só destino: entra), **±** (os dois), e volta ao vazio.
+   - **Outros grupos:** o check de sempre.
+3. **Sem marcação:** a pessoa **não vê** a conta. O administrador vê todas.
+4. **Conta única:** nos lançamentos que só têm um campo de conta (DES, MER, RET), a conta é a **origem**, porque o dinheiro sai dela. Por isso, só aparecem as contas com − ou ±.
+5. **Ordem:** primeiro a tela (feito), depois o servidor e o banco. Por enquanto o banco fica só desenhado, para não perder o raciocínio.
+
+**Como está feito agora (só no aparelho):**
+- **Onde fica gravado:** num campo novo, `itens`, em cada configuração de `cicluz-acessos-telas-v1`. O formato é `{ 'ti-contas': { 'NOME DA CONTA': { lan: 'o' | 'd' | 'od' } }, 'ti-despesas': { 'NOME': { lan: 's' } } }`.
+  - O campo é opcional: as configurações antigas continuam valendo como estavam.
+  - O servidor (`configTelaSchema`) ignora o campo por enquanto.
+- **Começo das colunas:** a coluna nova começa **sem** nenhum item marcado. Cargo e pessoa começam como cópia da coluna de cima.
+- **Filtro:** `CicluzHierarquia.contasLiberadas(lado)` e `filtrarContas(nomes, lado, manter)`.
+  - Usado na Origem e no Destino da Transferência (tela real e modelo) e na Conta dos Lançamentos (lado origem).
+  - Na edição, a conta já gravada nunca some.
+  - Administrador ou sem sessão: todas as contas.
+- **Vínculo pelo nome:** é a única chave que o cadastro de contas tem hoje (`tiGroups.contas` + `accountDetails[nome]`).
+  - **Risco:** renomear uma conta perde as marcações dela. O banco abaixo resolve isso com um id por conta.
+
+**Desenho do banco (NÃO é migration, só o raciocínio; criar quando o Rodrigo autorizar o backend):**
+
+```sql
+-- cada conta ganha um id fixo (o nome pode mudar sem perder nada)
+create table contas_financeiras (
+  id uuid primary key, empresa_id uuid not null, nome text not null,
+  situacao text not null check (situacao in ('ATIVA','INATIVA')),
+  icone text, cor text, criado_em timestamptz not null default now(),
+  unique (empresa_id, nome)
+);
+-- o que cada configuração (área, cargo na área, pessoa) libera em cada item de Cadastros Geral
+create table acessos_itens (
+  empresa_id uuid not null,
+  chave_config text not null,          -- 'area:ID' | 'cargo:AREA|CARGO' | 'pessoa:ID' (o mesmo do acesso por tela)
+  grupo text not null check (grupo in ('contas','vendas','despesas','mercadorias','retiradas')),
+  item_id uuid not null,               -- contas_financeiras.id, ou o id do grupo de vendas/despesas…
+  permissao text not null,             -- lan, dis, edA, veA, pag, edD, veD
+  lado text not null check (lado in ('o','d','od','s')),
+  primary key (empresa_id, chave_config, grupo, item_id, permissao)
+);
+```
+
+**Migração do aparelho, quando houver backend:**
+- Cada nome de conta vira um id.
+- As marcações passam para `acessos_itens`.
+- A chave do aparelho não é apagada.
+- A API da Transferência e a dos Lançamentos passam a recusar conta fora do lado liberado.
+
+**Em aberto:**
+- Nos grupos de Vendas, Despesas, Mercadorias e Retiradas, a marcação já fica gravada, mas nenhuma tela filtra por ela ainda.
+- Falta decidir **onde** esses filtros entram (por exemplo, na lista de grupos de despesa do lançamento).
+
 ## P-98 — DP: a fala do Rodrigo de 15/12/2026 (decidido pelo Marco em 15/12)
 Fonte: transcrição do Rodrigo sobre o DP, comparada com a main. Decidido, em entregas separadas (uma PR cada):
 1. **Parâmetros do DP nas telas onde valem (feito, entrega 1):** a tela e o cartão "DES - Parâmetros do DP" saíram. Aviso de ausência e

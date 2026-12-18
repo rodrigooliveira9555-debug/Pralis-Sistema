@@ -21,10 +21,10 @@ body.dark-theme .app{background:var(--theme-surface)!important}
 body.dark-theme:not(.mobile-menu-visible):has(.view.app-screen-shell.show) .main{background:var(--layout-gap)!important}
 /* Menu account footer shares the screen footer's dimensions and safe-area insets. */
 body .side{--menu-side-left:max(18px,env(safe-area-inset-left,0px));--menu-side-right:max(18px,env(safe-area-inset-right,0px));--account-footer-inset:14px;padding-bottom:0!important}
-body .side .sidebar-footer{box-sizing:border-box;flex:0 0 auto;display:flex;flex-direction:column;justify-content:center;min-height:var(--screen-footer-height);gap:0;margin:0 calc(-1 * var(--menu-side-right)) 0 calc(-1 * var(--menu-side-left));width:calc(100% + var(--menu-side-left) + var(--menu-side-right));padding:8px calc(var(--menu-side-right) + var(--menu-rail-inset)) max(8px,env(safe-area-inset-bottom,0px)) calc(var(--menu-side-left) + var(--menu-rail-inset));background:var(--theme-surface);border:0}
+/* Rodapé do menu flutuando em vidro sobre a lista, a 12 das laterais e do fundo, como a barra de baixo das telas (Rodrigo, 17/12/2026). */
+body .side .sidebar-footer{box-sizing:border-box;position:absolute;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:30;display:block;width:auto;min-height:0;margin:0;padding:0;background:transparent;border:0}
 body .side .sidebar-user{height:var(--screen-footer-icon);min-height:var(--screen-footer-icon);margin:0;padding:0;gap:10px;align-items:center}
 body .side .sidebar-user .avatar{box-sizing:border-box;flex:0 0 var(--screen-footer-icon);width:var(--screen-footer-icon);height:var(--screen-footer-icon);min-height:var(--screen-footer-icon);padding:0}
-body .side .sidebar-footer::before{left:calc(var(--menu-side-left) + 10px);right:calc(var(--menu-side-right) + 10px)}
 @media(max-width:600px){body .side{--account-footer-inset:8px}}
 
 /* The account badge shares the solid neutral controls and surface-colored cutout. */

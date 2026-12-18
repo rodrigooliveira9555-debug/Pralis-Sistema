@@ -77,7 +77,11 @@
     const numero = el('span', 'lancamento-valor-numero');
     const redondo = el('span', 'lancamento-valor-redondo'); redondo.setAttribute('aria-hidden', 'true'); redondo.innerHTML = U.svg(ICONE.calculadora);
     tela.append(numero, redondo);
-    const resumo = el('p', 'lancamento-valor-resumo'); resumo.setAttribute('role', 'status');
+    const resumo = el('p', 'lancamento-valor-resumo stepper-cartao-fim'); resumo.setAttribute('role', 'status');
+    // Rodapé do cartão no desenho do cartão de etapas (Rodrigo, 15/12/2026): a linha de ponta a ponta e, embaixo, as bolinhas de Notas e Moedas (como o
+    // 1 e o 2 das etapas, marcadas quando a conta tem aquele tipo) e, na ponta, a conta feita e o total.
+    const bolas = el('ol', 'stepper-cartao-passos lancamento-valor-tipos-bolas'); bolas.setAttribute('aria-label', 'Notas e moedas da conta');
+    const rodape = el('div', 'stepper-cartao-rodape lancamento-valor-rodape'); rodape.append(bolas, resumo);
     const aviso = el('small', 'lancamento-calc-aviso'); aviso.setAttribute('role', 'alert');
     const avisar = (t) => { aviso.textContent = t; };
     const tipos = U.chips([['notas', 'Notas'], ['moedas', 'Moedas']], '', (v) => escolherTipo(v));
@@ -127,7 +131,8 @@
       const visto = txt ? sinal + txt : est.sinal < 0 ? '−' : est.parcelas.length ? reais(soma()) : '';
       numero.textContent = visto || 'R$ 0,00'; tela.classList.toggle('vazio', !visto); tela.setAttribute('aria-label', nome + ': ' + (visto || 'R$ 0,00') + '. Abrir a calculadora');
       const partes = [['notas', 'notas'], ['moedas', 'moedas']].filter(([t]) => por(t) !== 0).map(([t, nome]) => reais(por(t)) + ' ' + nome);
-      resumo.textContent = est.parcelas.length ? (partes.length ? partes.join('   ') + '   = ' : '= ') + reais(soma()) : '';
+      resumo.textContent = est.parcelas.length ? (partes.length ? partes.join(' + ') + ' = ' : '= ') + reais(soma()) : 'Some notas e moedas na calculadora';
+      bolas.replaceChildren(...[['notas', 'Notas'], ['moedas', 'Moedas']].map(([t, nomeT]) => { const li = el('li'); const tem = por(t) !== 0; const b = el('span', 'stepper-cartao-num' + (tem ? ' atual' : '')); b.innerHTML = U.svg(DESENHO_TIPO[nomeT]); b.title = nomeT + (tem ? ': ' + reais(por(t)) : ''); b.setAttribute('aria-label', b.title); li.append(b); return li; }));
       tipos.atualizar(''); decorarTipos();
       if (pronta && aoMudar) aoMudar();
     };
@@ -217,7 +222,7 @@
     const cartao = el('div', 'stepper-cartao stepper-anel lancamento-valor'); cartao.setAttribute('role', 'group'); cartao.setAttribute('aria-label', nome);
     const selo = el('span', 'stepper-cartao-selo'); selo.innerHTML = U.svg(ICONE.dinheiro); selo.append(el('span', null, rotulo));
     const fixar = window.CicluzStepper && window.CicluzStepper.botaoFixar ? window.CicluzStepper.botaoFixar(no) : null;
-    cartao.append(selo, ...(fixar ? [fixar] : []), tela, resumo, ...extra, painel, ...depois); no.append(cartao);
+    cartao.append(selo, ...(fixar ? [fixar] : []), tela, ...extra, painel, rodape, ...depois); no.append(cartao);
     if (fixar) { fixar.pintar(); requestAnimationFrame(fixar.pintar); }
     mostrar(); pronta = true;
     return {
@@ -247,18 +252,14 @@
   const linhaDe = (rotulo, controle) => {
     const l = el('div', 'transferencia-linha'); const nome = el('span', 'transferencia-linha-rotulo', rotulo);
     controle.classList.add('transferencia-linha-controle'); controle.setAttribute('aria-label', rotulo.replace(' *', ''));
-    l.onclick = (e) => { if (e.target === l || e.target === nome) controle.focus(); };
+    l._aoTocar = () => controle.focus(); // o toque na linha (U, acaoDaLinha) leva ao campo
     l.append(nome, controle); return l;
   };
   // Tocar em QUALQUER ponto da linha (data, hora, dias) abre o painel do campo, não só na caixinha. Se o painel já estava aberto, o toque na linha só o fecha (o fechamento por toque fora acontece antes do clique).
   function abreAoTocarNaLinha(linhaEl, input, painel) {
     let estavaAberto = false;
     linhaEl.addEventListener('pointerdown', (e) => { estavaAberto = !painel.hidden && !painel.contains(e.target); });
-    linhaEl.addEventListener('click', (e) => {
-      if (e.target.closest('input, button, .compras-escolha-painel')) return;
-      if (estavaAberto) { estavaAberto = false; return; }
-      input.focus(); input.click();
-    });
+    linhaEl._aoTocar = () => { if (estavaAberto) { estavaAberto = false; return; } input.focus(); input.click(); }; // chamado pelo toque na linha (U)
     linhaEl.classList.add('transferencia-linha-abre');
     return linhaEl;
   }
@@ -279,38 +280,124 @@
     repor: (q, ...linhas) => { q.replaceChildren(q.querySelector(':scope > legend'), ...linhas.filter(Boolean)); U.iconarLinhas(q); },
     campo: (rotulo, controle, dica) => campo(rotulo, controle, dica),
     linha: (rotulo, ...controles) => { const l = el('div', 'compras-campo'); l.append(el('span', 'compras-rotulo', rotulo), ...controles); U.iconarLinhas(l); return l; },
+    // Selo do menu (Rodrigo, 16/12/2026): o sinal e o $ brancos no quadrado da cor da origem, o mesmo desenho do menu principal (−$ despesas,
+    // ±$ transferências...). Entra no lugar do ícone da linha: Origem −$ e Destino +$ em laranja, DES - Grupos de Despesas −$ em vermelho.
+    seloDoMenu: (linha, sinal, cor) => {
+      const SINAL = { mais: 'M6.5 8.5v7M3 12h7', menos: 'M3 12h7', mais_menos: 'M6.5 4v7M3 7.5h7M3 16.5h7' };
+      const selo = el('span', 'compras-campo-icone lancamento-selo-menu'); selo.setAttribute('aria-hidden', 'true'); selo.style.setProperty('--selo-cor', cor);
+      selo.innerHTML = U.svg('<path d="' + SINAL[sinal] + '"/><path d="M17 3.5v17M20.2 7.2H16a2.6 2.6 0 0 0 0 5.2h2a2.6 2.6 0 0 1 0 5.2H13.4"/>');
+      const velho = linha.querySelector(':scope > .compras-campo-icone'); if (velho) velho.replaceWith(selo); else linha.insertBefore(selo, linha.querySelector(':scope > .compras-rotulo') || linha.firstChild);
+      return linha;
+    },
+    // As contas do cadastro CNT - Grupos de Contas com o ícone de cada uma (o mesmo da lista do cadastro), por nome como o resto da tela.
+    itensDeContas: (nomes) => nomes.map((nome) => { const d = (typeof accountDetails !== 'undefined' && accountDetails[nome]) || {}; let html = '';
+      if (typeof paintAccountIcon === 'function') { const s = el('span'); paintAccountIcon(s, d.icon, '#f97316'); html = s.innerHTML; }
+      return { id: nome, nome: typeof formatFinancialName === 'function' ? formatFinancialName(nome) : nome, detalhe: 'Conta ativa', ...(html ? { html } : { sigla: 'CNT' }), cor: d.color || '#f97316' }; }),
     // Linha só de leitura: o nome e, na ponta, o texto.
     leitura: (rotulo, texto) => { const v = el('span', 'lancamento-linha-valor', texto); const l = padrao.linha(rotulo, v); l.valor = v; return l; },
-    data: (rotulo, valor = '') => { const d = U.campoData({ rotulo, valor }); d.no = padrao.linha(rotulo, d.caixa, d.painel); d.no.classList.add('compras-aniv'); return d; },
+    // Data e hora: um toque em qualquer ponto da linha abre a folha (Rodrigo, 15/12/2026), não só o campo.
+    data: (rotulo, valor = '') => { const d = U.campoData({ rotulo, valor }); d.no = padrao.linha(rotulo, d.caixa, d.painel); d.no.classList.add('compras-aniv'); abreAoTocarNaLinha(d.no, d.input, d.painel); return d; },
+    /* Transferências de retorno (Rodrigo, 16/12/2026), a mesma na Transferência e no modelo: a linha "Retornos" com o Adicionar na ponta; cada toque cria
+       "Retorno 1", "Retorno 2"…, cada um com a chave C/lacre · S/lacre (com lacre, o número na própria linha) e a lixeira. O próximo nasce IGUAL ao
+       anterior (com ou sem lacre; o primeiro, sem). Se o anterior está com lacre e sem o número, não adiciona: avisa e leva o cursor ao número.
+       Havendo retornos, o nome vira a contagem e abre e recolhe a lista; tocar fora do bloco recolhe. lista: [{ com, numero }] (a tela lê dali). */
+    retornos(titulo, lista, repintar) {
+      // Nome de cada retorno (Rodrigo, 16/12/2026): o último da lista é SEMPRE "Retorno último (-)" (um só também é o último); havendo dois ou mais, o
+      // primeiro é "Retorno primeiro (-)" e os do meio levam o número da posição ("Retorno 2 (-)"…).
+      // (Rodrigo, 16/12/2026, revisto) sempre o número da posição; o primeiro leva também "primeiro" e o último "último" (um só é o último).
+      const nomeDoRetorno = (k, n) => 'Retorno ' + (k + 1) + (k === n - 1 ? ' último' : '') + ' (-)'; // só o último leva o texto (Rodrigo, 16/12/2026)
+      const quadro = padrao.quadro(titulo); let abertos = false;
+      const adicionar = () => {
+        const ult = lista[lista.length - 1];
+        if (ult && ult.com && !String(ult.numero || '').trim()) { abertos = true; desenhar(lista.length - 1); U.avisar('Insira o lacre do ' + nomeDoRetorno(lista.length - 1, lista.length) + ' antes de adicionar o próximo.'); return; }
+        lista.push({ com: ult ? ult.com : false, numero: '' }); abertos = true; desenhar(lista[lista.length - 1].com ? lista.length - 1 : undefined);
+      };
+      const linha = padrao.linhaAdicionar('Retorno (-)', 'Adicionar', adicionar, () => { abertos = !abertos; desenhar(); });
+      linha.botao.setAttribute('aria-label', 'Adicionar retorno');
+      quadro.append(linha);
+      document.addEventListener('click', (e) => { if (!abertos || !quadro.isConnected || quadro.contains(e.target) || !e.target.isConnected) return; abertos = false; desenhar(); });
+      function desenhar(focar, semRepintar) {
+        const n = lista.length; if (!n) abertos = false;
+        linha.contar(n, abertos, 'Retorno (-)', 'Retornos (-)');
+        if (n) linha.querySelector('.compras-rotulo').textContent = (n === 1 ? 'Retorno ' : 'Retornos ') + n + ' (-)'; // em cima, o mesmo padrão: o nome e depois o número
+        quadro.querySelectorAll('.lancamento-retorno').forEach((x) => x.remove());
+        let foco = null;
+        if (abertos) lista.forEach((r, k) => {
+          const rotulo = nomeDoRetorno(k, lista.length);
+          const l = padrao.lacre(rotulo, r, (v) => { l.pintar(); if (v) l.campo.focus(); }); l.classList.add('lancamento-retorno');
+          if (r.com && focar === k) foco = l.campo;
+          const lixo = el('button', 'shortcut-circle compras-redondo perigo lancamento-retorno-excluir'); lixo.type = 'button'; lixo.title = 'Excluir ' + rotulo.toLowerCase(); lixo.setAttribute('aria-label', 'Excluir ' + rotulo.toLowerCase()); lixo.innerHTML = U.svg(ICONE.lixeira);
+          lixo.onclick = () => { lista.splice(k, 1); desenhar(); };
+          l.querySelector('.account-status-row').after(lixo);
+          quadro.append(l);
+        });
+        U.iconarLinhas(quadro); if (repintar && !semRepintar) repintar();
+        if (foco) foco.focus();
+      }
+      quadro.desenhar = desenhar; desenhar(undefined, true); return quadro; // a 1ª pintura não chama a repintura (a tela ainda está montando)
+    },
+    /* Linha de lacre (Rodrigo, 14/12/2026), a mesma na transferência, em cada retorno e nos modelos: a chave C/lacre · S/lacre e, com lacre, o número na
+       PRÓPRIA linha (sem linha nova). Vazio, mostra o exemplo na ponta; com o cursor ou preenchido, o nome encolhe para cima ("… Nº") e o número fica embaixo.
+       guarda: { com, numero } (a tela lê dali). */
+    lacre(nome, guarda, aoChavear) {
+      const l = padrao.chave(nome, guarda.com, ['C/lacre', 'S/lacre'], (v) => { guarda.com = v; aoChavear(v); }); l.classList.add('lancamento-lacre');
+      const titulo = l.querySelector('span'); const caixaDaChave = l.querySelector('.account-status-row');
+      // O nome numa caixa própria: encolhido em cima do número, corta com reticências antes da chave em vez de passar por baixo dela (celular pequeno).
+      const nomeTxt = el('span', 'lancamento-lacre-nome'); nomeTxt.append(titulo.lastChild); titulo.append(nomeTxt);
+      const campo = entrada('text', guarda.numero, { placeholder: 'Ex.: 001', maxLength: 100 }); campo.classList.add('lancamento-lacre-numero'); campo.setAttribute('aria-label', (/^Lacre\b/.test(nome) ? 'Nº do lacre' : 'Nº do lacre do ' + nome.toLowerCase()));
+      const pintar = () => { nomeTxt.textContent = guarda.com ? (/^Lacre\b/.test(nome) ? nome + ' Nº *' : nome + ' · Lacre Nº *') : nome; l.classList.toggle('tem-valor', guarda.com && campo.value.trim() !== ''); if (guarda.com) { if (!campo.isConnected) caixaDaChave.before(campo); } else campo.remove(); };
+      campo.addEventListener('input', () => { guarda.numero = campo.value; pintar(); });
+      l.pintar = pintar; l.campo = campo; pintar(); return l;
+    },
+    /* Linha de lista com "Adicionar" (Rodrigo, 15/12/2026), no desenho do Anexar + Foto: o ícone, o nome ("Retornos", "Lacres") e, na ponta direita da
+       MESMA linha, o botão "Adicionar …" do tamanho do rodapé. Havendo itens, o nome vira a contagem ("3 retornos") e tocar nele abre e recolhe a lista. */
+    linhaAdicionar(rotulo, textoBotao, aoAdicionar, aoAlternar) {
+      const l = el('div', 'compras-campo lancamento-anexar-linha lancamento-lista-linha');
+      const nome = el('span', 'compras-rotulo', rotulo);
+      const b = el('button', 'btn acao-com-circulo lancamento-foto lancamento-adicionar'); b.type = 'button'; b.append(el('span', null, textoBotao));
+      b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'); b.onclick = aoAdicionar;
+      // Expandir / Recolher (Rodrigo, 16/12/2026), o mesmo do Anexar documentos: o texto e a setinha antes do Adicionar; aparece quando há itens na lista.
+      const seta = el('button', 'lancamento-anexo-seta'); seta.type = 'button'; seta.hidden = true; const setaTexto = el('span', null, 'Expandir'); seta.append(setaTexto); seta.insertAdjacentHTML('beforeend', U.svg('<path d="m6 9 6 6 6-6"/>'));
+      seta.onclick = (e) => { e.stopPropagation(); alternar(); };
+      const botoes = el('div', 'lancamento-anexar-botoes'); botoes.append(seta, b); l.append(nome, botoes); U.iconarLinhas(l);
+      let tem = false; const alternar = () => { if (tem) aoAlternar(); };
+      // Toque no resto da linha: com itens, expande / recolhe (como o nome); vazia, adiciona.
+      l._aoTocar = () => (tem ? alternar() : b.click());
+      nome.addEventListener('click', alternar); nome.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternar(); } });
+      l.contar = (n, aberto, singular, plural) => {
+        tem = n > 0; nome.textContent = tem ? n + ' ' + (n === 1 ? singular : plural) : rotulo;
+        if (tem) { nome.setAttribute('role', 'button'); nome.tabIndex = 0; nome.setAttribute('aria-expanded', String(aberto)); } else { nome.removeAttribute('role'); nome.removeAttribute('tabindex'); nome.removeAttribute('aria-expanded'); }
+        l.classList.toggle('tem-itens', tem); l.classList.toggle('aberto', tem && aberto);
+        seta.hidden = !tem; seta.classList.toggle('aberto', tem && aberto); setaTexto.textContent = tem && aberto ? 'Recolher' : 'Expandir'; seta.title = setaTexto.textContent; seta.setAttribute('aria-expanded', String(tem && aberto)); seta.setAttribute('aria-label', rotulo + ': ' + setaTexto.textContent.toLowerCase());
+      };
+      l.botao = b; return l;
+    },
+    // Hora no mesmo desenho da data (Rodrigo, 15/12/2026): tocar em qualquer parte da linha abre a roleta embaixo, dentro do bloco, e a linha sobe a 1/5.
+    hora: (rotulo, valor = '') => { const h = U.campoHora({ rotulo, valor }); h.no = padrao.linha(rotulo, h.caixa, h.painel); h.no.classList.add('compras-aniv'); abreAoTocarNaLinha(h.no, h.input, h.painel); return h; },
     chave: (titulo, ligada, textos, aoMudar, dica = '') => U.quadroSituacao(titulo, ligada, { textos, aoMudar, dica }),
     // Linha com uma ação na ponta: o nome, um texto curto (resumo) e o botão redondo de 36; tocar em qualquer ponto da linha aciona o botão.
     linhaDeAcao(rotulo, desenho, nomeDaAcao, acao) {
       const b = el('button', 'shortcut-circle compras-redondo'); b.type = 'button'; b.title = nomeDaAcao; b.setAttribute('aria-label', nomeDaAcao); b.innerHTML = U.svg(desenho); if (acao) b.onclick = acao;
       const resumo = el('span', 'lancamento-linha-valor'); const ponta = el('div', 'lancamento-linha-ponta'); ponta.append(resumo, b);
       const l = padrao.linha(rotulo, ponta); l.classList.add('lancamento-linha-acao');
-      l.addEventListener('click', (e) => { if (!e.target.closest('button, .compras-escolha-painel, .compras-folha') && !b.disabled) b.click(); });
+      l._aoTocar = () => { if (!b.disabled) b.click(); }; // o toque na linha (U) aciona o botão da ponta
       return { no: l, botao: b, resumo, ponta };
     },
     // Escolha curta em barra (U.campoEmBarra). A barra não desenha opção de valor vazio; quando a escolha tem o "sem" (Sem juros, Sem desconto), ele
     // entra como opção de verdade e por dentro viaja com a marca SEM: para quem lê (.value), continua ''. Devolve a peça com .no, .value, 'change' e .disabled.
-    // comValor (TESTE, Rodrigo, 14/12/2026, só nos Lançamentos de Saídas): a linha de cima é igual à de um campo comum (60) e a barra, de 24, fica
-    // logo abaixo, a 12 das laterais e do fundo. Sem escolha, o nome fica grande e a barra toda cinza; escolhido, o nome encolhe e a escolha aparece
-    // embaixo dele, como num campo preenchido. Nesse modo a escolha que tem o "sem" abre sem marca (por dentro continua '').
+    // comValor (Rodrigo, 14/12/2026): a linha de cima é igual à de um campo comum (60) e a barra, de 24, fica logo abaixo, a 12 das laterais e do fundo.
+    // Nesse modo a escolha que tem o "sem" abre sem marca (por dentro continua ''). Só a marcação mostra o escolhido (15/12/2026): o nome não repete
+    // o texto da opção. Toda barra desmarca: tocar de novo na marcada deixa a barra toda cinza.
     barra(rotulo, opcoes, valor = '', aoMudar = null, vazioTexto, comValor = false) {
       const SEM = '(sem)'; const temSem = vazioTexto !== undefined;
       const para = (v) => (temSem && (v === '' || v == null) ? SEM : String(v)); const de = (v) => (v === SEM ? '' : v);
       const sel = seletor([...(temSem ? [[SEM, vazioTexto]] : []), ...opcoes], para(valor));
       if (comValor && temSem && (valor === '' || valor == null)) sel.selectedIndex = -1;
-      const no = U.campoEmBarra(rotulo, sel);
-      if (comValor) {
-        no.classList.add('barra-com-valor'); const escolhido = el('span', 'compras-barra-valor'); escolhido.setAttribute('aria-hidden', 'true');
-        no.querySelector('.compras-rotulo').after(escolhido);
-        const pintarValor = () => { const o = sel.options[sel.selectedIndex]; escolhido.textContent = o ? o.textContent : ''; no.classList.toggle('tem-valor', !!o); };
-        sel.addEventListener('change', pintarValor); pintarValor();
-        // Tocar de novo na opção marcada desmarca (Rodrigo, 14/12/2026): volta o nome grande e a barra cinza. Só onde ficar sem escolha é um valor
-        // válido (a escolha tem o "sem"); o listener na captura chega antes do clique da própria opção.
-        if (temSem) no.addEventListener('click', (e) => { const b = e.target.closest('.compras-barra-opcao'); if (!b || b.disabled || b.getAttribute('aria-checked') !== 'true') return; e.stopPropagation(); sel.selectedIndex = -1; sel.dispatchEvent(new Event('change')); }, true);
-      }
+      const no = U.campoEmBarra(rotulo, sel); no.querySelector('.compras-barra-escolha').classList.add('barra-24'); // toda barra de escolha com 24 de altura (Rodrigo, 15/12/2026)
+      if (comValor) no.classList.add('barra-com-valor'); // nome numa linha e a barra embaixo
+      // Só a marcação mostra o escolhido (Rodrigo, 15/12/2026): o nome não repete o texto da opção. Toda barra desmarca: tocar de novo na opção marcada
+      // deixa a barra toda cinza (sem escolha). O listener na captura chega antes do clique da própria opção.
+      no.addEventListener('click', (e) => { const b = e.target.closest('.compras-barra-opcao'); if (!b || b.disabled || b.getAttribute('aria-checked') !== 'true') return; e.stopPropagation(); sel.selectedIndex = -1; sel.dispatchEvent(new Event('change')); }, true);
       const peca = {
         no,
         get value() { return de(sel.value); },
@@ -334,6 +421,8 @@
     fechar: '<path d="M6 6l12 12M18 6 6 18"/>',
     baixo: '<path d="m5 9 7 7 7-7"/>',
     lixeira: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+    texto: '<path d="M5 6h14M5 10h14M5 14h9M5 18h6"/>',
+    local: '<path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11Z"/><circle cx="12" cy="10" r="2.2"/>',
     mais: '<path d="M12 5v14M5 12h14"/>',
     camera: '<path d="M3 7h12v10H3zM15 11l6-3v8l-6-3"/><circle cx="9" cy="12" r="1.6"/>',
     documento: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>',
@@ -373,8 +462,8 @@
     const MAX_DIAS = 365;
     const MODOS = [['dias', 'Dias'], ['horas', 'Horas'], ['ambos', 'Dias e horas']];
     const estadoAc = { sim: false, modo: 'dias', dias: '1' };
-    const hora = U.campoHora({ rotulo: 'Horas (hh:mm)', valor: '' });
-    const linhaHora = noPadrao ? padrao.linha('Horas (hh:mm)', hora.caixa, hora.painel) : abreAoTocarNaLinha(linha('Horas (hh:mm)', hora.caixa, hora.painel), hora.input, hora.painel);
+    const hora = noPadrao ? padrao.hora('Horas (hh:mm)') : U.campoHora({ rotulo: 'Horas (hh:mm)', valor: '' });
+    const linhaHora = noPadrao ? hora.no : abreAoTocarNaLinha(linha('Horas (hh:mm)', hora.caixa, hora.painel), hora.input, hora.painel);
     // Dias: − e + ou, tocando no campo, a roleta (o mesmo painel da hora) que rola e mostra a quantidade de dias.
     const roleta = U.roletaNumero({ rotulo: 'Dias', titulo: 'Dias', min: 1, max: MAX_DIAS, valor: '1' });
     const diasInput = roleta.input; diasInput.classList.add('transferencia-dias-input');
@@ -388,10 +477,9 @@
     const resumo = el('p', 'transferencia-aceite-resumo'); resumo.setAttribute('role', 'status');
     const linhaResumo = el('div', noPadrao ? 'lancamento-linha-nota' : 'transferencia-linha transferencia-linha-resumo'); linhaResumo.append(resumo);
     const aoTrocarModo = (v) => { if (estadoAc.modo === v) return; estadoAc.modo = v; desenhar(); };
+    // Tocar de novo na opção marcada desmarca (Rodrigo, 14/12/2026): o nome volta ao tamanho normal e as linhas de dias e horas somem; o Salvar pede a escolha.
     const modos = noPadrao ? padrao.barra('Contar em', MODOS, 'dias', aoTrocarModo, undefined, true) : U.chips(MODOS, 'dias', aoTrocarModo);
     const linhaModo = noPadrao ? modos.no : linha('Contar em', modos);
-    // Tocar de novo na opção marcada desmarca (Rodrigo, 14/12/2026): o nome volta ao tamanho normal e as linhas de dias e horas somem; o Salvar pede a escolha.
-    if (noPadrao) linhaModo.addEventListener('click', (e) => { const b = e.target.closest('.compras-barra-opcao'); if (!b || b.disabled || b.getAttribute('aria-checked') !== 'true') return; e.stopPropagation(); modos.value = ''; }, true);
     const aoChavear = (v) => { estadoAc.sim = v; desenhar(); if (v) (estadoAc.modo === 'horas' ? hora.input : diasInput).focus(); };
     const cabeca = noPadrao ? padrao.chave(titulo, false, ['Sim', 'Não'], aoChavear) : linha(titulo, chave(titulo, false, ['Sim', 'Não'], aoChavear));
     const caixa = noPadrao ? cabeca : el('div', 'transferencia-opcao'); if (!noPadrao) caixa.append(cabeca);
@@ -442,15 +530,16 @@
     const resumo = el('span', 'transferencia-linha-valor');
     let abre; let ancora;
     if (noPadrao) {
-      // No padrão, a linha "Outros anexos" tem o + redondo de 36 na ponta; a folha das opções sobe de baixo.
-      const l = padrao.linhaDeAcao('Outros anexos', ICONE.mais, 'Outros anexos: abrir as opções'); abre = l.no; ancora = l.botao;
+      // No padrão, a linha "Anexar outros" tem o + redondo de 36 na ponta; a folha das opções sobe de baixo.
+      const l = padrao.linhaDeAcao('Anexar outros', ICONE.mais, 'Anexar outros: abrir as opções'); abre = l.no; ancora = l.botao;
     } else {
       // A seta diz que a linha abre outra área (um submenu); lá dentro estão os botões que ativam cada função.
       const seta = el('span', 'transferencia-seta'); seta.setAttribute('aria-hidden', 'true'); seta.innerHTML = U.svg('<path d="m9 5 7 7-7 7"/>');
       abre = el('button', 'transferencia-linha transferencia-linha-acao'); abre.type = 'button';
       abre.append(el('span', 'transferencia-linha-rotulo', 'Anexar'), resumo, seta); ancora = abre;
     }
-    const audio = window.CicluzAudioNota ? window.CicluzAudioNota.criar({ rotulo: '', classe: 'transferencia-audio', aoSalvar: 'a transferência' }) : null;
+    // No padrão o áudio grava direto pela opção "Áudio" da folha (gravarNaOpcao, abaixo); o gravador com tela é só do desenho antigo.
+    const audio = !noPadrao && window.CicluzAudioNota ? window.CicluzAudioNota.criar({ rotulo: '', classe: 'transferencia-audio', aoSalvar: 'a transferência' }) : null;
     const painel = el('div', 'compras-escolha-painel compras-aniv-painel compras-data-painel transferencia-anexos-painel');
     painel.setAttribute('aria-label', 'Anexar');
     const vistaMenu = el('div', 'transferencia-anexos-vista'); const vistaAudio = el('div', 'transferencia-anexos-vista');
@@ -488,26 +577,63 @@
       entradaArq.click();
     }
 
-    // Vista do menu: o título e as opções, na ordem pedida.
-    const OPCOES = [
+    /* Opção "Áudio" da folha no padrão (Rodrigo, 15/12/2026): tocar começa a gravar e o ícone vira as ondas da voz, mexendo enquanto grava; tocar de
+       novo para e põe a gravação na lista. A folha fica aberta durante a gravação. */
+    let gravador = null; let relogio = null; let opcaoAudio = null;
+    const tempo = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    async function gravarNaOpcao() {
+      const nome = opcaoAudio.querySelector('.acao-texto');
+      if (gravador && gravador.gravando()) {
+        clearInterval(relogio); const r = await gravador.parar();
+        opcaoAudio.classList.remove('gravando'); opcaoAudio.setAttribute('aria-pressed', 'false'); nome.textContent = 'Áudio';
+        if (r) { adicionar({ gravacao: true, url: URL.createObjectURL(r.blob), blob: r.blob }, 'mic', 'Gravação de áudio', tempo(r.segundos)); abrirPainel(false); }
+        return;
+      }
+      gravador = gravador || (window.CicluzAudioNota && window.CicluzAudioNota.gravador ? window.CicluzAudioNota.gravador() : null);
+      if (!gravador || !gravador.suporta) { U.avisar('Gravação de áudio indisponível neste navegador.'); return; }
+      try { await gravador.iniciar(); } catch (e) { U.avisar('Não foi possível acessar o microfone. Verifique a permissão do navegador.'); return; }
+      opcaoAudio.classList.add('gravando'); opcaoAudio.setAttribute('aria-pressed', 'true');
+      const contar = () => { nome.textContent = 'Gravando ' + tempo(gravador.segundos()); }; contar(); relogio = setInterval(contar, 500);
+    }
+    const ONDAS = '<span class="anexo-ondas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';
+    const DOCUMENTOS = '.pdf,.doc,.docx,.xls,.xlsx,.ods,.odt,.csv,.txt,application/pdf';
+
+    // Vista do menu: as opções. No padrão (Rodrigo, 15/12/2026), sete: Foto (câmera), Imagem (galeria), Vídeo, Áudio (grava direto), Documento, Texto
+    // e Localização. Texto e Localização ainda são só o desenho: avisam e não anexam nada. No desenho antigo, as seis de antes.
+    const soDesenho = (nome) => () => U.avisar(nome + ': ainda é só o desenho, nada é anexado.');
+    const OPCOES = noPadrao ? [
+      ['foto', 'Foto', () => escolher('image/*', 'imagem', true)],
+      ['imagem', 'Imagem', () => escolher('image/*', 'imagem')],
+      ['video', 'Vídeo', () => escolher('video/*', 'video')],
+      ['mic', 'Áudio', () => gravarNaOpcao(), true],
+      ['documento', 'Documento', () => escolher(DOCUMENTOS, 'documento')],
+      ['texto', 'Texto', soDesenho('Texto')],
+      ['local', 'Localização', soDesenho('Localização')],
+    ].filter(([icone]) => !so || so.includes(icone)) : [
       ['mic', 'Gravar áudio', () => { vista('audio'); }, true],
       ['camera', 'Gravar vídeo', () => escolher('video/*', 'video', true)],
       ['audio', 'Anexar áudio', () => escolher('audio/*', 'audio')],
       ['video', 'Anexar vídeo', () => escolher('video/*', 'video')],
       ['imagem', 'Anexar imagem', () => escolher('image/*', 'imagem')],
-      ['documento', 'Anexar documento', () => escolher('.pdf,.doc,.docx,.xls,.xlsx,.ods,.odt,.csv,.txt,application/pdf', 'documento')],
+      ['documento', 'Anexar documento', () => escolher(DOCUMENTOS, 'documento')],
     ].filter(([icone]) => !so || so.includes(icone));
     const opcao = ([icone, titulo, acao, ficaAberto]) => {
       const aoToque = () => { if (!ficaAberto) abrirPainel(false); acao(); };
-      // No padrão, a linha da folha é a peça única das listas de escolha (U.itemDeEscolha), aqui como botão de ação (sem marca).
-      if (noPadrao) { const b = U.itemDeEscolha({ nome: titulo, html: U.svg(ICONE[icone]), aoEscolher: aoToque }); b.removeAttribute('role'); b.removeAttribute('aria-checked'); return b; }
+      // No padrão (Rodrigo, 15/12/2026): no celular, o ícone redondo com o nome embaixo; na tela maior, a pílula do Foto (círculo à esquerda e o nome).
+      if (noPadrao) {
+        const b = el('button', 'anexo-opcao'); b.type = 'button'; b.onclick = aoToque;
+        const c = el('span', 'anexo-icone'); c.setAttribute('aria-hidden', 'true'); c.innerHTML = U.svg(ICONE[icone]) + (icone === 'mic' ? ONDAS : '');
+        b.append(c, el('span', 'acao-texto', titulo));
+        if (icone === 'mic') { opcaoAudio = b; b.classList.add('anexo-opcao-audio'); b.setAttribute('aria-pressed', 'false'); }
+        return b;
+      }
       const b = el('button', 'transferencia-linha transferencia-folha-op'); b.type = 'button';
       const c = el('span', 'transferencia-circulo transferencia-circulo-grande'); c.setAttribute('aria-hidden', 'true'); c.innerHTML = U.svg(ICONE[icone]);
       b.append(el('span', 'transferencia-linha-rotulo', titulo), c);
       b.onclick = aoToque;
       return b;
     };
-    if (noPadrao) { const itens = el('div', 'compras-escolha-itens lancamento-acoes'); itens.append(...OPCOES.map(opcao)); vistaMenu.append(itens); }
+    if (noPadrao) { const itens = el('div', 'lancamento-acoes anexo-opcoes'); itens.append(...OPCOES.map(opcao)); vistaMenu.append(itens); }
     else vistaMenu.append(el('p', 'transferencia-folha-titulo', 'Anexar'), quadro(...OPCOES.map(opcao)));
 
     // Vista do gravador: voltar, o gravador do sistema e o botão que põe a gravação na lista.
@@ -520,12 +646,12 @@
       adicionar({ gravacao: true }, 'mic', 'Gravação de áudio', 'gravada agora');
       abrirPainel(false); vista('menu');
     }, 'btn');
-    vistaAudio.append(voltar, el('p', 'transferencia-folha-titulo', 'Gravar áudio'), ...(audio ? [audio.no, anexarGravacao] : [el('p', 'profiles-note', 'Gravação indisponível neste navegador.')]));
+    if (!noPadrao) vistaAudio.append(voltar, el('p', 'transferencia-folha-titulo', 'Gravar áudio'), ...(audio ? [audio.no, anexarGravacao] : [el('p', 'profiles-note', 'Gravação indisponível neste navegador.')]));
     vista('menu');
     const aoAbrir = () => { if (painel.hidden) vista('menu'); abrirPainel(painel.hidden); };
     if (noPadrao) ancora.onclick = aoAbrir; else abre.onclick = aoAbrir;
     resumir();
-    if (noPadrao) return { abre: OPCOES.length ? abre : null, painel, audio, anexos, escolher };
+    if (noPadrao) return { abre: OPCOES.length ? abre : null, painel, audio: { gravando: () => Boolean(gravador && gravador.gravando()) }, anexos, escolher };
     const no = el('div', 'transferencia-opcao'); no.append(abre, painel, lista);
     return { no, audio, anexos };
   }
@@ -548,14 +674,15 @@
    * As outras formas de anexar que a tela já tinha continuam: as linhas que a tela passar (linhas) e as opções de "Outros anexos" (so; [] = nenhuma).
    * Devolve { no, anexos, audio }.
    */
-  function quadroAnexar({ so = null, linhas = [], tela = '', rotulo = 'Anexar', naLinha = null } = {}) { // rotulo: o nome do tópico; naLinha: peça (barra de escolha) na frente do nome
+  function quadroAnexar({ so = null, linhas = [], tela = '', rotulo = 'Anexar foto', naLinha = null } = {}) { // rotulo: o nome do tópico; naLinha: peça (barra de escolha) na frente do nome
     const status = el('p', 'profiles-note lancamento-foto-aviso'); status.setAttribute('role', 'status');
     const bloco = blocoAnexos({ so, noPadrao: true, por: (l) => status.before(l), aoMudar: (lista) => { if (!lista.some((a) => a.foto)) status.textContent = ''; } });
-    const foto = el('button', 'btn acao-com-circulo acao-do-quadro lancamento-foto'); foto.type = 'button'; foto.title = 'Abrir a câmera ou escolher uma imagem';
-    foto.append(el('span', null, 'Foto')); foto.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true">' + ICONE.foto + '</svg>');
+    const foto = el('button', 'shortcut-circle compras-redondo lancamento-foto'); foto.type = 'button'; foto.title = 'Abrir a câmera ou escolher uma imagem';
+    foto.innerHTML = U.svg(ICONE.foto);
+    foto.dataset.principal = ''; // a linha do Anexar foto tem a câmera como ação (a barra da linha, quando há, tem as opções dela)
     foto.onclick = () => bloco.escolher('image/*', 'imagem', true, (arquivos) => aoAnexarFoto(arquivos, { status, tela }));
-    // Primeira linha do quadro (Rodrigo, 14/12/2026): o clipe na cor da origem e a palavra "Anexar"; logo abaixo, sem fio, o botão Foto (a mesma pílula
-    // de 126 x 36 do Cancelar/Salvar), a 12 da lateral e do fundo.
+    // Primeira linha do quadro (Rodrigo, 15/12/2026): o clipe na cor da origem, "Anexar foto" e, na ponta da MESMA linha, só o botão redondo da câmera
+    // (36, como o +). A segunda linha é "Anexar outros" com o + (a folha das outras opções): o quadro tem duas linhas.
     const linhaAnexar = el('div', 'compras-campo lancamento-anexar-linha'); const botoes = el('div', 'lancamento-anexar-botoes'); botoes.append(foto);
     const clipe = el('span', 'compras-campo-icone'); clipe.setAttribute('aria-hidden', 'true'); clipe.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONE.clipe + '</svg>';
     linhaAnexar.append(clipe, el('span', 'compras-rotulo', rotulo), ...(naLinha ? [naLinha] : []), botoes); if (naLinha) linhaAnexar.classList.add('com-barra');
@@ -566,7 +693,7 @@
   }
 
   function formulario(contas) {
-    const estado = { multiplo: false, lacre: { com: false, numero: '' }, retornos: [], padraoLacre: false };
+    const estado = { multiplo: false, lacre: { com: false, numero: '' }, retornos: [] };
     U.dialogo({
       titulo: 'Nova Transferência', subtitulo: CAMINHO, largo: true, padrao: true, classe: 'compras-form-padrao lancamento-tela', cor: cor(), corTexto: COR_TEXTO, rotuloSalvar: 'Salvar',
       montar: (form, dlg) => {
@@ -577,11 +704,14 @@
 
         /* Origem e destino (um só, ou várias contas com Múltiplo destino): a escolha na linha do sistema (U.escolhaNaLinha), que no padrão abre
            na folha que sobe de baixo, com a busca, o ícone CNT, o nome e a situação. */
-        const itensDe = (lista) => lista.map((nome) => ({ id: nome, nome, detalhe: 'Conta ativa', sigla: 'CNT' }));
+        const itensDe = (lista) => padrao.itensDeContas(lista);
+        // Só as contas liberadas para quem entrou (Rodrigo, 16/12/2026): na Origem as marcadas com − ou ±, no Destino as com + ou ±.
+        const doLado = (lista, lado) => (window.CicluzHierarquia && window.CicluzHierarquia.filtrarContas ? window.CicluzHierarquia.filtrarContas(lista, lado) : lista);
         const candidatas = () => contas.filter((n) => n !== origem.value);
-        const origem = U.escolhaNaLinha({ rotulo: 'CNT Origem (-) *', itens: () => itensDe(contas), textoVazio: 'Selecione', vazio: 'Nenhuma conta disponível.', rotuloBusca: 'Buscar conta' });
-        const destino = U.escolhaNaLinha({ rotulo: 'CNT Destino (+) *', itens: () => itensDe(candidatas()), textoVazio: 'Selecione', vazio: 'Nenhuma conta disponível.', rotuloBusca: 'Buscar conta' });
-        const variasContas = U.escolhaNaLinha({ rotulo: 'CNT Destinos (+) *', itens: () => itensDe(candidatas()), valor: [], textoVazio: 'Escolher', vazio: 'Nenhuma conta disponível.', rotuloBusca: 'Buscar conta', varios: true });
+        const origem = U.escolhaNaLinha({ rotulo: 'CNT Origem (-) *', itens: () => itensDe(doLado(contas, 'o')), textoVazio: 'Selecione', vazio: 'Nenhuma conta liberada para você. O administrador libera em Acesso por Tela › Cadastros Geral › CNT - Grupos de Contas.', rotuloBusca: 'Buscar conta' });
+        const destino = U.escolhaNaLinha({ rotulo: 'CNT Destino (+) *', itens: () => itensDe(doLado(candidatas(), 'd')), textoVazio: 'Selecione', vazio: 'Nenhuma conta liberada para você. O administrador libera em Acesso por Tela › Cadastros Geral › CNT - Grupos de Contas.', rotuloBusca: 'Buscar conta' });
+        const variasContas = U.escolhaNaLinha({ rotulo: 'CNT Destinos (+) *', itens: () => itensDe(doLado(candidatas(), 'd')), valor: [], textoVazio: 'Escolher', vazio: 'Nenhuma conta liberada para você. O administrador libera em Acesso por Tela › Cadastros Geral › CNT - Grupos de Contas.', rotuloBusca: 'Buscar conta', varios: true });
+        padrao.seloDoMenu(origem, 'menos', '#f97316'); padrao.seloDoMenu(destino, 'mais', '#f97316'); padrao.seloDoMenu(variasContas, 'mais', '#f97316'); // −$ sai, +$ entra
         // A conta de origem não pode ser destino: ao trocar a origem, sai do destino (e das várias) se estava lá.
         origem.addEventListener('change', () => {
           const lista = candidatas();
@@ -589,48 +719,13 @@
           variasContas.value = variasContas.value.filter((n) => lista.includes(n));
         });
 
-        /* Lacre da transferência normal: Com lacre ou Sem lacre; com lacre, pede o número (a linha entra logo depois da chave). */
-        /* Linha de lacre (Rodrigo, 14/12/2026), a mesma na transferência e em cada retorno: a chave C/lacre · S/lacre e, com lacre, o número na PRÓPRIA
-           linha (sem linha nova). Vazio, mostra o exemplo na ponta; com o cursor ou preenchido, o nome encolhe para cima ("… Nº") e o número fica embaixo. */
-        const linhaDeLacre = (nome, guarda, aoChavear, extra = '') => {
-          const l = padrao.chave(nome, guarda.com, ['C/lacre', 'S/lacre'], (v) => { guarda.com = v; aoChavear(v); }); l.classList.add('lancamento-lacre');
-          const titulo = l.querySelector('span'); const caixaDaChave = l.querySelector('.account-status-row');
-          const campo = entrada('text', guarda.numero, { placeholder: 'Ex.: 001', maxLength: 100 }); campo.classList.add('lancamento-lacre-numero'); campo.setAttribute('aria-label', (nome === 'Lacre' ? 'Nº do lacre' : 'Nº do lacre do ' + nome.toLowerCase()));
-          const pintar = () => { titulo.lastChild.textContent = guarda.com ? (nome === 'Lacre' ? 'Lacre Nº *' : nome + ' · Lacre Nº *') : nome; l.classList.toggle('tem-valor', guarda.com && campo.value.trim() !== ''); if (guarda.com) { if (!campo.isConnected) caixaDaChave.before(campo); } else campo.remove(); };
-          campo.addEventListener('input', () => { guarda.numero = campo.value; pintar(); });
-          l.pintar = pintar; l.campo = campo; pintar(); return l;
-        };
-        const lacreNormal = linhaDeLacre('Lacre', estado.lacre, (v) => { lacreNormal.pintar(); if (v) lacreNumero.focus(); });
+        /* Lacre da transferência normal: Com lacre ou Sem lacre; com lacre, pede o número na própria linha (padrao.lacre). */
+        const linhaDeLacre = padrao.lacre;
+        const lacreNormal = linhaDeLacre('Lacre Destino (+)', estado.lacre, (v) => { lacreNormal.pintar(); if (v) lacreNumero.focus(); });
         const lacreNumero = lacreNormal.campo;
 
-        /* Transferência de retorno (Rodrigo, 14/12/2026): UM bloco só. Em cima, a chave "Retornos novos" (como nasce o próximo); embaixo, dois
-           botões: "Adicionar retorno" e, havendo retornos, o contador ("3 retornos"), que abre e recolhe a lista. Cada retorno é UMA linha do
-           bloco: nome, número do lacre (quando tem), a chave C/lacre · S/lacre e a lixeira. Tocar fora do bloco recolhe a lista. Sem limite. */
-        const quadroRetornos = padrao.quadro('Transferência de retorno', padrao.chave('Retornos novos', false, ['C/lacre', 'S/lacre'], (v) => { estado.padraoLacre = v; }, 'Como nasce cada retorno que for adicionado; depois dá para mudar em cada um.'));
-        const pilula = (texto, desenho, acao) => { const b = el('button', 'btn acao-com-circulo acao-do-quadro'); b.type = 'button'; b.append(el('span', null, texto)); b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true">' + desenho + '</svg>'); b.onclick = acao; return b; };
-        let retornosAbertos = false;
-        const botaoQtd = pilula('', '<path d="m5 9 7 7 7-7"/>', () => { retornosAbertos = !retornosAbertos; desenharRetornos(); }); botaoQtd.classList.add('lancamento-retornos-qtd');
-        const botaoMais = pilula('Adicionar retorno', '<path d="M12 5v14M5 12h14"/>', () => { estado.retornos.push({ com: estado.padraoLacre, numero: '' }); retornosAbertos = true; desenharRetornos(estado.padraoLacre ? estado.retornos.length - 1 : undefined); });
-        const linhaBotoesRet = el('div', 'compras-campo lancamento-item-acoes'); const caixaBotoesRet = el('div', 'lancamento-anexar-botoes'); caixaBotoesRet.append(botaoMais, botaoQtd); linhaBotoesRet.append(caixaBotoesRet);
-        quadroRetornos.append(linhaBotoesRet);
-        document.addEventListener('click', (e) => { if (!retornosAbertos || !quadroRetornos.isConnected || quadroRetornos.contains(e.target) || !e.target.isConnected) return; retornosAbertos = false; desenharRetornos(); });
-        function desenharRetornos(focar) {
-          const n = estado.retornos.length; if (!n) retornosAbertos = false;
-          botaoQtd.hidden = !n; botaoQtd.firstChild.textContent = n + (n === 1 ? ' retorno' : ' retornos'); botaoQtd.setAttribute('aria-expanded', String(retornosAbertos)); botaoQtd.classList.toggle('aberto', retornosAbertos);
-          quadroRetornos.querySelectorAll('.lancamento-retorno').forEach((x) => x.remove());
-          let foco = null;
-          if (retornosAbertos) estado.retornos.forEach((r, k) => {
-            const rotulo = 'Retorno ' + (k + 1);
-            const l = linhaDeLacre(rotulo, r, (v) => { l.pintar(); if (v) l.campo.focus(); }); l.classList.add('lancamento-retorno');
-            const caixaDaChave = l.querySelector('.account-status-row'); if (r.com && focar === k) foco = l.campo;
-            const lixo = el('button', 'shortcut-circle compras-redondo perigo lancamento-retorno-excluir'); lixo.type = 'button'; lixo.title = 'Excluir ' + rotulo.toLowerCase(); lixo.setAttribute('aria-label', 'Excluir ' + rotulo.toLowerCase()); lixo.innerHTML = U.svg(ICONE.lixeira);
-            lixo.onclick = () => { estado.retornos.splice(k, 1); desenharRetornos(); };
-            caixaDaChave.after(lixo);
-            quadroRetornos.append(l);
-          });
-          U.iconarLinhas(quadroRetornos); repintar();
-          if (foco) foco.focus();
-        }
+        /* Transferências de retorno: a peça padrao.retornos (o próximo nasce igual ao anterior; com lacre, só adiciona depois do número). */
+        const quadroRetornos = padrao.retornos('Transferência/Retorno', estado.retornos, () => repintar());
 
         /* Opções: Múltiplo destino e Tempo de aceite */
         const linhaMultiplo = padrao.chave('Múltiplos CNT Destinos (+)', false, ['Sim', 'Não'], (v) => { estado.multiplo = v; mostrar(); });
@@ -652,15 +747,13 @@
         const corpo = el('div', 'compras-etapa');
         corpo.append(anexos.no, quadroTransf, quadroRetornos, padrao.quadro('Opções', aceite.no), quadroObs); pintarObs();
         if (!contas.length) corpo.append(el('p', 'profiles-error', 'Nenhuma conta ativa cadastrada. Cadastre as contas em Transferências › Cadastros Geral.'));
-        corpo.append(U.nota('Tela em construção: a transferência ainda não é gravada. O Salvar confere o preenchimento.'));
+        // O aviso fica embaixo dos botões do rodapé: o vão do último bloco aos botões é 60 (Rodrigo, 15/12/2026).
+        const avisoObra = U.nota('Tela em construção: a transferência ainda não é gravada. O Salvar confere o preenchimento.');
+        setTimeout(() => { const ac = [...dlg.querySelectorAll('.compras-dialog-acoes')].pop(); if (ac) ac.after(avisoObra); else corpo.append(avisoObra); }, 0);
         form.append(calc.no, corpo);
-        mostrar(); desenharRetornos();
+        mostrar(); quadroRetornos.desenhar();
 
-        // "Salvar e criar nova": ao lado do Salvar, como no esboço (por ora só confere, como o Salvar).
-        setTimeout(() => {
-          const acoes = dlg.querySelector('.compras-dialog-acoes'); const salvarBtn = acoes && acoes.querySelector('button[type=submit]');
-          if (salvarBtn) { const bCriar = botao('Salvar e criar', () => form.requestSubmit(), 'btn secondary'); bCriar.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'); salvarBtn.after(bCriar); } // Cancelar · Salvar na primeira linha; Salvar e criar sozinho embaixo (Rodrigo, 14/12/2026)
-        }, 0);
+        U.botaoSalvarECriar(dlg, form); // por ora só confere, como o Salvar
         return { dataTransf, origem, destino, variasContas, calc, estado, obs, lacreNumero, aceite, anexos };
       },
       salvar: async (c) => {

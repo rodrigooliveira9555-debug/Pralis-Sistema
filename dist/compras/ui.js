@@ -135,6 +135,7 @@
    */
   const IC = {
     etiqueta: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+    etiquetaVenda: '<path d="M12.6 2.6a2 2 0 0 0-1.4-.6H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4zM7.5 7.5h.01"/>', // o desenho de telaIcone.tipoVenda (index.html)
     calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     cronometro: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
@@ -155,6 +156,7 @@
     numero: '<path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/>',
     regua: '<path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/>',
     codigo: '<path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12"/>',
+    qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18v2M18 18h2v2h-2"/>',
     vinculo: '<path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/>',
     identificador: '<rect x="3" y="3.5" width="18" height="17" rx="3.5"/><path d="M8 12h.01M12 12h.01M16 12h.01" stroke-width="3.2"/>',
     pasta: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
@@ -165,6 +167,9 @@
     // A maleta é o ícone do cadastro de cargos (DES - Cargos C/Salários, no menu): o campo Cargo usa o mesmo desenho.
     maleta: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
     banco: '<path d="M3 10 12 4l9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>',
+    // Conta de origem e de destino (Rodrigo, 15/12/2026): a casinha do banco com o − (sai) ou o + (entra) dentro.
+    bancoMenos: '<path d="M3 10 12 4l9 6M5 10v8M19 10v8M3 20h18M9 14h6"/>',
+    bancoMais: '<path d="M3 10 12 4l9 6M5 10v8M19 10v8M3 20h18M9 14h6M12 11v6"/>',
     cartao: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
     caixa: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
     paleta: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-1.2-1-1.6-1-2.7 0-1 .9-1.8 2-1.8h2a4 4 0 0 0 4-4C21 6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/>',
@@ -188,6 +193,8 @@
     [/^nacionalidade|^pais/, IC.bandeira], [/^genero|^sexo/, IC.pessoa], // Nacionalidade (bandeira) e Gênero (29/11/2026)
     // Nome de pessoa = bonequinho; nome de empresa (razão social, nome fantasia) = prédio (Rodrigo, 28/11/2026).
     [/^nome (completo|do (responsavel|vendedor|prestador|financeiro|representante|contato|cliente|colaborador|funcionario|usuario|dependente|atendente|socio)|da (pessoa|mae))/, IC.pessoa],
+    // Linha que anexa (Anexar nota, Anexar pagamento...) leva sempre o clipe, antes das regras pelo assunto (Rodrigo, 15/12/2026).
+    [/^anexar|^anexo/, IC.clipe],
     [/razao social|nome fantasia|^nome da empresa/, IC.predio],
     [/^nome\b/, IC.etiqueta], [/^data\b/, IC.calendario], [/^tirar/, IC.voltar],
     // Carga (informada, por semana, por dia) é um ícone só; intervalo (duração, início, fim) também (Rodrigo, 28/11/2026).
@@ -201,10 +208,17 @@
     [/data|nascimento|aniversario|vencimento|validade|vigencia|admissao|demissao|periodo|competencia|prazo|\bmes\b|\bano\b|^dia\b/, IC.calendario],
     [/endereco|\brua\b|cep|bairro|cidade|municipio|\buf\b|complemento|logradouro|\blocal\b|sublocal/, IC.local],
     [/%|percent|taxa|margem|comissao|aliquota|juros|desconto/, IC.porcento],
+    // Forma de pagamento (Rodrigo, 15/12/2026): a etiqueta do "VND - Tipos de Venda", antes da regra do dinheiro.
+    [/^tipo (d[ae] )?(nota|pagamento|doc)/, IC.pasta],
+    // O código do pagamento (Rodrigo, 16/12/2026): barras no boleto, o quadrado do QR no código Pix, números no Pix digitado.
+    [/^n\S* do codigo pix/, IC.qr], [/^n\S* do codigo de barras/, IC.codigo], [/^n\S* do (pix|doc)/, IC.numero], [/^despesa\b/, IC.pasta], // Tipo da nota e Tipo de pagamento: o mesmo ícone (Rodrigo, 16/12/2026)
+    [/forma de pagamento|meio de pagamento|tipo de venda/, IC.etiquetaVenda],
     [/valor|preco|custo|salario|total|r\$|pagamento|tarifa|troco|saldo|dinheiro|moeda|parcela/, IC.dinheiro],
     [/cartao|bandeira|operadora|maquininha/, IC.cartao],
-    [/banco|\bcontas?\b|agencia|\bpix\b|cofre|origem|destino/, IC.banco],
-    [/lacre/, IC.cadeado], [/retorno/, IC.troca], [/tempo de aceite|aceite/, IC.relogio],
+    [/^lacre/, IC.cadeado], // "Lacre Destino (+)" continua com o cadeado
+    [/\borigem\b/, IC.bancoMenos], [/\bdestinos?\b/, IC.bancoMais], // antes da regra do banco
+    [/banco|\bcontas?\b|agencia|\bpix\b|cofre/, IC.banco],
+    [/retorno/, IC.voltar], [/lacre/, IC.cadeado], [/tempo de aceite|aceite/, IC.relogio],
     [/fornecedor|transportadora|frete|entrega/, IC.caminhao],
     [/cargo/, IC.cargo], [/funcao|setor|area|departamento|contratacao/, IC.maleta],
     [/cliente|colaborador|pessoa|responsavel|funcionario|usuario|contato|dependente|filia|mae|pai\b|conjuge|vendedor|atendente/, IC.pessoa],
@@ -403,6 +417,37 @@
    * varios (Rodrigo, 28/11/2026 — operadoras de uma taxa): marca VÁRIOS itens (marca quadrada de marcar), a lista fica aberta ao marcar e .value é a
    * lista de ids; a linha mostra o escolhido, ou os selos e "N escolhidas".
    */
+  /*
+   * Toque na linha (Rodrigo, 16/12/2026): tocar em QUALQUER ponto de uma linha de campo (o ícone, o nome, o vazio) faz a ação dela. É o único lugar
+   * que decide isso, para todas as telas; as peças só dizem qual é a sua ação. Critério, na ordem:
+   *   1. a peça disse (linha._aoTocar): abrir a lista, abrir o calendário / a roleta, a ação da ponta (Foto, Adicionar / Expandir);
+   *   2. linha de chave: liga / desliga;
+   *   3. linha com um campo de digitar: o cursor vai para o campo;
+   *   4. linha com UM botão (ou o marcado com data-principal): aciona o botão.
+   * A barra de opções e o Tipo de cadastro não têm ação de linha: as opções já estão à vista e o toque vale nelas. Linha com <select> é da folha de
+   * escolha (abre no mousedown, mais abaixo). Tocar num controle (botão, campo, chave, check, lista aberta) é sempre do próprio controle.
+   */
+  const FORA_DA_LINHA = 'button, a, input, select, textarea, label, [role=button], [role=switch], [role=checkbox], [role=radio], [role=option], [contenteditable=true], .compras-folha, .compras-escolha-painel, .compras-escolha-lista, .compras-barra, .lancamento-previa';
+  const visivel = (x) => Boolean(x && x.getClientRects().length) && !x.closest('[hidden]');
+  function acaoDaLinha(l) {
+    if (typeof l._aoTocar === 'function') return l._aoTocar;
+    if (l.matches('.compras-campo-barra, .compras-tipo-pessoa, .lancamento-linha-nota') || l.querySelector('select')) return null;
+    const chave = l.querySelector('.account-status-switch');
+    if (chave) return chave.disabled ? null : () => chave.click();
+    const campo = [...l.querySelectorAll('input:not([type=hidden], [type=file], [type=checkbox], [type=radio]), textarea')].find(visivel);
+    if (campo) return campo.disabled ? null : () => campo.focus();
+    const principal = l.querySelector('[data-principal]');
+    const botoes = [...l.querySelectorAll('button')].filter((b) => visivel(b) && !b.disabled && !b.classList.contains('lancamento-conferir'));
+    const alvo = principal && visivel(principal) && !principal.disabled ? principal : botoes.length === 1 ? botoes[0] : null;
+    return alvo ? () => alvo.click() : null;
+  }
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || !(e.target instanceof Element) || e.target.closest(FORA_DA_LINHA)) return;
+    const l = e.target.closest('.compras-campo, .account-status, .transferencia-linha');
+    const acao = l && acaoDaLinha(l);
+    if (acao) acao(e);
+  });
+
   function escolhaNaLinha({ rotulo, itens, valor = '', textoVazio = 'Selecione', vazio = 'Nada cadastrado.', rotuloBusca = 'Buscar', modelo = '', obrigatorio = false, soControle = false, varios = false }) {
     let atual = varios ? [...(Array.isArray(valor) ? valor : [])] : (valor || '');
     const marcado = (id) => (varios ? atual.includes(id) : id === atual);
@@ -413,6 +458,10 @@
     const lista = el('div', 'compras-hier transferencia-contas compras-escolha-lista'); lista.hidden = true; lista.setAttribute('role', varios ? 'group' : 'radiogroup'); lista.setAttribute('aria-label', rotulo.replace(/ *\*$/, ''));
     let termo = '';
     const abertos = new Set();
+    // Ao abrir, os marcados vêm primeiro e o resto segue a ordem do cadastro (Rodrigo, 18/12/2026). A ordem é tirada na hora de abrir:
+    // marcar ou desmarcar com a lista aberta não muda o lugar das linhas.
+    let primeiros = new Set();
+    const temPrimeiro = (i) => primeiros.has(i.id) || (i.filhos || []).some(temPrimeiro);
     const todos = () => { const m = []; const ir = (l, pai) => l.forEach((i) => { m.push([i, pai]); ir(i.filhos || [], i); }); ir(itens(), null); return m; };
     const temNiveis = itens().some((i) => (i.filhos || []).length);
     const caixaItens = el('div', 'compras-escolha-itens');
@@ -421,6 +470,8 @@
     lista.append(barra, caixaItens);
     if (!soControle) linha.append(el('span', transf ? 'transferencia-linha-rotulo' : 'compras-rotulo', rotulo));
     linha.append(abre, lista, aviso);
+    // Um toque em qualquer ponto da linha (o nome, o ícone) abre a lista, como no próprio botão (Rodrigo, 15/12/2026).
+    if (!soControle) linha._aoTocar = () => { if (!abre.disabled) abre.click(); }; // o toque na linha (acaoDaLinha) abre a lista
     const seloDe = (it) => { const ic = el('span', 'compras-hier-icone'); ic.setAttribute('aria-hidden', 'true'); if (it.html) ic.innerHTML = it.html; else ic.append(el('span', 'sigla-text', it.sigla || '')); pintarSelo(ic, it.cor); return ic; };
     const pintar = () => {
       if (varios) {
@@ -460,6 +511,7 @@
       if (naFolha()) folha.hidden = !sim;
       if (sim) {
         termo = ''; barra.busca.value = '';
+        primeiros = new Set(varios ? atual : atual ? [atual] : []);
         // Abre o caminho até o escolhido (o grupo do subgrupo marcado).
         const pais = new Map(todos().map(([i, p]) => [i.id, p])); let p = varios ? null : pais.get(atual); while (p) { abertos.add(p.id); p = pais.get(p.id); }
         desenhar();
@@ -481,9 +533,9 @@
           seta.title = (aberto ? 'Recolher ' : 'Expandir ') + i.nome; seta.onclick = (e) => { e.preventDefault(); e.stopPropagation(); alternar(i.id); };
         }
         if (!pode) { b.classList.add('so-agrupa'); b.setAttribute('aria-expanded', String(aberto)); }
-        return [b, ...(aberto ? i.filhos.filter(casa).flatMap((f) => linhas(f, nivel + 1)) : [])];
+        return [b, ...(aberto ? i.filhos.filter(casa).sort((a, b) => Number(temPrimeiro(b)) - Number(temPrimeiro(a))).flatMap((f) => linhas(f, nivel + 1)) : [])];
       };
-      const l = itens().filter(casa);
+      const l = itens().filter(casa).sort((a, b) => Number(temPrimeiro(b)) - Number(temPrimeiro(a)));
       caixaItens.replaceChildren(...l.flatMap((i) => linhas(i, 0)));
       if (!l.length) caixaItens.append(el('p', 'profiles-note compras-hier-vazio', termo ? 'Nada encontrado.' : vazio));
     }
@@ -547,9 +599,10 @@
     if (vazioTexto !== undefined) s.add(new Option(vazioTexto, ''));
     // Lista de estados (Rodrigo, 10/12/2026): a sigla, tracinho e o nome por extenso ("SP - São Paulo"); o valor gravado continua só a sigla.
     const deUf = opcoes.length > 0 && opcoes.every((o) => BANDEIRAS_UF[Array.isArray(o) ? o[0] : o]);
+    const comSelo = opcoes.length > 0 && opcoes.every((o) => seloDaOpcao(Array.isArray(o) ? o[0] : o));
     opcoes.forEach((o) => s.add(Array.isArray(o) ? new Option(o[1], o[0]) : new Option(deUf && NOMES_UF[o] ? o + ' - ' + NOMES_UF[o] : o, o)));
     s.value = valor == null ? '' : valor;
-    if (deUf) seloNaSelecao(s);
+    if (comSelo) seloNaSelecao(s);
     return s;
   }
   /** O escolhido aparece com o selo (a bandeira da UF) antes do nome, como nas outras escolhas; acompanha a troca pela lista e a feita por código (CEP, CNPJ). */
@@ -1605,7 +1658,9 @@
     };
   })();
   /** O selo de uma opção de seleção: a bandeira do estado quando a lista é de UF. */
-  const seloDaOpcao = (valor) => (BANDEIRAS_UF[valor] ? { html: '<svg class="bandeira-uf" viewBox="0 0 24 24" aria-hidden="true">' + BANDEIRAS_UF[valor] + '<rect x=".5" y=".5" width="23" height="23" rx="5.7" fill="none" stroke="#000" stroke-opacity=".18"/></svg>' } : null);
+  // Gênero (Rodrigo, 15/12/2026): o símbolo no mesmo quadro e tamanho da bandeira do estado, na cor do cabeçalho; "prefiro não informar" é a exclamação.
+  const SELOS_GENERO = { masculino: '<circle cx="10" cy="14" r="5"/><path d="M13.6 10.4 20 4m-5 0h5v5"/>', feminino: '<circle cx="12" cy="9" r="5"/><path d="M12 14v7m-3.5-3.5h7"/>', 'nao-informar': '<path d="M12 5v9m0 4.5v.5"/>' };
+  const seloDaOpcao = (valor) => (SELOS_GENERO[valor] ? { html: '<svg class="selo-genero" viewBox="0 0 24 24" aria-hidden="true">' + SELOS_GENERO[valor] + '</svg>' } : BANDEIRAS_UF[valor] ? { html: '<svg class="bandeira-uf" viewBox="0 0 24 24" aria-hidden="true">' + BANDEIRAS_UF[valor] + '<rect x=".5" y=".5" width="23" height="23" rx="5.7" fill="none" stroke="#000" stroke-opacity=".18"/></svg>' } : null);
   /**
    * SELEÇÃO NA LINHA (Rodrigo, 28/11/2026 — supera a SELEÇÃO EM PAINEL de 26/11/2026, a lista flutuante na borda do quadro): nos formulários, tocar num
    * campo de seleção (<select>) abre a lista PARA BAIXO, dentro da própria linha, no padrão do grupo de produtos (U.escolhaNaLinha): a barra com a busca e o
@@ -1733,7 +1788,9 @@
       const m = lista.querySelector('[aria-checked=true]'); if (m) lista.scrollTop = Math.max(0, m.offsetTop - lista.clientHeight / 2);
       document.addEventListener('pointerdown', fora, true);
     }
-    document.addEventListener('mousedown', (e) => { const sel = e.target.closest && e.target.closest('select'); if (e.button === 0 && pode(sel)) { e.preventDefault(); abrirPara(sel); } }, true);
+    // Um toque abre (Rodrigo, 15/12/2026): no select ou em qualquer outro ponto da linha dele (o nome, o ícone, o vazio), fora de outro controle.
+    const selDaLinha = (alvo) => { if (!alvo.closest || alvo.closest('input, textarea, button, a, .compras-folha, .compras-escolha-painel')) return null; const l = alvo.closest('.compras-fieldset > .compras-campo'); return l && l.querySelector(':scope > select'); };
+    document.addEventListener('mousedown', (e) => { const sel = (e.target.closest && e.target.closest('select')) || selDaLinha(e.target); if (e.button === 0 && pode(sel)) { e.preventDefault(); abrirPara(sel); } }, true);
     document.addEventListener('keydown', (e) => {
       const sel = e.target;
       if (aberta && aberta.sel === sel && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(true); return; }
@@ -1887,7 +1944,8 @@
    * aria-checked); marcar um desmarca os outros e tocar no marcado não desmarca.
    * Devolve o grupo; grupo.marcados() lista os ids marcados.
    */
-  function cartoesEscolha({ rotulo, opcoes, multiplo = true, aoMudar }) {
+  // desmarcavel (Rodrigo, 15/12/2026): na escolha única, tocar de novo no cartão marcado desmarca (Tipo do documento: Produto ou Serviço).
+  function cartoesEscolha({ rotulo, opcoes, multiplo = true, aoMudar, desmarcavel = false }) {
     const grupo = el('div', 'compras-cartoes');
     grupo.setAttribute('role', multiplo ? 'group' : 'radiogroup');
     if (rotulo) grupo.setAttribute('aria-label', rotulo);
@@ -1909,7 +1967,7 @@
       if (!multiplo) b.setAttribute('role', 'radio');
       b.setAttribute(estado, String(Boolean(o.marcado)));
       b.onclick = () => {
-        const ligar = multiplo ? b.getAttribute(estado) !== 'true' : true;
+        const ligar = multiplo || desmarcavel ? b.getAttribute(estado) !== 'true' : true;
         if (!multiplo) itens.forEach((x) => x.b.setAttribute(estado, 'false'));
         b.setAttribute(estado, String(ligar));
         if (aoMudar) aoMudar(grupo.marcados());
@@ -1957,10 +2015,10 @@
     const aviso = el('small', 'profiles-note compras-mensagem-aviso'); aviso.setAttribute('role', 'status');
     const acoes = el('div', 'compras-mensagem-acoes');
     const pilula = (rotulo, desenho, acao) => {
-      const b = el('button', 'btn acao-com-circulo compras-mensagem-botao', rotulo); b.type = 'button';
+      const b = el('button', 'btn acao-com-circulo compras-mensagem-botao'); b.type = 'button'; const nome = el('span', 'acao-texto', rotulo); b.append(nome);
       b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true">' + desenho + '</svg>');
       b.onclick = (e) => { e.preventDefault(); acao(); };
-      b.nome = (x) => { b.firstChild.nodeValue = x; };
+      b.nome = (x) => { nome.textContent = x; };
       return b;
     };
     const MIC = '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>';
@@ -2063,25 +2121,73 @@
    * com informação, o nome encolhe para cima e a informação ocupa a linha toda. Põe a classe na raiz e devolve pintar() (chamar depois de
    * preencher por código).
    */
+  /**
+   * Pílula com o círculo à esquerda e o texto (Foto, Adicionar item, 3 retornos…), sozinha: a largura é a do texto ARREDONDADA PARA CIMA em passos
+   * de 18 (meio da altura de 36), com o mínimo de 90 = 2,5 × 36 (Rodrigo, 15/12/2026). O CSS não arredonda largura de conteúdo: aqui se mede o
+   * círculo, o vão, o texto, a folga e a borda (sem mexer no estilo para medir) e a conta vai para a variável --pilula-largura, que o CSS usa como
+   * mínimo. Roda junto da repintura dos campos (abrir a janela, digitar, redesenhar); os grupos de largura igual ficam de fora.
+   */
+  function larguraDasPilulas(raiz) {
+    raiz.querySelectorAll('.btn.acao-com-circulo:is(.acao-do-quadro, .compras-mensagem-botao):not(:is(.botoes-iguais, .compras-mensagem-acoes) > *)').forEach((b) => {
+      const ic = b.querySelector(':scope > .footer-action-icon'); const tx = b.querySelector(':scope > span') || [...b.childNodes].find((x) => x.nodeType === 3 && x.textContent.trim()); if (!ic || !tx || !b.offsetParent) return;
+      const c = getComputedStyle(b); const n = (v) => parseFloat(v) || 0;
+      const fim = tx.nodeType === 3 ? (() => { const g = document.createRange(); g.selectNodeContents(tx); return g.getBoundingClientRect().right; })() : tx.getBoundingClientRect().right;
+      const natural = fim - b.getBoundingClientRect().left + n(c.paddingRight) + n(c.borderRightWidth); // o texto começa sempre no mesmo ponto (círculo + vão): da borda esquerda ao fim do texto, mais a folga e a borda
+      const alvo = Math.max(90, Math.ceil((natural - 0.5) / 18) * 18) + 'px';
+      if (b.style.getPropertyValue('--pilula-largura') !== alvo) b.style.setProperty('--pilula-largura', alvo);
+    });
+  }
+  /**
+   * "Salvar e criar" (Rodrigo, 14/12/2026): Cancelar · Salvar na primeira linha e o Salvar e criar, com o +, sozinho embaixo. antes(): o que marcar
+   * antes de enviar (ex.: abrir outra em branco depois de salvar). Uma peça só para todas as telas de lançamento e os modelos.
+   */
+  function botaoSalvarECriar(dlg, form, antes) {
+    setTimeout(() => {
+      const acoes = dlg.querySelector('.compras-dialog-acoes'); const salvarBtn = acoes && acoes.querySelector('button[type=submit]'); if (!salvarBtn) return;
+      const b = botao('Salvar e criar', () => { if (antes) antes(); form.requestSubmit(); }, 'btn secondary acao-salvar-criar');
+      b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>');
+      salvarBtn.after(b); form.dispatchEvent(new Event('focusout'));
+    }, 0);
+  }
+  /**
+   * Botões do rodapé e o Foto do mesmo tamanho (Rodrigo, 15/12/2026): Cancelar, Salvar, Salvar e criar (e Voltar · Avançar nas etapas), o Foto do
+   * Anexar e o Ditar texto · Gravar áudio da mensagem ficam todos com a MESMA largura, a do maior nome (círculo de 36, 12, o texto, 12) arredondada para cima em passos de 18 (meio de 36),
+   * no mínimo 108 (3 x 36). A conta vai para --acao-largura do formulário, que o rodapé e o Foto usam; o texto fica no meio do espaço ao lado do círculo
+   * (o nome solto vira <span> para poder centralizar).
+   */
+  function larguraDosBotoes(raiz) {
+    const tela = raiz.closest('dialog, .view, #sector-view') || raiz;
+    const bs = [...tela.querySelectorAll(':is(.compras-dialog-acoes, .compras-etapas-nav, .compras-mensagem-acoes) > .btn.acao-com-circulo, .btn.lancamento-foto')].filter((b) => b.offsetParent);
+    if (!bs.length) return;
+    const textoDe = (b) => {
+      let n = b.querySelector(':scope > span.acao-texto, :scope > span:not([class])');
+      if (!n) { const tx = [...b.childNodes].find((x) => x.nodeType === 3 && x.textContent.trim()); if (!tx) return 0; n = el('span', 'acao-texto', tx.textContent.trim()); tx.replaceWith(n); }
+      n.classList.add('acao-texto'); const g = document.createRange(); g.selectNodeContents(n); return g.getBoundingClientRect().width;
+    };
+    const maior = Math.max(...bs.map((b) => { const c = getComputedStyle(b); return 36 + 12 + textoDe(b) + 12 + (parseFloat(c.borderLeftWidth) || 0) + (parseFloat(c.borderRightWidth) || 0); }));
+    const alvo = Math.max(108, Math.ceil((maior - 0.5) / 18) * 18) + 'px';
+    // na própria raiz (o formulário), que fica abaixo da caixa do padrão que dá os 126 de partida
+    raiz.dataset.botoesIguais = ''; bs.forEach((b) => { if (b.parentElement.style.getPropertyValue('--acao-largura')) b.parentElement.style.removeProperty('--acao-largura'); }); // a conta antiga (layout-review) não vale aqui
+    if (raiz.style.getPropertyValue('--acao-largura') !== alvo) raiz.style.setProperty('--acao-largura', alvo);
+  }
   function rotuloNoCampo(raiz) {
     raiz.classList.add('padrao-cadastro');
-    // Linha com chave (Situação, Terá contrato?, Preencher endereço…): tocar em qualquer parte da linha liga/desliga a chave (Rodrigo, 10/12/2026).
-    raiz.addEventListener('click', (e) => {
-      const linha = e.target.closest('.compras-fieldset > .account-status:not(.compras-tipo-pessoa)');
-      if (!linha || e.target.closest('button, a, input, select, textarea, label')) return;
-      const chave = linha.querySelector('.account-status-switch'); if (chave && !chave.disabled) chave.click();
-    });
-    const pintar = () => raiz.querySelectorAll('.compras-fieldset > .compras-campo').forEach((l) => {
+    // Linha com chave: o toque em qualquer parte dela liga / desliga — agora é o toque na linha de todo o sistema (acaoDaLinha).
+    const pintar = () => { larguraDosBotoes(raiz); larguraDasPilulas(raiz); pintarCampos(); };
+    const pintarCampos = () => raiz.querySelectorAll('.compras-fieldset > .compras-campo').forEach((l) => {
       // Linha com a barra de escolha: o nome fica sempre em cima e a barra embaixo (o <select> escondido dela não "abre" a linha).
       if (l.classList.contains('compras-campo-barra')) { l.classList.remove('campo-aberto'); return; }
       // Linha de escolha com lista (conta, fornecedor): quem diz se está preenchida é o próprio resumo, não a busca da lista. Sem isto a linha ganhava e perdia
       // o 'campo-aberto' conforme o cursor entrava e saía da busca, e o bloco tremia a cada toque (Rodrigo, 14/12/2026).
       if (l.classList.contains('compras-escolha-linha')) { l.classList.remove('campo-aberto'); return; }
+      // Linha de ação (Anexar…): nunca abre; o arquivo escondido e a chave de conferência não são o valor da linha.
+      if (l.classList.contains('lancamento-linha-acao')) { l.classList.remove('campo-aberto'); return; }
       const x = l.querySelector('input:not([type=checkbox], [type=radio], [type=hidden]), select, textarea');
       l.classList.toggle('campo-aberto', Boolean(x) && (l.contains(document.activeElement) || String(x.value || '').trim() !== ''));
     });
     ['input', 'change', 'focusin', 'focusout'].forEach((ev) => raiz.addEventListener(ev, () => setTimeout(pintar)));
     pintar();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => pintar()); // a largura das pílulas depende da letra carregada
     return pintar;
   }
   function enviarEmFolhas({ dica, campos, depois, aoCanal }) {
@@ -2384,6 +2490,7 @@
     location.assign(caminho + (caminho.includes('?') ? '&' : '?') + 'volta=' + encodeURIComponent(site));
   }
   window.CicluzComprasUI = {
+    botaoSalvarECriar,
     topoDoCartao,
     desfazerTopoDoCartao,
     avisoNoCampo,

@@ -1,5 +1,5 @@
 /* Fonte central dos padrões compartilhados CICLUZ. Cor herdada do menu. */
-:root{--navigation-ink:#a2a0aa;--cicluz-danger:#e34343;--cicluz-font:Montserrat,system-ui,sans-serif;--cicluz-icon:38px;--cicluz-field-radius:8px;--cicluz-card-radius:10px}
+:root{--navigation-ink:#808080;--cicluz-danger:#e34343;--cicluz-font:Montserrat,system-ui,sans-serif;--cicluz-icon:38px;--cicluz-field-radius:8px;--cicluz-card-radius:10px}
 .view{--menu-accent:var(--panel-color,#7c3aed)}
 #sector-view.account-orange{--menu-accent:#f97316}
 .view .shortcut-circle{color:var(--menu-accent);border-color:color-mix(in srgb,var(--menu-accent) 25%,transparent)}
@@ -221,20 +221,14 @@ body .account-action-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
 /* Top-down mind map: each box connects to the positions created below it. */
 
 .nav-tree>.agenda-section-heading{box-sizing:border-box;margin:20px 0 0;padding:12px 10px 4px;border-top:1px solid #eeedf1;color:var(--navigation-ink);font:650 12px Montserrat,system-ui,sans-serif;letter-spacing:.4px}.dark-theme .nav-tree>.agenda-section-heading{color:#9896a1;border-color:#3b3942}.side.collapsed .nav-tree>.agenda-section-heading{display:none}
-.nav-tree.sidebar-sectioned>.overview-item::before,.nav-tree.sidebar-sectioned>details[data-menu-name^="Configuração"]::before{display:none}
-.nav-tree.sidebar-sectioned>.overview-item{margin-top:0!important}
-.nav-tree.sidebar-sectioned>details[data-menu-name^="Configuração"]{margin-top:0!important;padding-top:0;border-top:0}
-.nav-tree>.sidebar-section-toggle{position:relative;display:flex;align-items:center;justify-content:space-between;width:100%;border:0;border-top:0;background:transparent;padding:12px 10px 5px;margin:14px 0 3px;color:var(--navigation-ink);font:650 12px Montserrat,system-ui,sans-serif;letter-spacing:.4px;cursor:pointer}
-.nav-tree>.sidebar-section-toggle:first-child{margin-top:0;border-top:0}
 .sidebar-section-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;transition:transform .15s}
 .sidebar-section-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
-.nav-tree>.sidebar-section-hidden{display:none!important}
+.nav-tree .sidebar-section-hidden{display:none!important}
 .side.collapsed .sidebar-section-toggle{display:none}
 .agenda-menu-item{--item-color:#7c3aed;--item-text:#5520ad}
 .agenda-menu-item .menu-icon-circle svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7}
 .agenda-empty{font-size:12px;color:#8c8499;padding:8px 12px}
 .dark-theme{--navigation-ink:#9896a1}
-.dark-theme .sidebar-section-toggle{border-color:#3b3942;color:var(--navigation-ink)}
 
 /* Shared gallery expansion: same down/up chevron as navigation. */
 .identity-advanced>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer}.identity-advanced>summary::-webkit-details-marker{display:none}.identity-advanced>summary::after{content:"";width:18px;height:18px;margin-left:auto;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 9 7 7 7-7' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;transform:none}.identity-advanced[open]>summary::after{transform:rotate(180deg)}.identity-mode-fields{display:grid;gap:10px}.financial-text-badge{font-size:12px;font-weight:650;display:inline-flex;align-items:center;justify-content:center}.location-icon svg,.account-icon-dot svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -316,7 +310,7 @@ body.dark-theme .view.show>.panel>.head[data-header-standard=yes],body.dark-them
 #salary-list .salary-row[hidden]{display:none!important}
 
 /* Search reuses ui-foundation controls; no separate type, focus or color recipe. */
-.shared-header-search::-webkit-search-cancel-button{-webkit-appearance:searchfield-cancel-button;cursor:pointer}
+
 /* Barra de rolagem fina e discreta (pedido do Marco, 03/12/2026): antes ficava invisível e parecia que a tela
    acabava ali. Sem trilho; só o polegar, na cor do texto bem clara. Faixas de abas e chips continuam sem barra. */
 *{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,currentColor 32%,transparent) transparent}
@@ -326,8 +320,7 @@ body.dark-theme .view.show>.panel>.head[data-header-standard=yes],body.dark-them
 @media(forced-colors:active){*{scrollbar-width:auto;scrollbar-color:auto}}
 
 /* Section dividers share the same rounded grey stroke, including Gestão. */
-.nav-tree>.sidebar-section-toggle::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;border-radius:999px;background:#eeedf1}
-.dark-theme .nav-tree>.sidebar-section-toggle::before{background:#3b3942}/* O título de seção do menu (GESTÃO, AGENDA, CONFIGURAÇÕES) não é um item: não ganha fundo ao passar o dedo ou o mouse, no claro nem no escuro (19/11/2026: aparecia uma faixa branca no tema escuro). */body .nav .nav-tree>.sidebar-section-toggle:hover{background:transparent}
+/* O título de seção do menu (GESTÃO, AGENDA, CONFIGURAÇÕES) não é um item: não ganha fundo ao passar o dedo ou o mouse, no claro nem no escuro (19/11/2026: aparecia uma faixa branca no tema escuro). */body .nav .nav-tree .sidebar-section-toggle:hover{background:transparent}
 /* Botão "Subgrupos +" da linha do cadastro de grupo (aplica a Referência de Custo aos subgrupos): sem o que inserir, fica apagado. */
 #sector-view .account-editor .transferencia-linha .compras-titulo-botao:disabled{opacity:.45;cursor:not-allowed}
 /* Botão redondo do relógio do campo de hora: nesta tela a regra geral do botão redondo pintava o desenho na cor do fundo. */

@@ -3,10 +3,11 @@
 //  A. o cartão BRANCO do valor: colado na faixa de 60 do cabeçalho, a 12 das laterais, canto 30; o valor em 700 24/36;
 //  B. a calculadora dentro do cartão: 16 teclas de 36 de altura (72 de largura; 54 até 359 de tela), 6 entre elas, ponta de 18;
 //     Notas e Moedas desmarcadas ao abrir; e a CONTA, que não mudou (1, 2, 5, 0 e "=" dão R$ 12,50);
-//  C. os quadros: compras-fieldset a 12 das laterais, canto 30, título 700 14 px a 12; linhas de 60; chave 72 × 24; rodapé padrão;
+//  C. os quadros: compras-fieldset a 12 das laterais, canto 30, título 700 14 px a 12; linhas de 60; chave 84 × 24 (Rodrigo, 16/12/2026); rodapé padrão;
 //  D. o quadro "Anexar" é o primeiro depois do valor (a Retirada não tem anexos), com o botão Foto (126 × 36, acao-com-circulo) na linha do
 //     título, à direita; a foto entra na lista de anexos, o aviso neutro aparece e NENHUM campo é preenchido (não há leitura por IA: P-66);
-//  E. a data abre PARA BAIXO, dentro do bloco (Rodrigo, 14/12/2026: não é mais a folha do pé da tela), com o campo de digitar; "Outros anexos" (Transferência) também abre na folha;
+//  E. a data e o "Outros anexos" abrem na FOLHA que sobe de baixo (Rodrigo, 15/12/2026: volta a folha em todas as expansões): fixa, na largura da tela,
+//     encostada no pé, no máximo 3/4 da altura, com o fundo escurecido; a data com o campo de digitar;
 //  F. sem rolagem lateral e sem erro de JavaScript;
 //  G. o envio ao servidor (rota simulada): mesmas chaves e valorOriginal "12.50"; valor aberto pede o "=".
 // Não grava nada: o servidor de teste não tem as rotas de lançamento. Dados fictícios. Uso: node tests/lancamentos-telas.mjs
@@ -26,6 +27,8 @@ let feitos = 0; const falhas = [];
 const confere = (onde, nome, ok, visto) => { feitos += 1; if (!ok) falhas.push(onde + ' · ' + nome + (visto === undefined ? '' : ' (visto: ' + JSON.stringify(visto) + ')')); };
 const prox_ok = (f) => f.fioSeguinte !== '';
 const perto = (a, b, folga = 1) => Math.abs(a - b) <= folga;
+/** Folha no pé da tela: na largura toda e colada no pé, ou na moldura do menu secundário (Rodrigo, 18/12/2026), a 6 da tela dos lados e do pé. */
+const naTela = (f) => (perto(f.largura, f.tela, 1) && perto(f.pe, 0, 1)) || (perto(f.largura, f.tela - 12, 1) && perto(f.pe, 6, 1));
 
 const { servidor, url } = await iniciar(0);
 const nav = await abrirNavegador();
@@ -80,20 +83,20 @@ try {
         confere(onde, 'título "' + f.nome + '" em 700 14 px a 12', f.legenda.letra.startsWith('700 14px/') && perto(f.legenda.x, 12), [f.legenda.letra, f.legenda.x]);
       }
       confere(onde, 'linhas simples com 60 ou mais (nome em duas linhas)', m.linhas.length > 0 && m.linhas.every((h) => h >= 60), m.linhas);
-      if (m.chave) confere(onde, 'chave em pílula 72 × 24', perto(m.chave.w, 72) && perto(m.chave.h, 24), [m.chave.w, m.chave.h]);
+      if (m.chave) confere(onde, 'chave em pílula 84 × 24', perto(m.chave.w, 84) && perto(m.chave.h, 24), [m.chave.w, m.chave.h]);
       confere(onde, 'rodapé padrão (standard-form-action)', m.rodape);
       confere(onde, 'sem <style> em linha', m.semEstilo === 0, m.semEstilo);
 
-      // D: Anexar em primeiro; a primeira linha tem o clipe e a palavra Anexar e, abaixo, sem fio, o Foto a 12 da lateral e do fundo (Rodrigo, 14/12/2026)
+      // D: Anexar em primeiro; a primeira linha tem o clipe, "Anexar foto" e, na ponta da MESMA linha, o botão redondo da câmera (36) a 12 da lateral (Rodrigo, 15/12/2026)
       if (nome === 'retirada') confere(onde, 'Retirada continua sem anexos', !m.quadros.some((f) => f.nome === 'Anexar'));
       else {
         confere(onde, '"Anexar" é o primeiro quadro', m.quadros[0].nome === 'Anexar', m.quadros.map((f) => f.nome));
-        const foto = await d.evaluate((dlg) => { const b = dlg.querySelector('.lancamento-anexar .lancamento-foto'); const l = dlg.querySelector('.lancamento-anexar-linha'); const f = dlg.querySelector('.lancamento-anexar'); const prox = [...f.children].filter((x) => x.classList.contains('compras-campo'))[1]; const rb = b.getBoundingClientRect(); const rl = l.getBoundingClientRect(); const rf = f.getBoundingClientRect(); const ic = b.querySelector('svg').getBoundingClientRect(); return { w: rb.width, h: rb.height, esquerda: rb.left - rl.left, cima: rb.top - rl.top, fundo: rl.bottom - rb.bottom, linha: rl.height, primeira: f.querySelector(':scope > .compras-campo') === l, rotulo: l.querySelector('.compras-rotulo').textContent, fioDaLinha: getComputedStyle(l, '::before').content, fioSeguinte: prox ? getComputedStyle(prox, '::before').left : '', classe: b.className, texto: b.textContent.trim(), tipo: b.type, icone: [ic.width, ic.height] }; });
-        // Botão sozinho (Rodrigo, 14/12/2026): a largura é a do texto: círculo de 36, 10 de folga, o texto e 12 à direita (antes era fixa em 126).
-        confere(onde, 'botão Foto em pílula de 36 de altura, na largura do texto, com acao-com-circulo', foto.w > 80 && foto.w < 110 && perto(foto.h, 36) && /\bacao-com-circulo\b/.test(foto.classe) && foto.texto === 'Foto' && foto.tipo === 'button', foto);
-        confere(onde, 'círculo da câmera com 36', perto(foto.icone[0], 36) && perto(foto.icone[1], 36), foto.icone);
-        confere(onde, 'linha "Anexar" é a primeira do quadro, com 108 (60 + 36 + 12)', foto.primeira && foto.rotulo === (nome === 'mercadoria' ? 'Anexar doc conferência' : 'Anexar') && perto(foto.linha, nome === 'mercadoria' && largura < 561 ? 144 : 108, 1.5), foto);
-        confere(onde, 'Foto abaixo do nome, a 12 da lateral e 12 do fundo', perto(foto.esquerda, 12, 1.5) && perto(foto.cima, nome === 'mercadoria' && largura < 561 ? 96 : 60, 1.5) && perto(foto.fundo, 12, 1.5), foto);
+        const foto = await d.evaluate((dlg) => { const b = dlg.querySelector('.lancamento-anexar .lancamento-foto'); const l = dlg.querySelector('.lancamento-anexar-linha'); const f = dlg.querySelector('.lancamento-anexar'); const prox = [...f.children].filter((x) => x.classList.contains('compras-campo'))[1]; const rb = b.getBoundingClientRect(); const rl = l.getBoundingClientRect(); const rf = f.getBoundingClientRect(); const ic = b.querySelector('svg').getBoundingClientRect(); return { rodape: (dlg.querySelector('.compras-dialog-acoes button[type=submit]') || b).getBoundingClientRect().width, lw: rl.width, w: rb.width, h: rb.height, esquerda: rb.left - rl.left, cima: rb.top - rl.top, fundo: rl.bottom - rb.bottom, linha: rl.height, primeira: f.querySelector(':scope > .compras-campo') === l, rotulo: l.querySelector('.compras-rotulo').textContent, fioDaLinha: getComputedStyle(l, '::before').content, fioSeguinte: prox ? getComputedStyle(prox, '::before').left : '', classe: b.className, texto: b.textContent.trim(), tipo: b.type, icone: [ic.width, ic.height] }; });
+        // Foto (Rodrigo, 15/12/2026): só o botão redondo da câmera, 36 × 36 (como o + do Anexar outros), com o ícone de 18, na ponta da linha.
+        confere(onde, 'botão da câmera redondo de 36 × 36 (compras-redondo)', perto(foto.w, 36) && perto(foto.h, 36) && /\bcompras-redondo\b/.test(foto.classe) && foto.tipo === 'button', foto);
+        confere(onde, 'ícone da câmera com 18', perto(foto.icone[0], 18) && perto(foto.icone[1], 18), foto.icone);
+        confere(onde, 'linha "Anexar" é a primeira do quadro, com 60 (com a barra embaixo no estreito: 60 + 24 + 12)', foto.primeira && foto.rotulo === (nome === 'mercadoria' ? 'Anexar doc conferência' : 'Anexar foto') && perto(foto.linha, nome === 'mercadoria' && largura < 561 ? 96 : 60, 1.5), foto);
+        confere(onde, 'Foto na ponta da linha do nome, a 12 da lateral, no meio dos 60', perto(foto.lw - foto.esquerda - foto.w, 12, 1.5) && perto(foto.cima, 12, 1.5), foto);
         if (nome !== 'transferencia') confere(onde, 'fio interno começa no texto (46)', !prox_ok(foto) || foto.fioSeguinte === '46px', foto);
         const antes = await d.evaluate((dlg) => [...dlg.querySelectorAll('input:not([type=file]), textarea, select')].map((i) => (i.type === 'checkbox' || i.type === 'radio' ? String(i.checked) : i.value)).join('|'));
         const [fc] = await Promise.all([p.waitForEvent('filechooser'), d.locator('.lancamento-foto').first().click()]);
@@ -111,14 +114,14 @@ try {
 
       if (nome === 'transferencia') { // as outras formas de anexar continuam, na folha de baixo
         await d.locator('.lancamento-anexar .lancamento-linha-acao').click(); await p.waitForTimeout(600);
-        const outros = await p.evaluate(() => { const f = document.querySelector('dialog[open] .lancamento-anexar .compras-folha:not([hidden]) > .compras-folha-caixa'); if (!f) return null; const b = f.getBoundingClientRect(); const l = f.closest('.compras-campo').getBoundingClientRect(); return { fixa: getComputedStyle(f.parentElement).position, dentro: b.top >= l.top && b.bottom <= l.bottom + 1, largura: b.width, linha: l.width, opcoes: f.querySelectorAll('.lancamento-acoes > *').length }; });
-        confere(onde, '"Outros anexos" abre para baixo, dentro da linha, com as 6 opções', !!outros && outros.fixa === 'static' && outros.dentro && perto(outros.largura, outros.linha, 2) && outros.opcoes === 6, outros);
+        const outros = await p.evaluate(() => { const f = document.querySelector('dialog[open] .lancamento-anexar .compras-folha:not([hidden]) > .compras-folha-caixa'); if (!f) return null; const b = f.getBoundingClientRect(); return { fixa: getComputedStyle(f.parentElement).position, largura: b.width, tela: innerWidth, pe: innerHeight - b.bottom, alto: b.height / innerHeight, opcoes: f.querySelectorAll('.lancamento-acoes > *').length }; });
+        confere(onde, '"Outros anexos" abre na folha que sobe de baixo (largura da tela, no pé, até 3/4), com as 7 opções (Foto, Imagem, Vídeo, Áudio, Documento, Texto, Localização)', !!outros && outros.fixa === 'fixed' && naTela(outros) && outros.alto <= 0.76 && outros.opcoes === 7, outros);
         await d.locator('.lancamento-anexar .compras-folha-botao.fechar').first().click(); await p.waitForTimeout(300);
       }
-      // E: a data abre para baixo, dentro da linha do campo, com o campo de digitar
+      // E: a data abre na folha que sobe de baixo, com o campo de digitar
       await d.locator('.compras-data-campo input').first().click(); await p.waitForTimeout(600);
-      const folha = await p.evaluate(() => { const f = [...document.querySelectorAll('dialog[open] .compras-data-painel')].find((x) => x.getBoundingClientRect().height > 0); if (!f) return null; const b = f.getBoundingClientRect(); const l = f.closest('.compras-campo').getBoundingClientRect(); return { fixa: getComputedStyle(f.closest('.compras-folha')).position, dentro: b.top >= l.top && b.bottom <= l.bottom + 1, largura: b.width, linha: l.width, cab: f.querySelector('.compras-folha-cab').getBoundingClientRect().height, digitar: !!document.activeElement && document.activeElement.tagName === 'INPUT' }; });
-      confere(onde, 'data abre para baixo, dentro da linha, com a linha dos botões de 60 e o campo de digitar', !!folha && folha.fixa === 'static' && folha.dentro && perto(folha.largura, folha.linha, 2) && perto(folha.cab, 60, 1.5) && folha.digitar, folha);
+      const folha = await p.evaluate(() => { const f = [...document.querySelectorAll('dialog[open] .compras-data-painel')].find((x) => x.getBoundingClientRect().height > 0); if (!f) return null; const b = f.getBoundingClientRect(); const fo = f.closest('.compras-folha'); return { fixa: getComputedStyle(fo).position, fundo: getComputedStyle(fo, '::before').backgroundColor, largura: b.width, tela: innerWidth, pe: innerHeight - b.bottom, alto: b.height / innerHeight, cab: !!f.querySelector('.compras-folha-cab'), digitar: !!document.activeElement && document.activeElement.tagName === 'INPUT' }; });
+      confere(onde, 'data abre na folha que sobe de baixo (largura da tela, no pé, até 3/4, fundo escurecido), com o cabeçalho e o campo de digitar', !!folha && folha.fixa === 'fixed' && /rgba?\(0, 0, 0/.test(folha.fundo) && naTela(folha) && folha.alto <= 0.76 && folha.cab && folha.digitar, folha);
       confere(onde, 'sem rolagem lateral com a data aberta', await semLateral());
       await p.keyboard.press('Escape'); await p.waitForTimeout(300);
       if (await p.evaluate(() => [...document.querySelectorAll('dialog[open] .compras-data-painel')].some((x) => x.getBoundingClientRect().height > 0))) { await d.locator('.compras-folha-botao.fechar').first().click(); await p.waitForTimeout(300); }

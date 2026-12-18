@@ -22,6 +22,10 @@
     let atual = F.valid(valor) ? valor : '';
     let ultimo = atual; // última data válida: só serve de referência para o século de um ano digitado com dois números
     let mes = (atual || hojeIso()).slice(0, 7); // AAAA-MM à vista no painel
+    // Dias liberados (opcional; Rodrigo, 15/12/2026, vencimento em dinheiro só nas sextas): fora da regra o dia fica apagado na grade e, digitado ou
+    // posto na roleta, deixa o campo inválido com o motivo. Sem regra (o normal), todos os dias valem.
+    let liberado = null; let motivo = '';
+    const pode = (iso) => !iso || !liberado || liberado(iso);
     const input = U.entrada('text', F.display(atual), { inputMode: 'numeric', placeholder: 'DD/MM/AA', maxLength: 8, autocomplete: 'off' });
     input.setAttribute('aria-label', rotulo);
     input.dataset.textoLivre = '1';
@@ -69,7 +73,7 @@
     const gravarRoleta = () => {
       const ultimoDia = new Date(Date.UTC(Number(ra), Number(rm), 0)).getUTCDate(); if (Number(rd) > ultimoDia) rd = doisDigitos(ultimoDia);
       const iso = ra + '-' + rm + '-' + rd; atual = iso; ultimo = iso; mes = iso.slice(0, 7);
-      input.value = F.display(iso); input.setCustomValidity(''); input.removeAttribute('aria-invalid');
+      input.value = F.display(iso); conferir();
       input.dispatchEvent(new Event('change', { bubbles: true }));
       roleta.marcar(); digitar.sincronizar();
     };
@@ -87,7 +91,9 @@
     };
     const abrir = U.flutuante(caixa, painel, { cabecalhoExtra: U.botoesModoData(aplicarModo), aoAbrir: () => { aplicarModo(); digitar.focar(); } });
 
+    function conferir() { const ok = pode(atual); input.setCustomValidity(ok ? '' : motivo); if (ok) input.removeAttribute('aria-invalid'); else input.setAttribute('aria-invalid', 'true'); return ok; }
     function escolher(iso) {
+      if (!pode(iso)) return;
       atual = iso; if (iso) ultimo = iso; mes = (iso || hojeIso()).slice(0, 7);
       input.value = iso ? F.display(iso) : '';
       input.setCustomValidity('');
@@ -115,7 +121,7 @@
         const iso = a + '-' + doisDigitos(m) + '-' + doisDigitos(i + 1);
         const semana = (primeiro + i) % 7; // 0 = domingo, 6 = sábado: cinza um pouco mais escuro (Rodrigo, 13/12/2026)
         const b = el('button', 'compras-grade-celula' + (iso === hoje ? ' hoje' : '') + (semana === 0 || semana === 6 ? ' fim-de-semana' : ''), String(i + 1));
-        b.type = 'button';
+        b.type = 'button'; if (!pode(iso)) { b.disabled = true; b.title = motivo; }
         b.setAttribute('aria-pressed', String(iso === atual));
         b.setAttribute('aria-label', (i + 1) + ' de ' + MESES[m - 1] + ' de ' + a + (iso === hoje ? ', hoje' : ''));
         // Ao tocar, o dia fica marcado por um instante e só então a folha fecha, como a bolinha das folhas de escolha (Rodrigo, 13/12/2026).
@@ -123,6 +129,7 @@
         return b;
       });
       grade.replaceChildren(...cabecalho, ...vazios, ...celulas);
+      atalhoHoje.disabled = !pode(hoje);
     }
     // Digitar continua valendo (máscara DD/MM/AA); data incompleta ou impossível deixa o campo inválido.
     input.addEventListener('input', () => {
@@ -132,7 +139,7 @@
       atual = iso || '';
       if (iso) { ultimo = iso; mes = iso.slice(0, 7); }
       input.setCustomValidity(!input.value || iso ? '' : 'Informe uma data válida no formato DD/MM/AA.');
-      if (input.value && !iso) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+      if (input.value && !iso) input.setAttribute('aria-invalid', 'true'); else if (!conferir()) atual = '';
       if (iso) input.dispatchEvent(new Event('change', { bubbles: true }));
       if (iso && !painel.hidden) { if (vistaRoleta.hidden) pintar(); else { carregarRoleta(); roleta.marcar(); roleta.posicionar(); } }
     });
@@ -144,6 +151,8 @@
     return {
       caixa, painel, input,
       valor: () => atual,
+      // limitar(regra, motivo): só os dias em que regra(iso) é verdadeira valem; limitar(null) volta a liberar todos. Uma data já posta fora da regra sai.
+      limitar: (regra, porque = '') => { liberado = regra || null; motivo = porque || 'Esta data não está liberada.'; if (atual && !pode(atual)) { atual = ''; input.value = ''; input.dispatchEvent(new Event('change', { bubbles: true })); } conferir(); pintar(); },
       definir: (iso) => { atual = F.valid(iso) ? iso : ''; if (atual) ultimo = atual; mes = (atual || hojeIso()).slice(0, 7); input.value = F.display(atual); pintar(); },
     };
   }

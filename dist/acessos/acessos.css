@@ -454,3 +454,16 @@ body.dark-theme .acessos-telas-opcao:focus-visible, body.dark-theme .acessos-tl-
 .perfis-linha-chips > .compras-chips { margin-left: auto; justify-content: flex-end; }
 /* Frase do questionário: o texto ocupa a linha e as notas 1 a 5 ficam embaixo, à direita, em tela estreita. */
 .perfis-frase > .transferencia-linha-rotulo { flex: 1 1 220px; white-space: normal; }
+/* Detalhe dos grupos de Cadastros Geral (Rodrigo, 16/12/2026): a linha da tela ganha a contagem e a setinha; os itens (contas, grupos)
+   descem um nível, debaixo do nome da tela. Nas contas a marcação mostra o lado: − só origem, + só destino, ± os dois. */
+.acessos-tl-nome:has(> .acessos-tl-det-abre) { width: 100%; }
+.acessos-tl-nome:has(> .acessos-tl-det-abre) > b { flex: 1 1 auto; min-width: 0; }
+.acessos-tl-nome > .acessos-tl-det-abre { flex: none; margin-left: auto; }
+.acessos-tl-item { --tl-bg: var(--theme-card, #fff); min-height: 44px; }
+.acessos-tl-item > .acessos-tl-esq { padding-left: 78px; }
+.acessos-tl-item > .acessos-tl-esq::before { content: ""; position: absolute; left: 30px; top: 0; bottom: 0; width: 1px; background: var(--layout-line, #dedee3); pointer-events: none; }
+.acessos-tl-item > .acessos-tl-esq::after { content: ""; position: absolute; left: 62px; top: 0; bottom: 0; width: 1px; background: var(--layout-line, #dedee3); pointer-events: none; }
+.acessos-tl-item .compras-linha-icone, .acessos-tl-item .compras-linha-icone .sigla-text { color: #fff; }
+.acessos-tl-item:hover { --tl-bg: color-mix(in srgb, var(--origem, var(--menu-accent)) 8%, var(--theme-card, #fff)); }
+.acessos-telas .acessos-marca-lado svg { stroke-width: 3.2; }
+@media (max-width: 560px) { .acessos-tl-item > .acessos-tl-esq { padding-left: 40px; } .acessos-tl-item > .acessos-tl-esq::before, .acessos-tl-item > .acessos-tl-esq::after { display: none; } }

@@ -88,6 +88,23 @@
     return { colaboradores, areaPais, configs: configs() };
   }
 
-  window.CicluzHierarquia = { paraServidor, configs, salvarConfig, removerConfig, acessoDe, semAcesso, cargos, cargoIdPorNome, arvore, pessoas, migrar, relatorio, dominio: D };
+  /**
+   * As contas que quem entrou pode usar de um lado (Rodrigo, 16/12/2026): o que está marcado no Acesso por Tela › Cadastros Geral ›
+   * CNT - Grupos de Contas, na configuração que vale para a pessoa (a dela, a do cargo ou a da área). lado 'o' = origem (o dinheiro sai;
+   * é o lado da conta única dos outros lançamentos), 'd' = destino. Sem nada marcado não vê nenhuma. Devolve null = todas: administrador
+   * ou sem sessão (a casca de demonstração).
+   */
+  function contasLiberadas(lado, perm = 'lan') {
+    const perfil = window.CicluzSessao && window.CicluzSessao.perfil;
+    if (!perfil || perfil.papel === 'administrador') return null;
+    const p = perfil.colaboradorId ? pessoaPorId(String(perfil.colaboradorId)) : null;
+    if (!p) return [];
+    const mapa = ((D.resolverConfig(p, configs(), arvore()).config.itens || {})['ti-contas']) || {};
+    return Object.keys(mapa).filter((nome) => String((mapa[nome] || {})[perm] || '').includes(lado));
+  }
+  /** Filtra uma lista de nomes de conta pelo lado; manter = a conta já gravada (edição), que nunca some. */
+  const filtrarContas = (nomes, lado, manter) => { const l = contasLiberadas(lado); return l ? nomes.filter((n) => l.includes(n) || (manter && n === manter)) : nomes; };
+
+  window.CicluzHierarquia = { contasLiberadas, filtrarContas, paraServidor, configs, salvarConfig, removerConfig, acessoDe, semAcesso, cargos, cargoIdPorNome, arvore, pessoas, migrar, relatorio, dominio: D };
   try { migrar(); } catch (e) { /* a migração tenta de novo no próximo carregamento */ }
 })();

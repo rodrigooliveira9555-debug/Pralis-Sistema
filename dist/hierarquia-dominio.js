@@ -113,13 +113,20 @@
     return out;
   }
 
+  // itens (Rodrigo, 16/12/2026): o detalhe de cada grupo de Cadastros Geral — { tela: { item: { permissão: 'o' | 'd' | 'od' | 's' } } }.
+  // Nas contas, o = só origem (o dinheiro sai), d = só destino (entra), od = os dois; nos outros grupos, s = liberado. A soma junta os lados.
   const uniao = (lista) => {
-    const telas = {}; const acoes = new Set();
+    const telas = {}; const acoes = new Set(); const itens = {};
     lista.forEach((c) => {
       Object.keys(c.telas || {}).forEach((k) => { telas[k] = [...new Set([...(telas[k] || []), ...(c.telas[k] || [])])]; });
       (c.acoes || []).forEach((a) => acoes.add(a));
+      Object.keys(c.itens || {}).forEach((t) => Object.keys(c.itens[t] || {}).forEach((nome) => Object.keys(c.itens[t][nome] || {}).forEach((p) => {
+        const alvo = ((itens[t] = itens[t] || {})[nome] = itens[t][nome] || {});
+        const juntos = new Set(String(alvo[p] || '') + String(c.itens[t][nome][p] || ''));
+        alvo[p] = juntos.has('s') ? 's' : (juntos.has('o') ? 'o' : '') + (juntos.has('d') ? 'd' : '');
+      })));
     });
-    return { telas, acoes: [...acoes] };
+    return { telas, acoes: [...acoes], itens };
   };
 
   /**

@@ -80,14 +80,14 @@
    shorten(save,parent);
    if(save.compareDocumentPosition(cancel)&Node.DOCUMENT_POSITION_FOLLOWING)save.before(cancel);
   });
-  /* Só os botões do rodapé do formulário (Cancelar/Salvar, Voltar/Avançar) ficam com a mesma largura: a do maior. Botão no meio da tela tem a largura do próprio texto. Só mede de novo quando os rótulos do grupo mudam. */
+  /* Só os botões do rodapé do formulário (Cancelar/Salvar, Voltar/Avançar) ficam com a mesma largura: a do maior, arredondada para cima em passos de 18 (meio de 36, Rodrigo 15/12/2026). Botão no meio da tela tem a largura do próprio texto. Só mede de novo quando os rótulos do grupo mudam. Nas telas do padrão quem faz a conta é o U.larguraDosBotoes (rodapé e Foto juntos): aqui pula ([data-botoes-iguais]). */
   const groups=new Map();
   document.querySelectorAll('.footer-save-accent,.footer-cancel-accent,.form-back-action,.form-next-action').forEach(b=>{if(b.offsetParent){const list=groups.get(b.parentElement)||[];list.push(b);groups.set(b.parentElement,list)}});
   groups.forEach((list,parent)=>{
-   if(list.length<2)return;
+   if(list.length<2||parent.closest('[data-botoes-iguais]'))return;
    const signature=list.map(b=>b.textContent.trim()).join('|');if(widths.get(parent)===signature)return;widths.set(parent,signature);
    parent.style.removeProperty('--acao-largura');const width=Math.max(...list.map(b=>b.getBoundingClientRect().width));
-   parent.style.setProperty('--acao-largura',Math.ceil(width)+'px');
+   parent.style.setProperty('--acao-largura',Math.ceil((width-0.5)/18)*18+'px');
   });
   document.querySelectorAll('.view label,dialog label,.modal label,.account-field-group,.job-identity,.account-identity,.location-identity').forEach(block=>{
    const inputs=[...block.querySelectorAll('input,select,textarea')].filter(el=>!el.dataset.datePicker&&!['hidden','checkbox','radio'].includes(el.type));
