@@ -8,7 +8,8 @@
   --canto: 12px;
   --respiro: 6px;
   --recuo: 14px;
-  --rodape: 58px;
+  /* Folga do fim do conteúdo: a barra de baixo (60) e a margem dela (14) em cima e embaixo. */
+  --folga-fim: calc(60px + 2 * 14px);
   --campo-altura: 42px;
   --titulo: 16px;
   --subtitulo: 11px;
@@ -35,6 +36,14 @@
   --alerta: #b45309;
   --cor-origem: #7c3aed;
   --cor-origem-texto: #7c3aed;
+  --cor-menu: #7c3aed;
+  /* Do site (theme-surfaces, design-system, compras.css): fio das linhas, tinta, texto vazado e os cinzas das chaves. */
+  --linha-fio: #dedee3;
+  --tinta: #27272a;
+  --texto-vazado: #fff;
+  --navegacao-tinta: #a2a0aa;
+  --botao-cinza: color-mix(in srgb, #6e6e73 18%, #fff);
+  --bola-cinza: color-mix(in srgb, #6e6e73 70%, #fff);
 }
 
 :root[data-tema="sombra"] {
@@ -46,6 +55,12 @@
   --erro: #f87171;
   --sucesso: #4ade80;
   --alerta: #fbbf24;
+  --linha-fio: #4a4851;
+  --tinta: #f2f1f6;
+  --texto-vazado: #222128;
+  --navegacao-tinta: #9896a1;
+  --botao-cinza: color-mix(in srgb, #6e6e73 18%, #222128);
+  --bola-cinza: color-mix(in srgb, #6e6e73 70%, #222128);
 }
 
 * {
@@ -92,88 +107,215 @@ textarea:focus-visible {
   transform: none;
 }
 
-/* Área: as telas ocupam a janela inteira com o respiro de 6px nas bordas. */
+/* Moldura igual ao site (Zé, 18/12/2026; DESIGN_SYSTEM "Telas novas com a moldura do site"): o cabeçalho de ponta a ponta na cor
+   do menu, o conteúdo branco e a barra de baixo do site flutuando sobre ele (people-header-pilot.css + o padrão de compras.css). */
 .area {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  padding: var(--respiro);
   outline: none;
 }
 
-/* Tela padrão: cabeçalho no tom forte da origem; conteúdo e rodapé como retângulos independentes. */
 .tela {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--respiro);
   min-width: 0;
+  background: var(--superficie);
 }
 
-.tela-topo,
-.tela-conteudo,
-.tela-rodape {
-  border-radius: var(--canto);
-}
-
+/* Cabeçalho: selo da sigla, título 700 16 e o caminho 12/14; texto vazado (branco no claro, a superfície no escuro). */
 .tela-topo {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: var(--rodape);
-  padding: 8px var(--recuo);
-  background: var(--cor-origem);
-  color: #fff;
+  gap: 12px;
+  min-height: 60px;
+  padding: 12px var(--recuo);
+  background: var(--cor-menu);
+  color: var(--texto-vazado);
+}
+
+.tela-selo {
+  flex: none;
+  min-width: 24px;
+  font: 700 11px/1 var(--ui-font);
+  text-align: center;
+}
+
+.tela-identidade {
+  min-width: 0;
 }
 
 .tela-topo h1 {
-  margin: 0;
+  margin: 0 0 4px;
+  overflow: hidden;
   font-size: var(--titulo);
-  line-height: 20px;
-  font-weight: 600;
+  line-height: 16px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tela-topo p {
   margin: 0;
-  font-size: var(--subtitulo);
+  overflow: hidden;
+  font-size: 12px;
   line-height: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tela-topo :focus-visible {
-  outline-color: #fff;
+  outline-color: var(--texto-vazado);
 }
 
-.tela-topo .botao-icone {
-  border-color: rgba(255, 255, 255, 0.7);
-  color: #fff;
+/* "Recolher o cabeçalho" da barra de baixo. */
+.tela-sem-topo .tela-topo {
+  display: none;
 }
 
 .tela-conteudo {
   flex: 1;
   min-width: 0;
-  padding: 18px var(--recuo);
+  padding: 18px var(--recuo) var(--folga-fim);
   background: var(--superficie);
   overflow-wrap: anywhere;
 }
 
-.tela-rodape {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
+/* Os botões da tela (Cancelar · Salvar…) no fim do conteúdo, à direita: a barra de baixo não os cobre (folga do fim). */
+.tela-acoes {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: var(--rodape);
-  padding: 8px var(--recuo) max(8px, env(safe-area-inset-bottom));
-  background: var(--superficie);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
 }
 
-.tela-rodape .acoes {
+/* Barra de baixo do site: cartão de vidro de 60, canto 30, a 14 das bordas; botões redondos de 36 com fio cinza e o desenho
+   de 20 na tinta da navegação; ao passar, cheios na cor do menu. O símbolo do sistema no meio, sem círculo. */
+.barra-de-baixo {
+  position: fixed;
+  z-index: 30;
+  right: max(var(--recuo), env(safe-area-inset-right));
+  bottom: max(var(--recuo), env(safe-area-inset-bottom));
+  left: max(var(--recuo), env(safe-area-inset-left));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 12px;
+  min-height: 60px;
+  padding: 0 11px;
+  border: 1px solid var(--linha-fio);
+  border-radius: 30px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.3));
+  box-shadow: 0 10px 28px rgb(0 0 0 / 10%);
+  /* O vidro (DESIGN_SYSTEM, padrão consolidado, item 13): o que passa por trás fica desfocado e não briga com os botões. */
+  -webkit-backdrop-filter: blur(34px) saturate(1.8);
+  backdrop-filter: blur(34px) saturate(1.8);
+}
+
+:root[data-tema="sombra"] .barra-de-baixo {
+  background: linear-gradient(135deg, rgba(90, 88, 106, 0.26), rgba(34, 32, 46, 0.16));
+  box-shadow: 0 10px 28px rgb(0 0 0 / 35%);
+}
+
+.barra-lado {
   display: flex;
-  gap: 8px;
-  margin-left: auto;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
-  overflow-x: auto;
+}
+
+.barra-direita {
+  justify-content: flex-end;
+}
+
+.barra-botao {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 7px;
+  border: 1px solid rgba(110, 110, 125, 0.35);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--navegacao-tinta);
+  font: 16px/1 var(--ui-font);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+:root[data-tema="sombra"] .barra-botao {
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.barra-botao svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.barra-botao:not([data-apagado]):hover,
+.barra-botao[aria-expanded="true"],
+.barra-botao[aria-pressed="true"] {
+  border-color: var(--cor-menu);
+  background: var(--cor-menu);
+  color: var(--texto-vazado);
+}
+
+.barra-botao[data-apagado] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.barra-pontos {
+  font: 400 20px/1 var(--ui-font);
+}
+
+.barra-recolher[aria-pressed="true"] svg {
+  transform: rotate(180deg);
+}
+
+.barra-simbolo {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+}
+
+.barra-simbolo svg {
+  width: 100%;
+  height: 100%;
+}
+
+.barra-agendar:empty,
+.barra-agendar-mais:empty {
+  display: none;
+}
+
+.barra-agendar-mais {
+  display: none;
+}
+
+/* O "…": o nome de quem está logado, Luz/Sombra e Sair, num cartão de vidro acima da barra, à direita. */
+.barra-mais {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 2 * var(--recuo));
+  padding: 11px 11px 11px 18px;
+  border: 1px solid var(--linha-fio);
+  border-radius: 30px;
+  background: var(--superficie);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 10%);
 }
 
 .usuario {
@@ -183,6 +325,65 @@ textarea:focus-visible {
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Celular (como o site): botões menores; o roxo de agendar passa para o "…". */
+@media (max-width: 600px) {
+  .barra-de-baixo {
+    grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr);
+    gap: 0 4px;
+    padding: 0 8px;
+  }
+
+  .barra-simbolo {
+    width: 28px;
+    height: 28px;
+  }
+
+  .barra-lado {
+    gap: 3px;
+  }
+
+  .barra-botao {
+    width: 28px;
+    height: 28px;
+    padding: 4px;
+  }
+
+  .barra-botao svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .barra-agendar {
+    display: none;
+  }
+
+  .barra-agendar-mais:not(:empty) {
+    display: contents;
+  }
+}
+
+@media (max-width: 380px) {
+  .barra-de-baixo {
+    gap: 0 2px;
+    padding: 0 6px;
+  }
+
+  .barra-lado {
+    gap: 2px;
+  }
+
+  .barra-botao {
+    width: 22px;
+    height: 22px;
+    padding: 2px;
+  }
+
+  .barra-simbolo {
+    width: 28px;
+    height: 28px;
+  }
 }
 
 /* Botões */
@@ -1619,16 +1820,6 @@ button.conplus-apontamento:hover {
 .ficha-etapas li {
   margin-bottom: var(--respiro);
 }
-/* Celular: o rodapé precisa caber inteiro (Voltar/Avançar, tema e Sair). O nome de quem está logado sai daqui no celular. */
-@media (max-width: 479px) {
-  .tela-rodape .usuario {
-    display: none;
-  }
-
-  .tela-rodape .botao {
-    padding: 0 12px;
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   * {
@@ -2083,21 +2274,27 @@ button.conplus-apontamento:hover {
 
 /* A Agenda nas telas novas (P-97, entrega 8.3; DESIGN_SYSTEM: ícone de agendar). O ícone fica sempre no roxo da Agenda, qualquer que
    seja a cor da tela; o aviso "Hoje nesta tela" flutua acima do rodapé, à direita, como no site antigo (agenda.css › .agenda-aviso-tela). */
-.botao-agendar {
+.barra-botao.botao-agendar {
   border-color: #7c3aed;
   color: #7c3aed;
 }
 
-:root[data-tema="sombra"] .botao-agendar {
+:root[data-tema="sombra"] .barra-botao.botao-agendar {
   border-color: #a78bfa;
   color: #a78bfa;
+}
+
+.barra-botao.botao-agendar:hover {
+  border-color: #7c3aed;
+  background: #7c3aed;
+  color: #fff;
 }
 
 .aviso-agenda {
   position: fixed;
   z-index: 40;
   right: 14px;
-  bottom: calc(var(--rodape) + 20px);
+  bottom: calc(var(--folga-fim) + 6px);
   width: min(340px, calc(100vw - 28px));
   padding: 8px;
   border: 1px solid var(--borda);
@@ -2157,4 +2354,300 @@ button.conplus-apontamento:hover {
   margin: 6px 4px 0;
   color: var(--texto-suave);
   font-size: 12px;
+}
+
+/* ===== Formulário no padrão de referência do site (Zé, 18/12/2026; DESIGN_SYSTEM "Telas novas com a moldura do site") =====
+   A tela liga com <Tela padrao>. Como a Nova Mercadoria (compras.css, "LANÇAMENTOS NO PADRÃO DE REFERÊNCIA"): a primeira seção é o
+   cartão branco colado no cabeçalho; as outras são quadros de canto 30 com a faixa de 5 na cor do menu e o título em cima; cada campo é
+   uma linha de 60 (o desenho, o nome à esquerda e o valor à direita, sem moldura) com o fio entre elas; a escolha curta é a barra cinza;
+   o sim/não é a chave de 72 × 24 com o ✕/✓. Fora do padrão nada disso muda. */
+.campo-icone {
+  display: none;
+}
+
+.tela-padrao:has(.tela-conteudo > section.bloco:first-child) .tela-topo {
+  padding-bottom: 34px;
+}
+
+.tela-padrao .tela-conteudo > section.bloco:first-child {
+  position: relative;
+  margin-top: -40px;
+  padding: 11px 14px;
+  border: 1px solid var(--linha-fio);
+  border-radius: 30px;
+  background: var(--superficie);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 10%);
+}
+
+:root[data-tema="sombra"] .tela-padrao .tela-conteudo > section.bloco:first-child {
+  box-shadow: 0 10px 28px rgb(0 0 0 / 35%);
+}
+
+.tela-padrao .tela-conteudo > section.bloco:not(:first-child) {
+  position: relative;
+  display: block;
+  margin-top: 46px;
+  padding: 0 11px 0 21px;
+  border: 1px solid var(--linha-fio);
+  border-radius: 30px;
+  background: var(--superficie);
+  box-shadow: inset 5px 0 0 var(--cor-menu);
+}
+
+.tela-padrao .tela-conteudo > section.bloco:not(:first-child) > .secao-titulo {
+  position: absolute;
+  bottom: calc(100% + 13px);
+  left: 4px;
+  margin: 0;
+  color: var(--tinta);
+  font: 700 14px/20px var(--ui-font);
+}
+
+.tela-padrao .tela-conteudo > section.bloco:not(:first-child) > :not(.secao-titulo) {
+  margin: 0;
+  padding-block: 10px;
+}
+
+.tela-padrao
+  .tela-conteudo
+  > section.bloco:not(:first-child):not(:has(> .etapa-ficha))
+  > :not(.secao-titulo)
+  ~ :not(.secao-titulo) {
+  border-top: 1px solid var(--linha-fio);
+}
+
+/* A seção das etapas não é quadro: cada etapa é o quadro dela. */
+.tela-padrao .tela-conteudo > section.bloco:has(> .etapa-ficha) {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.tela-padrao .tela-conteudo > section.bloco:has(> .etapa-ficha) > :not(.secao-titulo) {
+  padding-block: 0;
+}
+
+.tela-padrao .bloco:not(section, .etapa-ficha) {
+  display: block;
+}
+
+.tela-padrao .bloco:not(section, .etapa-ficha) > * + * {
+  border-top: 1px solid var(--linha-fio);
+}
+
+.tela-padrao .etapa-ficha {
+  border: 1px solid var(--linha-fio);
+  border-radius: 30px;
+  background: var(--superficie);
+  box-shadow: inset 5px 0 0 var(--cor-menu);
+}
+
+.tela-padrao .etapa-ficha-cabecalho {
+  min-height: 60px;
+  padding: 12px 11px 12px 21px;
+}
+
+.tela-padrao .etapa-ficha-numero {
+  background: var(--cor-menu);
+  color: var(--texto-vazado);
+}
+
+.tela-padrao .etapa-ficha[open] > .etapa-ficha-cabecalho {
+  margin-bottom: 0;
+  border-bottom-color: var(--linha-fio);
+}
+
+.tela-padrao .etapa-ficha-corpo {
+  display: block;
+  padding: 0 11px 6px 21px;
+}
+
+.tela-padrao .etapa-ficha-corpo > * {
+  margin: 0;
+  padding-block: 10px;
+}
+
+.tela-padrao .etapa-ficha-corpo > * + * {
+  border-top: 1px solid var(--linha-fio);
+}
+
+/* A linha: o desenho na cor do menu, o nome (400 14) e o valor sem moldura. */
+.tela-padrao :is(.campo-rotulado, .escolha) {
+  grid-template-columns: 18px minmax(96px, 144px) minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 12px;
+  min-height: 60px;
+}
+
+.tela-padrao .campo-icone {
+  display: grid;
+  grid-column: 1;
+  color: var(--cor-menu);
+}
+
+.tela-padrao :is(.campo-rotulado, .escolha) > .rotulo {
+  grid-column: 2;
+  color: var(--tinta);
+  font: 400 14px/20px var(--ui-font);
+}
+
+.tela-padrao :is(.campo-rotulado, .escolha) > :not(.campo-icone, .rotulo) {
+  grid-column: 3;
+  min-width: 0;
+}
+
+.tela-padrao :is(.campo-rotulado, .escolha) > small {
+  grid-column: 2 / -1;
+}
+
+.tela-padrao .campo-rotulado :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--tinta);
+}
+
+.tela-padrao .campo-rotulado:hover,
+.tela-padrao .campo-rotulado:focus-within {
+  background: color-mix(in srgb, var(--cor-menu) 6%, transparent);
+}
+
+/* Sim/não: a chave de 72 × 24 (corpo cinza; ligada, a cor do menu a 30%) com a bola de 24 e o ✕/✓. */
+.tela-padrao .interruptor-linha {
+  min-height: 60px;
+}
+
+.tela-padrao .interruptor-linha > .rotulo-forte {
+  color: var(--tinta);
+  font: 400 14px/20px var(--ui-font);
+}
+
+.tela-padrao .interruptor {
+  position: relative;
+  display: block;
+  width: 72px;
+  height: 24px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--botao-cinza);
+}
+
+.tela-padrao .interruptor[aria-checked="true"] {
+  background: color-mix(in srgb, var(--cor-menu) 30%, var(--superficie));
+}
+
+.tela-padrao .interruptor-bola {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  background: var(--bola-cinza);
+  box-shadow: 0 0 0 2px var(--superficie);
+}
+
+.tela-padrao .interruptor-bola::after {
+  content: "✕";
+  color: #fff;
+  font: 700 12px/1 var(--ui-font);
+}
+
+.tela-padrao .interruptor[aria-checked="true"] .interruptor-bola {
+  background: var(--cor-menu);
+}
+
+.tela-padrao .interruptor[aria-checked="true"] .interruptor-bola::after {
+  content: "✓";
+}
+
+.tela-padrao .interruptor-texto {
+  position: absolute;
+  top: 0;
+  left: 24px;
+  width: 48px;
+  color: var(--tinta);
+  font: 400 12px/24px var(--ui-font);
+  text-align: center;
+}
+
+/* Escolha curta: a barra cinza de canto 12; a escolhida cheia na cor do menu. */
+.tela-padrao .escolha-opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  border-radius: 12px;
+  background: var(--botao-cinza);
+  overflow: hidden;
+}
+
+.tela-padrao .cartao {
+  position: relative;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--tinta);
+  text-align: center;
+}
+
+.tela-padrao .cartao:has(input:checked) {
+  background: var(--cor-menu);
+  box-shadow: none;
+  color: var(--texto-vazado);
+}
+
+.tela-padrao .cartao:not(:has(input:checked), .cartao-desabilitado):hover {
+  background: color-mix(in srgb, var(--cor-menu) 14%, transparent);
+}
+
+.tela-padrao .cartao input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.tela-padrao .cartao:has(input:focus-visible) {
+  outline: 2px solid var(--texto);
+  outline-offset: -2px;
+}
+
+.tela-padrao .cartao-texto strong {
+  font-weight: 400;
+}
+
+.tela-padrao .cartao-texto small {
+  color: inherit;
+}
+
+/* Celular: o nome em cima e o valor embaixo, na mesma coluna (a barra desce para a linha de baixo, como no site). */
+@media (max-width: 480px) {
+  .tela-padrao :is(.campo-rotulado, .escolha) {
+    grid-template-columns: 18px minmax(0, 1fr);
+    padding-block: 8px;
+  }
+
+  .tela-padrao :is(.campo-rotulado, .escolha) > :not(.campo-icone, .rotulo),
+  .tela-padrao :is(.campo-rotulado, .escolha) > small {
+    grid-column: 2;
+  }
+}
+
+/* Os botões do fim do formulário (Salvar · Cancelar) à direita, como o rodapé da janela do site. */
+.tela-padrao .tela-conteudo > .botoes:last-child {
+  justify-content: flex-end;
+  margin-top: 24px;
 }

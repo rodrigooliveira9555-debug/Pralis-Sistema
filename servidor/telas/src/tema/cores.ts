@@ -18,10 +18,23 @@ export const CORES: Record<Origem, Tons> = {
   formularios: { original: "#7c3aed", forte: "#7c3aed", clara: "rgb(177,151,252)" },
 };
 
-/** Variáveis da tela: o cabeçalho usa o tom forte; texto e foco seguem o tema (nada de roxo fixo). */
+/** Sigla da origem no selo do cabeçalho (a mesma do menu do site). */
+export const SIGLA: Record<Origem, string> = {
+  vendas: "VND",
+  despesas: "DES",
+  mercadorias: "MER",
+  retiradas: "RET",
+  formularios: "FOR",
+};
+
+/**
+ * Variáveis da tela. --cor-menu é a cor do menu do site (o tom original): o cabeçalho, a barra de baixo e o formulário no padrão
+ * usam ela, como o site (Zé, 18/12/2026). --cor-origem (tom forte) fica nos botões cheios do conteúdo; texto e foco seguem o tema.
+ */
 export function estiloDaOrigem(origem: Origem, tema: Tema): CSSProperties {
   const tons = CORES[origem];
   return {
+    "--cor-menu": tons.original,
     "--cor-origem": tons.forte,
     "--cor-origem-texto": tema === "sombra" ? tons.clara : tons.forte,
   } as CSSProperties;
