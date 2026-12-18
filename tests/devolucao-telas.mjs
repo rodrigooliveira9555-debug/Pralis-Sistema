@@ -71,7 +71,7 @@ try {
   const tela = s.locator('#dismissal-view');
   const secao = tela.locator('section.compras-secao', { has: s.locator('h3', { hasText: 'Crachá, chave e EPI' }) });
   await secao.waitFor();
-  const itemChecklist = () => tela.locator('tbody tr', { hasText: 'Crachá, chave e EPI devolvidos' }).first().innerText();
+  const itemChecklist = () => tela.locator('.dp-checklist .compras-linha', { hasText: 'Crachá, chave e EPI devolvidos' }).first().innerText();
   ok(/Nada lançado/.test(await secao.innerText()), 'sem nada lançado, a seção explica o não aplicável');
   ok(/Lance o que a pessoa tem a devolver/.test(await itemChecklist()), 'o item do checklist pede o lançamento: ' + (await itemChecklist()).replace(/\s+/g, ' '));
   ok(/Patrimônio devolvido/.test(await tela.innerText()) && !/Patrimônio e crachá/.test(await tela.innerText()), 'o crachá saiu do item de patrimônio');
@@ -90,10 +90,11 @@ try {
   ok(pedidos.at(-1).metodo === 'POST' && pedidos.at(-1).caminho === '/api/dp/colaboradores/c1/devolucoes' && pedidos.at(-1).corpo.tipo === 'cracha' && pedidos.at(-1).corpo.identificacao === '0042', 'POST do lançamento: ' + JSON.stringify(pedidos.at(-1).corpo));
   await lancar('chave', 'Chave do depósito', '');
   await lancar('epi', 'Luva térmica', 'CA 12345');
-  ok((await secao.locator('tbody tr').count()) === 3 && /3 itens a devolver/.test(await itemChecklist()), 'três itens a devolver, o checklist conta');
+  ok((await secao.locator('.dp-devolucao-lista > .compras-linha').count()) === 3 && /3 itens a devolver/.test(await itemChecklist()), 'três itens a devolver, o checklist conta');
 
   // Retirar o lançado por engano.
-  await secao.getByRole('button', { name: 'Retirar Luva térmica da lista' }).click();
+  await secao.getByRole('button', { name: 'Registrar a devolução de Luva térmica' }).click();
+  await s.locator('dialog[open]', { hasText: 'Devolução — Gabi Ficticia' }).getByRole('button', { name: 'Retirar Luva térmica da lista' }).click();
   await s.locator('dialog[open]', { hasText: 'Retirar item da lista?' }).getByRole('button', { name: 'Retirar item' }).click();
   await tela.getByText('Luva térmica saiu da lista de Gabi Ficticia.').waitFor();
   ok(pedidos.at(-1).caminho === '/api/dp/colaboradores/c1/devolucoes/i3/retirar' && pedidos.at(-1).corpo.versao === 1, 'retirada com a versão');
@@ -119,7 +120,10 @@ try {
   await dlg.getByRole('button', { name: 'Salvar', exact: true }).first().click();
   await tela.getByText('Chave do depósito de Gabi Ficticia: não devolvido.').waitFor();
   ok(/1 devolvido · 1 não devolvido/.test(await itemChecklist()), 'tudo resolvido: o checklist fica feito e conta o que não voltou');
-  ok(!(await secao.getByRole('button', { name: /^Retirar/ }).count()), 'item com devolução registrada não tem lixeira');
+  await secao.getByRole('button', { name: 'Registrar a devolução de Crachá de acesso' }).click();
+  dlg = s.locator('dialog[open]', { hasText: 'Devolução — Gabi Ficticia' });
+  ok(!(await dlg.getByRole('button', { name: /^Retirar/ }).count()), 'item com devolução registrada não pode sair da lista');
+  await dlg.getByRole('button', { name: 'Cancelar' }).click();
 
   // Larguras.
   for (const largura of [390, 768, 1024, 1440]) {

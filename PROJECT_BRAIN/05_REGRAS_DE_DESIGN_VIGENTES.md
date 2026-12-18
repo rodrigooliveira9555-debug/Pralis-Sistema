@@ -15,6 +15,25 @@
   as barrinhas até ir para React).
 - **Onde se liga:** `U.topoDoCartao` (`dist/compras/ui.js`) e o `openSection` de `dist/groups.js` (submenus). Nenhuma tela liga à mão.
 
+## Telas do DP por etapas (Marco, 15/12/2026)
+- Pedido do Marco: as telas do DP tinham informação demais numa página só. Molde aprovado no piloto **DES - Exames Ocupacionais**:
+  abas para separar o que é diferente (lista · vencimentos · por cargo), lista em linhas que abrem o registro com as ações em botões
+  grandes, e lançamento em etapas com o anel e a revisão do Novo cliente (uma etapa à vista; "Avançar" só passa com a etapa certa).
+- Regras de negócio e API não mudam com o molde. As próximas telas do DP vão para ele uma por PR. Detalhe no `DESIGN_SYSTEM.md`.
+- **DES - Completo Colaborador no molde (16/12/2026):** o formulário vai em 6 etapas com o anel, colado no cabeçalho (Identificação ·
+  Origem e família · Endereço e contato · Outros documentos · Dependentes · Revisar e salvar); a etapa 1 antiga (16 campos) virou duas.
+  Os campos, as opções e os obrigatórios são os do contrato. A lista de entrada (padrão de VND - Clientes) não muda. Saíram o assistente
+  antigo do `dist/index.html`, `dist/dp/cadastro-completo.js` e `dist/complete-registration.js`.
+- **DES - Ficha de Cargos no molde (16/12/2026):** a janela da ficha do cargo vai em 7 etapas com o anel (Identificação ·
+  Contratação e horários · Atividades · Respeito e qualidade · Premiações, benefícios e carreira · Salário e locais · Revisar e salvar).
+  Mesmos campos e mesma gravação; saiu a janela de uma página com os 7 quadros abertos.
+- **DES - Ocorrências no molde (16/12/2026):** abas Ocorrências · Resumo do mês · Por pessoa; lista em linhas que abrem a ocorrência
+  com as ações (Editar, Cancelar, Visualizar documento, Lançar medida pela falta de aviso, Ouvir áudio); lançamento em 5 etapas (Quem e o
+  quê · Categoria e dias · Motivo e documentos · Situação e aviso · Revisar e salvar). Categoria, histórico da pessoa, aviso da falta,
+  atestado e WhatsApp também em React (PR seguinte, mesmo dia); o histórico virou linhas, sem tabela.
+- **Admissão e Desligamento no molde (16/12/2026):** duas abas (Em aberto · Por pessoa); pessoas, itens do checklist e devoluções em
+  linhas; tocar no item abre a janela dele com "Abrir a tela de …". Sem tabela e sem botões de ícone por linha.
+
 ## Cor por origem
 - VND (vendas, tipos, bandeiras, operadoras) = amarelo `#eab308`
 - CNT (contas, transferências) = laranja `#f97316`
@@ -55,8 +74,7 @@
 - **Uma única faixa** na cor do menu, contínua nas duas colunas, fica parada no meio; os números rolam por baixo e nenhuma célula troca de cor ao rolar
   (sem piscar). Rolar só o minuto com o campo vazio escolhe a hora 00 (e o inverso). Detalhe e histórico no `DESIGN_SYSTEM.md` (seção "Campo de hora")
   e no Manual de Design (Campos de Preenchimento).
-- **Ainda não vale nos outros campos de hora** (seguem com o seletor nativo do navegador): Horário / Escala e vínculo (`schedules.js`), Hora Extra
-  (`overtime.js`), Ponto (horário informado no ajuste, `servidor/telas-site/src/telas/ponto/JanelaAjuste.tsx`), Agenda, Compras (conferência, pedido, produto, prazo da cotação), Produção (pedidos) e Caixa (início das vendas).
+- **Ainda não vale nos outros campos de hora** (seguem com o seletor nativo do navegador): Horário / Escala e vínculo (`schedules.js`), Ponto (horário informado no ajuste, `servidor/telas-site/src/telas/ponto/JanelaAjuste.tsx`), Agenda, Compras (conferência, pedido, produto, prazo da cotação), Produção (pedidos) e Caixa (início das vendas).
   A troca não muda o dado; está à espera da decisão do Washington.
 
 ## Layout

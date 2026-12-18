@@ -46,7 +46,7 @@ Quem decide: **M** = Marco · **R** = Rodrigo (dono das regras operacionais e fi
 Rodrigo decidiu: horário e escala andam juntos num cadastro único; a hora pode mudar por dia da semana; o colaborador recebe um vínculo só; o cadastro é ligado a área/setor/local. Implementado (ver topo do `DESIGN_SYSTEM.md`). O setor do cadastro **filtra** os colaboradores no lançamento (decidido em 19/11/2026).
 
 ## P-35 — Telas tiradas do menu Lançamentos Colaboradores e "Tipos de Uniforme" (19/11/2026)
-Rodrigo mandou tirar do menu: Lançamento de Horário / Escala, Escala Individual, Horas Extras e Noturno e Receber Documentos. Foram tirados só do menu, como na P-33. **Falta decidir:** (1) apagar código e dados dessas telas ou só manter fora do menu; (2) por onde o colaborador passa a receber o Horário / Escala, já que a tela de lançamento saiu do menu (hoje só pelo botão na ficha do colaborador); (3) **resolvido em 19/11/2026: cadastro criado** (ver topo do `DESIGN_SYSTEM.md`); texto original: "Tipos de Uniforme" em Cadastros Geral Colaboradores: essa tela não existia — a lista de uniformes é fixa no código (`uniforms-data.js`). Criar o cadastro muda o formato dos dados e precisa de definição do Rodrigo.
+Rodrigo mandou tirar do menu: Lançamento de Horário / Escala, Escala Individual, Horas Extras e Noturno e Receber Documentos. Foram tirados só do menu, como na P-33. **Horas Extras e Noturno: apagada em 16/12/2026** (decisão do Marco; a hora extra vira despesa, P-98 item 5). **Falta decidir:** (1) apagar código e dados dessas telas ou só manter fora do menu; (2) por onde o colaborador passa a receber o Horário / Escala, já que a tela de lançamento saiu do menu (hoje só pelo botão na ficha do colaborador); (3) **resolvido em 19/11/2026: cadastro criado** (ver topo do `DESIGN_SYSTEM.md`); texto original: "Tipos de Uniforme" em Cadastros Geral Colaboradores: essa tela não existia — a lista de uniformes é fixa no código (`uniforms-data.js`). Criar o cadastro muda o formato dos dados e precisa de definição do Rodrigo.
 
 ## P-36 — Pastas Documentos de fornecedor e Uniformes Compras (19/11/2026)
 Rodrigo pediu para estruturar Pastas Documentos por dono (colaborador, fornecedor…). O que é de colaborador foi ligado (Documentos Colaboradores e Contratos Colaboradores). **Falta decidir:** (1) **Contratos: resolvido em 19/11/2026** — a pasta mostra os contratos do cadastro (DES, MER e VND). Falta só definir o que entra em "Documentos Fornecedores" e "Documentos Clientes", e as pastas de Retiradas; (2) "DES - Imagens Despesas Lançadas" continua em definição; (3) "DES - Uniformes Compras" saiu do menu de Lançamentos Colaboradores: confirmar se a compra de uniforme passa a ser lançada por outro caminho (a entrada no estoque de uniformes dependia dessa tela).
@@ -114,6 +114,9 @@ Washington pediu o cadastro de computadores em Entradas › Cadastros Geral "no 
 
 ## P-47 — Lançamentos de Saídas: completar o formulário do CICLUZ com o do principal (24/11/2026)
 Washington pediu para mapear o "+ NOVO → Saídas" do principal (Despesa, Mercadoria, Retirada) e criar o que falta em Saídas › Lançamentos. O mapa e o quadro de diferenças estão em `16_MAPA_LANCAMENTOS_PRINCIPAL.md`. **Nada foi construído.** **Decidido pelo Washington (24/11/2026): sem modal; uma tela de formulário para cada categoria (Despesas, Mercadorias, Retiradas).** **Precisa do Washington/Rodrigo:** (a) a **Retirada** segue o principal (sem pagamento, vencimento, documento fiscal e fotos) ou fica como está no CICLUZ; (b) **Sócios e Gestores** (D1): criar o cadastro agora ou depois; (c) o credor **Colaborador** da Despesa liga ao DP pelo id; (d) **conta**: vínculo usuário × conta (D8), conta travada do caixa aberto (R-121) e a ligação com **VND - Computadores** (as contas de PDV do principal se chamam "Conta TNP-PC-CXPDV-n", como os computadores; ver P-45); (e) **fotos e leitura por IA da nota**: onde guardar o arquivo e se a IA entra; (f) usar **RET - Patrimônios** como origem do item da Despesa discriminada (R-135); (g) **campos novos no banco** (credor, anexos, item vinculado): **migration a autorizar**. | Washington / Rodrigo | mapa pronto, construção parada nas decisões |
+
+**Atualização do P-47 (15/12/2026, Marco, sobre a fala do Rodrigo de 15/12 — "Aproveitar o lançamento de despesas já existente"):** itens **(c)** e **(g)** resolvidos **só para o credor Colaborador da Despesa**. A migration **0088** (aprovada pelo Marco em 15/12/2026) acrescenta credor_tipo, credor_id e credor_nome em lancamentos (os três juntos ou nenhum; só colaborador e só na Despesa). A API confere que o id é um colaborador da mesma empresa (candidato, ativo ou desligado; cancelado não vira credor novo) e grava o nome do cadastro; sem o campo na edição o credor fica, 
+ull tira. A lista filtra por credorTipo + credorId. É o que a **DES - Despesas Colaboradores** mostra. **Continuam só de tela:** credor Fornecedor (dado pessoal de fornecedor), Sócio ou Gestor (cadastro inexistente), fotos e leitura por IA. **Hora extra** entra como despesa com o valor digitado: o sistema não calcula hora extra (10.7 segue em aberto). **Quem vê (decisão do Marco, 15/12/2026):** só quem tem acesso ao DP (administrador, `pessoas_visualizar` ou `pessoas_editar`, a mesma regra de `dp/colaboradores.service.ts`) vê de quem é cada despesa, filtra por colaborador e liga a despesa a alguém; os outros (ex.: cargo Caixa, que tem `lancamentos_visualizar`) recebem `credorTipo` sem id nem nome, ligar volta 403 `CREDOR_SO_DP` e a edição deles não apaga o credor gravado.
 
 ## P-48 — CNT - Transferências: gravar a transferência (25/11/2026)
 Washington pediu a tela "Nova Transferência" igual à do principal; ela existe em `dist/transferencias/transferencias.js` (ver DESIGN_SYSTEM.md), mas **não grava**: o CICLUZ não tem servidor de transferências. **Perguntas, antes de qualquer migration:** (a) onde guardar (tabela nova no banco, como os Lançamentos de Saídas)? (b) quais contas podem ser origem e destino de cada usuário (no principal: contas vinculadas ao usuário e PDV com caixa aberto)? (c) o saldo da conta de origem existe no CICLUZ? (d) quem confirma o recebimento do destinatário e como? (e) Transferência sem lacre: quem pode usar (no principal, só quem tem permissão, R-238)? (f) lacres de retorno e sangria entram? Nenhuma migration foi criada.
@@ -1484,16 +1487,46 @@ não foi aplicada. As perguntas 1, 2, 5 e 7 mudam conta de custo ou de tempo: pr
 4. **TBCA:** de onde vêm os dados (o site da TBCA/USP não oferece, até onde se sabe, uma planilha oficial para baixar; é preciso conferir a
    licença) e, quando o ingrediente tiver as duas, qual vale. *Recomendação: importar por arquivo, como a TACO importada; a TBCA vale
    quando houver, senão a TACO.*
+   **Andamento (15/12/2026, Zé: "preparar já"):** a TBCA 7.3 (tbca.net.br) não tem download da tabela inteira. Os termos dizem que "não é
+   permitida a reprodução total ou parcial do material" e que, para fins comerciais, é preciso contatar os coordenadores. Por isso o sistema
+   foi **preparado sem nenhum dado da TBCA** (entrega 2, migration 0084):
+   - a TBCA entra por arquivo (aba "Tabela TBCA" em MER - Ingredientes);
+   - o ingrediente liga ao código dela (ex.: BRC0001C);
+   - com ela ligada, a nutrição e o **nome comum** vêm da TBCA, senão da TACO. O nome pela TBCA é recomendação, a confirmar com o
+     Rodrigo.
+   **Falta:** o Zé ou o Rodrigo pedirem a autorização a tbca.contato@usp.br (rascunho do e-mail no chat de 15/12) e importarem o arquivo
+   que receberem.
 5. **Tempo do 5S proporcional:** no ambiente o tempo é fixo por etapa; nos equipamentos e utensílios é **por unidade usada** (ex.: 1 min
    por assadeira, vezes as assadeiras do pedido). *Recomendação: assim, com a opção "fixo" também para equipamento e utensílio.*
+   **RESPONDIDA (15/12/2026, Zé aprovou na entrega 3, 0085):** o tempo do 5S é **fixo** ou **por ciclo da etapa** (vezes os ciclos:
+   fornadas, batidas), que cresce com o pedido. O ambiente fica só fixo. "Por assadeira" ficou para quando todas as fichas tiverem quanto
+   cabe em cada utensílio.
 6. **"Ingredientes" como lugar do 5S:** hoje a tarefa de apoio pode ser sobre ingredientes ("separar"). Os áudios citam só ambiente,
    equipamentos e utensílios. *Recomendação: manter "ingredientes" (a pré-pesagem separa os ingredientes, senso de utilização).*
+   **RESPONDIDA (15/12/2026, Zé): manter.** Os lugares são ambiente, equipamentos, utensílios e ingredientes.
 7. **Etapa com vários equipamentos:** o tempo da etapa é o do **maior** (rodam juntos, ex.: duas batedeiras) ou a **soma** (um depois do
    outro)? *Recomendação: cada equipamento diz se roda junto com o anterior ou depois; sem marcar, depois (soma).*
+   **RESPONDIDA (15/12/2026, Zé aprovou na entrega 4, 0086):**
+   - Cada equipamento ou utensílio tem o próprio tempo: por ciclo ou independente do pedido.
+   - Cada um tem o próprio acompanhamento: com, sem ou parcial (em % ou em minutos).
+   - Quem marca "junto com o anterior" conta pelo maior tempo do grupo; sem marcar, soma.
+   - O tempo da pessoa é a soma do tempo em que ela fica presa em cada equipamento, mais o 5S.
+   - A energia conta cada equipamento pelo tempo dele (antes, só o principal).
+   - A etapa sem equipamento com tempo continua com o tempo da própria etapa.
 8. **Lista de pedidos da produção (PDF 6):** o que muda em relação à MER - Pedidos de Produção de hoje (o pedido vira ordem com as
    etapas da ficha)? Sem a resposta, a entrega 6 não começa.
+   **RESPONDIDA (15/12/2026, Zé, no chat):** passar a tela para React, mantendo o mesmo funcionamento de hoje. O "como o produto é pedido" já
+   existe (Como se pede, no cadastro do produto) e a lista também (MER - Pedidos de Produção). A entrega 6 é a migração dessa tela: as
+   entregas 7 (Agenda) e 8 (Pedidos + Abastecimento) do `docs/PLANO_MIGRACAO_REACT_ZE.md`. Segue a regra de 08/12, tela e tabela juntas:
+   agendas, ocorrências, pedidos e ordens saem do documento `cicluz-producao-v1` para tabelas. Em 15/12 o documento de produção não tinha
+   nenhum desses registros.
 9. **Relatório por profissional (PDF 7):** o tempo gasto vem do início e do fim que a pessoa marca em cada etapa da ordem (os campos
    já existem na ordem). Quem marca e onde (Mapa de Produção, celular)? *Recomendação: a pessoa toca "Começar" e "Terminar" na etapa.*
+   **RESPONDIDA (17/12/2026, Zé, no chat):** no Mapa de Produção, quem toca Iniciar ou Concluir fica como responsável da etapa: por padrão
+   a pessoa da conta logada; num iPad compartilhado dá para escolher outra pessoa da lista antes de marcar. O relatório por profissional
+   lê o início, o fim e o responsável de cada etapa da ordem.
+   **Custos no relatório (17/12/2026, Zé):** a mesma conta da Ficha Técnica (ingredientes, mão de obra, energia, total e por etapa),
+   refeita para a quantidade de cada ordem; nenhuma fórmula nova de dinheiro. Por profissional, o custo das etapas que a pessoa fez.
 10. **Ideias para depois** (pagar pela entrega, prioridade da lista pelo que mais vende/lucra, mapa por IA, empreitada): ficam fora
     desta demanda. *Recomendação: assim, registradas no README.*
 
@@ -1551,3 +1584,23 @@ create table acessos_itens (
 **Em aberto:**
 - Nos grupos de Vendas, Despesas, Mercadorias e Retiradas, a marcação já fica gravada, mas nenhuma tela filtra por ela ainda.
 - Falta decidir **onde** esses filtros entram (por exemplo, na lista de grupos de despesa do lançamento).
+
+## P-98 — DP: a fala do Rodrigo de 15/12/2026 (decidido pelo Marco em 15/12)
+Fonte: transcrição do Rodrigo sobre o DP, comparada com a main. Decidido, em entregas separadas (uma PR cada):
+1. **Parâmetros do DP nas telas onde valem (feito, entrega 1):** a tela e o cartão "DES - Parâmetros do DP" saíram. Aviso de ausência e
+   reincidência → DES - Tipos de Ocorrência; tolerâncias → Ponto; descontos de uniforme → Tipos de Uniforme; aviso do periódico → Exames;
+   aviso do fim da experiência → Período de Teste. Mesmo servidor, mesma vigência.
+2. **Admissão, Período de Teste e Demissão** saem de Lançamentos; Relatórios ganha "Processo admissional" e "Processo demissional".
+3. **Exames** em duas telas (Emissão da guia · Resultado) + cadastro **Tipos de exame** com clínica e preparatórios (tem migration).
+4. **DES - Vinculação Rápida:** uma tela com abas Cargo×Uniforme, Cargo×EPI, Cargo×Risco e Cargo×Exame, gravando nos dados de hoje.
+5. **Despesas Colaboradores (feito, PR #333):** o cartão lista as despesas de cada colaborador gravadas em DES - Despesas (credor
+   Colaborador, migration 0088, P-47); a hora extra entra como despesa com o valor digitado. Só quem tem acesso ao DP vê de quem é
+   cada despesa (decisão do Marco). **Apagada em 16/12/2026 (decisão do Marco):** a tela de Horas Extras (`dist/overtime.js`, só no navegador e fora do menu desde
+   19/11), com a rota e o estilo dela; a hora extra fica só como despesa.
+6. **Contabilidade:** na ficha, um botão baixa o .txt da ConPlus e abre o e-mail já endereçado.
+7. **Link com prazo** (o mesmo de Clientes, `CicluzConviteLink`) no Simples e no Completo.
+8. **Contrato de teste de 3 dias**, que pede só o cadastro simples e o exame — depois das respostas abaixo.
+
+**Perguntas ao Rodrigo:** teste de 3 dias (paga como freelance ou é o começo da experiência? quem assina? contabilidade e jurídico
+liberaram?); o PGR real da Julimara; os exames de cada função (PCMSO); a clínica (nome, endereço, e-mail, agenda online); a lista de
+custos de uniforme da Bianca; o e-mail da analista da ConPlus.

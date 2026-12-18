@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Ficha de Produção — o que foi feito (P-97)</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  body { font-family: "Segoe UI", Montserrat, Arial, sans-serif; color: #1d1d1f; font-size: 11pt; line-height: 1.45; }
+  h1 { font-size: 20pt; margin: 0 0 4px; }
+  .sub { color: #6e6e73; margin: 0 0 14px; }
+  h2 { font-size: 14pt; margin: 22px 0 6px; padding-top: 8px; border-top: 2px solid #7c3aed; page-break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 12px 0 4px; page-break-after: avoid; }
+  .selo { display: inline-block; font-size: 9pt; font-weight: 700; padding: 1px 8px; border-radius: 999px; margin-left: 6px; vertical-align: 2px; }
+  .no-ar { background: #dcfce7; color: #166534; }
+  .pronta { background: #fef3c7; color: #92400e; }
+  .falta { background: #f1f1f4; color: #4b4b52; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-size: 10pt; }
+  th, td { border: 1px solid #d4d4d8; padding: 5px 7px; text-align: left; vertical-align: top; }
+  th { background: #f5f3ff; }
+  .exemplo { background: #f8f8fa; border-left: 3px solid #7c3aed; padding: 6px 10px; margin: 6px 0; }
+  ul { margin: 4px 0 8px 18px; padding: 0; }
+  li { margin: 2px 0; }
+  .nota { color: #6e6e73; font-size: 9.5pt; }
+  .secao { page-break-inside: avoid; }
+</style>
+</head>
+<body>
+<h1>Ficha de Produção: o que foi feito</h1>
+<p class="sub">Demanda do Rodrigo de 14/12/2026 (PDF e três áudios) · Entregas de 15/12/2026 · Atualizado em 17/12/2026: as 8 entregas estão no ar</p>
+
+<h2>Situação de cada entrega</h2>
+<table>
+  <tr><th>#</th><th>Entrega</th><th>Situação</th><th>Onde</th></tr>
+  <tr><td>1</td><td>Nome comum da TACO e preço pela compra recente mais barata</td><td><span class="selo no-ar">No ar</span></td><td>PR #327 · migration 0083</td></tr>
+  <tr><td>2</td><td>TBCA (preparada, sem dados até a autorização da USP)</td><td><span class="selo no-ar">No ar</span></td><td>PR #328 · migration 0084</td></tr>
+  <tr><td>3</td><td>5S em cada etapa (UOHPD)</td><td><span class="selo no-ar">No ar</span></td><td>PR #329 · migration 0085</td></tr>
+  <tr><td>4</td><td>Tempo e acompanhamento por equipamento</td><td><span class="selo no-ar">No ar</span></td><td>PR #331 · migration 0086</td></tr>
+  <tr><td>5</td><td>Layout da ficha (etapas que abrem e fecham, resumo no alto, ícones)</td><td><span class="selo no-ar">No ar</span></td><td>PR #332 e #334 · sem migration</td></tr>
+  <tr><td>6</td><td>Pedidos da produção: a tela passa para React, com os dados em tabelas</td><td><span class="selo no-ar">No ar</span></td><td>PR #335, #337, #341, #342, #344 e #347 · migration 0087</td></tr>
+  <tr><td>7</td><td>Relatórios por dia e por profissional</td><td><span class="selo no-ar">No ar</span></td><td>PR #351 · sem migration</td></tr>
+  <tr><td>8</td><td>Refino final (estoque pelo servidor, Mapa em React, Agenda nas telas novas, roteiro de teste)</td><td><span class="selo no-ar">No ar</span></td><td>PR #352 · sem migration</td></tr>
+</table>
+<p class="nota">Toda migration teve o SQL aprovado pelo Zé antes. Depois de cada publicação, os custos e os tempos das fichas foram conferidos em produção e não mudaram.</p>
+
+<div class="secao">
+<h2>1. Nome comum e o preço pela compra recente mais barata <span class="selo no-ar">No ar</span></h2>
+<h3>O problema</h3>
+<p>A ficha guardava uma marca específica, como "FARINHA ALTEROSA 25KG". Quando a padaria trocava de marca ou achava uma mais barata, a ficha não percebia.</p>
+<h3>Como ficou</h3>
+<ul>
+  <li><b>O ingrediente entra pelo nome comum, que é o nome da TACO.</b> Na ficha você escolhe "Farinha, de trigo", não a marca. As marcas ficam ligadas a esse nome comum na tela <i>MER - Ingredientes</i>, e cada item da TACO só pode ser o nome comum de um ingrediente.</li>
+  <li><b>O sistema escolhe a marca e o preço sozinho:</b> junta as compras <b>recebidas</b> no Compras nos últimos <b>90 dias</b>, de todas as marcas daquele nome comum, compara por quilo (ou litro) e usa a <b>mais barata</b>.</li>
+  <li><b>Sem compra nos 90 dias:</b> vale a compra mais recente. <b>Sem compra nenhuma:</b> vale o custo do cadastro. Os 90 dias podem ser mudados em <i>Parâmetros de Custo › Compras recentes (dias)</i>.</li>
+  <li><b>A ordem de produção</b> guarda a marca escolhida e dá baixa do estoque dela.</li>
+</ul>
+<div class="exemplo"><b>Exemplo:</b> a marca A foi comprada há 10 dias a R$ 4,50/kg e a B há 20 dias a R$ 4,40/kg. A C saiu a R$ 3,20/kg, mas há 150 dias. O sistema usa a <b>B</b>, porque a C não se compra mais. Na linha da ficha aparece "Farinha, de trigo · marca B, R$ 4,40/kg (compra de 02/12)".</div>
+<p class="nota">Hoje o Compras ainda não tem compras recebidas, então os custos continuam vindo do cadastro, iguais a antes. Quando as compras forem lançadas, o preço passa a vir delas sozinho.</p>
+</div>
+
+<div class="secao">
+<h2>2. TBCA (a tabela de nutrição mais completa) <span class="selo no-ar">No ar, sem dados</span></h2>
+<p>A TBCA (USP, versão 7.3) não tem arquivo oficial para baixar, e os termos dela <b>proíbem reproduzir os dados</b> sem autorização da coordenação. Por isso o sistema foi <b>preparado</b>, mas nenhum dado da TBCA foi colocado nele.</p>
+<ul>
+  <li>Em <i>MER - Ingredientes</i> há a aba <b>"Tabela TBCA"</b>, para importar o arquivo, consultar e baixar o modelo do CSV.</li>
+  <li>O nome comum pode ficar ligado à TACO, à TBCA ou às duas. <b>Com a TBCA ligada, a nutrição e o nome vêm dela</b>; sem ela, vêm da TACO.</li>
+  <li><b>Falta:</b> pedir a autorização em <b>tbca.contato@usp.br</b> e importar o arquivo que vier.</li>
+</ul>
+</div>
+
+<div class="secao">
+<h2>3. O 5S em cada etapa (UOHPD) <span class="selo no-ar">No ar</span></h2>
+<p>A organização e a limpeza viraram parte de cada etapa, como o Rodrigo explicou nos áudios: tudo o que se usa fica à mão e no mesmo lugar.</p>
+<ul>
+  <li><b>O 5S é a primeira coisa de cada etapa</b> (1.1, 2.1, 3.1…). Em cada linha você escolhe:
+    <ul>
+      <li>o <b>senso</b>: Utilização, Organização, Higiene, Padronização ou Disciplina;</li>
+      <li><b>onde</b>: Ambiente, Equipamentos, Utensílios ou Ingredientes, e quais;</li>
+      <li>o <b>tempo</b>: fixo, ou por ciclo (o ambiente é sempre fixo);</li>
+      <li><b>o que fazer</b>, opcional.</li>
+    </ul>
+  </li>
+  <li><b>O tempo por ciclo</b> é multiplicado pelas fornadas: lavar as assadeiras de 3 fornadas conta 3 vezes.</li>
+  <li><b>O botão "5S final"</b> põe na última etapa a higiene de todos os utensílios que a ficha usa.</li>
+  <li><b>O tempo do 5S entra no tempo da pessoa</b> e, por isso, no custo de mão de obra.</li>
+</ul>
+</div>
+
+<div class="secao">
+<h2>4. Tempo e acompanhamento por equipamento <span class="selo no-ar">No ar</span></h2>
+<p>Antes o tempo era da etapa inteira. Agora <b>cada equipamento e utensílio tem um bloco próprio</b> com:</p>
+<ul>
+  <li><b>o tempo</b>: por ciclo, que cresce com o pedido, ou independente, que conta uma vez;</li>
+  <li><b>o acompanhamento</b> em 3 botões: com, sem ou parcial. No parcial há uma barra de % e o campo de minutos, e um preenche o outro (4 de 12 min = 33%);</li>
+  <li><b>"roda junto com o anterior"</b>.</li>
+</ul>
+<h3>Como a conta funciona</h3>
+<ul>
+  <li>Quem roda <b>junto</b> conta pelo <b>maior</b> tempo; quem não roda junto <b>soma</b>.</li>
+  <li>O <b>tempo da pessoa</b> é a soma do tempo em que ela fica presa em cada equipamento, mais o 5S.</li>
+  <li>A <b>energia</b> conta cada equipamento pelo tempo dele.</li>
+</ul>
+<div class="exemplo"><b>Exemplo:</b> o forno leva 18 min por ciclo, com acompanhamento parcial de 4 min. A batedeira roda junto, 10 min, sem acompanhamento. A mesa leva 5 min, independente. Em 3 fornadas: a <b>etapa dá 59 min</b> (54 + 5) e a <b>pessoa 17 min</b> (12 + 5).</div>
+<p class="nota">Ao escolher o equipamento, o tempo do ciclo cadastrado no Patrimônio já entra nele. Nas fichas que já existiam, o tempo de cada etapa passou para o equipamento principal, e os números ficaram idênticos.</p>
+</div>
+
+<div class="secao">
+<h2>5. Layout da ficha <span class="selo no-ar">No ar</span></h2>
+<ul>
+  <li><b>As etapas viram blocos que abrem e fecham.</b> O cabeçalho mostra o número, o nome e um resumo: ingredientes, equipamentos, tempo por ciclo, 5S e o custo da etapa. Dentro, na ordem:
+    <ul>
+      <li><b>x.1</b> o 5S;</li>
+      <li>o processo;</li>
+      <li><b>x.2</b> os ingredientes, com quantidade e custo (ex.: "1,2 KG · R$ 4,10 (12%)");</li>
+      <li><b>x.3</b> os equipamentos e utensílios, com o tempo de cada um.</li>
+    </ul>
+  </li>
+  <li><b>A ficha salva abre fechada, a nova abre aberta.</b> Ao abrir uma etapa, ela sobe e deixa 3/4 da tela livres embaixo.</li>
+  <li><b>O resumo da ficha fica no alto</b>:
+    <ul>
+      <li>custo total e por unidade;</li>
+      <li>tempos por acompanhamento;</li>
+      <li>valor de venda;</li>
+      <li>nutrição;</li>
+      <li>o botão "Ver o custo de cada etapa", que abre uma tabela com ingredientes, mão de obra, energia e total de cada etapa.</li>
+    </ul>
+  </li>
+  <li><b>Símbolos:</b> relógio no tempo, moeda no custo, lista nos ingredientes, ferramenta nos equipamentos e vassoura no 5S.</li>
+  <li><b>Máscara de tempo:</b> os campos aceitam "90" ou "1:30" e mostram "= 1 h 30 min".</li>
+  <li><b>A ficha discriminada</b> mostra o custo de cada ingrediente dentro de cada etapa.</li>
+</ul>
+<p class="nota">Conferido no ar: custos e tempos das 3 fichas iguais a antes (pizza R$ 71,14, bolo R$ 77,78, pão de sal R$ 51,96). Na conferência, a soma da tabela por etapa dava 1 a 2 centavos a mais que o total, por arredondar cada etapa sozinha; foi corrigido para fechar no centavo (PR #334, no ar e conferido: 71,14 · 77,78 · 51,96 nas etapas e no total).</p>
+</div>
+
+<div class="secao">
+<h2>6. Pedidos da produção em React <span class="selo no-ar">No ar</span></h2>
+<p>O "como o produto é pedido" (Como se pede, no cadastro do produto) e a lista de pedidos (MER - Pedidos de Produção) já existiam. O Zé decidiu passar a tela para React com o mesmo funcionamento, junto com a Agenda de Produção e o Abastecimento. Os agendamentos, pedidos e ordens saem do documento do site e vão para tabelas no servidor. O trabalho foi dividido em 6 partes; cada uma é publicada com o sim do Zé.</p>
+<h3>Parte 1: tabelas e servidor (no ar: PR #335, migration 0087)</h3>
+<ul>
+  <li><b>6 tabelas novas</b>, com o SQL aprovado pelo Zé: agendamentos, datas que já viraram pedido, pedidos, itens do pedido, ordens e etapas da ordem. Nenhuma tabela que já existia mudou.</li>
+  <li><b>O número do pedido e da ordem vem do servidor.</b> Antes, dois iPads podiam dar o mesmo número; agora o segundo ganha o próximo livre.</li>
+  <li><b>Gravação em bloco:</b> o que um clique muda (por exemplo, enviar o pedido muda o pedido e cria as ordens) é salvo inteiro ou não é salvo.</li>
+  <li><b>Duas pessoas mexendo ao mesmo tempo:</b> quem salvar com uma versão velha recebe aviso, e a tela volta ao que está salvo.</li>
+  <li><b>O site antigo continua igual para quem usa.</b> Mapa, Abastecimento e Relatório passam a ler e gravar nas tabelas. O documento antigo fica guardado.</li>
+  <li><b>O que muda:</b> com login, os pedidos só salvam conectados. Quem não tem a permissão "Lançar pedido e ordem de produção" só vê.</li>
+</ul>
+<div class="exemplo"><b>Conferido:</b> os 32 registros do teste completo da Produção (agendamento, pedidos, ordens e abastecimento) passaram nas regras do servidor sem perder nenhum campo. Em produção não há nenhum pedido ainda, então a cópia não tem o que perder. <b>No ar (15/12):</b> a rota responde, o site antigo passou a ler do servidor (sem nada na fila) e as 3 fichas mantiveram custo e tempos (71,14 · 77,78 · 51,96).</div>
+<h3>Próximas partes</h3>
+<ul>
+  <li><b>2. No ar (PR #337):</b> as regras da Produção (situações, janela, motor de ciclo, cronograma, estoque, reposição e relatório) estão numa fonte só, em TypeScript. O arquivo do site antigo passou a ser gerado dela. Comparei o antigo com o novo lado a lado, nas mesmas entradas, e deram o mesmo resultado em todas as funções. Planejar os itens do pedido e o estoque livre ficaram para a parte 4, junto com o envio pelo servidor.</li>
+  <li><b>3. No ar (PR #341):</b> a Agenda de Produção virou tela nova (<i>MER - Agenda de Produção</i>), com os mesmos campos de antes: repetição, término, janela, entrega, quem pede, unidade e produtos. Também tem "Gerar agora", "Excluir esta data", "Editar a partir de uma data" e "Excluir todas as futuras". <b>Os pedidos agendados agora nascem no servidor</b>, uma vez só, na hora da loja (horário de Brasília), quando alguém abre o sistema. Antes dependiam de alguém abrir a tela de pedidos naquele aparelho. A tarefa continua indo para a Agenda de quem pede. A repetição nova dá o mesmo resultado da antiga: comparei as duas em 270 séries.</li>
+  <li><b>Teste no ar com o Zé (16/12):</b> agendar, "Gerar agora", a tarefa na Agenda, o envio (ordem de 30 bolos com as 8 etapas no Mapa) e o cancelamento funcionaram. Os dados de teste foram cancelados ou encerrados. Apareceram dois defeitos, corrigidos e publicados no PR #342: a tabela "Ver o custo de cada etapa" empurrava a página em tela estreita, e aparecia "1 vezes" em vez de "1 vez".</li>
+  <li><b>4. No ar (PR #344, 16/12):</b> os Pedidos de Produção viraram tela nova (<i>MER - Pedidos de Produção</i>), com as mesmas seções de antes: Repor estoque, Transferir entre níveis, Para fazer, Na produção e Recentes. Também tem "Fazer o pedido", "Pedido extra", "Ver", "Cancelar" e "Aprovar e produzir". <b>Agora quem cria as ordens de produção é o servidor</b>, e não mais o aparelho. Ele cuida do envio, do pedido extra, do cancelamento, da reposição (a automática e a que espera o aval) e do pedido do dia dos estoques de horário. A quantidade continua conferida na hora pela regra da Ficha, e o motor de ciclo mostra a massa, as batidas e os ciclos. Comparei o cálculo novo com o antigo no teste completo da Produção: as 190 chamadas deram o mesmo resultado. A tela antiga e o cálculo do site saíram. <b>Conferido no ar:</b> a tela abre com o pedido de teste cancelado em "Recentes", os 4 produtos com o Como se pede aparecem no pedido extra, e o site antigo não tem mais a tela nem o envio.</li>
+  <li><b>5. No ar (PR #347, 16/12):</b> o Abastecimento virou tela nova (<i>MER - Abastecimento</i>), com as mesmas listas: Prontos para abastecer, Conferir na loja, Fechar (sobra e descarte) e Fechados, com a folha do pedido. <b>Agora quem grava o estoque é o servidor:</b> ao abastecer, o que foi para a loja sai do saldo do Compras; ao fechar, a sobra volta. O pedido e o estoque são gravados juntos, os dois ou nenhum (antes o aparelho gravava em dois passos e, se caísse no meio, ficava meio gravado). O mesmo pedido não baixa o estoque duas vezes. A entrada do estoque de horário também vai do servidor. Os outros aparelhos veem o aviso "dados novos salvos em outro aparelho", como quando outro iPad abastecia. <b>Conferido no ar:</b> a tela abre com as quatro listas (sem pedido pronto agora) e o site antigo não tem mais o Abastecimento.</li>
+  <li><b>6. Feita junto das partes 4 e 5:</b> as telas antigas de Pedidos e de Abastecimento saíram, junto com o cálculo do site. O Mapa de Produção e o Relatório viraram telas novas nas entregas 8 e 7.</li>
+</ul>
+</div>
+<div class="secao">
+<h2>7 e 8. Relatórios e refino final <span class="selo no-ar">No ar</span></h2>
+<ul>
+  <li><b>7. Relatórios (no ar: PR #351, 17/12):</b> o relatório <i>MER - Produção</i> virou tela nova, com quatro vistas. <b>Por produto</b>, o de antes: pedido, produzido, abastecido, sobra, descarte e desperdício. <b>Por dia</b>: o que ficou pronto em cada dia, o tempo gasto e o custo. <b>Por profissional</b>: as etapas que cada pessoa fez, com o tempo gasto e o custo de cada etapa. <b>Estimativas</b>: o que as ordens abertas vão pedir, por dia de entrega: tempo de produção, de equipe e por tipo de profissional, ingredientes e custo. <b>Quem fez</b> (a pergunta 9, decidida pelo Zé): no Mapa de Produção, quem toca Iniciar ou Concluir fica como responsável da etapa; vem a pessoa da conta logada, e num iPad compartilhado dá para escolher outra no alto do Mapa. <b>O custo</b> é a mesma conta da Ficha Técnica, refeita para a quantidade de cada ordem; não há fórmula nova de dinheiro. A mão de obra aparece zerada enquanto os salários não estiverem no DP.</li>
+  <li><b>8. Refino final (no ar: PR #352, 17/12):</b> o Zé escolheu quatro partes. <b>8.1 e 8.2:</b> o <i>MER - Mapa de Produção</i> virou tela nova, e quem marca a etapa e baixa o estoque agora é o servidor. Quando a ordem fica pronta, ele baixa os ingredientes e dá entrada do que foi produzido no Compras, junto com a ordem e o pedido, os dois ou nenhum (antes, o aparelho gravava em dois passos). O pedido fica pronto para abastecer e a tarefa "Lançar a produção" se conclui sozinha. Com isso, <b>toda a Produção está em telas novas</b>. <b>8.3:</b> as telas novas mostram a Agenda como as antigas: o aviso "Hoje nesta tela", com as tarefas de hoje ligadas à tela e o botão "Feito", e o ícone roxo "Agendar tarefa desta tela", que cria a tarefa já ligada à tela. <b>8.4:</b> o roteiro de teste para o Rodrigo usar a ficha com produtos reais, do cadastro ao relatório, com espaço para anotar o refino (roteiro-teste-rodrigo.pdf).</li>
+  <li><b>Conferido no ar (17/12), só olhando, sem marcar etapa nem mexer no estoque:</b> o Mapa abre com o Rodrigo em "Quem está fazendo" e o ícone Agendar; o Relatório abre pelo menu antigo (MER - Produção) com as quatro vistas; a Agenda das telas novas responde. Nenhum erro na tela.</li>
+</ul>
+<h2>O que vem depois</h2>
+<ul>
+  <li>As 8 entregas do plano estão no ar. A próxima é o refino que sair do teste do Rodrigo com o roteiro: o que ele anotar vira a próxima entrega.</li>
+</ul>
+<h2>O que depende de vocês</h2>
+<ul>
+  <li>Pedir a autorização da TBCA (tbca.contato@usp.br) e importar o arquivo.</li>
+  <li>Lançar as compras recebidas no Compras, para o preço vir da compra mais barata.</li>
+  <li>Lançar os salários no DP, para a mão de obra entrar no custo (hoje está em R$ 0,00).</li>
+  <li>O Rodrigo confirmar as recomendações registradas na P-97 (PROJECT_BRAIN/11_DECISOES_PENDENTES.md).</li>
+</ul>
+<p class="nota">Documentação completa: docs/ficha-produto/demanda-20261215/README.md (demanda, plano e andamento) e transcricao.md (os três áudios).</p>
+</div>
+</body>
+</html>

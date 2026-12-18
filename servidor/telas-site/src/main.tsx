@@ -7,6 +7,7 @@ import { montarColaboradores } from "./telas/colaboradores/index.tsx";
 import { montarLotacao } from "./telas/lotacao/index.tsx";
 import { montarMapaLoja } from "./telas/mapa/index.tsx";
 import { montarExames } from "./telas/exames/index.tsx";
+import { montarOcorrencias } from "./telas/ocorrencias/index.tsx";
 import { montarFichasDeCargos } from "./telas/fichas/index.tsx";
 import { montarAreaSetor } from "./telas/area/index.tsx";
 import { montarCargos } from "./telas/cargos/index.tsx";
@@ -16,6 +17,7 @@ import { montarPonto } from "./telas/ponto/index.tsx";
 import { montarAvaliacaoSetor } from "./telas/avaliacao-setor/index.tsx";
 import { montarPlanoCargos } from "./telas/plano-cargos/index.tsx";
 import { montarTopoDasEntradas } from "./telas/pessoas/index.tsx";
+import { montarCompleto } from "./telas/completo/index.tsx";
 import { montarReajuste } from "./telas/reajuste/index.tsx";
 import { montarUniformes } from "./telas/uniformes/index.tsx";
 import { ligarAjudaDasTelas } from "./ajuda/botao.ts";
@@ -43,6 +45,8 @@ montarAreaSetor();
 montarCargos();
 // Exames Ocupacionais e o relatório vinham logo antes deste bundle (dist/exams.js e dist/exam-report.js).
 montarExames();
+// DES - Ocorrências (16/12/2026): no lugar de dist/occurrences.js; publica window.showOccurrences e window.CicluzOccurrences.
+montarOcorrencias();
 montarPeriodo();
 montarChecklist(ADMISSAO, "Lançamentos Colaboradores", "showAdmission");
 montarChecklist(DESLIGAMENTO, "Lançamentos Colaboradores", "showDismissal");
@@ -65,6 +69,9 @@ montarPlanoCargos();
 // Topo das listas do DES - Simples Colaborador e do DES - Completo Colaborador (telas do site, dist/people.js): etapas da admissão e
 // resumo, em React (10/12/2026). A lista pede o topo na primeira vez que abre (window.CicluzDPTopo).
 montarTopoDasEntradas();
+// O formulário do DES - Completo Colaborador C/Dependente em etapas (16/12/2026): no lugar do assistente de 4 etapas do dist/index.html
+// e de dist/dp/cadastro-completo.js e dist/complete-registration.js. Publica window.CicluzCadastroCompleto, que o people.js chama.
+montarCompleto();
 // DES - Atualização Salários Dissídio Coletivo (10/12/2026): a tela segue no dist/index.html; daqui, o resumo, o percentual e a prévia.
 montarReajuste();
 // Uniformes (10/12/2026, telas do DP mais ricas): o estoque, o histórico e o colaborador em destaque da entrega e o topo e o fim de
@@ -72,7 +79,7 @@ montarReajuste();
 montarUniformes();
 // O "?" de ajuda no cabeçalho de toda tela com texto em src/ajuda/telas/ (React e as antigas em JavaScript): uma peça só.
 ligarAjudaDasTelas();
-// Painéis de DES - Ocorrências e DES - Tipos de Ocorrência (10/12/2026): as telas seguem em JS e chamam window.CicluzPaineisDp ao abrir.
+// Painel de DES - Tipos de Ocorrência (10/12/2026): a tela segue em JS e chama window.CicluzPaineisDp ao abrir.
 montarPaineisOcorrencias();
 // VND - API Vendas Comandas TNP / Sistema Compilart (Entradas › API, 12/12/2026): no lugar de dist/comandas-creare/; o menu chama
 // window.CicluzComandasCreare (cards e abrir) e a tela nasce na primeira abertura, na moldura de dist/compras/ui.js.

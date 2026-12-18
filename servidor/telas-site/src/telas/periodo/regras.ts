@@ -1,5 +1,6 @@
 import type { CicluzPeople, InfoPeriodo, Pessoa } from "../../site/globais.ts";
 import { dataBR, dobrar } from "../../site/formato.ts";
+import type { ErroDaEtapa } from "../../site/etapas.ts";
 
 // Regras de tela do Período de Teste (antes em dist/trial.js), sem React e sem DOM. O prazo e a decisão continuam calculados pelo
 // site (people.js: trialInfo, trialAlerts, trialDays) e gravados no servidor; aqui só o que a tela decide e os textos dela.
@@ -79,17 +80,39 @@ export function referenciaDePagamento(
         ": aguardando a tabela oficial (Cadastros Geral Colaboradores → DES - Referências de Pagamento).";
 }
 
-/** O que impede gravar (as mesmas mensagens da tela antiga, juntas numa frase). */
-export function errosDaGravacao(P: CicluzPeople, p: Pessoa | undefined, inicio: string, fim: string) {
-  const erros: string[] = [];
-  if (!p) erros.push("Selecione o candidato.");
+/**
+ * As etapas do lançamento (Marco, 16/12/2026: "trabalhar por etapa"; o molde de DES - Exames Ocupacionais): quem, as datas e a
+ * revisão. Os campos e o que cada um grava são os do formulário de uma página só.
+ */
+export const ETAPAS = ["Candidato", "Datas e situação", "Revisar e salvar"] as const;
+export const ETAPA = { candidato: 0, datas: 1, revisao: 2 } as const;
+
+/** O que impede gravar, cada mensagem com a etapa em que se corrige (as mesmas mensagens da tela antiga). */
+export function errosPorEtapa(P: CicluzPeople, p: Pessoa | undefined, inicio: string, fim: string) {
+  const erros: ErroDaEtapa[] = [];
+  const em = (etapa: number, texto: string) => erros.push({ etapa, texto });
+  if (!p) em(ETAPA.candidato, "Selecione o candidato.");
   else if (!elegivel(P, p) && !p.trial)
-    erros.push("Somente candidatos com exame admissional APTO podem iniciar o Período de Teste.");
-  if (!inicio) erros.push("Informe a data de início (DD/MM/AAAA).");
-  if (!fim) erros.push("Informe a data final (DD/MM/AAAA).");
-  if (inicio && fim && fim < inicio) erros.push("A data final não pode ser anterior à inicial.");
-  return erros.join(" ");
+    em(ETAPA.candidato, "Somente candidatos com exame admissional APTO podem iniciar o Período de Teste.");
+  if (!inicio) em(ETAPA.datas, "Informe a data de início (DD/MM/AAAA).");
+  if (!fim) em(ETAPA.datas, "Informe a data final (DD/MM/AAAA).");
+  if (inicio && fim && fim < inicio) em(ETAPA.datas, "A data final não pode ser anterior à inicial.");
+  return erros;
 }
+
+/** O que impede gravar (as mesmas mensagens da tela antiga, juntas numa frase). */
+export const errosDaGravacao = (P: CicluzPeople, p: Pessoa | undefined, inicio: string, fim: string) =>
+  errosPorEtapa(P, p, inicio, fim)
+    .map((x) => x.texto)
+    .join(" ");
+
+/** O texto da linha de cada período na lista: o cargo e as datas. */
+export const textoDaLinha = (p: Pessoa) =>
+  [p.jobName || "Sem cargo", dataBR(p.trial!.start) + " a " + dataBR(p.trial!.end)].join(" · ");
+
+/** O nome da linha para o leitor de tela (a linha inteira abre o período). */
+export const rotuloDaLinha = (p: Pessoa, prazo: string) =>
+  "Abrir período de teste de " + p.name + ": " + p.trial!.status + (prazo ? ", " + prazo : "");
 
 /** Candidatos do seletor: quem é elegível (mais o escolhido), filtrados pela busca. Sem nenhum elegível, a linha de aviso. */
 export function opcoesDeCandidato(P: CicluzPeople, pessoas: Pessoa[], escolhido: string, busca: string) {

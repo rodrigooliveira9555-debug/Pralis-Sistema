@@ -56,6 +56,18 @@ export const NOMES: Record<string, string> = {
   saturados: "Saturados",
   monoinsaturados: "Monoinsaturados",
   poliinsaturados: "Poli-insaturados",
+  // P-97, entrega 2: as colunas que só a TBCA tem.
+  carboidratoDisponivel: "Carboidrato disponível",
+  alcool: "Álcool",
+  trans: "Ácidos graxos trans",
+  selenio: "Selênio",
+  vitaminaD: "Vitamina D",
+  vitaminaE: "Vitamina E (alfa-tocoferol)",
+  vitaminaB12: "Vitamina B12",
+  folato: "Equivalente de folato",
+  salAdicao: "Sal de adição",
+  acucarAdicao: "Açúcar de adição",
+  gorduraAdicao: "Gordura de adição",
 };
 
 export type ItemTaco = {
@@ -131,6 +143,11 @@ export function buscar(
     const exato = porCodigo(itens, t);
     return exato ? [exato] : [];
   }
+  // P-97, entrega 2: código da TBCA (ex.: brc0001c).
+  if (/^[a-z]{2,}\d+[a-z]?$/.test(t)) {
+    const exato = (itens || []).find((i) => String(i.codigo).toLowerCase() === t);
+    if (exato) return [exato];
+  }
   const partes = t.split(/[\s,]+/).filter(Boolean);
   return (itens || [])
     .filter((i) => {
@@ -144,15 +161,22 @@ export type IngredienteBasico = {
   id?: string | undefined;
   nome?: unknown;
   tacoCodigo?: unknown;
+  /** P-97, entrega 2: o alimento da TBCA importada (ex.: BRC0001C). */
+  tbcaCodigo?: unknown;
   ativo?: unknown;
 };
+const temCodigo = (v: unknown) => v !== null && v !== undefined && v !== "";
+/** O alimento da TBCA pelo código (sem diferenciar maiúscula). */
+export const porCodigoTbca = (itens: ItemTaco[] | null | undefined, codigo: unknown): ItemTaco | null =>
+  (itens || []).find((i) => String(i.codigo).toUpperCase() === String(codigo ?? "").trim().toUpperCase()) || null;
 /**
- * P-97, entrega 1 (Zé, 15/12/2026): o nome comum é o da TACO. Com o item da TACO escolhido, o nome do ingrediente é a descrição dele (até
- * 80 letras); sem item (água, melhorador), vale o nome digitado.
+ * O nome comum (P-97): o da tabela que vale. Entrega 2 (recomendação, a confirmar com o Rodrigo): com o alimento da TBCA ligado, o nome é
+ * o dele (a TBCA é a mais completa e é ela que dá a nutrição); senão o da TACO (entrega 1, Zé, 15/12/2026); sem nenhum, o digitado. Até 80
+ * letras.
  */
-export function nomeComum(ing: IngredienteBasico, itens: ItemTaco[]): string {
-  const cod = ing.tacoCodigo;
-  const item = cod !== null && cod !== undefined && cod !== "" ? porCodigo(itens, cod) : null;
+export function nomeComum(ing: IngredienteBasico, itens: ItemTaco[], itensTbca: ItemTaco[] = []): string {
+  const tbca = temCodigo(ing.tbcaCodigo) ? porCodigoTbca(itensTbca, ing.tbcaCodigo) : null;
+  const item = tbca ?? (temCodigo(ing.tacoCodigo) ? porCodigo(itens, ing.tacoCodigo) : null);
   return item ? item.descricao.trim().slice(0, 80) : String(ing.nome ?? "").trim();
 }
 /** O que impede salvar o ingrediente, ou ''. lista: os ingredientes já gravados; itens: a tabela TACO em uso. */
@@ -160,11 +184,29 @@ export function validarIngrediente(
   ing: IngredienteBasico,
   lista: IngredienteBasico[],
   itens: ItemTaco[],
+  itensTbca: ItemTaco[] = [],
 ): string {
   const nome = String((ing && ing.nome) || "").trim();
   if (!nome) return "Informe o nome do ingrediente.";
   if (nome.length > 80)
     return "O nome do ingrediente deve ter no máximo 80 caracteres.";
+  // Entrega 2: o alimento da TBCA precisa estar na TBCA importada e é o nome comum de um ingrediente só (entre os ativos; o banco confere, 0084).
+  if (temCodigo(ing.tbcaCodigo)) {
+    if (!porCodigoTbca(itensTbca, ing.tbcaCodigo))
+      return itensTbca.length
+        ? "O código " + String(ing.tbcaCodigo) + " não existe na TBCA importada."
+        : "A TBCA ainda não foi importada: importe o arquivo antes de ligar.";
+    if (ing.ativo !== false) {
+      const outro = (lista || []).find(
+        (x) =>
+          x.id !== ing.id &&
+          x.ativo !== false &&
+          temCodigo(x.tbcaCodigo) &&
+          String(x.tbcaCodigo).toUpperCase() === String(ing.tbcaCodigo).toUpperCase(),
+      );
+      if (outro) return `Este alimento da TBCA já é o nome comum "${String(outro.nome)}": ligue as marcas a ele.`;
+    }
+  }
   const cod = ing.tacoCodigo;
   if (cod !== null && cod !== undefined && cod !== "" && !porCodigo(itens, cod))
     return "O código " + String(cod) + " não existe na Tabela TACO em uso.";
@@ -194,6 +236,8 @@ export function validarIngrediente(
 export function lerCsv(
   texto: unknown,
   colunasOficiais: [string, string][] | null | undefined,
+  /** P-97, entrega 2: a TBCA tem código em texto (ex.: BRC0001C), guardado em maiúsculas. */
+  opcoes: { codigoTexto?: boolean } = {},
 ): {
   tabela: { colunas: [string, string][]; linhas: TabelaTaco["linhas"] } | null;
   erros: string[];
@@ -240,9 +284,14 @@ export function lerCsv(
   linhas.slice(1).forEach((l, n) => {
     const c = l.split(";").map((x) => x.trim());
     const onde = "Linha " + (n + 2) + ": ";
-    const cod = c[iCod] ?? "";
-    if (!/^\d+$/.test(cod)) {
-      erros.push(onde + "o código deve ser um número inteiro.");
+    const cod = opcoes.codigoTexto ? (c[iCod] ?? "").toUpperCase() : (c[iCod] ?? "");
+    if (opcoes.codigoTexto ? !/^[A-Z0-9]{1,20}$/.test(cod) : !/^\d+$/.test(cod)) {
+      erros.push(
+        onde +
+          (opcoes.codigoTexto
+            ? "o código deve ter só letras e números (ex.: BRC0001C)."
+            : "o código deve ser um número inteiro."),
+      );
       return;
     }
     if (vistos.has(cod)) {
@@ -268,7 +317,8 @@ export function lerCsv(
       return Math.round(num * 100) / 100;
     });
     saida.push([
-      Number(cod),
+      // Na TBCA o código fica em texto (o formato compacto é o mesmo).
+      (opcoes.codigoTexto ? cod : Number(cod)) as number,
       c[iDesc] as string,
       iGrupo >= 0 ? c[iGrupo] || "" : "",
       ...valores,

@@ -336,8 +336,7 @@ for (const tela of ['solicitacao', 'cotacao', 'pedidos', 'conferencias', 'cadast
   await p.evaluate((t) => CicluzCompras.abrir(t), tela);
   ok(await p.locator('#compras-' + tela + '.show').count() === 1, 'Compras: ' + tela + ' abre no modo servidor');
 }
-await p.evaluate(() => CicluzProducao.abrir('pedidos'));
-ok(await p.locator('#producao-pedidos.show').count() === 1, 'Produção (Pedidos, que lista os produtos) abre no modo servidor');
+// (A Produção não tem mais tela antiga: as telas novas leem os produtos do servidor.)
 
 ok(erros.length === 0, 'Sem erros de JavaScript: ' + erros.join(' | '));
 await navegador.close();

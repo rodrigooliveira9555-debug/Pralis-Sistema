@@ -4,30 +4,31 @@ import { criarLoja } from "../../site/loja.ts";
 import { dataBR, hoje, lerData } from "../../site/formato.ts";
 import { site, type CicluzPeople, type CicluzUniformUI, type Pessoa } from "../../site/globais.ts";
 import * as R from "./regras.ts";
+import { errosDaEtapa, podeIrPara, primeiraEtapaComErro } from "../../site/etapas.ts";
 
 // Controle do Período de Teste: o estado compartilhado pelas duas raízes React da tela (o corpo e o <form>, que o site leva para a
 // janela de edição) e os passos que o antigo dist/trial.js fazia (carregar um período, mudar as datas, gravar, decidir). Os campos
 // de texto não são controlados (regra da ilha: o site mexe neles); por isso o controle guarda as refs e escreve/lê o valor por elas.
+// Desde 16/12/2026 (Marco: "trabalhar por etapa"), o lançamento vai em três etapas (R.ETAPAS) e a decisão do DP fica na janela do
+// período (tocar na linha da lista), não mais no formulário.
 
 export type JanelaPeriodo = null | { tipo: "detalhes"; p: Pessoa } | { tipo: "decidir"; p: Pessoa; aprovado: boolean };
 
 export type EstadoPeriodo = {
   /** Sobe a cada leitura das pessoas do site (P.load), para as duas raízes redesenharem. */
   versao: number;
-  /** Sobe a cada vez que o antigo refazia o quadro da decisão (renderDecision): o nó é novo, sem as classes que o site pôs. 0 = ainda
-   * não desenhado (como no carregamento do antigo). */
-  decisao: number;
   candidato: string;
-  busca: string;
   inicio: string;
   fim: string;
   situacao: string;
-  /** Título do formulário (o h3 escondido e o título da janela de edição). */
+  /** Título da janela do lançamento. */
   titulo: string;
   erro: string;
   aviso: string;
   salvando: boolean;
   janela: JanelaPeriodo;
+  /** A etapa à vista (R.ETAPAS). */
+  passo: number;
 };
 
 export type ControlePeriodo = ReturnType<typeof criarControle>;
@@ -35,9 +36,7 @@ export type ControlePeriodo = ReturnType<typeof criarControle>;
 export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFormElement) {
   const loja = criarLoja<EstadoPeriodo>({
     versao: 0,
-    decisao: 0,
     candidato: "",
-    busca: "",
     inicio: "",
     fim: "",
     situacao: "Aguardando início",
@@ -46,9 +45,9 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
     aviso: "",
     salvando: false,
     janela: null,
+    passo: R.ETAPA.candidato,
   });
   const campos = {
-    busca: createRef<HTMLInputElement>(),
     inicio: createRef<HTMLInputElement>(),
     fim: createRef<HTMLInputElement>(),
     observacoes: createRef<HTMLTextAreaElement>(),
@@ -59,9 +58,6 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
   const porData = (c: "inicio" | "fim", data: string) => {
     const t = dataBR(data);
     if (campos[c].current) campos[c].current.value = t === "—" ? "" : t;
-  };
-  const limparBusca = () => {
-    if (campos.busca.current) campos.busca.current.value = "";
   };
 
   /** As datas dão a quantidade de dias, o prazo e, enquanto não há decisão, a situação pelas datas (renderDates do antigo). */
@@ -76,31 +72,26 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
 
   function resetar() {
     U.closeEditor(form);
-    limparBusca();
     porData("inicio", "");
     porData("fim", "");
     if (campos.observacoes.current) campos.observacoes.current.value = "";
     mudar({
-      busca: "",
       candidato: "",
       situacao: "Aguardando início",
       titulo: "Registrar período de teste",
       erro: "",
-      decisao: loja.ler().decisao + 1,
+      passo: R.ETAPA.candidato,
     });
     recalcular();
   }
 
   function carregar(p: Pessoa) {
-    limparBusca();
     const t = p.trial;
     porData("inicio", t?.start || "");
     porData("fim", t?.end || "");
     if (campos.observacoes.current) campos.observacoes.current.value = t?.notes || "";
     mudar({
-      busca: "",
       candidato: p.id,
-      decisao: loja.ler().decisao + 1,
       situacao: t?.status || "Aguardando início",
       titulo: R.tituloDoFormulario(p),
       erro: "",
@@ -108,15 +99,44 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
     recalcular();
   }
 
-  const abrirEditor = () => U.openEditor(form, loja.ler().titulo, resetar);
+  /** A janela do lançamento (a do site) no padrão de referência: o cabeçalho na cor da tela e o cartão de etapas por cima dele. */
+  function abrirNaJanela(titulo: string) {
+    U.openEditor(form, titulo, resetar);
+    // A janela é criada a cada abertura (e some ao fechar): ganha as classes da janela do padrão (compras.css só vale dentro delas).
+    form.closest("dialog")?.classList.add("compras-dialog", "largo", "compras-form-padrao");
+    (site() as { CicluzComprasUI?: { topoDoCartao?(no: HTMLElement): void } }).CicluzComprasUI?.topoDoCartao?.(form);
+  }
+  /** Editar: o período já gravado abre na revisão (tudo à vista, o anel leva a qualquer etapa); o candidato sem período, nas datas. */
   const editar = (p: Pessoa) => {
+    mudar({ janela: null, aviso: "" });
     carregar(p);
-    abrirEditor();
+    mudar({ passo: p.trial ? R.ETAPA.revisao : R.ETAPA.datas });
+    abrirNaJanela(loja.ler().titulo);
   };
   function novo() {
     resetar();
     mudar({ aviso: "" });
-    U.openEditor(form, "Registrar período de teste", resetar);
+    abrirNaJanela("Registrar período de teste");
+  }
+
+  /** Quem é o candidato e se as datas estão certas, com a etapa de cada erro. */
+  const conferir = () => {
+    const st = loja.ler();
+    return R.errosPorEtapa(P, P.byId(st.candidato), iso("inicio"), iso("fim"));
+  };
+  /** Editando um período gravado, o anel leva a qualquer etapa; no novo, só até a primeira etapa com o que falta. */
+  const podeIr = (i: number) => podeIrPara(i, loja.ler().passo, !!P.byId(loja.ler().candidato)?.trial, conferir());
+  const irPara = (i: number) => mudar({ passo: Math.max(0, Math.min(R.ETAPAS.length - 1, i)), erro: "" });
+  /** Avançar: confere só a etapa de agora; com erro, fica nela e diz o que falta. Devolve se avançou. */
+  function avancar() {
+    const st = loja.ler();
+    const falta = errosDaEtapa(conferir(), st.passo);
+    if (falta) {
+      mudar({ erro: falta });
+      return false;
+    }
+    irPara(st.passo + 1);
+    return true;
   }
 
   /** Relê as pessoas do site e redesenha alertas, candidatos e histórico (renderAll do antigo). */
@@ -128,7 +148,7 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
   function escolherCandidato(id: string) {
     const p = P.byId(id);
     if (p?.trial) return carregar(p);
-    mudar({ candidato: id, decisao: loja.ler().decisao + 1 });
+    mudar({ candidato: id });
     recalcular();
   }
 
@@ -138,8 +158,10 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
     const p = P.byId(loja.ler().candidato),
       s = iso("inicio"),
       f = iso("fim");
-    const erros = R.errosDaGravacao(P, p, s, f);
-    if (erros || !p) return mudar({ erro: erros });
+    // Com erro, o lançamento volta à primeira etapa que tem erro e mostra o que falta nela.
+    const erros = R.errosPorEtapa(P, p, s, f);
+    const etapa = primeiraEtapaComErro(erros);
+    if (etapa >= 0 || !p) return mudar({ erro: errosDaEtapa(erros, Math.max(etapa, 0)), passo: Math.max(etapa, 0) });
     // Grava no servidor (só candidato com exame admissional APTO; a situação sai das datas e da decisão do DP).
     const st = p.trial?.decision ? p.trial.status : loja.ler().situacao;
     const dias = P.trialDays(s, f),
@@ -163,11 +185,16 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
       // Agenda (P-46 item 2): Período de Teste registrado = colaborador novo começando; nasce "Integração de <nome>".
       if (r.primeiro)
         site().CicluzAgendaRotina?.integracaoDoColaborador({ colaboradorId: p.id, nome: p.name, inicio: s });
-      carregar(P.byId(p.id)!);
+      // Gravado: a janela fecha e o aviso aparece na página, acima da lista (como em DES - Exames Ocupacionais).
+      resetar();
       repintar();
       mudar({
         aviso:
-          "Período de teste salvo: " + p.name + " · " + diasTexto + ". Registre a decisão do DP ao final do prazo.",
+          "Período de teste salvo: " +
+          p.name +
+          " · " +
+          diasTexto +
+          ". Ao final do prazo, toque no período na lista para registrar a decisão do DP.",
       });
     });
   }
@@ -179,10 +206,11 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
       P.anotar(p.id, R.anotacaoDaDecisao(aprovado));
       return null;
     });
+  /** Depois da decisão, a janela do período volta (com o link do Cadastro Completo, se aprovado) e o aviso fica na página. */
   function depoisDaDecisao(p: Pessoa, aprovado: boolean) {
-    carregar(P.byId(p.id)!);
     repintar();
-    mudar({ aviso: R.avisoDepoisDaDecisao(aprovado, p) });
+    const atual = P.byId(p.id);
+    mudar({ aviso: R.avisoDepoisDaDecisao(aprovado, p), janela: atual?.trial ? { tipo: "detalhes", p: atual } : null });
   }
 
   /** window.showTrial. */
@@ -197,6 +225,7 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
 
   return {
     P,
+    form,
     loja,
     campos,
     mudar,
@@ -204,6 +233,9 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
     resetar,
     editar,
     novo,
+    podeIr,
+    irPara,
+    avancar,
     repintar,
     escolherCandidato,
     salvar,

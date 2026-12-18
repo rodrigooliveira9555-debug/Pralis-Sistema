@@ -18,14 +18,15 @@ export const AJUDA: AjudaDaTela = {
     "Abra o painel Escada por reincidência, abaixo da lista (ou toque em “Ver a escada” no Como funciona), para ver ou editar a sequência de medidas de cada nível.",
   ],
   dicas: [
+    "Em “Parâmetros”, acima da escada, ficam os prazos do aviso de atraso, do aviso de falta e do atestado, a imediatidade e o período de reincidência de cada nível. Mudar cria uma vigência nova, a partir de uma data, e não altera o que já passou; só muda quem tem a permissão “Editar parâmetros do DP”.",
     "Nada aqui aplica penalidade: a escada só sugere a próxima medida no lançamento e a decisão é sempre do Departamento Pessoal.",
     "O sistema não deixa ter dois cadastros ativos com o mesmo tipo, categoria e subcategoria: edite o que já existe.",
     "Cadastro sem nível não entra na escada: o lançamento não sugere a próxima medida. Repetidos são linhas com o mesmo tipo, categoria e subcategoria pelo nome (códigos diferentes): deixe uma e desative as outras.",
     "Cadastro não se exclui, só se desativa: ele some dos lançamentos novos, mas as ocorrências já registradas e o histórico continuam como estão.",
     "Nos grupos A a D o nível é Leve, Médio ou Grave; no grupo E é Registro ou Positiva. Férias, afastamento, retorno de afastamento, licença, falta legal e reconhecimento só existem no grupo E.",
-    "A escada conta as medidas da mesma pessoa, na mesma categoria e no mesmo nível, dentro do período de reincidência definido em DES - Parâmetros do DP; medidas canceladas não contam e, depois do último passo, a sugestão repete o último.",
+    "A escada conta as medidas da mesma pessoa, na mesma categoria e no mesmo nível, dentro do período de reincidência definido nos Parâmetros da reincidência, nesta tela; medidas canceladas não contam e, depois do último passo, a sugestão repete o último.",
     "Cadastrar e alterar linhas é de quem tem a permissão de editar pessoas; editar a escada é de quem edita os Parâmetros do DP.",
     "Com a lista vazia, quem pode editar vê o botão “Criar a carga inicial”, que cria advertência, suspensão e justa causa para cada subcategoria ativa, mais as duas faltas, sem nível e sem documento.",
   ],
-  ligadas: ["ocorrencias", "parametros-dp"],
+  ligadas: ["ocorrencias"],
 };

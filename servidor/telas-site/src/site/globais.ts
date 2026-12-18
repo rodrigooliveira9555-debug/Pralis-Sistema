@@ -1,3 +1,4 @@
+import type { GrupoParametroDp } from "@cicluz/shared/dp/parametros-definicoes.ts";
 import type { ExamesDoCargo, Prestadores } from "../telas/exames/tipos.ts";
 import type { Ficha, Jornada, Unidade } from "../telas/fichas/tipos.ts";
 import type { EstadoCatalogo } from "../telas/ocorrencias-painel/regras.ts";
@@ -124,6 +125,8 @@ export type CicluzPeople = {
   decidirPeriodo(id: string, aprovado: boolean): Promise<string | null>;
   /** Antecedência do aviso do fim da experiência (parâmetro do DP aviso_experiencia_dias, P-89). */
   avisoExperiencia(): number;
+  /** Relê o cadastro do servidor (o aviso de experiência vem junto) e avisa as telas (cicluz-pessoas-atualizadas). */
+  sincronizar(): Promise<boolean>;
   anotar(id: string, texto: string): void;
   completeReady(p: Pessoa): boolean;
   inAdmission(p: Pessoa): boolean;
@@ -342,11 +345,9 @@ type Janela = Window & {
     get(): { jornadas: Jornada[] };
     jornadaText(j: Jornada): string;
   };
-  CicluzCadastroCompleto?: {
-    ler(
-      pessoaId: string,
-    ): Promise<{ ok: true; data: { completo?: { dados?: unknown } } } | { ok: false; erro: string }>;
-    linhas(dados: unknown): { resumo: [string, string][]; dependentes: [string, string][][] };
+  /** O bloco de foto ou anexo de documento (dist/doc-capture.js). */
+  CicluzDocCapture?: {
+    markup(titulo: string, ajuda: string, opcoes?: { tipos?: string[]; frenteVerso?: boolean }): string;
   };
   /** A conta de 3 letras dos identificadores (dist/bakery-icons.js). */
   CicluzIdentity?: { compact(texto: string): string };
@@ -489,16 +490,21 @@ type Janela = Window & {
   /** Cadastro Simples de uma pessoa (dist/people.js): onde se troca o posto. */
   CicluzSimpleForm?: { edit(id: string): void };
   showPontoEletronico?: () => void;
-  /** DES - Ocorrências e DES - Tipos de Ocorrência (dist/occurrences.js e dist/occurrence-catalog.js): os painéis só leem. */
-  showOccurrences?: () => void;
+  /** DES - Ocorrências (src/telas/ocorrencias) e DES - Tipos de Ocorrência (dist/occurrence-catalog.js). */
+  showOccurrences?: (o?: { collaboratorId?: string }) => void;
   showOccurrenceCatalog?: () => void;
   CicluzOccurrenceCatalog?: {
     estado(): EstadoCatalogo | null;
     /** Abre o painel "Escada por reincidência" da tela de Tipos (painel de Tipos, 10/12/2026). */
     abrirEscada?(): void;
   };
-  /** Painéis em React dentro das telas em JavaScript de Ocorrências e de Tipos (src/telas/ocorrencias-painel). */
-  CicluzPaineisDp?: { ocorrencias(caixa: HTMLElement): void; tipos(caixa: HTMLElement): void };
+  /** Painel em React dentro da tela em JavaScript de Tipos de Ocorrência (src/telas/ocorrencias-painel). */
+  CicluzPaineisDp?: { tipos(caixa: HTMLElement): void };
+  /** Parâmetros do DP de cada tela (dist/dp/parametros-dp.js, 15/12/2026): montar registra a caixa; atualizar lê o servidor. */
+  CicluzParametrosDp?: {
+    montar(caixa: HTMLElement, grupos: readonly GrupoParametroDp[]): void;
+    atualizar(): Promise<boolean>;
+  };
   /** Cadastro de produtos de Compras (dist/compras/dados.js): só a unidade do estoque. */
   CicluzComprasDados?: {
     produto(id: string): { unidade?: string } | null | undefined;

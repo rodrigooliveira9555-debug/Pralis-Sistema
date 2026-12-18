@@ -55,7 +55,7 @@ const etapa = (id: string, extra: Record<string, unknown> = {}) => ({
 });
 const ficha = (extra: Record<string, unknown> = {}) => ({
   produtoId: "p-pizza", nome: "Do zero", padrao: false, ativa: true, rende: 10, producaoDe: null, producaoAte: null, pesoFinalKg: 1.5, pesoUnitarioG: null, porcaoG: null,
-  estrutura: ESTRUTURA, etapas: [etapa("e-misturar"), etapa("e-porcionar", { processoId: "proc-porcionar", itens: [], bens: [], apoio: [{ id: "a1", tipo: "Higienizar", escopo: "utensilio", tempoMin: 5 }] })],
+  estrutura: ESTRUTURA, etapas: [etapa("e-misturar"), etapa("e-porcionar", { processoId: "proc-porcionar", itens: [], bens: [], apoio: [{ id: "a1", senso: "higiene", tipo: null, escopo: "utensilio", tempoMin: 5, tempoModo: "fixo", bemIds: [] }] })],
   ...extra
 });
 
@@ -75,7 +75,8 @@ describe("fichas técnicas: a cópia única do documento antigo", () => {
         { id: "ft-pao-2", produtoId: "p-pao", nome: "Com kit", padrao: true, quantidadeBase: 50, etapas: [{ id: "et-a", processo: "assar", ingredientes: [{ produtoId: "p-farinha", quantidade: 2, unidade: "KG" }], recursos: [{ patrimonioId: "b-forno", tempoMin: 18, acompanhamento: 0 }] }] },
         { id: "ft-sumiu", produtoId: "p-nao-existe", nome: "Fica no documento", quantidadeBase: 1, etapas: [] }
       ],
-      ordens: [{ id: "op-1", fichaId: "ft-pao" }]
+      // P-97, entrega 6 (0087): a ordem do documento vai para a tabela producao_ordens (formato completo do site).
+      ordens: [{ id: "op-1", numero: 1, pedidoId: null, origem: "reposicao", produtoId: "p-pao", fichaId: "ft-pao", quantidade: 10, dataEntrega: "2026-12-15", janelaDe: "06:00", janelaAte: "08:00", status: "ativa", etapas: [] }]
     };
     const { cookie } = await empresa({ "cicluz-producao-v1": producao });
     const r = (await chamar(cookie, "GET", "/producao/fichas-tecnicas")).json().data;
@@ -114,7 +115,7 @@ describe("fichas técnicas no servidor", () => {
       [null, "proc-misturar"],
       [null, "proc-porcionar"]
     ]);
-    expect(f.etapas[2].apoio).toMatchObject([{ tipo: "Higienizar", escopo: "utensilio", tempoMin: 5 }]);
+    expect(f.etapas[2].apoio).toMatchObject([{ senso: "higiene", tipo: null, escopo: "utensilio", tempoMin: 5, tempoModo: "fixo", bemIds: [] }]);
     expect(f.etapas[1].itens).toHaveLength(2);
 
     const casos: [Record<string, unknown>, RegExp][] = [

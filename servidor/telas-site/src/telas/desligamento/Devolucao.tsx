@@ -10,8 +10,9 @@ import {
 import type { Pessoa } from "../../site/globais.ts";
 import { dataBR, hoje } from "../../site/formato.ts";
 import { gravarDevolucao, lancarDevolucao, retirarDevolucao } from "../../api/dp.ts";
-import { Botao, BotaoIcone } from "../../componentes/Basicos.tsx";
-import { CampoData, Rotulo, Tabela, useCampoData, useTexto } from "../../componentes/Campos.tsx";
+import { Botao } from "../../componentes/Basicos.tsx";
+import { CampoData, Rotulo, useCampoData, useTexto } from "../../componentes/Campos.tsx";
+import { LinhaLista } from "../../componentes/LinhaLista.tsx";
 import { Janela } from "../../componentes/Janela.tsx";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
 import type { Controle } from "../checklist/tipos.ts";
@@ -19,7 +20,8 @@ import { envioDaDevolucao, envioDoLancamento, PILL_SITUACAO, textoDaSituacao } f
 
 // Crachá, chave e EPI fora do Uniformes (0076, P-91), em DES - Demissão / Desligamento: o DP lança o que a pessoa tem a devolver e
 // registra a devolução. O uniforme e o EPI entregues pelo DES - Uniformes ficam em "Uniformes devolvidos" (não se lançam aqui). O item
-// "Crachá, chave e EPI devolvidos" do checklist sai desta lista.
+// "Crachá, chave e EPI devolvidos" do checklist sai desta lista. Desde 16/12/2026 cada item é uma linha: tocar abre a devolução dele
+// (com "Retirar da lista" enquanto estiver a devolver); antes, tabela com os botões de ícone.
 
 const NOTA =
   "Lance o crachá, as chaves e o EPI que não foram entregues pelo DES - Uniformes (o que saiu por lá já aparece em Uniformes devolvidos). Item lançado por engano pode ser retirado enquanto estiver a devolver.";
@@ -36,7 +38,15 @@ export function DevolucaoDaPessoa({
   const itens = ctl.extra.devolucoes.filter((d) => d.colaboradorId === p.id);
   const c = contarDevolucoes(itens);
   const abrir = (item: ItemDevolucao | null) =>
-    ctl.abrirJanela(<JanelaDevolucao key={item?.id ?? "novo"} pessoa={p} item={item} ctl={ctl} />);
+    ctl.abrirJanela(
+      <JanelaDevolucao
+        key={item?.id ?? "novo"}
+        pessoa={p}
+        item={item}
+        ctl={ctl}
+        {...(item?.situacao === "pendente" ? { aoRetirar: () => retirar(item) } : {})}
+      />,
+    );
   const retirar = (item: ItemDevolucao) =>
     ctl.abrirJanela(
       <Janela
@@ -67,39 +77,17 @@ export function DevolucaoDaPessoa({
     >
       <p className="profiles-note">{NOTA}</p>
       {itens.length ? (
-        <div className="uniforms-table-wrap">
-          <Tabela cabecalho={["Item", "Tipo", "Identificação", "Situação", "Ações"]}>
-            {itens.map((i) => (
-              <tr key={i.id} className={i.situacao === "nao_devolvido" ? "is-attention" : undefined}>
-                <td>{i.descricao}</td>
-                <td>{ROTULO_TIPO[i.tipo]}</td>
-                <td>{i.identificacao || "—"}</td>
-                <td>
-                  <span className={"pill " + PILL_SITUACAO[i.situacao]}>{textoDaSituacao(i, dataBR)}</span>
-                  {i.observacao ? <small className="profiles-note">{" " + i.observacao}</small> : null}
-                </td>
-                <td className="uniforms-row-actions">
-                  {podeEditar ? (
-                    <>
-                      <BotaoIcone
-                        rotulo={"Registrar a devolução de " + i.descricao}
-                        icone={i.situacao === "pendente" ? "ok" : "editar"}
-                        destaque
-                        onClick={() => abrir(i)}
-                      />
-                      {i.situacao === "pendente" ? (
-                        <BotaoIcone
-                          rotulo={"Retirar " + i.descricao + " da lista"}
-                          icone="lixeira"
-                          onClick={() => retirar(i)}
-                        />
-                      ) : null}
-                    </>
-                  ) : null}
-                </td>
-              </tr>
-            ))}
-          </Tabela>
+        <div className="compras-lista dp-devolucao-lista" role="group" aria-label={"A devolver de " + p.name}>
+          {itens.map((i) => (
+            <LinhaLista
+              key={i.id}
+              icone="chave"
+              titulo={i.descricao}
+              texto={[ROTULO_TIPO[i.tipo], i.identificacao, i.observacao].filter(Boolean).join(" · ")}
+              direita={<span className={"pill " + PILL_SITUACAO[i.situacao]}>{textoDaSituacao(i, dataBR)}</span>}
+              {...(podeEditar ? { aoClicar: () => abrir(i), rotulo: "Registrar a devolução de " + i.descricao } : {})}
+            />
+          ))}
         </div>
       ) : (
         <p className="profiles-note">
@@ -119,7 +107,18 @@ export function DevolucaoDaPessoa({
 }
 
 /** Janela do item: lançar (tipo, descrição, identificação) ou registrar a devolução de um item lançado. */
-function JanelaDevolucao({ pessoa: p, item, ctl }: { pessoa: Pessoa; item: ItemDevolucao | null; ctl: Controle }) {
+function JanelaDevolucao({
+  pessoa: p,
+  item,
+  ctl,
+  aoRetirar,
+}: {
+  pessoa: Pessoa;
+  item: ItemDevolucao | null;
+  ctl: Controle;
+  /** Item ainda a devolver: pode sair da lista (lançado por engano). */
+  aoRetirar?: () => void;
+}) {
   const [tipo, setTipo] = useState<string>(item?.tipo ?? "");
   const [descricao, setDescricao] = useState(item?.descricao ?? "");
   const [identificacao, setIdentificacao] = useState(item?.identificacao ?? "");
@@ -203,6 +202,13 @@ function JanelaDevolucao({ pessoa: p, item, ctl }: { pessoa: Pessoa; item: ItemD
           <p className="profiles-note">
             O sistema não decide desconto: item não devolvido fica registrado para o DP analisar na rescisão.
           </p>
+          {aoRetirar ? (
+            <div className="people-banner-tools">
+              <button className="btn ghost" type="button" onClick={aoRetirar}>
+                {"Retirar " + item.descricao + " da lista"}
+              </button>
+            </div>
+          ) : null}
         </>
       ) : null}
     </Janela>

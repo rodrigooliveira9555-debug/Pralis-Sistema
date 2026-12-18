@@ -1,6 +1,6 @@
 /* Telas do DP no site (Gestão de Pessoas). Só o que as peças do site (compras/ui.js, transferencias.js) não trazem. */
 
-/* DES - Parâmetros do DP: na janela, cada vigência do histórico é uma linha do quadro com o valor, a situação e quem gravou,
+/* Parâmetros do DP (bloco em cada tela, dist/dp/parametros-dp.js): na janela, cada vigência do histórico é uma linha do quadro com o valor, a situação e quem gravou,
    alinhados à direita como o valor das outras linhas. */
 .parametro-dp-janela .parametro-dp-vigencia { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 0; margin-left: auto; text-align: right; }
 .parametro-dp-janela .parametro-dp-vigencia small { color: var(--muted, #73737a); font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
@@ -14,9 +14,9 @@ body.dark-theme .parametro-dp-janela .parametro-dp-vigencia small.compras-alerta
 }
 
 /* Alerta em âmbar (compras-alerta-texto) também na coluna de situação e à direita das linhas das listas do DP. */
-:is(#parametros-dp, #quadro-lotacao) .compras-linha .account-list-state.compras-alerta-texto,
-:is(#parametros-dp, #quadro-lotacao) .compras-linha .compras-alerta-texto { color: #8a5300; font-weight: 600; }
-body.dark-theme :is(#parametros-dp, #quadro-lotacao) .compras-linha .compras-alerta-texto { color: #f6d38f; }
+:is(.parametros-dp-caixa, #quadro-lotacao) .compras-linha .account-list-state.compras-alerta-texto,
+:is(.parametros-dp-caixa, #quadro-lotacao) .compras-linha .compras-alerta-texto { color: #8a5300; font-weight: 600; }
+body.dark-theme :is(.parametros-dp-caixa, #quadro-lotacao) .compras-linha .compras-alerta-texto { color: #f6d38f; }
 
 /* DES - Uniformes Entrega (-) Recebimento (+), devolução (bloco 07c): por peça, o estado em cinco opções lado a lado (a ajuda de cada
    uma fica embaixo do nome), o destino, o motivo e a contestação. O escolhido ganha o check; danificado e não devolvido usam o âmbar de
@@ -127,9 +127,9 @@ body.dark-theme .dp-pasta button.compras-linha:hover { background: color-mix(in 
    peças do PGR (seção com contagem, linha da lista, âmbar de atenção); aqui só o que elas não trazem. ---------- */
 /* Corpo escondido do "Como funciona" (o display da lista vence o atributo hidden). */
 .compras-secao > :is(.compras-lista, .compras-corpo)[hidden] { display: none; }
-:is(#jobs-view, #salary-view, #plano-cargos-view, #parametros-dp, .area-painel, #job-profiles-view, #quadro-lotacao, #jornada-shifts-view) .compras-secao-ponta .btn { min-height: 32px; }
+:is(#jobs-view, #salary-view, #plano-cargos-view, .parametros-dp-caixa, .area-painel, #job-profiles-view, #quadro-lotacao, #jornada-shifts-view) .compras-secao-ponta .btn { min-height: 32px; }
 :is(#jobs-view, #salary-view, #plano-cargos-view, .area-painel, #job-profiles-view, #jornada-shifts-view) .compras-secao { margin-bottom: 16px; }
-:is(#jobs-view, #salary-view, #plano-cargos-view, .area-painel, #job-profiles-view, #jornada-shifts-view, #parametros-dp, #quadro-lotacao) .compras-linha .compras-alerta-texto { color: #8a5300; font-weight: 600; }
+:is(#jobs-view, #salary-view, #plano-cargos-view, .area-painel, #job-profiles-view, #jornada-shifts-view, .parametros-dp-caixa, #quadro-lotacao) .compras-linha .compras-alerta-texto { color: #8a5300; font-weight: 600; }
 body.dark-theme :is(#jobs-view, #salary-view, #plano-cargos-view, .area-painel, #job-profiles-view, #jornada-shifts-view) .compras-linha .compras-alerta-texto { color: #f6d38f; }
 
 /* DES - Plano de Cargos: os degraus em linha, cartões numerados ligados por seta; no celular, um embaixo do outro com a seta para baixo. */
@@ -150,7 +150,7 @@ body.dark-theme :is(#jobs-view, #salary-view, #plano-cargos-view, .area-painel, 
 .dp-filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin: 0 0 8px; }
 .dp-filtros label { min-width: 0; }
 .dp-filtros :is(input, select) { width: 100%; min-width: 0; }
-:is(#quadro-lotacao, #jobs-view, #plano-cargos-view, .area-painel, #job-profiles-view, #jornada-shifts-view, #parametros-dp) :is(.profiles-error, .profiles-note):empty { margin: 0; padding: 0; min-height: 0; }
+:is(#quadro-lotacao, #jobs-view, #plano-cargos-view, .area-painel, #job-profiles-view, #jornada-shifts-view, .parametros-dp-caixa) :is(.profiles-error, .profiles-note):empty { margin: 0; padding: 0; min-height: 0; }
 
 /* DES - Ficha de Cargos: o índice da ficha do cargo (botões que levam à seção, com ✓ ou "falta N") e o que falta preencher. */
 .ficha-indice h3 { margin-bottom: 8px; }
@@ -179,8 +179,9 @@ body.dark-theme .ficha-indice-item.is-completo small { color: #4ade80; }
 #salary-view #salary-previa:not(:empty) { margin-top: 16px; }
 #salary-view #salary-painel .compras-secao:last-child { margin-bottom: 16px; }
 @media (max-width: 600px) { #salary-view .salario-percentual { grid-template-columns: 1fr; } }
-/* DES - Parâmetros do DP: a nota "onde vale" embaixo do título de cada grupo. */
-#parametros-dp .compras-secao > .parametro-dp-onde { margin: -4px 0 8px; }
+/* Parâmetros do DP: a nota "onde vale" embaixo do título de cada grupo, e o respiro do bloco dentro da tela. */
+.parametros-dp-caixa .compras-secao > .parametro-dp-onde { margin: -4px 0 8px; }
+.parametros-dp-caixa:not(:empty) { margin-top: 16px; }
 
 /* DES - Horário / Escala: a semana de cada horário (Seg a Dom), com a régua das 24 horas e o trabalho na cor de destaque do horário
    (o amarelo da BARRA do organograma); folga vazia e o dia com horário próprio com a borda da cor da origem. */
@@ -241,14 +242,14 @@ body.dark-theme .profiles-rotina .rotina-resumo { color: inherit; }
 /* Telas do DP mais ricas (10/12/2026, pedido do Marco): Exames Ocupacionais, Uniformes (estoque e entrega) e Tipos de Uniforme. As
    peças são as do Quadro de Lotação e do PGR (seção com contagem, linha de 52 px, âmbar para o que pede atenção, vazio centrado);
    aqui só os filtros em grade, a linha do tempo dos exames e o painel do colaborador em destaque. */
-:is(#exams-view, #uniforms-view, #uniform-types-view) .exames-filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin: 0 0 8px; }
-:is(#exams-view, #uniforms-view, #uniform-types-view) .exames-filtros label { min-width: 0; }
-:is(#exams-view, #uniforms-view, #uniform-types-view) .exames-filtros :is(input, select) { width: 100%; min-width: 0; }
-:is(#exams-view, #exams-report-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) { justify-items: center; }
-:is(#exams-view, #exams-report-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) p { max-width: 62ch; }
-:is(#exams-view, #exams-report-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) .btn { margin-top: 8px; }
-:is(#exams-view, #uniforms-view, #uniform-types-view) .compras-linha-direita .btn { min-height: var(--row-action-size, 32px); }
-:is(#exams-view, #uniforms-view, #uniform-types-view) :is(.profiles-error, .profiles-note):empty { margin: 0; padding: 0; min-height: 0; }
+:is(#exams-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) .exames-filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin: 0 0 8px; }
+:is(#exams-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) .exames-filtros label { min-width: 0; }
+:is(#exams-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) .exames-filtros :is(input, select) { width: 100%; min-width: 0; }
+:is(#exams-view, #exams-report-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) { justify-items: center; }
+:is(#exams-view, #exams-report-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) p { max-width: 62ch; }
+:is(#exams-view, #exams-report-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) .btn { margin-top: 8px; }
+:is(#exams-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) .compras-linha-direita .btn { min-height: var(--row-action-size, 32px); }
+:is(#exams-view, #occurrences-view, #uniforms-view, #uniform-types-view) :is(.profiles-error, .profiles-note):empty { margin: 0; padding: 0; min-height: 0; }
 /* O título da seção recebe o foco quando o resumo leva até ela ("Ver"): sem contorno, porque o foco não veio do teclado. */
 #exams-view .exames-vencimentos:focus, #uniforms-view .dp-foco:focus { outline: none; }
 #exams-report-view .exames-atalho { margin: 0 0 12px; justify-content: flex-start; }
@@ -266,6 +267,48 @@ body.dark-theme .profiles-rotina .rotina-resumo { color: inherit; }
 #exams-view .exames-tempo-selos small { color: var(--muted, #73737a); font: 400 var(--ui-note, 12px)/16px var(--ui-font); }
 #exams-view .exames-tempo .actions { margin-top: 12px; justify-content: flex-start; }
 @media (max-width: 600px) { #exams-view .exames-tempo { padding-left: 24px; padding-right: 12px; } }
+
+/* DES - Exames Ocupacionais por etapas (15/12/2026, Marco: "trabalhar por etapa"). A guia usa as peças do Novo cliente (compras.css: anel,
+   quadro, linha com o nome dentro do campo, barra de escolha, rodapé das etapas); aqui só o que é desta tela: a guia escondida na página
+   (ela só aparece na janela), os botões em linha da etapa 1, o resumo da revisão, as pílulas da linha do exame e as ações do exame. */
+#exams-view .exames-guia[hidden] { display: none; }
+#exams-view .exames-linha-botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+#exams-view .exames-revisao-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; }
+#exams-view .exames-revisao-linha > .compras-rotulo { grid-column: 1; }
+#exams-view .exames-revisao-texto { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
+#exams-view .exames-revisao-linha > .btn { grid-column: 2; grid-row: 1 / span 2; }
+:is(#exams-view, #occurrences-view, #trial-view, #uniforms-view) .exames-linha-pilulas { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+:is(#exams-view, #occurrences-view, #uniforms-view) .exames-mais-filtros { display: contents; }
+:is(#exams-view, #occurrences-view, #uniforms-view) .exames-mais-filtros[hidden] { display: none; }
+:is(#exams-view, #occurrences-view, #uniforms-view) .exames-filtros-botao { align-self: end; }
+.exames-acoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 8px; margin: 0 0 14px; }
+/* DES - Ocorrências por etapas (16/12/2026, Marco: "trabalhar por etapa"), no molde dos Exames (componentes/GuiaEmEtapas.tsx). Aqui só o
+   que é desta tela: o lançamento escondido na página (ele só aparece na janela) e as linhas das peças do site (matriz, aviso, atestado)
+   dentro do quadro do padrão: elas se escondem com [hidden], que o display da linha do quadro (compras.css) desfaria. */
+#occurrences-view .ocorrencias-guia[hidden] { display: none; }
+.ocorrencias-pecas > [hidden] { display: none !important; }
+.ocorrencias-ferramentas { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.ocorrencias-ferramentas:empty { display: none; }
+#occurrences-view .dp-painel,
+#admission-view .dp-painel,
+#dismissal-view .dp-painel { gap: 12px; }
+/* Itens do checklist dentro do painel da pessoa: as duas seções (Pendências, Feitos) com o mesmo respiro. */
+.dp-checklist { gap: 12px; }
+/* DES - Período de Teste por etapas (16/12/2026, Marco: "trabalhar por etapa"), no molde dos Exames: o lançamento escondido na página
+   (ele só aparece na janela) e a barra dos dias dentro da linha do período, embaixo do cargo e das datas. */
+#trial-view .periodo-guia[hidden] { display: none; }
+#trial-view .compras-linha-texto .dp-progresso { display: flex; margin-top: 6px; max-width: 260px; }
+/* DES - Uniformes Entrega (-) Recebimento (+) por etapas (16/12/2026, Marco: "trabalhar por etapa"), no molde dos Exames: o lançamento
+   escondido na página (ele só aparece na janela) e as peças antigas do lançamento (bonequinho, lista de peças, tabela de quantidades)
+   dentro do quadro do padrão, de ponta a ponta. */
+#uniforms-view .uniformes-guia[hidden] { display: none; }
+.uniformes-guia .compras-fieldset > :is(.uniforms-reference, .uniforms-picker, .uniforms-items, .uniforms-excecao) { grid-column: 1 / -1; min-width: 0; padding: 12px 16px; }
+.uniformes-guia .compras-fieldset > [hidden] { display: none !important; }
+/* O Colaborador (seletor com busca) na mesma linha dos outros campos do quadro: ícone, nome, a escolha e a lupa na ponta. */
+body .uniformes-guia .compras-fieldset > label.uniforms-enum.compras-campo { display: flex !important; flex-wrap: wrap; align-items: center; }
+.uniformes-guia .compras-fieldset > label.uniforms-enum > select { flex: 1 1 0; min-width: 0; }
+.uniformes-guia .compras-fieldset > label.uniforms-enum > .local-search-control { order: 1; }
+.uniformes-guia .compras-fieldset > label.uniforms-enum > .local-search-control:has(input:not([hidden])) { flex-basis: 100%; }
 
 /* DES - Uniformes Entrega (-) Recebimento (+): o colaborador em destaque — o bonequinho do lançamento (só para ver) em cima e o histórico
    da pessoa embaixo, numa coluna só, para o bonequinho ter a largura que tem na janela de lançamento. */
@@ -341,3 +384,8 @@ body.dark-theme .ajuda-tela-ligada:hover, body.dark-theme .ajuda-tela-ligada:foc
   :is(.ponto-lista-filtros, #ponto-eletronico .ponto-barra) .compras-chip { min-height: 44px; }
   :is(.dp-painel, #ponto-eletronico, #mapa-loja) .compras-secao-ponta .btn { min-height: 44px; }
 }
+
+/* DES - Despesas Colaboradores (15/12/2026): o colaborador em cima, o mês embaixo (folha-barra) e o total do mês no pé da lista. */
+.despesas-colab-pessoa{flex:1 1 100%;min-width:0}
+#despesas-colaboradores .compras-tabela td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.despesas-colab-total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:10px 0 0;padding:10px 14px;border-top:1px solid var(--line,#e5e7eb);font-variant-numeric:tabular-nums}

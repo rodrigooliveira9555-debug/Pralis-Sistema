@@ -6,7 +6,7 @@ let container: StartedPostgreSqlContainer | undefined;
 // Postgres real em container, com as MESMAS migrations do `npm run db:migrar`. As variáveis são
 // definidas antes de os testes importarem a API (o env é lido na importação).
 export async function setup() {
-  container = await new PostgreSqlContainer("postgres:17-alpine").start();
+  container = await new PostgreSqlContainer("public.ecr.aws/docker/library/postgres:17-alpine").start();
   const url = container.getConnectionUri();
   await aplicarMigrations(url);
   process.env["NODE_ENV"] = "test";

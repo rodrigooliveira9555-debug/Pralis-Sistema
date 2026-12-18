@@ -75,7 +75,11 @@ try {
   await s.waitForFunction(() => window.CicluzUniformStore?.carregado() && window.CicluzPeople.get().people.some((x) => x.name === 'Ana Teste'));
   await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); window.showUniforms(); });
   const tela = s.locator('#uniforms-view');
-  await tela.locator('tbody tr', { hasText: 'Ana Teste' }).first().waitFor();
+  // Desde 16/12/2026: o histórico em linhas e o lançamento em etapas (Quem e o quê · Peças · Revisar e salvar).
+  const linhaDe = (texto) => tela.locator('.exames-lista > .compras-linha', { hasText: texto }).first();
+  const avancar = (j) => j.getByRole('button', { name: 'Avançar', exact: true }).click();
+  const salvar = async (j) => { await avancar(j); await j.locator('button[type=submit]').first().click(); };
+  await linhaDe('Ana Teste').waitFor();
 
   // 1. Devolução antiga (sem estado) continua no histórico e soma ao estoque
   const saldo = () => s.evaluate(() => { const st = window.CicluzUniformStore.get(); return window.CicluzUniformStock.totals(st, ['uni-05'])['uni-05']; });
@@ -89,6 +93,7 @@ try {
     await j.getByLabel('Colaborador', { exact: true }).selectOption('c1');
     await j.getByLabel('Tipo', { exact: true }).selectOption('DEVOLVIDO');
     await j.getByLabel('Movimentação de origem').selectOption('e-1');
+    await avancar(j);
     await j.getByLabel('Selecionar LOJA/ATENDIMENTO - CAMISA M').check();
     return j;
   };
@@ -102,7 +107,7 @@ try {
   await j.getByLabel('Quantidade de LOJA/ATENDIMENTO - CAMISA M', { exact: true }).fill('1');
   ok(await j.getByText('Estado de LOJA/ATENDIMENTO - CAMISA M *').count() === 1, 'com 1 unidade, volta a "Estado de"');
   const antes = pedidos.length;
-  await j.locator('button[type=submit]').first().click();
+  await avancar(j);
   await j.getByText(/Informe o estado de LOJA\/ATENDIMENTO - CAMISA M/).first().waitFor();
   ok(pedidos.length === antes, 'sem estado não sai do aparelho');
 
@@ -116,7 +121,7 @@ try {
   ok(await j.getByLabel(/Motivo de LOJA\/ATENDIMENTO - CAMISA M/).inputValue() === 'Texto guardado', 'trocar de estado e voltar não perde o motivo');
   await j.getByLabel(/Destino de LOJA\/ATENDIMENTO - CAMISA M/).selectOption('conserto');
   await j.getByLabel(/Motivo de LOJA\/ATENDIMENTO - CAMISA M/).fill('curto');
-  await j.locator('button[type=submit]').first().click();
+  await avancar(j);
   await j.getByText(/Motivo de LOJA\/ATENDIMENTO - CAMISA M com pelo menos 10 letras/).first().waitFor();
   ok(pedidos.length === antes, 'motivo curto não sai do aparelho');
   await j.getByLabel(/Motivo de LOJA\/ATENDIMENTO - CAMISA M/).fill('Manga rasgada na costura');
@@ -128,7 +133,7 @@ try {
     ok(sobra <= 0 && pagina <= 0, `${largura}px: a janela da devolução sem rolagem para o lado (${sobra}/${pagina})`);
   }
   await s.setViewportSize({ width: 1024, height: 900 });
-  await j.locator('button[type=submit]').first().click();
+  await salvar(j);
   await tela.getByText(/Lançamento salvo: DEVOLVIDO/).first().waitFor();
   const d1 = ultimo('/movimentos');
   const item = d1?.corpo.itens[0];
@@ -143,7 +148,8 @@ try {
   ok(/Estado: Danificado · Destino: Conserto/.test(linhas), 'o comprovante tem o estado e o destino');
   ok(/Motivo: Manga rasgada na costura/.test(linhas) && /Contestação do colaborador: Rasgou na máquina da loja/.test(linhas), 'o comprovante tem o motivo e a contestação');
   ok(/Em contestação pelo colaborador\. Desconto bloqueado: termo da entrega não assinado\./.test(linhas), 'o comprovante mostra o desconto bloqueado e a contestação');
-  await tela.locator('tbody tr', { hasText: 'DEVOLVIDO' }).first().getByRole('button', { name: 'Visualizar detalhes' }).click();
+  await linhaDe('DEVOLVIDO').click();
+  await s.locator('dialog[open]', { hasText: 'Lançamento — Ana Teste' }).getByRole('button', { name: 'Ver detalhes' }).click();
   const det = s.locator('dialog[open]').last();
   ok(await det.getByText(/Estado: Danificado · Destino: Conserto/).count() === 1, 'os detalhes mostram o estado e o destino da peça');
   await det.locator('.actions').getByRole('button', { name: 'Fechar' }).click();
@@ -154,7 +160,7 @@ try {
   ok(await j2.getByLabel(/Destino de/).count() === 0, 'não devolvido não tem destino');
   ok(await j2.getByText(/Não devolvido não tem destino/).count() === 1, 'e a tela explica por quê');
   await j2.getByLabel(/Motivo de LOJA\/ATENDIMENTO - CAMISA M/).fill('Saiu da empresa sem devolver');
-  await j2.locator('button[type=submit]').first().click();
+  await salvar(j2);
   await tela.getByText(/Lançamento salvo: DEVOLVIDO/).first().waitFor();
   const i2 = ultimo('/movimentos')?.corpo.itens[0];
   ok(i2?.estado === 'nao_devolvido' && i2.destino === null && i2.contestacao === null, 'não devolvido vai sem destino');

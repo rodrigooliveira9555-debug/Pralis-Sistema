@@ -36,5 +36,10 @@ export function montarPonto() {
     tela.ativar();
     ctl.mudar({ janela: null, status: "", erro: "", resultado: null, pessoas: [] });
     void ctl.carregar();
+    void site().CicluzParametrosDp?.atualizar();
   };
+  // A tolerância mudou nos Parâmetros do fim da tela: relê o dia ou o mês com a conta nova.
+  window.addEventListener("cicluz-parametros-dp", (ev) => {
+    if (tela && (ev as CustomEvent<{ grupo?: string }>).detail?.grupo === "ponto") void ctl.carregar();
+  });
 }

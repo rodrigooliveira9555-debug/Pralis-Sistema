@@ -1,6 +1,6 @@
 /* DES - Tipos de Ocorrência — cadastro único: tipo de ocorrência + grupo (A–E) + categoria + subcategoria + nível + tipo de documento +
    status, com a revisão do DP e a jurídica e a orientação dentro do próprio cadastro. O cadastro alimenta o Lançamento de Ocorrências
-   (tipo → categorias → subcategorias → documento). Os tipos continuam fixos em occurrences.js porque definem os campos do formulário.
+   (tipo → categorias → subcategorias → documento). Os tipos continuam fixos na tela de Ocorrências (servidor/telas-site/src/telas/ocorrencias/regras.ts) porque definem os campos do formulário.
    Categorias e subcategorias são listas do DP (CicluzMatrix guarda só os nomes). O documento é escolhido entre os modelos que já existem
    em Documentações: nada é duplicado. Nada aqui aplica penalidade: a escada por reincidência (painel recolhível) só sugere.
    Desde o bloco 08c (08/12/2026) o cadastro e a escada moram no servidor (dist/dp/ocorrencias-catalogo-api.js); o que estava no aparelho
@@ -51,7 +51,9 @@ rulesToggle.type='button';rulesToggle.id='rules-toggle';rulesBody.id='rules-body
 rulesToggle.append(el('span','tree-name','Escada por reincidência'));
 function setRules(on){rulesToggle.setAttribute('aria-expanded',String(on));rulesPanel.classList.toggle('is-open',on);rulesInner.inert=!on}
 rulesToggle.onclick=()=>setRules(rulesToggle.getAttribute('aria-expanded')!=='true');setRules(false);
-rulesInner.append(el('p','profiles-note','Por nível, a sequência de medidas que o lançamento sugere conforme as medidas anteriores da pessoa. A suspensão ou a justa causa nunca são aplicadas automaticamente: a decisão é humana, conforme as normas aplicáveis.'),escalaBox);rulesBody.append(rulesInner);rulesPanel.append(rulesToggle,rulesBody);body.append(rulesPanel);
+rulesInner.append(el('p','profiles-note','Por nível, a sequência de medidas que o lançamento sugere conforme as medidas anteriores da pessoa. A suspensão ou a justa causa nunca são aplicadas automaticamente: a decisão é humana, conforme as normas aplicáveis.'),escalaBox);rulesBody.append(rulesInner);rulesPanel.append(rulesToggle,rulesBody);
+/* Parâmetros do aviso de ausência e da reincidência (15/12/2026: ficam aqui, onde valem; antes na tela DES - Parâmetros do DP). */
+const parametrosBox=el('div');body.append(parametrosBox,rulesPanel);
 const pintarEscala=()=>window.CicluzOcorrenciasEscalaTela?.pintar(escalaBox,render);
 
 /* Parte inferior: formulário linha por linha (padrão da Nova Transferência, 27/11/2026, Washington): grupos com o título acima e quadro de linhas de 52 px
@@ -164,8 +166,10 @@ async function abrir(){aviso={ok:'',erro:''};render();const r=await carregar();c
  if(view.classList.contains('show'))render()}
 /* Carga inicial: só por clique, com o catálogo vazio no servidor (automática, num aparelho sem o catálogo, tomaria o lugar do de verdade). */
 function cargaInicial(){confirmDialog('Criar a carga inicial?','Cria Advertência, Suspensão e Justa causa para cada subcategoria ativa da matriz, mais as duas faltas, sem nível e sem documento. Se o catálogo estava guardado em outro aparelho, abra esta tela nele primeiro com o administrador: a transferência leva o que está lá.','Criar',async()=>{const r=await API().criarCargaInicial();if(r.erro)return r.erro;aviso={ok:'Carga inicial criada: '+conta(r.recebidos,'cadastro','cadastros')+'. Defina o grupo e o nível de cada um.',erro:''};render();return null},()=>{})}
-function show(){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=menuCrumb(2,GROUP,TITLE);const t=document.getElementById('title');if(t)t.textContent=TITLE;closeForm();flash.textContent='';abrir();window.CicluzPaineisDp?.tipos(painel);normalizeHeaderActions(view)}
+function show(){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=menuCrumb(2,GROUP,TITLE);const t=document.getElementById('title');if(t)t.textContent=TITLE;closeForm();flash.textContent='';abrir();window.CicluzPaineisDp?.tipos(painel);window.CicluzParametrosDp?.montar(parametrosBox,['aviso','reincidencia']);window.CicluzParametrosDp?.atualizar();normalizeHeaderActions(view)}
 window.showOccurrenceCatalog=show;
+/* Um parâmetro mudou (aqui ou em outra tela): relê o catálogo, que traz os períodos da escada e os prazos do aviso. */
+window.addEventListener('cicluz-parametros-dp',()=>{if(view.classList.contains('show'))abrir()});
 /* abrirEscada: o painel do alto leva ao painel "Escada por reincidência" (abre e rola até ele). */
 function abrirEscada(){setRules(true);rulesPanel.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});rulesToggle.focus({preventScroll:true})}
 window.CicluzOccurrenceCatalog={carregar,estado:()=>API()?.estado()||null,catsOf,byId:catById,catText,docInfo,docName,grupoText,nivelText,abrirEscada};

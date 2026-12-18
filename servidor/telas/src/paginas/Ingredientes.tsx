@@ -14,6 +14,7 @@ import { chamarApi, ErroApi } from "../api/cliente";
 import { Campo, Interruptor } from "../componentes/Campos";
 import { Tela } from "../moldura/Tela";
 import { Secao, Select } from "./produto/Partes";
+import { SecaoTbcaDoIngrediente, TbcaVista, useTbca } from "./IngredientesTbca";
 
 // MER - Ingredientes Ficha Técnica / Tabela TACO (migração para React, entrega 5, 10/12/2026; tabelas da 0065). Duas coisas na mesma
 // tela, como a de antes (pedido do Rodrigo, 18/11/2026):
@@ -27,7 +28,7 @@ type Carga =
   | { situacao: "erro"; mensagem: string }
   | { situacao: "pronta"; d: IngredientesResposta; produtos: ProdutoResposta[] };
 type Edicao = { id: string | null; versao: number; e: IngredienteEntrada };
-type Vista = { tipo: "lista" } | { tipo: "form"; ed: Edicao } | { tipo: "taco" };
+type Vista = { tipo: "lista" } | { tipo: "form"; ed: Edicao } | { tipo: "taco" } | { tipo: "tbca" };
 
 const mensagemDe = (erro: unknown) =>
   erro instanceof ErroApi || erro instanceof Error ? erro.message : "Não foi possível falar com o servidor.";
@@ -97,6 +98,8 @@ export function Ingredientes() {
   const d = carga.situacao === "pronta" ? carga.d : null;
   const tabela = useMemo(() => (d ? tabelaEmUso(d) : null), [d]);
   const itens = useMemo(() => (tabela ? Taco.itensDe(tabela) : []), [tabela]);
+  // P-97, entrega 2: a TBCA inteira só carrega quando a pessoa abre o formulário ou a consulta.
+  const tbca = useTbca(d?.tbca, vista.tipo === "form" || vista.tipo === "tbca");
   const nomeProduto = useMemo(() => {
     const m = new Map((carga.situacao === "pronta" ? carga.produtos : []).map((p) => [p.id, p.descricao || p.nome]));
     return (id: string) => m.get(id) ?? "Produto removido";
@@ -110,10 +113,15 @@ export function Ingredientes() {
     }
     // A mesma conferência do servidor, antes de enviar (nome repetido, código fora da tabela em uso).
     // P-97, entrega 1: com o alimento da TACO ligado, o nome comum é o dele.
+    if (v.data.tbcaCodigo && tbca.carregando) {
+      setAviso({ tipo: "erro", texto: "Espere a TBCA terminar de carregar." });
+      return;
+    }
     const falta = Taco.validarIngrediente(
-      { id: ed.id ?? undefined, ...v.data, nome: Taco.nomeComum(v.data, itens) },
+      { id: ed.id ?? undefined, ...v.data, nome: Taco.nomeComum(v.data, itens, tbca.itens) },
       d?.ingredientes ?? [],
       itens,
+      tbca.itens,
     );
     if (falta) {
       setAviso({ tipo: "erro", texto: falta });
@@ -149,7 +157,7 @@ export function Ingredientes() {
   const lista = useMemo(() => {
     const k = chaveDoNomeIngrediente(busca);
     return [...(d?.ingredientes ?? [])]
-      .filter((x) => !k || chaveDoNomeIngrediente(`${x.nome} ${x.tacoCodigo ?? ""}`).includes(k))
+      .filter((x) => !k || chaveDoNomeIngrediente(`${x.nome} ${x.tacoCodigo ?? ""} ${x.tbcaCodigo ?? ""}`).includes(k))
       .sort((a, b) => Number(b.ativo) - Number(a.ativo) || a.nome.localeCompare(b.nome, "pt-BR"));
   }, [d, busca]);
   const ativos = d ? d.ingredientes.filter((x) => x.ativo).length : 0;
@@ -157,7 +165,7 @@ export function Ingredientes() {
   const novo = (): Edicao => ({
     id: null,
     versao: 1,
-    e: { nome: "", tacoCodigo: null, ativo: true, produtoIds: [], produtoPrincipalId: null },
+    e: { nome: "", tacoCodigo: null, tbcaCodigo: null, ativo: true, produtoIds: [], produtoPrincipalId: null },
   });
   const editar = (x: Ingrediente): Edicao => ({
     id: x.id,
@@ -165,6 +173,7 @@ export function Ingredientes() {
     e: {
       nome: x.nome,
       tacoCodigo: x.tacoCodigo,
+      tbcaCodigo: x.tbcaCodigo,
       ativo: x.ativo,
       produtoIds: [...x.produtoIds],
       produtoPrincipalId: x.produtoPrincipalId,
@@ -191,7 +200,7 @@ export function Ingredientes() {
               {ocupado ? "Salvando…" : "Salvar"}
             </button>
           </>
-        ) : vista.tipo === "taco" ? (
+        ) : vista.tipo === "taco" || vista.tipo === "tbca" ? (
           <button type="button" className="botao" onClick={() => abrir({ tipo: "lista" })}>
             Voltar aos ingredientes
           </button>
@@ -199,6 +208,9 @@ export function Ingredientes() {
           <>
             <button type="button" className="botao" onClick={() => abrir({ tipo: "taco" })}>
               Tabela TACO
+            </button>
+            <button type="button" className="botao" onClick={() => abrir({ tipo: "tbca" })}>
+              Tabela TBCA
             </button>
             {d.podeEditar ? (
               <button type="button" className="botao botao-cheio" onClick={() => abrir({ tipo: "form", ed: novo() })}>
@@ -232,7 +244,32 @@ export function Ingredientes() {
           produtos={carga.produtos}
           outros={carga.d.ingredientes}
           nomeProduto={nomeProduto}
+          tbca={{ resumo: carga.d.tbca, itens: tbca.itens, carregando: tbca.carregando }}
           mudar={(e) => setVista({ tipo: "form", ed: { ...vista.ed, e: { ...vista.ed.e, ...e } } })}
+        />
+      ) : vista.tipo === "tbca" ? (
+        <TbcaVista
+          resumo={carga.d.tbca}
+          tabela={tbca.tabela}
+          itens={tbca.itens}
+          carregando={tbca.carregando}
+          podeEditar={carga.d.podeEditar}
+          ocupado={ocupado}
+          avisar={(tipo, texto) => setAviso({ tipo, texto })}
+          importar={(t) =>
+            void executar(() => chamarApi("/producao/tbca", { metodo: "PUT", corpo: t }), "TBCA importada.", {
+              tipo: "tbca",
+            })
+          }
+          remover={() =>
+            void executar(
+              () => chamarApi("/producao/tbca", { metodo: "DELETE" }),
+              "A TBCA saiu: a nutrição volta a vir da TACO.",
+              {
+                tipo: "tbca",
+              },
+            )
+          }
         />
       ) : vista.tipo === "taco" && tabela ? (
         <TabelaTacoVista
@@ -291,6 +328,7 @@ export function Ingredientes() {
                       <strong>{x.nome}</strong>
                       <small>
                         {[
+                          x.tbcaCodigo ? `TBCA ${x.tbcaCodigo}` : "",
                           detalhe,
                           x.produtoIds.length ? plural(x.produtoIds.length, "produto ligado", "produtos ligados") : "",
                           x.ativo ? "" : "inativo",
@@ -337,6 +375,7 @@ function FormIngrediente({
   produtos,
   outros,
   nomeProduto,
+  tbca,
   mudar,
 }: {
   ed: Edicao;
@@ -344,12 +383,14 @@ function FormIngrediente({
   produtos: ProdutoResposta[];
   outros: Ingrediente[];
   nomeProduto: (id: string) => string;
+  tbca: { resumo: IngredientesResposta["tbca"]; itens: Taco.ItemTaco[]; carregando: boolean };
   mudar: (e: Partial<IngredienteEntrada>) => void;
 }) {
   const e = ed.e;
   const [buscaT, setBuscaT] = useState("");
   const achados = buscaT.trim() ? Taco.buscar(itens, buscaT, 20) : [];
   const alimento = e.tacoCodigo == null ? null : Taco.porCodigo(itens, e.tacoCodigo);
+  const alimentoTbca = e.tbcaCodigo ? Taco.porCodigoTbca(tbca.itens, e.tbcaCodigo) : null;
   // Produtos ativos que ainda não estão em nenhum ingrediente (um produto fica em um ingrediente só).
   const emOutros = new Set(outros.filter((o) => o.id !== ed.id).flatMap((o) => o.produtoIds));
   const livres = produtos
@@ -374,11 +415,11 @@ function FormIngrediente({
         <p className="texto-suave">Ingrediente inativo sai das listas de escolha. Nada é apagado.</p>
         <Campo
           rotulo="Nome comum *"
-          dica="Com o alimento da TACO ligado, o nome comum é o dele (é o que aparece na ficha técnica). Sem alimento, digite o nome."
+          dica="Com o alimento da TBCA ou da TACO ligado, o nome comum é o dele (a TBCA vale primeiro; é o que aparece na ficha técnica). Sem alimento, digite o nome."
         >
           {(p) =>
-            alimento ? (
-              <input {...p} readOnly value={Taco.nomeComum(e, itens)} />
+            alimento || alimentoTbca ? (
+              <input {...p} readOnly value={Taco.nomeComum(e, itens, tbca.itens)} />
             ) : (
               <input {...p} maxLength={80} value={e.nome} onChange={(x) => mudar({ nome: x.target.value })} />
             )
@@ -469,6 +510,13 @@ function FormIngrediente({
           </>
         )}
       </Secao>
+      <SecaoTbcaDoIngrediente
+        e={e}
+        resumo={tbca.resumo}
+        itens={tbca.itens}
+        carregando={tbca.carregando}
+        mudar={mudar}
+      />
       <Secao
         titulo="Produtos do estoque"
         sub="Os produtos (MER - Produtos) que são este ingrediente — uma ou mais marcas. A ficha técnica usa produtos: ligando aqui, ela mostra a estimativa nutricional do produto pronto."

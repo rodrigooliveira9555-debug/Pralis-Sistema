@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import {
+  VINCULO_TELA,
   compromissoCriacaoSchema,
   compromissoEdicaoSchema,
   compromissoIdSchema,
@@ -14,6 +15,7 @@ import {
 } from "@cicluz/shared";
 import { perfilDaRequisicao } from "../auth/guards.ts";
 import * as servico from "./compromissos.service.ts";
+import { agendaDaTela } from "./tela.service.ts";
 import { sincronizarAreas } from "./grupos.service.ts";
 import { sincronizarRotinas } from "./rotina-area.service.ts";
 
@@ -54,6 +56,14 @@ export async function registrarRotasCompromissos(app: FastifyInstance) {
     return ok(dados);
   });
 
+  // P-97, entrega 8.3: o aviso "Hoje nesta tela" e o ícone de agendar das telas novas (React): só as tarefas ligadas à tela.
+  app.get("/api/agenda/tela", async (request) => {
+    const { endereco } = z.object({ endereco: z.string().regex(VINCULO_TELA, "Endereço de tela inválido") }).parse(request.query);
+    const perfil = perfilDaRequisicao(request);
+    await sincronizarAreas(perfil.empresa.id);
+    await sincronizarSemQuebrar(request, perfil.empresa.id);
+    return ok(await agendaDaTela(perfil, endereco));
+  });
   app.get("/api/agenda/compromissos/:id", async (request) => {
     const { id } = idParams.parse(request.params);
     return ok(await servico.obter(perfilDaRequisicao(request), id));

@@ -13,7 +13,8 @@ import {
   serveDeBase,
   Taco,
 } from "@cicluz/shared";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Icone } from "../componentes/Icone";
 import { chamarApi, ErroApi } from "../api/cliente";
 import { Campo, EscolhaUnica, EscolhaVarias, Interruptor, escreverNumero, lerNumero } from "../componentes/Campos";
 import { Tela } from "../moldura/Tela";
@@ -159,6 +160,22 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
       (x.ingredienteId ? nomes.get(x.ingredienteId) : null) ?? produtoDaFicha(x.produtoId)?.nome ?? "item";
   }, [d, produtoDaFicha]);
 
+  // P-97, entrega 5: as contas da ficha salva (o resumo no alto e o custo de cada etapa e de cada ingrediente).
+  const [contas, setContas] = useState<FT.ContasDaFicha | null>(null);
+  const [erroContas, setErroContas] = useState<string | null>(null);
+  const idSalvo = f?.id ?? null;
+  const versaoSalva = f?.versao ?? 0;
+  useEffect(() => {
+    if (!idSalvo) return;
+    let ativo = true;
+    chamarApi<FT.ContasDaFicha>(`/producao/fichas-tecnicas/${encodeURIComponent(idSalvo)}/contas`)
+      .then((r) => ativo && setContas(r))
+      .catch((e: unknown) => ativo && setErroContas(mensagemDe(e)));
+    return () => {
+      ativo = false;
+    };
+  }, [idSalvo, versaoSalva]);
+
   const voltar = () => irPara("fichas/" + encodeURIComponent(produtoId));
   const titulo = fichaId ? "Ficha técnica" : "Nova ficha técnica";
   if (!d || !f) {
@@ -207,7 +224,11 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
       pesoUnitarioG: f.pesoUnitarioG,
       porcaoG: f.porcaoG,
       estrutura: f.estrutura,
-      etapas,
+      // Os bens marcados no 5S que saíram das etapas não vão (o servidor recusaria).
+      etapas: etapas.map((x) => {
+        const daFicha = new Set(etapas.flatMap((y) => y.bens.map((b) => b.bemId)));
+        return { ...x, apoio: x.apoio.map((a) => ({ ...a, bemIds: a.bemIds.filter((id) => daFicha.has(id)) })) };
+      }),
     };
     try {
       if (f.id)
@@ -236,6 +257,21 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
           Você pode ver, mas não mudar a ficha técnica.
         </p>
       ) : null}
+
+      <ResumoDaFicha
+        salva={Boolean(f.id)}
+        contas={contas}
+        erro={erroContas}
+        etapas={etapas}
+        nomeDaEtapa={(e) =>
+          e.automatica === "pre_pesagem"
+            ? "Pré-pesagem"
+            : e.automatica === "separar_bases"
+              ? "Separar as bases"
+              : (d.processos.find((p) => p.id === e.processoId)?.nome ?? e.processoAntigo ?? "Etapa")
+        }
+        ingredientes={f.estrutura.length}
+      />
 
       <Secao
         titulo="1. Produto"
@@ -305,6 +341,8 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
             d={d}
             componentes={componentes}
             nomeDaLinha={nomeDaLinha}
+            contas={contas}
+            abertaNoInicio={!f.id || !d.r.fichas.find((x) => x.id === f.id)?.etapas.some((y) => y.id === e.id)}
             aoMudar={(nova) => mudarEtapas(etapas.map((x) => (x.id === e.id ? nova : x)))}
             aoMover={(delta) => {
               const lista = [...etapas];
@@ -323,6 +361,30 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
             onClick={() => mudarEtapas([...etapas, { ...FT.etapaVazia(novoId("eta")) }])}
           >
             Adicionar etapa
+          </button>
+          {/* P-97, entrega 3: o 5S final da produção higieniza todos os utensílios que a ficha usa (na última etapa). */}
+          <button
+            type="button"
+            className="botao"
+            disabled={!etapas.length}
+            onClick={() => {
+              const ultima = etapas[etapas.length - 1]!;
+              const utensilios = [
+                ...new Set(etapas.flatMap((x) => x.bens.filter((b) => b.papel === "utensilio").map((b) => b.bemId))),
+              ];
+              const final: FT.TarefaApoio = {
+                id: novoId("apo"),
+                senso: "higiene",
+                tipo: "5S final: higienizar os utensílios usados",
+                escopo: "utensilio",
+                tempoMin: 0,
+                tempoModo: "fixo",
+                bemIds: utensilios,
+              };
+              mudarEtapas(etapas.map((x) => (x.id === ultima.id ? { ...x, apoio: [...x.apoio, final] } : x)));
+            }}
+          >
+            5S final (higienizar os utensílios usados)
           </button>
         </div>
       </Secao>
@@ -373,10 +435,6 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
           aoMudar={(v) => mudar({ producaoAte: v })}
         />
       </Secao>
-
-      <Resumo etapas={etapas} bens={d.bens} />
-
-      {f.id ? <Contas fichaId={f.id} versao={f.versao} /> : null}
 
       {aviso ? (
         <p className="aviso aviso-erro" role="alert">
@@ -590,6 +648,10 @@ function EtapaEditor(props: {
   d: Dados;
   componentes: ComponenteFicha[];
   nomeDaLinha: (x: ItemEstrutura) => string;
+  /** P-97, entrega 5: as contas da ficha salva (custo da etapa e de cada ingrediente); null = ainda não salva. */
+  contas: FT.ContasDaFicha | null;
+  /** A etapa já começa aberta (ficha nova ou etapa nova); a ficha salva abre fechada. */
+  abertaNoInicio: boolean;
   aoMudar: (e: EtapaFicha) => void;
   aoMover: (delta: number) => void;
   aoRemover: () => void;
@@ -603,10 +665,6 @@ function EtapaEditor(props: {
       : e.automatica === "separar_bases"
         ? "Separar as bases (automática)"
         : (processo?.nome ?? (e.processoAntigo ? `${e.processoAntigo} (lista antiga)` : "Etapa nova"));
-  const nomeItem = (id: string) => {
-    const x = f.estrutura.find((y) => y.id === id);
-    return x ? props.nomeDaLinha(x) : "item";
-  };
   // O processo filtra os equipamentos (PDF 4.1); o que já estava na etapa continua à vista.
   const marcadosEq = e.bens.filter((b) => b.papel === "equipamento").map((b) => b.bemId);
   const equipamentos = d.bens.filter(
@@ -622,7 +680,11 @@ function EtapaEditor(props: {
   const trocarBens = (papel: "equipamento" | "utensilio", ids: string[]) => {
     const outros = e.bens.filter((b) => b.papel !== papel);
     const principalAntes = e.bens.find((b) => b.principal)?.bemId;
-    const lista = [...outros, ...ids.map((bemId) => ({ bemId, papel, principal: false }))];
+    // P-97, entrega 4: o bem que continua marcado guarda o tempo e o acompanhamento dele.
+    const lista: EtapaFicha["bens"] = [
+      ...outros,
+      ...ids.map((bemId) => e.bens.find((b) => b.bemId === bemId) ?? { bemId, papel, principal: false }),
+    ];
     // O principal (o da capacidade) é o de antes, se ainda está; senão, o primeiro equipamento.
     const principal = lista.some((b) => b.bemId === principalAntes)
       ? principalAntes
@@ -652,222 +714,336 @@ function EtapaEditor(props: {
         });
       }
     }
-    if (ciclo && !(e.tempoMin > 0) && Number(ciclo.tempoMin) > 0) preencher.tempoMin = Number(ciclo.tempoMin);
-    mudar({ bens, ...preencher });
+    // P-97, entrega 4: o tempo do ciclo vai para o próprio equipamento principal (por ciclo, com acompanhamento), se ele ainda não tem tempo.
+    const comTempo = bens.map((b) =>
+      b.bemId === principal && b.tempoMin == null && ciclo && Number(ciclo.tempoMin) > 0
+        ? {
+            ...b,
+            tempoMin: Number(ciclo.tempoMin),
+            tempoModo: "por_ciclo" as const,
+            acompanhamento: "com" as const,
+            minutosPresos: null,
+          }
+        : b,
+    );
+    mudar({ bens: comTempo, ...preencher });
   };
 
+  // P-97, entrega 5: o custo e os tempos da etapa (da ficha salva) e o de cada ingrediente, para o cabeçalho e o x.2.
+  const daEtapa = props.contas?.custo.etapas.find((x) => x.etapaId === e.id) ?? null;
+  const valorDoItem = (id: string) => props.contas?.custo.itens.find((x) => x.itemId === id)?.valor ?? null;
+  const totalItens = props.contas?.custo.ingredientes ?? 0;
+  const detalheDoItem = (x: ItemEstrutura) => {
+    const v = valorDoItem(x.id);
+    return `${escreverNumero(x.quantidade)} ${x.unidade}${v != null ? ` · ${moeda(v)}${totalItens > 0 ? ` (${escreverNumero(Math.round((v / totalItens) * 1000) / 10)}%)` : ""}` : ""}`;
+  };
+  const [aberta, setAberta] = useState(props.abertaNoInicio);
+  const bloco = useRef<HTMLDetailsElement>(null);
+  // Rodrigo (áudio 5, 0:47): ao abrir, a etapa sobe para a pessoa montar com 3/4 da tela livres embaixo.
+  const abrir = (v: boolean) => {
+    setAberta(v);
+    if (v)
+      requestAnimationFrame(() => {
+        const el = bloco.current;
+        if (el)
+          window.scrollTo({
+            top: el.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.25,
+            behavior: "smooth",
+          });
+      });
+  };
+  const porCiclo = FT.bensComTempo(e).length ? FT.usosDaEtapa(e, 1).producaoMin : e.tempoMin;
   return (
-    <div className="bloco" aria-label={`Etapa ${props.numero}: ${nomeEtapa}`}>
-      <h3 className="secao-titulo">
-        {props.numero}ª etapa · {nomeEtapa}
-      </h3>
-      {e.automatica ? (
-        <p className="texto-suave">
-          {e.itens.length ? "Itens: " + e.itens.map(nomeItem).join(", ") + "." : ""} O processo e os itens são da regra;
-          aqui você ajusta tempo, acompanhamento, nível e apoio.
-        </p>
-      ) : (
-        <>
-          <Campo rotulo="Processo">
-            {(p) => (
-              <Select
-                id={p.id}
-                valor={e.processoId ?? ""}
-                vazio={e.processoAntigo ? `${e.processoAntigo} (lista antiga)` : "Escolha"}
-                opcoes={d.processos
-                  .filter((x) => x.ativo || x.id === e.processoId)
-                  .map((x) => [x.id, x.nome + (x.ativo ? "" : " (inativo)")] as const)}
-                aoMudar={(v) => mudar({ processoId: v || null, processoAntigo: v ? null : e.processoAntigo })}
-              />
-            )}
-          </Campo>
-          <Campo rotulo="Componente que a etapa trabalha">
-            {(p) => (
-              <Select
-                id={p.id}
-                valor={e.alvoComponenteId ?? PRODUTO_MONTADO}
-                opcoes={[
-                  ...props.componentes
-                    .filter((c) => c.ativo || c.id === e.alvoComponenteId)
-                    .map((c) => [c.id, c.nome] as const),
-                  [PRODUTO_MONTADO, "Produto montado (o produto inteiro)"] as const,
-                ]}
-                aoMudar={(v) => mudar({ alvoComponenteId: v === PRODUTO_MONTADO ? null : v })}
-              />
-            )}
-          </Campo>
-          <EscolhaVarias
-            rotulo="Ingredientes desta etapa"
-            opcoes={f.estrutura
-              .filter((x) => x.produtoId)
-              .map((x) => ({
-                valor: x.id,
-                titulo: props.nomeDaLinha(x),
-                detalhe: `${escreverNumero(x.quantidade)} ${x.unidade}`,
-              }))}
-            marcados={e.itens}
-            aoMudar={(itens) => mudar({ itens })}
-            vazio="Monte a estrutura primeiro."
-          />
-          <EscolhaVarias
-            rotulo="Equipamentos (os que fazem o processo, no Patrimônio)"
-            opcoes={equipamentos.map((b) => ({
-              valor: b.id,
-              titulo: b.nome,
-              ...(b.situacao !== "ativo" ? { detalhe: "inativo" } : {}),
-            }))}
-            marcados={marcadosEq}
-            aoMudar={(ids) => trocarBens("equipamento", ids)}
-            vazio={
-              e.processoId
-                ? "Nenhum equipamento faz este processo (Patrimônio › Quais processos este equipamento faz?)."
-                : "Escolha o processo."
-            }
-          />
-          <EscolhaVarias
-            rotulo="Utensílios (ligados aos equipamentos)"
-            opcoes={utensilios.map((b) => ({ valor: b.id, titulo: b.nome }))}
-            marcados={marcadosUt}
-            aoMudar={(ids) => trocarBens("utensilio", ids)}
-            vazio="Os equipamentos escolhidos não têm utensílio ligado."
-          />
-          {e.bens.length > 1 ? (
-            <Campo rotulo="Principal (o da capacidade)">
+    <details
+      ref={bloco}
+      className="bloco etapa-ficha"
+      aria-label={`Etapa ${props.numero}: ${nomeEtapa}`}
+      open={aberta}
+      onToggle={(x) => {
+        const v = (x.currentTarget as HTMLDetailsElement).open;
+        if (v !== aberta) abrir(v);
+      }}
+    >
+      <summary className="etapa-ficha-cabecalho">
+        <span className="etapa-ficha-numero">{props.numero}</span>
+        <span className="etapa-ficha-nome">{nomeEtapa}</span>
+        <span className="etapa-ficha-chips">
+          <span className="chip">
+            <Icone nome="lista" /> {e.itens.length} {e.itens.length === 1 ? "ingrediente" : "ingredientes"}
+          </span>
+          <span className="chip">
+            <Icone nome="ferramenta" /> {e.bens.length} {e.bens.length === 1 ? "equipamento" : "equipamentos"}
+          </span>
+          <span className="chip">
+            <Icone nome="relogio" /> {minutos(porCiclo)} por ciclo
+          </span>
+          {e.apoio.length ? (
+            <span className="chip">
+              <Icone nome="vassoura" /> 5S
+            </span>
+          ) : null}
+          {daEtapa ? (
+            <span className="chip">
+              <Icone nome="moeda" /> {moeda(daEtapa.total)}
+            </span>
+          ) : null}
+        </span>
+      </summary>
+      <div className="etapa-ficha-corpo">
+        {/* x.1: o 5S é a primeira coisa de cada etapa (entrega 3). */}
+        <Cinco5S
+          numero={props.numero}
+          etapa={e}
+          bensDaFicha={f.etapas.flatMap((x) => x.bens)}
+          nomeBem={nomeBem}
+          aoMudar={(apoio) => mudar({ apoio })}
+        />
+        {e.automatica ? (
+          <p className="texto-suave">
+            O processo e os itens são da regra; aqui você ajusta o 5S, o tempo, o acompanhamento e o nível.
+          </p>
+        ) : (
+          <>
+            <Campo rotulo="Processo">
               {(p) => (
                 <Select
                   id={p.id}
-                  valor={e.bens.find((b) => b.principal)?.bemId ?? ""}
-                  opcoes={e.bens.map((b) => [b.bemId, nomeBem(b.bemId)] as const)}
-                  aoMudar={(v) => mudar({ bens: e.bens.map((b) => ({ ...b, principal: b.bemId === v })) })}
+                  valor={e.processoId ?? ""}
+                  vazio={e.processoAntigo ? `${e.processoAntigo} (lista antiga)` : "Escolha"}
+                  opcoes={d.processos
+                    .filter((x) => x.ativo || x.id === e.processoId)
+                    .map((x) => [x.id, x.nome + (x.ativo ? "" : " (inativo)")] as const)}
+                  aoMudar={(v) => mudar({ processoId: v || null, processoAntigo: v ? null : e.processoAntigo })}
                 />
               )}
             </Campo>
-          ) : null}
-          <CampoNumero
-            rotulo="Capacidade mínima por ciclo"
-            valor={e.capacidadeMin}
-            aoMudar={(v) => mudar({ capacidadeMin: v })}
-          />
-          <CampoNumero
-            rotulo="Capacidade máxima por ciclo"
-            valor={e.capacidadeMax}
-            aoMudar={(v) => mudar({ capacidadeMax: v })}
-            dica="Vem do ciclo do equipamento; ajuste para este produto."
-          />
-          <Campo rotulo="Capacidade em">
-            {(p) => (
-              <Select
-                id={p.id}
-                valor={e.capacidadeUnidade ?? ""}
-                vazio="Sem capacidade"
-                opcoes={
-                  [
-                    ["KG", "kg"],
-                    ["LT", "litro"],
-                    ["UN", "unidade"],
-                    ["UTS", "utensílio"],
-                  ] as const
-                }
-                aoMudar={(v) => mudar({ capacidadeUnidade: (v || null) as EtapaFicha["capacidadeUnidade"] })}
-              />
-            )}
-          </Campo>
-          <Interruptor
-            rotulo="Equipamento principal da ficha (gargalo)"
-            ligado={e.gargalo}
-            aoMudar={(v) => mudar({ gargalo: v })}
-          />
-          <Campo rotulo="Onde é feita">
-            {(p) => (
-              <Select
-                id={p.id}
-                valor={e.localId ?? ""}
-                vazio="Sem local"
-                opcoes={d.locais.map((l) => [l.id, l.nome] as const)}
-                aoMudar={(v) => mudar({ localId: v || null })}
-              />
-            )}
-          </Campo>
-          <Campo rotulo="Instrução para quem executa">
-            {(p) => (
-              <input
-                {...p}
-                value={e.instrucao}
-                maxLength={500}
-                autoComplete="off"
-                data-texto-livre=""
-                onChange={(x) => mudar({ instrucao: x.target.value })}
-              />
-            )}
-          </Campo>
-          <CampoNumero
-            rotulo="Vale a partir de (quantidade)"
-            valor={e.faixaDe}
-            aoMudar={(v) => mudar({ faixaDe: v })}
-          />
-          <CampoNumero rotulo="Vale até (quantidade)" valor={e.faixaAte} aoMudar={(v) => mudar({ faixaAte: v })} />
-        </>
-      )}
-      <CampoNumero
-        rotulo="Tempo de um ciclo (min)"
-        valor={e.tempoMin}
-        aoMudar={(v) => mudar({ tempoMin: v ?? 0 })}
-        dica="A quantidade do pedido diz quantos ciclos."
-      />
-      <EscolhaUnica
-        rotulo="Acompanhamento"
-        opcoes={FT.ACOMPANHAMENTOS_ETAPA.map((a) => ({ valor: a, titulo: FT.NOMES_ACOMPANHAMENTO[a] }))}
-        valor={e.acompanhamento}
-        aoEscolher={(a) => mudar({ acompanhamento: a, minutosPresos: a === "parcial" ? e.minutosPresos : null })}
-      />
-      {e.acompanhamento === "parcial" ? (
-        <CampoNumero
-          rotulo="Minutos em que a pessoa fica presa (por ciclo)"
-          valor={e.minutosPresos}
-          aoMudar={(v) => mudar({ minutosPresos: v })}
-        />
-      ) : null}
-      <Campo
-        rotulo="Nível profissional mínimo"
-        dica="A mão de obra custa o maior salário entre os cargos com este nível."
-      >
-        {(p) => (
-          <Select
-            id={p.id}
-            valor={e.nivelMinimo ?? ""}
-            vazio="Sem nível"
-            opcoes={FT.NIVEIS_ETAPA.map((n) => [n, FT.NOMES_NIVEL[n]] as const)}
-            aoMudar={(v) => mudar({ nivelMinimo: (v || null) as EtapaFicha["nivelMinimo"] })}
-          />
+            <Campo rotulo="Componente que a etapa trabalha">
+              {(p) => (
+                <Select
+                  id={p.id}
+                  valor={e.alvoComponenteId ?? PRODUTO_MONTADO}
+                  opcoes={[
+                    ...props.componentes
+                      .filter((c) => c.ativo || c.id === e.alvoComponenteId)
+                      .map((c) => [c.id, c.nome] as const),
+                    [PRODUTO_MONTADO, "Produto montado (o produto inteiro)"] as const,
+                  ]}
+                  aoMudar={(v) => mudar({ alvoComponenteId: v === PRODUTO_MONTADO ? null : v })}
+                />
+              )}
+            </Campo>
+          </>
         )}
-      </Campo>
-      <QuemPodeFazer ligados={d.r.cargosPorProduto[f.produtoId] ?? []} nivelMinimo={e.nivelMinimo} />
-      <Apoio etapa={e} aoMudar={(apoio) => mudar({ apoio })} />
-      <div className="botoes">
+        {/* x.2: os ingredientes da etapa, com a quantidade e o custo de cada um (Zé, 15/12/2026). */}
+        <div className="campo" role="group" aria-label={`${props.numero}.2 Ingredientes da etapa`}>
+          <span className="rotulo">
+            <Icone nome="lista" /> {props.numero}.2 · Ingredientes da etapa
+          </span>
+          {e.automatica ? (
+            e.itens.length ? (
+              <ul className="lista-simples">
+                {e.itens
+                  .map((id) => f.estrutura.find((y) => y.id === id))
+                  .filter((y): y is ItemEstrutura => Boolean(y))
+                  .map((y) => (
+                    <li key={y.id}>
+                      {props.nomeDaLinha(y)} · {detalheDoItem(y)}
+                    </li>
+                  ))}
+              </ul>
+            ) : (
+              <p className="texto-suave">Nenhum ingrediente nesta etapa.</p>
+            )
+          ) : (
+            <EscolhaVarias
+              rotulo="Ingredientes desta etapa"
+              opcoes={f.estrutura
+                .filter((x) => x.produtoId)
+                .map((x) => ({ valor: x.id, titulo: props.nomeDaLinha(x), detalhe: detalheDoItem(x) }))}
+              marcados={e.itens}
+              aoMudar={(itens) => mudar({ itens })}
+              vazio="Monte a estrutura primeiro."
+            />
+          )}
+        </div>
+        {/* x.3: equipamentos e utensílios, cada um com o tempo e o acompanhamento dele (entrega 4). */}
+        <div className="campo" role="group" aria-label={`${props.numero}.3 Equipamentos e utensílios`}>
+          <span className="rotulo">
+            <Icone nome="ferramenta" /> {props.numero}.3 · Equipamentos e utensílios
+          </span>
+          {!e.automatica ? (
+            <>
+              <EscolhaVarias
+                rotulo="Equipamentos (os que fazem o processo, no Patrimônio)"
+                opcoes={equipamentos.map((b) => ({
+                  valor: b.id,
+                  titulo: b.nome,
+                  ...(b.situacao !== "ativo" ? { detalhe: "inativo" } : {}),
+                }))}
+                marcados={marcadosEq}
+                aoMudar={(ids) => trocarBens("equipamento", ids)}
+                vazio={
+                  e.processoId
+                    ? "Nenhum equipamento faz este processo (Patrimônio › Quais processos este equipamento faz?)."
+                    : "Escolha o processo."
+                }
+              />
+              <EscolhaVarias
+                rotulo="Utensílios (ligados aos equipamentos)"
+                opcoes={utensilios.map((b) => ({ valor: b.id, titulo: b.nome }))}
+                marcados={marcadosUt}
+                aoMudar={(ids) => trocarBens("utensilio", ids)}
+                vazio="Os equipamentos escolhidos não têm utensílio ligado."
+              />
+              {e.bens.length > 1 ? (
+                <Campo rotulo="Principal (o da capacidade)">
+                  {(p) => (
+                    <Select
+                      id={p.id}
+                      valor={e.bens.find((b) => b.principal)?.bemId ?? ""}
+                      opcoes={e.bens.map((b) => [b.bemId, nomeBem(b.bemId)] as const)}
+                      aoMudar={(v) => mudar({ bens: e.bens.map((b) => ({ ...b, principal: b.bemId === v })) })}
+                    />
+                  )}
+                </Campo>
+              ) : null}
+            </>
+          ) : null}
+          {e.bens.length ? (
+            <TempoDosBens numero={props.numero} bens={e.bens} nomeBem={nomeBem} aoMudar={(bens) => mudar({ bens })} />
+          ) : null}
+          {!FT.bensComTempo(e).length ? (
+            <>
+              <CampoMinutos
+                rotulo={e.bens.length ? "Tempo de um ciclo (min)" : "Tempo da etapa, sem equipamento (min)"}
+                valor={e.tempoMin}
+                aoMudar={(v) => mudar({ tempoMin: v ?? 0 })}
+                dica="A quantidade do pedido diz quantos ciclos."
+              />
+              <EscolhaUnica
+                rotulo="Acompanhamento"
+                opcoes={FT.ACOMPANHAMENTOS_ETAPA.map((a) => ({ valor: a, titulo: FT.NOMES_ACOMPANHAMENTO[a] }))}
+                valor={e.acompanhamento}
+                aoEscolher={(a) =>
+                  mudar({ acompanhamento: a, minutosPresos: a === "parcial" ? e.minutosPresos : null })
+                }
+              />
+              {e.acompanhamento === "parcial" ? (
+                <CampoMinutos
+                  rotulo="Minutos em que a pessoa fica presa (por ciclo)"
+                  valor={e.minutosPresos}
+                  aoMudar={(v) => mudar({ minutosPresos: v })}
+                />
+              ) : null}
+            </>
+          ) : null}
+        </div>
         {!e.automatica ? (
           <>
-            <button type="button" className="botao" disabled={props.numero === 1} onClick={() => props.aoMover(-1)}>
-              Subir
-            </button>
-            <button
-              type="button"
-              className="botao"
-              disabled={props.numero === props.total}
-              onClick={() => props.aoMover(1)}
-            >
-              Descer
-            </button>
-            <button type="button" className="botao" onClick={props.aoRemover}>
-              Tirar etapa
-            </button>
+            <CampoNumero
+              rotulo="Capacidade mínima por ciclo"
+              valor={e.capacidadeMin}
+              aoMudar={(v) => mudar({ capacidadeMin: v })}
+            />
+            <CampoNumero
+              rotulo="Capacidade máxima por ciclo"
+              valor={e.capacidadeMax}
+              aoMudar={(v) => mudar({ capacidadeMax: v })}
+              dica="Vem do ciclo do equipamento; ajuste para este produto."
+            />
+            <Campo rotulo="Capacidade em">
+              {(p) => (
+                <Select
+                  id={p.id}
+                  valor={e.capacidadeUnidade ?? ""}
+                  vazio="Sem capacidade"
+                  opcoes={
+                    [
+                      ["KG", "kg"],
+                      ["LT", "litro"],
+                      ["UN", "unidade"],
+                      ["UTS", "utensílio"],
+                    ] as const
+                  }
+                  aoMudar={(v) => mudar({ capacidadeUnidade: (v || null) as EtapaFicha["capacidadeUnidade"] })}
+                />
+              )}
+            </Campo>
+            <Interruptor
+              rotulo="Equipamento principal da ficha (gargalo)"
+              ligado={e.gargalo}
+              aoMudar={(v) => mudar({ gargalo: v })}
+            />
+            <Campo rotulo="Onde é feita">
+              {(p) => (
+                <Select
+                  id={p.id}
+                  valor={e.localId ?? ""}
+                  vazio="Sem local"
+                  opcoes={d.locais.map((l) => [l.id, l.nome] as const)}
+                  aoMudar={(v) => mudar({ localId: v || null })}
+                />
+              )}
+            </Campo>
+            <Campo rotulo="Instrução para quem executa">
+              {(p) => (
+                <input
+                  {...p}
+                  value={e.instrucao}
+                  maxLength={500}
+                  autoComplete="off"
+                  data-texto-livre=""
+                  onChange={(x) => mudar({ instrucao: x.target.value })}
+                />
+              )}
+            </Campo>
+            <CampoNumero
+              rotulo="Vale a partir de (quantidade)"
+              valor={e.faixaDe}
+              aoMudar={(v) => mudar({ faixaDe: v })}
+            />
+            <CampoNumero rotulo="Vale até (quantidade)" valor={e.faixaAte} aoMudar={(v) => mudar({ faixaAte: v })} />
           </>
         ) : null}
+        <Campo
+          rotulo="Nível profissional mínimo"
+          dica="A mão de obra custa o maior salário entre os cargos com este nível."
+        >
+          {(p) => (
+            <Select
+              id={p.id}
+              valor={e.nivelMinimo ?? ""}
+              vazio="Sem nível"
+              opcoes={FT.NIVEIS_ETAPA.map((n) => [n, FT.NOMES_NIVEL[n]] as const)}
+              aoMudar={(v) => mudar({ nivelMinimo: (v || null) as EtapaFicha["nivelMinimo"] })}
+            />
+          )}
+        </Campo>
+        <QuemPodeFazer ligados={d.r.cargosPorProduto[f.produtoId] ?? []} nivelMinimo={e.nivelMinimo} />
+        <div className="botoes">
+          {!e.automatica ? (
+            <>
+              <button type="button" className="botao" disabled={props.numero === 1} onClick={() => props.aoMover(-1)}>
+                Subir
+              </button>
+              <button
+                type="button"
+                className="botao"
+                disabled={props.numero === props.total}
+                onClick={() => props.aoMover(1)}
+              >
+                Descer
+              </button>
+              <button type="button" className="botao" onClick={props.aoRemover}>
+                Tirar etapa
+              </button>
+            </>
+          ) : null}
+        </div>
       </div>
-    </div>
+    </details>
   );
 }
-
-/** Tarefas de apoio (PDF 5.3): organizar, higienizar, separar… cada uma com o tempo, separado do tempo de produção. */
 /**
  * Bloco E2: quem pode fazer a etapa = os cargos ligados ao produto (posto do DP no setor responsável ou nos lugares dele) com nível igual
  * ou maior que o mínimo. Só mostra; o cronograma escolhe a pessoa entre eles.
@@ -898,126 +1074,255 @@ function QuemPodeFazer({
   );
 }
 
-function Apoio({ etapa, aoMudar }: { etapa: EtapaFicha; aoMudar: (a: EtapaFicha["apoio"]) => void }) {
-  const lista = etapa.apoio;
-  const mudar = (id: string, parte: Partial<EtapaFicha["apoio"][number]>) =>
-    aoMudar(lista.map((a) => (a.id === id ? { ...a, ...parte } : a)));
+/**
+ * P-97, entrega 4: o tempo e o acompanhamento de cada equipamento e utensílio da etapa (cada um num bloco). Com tempo: por ciclo (vezes os
+ * ciclos da etapa) ou independente do pedido; acompanhamento com, sem ou parcial (em % ou em minutos, um preenche o outro); "junto com o
+ * anterior" = roda ao mesmo tempo (a etapa conta o maior). Sem tempo em nenhum bem, vale o tempo da própria etapa.
+ */
+function TempoDosBens(props: {
+  numero: number;
+  bens: EtapaFicha["bens"];
+  nomeBem: (id: string) => string;
+  aoMudar: (b: EtapaFicha["bens"]) => void;
+}) {
+  const mudar = (bemId: string, parte: Partial<FT.BemDaEtapa>) =>
+    props.aoMudar(props.bens.map((b) => (b.bemId === bemId ? { ...b, ...parte } : b)));
   return (
-    <div className="campo">
-      <Interruptor
-        rotulo="Tarefas de apoio (organizar, higienizar, separar)"
-        ligado={lista.length > 0}
-        aoMudar={(v) =>
-          aoMudar(v ? [{ id: novoId("apo"), tipo: "Higienizar", escopo: "equipamento", tempoMin: 0 }] : [])
-        }
-      />
-      {lista.map((a, i) => (
-        <div key={a.id} className="campo-linha">
-          <Campo rotulo={`Tarefa ${i + 1}`}>
-            {(p) => (
-              <Select
-                id={p.id}
-                valor={a.tipo}
-                opcoes={[...new Set([...FT.TAREFAS_APOIO_SUGERIDAS, a.tipo])]}
-                aoMudar={(v) => mudar(a.id, { tipo: v })}
-              />
-            )}
-          </Campo>
-          <Campo rotulo="Sobre">
-            {(p) => (
-              <Select
-                id={p.id}
-                valor={a.escopo}
-                opcoes={
-                  [
-                    ["equipamento", "Equipamentos"],
-                    ["utensilio", "Utensílios"],
-                    ["ingrediente", "Ingredientes"],
-                  ] as const
-                }
-                aoMudar={(v) => mudar(a.id, { escopo: v as FT.EscopoApoio })}
-              />
-            )}
-          </Campo>
-          <CampoNumero rotulo="Tempo (min)" valor={a.tempoMin} aoMudar={(v) => mudar(a.id, { tempoMin: v ?? 0 })} />
-          <button
-            type="button"
-            className="botao"
-            aria-label={`Tirar a tarefa ${i + 1}`}
-            onClick={() => aoMudar(lista.filter((x) => x.id !== a.id))}
-          >
-            Tirar
-          </button>
-        </div>
-      ))}
-      {lista.length ? (
-        <div className="botoes">
-          <button
-            type="button"
-            className="botao"
-            onClick={() =>
-              aoMudar([...lista, { id: novoId("apo"), tipo: "Organizar", escopo: "utensilio", tempoMin: 0 }])
-            }
-          >
-            Adicionar tarefa
-          </button>
-        </div>
-      ) : null}
+    <div className="campo" role="group" aria-label={`Tempo dos equipamentos da etapa ${props.numero}`}>
+      <span className="rotulo">Tempo de cada equipamento e utensílio</span>
+      {props.bens.map((b, i) => {
+        const comTempo = b.tempoMin != null && b.acompanhamento != null;
+        const tempo = Number(b.tempoMin) || 0;
+        const pct = tempo > 0 && b.minutosPresos != null ? Math.round((b.minutosPresos / tempo) * 100) : 50;
+        return (
+          <div key={b.bemId} className="bloco" aria-label={`${props.nomeBem(b.bemId)} na etapa ${props.numero}`}>
+            <Interruptor
+              rotulo={`${props.nomeBem(b.bemId)}: tem tempo próprio`}
+              ligado={comTempo}
+              aoMudar={(v) =>
+                mudar(
+                  b.bemId,
+                  v
+                    ? { tempoMin: 0, tempoModo: "por_ciclo", acompanhamento: "com", minutosPresos: null }
+                    : {
+                        tempoMin: null,
+                        tempoModo: null,
+                        acompanhamento: null,
+                        minutosPresos: null,
+                        juntoAnterior: false,
+                      },
+                )
+              }
+            />
+            {comTempo ? (
+              <>
+                <CampoMinutos
+                  rotulo="Tempo do equipamento (min)"
+                  valor={b.tempoMin ?? null}
+                  aoMudar={(v) =>
+                    mudar(b.bemId, {
+                      tempoMin: v ?? 0,
+                      minutosPresos: b.minutosPresos != null ? Math.min(b.minutosPresos, v ?? 0) : null,
+                    })
+                  }
+                />
+                <EscolhaUnica
+                  rotulo="O tempo do equipamento é"
+                  opcoes={[
+                    { valor: "por_ciclo", titulo: "Por ciclo (cresce com o pedido)" },
+                    { valor: "independente", titulo: "Independente do pedido" },
+                  ]}
+                  valor={b.tempoModo ?? "por_ciclo"}
+                  aoEscolher={(m) => mudar(b.bemId, { tempoModo: m as FT.ModoTempoBem })}
+                />
+                <EscolhaUnica
+                  rotulo="Acompanhamento do equipamento"
+                  opcoes={[
+                    { valor: "com", titulo: "Com acompanhamento" },
+                    { valor: "sem", titulo: "Sem acompanhamento" },
+                    { valor: "parcial", titulo: "Parcial" },
+                  ]}
+                  valor={b.acompanhamento ?? "com"}
+                  aoEscolher={(a) =>
+                    mudar(b.bemId, {
+                      acompanhamento: a as FT.AcompanhamentoEtapa,
+                      minutosPresos: a === "parcial" ? (b.minutosPresos ?? Math.round(tempo * 0.5 * 10) / 10) : null,
+                    })
+                  }
+                />
+                {b.acompanhamento === "parcial" ? (
+                  <>
+                    <Campo rotulo={`Parte do tempo em que a pessoa fica presa: ${pct}%`}>
+                      {(p) => (
+                        <input
+                          {...p}
+                          type="range"
+                          min={5}
+                          max={100}
+                          step={5}
+                          value={pct}
+                          onChange={(x) =>
+                            mudar(b.bemId, {
+                              minutosPresos: Math.round(((tempo * Number(x.target.value)) / 100) * 10) / 10,
+                            })
+                          }
+                        />
+                      )}
+                    </Campo>
+                    <CampoMinutos
+                      rotulo="Minutos em que a pessoa fica presa"
+                      valor={b.minutosPresos ?? null}
+                      aoMudar={(v) => mudar(b.bemId, { minutosPresos: v })}
+                    />
+                  </>
+                ) : null}
+                {i > 0 ? (
+                  <Interruptor
+                    rotulo="Roda junto com o anterior (conta o maior tempo)"
+                    ligado={Boolean(b.juntoAnterior)}
+                    aoMudar={(v) => mudar(b.bemId, { juntoAnterior: v })}
+                  />
+                ) : null}
+              </>
+            ) : null}
+          </div>
+        );
+      })}
     </div>
   );
 }
-
-/* ---------- 6. Resumo (PDF 8.2): os tempos da ficha como está na tela; custo e valor de venda em Contas (a ficha salva) ---------- */
-function Resumo({ etapas, bens }: { etapas: EtapaFicha[]; bens: BemResposta[] }) {
-  const soma = (fn: (e: EtapaFicha) => number) => etapas.reduce((s, e) => s + fn(e), 0);
-  const producao = soma((e) => e.tempoMin);
-  const apoio = soma((e) => e.apoio.reduce((s, a) => s + a.tempoMin, 0));
-  const pessoa = soma((e) => e.tempoMin * FT.fracaoPresa(e));
-  const por = (a: FT.AcompanhamentoEtapa) => soma((e) => (e.acompanhamento === a ? e.tempoMin : 0));
-  const usados = [...new Set(etapas.flatMap((e) => e.bens.map((b) => b.bemId)))].map(
-    (id) => bens.find((b) => b.id === id)?.nome ?? "bem",
-  );
+/**
+ * P-97, entrega 3: o 5S da etapa (UOHPD), a primeira coisa de cada etapa. Cada linha: o senso, onde (ambiente, equipamentos, utensílios ou
+ * ingredientes), quais bens (sem marcar = todos os da etapa), o tempo fixo ou por ciclo (vezes os ciclos da etapa; o ambiente é fixo) e uma
+ * descrição opcional. Entra no tempo da pessoa.
+ */
+function Cinco5S(props: {
+  numero: number;
+  etapa: EtapaFicha;
+  bensDaFicha: EtapaFicha["bens"];
+  nomeBem: (id: string) => string;
+  aoMudar: (a: EtapaFicha["apoio"]) => void;
+}) {
+  const lista = props.etapa.apoio;
+  const mudar = (id: string, parte: Partial<FT.TarefaApoio>) =>
+    props.aoMudar(lista.map((a) => (a.id === id ? { ...a, ...parte } : a)));
+  const novo = (): FT.TarefaApoio => ({
+    id: novoId("apo"),
+    senso: "organizacao",
+    tipo: null,
+    escopo: "ambiente",
+    tempoMin: 0,
+    tempoModo: "fixo",
+    bemIds: [],
+  });
   return (
-    <Secao titulo="6. Resumo" sub="Por ciclo de cada etapa; a quantidade do pedido diz quantos ciclos.">
-      <dl className="revisao">
-        <div>
-          <dt>Tempo total (produção + apoio)</dt>
-          <dd>{minutos(producao + apoio)}</dd>
-        </div>
-        <div>
-          <dt>Tempo de produção, por acompanhamento</dt>
-          <dd>
-            com {minutos(por("com"))} · parcial {minutos(por("parcial"))} · sem {minutos(por("sem"))}
-          </dd>
-        </div>
-        <div>
-          <dt>Tempo da pessoa (presa + apoio)</dt>
-          <dd>{minutos(pessoa + apoio)}</dd>
-        </div>
-        <div>
-          <dt>Equipamentos e utensílios</dt>
-          <dd>{usados.length ? usados.join(", ") : "—"}</dd>
-        </div>
-      </dl>
-    </Secao>
+    <div className="campo" role="group" aria-label={`${props.numero}.1 5S da etapa`}>
+      <span className="rotulo">
+        {props.numero}.1 · 5S da etapa (utilização, organização, higiene, padronização, disciplina)
+      </span>
+      {!lista.length ? <p className="texto-suave">Nenhum 5S nesta etapa.</p> : null}
+      {lista.map((a, i) => {
+        // Os bens que o 5S pode marcar: os desta etapa e, no 5S final, os das outras etapas.
+        const bens = [
+          ...new Map(props.bensDaFicha.filter((b) => b.papel === a.escopo).map((b) => [b.bemId, b])).values(),
+        ];
+        return (
+          <div key={a.id} className="bloco" aria-label={`5S ${i + 1} da etapa ${props.numero}`}>
+            <EscolhaUnica
+              rotulo={`5S ${i + 1}: senso`}
+              opcoes={FT.SENSOS_5S.map((s) => ({ valor: s, titulo: FT.NOMES_SENSO[s] }))}
+              valor={a.senso}
+              aoEscolher={(s) => mudar(a.id, { senso: s })}
+            />
+            <EscolhaUnica
+              rotulo="Onde"
+              opcoes={FT.ESCOPOS_APOIO.map((s) => ({ valor: s, titulo: FT.NOMES_ESCOPO_5S[s] }))}
+              valor={a.escopo}
+              aoEscolher={(s) =>
+                mudar(a.id, { escopo: s, bemIds: [], tempoModo: s === "ambiente" ? "fixo" : a.tempoModo })
+              }
+            />
+            {a.escopo === "equipamento" || a.escopo === "utensilio" ? (
+              <EscolhaVarias
+                rotulo={
+                  a.escopo === "equipamento"
+                    ? "Quais equipamentos (sem marcar = todos)"
+                    : "Quais utensílios (sem marcar = todos)"
+                }
+                opcoes={bens.map((b) => ({ valor: b.bemId, titulo: props.nomeBem(b.bemId) }))}
+                marcados={a.bemIds}
+                aoMudar={(ids) => mudar(a.id, { bemIds: ids })}
+                vazio={
+                  a.escopo === "equipamento" ? "Escolha os equipamentos da etapa." : "Escolha os utensílios da etapa."
+                }
+              />
+            ) : null}
+            <CampoMinutos
+              rotulo="Tempo do 5S (min)"
+              valor={a.tempoMin}
+              aoMudar={(v) => mudar(a.id, { tempoMin: v ?? 0 })}
+              dica={
+                a.tempoModo === "por_ciclo"
+                  ? "Por ciclo: vezes os ciclos da etapa (cresce com o pedido)."
+                  : "Fixo: o mesmo tempo para qualquer pedido."
+              }
+            />
+            {a.escopo !== "ambiente" ? (
+              <EscolhaUnica
+                rotulo="O tempo é"
+                opcoes={[
+                  { valor: "fixo", titulo: "Fixo" },
+                  { valor: "por_ciclo", titulo: "Por ciclo da etapa" },
+                ]}
+                valor={a.tempoModo}
+                aoEscolher={(m) => mudar(a.id, { tempoModo: m as FT.ModoTempo5S })}
+              />
+            ) : null}
+            <Campo rotulo="O que fazer (opcional)">
+              {(p) => (
+                <input
+                  {...p}
+                  maxLength={80}
+                  autoComplete="off"
+                  placeholder="Ex.: lavar as assadeiras"
+                  value={a.tipo ?? ""}
+                  onChange={(x) => mudar(a.id, { tipo: x.target.value || null })}
+                />
+              )}
+            </Campo>
+            <div className="botoes">
+              <button
+                type="button"
+                className="botao"
+                aria-label={`Tirar o 5S ${i + 1} da etapa ${props.numero}`}
+                onClick={() => props.aoMudar(lista.filter((x) => x.id !== a.id))}
+              >
+                Tirar
+              </button>
+            </div>
+          </div>
+        );
+      })}
+      <div className="botoes">
+        <button type="button" className="botao" onClick={() => props.aoMudar([...lista, novo()])}>
+          Adicionar 5S
+        </button>
+      </div>
+    </div>
   );
 }
-
-/* ---------- Custo, valor de venda, por quilo e nutrição (C3): calculados no servidor, para a ficha salva ---------- */
+/* ---------- P-97, entrega 5: o resumo no alto da ficha (custo, tempo e nutrição), que abre por etapa ---------- */
 const moeda = (v: number | null | undefined) =>
   v == null ? "—" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-function Contas({ fichaId, versao }: { fichaId: string; versao: number }) {
-  const [c, setC] = useState<FT.ContasDaFicha | null>(null);
-  const [erro, setErro] = useState<string | null>(null);
-  useEffect(() => {
-    let ativo = true;
-    chamarApi<FT.ContasDaFicha>(`/producao/fichas-tecnicas/${encodeURIComponent(fichaId)}/contas`)
-      .then((r) => ativo && setC(r))
-      .catch((e: unknown) => ativo && setErro(mensagemDe(e)));
-    return () => {
-      ativo = false;
-    };
-  }, [fichaId, versao]);
+function ResumoDaFicha(props: {
+  salva: boolean;
+  contas: FT.ContasDaFicha | null;
+  erro: string | null;
+  etapas: EtapaFicha[];
+  nomeDaEtapa: (e: EtapaFicha) => string;
+  ingredientes: number;
+}) {
+  const c = props.contas;
   const nutrientes = (valores: Record<string, number> | null) =>
     valores
       ? Taco.RESUMO.filter(([k]) => typeof valores[k] === "number")
@@ -1025,10 +1330,35 @@ function Contas({ fichaId, versao }: { fichaId: string; versao: number }) {
           .join(" · ")
       : "—";
   return (
-    <Secao titulo="Custo e valor de venda" sub="Da ficha salva (salve para recalcular), para o que ela rende.">
-      {erro ? (
+    <Secao
+      titulo="Resumo da ficha"
+      sub="Custo, tempo e nutrição para o que a ficha rende (da ficha salva: salve para recalcular)."
+    >
+      <div className="resumo-ficha-chips" aria-label="Resumo da ficha">
+        <span className="chip">
+          <Icone nome="etapas" /> {props.etapas.length} {props.etapas.length === 1 ? "etapa" : "etapas"}
+        </span>
+        <span className="chip">
+          <Icone nome="lista" /> {props.ingredientes} {props.ingredientes === 1 ? "ingrediente" : "ingredientes"}
+        </span>
+        {c ? (
+          <>
+            <span className="chip">
+              <Icone nome="moeda" /> {moeda(c.custo.total)} · {moeda(c.custo.unitario)} a unidade
+            </span>
+            <span className="chip">
+              <Icone nome="relogio" /> {minutos(c.tempos.producaoMin)} · pessoa {minutos(c.tempos.pessoaMin)}
+            </span>
+          </>
+        ) : null}
+      </div>
+      {!props.salva ? (
+        <p className="texto-suave" role="note">
+          Salve a ficha para ver o custo, os tempos e a nutrição.
+        </p>
+      ) : props.erro ? (
         <p className="aviso aviso-erro" role="alert">
-          {erro}
+          {props.erro}
         </p>
       ) : !c ? (
         <p className="texto-suave" role="status">
@@ -1064,10 +1394,11 @@ function Contas({ fichaId, versao }: { fichaId: string; versao: number }) {
               </dd>
             </div>
             <div>
-              <dt>Tempo para o que rende</dt>
+              <dt>Tempo para o que rende (por acompanhamento)</dt>
               <dd>
-                produção {minutos(c.tempos.producaoMin)} · pessoa {minutos(c.tempos.pessoaMin)} (apoio{" "}
-                {minutos(c.tempos.apoioMin)})
+                produção {minutos(c.tempos.producaoMin)} (com {minutos(c.tempos.porAcompanhamento.com)} · parcial{" "}
+                {minutos(c.tempos.porAcompanhamento.parcial)} · sem {minutos(c.tempos.porAcompanhamento.sem)}) · pessoa{" "}
+                {minutos(c.tempos.pessoaMin)} (5S {minutos(c.tempos.apoioMin)})
               </dd>
             </div>
             <div>
@@ -1081,6 +1412,59 @@ function Contas({ fichaId, versao }: { fichaId: string; versao: number }) {
               </div>
             ) : null}
           </dl>
+          <details className="resumo-ficha-etapas">
+            <summary>Ver o custo de cada etapa</summary>
+            <div className="tabela-rolagem">
+              <table className="tabela" aria-label="Custo de cada etapa">
+                <thead>
+                  <tr>
+                    <th scope="col">Etapa</th>
+                    <th scope="col" className="numero">
+                      Ciclos
+                    </th>
+                    <th scope="col" className="numero">
+                      Produção
+                    </th>
+                    <th scope="col" className="numero">
+                      Pessoa (5S)
+                    </th>
+                    <th scope="col" className="numero">
+                      Ingredientes
+                    </th>
+                    <th scope="col" className="numero">
+                      Mão de obra
+                    </th>
+                    <th scope="col" className="numero">
+                      Energia
+                    </th>
+                    <th scope="col" className="numero">
+                      Total
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {c.custo.etapas.map((x) => {
+                    const i = props.etapas.findIndex((e) => e.id === x.etapaId);
+                    const e = props.etapas[i];
+                    return (
+                      <tr key={x.etapaId}>
+                        <td>{e ? `${i + 1}. ${props.nomeDaEtapa(e)}` : "Etapa"}</td>
+                        <td className="numero">{x.ciclos}</td>
+                        <td className="numero">{minutos(x.producaoMin)}</td>
+                        <td className="numero">
+                          {minutos(x.pessoaMin)} ({minutos(x.apoioMin)})
+                        </td>
+                        <td className="numero">{moeda(x.ingredientes)}</td>
+                        <td className="numero">{moeda(x.maoDeObra)}</td>
+                        <td className="numero">{moeda(x.energia)}</td>
+                        <td className="numero">{moeda(x.total)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </details>
           {c.custo.faltas.length || c.nutricao.faltas.length ? (
             <p className="texto-suave" role="note">
               Conta parcial: falta {[...c.custo.faltas, ...c.nutricao.faltas.map((x) => "nutrição de " + x)].join(", ")}
@@ -1093,6 +1477,51 @@ function Contas({ fichaId, versao }: { fichaId: string; versao: number }) {
   );
 }
 
+/** P-97, entrega 5: tempo com máscara: aceita minutos (90) ou horas e minutos (1:30 ou 1h30) e mostra o total em horas. */
+export function lerMinutos(texto: string): number | null {
+  const t = texto.trim().toLowerCase().replace(/\s+/g, "");
+  const hm = /^(\d+)(?::|h)(\d{1,2})?(?:min|m)?$/.exec(t);
+  if (hm) return Number(hm[1]) * 60 + Number(hm[2] ?? 0);
+  return lerNumero(t.replace(/(min|m)$/, ""));
+}
+const emHoras = (m: number) =>
+  `${Math.floor(m / 60)} h${m % 60 ? ` ${escreverNumero(Math.round((m % 60) * 10) / 10)} min` : ""}`;
+function CampoMinutos(props: {
+  rotulo: string;
+  valor: number | null;
+  aoMudar: (v: number | null) => void;
+  dica?: string;
+}) {
+  const [texto, setTexto] = useState(escreverNumero(props.valor));
+  useEffect(() => {
+    if (lerMinutos(texto) !== props.valor) setTexto(escreverNumero(props.valor));
+    // Só quando o valor muda por fora.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.valor]);
+  const v = props.valor ?? 0;
+  const dica = [props.dica, v >= 60 ? `= ${emHoras(v)}` : "", "Dá para digitar 1:30 (1 h 30 min)."]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <Campo rotulo={props.rotulo} dica={dica}>
+      {(p) => (
+        <span className="campo-com-icone">
+          <Icone nome="relogio" />
+          <input
+            {...p}
+            inputMode="numeric"
+            autoComplete="off"
+            value={texto}
+            onChange={(e) => {
+              setTexto(e.target.value);
+              props.aoMudar(lerMinutos(e.target.value));
+            }}
+          />
+        </span>
+      )}
+    </Campo>
+  );
+}
 /**
  * 2. Estoque (PDF 3 e 6.1; D1, 11/12/2026): na base, "trabalha com estoque ou é produzida direto?"; no final, o modelo de pedido. A resposta
  * é do produto (o Como se pede, junto da cascata) e vale para todas as fichas dele: aqui a ficha só mostra e leva ao cadastro para mudar.

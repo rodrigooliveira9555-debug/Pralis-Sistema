@@ -147,7 +147,7 @@ export function MapaTela({ estado, tentar }: { estado: EstadoMapa; tentar: () =>
       <p className="profiles-note">
         {"Presente = bateu até a entrada + " +
           d.toleranciaMin +
-          " min de tolerância (DES - Parâmetros do DP). Sem entrada não é falta comprovada: é só o posto sem batida até agora. Aqui a conta é por vaga do Quadro de Lotação; o DES - Ponto Eletrônico conta por colaborador."}
+          " min de tolerância (Parâmetros de DES - Ponto Eletrônico Importação). Sem entrada não é falta comprovada: é só o posto sem batida até agora. Aqui a conta é por vaga do Quadro de Lotação; o DES - Ponto Eletrônico conta por colaborador."}
       </p>
       {m.grupos.length ? <Legenda grupos={m.grupos} /> : null}
       {m.grupos.length ? null : (

@@ -126,6 +126,8 @@ export const producaoIngredientes = pgTable(
     nome: text("nome").notNull(),
     nomeChave: text("nome_chave").notNull(),
     tacoCodigo: integer("taco_codigo"), // código do alimento na tabela TACO em uso; vazio = sem vínculo
+    // P-97, entrega 2 (0084): código do alimento na TBCA importada (ex.: "BRC0001C"); com ele, a nutrição e o nome comum vêm da TBCA.
+    tbcaCodigo: text("tbca_codigo"),
     produtoPrincipalId: text("produto_principal_id"), // um dos produtos ligados (o serviço confere)
     ativo: boolean("ativo").notNull().default(true),
     versao: integer("versao").notNull().default(1),
@@ -140,7 +142,29 @@ export const producaoIngredientes = pgTable(
     // P-97, entrega 1 (Zé, 15/12/2026; 0083): o nome comum é o da TACO, um item da TACO = um nome comum (entre os ativos).
     uniqueIndex("producao_ingredientes_taco_uq").on(t.empresaId, t.tacoCodigo).where(sql`${t.ativo} AND ${t.tacoCodigo} IS NOT NULL`),
     check("producao_ingredientes_nome_check", sql`length(trim(${t.nome})) between 1 and 80`),
-    check("producao_ingredientes_taco_check", sql`${t.tacoCodigo} is null or ${t.tacoCodigo} > 0`)
+    check("producao_ingredientes_taco_check", sql`${t.tacoCodigo} is null or ${t.tacoCodigo} > 0`),
+    // Entrega 2: um alimento da TBCA = um nome comum (entre os ativos), como na TACO.
+    uniqueIndex("producao_ingredientes_tbca_uq").on(t.empresaId, t.tbcaCodigo).where(sql`${t.ativo} AND ${t.tbcaCodigo} IS NOT NULL`),
+    check("producao_ingredientes_tbca_check", sql`${t.tbcaCodigo} is null or ${t.tbcaCodigo} ~ '^[A-Za-z0-9]{1,20}$'`)
+  ]
+);
+
+// P-97, entrega 2 (0084): a TBCA (USP/FoRC) importada por arquivo, uma por empresa, no mesmo formato compacto da TACO importada
+// ([[chave, unidade]] e [[código, descrição, grupo, ...valores]]), com o código em texto. Não vem nenhuma no sistema: os termos da TBCA não
+// permitem reproduzir os dados sem autorização da coordenação (P-97, pergunta 4); a empresa importa o arquivo que recebeu.
+export const producaoTbcaImportada = pgTable(
+  "producao_tbca_importada",
+  {
+    empresaId: uuid("empresa_id").notNull().primaryKey(),
+    nome: text("nome").notNull(),
+    colunas: jsonb("colunas").notNull(),
+    linhas: jsonb("linhas").notNull(),
+    importadaPor: text("importada_por"),
+    importadaEm: timestamp("importada_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    foreignKey({ columns: [t.empresaId], foreignColumns: [empresas.id], name: "producao_tbca_importada_empresa_fk" }),
+    check("producao_tbca_importada_formato_check", sql`jsonb_typeof(${t.colunas}) = 'array' and jsonb_typeof(${t.linhas}) = 'array' and jsonb_array_length(${t.linhas}) > 0`)
   ]
 );
 
@@ -587,7 +611,15 @@ export const producaoFichaEtapaBens = pgTable(
     bemId: text("bem_id").notNull(),
     papel: text("papel").notNull(),
     principal: boolean("principal").notNull().default(false),
-    ordem: smallint("ordem").notNull().default(0)
+    ordem: smallint("ordem").notNull().default(0),
+    // P-97, entrega 4 (0086): o tempo e o acompanhamento de cada equipamento ou utensílio. Sem tempo (null) = o bem não tem tempo próprio;
+    // se nenhum bem da etapa tem tempo, vale o tempo da própria etapa (trabalho sem equipamento). Por ciclo = vezes os ciclos da etapa;
+    // independente = uma vez por pedido. junto_anterior = roda ao mesmo tempo que o bem anterior (a etapa conta o maior); senão, soma.
+    tempoMin: numeric("tempo_min", { precision: 10, scale: 2 }),
+    tempoModo: text("tempo_modo"),
+    acompanhamento: text("acompanhamento"),
+    minutosPresos: numeric("minutos_presos", { precision: 10, scale: 2 }),
+    juntoAnterior: boolean("junto_anterior").notNull().default(false)
   },
   (t) => [
     primaryKey({ name: "producao_ficha_etapa_bens_pk", columns: [t.empresaId, t.etapaId, t.bemId] }),
@@ -596,11 +628,22 @@ export const producaoFichaEtapaBens = pgTable(
     index("producao_ficha_etapa_bens_bem_idx").on(t.empresaId, t.bemId),
     uniqueIndex("producao_ficha_etapa_bens_principal_uq").on(t.empresaId, t.etapaId).where(sql`${t.principal}`),
     check("producao_ficha_etapa_bens_papel_check", sql`${t.papel} in ('equipamento', 'utensilio')`),
-    check("producao_ficha_etapa_bens_ordem_check", sql`${t.ordem} >= 0`)
+    check("producao_ficha_etapa_bens_ordem_check", sql`${t.ordem} >= 0`),
+    // Entrega 4: com tempo, vêm o modo e o acompanhamento; sem tempo, nenhum dos dois.
+    check(
+      "producao_ficha_etapa_bens_tempo_check",
+      sql`(${t.tempoMin} is null and ${t.tempoModo} is null and ${t.acompanhamento} is null and ${t.minutosPresos} is null) or (${t.tempoMin} >= 0 and ${t.tempoModo} in ('por_ciclo', 'independente') and ${t.acompanhamento} in ('com', 'sem', 'parcial'))`
+    ),
+    check(
+      "producao_ficha_etapa_bens_presos_check",
+      sql`${t.minutosPresos} is null or (${t.acompanhamento} = 'parcial' and ${t.minutosPresos} >= 0 and ${t.minutosPresos} <= ${t.tempoMin})`
+    )
   ]
 );
 
-// Tarefas de apoio da etapa (PDF 5.3): organizar, higienizar, separar… cada uma com o tempo, separado do tempo de produção.
+// O 5S da etapa (P-97, entrega 3; 0085), antes "tarefas de apoio" (PDF 5.3): o senso (UOHPD: utilização, organização, higiene, padronização,
+// disciplina), onde (ambiente, equipamentos, utensílios ou ingredientes, e quais bens), o tempo fixo ou por ciclo da etapa (cresce com o
+// pedido) e uma descrição opcional (o "tipo" de antes). Entra no tempo da pessoa, separado do tempo de produção.
 export const producaoFichaEtapaApoio = pgTable(
   "producao_ficha_etapa_apoio",
   {
@@ -608,17 +651,35 @@ export const producaoFichaEtapaApoio = pgTable(
     id: text("id").notNull(),
     etapaId: text("etapa_id").notNull(),
     ordem: smallint("ordem").notNull(),
-    tipo: text("tipo").notNull(),
+    senso: text("senso").notNull().default("organizacao"),
+    tipo: text("tipo"), // descrição opcional (o que fazer)
     escopo: text("escopo").notNull(),
-    tempoMin: numeric("tempo_min", { precision: 10, scale: 2 }).notNull()
+    tempoMin: numeric("tempo_min", { precision: 10, scale: 2 }).notNull(),
+    tempoModo: text("tempo_modo").notNull().default("fixo")
   },
   (t) => [
     primaryKey({ name: "producao_ficha_etapa_apoio_pk", columns: [t.empresaId, t.id] }),
     foreignKey({ columns: [t.empresaId, t.etapaId], foreignColumns: [producaoFichaEtapas.empresaId, producaoFichaEtapas.id], name: "producao_ficha_etapa_apoio_etapa_fk" }).onDelete("cascade"),
     index("producao_ficha_etapa_apoio_etapa_idx").on(t.empresaId, t.etapaId),
     check("producao_ficha_etapa_apoio_ordem_check", sql`${t.ordem} >= 0`),
-    check("producao_ficha_etapa_apoio_tipo_check", sql`length(trim(${t.tipo})) between 1 and 40`),
-    check("producao_ficha_etapa_apoio_escopo_check", sql`${t.escopo} in ('equipamento', 'utensilio', 'ingrediente')`),
-    check("producao_ficha_etapa_apoio_tempo_check", sql`${t.tempoMin} >= 0`)
+    check("producao_ficha_etapa_apoio_tipo_check", sql`${t.tipo} is null or length(trim(${t.tipo})) between 1 and 80`),
+    check("producao_ficha_etapa_apoio_senso_check", sql`${t.senso} in ('utilizacao', 'organizacao', 'higiene', 'padronizacao', 'disciplina')`),
+    check("producao_ficha_etapa_apoio_escopo_check", sql`${t.escopo} in ('ambiente', 'equipamento', 'utensilio', 'ingrediente')`),
+    check("producao_ficha_etapa_apoio_tempo_check", sql`${t.tempoMin} >= 0`),
+    check("producao_ficha_etapa_apoio_modo_check", sql`${t.tempoModo} in ('fixo', 'por_ciclo') and (${t.tempoModo} = 'fixo' or ${t.escopo} <> 'ambiente')`)
+  ]
+);
+// Quais equipamentos ou utensílios o 5S da etapa trata (do Patrimônio, pelo id). Sem linha = todos os da etapa.
+export const producaoFichaEtapaApoioBens = pgTable(
+  "producao_ficha_etapa_apoio_bens",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    apoioId: text("apoio_id").notNull(),
+    bemId: text("bem_id").notNull()
+  },
+  (t) => [
+    primaryKey({ name: "producao_ficha_etapa_apoio_bens_pk", columns: [t.empresaId, t.apoioId, t.bemId] }),
+    foreignKey({ columns: [t.empresaId, t.apoioId], foreignColumns: [producaoFichaEtapaApoio.empresaId, producaoFichaEtapaApoio.id], name: "producao_ficha_etapa_apoio_bens_apoio_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.empresaId, t.bemId], foreignColumns: [patrimonioBens.empresaId, patrimonioBens.id], name: "producao_ficha_etapa_apoio_bens_bem_fk" })
   ]
 );

@@ -193,7 +193,7 @@ describe("contas da ficha técnica: o que muda de propósito (plano, seção 5.2
   it("tarefas de apoio entram no tempo da pessoa e na mão de obra; a capacidade da etapa vale antes do ciclo do equipamento", () => {
     const f = nova();
     const sem = FT.custoDaFichaTecnica(f, ctx());
-    f.etapas = f.etapas.map((e) => (e.processoId === "proc-misturar" ? { ...e, apoio: [{ id: "a", tipo: "Higienizar", escopo: "equipamento" as const, tempoMin: 10 }] } : e));
+    f.etapas = f.etapas.map((e) => (e.processoId === "proc-misturar" ? { ...e, apoio: [{ id: "a", senso: "higiene" as const, tipo: null, escopo: "equipamento" as const, tempoMin: 10, tempoModo: "fixo" as const, bemIds: [] }] } : e));
     const com = FT.custoDaFichaTecnica(f, ctx());
     expect(com.maoDeObra).toBeCloseTo(sem.maoDeObra + 10 * custoMinuto("intermediario")!, 2);
     // 31,5 kg de ingredientes na masseira de 20 kg = 2 ciclos; com a capacidade de 40 kg gravada na etapa, 1 ciclo.

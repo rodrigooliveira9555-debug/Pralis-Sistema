@@ -2,8 +2,9 @@ import { useSyncExternalStore } from "react";
 import { site } from "../../site/globais.ts";
 import type { EstadoCatalogo, RegistroOcorrencia } from "./regras.ts";
 
-// De onde os painéis de Ocorrências e de Tipos leem: as telas em JavaScript (dist/occurrences.js e dist/occurrence-catalog.js) guardam
-// a lista e o catálogo do servidor e avisam quando mudam ("cicluz-ocorrencias-atualizadas", "cicluz-ocorrencias-catalogo-atualizado").
+// De onde os painéis de Ocorrências e de Tipos leem: a tela de Ocorrências (src/telas/ocorrencias, window.CicluzOccurrences) e a de Tipos
+// (dist/occurrence-catalog.js) guardam a lista e o catálogo do servidor e avisam quando mudam ("cicluz-ocorrencias-atualizadas",
+// "cicluz-ocorrencias-catalogo-atualizado").
 // O painel só lê; quem grava continua sendo a tela.
 
 // "cicluz-ocorrencias-falhou" é só do painel (a leitura falhou): o aviso de "atualizadas" faria as outras telas lerem de novo, em laço.

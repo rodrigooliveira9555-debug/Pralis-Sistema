@@ -8,14 +8,13 @@ export const AJUDA: AjudaDaTela = {
   serve:
     "Registra cada movimento de uniforme com o colaborador: entrega, venda, devolução e descarte. Mostra no boneco quantas peças o cargo prevê e quantas a pessoa já tem, e guarda a data em que ela assinou o termo de responsabilidade da entrega.",
   passos: [
-    "Toque em “Lançamento de Uniforme”, ou no + do cabeçalho, para abrir um lançamento novo.",
-    "Informe a data e escolha o colaborador; o cargo e a situação dele aparecem sozinhos.",
-    "No quadro Uniforme do cargo, escolha Mulher ou Homem e toque na peça do boneco, ou use “Entregar agora” e o Tamanho em cada cartão; “Selecionar pendentes” marca tudo o que falta.",
-    "Escolha o Tipo (ENTREGUE, VENDIDO, DEVOLVIDO ou DESCARTADO) e confira as peças, as quantidades e, na venda, o valor unitário.",
-    "Na devolução, escolha a movimentação de origem e, para cada peça, o estado e o destino.",
-    "Toque em “Salvar”. Na entrega, abra o comprovante, imprima o termo, colha a assinatura e toque em “Marcar termo assinado”.",
-    "Para ver uma pessoa, escolha o Colaborador em destaque: o bonequinho mostra o que ela já tem e o que falta, ao lado do histórico dela.",
-    "No Resumo, “Ver” dos Termos pendentes filtra o histórico pelas entregas sem o termo assinado; Buscar, Tipo, Situação e Termo filtram o histórico.",
+    "Toque em “Lançamento de Uniforme”, ou no + do cabeçalho, para abrir um lançamento novo. Ele vai em 3 etapas, com o anel no topo: Quem e o quê, Peças e Revisar e salvar.",
+    "Na etapa Quem e o quê, informe a data, escolha o colaborador (o cargo e a situação aparecem sozinhos) e o Tipo: ENTREGUE, VENDIDO, DEVOLVIDO ou DESCARTADO. Na devolução, escolha também a movimentação de origem. Toque em “Avançar”.",
+    "Na etapa Peças, escolha Mulher ou Homem e toque na peça do boneco, ou use “Entregar agora” e o Tamanho em cada cartão; confira as quantidades e, na venda, o valor unitário. Na devolução, informe o estado e o destino de cada peça.",
+    "Na revisão, confira tudo e toque em “Salvar”; o “Editar” de cada bloco volta à etapa. Na entrega, toque no lançamento na lista, abra o Termo de responsabilidade, imprima, colha a assinatura e toque em “Marcar termo assinado”.",
+    "Toque em qualquer lançamento da lista para ver os detalhes, abrir o comprovante, editar ou cancelar.",
+    "Em “Para fazer agora”, “Ver” dos Termos pendentes filtra a lista pelas entregas sem o termo assinado; “Ver” do Uniforme incompleto abre a aba Por colaborador.",
+    "Na aba Por colaborador, escolha a pessoa: o bonequinho mostra o que ela já tem e o que falta, ao lado do histórico dela.",
   ],
   dicas: [
     "O sistema confere o saldo antes de gravar: ninguém tira mais peças do que há em estoque nem devolve mais do que retirou.",
@@ -26,5 +25,5 @@ export const AJUDA: AjudaDaTela = {
     "Peça EPI sem CA, com o CA vencido ou vencendo mostra um aviso na entrega e na venda, mas o lançamento não é bloqueado.",
     "Aparecem para escolha os colaboradores ativos, os inativos e os candidatos em período de teste.",
   ],
-  ligadas: ["tipos-uniforme", "uniformes-estoque", "parametros-dp", "admissao", "demissao"],
+  ligadas: ["tipos-uniforme", "uniformes-estoque", "admissao", "demissao"],
 };

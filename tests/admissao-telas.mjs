@@ -106,22 +106,36 @@ try {
   await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); window.showExams({ personId: 'c1', type: 'ADMISSIONAL' }); });
   const janela = s.locator('#exams-view dialog[open]');
   await janela.waitFor();
+  // A guia é em etapas (15/12/2026): pessoa e tipo já vêm preenchidos; Empresa passa; a clínica e o horário ficam na etapa 3.
+  const avancar = () => janela.getByRole('button', { name: 'Avançar' }).click();
+  await avancar();
+  await avancar();
   await janela.getByLabel('Prestador', { exact: true }).selectOption({ index: 1 });
   await janela.getByLabel('Endereço de atendimento', { exact: true }).selectOption({ index: 1 });
   await janela.getByLabel('Agendado para — Dia').fill(br(diaMais(2)));
   await janela.getByLabel('Hora', { exact: true }).fill('08:30');
-  await janela.locator('button[type=submit]', { hasText: 'Salvar' }).first().click();
+  await avancar();
+  await avancar();
+  await janela.locator('form button[type=submit]', { hasText: 'Salvar' }).first().click();
   const tela = s.locator('#exams-view');
-  const hist = tela.locator('div.uniforms-history'); // o histórico; a seção Exames por cargo tem a própria tabela
+  const hist = tela.locator('div.uniforms-history'); // a lista dos exames (aba Exames)
+  const linhas = hist.locator('.exames-lista > .compras-linha');
+  // Cada exame é uma linha que abre o exame com as ações dele.
+  const abrirExame = async (nome) => {
+    await hist.getByRole('button', { name: new RegExp('^Abrir exame de ' + nome) }).first().click();
+    const j = s.locator('dialog[open]', { hasText: 'Exame — ' + nome });
+    await j.waitFor();
+    return j;
+  };
   await tela.getByText(/Exame registrado: ADMISSIONAL · Ana Teste · Agendado/).waitFor();
   const criar = pedidos.at(-1);
   ok(criar.metodo === 'POST' && criar.caminho === '/api/dp/exames' && criar.corpo.versao === null && criar.corpo.colaboradorId === 'c1' && criar.corpo.tipo === 'admissional'
     && criar.corpo.agenda === 'agendado' && criar.corpo.data === diaMais(2) && criar.corpo.hora === '08:30' && criar.corpo.resultado === 'aguardando'
     && criar.corpo.dados.pessoa.cpf === '52998224725' && criar.corpo.dados.unidade !== '', 'POST do encaminhamento, sem id do aparelho: ' + JSON.stringify({ ...criar.corpo, dados: undefined }));
-  ok((await hist.locator('tbody tr').count()) === 1 && /Ana Teste/.test(await hist.locator('tbody tr').innerText()), 'o histórico mostra o exame lido do servidor');
+  ok((await linhas.count()) === 1 && /Ana Teste/.test(await linhas.innerText()), 'o histórico mostra o exame lido do servidor');
 
   // Resultado APTO pela janela de sempre: PUT com a versão lida.
-  await hist.locator('tbody tr').getByRole('button', { name: 'Registrar Resultado' }).click();
+  await (await abrirExame('Ana Teste')).getByRole('button', { name: 'Registrar resultado' }).click();
   const dlg = s.locator('dialog[open]', { hasText: 'Registrar resultado — Ana Teste' });
   await dlg.getByLabel('Status do agendamento').selectOption('Realizado');
   await dlg.getByLabel('Resultado do exame').selectOption('APTO');
@@ -130,11 +144,13 @@ try {
   const res = pedidos.at(-1);
   ok(res.metodo === 'PUT' && res.caminho === '/api/dp/exames/' + exames[0].id && res.corpo.versao === 1 && res.corpo.agenda === 'realizado' && res.corpo.resultado === 'apto', 'PUT do resultado com a versão: ' + JSON.stringify({ caminho: res.caminho, versao: res.corpo.versao, resultado: res.corpo.resultado }));
   ok(await s.evaluate(() => window.CicluzPeople.isApto(window.CicluzPeople.byId('c1'))), 'APTO vindo do servidor libera a etapa');
-  ok((await tela.getByRole('button', { name: 'Dar Continuidade — Período de Teste' }).count()) === 1, 'aparece "Dar Continuidade — Período de Teste"');
+  const exameAna = await abrirExame('Ana Teste');
+  ok((await exameAna.getByRole('button', { name: 'Dar Continuidade — Período de Teste' }).count()) === 1, 'aparece "Dar Continuidade — Período de Teste"');
+  await exameAna.getByRole('button', { name: 'Fechar' }).first().click();
 
   // Outro aparelho mudou o exame: a tela avisa e não grava.
   exames[0].versao += 1;
-  await hist.locator('tbody tr').getByRole('button', { name: 'Registrar Resultado' }).click();
+  await (await abrirExame('Ana Teste')).getByRole('button', { name: 'Registrar resultado' }).click();
   await dlg.getByLabel('Resultado do exame').selectOption('NÃO APTO');
   await dlg.getByRole('button', { name: 'Registrar Resultado' }).click();
   await dlg.getByText('Outro aparelho mudou este exame agora. Feche e abra de novo antes de gravar.').waitFor();
@@ -142,27 +158,35 @@ try {
   await dlg.getByRole('button', { name: 'Cancelar' }).click();
   await s.evaluate(() => window.CicluzPeople.sincronizar());
 
-  // Período de Teste: a tela de sempre, gravando no servidor; a decisão é do DP.
-  await tela.getByRole('button', { name: 'Dar Continuidade — Período de Teste' }).click();
+  // Período de Teste (por etapas): o candidato já vem escolhido e o lançamento abre nas datas; grava no servidor; a decisão é do DP,
+  // na janela do período (tocar na linha da lista).
+  await (await abrirExame('Ana Teste')).getByRole('button', { name: 'Dar Continuidade — Período de Teste' }).click();
   const trial = s.locator('#trial-view');
   const tj = s.locator('#trial-view dialog[open]');
   await tj.waitFor();
   await tj.getByLabel('Data de início do teste').fill(br(HOJE));
   await tj.getByLabel('Data final do teste').fill(br(diaMais(14)));
+  await tj.getByRole('button', { name: 'Avançar', exact: true }).click();
   await tj.locator('button[type=submit]', { hasText: 'Salvar' }).first().click();
   await trial.getByText(/Período de teste salvo: Ana Teste · 15 dias corridos/).waitFor();
   const per = pedidos.at(-1);
   ok(per.metodo === 'PUT' && per.caminho === '/api/dp/colaboradores/c1/periodo-teste' && per.corpo.inicio === HOJE && per.corpo.fim === diaMais(14) && per.corpo.cancelado === false && per.corpo.versao === null, 'PUT do período de teste: ' + JSON.stringify(per.corpo));
   ok(await s.evaluate(() => { const t = window.CicluzPeople.byId('c1').trial; return t.days === 15 && t.status === 'Em andamento' && t.versao === 1; }), 'o período vem do servidor (15 dias, em andamento)');
-  await tj.getByRole('button', { name: 'Aprovar Continuidade', exact: true }).click();
+  await tj.waitFor({ state: 'detached' });
+  await trial.getByRole('button', { name: /^Abrir período de teste de Ana Teste/ }).click();
+  const jp = s.locator('dialog[open]', { hasText: 'Período de teste — Ana Teste' });
+  await jp.getByRole('button', { name: 'Aprovar Continuidade', exact: true }).click();
   await s.locator('dialog[open]', { hasText: 'Aprovar continuidade?' }).getByRole('button', { name: 'Aprovar Continuidade' }).click();
   await trial.getByText(/Ana Teste aprovado\(a\) para continuidade/).waitFor();
   const dec = pedidos.at(-1);
   ok(dec.metodo === 'POST' && dec.caminho === '/api/dp/colaboradores/c1/periodo-teste/decisao' && dec.corpo.decisao === 'aprovado' && dec.corpo.versao === 1, 'POST da decisão com a versão: ' + JSON.stringify(dec.corpo));
   ok(await s.evaluate(() => window.CicluzPeople.byId('c1').trial.decision === 'aprovado' && window.CicluzPeople.completeReady(window.CicluzPeople.byId('c1'))), 'aprovado libera o Cadastro Completo');
 
-  await tj.getByRole('button', { name: 'Cancelar', exact: true }).click();
-  await tj.waitFor({ state: 'detached' });
+  // Depois da decisão, a janela do período volta com o link do Cadastro Completo.
+  const jl = s.locator('dialog[open]', { hasText: 'Período de teste — Ana Teste' });
+  ok((await jl.getByRole('button', { name: 'Gerar Link de Cadastro Completo' }).count()) === 1, 'a janela do período traz o link do Cadastro Completo');
+  await jl.getByRole('button', { name: 'Fechar', exact: true }).first().click();
+  await jl.waitFor({ state: 'detached' });
 
   // Cadastro Completo e ativação vêm do servidor.
   const ana = colaboradores[0];
@@ -173,17 +197,17 @@ try {
 
   // Exclusão: o APTO que liberou etapas fica; o periódico lançado por engano sai (DELETE com a versão).
   await s.evaluate(() => window.showExams());
-  await hist.locator('tbody tr').first().getByRole('button', { name: 'Excluir exame' }).click();
+  await (await abrirExame('Ana Teste')).getByRole('button', { name: 'Excluir exame' }).click();
   ok(await s.locator('dialog[open]', { hasText: 'Exclusão não permitida' }).isVisible(), 'o APTO que liberou etapas não sai');
   await s.locator('dialog[open]', { hasText: 'Exclusão não permitida' }).getByRole('button', { name: 'Fechar' }).first().click();
   exames.push({ id: 'ex-per', colaboradorId: 'c2', tipo: 'periodico', agenda: 'pendente', data: null, hora: null, resultado: 'aguardando', resultadoEm: null, versao: 3, criadoEm: agora(), atualizadoEm: agora(),
     dados: { empresa: { nome: '', cnpj: '', autorizador: '', telefoneAutorizador: '' }, pessoa: { nascimento: '', cpf: '', rg: '', setor: '', cargo: '', admissao: '' }, mudanca: { setor: '', cargo: '', cbo: '' }, whatsapp: '', complementar: '', complementares: [], unidade: '', encaminhador: { nome: '', data: '' }, preparadoEm: null, aso: null } });
   await s.evaluate(() => window.CicluzPeople.sincronizar());
-  await hist.locator('tbody tr', { hasText: 'Bruno Teste' }).waitFor();
-  await hist.locator('tbody tr', { hasText: 'Bruno Teste' }).getByRole('button', { name: 'Excluir exame' }).click();
+  await linhas.filter({ hasText: 'Bruno Teste' }).waitFor();
+  await (await abrirExame('Bruno Teste')).getByRole('button', { name: 'Excluir exame' }).click();
   await s.locator('dialog[open]', { hasText: 'Excluir exame?' }).getByRole('button', { name: 'Confirmar exclusão' }).click();
   await tela.getByText('Exame excluído.').waitFor();
-  ok(pedidos.at(-1).metodo === 'DELETE' && pedidos.at(-1).caminho === '/api/dp/exames/ex-per?versao=3' && (await hist.locator('tbody tr').count()) === 1, 'DELETE com a versão e a linha sai: ' + pedidos.at(-1).caminho);
+  ok(pedidos.at(-1).metodo === 'DELETE' && pedidos.at(-1).caminho === '/api/dp/exames/ex-per?versao=3' && (await linhas.count()) === 1, 'DELETE com a versão e a linha sai: ' + pedidos.at(-1).caminho);
 
   // Larguras: sem rolagem para o lado nas duas telas.
   for (const abrir of ['showExams', 'showTrial']) {

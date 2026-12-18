@@ -68,3 +68,10 @@ export * as Whatsapp from "./whatsapp.ts";
 export * as Clientes from "./clientes.ts";
 // Ficha do Produto, Bloco E: quem pode executar a etapa (cargos ligados × nível mínimo).
 export * as QuemExecuta from "./producao/quem-executa.ts";
+export * from "./producao/pedidos.ts";
+export * as ProducaoDominio from "./producao/producao-dominio.ts";
+export * as AgendaProducaoRegras from "./producao/agenda-producao.ts";
+export * as PedidoPlanejamento from "./producao/pedido-planejamento.ts";
+export * as Abastecimento from "./producao/abastecimento.ts";
+export * as RelatorioProducao from "./producao/relatorio-producao.ts";
+export * as ExecucaoOrdem from "./producao/execucao-ordem.ts";

@@ -8,7 +8,7 @@
   'use strict';
   const MARCA = 'cicluz-demo-producao-v1';
   const PESSOAS = [{ id: 'demo-ana', nome: 'Ana (demonstração)' }, { id: 'demo-bruno', nome: 'Bruno (demonstração)' }, { id: 'demo-carla', nome: 'Carla (demonstração)' }];
-  const pronto = () => window.CicluzProducaoServico && window.CicluzComprasDados && window.CicluzProducaoDados && window.CicluzLocationTree && window.CicluzEmpresa && window.CicluzAgendaDados && window.CicluzComprasUI && window.CicluzProdutoForm;
+  const pronto = () => window.CicluzProducaoServico && window.CicluzComprasDados && window.CicluzProducaoDados && window.CicluzLocationTree && window.CicluzEmpresa && window.CicluzAgendaDados && window.CicluzComprasUI && window.CicluzProdutoForm && window.PedidosTeste;
 
   function esperar(n = 0) {
     if (pronto()) return iniciar();
@@ -117,15 +117,21 @@
     localStorage.setItem(LOCAIS, JSON.stringify({ ...JSON.parse(localStorage.getItem(LOCAIS)), equipe }));
 
     /* 7) Pedidos: um agendado da Filial "para fazer" (para enviar ao vivo) e um extra da Franquia já na produção. */
-    exigir(SV.salvarAgenda({ produtoIds: ['p-demo-pao', 'p-demo-bisnaga'], quantidades: { 'p-demo-pao': 240, 'p-demo-bisnaga': 30 }, inicio: hoje, hora: '23:59', regra: { tipo: 'diaria' }, termino: null,
-      janelaDe: '06:00', janelaAte: '08:00', entrega: 'seguinte', responsavelId: 'demo-ana', unidadeId: 'emp-demo-filial' }), 'agendamento');
-    const agenda = S.producao.dados.agendas[S.producao.dados.agendas.length - 1];
-    const proxima = SV.proximasDatas(agenda)[0];
-    if (proxima) SV.processarAgendas({ agendaId: agenda.id, previsto: proxima.previsto });
+    // A Agenda de Produção é tela nova (React) e o pedido agendado nasce no servidor (P-97, entrega 6, parte 3). A demonstração local (sem
+    // servidor) põe o agendamento e o pedido "para fazer" que ele gera direto, no mesmo formato.
+    const amanha = window.CicluzComprasDominio.isoData(window.CicluzComprasDominio.somarDias(new Date(), 1));
+    exigir(S.producao.transacao((d) => {
+      d.agendas.push({ id: 'agp-demo', status: 'ativa', produtoIds: ['p-demo-pao', 'p-demo-bisnaga'], quantidades: { 'p-demo-pao': 240, 'p-demo-bisnaga': 30 }, inicio: hoje, hora: '00:00', regra: { tipo: 'diaria' }, termino: { tipo: 'nunca' }, excecoes: {},
+        janelaDe: '06:00', janelaAte: '08:00', entrega: 'seguinte', responsavelId: 'demo-ana', unidadeId: 'emp-demo-filial' });
+      d.ocorrencias.push({ id: 'ocp-demo', agendaId: 'agp-demo', previsto: hoje, data: hoje, hora: '00:00', pedidoId: 'pp-demo-agenda' });
+      d.pedidos.push({ id: 'pp-demo-agenda', numero: 1, origem: 'agendamento', agendaId: 'agp-demo', status: 'rascunho', dataEntrega: amanha, janelaDe: '06:00', janelaAte: '08:00',
+        responsavelId: 'demo-ana', unidadeId: 'emp-demo-filial', itens: [{ produtoId: 'p-demo-pao', quantidade: 240 }, { produtoId: 'p-demo-bisnaga', quantidade: 30 }], criadoEm: S.agoraIso(), eventos: [] });
+    }) ? { ok: true } : { erro: 'não salvou' }, 'agendamento');
     const hora = (h) => String(Math.min(23, h)).padStart(2, '0') + ':00';
     const agora = new Date().getHours();
     // Janela de 2 horas que cabe no dia mesmo à noite (depois das 21h, de 21:00 às 23:00).
-    exigir(SV.pedidoExtra({ dataEntrega: hoje, janelaDe: hora(Math.min(agora + 2, 21)), janelaAte: hora(Math.min(agora + 4, 23)), itens: [{ produtoId: 'p-demo-pao', quantidade: 480 }], responsavelId: 'demo-bruno', unidadeId: 'emp-demo-franquia', observacao: 'Pedido de demonstração' }), 'pedido extra');
+    // O pedido extra é do servidor (P-97, entrega 6, parte 4); sem servidor aqui, o mesmo planejamento no navegador (tests/servidor.mjs).
+    exigir(window.PedidosTeste.pedidoExtra({ dataEntrega: hoje, janelaDe: hora(Math.min(agora + 2, 21)), janelaAte: hora(Math.min(agora + 4, 23)), itens: [{ produtoId: 'p-demo-pao', quantidade: 480 }], responsavelId: 'demo-bruno', unidadeId: 'emp-demo-franquia', observacao: 'Pedido de demonstração' }), 'pedido extra');
   }
 
   if (document.readyState === 'complete') esperar(); else window.addEventListener('load', () => esperar());

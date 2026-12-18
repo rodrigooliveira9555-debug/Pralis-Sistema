@@ -47,7 +47,7 @@ html,body{max-width:100%;overflow-x:clip;overscroll-behavior-x:none}
 @media(max-width:1024px){
  body .main,body .view,body .view>.panel,body .view>.panel>.content{min-width:0;max-width:100%;box-sizing:border-box}
  body .view>.panel>.content{overflow-x:hidden}
- body :is(.form-demo,.form-fields,.form-step,.dep-card,.account-editor,#job-form){min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
- body :is(.form-demo,.form-step,.dep-card) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+ body :is(.form-demo,.form-fields,.account-editor,#job-form){min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+ body .form-demo :is(input:not([type=checkbox]):not([type=radio]),select,textarea){min-width:0;width:100%;max-width:100%;box-sizing:border-box}
  body :is(.view,dialog,.modal){overscroll-behavior-x:none}
 }

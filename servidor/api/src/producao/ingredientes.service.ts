@@ -10,7 +10,9 @@ import {
   type IngredientesResposta,
   type LinhaTaco,
   type PerfilSessao,
-  type TacoImportadaEntrada
+  type TacoImportadaEntrada,
+  type TbcaImportada,
+  type TbcaImportadaEntrada
 } from "@cicluz/shared";
 import { acaoFeita } from "../agenda/acoes-tela.service.ts";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
@@ -20,16 +22,20 @@ import { copiaFeita, marcarCopia } from "./locais.repository.ts";
 import { exigirEditarParametros, exigirVerParametros, podeEditarParametros } from "./parametros-custo.service.ts";
 import {
   apagarTacoImportada,
+  apagarTbcaImportada,
   atualizarIngrediente,
   excluirIngrediente,
   gravarTacoImportada,
+  gravarTbcaImportada,
   inserirIngrediente,
   ligarLinhasAoIngrediente,
   ligarTodasAsLinhas,
   listarIngredientes,
   obterIngrediente,
   obterTacoImportada,
+  obterTbcaImportada,
   produtosDaEmpresa,
+  resumoTbcaImportada,
   renomearIngrediente,
   usosNasFichas,
   type DadosIngrediente,
@@ -47,6 +53,11 @@ const naoEncontrado = () => new ErroDominio("Ingrediente não encontrado.", 404,
 export async function tabelaEmUso(empresaId: string) {
   const t = await obterTacoImportada(empresaId);
   return t ? { colunas: t.colunas as [string, string][], linhas: t.linhas as LinhaTaco[] } : TACO_OFICIAL;
+}
+/** P-97, entrega 2: os alimentos da TBCA importada (vazio = não importada). */
+export async function itensTbcaEmUso(empresaId: string, executor: TransacaoBanco | typeof banco = banco) {
+  const t = await obterTbcaImportada(empresaId, executor);
+  return t ? Taco.itensDe({ colunas: t.colunas as [string, string][], linhas: t.linhas as LinhaTaco[] }) : [];
 }
 
 /* ---------- Cópia única dos documentos antigos (cicluz-producao-v1 › ingredientes e cicluz-taco-v1) ---------- */
@@ -104,7 +115,7 @@ async function trazerDoDocumento(empresaId: string): Promise<void> {
         const produtoIds = i.produtoIds.filter((p) => existentes.has(p) && !usados.has(p));
         produtoIds.forEach((p) => usados.add(p));
         const principal = i.principal && produtoIds.includes(i.principal) ? i.principal : (produtoIds[0] ?? null);
-        await inserirIngrediente(tx, empresaId, i.id, { nome: i.nome, nomeChave: chaveDoNomeIngrediente(i.nome), tacoCodigo: i.tacoCodigo, produtoPrincipalId: principal, ativo: i.ativo && !i.repetido, atualizadoPor: i.repetido ? "copia-do-documento-0083" : "copia-do-documento" }, produtoIds);
+        await inserirIngrediente(tx, empresaId, i.id, { nome: i.nome, nomeChave: chaveDoNomeIngrediente(i.nome), tacoCodigo: i.tacoCodigo, tbcaCodigo: null, produtoPrincipalId: principal, ativo: i.ativo && !i.repetido, atualizadoPor: i.repetido ? "copia-do-documento-0083" : "copia-do-documento" }, produtoIds);
       }
       // As fichas copiadas antes chegam com a marca só: passam ao nome comum.
       await ligarTodasAsLinhas(empresaId, tx);
@@ -122,13 +133,20 @@ const PARTE_NOMES = "ingredientes-nome-taco";
  * Dá a cada ingrediente ligado à TACO o nome do item dela (Taco.nomeComum). O nome que já é de outro ingrediente não é tomado (fica como
  * está, para a pessoa resolver na tela). Roda dentro da transação de quem chama.
  */
-async function renomearPelaTaco(tx: TransacaoBanco, empresaId: string, itens: ReturnType<typeof Taco.itensDe>): Promise<number> {
+async function renomearPelaTaco(
+  tx: TransacaoBanco,
+  empresaId: string,
+  itens: ReturnType<typeof Taco.itensDe>,
+  itensTbca?: ReturnType<typeof Taco.itensDe>
+): Promise<number> {
   const lista = await listarIngredientes(empresaId, tx);
+  // Entrega 2: com o alimento da TBCA ligado, o nome é o dele.
+  const tbca = itensTbca ?? (await itensTbcaEmUso(empresaId, tx));
   const chaves = new Map(lista.map((i) => [i.nomeChave, i.id]));
   let n = 0;
   // Só os ativos: o repetido que a 0083 inativou (mesmo item da TACO) fica com o nome dele e não toma o nome do que ficou.
   for (const i of lista.filter((x) => x.ativo)) {
-    const nome = Taco.nomeComum(i, itens);
+    const nome = Taco.nomeComum(i, itens, tbca);
     if (!nome || nome === i.nome) continue;
     const chave = chaveDoNomeIngrediente(nome);
     const dono = chaves.get(chave);
@@ -158,6 +176,7 @@ const paraResposta = (i: LinhaIngrediente): Ingrediente => ({
   id: i.id,
   nome: i.nome,
   tacoCodigo: i.tacoCodigo,
+  tbcaCodigo: i.tbcaCodigo ?? null,
   ativo: i.ativo,
   produtoIds: i.produtoIds,
   produtoPrincipalId: i.produtoPrincipalId,
@@ -169,24 +188,26 @@ export async function obterIngredientes(perfil: PerfilSessao): Promise<Ingredien
   const empresaId = perfil.empresa.id;
   await trazerDoDocumento(empresaId);
   await acertarNomesPelaTaco(empresaId);
-  const [ingredientes, taco] = await Promise.all([listarIngredientes(empresaId), obterTacoImportada(empresaId)]);
+  const [ingredientes, taco, tbca] = await Promise.all([listarIngredientes(empresaId), obterTacoImportada(empresaId), resumoTbcaImportada(empresaId)]);
   return {
     ingredientes: ingredientes.map(paraResposta),
     tacoImportada: taco
       ? { nome: taco.nome, colunas: taco.colunas as [string, string][], linhas: taco.linhas as LinhaTaco[], importadaEm: taco.importadaEm.toISOString() }
       : null,
+    tbca: tbca ? { nome: tbca.nome, importadaEm: tbca.importadaEm.toISOString(), alimentos: tbca.alimentos } : null,
     podeEditar: podeEditarParametros(perfil)
   };
 }
 
 /* ---------- Gravação ---------- */
 async function conferir(empresaId: string, entrada: IngredienteEntrada, id?: string): Promise<{ dados: Omit<DadosIngrediente, "atualizadoPor">; produtoIds: string[] }> {
-  const [existentes, tabela] = await Promise.all([listarIngredientes(empresaId), tabelaEmUso(empresaId)]);
+  const [existentes, tabela, itensTbca] = await Promise.all([listarIngredientes(empresaId), tabelaEmUso(empresaId), itensTbcaEmUso(empresaId)]);
   const itens = Taco.itensDe(tabela);
-  // P-97, entrega 1: com o item da TACO, o nome comum é o dele (o digitado só vale sem item).
-  const nome = Taco.nomeComum({ nome: entrada.nome, tacoCodigo: entrada.tacoCodigo }, itens);
-  const msg = Taco.validarIngrediente({ id, nome, tacoCodigo: entrada.tacoCodigo, ativo: entrada.ativo }, existentes, itens);
-  if (msg) throw invalido(msg, msg.includes("código") || msg.includes("TACO") ? "tacoCodigo" : "nome");
+  const tbcaCodigo = entrada.tbcaCodigo ?? null;
+  // P-97: com o alimento da TBCA (entrega 2) ou o item da TACO (entrega 1), o nome comum é o dele (o digitado só vale sem nenhum).
+  const nome = Taco.nomeComum({ nome: entrada.nome, tacoCodigo: entrada.tacoCodigo, tbcaCodigo }, itens, itensTbca);
+  const msg = Taco.validarIngrediente({ id, nome, tacoCodigo: entrada.tacoCodigo, tbcaCodigo, ativo: entrada.ativo }, existentes, itens, itensTbca);
+  if (msg) throw invalido(msg, msg.includes("TBCA") ? "tbcaCodigo" : msg.includes("código") || msg.includes("TACO") ? "tacoCodigo" : "nome");
   const produtoIds = [...new Set(entrada.produtoIds)];
   const doBanco = await produtosDaEmpresa(empresaId, produtoIds);
   const antes = new Set(existentes.find((x) => x.id === id)?.produtoIds ?? []);
@@ -199,7 +220,7 @@ async function conferir(empresaId: string, entrada: IngredienteEntrada, id?: str
   }
   const principal = entrada.produtoPrincipalId && produtoIds.includes(entrada.produtoPrincipalId) ? entrada.produtoPrincipalId : (produtoIds[0] ?? null);
   return {
-    dados: { nome, nomeChave: chaveDoNomeIngrediente(nome), tacoCodigo: entrada.tacoCodigo, produtoPrincipalId: principal, ativo: entrada.ativo },
+    dados: { nome, nomeChave: chaveDoNomeIngrediente(nome), tacoCodigo: entrada.tacoCodigo, tbcaCodigo, produtoPrincipalId: principal, ativo: entrada.ativo },
     produtoIds
   };
 }
@@ -267,6 +288,39 @@ export async function importarTaco(perfil: PerfilSessao, entrada: TacoImportadaE
     await renomearPelaTaco(tx, empresaId, Taco.itensDe({ colunas: entrada.colunas, linhas: entrada.linhas as LinhaTaco[] }));
   });
   await contar(perfil, "producao:importar-taco");
+  return obterIngredientes(perfil);
+}
+
+/* ---------- P-97, entrega 2: a TBCA importada por arquivo (0084) ---------- */
+/** A TBCA inteira (milhares de alimentos): só a busca e a consulta carregam. null = não importada. */
+export async function obterTbca(perfil: PerfilSessao): Promise<TbcaImportada | null> {
+  exigirVerParametros(perfil);
+  const t = await obterTbcaImportada(perfil.empresa.id);
+  return t ? { nome: t.nome, colunas: t.colunas as [string, string][], linhas: t.linhas as TbcaImportada["linhas"], importadaEm: t.importadaEm.toISOString() } : null;
+}
+/**
+ * Importa (ou troca) a TBCA da empresa: o arquivo que a empresa recebeu com a autorização da coordenação da TBCA (os termos dela não
+ * permitem reproduzir os dados sem isso; P-97, pergunta 4). O nome comum dos ingredientes ligados acompanha a tabela nova.
+ */
+export async function importarTbca(perfil: PerfilSessao, entrada: TbcaImportadaEntrada): Promise<IngredientesResposta> {
+  exigirEditarParametros(perfil);
+  const empresaId = perfil.empresa.id;
+  await trazerDoDocumento(empresaId);
+  await banco.transaction(async (tx) => {
+    await gravarTbcaImportada(tx, empresaId, { nome: entrada.nome, colunas: entrada.colunas, linhas: entrada.linhas, importadaPor: perfil.usuarioId });
+    await renomearPelaTaco(tx, empresaId, Taco.itensDe(await tabelaEmUso(empresaId)), Taco.itensDe({ colunas: entrada.colunas, linhas: entrada.linhas as LinhaTaco[] }));
+  });
+  await contar(perfil, "producao:importar-tbca");
+  return obterIngredientes(perfil);
+}
+/** Tira a TBCA: a nutrição volta a vir da TACO; os códigos TBCA ficam guardados nos ingredientes (aparecem avisados até religar). */
+export async function removerTbca(perfil: PerfilSessao): Promise<IngredientesResposta> {
+  exigirEditarParametros(perfil);
+  const empresaId = perfil.empresa.id;
+  await banco.transaction(async (tx) => {
+    await apagarTbcaImportada(tx, empresaId);
+    await renomearPelaTaco(tx, empresaId, Taco.itensDe(await tabelaEmUso(empresaId)), []);
+  });
   return obterIngredientes(perfil);
 }
 

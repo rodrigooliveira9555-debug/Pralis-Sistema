@@ -106,13 +106,13 @@ try {
   const tela = s.locator('#dismissal-view');
   await tela.locator('h3', { hasText: 'Desligamentos em aberto' }).waitFor();
   await s.waitForFunction(() => !document.querySelector('#dismissal-view [role=status]').textContent);
-  const abertas = await tela.locator('table').last().locator('tbody tr').allInnerTexts();
+  const abertas = await tela.locator('.dp-checklist-pessoas > .compras-linha').allInnerTexts();
   ok(abertas.length === 2 && abertas.some((t) => /Davi Teste/.test(t)) && abertas.some((t) => /Eva Teste/.test(t)), 'em aberto: Davi (em andamento) e Eva (concluído com itens abertos): ' + JSON.stringify(abertas));
 
   // Davi: situação de cada item vem da fonte.
-  await tela.locator('tbody tr', { hasText: 'Davi Teste' }).getByRole('button', { name: 'Ver checklist de Davi Teste' }).click();
-  const ficha = tela.locator('table').first();
-  const linhas = await ficha.locator('tbody tr:not(.dp-grupo)').allInnerTexts();
+  await tela.getByRole('button', { name: 'Ver checklist de Davi Teste' }).click();
+  const ficha = tela.locator('.dp-checklist');
+  const linhas = await ficha.locator('.compras-linha').allInnerTexts();
   const linha = (nome) => linhas.find((t) => t.startsWith(nome)) || '';
   ok(linhas.length === 7, '7 itens no checklist da demissão (com Crachá, chave e EPI)');
   ok(/Agendado/.test(linha('Exame Demissional')), 'exame demissional vem de Exames: ' + linha('Exame Demissional'));
@@ -168,7 +168,7 @@ try {
   await fichaCol.getByText('Nenhum treinamento registrado.').waitFor();
   ok(true, 'a seção Capacitação da ficha abre (lida do servidor) sem derrubar a tela');
   await fichaCol.getByRole('button', { name: 'Desligar colaborador', exact: true }).click();
-  await s.waitForFunction(() => document.getElementById('dismissal-view').classList.contains('show') && document.querySelector('#dismissal-view select').value === 'c1');
+  await s.waitForFunction(() => document.getElementById('dismissal-view').classList.contains('show') && document.querySelector('#dismissal-view-painel-pessoa select').value === 'c1');
   ok(true, '"Desligar colaborador" abre o cartão Demissão com a pessoa escolhida');
 
   for (const largura of [390, 768, 1024, 1440]) {

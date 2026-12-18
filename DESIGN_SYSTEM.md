@@ -1,5 +1,149 @@
 # CICLUZ — referência de interface
 
+## DES - Uniformes Entrega (-) Recebimento (+) por etapas (Marco, 16/12/2026)
+Mesmo molde dos Exames e Ocorrências (Marco: "trabalhar por etapa"; "muita informação em todas as páginas").
+- **Duas abas** (React, `telas/uniformes/Entrega.tsx`): **Lançamentos** ("Para fazer agora": Termos pendentes, Uniforme incompleto e
+  Lançamentos do mês; depois a lista) e **Por colaborador** (o colaborador em destaque com o bonequinho e o histórico dele).
+- **Lista** (`HistoricoEntrega.tsx`): cada lançamento é uma linha (`LinhaLista`: pessoa, data · tipo · peças · total da venda; pílulas de
+  status e de termo). **Tocar na linha abre o lançamento** com as ações por extenso: Termo de responsabilidade/Comprovante, Ver detalhes,
+  Editar lançamento, Cancelar lançamento. **Substitui** a tabela de dez colunas com quatro ícones por linha. Busca à vista; Tipo, Situação e
+  Termo em "Filtrar por tipo, situação e termo".
+- **Lançamento em 3 etapas com o anel** (o formulário continua em `dist/uniforms.js`, com o `CicluzStepper` e o rodapé
+  `compras-etapas-nav`, no padrão do Novo cliente): **Quem e o quê** (Data, Colaborador, Cargo, Situação, Tipo, Origem) · **Peças**
+  (boneco, escolha das peças, quantidades, devolução, EPI, exceção do máximo) · **Revisar e salvar** (`revisaoDasEtapas` + o bloco das
+  peças). Os erros são os mesmos de `validateMovement`, cada um na etapa em que se corrige (data, colaborador e tipo na 1ª; o resto na 2ª);
+  o "Avançar" para na etapa com erro e o Salvar volta à primeira etapa com erro. Editando, abre na revisão e o anel leva a qualquer etapa.
+- **Removido:** a fileira Cancelar/Salvar antiga do formulário (o rodapé das etapas a substitui) e a tabela do histórico. O aviso
+  "Lançamento salvo" passou para a página, acima da lista (a janela fecha ao salvar).
+- **Não mudou nesta entrega:** Estoque (aba Estoque, `Estoque.tsx`) e DES - Tipos de Uniforme continuam como estavam.
+
+## Agenda nas telas novas (React): aviso "Hoje nesta tela" e ícone de agendar (Zé, 17/12/2026; P-97, entrega 8.3)
+**Regra:** toda tela nova (`servidor/telas`) que tem lugar no menu mostra a Agenda como as antigas: o aviso **"Hoje nesta tela"** e o
+ícone roxo **"Agendar tarefa desta tela"** (a regra da Agenda de 24/11/2026, abaixo, vale igual).
+- **Onde está:** na moldura comum (`moldura/Tela.tsx` + `moldura/AgendaDaTela.tsx`), pela tabela `telasDoMenu.ts` (a rota da tela nova →
+  o endereço do menu que a Agenda guarda). Tela fora da tabela não mostra nem o aviso nem o ícone.
+- **Ícone:** no rodapé, antes de Luz/Sombra, no roxo da Agenda (#7c3aed; no tema Sombra, #a78bfa para o contraste), qualquer que seja a
+  cor da tela. Some com a Agenda ainda no aparelho, fora do expediente ou desligado pelo administrador para a tela. Abre uma janela
+  curta (título, lista, dia e hora) com a tela já ligada; atividades, pessoas e repetição se editam depois na Agenda.
+- **Aviso:** cartão flutuante acima do rodapé, à direita (largura até 340 px), com até 3 tarefas abertas de hoje ou atrasadas, o
+  "Feito", o progresso das ações ("… N de Q · conclui sozinha ao chegar") e "+ N na Agenda"; o × fecha para estas tarefas na aba.
+- **Substitui:** a pendência "falta nas telas React o aviso roxo e o ícone de agendar" (`docs/PLANO_MIGRACAO_REACT_ZE.md`).
+- **Conferido:** `tests/mapa-producao-navegador.mjs` (aviso, Feito, agendar e 320 px com o aviso aberto).
+
+## DES - Período de Teste por etapas, no molde do piloto (Marco, 16/12/2026)
+Terceira tela do DP no molde dos Exames (React, `servidor/telas-site/src/telas/periodo/`).
+- **Duas abas:** **Períodos** ("Para fazer agora" + a lista) e **Contrato de experiência** (os prazos de cada contrato, em linhas que abrem
+  DES - Contrato de Trabalho na pessoa). **Saíram:** a explicação fixa do topo, o Resumo de seis números (`Resumo.tsx`, apagado), os avisos
+  soltos com botão próprio e as duas tabelas (oito e sete colunas) com botões de ícone.
+- **Para fazer agora:** uma linha por prazo que pede a decisão do DP (abre o período), uma por contrato de experiência perto do fim (abre o
+  contrato) e "Podem começar o período" (abre o lançamento). Sem nada pendente, "Nada para fazer agora".
+- **Lista:** cada período é uma linha (`LinhaLista`: nome, cargo · datas, a barra dos dias passados, pílula do status e do prazo). **Tocar
+  na linha abre o período** com as ações em botões grandes: Aprovar Continuidade, Não aprovar continuidade, o link do Cadastro Completo
+  (aprovado e ainda candidato) e Editar período. O "Mostrar" continua.
+- **Lançamento em 3 etapas com o anel** (`GuiaEmEtapas`): Candidato · Datas e situação · Revisar e salvar. A **decisão do DP saiu do
+  formulário** e ficou só na janela do período (um caminho por ato). Gravado, a janela fecha e o aviso aparece acima da lista; depois da
+  decisão a janela do período volta, já com o link do Cadastro Completo. Mensagens e regras de gravação iguais (`errosPorEtapa`).
+- **Conferido:** 390, 768, 1024 e 1440, claro e escuro, sem rolagem lateral (`node tests/periodo-etapas-telas.mjs [pasta]`).
+
+## DES - Admissão / Contratação e DES - Demissão / Desligamento no molde (Marco, 16/12/2026)
+Terceira e quarta telas do DP no molde dos Exames (a mesma tela de checklist, React, `servidor/telas-site/src/telas/checklist/`).
+- **Duas abas:** **Em aberto** (o Resumo e a lista Admissões/Desligamentos em aberto) e **Por pessoa** (Colaborador, o Andamento ou a
+  Situação, os atos do desligamento, Crachá, chave e EPI, a barra de progresso e os itens). Tocar na pessoa da lista abre a aba Por pessoa.
+- **Pessoas e itens em linhas** (`LinhaLista`): a pessoa com cargo, "N em aberto", "sem responsável" e "vencido" em âmbar e a barra à
+  direita; o item com o ícone, responsável · prazo · observação e o selo da situação. Os itens ficam em duas seções, **Pendências** e
+  **Feitos ou não aplicáveis**, com a contagem na ponta. **Tocar no item abre a janela dele** (Responsável, Prazo, Observação e, onde
+  houver, Situação) com o botão **Abrir a tela de …** para a tela de origem. Sem edição (desligamento não iniciado), tocar leva direto à
+  tela de origem.
+- **Crachá, chave e EPI:** cada item é uma linha; tocar abre a devolução, com **Retirar … da lista** enquanto estiver a devolver.
+- **Substitui:** as tabelas de seis colunas (Item · Situação · Responsável · Prazo · Observação · Ações), a da lista em aberto e a da
+  devolução, com os botões de lápis, olho, visto e lixeira em cada linha (`Tabelas.tsx` virou `Listas.tsx`).
+- **Regras e API:** as mesmas. O item tem poucos campos: abre numa janela só, sem guia em etapas.
+- **Conferido:** 390, 768, 1024 e 1440, claro e escuro, sem rolagem lateral (`tests/checklist-telas.mjs`, `desligamento-telas.mjs`,
+  `devolucao-telas.mjs`, `dp-pessoas-rico-telas.mjs`).
+
+## DES - Completo Colaborador por etapas, no molde do piloto (Marco, 16/12/2026)
+Quinta tela do DP no molde dos Exames (React, `servidor/telas-site/src/telas/completo/`). **Substitui** o assistente de 4 etapas do
+`dist/index.html` (`CicluzStepper` "wizard", `#prev-step`/`#next-step`), `dist/dp/cadastro-completo.js` e `dist/complete-registration.js`
+(o atalho "Avançar etapa" do cabeçalho). Apagados.
+- **Seis etapas com o anel** (`GuiaEmEtapas`), o cartão colado no cabeçalho: Identificação (documento, nome, CPF, nascimento, sexo, estado
+  civil, raça/cor) · Origem e família · Endereço e contato · Outros documentos · Dependentes · Revisar e salvar (os `Blocos` do Novo cliente,
+  com "Editar" em cada bloco). A etapa 1 antiga, com 16 campos, virou as duas primeiras.
+- **Campos:** os mesmos, com as mesmas opções (agora de `shared/src/dp/completo-opcoes.ts`, que o contrato também usa) e os mesmos
+  obrigatórios; cada campo tem o nome do contrato (`name="pessoais.cpf"`). Datas em DD/MM/AAAA (vão ao servidor em AAAA-MM-DD). "Avançar"
+  só passa com a etapa certa e diz o que falta; o Salvar com erro volta à etapa do campo. "Cancelar" volta à lista.
+- **Dependentes:** um quadro por dependente (`fieldset.dep-card`), com os dois documentos, os campos, "Informado para" e "Remover
+  dependente N"; "+ Adicionar dependente" embaixo.
+- **Fica com o site:** a lista de entrada (padrão de VND - Clientes), a escolha da pessoa do Cadastro Simples e a faixa da pessoa (people.js,
+  agora dentro da etapa 1), a gravação (`cicluz-registration-save`) e os blocos de foto/anexo (`doc-capture.js` e `documents.js`).
+- **Conferido:** 390, 768, 1024 e 1440, claro e escuro, sem rolagem lateral (`node tests/completo-telas.mjs [pasta-de-prints]`).
+
+## DES - Ficha de Cargos: a ficha do cargo por etapas, no molde do piloto (Marco, 16/12/2026)
+A janela "Ficha do cargo — Nome" (Preencher / Editar ficha do cargo, React em `servidor/telas-site/src/telas/fichas/`) vai em **7 etapas
+com o anel** (`GuiaEmEtapas` dentro da janela do site, como o Novo cliente): Identificação · Contratação e horários (tipo, documentos e os
+Horários / Escalas compatíveis) · Atividades · Respeito e qualidade · Premiações, benefícios e carreira · Salário e locais (salário de
+referência e Áreas e setores do cargo) · Revisar e salvar (os `Blocos`, com "Editar" em cada bloco). **Substitui** a janela de uma página
+com os 7 quadros abertos.
+- Os campos, os nomes e o que é gravado não mudaram; a ficha não tem obrigatório, então o "Avançar" sempre passa. Ficha nova: "Salvar
+  ficha" na última etapa; editando uma ficha que já existe, em todas.
+- `abrirJanela` (`componentes/JanelaDoSite.tsx`) aceita o corpo em função do `<form>` da janela, para o lançamento em etapas.
+- **Conferido:** 390, 768, 1024 e 1440, claro e escuro (`SO_ESTADOS='fichas-preencher|fichas-ficha-editar' node tests/dp-react-prints.mjs`).
+
+## DES - Ocorrências por etapas, no molde do piloto (Marco, 16/12/2026)
+Segunda tela do DP no molde dos Exames (React, `servidor/telas-site/src/telas/ocorrencias/`). **Substitui** `dist/occurrences.js` (apagado).
+- **Três abas:** **Ocorrências** (Atestados pendentes + a lista), **Resumo do mês** (por nível, com as setas do mês, e a Reincidência pela
+  escada) e **Por pessoa** (o histórico de quem for escolhido). Os quadros do alto saíram da página única e foram para as abas.
+- **Lista:** cada ocorrência é uma linha (`LinhaLista`: nome, tipo · categoria · dia, pílulas de status, comunicado e atestado). **Tocar na
+  linha abre a ocorrência** (os detalhes em `dl.profiles-info`) com as ações em botões grandes: Editar ocorrência, Cancelar ocorrência,
+  Visualizar documento, Lançar medida pela falta de aviso, Lembrar pelo WhatsApp (atestado), Ouvir áudio. **Substitui** a tabela com a fileira
+  de botões em cada linha. Busca à vista; Tipo e Situação em "Filtrar por tipo e situação".
+- **Lançamento em 5 etapas com o anel** (o mesmo `GuiaEmEtapas` dos Exames, `componentes/GuiaEmEtapas.tsx`): Quem e o quê · Categoria e dias ·
+  Motivo e documentos · Situação e aviso · Revisar e salvar. As mensagens e a ordem das regras não mudaram (`errosPorEtapa`); o "Avançar" para
+  na etapa com erro.
+- **Categoria, aviso da falta e atestado em React (mesmo dia, PR seguinte):** a Categoria (Categoria · Subcategoria · Documento associado ·
+  Apoio à decisão) é um quadro do padrão (`Categoria.tsx`); o **Histórico de ocorrências** da pessoa na categoria virou quadro próprio no fim
+  da etapa 2, com o período e **linhas** (data · tipo, categoria · subcategoria · status, pílula "Conta"/"Não conta") no lugar da tabela. O
+  **Aviso da falta** e o **Atestado** (`Falta.tsx`) são quadros da etapa 4, só na falta, com os mesmos nomes de campo; o WhatsApp da empresa
+  (`zap.ts`) é um botão só por ato, como antes. A **prévia do documento** abre pelo botão "Visualizar documento" da revisão. Apagados:
+  `dist/dp/ocorrencias-aviso.js`, `dist/dp/ocorrencias-atestado.js`, `dist/dp/whatsapp-canal.js` e `dist/dp/ocorrencias-aviso-regras.js` (as
+  regras vêm direto de `shared/src/dp/ocorrencias-aviso.ts`). `dist/occurrence-matrix.js` ficou só com a lista de categorias do DP, que
+  DES - Tipos de Ocorrência e as Avaliações usam. Só o áudio (`dist/audio-nota.js`, peça comum) ainda entra como nó do site.
+- **Peças comuns novas** (tiradas do piloto, para as próximas telas): `GuiaEmEtapas`, `Abas`/`PainelDaAba`, `Etapas.tsx` (`Quadro`, `Nota`,
+  `Data`, `mostrar`) e `site/etapas.ts` (`errosDaEtapa`, `primeiraEtapaComErro`, `podeIrPara`).
+- **Conferido:** 390, 768, 1024 e 1440, claro e escuro, sem rolagem lateral (`node tests/ocorrencias-telas.mjs [pasta]` e
+  `node tests/ocorrencias-painel-telas.mjs [pasta]`).
+
+## DES - Exames Ocupacionais por etapas: piloto do DP (Marco, 15/12/2026)
+**Pedido do Marco:** as telas do DP têm informação demais numa página só; trabalhar por etapas, com o desenho de lançar mercadoria (Novo cliente),
+fácil e 100% responsivo. **Piloto:** DES - Exames Ocupacionais (React, `servidor/telas-site/src/telas/exames/`). As outras telas do DP seguem o mesmo
+molde depois, uma por PR.
+- **Três abas** (`uniforms-tabs`, setas/Home/End no teclado): **Exames** (Para fazer agora + a lista), **Vencimentos** (vencimento por colaborador) e
+  **Por cargo** (Exames por cargo). Uma coisa à vista por vez.
+- **Para fazer agora** (antes "Resumo"): exames vencidos, a vencer no prazo do aviso e ASO para conferir; "Ver" abre a aba Vencimentos já filtrada.
+  "Em dia" saiu; "Sem vencimento definido" só aparece quando há.
+- **Lista:** cada exame é uma linha de 52 px (`LinhaLista`: nome, tipo · dia · unidade, pílulas de status e resultado). **Tocar na linha abre o
+  exame** ("Exame — Nome") com as ações em botões grandes, na ordem: Registrar resultado, Receber/Conferir/Ver ASO, Dar Continuidade, Cadastro
+  Completo, Desligamento, Editar exame, WhatsApp, Excluir exame. **Substitui** a tabela com a fileira de botões de ícone em cada linha. A busca
+  fica à vista; Tipo e Andamento ficam em "Filtrar por tipo e andamento".
+- **Guia em 5 etapas com o anel** (o mesmo `CicluzStepper` `anel` e as mesmas peças do Novo cliente: `rotuloNoCampo`, `topoDoCartao`,
+  `compras-etapa`, rodapé Voltar · Cancelar · Avançar): Quem e qual exame · Empresa · Clínica e horário · Responsável · Revisar e enviar.
+  "Avançar" só passa com a etapa certa e mostra só o que falta nela; o Salvar com erro volta à etapa do erro. Os dados do cadastro da pessoa
+  ficam guardados em "Conferir dados da pessoa". A revisão é a do Novo cliente (`Blocos`, com "Editar" em cada bloco); a guia impressa abre em
+  "Ver a guia como vai sair". Editar um exame abre na revisão. **Substitui** o formulário de uma página com todos os quadros abertos.
+- **Regras e API:** as mesmas (as mensagens de erro e a ordem não mudaram; só foram divididas por etapa em `errosPorEtapa`).
+- **Conferido:** 390, 768, 1024 e 1440, claro e escuro, sem rolagem lateral (`node tests/exames-etapas-telas.mjs [pasta-de-prints]`).
+
+## Ficha técnica: etapas que abrem e fecham, resumo no alto e ícones (Rodrigo, áudios de 14/12/2026; P-97, entrega 5, 15/12/2026)
+**Regra:** na Ficha Técnica (React, `servidor/telas/src/paginas/FichaTecnicaForm.tsx`) as etapas não ficam todas abertas uma embaixo da
+outra.
+- **A etapa é um bloco que abre e fecha** (`details.etapa-ficha`):
+  - no cabeçalho, o número num círculo de 36 na cor da origem, o nome do processo e chips (pílulas de 24 com ícone): ingredientes, equipamentos, tempo por ciclo, 5S e o custo da etapa;
+  - dentro, na ordem: **x.1 5S** (a primeira coisa da etapa), o processo, **x.2 ingredientes** (com a quantidade e o custo de cada um) e **x.3 equipamentos e utensílios** (com o tempo e o acompanhamento de cada um); o resto vem depois.
+- **Abrir e fechar:** a ficha salva abre com as etapas fechadas; a nova e a etapa nova, abertas. Ao abrir, a etapa sobe até 1/4 da altura da tela, para sobrar 3/4 embaixo para montar.
+- **Resumo da ficha no alto:** custo total e por unidade, tempo de produção e da pessoa (por acompanhamento), valor de venda e nutrição. Ele abre "Ver o custo de cada etapa", uma tabela por etapa com ciclos, produção, pessoa (5S), ingredientes, mão de obra, energia e total. Substitui o "6. Resumo" e o "Custo e valor de venda" que ficavam no fim.
+- **Ícones** (`componentes/Icone.tsx`): traço de 2, 18 × 18, na cor do texto, só decoração (o texto ao lado diz o que é): relógio (tempo), moeda (custo), lista (ingredientes), ferramenta (equipamentos), vassoura (5S), etapas.
+- **Máscara de tempo** (`CampoMinutos`): aceita minutos (90) ou horas e minutos (1:30 ou 1h30). Mostra "= 1 h 30 min" a partir de 60 e o relógio à esquerda do campo.
+- **Substitui:** a etapa sempre aberta com o título `h3` e os blocos "6. Resumo" e "Custo e valor de venda" no fim da ficha.
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral (`node tests/ficha-tecnica-navegador.mjs`).
 ## Lançamentos no padrão de referência (Rodrigo, 14/12/2026)
 **Pedido do Rodrigo, resumido:** a "Nova Mercadoria" (Saídas · Mercadorias / CMV / Criar / Lançar) fica igual ao **Novo cliente**: o valor
 num cartão branco, a calculadora com as medidas da referência, os blocos de baixo como os quadros do cadastro, e o "Anexar" em primeiro,
@@ -436,15 +580,19 @@ cor da origem com o caminho, barra de baixo (início, busca, Voltar, Fechar…) 
   (modelo, cadastro, arquivo lido) ou ao clicar **Baixar .txt** com pendência, que abre a lista e leva ao primeiro
   campo. A prévia do arquivo fica fechada em **Ver o arquivo**.
 
-## DES - Parâmetros do DP (03/12/2026, Gestão de Pessoas bloco 02; na moldura do site desde 04/12/2026)
-Lugar pela especificação do Rodrigo: "Gestão de Pessoas fica dentro de DES… Cadastros, Lançamentos e APIs". O cartão fica em **Saídas · Despesas › Cadastros Geral Colaboradores**, depois de DES - Tipos de Uniforme, com ícone de controles deslizantes. **Desde 04/12/2026 é tela do site** (`dist/dp/parametros-dp.js`, regra do Marco: tela nova também nasce no desenho do site): cabeçalho na cor da origem com ícone e caminho, a barra de baixo do site. A tela React `/novo/parametros-dp` foi **apagada**.
-- **Tela:** um quadro por grupo (Ponto · Aviso de ausência · Reincidência de ocorrências · Uniformes), na lista padrão do site. Cada linha: o nome e "valor · desde dd/mm/aaaa" ou "valor · padrão (fonte)"; com mudança agendada, "· muda para X em dd/mm/aaaa" e a situação **Mudança agendada** em âmbar; os de uniforme mostram **Validar com o contador** em âmbar. Tocar na linha abre a janela.
-- **Janela (padrão linha por linha da Nova Transferência):** a ajuda e a fonte; **Histórico** primeiro (cada vigência com o valor, "agendada para / valendo desde / valeu desde", motivo, quem gravou e quando; por último o **Padrão**); embaixo **Nova vigência**: Valor (roleta de números presa aos limites do parâmetro) · A partir de (campo de data DD/MM/AA) · Motivo (texto livre). **Cancelar · Salvar**. A data é hoje ou depois, porque o passado não muda; o banco também barra. Mudança agendada tem **Cancelar mudança**, com confirmação. Quem só vê tem o Histórico e **Fechar**.
-- **Permissão:** quem tem `dp_parametros_editar` edita, quem tem "Ver colaboradores" só vê (a tela avisa "Você só consulta"), e sem acesso aparece o que pedir.
-- **Dados:** tabela `dp_parametros` (migração 0031), com cada mudança em `auditoria` (0030). Definições e textos em `shared/src/dp/parametros-definicoes.ts` (cópia do site gerada: `dist/dp/parametros-regras.js`, `servidor/scripts/gerar-regras-dp.mjs`).
-- **Usada por:** DES - Ponto Eletrônico Importação, que lê a "Tolerância por marcação" daqui, com o valor que valia em cada dia.
+## Parâmetros do DP — cada grupo na tela onde vale (15/12/2026; antes a tela DES - Parâmetros do DP, 03/12/2026)
+Fala do Rodrigo de 15/12 + decisão do Marco: "cada configuração fica na tela dela". A tela **DES - Parâmetros do DP** e o cartão dela em Cadastros Geral Colaboradores foram **removidos**. O bloco (`dist/dp/parametros-dp.js`, `CicluzParametrosDp.montar(caixa, grupos)` + `atualizar()`) aparece em cada tela com os seus grupos, como seções **Parâmetros: <grupo>** na lista padrão do site:
+- **DES - Tipos de Ocorrência:** Aviso de ausência (atraso, falta, prazo do atestado) e Reincidência de ocorrências (leve, média, grave, imediatidade), acima do painel da escada.
+- **DES - Tipos de Uniforme:** Uniformes (descontos de danificado e não devolvido), no fim da tela.
+- **DES - Ponto Eletrônico Importação:** Ponto (tolerância por marcação e do dia), no fim da tela; a etiqueta da tolerância diz "Muda nos Parâmetros, no fim desta tela".
+- **DES - Exames Ocupacionais:** Exames ocupacionais (aviso do periódico), depois de Exames por cargo.
+- **DES - Período de Teste:** Contrato de experiência (aviso do fim), depois do Contrato de experiência.
+- **Linha:** o nome e "valor · desde dd/mm/aaaa" ou "valor · padrão (fonte)"; com mudança agendada, "· muda para X em dd/mm/aaaa" e **Mudança agendada** em âmbar; os de uniforme mostram **Validar com o contador**. Embaixo do título, o que o grupo muda e a regra da vigência. Tocar na linha abre a janela.
+- **Janela (padrão linha por linha da Nova Transferência):** a ajuda e a fonte; **Histórico** primeiro (valor, "agendada para / valendo desde / valeu desde", motivo, quem gravou e quando; por último o **Padrão**); embaixo **Nova vigência**: Valor (roleta presa aos limites) · A partir de (DD/MM/AA) · Motivo. **Cancelar · Salvar**. A data é hoje ou depois; o banco também barra. Mudança agendada tem **Cancelar mudança**, com confirmação. Quem só vê tem o Histórico e **Fechar**.
+- **Permissão:** quem tem `dp_parametros_editar` edita, quem tem "Ver colaboradores" só vê ("Você só consulta"); sem acesso (403) o bloco fica escondido e a tela segue para quem a usa por outra permissão.
+- **Depois de gravar:** o evento `cicluz-parametros-dp` (`{ chave, grupo }`) avisa as telas: Tipos de Ocorrência relê o catálogo, o Ponto relê o dia/mês, Exames relê os exames por cargo e o Período de Teste relê o cadastro.
+- **Dados:** tabela `dp_parametros` (migração 0031), com cada mudança em `auditoria` (0030). Definições, a tela de cada grupo (`TELA_DO_GRUPO`) e os textos em `shared/src/dp/parametros-definicoes.ts` (cópia do site gerada: `dist/dp/parametros-regras.js`).
 - Conferido em 390/768/1024/1440 e no tema escuro, sem rolagem lateral (`tests/parametros-dp-telas.mjs`).
-
 ## DES - Simples Colaborador grava no servidor, com a tela de sempre (04/12/2026, Gestão de Pessoas bloco 04a)
 **Regra do Marco (04/12/2026): levar uma tela ao servidor não muda o desenho.** A tela continua a do site — cabeçalho na cor da origem com ícone e caminho, a lista de entrada "Candidatos" (`grade-colab-s`) com **Novo Colaborador**, o formulário de sempre (foto do documento com leitura, Nome completo, CPF, WhatsApp, E-mail, Data de nascimento, Turno) com **Cancelar · Salvar Cadastro**, e a barra de baixo do site (início, busca, menu, agenda, +, ‹ ✕ ✓ …). A tela React `/novo/colaboradores` de 03/12/2026 foi **apagada** (tinha outra moldura e outros botões).
 - **O que mudou só por dentro:** Salvar Cadastro grava no servidor (POST/PUT `/api/dp/colaboradores`, CPF cifrado) e relê; o aparelho guarda uma cópia.
@@ -1007,7 +1155,7 @@ Pedido do Washington. Cartão **Acesso por Tela** em Permissões (`dist/acessos/
 Pedido do Washington. Novo cartão **VND - Computadores** em **Entradas · Vendas / Faturamento → Cadastros Geral**, logo depois de "VND - Tipos de Operadoras Cartões". **A tela é a de "VND - Grupos de Vendas", sem diferença de padrão**: lista em **grupo › subgrupo**, com a alça de ordem, a seta que abre o grupo, o ícone, o nome com a contagem de itens, a situação, o "+" redondo do grupo (**Adicionar computador**) e o menu de ações da linha; o botão geral de expandir/recolher, a busca e a ordenação são os mesmos. **O grupo é "VND Computadores"** (o prefixo VND vem da origem, como em "VND Caixa PDV"; o grupo se chama só "Computadores" e nasce sozinho na primeira abertura, podendo ser editado ou receber irmãos, como em Grupos de Vendas) e **cada computador é um subgrupo dele**. No cadastro do grupo as palavras são as de grupo ("Cadastro do grupo", "Nome do grupo"); no do subgrupo elas dizem **computador** ("Cadastro do computador", "Dados do computador", "Nome do computador", "Ícone do computador", "Situação do computador"). **O nome do computador fica sempre em MAIÚSCULAS** (ao digitar, ao abrir e ao salvar: "TNP-PC-CXPDV-1"); o nome do grupo segue o formato normal do sistema. O cadastro **não tem "Referência documental"** (não faz sentido para computador) nem "Referência de Custo". **Ícones:** o padrão é o do menu (o computador); na primeira linha do cadastro do computador vêm **notebook, computador torre, servidor, tablet e celular**, e em "Mais ícones" a **impressora** e o **leitor de código de barras**, seguidos dos demais e da biblioteca própria. Esses sete desenhos são guardados pelo nome do ícone (`pc-notebook`, `pc-torre`…), valem só neste cadastro e não mexem nos índices dos outros ícones. Excluir segue a regra dos grupos (preservação do histórico) e o Inativo preserva o histórico.
 **Dado salvo:** a coleção `computadores` dentro do documento já existente `cicluz-financial-hierarchy-v1` (`groups.js`), no mesmo formato de `vendas` (grupo com `children`). **Não há chave nova e não há migration de banco.** **Migração do aparelho:** quem abriu a primeira versão (lista plana de computadores, sem `children`) tem os itens **convertidos em subgrupos** do grupo "Computadores", sem perder nenhum; aparelhos novos recebem o grupo vazio. O servidor já sincroniza o documento; a leitura do financeiro ignora a coleção `computadores` (ela vai no documento, mas não vira tabela). **Já vêm cadastrados os quatro computadores de partida (Washington, 24/11/2026): TNP-PC-CXPDV-1, TNP-PC-CXPDV-2, TNP-PC-CXPDV-3 e TNP-PC-CXPDV-4**, como subgrupos do grupo "Computadores" (ícone padrão do menu, ativos). Eles entram **uma única vez** por conjunto de dados: a marca `_computadoresPadrao` mora dentro do próprio documento `cicluz-financial-hierarchy-v1` (sem chave nova), então vai junto para o servidor e um computador apagado depois não volta; quem já tem algum com o mesmo nome não ganha duplicado. O que mais um computador precisa guardar (local, tipo, número de série) e se ele se liga ao PDV/caixa está em aberto (P-45, doc 11). O Acesso por Tela lê o menu, então o cartão novo já aparece lá, desligado.
 
-**Campo de hora (regra nova, Washington, 24/11/2026).** Até aqui o Design System só tinha regra para data (`date-fields.js`, DD/MM/AA) e para o painel de dia e mês do aniversário; **hora não tinha regra**, e os campos de hora do sistema usavam o seletor nativo do navegador (colunas azuis de hora e minuto, sem relação com o resto). Agora o **campo de hora é uma peça única**, `U.campoHora` (`compras/ui.js`), **no mesmo desenho do campo de aniversário**: um campo com a **máscara HH:MM** (só números; os dois pontos entram sozinhos) e o **botão redondo do relógio** (32 px, cor do menu); tocar no campo, no botão ou na seta para baixo abre o **painel flutuante** (`U.flutuante`, classes `.compras-aniv-painel` / `.compras-grade-escolha`) com **duas colunas em forma de roleta** (Washington, 24/11/2026: nada de grade): à esquerda as **24 horas** (00 a 23) e à direita os **60 minutos** (00 a 59, de 1 em 1), em **células de cantos arredondados de 8 px**, no tema claro e no escuro. **Uma única faixa cheia na cor do menu, contínua, atravessa as duas colunas e fica PARADA no meio** (Washington, 24/11/2026, depois de o primeiro desenho piscar e de a hora ficar sem cor quando só o minuto rolava): cada coluna mostra cinco linhas, rola ou se arrasta e **encaixa** (`scroll-snap`) um número na faixa; os números rolam por baixo dela e **nenhuma célula muda de cor enquanto se rola** (uma cópia dos números, em branco, anda dentro da faixa no ritmo da lista: `.compras-hora-faixa`), então não pisca; o campo atualiza enquanto se rola. A faixa é sempre cheia (nunca esmaecida) e mostra hora e minuto juntos; rolar só o minuto com o campo vazio escolhe também a hora 00 (e rolar só a hora escolhe o minuto 00). Ao abrir, as colunas já vêm com o valor do campo no meio (campo vazio: abre em 00). Tocar numa hora a leva para o meio (o minuto começa em 00); tocar num minuto o leva para o meio, escolhe e fecha, devolvendo o foco ao campo; as setas para cima e para baixo mudam o valor da coluna em foco; Enter e Esc fecham. Qualquer minuto se escolhe na coluna ou se digita no campo. O valor é `HH:MM`; hora incompleta ou fora de 00:00 a 23:59 deixa o campo inválido ("Informe a hora no formato HH:MM, de 00:00 a 23:59."). **Onde já vale:** Horário inicial e Horário final do subgrupo de Grupos de Vendas. **Onde ainda NÃO vale (dívida, decisão do Washington):** os outros campos de hora continuam nativos (Horário / Escala em `schedules.js`, Hora Extra em `overtime.js`, a hora do ajuste no Caixa); trocá-los pela peça é o próximo passo, sem mudar o dado.
+**Campo de hora (regra nova, Washington, 24/11/2026).** Até aqui o Design System só tinha regra para data (`date-fields.js`, DD/MM/AA) e para o painel de dia e mês do aniversário; **hora não tinha regra**, e os campos de hora do sistema usavam o seletor nativo do navegador (colunas azuis de hora e minuto, sem relação com o resto). Agora o **campo de hora é uma peça única**, `U.campoHora` (`compras/ui.js`), **no mesmo desenho do campo de aniversário**: um campo com a **máscara HH:MM** (só números; os dois pontos entram sozinhos) e o **botão redondo do relógio** (32 px, cor do menu); tocar no campo, no botão ou na seta para baixo abre o **painel flutuante** (`U.flutuante`, classes `.compras-aniv-painel` / `.compras-grade-escolha`) com **duas colunas em forma de roleta** (Washington, 24/11/2026: nada de grade): à esquerda as **24 horas** (00 a 23) e à direita os **60 minutos** (00 a 59, de 1 em 1), em **células de cantos arredondados de 8 px**, no tema claro e no escuro. **Uma única faixa cheia na cor do menu, contínua, atravessa as duas colunas e fica PARADA no meio** (Washington, 24/11/2026, depois de o primeiro desenho piscar e de a hora ficar sem cor quando só o minuto rolava): cada coluna mostra cinco linhas, rola ou se arrasta e **encaixa** (`scroll-snap`) um número na faixa; os números rolam por baixo dela e **nenhuma célula muda de cor enquanto se rola** (uma cópia dos números, em branco, anda dentro da faixa no ritmo da lista: `.compras-hora-faixa`), então não pisca; o campo atualiza enquanto se rola. A faixa é sempre cheia (nunca esmaecida) e mostra hora e minuto juntos; rolar só o minuto com o campo vazio escolhe também a hora 00 (e rolar só a hora escolhe o minuto 00). Ao abrir, as colunas já vêm com o valor do campo no meio (campo vazio: abre em 00). Tocar numa hora a leva para o meio (o minuto começa em 00); tocar num minuto o leva para o meio, escolhe e fecha, devolvendo o foco ao campo; as setas para cima e para baixo mudam o valor da coluna em foco; Enter e Esc fecham. Qualquer minuto se escolhe na coluna ou se digita no campo. O valor é `HH:MM`; hora incompleta ou fora de 00:00 a 23:59 deixa o campo inválido ("Informe a hora no formato HH:MM, de 00:00 a 23:59."). **Onde já vale:** Horário inicial e Horário final do subgrupo de Grupos de Vendas. **Onde ainda NÃO vale (dívida, decisão do Washington):** os outros campos de hora continuam nativos (Horário / Escala em `schedules.js`, a hora do ajuste no Caixa); trocá-los pela peça é o próximo passo, sem mudar o dado.
 **Subgrupo de "VND - Grupos de Vendas": computador e horários (Washington, 24/11/2026).** No **Cadastro do subgrupo** de Grupos de Vendas (por exemplo o "1M" do grupo "Caixa PDV"), **logo abaixo da "Situação do subgrupo"**, entraram três campos, **na mesma linha** (o computador com o dobro da largura e os dois horários ao lado; até 600 px o computador ocupa a linha e os dois horários dividem a de baixo), no mesmo padrão dos outros campos do cadastro (rótulo de 12 px em cima, campo de 42 px, canto de 8 px): **Computador** (lista com "Selecione" e os computadores **ativos** de VND - Computadores, em maiúsculas; um computador já escolhido que ficou inativo continua na lista com "(Inativo)", e um removido aparece como "Computador removido — selecione outro"), **Horário inicial** e **Horário final** (o **campo de hora**, regra abaixo). Os três são opcionais e só existem no **subgrupo** de Grupos de Vendas (nem no grupo, nem nos outros cadastros). **Regra do horário:** informa-se os dois ou nenhum ("Informe os dois horários."); **o horário final pode ser menor que o inicial** (turno que passa da meia-noite): a ordem não é conferida. **Dado salvo:** `computerId` (o **id** do computador, nunca o nome), `startTime` e `endTime` ("HH:MM") no subgrupo, dentro do mesmo documento `cicluz-financial-hierarchy-v1`; subgrupo antigo sem os campos continua valendo e abre em branco, sem migração. **Ainda não é usado** pelo Caixa nem por relatório: por ora só guarda a ligação do subgrupo (turno do PDV) com o computador e o horário (P-45, doc 11).
 
 ## Grupo e subgrupo de mercadorias escolhidos em árvore, num campo só (23/11/2026)
@@ -1197,6 +1345,8 @@ Pedido do Rodrigo. **Supera** as três abas da tela de uniformes (Lançamentos �
 
 ## Cartão DES - Despesas Colaboradores em Lançamentos Colaboradores (19/11/2026)
 Pedido do Rodrigo. Lançamentos Colaboradores ganhou, em primeiro lugar, o cartão **DES - Despesas Colaboradores**, no mesmo desenho do cartão DES - Despesas de Lançamentos (ícone com a sigla DES). Por enquanto é só o cartão: a tela abre "em definição", como DES - Despesas. O que a tela lança ainda precisa ser definido pelo Rodrigo.
+
+**Desde 15/12/2026 (P-98 item 5, decisão do Marco sobre a fala do Rodrigo):** o cartão abre a tela **DES - Despesas Colaboradores** (`dist/dp/despesas-colaboradores.js`, view `#despesas-colaboradores`, criada com `CicluzComprasUI.criarTela`). Em cima, o campo **Colaborador** (candidatos, ativos e desligados; cancelado fora) e, embaixo dele, a barra do mês com as setas (a mesma `folha-barra`/`folha-mes` do Custo da Folha). Depois, a seção "Despesas de <mês>" com a contagem e o botão **Nova despesa** (`botaoTitulo`, travado sem colaborador e escondido para quem não tem `lancamentos_criar`), a tabela padrão (`CicluzComprasUI.tabela`: Vencimento, Observação, Grupo, Situação e Valor à direita) e o **Total do mês** no pé (`.despesas-colab-total`). Tocar na linha abre o lançamento; "Nova despesa" abre a mesma janela de DES - Despesas com o credor Colaborador já escolhido (`CicluzLancamentos.abrir('despesas', { credor })`). Não há lançamento à parte: hora extra, vale e adiantamento são despesas com o valor digitado. Ao salvar, a janela avisa `cicluz-lancamento-salvo` e a lista relê. Sem acesso ao DP (decisão do Marco, 15/12/2026), a tela mostra só o vazio "Só quem tem acesso ao DP vê as despesas de cada colaborador." e a janela de Despesa avisa que o colaborador é ligado pelo DP.
 
 ## Pastas Documentos: "Imagens Notas" (19/11/2026)
 Pedido do Rodrigo. **Supera** o nome "Imagens …" das pastas de lançamentos: nas cinco origens o cartão passa a se chamar **Imagens Notas** (só texto, sem barra) — VND - Imagens Notas Vendas Lançadas, CNT - Imagens Notas Transferências, DES - Imagens Notas Despesas Lançadas, MER - Imagens Notas Mercadorias Lançadas e RET - Imagens Notas Retiradas Lançadas. Só o nome mudou; as pastas continuam em definição (P-36).

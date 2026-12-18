@@ -575,6 +575,41 @@
       "when": 1797340931948,
       "tag": "0083_ficha_nome_comum",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1797347160833,
+      "tag": "0084_tbca",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1797350449843,
+      "tag": "0085_ficha_5s",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1797354839962,
+      "tag": "0086_tempo_por_bem",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1797363783054,
+      "tag": "0087_producao_pedidos",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1797421572618,
+      "tag": "0088_lancamentos_credor",
+      "breakpoints": true
     }
   ]
 }

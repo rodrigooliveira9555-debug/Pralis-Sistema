@@ -121,7 +121,76 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
     - os testes do formulário do site saíram (o formulário novo é testado em `tests/patrimonio-form-navegador.mjs`); o teste do escâner foi para `servidor/tests/unidade/scanner-nucleo.test.ts`.
   - Inventário completo da tela antiga levantado em 09/12/2026 (lista, ficha, 7 blocos do formulário, regras, quem mais lê e grava os bens).
   - Achado: o histórico de manutenção grava `documentoId`, mas a limpeza do bem só guarda `documento`; o documento escolhido numa manutenção se perde ao salvar. Corrigir na parte 4.
-- **Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.
+- **Entregas 7 e 8, Agenda de Produção, Pedidos de Produção e Abastecimento (P-97, entrega 6 da demanda da Ficha; Zé, 15/12/2026):**
+  - plano em 6 partes em `docs/ficha-produto/demanda-20261215/entrega6-plano.md`.
+  - **Parte 1 (tabelas e servidor):**
+    - migration 0087, com SQL aprovado pelo Zé: 6 tabelas, de `producao_agendas` a `producao_ordem_etapas`;
+    - rotas `GET /api/producao/pedidos` e `POST /api/producao/pedidos/lote` (tudo ou nada, com versão e número dado pelo servidor);
+    - cópia única do documento;
+    - porta `dist/producao/pedidos-api.js`: o armazém do site aceita várias coleções no servidor;
+    - a ficha em uso passa a ler a tabela.
+    - **Muda para quem usa:**
+      - com login, os pedidos só gravam conectados;
+      - quem não tem "Lançar pedido e ordem de produção" só vê.
+    - Publicada em 15/12/2026 (PR #335) e conferida no ar.
+  - **Parte 2 (regras numa fonte só):**
+    - `servidor/shared/src/producao/producao-dominio.ts` passa a ser a fonte das regras puras da Produção: situações, janela, plano da
+      ficha, motor de ciclo, cronograma, estoque, reposição e relatório.
+    - O `dist/producao/dominio.js`, antes escrito à mão, passa a ser gerado por `servidor/scripts/gerar-regras-producao.mjs`; o teste roda
+      `--conferir`.
+    - Comparado lado a lado com o antigo: idêntico em todos os casos.
+    - **Ficou para a parte 4 (feito):** planejar os itens e o estoque livre ainda leem dados do aparelho (`servico.js`). Viram regra pura junto
+      com o envio pelo servidor.
+    - Publicada em 16/12/2026 (PR #337).
+  - **Parte 3 (MER - Agenda de Produção em React; entrega 7 deste plano):**
+    - Tela `/novo/agenda-producao` com os mesmos campos de antes: repetição do calendário, término, janela, entrega, quem pede, unidade e
+      produtos com quantidade opcional. Também "gerar agora", "excluir esta data", editar a partir de uma data e "excluir todas as futuras".
+    - Servidor: rotas `/api/producao/agendas`.
+      - A repetição foi para `servidor/shared/src/producao/agenda-producao.ts` e dá o mesmo resultado do Compras nas 270 séries comparadas.
+      - Os pedidos agendados passam a nascer **no servidor**, uma vez só, a cada leitura dos pedidos. O site lê ao abrir qualquer página,
+        na hora da loja (America/Sao_Paulo), e a tarefa vai para a Agenda de quem pede.
+    - **Saíram:** a agenda do `telas-pedidos.js` e `salvarAgenda`, `processarAgendas` e companhia do `servico.js`. O cartão do menu abre a
+      tela nova.
+  - **Parte 4 (MER - Pedidos de Produção em React; entrega 8 deste plano, sem o Abastecimento):**
+    - Tela `/novo/pedidos-producao` com as mesmas seções de antes: Repor estoque, Transferir entre níveis, Para fazer, Na produção e
+      Recentes. Fazer o pedido (a regra da Ficha conferida na hora e o motor de ciclo), Pedido extra, Ver, Cancelar e Aprovar reposição.
+    - Regras: `servidor/shared/src/producao/pedido-planejamento.ts` (planejar os itens, estoque livre, a massa base, as ordens, a
+      reposição e o pedido do estoque de horário), comparadas lado a lado com o `servico.js` no fluxo completo: 190 chamadas iguais.
+    - Servidor: `POST /api/producao/pedidos/previa`, `/extra`, `/:id/enviar`, `/:id/cancelar`, `POST /api/producao/reposicao/aprovar` e
+      `GET /api/producao/pedidos/painel`. A reposição automática e o pedido do dia dos estoques de horário nascem no servidor ao ler os
+      pedidos (no máximo a cada 30 s por empresa). Sem migration.
+    - **Saíram:** `dist/producao/telas-pedidos.js` e, do `servico.js`, o envio, o extra, o cancelamento, o estoque livre, a reposição e o
+      estoque de horário (de 724 para 397 linhas). O cartão do menu abre a tela nova.
+    - **Muda para quem usa:** sem login (revisão local) não se faz pedido; os testes sem servidor usam `tests/ajuda-pedidos-producao.mjs`.
+  - **Parte 5 (MER - Abastecimento em React; completa a entrega 8 deste plano):**
+    - Tela `/novo/abastecimento` com as mesmas listas: Prontos para abastecer, Conferir na loja, Fechar (sobra e descarte) e Fechados
+      (com a folha). Abastecer com quem conferiu e "só a curva A"; a chegada conferida por outra pessoa.
+    - Regras: `servidor/shared/src/producao/abastecimento.ts` (as do `servico.js`). Servidor: `GET /api/producao/abastecimento` e
+      `POST /api/producao/pedidos/:id/abastecer`, `/conferir-loja` e `/fechar`.
+    - **Decisão do Zé (16/12/2026):** o servidor grava o pedido e o movimento do estoque no documento do Compras (`cicluz-compras-v1`,
+      saldo e `movimentos[]` no mesmo formato) na mesma transação, com a versão nova e o histórico. O mesmo pedido, produto e tipo não
+      entra duas vezes. Os outros aparelhos veem "dados salvos em outro aparelho", como quando outro iPad abastecia.
+    - A entrada do estoque de horário abastecido também vai do servidor. Sem migration.
+    - **Saíram:** o Abastecimento do `telas-mapa.js` e, do `servico.js`, abastecer, conferir na loja, fechar e a entrada do estoque de
+      horário. O Mapa de Produção (com a baixa dos ingredientes da ordem pronta) e o Relatório continuam no site antigo.
+- **Entrega 10, MER - Produção (relatório) (P-97, entrega 7 da demanda da Ficha; 17/12/2026; sem migration):**
+  - Tela `/novo/relatorio-producao` com quatro vistas: por produto (o de antes), por dia, por profissional e as estimativas das ordens abertas.
+  - Regras: `servidor/shared/src/producao/relatorio-producao.ts`; servidor: `GET /api/producao/relatorio`. O custo é a conta da Ficha
+    Técnica na quantidade de cada ordem (`calculadoraDeCustos`, a mesma preparação das contas da ficha).
+  - O Mapa de Produção (site antigo) grava quem fez cada etapa: a conta logada, com a troca no alto do Mapa (P-97, pergunta 9, Zé).
+  - **Saiu:** `dist/producao/telas-relatorios.js`. Na Produção, só o Mapa continua no site antigo (entrega 9 do plano).
+- **Entrega 9, MER - Mapa de Produção (P-97, entrega 8 da demanda da Ficha; 17/12/2026; sem migration):**
+  - Tela `/novo/mapa-producao`: as etapas do dia por horário, turno, processo, setor, cargo ou produto; "Quem está fazendo" (a conta
+    logada ou a escolhida); iniciar, concluir e desfazer; o cronograma estimado.
+  - Servidor: `GET /api/producao/mapa` e `POST /api/producao/ordens/:id/etapas/:numero`. A ordem que fica pronta baixa os ingredientes e
+    dá entrada do produzido no estoque do Compras **na mesma transação** da ordem e do pedido (antes, dois passos no aparelho); o pedido fica
+    pronto e a tarefa "Lançar a produção" é concluída. Regras: `servidor/shared/src/producao/execucao-ordem.ts`; o documento do Compras é
+    mexido por uma peça só (`estoque-compras.ts` e `compras-documento.ts`), a mesma do Abastecimento.
+  - **Saiu:** `dist/producao/telas-mapa.js` e o resto do cálculo da Produção no `servico.js` (marcar etapa, lançar no estoque, cronograma).
+    O site antigo da Produção fica só com o Patrimônio e a regra por vínculo; a porta `pedidos-api.js` continua (a leitura dela faz nascer
+    os pedidos agendados).
+  - **A Produção inteira está em React.**
+- ~~**Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.~~ **Feito em 17/12/2026 (P-97, entrega 8.3):** a moldura das telas novas mostra o aviso "Hoje nesta tela" e o ícone de agendar (`GET /api/agenda/tela`; regra no topo do `DESIGN_SYSTEM.md`).
 
 ## Riscos conhecidos
 - **Mesma coleção lida pela tela antiga e pela nova:** enquanto uma coleção não for para a tabela, a tela antiga que a usa continua lendo o documento. Cada entrega lista quem mais lê aquela coleção e liga todos à tabela.
