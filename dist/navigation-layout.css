@@ -263,7 +263,10 @@ body .side .side-controls>.menu-layout-toggle{order:9}
 @media (max-width:379px){body .side .sidebar-footer>.side-controls>:is(.theme-switch,.menu-layout-toggle){display:none}}
 body .side .side-controls>.menu-vidro-marca{order:5;flex:0 0 var(--menu-botao);width:var(--menu-botao);height:var(--menu-botao);margin:0 auto;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer}
 /* Passar o mouse (ou focar): o botão redondo enche de roxo, a cor do menu, como os da barra das telas. */
-body .side .side-controls>:is(.sidebar-user-sair,.tree-control,.theme-switch,.menu-layout-toggle,.menu-vidro-atalho):is(:hover,:focus-visible){--vidro-botao-fundo:#7c3aed;--vidro-botao-borda:#7c3aed;--vidro-botao-cor:#fff}
+body .side .side-controls>:is(.sidebar-user-sair,.tree-control,.theme-switch,.menu-layout-toggle,.menu-vidro-atalho):focus-visible{--vidro-botao-fundo:#7c3aed;--vidro-botao-borda:#7c3aed;--vidro-botao-cor:#fff}
+/* No toque (iPad, celular) o "mouse em cima" fica preso no último botão tocado e ele parecia marcado (Rodrigo, 17/12/2026): o roxo
+   de passar o mouse só vale onde existe mouse de verdade. */
+@media (hover:hover){body .side .side-controls>:is(.sidebar-user-sair,.tree-control,.theme-switch,.menu-layout-toggle,.menu-vidro-atalho):hover{--vidro-botao-fundo:#7c3aed;--vidro-botao-borda:#7c3aed;--vidro-botao-cor:#fff}}
 /* Painel Lançar: sobe 12 acima da barra, no mesmo vidro e formato (altura 60, canto 30); só os ícones das origens, 36 x 36, como no menu.
    Ao passar o mouse o ícone ganha o anel roxo. */
 body .side .sidebar-footer>.menu-vidro-lancar{position:absolute;left:0;right:0;bottom:calc(100% + 12px);display:flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;min-height:60px;padding:0 11px;isolation:isolate;border:1px solid var(--layout-line,#dedee3);border-radius:30px;background:var(--vidro-fundo,rgba(255,255,255,.5));box-shadow:var(--vidro-sombra,0 10px 28px rgba(0,0,0,.1))}
