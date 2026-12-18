@@ -1,5 +1,5 @@
 {
-  "data": "2026-12-17",
+  "data": "2026-12-18",
   "roteiro": [
     {
       "entrega": 1,
@@ -92,7 +92,7 @@
       "conferidos": [
         {
           "ok": true,
-          "msg": "Entrega 1 na ficha: a linha entra pelo nome comum e a marca que vale é a B (compra de 11/12/26, a mais barata dos 90 dias)"
+          "msg": "Entrega 1 na ficha: a linha entra pelo nome comum e a marca que vale é a B (compra de 12/12/26, a mais barata dos 90 dias)"
         },
         {
           "ok": true,

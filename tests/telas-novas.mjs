@@ -66,7 +66,9 @@ try {
   await p.goto(base + '/novo/');
   await p.getByRole('heading', { name: 'Telas novas' }).waitFor();
   ok(await p.getByText('Olá, Pessoa.').isVisible(), 'mostra o primeiro nome de quem está logado');
-  ok((await p.locator('.usuario').textContent()) === 'Pessoa Teste', 'rodapé mostra o nome completo');
+  // A barra de baixo do site (18/12/2026): o nome, Luz/Sombra e Sair ficam no "…".
+  await p.getByRole('button', { name: 'Mais opções' }).click();
+  ok((await p.locator('.usuario').textContent()) === 'Pessoa Teste', 'o "…" da barra de baixo mostra o nome completo');
   ok((await p.getByRole('link', { name: 'Voltar ao sistema' }).first().getAttribute('href')) === '/index.html', 'voltar leva ao início do sistema');
 
   // Tema: a mesma chave do site ("cicluz-tema").
@@ -90,12 +92,13 @@ try {
     }
   }
 
-  // Cabeçalho branco sobre o roxo forte: contraste do título ≥ 4,5:1.
+  // Cabeçalho na cor do menu (roxo nas telas de formulário), com o texto vazado (branco no claro).
   const cores = await p.evaluate(() => {
     const t = document.querySelector('.tela-topo');
     return { fundo: getComputedStyle(t).backgroundColor, texto: getComputedStyle(t).color };
   });
-  ok(cores.fundo === 'rgb(124, 58, 237)' && cores.texto === 'rgb(255, 255, 255)', 'cabeçalho na cor da origem com texto branco');
+  // A última volta do laço acima foi no tema Sombra: o texto vazado é a cor da superfície escura (#222128), como no site.
+  ok(cores.fundo === 'rgb(124, 58, 237)' && cores.texto === 'rgb(34, 33, 40)', 'cabeçalho na cor do menu com o texto vazado (Sombra)');
 
   // Volta segura: endereço de fora no ?volta= não vira link.
   await p.goto(base + '/novo/?volta=' + encodeURIComponent('https://exemplo.com'));

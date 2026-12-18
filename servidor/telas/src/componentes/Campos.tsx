@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from "react";
+import { Icone, type NomeIcone } from "./Icone";
 
 // Peças de formulário das telas novas (fonte única): campo com rótulo e aviso, escolha em cartões e interruptor sim/não.
 // Campos com 42 px e fonte 16 px (o iPhone não amplia). Enter não salva: nenhum campo fica dentro de <form>.
@@ -9,12 +10,35 @@ type CampoProps = {
   dica?: string | undefined;
   children: (props: { id: string; "aria-describedby"?: string; "aria-invalid"?: boolean }) => ReactNode;
 };
-/** Rótulo em cima, campo, e embaixo a dica ou o aviso (o aviso em vermelho, lido pelo leitor de tela). */
+/** O desenho da linha no formulário do padrão do site, pelo nome do campo (como iconeDoCampo do site). */
+export function iconeDoRotulo(rotulo: string): NomeIcone {
+  const r = rotulo.toLowerCase();
+  if (/instrução|instrucao|o que fazer|descrição|descricao|observação/.test(r)) return "etiqueta";
+  if (/tempo|minuto|\(min\)|hora/.test(r)) return "relogio";
+  if (/custo|preço|preco|valor|r\$|margem/.test(r)) return "moeda";
+  if (/peso|\(kg\)|\(g\)|porção|porcao/.test(r)) return "balanca";
+  if (/quantidade|quantas|rende|produção de|produção até|capacidade|ciclo/.test(r)) return "numero";
+  if (/unidade/.test(r)) return "regua";
+  if (/dia|data|período|periodo/.test(r)) return "calendario";
+  if (/nível|nivel|cargo|quem|pessoa/.test(r)) return "pessoa";
+  if (/local|onde/.test(r)) return "local";
+  if (/processo|etapa/.test(r)) return "etapas";
+  if (/item|produto|ingrediente|componente|marca/.test(r)) return "caixa";
+  return "etiqueta";
+}
+
+/**
+ * Rótulo em cima, campo, e embaixo a dica ou o aviso (o aviso em vermelho, lido pelo leitor de tela). No formulário do padrão do site
+ * (Tela padrao) vira a linha do site: o desenho, o nome à esquerda e o valor à direita (o desenho só aparece lá).
+ */
 export function Campo({ rotulo, aviso, dica, children }: CampoProps) {
   const id = useId();
   const descricao = aviso || dica ? id + "-desc" : undefined;
   return (
-    <div className="campo">
+    <div className="campo campo-rotulado">
+      <span className="campo-icone" aria-hidden="true">
+        <Icone nome={iconeDoRotulo(rotulo)} />
+      </span>
       <label className="rotulo" htmlFor={id}>
         {rotulo}
       </label>
@@ -55,6 +79,9 @@ export function EscolhaUnica<T extends string>(props: {
   // Grupo com rótulo ligado (e não fieldset + legend): o Safari não quebra o texto de um <legend> longo e ele sai da tela no celular.
   return (
     <div className="escolha" role="radiogroup" aria-labelledby={nome + "-rotulo"}>
+      <span className="campo-icone" aria-hidden="true">
+        <Icone nome={iconeDoRotulo(props.rotulo)} />
+      </span>
       <span id={nome + "-rotulo"} className="rotulo">
         {props.rotulo}
       </span>
@@ -96,6 +123,9 @@ export function EscolhaVarias(props: {
   const nome = useId();
   return (
     <div className="escolha" role="group" aria-labelledby={nome + "-rotulo"}>
+      <span className="campo-icone" aria-hidden="true">
+        <Icone nome={iconeDoRotulo(props.rotulo)} />
+      </span>
       <span id={nome + "-rotulo"} className="rotulo">
         {props.rotulo}
       </span>

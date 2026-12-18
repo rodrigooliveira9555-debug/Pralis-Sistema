@@ -181,6 +181,7 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
   if (!d || !f) {
     return (
       <Tela
+        padrao
         origem="mercadorias"
         titulo={titulo}
         voltarPara={{ rota: "fichas/" + encodeURIComponent(produtoId), rotulo: "a Ficha do Produto" }}
@@ -247,6 +248,7 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
 
   return (
     <Tela
+      padrao
       origem="mercadorias"
       titulo={titulo}
       subtitulo={nomeProduto}
