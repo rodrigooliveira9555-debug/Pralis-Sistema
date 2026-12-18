@@ -38,6 +38,9 @@ body .view.show>.panel{height:100%;max-height:100%!important;min-height:0}
 /* Shared full-screen navigation: preferences above Gestão, stationary account below. */
 /* Barra de vidro do rodapé do menu: o mesmo desenho da barra de baixo das telas (película, fio fino, canto 30, botões de 32 com fio cinza, logomarca no meio). */
 body .side .sidebar-footer>.side-controls{flex:none;position:relative;display:flex;align-items:center;justify-content:flex-start;gap:6px;isolation:isolate;box-sizing:border-box;width:100%;min-height:60px;padding:0 11px;margin:0;border:1px solid var(--layout-line,#dedee3);border-radius:30px;background:var(--vidro-fundo,rgba(255,255,255,.5));box-shadow:var(--vidro-sombra,0 10px 28px rgba(0,0,0,.1));color:var(--navigation-ink)}
+/* Sem o botão "<" (Recolher menu) na barra do menu principal (Rodrigo, 18/12/2026). O botão continua no código, escondido: mobile-menu.js e
+   agenda-menu.js usam ele por dentro para abrir e fechar o menu. */
+body .side .side-controls>#toggleMenu{display:none}
 body .side .side-controls .tree-control,body .side .side-controls .theme-switch,body .side .side-controls .theme-icon{color:inherit;border-color:currentColor}
 body.dark-theme .side .side-controls{color:var(--navigation-ink)}
 body .side>.nav{width:calc(100% + 12px);min-height:0;margin:0 -6px} /* quadros a 12 das laterais, alinhados com a barra de vidro */
@@ -290,13 +293,11 @@ body .side .side-controls>:is(.sidebar-user-sair,.tree-control,.theme-switch,.me
 /* Painel Lançar: sobe 12 acima da barra, no mesmo vidro e formato (altura 60, canto 30); só os ícones das origens, 36 x 36, como no menu.
    Ao passar o mouse o ícone ganha o anel roxo. */
 body .side .sidebar-footer>.menu-vidro-lancar{position:absolute;left:0;right:0;bottom:calc(100% + 12px);display:flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;min-height:60px;padding:0 11px;isolation:isolate;border:1px solid var(--layout-line,#dedee3);border-radius:30px;background:var(--vidro-fundo,rgba(255,255,255,.5));box-shadow:var(--vidro-sombra,0 10px 28px rgba(0,0,0,.1))}
-body .side .sidebar-footer>.menu-vidro-lancar::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;-webkit-backdrop-filter:blur(34px) saturate(1.8) brightness(1.04);backdrop-filter:blur(34px) saturate(1.8) brightness(1.04)}
 body .side .sidebar-footer>.menu-vidro-lancar[hidden]{display:none}
 body .side .menu-vidro-lancar>.menu-vidro-lancar-item{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;margin:0;padding:0;border:0;border-radius:26%;background:var(--item-color,#7c3aed);color:#fff;cursor:pointer;transition:box-shadow .15s}
 body .side .menu-vidro-lancar>.menu-vidro-lancar-item>:first-child{display:grid;place-items:center;width:100%;height:100%}
 body .side .menu-vidro-lancar>.menu-vidro-lancar-item svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 body .side .menu-vidro-lancar>.menu-vidro-lancar-item:is(:hover,:focus-visible){outline:0;box-shadow:0 0 0 2px var(--theme-card,#fff),0 0 0 4px #7c3aed}
-body .side .sidebar-footer>.side-controls::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;-webkit-backdrop-filter:blur(34px) saturate(1.8) brightness(1.04);backdrop-filter:blur(34px) saturate(1.8) brightness(1.04)} /* o desfoque fica no ::before, como na barra das telas */
 body .side .side-controls>.menu-vidro-marca .people-footer-symbol{display:block;width:100%;height:100%;stroke:none;overflow:hidden}
 /* O usuário é o primeiro botão da barra: só a bolinha com as iniciais; o nome fica para o leitor de tela e na dica. */
 body .side .side-controls>.sidebar-user{flex:0 0 var(--menu-botao);width:var(--menu-botao);height:var(--menu-botao);min-height:var(--menu-botao);margin:0;padding:0}

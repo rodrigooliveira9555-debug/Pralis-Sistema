@@ -458,6 +458,10 @@
     const lista = el('div', 'compras-hier transferencia-contas compras-escolha-lista'); lista.hidden = true; lista.setAttribute('role', varios ? 'group' : 'radiogroup'); lista.setAttribute('aria-label', rotulo.replace(/ *\*$/, ''));
     let termo = '';
     const abertos = new Set();
+    // Ao abrir, os marcados vêm primeiro e o resto segue a ordem do cadastro (Rodrigo, 18/12/2026). A ordem é tirada na hora de abrir:
+    // marcar ou desmarcar com a lista aberta não muda o lugar das linhas.
+    let primeiros = new Set();
+    const temPrimeiro = (i) => primeiros.has(i.id) || (i.filhos || []).some(temPrimeiro);
     const todos = () => { const m = []; const ir = (l, pai) => l.forEach((i) => { m.push([i, pai]); ir(i.filhos || [], i); }); ir(itens(), null); return m; };
     const temNiveis = itens().some((i) => (i.filhos || []).length);
     const caixaItens = el('div', 'compras-escolha-itens');
@@ -507,6 +511,7 @@
       if (naFolha()) folha.hidden = !sim;
       if (sim) {
         termo = ''; barra.busca.value = '';
+        primeiros = new Set(varios ? atual : atual ? [atual] : []);
         // Abre o caminho até o escolhido (o grupo do subgrupo marcado).
         const pais = new Map(todos().map(([i, p]) => [i.id, p])); let p = varios ? null : pais.get(atual); while (p) { abertos.add(p.id); p = pais.get(p.id); }
         desenhar();
@@ -528,9 +533,9 @@
           seta.title = (aberto ? 'Recolher ' : 'Expandir ') + i.nome; seta.onclick = (e) => { e.preventDefault(); e.stopPropagation(); alternar(i.id); };
         }
         if (!pode) { b.classList.add('so-agrupa'); b.setAttribute('aria-expanded', String(aberto)); }
-        return [b, ...(aberto ? i.filhos.filter(casa).flatMap((f) => linhas(f, nivel + 1)) : [])];
+        return [b, ...(aberto ? i.filhos.filter(casa).sort((a, b) => Number(temPrimeiro(b)) - Number(temPrimeiro(a))).flatMap((f) => linhas(f, nivel + 1)) : [])];
       };
-      const l = itens().filter(casa);
+      const l = itens().filter(casa).sort((a, b) => Number(temPrimeiro(b)) - Number(temPrimeiro(a)));
       caixaItens.replaceChildren(...l.flatMap((i) => linhas(i, 0)));
       if (!l.length) caixaItens.append(el('p', 'profiles-note compras-hier-vazio', termo ? 'Nada encontrado.' : vazio));
     }

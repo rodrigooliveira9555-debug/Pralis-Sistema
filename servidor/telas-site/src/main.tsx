@@ -29,6 +29,7 @@ import { montarHorarioFuncionamento } from "./telas/horario-funcionamento/index.
 import { montarClientesServidor } from "./telas/clientes/servidor.ts";
 import { montarClientes } from "./telas/clientes/index.tsx";
 import { ligarPilulaDeRolagem } from "./site/pilulaRolagem.ts";
+import { ligarMenuAberto } from "./site/menuAberto.ts";
 
 // Entrada do bundle dist/dp/react/telas-dp.js: monta as telas do DP já migradas para React, na ordem em que as views existiam
 // no site (o <script> fica no lugar dos arquivos antigos em dist/index.html). Tela nova migrada: acrescente aqui.
@@ -104,3 +105,5 @@ montarClientesServidor();
 montarClientes();
 // Pílula de rolagem (Rodrigo, 18/12/2026): a chave de pé no canto de toda tela que rola, React ou JavaScript (src/site/pilulaRolagem.ts).
 ligarPilulaDeRolagem();
+// Bloco aberto do menu principal à vista, a 12 da barra de baixo (Rodrigo, 18/12/2026; src/site/menuAberto.ts).
+ligarMenuAberto();
