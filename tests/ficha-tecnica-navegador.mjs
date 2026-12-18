@@ -119,7 +119,7 @@ const tempoCiclo = await valorQuando(blocoMasseira.getByLabel('Tempo do equipame
 ok(capacidade === '25' && tempoCiclo === '12', 'Capacidade e tempo vêm do ciclo do equipamento, e o tempo fica no próprio equipamento (25 kg, 12 min): ' + capacidade + ' / ' + tempoCiclo);
 ok((await etapa.getByLabel('Tempo de um ciclo (min)', { exact: true }).count()) === 0, 'Com o tempo no equipamento, a etapa não pede outro tempo (um caminho só)');
 ok((await etapa.getByRole('group', { name: 'Utensílios (ligados aos equipamentos)' }).innerText()).includes('BACIA INOX'), 'Os utensílios são os ligados ao equipamento escolhido');
-await blocoMasseira.getByText('Parcial', { exact: true }).click();
+await blocoMasseira.getByRole('radio', { name: 'Parcial', exact: true }).check();
 ok((await blocoMasseira.getByLabel('Minutos em que a pessoa fica presa', { exact: true }).inputValue()) === '6', 'No parcial, a barra começa em 50% e preenche os minutos (6 de 12)');
 await blocoMasseira.getByLabel('Minutos em que a pessoa fica presa', { exact: true }).fill('4');
 ok((await blocoMasseira.getByText('Parte do tempo em que a pessoa fica presa: 33%').count()) === 1, 'Os minutos presos atualizam a porcentagem (4 de 12 = 33%)');

@@ -146,7 +146,7 @@ export function BotaoAgendar(props: { aoTocar: () => void }) {
   return (
     <button
       type="button"
-      className="botao-icone botao-agendar"
+      className="barra-botao botao-agendar"
       aria-label="Agendar tarefa desta tela"
       title="Agendar tarefa desta tela"
       onClick={props.aoTocar}

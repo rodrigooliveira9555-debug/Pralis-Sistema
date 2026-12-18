@@ -1,5 +1,40 @@
 # CICLUZ — referência de interface
 
+## Telas novas com a moldura do site e a Ficha Técnica no padrão da Nova Mercadoria (Zé, 18/12/2026)
+**Regra:** as telas novas (`servidor/telas`, React) usam a **moldura do site**. Quem pediu foi o Zé, para o Rodrigo: "o visual é importante
+pro Rodrigo". O formulário que liga `<Tela padrao>` fica **igual à Nova Mercadoria** ("Lançamentos no padrão de referência", abaixo).
+**Substitui:** a moldura de três retângulos de canto 12 (`tela-topo`/`tela-conteudo`/`tela-rodape`, com o nome, Luz/Sombra e Sair no
+rodapé) e a seta de voltar no cabeçalho.
+- **Cabeçalho** (`moldura/Tela.tsx`): faixa de ponta a ponta, sem cantos, **na cor do menu** (o tom original: `#22c55e` em MER, igual ao site).
+  - Selo da sigla (MER, RET, VND, DES; 700 11), título 700 16/16 e o caminho 12/14.
+  - Texto **vazado**: branco no claro, `#222128` no escuro.
+  - O branco sobre o verde claro tem menos contraste que o tom forte de antes; o Zé escolheu ficar igual ao site.
+- **Barra de baixo** (`moldura/BarraDeBaixo.tsx`): a do site (`people-header-pilot.js` + `compras.css`). Cartão de vidro de 60, canto 30, a 14
+  das bordas, com desfoque de 34. Botões redondos de 36 (28 até 600 px; 22 até 380 px).
+  - **À esquerda:** Menu inicial, Busca, Ordem, Período, Novo e o roxo de agendar. No celular o roxo de agendar vai para o "…".
+  - **No meio:** o símbolo.
+  - **À direita:** Voltar, Fechar, Salvar, Mais e Recolher o cabeçalho.
+  - **Salvar (✓)** toca o primeiro botão "Salvar…" da tela (como `header-save.js`) e fica apagado sem ele. **Fechar (✕)** toca o "Cancelar"
+    da tela; sem ele, volta.
+  - **Novo** toca o "Novo …"/"Nova …"; **Busca** leva ao campo de busca.
+  - **Ordem** e **Período** ficam apagados nas telas novas (ainda não ordenam nem filtram as listas React).
+  - **O "…"** guarda o nome de quem está logado, Luz/Sombra e Sair.
+- **Botões da tela** (`acoes` da `Tela`: Cancelar · Salvar, Enviar à produção…): descem para o **fim do conteúdo**, à direita, acima da barra
+  (folga de 88).
+- **Padrão do formulário** (`.tela-padrao`; hoje só na **MER - Ficha Técnica**):
+  - a **primeira seção** é o cartão branco de canto 30 colado na faixa do cabeçalho (o cartão do valor);
+  - as outras são **quadros** de canto 30, com a faixa de 5 na cor do menu e o título 700 14 em cima;
+  - cada `Campo` é a **linha de 60**: o desenho na cor do menu (escolhido pelo nome do campo, `iconeDoRotulo`), o nome 400 14 à esquerda e o
+    valor sem moldura à direita, com o fio entre as linhas;
+  - a escolha (`EscolhaUnica`/`EscolhaVarias`) é a **barra cinza** de canto 12, com a escolhida cheia na cor do menu;
+  - o sim/não é a **chave 72 × 24** com a bola de 24 e o ✕/✓;
+  - cada **etapa** é um quadro;
+  - no celular (até 480 px) o nome fica em cima e o valor embaixo.
+  - As outras telas passam para o padrão **uma por vez**, ligando `padrao` na `Tela`.
+- **Não mudou:** o que cada tela faz e grava, as regras e os nomes dos botões (os testes acham os botões pelo nome).
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral (`tests/telas-novas.mjs`, `ficha-tecnica-navegador.mjs` e os testes de
+  cada tela nova); `tests/apresentacao-ficha-producao.mjs` refaz os prints.
+
 ## DES - Uniformes Entrega (-) Recebimento (+) por etapas (Marco, 16/12/2026)
 Mesmo molde dos Exames e Ocorrências (Marco: "trabalhar por etapa"; "muita informação em todas as páginas").
 - **Duas abas** (React, `telas/uniformes/Entrega.tsx`): **Lançamentos** ("Para fazer agora": Termos pendentes, Uniforme incompleto e
@@ -22,7 +57,7 @@ Mesmo molde dos Exames e Ocorrências (Marco: "trabalhar por etapa"; "muita info
 ícone roxo **"Agendar tarefa desta tela"** (a regra da Agenda de 24/11/2026, abaixo, vale igual).
 - **Onde está:** na moldura comum (`moldura/Tela.tsx` + `moldura/AgendaDaTela.tsx`), pela tabela `telasDoMenu.ts` (a rota da tela nova →
   o endereço do menu que a Agenda guarda). Tela fora da tabela não mostra nem o aviso nem o ícone.
-- **Ícone:** no rodapé, antes de Luz/Sombra, no roxo da Agenda (#7c3aed; no tema Sombra, #a78bfa para o contraste), qualquer que seja a
+- **Ícone:** ~~no rodapé, antes de Luz/Sombra~~ **SUPERADO em 18/12/2026** → na barra de baixo, depois do Novo (no celular, no "…"); no roxo da Agenda (#7c3aed; no tema Sombra, #a78bfa para o contraste), qualquer que seja a
   cor da tela. Some com a Agenda ainda no aparelho, fora do expediente ou desligado pelo administrador para a tela. Abre uma janela
   curta (título, lista, dia e hora) com a tela já ligada; atividades, pessoas e repetição se editam depois na Agenda.
 - **Aviso:** cartão flutuante acima do rodapé, à direita (largura até 340 px), com até 3 tarefas abertas de hoje ou atrasadas, o
