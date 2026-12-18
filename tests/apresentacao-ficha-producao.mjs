@@ -234,7 +234,7 @@ await parte(4, 'Tempo e acompanhamento por equipamento', 'Cada equipamento ou ut
   let t = '';
   for (let i = 0; i < 30 && t !== '12'; i++) { t = await masseira.getByLabel('Tempo do equipamento (min)', { exact: true }).inputValue(); if (t !== '12') await esperar(100); }
   conferido(t === '12', 'O tempo vem do ciclo do equipamento (masseira: 12 min por ciclo) e fica no próprio equipamento');
-  await masseira.getByText('Parcial', { exact: true }).click();
+  await masseira.getByRole('radio', { name: 'Parcial', exact: true }).check();
   const presos = await masseira.getByLabel('Minutos em que a pessoa fica presa', { exact: true }).inputValue();
   conferido(presos === '6', 'No parcial, a barra começa em 50% e mostra os minutos equivalentes (6 de 12)');
   await masseira.getByLabel('Minutos em que a pessoa fica presa', { exact: true }).fill('4');
@@ -242,7 +242,7 @@ await parte(4, 'Tempo e acompanhamento por equipamento', 'Cada equipamento ou ut
   await foto('O bloco da masseira na etapa 2: tempo por ciclo, e o acompanhamento parcial em % (barra) ou em minutos (4 de 12 = 33%).', masseira);
   const e3 = p.locator('[aria-label^="Etapa 3"]');
   const forno = e3.locator('[aria-label="FORNO TURBO na etapa 3"]');
-  await forno.getByText('Sem', { exact: true }).click().catch(() => null);
+  await forno.getByRole('radio', { name: /^Sem acompanhamento/ }).check().catch(() => null);
   conferido((await forno.count()) === 1, 'O forno tem o próprio bloco, com o tempo e o acompanhamento dele');
   await foto('O bloco do forno na etapa 3: 18 min por ciclo (fornada), sem acompanhamento.', forno);
 });
