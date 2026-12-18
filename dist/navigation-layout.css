@@ -68,7 +68,7 @@ body .side .side-controls>.menu-layout-toggle,body .side .side-controls>.tree-co
    nove botões precisam caber), desenho de 20 e traço de 2.2. */
 body .side .side-controls{--menu-botao:32px}
 /* TESTE (Rodrigo, 17/12/2026): as linhas finas do menu principal no mesmo cinza dos ícones, só aqui, para ele ver como fica */
-body .side{--layout-line:#80808066;--vidro-borda-botao:var(--layout-line)} /* linha = o mesmo cinza #808080 com 40% de força (#80808066), igual nos dois temas: no branco aparece #cccccc, no preto #333333 */
+body .side{--layout-line:#8080804d;--vidro-borda-botao:var(--layout-line)} /* linha = o mesmo cinza #808080 com 30% de força (#8080804d), igual nos dois temas: no branco aparece #d9d9d9, no preto #262626 */
 /* TESTE (Rodrigo, 17/12/2026): no escuro, fundo 100% preto e o mesmo cinza meio a meio do claro (#808080), só no menu principal */
 body.dark-theme .side{--navigation-ink:#808080;--muted:#808080;--theme-card:#000}
 body.dark-theme .side>.brand{background:#000}
