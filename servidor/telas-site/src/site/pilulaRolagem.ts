@@ -3,19 +3,23 @@
 //   para baixo, bolinha embaixo (seta para baixo). Parada, espera 2 s e apaga. Com o mouse em cima não apaga.
 // - Cinza parada (como a chave desligada); com o mouse em cima ou em uso, na cor da tela (--menu-accent).
 // - 1 toque: anda sozinha em 1X; 2º toque 2X; 3º 3X; 4º para. Segurar: anda só enquanto segura. Arrastar troca a direção.
+//   Tocar ou segurar na OUTRA ponta troca o sentido na hora (a bolinha vai para lá e começa em 1X), sem precisar rolar antes.
+//   Dois toques rápidos (até 300 ms): pula direto para a ponta (em cima: o começo, embaixo: o fim). Para 2X e 3X, toque mais devagar.
 //   Chegou no fim, para sozinha.
 // O desenho fica em dist/navigation-layout.css (.pilula-rolagem). Uma peça só para as telas em React e as antigas em JavaScript.
 
 export type Direcao = -1 | 1;
 
-/** Passos por quadro (≈ 60 por segundo) de cada velocidade: 1X, 2X, 3X. */
-export const PASSOS = [0, 2, 4, 7] as const;
+/** Passos por quadro (≈ 60 por segundo) de cada velocidade: 1X, 2X, 3X (dobradas a pedido do Rodrigo, 18/12/2026: antes 2, 4, 7). */
+export const PASSOS = [0, 4, 8, 14] as const;
 /** Quanto a página precisa ter rolado para a pílula aparecer. */
 export const MOSTRAR_DEPOIS_DE = 60;
 /** Tempo parada até apagar. */
 export const APAGAR_EM_MS = 2000;
 /** Tempo apertando para contar como "segurar" e não como toque. */
 const SEGURAR_EM_MS = 300;
+/** Dois toques dentro deste tempo pulam para a ponta. */
+export const TOQUE_DUPLO_MS = 300;
 /** Arrasto mínimo para trocar a direção. */
 const ARRASTO_MINIMO = 8;
 /** Altura mínima da área para ganhar a pílula (painéis pequenos, listas de escolha e campos ficam de fora). */
@@ -24,6 +28,11 @@ const ALTURA_MINIMA = 240;
 /** Próxima velocidade a cada toque: 0 → 1X → 2X → 3X → para. */
 export function proximaVelocidade(atual: number): number {
   return (atual + 1) % PASSOS.length;
+}
+
+/** Direção pelo ponto tocado: metade de cima sobe, metade de baixo desce (toque na outra ponta troca o sentido na hora). */
+export function direcaoDoToque(y: number, topo: number, altura: number): Direcao {
+  return y < topo + altura / 2 ? -1 : 1;
 }
 
 /** Direção pelo movimento da rolagem (2 de folga para não piscar com meio pixel). */
@@ -49,7 +58,10 @@ export function ligarPilulaDeRolagem(): void {
   const pilula = document.createElement("div");
   pilula.className = "pilula-rolagem";
   pilula.setAttribute("role", "button");
-  pilula.setAttribute("aria-label", "Rolar a página: toque para andar (cada toque acelera), segure para andar enquanto segura");
+  pilula.setAttribute(
+    "aria-label",
+    "Rolar a página: toque para andar (cada toque acelera), segure para andar enquanto segura",
+  );
   const bola = document.createElement("span");
   bola.className = "pilula-rolagem-bola";
   bola.innerHTML = SETA;
@@ -70,58 +82,110 @@ export function ligarPilulaDeRolagem(): void {
   let segurar = 0;
   let y0 = 0;
   let arrastou = false;
+  let ultimoToque = 0;
+  let trocou = false; // o toque foi na outra ponta: troca o sentido e começa em 1X
 
   const ativa = () => velocidade > 0 || segurando;
   const pintar = () => {
     pilula.classList.toggle("cima", direcao < 0);
     pilula.classList.toggle("ativa", ativa());
     selo.textContent = velocidade ? velocidade + "X" : "";
-    if (area) pilula.style.setProperty("--pilula-cor", getComputedStyle(area).getPropertyValue("--menu-accent").trim() || "#7c3aed");
+    if (area)
+      pilula.style.setProperty(
+        "--pilula-cor",
+        getComputedStyle(area).getPropertyValue("--menu-accent").trim() || "#7c3aed",
+      );
   };
   const esconder = () => pilula.classList.remove("mostra");
   const apagarDepois = () => {
     window.clearTimeout(apagar);
-    apagar = window.setTimeout(() => { if (!sobre && !ativa()) esconder(); }, APAGAR_EM_MS);
+    apagar = window.setTimeout(() => {
+      if (!sobre && !ativa()) esconder();
+    }, APAGAR_EM_MS);
   };
   const parar = () => {
-    velocidade = 0; segurando = false; window.cancelAnimationFrame(quadro); quadro = 0; pintar(); apagarDepois();
+    velocidade = 0;
+    segurando = false;
+    window.cancelAnimationFrame(quadro);
+    quadro = 0;
+    pintar();
+    apagarDepois();
   };
   const passo = () => {
     const v = segurando ? PASSOS[Math.max(velocidade, 1)] : PASSOS[velocidade];
-    if (!area || !v || !area.isConnected) { quadro = 0; if (area && !area.isConnected) parar(); return; }
+    if (!area || !v || !area.isConnected) {
+      quadro = 0;
+      if (area && !area.isConnected) parar();
+      return;
+    }
     const antes = area.scrollTop;
     proprio = true;
     area.scrollTop += direcao * v;
-    if (area.scrollTop === antes && !segurando) { parar(); return; }
+    if (area.scrollTop === antes && !segurando) {
+      parar();
+      return;
+    }
     quadro = window.requestAnimationFrame(passo);
   };
-  const andar = () => { if (!quadro) quadro = window.requestAnimationFrame(passo); };
+  const andar = () => {
+    if (!quadro) quadro = window.requestAnimationFrame(passo);
+  };
   // Dentro de um <dialog> aberto a pílula precisa estar no próprio diálogo (a camada de cima cobre o resto da página).
   const colocar = (a: HTMLElement) => {
     const casa = a.closest("dialog[open]") ?? document.body;
     if (pilula.parentElement !== casa) casa.append(pilula);
   };
 
-  document.addEventListener("scroll", (e) => {
-    const a = areaQueRola(e.target);
-    if (!a) return;
-    if (a !== area) { if (ativa()) parar(); area = a; ultimo = a.scrollTop; }
-    const agora = a.scrollTop;
-    if (!proprio && !ativa()) direcao = direcaoDaRolagem(ultimo, agora, direcao);
-    proprio = false;
-    ultimo = agora;
-    if (agora > MOSTRAR_DEPOIS_DE) { colocar(a); pilula.classList.add("mostra"); if (!ativa()) apagarDepois(); }
-    else if (!ativa()) esconder();
-    pintar();
-  }, { capture: true, passive: true });
+  document.addEventListener(
+    "scroll",
+    (e) => {
+      const a = areaQueRola(e.target);
+      if (!a) return;
+      if (a !== area) {
+        if (ativa()) parar();
+        area = a;
+        ultimo = a.scrollTop;
+      }
+      const agora = a.scrollTop;
+      if (!proprio && !ativa()) direcao = direcaoDaRolagem(ultimo, agora, direcao);
+      proprio = false;
+      ultimo = agora;
+      if (agora > MOSTRAR_DEPOIS_DE) {
+        colocar(a);
+        pilula.classList.add("mostra");
+        if (!ativa()) apagarDepois();
+      } else if (!ativa()) esconder();
+      pintar();
+    },
+    { capture: true, passive: true },
+  );
 
-  pilula.addEventListener("pointerenter", () => { sobre = true; window.clearTimeout(apagar); });
-  pilula.addEventListener("pointerleave", () => { sobre = false; apagarDepois(); });
+  pilula.addEventListener("pointerenter", () => {
+    sobre = true;
+    window.clearTimeout(apagar);
+  });
+  pilula.addEventListener("pointerleave", () => {
+    sobre = false;
+    apagarDepois();
+  });
   pilula.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     pilula.setPointerCapture(e.pointerId);
-    y0 = e.clientY; arrastou = false; window.clearTimeout(apagar);
-    segurar = window.setTimeout(() => { segurando = true; pintar(); andar(); }, SEGURAR_EM_MS);
+    y0 = e.clientY;
+    arrastou = false;
+    window.clearTimeout(apagar);
+    const caixa = pilula.getBoundingClientRect();
+    const tocada = direcaoDoToque(e.clientY, caixa.top, caixa.height);
+    if (tocada !== direcao) {
+      direcao = tocada;
+      trocou = true;
+      pintar();
+    } else trocou = false;
+    segurar = window.setTimeout(() => {
+      segurando = true;
+      pintar();
+      andar();
+    }, SEGURAR_EM_MS);
   });
   pilula.addEventListener("pointermove", (e) => {
     if (!pilula.hasPointerCapture(e.pointerId)) return;
@@ -129,17 +193,43 @@ export function ligarPilulaDeRolagem(): void {
     if (Math.abs(d) < ARRASTO_MINIMO) return;
     arrastou = true;
     const nova: Direcao = d < 0 ? -1 : 1;
-    if (nova !== direcao) { direcao = nova; pintar(); }
+    if (nova !== direcao) {
+      direcao = nova;
+      pintar();
+    }
   });
   pilula.addEventListener("pointerup", () => {
     window.clearTimeout(segurar);
-    if (segurando) { segurando = false; pintar(); if (!velocidade) apagarDepois(); return; }
+    if (segurando) {
+      segurando = false;
+      pintar();
+      if (!velocidade) apagarDepois();
+      return;
+    }
     if (arrastou) return;
-    velocidade = proximaVelocidade(velocidade);
+    const agora = Date.now();
+    if (agora - ultimoToque <= TOQUE_DUPLO_MS && area) {
+      // Toque duplo: direto para o começo ou para o fim, sem animação longa.
+      ultimoToque = 0;
+      parar();
+      proprio = true;
+      area.scrollTo({ top: direcao < 0 ? 0 : area.scrollHeight, behavior: "smooth" });
+      return;
+    }
+    ultimoToque = agora;
+    velocidade = trocou ? 1 : proximaVelocidade(velocidade);
     pintar();
-    if (velocidade) andar(); else parar();
+    if (velocidade) andar();
+    else parar();
   });
-  pilula.addEventListener("pointercancel", () => { window.clearTimeout(segurar); segurando = false; pintar(); });
+  pilula.addEventListener("pointercancel", () => {
+    window.clearTimeout(segurar);
+    segurando = false;
+    pintar();
+  });
   // Trocou de tela (a área saiu do lugar): para e some.
-  window.addEventListener("hashchange", () => { parar(); esconder(); });
+  window.addEventListener("hashchange", () => {
+    parar();
+    esconder();
+  });
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { direcaoDaRolagem, proximaVelocidade } from "./pilulaRolagem.ts";
+import { direcaoDaRolagem, direcaoDoToque, proximaVelocidade } from "./pilulaRolagem.ts";
 
 describe("pílula de rolagem", () => {
   it("cada toque acelera: 1X, 2X, 3X e o quarto para", () => {
@@ -9,5 +9,9 @@ describe("pílula de rolagem", () => {
     expect(direcaoDaRolagem(500, 400, 1)).toBe(-1);
     expect(direcaoDaRolagem(400, 500, -1)).toBe(1);
     expect(direcaoDaRolagem(400, 401, -1)).toBe(-1); // meio pixel não troca
+  });
+  it("tocar na outra ponta escolhe o sentido pelo ponto tocado", () => {
+    expect(direcaoDoToque(105, 100, 72)).toBe(-1);
+    expect(direcaoDoToque(165, 100, 72)).toBe(1);
   });
 });
