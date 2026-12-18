@@ -209,17 +209,20 @@ nas três larguras e nos dois temas os números abaixo se repetem, só a largura
     no **formulário em etapas**, no cartão de etapas. Um só por tela. Nas telas do DP que têm ajuda, o "?" fica na faixa.
 - **Letra:** Montserrat; texto de dentro **14 / 400**; nome da linha da lista e do menu **14 / 500**; título de quadro (legend) **14 / 700**.
 - **Medidas:** múltiplos de 36 ou de 18 (60 = 36 + 2 × 12 de respiro); **cantos concêntricos** (regra 9 do CLAUDE.md).
-- **Menu (Cadastros Geral):** quadro a **12** do cabeçalho e das laterais, canto **30**, fio fino de 1 (`--layout-line`); linhas de
+- **Menu (Cadastros Geral):** quadro **colado no cabeçalho** (0) e a **6** das laterais, com a **cor do cabeçalho descendo** em volta dele e **sem barra de rolagem** à direita (Rodrigo, 17/12/2026; antes a 12 do cabeçalho e das laterais), canto **30**, fio fino de 1 (`--layout-line`); linhas de
   **60**; ícone quadrado **36** (desenho 18) e o nome a **12** dele; a setinha na ponta direita. **Todo submenu** do menu
   principal (Criar / Lançar, Relatórios, Cadastros Geral…, Estoque, Pastas Documentos, API, Configurações, Desenvolvimento) usa este desenho.
 - **Menu principal em quadros (Rodrigo, 17/12/2026):** cada seção (Gestão, Agenda, Configurações, **Sistema** — título curto do quadro de
   Desenvolvimento do Sistema; o item de dentro mantém o nome completo) é um
   quadro de canto **26** com o nome à esquerda (**16**, seminegrito, só a primeira letra maiúscula: "Gestão") e a palavra de ação
   (**12**) + seta à direita; nome do item **14**, linha de baixo **12**, linhas do submenu **14** (escala das telas, Rodrigo 17/12/2026), em **ciclo**: fechado **Expandir** (mostra os
-  itens) → **Expandir tudo** (abre os submenus) → **Recolher** (fecha tudo e volta ao começo); a seta só aponta para cima no Recolher; dentro, a **6** do fio, cada item é um
-  **bloco** independente de canto **19** (concêntrico: 26 − 7; ícone quadrado **36**, como no resto do menu), o escolhido com o fio na cor da origem. O item aberto mostra o submenu
-  como **quadro do formulário** (canto 12 = 19 − 7, faixa de **4** na cor da origem, linhas de **52** com ícone 18 e nome a 12, fio entre as linhas
+  itens) → **Expandir tudo** (abre os submenus) → **Recolher** (fecha tudo e volta ao começo); a seta só aponta para cima no Recolher; o título (nome e seta) a **12** da linha do quadro nos quatro lados (Rodrigo, 17/12/2026); dentro, a **6** da linha (5 + 1 do fio) dos lados e embaixo e **6** entre eles, cada item é um
+  **bloco** independente de canto **20** (concêntrico: 26 − 6; ícone quadrado **36**, como no resto do menu), o escolhido com o fio na cor da origem. O item aberto mostra o submenu
+  como **quadro do formulário** (canto 13 = 20 − 7, faixa de **4** na cor da origem, linhas de **52** com ícone 18 e nome a 12, fio entre as linhas
   começando no nome). Primeiro quadro a **12** da linha colorida, **12** entre quadros e **12** das laterais.
+- **Menu principal, ajustes de 18/12/2026 (Rodrigo):** os quadros (Gestão, Agenda, Configurações, Sistema) ficam **sem a moldura de fora** (só a linha some; os espaços ficam); os **blocos** ficam a **12 da tela dos dois lados** e o menu **não mostra barra de rolagem** (rola igual); a **cabeça do bloco tem 60**: ícone **36** a **12** da linha em cima, embaixo e na esquerda (aberto, 12 do ícone até a lista); **6** entre blocos; linhas do submenu no cinza único **#808080** (a escolhida segue na cor da origem) e uma **setinha** (7, fio de 1) a 12 da direita em cada linha, mostrando que leva a outra tela.
+- **Design System em dois menus (Rodrigo, 17–18/12/2026):** **Modelos de Tela** (Modelo de Lançamento, Modelo de Preenchimento, Modelo de Avaliações — este ainda sem conteúdo) e **Componentes de Tela** (as peças). No Modelo de Lançamento todos os textos em **#808080**; entre blocos **24** da linha de cima até o título, **12** do título ao quadro, **12** das laterais e **60** do último quadro até Cancelar/Salvar. Bloco **Data** com os três tipos: data com calendário; data com a pílula **Hoje** embaixo (sem calendário); data com a pílula **Hoje · Ontem · Anteontem · Lançar** (Lançar abre o calendário). Pílula: toca marca, toca de novo desmarca; a data começa no mesmo ponto nas três linhas.
+- **Barra de escolha:** com 2, 3 ou **4** opções, partes **iguais** (4 opções: Rodrigo, 18/12/2026).
 - **Rodapé do menu em vidro (Rodrigo, 17/12/2026):** os botões que ficavam no alto descem para uma **barra de vidro** flutuante (o mesmo
   vidro da barra das telas: película, desfoque 34, canto 30, altura 60) a **12** das laterais e do fundo; botões redondos de **32** com fio
   cinza, **6 entre eles e 12 das bordas**; ordem: **usuário** (bolinha com as iniciais; toque abre Minha senha), **dia/noite, buscar, sair** ·

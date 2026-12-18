@@ -224,7 +224,7 @@
     const X = T(); if (!X || !X.padrao) return U.avisar('Modelo indisponível: a tela de Transferências não foi carregada.');
     const P = X.padrao;
     U.dialogo({
-      titulo: 'Modelo de lançamento financeiro', subtitulo: 'Design System / Modelos de Tela / Lançamento financeiro', largo: true, padrao: true,
+      titulo: 'Modelo de lançamento', subtitulo: 'Design System / Modelos de Tela / Lançamento', largo: true, padrao: true,
       classe: 'compras-form-padrao lancamento-tela ds-modelo', cor: COR, corTexto: COR_TEXTO, rotuloSalvar: 'Salvar',
       montar: (form, dlg) => {
         const repintar = () => form.dispatchEvent(new Event('focusout'));
@@ -246,6 +246,32 @@
         const aceite = X.pecas.opcaoAceite('Tempo de aceite', { noPadrao: true });
         const dataLanc = P.data('Data do lançamento *', hoje());
         const qDatas = P.quadro('Data/Horário', dataLanc.no, P.data('Vencimento').no, linhaHora, aceite.no);
+        // Bloco Data (Rodrigo, 18/12/2026): os três tipos de data. 1) Só a data: o toque na linha abre o preenchimento (calendário).
+        // 2) A data com uma pílula embaixo, só "Hoje". 3) A data com a pílula "Hoje · Ontem · Anteontem". Tocar na pílula põe a data; mudar a data acende a pílula que bate.
+        const diasAtras = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+        // A pílula sai de dentro da barra para a linha da data: leva junto o desmarcar (tocar de novo na marcada deixa sem escolha).
+        const levarPilula = (barra, linha) => {
+          const pilula = barra.no.querySelector('.compras-barra-escolha'); pilula.classList.add('data-pilula');
+          pilula.addEventListener('click', (e) => { const b = e.target.closest('.compras-barra-opcao'); if (!b || b.disabled || b.getAttribute('aria-checked') !== 'true') return; e.stopPropagation(); barra.value = ''; }, true);
+          linha.append(pilula); linha.classList.add('compras-campo-barra', 'barra-com-valor', 'data-com-pilula');
+        };
+        const dataComPilula = (rotulo, opcoes) => {
+          const data = P.data(rotulo); const ATRAS = { hoje: 0, ontem: 1, anteontem: 2 };
+          const barra = P.barra(rotulo, opcoes, '', (v) => { if (v === 'outros') { data.caixa.querySelector('button').click(); return; } data.definir(v ? diasAtras(ATRAS[v]) : ''); }, undefined, true);
+          levarPilula(barra, data.no);
+          // Com "Lançar" (Rodrigo, 18/12/2026) o calendário só abre pela pílula: o botão redondo sai da linha.
+          if (opcoes.some(([id]) => id === 'outros')) data.caixa.querySelector('button').hidden = true;
+          data.input.addEventListener('change', () => { const v = Object.keys(ATRAS).find((k) => opcoes.some(([id]) => id === k) && diasAtras(ATRAS[k]) === data.valor()) || (data.valor() && opcoes.some(([id]) => id === 'outros') ? 'outros' : ''); if (barra.value !== v) barra.value = v; });
+          return data.no;
+        };
+        // 2) Só hoje (Rodrigo, 18/12/2026): sem calendário; a data aparece quando toca na pílula Hoje (tocar de novo tira).
+        const soHoje = () => {
+          const linha = P.leitura('Data', 'DD/MM/AA'); const vazio = 'DD/MM/AA';
+          const barra = P.barra('Data', [['hoje', 'Hoje']], '', (v) => { linha.valor.textContent = v ? new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' }).format(new Date()) : vazio; }, undefined, true);
+          levarPilula(barra, linha);
+          return linha;
+        };
+        const qSoData = P.quadro('Data', P.data('Data').no, soHoje(), dataComPilula('Data', [['hoje', 'Hoje'], ['ontem', 'Ontem'], ['anteontem', 'Anteontem'], ['outros', 'Lançar']]));
 
         // Transferências (Rodrigo, 16/12/2026): origem, destino (ou vários destinos com a chave Múltiplos) e o lacre; o bloco termina aí.
         // Depois, o bloco "Transferências de retorno" (a mesma peça da Nova Transferência).
@@ -278,7 +304,7 @@
 
         const corpo = el('div', 'compras-etapa');
         docs = documentos(P, repintar, () => dataLanc.valor(), (fn) => dataLanc.input.addEventListener('change', fn));
-        corpo.append(anexos.no, docs, qDatas, qEscolhas, qRetornos, qOpcoes, qValores, repeticao(P, repintar), observacao(P, form));
+        corpo.append(anexos.no, docs, qDatas, qSoData, qEscolhas, qRetornos, qOpcoes, qValores, repeticao(P, repintar), observacao(P, form));
         form.append(calc.no, corpo);
         return {};
       },
@@ -369,24 +395,15 @@
     return dlg;
   }
 
-  /* A tela do cartão: os dois modelos, cada um num quadro com o que mostra e o botão de abrir. */
-  let tela = null;
-  function abrirTela() {
-    tela = tela || A.criarTela({ id: 'acessos-ds-modelos', titulo: 'Modelos de Tela', tela: 'ds-modelos' });
-    tela.ativar();
-    const corpo = el('div', 'transferencia-tela ds-corpo');
-    const modelo = (titulo, textos, abrir) => {
-      const sec = el('section', 'transferencia-secao'); sec.append(el('h4', 'transferencia-secao-titulo', titulo));
-      const caixa = el('div', 'transferencia-quadro ds-quadro'); textos.forEach((p) => caixa.append(el('p', 'ds-texto', p)));
-      const am = el('div', 'ds-amostra-linha'); am.append(botao('Abrir o modelo', abrir, 'btn')); caixa.append(am);
-      sec.append(caixa); return sec;
-    };
-    corpo.append(
-      modelo('Modelo de lançamento financeiro', ['O cartão do valor com a calculadora no topo (Notas e Moedas) e todos os tipos de campo de um lançamento: anexar, data, hora, dias com − e +, escolha de uma e de várias contas, UF com bandeira, barras de duas e de três opções, chaves, dinheiro, percentual, quantidade, linha só de leitura, repetição com a Personalizada e observação com Ditar texto e Gravar áudio.'], modeloFinanceiro),
-      modelo('Modelo de preenchimento', ['O cartão de etapas com o anel do Novo cliente e as etapas Dados, Contato, Endereço e Revisão: situação, cartões de escolha, barra, texto, CPF, data, lista, telefone, e-mail, pílulas de várias escolhas, CEP, UF com bandeira e a revisão com Editar por bloco.'], modeloPreenchimento),
-    );
-    tela.body.replaceChildren(U.nota('Os dois modelos de referência do Design System, na cor roxa, montados com as peças reais do sistema. Só leitura: nada é gravado.'), corpo);
-  }
-  A.registrar('ds-modelos', abrirTela);
+  // Cada modelo é um cartão do menu Modelos de Tela (Rodrigo, 17/12/2026); a tela com os dois botões saiu.
+  A.registrar('ds-modelo-financeiro', modeloFinanceiro);
+  A.registrar('ds-modelo-preenchimento', modeloPreenchimento);
+  // Modelo de Avaliações (Rodrigo, 17/12/2026): o cartão já existe; o conteúdo espera a definição dele (nada inventado).
+  let telaAvaliacoes = null;
+  A.registrar('ds-modelo-avaliacoes', () => {
+    telaAvaliacoes = telaAvaliacoes || A.criarTela({ id: 'acessos-ds-modelo-avaliacoes', titulo: 'Modelo de Avaliações', tela: 'ds-modelo-avaliacoes' });
+    telaAvaliacoes.ativar();
+    telaAvaliacoes.body.replaceChildren(U.nota('O Modelo de Avaliações ainda não foi montado: falta definir o que ele mostra.'));
+  });
   window.CicluzDsModelos = { modeloFinanceiro, modeloPreenchimento };
 })();
