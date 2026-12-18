@@ -88,6 +88,9 @@ nas três larguras e nos dois temas os números abaixo se repetem, só a largura
   **Mensagens** da Agenda (grupos e chats dos compromissos). A **busca** abre dentro da barra, em cima dos botões, como a
   das telas: campo **enxuto de 36**, canto 18 (Rodrigo, 17/12/2026; era 48), letra do campo pela regra única (16 até 1024 para o iPhone não dar zoom, 14 acima), brilho da CICLUZ no contorno, 12 das bordas. O usuário não tem mais faixa própria.
   A barra de baixo das **telas** usa o mesmo vidro em todas (altura 60, canto 30, 12 por dentro); antes só as telas piloto.
+- **Barra de vidro do menu = barra das telas (Rodrigo, 17/12/2026):** botões de 36 a partir de 540 px (32 no celular, onde os nove
+  precisam caber), desenho de 20 e **traço de 2.2 em todos** (a lua tinha 1.3). O X de limpar a busca segue o mesmo traço, tamanho e
+  cinza. O aviso "Nenhuma opção encontrada" fica acima da barra, sem esticar a caixa da busca.
 - **Nomes curtos no menu e no caminho (Rodrigo, 17/12/2026):** "Arquitetura de Design" aparece como **Arq. Design** e "Arquitetura de
   Software" como **Arq. Software** (só o nome mostrado, por `rotuloMenu`; a chave e o endereço da tela não mudam).
 - **Forma do ícone tem significado (Rodrigo, 17/12/2026):** **quadrado** (canto 26 %) é **origem** de dinheiro ou cadastro (menu, painel

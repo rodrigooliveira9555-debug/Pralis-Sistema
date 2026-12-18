@@ -63,8 +63,12 @@ body.dark-theme .side .sidebar-section-toggle{color:var(--navigation-ink)!import
 
 /* Three shared circular controls, fixed above the scrollable menu. */
 body .side .side-controls,body.dark-theme .side .side-controls{color:var(--navigation-ink);align-items:center}
-body .side .side-controls>.menu-layout-toggle,body .side .side-controls>.tree-control,body .side .side-controls>.theme-switch,body .side .side-controls>.sidebar-user-sair,body .side .side-controls>.menu-vidro-atalho{position:static!important;display:grid;place-items:center;flex:0 0 32px;width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;padding:0!important;margin:0!important;border:1px solid var(--vidro-botao-borda,var(--vidro-borda-botao,rgba(110,110,125,.35)))!important;border-radius:50%!important;color:inherit!important;background:var(--vidro-botao-fundo,transparent)!important;color:var(--vidro-botao-cor,var(--navigation-ink))!important;opacity:1!important}
-body .side .side-controls svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body .side .side-controls>.menu-layout-toggle,body .side .side-controls>.tree-control,body .side .side-controls>.theme-switch,body .side .side-controls>.sidebar-user-sair,body .side .side-controls>.menu-vidro-atalho{position:static!important;display:grid;place-items:center;flex:0 0 var(--menu-botao,32px);width:var(--menu-botao,32px)!important;min-width:var(--menu-botao,32px)!important;height:var(--menu-botao,32px)!important;min-height:var(--menu-botao,32px)!important;padding:0!important;margin:0!important;border:1px solid var(--vidro-botao-borda,var(--vidro-borda-botao,rgba(110,110,125,.35)))!important;border-radius:50%!important;color:inherit!important;background:var(--vidro-botao-fundo,transparent)!important;color:var(--vidro-botao-cor,var(--navigation-ink))!important;opacity:1!important}
+/* Botões da barra do menu no mesmo padrão da barra das telas (Rodrigo, 17/12/2026): 36 a partir de 540 (32 no celular, onde
+   nove botões precisam caber), desenho de 20 e traço de 2.2. */
+body .side .side-controls{--menu-botao:32px}
+@media (min-width:540px){body .side .side-controls{--menu-botao:36px}}
+body .side .side-controls svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 body .side .side-controls .theme-icon{display:grid;place-items:center;color:inherit!important}
 body .side.collapsed>.side-controls>.menu-layout-toggle{margin:0!important}
 
@@ -186,7 +190,10 @@ body.dark-theme .side .menu-search-box input{background:#302f37;color:#f5f5f7}
 body .side .menu-search-box input::placeholder{color:var(--navigation-ink);opacity:1} /* cinza único (Rodrigo, 17/12/2026) */
 body .side .menu-search-box input:focus{outline:2px solid color-mix(in srgb,var(--navigation-ink) 25%,transparent);outline-offset:1px}
 body .side-controls .menu-search-toggle[aria-pressed=true]{background:transparent!important}
-.menu-search-status{margin:8px 0 0;font:400 var(--ui-note,11px)/16px var(--ui-font);color:var(--navigation-ink)}
+/* O aviso da busca ("Nenhuma opção encontrada") fica acima da barra, no lugar da lista vazia: dentro da caixa ele esticava o
+   contorno colorido e caía em cima da linha (Rodrigo, 17/12/2026: "quando digita, desconfigura tudo"). */
+.menu-search-status{position:absolute;left:0;right:0;bottom:calc(100% + 24px);margin:0;text-align:center;font:400 12px/16px var(--ui-font);color:var(--navigation-ink)}
+.menu-search-status:empty{display:none}
 
 /* Persistent highlight belongs to selection, never to expanded ancestors. */
 body .side .nav-tree :is(summary,button.overview-link):not(.menu-selected):not(.active):not(:hover):not(:focus-visible){background:transparent!important;color:var(--navigation-ink,#626267)!important}
@@ -254,7 +261,7 @@ body .side .side-controls>.menu-vidro-agenda{order:7}
 body .side .side-controls>.menu-vidro-conversas{order:8}
 body .side .side-controls>.menu-layout-toggle{order:9}
 @media (max-width:379px){body .side .sidebar-footer>.side-controls>:is(.theme-switch,.menu-layout-toggle){display:none}}
-body .side .side-controls>.menu-vidro-marca{order:5;flex:0 0 32px;width:32px;height:32px;margin:0 auto;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer}
+body .side .side-controls>.menu-vidro-marca{order:5;flex:0 0 var(--menu-botao);width:var(--menu-botao);height:var(--menu-botao);margin:0 auto;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer}
 /* Passar o mouse (ou focar): o botão redondo enche de roxo, a cor do menu, como os da barra das telas. */
 body .side .side-controls>:is(.sidebar-user-sair,.tree-control,.theme-switch,.menu-layout-toggle,.menu-vidro-atalho):is(:hover,:focus-visible){--vidro-botao-fundo:#7c3aed;--vidro-botao-borda:#7c3aed;--vidro-botao-cor:#fff}
 /* Painel Lançar: sobe 12 acima da barra, no mesmo vidro e formato (altura 60, canto 30); só os ícones das origens, 36 x 36, como no menu.
@@ -269,9 +276,9 @@ body .side .menu-vidro-lancar>.menu-vidro-lancar-item:is(:hover,:focus-visible){
 body .side .sidebar-footer>.side-controls::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;-webkit-backdrop-filter:blur(34px) saturate(1.8) brightness(1.04);backdrop-filter:blur(34px) saturate(1.8) brightness(1.04)} /* o desfoque fica no ::before, como na barra das telas */
 body .side .side-controls>.menu-vidro-marca .people-footer-symbol{display:block;width:100%;height:100%;stroke:none;overflow:hidden}
 /* O usuário é o primeiro botão da barra: só a bolinha com as iniciais; o nome fica para o leitor de tela e na dica. */
-body .side .side-controls>.sidebar-user{flex:0 0 32px;width:32px;height:32px;min-height:32px;margin:0;padding:0}
+body .side .side-controls>.sidebar-user{flex:0 0 var(--menu-botao);width:var(--menu-botao);height:var(--menu-botao);min-height:var(--menu-botao);margin:0;padding:0}
 body .side .side-controls>.sidebar-user:has(>a){cursor:pointer}
-body .side .side-controls>.sidebar-user .avatar{flex:0 0 32px;width:32px;height:32px;min-height:32px}
+body .side .side-controls>.sidebar-user .avatar{flex:0 0 var(--menu-botao);width:var(--menu-botao);height:var(--menu-botao);min-height:var(--menu-botao)}
 body .side .side-controls>.sidebar-user>.sidebar-user-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 body .side.collapsed .sidebar-footer>.side-controls{width:auto;min-height:0;padding:8px 0;border-radius:30px}
 body .side.collapsed .side-controls>.menu-vidro-marca{display:none}
