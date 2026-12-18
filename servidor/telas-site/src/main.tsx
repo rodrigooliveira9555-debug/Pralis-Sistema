@@ -28,6 +28,7 @@ import { montarCartaoApi } from "./telas/cartao-api/index.tsx";
 import { montarHorarioFuncionamento } from "./telas/horario-funcionamento/index.tsx";
 import { montarClientesServidor } from "./telas/clientes/servidor.ts";
 import { montarClientes } from "./telas/clientes/index.tsx";
+import { ligarPilulaDeRolagem } from "./site/pilulaRolagem.ts";
 
 // Entrada do bundle dist/dp/react/telas-dp.js: monta as telas do DP já migradas para React, na ordem em que as views existiam
 // no site (o <script> fica no lugar dos arquivos antigos em dist/index.html). Tela nova migrada: acrescente aqui.
@@ -101,3 +102,5 @@ montarClientesServidor();
 // VND - Clientes (Entradas › Vendas › Cadastros Geral, 14/12/2026): no lugar de dist/compras/clientes.js. Publica window.CicluzComprasClientes
 // (abrir, MODELOS_LINK e abrirExterno), que compras/modulo.js e convite-link.js chamam; a tela nasce na primeira abertura (dist/compras/ui.js).
 montarClientes();
+// Pílula de rolagem (Rodrigo, 18/12/2026): a chave de pé no canto de toda tela que rola, React ou JavaScript (src/site/pilulaRolagem.ts).
+ligarPilulaDeRolagem();

@@ -305,3 +305,20 @@ body .side .side-controls>.sidebar-user .avatar{flex:0 0 var(--menu-botao);width
 body .side .side-controls>.sidebar-user>.sidebar-user-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 body .side.collapsed .sidebar-footer>.side-controls{width:auto;min-height:0;padding:8px 0;border-radius:30px}
 body .side.collapsed .side-controls>.menu-vidro-marca{display:none}
+/* Pílula de rolagem (Rodrigo, 18/12/2026; servidor/telas-site/src/site/pilulaRolagem.ts): a chave Sim/Não de pé, 24 de largura, a 12 da direita
+   e a 12 acima da barra de baixo (60 + 12 + 12). Parada: cinza como a chave desligada; mouse em cima ou em uso: na cor da tela. Bolinha de 24
+   com o anel branco, na ponta da direção (embaixo: seta para baixo; .cima: em cima, seta para cima). O selo 1X/2X/3X fica ao lado. */
+.pilula-rolagem{position:fixed;right:12px;bottom:84px;z-index:60;width:24px;height:72px;border-radius:99px;background:#e8e8e8;opacity:0;pointer-events:none;touch-action:none;cursor:pointer;transition:opacity .4s,background .2s}
+.pilula-rolagem.mostra{opacity:1;pointer-events:auto}
+.pilula-rolagem-bola{position:absolute;left:0;top:48px;width:24px;height:24px;border-radius:50%;background:#a6a6a6;box-shadow:0 0 0 2px #fff;display:grid;place-items:center;transition:top .18s,background .2s}
+.pilula-rolagem-bola svg{width:14px;height:14px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s}
+.pilula-rolagem.cima .pilula-rolagem-bola{top:0}
+.pilula-rolagem.cima .pilula-rolagem-bola svg{transform:rotate(180deg)}
+.pilula-rolagem:is(:hover,.ativa){background:color-mix(in srgb,var(--pilula-cor,#7c3aed) 14%,#fff)}
+.pilula-rolagem:is(:hover,.ativa) .pilula-rolagem-bola{background:var(--pilula-cor,#7c3aed)}
+.pilula-rolagem-selo{position:absolute;right:30px;top:24px;height:24px;padding:0 9px;border-radius:12px;background:var(--pilula-cor,#7c3aed);color:#fff;font:700 12px/24px var(--ui-font,inherit);white-space:nowrap}
+.pilula-rolagem-selo:empty{display:none}
+body.dark-theme .pilula-rolagem{background:#262626}
+body.dark-theme .pilula-rolagem-bola{background:#595959;box-shadow:0 0 0 2px #000}
+body.dark-theme .pilula-rolagem:is(:hover,.ativa){background:color-mix(in srgb,var(--pilula-cor,#7c3aed) 24%,#000)}
+@media (prefers-reduced-motion:reduce){.pilula-rolagem,.pilula-rolagem-bola,.pilula-rolagem-bola svg{transition:none}}
