@@ -242,13 +242,13 @@ body .side .nav-tree>.menu-quadro>details>.children>button+button::before{conten
 body .side .nav-tree>.menu-quadro>details>.children .icone-sub{width:18px;height:18px;margin-right:12px}
 body .side.collapsed .nav-tree>.menu-quadro{padding:0;border:0;background:transparent}
 body .side.collapsed .nav-tree>.menu-quadro>:is(details,.overview-item){border:0;box-shadow:none}
-/* Ordem na barra de vidro (Rodrigo, 17/12/2026): à esquerda usuário, dia/noite, buscar e sair; Lançar no meio; à direita expandir tudo,
-   agenda, conversas e recolher. Abaixo de 380 o dia/noite e o recolher saem (nove botões de 32 não cabem a 320). */
+/* Ordem na barra de vidro (Rodrigo, 17/12/2026): à esquerda usuário, dia/noite, buscar e sair; Lançar no meio; à direita agenda,
+   conversas, recolher e, na ponta, expandir tudo (o ciclo dos quadros). Abaixo de 380 o dia/noite e o recolher saem (nove botões de 32 não cabem a 320). */
 body .side .side-controls>.sidebar-user{order:1}
 body .side .side-controls>.theme-switch{order:2}
 body .side .side-controls>.menu-search-toggle{order:3}
 body .side .side-controls>.sidebar-user-sair{order:4}
-body .side .side-controls>.unified-expand-toggle{order:6}
+body .side .side-controls>.unified-expand-toggle{order:10}
 body .side .side-controls>.menu-vidro-agenda{order:7}
 body .side .side-controls>.menu-vidro-conversas{order:8}
 body .side .side-controls>.menu-layout-toggle{order:9}

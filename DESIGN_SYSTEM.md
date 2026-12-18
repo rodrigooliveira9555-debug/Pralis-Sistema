@@ -79,7 +79,8 @@ nas três larguras e nos dois temas os números abaixo se repetem, só a largura
 - **Rodapé do menu em vidro (Rodrigo, 17/12/2026):** os botões que ficavam no alto descem para uma **barra de vidro** flutuante (o mesmo
   vidro da barra das telas: película, desfoque 34, canto 30, altura 60) a **12** das laterais e do fundo; botões redondos de **32** com fio
   cinza, **6 entre eles e 12 das bordas**; ordem: **usuário** (bolinha com as iniciais; toque abre Minha senha), **dia/noite, buscar, sair** ·
-  **logomarca no meio = botão Lançar** · **expandir tudo, agenda, conversas, recolher** (dia/noite e recolher só a partir de 380).
+  **logomarca no meio = botão Lançar** · **agenda, conversas, recolher e, na ponta direita, expandir tudo** (dia/noite e recolher só a partir de 380). O expandir tudo faz
+  o mesmo **ciclo** dos quadros, em todos juntos e aos poucos: abre os quadros fechados → abre os submenus → recolhe tudo.
   Ao passar o mouse, o botão redondo **enche de roxo** (a cor do menu) com o ícone branco, como a barra das telas.
   O **Lançar** sobe um painel do mesmo vidro e formato (altura 60, canto 30), 12 acima da barra, só com os **ícones das origens de
   36 × 36** (Venda, Transferência, Despesa, Mercadoria, Retirada; nome na dica); ao passar o mouse, anel roxo; o toque aciona o mesmo
