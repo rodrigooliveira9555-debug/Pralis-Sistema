@@ -18,13 +18,13 @@ body.dark-theme .view>.panel>.head h2,body.dark-theme #sector-view .panel>.head 
 body.dark-theme .view>.panel>.head p{color:var(--navigation-ink)!important}
 
 /* Canonical controls: includes legacy views, dynamic editors, dialogs and queries. */
-:root{--ui-label:12px;--ui-label-weight:400;--ui-label-color:#52525b;--ui-input-color:#27272a;--ui-placeholder:#71717a;--ui-control-bg:#fff;--ui-border-base:#8080804d;--ui-border-tema:#d4d4d8;--ui-focus-ring:14%}
+:root{--ui-label:12px;--ui-label-weight:400;--ui-label-color:#52525b;--ui-input-color:#27272a;--ui-placeholder:#71717a;--ui-control-bg:#fff;--ui-border-base:#d4d4d8;--ui-border-tema:#d4d4d8;--ui-focus-ring:14%}
 /* Situação (P-46, desempenho da Agenda): cor que acompanha número e nome, nunca sozinha. */
 /* Barra do Organograma Multifuncional (Rodrigo, 29/11/2026): o trabalho da pessoa em AMARELO, a cor do horário de loja (VND); a tinta escura dá contraste AA no amarelo. */
 :root{--horario-loja:#eab308;--horario-loja-tinta:#422006}
 :root{--ui-situacao-ok:#16a34a;--ui-situacao-atencao:#d97706;--ui-situacao-erro:#b91c1c;--ui-situacao-neutro:#a1a1aa;--ui-valor-entrada:#15803d;--ui-valor-saida:#b91c1c}
 body.dark-theme{--ui-situacao-ok:#4ade80;--ui-situacao-atencao:#fbbf24;--ui-situacao-erro:#f87171;--ui-situacao-neutro:#a1a1aa;--ui-valor-entrada:#4ade80;--ui-valor-saida:#f87171}
-body.dark-theme{--ui-label-color:#d4d4d8;--ui-input-color:#f4f4f5;--ui-placeholder:#a1a1aa;--ui-control-bg:#24232b;--ui-border-base:#8080804d;--ui-border-tema:#62626b;--ui-focus-ring:24%}
+body.dark-theme{--ui-label-color:#d4d4d8;--ui-input-color:#f4f4f5;--ui-placeholder:#a1a1aa;--ui-control-bg:#24232b;--ui-border-base:#62626b;--ui-border-tema:#62626b;--ui-focus-ring:24%}
 body :is(.view,dialog,.modal){--ui-control-accent:var(--navigation-ink,#a2a0aa)}
 
 body :is(#sector-view,#job-edit,#jobs-view,#salary-view,.view,dialog,.modal) label{font:var(--ui-label-weight) var(--ui-label)/var(--ui-label-line,18px) var(--ui-font)!important;color:var(--ui-label-color)!important;letter-spacing:normal!important}
@@ -388,7 +388,7 @@ body label.uniforms-phone{display:grid!important;grid-template-columns:minmax(0,
 .exams-guide-top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:8px;border-bottom:2px solid var(--menu-accent,#7c3aed)}
 .exams-guide-top b{font:700 var(--ui-section-title)/var(--ui-section-title-line) var(--ui-font)}
 .exams-guide-block h4{margin:0 0 4px;font:600 var(--ui-note)/16px var(--ui-font);letter-spacing:.4px;text-transform:uppercase;color:#52525b}
-.exams-guide-row{display:grid;grid-template-columns:minmax(120px,1fr) 2fr;gap:8px;padding:3px 0;border-bottom:1px dotted #8080804d}
+.exams-guide-row{display:grid;grid-template-columns:minmax(120px,1fr) 2fr;gap:8px;padding:3px 0;border-bottom:1px dotted #e4e4e7}
 .exams-guide-row span{color:#71717a}.exams-guide-row b{font-weight:600;overflow-wrap:anywhere}
 .exams-stamp{display:grid;gap:2px;justify-items:center;text-align:center;padding:12px;border:2px dashed #a1a1aa;border-radius:10px;color:#52525b}
 .exams-stamp small{font:400 var(--ui-note)/16px var(--ui-font)}

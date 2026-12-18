@@ -2,6 +2,6 @@
 try {
   if (localStorage.getItem('cicluz-tema') === 'sombra') {
     document.documentElement.classList.add('tema-sombra');
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#000');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#151419');
   }
 } catch (e) { /* sem acesso ao armazenamento: fica no tema claro */ }
