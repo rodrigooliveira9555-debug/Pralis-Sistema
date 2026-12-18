@@ -2525,10 +2525,10 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
    a grade centralizada; o que não cabe desce para a linha de baixo. 36 do cabeçalho e 12 das laterais. (A pílula da tela larga saiu.) */
 .compras-folha-caixa .anexo-opcoes { display: grid; grid-template-columns: repeat(auto-fit, 72px); justify-content: center; gap: 12px; padding: 24px 0 0; } /* 36 do cabeçalho (a folha já tem 12) e 12 das laterais (os da folha) e entre as peças (Rodrigo, 16/12/2026) */
 .anexo-opcao { display: grid; justify-items: center; align-content: start; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: var(--layout-ink, #27272a); font: 500 12px/16px var(--ui-font); text-align: center; cursor: pointer; }
-.anexo-opcao > .anexo-icone { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: color-mix(in srgb, var(--muted, #8e8e93) 18%, transparent); color: var(--layout-ink, #606066); transition: background-color .15s, color .15s; }
+.anexo-opcao > .anexo-icone { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: color-mix(in srgb, var(--muted, #8e8e93) 18%, transparent); color: var(--navigation-ink, #808080); transition: background-color .15s, color .15s; } /* ícone no cinza único e traço 2.2 dos ícones das barras (Rodrigo, 17/12/2026) */
 /* Cinza parado; ao passar o mouse (ou com o foco), toda a peça na cor do cabeçalho, como os botões do quadro (Rodrigo, 15/12/2026). */
 .anexo-opcao:is(:hover, :focus-visible) > .anexo-icone { background: var(--menu-accent, #7c3aed); color: #fff; }
-.anexo-opcao > .anexo-icone > svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.anexo-opcao > .anexo-icone > svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .anexo-opcao > .acao-texto { white-space: nowrap; } /* o nome nunca quebra no meio ("Document/o"); o mais longo passa um pouco dos 72, dentro do vão */
 .anexo-opcao:focus-visible { outline: 2px solid var(--menu-accent, #7c3aed); outline-offset: 4px; border-radius: 12px; }
 .anexo-opcao.gravando > .anexo-icone { background: var(--cor-da-origem, #eab308); color: #fff; }
