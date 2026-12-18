@@ -16,7 +16,7 @@
  .mobile-menu-open{display:inline-flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--canvas);color:var(--ink);font-size:22px;cursor:pointer}
  .mobile-menu-backdrop:not([hidden]){display:block;position:fixed;inset:0;background:#0006;z-index:100;touch-action:none}
  body.mobile-menu-visible{position:fixed!important;top:var(--menu-scroll-top);width:100%;overflow:hidden!important}
- body.dark-theme.mobile-menu-visible .side{background:#000!important} /* TESTE 17/12/2026: menu no 100% preto */
+ body.dark-theme.mobile-menu-visible .side{background:#000!important} /* menu no 100% preto (padrao aprovado, Rodrigo 17/12/2026) */
  body.mobile-menu-visible .main{visibility:hidden;pointer-events:none}
 }
 @media(prefers-reduced-motion:reduce){.side{transition:none!important}}

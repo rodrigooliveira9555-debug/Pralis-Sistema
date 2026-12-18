@@ -2160,6 +2160,11 @@ Menu principal ocupa a tela inteira em celular, tablet e computador, ocultando o
 
 - Subtítulo da marca em linha própria com altura15px e margem superior-5px (aproximação de7px solicitada); Gestão e de Padaria mantêm os alinhamentos com grade57%/43%, sem sobreposição absoluta. Contraste reforçado nas letras originais, nos dois temas.
 
+- **Padrão de cores aprovado (Rodrigo, 17/12/2026):** fundo **100% branco (#ffffff)** no claro e **100% preto (#000000)** no escuro;
+  letras de apoio, ícones e nomes no **#808080** (cinza meio a meio) nos **dois** temas; **linhas** (molduras, quadros, contorno dos
+  botões, divisórias) no **mesmo #808080 a 30%**, `#8080804d`, igual nos dois temas (no branco aparece #d9d9d9, no preto #262626).
+  **Por enquanto vale só no menu principal e nas telas de Modelos de Tela** (`.side`, `#acessos-ds-modelos`, `dialog.ds-modelo`, em
+  `navigation-layout.css`); levar ao resto do sistema fica **pendente**, por decisão do Rodrigo.
 - Paleta única da navegação principal: --navigation-ink e --muted, claro **#808080** (Rodrigo, 17/12/2026: cinza meio a meio, 50% preto e 50% branco, em tudo; antes #6e6e73. Um cinza só em menu, busca e folhas; o #a2a0aa antigo era claro demais para ler) e escuro#9896a1. Títulos Gestão/Agenda/Outros, setas de seções/opções, seta do canto, atalho abrir menu, expansão global, sol/lua e seus contornos derivam desse token. Substitui a leitura de cor de .menu-name por JavaScript. Ícones de módulos e ações internas preservam cores de origem.
 
 - Palavra CICLUZ branca pura#ffffff no tema escuro e escura#242426 no claro. Cor definida no feFlood do filtro SVG compartilhado, sem depender de currentColor herdado fora da marca.

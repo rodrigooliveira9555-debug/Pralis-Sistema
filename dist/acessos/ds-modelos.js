@@ -225,7 +225,7 @@
     const P = X.padrao;
     U.dialogo({
       titulo: 'Modelo de lançamento financeiro', subtitulo: 'Design System / Modelos de Tela / Lançamento financeiro', largo: true, padrao: true,
-      classe: 'compras-form-padrao lancamento-tela', cor: COR, corTexto: COR_TEXTO, rotuloSalvar: 'Salvar',
+      classe: 'compras-form-padrao lancamento-tela ds-modelo', cor: COR, corTexto: COR_TEXTO, rotuloSalvar: 'Salvar',
       montar: (form, dlg) => {
         const repintar = () => form.dispatchEvent(new Event('focusout'));
         U.botaoSalvarECriar(dlg, form);
@@ -293,7 +293,7 @@
     const ETAPAS = ['Dados', 'Contato', 'Endereço', 'Contrato', 'Revisão'];
     const dlg = U.dialogo({
       titulo: 'Modelo de preenchimento', subtitulo: 'Design System / Modelos de Tela / Preenchimento em etapas', largo: true, padrao: true,
-      classe: 'compras-form-padrao', cor: COR, corTexto: COR_TEXTO, rotuloSalvar: 'Salvar',
+      classe: 'compras-form-padrao ds-modelo', cor: COR, corTexto: COR_TEXTO, rotuloSalvar: 'Salvar',
       montar: (form, d) => {
         // Etapa 1 · Dados: situação, cartões de escolha, barra, texto, CPF, data, lista.
         const situacao = P.chave('Situação', true, ['Ativo', 'Inativo']);
