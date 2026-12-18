@@ -1866,7 +1866,7 @@ body.dark-theme .compras-folha-cab .compras-folha-botao { background: rgb(255 25
 @media (hover: hover) { body .compras-folha-cab .compras-folha-botao:hover { background: var(--menu-accent, #eab308); color: var(--texto-vazado, #fff); box-shadow: inset 0 0 0 2px var(--texto-vazado, #fff); } }
 /* FOLHA QUE EXPANDE (Rodrigo, 11/12/2026, padrão): o cabeçalho dela é um retângulo na cor da tela, com o nome vazado, como o cabeçalho principal. */
 body .compras-folha-cab { background: var(--menu-accent, #eab308); border-bottom-color: transparent; }
-body .compras-folha-cab .compras-folha-titulo { color: var(--texto-vazado, #fff); font-weight: 600; }
+body .compras-folha-cab .compras-folha-titulo { color: #fff; font-weight: 600; } /* título sempre branco na tarja colorida, também no escuro (Rodrigo, 18/12/2026; antes o vazado, que no escuro saía cinza-escuro) */
 /* CANTO ÚNICO (Rodrigo, 11/12/2026): o cartão de etapas e a faixa da cor usam o mesmo canto dos quadros (--quadro-canto: 14 px vezes a escala do
    canto Apple, no formato --ui-canto), para todas as curvas da tela serem iguais. */
 @supports (corner-shape: squircle) { body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.padrao-cadastro) .stepper-cartao-wrap { --quadro-canto: calc(14px * var(--ui-canto-escala, 1)); } }
@@ -2447,7 +2447,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.compras-escolha-linha:has(> .compras-escolha-abre > .compras-escolha-resumo:not(.vazio)) > .compras-escolha-abre > svg:not(#nao-existe) { position: absolute; top: 50%; right: 16px; margin: 0; transform: translateY(-50%); }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.compras-escolha-linha:has(> .compras-escolha-abre > .compras-escolha-resumo:not(.vazio)).aberto > .compras-escolha-abre > svg:not(#nao-existe) { transform: translateY(-50%) rotate(180deg); }
 /* O que abre para baixo: 12 da faixa colorida até a primeira peça (o campo de digitar ou a busca) e 12 entre as peças, em todos (data, hora e listas). */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto).lancamento-tela .compras-fieldset > .compras-campo > .compras-folha > .compras-folha-caixa > .compras-escolha-lista > :first-child:not(#nao-existe) { padding-top: 6px; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto).lancamento-tela .compras-fieldset > .compras-campo > .compras-folha > .compras-folha-caixa > .compras-escolha-lista > :first-child:not(#nao-existe) { padding-top: 12px; } /* 12 do cabeçalho até a busca, o mesmo das laterais (Rodrigo, 18/12/2026; era 6) */
 /* Calculadora em tela muito estreita: as teclas viram redondas (36 x 36), no meio de cada coluna. */
 @media (max-width: 380px) { body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-tecla:not(#nao-existe) { justify-self: center; width: 36px; min-width: 36px; border-radius: 50%; } }
 /* Transferência de retorno num bloco só: cada retorno é uma linha (nome · nº do lacre · chave · lixeira); o contador abre e recolhe a lista. */
