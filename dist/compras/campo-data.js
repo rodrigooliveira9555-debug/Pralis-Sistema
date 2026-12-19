@@ -26,7 +26,7 @@
     // posto na roleta, deixa o campo inválido com o motivo. Sem regra (o normal), todos os dias valem.
     let liberado = null; let motivo = '';
     const pode = (iso) => !iso || !liberado || liberado(iso);
-    const input = U.entrada('text', F.display(atual), { inputMode: 'numeric', placeholder: 'DD/MM/AA', maxLength: 8, autocomplete: 'off' });
+    const input = U.entrada('text', F.display(atual), { inputMode: 'numeric', placeholder: 'DD/MM/AA', maxLength: 10, autocomplete: 'off' });
     input.setAttribute('aria-label', rotulo);
     input.dataset.textoLivre = '1';
     const botao = el('button', 'shortcut-circle compras-redondo');
@@ -53,7 +53,7 @@
     const vistaMesAno = el('div', 'compras-data-vista'); vistaMesAno.hidden = true;
     vistaMesAno.append(el('span', 'compras-rotulo compras-data-vista-titulo', 'Mês'), gradeMes, el('span', 'compras-rotulo compras-data-vista-titulo', 'Ano'), gradeAno);
     // Barra de baixo (Rodrigo, 19/12/2026): Limpar (borracha) e Hoje (calendário com o 1) em botões redondos; na folha, o ✕ entra no começo e o ✓ no fim.
-    const atalhoLimpar = U.botaoDaFolha('limpar', 'Limpar', '<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>', () => escolher(''));
+    const atalhoLimpar = U.botaoDaFolha('limpar', 'Limpar', U.DESENHO_LIMPAR, () => escolher(''));
     const atalhoHoje = U.botaoDaFolha('hoje', 'Hoje', '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M11 14h1v4"/>', () => escolher(hojeIso()));
     const pe = el('div', 'compras-data-pe'); pe.append(atalhoLimpar, atalhoHoje);
     // Tocar no mês e ano abre a escolha de Mês e Ano embaixo dos dias e a folha SOBE para mostrar (Rodrigo, 19/12/2026).
@@ -68,7 +68,7 @@
       });
     };
     // Digitar dentro da folha (Rodrigo, 13/12/2026): DD/MM/AA com as barras sozinhas; Enter aceita a data completa.
-    const digitar = U.digitarNoPainel(input, { rotulo, placeholder: 'DD/MM/AA', maxLength: 8, completo: () => Boolean(atual), aoEnter: () => escolher(atual) });
+    const digitar = U.digitarNoPainel(input, { rotulo, placeholder: 'DD/MM/AA', maxLength: 10, completo: () => Boolean(atual), aoEnter: () => escolher(atual) });
     painel.append(digitar.no, topo, semanas, grade, vistaMesAno, pe);
     /* Segundo modelo (Rodrigo, 10/12/2026; só na folha do cadastro piloto): a roleta com TRÊS colunas, dia, mês e ano, que se arrastam (a mesma
        peça da hora e do aniversário). O modelo segue a última escolha guardada no aparelho (U.modoData). A roleta abre na data do campo ou, vazio,
@@ -96,7 +96,7 @@
       topo.hidden = naRoleta; semanas.hidden = naRoleta; grade.hidden = naRoleta; vistaRoleta.hidden = !naRoleta;
       if (naRoleta) { vistaMesAno.hidden = true; carregarRoleta(); roleta.marcar(); roleta.posicionar(); } else { pintar(); requestAnimationFrame(() => irParaMes()); }
     };
-    const abrir = U.flutuante(caixa, painel, { rodape: pe, cabecalhoExtra: U.botoesModoData(aplicarModo), aoAbrir: () => { aplicarModo(); digitar.focar(); } });
+    const abrir = U.flutuante(caixa, painel, { rodape: pe, cabecalhoCentro: digitar.no, cabecalhoExtra: U.botoesModoData(aplicarModo), aoAbrir: () => { aplicarModo(); digitar.focar(); } });
 
     function conferir() { const ok = pode(atual); input.setCustomValidity(ok ? '' : motivo); if (ok) input.removeAttribute('aria-invalid'); else input.setAttribute('aria-invalid', 'true'); return ok; }
     function escolher(iso) {
@@ -121,7 +121,7 @@
     }
     // Passar o mouse num dia mostra a data dele no campo de cima, em destaque; ao sair, volta o que estava (Rodrigo, 19/12/2026). Só mostra: não escolhe.
     const campoDeCima = digitar.no.querySelector('input');
-    const mostrarNoCampo = (iso) => { if (!campoDeCima) return; campoDeCima.value = iso ? F.display(iso) : input.value; campoDeCima.classList.toggle('previa', Boolean(iso)); };
+    const mostrarNoCampo = (iso) => { if (!campoDeCima) return; campoDeCima.value = iso ? F.display(iso) : input.value; }; // no mesmo cinza do texto (Rodrigo, 19/12/2026)
     // Ouve a folha inteira (não só os dias): quando Mês e Ano abre ou fecha, os dias andam embaixo do mouse sem o navegador avisar a saída.
     const dentroDosDias = (e) => { const b = e.target.closest && e.target.closest('.compras-data-grade .compras-grade-celula'); return b && !b.disabled && b.dataset.iso ? b.dataset.iso : ''; };
     painel.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') mostrarNoCampo(dentroDosDias(e)); }); // no espaço entre os dias e fora deles, volta o que estava
@@ -199,6 +199,7 @@
     }, { passive: true });
     // Digitar continua valendo (máscara DD/MM/AA); data incompleta ou impossível deixa o campo inválido.
     input.addEventListener('input', () => {
+      const comSeculo = F.fullYear(input.value); if (comSeculo) ultimo = comSeculo; // 12111984: o ano de 4 dígitos vale (fica 12/11/84 na tela)
       input.value = F.mask(input.value);
       const iso = F.parse(input.value, ultimo);
       // Texto apagado ou incompleto não pode deixar a data antiga valendo (valor() devolve '' até a data ficar completa).

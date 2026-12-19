@@ -259,8 +259,7 @@
           const data = P.data(rotulo); const ATRAS = { hoje: 0, ontem: 1, anteontem: 2 };
           const barra = P.barra(rotulo, opcoes, '', (v) => { if (v === 'outros') { data.caixa.querySelector('button').click(); return; } data.definir(v ? diasAtras(ATRAS[v]) : ''); }, undefined, true);
           levarPilula(barra, data.no);
-          // Com "Lançar" (Rodrigo, 18/12/2026) o calendário só abre pela pílula: o botão redondo sai da linha.
-          if (opcoes.some(([id]) => id === 'outros')) data.caixa.querySelector('button').hidden = true;
+          // O botão redondo do calendário fica na linha também com "Lançar" (Rodrigo, 19/12/2026; supera o de 18/12/2026, que o tirava).
           data.input.addEventListener('change', () => { const v = Object.keys(ATRAS).find((k) => opcoes.some(([id]) => id === k) && diasAtras(ATRAS[k]) === data.valor()) || (data.valor() && opcoes.some(([id]) => id === 'outros') ? 'outros' : ''); if (barra.value !== v) barra.value = v; });
           return data.no;
         };

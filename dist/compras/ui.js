@@ -500,7 +500,7 @@
         const titulo = tituloDaLinha(linha, rotulo);
         const sair = () => { abrir(false); abre.focus(); };
         const caixa = el('div', 'compras-folha-caixa'); caixa.setAttribute('role', 'dialog'); caixa.setAttribute('aria-label', titulo);
-        caixa.append(cabecalhoFolha(titulo, { aoFechar: sair, aoConfirmar: sair }), lista);
+        caixa.append(cabecalhoFolha(titulo, { aoFechar: sair, aoConfirmar: sair, icone: iconeDaLinha(linha) }), lista);
         folha = el('div', 'compras-folha'); folha.hidden = true; folha.append(caixa);
         folha.addEventListener('pointerdown', (e) => { if (e.target === folha) { e.preventDefault(); sair(); } });
         linha.append(folha);
@@ -1580,7 +1580,9 @@
     ], { aoMudar: () => marcar(), aoEnter: () => fechar() });
     const digitar = digitarNoPainel(input, { rotulo, placeholder: 'HH:MM', maxLength: 5, completo: () => valida(input.value), aoEnter: () => fechar() });
     painel.append(digitar.no, roleta.cabecalho, roleta.rodas);
-    const abrirPainel = flutuante(caixa, painel, { aoAbrir: () => digitar.focar() });
+    // Barra de baixo no padrão da folha da data (Rodrigo, 19/12/2026): ✕ e Limpar à esquerda, Agora e ✓ à direita, redondos de 36.
+    const pe = el('div', 'compras-data-pe');
+    const abrirPainel = flutuante(caixa, painel, { rodape: pe, cabecalhoCentro: digitar.no, aoAbrir: () => digitar.focar() });
     const validar = () => input.setCustomValidity(!input.value || valida(input.value) ? '' : 'Informe no formato HH:MM, de 00:00 a ' + (maximo || pad(horas - 1) + ':59') + '.');
     function marcar(escreve = true) {
       // Na duração com máximo (ex.: 44:00), a roleta não passa do máximo.
@@ -1593,11 +1595,9 @@
     const posicionar = () => roleta.posicionar();
     const abrir = (sim) => { abrirPainel(sim); if (sim) posicionar(); };
     function fechar() { abrir(false); input.focus(); input.dispatchEvent(new Event('change', { bubbles: true })); }
-    // Pé do painel, no mesmo padrão do calendário (Limpar e Hoje): Limpar esvazia o campo e Agora põe a hora e o minuto de agora.
-    const chip = (texto, acao) => { const c = el('button', 'compras-chip', texto); c.type = 'button'; c.onclick = acao; return c; };
-    const pe = el('div', 'compras-data-pe');
-    pe.append(chip('Limpar', () => { hora = ''; minuto = ''; marcar(); posicionar(); fechar(); }));
-    if (!duracao) pe.append(chip('Agora', () => { const n = new Date(); hora = pad(n.getHours()); minuto = pad(n.getMinutes()); marcar(); posicionar(); fechar(); }));
+    // Limpar esvazia o campo e Agora põe a hora e o minuto de agora (os mesmos desenhos da folha da data: a borracha; o relógio no lugar do calendário).
+    pe.append(botaoDaFolha('limpar', 'Limpar', DESENHO_LIMPAR, () => { hora = ''; minuto = ''; marcar(); posicionar(); fechar(); }));
+    if (!duracao) pe.append(botaoDaFolha('agora', 'Agora', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', () => { const n = new Date(); hora = pad(n.getHours()); minuto = pad(n.getMinutes()); marcar(); posicionar(); fechar(); }));
     painel.append(pe);
     input.addEventListener('input', () => {
       const d = input.value.replace(/\D/g, '').slice(0, 4);
@@ -1717,20 +1717,24 @@
   const PAUSA_DO_CHECK = 280; // ms que o escolhido fica à vista, marcado, antes de a folha fechar
   const emFolha = (no) => Boolean(no && no.closest && no.closest(ESCOPO_FOLHA));
   const tituloDaLinha = (no, reserva) => { const l = no && no.closest('.compras-campo, .transferencia-linha, label'); const r = l && l.querySelector(':scope > .compras-rotulo, :scope > .transferencia-linha-rotulo'); return String((r && r.textContent) || reserva || '').replace(/ *\*$/, ''); };
+  // Ícone da linha que abriu a folha (o mesmo da coluna da esquerda do quadro), para o título da folha (Rodrigo, 19/12/2026).
+  const iconeDaLinha = (no) => { const l = no && no.closest('.compras-campo, .transferencia-linha, label'); const i = l && l.querySelector(':scope > .compras-campo-icone'); return i ? i.cloneNode(true) : null; };
   // Botão redondo da folha (✕, ✓ e os da barra de baixo): o mesmo desenho e o mesmo passar do mouse em todo lugar.
   const botaoDaFolha = (classe, rotulo, desenho, acao) => { const b = el('button', 'compras-folha-botao ' + classe); b.type = 'button'; b.title = rotulo; b.setAttribute('aria-label', rotulo); b.innerHTML = svg(desenho); b.onclick = acao; return b; };
-  const DESENHO_FECHAR = '<path d="M6 6l12 12M18 6 6 18"/>'; const DESENHO_CONFIRMAR = '<path d="m5 12 5 5 9-10"/>';
+  const DESENHO_FECHAR = '<path d="M6 6l12 12M18 6 6 18"/>'; const DESENHO_LIMPAR = '<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>'; const DESENHO_CONFIRMAR = '<path d="m5 12 5 5 9-10"/>';
   // rodape (Rodrigo, 19/12/2026, folha da data): o ✕ e o ✓ descem para a barra de baixo (o elemento dado), ✕ no começo e ✓ no fim; o cabeçalho fica
   // só com o nome e o extra (a troca grade / roleta).
-  function cabecalhoFolha(titulo, { aoFechar, aoConfirmar, extra = null, rodape = null }) {
+  // Título (Rodrigo, 19/12/2026): em 16, encostado à esquerda, com o ícone da linha antes do nome, a 12 da borda e a 12 do nome.
+  function cabecalhoFolha(titulo, { aoFechar, aoConfirmar, extra = null, rodape = null, icone = null, centro = null }) {
     const cab = el('div', 'compras-folha-cab' + (rodape ? ' compras-folha-cab-sem-botoes' : ''));
+    const nome = el('strong', 'compras-folha-titulo'); if (icone) nome.append(icone); nome.append(el('span', 'compras-folha-titulo-texto', titulo));
     if (rodape) {
       rodape.prepend(botaoDaFolha('fechar', 'Fechar', DESENHO_FECHAR, aoFechar));
       if (aoConfirmar) rodape.append(botaoDaFolha('confirmar', 'Confirmar', DESENHO_CONFIRMAR, aoConfirmar));
-      cab.append(el('strong', 'compras-folha-titulo', titulo), ...(extra ? [extra] : []));
+      cab.append(nome, ...(centro ? [centro] : []), ...(extra ? [extra] : [])); // centro: a data ou a hora digitada, no meio da tarja (Rodrigo, 19/12/2026)
       return cab;
     }
-    cab.append(botaoDaFolha('fechar', 'Fechar', DESENHO_FECHAR, aoFechar), el('strong', 'compras-folha-titulo', titulo), ...(extra ? [extra] : []), ...(aoConfirmar ? [botaoDaFolha('confirmar', 'Confirmar', DESENHO_CONFIRMAR, aoConfirmar)] : []));
+    cab.append(botaoDaFolha('fechar', 'Fechar', DESENHO_FECHAR, aoFechar), nome, ...(extra ? [extra] : []), ...(aoConfirmar ? [botaoDaFolha('confirmar', 'Confirmar', DESENHO_CONFIRMAR, aoConfirmar)] : []));
     return cab;
   }
   /**
@@ -1790,7 +1794,7 @@
       lista.append(barra, caixaItens);
       if (emFolha(linha)) {
         const caixa = el('div', 'compras-folha-caixa'); caixa.setAttribute('role', 'dialog'); caixa.setAttribute('aria-label', tituloDaLinha(sel, rotulo));
-        caixa.append(cabecalhoFolha(tituloDaLinha(sel, rotulo), { aoFechar: () => fechar(true), aoConfirmar: () => fechar(true) }), lista);
+        caixa.append(cabecalhoFolha(tituloDaLinha(sel, rotulo), { aoFechar: () => fechar(true), aoConfirmar: () => fechar(true), icone: iconeDaLinha(sel) }), lista);
         controle.classList.add('compras-folha'); controle.append(caixa);
         controle.addEventListener('pointerdown', (e) => { if (e.target === controle) { e.preventDefault(); fechar(false); } }); // o fundo escuro fecha
       } else controle.append(lista);
@@ -1877,11 +1881,22 @@
     return { input, painel, valor: () => atual, definir: (n) => { definir(n); avisar(); } };
   }
 
-  function flutuante(ancora, painel, { foco, cabecalhoExtra = null, aoAbrir = null, rodape = null } = {}) {
+  // Engole o resto de um toque (mousedown, mouseup, click; no iPad eles vêm depois do toque) para ele não agir no que fica embaixo.
+  function engolirToque() {
+    const parar = (e) => { e.preventDefault(); e.stopPropagation(); };
+    const tipos = ['mousedown', 'mouseup', 'click'];
+    tipos.forEach((t) => document.addEventListener(t, parar, true));
+    const soltar = () => tipos.forEach((t) => document.removeEventListener(t, parar, true));
+    document.addEventListener('pointerup', () => setTimeout(soltar, 400), { capture: true, once: true });
+    setTimeout(soltar, 1500);
+  }
+  function flutuante(ancora, painel, { foco, cabecalhoExtra = null, aoAbrir = null, rodape = null, cabecalhoCentro = null } = {}) {
     painel.hidden = true;
     ancora.setAttribute('aria-haspopup', 'dialog');
     ancora.setAttribute('aria-expanded', 'false');
-    const fora = (e) => { if (!painel.isConnected || !(painel.contains(e.target) || ancora.contains(e.target))) abrir(false); };
+    // Toque fora (Rodrigo, 19/12/2026): só fecha. O mesmo toque não chega ao que está no fundo (nem foco, nem clique num campo).
+    const soFechar = (e) => { e.preventDefault(); e.stopPropagation(); abrir(false); engolirToque(); };
+    const fora = (e) => { if (!painel.isConnected || !(painel.contains(e.target) || ancora.contains(e.target))) soFechar(e); };
     let medidor = null;
     let folha = null; // decide na 1ª abertura (aí a âncora já está na tela)
     function vestirFolha() {
@@ -1890,9 +1905,9 @@
       const titulo = tituloDaLinha(ancora, painel.getAttribute('aria-label'));
       const caixa = el('div', 'compras-folha-caixa ' + [...painel.classList].filter((c) => c !== 'compras-escolha-painel').join(' '));
       const sair = () => { abrir(false); ancora.focus(); };
-      caixa.append(cabecalhoFolha(titulo, { aoFechar: sair, aoConfirmar: sair, extra: cabecalhoExtra, rodape }), ...painel.childNodes);
+      caixa.append(cabecalhoFolha(titulo, { aoFechar: sair, aoConfirmar: sair, extra: cabecalhoExtra, rodape, icone: iconeDaLinha(ancora), centro: cabecalhoCentro }), ...painel.childNodes);
       painel.className = 'compras-escolha-painel compras-folha'; painel.append(caixa);
-      painel.addEventListener('pointerdown', (e) => { if (e.target === painel) { e.preventDefault(); abrir(false); } }); // o fundo escuro fecha
+      painel.addEventListener('pointerdown', (e) => { if (e.target === painel) soFechar(e); }); // o fundo escuro só fecha
       return true;
     }
     // Posição do painel: para baixo se couber; senão para cima; se não couber em nenhum lado (ex.: o calendário aberto no mês e ano), usa o lado com mais espaço e rola por dentro.
@@ -1928,14 +1943,14 @@
     function abrir(sim) {
       painel.hidden = !sim;
       ancora.setAttribute('aria-expanded', String(sim));
-      document.removeEventListener('pointerdown', fora);
+      document.removeEventListener('pointerdown', fora, true);
       window.removeEventListener('resize', posicionar);
       if (medidor) { medidor.disconnect(); medidor = null; }
       if (!sim) return;
       vestirFolha();
       if (cabecalhoExtra && cabecalhoExtra.pintar) cabecalhoExtra.pintar();
       if (aoAbrir) aoAbrir();
-      document.addEventListener('pointerdown', fora);
+      document.addEventListener('pointerdown', fora, true);
       window.addEventListener('resize', posicionar);
       posicionar();
       // Se o conteúdo muda de altura com o painel aberto (calendário → mês e ano), reposiciona.
@@ -2510,7 +2525,7 @@
     rotuloNoCampo,
     seletorArvore, campoArvore, campoLocal, arvoreGruposMercadoria, botaoRemover,
     COR, COR_TEXTO, ICONES, svg, el, botao, dobrar, buscaRodape, cabecalhoColunas, arrastarParaRolar, botaoTitulo, pontaDaLista,
-    PAUSA_DO_CHECK, compartilharComAudio, digitarNoPainel, criarTela, atalho, secao, vazio, situacao, nota, campo, campoEmBarra, barraDeEscolha, entrada, seletor, chips, busca, buscaFixa,
+    PAUSA_DO_CHECK, DESENHO_LIMPAR, compartilharComAudio, digitarNoPainel, criarTela, atalho, secao, vazio, situacao, nota, campo, campoEmBarra, barraDeEscolha, entrada, seletor, chips, busca, buscaFixa,
     tabela, linhaLista, infoDaLista, faixaDaLista, secaoComFaixa, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, roletaDeColunas, botoesModoData, botaoDaFolha, alturaDaFolha, modoData: () => modoData, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora, abrirTelaNova,
   };
 })();

@@ -30,3 +30,12 @@ assert.equal(dates.monthDisplay('1990-03-15'),'03/1990');
 assert.equal(dates.monthDisplay('texto'),'');
 assert.ok(dates.monthValid('2000-12')&&!dates.monthValid('2000-13')&&!dates.monthValid('2000-12-01'));
 console.log('31 date format and historical date checks passed');
+// Ano com 4 dígitos no campo de 2 (Rodrigo, 19/12/2026).
+assert.equal(dates.mask('12111984'),'12/11/84');
+assert.equal(dates.mask('1211198'),'12/11/198');
+assert.equal(dates.mask('12111984',true),'12/11/1984');
+assert.equal(dates.fullYear('12/11/1984'),'1984-11-12');
+assert.equal(dates.fullYear('12111930'),'1930-11-12');
+assert.equal(dates.fullYear('121184'),'');
+assert.equal(dates.fullYear('31021984'),'');
+assert.equal(dates.parse(dates.mask('12111930'),dates.fullYear('12111930')),'1930-11-12');
