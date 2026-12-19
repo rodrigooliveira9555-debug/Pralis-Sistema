@@ -2424,9 +2424,6 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 .lancamento-tipo-circulo > svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .lancamento-tipo-nome { flex: 1 1 0; min-width: 0; text-align: center; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-tecla.operador:not(:hover, :focus-visible, :active) { background: color-mix(in srgb, var(--cor-da-origem) 26%, var(--theme-card, #fff)); }
-/* Moldura do bloco com o campo aberto na ÚLTIMA linha: o que abriu acompanha o canto arredondado, e o contorno cinza e a curva da faixa fecham em volta. */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto).lancamento-tela:not(.transferencia-tela) .compras-fieldset > .compras-campo:not(:has(~ :not([hidden]))) > .compras-folha > .compras-folha-caixa:not(#nao-existe):not(#nao-existe-2) { border-radius: 0 0 29px 29px; padding-bottom: 14px; }
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto).lancamento-tela:not(.transferencia-tela) .compras-fieldset > .compras-campo:not(:has(~ :not([hidden]))):has(> .compras-folha:not([hidden])):not(#nao-existe):not(#nao-existe-2) { border-radius: 0 0 29px 29px; }
 /* Títulos das colunas das roletas (Dia, Mês, Ano; Hora, Minuto) em negrito, como o título dos blocos (14/700) (Rodrigo, 14/12/2026, em todas as roletas). */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-hora-cabecalho > .compras-rotulo:not(#nao-existe) { font: 700 14px/20px var(--ui-font); color: var(--layout-ink, #606066); }
 /* O grupo Ditar texto / Gravar áudio já mora num quadro com os 12 da lateral: sem margem a mais. */
