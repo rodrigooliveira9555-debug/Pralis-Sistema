@@ -716,9 +716,9 @@ body.dark-theme .compras-campo>.campo-aviso>span{color:var(--layout-ink,#f2f1f6)
 .compras-folha > .compras-folha-caixa:is(.compras-data-painel, .compras-hora-painel):has(> .compras-data-pe){display:flex;flex-direction:column}
 .compras-folha > .compras-folha-caixa:is(.compras-data-painel, .compras-hora-painel) > *{flex:none}
 .compras-folha > .compras-folha-caixa:is(.compras-data-painel, .compras-hora-painel) > :not([hidden]):has(~ .compras-data-pe):not(:has(~ :not([hidden]):not(.compras-data-pe) ~ .compras-data-pe)){margin-bottom:6px} /* o último antes da barra: 6 + 6 do espaço = 12 */
-.compras-folha-caixa:is(.compras-data-painel, .compras-hora-painel) > .compras-data-pe{position:sticky;bottom:0;z-index:1;justify-content:flex-start;gap:6px;box-sizing:border-box;min-height:60px;margin-top:auto;padding:11px;border:1px solid var(--layout-line,#dedee3);border-radius:30px;corner-shape:round;background:var(--vidro-fundo,#fff);box-shadow:0 10px 28px rgb(0 0 0 / .10);}
-body.dark-theme .compras-folha-caixa:is(.compras-data-painel, .compras-hora-painel) > .compras-data-pe{box-shadow:0 10px 28px rgb(0 0 0 / .35)} /* a sombra da barra do menu */
-.compras-folha-caixa:is(.compras-data-painel, .compras-hora-painel) > .compras-data-pe > .compras-folha-botao.fechar + *{margin-right:auto} /* o que vem depois do ✕ (Limpar) empurra Hoje e ✓ para a direita */
+.compras-folha-caixa > .compras-data-pe{position:sticky;bottom:0;z-index:1;justify-content:flex-start;gap:6px;box-sizing:border-box;min-height:60px;margin-top:auto;padding:11px;border:1px solid var(--layout-line,#dedee3);border-radius:30px;corner-shape:round;background:var(--vidro-fundo,#fff);box-shadow:0 10px 28px rgb(0 0 0 / .10);}
+body.dark-theme .compras-folha-caixa > .compras-data-pe{box-shadow:0 10px 28px rgb(0 0 0 / .35)} /* a sombra da barra do menu */
+.compras-folha-caixa > .compras-data-pe > .compras-folha-botao.fechar + *{margin-right:auto} /* o que vem depois do ✕ (Limpar) empurra Hoje e ✓ para a direita */
 /* Cabeçalho da folha sem o ✕ e o ✓ (desceram para a barra), Rodrigo 19/12/2026: ícone e nome à esquerda, a data ou a hora digitada no meio
    (sai do branco: a folha fica mais baixa) e a troca grade / roleta na ponta direita. */
 .compras-folha-cab.compras-folha-cab-sem-botoes:is(*, :has(> .compras-folha-modos)){grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)} /* :is(...) para vencer a regra das 4 colunas com a troca de modo */
@@ -1607,7 +1607,7 @@ body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sec
    faixa amarela), linhas mais baixas, com a bandeira. A busca começa na mesma borda do quadro e o botão de expandir fica na coluna do check. */
 .compras-folha-caixa > .compras-escolha-lista { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; max-height: none; overflow: visible; }
 .compras-folha-caixa > .compras-escolha-lista > .escolha-barra { position: static; display: flex; align-items: center; gap: 12px; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
-body :is(#sector-view, .view, dialog, .modal) .compras-folha-caixa > .compras-escolha-lista > .escolha-barra > input.compras-lista-busca { --ui-control-bg: var(--theme-card, #fff); flex: 1 1 auto; min-width: 0; margin: 0; background: var(--theme-card, #fff); }
+body :is(#sector-view, .view, dialog, .modal) .compras-folha-caixa > :is(.compras-escolha-lista > .escolha-barra, .compras-lista-pe) > input.compras-lista-busca { --ui-control-bg: var(--theme-card, #fff); flex: 1 1 auto; min-width: 0; margin: 0; background: var(--theme-card, #fff); }
 .compras-folha-caixa > .compras-escolha-lista > .escolha-barra > .escolha-expandir { flex: none; width: 36px; height: 36px; margin: 0; }
 .compras-folha-caixa > .compras-escolha-lista > .compras-escolha-itens { display: grid; margin: 0; overflow: hidden; border: 1px solid var(--layout-line, #dedee3); border-radius: 14px; background: var(--theme-card, #fff); }
 .compras-folha-caixa .compras-escolha-itens > .compras-hier-linha { min-height: 40px; padding: 4px 14px; box-shadow: none; }
@@ -1659,7 +1659,7 @@ body :is(#sector-view, dialog) .compras-folha-caixa > .compras-escolha-lista { d
 body :is(#sector-view, dialog) .compras-folha-caixa > .compras-escolha-lista > .escolha-barra { position: static; flex: none; margin: 0; padding: 12px 0; } /* a busca fica a 12 px do cabeçalho e da lista, a mesma distância da lateral (Rodrigo, 11/12/2026) */
 body :is(#sector-view, dialog) .compras-folha-caixa > .compras-escolha-lista > .compras-escolha-itens { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 /* Busca e quadro das opções no padrão da caixa de mensagem do Claude (Rodrigo, 10/12/2026): fundo branco, borda cinza bem clara, sombra leve, canto largo. */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog) .compras-folha-caixa > .compras-escolha-lista > .escolha-barra > .compras-lista-busca { border: 1px solid var(--layout-line, #e4e4e7); --ui-border-base: var(--layout-line, #dedee3); /* a borda da busca é a mesma do quadro da lista (Rodrigo, 11/12/2026) */ --ui-field-radius: 999px; --ui-field-padding-left: 16px; corner-shape: round; } /* busca da folha em pílula, pontas todas redondas, como o calendário (Rodrigo, 11/12/2026) */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog) .compras-folha-caixa > :is(.compras-escolha-lista > .escolha-barra, .compras-lista-pe) > .compras-lista-busca { border: 1px solid var(--layout-line, #e4e4e7); --ui-border-base: var(--layout-line, #dedee3); /* a borda da busca é a mesma do quadro da lista (Rodrigo, 11/12/2026) */ --ui-field-radius: 999px; --ui-field-padding-left: 16px; corner-shape: round; } /* busca da folha em pílula, pontas todas redondas, como o calendário (Rodrigo, 11/12/2026) */
 .compras-folha-caixa > .compras-escolha-lista > .compras-escolha-itens { box-shadow: 0 1px 4px rgb(0 0 0 / .06); }
 /* Canto contínuo, como o dos aparelhos da Apple (Rodrigo, 10/12/2026; PILOTO no cadastro de cliente): a curva entra aos poucos na reta, sem o "degrau"
    do arco comum. O formato vem do token --ui-canto (ui-foundation.css). Só nos quadros e campos (cantos retos arredondados); o que é redondo
@@ -2029,7 +2029,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
    ao lado da metade de baixo dele; só a cor do cabeçalho (::before) continua cobrindo o que fica acima do meio do cartão. */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .stepper-cartao-wrap::after { content: none; }
 /* Busca das listas de escolha com 48 de altura e letra 14 (Rodrigo, 12/12/2026), em teste no Novo cliente. */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-folha-caixa > .compras-escolha-lista > .escolha-barra > .compras-lista-busca { --campo-altura: 36px; --ui-field-height: 36px; --ui-input-size: 14px; height: 36px; min-height: 36px; font-size: 14px; } /* busca de 36 com letra 14, a mesma do Buscar do menu (Rodrigo, 18/12/2026; era 48) */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-folha-caixa > :is(.compras-escolha-lista > .escolha-barra, .compras-lista-pe) > .compras-lista-busca { --campo-altura: 36px; --ui-field-height: 36px; --ui-input-size: 14px; height: 36px; min-height: 36px; font-size: 14px; } /* busca de 36 com letra 14, a mesma do Buscar do menu (Rodrigo, 18/12/2026; era 48) */
 /* MOLDURA DO MENU SECUNDÁRIO (Rodrigo, 18/12/2026; vale para a lista de escolha, a data, a hora e o calendário; antes o teste de 12 só na Hora):
    a folha fica a 6 da tela dos lados e embaixo, cabeçalho de 60 na cor do menu com o título de 16 em negrito e uma faixa de 6 na mesma cor nas
    laterais e embaixo. Canto de fora 30, redondo como a busca; o de dentro sai concêntrico (30 - 6 = 24). O miolo fica a 12 da faixa (6 + 12 = 18). */
@@ -2673,3 +2673,27 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 .compras-folha-caixa.compras-data-painel > .compras-data-topo:not(#nao-existe):not(#nao-existe-2) { margin-top: 6px; margin-bottom: -1px; }
 .compras-folha-caixa.compras-data-painel > .compras-data-rolagem:not(#nao-existe):not(#nao-existe-2) { margin-top: -6px; }
 .compras-folha-caixa:is(.compras-data-painel, .compras-hora-painel) .compras-hora-cabecalho:not(#nao-existe):not(#nao-existe-2) { margin-top: 12px; margin-bottom: 5px; } /* roleta (data e hora): títulos a 24 do branco e a roleta a 12 deles */
+/* Chave em pílula 84 × 24 e o Fixo / Solto (Rodrigo, 19/12/2026): ligada, a bolinha fica à ESQUERDA e o texto à direita; desligada, a bolinha
+   vai para a DIREITA e o texto para a esquerda, deslizando (0,2 s; sem movimento para quem pediu menos animação no aparelho). */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .account-status-switch:not([aria-checked=true]) > span:not(#nao-existe) { transform: translateX(60px); }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .account-status-row > .account-status-switch:not([aria-checked=true]) + .account-status-text:not(#nao-existe) { left: 0; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) :is(.stepper-anel > .stepper-cartao-fixar, .compras-secao-cab .stepper-cartao-fixar, #sector-view > .panel > .stepper-cartao-fixar)[aria-pressed="false"]:not(#nao-existe) { grid-template-columns: 60px 24px; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) :is(.stepper-anel > .stepper-cartao-fixar, .compras-secao-cab .stepper-cartao-fixar, #sector-view > .panel > .stepper-cartao-fixar)[aria-pressed="false"]:not(#nao-existe) > svg { grid-column: 2; grid-row: 1; clip-path: inset(-2px 0 -2px -2px round 50% 0 0 50%); }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) :is(.stepper-anel > .stepper-cartao-fixar, .compras-secao-cab .stepper-cartao-fixar, #sector-view > .panel > .stepper-cartao-fixar)[aria-pressed="false"]:not(#nao-existe) > span { grid-column: 1; grid-row: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .account-status-switch > span:not(#nao-existe) { transition: transform .2s ease, background-color .2s ease; }
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .account-status-row > .account-status-switch + .account-status-text:not(#nao-existe) { transition: left .2s ease; }
+  /* o Fixo redesenha o botão a cada toque: a bolinha nova entra deslizando do lado de onde veio */
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) :is(.stepper-anel > .stepper-cartao-fixar, .compras-secao-cab .stepper-cartao-fixar, #sector-view > .panel > .stepper-cartao-fixar)[aria-pressed="false"]:not(#nao-existe) > svg { animation: chave-para-direita .2s ease; }
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) :is(.stepper-anel > .stepper-cartao-fixar, .compras-secao-cab .stepper-cartao-fixar, #sector-view > .panel > .stepper-cartao-fixar)[aria-pressed="true"]:not(#nao-existe) > svg { animation: chave-para-esquerda .2s ease; }
+}
+@keyframes chave-para-direita { from { transform: translateX(-60px); } }
+@keyframes chave-para-esquerda { from { transform: translateX(60px); } }
+/* Barra de baixo da lista na folha (Rodrigo, 19/12/2026): a mesma pílula branca da data e da hora; a lupa abre a busca (36, letra 14, contorno cinza)
+   numa linha própria em cima dos botões, dentro da barra, a 12 deles. */
+.compras-folha-caixa > .compras-lista-pe { flex: none; flex-wrap: wrap; row-gap: 12px; margin-top: 12px; }
+.compras-folha-caixa > .compras-escolha-lista > .escolha-barra[hidden]:not(#nao-existe):not(#nao-existe-2) { display: none; } /* a busca e o expandir desceram para a barra de baixo */
+body .compras-folha-caixa > .compras-lista-pe > .compras-lista-busca:not(#nao-existe):not(#nao-existe-2) { --layout-line: var(--layout-line-tema, #dedee3); --ui-border-base: var(--layout-line-tema, #dedee3); background: transparent; } /* contorno cinza padrão (sem o degradê da Cicluz); o campo zera --layout-line nele mesmo, por isso a cor vem do tema */
+.compras-folha-caixa > .compras-escolha-lista:has(> .escolha-barra[hidden]):not(#nao-existe):not(#nao-existe-2) { margin-top: 12px; } /* sem a barra de cima, o quadro da lista a 12 do branco */
+.compras-folha-caixa > .compras-lista-pe > .compras-lista-busca { order: -1; flex: 1 0 100%; }
+.compras-folha-caixa > .compras-lista-pe > .compras-lista-busca[hidden] { display: none; }

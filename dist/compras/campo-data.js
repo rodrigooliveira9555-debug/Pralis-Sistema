@@ -82,7 +82,7 @@
       const iso = ra + '-' + rm + '-' + rd; atual = iso; ultimo = iso; mes = iso.slice(0, 7);
       input.value = F.display(iso); conferir();
       input.dispatchEvent(new Event('change', { bubbles: true }));
-      roleta.marcar(); digitar.sincronizar();
+      roleta.marcar(); digitar.sincronizar(true);
     };
     const roleta = U.roletaDeColunas([
       { titulo: 'Dia', valores: Array.from({ length: 31 }, (_, i) => doisDigitos(i + 1)), nome: (v) => 'Dia ' + Number(v), pegar: () => rd, por: (v) => { rd = v; } },

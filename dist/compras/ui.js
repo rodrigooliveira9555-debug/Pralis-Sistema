@@ -390,8 +390,25 @@
     const busca = entrada('text', '', { placeholder: rotuloBusca, autocomplete: 'off', maxLength: 80, enterKeyHint: 'search' }); busca.className = 'compras-lista-busca'; busca.setAttribute('aria-label', rotuloBusca);
     busca.addEventListener('input', () => aoBuscar(dobrar(busca.value.trim())));
     busca.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
-    barra.append(busca, alternar); pintar(); barra.busca = busca;
+    barra.append(busca, alternar); pintar(); barra.busca = busca; barra.alternar = alternar;
     return barra;
+  }
+  /** Barra de baixo da lista na folha (Rodrigo, 19/12/2026), no desenho da barra do menu: ✕ e a lupa à esquerda, expandir e ✓ à direita.
+   *  A lupa abre a busca (36, texto 14, contorno cinza) em cima dos botões, dentro da barra; tocar de novo recolhe e limpa a busca.
+   *  A barra de cima (busca + expandir) some na folha. Quem usa passa a barra em cabecalhoFolha({ rodape }) e põe ela no fim da caixa. */
+  function barraDeBaixoDaLista(barra) {
+    const pe = el('div', 'compras-data-pe compras-lista-pe'); const { busca, alternar } = barra;
+    const lupa = botaoDaFolha('buscar', 'Buscar', '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', () => mostrar(busca.hidden));
+    const expandir = botaoDaFolha('expandir', '', '<path d="m5 9 7-6 7 6M5 15l7 6 7-6"/>', () => { alternar.click(); copiar(); });
+    const copiar = () => { const r = alternar.getAttribute('aria-label') || ''; expandir.title = r; expandir.setAttribute('aria-label', r); expandir.setAttribute('aria-expanded', alternar.getAttribute('aria-expanded') || 'false'); };
+    function mostrar(sim) {
+      busca.hidden = !sim; lupa.setAttribute('aria-expanded', String(sim)); pe.classList.toggle('com-busca', sim);
+      if (sim) busca.focus(); else if (busca.value) { busca.value = ''; busca.dispatchEvent(new Event('input')); }
+    }
+    busca.hidden = true; lupa.setAttribute('aria-expanded', 'false'); copiar();
+    pe.append(lupa, expandir, busca); barra.hidden = true;
+    pe.recolher = () => mostrar(false);
+    return pe;
   }
   const MARCA_ESCOLHA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
   // Selo vazado (Rodrigo, 28/11/2026, no modelo do ícone do computador): o quadradinho na cor do cadastro e o desenho na cor do fundo da tela (o CSS usa --theme-surface: branco no claro, escuro no escuro).
@@ -493,16 +510,17 @@
     const fora = (e) => { if (!linha.contains(e.target)) abrir(false); };
     // No cadastro piloto (Rodrigo, 10/12/2026), a lista abre na FOLHA que sobe de baixo, como a UF: cabeçalho com X, nome e check; a busca parada
     // e só as opções rolam. A folha fica dentro da linha (o toque nela não conta como "fora").
-    let folha = null;
+    let folha = null; let peDaFolha = null;
     const naFolha = () => {
       if (!emFolha(linha)) return false;
       if (!folha) {
         const titulo = tituloDaLinha(linha, rotulo);
         const sair = () => { abrir(false); abre.focus(); };
         const caixa = el('div', 'compras-folha-caixa'); caixa.setAttribute('role', 'dialog'); caixa.setAttribute('aria-label', titulo);
-        caixa.append(cabecalhoFolha(titulo, { aoFechar: sair, aoConfirmar: sair, icone: iconeDaLinha(linha) }), lista);
+        peDaFolha = barraDeBaixoDaLista(barra);
+        caixa.append(cabecalhoFolha(titulo, { aoFechar: sair, aoConfirmar: sair, icone: iconeDaLinha(linha), rodape: peDaFolha }), lista, peDaFolha);
         folha = el('div', 'compras-folha'); folha.hidden = true; folha.append(caixa);
-        folha.addEventListener('pointerdown', (e) => { if (e.target === folha) { e.preventDefault(); sair(); } });
+        folha.addEventListener('pointerdown', (e) => { if (e.target === folha) { e.preventDefault(); e.stopPropagation(); sair(); engolirToque(); } }); // o fundo só fecha
         linha.append(folha);
       }
       return true;
@@ -510,7 +528,7 @@
     function abrir(sim) {
       if (naFolha()) folha.hidden = !sim;
       if (sim) {
-        termo = ''; barra.busca.value = '';
+        termo = ''; barra.busca.value = ''; if (peDaFolha) peDaFolha.recolher();
         primeiros = new Set(varios ? atual : atual ? [atual] : []);
         // Abre o caminho até o escolhido (o grupo do subgrupo marcado).
         const pais = new Map(todos().map(([i, p]) => [i.id, p])); let p = varios ? null : pais.get(atual); while (p) { abertos.add(p.id); p = pais.get(p.id); }
@@ -1496,7 +1514,8 @@
     campo.addEventListener('input', () => campo.removeAttribute('aria-invalid'));
     return {
       no,
-      sincronizar: () => { if (document.activeElement !== campo) campo.value = input.value; },
+      // forcar (Rodrigo, 19/12/2026): a roleta escreve na tarja mesmo com o cursor no campo (abrir a folha já põe o cursor nele).
+      sincronizar: (forcar) => { if (forcar || document.activeElement !== campo) campo.value = input.value; },
       focar: () => { campo.value = input.value; if (window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches) setTimeout(() => { campo.focus(); campo.select(); }, 60); },
     };
   }
@@ -1590,7 +1609,7 @@
       if (escreve) input.value = hora && minuto ? hora + ':' + minuto : '';
       validar();
       roleta.marcar();
-      digitar.sincronizar();
+      digitar.sincronizar(escreve);
     }
     const posicionar = () => roleta.posicionar();
     const abrir = (sim) => { abrirPainel(sim); if (sim) posicionar(); };
@@ -1794,9 +1813,10 @@
       lista.append(barra, caixaItens);
       if (emFolha(linha)) {
         const caixa = el('div', 'compras-folha-caixa'); caixa.setAttribute('role', 'dialog'); caixa.setAttribute('aria-label', tituloDaLinha(sel, rotulo));
-        caixa.append(cabecalhoFolha(tituloDaLinha(sel, rotulo), { aoFechar: () => fechar(true), aoConfirmar: () => fechar(true), icone: iconeDaLinha(sel) }), lista);
+        const pe = barraDeBaixoDaLista(barra);
+        caixa.append(cabecalhoFolha(tituloDaLinha(sel, rotulo), { aoFechar: () => fechar(true), aoConfirmar: () => fechar(true), icone: iconeDaLinha(sel), rodape: pe }), lista, pe);
         controle.classList.add('compras-folha'); controle.append(caixa);
-        controle.addEventListener('pointerdown', (e) => { if (e.target === controle) { e.preventDefault(); fechar(false); } }); // o fundo escuro fecha
+        controle.addEventListener('pointerdown', (e) => { if (e.target === controle) { e.preventDefault(); e.stopPropagation(); fechar(false); engolirToque(); } }); // o fundo escuro só fecha
       } else controle.append(lista);
       lista.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(true); } });
       desenhar(); linha.append(controle); linha.classList.add('aberto');

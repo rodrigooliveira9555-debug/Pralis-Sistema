@@ -107,6 +107,61 @@
      - pagamento: fornecedor, vencimento, a forma (Pix, Boleto, Boleto com Pix ou Dinheiro) e o código. Sem identificar boleto nem Pix, vem Dinheiro:
        o vencimento é posto à mão e não há código.
      A leitura ainda não está ligada: no modelo a foto chega como "não identificado" (Outros / Dinheiro) e os campos ficam para preencher. */
+  /* Conferência em vídeo (Rodrigo, 19/12/2026): a linha "Filmar produto" no desenho do "Retorno (-)" (Expandir e + Adicionar). Cada + abre a câmera em
+     vídeo (ou a escolha do arquivo) e soma um vídeo à lista; a pessoa vai anexando vários, um depois do outro. Com vídeos, o nome vira a contagem
+     e abre e recolhe a lista; cada vídeo tem a lixeira. No modelo os vídeos ficam só na tela (nada é gravado). */
+  const DESENHO_VIDEO = '<path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11"/><rect x="2" y="6" width="14" height="12" rx="2"/>';
+  function conferenciaEmVideo(P, repintar) {
+    const ICONE = T().pecas.ICONE; const videos = []; let abertos = false;
+    const quadro = P.quadro('Conferência');
+    const entrada = el('input'); entrada.type = 'file'; entrada.accept = 'video/*'; entrada.setAttribute('capture', 'environment'); entrada.multiple = true; entrada.hidden = true;
+    const linha = P.linhaAdicionar('Filmar produto', 'Adicionar', () => entrada.click(), () => { abertos = !abertos; desenhar(); });
+    linha.botao && linha.botao.setAttribute('aria-label', 'Adicionar vídeo da conferência');
+    entrada.addEventListener('change', () => { videos.push(...[...entrada.files]); entrada.value = ''; abertos = true; desenhar(); });
+    const tamanho = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');
+    quadro.append(linha, entrada);
+    function desenhar() {
+      const n = videos.length; if (!n) abertos = false;
+      linha.contar(n, abertos, 'Vídeo da conferência', 'Vídeos da conferência');
+      quadro.querySelectorAll('.lancamento-retorno').forEach((x) => x.remove());
+      if (abertos) videos.forEach((v, k) => {
+        const l = P.leitura('Vídeo ' + (k + 1), v.name + ' · ' + tamanho(v.size)); l.classList.add('lancamento-retorno');
+        const lixo = el('button', 'shortcut-circle compras-redondo perigo lancamento-retorno-excluir'); lixo.type = 'button'; lixo.title = 'Excluir vídeo ' + (k + 1); lixo.setAttribute('aria-label', 'Excluir vídeo ' + (k + 1)); lixo.innerHTML = U.svg(ICONE.lixeira);
+        lixo.onclick = () => { videos.splice(k, 1); desenhar(); };
+        l.append(lixo); quadro.append(l);
+      });
+      U.iconarLinhas(quadro); quadro.querySelectorAll(':scope > .compras-campo > .compras-campo-icone').forEach((i) => { i.innerHTML = U.svg(DESENHO_VIDEO); });
+      if (repintar) repintar();
+    }
+    desenhar(); return quadro;
+  }
+  /* Discriminação da conferência (Rodrigo, 19/12/2026): o mesmo bloco "Produtos" da Lançar Mercadoria (a chave Discriminar e a lista dos itens com
+     Produto, Qtd., Desc./Acr., V. uni. e V. total, os totais e o Adicionar item), aqui com produtos de exemplo fictícios e valores fixos de mostra
+     (nenhuma conta é feita no modelo; a conta de verdade é a da tela Lançar Mercadoria). */
+  function discriminacaoDaConferencia(P, repintar) {
+    const EXEMPLO = [['Farinha de trigo 5 kg', '10', '—', 'R$ 28,90', 'R$ 289,00'], ['Açúcar refinado 1 kg', '20', '—', 'R$ 4,50', 'R$ 90,00'], ['Fermento biológico 500 g', '4', '—', 'R$ 18,75', 'R$ 75,00']];
+    const itensBox = el('div', 'compras-etapa lancamento-lista');
+    const chave = P.chave('Discriminar conferência', true, ['Sim', 'Não'], (sim) => { itensBox.hidden = !sim; if (repintar) repintar(); });
+    const quadro = P.quadro('Discriminação da conferência', chave);
+    const gItens = P.quadro('Itens da conferência'); gItens.classList.add('lancamento-itens-quadro');
+    const lista = el('div', 'lancamento-itens'); lista.setAttribute('role', 'list');
+    const cab = el('div', 'lancamento-itens-linha lancamento-itens-cab'); ['Produto', 'Qtd.', 'Desc./Acr.', 'V. uni.', 'V. total', ''].forEach((t) => cab.append(el('span', null, t))); lista.append(cab);
+    const seta = '<path d="m9 6 6 6-6 6"/>';
+    EXEMPLO.forEach((c, n) => {
+      const b = el('button', 'lancamento-itens-linha'); b.type = 'button'; b.setAttribute('role', 'listitem'); b.setAttribute('aria-label', 'Item ' + (n + 1) + ': ' + c[0]);
+      c.forEach((t) => b.append(el('span', null, t))); const s = el('span', 'lancamento-itens-seta'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = U.svg(seta); b.append(s);
+      b.onclick = () => U.avisar('No modelo os itens são só de mostra: o item abre para editar na tela Lançar Mercadoria.');
+      lista.append(b);
+    });
+    const pe = (nome, valor) => { const li = el('div', 'lancamento-itens-linha lancamento-itens-pe'); li.append(el('span', null, nome), el('span'), el('span'), el('span'), el('span', null, valor), el('span')); lista.append(li); };
+    pe('Total dos itens', 'R$ 454,00'); pe('Total da conferência', 'R$ 454,00');
+    const add = el('div', 'compras-campo lancamento-item-acoes'); const cx = el('div', 'lancamento-anexar-botoes');
+    const botao = el('button', 'btn acao-com-circulo acao-do-quadro'); botao.type = 'button'; botao.append(el('span', null, 'Adicionar item')); botao.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>');
+    botao.onclick = () => U.avisar('No modelo os itens são só de mostra: o item novo se cria na tela Lançar Mercadoria.');
+    cx.append(botao); add.append(cx); gItens.append(lista, add); itensBox.append(gItens);
+    U.iconarLinhas(quadro);
+    return [quadro, itensBox];
+  }
   function documentos(P, repintar, dataDoLancamento, aoMudarLancamento) {
     const ICONE = T().pecas.ICONE;
     function comFoto(rotulo, aoTirar) {
@@ -301,9 +356,12 @@
         const doc = entrada('text', '', { placeholder: 'Ex.: 000123', maxLength: 30 });
         const qValores = P.quadro('Valores', P.campo('Valor dos juros (R$)', dinheiro), P.campo('Percentual', pct), P.campo('Quantidade', qtd), P.campo('Nº do documento', doc), P.leitura('Total com juros', 'R$ 0,00'));
 
+        const qConferencia = conferenciaEmVideo(P, repintar);
+        const qDiscConf = discriminacaoDaConferencia(P, repintar);
+
         const corpo = el('div', 'compras-etapa');
         docs = documentos(P, repintar, () => dataLanc.valor(), (fn) => dataLanc.input.addEventListener('change', fn));
-        corpo.append(anexos.no, docs, qDatas, qSoData, qEscolhas, qRetornos, qOpcoes, qValores, repeticao(P, repintar), observacao(P, form));
+        corpo.append(anexos.no, docs, qDatas, qSoData, qEscolhas, qRetornos, qConferencia, ...qDiscConf, qOpcoes, qValores, repeticao(P, repintar), observacao(P, form));
         form.append(calc.no, corpo);
         return {};
       },
