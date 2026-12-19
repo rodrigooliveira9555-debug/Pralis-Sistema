@@ -406,7 +406,8 @@
       if (sim) busca.focus(); else if (busca.value) { busca.value = ''; busca.dispatchEvent(new Event('input')); }
     }
     busca.hidden = true; lupa.setAttribute('aria-expanded', 'false'); copiar();
-    pe.append(lupa, expandir, busca); barra.hidden = true;
+    const fechaBusca = botaoDaFolha('fecha-busca', 'Fechar a busca', DESENHO_FECHAR, () => mostrar(false)); // o ✕ no canto direito da busca
+    pe.append(lupa, expandir, busca, fechaBusca); barra.hidden = true;
     pe.recolher = () => mostrar(false);
     return pe;
   }

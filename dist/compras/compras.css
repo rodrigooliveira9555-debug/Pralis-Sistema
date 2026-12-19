@@ -2704,6 +2704,10 @@ body :is(#sector-view, .view, dialog, .modal, .dialog) .compras-folha-caixa > .c
 .compras-folha-caixa > .compras-escolha-lista:has(> .escolha-barra[hidden]):not(#nao-existe):not(#nao-existe-2) { margin-top: 12px; } /* sem a barra de cima, o quadro da lista a 12 do branco */
 .compras-folha-caixa > .compras-lista-pe > .compras-lista-busca { order: -1; flex: 1 0 100%; }
 .compras-folha-caixa > .compras-lista-pe > .compras-lista-busca[hidden] { display: none; }
+/* ✕ dentro da busca, no canto direito (Rodrigo, 19/12/2026): botão de 36 sem contorno, o ✕ do mesmo tamanho do dos botões de 36; só aparece com a busca aberta */
+.compras-folha-caixa > .compras-lista-pe > .compras-folha-botao.fecha-busca:not(#nao-existe):not(#nao-existe-2) { position: absolute; top: 12px; right: 12px; border-color: transparent; background: transparent; }
+.compras-folha-caixa > .compras-lista-pe:not(.com-busca) > .compras-folha-botao.fecha-busca:not(#nao-existe):not(#nao-existe-2) { display: none; }
+.compras-folha-caixa > .compras-lista-pe > .compras-lista-busca:not([hidden]):not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4) { padding-right: 44px; }
 
 /* Modal Repetir (Rodrigo, 19/12/2026): os dias (1 a 31 ou domingo a sábado) numa grade de 7 colunas embaixo do nome, a 12 das laterais; cada dia 36 de altura. */
 .compras-fieldset > .compras-campo.repetir-dias:not(#nao-existe):not(#nao-existe-2) { flex-wrap: wrap; height: auto; min-height: 0; align-items: center; row-gap: 12px; padding-block: 12px; }
