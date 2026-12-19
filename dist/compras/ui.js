@@ -1519,6 +1519,7 @@
       focar: () => { campo.value = input.value; if (window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches) setTimeout(() => { campo.focus(); campo.select(); }, 60); },
     };
   }
+  const GANHO = 1.3; // sensibilidade do arrasto com o mouse nas roletas
   function roletaDeColunas(defs, { aoMudar = () => {}, aoEnter = () => {} } = {}) {
     const colunas = defs.map((d) => {
       const texto = (v, i) => (d.textos ? d.textos[i] : v);
@@ -1563,6 +1564,45 @@
         const i = Math.max(0, Math.min(c.celulas.length - 1, (atual < 0 ? (d > 0 ? 0 : c.celulas.length - 1) : atual + d)));
         c.por(c.valores[i]); aoMudar(); levarAoMeio(c, i, true);
       });
+      /* Arrastar com o mouse (ou a caneta) com inércia (Rodrigo, 19/12/2026): puxa a coluna mais sensível (ganho de 1,3), e ao soltar ela segue sozinha e vai
+         perdendo velocidade até parar, encaixando no número mais perto. No toque o próprio aparelho já faz isso (a rolagem nativa), agora sem a parada
+         obrigatória em cada número (scroll-snap-stop). */
+      let arrasto = null; let inercia = 0; let semClique = false;
+      const parar = () => { cancelAnimationFrame(inercia); inercia = 0; };
+      const encaixar = () => {
+        const i = Math.max(0, Math.min(c.celulas.length - 1, Math.round(c.lista.scrollTop / passo(c))));
+        if (c.valores[i] !== c.pegar()) { c.por(c.valores[i]); aoMudar(); }
+        levarAoMeio(c, i, true); setTimeout(() => { c.lista.style.scrollSnapType = ''; c.lista.classList.remove('arrastando'); }, 480);
+      };
+      c.lista.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch' || e.button !== 0) return;
+        parar(); arrasto = { y: e.clientY, topo: c.lista.scrollTop, ultY: e.clientY, ultT: performance.now(), v: 0, mexeu: false, id: e.pointerId };
+      });
+      c.lista.addEventListener('pointermove', (e) => {
+        if (!arrasto || e.pointerId !== arrasto.id) return;
+        const dy = e.clientY - arrasto.y;
+        if (!arrasto.mexeu) { if (Math.abs(dy) < 4) return; arrasto.mexeu = true; try { c.lista.setPointerCapture(e.pointerId); } catch (_) { /* sem captura, o arrasto segue só dentro da coluna */ } c.lista.style.scrollSnapType = 'none'; c.lista.classList.add('arrastando'); }
+        const agora = performance.now(); const dt = Math.max(1, agora - arrasto.ultT);
+        arrasto.v = 0.6 * arrasto.v + 0.4 * ((arrasto.ultY - e.clientY) * GANHO / dt); arrasto.ultY = e.clientY; arrasto.ultT = agora;
+        c.lista.scrollTop = arrasto.topo - dy * GANHO;
+      });
+      const soltar = (e) => {
+        if (!arrasto || e.pointerId !== arrasto.id) return;
+        const a = arrasto; arrasto = null;
+        if (!a.mexeu) return;
+        semClique = true; setTimeout(() => { semClique = false; }, 0);
+        let v = performance.now() - a.ultT > 80 ? 0 : a.v; let antes = performance.now();
+        const passoDaInercia = (agora) => {
+          const dt = Math.min(48, agora - antes); antes = agora;
+          const topo = c.lista.scrollTop; c.lista.scrollTop = topo + v * dt; v *= Math.exp(-dt / 325);
+          if (Math.abs(v) < 0.03 || c.lista.scrollTop === topo) { inercia = 0; encaixar(); return; }
+          inercia = requestAnimationFrame(passoDaInercia);
+        };
+        inercia = requestAnimationFrame(passoDaInercia);
+      };
+      c.lista.addEventListener('pointerup', soltar); c.lista.addEventListener('pointercancel', soltar);
+      c.lista.addEventListener('click', (e) => { if (semClique) { e.stopPropagation(); e.preventDefault(); } }, true);
+      c.lista.addEventListener('wheel', parar, { passive: true });
     });
     return { cabecalho, rodas, posicionar, marcar };
   }
