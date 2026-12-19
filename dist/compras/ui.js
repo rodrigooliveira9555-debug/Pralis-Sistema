@@ -526,7 +526,7 @@
       return true;
     };
     function abrir(sim) {
-      if (naFolha()) folha.hidden = !sim;
+      if (naFolha()) mostrarFolha(folha, sim, () => { lista.hidden = true; });
       if (sim) {
         termo = ''; barra.busca.value = ''; if (peDaFolha) peDaFolha.recolher();
         primeiros = new Set(varios ? atual : atual ? [atual] : []);
@@ -534,7 +534,7 @@
         const pais = new Map(todos().map(([i, p]) => [i.id, p])); let p = varios ? null : pais.get(atual); while (p) { abertos.add(p.id); p = pais.get(p.id); }
         desenhar();
       }
-      lista.hidden = !sim; if (sim) { const rolo = folha && !folha.hidden ? caixaItens : lista; const m = lista.querySelector('[aria-checked=true]'); if (m) rolo.scrollTop = Math.max(0, m.offsetTop - rolo.offsetTop - rolo.clientHeight / 2); }
+      lista.hidden = !sim && !(folha && folha.classList.contains('saindo')); if (sim) { const rolo = folha && !folha.hidden ? caixaItens : lista; const m = lista.querySelector('[aria-checked=true]'); if (m) rolo.scrollTop = Math.max(0, m.offsetTop - rolo.offsetTop - rolo.clientHeight / 2); }
       abre.setAttribute('aria-expanded', String(sim)); (soControle ? linha.parentElement || linha : linha).classList.toggle('aberto', sim);
       document.removeEventListener('pointerdown', fora, true); if (sim) document.addEventListener('pointerdown', fora, true);
     }
@@ -1773,6 +1773,17 @@
     caixa.addEventListener('animationend', uma, { once: true });
     setTimeout(uma, 700); // se a subida não terminar (aba escondida), foca assim mesmo
   }
+  /* Folha que sai fluida (Rodrigo, 19/12/2026): fechar não some de uma vez; a folha desce sumindo (classe saindo, 240 ms) e só então fica hidden. Fonte única do abrir e fechar das folhas
+     (a escolha em lista e o painel de data e hora); sim = true cancela uma saída em andamento. aoFim roda quando a folha acabou de sair. */
+  const SAIDA_DA_FOLHA = 240;
+  function mostrarFolha(folha, sim, aoFim) {
+    clearTimeout(folha._saida);
+    if (sim) { folha.classList.remove('saindo'); folha.hidden = false; return; }
+    if (folha.hidden || folha.classList.contains('saindo')) return;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { folha.hidden = true; if (aoFim) aoFim(); return; }
+    folha.classList.add('saindo');
+    folha._saida = setTimeout(() => { folha.classList.remove('saindo'); folha.hidden = true; if (aoFim) aoFim(); }, SAIDA_DA_FOLHA + 20);
+  }
   const PAUSA_DO_CHECK = 280; // ms que o escolhido fica à vista, marcado, antes de a folha fechar
   const emFolha = (no) => Boolean(no && no.closest && no.closest(ESCOPO_FOLHA));
   const tituloDaLinha = (no, reserva) => { const l = no && no.closest('.compras-campo, .transferencia-linha, label'); const r = l && l.querySelector(':scope > .compras-rotulo, :scope > .transferencia-linha-rotulo'); return String((r && r.textContent) || reserva || '').replace(/ *\*$/, ''); };
@@ -2001,7 +2012,7 @@
       painel.style.left = Math.max(8, Math.min(Math.round(direita - painel.offsetWidth), window.innerWidth - painel.offsetWidth - 8)) + 'px';
     }
     function abrir(sim) {
-      painel.hidden = !sim;
+      if (painel.classList.contains('compras-folha')) mostrarFolha(painel, sim); else painel.hidden = !sim;
       ancora.setAttribute('aria-expanded', String(sim));
       document.removeEventListener('pointerdown', fora, true);
       window.removeEventListener('resize', posicionar);
