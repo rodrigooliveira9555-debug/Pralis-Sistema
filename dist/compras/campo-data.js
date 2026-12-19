@@ -40,7 +40,7 @@
     titulo.type = 'button'; titulo.setAttribute('aria-live', 'polite');
     let modoMesAno = false;
     /* Calendário que ROLA para cima e para baixo (Rodrigo, 19/12/2026; saem as setas ‹ › de passar mês a mês): os meses vêm um embaixo do outro,
-       cada um com o nome em cima; o título mostra o mês que está no alto da rolagem. Os meses entram aos poucos (12 de cada vez) ao chegar perto
+       um mês por vez, e a rolagem trava de mês em mês; o título mostra o mês à vista. Os meses entram aos poucos (12 de cada vez) ao chegar perto
        da ponta. Os dias da semana ficam fixos, numa linha só, acima da rolagem. */
     const topo = el('div', 'compras-data-topo');
     topo.append(titulo);
@@ -120,11 +120,12 @@
       const nos = [];
       for (let n = ini; n <= fim; n += 1) {
         const a = Math.floor(n / 12); const m = (n % 12) + 1;
-        const rot = el('span', 'compras-data-mes', nomeDoMes(n)); rot.dataset.mes = amDe(n); rot.setAttribute('role', 'row');
-        nos.push(rot);
+        // Um mês por página (Rodrigo, 19/12/2026): a rolagem trava de mês em mês; o nome do mês fica só no título.
+        const pagina = el('div', 'compras-data-pagina'); pagina.dataset.mes = amDe(n); pagina.setAttribute('role', 'rowgroup'); pagina.setAttribute('aria-label', nomeDoMes(n));
+        nos.push(pagina);
         const primeiro = new Date(Date.UTC(a, m - 1, 1)).getUTCDay();
         const dias = new Date(Date.UTC(a, m, 0)).getUTCDate();
-        for (let i = 0; i < primeiro; i += 1) nos.push(el('span', 'compras-data-vazio'));
+        for (let i = 0; i < primeiro; i += 1) pagina.append(el('span', 'compras-data-vazio'));
         for (let i = 0; i < dias; i += 1) {
           const iso = a + '-' + doisDigitos(m) + '-' + doisDigitos(i + 1);
           const semana = (primeiro + i) % 7; // 0 = domingo, 6 = sábado: cinza um pouco mais escuro (Rodrigo, 13/12/2026)
@@ -134,7 +135,7 @@
           b.setAttribute('aria-label', (i + 1) + ' de ' + MESES[m - 1] + ' de ' + a + (iso === hoje ? ', hoje' : ''));
           // Ao tocar, o dia fica marcado por um instante e só então a folha fecha, como a bolinha das folhas de escolha (Rodrigo, 13/12/2026).
           b.onclick = () => { if (grade.dataset.escolhendo) return; grade.dataset.escolhendo = '1'; grade.querySelectorAll('.compras-grade-celula[aria-pressed="true"]').forEach((x) => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); setTimeout(() => { delete grade.dataset.escolhendo; escolher(iso); }, (U && U.PAUSA_DO_CHECK) || 280); };
-          nos.push(b);
+          pagina.append(b);
         }
       }
       grade.replaceChildren(...nos);
@@ -155,19 +156,19 @@
       desenharMeses();
       atalhoHoje.disabled = !pode(hojeIso());
     }
-    // Leva a rolagem dos dias até o mês à vista (o nome do mês fica no alto).
+    // Leva a rolagem dos dias até a página do mês à vista.
     function irParaMes(tentativa = 0) {
       if (grade.hidden || !grade.isConnected) return;
       // A folha ainda pode estar subindo (sem altura): espera aparecer, por no máximo meio segundo.
       if (!grade.clientHeight) { if (tentativa < 30) requestAnimationFrame(() => irParaMes(tentativa + 1)); return; }
-      const rot = grade.querySelector('.compras-data-mes[data-mes="' + mes + '"]');
-      if (rot) grade.scrollTop = rot.offsetTop;
+      const pagina = grade.querySelector('.compras-data-pagina[data-mes="' + mes + '"]');
+      if (pagina) grade.scrollTop = pagina.offsetTop;
     }
     function posicionarAno() {
       const marcado = gradeAno.querySelector('[aria-pressed="true"]');
       if (marcado) gradeAno.scrollTop = marcado.offsetTop - (gradeAno.clientHeight - marcado.offsetHeight) / 2;
     }
-    // Ao rolar: o título acompanha o mês do alto e, perto da ponta, entram mais 12 meses (em cima, sem a tela pular).
+    // Ao rolar: o título acompanha a página à vista e, perto da ponta, entram mais 12 meses (em cima, sem a tela pular).
     let quadroPedido = 0;
     grade.addEventListener('scroll', () => {
       if (quadroPedido) return;
@@ -178,9 +179,9 @@
         } else if (grade.scrollTop + grade.clientHeight > grade.scrollHeight - PERTO) {
           fim += LOTE; desenharMeses();
         }
-        const rots = grade.querySelectorAll('.compras-data-mes');
-        let topoAgora = rots[0];
-        rots.forEach((r) => { if (r.offsetTop <= grade.scrollTop + 8) topoAgora = r; });
+        const paginas = grade.querySelectorAll('.compras-data-pagina');
+        let topoAgora = paginas[0];
+        paginas.forEach((p) => { if (p.offsetTop <= grade.scrollTop + p.offsetHeight / 2) topoAgora = p; });
         if (topoAgora && topoAgora.dataset.mes !== mes) { mes = topoAgora.dataset.mes; pintarTitulo(); }
       });
     }, { passive: true });
