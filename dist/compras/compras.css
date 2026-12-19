@@ -2724,3 +2724,6 @@ body :is(#sector-view, .view, dialog, .modal, .dialog) .compras-folha-caixa > .c
 .compras-folha-caixa .compras-escolha-itens > .compras-hier-linha:is(.tem-filhos, .subnivel):has(+ .subnivel):not(#nao-existe):not(#nao-existe-2) { border-bottom-color: transparent; }
 .compras-hora-lista { cursor: grab; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
 .compras-hora-lista.arrastando { cursor: grabbing; user-select: none; }
+/* Folha sem a barra de rolagem lateral (Rodrigo, 19/12/2026): só fica o botão da pílula de rolagem; a marca roxa da linha escolhida vai de borda a borda. */
+.compras-folha :is(.compras-folha-caixa, .compras-escolha-lista, .compras-escolha-itens):not(#nao-existe):not(#nao-existe-2) { scrollbar-width: none; }
+.compras-folha :is(.compras-folha-caixa, .compras-escolha-lista, .compras-escolha-itens)::-webkit-scrollbar { display: none; }
