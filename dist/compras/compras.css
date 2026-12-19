@@ -2703,3 +2703,6 @@ body .compras-folha-caixa > .compras-lista-pe > .compras-lista-busca:not(#nao-ex
 .compras-fieldset > .compras-campo.repetir-dias:not(#nao-existe):not(#nao-existe-2) { flex-wrap: wrap; height: auto; min-height: 0; align-items: center; row-gap: 12px; padding-block: 12px; }
 .compras-campo.repetir-dias > .compras-chips:not(#nao-existe):not(#nao-existe-2) { flex: 1 0 calc(100% - 24px); margin-inline: 12px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .compras-campo.repetir-dias > .compras-chips > .compras-chip:not(#nao-existe):not(#nao-existe-2) { min-height: 36px; padding: 0; text-align: center; }
+/* Grupo e subgrupo na folha de escolha (Rodrigo, 19/12/2026): o subgrupo entra recuado sob o grupo (28 por nível: a bolinha dele fica sob a do grupo) e leva um fio na lateral e um fundo leve, para dizer que está dentro do grupo. Antes o recuo se perdia e o subgrupo ficava à frente. */
+.compras-folha-caixa .compras-escolha-itens > .compras-hier-linha:not(#nao-existe):not(#nao-existe-2) { padding-left: calc(11px + var(--nivel, 0) * 28px); }
+.compras-folha-caixa .compras-escolha-itens > .compras-hier-linha.subnivel:not(#nao-existe):not(#nao-existe-2) { background: color-mix(in srgb, var(--menu-accent, #7c3aed) 6%, transparent); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--menu-accent, #7c3aed) 55%, transparent); }

@@ -544,7 +544,7 @@
       const linhas = (i, nivel) => {
         const temF = (i.filhos || []).length > 0; const aberto = temF && (Boolean(termo) || abertos.has(i.id)); const pode = i.selecionavel !== false;
         const b = itemDeEscolha({ ...i, marcado: marcado(i.id), papel: varios ? 'checkbox' : 'radio', aoEscolher: () => { if (!pode) { alternar(i.id); return; } if (varios) { linha.value = marcado(i.id) ? atual.filter((x) => x !== i.id) : [...atual, i.id]; desenhar(); return; } if (marcado(i.id)) { linha.value = ''; desenhar(); return; } /* tocar de novo no escolhido desmarca e a lista fica aberta (Rodrigo, 14/12/2026) */ linha.value = i.id; if (folha && !folha.hidden) { desenhar(); setTimeout(() => { abrir(false); abre.focus(); }, PAUSA_DO_CHECK); return; } abrir(false); abre.focus(); } });
-        b.style.setProperty('--nivel', String(nivel));
+        b.style.setProperty('--nivel', String(nivel)); if (nivel > 0) b.classList.add('subnivel');
         if (temF) {
           b.classList.add('tem-filhos'); const seta = b.querySelector('.compras-hier-seta'); seta.classList.toggle('aberto', aberto);
           // preventDefault: a lista é redesenhada no toque e, no Safari/iPad, o mesmo toque ia para o rótulo em volta (abre/fecha a lista).
