@@ -208,6 +208,28 @@
      - pagamento: fornecedor, vencimento, a forma (Pix, Boleto, Boleto com Pix ou Dinheiro) e o código. Sem identificar boleto nem Pix, vem Dinheiro:
        o vencimento é posto à mão e não há código.
      A leitura ainda não está ligada: no modelo a foto chega como "não identificado" (Outros / Dinheiro) e os campos ficam para preencher. */
+  /* Grupos (Rodrigo, 19/12/2026): o bloco "Grupos" do Modelo de Lançamento, com uma linha de escolha por origem: VND - Grupos de Vendas, MER - Grupos de
+     Mercadorias, DES - Grupos de Despesas e RET - Grupos de Retiradas. Cada linha abre a lista em níveis (o grupo e, dentro dele, os subgrupos ativos), lida do
+     cadastro de cada origem por id (nada é copiado), com a mesma peça das Associações da Bandeira (U.escolhaNaLinha) e o selo do menu da origem. */
+  function quadroGrupos(P) {
+    const dadosDe = (nome, fn) => { try { const d = window[nome]; return (d && typeof d[fn] === 'function' && d[fn]()) || []; } catch (e) { return []; } };
+    const ORIGENS = [
+      { sigla: 'VND', titulo: 'Grupos de Vendas', cor: '#eab308', sinal: 'mais', ler: () => dadosDe('CicluzCaixaDados', 'gruposDeVendas').map((g) => ({ id: g.id, nome: g.nome, ativo: true, subgrupos: g.subgrupos.map((x) => ({ id: x.id, nome: x.nome, ativo: true })) })) },
+      { sigla: 'MER', titulo: 'Grupos de Mercadorias', cor: '#22c55e', sinal: 'menos', ler: () => dadosDe('CicluzComprasDados', 'gruposMercadoria') },
+      { sigla: 'DES', titulo: 'Grupos de Despesas', cor: '#ef4444', sinal: 'menos', ler: () => dadosDe('CicluzProducaoDados', 'gruposDespesa') },
+      { sigla: 'RET', titulo: 'Grupos de Retiradas', cor: '#2563eb', sinal: 'menos', ler: () => dadosDe('CicluzComprasDados', 'gruposRetirada') },
+    ];
+    const linhas = ORIGENS.map((o) => {
+      const itens = () => o.ler().filter((g) => g.ativo).map((g) => {
+        const subs = (g.subgrupos || []).filter((x) => x.ativo);
+        return { id: g.id, nome: o.sigla + ' - ' + g.nome, detalhe: subs.length === 1 ? '1 subgrupo' : subs.length + ' subgrupos', sigla: o.sigla, cor: o.cor,
+          filhos: subs.map((x) => ({ id: g.id + '|' + x.id, nome: x.nome, detalhe: o.sigla + ' - ' + g.nome, sigla: o.sigla, cor: o.cor })) };
+      });
+      const linha = U.escolhaNaLinha({ rotulo: o.sigla + ' - ' + o.titulo, itens, textoVazio: 'Selecione', vazio: 'Nenhum grupo cadastrado.', rotuloBusca: 'Buscar grupo ou subgrupo' });
+      P.seloDoMenu(linha, o.sinal, o.cor); return linha;
+    });
+    return P.quadro('Grupos', ...linhas);
+  }
   /* Conferência em vídeo (Rodrigo, 19/12/2026): a linha "Filmar produto" no desenho do "Retorno (-)" (a peça quadroDeLista: Expandir e + Adicionar). Cada +
      abre a câmera em vídeo (ou a escolha do arquivo) e soma um vídeo; a pessoa vai anexando vários, um depois do outro. Com vídeos, o nome vira a contagem
      e abre e recolhe a lista; cada vídeo tem a lixeira. No modelo os vídeos ficam só na tela (nada é gravado). */
@@ -443,7 +465,7 @@
 
         const corpo = el('div', 'compras-etapa');
         docs = documentos(P, repintar, () => dataLanc.valor(), (fn) => dataLanc.input.addEventListener('change', fn));
-        corpo.append(anexos.no, docs, qDatas, qSoData, qEscolhas, qRetornos, qConferencia, ...qDiscConf, qOpcoes, qValores, repeticao(P, repintar), observacao(P, form));
+        corpo.append(anexos.no, docs, qDatas, qSoData, qEscolhas, qRetornos, qConferencia, ...qDiscConf, quadroGrupos(P), qOpcoes, qValores, repeticao(P, repintar), observacao(P, form));
         form.append(calc.no, corpo);
         return {};
       },
