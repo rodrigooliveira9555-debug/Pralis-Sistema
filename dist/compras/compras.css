@@ -688,13 +688,23 @@ body.dark-theme .compras-campo>.campo-aviso>span{color:var(--layout-ink,#f2f1f6)
 .compras-hora-faixa-itens>span{height:var(--cel);display:grid;place-items:center}
 /* Campo de data com calendário (U.campoData, compras/campo-data.js, 24/11/2026): o painel do campo de hora, com o mês. */
 .compras-data-painel{width:min(292px,calc(100vw - 24px));gap:8px}
-.compras-data-topo{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.compras-data-topo{display:flex;align-items:center;justify-content:center;gap:8px}
 .compras-data-titulo{font:600 var(--ui-text,14px)/20px var(--ui-font);text-transform:capitalize}
-.compras-data-passo{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer}
-.compras-data-passo:hover,.compras-data-passo:focus-visible{background:color-mix(in srgb,var(--menu-accent) 12%,transparent);outline:none}
-.compras-data-passo svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .compras-aniv-painel .compras-data-grade{gap:4px}
 .compras-data-semana{display:grid;place-items:center;min-height:24px;font:600 11px/16px var(--ui-font);color:var(--navigation-ink,#71717a)}
+/* Calendário que rola para cima e para baixo (Rodrigo, 19/12/2026): os dias da semana numa linha fixa e os meses um embaixo do outro, com o nome de cada um. */
+.compras-aniv-painel .compras-data-semanas{gap:4px}
+.compras-data-semanas[hidden]{display:none}
+.compras-aniv-painel .compras-grade-escolha.compras-data-rolagem{position:relative;max-height:300px;align-content:start;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.compras-data-rolagem::-webkit-scrollbar{display:none}
+/* Na folha, os dias ocupam a altura que sobra (a folha tem 1/2, 2/3 ou 3/4 da tela): começam com 300 e crescem ou encolhem (até 160) com a folha. */
+.compras-folha > .compras-folha-caixa.compras-data-painel:has(> .compras-data-rolagem:not([hidden])){display:flex;flex-direction:column}
+.compras-folha > .compras-folha-caixa.compras-data-painel > .compras-grade-escolha.compras-data-rolagem{flex:1 1 300px;min-height:160px;max-height:none}
+.compras-folha > .compras-folha-caixa.compras-data-painel > :not(.compras-data-rolagem){flex:none}
+.compras-data-mes{grid-column:1/-1;padding:10px 4px 2px;font:600 var(--ui-text,14px)/20px var(--ui-font);color:var(--layout-ink,#606066)}
+.compras-data-mes:first-child{padding-top:0}
+.compras-aniv-painel .compras-grade-escolha.compras-data-anos{position:relative;max-height:140px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.compras-data-anos::-webkit-scrollbar{display:none}
 .compras-aniv-painel .compras-data-grade .compras-grade-celula{min-height:34px}
 .compras-aniv-painel .compras-data-grade .compras-grade-celula.hoje:not([aria-pressed=true]){border-color:var(--menu-accent);font-weight:600}
 .compras-data-painel>.compras-chip{justify-self:start}
@@ -707,6 +717,7 @@ body.dark-theme .compras-campo>.campo-aviso>span{color:var(--layout-ink,#f2f1f6)
 .compras-data-titulo-botao:hover,.compras-data-titulo-botao:focus-visible{background:color-mix(in srgb,var(--menu-accent) 12%,transparent);outline:none}
 .compras-data-vista[hidden]{display:none}
 .compras-data-vista{display:grid;gap:6px}
+.compras-folha-caixa .compras-data-vista{scroll-margin-top:72px} /* ao subir para mostrar Mês e Ano, o cabeçalho fixo (60) não cobre o começo */
 .compras-aniv-painel .compras-data-vista .compras-grade-escolha{gap:6px}
 /* Transferências › Nova Transferência (25/11/2026, esboço do Washington): campos soltos em coluna, sem quadro; Múltiplo destino e Transferência com lacre lado a lado
    (um embaixo do outro no celular); as linhas de lacre entram embaixo, cada uma com o remover redondo na ponta. O cabeçalho arredondado e o espaço em volta
@@ -1614,7 +1625,7 @@ body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sec
 /* A busca da lista fica sempre à vista no topo da folha (presa logo abaixo do cabeçalho), enquanto as opções rolam por baixo. */
 /* Lista na folha: o cabeçalho e a busca ficam parados; só o quadro das opções rola (Rodrigo, 10/12/2026). */
 body :is(#sector-view, dialog) .compras-folha > .compras-folha-caixa:has(> .compras-escolha-lista) { display: flex; flex-direction: column; gap: 0; overflow: hidden; }
-body :is(#sector-view, dialog) .compras-folha-caixa > .compras-folha-cab:has(+ .compras-escolha-lista) { position: static; flex: none; margin-bottom: 0; }
+body :is(#sector-view, dialog) .compras-folha-caixa > .compras-folha-cab:has(+ .compras-escolha-lista) { position: relative; flex: none; margin-bottom: 0; }
 body :is(#sector-view, dialog) .compras-folha-caixa > .compras-escolha-lista { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: 0; margin-top: 0; }
 body :is(#sector-view, dialog) .compras-folha-caixa > .compras-escolha-lista > .escolha-barra { position: static; flex: none; margin: 0; padding: 12px 0; } /* a busca fica a 12 px do cabeçalho e da lista, a mesma distância da lateral (Rodrigo, 11/12/2026) */
 body :is(#sector-view, dialog) .compras-folha-caixa > .compras-escolha-lista > .compras-escolha-itens { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
@@ -1665,7 +1676,7 @@ body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sec
 /* Escolha em níveis (MER, DES, RET) na folha: o mesmo desenho da lista da UF (Rodrigo, 10/12/2026). A busca e o expandir na mesma linha, parados;
    o quadro branco das opções embaixo, com as mesmas margens (12 px da borda), é o único que rola. */
 body :is(#sector-view, dialog) .compras-dialogo-folha > .compras-folha-caixa { display: flex; flex-direction: column; gap: 0; overflow: hidden; }
-body :is(#sector-view, dialog) .compras-dialogo-folha > .compras-folha-caixa > .compras-folha-cab { position: static; flex: none; margin-bottom: 0; }
+body :is(#sector-view, dialog) .compras-dialogo-folha > .compras-folha-caixa > .compras-folha-cab { position: relative; flex: none; margin-bottom: 0; }
 body :is(#sector-view, dialog) .compras-dialogo-folha > .compras-folha-caixa > form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: 0; padding: 0; }
 body :is(#sector-view, dialog) .compras-dialogo-folha .compras-hier-corpo { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: 0; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
 body :is(#sector-view, dialog) .compras-dialogo-folha .compras-hier-corpo > .compras-hier-topo { display: flex; align-items: center; gap: 12px; flex: none; margin: 0; padding: 6px 0 8px; border: 0; background: transparent; }
@@ -1992,6 +2003,8 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
    laterais e embaixo. Canto de fora 30, redondo como a busca; o de dentro sai concêntrico (30 - 6 = 24). O miolo fica a 12 da faixa (6 + 12 = 18). */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-folha > .compras-folha-caixa:not(#nao-existe):not(#nao-existe-2) { width: auto; margin: 0 6px max(6px, env(safe-area-inset-bottom)); padding-left: 18px; padding-right: 18px; padding-bottom: 18px; border-radius: 30px; corner-shape: round; background: var(--theme-card, #fff); box-shadow: inset 0 0 0 6px var(--menu-accent, #7c3aed), 0 -8px 24px rgb(0 0 0 / .16); }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-folha > .compras-folha-caixa > .compras-folha-cab:not(#nao-existe):not(#nao-existe-2) { min-height: 60px; margin-left: -18px; margin-right: -18px; border-radius: 30px 30px 0 0; corner-shape: round; }
+/* Canto de dentro (Rodrigo, 19/12/2026, cantos concêntricos): logo abaixo da tarja, o branco abre com canto 24 (30 de fora - 6 da faixa), e a faixa colorida faz a curva, a mesma moldura de baixo. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-folha > .compras-folha-caixa > .compras-folha-cab:not(#nao-existe):not(#nao-existe-2)::after { content: ""; position: absolute; top: 100%; left: 6px; right: 6px; height: 24px; border-radius: 24px 24px 0 0; corner-shape: round; box-shadow: 0 0 0 24px var(--menu-accent, #7c3aed); clip-path: inset(0); pointer-events: none; }
 /* Botão Fixo / Solto (Rodrigo, 12/12/2026: "ISSO"), na outra ponta do selo "Etapa N de M", no mesmo desenho: Fixo como o Ativo (círculo na cor da
    origem com o alfinete, corpo 30%); Solto como o Inativo (círculo cinza com o alfinete riscado, corpo cinza claro). Solto: o cartão não fica preso. */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .stepper-anel > .stepper-cartao-selo { grid-row: 1; grid-column: 1; }
