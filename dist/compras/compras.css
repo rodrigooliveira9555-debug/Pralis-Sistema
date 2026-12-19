@@ -2704,11 +2704,11 @@ body :is(#sector-view, .view, dialog, .modal, .dialog) .compras-folha-caixa > .c
 .compras-folha-caixa > .compras-escolha-lista:has(> .escolha-barra[hidden]):not(#nao-existe):not(#nao-existe-2) { margin-top: 12px; } /* sem a barra de cima, o quadro da lista a 12 do branco */
 .compras-folha-caixa > .compras-lista-pe > .compras-lista-busca { order: -1; flex: 1 0 100%; }
 .compras-folha-caixa > .compras-lista-pe > .compras-lista-busca[hidden] { display: none; }
-/* ✕ dentro da busca, no canto direito (Rodrigo, 19/12/2026): botão redondo com contorno (28, a 4 da borda da pílula), o ✕ do mesmo tamanho do dos botões de 36; fica roxo ao tocar nele ou na barra de busca inteira; só aparece com a busca aberta */
-.compras-folha-caixa > .compras-lista-pe > .compras-folha-botao.fecha-busca:not(#nao-existe):not(#nao-existe-2) { position: absolute; top: 16px; right: 16px; width: 28px; height: 28px; }
+/* ✕ dentro da busca, no canto direito (Rodrigo, 19/12/2026): botão redondo de 36 com contorno, encostado no canto: o fim da pílula é o próprio contorno do círculo, o ✕ do mesmo tamanho do dos botões de 36; fica roxo ao tocar nele ou na barra de busca inteira; só aparece com a busca aberta */
+.compras-folha-caixa > .compras-lista-pe > .compras-folha-botao.fecha-busca:not(#nao-existe):not(#nao-existe-2) { position: absolute; top: 11px; right: 11px; width: 36px; height: 36px; }
 .compras-folha-caixa > .compras-lista-pe > .compras-lista-busca:focus ~ .compras-folha-botao.fecha-busca:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3), .compras-folha-caixa > .compras-lista-pe > .compras-folha-botao.fecha-busca:is(:hover, :focus-visible, :active):not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3) { border-color: var(--menu-accent, #7c3aed); background: var(--menu-accent, #7c3aed); color: var(--theme-surface, #fff); }
 .compras-folha-caixa > .compras-lista-pe:not(.com-busca) > .compras-folha-botao.fecha-busca:not(#nao-existe):not(#nao-existe-2) { display: none; }
-.compras-folha-caixa > .compras-lista-pe > .compras-lista-busca:not([hidden]):not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4) { padding-right: 44px; }
+.compras-folha-caixa > .compras-lista-pe > .compras-lista-busca:not([hidden]):not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4) { padding-right: 48px; }
 
 /* Modal Repetir (Rodrigo, 19/12/2026): os dias (1 a 31 ou domingo a sábado) numa grade de 7 colunas embaixo do nome, a 12 das laterais; cada dia 36 de altura. */
 .compras-fieldset > .compras-campo.repetir-dias:not(#nao-existe):not(#nao-existe-2) { flex-wrap: wrap; height: auto; min-height: 0; align-items: center; row-gap: 12px; padding-block: 12px; }

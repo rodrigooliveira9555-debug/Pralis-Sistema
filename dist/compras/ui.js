@@ -401,8 +401,10 @@
     const lupa = botaoDaFolha('buscar', 'Buscar', '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', () => mostrar(busca.hidden));
     const expandir = botaoDaFolha('expandir', '', '<path d="m5 9 7-6 7 6M5 15l7 6 7-6"/>', () => { alternar.click(); copiar(); });
     const copiar = () => { const r = alternar.getAttribute('aria-label') || ''; expandir.title = r; expandir.setAttribute('aria-label', r); expandir.setAttribute('aria-expanded', alternar.getAttribute('aria-expanded') || 'false'); };
+    function foraDaBusca(e) { if (!pe.contains(e.target)) mostrar(false); } // tocar fora do bloco fecha (e limpa) a busca
     function mostrar(sim) {
       busca.hidden = !sim; lupa.setAttribute('aria-expanded', String(sim)); pe.classList.toggle('com-busca', sim);
+      document.removeEventListener('pointerdown', foraDaBusca, true); if (sim) document.addEventListener('pointerdown', foraDaBusca, true);
       if (sim) busca.focus(); else if (busca.value) { busca.value = ''; busca.dispatchEvent(new Event('input')); }
     }
     busca.hidden = true; lupa.setAttribute('aria-expanded', 'false'); copiar();
