@@ -215,17 +215,19 @@
     const dadosDe = (nome, fn) => { try { const d = window[nome]; return (d && typeof d[fn] === 'function' && d[fn]()) || []; } catch (e) { return []; } };
     const ORIGENS = [
       { sigla: 'VND', titulo: 'Grupos de Vendas', cor: '#eab308', sinal: 'mais', ler: () => dadosDe('CicluzCaixaDados', 'gruposDeVendas').map((g) => ({ id: g.id, nome: g.nome, ativo: true, subgrupos: g.subgrupos.map((x) => ({ id: x.id, nome: x.nome, ativo: true })) })) },
-      { sigla: 'MER', titulo: 'Grupos de Mercadorias', cor: '#22c55e', sinal: 'menos', ler: () => dadosDe('CicluzComprasDados', 'gruposMercadoria') },
+      { sigla: 'CNT', titulo: 'Grupos de Contas', cor: '#f97316', sinal: 'mais_menos', contas: true },
       { sigla: 'DES', titulo: 'Grupos de Despesas', cor: '#ef4444', sinal: 'menos', ler: () => dadosDe('CicluzProducaoDados', 'gruposDespesa') },
+      { sigla: 'MER', titulo: 'Grupos de Mercadorias', cor: '#22c55e', sinal: 'menos', ler: () => dadosDe('CicluzComprasDados', 'gruposMercadoria') },
       { sigla: 'RET', titulo: 'Grupos de Retiradas', cor: '#2563eb', sinal: 'menos', ler: () => dadosDe('CicluzComprasDados', 'gruposRetirada') },
     ];
     const linhas = ORIGENS.map((o) => {
-      const itens = () => o.ler().filter((g) => g.ativo).map((g) => {
+      // CNT: o cadastro de contas é uma lista só (sem subgrupos): as contas ativas, com o ícone de cada uma.
+      const itens = o.contas ? () => P.itensDeContas(typeof contasAtivas === "function" ? contasAtivas() : []) : () => o.ler().filter((g) => g.ativo).map((g) => {
         const subs = (g.subgrupos || []).filter((x) => x.ativo);
         return { id: g.id, nome: o.sigla + ' - ' + g.nome, detalhe: subs.length === 1 ? '1 subgrupo' : subs.length + ' subgrupos', sigla: o.sigla, cor: o.cor,
           filhos: subs.map((x) => ({ id: g.id + '|' + x.id, nome: x.nome, detalhe: o.sigla + ' - ' + g.nome, sigla: o.sigla, cor: o.cor })) };
       });
-      const linha = U.escolhaNaLinha({ rotulo: o.sigla + ' - ' + o.titulo, itens, textoVazio: 'Selecione', vazio: 'Nenhum grupo cadastrado.', rotuloBusca: 'Buscar grupo ou subgrupo' });
+      const linha = U.escolhaNaLinha({ rotulo: o.sigla + ' - ' + o.titulo, itens, textoVazio: 'Selecione', vazio: o.contas ? 'Nenhuma conta cadastrada.' : 'Nenhum grupo cadastrado.', rotuloBusca: o.contas ? 'Buscar conta' : 'Buscar grupo ou subgrupo' });
       P.seloDoMenu(linha, o.sinal, o.cor); return linha;
     });
     return P.quadro('Grupos', ...linhas);
