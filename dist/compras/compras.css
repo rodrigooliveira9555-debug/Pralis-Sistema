@@ -696,12 +696,16 @@ body.dark-theme .compras-campo>.campo-aviso>span{color:var(--layout-ink,#f2f1f6)
    (o dia da folha; 6 entre elas, o mesmo das colunas), do tamanho da janela da rolagem; os dias da semana ficam numa linha fixa acima. */
 .compras-aniv-painel .compras-data-semanas{gap:6px}
 .compras-data-semanas[hidden]{display:none}
-.compras-aniv-painel .compras-grade-escolha.compras-data-rolagem{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;height:270px;max-height:none;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none}
+.compras-aniv-painel .compras-grade-escolha.compras-data-rolagem{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;height:270px;box-sizing:border-box;padding-block:12px;scroll-padding-block:12px;max-height:none;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none}
 .compras-data-rolagem::-webkit-scrollbar{display:none}
-.compras-data-pagina{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,40px);gap:6px;height:270px;scroll-snap-align:start;scroll-snap-stop:always}
-.compras-aniv-painel .compras-data-rolagem .compras-data-pagina > .compras-grade-celula{min-height:0}
-.compras-aniv-painel .compras-grade-escolha.compras-data-anos{position:relative;max-height:140px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.compras-data-pagina{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,36px);gap:6px;height:246px;scroll-snap-align:start;scroll-snap-stop:always}
+.compras-aniv-painel .compras-data-rolagem .compras-data-pagina > .compras-grade-celula:not(.compras-hora-lista .compras-grade-celula){min-height:0;height:36px} /* dia de 36 (Rodrigo, 19/12/2026); 12 de folga entre a primeira e a última linha e a borda que esconde o resto */
+.compras-aniv-painel .compras-grade-escolha.compras-data-anos{position:relative;box-sizing:border-box;height:144px;max-height:none;padding-block:12px;scroll-padding-block:12px;scroll-snap-type:y mandatory;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 .compras-data-anos::-webkit-scrollbar{display:none}
+.compras-data-anos > .compras-grade-celula{scroll-snap-align:start}
+/* A borda que esconde o resto (Rodrigo, 19/12/2026): nos 12 de cima e de baixo da rolagem dos dias e dos anos nada aparece, nem rolando; corte reto, sem esfumado. */
+.compras-aniv-painel :is(.compras-data-rolagem, .compras-data-anos){-webkit-mask-image:linear-gradient(transparent 12px,#000 12px,#000 calc(100% - 12px),transparent calc(100% - 12px));mask-image:linear-gradient(transparent 12px,#000 12px,#000 calc(100% - 12px),transparent calc(100% - 12px))} /* 3 fileiras de anos à vista, 12 de folga acima e abaixo, rolando de fileira em fileira (Rodrigo, 19/12/2026) */
+.compras-aniv-painel .compras-grade-escolha.compras-data-rolagem:not(#nao-existe):not(#nao-existe-2){gap:12px} /* 12 entre um mês e outro: o mês à vista fica com 12 de folga embaixo; o piloto põe 6 em toda grade da folha */
 .compras-aniv-painel .compras-data-grade .compras-grade-celula{min-height:34px}
 .compras-aniv-painel .compras-data-grade .compras-grade-celula.hoje:not([aria-pressed=true]){border-color:var(--menu-accent);font-weight:600}
 .compras-data-painel>.compras-chip{justify-self:start}
@@ -712,7 +716,7 @@ body.dark-theme .compras-campo>.campo-aviso>span{color:var(--layout-ink,#f2f1f6)
 .compras-folha > .compras-folha-caixa.compras-data-painel:has(> .compras-data-pe){display:flex;flex-direction:column}
 .compras-folha > .compras-folha-caixa.compras-data-painel > *{flex:none}
 .compras-folha > .compras-folha-caixa.compras-data-painel > :not([hidden]):has(~ .compras-data-pe):not(:has(~ :not([hidden]):not(.compras-data-pe) ~ .compras-data-pe)){margin-bottom:6px} /* o último antes da barra: 6 + 6 do espaço = 12 */
-.compras-folha-caixa.compras-data-painel > .compras-data-pe{position:sticky;bottom:0;z-index:1;justify-content:flex-start;gap:6px;margin-top:auto;padding:12px;border:1px solid var(--layout-line,#dedee3);border-radius:12px;corner-shape:round;background:var(--vidro-fundo,#fff);box-shadow:var(--vidro-sombra,0 10px 30px rgba(29,29,31,.12))}
+.compras-folha-caixa.compras-data-painel > .compras-data-pe{position:sticky;bottom:0;z-index:1;justify-content:flex-start;gap:6px;margin-top:auto;padding:12px;border:1px solid var(--vidro-borda,rgba(255,255,255,.75));border-radius:12px;corner-shape:round;background:var(--vidro-fundo,#fff);box-shadow:var(--vidro-sombra,0 10px 30px rgba(29,29,31,.12))}
 .compras-folha-caixa.compras-data-painel > .compras-data-pe > .compras-folha-botao.fechar + *{margin-right:auto} /* o que vem depois do ✕ (Limpar) empurra Hoje e ✓ para a direita */
 /* Cabeçalho da folha sem o ✕ e o ✓ (desceram para a barra): o nome no meio e a troca grade / roleta na ponta direita. */
 .compras-folha-cab.compras-folha-cab-sem-botoes:has(> .compras-folha-modos){grid-template-columns:80px minmax(0,1fr) 80px}
@@ -727,7 +731,8 @@ body.dark-theme .compras-campo>.campo-aviso>span{color:var(--layout-ink,#f2f1f6)
 .compras-data-titulo-botao:hover,.compras-data-titulo-botao:focus-visible{background:color-mix(in srgb,var(--menu-accent) 12%,transparent);outline:none}
 .compras-data-vista[hidden]{display:none}
 .compras-data-vista{display:grid;gap:6px}
-.compras-folha-caixa .compras-data-vista{scroll-margin:72px 0 84px} /* ao subir para mostrar Mês e Ano, nem o cabeçalho fixo (60) nem a barra do Limpar e Hoje (60 + 12 + 12) cobrem */
+.compras-folha-caixa .compras-data-vista{scroll-margin:72px 0 84px}
+.compras-data-vista > .compras-rotulo.compras-data-vista-titulo:not(#nao-existe):not(#nao-existe-2){font:700 16px/20px var(--ui-font);color:var(--layout-ink,#606066)} /* Mês e Ano em 16 negrito, como o título e os dias da semana */ /* ao subir para mostrar Mês e Ano, nem o cabeçalho fixo (60) nem a barra do Limpar e Hoje (60 + 12 + 12) cobrem */
 .compras-folha > .compras-folha-caixa.compras-data-painel{scrollbar-width:none} /* sem a barra de rolagem, que empurrava o conteúdo e abria um vão na faixa */
 .compras-folha > .compras-folha-caixa.compras-data-painel::-webkit-scrollbar{display:none}
 .compras-aniv-painel .compras-data-vista .compras-grade-escolha{gap:6px}
@@ -1567,6 +1572,7 @@ body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sec
 .compras-folha > .compras-folha-caixa[data-altura="metade"] { height: 50dvh; }
 .compras-folha > .compras-folha-caixa[data-altura="dois-tercos"] { height: calc(200dvh / 3); }
 .compras-folha > .compras-folha-caixa[data-altura="tres-quartos"] { height: 75dvh; }
+.compras-folha > .compras-folha-caixa[data-altura="conteudo"] { height: auto; max-height: calc(100dvh - 60px); } /* sobe até caber (Mês e Ano da data, Rodrigo, 19/12/2026) */
 .compras-folha > .compras-folha-caixa > .compras-escolha-lista { margin: 0; border: 0; border-radius: 0; max-height: none; overflow: visible; }
 .compras-folha-cab { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; gap: 12px; min-height: var(--linha-altura, 52px); margin: 0; padding: 8px 14px; box-sizing: border-box; border-bottom: 1px solid var(--layout-line, #dedee3); background: inherit; }
 .compras-folha-caixa > .compras-folha-cab { margin: 0 -12px 6px; padding-left: 12px; padding-right: 12px; }
@@ -1605,6 +1611,9 @@ body :is(#sector-view, .view, dialog, .modal) .compras-folha-caixa > .compras-es
 .compras-folha-caixa.compras-aniv-painel > .compras-rotulo { margin: 0; padding: 0 0 0 4px; font: 500 15px/20px var(--ui-font); color: var(--layout-ink, #27272a); }
 .compras-folha-caixa.compras-aniv-painel > :not(.compras-folha-cab) + .compras-rotulo { margin-top: 6px; } /* bloco seguinte a 12 px do anterior (6 do gap + 6), a mesma distância do cabeçalho e da lateral (Rodrigo, 11/12/2026) */
 .compras-folha-caixa.compras-aniv-painel .compras-grade-escolha .compras-grade-celula { min-height: 40px; font: 400 16px/20px var(--ui-font); }
+.compras-folha-caixa.compras-data-painel .compras-grade-escolha:not(.compras-hora-lista) .compras-grade-celula { min-height: 36px; font: 400 14px/18px var(--ui-font); } /* folha da data: dias, meses e anos de 36 com texto 14, o padrão (Rodrigo, 19/12/2026) */
+@media (max-width: 599px) { .compras-folha-caixa.compras-data-painel .compras-grade-escolha:not(.compras-hora-lista) .compras-grade-celula:not(.compras-hora-lista .compras-grade-celula) { width: min(100%, 36px); height: 36px; } } /* no celular em pé, bolinhas de 36 (supera as de 44 de 11/12/2026 nesta folha) */
+@media (max-width: 599px) { .compras-folha-caixa.compras-data-painel .compras-data-vista .compras-grade-escolha:not(.compras-hora-lista) .compras-grade-celula:not(.compras-hora-lista .compras-grade-celula) { width: 100%; aspect-ratio: auto; border-radius: 999px; } } /* mês e ano: pílula de 36 na largura da coluna (o ano de 4 dígitos não cabe na bolinha) */
 /* "Preencher endereço = Não" esconde as linhas do quadro: vale também para a linha já preenchida (o nome dentro do quadro a põe em grid). */
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .padrao-cadastro .compras-fieldset.compras-so-pergunta > .compras-campo.campo-aberto, :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .padrao-cadastro .compras-fieldset > .compras-campo.campo-aberto:is([hidden], [style*="display: none"]) { display: none; }
 /* A linha com chave inteira é tocável no cadastro de cliente (o U.rotuloNoCampo liga a chave pelo toque na linha; cadastro em React desde 14/12/2026). */
@@ -1630,7 +1639,7 @@ body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sec
 .compras-folha-modo:focus-visible { outline: 2px solid var(--menu-accent, #eab308); outline-offset: 2px; }
 /* Passar o mouse no modo que não está em uso (tocar na grade / arrastar a roleta): o mesmo do ✕ e do ✓ — fundo na cor do cabeçalho, desenho branco e
    contorno branco por dentro (Rodrigo, 19/12/2026). */
-@media (hover: hover) { body .compras-folha-modos > .compras-folha-modo:not([aria-pressed="true"]):hover { background: var(--menu-accent, #eab308); color: var(--texto-vazado, #fff); box-shadow: inset 0 0 0 2px var(--texto-vazado, #fff); } }
+@media (hover: hover) { body .compras-folha-modos > .compras-folha-modo:not([aria-pressed="true"]):hover { background: var(--menu-accent, #eab308); color: var(--texto-vazado, #fff); box-shadow: inset 0 0 0 2px var(--texto-vazado, #fff), 0 0 0 2px var(--menu-accent, #eab308); } /* a mesma linha roxa por fora, paralela à branca, da bolinha marcada (Rodrigo, 19/12/2026) */ }
 .compras-folha > .compras-folha-caixa > [hidden] { display: none; }
 /* A roleta de dia e mês na folha: as duas colunas na largura toda, os nomes no padrão do título do bloco. */
 .compras-folha-caixa > .compras-aniv-roleta { display: grid; gap: 6px; }
@@ -1887,9 +1896,12 @@ body :is(dialog, .view:has(.compras-secao.secao-faixa, .padrao-cadastro)).app-sc
 /* BOTÕES REDONDOS DO CABEÇALHO (Rodrigo, 11/12/2026, padrão; volta ao círculo no tom claro, que supera o "só contorno"): no cabeçalho da tela e no da
    folha que expande (UF, datas, escolhas), o círculo fica no tom claro da cor da tela (30% sobre o branco) com o ícone no cinza do texto; ao passar o
    mouse, o círculo fica cheio na cor da tela e o ícone e um contorno de 2 px ficam VAZADOS (--texto-vazado: branco no dia, o fundo escuro na noite). */
-body:not(.dark-theme) :is(.compras-folha-cab, .compras-data-pe) .compras-folha-botao { background: color-mix(in srgb, var(--menu-accent, #eab308) 30%, #fff); color: var(--layout-ink, #27272a); transition: background-color .15s, color .15s, box-shadow .15s; }
-body.dark-theme :is(.compras-folha-cab, .compras-data-pe) .compras-folha-botao { background: rgb(255 255 255 / .22); color: #fff; }
-@media (hover: hover) { body :is(.compras-folha-cab, .compras-data-pe) .compras-folha-botao:not(:disabled):hover { background: var(--menu-accent, #eab308); color: var(--texto-vazado, #fff); box-shadow: inset 0 0 0 2px var(--texto-vazado, #fff); } }
+body:not(.dark-theme) .compras-folha-cab .compras-folha-botao { background: color-mix(in srgb, var(--menu-accent, #eab308) 30%, #fff); color: var(--layout-ink, #27272a); transition: background-color .15s, color .15s, box-shadow .15s; }
+body.dark-theme .compras-folha-cab .compras-folha-botao { background: rgb(255 255 255 / .22); color: #fff; }
+/* Botões da barra de baixo da folha no padrão da barra do menu (Rodrigo, 19/12/2026): vazados, contorno fino e desenho na cor da navegação; com o mouse, cheios na cor do cabeçalho. */
+body:is(.dark-theme, :not(.dark-theme)) .compras-data-pe > .compras-folha-botao { border: 1px solid var(--vidro-borda-botao, rgba(110, 110, 125, .35)); background: transparent; color: var(--navigation-ink, #8a8993); transition: background-color .15s, color .15s, border-color .15s; }
+@media (hover: hover) { body:is(.dark-theme, :not(.dark-theme)) .compras-data-pe > .compras-folha-botao:not(:disabled):hover { border-color: var(--menu-accent, #7c3aed); background: var(--menu-accent, #7c3aed); color: var(--theme-surface, #fff); box-shadow: none; } }
+@media (hover: hover) { body .compras-folha-cab .compras-folha-botao:not(:disabled):hover { background: var(--menu-accent, #eab308); color: var(--texto-vazado, #fff); box-shadow: inset 0 0 0 2px var(--texto-vazado, #fff); } }
 /* FOLHA QUE EXPANDE (Rodrigo, 11/12/2026, padrão): o cabeçalho dela é um retângulo na cor da tela, com o nome vazado, como o cabeçalho principal. */
 body .compras-folha-cab { background: var(--menu-accent, #eab308); border-bottom-color: transparent; }
 body .compras-folha-cab .compras-folha-titulo { color: #fff; font-weight: 600; } /* título sempre branco na tarja colorida, também no escuro (Rodrigo, 18/12/2026; antes o vazado, que no escuro saía cinza-escuro) */
@@ -2019,7 +2031,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-folha > .compras-folha-caixa:not(#nao-existe):not(#nao-existe-2) { width: auto; margin: 0 6px max(6px, env(safe-area-inset-bottom)); padding-left: 18px; padding-right: 18px; padding-bottom: 18px; border-radius: 30px; corner-shape: round; background: var(--theme-card, #fff); box-shadow: inset 0 0 0 6px var(--menu-accent, #7c3aed), 0 -8px 24px rgb(0 0 0 / .16); }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-folha > .compras-folha-caixa > .compras-folha-cab:not(#nao-existe):not(#nao-existe-2) { min-height: 60px; margin-left: -18px; margin-right: -18px; border-radius: 30px 30px 0 0; corner-shape: round; }
 /* Canto de dentro (Rodrigo, 19/12/2026, cantos concêntricos): logo abaixo da tarja, o branco abre com canto 24 (30 de fora - 6 da faixa), e a faixa colorida faz a curva, a mesma moldura de baixo. */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-folha > .compras-folha-caixa > .compras-folha-cab:not(#nao-existe):not(#nao-existe-2)::after { content: ""; position: absolute; top: 100%; left: 6px; right: 6px; height: 24px; border-radius: 24px 24px 0 0; corner-shape: round; box-shadow: 0 0 0 24px var(--menu-accent, #7c3aed); clip-path: inset(0); pointer-events: none; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-folha > .compras-folha-caixa > .compras-folha-cab:not(#nao-existe):not(#nao-existe-2)::after { content: ""; position: absolute; top: 100%; left: 6px; right: 6px; height: 24px; border-radius: 24px 24px 0 0; corner-shape: round; box-shadow: 0 0 0 24px var(--menu-accent, #7c3aed); clip-path: inset(0 0 1px 0); pointer-events: none; } /* 1 px a menos embaixo: sem ele o corte deixava um fio claro na borda de baixo */
 /* Botão Fixo / Solto (Rodrigo, 12/12/2026: "ISSO"), na outra ponta do selo "Etapa N de M", no mesmo desenho: Fixo como o Ativo (círculo na cor da
    origem com o alfinete, corpo 30%); Solto como o Inativo (círculo cinza com o alfinete riscado, corpo cinza claro). Solto: o cartão não fica preso. */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .stepper-anel > .stepper-cartao-selo { grid-row: 1; grid-column: 1; }
@@ -2214,6 +2226,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view).view.padrao-pil
 .compras-folha-caixa > .compras-digitar, .compras-escolha-painel > .compras-digitar { margin-bottom: 6px; } /* o painel já separa as peças por 6: 6 + 6 = 12 */
 :is(#sector-view, .view, dialog, .dialog, .compras-folha, body) .compras-digitar > input.compras-digitar-campo:not(#nao-existe):not(#nao-existe-2) { /* duas vezes: a regra antiga da linha aberta (24) já tem dois ids */ --ui-field-height: 36px; flex: 1 1 auto; width: 100%; min-width: 0; height: 36px; min-height: 0; box-sizing: border-box; margin: 0; padding: 0 12px; border: 0; border-radius: 18px; corner-shape: round; background: var(--botao-cinza, #e5e5e6); color: var(--layout-ink, #606066); font: 400 14px/36px var(--font-family, Montserrat, sans-serif); text-align: center; letter-spacing: 1px; }
 :is(#sector-view, .view, dialog, .dialog, .compras-folha, body) .compras-data-painel .compras-digitar > input.compras-digitar-campo.previa:not(#nao-existe):not(#nao-existe-2) { --ui-input-color: var(--menu-accent, #7c3aed); --layout-ink: color-mix(in srgb, var(--menu-accent, #7c3aed) 55%, #fff); color: var(--ui-input-color); } /* a data do dia sob o mouse, em roxo, só enquanto o mouse está nele (Rodrigo, 19/12/2026); o peso dos campos é fixo na base */
+@media (hover: hover) and (pointer: fine) { .compras-data-painel .compras-digitar > input.compras-digitar-campo { --ui-input-size: 14px; } } /* a data de cima em 14 (Rodrigo, 19/12/2026); no toque fica 16, senão o Safari do iPhone e do iPad dá zoom ao tocar no campo */
 .compras-digitar > input.compras-digitar-campo:focus-visible { outline: 2px solid var(--cor-da-origem, var(--menu-accent, #eab308)); outline-offset: 0; }
 .compras-digitar > input.compras-digitar-campo[aria-invalid="true"] { border-color: var(--erro, #dc2626); }
 /* Título do quadro (Dados pessoais, Informações do envio) a 12 da lateral, alinhado com o quadro (Rodrigo, 13/12/2026). Antes ficava a 17:

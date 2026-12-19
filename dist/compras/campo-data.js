@@ -51,7 +51,7 @@
     grade.setAttribute('role', 'grid');
     const gradeMes = el('div', 'compras-grade-escolha em-4'); const gradeAno = el('div', 'compras-grade-escolha em-4 compras-data-anos');
     const vistaMesAno = el('div', 'compras-data-vista'); vistaMesAno.hidden = true;
-    vistaMesAno.append(el('span', 'compras-rotulo', 'Mês'), gradeMes, el('span', 'compras-rotulo', 'Ano'), gradeAno);
+    vistaMesAno.append(el('span', 'compras-rotulo compras-data-vista-titulo', 'Mês'), gradeMes, el('span', 'compras-rotulo compras-data-vista-titulo', 'Ano'), gradeAno);
     // Barra de baixo (Rodrigo, 19/12/2026): Limpar (borracha) e Hoje (calendário com o 1) em botões redondos; na folha, o ✕ entra no começo e o ✓ no fim.
     const atalhoLimpar = U.botaoDaFolha('limpar', 'Limpar', '<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>', () => escolher(''));
     const atalhoHoje = U.botaoDaFolha('hoje', 'Hoje', '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M11 14h1v4"/>', () => escolher(hojeIso()));
@@ -60,6 +60,8 @@
     titulo.onclick = () => {
       modoMesAno = !modoMesAno; pintar();
       const caixa = titulo.closest('.compras-folha-caixa'); // a folha monta a caixa em volta do conteúdo do painel
+      // Mês e Ano (Rodrigo, 19/12/2026): a folha sobe o quanto for preciso para mostrar os dias, o Mês e o Ano inteiros, sem esconder nada.
+      if (caixa) caixa.dataset.ateCaber = modoMesAno ? '1' : '';
       requestAnimationFrame(() => {
         if (caixa && U.alturaDaFolha) U.alturaDaFolha(caixa);
         if (modoMesAno) { vistaMesAno.scrollIntoView({ block: 'nearest' }); posicionarAno(); } // logo depois da nova altura (medir a folha volta a rolagem ao topo)
@@ -110,6 +112,7 @@
     const numDe = (am) => { const [a, m] = am.split('-').map(Number); return a * 12 + m - 1; };
     const amDe = (n) => Math.floor(n / 12) + '-' + doisDigitos((n % 12) + 1);
     const LOTE = 12; const PERTO = 160; // meses por lote; distância (px) da ponta que puxa o próximo lote
+    const FOLGA = 12; // a primeira e a última linha do mês ficam a 12 da borda que esconde o resto (Rodrigo, 19/12/2026)
     let ini = 0; let fim = -1;
     const nomeDoMes = (n) => MESES[n % 12] + ' de ' + Math.floor(n / 12);
     function pintarTitulo() {
@@ -119,8 +122,11 @@
     // Passar o mouse num dia mostra a data dele no campo de cima, em destaque; ao sair, volta o que estava (Rodrigo, 19/12/2026). Só mostra: não escolhe.
     const campoDeCima = digitar.no.querySelector('input');
     const mostrarNoCampo = (iso) => { if (!campoDeCima) return; campoDeCima.value = iso ? F.display(iso) : input.value; campoDeCima.classList.toggle('previa', Boolean(iso)); };
-    grade.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const b = e.target.closest && e.target.closest('.compras-grade-celula'); mostrarNoCampo(b && !b.disabled && b.dataset.iso ? b.dataset.iso : ''); }); // no espaço entre os dias, volta o que estava
-    grade.addEventListener('pointerleave', () => mostrarNoCampo(''));
+    // Ouve a folha inteira (não só os dias): quando Mês e Ano abre ou fecha, os dias andam embaixo do mouse sem o navegador avisar a saída.
+    const dentroDosDias = (e) => { const b = e.target.closest && e.target.closest('.compras-data-grade .compras-grade-celula'); return b && !b.disabled && b.dataset.iso ? b.dataset.iso : ''; };
+    painel.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') mostrarNoCampo(dentroDosDias(e)); }); // no espaço entre os dias e fora deles, volta o que estava
+    painel.addEventListener('pointerleave', () => mostrarNoCampo(''));
+    titulo.addEventListener('click', () => mostrarNoCampo(''));
     function desenharMeses() {
       const hoje = hojeIso();
       const nos = [];
@@ -168,7 +174,7 @@
       // A folha ainda pode estar subindo (sem altura): espera aparecer, por no máximo meio segundo.
       if (!grade.clientHeight) { if (tentativa < 30) requestAnimationFrame(() => irParaMes(tentativa + 1)); return; }
       const pagina = grade.querySelector('.compras-data-pagina[data-mes="' + mes + '"]');
-      if (pagina) grade.scrollTop = pagina.offsetTop;
+      if (pagina) grade.scrollTop = pagina.offsetTop - FOLGA; // 12 de folga acima da primeira linha
     }
     function posicionarAno() {
       const marcado = gradeAno.querySelector('[aria-pressed="true"]');
@@ -187,7 +193,7 @@
         }
         const paginas = grade.querySelectorAll('.compras-data-pagina');
         let topoAgora = paginas[0];
-        paginas.forEach((p) => { if (p.offsetTop <= grade.scrollTop + p.offsetHeight / 2) topoAgora = p; });
+        paginas.forEach((p) => { if (p.offsetTop - FOLGA <= grade.scrollTop + p.offsetHeight / 2) topoAgora = p; });
         if (topoAgora && topoAgora.dataset.mes !== mes) { mes = topoAgora.dataset.mes; pintarTitulo(); }
       });
     }, { passive: true });

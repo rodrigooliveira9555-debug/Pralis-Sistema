@@ -1688,6 +1688,8 @@
     caixa.style.height = ''; caixa.style.minHeight = ''; caixa.style.maxHeight = '';
     const tela = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
     let i = ALTURAS_DA_FOLHA.findIndex(([, parte]) => parte * tela >= precisa);
+    // Folha que precisa mostrar tudo (Mês e Ano da data, Rodrigo, 19/12/2026): passa de 3/4 e sobe até caber, nunca acima de 60 do alto da tela.
+    if (i < 0 && caixa.dataset.ateCaber) { caixa.dataset.altura = 'conteudo'; return; }
     if (i < 0) i = ALTURAS_DA_FOLHA.length - 1;
     caixa.dataset.altura = ALTURAS_DA_FOLHA[Math.max(i, antes)][0];
   }
@@ -1742,7 +1744,7 @@
   const guardarModoData = () => { try { localStorage.setItem(CHAVE_MODO_DATA, modoData); } catch (_) { /* aparelho sem espaço ou bloqueado: vale só nesta sessão */ } };
   const ICONE_MODO = {
     grade: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="m10 15 1.5 1.5 3-3"/>',
-    roleta: '<path d="M4 9h16M4 15h16M12 3l-3 3h6zM12 21l-3-3h6z"/>', // a faixa com uma setinha para cima e uma para baixo (Rodrigo, 19/12/2026)
+    roleta: '<rect x="4" y="9.5" width="16" height="5" rx="2.5"/><path d="m9 6 3-3 3 3M9 18l3 3 3-3"/>', // a pílula com uma setinha para cima e uma para baixo (Rodrigo, 19/12/2026)
   };
   function botoesModoData(aoTrocar) {
     const grupo = el('div', 'compras-folha-modos'); grupo.setAttribute('role', 'group'); grupo.setAttribute('aria-label', 'Modelo de escolher a data');
