@@ -706,16 +706,20 @@ body.dark-theme .compras-campo>.campo-aviso>span{color:var(--layout-ink,#f2f1f6)
 .compras-aniv-painel .compras-data-grade .compras-grade-celula.hoje:not([aria-pressed=true]){border-color:var(--menu-accent);font-weight:600}
 .compras-data-painel>.compras-chip{justify-self:start}
 .compras-data-pe{display:flex;justify-content:space-between;align-items:center;gap:8px}
-/* Limpar e Hoje numa barra branca suspensa (Rodrigo, 19/12/2026): o cartão branco das barras de baixo (canto 30, 12 por dentro, a sombra delas),
+/* Barra branca suspensa da folha da data (Rodrigo, 19/12/2026): ✕ e Limpar à esquerda, Hoje e ✓ à direita, redondos de 36 com 6 entre eles;
+   o cartão branco das barras de baixo (12 por dentro, a sombra delas) com canto 12 (concêntrico: 24 do branco − 12 de espaço),
    12 acima da faixa da folha, encostada no fim dela (a folha tem 1/2, 2/3 ou 3/4 da tela), e pelo menos 12 abaixo dos dias; fica parada embaixo quando a folha rola. */
 .compras-folha > .compras-folha-caixa.compras-data-painel:has(> .compras-data-pe){display:flex;flex-direction:column}
 .compras-folha > .compras-folha-caixa.compras-data-painel > *{flex:none}
 .compras-folha > .compras-folha-caixa.compras-data-painel > :not([hidden]):has(~ .compras-data-pe):not(:has(~ :not([hidden]):not(.compras-data-pe) ~ .compras-data-pe)){margin-bottom:6px} /* o último antes da barra: 6 + 6 do espaço = 12 */
-.compras-folha-caixa > .compras-data-pe{position:sticky;bottom:0;z-index:1;margin-top:auto;padding:12px;border:1px solid var(--layout-line,#dedee3);border-radius:30px;corner-shape:round;background:var(--vidro-fundo,#fff);box-shadow:var(--vidro-sombra,0 10px 30px rgba(29,29,31,.12))}
-.compras-folha-caixa > .compras-data-pe > .compras-chip{min-height:36px;padding:0 14px}
-/* Tela baixa (até 700 de altura, ex.: 320 × 640): 3/4 da tela não comporta o mês inteiro; a barra deixa de flutuar e fica no fim, para não cobrir a última linha de dias (a folha rola). */
-@media (max-height: 700px) { .compras-folha-caixa > .compras-data-pe { position: static; } }
-.compras-data-pe>.compras-chip{justify-self:auto}
+.compras-folha-caixa.compras-data-painel > .compras-data-pe{position:sticky;bottom:0;z-index:1;justify-content:flex-start;gap:6px;margin-top:auto;padding:12px;border:1px solid var(--layout-line,#dedee3);border-radius:12px;corner-shape:round;background:var(--vidro-fundo,#fff);box-shadow:var(--vidro-sombra,0 10px 30px rgba(29,29,31,.12))}
+.compras-folha-caixa.compras-data-painel > .compras-data-pe > .compras-folha-botao.fechar + *{margin-right:auto} /* o que vem depois do ✕ (Limpar) empurra Hoje e ✓ para a direita */
+/* Cabeçalho da folha sem o ✕ e o ✓ (desceram para a barra): o nome no meio e a troca grade / roleta na ponta direita. */
+.compras-folha-cab.compras-folha-cab-sem-botoes:has(> .compras-folha-modos){grid-template-columns:80px minmax(0,1fr) 80px}
+.compras-folha-cab.compras-folha-cab-sem-botoes > .compras-folha-titulo{grid-column:2}
+.compras-folha-cab.compras-folha-cab-sem-botoes > .compras-folha-modos{grid-column:3;justify-self:end}
+/* Passar o mouse em qualquer número do calendário (dias, meses, anos): roxo forte, número branco, como a pílula marcada (Rodrigo, 19/12/2026). */
+@media (hover: hover) { body:is(.dark-theme, :not(.dark-theme)) .compras-data-painel .compras-grade-escolha .compras-grade-celula:not(:disabled):hover { border-color: var(--menu-accent, #7c3aed); background: var(--menu-accent, #7c3aed); color: var(--texto-vazado, #fff); } }
 /* Lançamentos: bloco da leitura por IA (desativado por ora). */
 .compras-ia{display:grid;gap:6px}
 .compras-ia button:disabled{opacity:.5;cursor:not-allowed}
@@ -1883,9 +1887,9 @@ body :is(dialog, .view:has(.compras-secao.secao-faixa, .padrao-cadastro)).app-sc
 /* BOTÕES REDONDOS DO CABEÇALHO (Rodrigo, 11/12/2026, padrão; volta ao círculo no tom claro, que supera o "só contorno"): no cabeçalho da tela e no da
    folha que expande (UF, datas, escolhas), o círculo fica no tom claro da cor da tela (30% sobre o branco) com o ícone no cinza do texto; ao passar o
    mouse, o círculo fica cheio na cor da tela e o ícone e um contorno de 2 px ficam VAZADOS (--texto-vazado: branco no dia, o fundo escuro na noite). */
-body:not(.dark-theme) .compras-folha-cab .compras-folha-botao { background: color-mix(in srgb, var(--menu-accent, #eab308) 30%, #fff); color: var(--layout-ink, #27272a); transition: background-color .15s, color .15s, box-shadow .15s; }
-body.dark-theme .compras-folha-cab .compras-folha-botao { background: rgb(255 255 255 / .22); color: #fff; }
-@media (hover: hover) { body .compras-folha-cab .compras-folha-botao:hover { background: var(--menu-accent, #eab308); color: var(--texto-vazado, #fff); box-shadow: inset 0 0 0 2px var(--texto-vazado, #fff); } }
+body:not(.dark-theme) :is(.compras-folha-cab, .compras-data-pe) .compras-folha-botao { background: color-mix(in srgb, var(--menu-accent, #eab308) 30%, #fff); color: var(--layout-ink, #27272a); transition: background-color .15s, color .15s, box-shadow .15s; }
+body.dark-theme :is(.compras-folha-cab, .compras-data-pe) .compras-folha-botao { background: rgb(255 255 255 / .22); color: #fff; }
+@media (hover: hover) { body :is(.compras-folha-cab, .compras-data-pe) .compras-folha-botao:not(:disabled):hover { background: var(--menu-accent, #eab308); color: var(--texto-vazado, #fff); box-shadow: inset 0 0 0 2px var(--texto-vazado, #fff); } }
 /* FOLHA QUE EXPANDE (Rodrigo, 11/12/2026, padrão): o cabeçalho dela é um retângulo na cor da tela, com o nome vazado, como o cabeçalho principal. */
 body .compras-folha-cab { background: var(--menu-accent, #eab308); border-bottom-color: transparent; }
 body .compras-folha-cab .compras-folha-titulo { color: #fff; font-weight: 600; } /* título sempre branco na tarja colorida, também no escuro (Rodrigo, 18/12/2026; antes o vazado, que no escuro saía cinza-escuro) */
@@ -2209,6 +2213,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view).view.padrao-pil
 .compras-digitar { display: flex; margin: 0 0 12px; }
 .compras-folha-caixa > .compras-digitar, .compras-escolha-painel > .compras-digitar { margin-bottom: 6px; } /* o painel já separa as peças por 6: 6 + 6 = 12 */
 :is(#sector-view, .view, dialog, .dialog, .compras-folha, body) .compras-digitar > input.compras-digitar-campo:not(#nao-existe):not(#nao-existe-2) { /* duas vezes: a regra antiga da linha aberta (24) já tem dois ids */ --ui-field-height: 36px; flex: 1 1 auto; width: 100%; min-width: 0; height: 36px; min-height: 0; box-sizing: border-box; margin: 0; padding: 0 12px; border: 0; border-radius: 18px; corner-shape: round; background: var(--botao-cinza, #e5e5e6); color: var(--layout-ink, #606066); font: 400 14px/36px var(--font-family, Montserrat, sans-serif); text-align: center; letter-spacing: 1px; }
+:is(#sector-view, .view, dialog, .dialog, .compras-folha, body) .compras-data-painel .compras-digitar > input.compras-digitar-campo.previa:not(#nao-existe):not(#nao-existe-2) { --ui-input-color: var(--menu-accent, #7c3aed); --layout-ink: color-mix(in srgb, var(--menu-accent, #7c3aed) 55%, #fff); color: var(--ui-input-color); } /* a data do dia sob o mouse, em roxo, só enquanto o mouse está nele (Rodrigo, 19/12/2026); o peso dos campos é fixo na base */
 .compras-digitar > input.compras-digitar-campo:focus-visible { outline: 2px solid var(--cor-da-origem, var(--menu-accent, #eab308)); outline-offset: 0; }
 .compras-digitar > input.compras-digitar-campo[aria-invalid="true"] { border-color: var(--erro, #dc2626); }
 /* Título do quadro (Dados pessoais, Informações do envio) a 12 da lateral, alinhado com o quadro (Rodrigo, 13/12/2026). Antes ficava a 17:
@@ -2598,7 +2603,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 /* Calendário com dias liberados (vencimento em dinheiro só nas sextas, Rodrigo 15/12/2026): o dia fora da regra fica apagado, sem contorno e sem toque;
    o atalho Hoje, quando hoje não vale, também. */
 .compras-data-grade .compras-grade-celula:disabled:not(#nao-existe) { opacity: .3; border-color: transparent; background: none; box-shadow: none; cursor: not-allowed; }
-.compras-data-pe > .compras-chip:disabled:not(#nao-existe) { opacity: .4; cursor: not-allowed; }
+.compras-data-pe > .compras-folha-botao:disabled:not(#nao-existe) { opacity: .4; cursor: not-allowed; }
 /* Botão de pílula com círculo DENTRO do quadro (Adicionar…; Rodrigo, 16/12/2026): parado, igual ao Cancelar do rodapé (cinza cheio, texto na cor da letra e a
    separação do círculo na cor do cartão); com o mouse, continua na cor da tela. */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset .btn.acao-com-circulo:not(:disabled):not(:hover):not(:focus-visible):not(#nao-existe):not(#nao-existe-2) { --botao-fundo: var(--botao-cinza); --texto-vazado: var(--theme-card, #fff); background: var(--botao-cinza); color: var(--layout-ink, #606066); }

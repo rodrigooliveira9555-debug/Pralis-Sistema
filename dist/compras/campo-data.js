@@ -52,8 +52,9 @@
     const gradeMes = el('div', 'compras-grade-escolha em-4'); const gradeAno = el('div', 'compras-grade-escolha em-4 compras-data-anos');
     const vistaMesAno = el('div', 'compras-data-vista'); vistaMesAno.hidden = true;
     vistaMesAno.append(el('span', 'compras-rotulo', 'Mês'), gradeMes, el('span', 'compras-rotulo', 'Ano'), gradeAno);
-    const atalhoHoje = U.botao('Hoje', () => escolher(hojeIso()), 'compras-chip');
-    const atalhoLimpar = U.botao('Limpar', () => escolher(''), 'compras-chip');
+    // Barra de baixo (Rodrigo, 19/12/2026): Limpar (borracha) e Hoje (calendário com o 1) em botões redondos; na folha, o ✕ entra no começo e o ✓ no fim.
+    const atalhoLimpar = U.botaoDaFolha('limpar', 'Limpar', '<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>', () => escolher(''));
+    const atalhoHoje = U.botaoDaFolha('hoje', 'Hoje', '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M11 14h1v4"/>', () => escolher(hojeIso()));
     const pe = el('div', 'compras-data-pe'); pe.append(atalhoLimpar, atalhoHoje);
     // Tocar no mês e ano abre a escolha de Mês e Ano embaixo dos dias e a folha SOBE para mostrar (Rodrigo, 19/12/2026).
     titulo.onclick = () => {
@@ -93,7 +94,7 @@
       topo.hidden = naRoleta; semanas.hidden = naRoleta; grade.hidden = naRoleta; vistaRoleta.hidden = !naRoleta;
       if (naRoleta) { vistaMesAno.hidden = true; carregarRoleta(); roleta.marcar(); roleta.posicionar(); } else { pintar(); requestAnimationFrame(() => irParaMes()); }
     };
-    const abrir = U.flutuante(caixa, painel, { cabecalhoExtra: U.botoesModoData(aplicarModo), aoAbrir: () => { aplicarModo(); digitar.focar(); } });
+    const abrir = U.flutuante(caixa, painel, { rodape: pe, cabecalhoExtra: U.botoesModoData(aplicarModo), aoAbrir: () => { aplicarModo(); digitar.focar(); } });
 
     function conferir() { const ok = pode(atual); input.setCustomValidity(ok ? '' : motivo); if (ok) input.removeAttribute('aria-invalid'); else input.setAttribute('aria-invalid', 'true'); return ok; }
     function escolher(iso) {
@@ -115,6 +116,11 @@
       titulo.textContent = nomeDoMes(numDe(mes)) + (modoMesAno ? ' ▴' : ' ▾');
       titulo.title = modoMesAno ? 'Voltar aos dias' : 'Escolher o mês e o ano';
     }
+    // Passar o mouse num dia mostra a data dele no campo de cima, em destaque; ao sair, volta o que estava (Rodrigo, 19/12/2026). Só mostra: não escolhe.
+    const campoDeCima = digitar.no.querySelector('input');
+    const mostrarNoCampo = (iso) => { if (!campoDeCima) return; campoDeCima.value = iso ? F.display(iso) : input.value; campoDeCima.classList.toggle('previa', Boolean(iso)); };
+    grade.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const b = e.target.closest && e.target.closest('.compras-grade-celula'); mostrarNoCampo(b && !b.disabled && b.dataset.iso ? b.dataset.iso : ''); }); // no espaço entre os dias, volta o que estava
+    grade.addEventListener('pointerleave', () => mostrarNoCampo(''));
     function desenharMeses() {
       const hoje = hojeIso();
       const nos = [];
@@ -130,7 +136,7 @@
           const iso = a + '-' + doisDigitos(m) + '-' + doisDigitos(i + 1);
           const semana = (primeiro + i) % 7; // 0 = domingo, 6 = sábado: cinza um pouco mais escuro (Rodrigo, 13/12/2026)
           const b = el('button', 'compras-grade-celula' + (iso === hoje ? ' hoje' : '') + (semana === 0 || semana === 6 ? ' fim-de-semana' : ''), String(i + 1));
-          b.type = 'button'; if (!pode(iso)) { b.disabled = true; b.title = motivo; }
+          b.type = 'button'; b.dataset.iso = iso; if (!pode(iso)) { b.disabled = true; b.title = motivo; }
           b.setAttribute('aria-pressed', String(iso === atual));
           b.setAttribute('aria-label', (i + 1) + ' de ' + MESES[m - 1] + ' de ' + a + (iso === hoje ? ', hoje' : ''));
           // Ao tocar, o dia fica marcado por um instante e só então a folha fecha, como a bolinha das folhas de escolha (Rodrigo, 13/12/2026).

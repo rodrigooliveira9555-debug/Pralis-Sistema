@@ -1715,10 +1715,20 @@
   const PAUSA_DO_CHECK = 280; // ms que o escolhido fica à vista, marcado, antes de a folha fechar
   const emFolha = (no) => Boolean(no && no.closest && no.closest(ESCOPO_FOLHA));
   const tituloDaLinha = (no, reserva) => { const l = no && no.closest('.compras-campo, .transferencia-linha, label'); const r = l && l.querySelector(':scope > .compras-rotulo, :scope > .transferencia-linha-rotulo'); return String((r && r.textContent) || reserva || '').replace(/ *\*$/, ''); };
-  function cabecalhoFolha(titulo, { aoFechar, aoConfirmar, extra = null }) {
-    const cab = el('div', 'compras-folha-cab');
-    const botao = (classe, rotulo, desenho, acao) => { const b = el('button', 'compras-folha-botao ' + classe); b.type = 'button'; b.title = rotulo; b.setAttribute('aria-label', rotulo); b.innerHTML = svg(desenho); b.onclick = acao; return b; };
-    cab.append(botao('fechar', 'Fechar', '<path d="M6 6l12 12M18 6 6 18"/>', aoFechar), el('strong', 'compras-folha-titulo', titulo), ...(extra ? [extra] : []), ...(aoConfirmar ? [botao('confirmar', 'Confirmar', '<path d="m5 12 5 5 9-10"/>', aoConfirmar)] : []));
+  // Botão redondo da folha (✕, ✓ e os da barra de baixo): o mesmo desenho e o mesmo passar do mouse em todo lugar.
+  const botaoDaFolha = (classe, rotulo, desenho, acao) => { const b = el('button', 'compras-folha-botao ' + classe); b.type = 'button'; b.title = rotulo; b.setAttribute('aria-label', rotulo); b.innerHTML = svg(desenho); b.onclick = acao; return b; };
+  const DESENHO_FECHAR = '<path d="M6 6l12 12M18 6 6 18"/>'; const DESENHO_CONFIRMAR = '<path d="m5 12 5 5 9-10"/>';
+  // rodape (Rodrigo, 19/12/2026, folha da data): o ✕ e o ✓ descem para a barra de baixo (o elemento dado), ✕ no começo e ✓ no fim; o cabeçalho fica
+  // só com o nome e o extra (a troca grade / roleta).
+  function cabecalhoFolha(titulo, { aoFechar, aoConfirmar, extra = null, rodape = null }) {
+    const cab = el('div', 'compras-folha-cab' + (rodape ? ' compras-folha-cab-sem-botoes' : ''));
+    if (rodape) {
+      rodape.prepend(botaoDaFolha('fechar', 'Fechar', DESENHO_FECHAR, aoFechar));
+      if (aoConfirmar) rodape.append(botaoDaFolha('confirmar', 'Confirmar', DESENHO_CONFIRMAR, aoConfirmar));
+      cab.append(el('strong', 'compras-folha-titulo', titulo), ...(extra ? [extra] : []));
+      return cab;
+    }
+    cab.append(botaoDaFolha('fechar', 'Fechar', DESENHO_FECHAR, aoFechar), el('strong', 'compras-folha-titulo', titulo), ...(extra ? [extra] : []), ...(aoConfirmar ? [botaoDaFolha('confirmar', 'Confirmar', DESENHO_CONFIRMAR, aoConfirmar)] : []));
     return cab;
   }
   /**
@@ -1732,7 +1742,7 @@
   const guardarModoData = () => { try { localStorage.setItem(CHAVE_MODO_DATA, modoData); } catch (_) { /* aparelho sem espaço ou bloqueado: vale só nesta sessão */ } };
   const ICONE_MODO = {
     grade: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="m10 15 1.5 1.5 3-3"/>',
-    roleta: '<rect x="4" y="9.5" width="16" height="5" rx="1.5"/><path d="m8 6 1-2 1 2M14 6l1-2 1 2M8 18l1 2 1-2M14 18l1 2 1-2"/>',
+    roleta: '<path d="M4 9h16M4 15h16M12 3l-3 3h6zM12 21l-3-3h6z"/>', // a faixa com uma setinha para cima e uma para baixo (Rodrigo, 19/12/2026)
   };
   function botoesModoData(aoTrocar) {
     const grupo = el('div', 'compras-folha-modos'); grupo.setAttribute('role', 'group'); grupo.setAttribute('aria-label', 'Modelo de escolher a data');
@@ -1865,7 +1875,7 @@
     return { input, painel, valor: () => atual, definir: (n) => { definir(n); avisar(); } };
   }
 
-  function flutuante(ancora, painel, { foco, cabecalhoExtra = null, aoAbrir = null } = {}) {
+  function flutuante(ancora, painel, { foco, cabecalhoExtra = null, aoAbrir = null, rodape = null } = {}) {
     painel.hidden = true;
     ancora.setAttribute('aria-haspopup', 'dialog');
     ancora.setAttribute('aria-expanded', 'false');
@@ -1878,7 +1888,7 @@
       const titulo = tituloDaLinha(ancora, painel.getAttribute('aria-label'));
       const caixa = el('div', 'compras-folha-caixa ' + [...painel.classList].filter((c) => c !== 'compras-escolha-painel').join(' '));
       const sair = () => { abrir(false); ancora.focus(); };
-      caixa.append(cabecalhoFolha(titulo, { aoFechar: sair, aoConfirmar: sair, extra: cabecalhoExtra }), ...painel.childNodes);
+      caixa.append(cabecalhoFolha(titulo, { aoFechar: sair, aoConfirmar: sair, extra: cabecalhoExtra, rodape }), ...painel.childNodes);
       painel.className = 'compras-escolha-painel compras-folha'; painel.append(caixa);
       painel.addEventListener('pointerdown', (e) => { if (e.target === painel) { e.preventDefault(); abrir(false); } }); // o fundo escuro fecha
       return true;
@@ -2499,6 +2509,6 @@
     seletorArvore, campoArvore, campoLocal, arvoreGruposMercadoria, botaoRemover,
     COR, COR_TEXTO, ICONES, svg, el, botao, dobrar, buscaRodape, cabecalhoColunas, arrastarParaRolar, botaoTitulo, pontaDaLista,
     PAUSA_DO_CHECK, compartilharComAudio, digitarNoPainel, criarTela, atalho, secao, vazio, situacao, nota, campo, campoEmBarra, barraDeEscolha, entrada, seletor, chips, busca, buscaFixa,
-    tabela, linhaLista, infoDaLista, faixaDaLista, secaoComFaixa, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, roletaDeColunas, botoesModoData, alturaDaFolha, modoData: () => modoData, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora, abrirTelaNova,
+    tabela, linhaLista, infoDaLista, faixaDaLista, secaoComFaixa, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, roletaDeColunas, botoesModoData, botaoDaFolha, alturaDaFolha, modoData: () => modoData, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora, abrirTelaNova,
   };
 })();
