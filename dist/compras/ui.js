@@ -552,6 +552,8 @@
           b.classList.add('tem-filhos'); const seta = b.querySelector('.compras-hier-seta'); seta.classList.toggle('aberto', aberto);
           // preventDefault: a lista é redesenhada no toque e, no Safari/iPad, o mesmo toque ia para o rótulo em volta (abre/fecha a lista).
           seta.title = (aberto ? 'Recolher ' : 'Expandir ') + i.nome; seta.onclick = (e) => { e.preventDefault(); e.stopPropagation(); alternar(i.id); };
+          // Tocar na linha do grupo abre e fecha os subgrupos (Rodrigo, 19/12/2026); escolher o grupo é pela bolinha.
+          const escolher = b.onclick; b.onclick = (e) => { if (pode && e.target.closest && e.target.closest('.transferencia-conta-marca')) escolher(e); else { e.preventDefault(); alternar(i.id); } };
         }
         if (!pode) { b.classList.add('so-agrupa'); b.setAttribute('aria-expanded', String(aberto)); }
         return [b, ...(aberto ? i.filhos.filter(casa).sort((a, b) => Number(temPrimeiro(b)) - Number(temPrimeiro(a))).flatMap((f) => linhas(f, nivel + 1)) : [])];

@@ -2731,3 +2731,6 @@ body :is(#sector-view, .view, dialog, .modal, .dialog) .compras-folha-caixa > .c
 .compras-folha-caixa .compras-escolha-itens:has(> :is(.tem-filhos, .subnivel)) > .compras-hier-linha.tem-filhos > .compras-hier-seta:not(#nao-existe):not(#nao-existe-2) { order: 9; margin-left: auto; }
 .compras-folha-caixa .compras-escolha-itens:has(> :is(.tem-filhos, .subnivel)) > .compras-hier-linha:not(#nao-existe):not(#nao-existe-2) { border-bottom: 0; }
 .compras-folha-caixa .compras-escolha-itens:has(> :is(.tem-filhos, .subnivel)) > .compras-hier-linha:not(:last-child):not(:has(+ .subnivel)):not(#nao-existe):not(#nao-existe-2)::after { content: ""; position: absolute; left: calc(72px + var(--nivel, 0) * 28px); right: 0; bottom: 0; height: 1px; background: var(--layout-line, #dedee3); }
+/* Setinha de expandir na ponta direita (Rodrigo, 19/12/2026): aponta para baixo (fechado) e para cima (aberto); tocar nela ou na linha do grupo abre os subgrupos embaixo; escolher o grupo é pela bolinha. */
+.compras-folha-caixa .compras-escolha-itens > .compras-hier-linha.tem-filhos > .compras-hier-seta svg:not(#nao-existe):not(#nao-existe-2) { transform: rotate(90deg); }
+.compras-folha-caixa .compras-escolha-itens > .compras-hier-linha.tem-filhos > .compras-hier-seta.aberto svg:not(#nao-existe):not(#nao-existe-2) { transform: rotate(-90deg); }
