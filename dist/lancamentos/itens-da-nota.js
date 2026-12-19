@@ -52,7 +52,7 @@
     let aoRecalcular = null; // a lista dos itens e o desconto da nota acompanham cada conta
         let gDiscRef = null; let discSwRef = null; let erroNota = () => '';
         const botaoDoQuadro = (texto, desenho, acao, extra = '') => { const b = el('button', 'btn acao-com-circulo acao-do-quadro ' + extra); b.type = 'button'; b.append(el('span', null, texto)); b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true">' + desenho + '</svg>'); b.onclick = acao; return b; };
-        const DES = { maisMenos: '<path d="M12 4v8M8 8h8M8 18h8"/>', valorOuPct: '<path d="M14.5 3.5 9.5 20.5M7.6 7.6C7.1 6.6 6.2 6 5.1 6 3.800 6 3 6.800 3 7.800c0 2.500 4.600 1.300 4.600 3.900 0 1.100-.9 1.900-2.300 1.900-1.200 0-2.100-.5-2.600-1.500M5.200 4.500v10.600M21.500 12.500l-5 7"/><circle cx="16.200" cy="13.200" r="1.300"/><circle cx="21" cy="18.800" r="1.300"/>', seta: '<path d="m6 9 6 6 6-6"/>' };
+        const DES = { maisMenos: '<path d="M14.5 3.5 9.5 20.5M2.5 7.5h6M5.5 4.5v6M15.5 17h6"/>', valorOuPct: '<path d="M14.5 3.5 9.5 20.5M6.500 6C6.100 5.300 5.400 4.900 4.500 4.900 3.500 4.900 2.800 5.500 2.800 6.400c0 2 3.700 1 3.700 3.100 0 .9-.7 1.500-1.700 1.500-.9 0-1.600-.4-2-1.100M4.700 3.500v9.300"/><circle cx="15.500" cy="14.500" r="1.300"/><circle cx="20.500" cy="19.500" r="1.300"/>', real: '<path d="M21 6h-4a3 3 0 0 0 0 6h1a3 3 0 0 1 0 6h-4M4 18V6h3a3 3 0 0 1 0 6H4M8 12l3 6M17 4v2M17 18v2"/>', seta: '<path d="m6 9 6 6 6-6"/>' };
         const iconeDaLinha = (linha, desenho) => { const i = linha && linha.querySelector(':scope > .compras-campo-icone'); if (i) i.innerHTML = U.svg(desenho); };
         const desenharBlocos = () => {
           totaisLinha.length = 0; itensBox.replaceChildren(); itensBox.style.display = estado.discriminar ? '' : 'none';
@@ -122,7 +122,7 @@
             P.campo('Quantidade', texto('quantidade', { inputMode: 'decimal' })), P.campo('Valor unitário (R$)', texto('valorUnitario', { inputMode: 'decimal', placeholder: '0,00' })),
             totalBruto, linhaAjuste, ...(it.ajuste ? [linhaInformado, diferenca, unitarioFinal] : []), acoesItem];
           linhasDoItem.forEach((x) => x.classList.add('lancamento-item-aberto')); gItens.append(...linhasDoItem);
-          U.iconarLinhas(gItens); iconeDaLinha(linhaAjuste, DES.maisMenos); iconeDaLinha(linhaInformado, ICONE.dinheiro); iconeDaLinha(diferenca, DES.valorOuPct); iconeDaLinha(unitarioFinal, ICONE.dinheiro);
+          U.iconarLinhas(gItens); iconeDaLinha(linhaAjuste, DES.maisMenos); iconeDaLinha(linhaInformado, DES.real); iconeDaLinha(diferenca, DES.valorOuPct); iconeDaLinha(unitarioFinal, DES.real); iconeDaLinha(totalBruto, DES.real); gItens.querySelectorAll(':scope > .compras-campo').forEach((l) => { const r = l.querySelector('.compras-rotulo'); if (r && /^Valor unitário/.test(r.textContent)) iconeDaLinha(l, DES.real); });
           sincronizar();
           // As linhas depois do item aberto continuam numa segunda lista, embaixo dos campos.
           lista = novaLista(' continua'); celulas.slice(aberto + 1).forEach((x) => lista.append(x.linha));
@@ -180,7 +180,7 @@
             ...(estado.notaAjuste ? [P.campo('Valor total da nota com ' + nomeNota + ' (R$)', notaValor), notaDif, barraNaLinha(P.linha('Aplicar em', barraSolta(ondeSel, 'Aplicar em')), ondeSel), notaPct] : []));
           if (estado.notaAjuste && estado.notaTodos === 'alguns') gNota.append(escolha);
           itensBox.append(gItens, gNota, avisoSoma);
-          U.iconarLinhas(itensBox); iconeDaLinha(gNota.querySelector(':scope > .barra-na-linha'), DES.maisMenos); iconeDaLinha(notaValor.closest('.compras-campo'), ICONE.dinheiro); iconeDaLinha(notaDif, DES.valorOuPct); repintar();
+          U.iconarLinhas(itensBox); iconeDaLinha(gNota.querySelector(':scope > .barra-na-linha'), DES.maisMenos); iconeDaLinha(notaValor.closest('.compras-campo'), DES.real); iconeDaLinha(notaDif, DES.valorOuPct); repintar();
           recalcular();
         };
     return { desenhar: desenharBlocos, erroNota: () => erroNota(), recalculado: (p) => { if (aoRecalcular) aoRecalcular(p); }, aberto: () => itemAberto, definirQuadro: (g, sw) => { gDiscRef = g; discSwRef = sw; } };
