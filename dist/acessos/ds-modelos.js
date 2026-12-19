@@ -22,33 +22,133 @@
   const hoje = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const NADA_GRAVA = 'Modelo do Design System: nada é gravado. Confira os campos e feche.';
 
-  /* Repetição no desenho da Agenda (Repetir · A cada · Unidade · Nos dias · Fim da repetição), com as peças do padrão. */
-  function repeticao(P, repintar) {
-    const quadro = P.quadro('Repetição');
-    const tipo = P.barra('Repetir', [['nunca', 'Nunca'], ['mes', 'Todo mês'], ['personalizada', 'Personalizada']], 'nunca', () => pintar());
-    const roleta = U.roletaNumero({ rotulo: 'A cada', titulo: 'A cada', min: 1, max: 99, valor: '1' });
-    const linhaCada = P.linha('A cada', roleta.input, roleta.painel); linhaCada.classList.add('compras-aniv');
-    const unidade = P.barra('Unidade', [['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês'], ['ano', 'Ano']], 'semana', () => pintar());
-    const dias = new Set([1, 3]);
-    const caixaDias = el('div', 'compras-chips'); caixaDias.setAttribute('role', 'group'); caixaDias.setAttribute('aria-label', 'Dias da semana');
-    const NOMES = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-    const desenharDias = () => caixaDias.replaceChildren(...NOMES.map((n, i) => { const b = botao(n.slice(0, 1), () => { if (dias.has(i)) dias.delete(i); else dias.add(i); desenharDias(); }, 'compras-chip' + (dias.has(i) ? ' ativo' : '')); b.setAttribute('aria-pressed', String(dias.has(i))); b.setAttribute('aria-label', n); b.title = n; return b; }));
-    desenharDias();
-    const linhaDias = P.linha('Nos dias', caixaDias); linhaDias.classList.add('compras-campo-barra');
-    const fim = P.barra('Fim da repetição', [['nunca', 'Nunca'], ['data', 'Em uma data'], ['vezes', 'Vezes']], 'nunca', () => pintar());
-    const fimData = P.data('Termina em');
-    const vezes = U.roletaNumero({ rotulo: 'Quantas vezes', titulo: 'Quantas vezes', min: 1, max: 365, valor: '12' });
-    const linhaVezes = P.linha('Quantas vezes', vezes.input, vezes.painel); linhaVezes.classList.add('compras-aniv');
-    function pintar() {
-      const t = tipo.value; const linhas = [tipo.no];
-      if (t === 'personalizada') linhas.push(linhaCada, unidade.no, ...(unidade.value === 'semana' ? [linhaDias] : []));
-      if (t !== 'nunca') linhas.push(fim.no, ...(fim.value === 'data' ? [fimData.no] : []), ...(fim.value === 'vezes' ? [linhaVezes] : []));
-      P.repor(quadro, ...linhas); repintar();
+  /* Quadro de lista com "Adicionar" (Rodrigo, 19/12/2026), a peça única dos blocos que juntam vários itens um depois do outro: o desenho do "Retorno (-)"
+     (o nome, Expandir e + Adicionar). Com itens, o nome vira a contagem e abre e recolhe a lista; cada item tem a lixeira. Usada pela Conferência
+     (vídeos) e pela Repetição (horários). o: titulo, rotulo, ariaAdicionar, singular, plural, nomeDoItem(k), textoDoItem(item), desenho, aoAdicionar. */
+  function quadroDeLista(P, repintar, o) {
+    const ICONE = T().pecas.ICONE; const itens = []; let abertos = false;
+    const quadro = P.quadro(o.titulo);
+    const linha = P.linhaAdicionar(o.rotulo, 'Adicionar', () => o.aoAdicionar(), () => { abertos = !abertos; desenhar(); });
+    linha.botao.setAttribute('aria-label', o.ariaAdicionar);
+    quadro.append(linha);
+    function desenhar() {
+      const n = itens.length; if (!n) abertos = false;
+      linha.contar(n, abertos, o.singular, o.plural);
+      quadro.querySelectorAll('.lancamento-retorno').forEach((x) => x.remove());
+      if (abertos) itens.forEach((it, k) => {
+        const l = P.leitura(o.nomeDoItem(k), o.textoDoItem(it)); l.classList.add('lancamento-retorno');
+        const lixo = el('button', 'shortcut-circle compras-redondo perigo lancamento-retorno-excluir'); lixo.type = 'button'; lixo.title = 'Excluir ' + o.nomeDoItem(k).toLowerCase(); lixo.setAttribute('aria-label', lixo.title); lixo.innerHTML = U.svg(ICONE.lixeira);
+        lixo.onclick = () => { itens.splice(k, 1); desenhar(); };
+        l.append(lixo); quadro.append(l);
+      });
+      U.iconarLinhas(quadro); quadro.querySelectorAll(':scope > .compras-campo > .compras-campo-icone').forEach((i) => { i.innerHTML = U.svg(o.desenho); });
+      if (repintar) repintar();
     }
-    pintar();
-    return quadro;
+    desenhar();
+    return { quadro, adicionar: (...novos) => { itens.push(...novos); abertos = true; desenhar(); } };
   }
 
+  /* Repetição (Rodrigo, 19/12/2026): o bloco só tem a linha "Repetições" com o + Adicionar (a peça quadroDeLista); o + abre o modal "Repetir", multifuncional:
+     no alto a barra Hora · Dia · Semana · Mês · Ano troca o painel de baixo. Cada tipo mostra as suas opções e o "Outro" (A cada N …):
+     Hora 1, 2, 3 h ou minutos; Dia nos dias do mês (1 a 31) ou da semana (domingo a sábado); Semana 1ª a 4ª do mês; Mês mensal, bimestral, trimestral;
+     Ano anual, bianual, trianual. Embaixo o Fim da repetição (Nunca, Em uma data, Vezes) e o rodapé Salvar · Salvar e criar (outra repetição no mesmo modal). */
+  const DESENHO_REPETIR = '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>';
+  const NOMES_DIA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+  const TIPOS_REPETIR = [['hora', 'Hora'], ['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês'], ['ano', 'Ano']];
+  const OPCOES_REPETIR = {
+    hora: { rotulo: 'A cada', opcoes: [['1', '1 h'], ['2', '2 h'], ['3', '3 h'], ['x', 'Outro']], unidade: 'Minutos', max: 1440 },
+    dia: { rotulo: 'Nos dias', opcoes: [['mes', 'Mês'], ['semana', 'Semana'], ['x', 'Outro']], unidade: 'Dias', max: 365 },
+    semana: { rotulo: 'Semana do mês', opcoes: [['1', '1ª'], ['2', '2ª'], ['3', '3ª'], ['4', '4ª'], ['x', 'Outro']], unidade: 'Semanas', max: 52 },
+    mes: { rotulo: 'Frequência', opcoes: [['1', 'Mensal'], ['2', 'Bimestral'], ['3', 'Trimestral'], ['x', 'Outro']], unidade: 'Meses', max: 99 },
+    ano: { rotulo: 'Frequência', opcoes: [['1', 'Anual'], ['2', 'Bianual'], ['3', 'Trianual'], ['x', 'Outro']], unidade: 'Anos', max: 99 },
+  };
+  const UNIDADE = { minuto: ['minuto', 'minutos'], hora: ['hora', 'horas'], mes: ['mês', 'meses'], ano: ['ano', 'anos'], semana: ['semana', 'semanas'], dia: ['dia', 'dias'] };
+  const aCada = (n, u) => 'A cada ' + n + ' ' + UNIDADE[u][n === '1' ? 0 : 1];
+  const FREQUENCIA = { mes: ['Mensal', 'Bimestral', 'Trimestral'], ano: ['Anual', 'Bianual', 'Trianual'] };
+  function repeticao(P, repintar) {
+    const lista = quadroDeLista(P, repintar, {
+      titulo: 'Repetição', rotulo: 'Repetições', ariaAdicionar: 'Adicionar repetição', singular: 'Repetição', plural: 'Repetições', desenho: DESENHO_REPETIR,
+      nomeDoItem: (k) => 'Repetição ' + (k + 1), textoDoItem: (r) => r.resumo, aoAdicionar: () => abrirModal(),
+    });
+    let ultimoTipo = 'mes';
+    function abrirModal() {
+      let criarNova = false;
+      U.dialogo({
+        titulo: 'Repetir', subtitulo: 'Design System / Modelos de Tela / Repetição', padrao: true, classe: 'compras-form-padrao ds-modelo', cor: COR, corTexto: COR_TEXTO, rotuloSalvar: 'Salvar',
+        aoFechar: () => { if (criarNova) abrirModal(); },
+        montar: (form, dlg) => {
+          const repintarForm = () => form.dispatchEvent(new Event('focusout'));
+          U.botaoSalvarECriar(dlg, form, () => { criarNova = true; });
+          const tipo = P.barra('Repetir por', TIPOS_REPETIR, ultimoTipo, () => pintar());
+          const quadroTipo = P.quadro('Repetir por', tipo.no);
+          const painel = P.quadro('');
+          // Um conjunto de controles por tipo, guardados enquanto o modal está aberto (trocar de tipo não perde o que foi escolhido).
+          const por = {};
+          Object.entries(OPCOES_REPETIR).forEach(([t, o]) => {
+            const barra = P.barra(o.rotulo, o.opcoes, o.opcoes[0][0], () => pintar());
+            const roleta = U.roletaNumero({ rotulo: o.unidade, titulo: 'A cada (' + o.unidade.toLowerCase() + ')', min: 1, max: o.max, valor: '1' });
+            const linhaCada = P.linha(o.unidade === 'Minutos' ? 'Minutos' : 'A cada (' + o.unidade.toLowerCase() + ')', roleta.input, roleta.painel); linhaCada.classList.add('compras-aniv');
+            por[t] = { barra, roleta, linhaCada };
+          });
+          const escolhidos = { mes: new Set([1]), semana: new Set([1]), diaSemana: new Set([1]) };
+          const chips = (nome, nomes, conjunto, rotuloAria) => {
+            const caixa = el('div', 'compras-chips'); caixa.setAttribute('role', 'group'); caixa.setAttribute('aria-label', nome);
+            const desenhar = () => caixa.replaceChildren(...nomes.map(([valor, texto, aria]) => {
+              const b = botao(texto, () => { if (conjunto.has(valor)) conjunto.delete(valor); else conjunto.add(valor); desenhar(); }, 'compras-chip' + (conjunto.has(valor) ? ' ativo' : ''));
+              b.setAttribute('aria-pressed', String(conjunto.has(valor))); b.setAttribute('aria-label', aria || texto); b.title = aria || texto; return b;
+            }));
+            desenhar(); const l = P.linha(nome, caixa); l.classList.add('compras-campo-barra', 'repetir-dias'); return l;
+          };
+          const linhaDiasDoMes = chips('Dias do mês', Array.from({ length: 31 }, (_, i) => [i + 1, String(i + 1)]), escolhidos.mes);
+          const linhaDiasDaSemana = chips('Nos dias da semana', NOMES_DIA.map((n, i) => [i, n.slice(0, 1), n]), escolhidos.diaSemana);
+          const linhaDiasDaSemanaDaSemana = chips('Nos dias', NOMES_DIA.map((n, i) => [i, n.slice(0, 1), n]), escolhidos.semana);
+          const fim = P.barra('Fim da repetição', [['nunca', 'Nunca'], ['data', 'Em uma data'], ['vezes', 'Vezes']], 'nunca', () => pintar());
+          const fimData = P.data('Termina em');
+          const vezes = U.roletaNumero({ rotulo: 'Quantas vezes', titulo: 'Quantas vezes', min: 1, max: 365, valor: '12' });
+          const linhaVezes = P.linha('Quantas vezes', vezes.input, vezes.painel); linhaVezes.classList.add('compras-aniv');
+          const quadroFim = P.quadro('Fim da repetição', fim.no);
+          const nomesEscolhidos = (c) => [...c].sort((a, b) => a - b).map((i) => NOMES_DIA[i].slice(0, 3)).join(', ');
+          const resumir = () => {
+            const t = tipo.value; const c = por[t]; const op = c.barra.value; const n = c.roleta.input.value || '1';
+            let txt;
+            if (t === 'hora') txt = op === 'x' ? aCada(n, 'minuto') : 'A cada ' + op + (op === '1' ? ' hora' : ' horas');
+            else if (t === 'dia') txt = op === 'mes' ? 'Nos dias ' + [...escolhidos.mes].sort((a, b) => a - b).join(', ') + ' do mês' : op === 'semana' ? 'Nos dias da semana: ' + nomesEscolhidos(escolhidos.diaSemana) : aCada(n, 'dia');
+            else if (t === 'semana') txt = (op === 'x' ? aCada(n, 'semana') : op + 'ª semana do mês') + ', ' + nomesEscolhidos(escolhidos.semana);
+            else txt = op === 'x' ? aCada(n, t) : FREQUENCIA[t][Number(op) - 1];
+            const f = fim.value; return txt + (f === 'data' ? ', até ' + (fimData.valor() || '—') : f === 'vezes' ? ', ' + (vezes.input.value || '12') + ' vezes' : '');
+          };
+          function pintar() {
+            const t = tipo.value; if (t) ultimoTipo = t;
+            P.repor(quadroFim, fim.no, ...(fim.value === 'data' ? [fimData.no] : []), ...(fim.value === 'vezes' ? [linhaVezes] : []));
+            if (!t) { painel.querySelector('legend').textContent = 'Escolha o tipo'; P.repor(painel); repintarForm(); return; } // toda barra desmarca: sem tipo, sem painel
+            const c = por[t]; const op = c.barra.value;
+            painel.querySelector('legend').textContent = 'Por ' + TIPOS_REPETIR.find(([v]) => v === t)[1].toLowerCase();
+            const linhas = [c.barra.no];
+            if (op === 'x') linhas.push(c.linhaCada);
+            if (t === 'dia' && op === 'mes') linhas.push(linhaDiasDoMes);
+            if (t === 'dia' && op === 'semana') linhas.push(linhaDiasDaSemana);
+            if (t === 'semana') linhas.push(linhaDiasDaSemanaDaSemana);
+            P.repor(painel, ...linhas);
+            U.iconarLinhas(painel); repintarForm();
+          }
+          form.append(quadroTipo, painel, quadroFim);
+          pintar();
+          const validar = () => {
+            const t = tipo.value; if (!t) return 'Escolha o tipo da repetição: Hora, Dia, Semana, Mês ou Ano.';
+            const op = por[t].barra.value; if (!op) return 'Escolha a frequência da repetição.';
+            if (t === 'dia' && op === 'mes' && !escolhidos.mes.size) return 'Escolha ao menos um dia do mês.';
+            if (t === 'dia' && op === 'semana' && !escolhidos.diaSemana.size) return 'Escolha ao menos um dia da semana.';
+            if (t === 'semana' && !escolhidos.semana.size) return 'Escolha ao menos um dia da semana.';
+            if (fim.value === 'data' && !fimData.valor()) return 'Diga em que data a repetição termina.';
+            return '';
+          };
+          return { resumir, validar };
+        },
+        salvar: (ctx) => { const erro = ctx.validar(); if (erro) return erro; lista.adicionar({ resumo: ctx.resumir() }); },
+      });
+    }
+    return lista.quadro;
+  }
   /* Observação: a pergunta e, com Sim, o quadro do Enviar (texto, Ditar texto e Gravar áudio), como na Nova Mercadoria e na Transferência. */
   function observacao(P, form) {
     const msg = U.mensagemEnvio(''); const caixa = msg.campos[0].querySelector('textarea'); caixa.maxLength = 500; caixa.setAttribute('aria-label', 'Observação'); caixa.placeholder = 'Ex.: texto livre do lançamento';
@@ -107,33 +207,19 @@
      - pagamento: fornecedor, vencimento, a forma (Pix, Boleto, Boleto com Pix ou Dinheiro) e o código. Sem identificar boleto nem Pix, vem Dinheiro:
        o vencimento é posto à mão e não há código.
      A leitura ainda não está ligada: no modelo a foto chega como "não identificado" (Outros / Dinheiro) e os campos ficam para preencher. */
-  /* Conferência em vídeo (Rodrigo, 19/12/2026): a linha "Filmar produto" no desenho do "Retorno (-)" (Expandir e + Adicionar). Cada + abre a câmera em
-     vídeo (ou a escolha do arquivo) e soma um vídeo à lista; a pessoa vai anexando vários, um depois do outro. Com vídeos, o nome vira a contagem
+  /* Conferência em vídeo (Rodrigo, 19/12/2026): a linha "Filmar produto" no desenho do "Retorno (-)" (a peça quadroDeLista: Expandir e + Adicionar). Cada +
+     abre a câmera em vídeo (ou a escolha do arquivo) e soma um vídeo; a pessoa vai anexando vários, um depois do outro. Com vídeos, o nome vira a contagem
      e abre e recolhe a lista; cada vídeo tem a lixeira. No modelo os vídeos ficam só na tela (nada é gravado). */
   const DESENHO_VIDEO = '<path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11"/><rect x="2" y="6" width="14" height="12" rx="2"/>';
   function conferenciaEmVideo(P, repintar) {
-    const ICONE = T().pecas.ICONE; const videos = []; let abertos = false;
-    const quadro = P.quadro('Conferência');
     const entrada = el('input'); entrada.type = 'file'; entrada.accept = 'video/*'; entrada.setAttribute('capture', 'environment'); entrada.multiple = true; entrada.hidden = true;
-    const linha = P.linhaAdicionar('Filmar produto', 'Adicionar', () => entrada.click(), () => { abertos = !abertos; desenhar(); });
-    linha.botao && linha.botao.setAttribute('aria-label', 'Adicionar vídeo da conferência');
-    entrada.addEventListener('change', () => { videos.push(...[...entrada.files]); entrada.value = ''; abertos = true; desenhar(); });
     const tamanho = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');
-    quadro.append(linha, entrada);
-    function desenhar() {
-      const n = videos.length; if (!n) abertos = false;
-      linha.contar(n, abertos, 'Vídeo da conferência', 'Vídeos da conferência');
-      quadro.querySelectorAll('.lancamento-retorno').forEach((x) => x.remove());
-      if (abertos) videos.forEach((v, k) => {
-        const l = P.leitura('Vídeo ' + (k + 1), v.name + ' · ' + tamanho(v.size)); l.classList.add('lancamento-retorno');
-        const lixo = el('button', 'shortcut-circle compras-redondo perigo lancamento-retorno-excluir'); lixo.type = 'button'; lixo.title = 'Excluir vídeo ' + (k + 1); lixo.setAttribute('aria-label', 'Excluir vídeo ' + (k + 1)); lixo.innerHTML = U.svg(ICONE.lixeira);
-        lixo.onclick = () => { videos.splice(k, 1); desenhar(); };
-        l.append(lixo); quadro.append(l);
-      });
-      U.iconarLinhas(quadro); quadro.querySelectorAll(':scope > .compras-campo > .compras-campo-icone').forEach((i) => { i.innerHTML = U.svg(DESENHO_VIDEO); });
-      if (repintar) repintar();
-    }
-    desenhar(); return quadro;
+    const lista = quadroDeLista(P, repintar, {
+      titulo: 'Conferência', rotulo: 'Filmar produto', ariaAdicionar: 'Adicionar vídeo da conferência', singular: 'Vídeo da conferência', plural: 'Vídeos da conferência', desenho: DESENHO_VIDEO,
+      nomeDoItem: (k) => 'Vídeo ' + (k + 1), textoDoItem: (v) => v.name + ' · ' + tamanho(v.size), aoAdicionar: () => entrada.click(),
+    });
+    entrada.addEventListener('change', () => { lista.adicionar(...entrada.files); entrada.value = ''; });
+    lista.quadro.append(entrada); return lista.quadro;
   }
   /* Discriminação da conferência (Rodrigo, 19/12/2026): a MESMA peça dos itens da Lançar Mercadoria (lancamentos/itens-da-nota.js), com as mesmas regras:
      Adicionar item abre os campos (produto, grupo, quantidade, valor unitário, total, desconto ou acréscimo do item) e, embaixo, o desconto ou acréscimo da

@@ -2698,3 +2698,8 @@ body .compras-folha-caixa > .compras-lista-pe > .compras-lista-busca:not(#nao-ex
 .compras-folha-caixa > .compras-escolha-lista:has(> .escolha-barra[hidden]):not(#nao-existe):not(#nao-existe-2) { margin-top: 12px; } /* sem a barra de cima, o quadro da lista a 12 do branco */
 .compras-folha-caixa > .compras-lista-pe > .compras-lista-busca { order: -1; flex: 1 0 100%; }
 .compras-folha-caixa > .compras-lista-pe > .compras-lista-busca[hidden] { display: none; }
+
+/* Modal Repetir (Rodrigo, 19/12/2026): os dias (1 a 31 ou domingo a sábado) numa grade de 7 colunas embaixo do nome, a 12 das laterais; cada dia 36 de altura. */
+.compras-fieldset > .compras-campo.repetir-dias:not(#nao-existe):not(#nao-existe-2) { flex-wrap: wrap; height: auto; min-height: 0; align-items: center; row-gap: 12px; padding-block: 12px; }
+.compras-campo.repetir-dias > .compras-chips:not(#nao-existe):not(#nao-existe-2) { flex: 1 0 calc(100% - 24px); margin-inline: 12px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.compras-campo.repetir-dias > .compras-chips > .compras-chip:not(#nao-existe):not(#nao-existe-2) { min-height: 36px; padding: 0; text-align: center; }
