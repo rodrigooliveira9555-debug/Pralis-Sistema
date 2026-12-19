@@ -10,8 +10,8 @@
 
 export type Direcao = -1 | 1;
 
-/** Passos por quadro (≈ 60 por segundo) de cada velocidade: 1X, 2X, 3X (dobradas a pedido do Rodrigo, 18/12/2026: antes 2, 4, 7). */
-export const PASSOS = [0, 4, 8, 14] as const;
+/** Passos por quadro (≈ 60 por segundo) de cada velocidade: 1X, 2X, 3X (dobradas em 18/12/2026: antes 2, 4, 7; 1X e 2X mais rápidas a pedido do Rodrigo em 19/12/2026: antes 4, 8, 14). */
+export const PASSOS = [0, 8, 14, 22] as const;
 /** Quanto a página precisa ter rolado para a pílula aparecer. */
 export const MOSTRAR_DEPOIS_DE = 60;
 /** Tempo parada até apagar. */

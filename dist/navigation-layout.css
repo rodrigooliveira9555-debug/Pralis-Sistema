@@ -309,17 +309,21 @@ body .side.collapsed .side-controls>.menu-vidro-marca{display:none}
 /* Pílula de rolagem (Rodrigo, 18/12/2026; servidor/telas-site/src/site/pilulaRolagem.ts): a chave Sim/Não de pé, 24 de largura, a 12 da direita
    e a 12 acima da barra de baixo (60 + 12 + 12). Parada: cinza como a chave desligada; mouse em cima ou em uso: na cor da tela. Bolinha de 24
    com o anel branco, na ponta da direção (embaixo: seta para baixo; .cima: em cima, seta para cima). O selo 1X/2X/3X fica ao lado. */
-.pilula-rolagem{position:fixed;right:12px;bottom:84px;z-index:60;width:24px;height:72px;border-radius:99px;background:#e8e8e8;opacity:0;pointer-events:none;touch-action:none;cursor:pointer;transition:opacity .4s,background .2s}
+@property --bola-y{syntax:"<length>";inherits:true;initial-value:60px}
+.pilula-rolagem{--bola-y:60px;position:fixed;right:12px;bottom:84px;z-index:60;width:24px;height:72px;opacity:0;pointer-events:none;touch-action:none;cursor:pointer;transition:opacity .4s,--bola-y .18s}
+/* O corpo da pílula é o ::before, com um furo redondo (a bolinha + 2 de folga) feito por máscara: o espaço entre a bolinha e o corpo é o próprio fundo da tela, sem contorno (Rodrigo, 19/12/2026). */
+.pilula-rolagem::before{content:"";position:absolute;inset:0;border-radius:99px;background:#e8e8e8;transition:background .2s;-webkit-mask:radial-gradient(circle at 12px var(--bola-y),transparent 14px,#000 14.5px);mask:radial-gradient(circle at 12px var(--bola-y),transparent 14px,#000 14.5px)}
 .pilula-rolagem.mostra{opacity:1;pointer-events:auto}
-.pilula-rolagem-bola{position:absolute;left:0;top:48px;width:24px;height:24px;border-radius:50%;background:#a6a6a6;box-shadow:0 0 0 2px #fff;display:grid;place-items:center;transition:top .18s,background .2s}
+.pilula-rolagem-bola{position:absolute;left:0;top:48px;width:24px;height:24px;border-radius:50%;background:#a6a6a6;display:grid;place-items:center;transition:top .18s,background .2s}
 .pilula-rolagem-bola svg{width:14px;height:14px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s}
+.pilula-rolagem.cima{--bola-y:12px}
 .pilula-rolagem.cima .pilula-rolagem-bola{top:0}
 .pilula-rolagem.cima .pilula-rolagem-bola svg{transform:rotate(180deg)}
-.pilula-rolagem:is(:hover,.ativa){background:color-mix(in srgb,var(--pilula-cor,#7c3aed) 14%,#fff)}
+.pilula-rolagem:is(:hover,.ativa)::before{background:color-mix(in srgb,var(--pilula-cor,#7c3aed) 14%,#fff)}
 .pilula-rolagem:is(:hover,.ativa) .pilula-rolagem-bola{background:var(--pilula-cor,#7c3aed)}
 .pilula-rolagem-selo{position:absolute;right:30px;top:24px;height:24px;padding:0 9px;border-radius:12px;background:var(--pilula-cor,#7c3aed);color:#fff;font:700 12px/24px var(--ui-font,inherit);white-space:nowrap}
 .pilula-rolagem-selo:empty{display:none}
-body.dark-theme .pilula-rolagem{background:#262626}
-body.dark-theme .pilula-rolagem-bola{background:#595959;box-shadow:0 0 0 2px #000}
-body.dark-theme .pilula-rolagem:is(:hover,.ativa){background:color-mix(in srgb,var(--pilula-cor,#7c3aed) 24%,#000)}
+body.dark-theme .pilula-rolagem::before{background:#262626}
+body.dark-theme .pilula-rolagem-bola{background:#595959}
+body.dark-theme .pilula-rolagem:is(:hover,.ativa)::before{background:color-mix(in srgb,var(--pilula-cor,#7c3aed) 24%,#000)}
 @media (prefers-reduced-motion:reduce){.pilula-rolagem,.pilula-rolagem-bola,.pilula-rolagem-bola svg{transition:none}}
