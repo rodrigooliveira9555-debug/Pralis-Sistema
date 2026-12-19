@@ -13,7 +13,9 @@ export async function escolherNaArvore(p, campo, { grupo, subgrupo, item } = {})
     const abrir = async (nome) => { const l = linhaDe(nome); if (!(await l.locator('.compras-hier-seta.aberto').count())) await l.locator('.compras-hier-seta').click(); };
     if (subgrupo || item) await abrir(grupo);
     if (subgrupo && item) await abrir(subgrupo);
-    await linhaDe(item || subgrupo || grupo).click();
+    // Grupo com subgrupos: tocar na linha abre e fecha; escolher é pela bolinha (Rodrigo, 19/12/2026).
+    const alvoLinha = linhaDe(item || subgrupo || grupo);
+    if (await alvoLinha.evaluate((e) => e.classList.contains('tem-filhos'))) await alvoLinha.locator('.transferencia-conta-marca').click(); else await alvoLinha.click();
     await naLinha.waitFor({ state: 'hidden' });
     return;
   }

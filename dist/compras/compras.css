@@ -2420,7 +2420,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 .lancamento-itens-linha > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .lancamento-itens-linha > span:nth-child(n+2) { text-align: right; font-variant-numeric: tabular-nums; }
 .lancamento-itens-linha + .lancamento-itens-linha { background-image: linear-gradient(var(--layout-line, #dedee3) 0 0); background-repeat: no-repeat; background-position: 46px 0; background-size: calc(100% - 46px) 1px; } /* o fio começa no nome do produto, como nos outros blocos */
-.lancamento-itens-cab { color: var(--muted, #71717a); font-size: 10px; text-transform: uppercase; cursor: default; }
+.lancamento-itens-cab { color: var(--muted, #71717a); font-size: 12px; font-weight: 700; text-transform: none; cursor: default; } /* cabeçalho do quadro de itens: 12 em negrito 700, letra normal, sem caixa alta (Rodrigo, 19/12/2026) */
 button.lancamento-itens-linha:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--cor-da-origem, var(--menu-accent, #eab308)) 12%, transparent); }
 button.lancamento-itens-linha.atual { color: var(--cor-da-origem, var(--menu-accent, #eab308)); }
 button.lancamento-itens-linha.com-erro { color: var(--cicluz-danger, #e34343); }
