@@ -135,31 +135,25 @@
     }
     desenhar(); return quadro;
   }
-  /* Discriminação da conferência (Rodrigo, 19/12/2026): o mesmo bloco "Produtos" da Lançar Mercadoria (a chave Discriminar e a lista dos itens com
-     Produto, Qtd., Desc./Acr., V. uni. e V. total, os totais e o Adicionar item), aqui com produtos de exemplo fictícios e valores fixos de mostra
-     (nenhuma conta é feita no modelo; a conta de verdade é a da tela Lançar Mercadoria). */
+  /* Discriminação da conferência (Rodrigo, 19/12/2026): a MESMA peça dos itens da Lançar Mercadoria (lancamentos/itens-da-nota.js), com as mesmas regras:
+     Adicionar item abre os campos (produto, grupo, quantidade, valor unitário, total, desconto ou acréscimo do item) e, embaixo, o desconto ou acréscimo da
+     nota, em R$ e em %, para todos os itens ou só para os escolhidos. No modelo o estado fica só na tela (nada é gravado). */
   function discriminacaoDaConferencia(P, repintar) {
-    const EXEMPLO = [['Farinha de trigo 5 kg', '10', '—', 'R$ 28,90', 'R$ 289,00'], ['Açúcar refinado 1 kg', '20', '—', 'R$ 4,50', 'R$ 90,00'], ['Fermento biológico 500 g', '4', '—', 'R$ 18,75', 'R$ 75,00']];
-    const itensBox = el('div', 'compras-etapa lancamento-lista');
-    const chave = P.chave('Discriminar conferência', true, ['Sim', 'Não'], (sim) => { itensBox.hidden = !sim; if (repintar) repintar(); });
+    const IT = window.CicluzItensDaNota; if (!IT) return [];
+    const ICONE = T().pecas.ICONE;
+    const estado = { notaAjuste: '', notaValor: '', notaTodos: '', notaItens: new Set(), discriminar: true, itens: [], descontoTipo: '', descontoValor: '', linhaComErro: null };
+    const itensBox = el('div', 'compras-etapa lancamento-lista'); const avisoSoma = el('p', 'profiles-error'); avisoSoma.setAttribute('role', 'status'); const totaisLinha = [];
+    let bloco = null;
+    const previa = () => {
+      const c = estado.itens.length ? IT.calcular(estado) : null; const desconto = c ? c.descontoGeralCentavos : 0;
+      return { total: c ? Math.max(0, c.totalItensCentavos - desconto) : 0, desconto, juros: 0, linhas: c ? c.itens.map((i) => i.valorTotalCentavos) : [], diferenca: 0 };
+    };
+    const recalcular = () => { const p = previa(); totaisLinha.forEach((no, i) => { no.value = IT.reais(p.linhas[i] || 0); }); if (bloco) bloco.recalculado(p); };
+    const chave = P.chave('Discriminar conferência', true, ['Sim', 'Não'], (sim) => { estado.discriminar = sim; bloco.desenhar(); });
     const quadro = P.quadro('Discriminação da conferência', chave);
-    const gItens = P.quadro('Itens da conferência'); gItens.classList.add('lancamento-itens-quadro');
-    const lista = el('div', 'lancamento-itens'); lista.setAttribute('role', 'list');
-    const cab = el('div', 'lancamento-itens-linha lancamento-itens-cab'); ['Produto', 'Qtd.', 'Desc./Acr.', 'V. uni.', 'V. total', ''].forEach((t) => cab.append(el('span', null, t))); lista.append(cab);
-    const seta = '<path d="m9 6 6 6-6 6"/>';
-    EXEMPLO.forEach((c, n) => {
-      const b = el('button', 'lancamento-itens-linha'); b.type = 'button'; b.setAttribute('role', 'listitem'); b.setAttribute('aria-label', 'Item ' + (n + 1) + ': ' + c[0]);
-      c.forEach((t) => b.append(el('span', null, t))); const s = el('span', 'lancamento-itens-seta'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = U.svg(seta); b.append(s);
-      b.onclick = () => U.avisar('No modelo os itens são só de mostra: o item abre para editar na tela Lançar Mercadoria.');
-      lista.append(b);
-    });
-    const pe = (nome, valor) => { const li = el('div', 'lancamento-itens-linha lancamento-itens-pe'); li.append(el('span', null, nome), el('span'), el('span'), el('span'), el('span', null, valor), el('span')); lista.append(li); };
-    pe('Total dos itens', 'R$ 454,00'); pe('Total da conferência', 'R$ 454,00');
-    const add = el('div', 'compras-campo lancamento-item-acoes'); const cx = el('div', 'lancamento-anexar-botoes');
-    const botao = el('button', 'btn acao-com-circulo acao-do-quadro'); botao.type = 'button'; botao.append(el('span', null, 'Adicionar item')); botao.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>');
-    botao.onclick = () => U.avisar('No modelo os itens são só de mostra: o item novo se cria na tela Lançar Mercadoria.');
-    cx.append(botao); add.append(cx); gItens.append(lista, add); itensBox.append(gItens);
-    U.iconarLinhas(quadro);
+    bloco = IT.criar({ estado, P, ICONE, repintar, recalcular, previa, totaisLinha, itensBox, avisoSoma, cadastros: { grupos: [] }, comAtual: (lista) => lista, redesenhar: () => bloco.desenhar(),
+      textos: { itens: 'Itens da conferência', totalNota: 'Total da conferência', vazio: 'Nenhum item na conferência.' } });
+    bloco.definirQuadro(quadro, chave); bloco.desenhar();
     return [quadro, itensBox];
   }
   function documentos(P, repintar, dataDoLancamento, aoMudarLancamento) {
