@@ -356,55 +356,46 @@
     pintar(); return quadro;
   }
 
-  /* Identificador: ícone e cor (Rodrigo, 20/12/2026). No quadro, UMA linha: o selo já como foi configurado (ícone ou letras, na cor), o nome e, na ponta, o botão
-     "Configurar" (a pílula do "+ Adicionar", com a engrenagem). O botão abre a FOLHA "Identificador", nesta ordem: a prévia (muda a cada escolha), o Tipo
-     (Ícone ou 3 caracteres, a primeira escolha, que decide o resto), a Cor (a grade do sistema direto na folha, com o + para Hexadecimal e RGB) e, por último, os
-     ícones (os seis primeiros e "Mais ícones") ou o campo das letras. ✓ guarda e a linha do quadro troca o selo; ✕ deixa como estava. Supera, no modelo, o bloco
-     de cinco linhas copiado da Área e Setor (a Área e Setor não foi tocada). No modelo nada é gravado. */
+  /* Identificador: ícone e cor (Rodrigo, 20/12/2026). No quadro, a linha com o selo já como foi configurado (ícone ou letras, na cor), o nome e, na ponta, o
+     botão "Configurar" (a pílula do "+ Adicionar", com a engrenagem). O Configurar EXPANDE ali mesmo, dentro do quadro (Rodrigo, 20/12/2026; supera a folha
+     do mesmo dia): o Tipo (Ícone ou 3 caracteres, a primeira escolha, que decide o resto), a Cor (o código e a grade do sistema na própria tela, com o + para
+     Hexadecimal e RGB) e, por último, os ícones (os seis primeiros e "Mais ícones") ou o campo das letras. Cada escolha muda o selo na hora; tocar de novo
+     no Configurar recolhe. A Área e Setor não foi tocada. No modelo nada é gravado. */
   const tintaSobre = (hex) => { const c = hex.replace('#', ''); return (parseInt(c.slice(0, 2), 16) * 299 + parseInt(c.slice(2, 4), 16) * 587 + parseInt(c.slice(4, 6), 16) * 114) / 1000 > 150 ? '#171717' : '#fff'; }; // a mesma conta da Área e Setor
   const DESENHO_CONFIGURAR = (typeof icons !== 'undefined' && icons.settings) || '<circle cx="12" cy="12" r="3"/>'; // a engrenagem do sistema (icons.settings)
   function identificador(P, repintar) {
     const icones = window.CicluzBakeryIcons || [];
-    const id = { modo: 'icon', cor: '#7c3aed', icone: icones.length ? icones[0].id : '', letras: '' }; // o identificador guardado (só na tela)
-    const pintarSelo = (selo, x) => {
-      const icone = icones.find((i) => i.id === x.icone);
-      selo.style.background = x.cor; selo.style.color = tintaSobre(x.cor);
-      if (x.modo === 'text') selo.textContent = x.letras || '—'; else selo.innerHTML = icone ? '<svg viewBox="0 0 24 24">' + icone.path + '</svg>' : '';
-    };
-    const novoSelo = () => { const s = el('span', 'location-icon location-initials compras-campo-icone account-previa-icone'); s.setAttribute('aria-hidden', 'true'); return s; };
-    const linha = P.linhaAdicionar('Nome do item', 'Configurar', () => configurar(), () => {}); linha.classList.add('account-previa');
+    const id = { modo: 'icon', cor: '#7c3aed', icone: icones.length ? icones[0].id : '', letras: '' }; let aberto = false; // o identificador (só na tela)
+    const alternar = () => { aberto = !aberto; pintar(); };
+    const linha = P.linhaAdicionar('Nome do item', 'Configurar', alternar, () => {}); linha.classList.add('account-previa');
+    const seta = linha.querySelector('.lancamento-anexo-seta'); seta.hidden = false; seta.onclick = (e) => { e.stopPropagation(); alternar(); }; linha._aoTocar = alternar; // Expandir / Recolher, como nas listas: a setinha, o nome e o Configurar abrem e recolhem
     linha.botao.setAttribute('aria-label', 'Configurar o identificador'); linha.botao.querySelector('svg').innerHTML = DESENHO_CONFIGURAR;
-    const selo = novoSelo(); linha.querySelectorAll(':scope > .compras-campo-icone').forEach((i) => i.remove()); linha.prepend(selo);
-    const quadro = P.quadro('Identificador', linha);
-    pintarSelo(selo, id);
-    function configurar() {
-      const rascunho = { ...id };
-      U.dialogo({
-        titulo: 'Identificador', classe: 'identificador-folha', cor: getComputedStyle(linha).getPropertyValue('--menu-accent').trim() || undefined, corTexto: getComputedStyle(linha).getPropertyValue('--panel-text').trim() || undefined, // a cor da janela de onde abriu
-        montar: (form) => {
-          const previa = P.linha('Nome do item'); previa.classList.add('account-previa'); const seloPrevia = novoSelo(); previa.querySelectorAll(':scope > .compras-campo-icone').forEach((i) => i.remove()); previa.prepend(seloPrevia);
-          const tipo = P.barra('Tipo', [['icon', 'Ícone'], ['text', '3 caracteres']], rascunho.modo, (v) => { if (!v) { tipo.value = rascunho.modo; return; } rascunho.modo = v; pintar(); }); // o Tipo sempre tem um escolhido
-          const cor = U.campoCor({ valor: rascunho.cor, rotulo: 'Cor', naTela: true }); cor.botao.addEventListener('change', () => { rascunho.cor = cor.botao.value; pintar(); });
-          const letras = el('input'); letras.type = 'text'; letras.maxLength = 3; letras.autocomplete = 'off'; letras.placeholder = 'Até 3'; letras.value = rascunho.letras;
-          letras.addEventListener('input', () => { letras.value = letras.value.toLocaleUpperCase('pt-BR'); rascunho.letras = letras.value.trim(); pintar(); });
-          const opcoes = el('div', 'account-icon-options'); const grupo = el('div', 'account-field-group', 'Ícone do item'); grupo.append(opcoes);
-          const escolha = el('div', 'identity-pick'); escolha.append(grupo); const blocoIcone = el('div', 'transferencia-bloco identificador-icones'); blocoIcone.append(escolha);
-          const mais = el('details', 'identity-advanced'); const extra = el('div', 'account-icon-options'); mais.append(el('summary', null, 'Mais ícones'), extra);
-          icones.forEach((ic, k) => { const b = el('button', 'account-icon-dot'); b.type = 'button'; b.innerHTML = '<svg viewBox="0 0 24 24">' + ic.path + '</svg>'; b.title = ic.label; b.setAttribute('aria-label', ic.label); b.dataset.id = ic.id; b.onclick = () => { rascunho.icone = ic.id; pintar(); }; (k < 6 ? opcoes : extra).append(b); });
-          opcoes.append(mais);
-          const qIcone = P.quadro('Ícone', blocoIcone); const qLetras = P.quadro('Caracteres', P.campo('Caracteres *', letras));
-          const qTipo = P.quadro('Identificador', previa, tipo.no); const qCor = P.quadro('Cor', cor.painel); // a prévia logo acima do Tipo
-          function pintar() {
-            pintarSelo(seloPrevia, rascunho); const texto = rascunho.modo === 'text';
-            const fica = texto ? qLetras : qIcone; const sai = texto ? qIcone : qLetras; if (sai.isConnected) sai.replaceWith(fica); else if (!fica.isConnected) form.append(fica); letras.required = texto; // o quadro entra e sai (o hidden não vale no quadro)
-            blocoIcone.querySelectorAll('.account-icon-dot').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === rascunho.icone)));
-          }
-          form.append(qTipo, qCor); pintar();
-          return {};
-        },
-        salvar: () => { if (rascunho.modo === 'text' && !rascunho.letras) return 'Informe até 3 caracteres.'; Object.assign(id, rascunho); pintarSelo(selo, id); if (repintar) repintar(); return ''; },
-      });
+    const selo = el('span', 'location-icon location-initials compras-campo-icone account-previa-icone'); selo.setAttribute('aria-hidden', 'true');
+    linha.querySelectorAll(':scope > .compras-campo-icone').forEach((x) => x.remove()); linha.prepend(selo);
+    const tipo = P.barra('Tipo', [['icon', 'Ícone'], ['text', '3 caracteres']], id.modo, (v) => { if (!v) { tipo.value = id.modo; return; } id.modo = v; pintar(); }); // o Tipo sempre tem um escolhido
+    const cor = U.campoCor({ valor: id.cor, rotulo: 'Cor', comCodigo: true, naTela: true }); cor.botao.addEventListener('change', () => { id.cor = cor.botao.value; pintar(); });
+    const linhaCor = P.linha('Cor', cor.caixa); const blocoCor = el('div', 'transferencia-bloco identificador-cor'); blocoCor.append(cor.painel);
+    const letras = el('input'); letras.type = 'text'; letras.maxLength = 3; letras.autocomplete = 'off'; letras.placeholder = 'Até 3';
+    letras.addEventListener('input', () => { letras.value = letras.value.toLocaleUpperCase('pt-BR'); id.letras = letras.value.trim(); pintar(); });
+    const linhaLetras = P.campo('Caracteres *', letras);
+    const opcoes = el('div', 'account-icon-options'); const grupo = el('div', 'account-field-group', 'Ícone do item'); grupo.append(opcoes);
+    const escolha = el('div', 'identity-pick'); escolha.append(grupo); const blocoIcone = el('div', 'transferencia-bloco identificador-icones'); blocoIcone.append(escolha);
+    const mais = el('details', 'identity-advanced'); const extra = el('div', 'account-icon-options'); mais.append(el('summary', null, 'Mais ícones'), extra);
+    icones.forEach((ic, k) => { const b = el('button', 'account-icon-dot'); b.type = 'button'; b.innerHTML = '<svg viewBox="0 0 24 24">' + ic.path + '</svg>'; b.title = ic.label; b.setAttribute('aria-label', ic.label); b.dataset.id = ic.id; b.onclick = () => { id.icone = ic.id; pintar(); }; (k < 6 ? opcoes : extra).append(b); });
+    opcoes.append(mais);
+    const quadro = P.quadro('Identificador');
+    function pintar() {
+      const texto = id.modo === 'text'; const icone = icones.find((x) => x.id === id.icone);
+      selo.style.background = id.cor; selo.style.color = tintaSobre(id.cor);
+      if (texto) selo.textContent = id.letras || '—'; else selo.innerHTML = icone ? '<svg viewBox="0 0 24 24">' + icone.path + '</svg>' : '';
+      blocoIcone.querySelectorAll('.account-icon-dot').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id.icone)));
+      letras.required = aberto && texto; linha.botao.setAttribute('aria-expanded', String(aberto)); seta.setAttribute('aria-expanded', String(aberto)); seta.classList.toggle('aberto', aberto); seta.querySelector('span').textContent = aberto ? 'Recolher' : 'Expandir';
+      if (quadro.contains(linha) && quadro.children.length === (aberto ? 6 : 2) && quadro.contains(texto ? linhaLetras : blocoIcone)) { if (repintar) repintar(); return; } // nada a trocar: não mexe no quadro enquanto digita
+      P.repor(quadro, linha, ...(aberto ? [tipo.no, linhaCor, blocoCor, texto ? linhaLetras : blocoIcone] : []));
+      linha.querySelectorAll(':scope > .compras-campo-icone:not(.account-previa-icone)').forEach((x) => x.remove()); // o selo no lugar do ícone da linha
+      if (repintar) repintar();
     }
+    pintar();
     return quadro;
   }
 
