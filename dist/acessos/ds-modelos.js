@@ -384,7 +384,7 @@
     const linhaCor = P.linha('Cor', cor.caixa, cor.faixa); linhaCor.classList.add('compras-campo-barra'); // o nome e o código em cima, a faixa das mais usadas embaixo
     // Personalizar (Rodrigo, 20/12/2026; supera o quadro aberto na tela): uma linha de campo com o Configurar, que abre a folha "Personalizar cor" (a grade, a mistura,
     // a matiz, o Hex e o RGB), como a da data e a da hora; a bolinha de cima também abre. Sem o + na faixa.
-    const personalizar = (rotulo, aoTocar) => { const l = P.linhaAdicionar('Personalizar', 'Configurar', aoTocar, () => {}); l.querySelectorAll('.lancamento-anexo-seta').forEach((x) => x.remove());
+    const personalizar = (rotulo, aoTocar) => { const l = P.linhaAdicionar(rotulo, 'Configurar', aoTocar, () => {}); /* o nome inteiro na linha: Personalizar cor, Personalizar ícone (Rodrigo, 20/12/2026) */ l.querySelectorAll('.lancamento-anexo-seta').forEach((x) => x.remove());
       l.botao.setAttribute('aria-label', rotulo); l.botao.querySelector('svg').innerHTML = DESENHO_CONFIGURAR;
       const ic = l.querySelector('.compras-campo-icone'); if (ic) ic.innerHTML = U.svg('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'); return l; }; // os controles de ajuste
     const linhaPers = personalizar('Personalizar cor', () => abrirCor(true)); linhaPers.append(cor.painel);

@@ -315,13 +315,13 @@
   const hsvDe = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b); const d = mx - Math.min(r, g, b); let h = 0;
     if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx]; };
   const rgbDeHsv = (h, s, v) => { const f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return [f(5) * 255, f(3) * 255, f(1) * 255]; };
-  /** Setinhas nas pontas de uma faixa de rolagem (Rodrigo, 20/12/2026; supera o "+" da ponta): quando os itens não cabem, uma setinha em cada ponta, presa
-   *  à borda, mostra que a faixa anda para os dois lados; tocar rola uma página; a da ponta onde já se está fica apagada. repor(itens) troca os itens. */
+  /** Setinhas nas pontas de uma faixa de rolagem (Rodrigo, 20/12/2026; supera o "+" da ponta): uma setinha em cada ponta, presa
+   *  à borda (sempre, só a setinha, sem bolinha), mostra que a faixa anda para os dois lados; tocar rola uma página; a da ponta onde já se está fica apagada. repor(itens) troca os itens. */
   function faixaComSetas(faixa) {
     const seta = (lado) => { const b = el('button', 'compras-faixa-seta ' + lado); b.type = 'button'; b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); b.innerHTML = svg(lado === 'esq' ? '<path d="m15 6-6 6 6 6"/>' : '<path d="m9 6 6 6-6 6"/>');
       b.onclick = () => { const passo = Math.max(24, faixa.clientWidth - 60) * (lado === 'esq' ? -1 : 1); faixa.scrollBy({ left: passo, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }; return b; };
     const esq = seta('esq'); const dir = seta('dir');
-    const atualizar = () => { const comSetas = faixa.classList.contains('com-setas'); const sobra = faixa.scrollWidth - (comSetas ? 60 : 0) > faixa.clientWidth + 1; /* mede sem tirar as setinhas (24 + 6 de cada lado): tirar interrompe a rolagem */ if (sobra !== comSetas) faixa.classList.toggle('com-setas', sobra); if (!sobra) return;
+    const atualizar = () => { /* as setinhas ficam sempre; a da ponta onde já se está (ou as duas, quando tudo cabe) fica apagada */
       esq.classList.toggle('apagada', faixa.scrollLeft <= 2); dir.classList.toggle('apagada', Math.ceil(faixa.scrollLeft + faixa.clientWidth) >= faixa.scrollWidth - 2); };
     faixa.addEventListener('scroll', () => requestAnimationFrame(atualizar), { passive: true });
     if (window.ResizeObserver) new ResizeObserver(() => atualizar()).observe(faixa); // muda de largura ao entrar na tela ou girar o aparelho
