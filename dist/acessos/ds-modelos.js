@@ -626,26 +626,48 @@
         };
         const qSoData = P.quadro('Data', P.data('Data').no, soHoje(), dataComPilula('Data', [['hoje', 'Hoje'], ['ontem', 'Ontem'], ['anteontem', 'Anteontem'], ['outros', 'Lançar']]));
 
-        // Agendar (Rodrigo, 20/12/2026): um bloco só, um embaixo do outro: a data, o horário, mais horários e a Repetição (a mesma peça, dentro do bloco).
-        // Data: a pílula de rolagem Anteontem · Ontem · Hoje · Amanhã · Depois de amanhã; qualquer outro dia pelo botão redondo do calendário na linha.
-        // Horário Sim/Não: com Sim, a hora entra na mesma linha, depois da chave (o campo e o reloginho). "Mais horários" fica sempre à vista: com o
-        // Horário em Não, o + liga o Horário; com Sim, cada + acrescenta outra hora embaixo (Hora 2, Hora 3...). Desligar o Horário tira as horas.
+        // Agendar (Rodrigo, 20/12/2026): um bloco só, um embaixo do outro: a data, o horário, adicionar horário e a Repetição (a mesma peça, dentro do bloco).
+        // Data: a pílula de rolagem Anteontem · Ontem · Hoje · Amanhã · Depois de amanhã (a marca roxa fixa no centro); outro dia pelo calendário da linha.
         const dataAgendar = dataComPilula('Data', [['anteontem', 'Anteontem'], ['ontem', 'Ontem'], ['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['depois', 'Depois de amanhã']], true);
-        const horasAgendar = [];
-        // A linha do Horário é a linha de hora do sistema (o mesmo campo e o mesmo reloginho); a chave Sim/Não entra depois do nome.
-        const linhaHorario = P.hora('Horário'); linhaHorario.no.classList.add('horario-com-chave', 'linha-com-chave');
-        const chaveHorario = P.chave('Horário', false, ['Sim', 'Não'], (v) => { if (!v) horasAgendar.length = 0; pintarAgendar(); });
+        // Horário: a linha de hora do sistema (o mesmo campo e o mesmo reloginho). A chave Sim/Não fica no canto direito, a 6 do botão redondo do relógio;
+        // com Sim, a hora aparece depois do nome. Com Não, ficam só o nome e a chave, e os horários a mais saem.
+        const ICONE = T().pecas.ICONE;
+        const linhaHorario = P.hora('Horário'); linhaHorario.no.classList.add('horario-com-chave', 'linha-lado-a-lado');
+        const chaveHorario = P.chave('Horário', false, ['Sim', 'Não'], (v) => { if (!v) { horasAgendar.length = 0; abertas = false; } pintarAgendar(); });
         const rowChave = chaveHorario.querySelector('.account-status-row'); rowChave.addEventListener('click', (e) => e.stopPropagation()); // tocar na chave não abre a roleta
-        linhaHorario.no.querySelector(':scope > .compras-rotulo').after(rowChave);
+        const relogio = linhaHorario.caixa.querySelector('.compras-redondo');
+        linhaHorario.input.after(rowChave);
         const abrirHora = linhaHorario.no._aoTocar; linhaHorario.no._aoTocar = () => { if (chaveHorario.ativo && abrirHora) abrirHora(); }; // com Não, a linha não abre a roleta
-        const maisHorarios = P.linhaAdicionar('Mais horários', 'Adicionar', () => { if (chaveHorario.ativo) horasAgendar.push(P.hora('Hora ' + (horasAgendar.length + 2)).no); else chaveHorario.ativo = true; pintarAgendar(); }, () => {});
+        // Adicionar horário (Rodrigo, 20/12/2026), como os retornos com lacre: cada toque cria "Horário 2", "Horário 3"…, cada um com a lixeira, embaixo da linha;
+        // havendo horários, o nome vira a contagem e abre e recolhe a lista. Não adiciona com o horário anterior vazio: avisa e abre o que falta.
+        // Com o Horário em Não, o Adicionar liga o Horário (a hora aparece na linha dele).
+        const horasAgendar = []; let abertas = false;
+        const adicionarHora = () => {
+          if (!chaveHorario.ativo) { chaveHorario.ativo = true; pintarAgendar(); return; }
+          const anterior = horasAgendar.length ? horasAgendar[horasAgendar.length - 1] : linhaHorario;
+          if (!String(anterior.input.value || '').trim()) { abertas = true; pintarAgendar(); U.avisar('Insira o ' + (horasAgendar.length ? 'Horário ' + (horasAgendar.length + 1) : 'Horário') + ' antes de adicionar o próximo.'); anterior.no.click(); return; }
+          const h = P.hora('Horário'); h.no.classList.add('hora-extra', 'linha-lado-a-lado');
+          const lixo = el('button', 'shortcut-circle compras-redondo perigo lancamento-retorno-excluir'); lixo.type = 'button'; lixo.innerHTML = U.svg(ICONE.lixeira);
+          lixo.onclick = (e) => { e.stopPropagation(); horasAgendar.splice(horasAgendar.indexOf(h), 1); h.no.remove(); pintarAgendar(); };
+          h.caixa.append(lixo); h.lixo = lixo; horasAgendar.push(h); abertas = true; pintarAgendar();
+        };
+        const linhaAdicionarHora = P.linhaAdicionar('Adicionar horário', 'Adicionar', adicionarHora, () => { abertas = !abertas; pintarAgendar(); });
+        linhaAdicionarHora.botao.setAttribute('aria-label', 'Adicionar horário');
         const qAgendar = repeticao(P, repintar); qAgendar.querySelector(':scope > legend').textContent = 'Agendar';
         const linhaRepeticao = qAgendar.querySelector(':scope > .lancamento-lista-linha');
-        linhaRepeticao.before(dataAgendar, linhaHorario.no, maisHorarios); // fixas: não saem do lugar (tirar a data do quadro zeraria a rolagem da pílula)
+        linhaRepeticao.before(dataAgendar, linhaHorario.no, linhaAdicionarHora); // fixas: não saem do lugar (tirar a data do quadro zeraria a rolagem da pílula)
         function pintarAgendar() {
-          linhaHorario.caixa.hidden = !chaveHorario.ativo; if (!chaveHorario.ativo) { linhaHorario.painel.hidden = true; linhaHorario.input.value = ''; }
-          qAgendar.querySelectorAll(':scope > .hora-extra').forEach((l) => { if (!horasAgendar.includes(l)) l.remove(); });
-          horasAgendar.forEach((l) => { l.classList.add('hora-extra'); maisHorarios.before(l); });
+          linhaHorario.input.hidden = !chaveHorario.ativo; if (relogio) relogio.hidden = !chaveHorario.ativo; if (!chaveHorario.ativo) { linhaHorario.painel.hidden = true; linhaHorario.input.value = ''; }
+          const n = horasAgendar.length; if (!n) abertas = false;
+          linhaAdicionarHora.contar(n, abertas, 'Adicionar horário', 'Adicionar horário');
+          if (n) linhaAdicionarHora.querySelector('.compras-rotulo').textContent = (n === 1 ? 'Horário a mais ' : 'Horários a mais ') + n; // o nome e depois o número, como nos retornos
+          qAgendar.querySelectorAll(':scope > .hora-extra').forEach((l) => { if (!horasAgendar.some((h) => h.no === l)) l.remove(); });
+          let antes = linhaAdicionarHora;
+          horasAgendar.forEach((h, k) => {
+            const nome = 'Horário ' + (k + 2); h.no.querySelector(':scope > .compras-rotulo').textContent = nome;
+            h.lixo.title = 'Excluir ' + nome.toLowerCase(); h.lixo.setAttribute('aria-label', h.lixo.title);
+            h.no.hidden = !abertas; antes.after(h.no); antes = h.no;
+          });
           U.iconarLinhas(qAgendar); repintar();
         }
         pintarAgendar();

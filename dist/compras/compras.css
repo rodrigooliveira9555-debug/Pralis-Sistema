@@ -2397,12 +2397,17 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 .compras-barra-escolha.barra-rolagem::-webkit-scrollbar { display: none; }
 .compras-barra-escolha.barra-rolagem > .compras-barra-opcao { flex: 0 0 auto; padding: 0 14px; scroll-snap-align: center; }
 .compras-barra-escolha.barra-rolagem > .barra-rolagem-folga { flex: 0 0 calc(50% - 36px); }
-/* Horário com a hora na mesma linha (Agendar, Rodrigo, 20/12/2026): a linha de hora do sistema com a chave Sim/Não depois do nome; com Sim, a hora
-   (o campo e o reloginho) logo depois da chave. O nome fica no tamanho dele, para caber em 320. */
-:is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto):not(.transferencia-tela) .compras-fieldset > .compras-campo.horario-com-chave:not(.campo-aberto) > .compras-rotulo { flex: 0 0 auto; }
-:is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto):not(.transferencia-tela) .compras-fieldset > .compras-campo.horario-com-chave > .account-status-row { flex: 0 0 auto; width: auto; margin-right: 0; }
-.compras-campo.horario-com-chave > .compras-hora-campo[hidden] { display: none; }
-@media (max-width: 360px) { :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto):not(.transferencia-tela) .compras-fieldset > .compras-campo.horario-com-chave > .compras-hora-campo > .compras-redondo { display: none; } } /* em 320 não cabem o nome, a chave, a hora e o botão: fica a hora inteira e o toque na linha abre a roleta */
+.compras-barra-escolha.barra-rolagem > .compras-barra-marca { transition: width .15s ease; } /* a marca não anda: fica no centro e só acerta a largura */
+.compras-barra-escolha.barra-rolagem > .compras-barra-opcao[aria-checked="true"]:not(.no-meio) { color: var(--layout-ink, #606066); } /* fora do centro, a escolhida não tem a marca por baixo */
+.compras-barra-escolha.barra-rolagem > .compras-barra-opcao.no-meio { color: var(--texto-vazado, #fff); }
+/* Horário com a hora na mesma linha (Agendar, Rodrigo, 20/12/2026): a linha de hora do sistema; com Sim, a hora logo depois do nome, e no canto
+   direito a chave Sim/Não a 6 do botão redondo do relógio. Com Não, ficam só o nome e a chave, no canto direito. O nome fica no tamanho dele, para caber em 320. */
+:is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto):not(.transferencia-tela) .compras-fieldset > .compras-campo:is(.horario-com-chave, .hora-extra):not(.campo-aberto) > .compras-rotulo { flex: 0 0 auto; } /* o nome no tamanho dele também em Horário 2, 3... */
+:is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto):not(.transferencia-tela) .compras-fieldset > .compras-campo.horario-com-chave > .compras-hora-campo { gap: 6px; }
+:is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto):not(.transferencia-tela) .compras-fieldset > .compras-campo.horario-com-chave > .compras-hora-campo > input { flex: 1 1 auto; min-width: 0; }
+:is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto):not(.transferencia-tela) .compras-fieldset > .compras-campo.horario-com-chave > .compras-hora-campo > .account-status-row { flex: 0 0 auto; width: auto; margin: 0 0 0 auto; }
+:is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto):not(.transferencia-tela) .compras-fieldset > .compras-campo.horario-com-chave > .compras-hora-campo > :is(input, .compras-redondo)[hidden] { display: none; }
+@media (max-width: 360px) { :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto):not(.transferencia-tela) .compras-fieldset > .compras-campo.horario-com-chave > .compras-hora-campo > .compras-redondo { display: none; } } /* em 320 não cabem o nome, a hora, a chave e o botão: fica a hora inteira e o toque na linha abre a roleta */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.barra-na-linha:not(#nao-existe) { display: grid; grid-template-columns: 34px max-content minmax(0, 1fr); align-items: center; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.barra-na-linha:not(.lancamento-anexar-linha):not(#nao-existe) { grid-template-rows: 60px; height: auto; min-height: 0; padding: 0; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.barra-na-linha > .compras-campo-icone:not(#nao-existe) { grid-column: 1; grid-row: 1; }
