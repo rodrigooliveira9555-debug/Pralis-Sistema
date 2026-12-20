@@ -46,7 +46,7 @@
       if (repintar) repintar();
     }
     desenhar();
-    return { quadro, adicionar: (...novos) => { itens.push(...novos); abertos = true; desenhar(); } };
+    return { quadro, adicionar: (...novos) => { itens.push(...novos); abertos = true; desenhar(); return novos[0]; }, remover: (item) => { const i = itens.indexOf(item); if (i >= 0) { itens.splice(i, 1); desenhar(); } } };
   }
 
   /* Repetição (Rodrigo, 19/12/2026): o bloco só tem a linha "Repetições" com o + Adicionar (a peça quadroDeLista); o + abre a FOLHA "Repetir" (a mesma que sobe
@@ -91,13 +91,18 @@
       const barra = el('div', 'compras-repetir-unidades'); barra.setAttribute('role', 'radiogroup'); barra.setAttribute('aria-label', 'Repetir por');
       const pista = el('div', 'compras-repetir-pista');
       const opcoes = TIPOS_REPETIR.map(([v, texto]) => { const b = el('button', 'compras-repetir-unidade', texto); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.valor = v; return b; });
-      pista.append(...opcoes); barra.append(pista);
+      pista.append(...opcoes);
+      // A pílula roxa fica parada no meio (como a faixa das colunas); os nomes é que correm por baixo dela: uma cópia branca anda junto com a rolagem.
+      const faixaDasUnidades = el('div', 'compras-repetir-faixa'); faixaDasUnidades.setAttribute('aria-hidden', 'true');
+      const copiaDasUnidades = el('div', 'compras-repetir-faixa-itens'); copiaDasUnidades.append(...TIPOS_REPETIR.map(([, texto]) => el('span', null, texto))); faixaDasUnidades.append(copiaDasUnidades);
+      barra.append(pista, faixaDasUnidades);
       const marcarUnidade = () => opcoes.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.valor === unidade)));
       const levarUnidadeAoMeio = (suave) => { const b = opcoes.find((o) => o.dataset.valor === unidade); if (b) pista.scrollTo({ left: b.offsetLeft - (pista.clientWidth - b.offsetWidth) / 2, behavior: suave ? 'smooth' : 'auto' }); };
       let ignoraAte = 0; let quadroPista = 0;
       const trocarUnidade = (u, { rolar = false } = {}) => { if (u === unidade) return; unidade = u; ultimoTipo = u; marcarUnidade(); if (rolar) { ignoraAte = Date.now() + 450; levarUnidadeAoMeio(true); } pintarColunas(); };
       opcoes.forEach((b) => { b.onclick = () => { if (b.dataset.valor === unidade) { ignoraAte = Date.now() + 450; levarUnidadeAoMeio(true); } else trocarUnidade(b.dataset.valor, { rolar: true }); }; });
       pista.addEventListener('scroll', () => {
+        copiaDasUnidades.style.transform = 'translateX(' + (-pista.scrollLeft) + 'px)';
         if (Date.now() < ignoraAte) return;
         cancelAnimationFrame(quadroPista);
         quadroPista = requestAnimationFrame(() => {
@@ -137,7 +142,7 @@
       quadroFim.classList.add('compras-repetir-fim'); quadroFim.addEventListener('change', () => atualizarFrase()); quadroFim.addEventListener('input', () => atualizarFrase());
       pintarFim();
 
-      const frase = el('p', 'compras-repetir-frase'); frase.setAttribute('aria-live', 'polite');
+      const frase = el('div', 'compras-repetir-frase'); frase.setAttribute('aria-live', 'polite');
       const feitas = el('div', 'compras-repetir-feitas');
       const erro = el('p', 'profiles-error compras-repetir-erro'); erro.setAttribute('role', 'alert');
       const resumir = () => {
@@ -155,14 +160,28 @@
         return '';
       };
       const atualizarFrase = () => { frase.textContent = resumir() + '.'; };
-      const salvar = () => { const msg = validar(); erro.textContent = msg; if (msg) return false; const texto = resumir(); lista.adicionar({ resumo: texto }); return texto; };
+      const salvar = () => { const msg = validar(); erro.textContent = msg; if (msg) return false; const item = lista.adicionar({ resumo: resumir(), estado: { unidade, valor: JSON.parse(JSON.stringify(valor)), fim: fim.value, data: fimData.valor(), vezes: vezes.input.value } }); return item; };
       function salvarEFechar() { if (salvar()) fechar(); }
-      function salvarECriar() { const texto = salvar(); if (!texto) return; feitas.append(el('span', 'compras-repetir-pilula', texto)); }
+      function salvarECriar() {
+        const item = salvar(); if (!item) return;
+        const pilula = el('div', 'compras-repetir-pilula'); pilula.append(el('span', 'compras-repetir-pilula-texto', item.resumo));
+        const editar = U.botaoDaFolha('editar', 'Editar esta repetição', '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>', () => carregar(item, pilula));
+        const excluir = U.botaoDaFolha('excluir', 'Excluir esta repetição', T().pecas.ICONE.lixeira, () => { lista.remover(item); pilula.remove(); });
+        pilula.append(editar, excluir); feitas.append(pilula);
+      }
+      // Editar: a repetição volta para as roletas (sai da lista, e ao salvar entra de novo com o que foi mudado).
+      function carregar(item, pilula) {
+        const e = item.estado; if (!e) return;
+        Object.keys(e.valor).forEach((u) => { valor[u] = e.valor[u]; }); unidade = e.unidade; ultimoTipo = unidade;
+        lista.remover(item); pilula.remove();
+        marcarUnidade(); levarUnidadeAoMeio(false); pintarColunas();
+        fim.value = e.fim; if (e.data) fimData.definir(e.data); if (e.vezes) vezes.definir(e.vezes); pintarFim(); atualizarFrase();
+      }
       const pe = el('div', 'compras-data-pe');
       const iconeTitulo = el('span', 'compras-campo-icone'); iconeTitulo.setAttribute('aria-hidden', 'true'); iconeTitulo.innerHTML = U.svg(DESENHO_REPETIR);
-      const cab = U.cabecalhoFolha('Repetir', { aoFechar: () => fechar(), aoConfirmar: salvarEFechar, rodape: pe, icone: iconeTitulo });
+      const cab = U.cabecalhoFolha('Repetir', { aoFechar: () => fechar(), aoConfirmar: salvarEFechar, rodape: pe, icone: iconeTitulo, centro: frase });
       const criar = el('button', 'compras-folha-botao-texto'); criar.type = 'button'; criar.setAttribute('aria-label', 'Salvar e criar outra repetição'); criar.innerHTML = U.svg('<path d="M12 5v14M5 12h14"/>') + '<span>Salvar e criar</span>'; criar.onclick = salvarECriar; pe.insertBefore(criar, pe.querySelector('.confirmar'));
-      const corpo = el('div', 'compras-repetir-corpo'); corpo.append(barra, colunas, frase, quadroFim, erro, feitas);
+      const corpo = el('div', 'compras-repetir-corpo'); corpo.append(barra, colunas, quadroFim, erro, feitas);
       caixa.append(cab, corpo, pe); folha.append(caixa);
       folha.addEventListener('pointerdown', (e) => { if (e.target === folha) { e.preventDefault(); fechar(); } });
       folha.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(); } });
