@@ -369,6 +369,10 @@
     const alternar = () => { aberto = !aberto; pintar(); };
     const linha = P.linhaAdicionar('Nome do item', 'Configurar', alternar, () => {}); linha.classList.add('account-previa');
     const seta = linha.querySelector('.lancamento-anexo-seta'); seta.hidden = false; seta.onclick = (e) => { e.stopPropagation(); alternar(); }; linha._aoTocar = alternar; // Expandir / Recolher, como nas listas: a setinha, o nome e o Configurar abrem e recolhem
+    // O nome do item é um campo de digitar no lugar do rótulo (Rodrigo, 20/12/2026): "Nome do item" fica de dica; tocar nele não abre nem recolhe o Configurar.
+    const nome = el('input', 'identificador-nome'); nome.type = 'text'; nome.placeholder = 'Nome do item'; nome.autocomplete = 'off'; nome.setAttribute('aria-label', 'Nome do item'); nome.dataset.textoLivre = '1';
+    ['click', 'pointerdown'].forEach((ev) => nome.addEventListener(ev, (e) => e.stopPropagation()));
+    linha.querySelector(':scope > .compras-rotulo').replaceChildren(nome);
     linha.botao.setAttribute('aria-label', 'Configurar o identificador'); linha.botao.querySelector('svg').innerHTML = DESENHO_CONFIGURAR;
     const selo = el('span', 'location-icon location-initials compras-campo-icone account-previa-icone'); selo.setAttribute('aria-hidden', 'true');
     linha.querySelectorAll(':scope > .compras-campo-icone').forEach((x) => x.remove()); linha.prepend(selo);

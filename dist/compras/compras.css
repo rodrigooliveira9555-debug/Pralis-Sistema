@@ -1361,13 +1361,28 @@ body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot { --circle-size: 
 .compras-faixa-rolagem > .compras-cor-celula { width: 24px; height: 24px; }
 .compras-faixa-rolagem > .account-icon-dot { width: 24px; height: 24px; min-width: 0; min-height: 0; padding: 0; }
 .compras-faixa-rolagem > .account-icon-dot > svg { width: 16px; height: 16px; }
-.compras-faixa-mais { position: sticky; right: 0; display: grid; place-items: center; width: 24px; height: 24px; min-width: 0; min-height: 0; margin: 0 0 0 auto; padding: 0; border: 0; border-radius: 50%; background: var(--theme-card, #fff); color: var(--layout-ink, #606066); box-shadow: 0 0 0 1px var(--layout-line, #dedee3) inset; cursor: pointer; }
+/* O "+" da ponta, no conceito do + do Adicionar (Rodrigo, 20/12/2026): o mesmo cinza da barra, com o corte branco de 2 só do lado de dentro (o meio anel, ao
+   contrário do Adicionar porque fica na ponta direita); roxo ao passar o mouse e quando aberto, só ele. */
+.compras-faixa-mais { position: sticky; right: 0; display: grid; place-items: center; width: 24px; height: 24px; min-width: 0; min-height: 0; margin: 0 0 0 auto; padding: 0; border: 0; border-radius: 50%; background: var(--botao-cinza, #e5e5e6); color: var(--layout-ink, #606066); cursor: pointer; }
+.compras-faixa-mais::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 2px var(--theme-card, #fff); clip-path: inset(0 50% 0 -2px); pointer-events: none; }
 .compras-faixa-mais.quadrado { border-radius: 6px; }
 .compras-faixa-mais > svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
-.compras-faixa-mais[aria-expanded="true"] { background: var(--menu-accent, #7c3aed); color: var(--texto-vazado, #fff); box-shadow: none; }
-@media (hover: hover) { .compras-faixa-mais:hover { background: var(--menu-accent, #7c3aed); color: var(--texto-vazado, #fff); box-shadow: none; } }
+.compras-faixa-mais[aria-expanded="true"] { background: var(--menu-accent, #7c3aed); color: var(--texto-vazado, #fff); }
+@media (hover: hover) { .compras-faixa-mais:hover { background: var(--menu-accent, #7c3aed); color: var(--texto-vazado, #fff); } }
+/* Bolinhas da barra: ao passar o mouse, a borda roxa (cor do cabeçalho); a escolhida, o check do marcar e a borda roxa. */
+@media (hover: hover) { .compras-faixa-rolagem > .compras-cor-celula:hover { box-shadow: inset 0 0 0 2px var(--menu-accent, #7c3aed); } }
+body .compras-faixa-rolagem > .compras-cor-celula[aria-pressed="true"]:not(#nao-existe) { background-color: var(--c); box-shadow: inset 0 0 0 2px var(--menu-accent, #7c3aed), inset 0 0 0 3px var(--theme-card, #fff); }
+/* Ícones da barra: quadrados de 24, maciços na cor do cabeçalho com o traço branco, separados por um corte branco de 2 (o do Adicionar);
+   a proporção do traço e a centralização são as do escolhido de 36 (desenho de 15 na caixa de 24, como o de 22 na de 36). O escolhido leva a borda branca por dentro. */
+body .compras-faixa-rolagem.faixa-quadrada { gap: 2px; }
+body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot:not(#nao-existe) { display: grid; place-items: center; border: 0; background: var(--menu-accent, #7c3aed); color: var(--texto-vazado, #fff); box-shadow: 0 0 0 2px var(--theme-card, #fff); }
+body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot:not(#nao-existe) > svg { width: 15px; height: 15px; margin: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot[aria-pressed="true"]:not(#nao-existe) { box-shadow: 0 0 0 2px var(--theme-card, #fff), inset 0 0 0 2px var(--menu-accent, #7c3aed), inset 0 0 0 3px var(--texto-vazado, #fff); }
+@media (hover: hover) { body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot:not(#nao-existe):hover { box-shadow: 0 0 0 2px var(--theme-card, #fff), inset 0 0 0 2px var(--texto-vazado, #fff); } }
 .compras-cor-painel.compras-cor-na-tela[hidden], .identificador-outros[hidden] { display: none; }
-:is(:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo, .transferencia-tela .transferencia-linha) .compras-cor-campo.na-tela > .compras-cor-botao { width: 36px; height: 36px; } /* o escolhido em 36 na linha de cima */
+:is(:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo, .transferencia-tela .transferencia-linha) .compras-cor-campo.na-tela > .compras-cor-botao { width: 36px; height: 36px; border: 0; box-shadow: none; } /* o escolhido em 36 na linha de cima, maciço, sem borda */
+:is(:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo, .transferencia-tela .transferencia-linha).account-previa > .compras-rotulo { flex: 1 1 auto; min-width: 0; }
+:is(:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo, .transferencia-tela .transferencia-linha).account-previa > .compras-rotulo > input.identificador-nome { width: 100%; min-width: 0; height: 36px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--layout-ink, #27272a); font: 400 14px/20px var(--ui-font); } /* o nome do item: campo de digitar no lugar do rótulo */
 .identificador-escolhido { display: inline-flex; align-items: center; gap: 12px; min-width: 0; margin-left: auto; }
 .identificador-escolhido > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .identificador-icone-escolhido { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 26%; background: var(--menu-accent, #7c3aed); color: var(--texto-vazado, #fff); }
