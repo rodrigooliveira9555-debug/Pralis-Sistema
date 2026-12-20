@@ -412,12 +412,17 @@
     const faixaIcone = el('div', 'compras-faixa-rolagem faixa-quadrada identificador-faixa-icones'); faixaIcone.setAttribute('aria-label', 'Ícones mais usados');
     const todos = el('div', 'account-icon-options'); todos.dataset.searchReady = '1'; // a grade de todos, sem a lupa que o sistema põe nas grades (Rodrigo, 20/12/2026: a busca é a da internet, embaixo)
     icones.forEach((ic) => todos.append(botaoIcone(ic)));
+    const usadosIcone = el('div', 'account-icon-options'); usadosIcone.dataset.searchReady = '1';
+    // Três blocos (Rodrigo, 20/12/2026), como a folha de cor: Ícones mais usados, Ícones diversos (a biblioteca) e Novos ícones (a busca na internet).
+    const blocoIcone = (nomeBloco, ...filhos) => { const b = el('div', 'identificador-bloco'); b.append(el('p', 'identificador-novos-titulo', nomeBloco), ...filhos); return b; };
+    const blocoUsadosIcone = blocoIcone('Ícones mais usados', usadosIcone); const blocoDiversos = blocoIcone('Ícones diversos', todos);
     const pintarFaixaIcone = () => {
       const uso = (b) => (window.CicluzIconLibrary && window.CicluzIconLibrary.uso ? window.CicluzIconLibrary.uso(b) : [0, 0]);
       const botoes = icones.map(botaoIcone); const ordem = botoes.map((b, k) => [b, uso(b), k]).sort((x, y) => (y[1][0] - x[1][0]) || (y[1][1] - x[1][1]) || (x[2] - y[2])); // mais vezes, depois o mais recente, depois a ordem da lista
       faixaIcone.replaceChildren(...ordem.slice(0, 12).map(([b]) => b));
+      usadosIcone.replaceChildren(...ordem.slice(0, 12).map(([b]) => botaoIcone(icones.find((ic) => ic.id === b.dataset.id)))); // os mesmos da faixa, no alto da folha
     };
-    // Buscar na internet, opção C (Rodrigo, 20/12/2026; supera a busca na tarja): embaixo da grade, o bloco "Novos ícones", com o título no padrão do
+    // Buscar na internet, opção C (Rodrigo, 20/12/2026; supera a busca na tarja): o terceiro bloco, "Novos ícones", com o título no padrão do
     // "Mais usadas", a pílula de busca e o Buscar (botão do padrão, com o globo) de 36; os achados aparecem embaixo. Tocar marca; o Adicionar leva os
     // marcados para a biblioteca (no modelo, só na memória).
     const blocoNet = el('div', 'identificador-net'); blocoNet.hidden = true;
@@ -486,11 +491,11 @@
       selo.style.background = id.cor; selo.style.color = tintaSobre(id.cor);
       if (texto) selo.textContent = id.letras || '—'; else selo.innerHTML = icone ? '<svg viewBox="0 0 24 24">' + icone.path + '</svg>' : '';
       letras.hidden = !texto; if (document.activeElement !== letras) letras.value = id.letras;
-      [faixaIcone, todos].forEach((g) => g.querySelectorAll('.account-icon-dot').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id.icone)))); nomeIcone.textContent = icone ? icone.label : ''; iconeTopo.innerHTML = icone ? '<svg viewBox="0 0 24 24">' + icone.path + '</svg>' : '';
+      [faixaIcone, usadosIcone, todos].forEach((g) => g.querySelectorAll('.account-icon-dot').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id.icone)))); nomeIcone.textContent = icone ? icone.label : ''; iconeTopo.innerHTML = icone ? '<svg viewBox="0 0 24 24">' + icone.path + '</svg>' : '';
       linha.botao.setAttribute('aria-expanded', String(aberto)); seta.setAttribute('aria-expanded', String(aberto)); seta.classList.toggle('aberto', aberto); seta.querySelector('span').textContent = aberto ? 'Recolher' : 'Expandir';
       repor(quadro, linha, ...(aberto ? [tipo.no] : []));
       if (aberto) { repor(quadroCor, linhaCor, linhaPers); if (!texto) repor(quadroIcone, linhaIcone, linhaPersIcone); }
-      repor(corpoIcone, todos, blocoNovos); addNet.hidden = !achadosNet.length;
+      repor(corpoIcone, blocoUsadosIcone, blocoDiversos, blocoNovos); addNet.hidden = !achadosNet.length;
       const cartoes = [quadro, ...(aberto ? [quadroCor, ...(texto ? [] : [quadroIcone])] : [])]; if (!iguais(blocos, cartoes)) blocos.replaceChildren(...cartoes);
       linha.querySelectorAll(':scope > .compras-campo-icone:not(.account-previa-icone)').forEach((x) => x.remove()); // o selo no lugar do ícone da linha
       if (repintar) repintar();
