@@ -417,12 +417,16 @@
       const botoes = icones.map(botaoIcone); const ordem = botoes.map((b, k) => [b, uso(b), k]).sort((x, y) => (y[1][0] - x[1][0]) || (y[1][1] - x[1][1]) || (x[2] - y[2])); // mais vezes, depois o mais recente, depois a ordem da lista
       faixaIcone.replaceChildren(...ordem.slice(0, 12).map(([b]) => b));
     };
-    // Buscar na internet (Rodrigo, 20/12/2026; supera a linha com Expandir): na folha "Personalizar ícone", como a hora, a tarja tem dois blocos, o nome
-    // e o campo da busca (no lugar do HH:MM); os achados aparecem num bloco embaixo da grade. Tocar marca; o Adicionar leva os marcados para a biblioteca
-    // (no modelo, só na memória).
+    // Buscar na internet, opção C (Rodrigo, 20/12/2026; supera a busca na tarja): embaixo da grade, o bloco "Novos ícones", com o título no padrão do
+    // "Mais usadas", a pílula de busca e o Buscar (botão do padrão, com o globo) de 36; os achados aparecem embaixo. Tocar marca; o Adicionar leva os
+    // marcados para a biblioteca (no modelo, só na memória).
     const blocoNet = el('div', 'identificador-net'); blocoNet.hidden = true;
-    const buscaNet = el('input', 'compras-digitar-campo identificador-net-busca'); buscaNet.type = 'text'; buscaNet.placeholder = 'Buscar na internet'; buscaNet.autocomplete = 'off'; buscaNet.enterKeyHint = 'search'; buscaNet.setAttribute('aria-label', 'Buscar ícones na internet'); buscaNet.dataset.textoLivre = '1';
-    const caixaNet = el('div', 'compras-digitar identificador-net-caixa'); caixaNet.append(buscaNet); // o segundo bloco da tarja
+    const buscaNet = el('input', 'identificador-net-busca'); buscaNet.type = 'text'; buscaNet.placeholder = 'Ex.: pão, forno, bolo'; buscaNet.autocomplete = 'off'; buscaNet.enterKeyHint = 'search'; buscaNet.setAttribute('aria-label', 'Buscar ícones na internet'); buscaNet.dataset.textoLivre = '1';
+    const caixaNet = el('div', 'identificador-net-caixa'); caixaNet.insertAdjacentHTML('beforeend', U.svg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>')); caixaNet.append(buscaNet);
+    const buscarNetBotao = P.linhaAdicionar('Buscar', 'Buscar', () => { clearTimeout(esperaNet); buscarNet(); }, () => {}).botao; buscarNetBotao.setAttribute('aria-label', 'Buscar ícones na internet');
+    buscarNetBotao.querySelector('svg').innerHTML = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'; // o globo: a busca é na internet
+    const linhaBuscaNet = el('div', 'identificador-net-linha'); linhaBuscaNet.append(caixaNet, buscarNetBotao);
+    const blocoNovos = el('div', 'identificador-novos'); blocoNovos.append(el('p', 'identificador-novos-titulo', 'Novos ícones'), linhaBuscaNet, blocoNet);
     const avisoNet = el('p', 'identificador-net-aviso', 'Digite o que procura.'); avisoNet.setAttribute('role', 'status');
     const gradeNet = el('div', 'identificador-net-grade');
     // Achados marcáveis (Rodrigo, 20/12/2026): toca-se em cada um para marcar; o "Adicionar" ao lado da contagem, na mesma altura, leva os marcados para a biblioteca
@@ -465,7 +469,7 @@
     const painelIcone = el('div', 'compras-escolha-painel identificador-folha-icone'); painelIcone.append(corpoIcone, peIcone);
     const linhaPersIcone = personalizar('Personalizar ícone', () => abrirIcone(true)); linhaPersIcone.append(painelIcone);
     let iconeAntes = ''; let iconeOk = false;
-    const abrirIcone = U.flutuante(linhaPersIcone.botao, painelIcone, { rodape: peIcone, titulo: 'Personalizar ícone', cabecalhoCentro: caixaNet,
+    const abrirIcone = U.flutuante(linhaPersIcone.botao, painelIcone, { rodape: peIcone, titulo: 'Personalizar ícone',
       aoAbrir: () => { iconeAntes = id.icone; iconeOk = false; }, aoConfirmar: () => { iconeOk = true; }, aoFechar: () => { if (!iconeOk && id.icone !== iconeAntes) { id.icone = iconeAntes; pintar(); } } });
     const linhaIcone = P.linha('Ícone', escolhidoIcone, faixaIcone); linhaIcone.classList.add('compras-campo-barra');
     const escolha = el('div', 'identity-pick'); escolha.append(linhaIcone); // identity-pick: o mesmo desenho e a mesma marcação dos ícones do sistema
@@ -486,7 +490,7 @@
       linha.botao.setAttribute('aria-expanded', String(aberto)); seta.setAttribute('aria-expanded', String(aberto)); seta.classList.toggle('aberto', aberto); seta.querySelector('span').textContent = aberto ? 'Recolher' : 'Expandir';
       repor(quadro, linha, ...(aberto ? [tipo.no] : []));
       if (aberto) { repor(quadroCor, linhaCor, linhaPers); if (!texto) repor(quadroIcone, linhaIcone, linhaPersIcone); }
-      repor(corpoIcone, todos, ...(blocoNet.hidden ? [] : [blocoNet])); addNet.hidden = !achadosNet.length;
+      repor(corpoIcone, todos, blocoNovos); addNet.hidden = !achadosNet.length;
       const cartoes = [quadro, ...(aberto ? [quadroCor, ...(texto ? [] : [quadroIcone])] : [])]; if (!iguais(blocos, cartoes)) blocos.replaceChildren(...cartoes);
       linha.querySelectorAll(':scope > .compras-campo-icone:not(.account-previa-icone)').forEach((x) => x.remove()); // o selo no lugar do ícone da linha
       if (repintar) repintar();
