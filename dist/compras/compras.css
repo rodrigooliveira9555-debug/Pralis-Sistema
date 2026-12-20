@@ -720,11 +720,14 @@ body.dark-theme .compras-campo>.campo-aviso>span{color:var(--layout-ink,#f2f1f6)
 body.dark-theme .compras-folha-caixa > .compras-data-pe{box-shadow:0 10px 28px rgb(0 0 0 / .35)} /* a sombra da barra do menu */
 .compras-folha-caixa > .compras-data-pe > .compras-folha-botao.fechar + *{margin-right:auto} /* o que vem depois do ✕ (Limpar) empurra Hoje e ✓ para a direita */
 .compras-folha-caixa > .compras-data-pe > .compras-folha-botao.fechar + .compras-folha-botao.confirmar{margin-right:0;margin-left:auto} /* só o ✕ e o ✓ (Personalizar cor / ícone): o ✓ na ponta direita, como na data */
-.compras-folha-caixa > :is(.compras-cor-folha-corpo, .identificador-folha-corpo){display:grid;gap:6px} /* o corpo da folha (Personalizar cor / ícone) */
-.compras-cor-folha-corpo > .compras-cor-quadro{overflow:visible}
-.compras-cor-folha-corpo{min-width:0} .compras-cor-folha-corpo .compras-cor-grade{grid-template-columns:repeat(10,minmax(0,22px));justify-content:space-between} .compras-cor-folha-corpo .compras-cor-grade > .compras-cor-celula{width:100%;height:auto;aspect-ratio:1} /* em 320 as bolinhas cedem um pouco (até 22) e a grade cabe na folha */
+.compras-folha > .compras-folha-caixa:is(.compras-cor-folha, .identificador-folha-icone){grid-template-rows:auto 1fr auto} /* Personalizar cor e ícone (Rodrigo, 20/12/2026): a barra de baixo encostada embaixo (a 12 da borda roxa, como na data) mesmo quando a folha é mais alta que o conteúdo */
+.compras-folha-caixa > :is(.compras-cor-folha-corpo, .identificador-folha-corpo){display:grid;align-content:start;gap:6px;min-width:0} /* o corpo da folha (Personalizar cor / ícone) */
+.compras-folha-caixa > :is(.compras-cor-folha-corpo, .identificador-folha-corpo){gap:18px;padding-top:6px} /* sem moldura, as partes (grade, seletor, mais usadas) separadas pelo espaço */
+.compras-cor-folha-corpo > .compras-cor-quadro{overflow:visible;border:0;border-radius:0;background:transparent} /* sem moldura: o conteúdo vai de borda a borda, alinhado com a barra de baixo; sem o corte, os quadros não encolhem e a folha é que rola */
+.compras-cor-folha-corpo .compras-cor-parte{padding:0}
+.compras-cor-folha-corpo .compras-cor-grade{grid-template-columns:repeat(10,minmax(0,22px));justify-content:space-between} .compras-cor-folha-corpo .compras-cor-grade > .compras-cor-celula{width:100%;height:auto;aspect-ratio:1} /* a grade de ponta a ponta; em 320 as bolinhas cedem um pouco (até 22) */
 .compras-folha-cab-sem-botoes > .compras-folha-titulo:only-child{grid-column:1 / -1;min-width:0} /* só o título na tarja (Personalizar cor / ícone): ocupa a largura toda, não a 1ª coluna (feita para Data e Hora) */
-.identificador-folha-corpo > .account-icon-options{padding:12px} /* a grade dos ícones a 12 da borda do quadro */ /* na folha os quadros não encolhem (com o corte, o grid os espremia): a folha é que rola */
+.identificador-folha-corpo > .account-icon-options{padding:0} /* sem moldura: os ícones a 12 da borda roxa (o respiro da própria folha) */
 /* Cabeçalho da folha sem o ✕ e o ✓ (desceram para a barra), Rodrigo 19/12/2026: ícone e nome à esquerda, a data ou a hora digitada no meio
    (sai do branco: a folha fica mais baixa) e a troca grade / roleta na ponta direita. */
 .compras-folha-cab.compras-folha-cab-sem-botoes:is(*, :has(> .compras-folha-modos)){grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)} /* :is(...) para vencer a regra das 4 colunas com a troca de modo */
@@ -1374,11 +1377,11 @@ body :is(.identificador-folha-icone .account-icon-options, .identificador-net-gr
 .identificador-net-grade { display: flex; flex-wrap: wrap; gap: 6px; }
 .identificador-net-grade:empty { display: none; }
 .identificador-net[hidden] { display: none; }
-.identificador-net-caixa { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 18px; background: var(--botao-cinza, #e5e5e6); color: var(--muted, #73737a); }
-.identificador-net-caixa:focus-within { box-shadow: inset 0 0 0 2px var(--menu-accent, #7c3aed); }
-.identificador-net-caixa > svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.identificador-net-caixa > input.identificador-net-busca:not(#nao-existe), .identificador-net-caixa > input.identificador-net-busca:focus:not(#nao-existe) { --ui-control-accent: transparent; --ui-focus-shadow: none; --theme-field: transparent; --layout-line: transparent; --campo-altura: 36px; --campo-respiro: 0; --ui-field-height: 36px; --ui-field-padding-y: 0; --ui-field-padding-left: 0; --ui-field-padding-right: 0; --ui-input-size: 14px; --ui-control-bg: transparent; --ui-border-base: transparent; --ui-field-radius: 0; flex: 1 1 auto; min-width: 0; height: 36px; padding: 0; border: 0; background: transparent; box-shadow: none; outline: none; font: 500 14px/18px var(--ui-font); color: var(--layout-ink, #27272a); }
-.identificador-net-aviso { margin: 8px 0; font: 500 12px/16px var(--ui-font); color: var(--muted, #73737a); }
+.identificador-net { display: grid; gap: 12px; } /* o bloco dos achados, embaixo da grade (a busca é o 2º bloco da tarja, como o HH:MM da hora) */
+.identificador-net-rodape { display: flex; align-items: center; gap: 12px; } .identificador-net-rodape > .btn[hidden] { display: none; }
+.identificador-net-aviso { flex: 1 1 auto; min-width: 0; margin: 0; font: 500 12px/16px var(--ui-font); color: var(--muted, #73737a); }
+.compras-folha-caixa.identificador-folha-icone > .compras-folha-cab:not(#nao-existe):not(#nao-existe-2) { grid-template-columns: max-content minmax(0, 1fr); } /* dois blocos na tarja: o nome e, no resto, a busca */
+.compras-folha-cab > .identificador-net-caixa:not(#nao-existe) { grid-column: 2; min-width: 0; } .compras-folha-cab > .identificador-net-caixa > input.identificador-net-busca:not(#nao-existe) { width: 100%; min-width: 0; text-align: left; text-overflow: ellipsis; } /* em 320: Buscar na… */ /* "Buscar na internet" no lugar do HH:MM */
 .compras-faixa-rolagem::-webkit-scrollbar { display: none; }
 .compras-faixa-rolagem > * { flex: none; }
 .compras-faixa-rolagem > .compras-cor-celula { width: 24px; height: 24px; }

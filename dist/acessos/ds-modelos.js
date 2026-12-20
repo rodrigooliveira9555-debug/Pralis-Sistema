@@ -417,24 +417,20 @@
       const botoes = icones.map(botaoIcone); const ordem = botoes.map((b, k) => [b, uso(b), k]).sort((x, y) => (y[1][0] - x[1][0]) || (y[1][1] - x[1][1]) || (x[2] - y[2])); // mais vezes, depois o mais recente, depois a ordem da lista
       faixaIcone.replaceChildren(...ordem.slice(0, 12).map(([b]) => b));
     };
-    // Buscar na internet na própria tela (Rodrigo, 20/12/2026; supera a Biblioteca em outra janela): o globo na linha; o Buscar (ou o Expandir) abre embaixo
-    // a busca e a grade dos achados, quadrada como a dos ícones. Tocar num achado escolhe; o modelo não grava nada (na tela de verdade, importa para a biblioteca).
-    const linhaInternet = P.linhaAdicionar('Buscar na internet', 'Buscar', () => alternarNet(), () => {});
-    linhaInternet.botao.setAttribute('aria-label', 'Buscar ícones na internet'); linhaInternet.botao.querySelector('svg').innerHTML = '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>'; // a lupa do sistema
-    { const ic = linhaInternet.querySelector('.compras-campo-icone'); if (ic) ic.innerHTML = U.svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'); } // o globo
-    const setaNet = linhaInternet.querySelector('.lancamento-anexo-seta'); setaNet.hidden = false; setaNet.onclick = (e) => { e.stopPropagation(); alternarNet(); };
-    const blocoNet = el('div', 'transferencia-bloco identificador-net'); blocoNet.hidden = true;
-    const buscaNet = el('input', 'identificador-net-busca'); buscaNet.type = 'text'; buscaNet.placeholder = 'Ex.: pão, forno, bolo'; buscaNet.autocomplete = 'off'; buscaNet.enterKeyHint = 'search'; buscaNet.setAttribute('aria-label', 'Buscar ícones na internet'); buscaNet.dataset.textoLivre = '1';
-    const caixaNet = el('div', 'identificador-net-caixa'); caixaNet.insertAdjacentHTML('beforeend', U.svg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>')); caixaNet.append(buscaNet);
+    // Buscar na internet (Rodrigo, 20/12/2026; supera a linha com Expandir): na folha "Personalizar ícone", como a hora, a tarja tem dois blocos, o nome
+    // e o campo da busca (no lugar do HH:MM); os achados aparecem num bloco embaixo da grade. Tocar marca; o Adicionar leva os marcados para a biblioteca
+    // (no modelo, só na memória).
+    const blocoNet = el('div', 'identificador-net'); blocoNet.hidden = true;
+    const buscaNet = el('input', 'compras-digitar-campo identificador-net-busca'); buscaNet.type = 'text'; buscaNet.placeholder = 'Buscar na internet'; buscaNet.autocomplete = 'off'; buscaNet.enterKeyHint = 'search'; buscaNet.setAttribute('aria-label', 'Buscar ícones na internet'); buscaNet.dataset.textoLivre = '1';
+    const caixaNet = el('div', 'compras-digitar identificador-net-caixa'); caixaNet.append(buscaNet); // o segundo bloco da tarja
     const avisoNet = el('p', 'identificador-net-aviso', 'Digite o que procura.'); avisoNet.setAttribute('role', 'status');
     const gradeNet = el('div', 'identificador-net-grade');
     // Achados marcáveis (Rodrigo, 20/12/2026): toca-se em cada um para marcar; o "Adicionar" ao lado da contagem, na mesma altura, leva os marcados para a biblioteca
     // (aqui, no modelo, para a grade dos Outros ícones, só na memória).
     const marcadosNet = new Set(); let achadosNet = [];
-    // Acrescentar na biblioteca (Rodrigo, 20/12/2026): uma linha de campo, com o Adicionar do mesmo tamanho dos outros botões compridos; aparece com os achados.
-    const linhaAcrescentar = P.linhaAdicionar('Acrescentar na biblioteca', 'Adicionar', () => {}, () => {}); linhaAcrescentar.querySelectorAll('.lancamento-anexo-seta').forEach((x) => x.remove());
-    { const ic = linhaAcrescentar.querySelector('.compras-campo-icone'); if (ic) ic.innerHTML = U.svg('<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-.8 3 15.6-3.5.8z"/>'); } // os livros da biblioteca
-    const addNet = linhaAcrescentar.botao;
+    // Acrescentar na biblioteca (Rodrigo, 20/12/2026): o Adicionar (o mesmo botão comprido das linhas) ao lado da contagem, na mesma altura.
+    const addNet = P.linhaAdicionar('Acrescentar na biblioteca', 'Adicionar', () => {}, () => {}).botao;
+    const rodapeNet = el('div', 'identificador-net-rodape'); rodapeNet.append(avisoNet, addNet);
     const pintarNet = () => {
       gradeNet.querySelectorAll('.account-icon-dot').forEach((b) => b.setAttribute('aria-pressed', String(marcadosNet.has(b.dataset.id))));
       addNet.disabled = !marcadosNet.size; addNet.setAttribute('aria-label', marcadosNet.size ? 'Adicionar ' + marcadosNet.size + ' à biblioteca' : 'Adicionar à biblioteca: marque os ícones');
@@ -446,12 +442,10 @@
       achadosNet = achadosNet.filter((ic) => !marcadosNet.has(ic.id)); gradeNet.querySelectorAll('.account-icon-dot').forEach((b) => { if (marcadosNet.has(b.dataset.id)) b.remove(); });
       marcadosNet.clear(); pintarNet(); avisoNet.textContent = novos.length + (novos.length === 1 ? ' adicionado' : ' adicionados') + ' à biblioteca.'; pintar();
     };
-    blocoNet.append(caixaNet, avisoNet, gradeNet);
+    blocoNet.append(gradeNet, rodapeNet);
     const daNet = []; let vezNet = 0; let esperaNet = 0; // os achados escolhidos (só na memória) e a busca da vez
-    const pintarSetaNet = () => { const a = !blocoNet.hidden; setaNet.classList.toggle('aberto', a); setaNet.firstChild.textContent = a ? 'Recolher' : 'Expandir'; setaNet.title = setaNet.firstChild.textContent; setaNet.setAttribute('aria-expanded', String(a)); setaNet.setAttribute('aria-label', 'Buscar na internet: ' + setaNet.title.toLowerCase()); linhaInternet.botao.setAttribute('aria-expanded', String(a)); };
-    function alternarNet() { blocoNet.hidden = !blocoNet.hidden; pintarSetaNet(); pintar(); if (!blocoNet.hidden) buscaNet.focus({ preventScroll: true }); }
     async function buscarNet() {
-      const q = buscaNet.value.trim(); const vez = ++vezNet; gradeNet.replaceChildren(); achadosNet = []; marcadosNet.clear(); pintarNet(); pintar();
+      const q = buscaNet.value.trim(); const vez = ++vezNet; gradeNet.replaceChildren(); achadosNet = []; marcadosNet.clear(); blocoNet.hidden = !q; pintarNet(); pintar();
       if (!q) { avisoNet.textContent = 'Digite o que procura.'; return; }
       if (!(window.CicluzIconLibrary && window.CicluzIconLibrary.buscar)) { avisoNet.textContent = 'A busca na internet não está disponível.'; return; }
       avisoNet.textContent = 'Buscando…';
@@ -465,13 +459,13 @@
     }
     buscaNet.addEventListener('input', () => { clearTimeout(esperaNet); esperaNet = setTimeout(buscarNet, 500); });
     buscaNet.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(esperaNet); buscarNet(); } });
-    pintarSetaNet(); pintarNet();
+    pintarNet();
     // Personalizar ícone (Rodrigo, 20/12/2026): a folha com todos os ícones e o Buscar na internet; tocar escolhe na hora, o ✓ fecha e o ✕ volta o que estava.
-    const corpoIcone = el('fieldset', 'compras-fieldset compras-largo identificador-folha-corpo'); /* um quadro do sistema: as linhas (Buscar na internet, Acrescentar) no mesmo desenho */ const peIcone = el('div', 'compras-data-pe');
+    const corpoIcone = el('div', 'identificador-folha-corpo'); /* sem moldura (Rodrigo, 20/12/2026): os ícones a 12 da borda roxa */ const peIcone = el('div', 'compras-data-pe');
     const painelIcone = el('div', 'compras-escolha-painel identificador-folha-icone'); painelIcone.append(corpoIcone, peIcone);
     const linhaPersIcone = personalizar('Personalizar ícone', () => abrirIcone(true)); linhaPersIcone.append(painelIcone);
     let iconeAntes = ''; let iconeOk = false;
-    const abrirIcone = U.flutuante(linhaPersIcone.botao, painelIcone, { rodape: peIcone, titulo: 'Personalizar ícone',
+    const abrirIcone = U.flutuante(linhaPersIcone.botao, painelIcone, { rodape: peIcone, titulo: 'Personalizar ícone', cabecalhoCentro: caixaNet,
       aoAbrir: () => { iconeAntes = id.icone; iconeOk = false; }, aoConfirmar: () => { iconeOk = true; }, aoFechar: () => { if (!iconeOk && id.icone !== iconeAntes) { id.icone = iconeAntes; pintar(); } } });
     const linhaIcone = P.linha('Ícone', escolhidoIcone, faixaIcone); linhaIcone.classList.add('compras-campo-barra');
     const escolha = el('div', 'identity-pick'); escolha.append(linhaIcone); // identity-pick: o mesmo desenho e a mesma marcação dos ícones do sistema
@@ -492,7 +486,7 @@
       linha.botao.setAttribute('aria-expanded', String(aberto)); seta.setAttribute('aria-expanded', String(aberto)); seta.classList.toggle('aberto', aberto); seta.querySelector('span').textContent = aberto ? 'Recolher' : 'Expandir';
       repor(quadro, linha, ...(aberto ? [tipo.no] : []));
       if (aberto) { repor(quadroCor, linhaCor, linhaPers); if (!texto) repor(quadroIcone, linhaIcone, linhaPersIcone); }
-      repor(corpoIcone, todos, linhaInternet, ...(blocoNet.hidden ? [] : [blocoNet, ...(achadosNet.length ? [linhaAcrescentar] : [])]));
+      repor(corpoIcone, todos, ...(blocoNet.hidden ? [] : [blocoNet])); addNet.hidden = !achadosNet.length;
       const cartoes = [quadro, ...(aberto ? [quadroCor, ...(texto ? [] : [quadroIcone])] : [])]; if (!iguais(blocos, cartoes)) blocos.replaceChildren(...cartoes);
       linha.querySelectorAll(':scope > .compras-campo-icone:not(.account-previa-icone)').forEach((x) => x.remove()); // o selo no lugar do ícone da linha
       if (repintar) repintar();

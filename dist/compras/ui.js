@@ -385,14 +385,17 @@
     let faixa = null; let pintarFaixa = () => {}; let ligarPersonalizar = null;
     if (naTela) {
       faixa = el('div', 'compras-faixa-rolagem compras-cor-faixa'); faixa.setAttribute('aria-label', rotulo + ': as mais usadas');
-      pintarFaixa = () => { const usadas = [...new Set([...lerCoresPersonalizadas(), ...CORES_PADRAO].map((c) => c.toLowerCase()))].slice(0, 12); faixa.replaceChildren(...usadas.map(bolinha)); faixa.querySelectorAll('.compras-cor-celula').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cor === atual))); };
+      // Mais usadas também na folha, embaixo do seletor (Rodrigo, 20/12/2026): as mesmas da faixa da tela; tocar põe a cor no seletor, o ✓ escolhe.
+      const gradeUsadas = el('div', 'compras-cor-grade'); const quadroUsadas = el('div', 'compras-cor-quadro'); quadroUsadas.append(parte(titulo('Mais usadas'), gradeUsadas));
+      pintarFaixa = () => { const usadas = [...new Set([...lerCoresPersonalizadas(), ...CORES_PADRAO].map((c) => c.toLowerCase()))].slice(0, 12); faixa.replaceChildren(...usadas.map(bolinha)); faixa.querySelectorAll('.compras-cor-celula').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cor === atual)));
+        gradeUsadas.replaceChildren(...usadas.map((c) => { const b = bolinha(c); b.onclick = () => { hsv = hsvDe(rgbDe(c)); pintarSeletor(); }; return b; })); };
       // A folha: a grade (tocar numa cor só a põe no seletor) e o seletor; o ✓ da barra de baixo escolhe (e guarda como personalizada a que não é da grade), o ✕ só fecha.
       const daGrade = new Set(GRADE_CORES.flat().map((c) => c.toLowerCase()));
       quadroGrade.querySelectorAll('.compras-cor-celula').forEach((b) => { b.onclick = () => { hsv = hsvDe(rgbDe(b.dataset.cor.toLowerCase())); pintarSeletor(); }; });
-      const marcarGrade = (c) => quadroGrade.querySelectorAll('.compras-cor-celula').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cor.toLowerCase() === c)));
+      const marcarGrade = (c) => painel.querySelectorAll('.compras-cor-folha-corpo .compras-cor-celula').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cor.toLowerCase() === c)));
       const pintarSeletorTela = pintarSeletor; pintarSeletor = (origem) => { pintarSeletorTela(origem); marcarGrade(hexDe(...rgbDeHsv(...hsv))); };
       quadroPers.replaceChildren(parte(sv, matiz, linhaFerr, linhaNum)); // sem Cancelar e Salvar: o ✕ e o ✓ são os da folha
-      const pe = el('div', 'compras-data-pe'); const corpo = el('div', 'compras-cor-folha-corpo'); corpo.append(quadroGrade, quadroPers); painel.replaceChildren(corpo, pe);
+      const pe = el('div', 'compras-data-pe'); const corpo = el('div', 'compras-cor-folha-corpo'); corpo.append(quadroGrade, quadroPers, quadroUsadas); painel.replaceChildren(corpo, pe);
       ligarPersonalizar = (ancora) => {
         const abrirFolha = flutuante(ancora, painel, { rodape: pe, titulo: rotulo === 'Cor' ? 'Personalizar cor' : 'Personalizar ' + rotulo.toLowerCase(),
           aoAbrir: () => { hsv = hsvDe(rgbDe(atual)); pintarSeletor(); },
