@@ -305,14 +305,16 @@
   const hsvDe = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b); const d = mx - Math.min(r, g, b); let h = 0;
     if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx]; };
   const rgbDeHsv = (h, s, v) => { const f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return [f(5) * 255, f(3) * 255, f(1) * 255]; };
-  function campoCor({ valor = '#7c3aed', rotulo = 'Cor', comCodigo = false } = {}) {
+  function campoCor({ valor = '#7c3aed', rotulo = 'Cor', comCodigo = false, naTela = false } = {}) {
     let atual = String(valor || '#7c3aed').toLowerCase();
     const botao = el('button', 'compras-cor-botao'); botao.type = 'button';
     const caixa = el('div', 'compras-cor-campo'); caixa.append(botao);
     // comCodigo (Rodrigo, 20/12/2026): o código da cor (#7C3AED) na mesma linha, antes da bolinha; a bolinha abre a grade, o + e o Hexadecimal/RGB (não precisa da linha "Paleta de cores").
     const codigo = comCodigo ? el('span', 'compras-cor-codigo') : null; if (codigo) { caixa.classList.add('com-codigo'); caixa.prepend(codigo); codigo.addEventListener('click', () => botao.click()); }
     const painel = el('div', 'compras-escolha-painel compras-aniv-painel compras-cor-painel'); painel.setAttribute('role', 'dialog'); painel.setAttribute('aria-label', rotulo + ': escolher a cor');
-    const abrir = flutuante(botao, painel);
+    // naTela (Rodrigo, 20/12/2026): a grade fica direto na tela, sem painel flutuante (ex.: a folha do Identificador); quem usa põe o painel onde quer.
+    if (naTela) { painel.className = 'compras-cor-painel compras-cor-na-tela'; painel.removeAttribute('role'); }
+    const abrir = naTela ? () => {} : flutuante(botao, painel);
     const bolinha = (cor) => { const b = el('button', 'compras-cor-celula'); b.type = 'button'; b.title = cor; b.setAttribute('aria-label', 'Cor ' + cor); b.style.setProperty('--c', cor); b.dataset.cor = cor; if (corClaraDoPainel(cor)) b.classList.add('clara'); b.onclick = () => escolher(cor, false); return b; };
     const grade = (cores) => { const g = el('div', 'compras-cor-grade'); g.append(...cores.map(bolinha)); return g; };
     const parte = (...nos) => { const p = el('div', 'compras-cor-parte'); p.append(...nos); return p; };
@@ -370,7 +372,7 @@
     }
     function escolher(v, fechar) { atual = String(v).toLowerCase(); pintar(); botao.dispatchEvent(new Event('change', { bubbles: true })); if (fechar) { abrir(false); botao.focus(); } }
     // O painel mora na raiz da janela (não dentro da linha do formulário: as regras dos campos da linha pegariam os campos do painel).
-    botao.addEventListener('click', () => { const casa = botao.closest('dialog, .app-screen-shell') || document.body; if (painel.parentElement !== casa) casa.append(painel); if (painel.hidden) mostrar('grade'); abrir(painel.hidden); });
+    if (!naTela) botao.addEventListener('click', () => { const casa = botao.closest('dialog, .app-screen-shell') || document.body; if (painel.parentElement !== casa) casa.append(painel); if (painel.hidden) mostrar('grade'); abrir(painel.hidden); });
     Object.defineProperty(botao, 'value', { get: () => atual, set: (v) => { atual = String(v).toLowerCase(); pintar(); } });
     mostrar('grade'); pintar();
     return { caixa, painel, botao };
