@@ -117,14 +117,14 @@
         const defs = COLUNAS_REPETIR[unidade].map(([chave, titulo, valores, textos]) => ({
           titulo, valores, textos, nome: (v) => titulo + ' ' + (textos ? textos[valores.indexOf(v)] : v), pegar: () => valor[unidade][chave], por: (v) => { valor[unidade][chave] = v; },
         }));
-        const r = U.roletaDeColunas(defs, { aoMudar: () => r.marcar(), aoEnter: () => salvarEFechar() });
+        const r = U.roletaDeColunas(defs, { aoMudar: () => { r.marcar(); atualizarFrase(); }, aoEnter: () => salvarEFechar() });
         r.marcar();
         colunas.replaceChildren(r.cabecalho, r.rodas);
         const listas = [...r.rodas.querySelectorAll(':scope > .compras-hora-lista')]; const faixa = r.rodas.querySelector(':scope > .compras-hora-faixa');
         const expandir = (i) => { const modelo = listas.length > 1 ? listas.map((_, k) => (k === i ? '1.8fr' : '1fr')).join(' ') : ''; [r.cabecalho, r.rodas, faixa].forEach((no) => { no.style.gridTemplateColumns = modelo; }); };
         listas.forEach((l, i) => { l.addEventListener('pointerdown', () => expandir(i)); l.addEventListener('focus', () => expandir(i)); });
         requestAnimationFrame(() => r.posicionar());
-        marcarUnidade();
+        marcarUnidade(); atualizarFrase();
       }
 
       // O fim da repetição, como era (Nunca, Em uma data, Vezes).
@@ -134,8 +134,11 @@
       const linhaVezes = P.linha('Quantas vezes', vezes.input, vezes.painel); linhaVezes.classList.add('compras-aniv');
       const quadroFim = P.quadro('Fim da repetição', fim.no);
       function pintarFim() { P.repor(quadroFim, fim.no, ...(fim.value === 'data' ? [fimData.no] : []), ...(fim.value === 'vezes' ? [linhaVezes] : [])); U.iconarLinhas(quadroFim); }
+      quadroFim.classList.add('compras-repetir-fim'); quadroFim.addEventListener('change', () => atualizarFrase()); quadroFim.addEventListener('input', () => atualizarFrase());
       pintarFim();
 
+      const frase = el('p', 'compras-repetir-frase'); frase.setAttribute('aria-live', 'polite');
+      const feitas = el('div', 'compras-repetir-feitas');
       const erro = el('p', 'profiles-error compras-repetir-erro'); erro.setAttribute('role', 'alert');
       const resumir = () => {
         const v = valor[unidade]; let txt = aCada(v.cada, unidade);
@@ -151,13 +154,15 @@
         if (fim.value === 'data' && !fimData.valor()) return 'Diga em que data a repetição termina.';
         return '';
       };
-      const salvar = () => { const msg = validar(); erro.textContent = msg; if (msg) return false; lista.adicionar({ resumo: resumir() }); return true; };
+      const atualizarFrase = () => { frase.textContent = resumir() + '.'; };
+      const salvar = () => { const msg = validar(); erro.textContent = msg; if (msg) return false; const texto = resumir(); lista.adicionar({ resumo: texto }); return texto; };
       function salvarEFechar() { if (salvar()) fechar(); }
+      function salvarECriar() { const texto = salvar(); if (!texto) return; feitas.append(el('span', 'compras-repetir-pilula', texto)); }
       const pe = el('div', 'compras-data-pe');
       const iconeTitulo = el('span', 'compras-campo-icone'); iconeTitulo.setAttribute('aria-hidden', 'true'); iconeTitulo.innerHTML = U.svg(DESENHO_REPETIR);
       const cab = U.cabecalhoFolha('Repetir', { aoFechar: () => fechar(), aoConfirmar: salvarEFechar, rodape: pe, icone: iconeTitulo });
-      pe.insertBefore(U.botaoDaFolha('salvar-e-criar', 'Salvar e criar outra repetição', '<path d="M12 5v14M5 12h14"/>', () => { if (salvar()) fechar(() => abrirFolha()); }), pe.querySelector('.confirmar'));
-      const corpo = el('div', 'compras-repetir-corpo'); corpo.append(barra, colunas, quadroFim, erro);
+      const criar = el('button', 'compras-folha-botao-texto'); criar.type = 'button'; criar.setAttribute('aria-label', 'Salvar e criar outra repetição'); criar.innerHTML = U.svg('<path d="M12 5v14M5 12h14"/>') + '<span>Salvar e criar</span>'; criar.onclick = salvarECriar; pe.insertBefore(criar, pe.querySelector('.confirmar'));
+      const corpo = el('div', 'compras-repetir-corpo'); corpo.append(barra, colunas, frase, quadroFim, erro, feitas);
       caixa.append(cab, corpo, pe); folha.append(caixa);
       folha.addEventListener('pointerdown', (e) => { if (e.target === folha) { e.preventDefault(); fechar(); } });
       folha.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(); } });
