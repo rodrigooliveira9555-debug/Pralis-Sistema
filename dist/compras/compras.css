@@ -2832,7 +2832,7 @@ body :is(#sector-view, .view, dialog, .dialog) .compras-etapa > p.profiles-error
 .compras-repetir-dias > .compras-repetir-dia[aria-pressed="true"]:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4) { background: var(--menu-accent, #7c3aed); color: var(--texto-vazado, #fff); }
 /* Repetir: a seleção (unidades e colunas) fica parada; só a lista das repetições salvas rola (Rodrigo, 19/12/2026). Cada salva: texto e a setinha que abre o editar e o excluir. */
 .compras-repetir-folha .compras-repetir-corpo:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4) { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
-.compras-repetir-selecao { flex: none; display: grid; gap: 12px; }
+.compras-repetir-selecao { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; } /* a coluna única não cresce com o conteúdo: sem isso, em janela estreita tudo ficava largo e cortado */
 .compras-repetir-folha .compras-repetir-feitas:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4) { flex: 1 1 0; min-height: 96px; align-content: start; overflow-y: auto; overscroll-behavior: contain; }
 .compras-repetir-pilula > .compras-folha-botao.seta svg { transition: transform .2s; }
 .compras-repetir-pilula.aberta > .compras-folha-botao.seta svg { transform: rotate(180deg); }
@@ -2864,3 +2864,8 @@ body :is(#sector-view, .view, dialog, .dialog) .compras-etapa > p.profiles-error
 .compras-repetir-folha .compras-repetir-corpo:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { overflow-x: hidden; } /* os 2 do recuo das colunas não geram rolagem para o lado */
 .compras-repetir-colunas .compras-hora-cabecalho > *:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { min-width: 0; } /* a pílula do Dia não alarga a repartição */
 .compras-repetir-colunas .compras-hora-cabecalho .compras-repetir-unidades:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { width: 100%; min-width: 0; }
+.compras-repetir-colunas .compras-hora-janela.dois-pontos:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { position: relative; }
+.compras-repetir-colunas .compras-hora-janela.dois-pontos:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5)::after { content: ":"; position: absolute; right: -3px; top: 0; width: 6px; height: var(--cel); display: grid; place-items: center; font-weight: 700; z-index: 1; } /* os dois pontinhos entre a hora e o minuto */
+.compras-repetir-dias:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 2px; justify-items: center; }
+.compras-repetir-dias > .compras-repetir-dia:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5):not(#nao-existe-6) { width: min(100%, 36px); height: auto; aspect-ratio: 1; }
+.compras-repetir-colunas > .compras-repetir-unidades:last-child:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { margin: 12px 0 0; } /* Inclui horário? embaixo das colunas */

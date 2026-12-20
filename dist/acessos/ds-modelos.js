@@ -62,7 +62,9 @@
   // As colunas de cada unidade: [chave, título, valores, textos?]. O primeiro valor de cada coluna é o que vale ao abrir.
   // Hora do dia (Rodrigo, 19/12/2026): nas unidades Dia, Semana, Mês e Ano a repartição Hora é dividida em Hora (— = sem hora marcada, depois 00 a 23) e Min. (de 15 em 15), um bloco só repartido por uma linha, como a Semana do mês e o Dia da semana; a unidade Hora tem a pílula A cada | Hora/Dia com as mesmas duas colunas.
   const H24 = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
-  const COLUNAS_HORA = [['hh', 'Hora', ['', ...H24], ['—', ...H24]], ['mm', 'Min.', ['00', '15', '30', '45']]];
+  const M60 = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));
+  const COLUNAS_HORA = [['hh', 'Hora', H24], ['mm', 'Min.', M60]];
+  const MODOS_HORARIO = [['nao', 'Sem horário'], ['sim', 'Com horário']]; // "Inclui horário?": Sem horário esconde as colunas Hora e Min.
   const COLUNAS_REPETIR = {
     hora: [['cada', 'A cada', sequencia(1, 24)]],
     // Dia (Rodrigo, 19/12/2026): uma pílula A cada | Dia/Sem. | Dia/Mês escolhe o jeito. Dia/Sem.: a semana do mês (vazio, 1ª a 5ª) e o dia (Dom a Sáb); Dia/Mês: o dia, de 1 a 31.
@@ -76,7 +78,7 @@
   const COLUNAS_DIA_SEMANA = [['ordem', 'Semana', ['0', ...sequencia(1, 5)], ['—', '1ª', '2ª', '3ª', '4ª', '5ª']], ['dsem', 'Dia', sequencia(0, 6), NOMES_DIA.map((n) => n.slice(0, 3))]];
   const diaDaSemanaTxt = (v, comMes) => { const k = Number(v.dsem); const m = k === 0 || k === 6; const nome = NOMES_DIA[k].toLowerCase(); return v.ordem === '0' ? (m ? 'todo ' : 'toda ') + nome : (m ? 'no ' : 'na ') + v.ordem + (m ? 'º ' : 'ª ') + nome + (comMes ? ' do mês' : ''); };
   const MODOS_HORA = [['cada', 'A cada'], ['hd', 'Hora/Dia']];
-  const COLUNAS_DA_HORA = { cada: [['cada', 'A cada', sequencia(1, 24)]], hd: [['hh', 'Hora', H24], ['mm', 'Min.', ['00', '15', '30', '45']]] };
+  const COLUNAS_DA_HORA = { cada: [['cada', 'A cada', sequencia(1, 24)]], hd: [['hh', 'Hora', H24], ['mm', 'Min.', M60]] };
   const MODOS_DIA = [['cada', 'A cada'], ['sem', 'Dia/Sem.'], ['mes', 'Dia/Mês']];
   const COLUNAS_DO_DIA = {
     cada: [['cada', 'A cada', sequencia(1, 365)], ...COLUNAS_HORA],
@@ -98,6 +100,7 @@
       Object.entries(COLUNAS_REPETIR).forEach(([u, cols]) => { valor[u] = { diasSemana: u === 'semana' ? ['1'] : [] }; cols.forEach(([chave, , valores]) => { valor[u][chave] = valores[0]; }); });
       Object.assign(valor.dia, { modo: 'cada', ordem: '0', dsem: '0', dmes: '1' });
       Object.assign(valor.hora, { modo: 'cada', hh: '00', mm: '00' });
+      ['dia', 'semana', 'mes', 'ano'].forEach((u) => { valor[u].hh = ''; valor[u].mm = '00'; }); // começam sem horário
       ['mes', 'ano'].forEach((u) => Object.assign(valor[u], { dmodo: 'mes', ordem: '0', dsem: '0' }));
       let unidade = ultimoTipo;
       const folha = el('div', 'compras-folha compras-repetir-folha'); folha.hidden = true;
@@ -183,7 +186,9 @@
       const colunas = el('div', 'compras-aniv-painel compras-repetir-colunas');
       function pintarColunas() {
         const temDia = unidade === 'mes' || unidade === 'ano'; const porSemana = temDia && valor[unidade].dmodo === 'sem';
-        const colunasDaUnidade = unidade === 'hora' ? COLUNAS_DA_HORA[valor.hora.modo] : unidade === 'dia' ? COLUNAS_DO_DIA[valor.dia.modo] : temDia ? COLUNAS_REPETIR[unidade].flatMap((c) => c[0] === 'dia' && porSemana ? COLUNAS_DIA_SEMANA : [c]) : COLUNAS_REPETIR[unidade];
+        let colunasDaUnidade = unidade === 'hora' ? COLUNAS_DA_HORA[valor.hora.modo] : unidade === 'dia' ? COLUNAS_DO_DIA[valor.dia.modo] : temDia ? COLUNAS_REPETIR[unidade].flatMap((c) => c[0] === 'dia' && porSemana ? COLUNAS_DIA_SEMANA : [c]) : COLUNAS_REPETIR[unidade];
+        const semHorario = unidade !== 'hora' && valor[unidade].hh === '';
+        if (semHorario) colunasDaUnidade = colunasDaUnidade.filter(([c]) => c !== 'hh' && c !== 'mm');
         const defs = colunasDaUnidade.map(([chave, titulo, valores, textos]) => ({
           titulo, valores, textos, nome: (v) => titulo + ' ' + (textos ? textos[valores.indexOf(v)] : v), pegar: () => valor[unidade][chave], por: (v) => { valor[unidade][chave] = v; },
         }));
@@ -201,7 +206,12 @@
         }
         // Só Semana do mês + Dia da semana formam um bloco só, repartido por uma linha (Rodrigo, 19/12/2026).
         r.rodas.querySelectorAll('.compras-hora-lista').forEach((l, k) => { const ch = colunasDaUnidade[k][0]; l.classList.toggle('junta-ini', ch === 'ordem' || ch === 'hh'); l.classList.toggle('junta-fim', ch === 'dsem' || ch === 'mm'); });
-        colunas.replaceChildren(...(pilulaDoDia ? [pilulaDoDia] : []), r.cabecalho, r.rodas);
+        // Hora e Min. dividem uma repartição: um título só (Hora) por cima das duas, e os dois pontinhos dentro da faixa roxa, entre a hora e o minuto.
+        { const ih = colunasDaUnidade.findIndex(([c]) => c === 'hh'); if (ih >= 0) { r.cabecalho.children[ih].textContent = 'Hora'; r.cabecalho.children[ih].style.gridColumn = 'span 2'; r.cabecalho.children[ih + 1].style.display = 'none'; r.rodas.querySelector(':scope > .compras-hora-faixa').children[ih].classList.add('dois-pontos'); } }
+        // Inclui horário? Sim | Não, numa pílula de 24 embaixo das colunas (nas unidades Dia, Semana, Mês e Ano); sem horário, as colunas Hora e Min. nem aparecem.
+        const bHorario = unidade === 'hora' ? null : barraDeslizante(MODOS_HORARIO, 'Inclui horário', semHorario ? 'nao' : 'sim', (k) => { valor[unidade].hh = k === 'sim' ? '00' : ''; valor[unidade].mm = '00'; pintarColunas(); }, 100);
+        if (bHorario) requestAnimationFrame(() => bHorario.levar(false));
+        colunas.replaceChildren(...(pilulaDoDia ? [pilulaDoDia] : []), r.cabecalho, r.rodas, ...(bHorario ? [bHorario.barra] : []));
         // Dia da semana: bolinhas D S T Q Q S S, de marcar vários dias (Rodrigo, 19/12/2026); no lugar da roleta daquela coluna.
         colunasDaUnidade.forEach(([chave], i) => {
           if (chave !== 'dia' || unidade !== 'semana') return;
@@ -250,7 +260,7 @@
         else if (unidade === 'semana') txt += dito ? ', ' + dito : '';
         else if (unidade === 'mes') txt += v.dmodo === 'sem' ? ', ' + diaDaSemanaTxt(v, false) : ', no dia ' + v.dia;
         else if (unidade === 'ano') txt += v.dmodo === 'sem' ? ', em ' + NOMES_MES[Number(v.mes) - 1].toLowerCase() + ', ' + diaDaSemanaTxt(v, false) : ', em ' + v.dia + ' de ' + NOMES_MES[Number(v.mes) - 1].toLowerCase();
-        if (v.hh && unidade !== 'hora') txt += ', às ' + v.hh + ':' + v.mm;
+        if (v.hh && unidade !== 'hora') txt += ', às ' + v.hh + ':' + (v.mm || '00');
         return txt;
       };
       const textoDoFim = () => { const f = fim.value; return f === 'data' ? 'até ' + (fimData.valor() || '—') : f === 'vezes' ? (vezes.input.value || '12') + ' vezes' : ''; };
