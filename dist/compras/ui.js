@@ -299,6 +299,16 @@
   const CHAVE_CORES_PERSONALIZADAS = 'cicluz-cores-personalizadas';
   const lerCoresPersonalizadas = () => { try { const v = JSON.parse(localStorage.getItem(CHAVE_CORES_PERSONALIZADAS) || '[]'); return Array.isArray(v) ? v.filter((c) => /^#[0-9a-f]{6}$/i.test(c)).slice(0, 10) : []; } catch (e) { return []; } };
   const guardarCorPersonalizada = (c) => { try { const l = [c, ...lerCoresPersonalizadas().filter((x) => x.toLowerCase() !== c.toLowerCase())].slice(0, 10); localStorage.setItem(CHAVE_CORES_PERSONALIZADAS, JSON.stringify(l)); } catch (e) { /* sem armazenamento: segue sem guardar */ } };
+  // Tirar das mais usadas (Rodrigo, 20/12/2026): a personalizada sai da própria lista; a de fábrica (CORES_PADRAO) vai para a lista das escondidas, que o
+  // "Restaurar as cores de fábrica" esvazia. Chave nova, autorizada pelo Rodrigo: sem ela nada some (lista vazia).
+  const CHAVE_CORES_OCULTAS = 'cicluz-cores-ocultas';
+  const lerCoresOcultas = () => { try { const v = JSON.parse(localStorage.getItem(CHAVE_CORES_OCULTAS) || '[]'); return Array.isArray(v) ? v.filter((c) => /^#[0-9a-f]{6}$/i.test(c)).map((c) => c.toLowerCase()) : []; } catch (e) { return []; } };
+  const tirarDasMaisUsadas = (c) => { try {
+    c = c.toLowerCase(); const pessoais = lerCoresPersonalizadas();
+    if (pessoais.some((x) => x.toLowerCase() === c)) localStorage.setItem(CHAVE_CORES_PERSONALIZADAS, JSON.stringify(pessoais.filter((x) => x.toLowerCase() !== c)));
+    else localStorage.setItem(CHAVE_CORES_OCULTAS, JSON.stringify([...new Set([...lerCoresOcultas(), c])]));
+  } catch (e) { /* sem armazenamento: segue sem guardar */ } };
+  const restaurarCoresDeFabrica = () => { try { localStorage.removeItem(CHAVE_CORES_OCULTAS); } catch (e) { /* sem armazenamento */ } };
   const corClaraDoPainel = (hex) => { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 186; };
   const rgbDe = (hex) => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
   const hexDe = (r, g, b) => '#' + [r, g, b].map((x) => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0')).join('');
@@ -387,9 +397,22 @@
     if (naTela) {
       faixa = el('div', 'compras-faixa-rolagem compras-cor-faixa'); faixa.setAttribute('aria-label', rotulo + ': as mais usadas');
       // Mais usadas também na folha, embaixo do seletor (Rodrigo, 20/12/2026): as mesmas da faixa da tela; tocar põe a cor no seletor, o ✓ escolhe.
-      const gradeUsadas = el('div', 'compras-cor-grade compras-cor-usadas-grade'); const quadroUsadas = el('div', 'compras-cor-quadro compras-cor-usadas'); quadroUsadas.append(parte(titulo('Mais usadas'), gradeUsadas));
-      pintarFaixa = () => { const usadas = [...new Set([...lerCoresPersonalizadas(), ...CORES_PADRAO].map((c) => c.toLowerCase()))].slice(0, 12); faixa.replaceChildren(...usadas.map(bolinha)); faixa.querySelectorAll('.compras-cor-celula').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cor === atual)));
-        gradeUsadas.replaceChildren(...usadas.map((c) => { const b = bolinha(c); b.onclick = () => { hsv = hsvDe(rgbDe(c)); pintarSeletor(); }; return b; })); };
+      const gradeUsadas = el('div', 'compras-cor-grade compras-cor-usadas-grade'); const quadroUsadas = el('div', 'compras-cor-quadro compras-cor-usadas'); // Editar (Rodrigo, 20/12/2026): o botão do padrão (círculo e texto) ao lado do título; editando, cada bolinha ganha o ✕ e tocar nela a tira; vira "Pronto".
+      let editando = false;
+      const editar = el('button', 'btn acao-com-circulo lancamento-foto lancamento-adicionar compras-cor-editar'); editar.type = 'button';
+      const editarTexto = el('span', null, 'Editar'); editar.append(editarTexto); editar.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>');
+      const cabUsadas = el('div', 'compras-cor-usadas-cab'); cabUsadas.append(titulo('Mais usadas'), editar);
+      const restaurar = el('button', 'compras-cor-restaurar'); restaurar.type = 'button'; restaurar.append(el('span', null, 'Restaurar as cores de fábrica')); restaurar.insertAdjacentHTML('beforeend', svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'));
+      restaurar.onclick = () => { restaurarCoresDeFabrica(); pintarFaixa(); };
+      editar.onclick = () => { editando = !editando; pintarFaixa(); };
+      quadroUsadas.append(parte(cabUsadas, gradeUsadas, restaurar));
+      pintarFaixa = () => { const ocultas = lerCoresOcultas(); const usadas = [...new Set([...lerCoresPersonalizadas(), ...CORES_PADRAO].map((c) => c.toLowerCase()))].filter((c) => !ocultas.includes(c)).slice(0, 12); faixa.replaceChildren(...usadas.map(bolinha)); faixa.querySelectorAll('.compras-cor-celula').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cor === atual)));
+        gradeUsadas.replaceChildren(...usadas.map((c) => { const b = bolinha(c);
+          if (editando) { b.setAttribute('aria-label', 'Tirar ' + c + ' das mais usadas'); b.onclick = () => { tirarDasMaisUsadas(c); pintarFaixa(); }; } else b.onclick = () => { hsv = hsvDe(rgbDe(c)); pintarSeletor(); };
+          return b; }));
+        quadroUsadas.classList.toggle('editando', editando); editarTexto.textContent = editando ? 'Pronto' : 'Editar'; editar.setAttribute('aria-pressed', String(editando));
+        editar.querySelector('svg').innerHTML = editando ? '<path d="m5 12 4 4L19 6"/>' : '<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>';
+        restaurar.hidden = !(editando && ocultas.length); };
       // A folha: a grade (tocar numa cor só a põe no seletor) e o seletor; o ✓ da barra de baixo escolhe (e guarda como personalizada a que não é da grade), o ✕ só fecha.
       const daGrade = new Set(GRADE_CORES.flat().map((c) => c.toLowerCase()));
       quadroGrade.querySelectorAll('.compras-cor-celula').forEach((b) => { b.onclick = () => { hsv = hsvDe(rgbDe(b.dataset.cor.toLowerCase())); pintarSeletor(); }; });
