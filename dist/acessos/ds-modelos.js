@@ -278,7 +278,7 @@
       function salvarECriar() {
         const item = salvar(); if (!item) return;
         const pilula = el('div', 'compras-repetir-pilula'); pilula.append(el('span', 'compras-repetir-pilula-texto', item.resumo));
-        const editar = U.botaoDaFolha('editar', 'Editar esta repetição', '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>', () => carregar(item, pilula));
+        const editar = U.botaoDaFolha('editar', 'Editar esta repetição', '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>', () => carregar(item, pilula));
         const excluir = U.botaoDaFolha('excluir', 'Excluir esta repetição', T().pecas.ICONE.lixeira, () => { lista.remover(item); pilula.remove(); });
         // A setinha abre e fecha o editar e o excluir (Rodrigo, 19/12/2026).
         const seta = U.botaoDaFolha('seta', 'Mostrar editar e excluir', '<path d="m15 6-6 6 6 6"/>', () => { const abrir = editar.hidden; editar.hidden = !abrir; excluir.hidden = !abrir; seta.setAttribute('aria-expanded', String(abrir)); pilula.classList.toggle('aberta', abrir); });

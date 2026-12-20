@@ -2869,3 +2869,6 @@ body :is(#sector-view, .view, dialog, .dialog) .compras-etapa > p.profiles-error
 .compras-repetir-dias:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 2px; justify-items: center; }
 .compras-repetir-dias > .compras-repetir-dia:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5):not(#nao-existe-6) { width: min(100%, 36px); height: auto; aspect-ratio: 1; }
 .compras-repetir-colunas > .compras-repetir-unidades:last-child:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { margin: 12px 0 0; } /* Inclui horário? embaixo das colunas */
+/* A setinha das repetições salvas é só o ícone, sem o círculo (Rodrigo, 19/12/2026); editar e excluir seguem em círculo. */
+.compras-repetir-pilula > .compras-folha-botao.seta:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { background: transparent; box-shadow: none; }
+@media (hover: hover) { .compras-repetir-pilula > .compras-folha-botao.seta:hover:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5):not(#nao-existe-6) { background: transparent; color: var(--menu-accent, #7c3aed); } }
