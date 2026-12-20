@@ -60,28 +60,28 @@
   const TIPOS_REPETIR = [['hora', 'Hora'], ['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês'], ['ano', 'Ano']];
   const sequencia = (de, ate) => Array.from({ length: ate - de + 1 }, (_, i) => String(de + i));
   // As colunas de cada unidade: [chave, título, valores, textos?]. O primeiro valor de cada coluna é o que vale ao abrir.
-  // Hora do dia (Rodrigo, 19/12/2026): uma coluna Hora (— = sem hora marcada, depois 00:00 a 23:45 de 15 em 15) nas unidades Dia, Semana, Mês e Ano; a unidade Hora tem a pílula A cada | Hora/Dia (hora e minuto).
-  const HORAS_DO_DIA = ['', ...Array.from({ length: 96 }, (_, i) => String(Math.floor(i / 4)).padStart(2, '0') + ':' + String((i % 4) * 15).padStart(2, '0'))];
-  const COLUNA_HORA = ['hora', 'Hora', HORAS_DO_DIA, ['—', ...HORAS_DO_DIA.slice(1)]];
+  // Hora do dia (Rodrigo, 19/12/2026): nas unidades Dia, Semana, Mês e Ano a repartição Hora é dividida em Hora (— = sem hora marcada, depois 00 a 23) e Min. (de 15 em 15), um bloco só repartido por uma linha, como a Semana do mês e o Dia da semana; a unidade Hora tem a pílula A cada | Hora/Dia com as mesmas duas colunas.
+  const H24 = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+  const COLUNAS_HORA = [['hh', 'Hora', ['', ...H24], ['—', ...H24]], ['mm', 'Min.', ['00', '15', '30', '45']]];
   const COLUNAS_REPETIR = {
     hora: [['cada', 'A cada', sequencia(1, 24)]],
     // Dia (Rodrigo, 19/12/2026): uma pílula A cada | Dia/Sem. | Dia/Mês escolhe o jeito. Dia/Sem.: a semana do mês (vazio, 1ª a 5ª) e o dia (Dom a Sáb); Dia/Mês: o dia, de 1 a 31.
-    dia: [['cada', 'A cada', sequencia(1, 365)], COLUNA_HORA],
-    semana: [['cada', 'A cada', sequencia(1, 52)], ['dia', 'Dia', ['t'], ['']], COLUNA_HORA],
-    mes: [['cada', 'A cada', sequencia(1, 12)], ['dia', 'Dia', sequencia(1, 31)], COLUNA_HORA],
-    ano: [['cada', 'A cada', sequencia(1, 10)], ['mes', 'Mês', sequencia(1, 12), NOMES_MES.map((n) => n.slice(0, 3))], ['dia', 'Dia', sequencia(1, 31)], COLUNA_HORA],
+    dia: [['cada', 'A cada', sequencia(1, 365)], ...COLUNAS_HORA],
+    semana: [['cada', 'A cada', sequencia(1, 52)], ['dia', 'Dia', ['t'], ['']], ...COLUNAS_HORA],
+    mes: [['cada', 'A cada', sequencia(1, 12)], ['dia', 'Dia', sequencia(1, 31)], ...COLUNAS_HORA],
+    ano: [['cada', 'A cada', sequencia(1, 10)], ['mes', 'Mês', sequencia(1, 12), NOMES_MES.map((n) => n.slice(0, 3))], ['dia', 'Dia', sequencia(1, 31)], ...COLUNAS_HORA],
   };
   // A coluna Dia (Mês e Ano) tem a própria pílula Dia/Sem. | Dia/Mês (Rodrigo, 19/12/2026): Dia/Sem. vira duas colunas (semana do mês e dia da semana).
   const MODOS_COLUNA_DIA = [['sem', 'Dia/Sem.'], ['mes', 'Dia/Mês']];
   const COLUNAS_DIA_SEMANA = [['ordem', 'Semana', ['0', ...sequencia(1, 5)], ['—', '1ª', '2ª', '3ª', '4ª', '5ª']], ['dsem', 'Dia', sequencia(0, 6), NOMES_DIA.map((n) => n.slice(0, 3))]];
   const diaDaSemanaTxt = (v, comMes) => { const k = Number(v.dsem); const m = k === 0 || k === 6; const nome = NOMES_DIA[k].toLowerCase(); return v.ordem === '0' ? (m ? 'todo ' : 'toda ') + nome : (m ? 'no ' : 'na ') + v.ordem + (m ? 'º ' : 'ª ') + nome + (comMes ? ' do mês' : ''); };
   const MODOS_HORA = [['cada', 'A cada'], ['hd', 'Hora/Dia']];
-  const COLUNAS_DA_HORA = { cada: [['cada', 'A cada', sequencia(1, 24)]], hd: [['hh', 'Hora', Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'))], ['mm', 'Min.', ['00', '15', '30', '45']]] };
+  const COLUNAS_DA_HORA = { cada: [['cada', 'A cada', sequencia(1, 24)]], hd: [['hh', 'Hora', H24], ['mm', 'Min.', ['00', '15', '30', '45']]] };
   const MODOS_DIA = [['cada', 'A cada'], ['sem', 'Dia/Sem.'], ['mes', 'Dia/Mês']];
   const COLUNAS_DO_DIA = {
-    cada: [['cada', 'A cada', sequencia(1, 365)], COLUNA_HORA],
-    sem: [['ordem', 'Semana', ['0', ...sequencia(1, 5)], ['—', '1ª', '2ª', '3ª', '4ª', '5ª']], ['dsem', 'Dia', sequencia(0, 6), NOMES_DIA.map((n) => n.slice(0, 3))], COLUNA_HORA],
-    mes: [['dmes', 'Dia', sequencia(1, 31)], COLUNA_HORA],
+    cada: [['cada', 'A cada', sequencia(1, 365)], ...COLUNAS_HORA],
+    sem: [['ordem', 'Semana', ['0', ...sequencia(1, 5)], ['—', '1ª', '2ª', '3ª', '4ª', '5ª']], ['dsem', 'Dia', sequencia(0, 6), NOMES_DIA.map((n) => n.slice(0, 3))], ...COLUNAS_HORA],
+    mes: [['dmes', 'Dia', sequencia(1, 31)], ...COLUNAS_HORA],
   };
   const UNIDADE = { hora: ['hora', 'horas'], mes: ['mês', 'meses'], ano: ['ano', 'anos'], semana: ['semana', 'semanas'], dia: ['dia', 'dias'] };
   const aCada = (n, u) => 'A cada ' + n + ' ' + UNIDADE[u][n === '1' ? 0 : 1];
@@ -200,7 +200,7 @@
           if (porSemana) { r.cabecalho.children[i].style.gridColumn = 'span 2'; r.cabecalho.children[i + 1].style.display = 'none'; }
         }
         // Só Semana do mês + Dia da semana formam um bloco só, repartido por uma linha (Rodrigo, 19/12/2026).
-        r.rodas.querySelectorAll('.compras-hora-lista').forEach((l, k) => { const ch = colunasDaUnidade[k][0]; l.classList.toggle('junta-ini', ch === 'ordem'); l.classList.toggle('junta-fim', ch === 'dsem'); });
+        r.rodas.querySelectorAll('.compras-hora-lista').forEach((l, k) => { const ch = colunasDaUnidade[k][0]; l.classList.toggle('junta-ini', ch === 'ordem' || ch === 'hh'); l.classList.toggle('junta-fim', ch === 'dsem' || ch === 'mm'); });
         colunas.replaceChildren(...(pilulaDoDia ? [pilulaDoDia] : []), r.cabecalho, r.rodas);
         // Dia da semana: bolinhas D S T Q Q S S, de marcar vários dias (Rodrigo, 19/12/2026); no lugar da roleta daquela coluna.
         colunasDaUnidade.forEach(([chave], i) => {
@@ -211,8 +211,9 @@
         });
         const listas = [...r.rodas.querySelectorAll(':scope > .compras-hora-lista')]; const faixa = r.rodas.querySelector(':scope > .compras-hora-faixa');
         // As repartições têm sempre o mesmo tamanho: Semana do mês + Dia da semana dividem entre si UMA repartição (meio a meio); tocar numa coluna expande a repartição dela.
-        const doPar = (k) => ['ordem', 'dsem'].includes(colunasDaUnidade[k][0]);
-        const repartDe = (k) => (doPar(k) ? colunasDaUnidade.findIndex(([c]) => c === 'ordem') : k);
+        const PARES = [['ordem', 'dsem'], ['hh', 'mm']]; const parDe = (k) => PARES.find((p) => p.includes(colunasDaUnidade[k][0]));
+        const doPar = (k) => !!parDe(k);
+        const repartDe = (k) => (doPar(k) ? colunasDaUnidade.findIndex(([c]) => c === parDe(k)[0]) : k);
         const expandir = (i) => { const modelo = listas.length > 1 ? listas.map((_, k) => ((doPar(k) ? 0.5 : 1) * (i >= 0 && repartDe(k) === repartDe(i) ? 1.8 : 1)) + 'fr').join(' ') : ''; [r.cabecalho, r.rodas, faixa].forEach((no) => { no.style.gridTemplateColumns = modelo; }); };
         if (listas.some((_, k) => doPar(k))) expandir(-1);
         listas.forEach((l, i) => { l.addEventListener('pointerdown', () => expandir(i)); l.addEventListener('focus', () => expandir(i)); });
@@ -249,7 +250,7 @@
         else if (unidade === 'semana') txt += dito ? ', ' + dito : '';
         else if (unidade === 'mes') txt += v.dmodo === 'sem' ? ', ' + diaDaSemanaTxt(v, false) : ', no dia ' + v.dia;
         else if (unidade === 'ano') txt += v.dmodo === 'sem' ? ', em ' + NOMES_MES[Number(v.mes) - 1].toLowerCase() + ', ' + diaDaSemanaTxt(v, false) : ', em ' + v.dia + ' de ' + NOMES_MES[Number(v.mes) - 1].toLowerCase();
-        if (v.hora && unidade !== 'hora') txt += ', às ' + v.hora;
+        if (v.hh && unidade !== 'hora') txt += ', às ' + v.hh + ':' + v.mm;
         return txt;
       };
       const textoDoFim = () => { const f = fim.value; return f === 'data' ? 'até ' + (fimData.valor() || '—') : f === 'vezes' ? (vezes.input.value || '12') + ' vezes' : ''; };
