@@ -369,10 +369,12 @@
     const alternar = () => { aberto = !aberto; pintar(); };
     const linha = P.linhaAdicionar('Nome do item', 'Configurar', alternar, () => {}); linha.classList.add('account-previa');
     const seta = linha.querySelector('.lancamento-anexo-seta'); seta.hidden = false; seta.onclick = (e) => { e.stopPropagation(); alternar(); }; linha._aoTocar = alternar; // Expandir / Recolher, como nas listas: a setinha, o nome e o Configurar abrem e recolhem
-    // O nome do item é um campo de digitar no lugar do rótulo (Rodrigo, 20/12/2026): "Nome do item" fica de dica; tocar nele não abre nem recolhe o Configurar.
+    // O nome é um campo de digitar no lugar do rótulo, no padrão dos campos (Rodrigo, 20/12/2026): vazio, só "Nome do
+    // item"; com o cursor ou preenchido, o nome sobe pequeno (10) e o que se digita fica embaixo (14), alinhado à esquerda. Tocar nele não abre o Configurar.
     const nome = el('input', 'identificador-nome'); nome.type = 'text'; nome.placeholder = 'Nome do item'; nome.autocomplete = 'off'; nome.setAttribute('aria-label', 'Nome do item'); nome.dataset.textoLivre = '1';
+    const nomeLegenda = el('span', 'identificador-nome-legenda', 'Nome do item'); nomeLegenda.setAttribute('aria-hidden', 'true');
     ['click', 'pointerdown'].forEach((ev) => nome.addEventListener(ev, (e) => e.stopPropagation()));
-    linha.querySelector(':scope > .compras-rotulo').replaceChildren(nome);
+    { const r = linha.querySelector(':scope > .compras-rotulo'); r.classList.add('identificador-nome-caixa'); r.replaceChildren(nomeLegenda, nome); const marcar = () => r.classList.toggle('tem-valor', nome.value.trim() !== ''); nome.addEventListener('input', marcar); marcar(); }
     linha.botao.setAttribute('aria-label', 'Configurar o identificador'); linha.botao.querySelector('svg').innerHTML = DESENHO_CONFIGURAR;
     const selo = el('span', 'location-icon location-initials compras-campo-icone account-previa-icone'); selo.setAttribute('aria-hidden', 'true');
     linha.querySelectorAll(':scope > .compras-campo-icone').forEach((x) => x.remove()); linha.prepend(selo);
@@ -506,7 +508,7 @@
       const texto = id.modo === 'text'; const icone = icones.find((x) => x.id === id.icone) || daNet.find((x) => x.id === id.icone);
       selo.style.background = id.cor; selo.style.color = tintaSobre(id.cor);
       if (texto) selo.textContent = id.letras || '—'; else selo.innerHTML = icone ? '<svg viewBox="0 0 24 24">' + icone.path + '</svg>' : '';
-      letras.hidden = !texto; if (document.activeElement !== letras) letras.value = id.letras;
+      letras.hidden = !texto; if (document.activeElement !== letras) letras.value = id.letras; tipo.no.classList.toggle('tem-letras', texto && letras.value.trim() !== ''); // com letras, o Tipo sobe e elas ficam embaixo
       [faixaIcone, usadosIcone, todos].forEach((g) => g.querySelectorAll('.account-icon-dot').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id.icone)))); nomeIcone.textContent = icone ? icone.label : ''; iconeTopo.innerHTML = icone ? '<svg viewBox="0 0 24 24">' + icone.path + '</svg>' : '';
       linha.botao.setAttribute('aria-expanded', String(aberto)); seta.setAttribute('aria-expanded', String(aberto)); seta.classList.toggle('aberto', aberto); seta.querySelector('span').textContent = aberto ? 'Recolher' : 'Expandir';
       repor(quadro, linha, ...(aberto ? [tipo.no] : []));
