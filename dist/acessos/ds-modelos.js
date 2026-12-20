@@ -29,7 +29,7 @@
      pela Repetição e pelos Horários do Agendar. o: titulo, rotulo, ariaAdicionar, iconeBotao (opcional: o desenho do botão no lugar do +), singular, plural,
      nomeDoItem(k), textoDoItem(item), desenho, aoAdicionar, aoEditar(item) (opcional), quadro e antes (opcional: a lista entra num quadro que já existe, antes da linha "antes"). */
   function quadroDeLista(P, repintar, o) {
-    const ICONE = T().pecas.ICONE; const itens = []; let abertos = false; let nos = [];
+    const itens = []; let abertos = false; let nos = [];
     const quadro = o.quadro || P.quadro(o.titulo);
     const linha = P.linhaAdicionar(o.rotulo, 'Adicionar', () => o.aoAdicionar(), () => { abertos = !abertos; desenhar(); });
     linha.botao.setAttribute('aria-label', o.ariaAdicionar);
@@ -39,17 +39,14 @@
       const n = itens.length; if (!n) abertos = false;
       linha.contar(n, abertos, o.singular, o.plural);
       nos.forEach((x) => x.remove()); nos = []; // só os itens desta lista: o quadro pode ter outra (Agendar: Horários e Repetições)
-      // Cada item: o ícone fixo à esquerda (centrado), o texto no meio (quebra em duas linhas e fica centrado) e, na ponta direita, a setinha (Rodrigo, 20/12/2026).
+      // Cada item no padrão dos campos (Rodrigo, 20/12/2026): o ícone fixo à esquerda, o nome em cima (10) e o valor embaixo (14), alinhados à esquerda, e, na ponta direita, a setinha.
       if (abertos) itens.forEach((it, k) => {
         const l = el('div', 'compras-lista-item'); const nome = o.nomeDoItem(k).toLowerCase();
         const ic = el('span', 'compras-lista-item-icone'); ic.setAttribute('aria-hidden', 'true'); ic.innerHTML = U.svg(o.desenho);
         const tx = el('div', 'compras-lista-item-texto'); tx.append(el('strong', '', o.nomeDoItem(k)), el('div', '', o.textoDoItem(it)));
-        const ac = el('div', 'compras-lista-item-acoes');
-        const redondo = (classe, titulo, desenho, acao) => { const b = el('button', 'shortcut-circle compras-redondo' + classe); b.type = 'button'; b.title = titulo; b.setAttribute('aria-label', titulo); b.innerHTML = U.svg(desenho); b.hidden = true; b.onclick = acao; return b; };
-        const acoes = [redondo(' perigo', 'Excluir ' + nome, ICONE.lixeira, () => { itens.splice(k, 1); desenhar(); })];
-        if (o.aoEditar) acoes.push(redondo('', 'Editar ' + nome, ICONE.editar, () => o.aoEditar(it)));
-        const seta = U.botaoDaFolha('seta', 'Opções', '<path d="m15 6-6 6 6 6"/>', () => { const abrir = acoes[0].hidden; acoes.forEach((b) => { b.hidden = !abrir; }); seta.setAttribute('aria-expanded', String(abrir)); }); seta.setAttribute('aria-expanded', 'false');
-        ac.append(...acoes, seta); l.append(ic, tx, ac); nos.push(l);
+        // A setinha da peça única (P.acoesPelaSeta): primeiro Editar, depois Excluir (Rodrigo, 20/12/2026).
+        const ac = P.acoesPelaSeta(nome, { aoExcluir: () => { itens.splice(k, 1); desenhar(); }, aoEditar: o.aoEditar ? () => o.aoEditar(it) : undefined });
+        l.append(ic, tx, ac); nos.push(l);
       });
       linha.after(...nos);
       U.iconarLinhas(quadro); linha.querySelectorAll(':scope > .compras-campo-icone').forEach((i) => { i.innerHTML = U.svg(o.desenho); }); // só a linha da lista: o quadro pode ter outras linhas (Agendar)
@@ -534,7 +531,7 @@
       const linhas = !abertas ? [] : itens.flatMap((c, k) => {
         const n = k + 1; const titulo = entrada('text', c.titulo, { maxLength: 120, placeholder: 'Título' }); titulo.dataset.textoLivre = '1'; titulo.oninput = () => { c.titulo = titulo.value; };
         const linhaTitulo = P.campo('Cláusula ' + n, titulo); linhaTitulo.classList.add('lancamento-retorno');
-        linhaTitulo.append(P.excluirPelaSeta('cláusula ' + n, () => { itens.splice(k, 1); pintar(); })); // a setinha faz sair a lixeira, como nos retornos (Rodrigo, 20/12/2026)
+        linhaTitulo.append(P.acoesPelaSeta('cláusula ' + n, { aoExcluir: () => { itens.splice(k, 1); pintar(); } })); // a setinha faz sair a lixeira, como nos retornos (Rodrigo, 20/12/2026)
         const msg = U.mensagemEnvio(''); const caixa = msg.campos[0].querySelector('textarea'); caixa.maxLength = 4000; caixa.value = c.texto; caixa.dataset.textoLivre = '1'; caixa.placeholder = 'Texto da cláusula'; caixa.setAttribute('aria-label', 'Texto da cláusula ' + n); caixa.oninput = () => { c.texto = caixa.value; };
         msg.campos[0].querySelector('.compras-rotulo').textContent = 'Texto da cláusula ' + n;
         if (focar === k) queueMicrotask(() => titulo.focus());

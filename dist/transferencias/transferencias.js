@@ -303,15 +303,18 @@
        "Retorno 1", "Retorno 2"…, cada um com a chave C/lacre · S/lacre (com lacre, o número na própria linha) e a lixeira. O próximo nasce IGUAL ao
        anterior (com ou sem lacre; o primeiro, sem). Se o anterior está com lacre e sem o número, não adiciona: avisa e leva o cursor ao número.
        Havendo retornos, o nome vira a contagem e abre e recolhe a lista; tocar fora do bloco recolhe. lista: [{ com, numero }] (a tela lê dali). */
-    /* Excluir pela setinha (Rodrigo, 20/12/2026; supera a lixeira sempre à vista), nos retornos e nas cláusulas: a setinha no canto faz sair da lateral
-       escondida a lixeira de 36, cinza; ela fica vermelha ao passar o mouse ou ao tocar. A setinha de novo recolhe. nome: o que se exclui ("retorno 1 (-)"). */
-    excluirPelaSeta(nome, aoExcluir) {
-      const lixo = el('button', 'shortcut-circle compras-redondo lancamento-retorno-excluir'); lixo.type = 'button'; lixo.title = 'Excluir ' + nome; lixo.setAttribute('aria-label', 'Excluir ' + nome); lixo.innerHTML = U.svg(ICONE.lixeira);
-      lixo.onclick = (e) => { e.stopPropagation(); aoExcluir(); };
-      const gaveta = el('span', 'lancamento-retorno-gaveta'); gaveta.append(lixo); gaveta.inert = true;
-      const seta = el('button', 'lancamento-retorno-seta'); seta.type = 'button'; seta.innerHTML = U.svg('<path d="m15 6-6 6 6 6"/>');
-      const ponta = el('span', 'lancamento-retorno-ponta'); ponta.append(gaveta, seta);
-      const marcar = (abre) => { ponta.classList.toggle('aberta', abre); gaveta.inert = !abre; seta.setAttribute('aria-expanded', String(abre)); seta.setAttribute('aria-label', (abre ? 'Recolher' : 'Mostrar') + ' a lixeira: ' + nome); seta.title = seta.getAttribute('aria-label'); };
+    /* Ações pela setinha (Rodrigo, 20/12/2026; supera a lixeira sempre à vista), nos retornos, nas cláusulas e nas listas (Horários, Repetições, vídeos):
+       a setinha no canto (a 6 da borda) faz sair da lateral escondida os redondos de 36, primeiro Editar (quando há aoEditar) e depois Excluir, cinza; ao
+       passar o mouse ou tocar, o Excluir fica vermelho e o Editar na cor do cabeçalho. O texto da linha não sai do lugar. A setinha de novo recolhe.
+       nome: o que se edita ou exclui ("retorno 1 (-)"). */
+    acoesPelaSeta(nome, { aoExcluir, aoEditar }) {
+      const redondo = (classe, titulo, desenho, acao) => { const b = el('button', 'shortcut-circle compras-redondo ' + classe); b.type = 'button'; b.title = titulo; b.setAttribute('aria-label', titulo); b.innerHTML = U.svg(desenho); b.onclick = (e) => { e.stopPropagation(); acao(); }; return b; };
+      const gaveta = el('span', 'acoes-seta-gaveta'); gaveta.inert = true;
+      if (aoEditar) gaveta.append(redondo('acoes-seta-editar', 'Editar ' + nome, ICONE.editar, aoEditar));
+      gaveta.append(redondo('lancamento-retorno-excluir', 'Excluir ' + nome, ICONE.lixeira, aoExcluir));
+      const seta = el('button', 'acoes-seta-botao'); seta.type = 'button'; seta.innerHTML = U.svg('<path d="m15 6-6 6 6 6"/>');
+      const ponta = el('span', 'acoes-seta-ponta'); ponta.append(gaveta, seta);
+      const marcar = (abre) => { ponta.classList.toggle('aberta', abre); gaveta.inert = !abre; seta.setAttribute('aria-expanded', String(abre)); seta.setAttribute('aria-label', (abre ? 'Recolher' : 'Mostrar') + (aoEditar ? ' editar e excluir: ' : ' a lixeira: ') + nome); seta.title = seta.getAttribute('aria-label'); };
       seta.onclick = (e) => { e.stopPropagation(); marcar(!ponta.classList.contains('aberta')); }; marcar(false);
       return ponta;
     },
@@ -340,7 +343,7 @@
           const rotulo = nomeDoRetorno(k, lista.length);
           const l = padrao.lacre(rotulo, r, (v) => { l.pintar(); if (v) l.campo.focus(); }); l.classList.add('lancamento-retorno');
           if (r.com && focar === k) foco = l.campo;
-          l.querySelector('.account-status-row').after(padrao.excluirPelaSeta(rotulo.toLowerCase(), () => { lista.splice(k, 1); desenhar(); }));
+          l.querySelector('.account-status-row').after(padrao.acoesPelaSeta(rotulo.toLowerCase(), { aoExcluir: () => { lista.splice(k, 1); desenhar(); } }));
           quadro.append(l);
         });
         U.iconarLinhas(quadro); if (repintar && !semRepintar) repintar();
