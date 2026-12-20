@@ -286,6 +286,8 @@
       const SINAL = { mais: 'M6.5 8.5v7M3 12h7', menos: 'M3 12h7', mais_menos: 'M6.5 4v7M3 7.5h7M3 16.5h7' };
       const selo = el('span', 'compras-campo-icone lancamento-selo-menu'); selo.setAttribute('aria-hidden', 'true'); selo.style.setProperty('--selo-cor', cor);
       selo.innerHTML = U.svg('<path d="' + SINAL[sinal] + '"/><path d="M17 3.5v17M20.2 7.2H16a2.6 2.6 0 0 0 0 5.2h2a2.6 2.6 0 0 1 0 5.2H13.4"/>');
+      const nome = linha.classList.contains('account-status') ? linha.firstElementChild : null; // a chave: o ícone mora dentro do bloco do nome
+      if (nome) { const velhoDaChave = nome.querySelector(':scope > .compras-campo-icone'); if (velhoDaChave) velhoDaChave.remove(); nome.prepend(selo); return linha; }
       const velho = linha.querySelector(':scope > .compras-campo-icone'); if (velho) velho.replaceWith(selo); else linha.insertBefore(selo, linha.querySelector(':scope > .compras-rotulo') || linha.firstChild);
       return linha;
     },
@@ -728,7 +730,7 @@
         const quadroRetornos = padrao.retornos('Transferência/Retorno', estado.retornos, () => repintar());
 
         /* Opções: Múltiplo destino e Tempo de aceite */
-        const linhaMultiplo = padrao.chave('Múltiplos CNT Destinos (+)', false, ['Sim', 'Não'], (v) => { estado.multiplo = v; mostrar(); });
+        const linhaMultiplo = padrao.chave('Múltiplos CNT Destinos (+)', false, ['Sim', 'Não'], (v) => { estado.multiplo = v; mostrar(); }); padrao.seloDoMenu(linhaMultiplo, 'mais', '#f97316'); // o mesmo ícone do destino (Rodrigo, 19/12/2026)
         const aceite = opcaoAceite('Tempo de aceite', { noPadrao: true });
         const quadroTransf = padrao.quadro('Transferência');
         function mostrar() { padrao.repor(quadroTransf, dataTransf.no, origem, estado.multiplo ? variasContas : destino, linhaMultiplo, lacreNormal); repintar(); }

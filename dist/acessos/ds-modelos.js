@@ -441,6 +441,7 @@
         P.seloDoMenu(origem, 'menos', '#f97316'); P.seloDoMenu(destino, 'mais', '#f97316'); P.seloDoMenu(destinos, 'mais', '#f97316'); // −$ sai, +$ entra (Rodrigo, 16/12/2026)
         let multiplo = false;
         const linhaMultiplo = P.chave('Múltiplos CNT Destinos (+)', false, ['Sim', 'Não'], (v) => { multiplo = v; pintarTransf(); });
+        P.seloDoMenu(linhaMultiplo, 'mais', '#f97316'); // o mesmo ícone do destino (Rodrigo, 19/12/2026)
         const lacre = P.lacre('Lacre Destino (+)', { com: false, numero: '' }, (v) => { lacre.pintar(); if (v) lacre.campo.focus(); });
         const qEscolhas = P.quadro('Transferências');
         function pintarTransf() { P.repor(qEscolhas, origem, multiplo ? destinos : destino, linhaMultiplo, lacre); U.iconarLinhas(qEscolhas); repintar(); }
