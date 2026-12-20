@@ -2771,3 +2771,5 @@ body :is(#sector-view, .view, dialog, .dialog) .botoes-iguais > .btn.acao-com-ci
 :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-etapa > .compras-fieldset.lancamento-itens-quadro:first-child:not(#nao-existe) { margin-top: 32px; }
 /* O selo (+$) na linha de chave (Múltiplos CNT Destinos): fica na linha do nome, com os mesmos 12 de espaço das linhas de escolha (Rodrigo, 19/12/2026). */
 body :is(#sector-view, .view, dialog, .dialog) .account-status > span > .compras-campo-icone.lancamento-selo-menu:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5):not(#nao-existe-6):not(#nao-existe-7) { display: inline-grid; vertical-align: middle; margin-right: 12px; }
+/* O aviso de erro vazio (profiles-error) não ocupa lugar: ele criava um vão a mais entre o bloco do acréscimo da nota e os Grupos (Rodrigo, 19/12/2026). */
+body :is(#sector-view, .view, dialog, .dialog) .compras-etapa > p.profiles-error:empty:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4) { display: none; }
