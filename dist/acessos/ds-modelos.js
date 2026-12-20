@@ -3,7 +3,8 @@
  * (nada desenhado à parte), para o Rodrigo conferir e, depois de aprovados, virarem a regra do Design System:
  *   1. Modelo de lançamento financeiro: o cartão do valor com a calculadora no topo (o da Nova Transferência) e, embaixo, todo tipo de campo
  *      que um lançamento pode ter: anexar, data, hora, dias com − e +, escolha na linha (uma e várias), lista com bandeira, barras de 2 e 3,
- *      chave Sim/Não, dinheiro, percentual, quantidade, linha só de leitura, repetição com a Personalizada (a mesma da Agenda) e observação
+ *      chave Sim/Não, dinheiro, percentual, quantidade, linha só de leitura, Agendar (data com Anteontem a Depois de amanhã, Horário Sim/Não
+ *      e Mais horários), repetição com a Personalizada (a mesma da Agenda) e observação
  *      com Ditar texto e Gravar áudio.
  *   2. Modelo de preenchimento: o cartão de etapas com o anel (o do Novo cliente) e as etapas Dados, Contato, Endereço e Revisão, com os
  *      campos de cadastro: situação, barra, cartões de escolha, texto, CPF, data, telefone, e-mail, CEP, UF com bandeira, pílulas de vários.
@@ -608,7 +609,7 @@
           linha.append(pilula); linha.classList.add('compras-campo-barra', 'barra-com-valor', 'data-com-pilula');
         };
         const dataComPilula = (rotulo, opcoes) => {
-          const data = P.data(rotulo); const ATRAS = { hoje: 0, ontem: 1, anteontem: 2 };
+          const data = P.data(rotulo); const ATRAS = { hoje: 0, ontem: 1, anteontem: 2, amanha: -1, depois: -2 }; // Amanhã e Depois de amanhã: dias para a frente (Agendar)
           const barra = P.barra(rotulo, opcoes, '', (v) => { if (v === 'outros') { data.caixa.querySelector('button').click(); return; } data.definir(v ? diasAtras(ATRAS[v]) : ''); }, undefined, true);
           levarPilula(barra, data.no);
           // O botão redondo do calendário fica na linha também com "Lançar" (Rodrigo, 19/12/2026; supera o de 18/12/2026, que o tirava).
@@ -623,6 +624,19 @@
           return linha;
         };
         const qSoData = P.quadro('Data', P.data('Data').no, soHoje(), dataComPilula('Data', [['hoje', 'Hoje'], ['ontem', 'Ontem'], ['anteontem', 'Anteontem'], ['outros', 'Lançar']]));
+
+        // Agendar (Rodrigo, 20/12/2026): um embaixo do outro, a data, o horário e, logo depois do bloco, a Repetição (bloco próprio).
+        // Data: a pílula Anteontem · Ontem · Hoje · Amanhã · Depois de amanhã; qualquer outro dia pelo botão redondo do calendário na linha.
+        // Horário Sim/Não: Sim mostra a hora (roleta). "Mais horários" fica sempre à vista: com o Horário em Não, o + liga o Horário e mostra a hora;
+        // com Sim, cada + acrescenta outra hora (Hora 2, Hora 3...). Desligar o Horário tira as horas.
+        const dataAgendar = dataComPilula('Data', [['anteontem', 'Anteontem'], ['ontem', 'Ontem'], ['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['depois', 'Depois de amanhã']]);
+        const horasAgendar = [];
+        const novaHora = () => horasAgendar.push(P.hora(horasAgendar.length ? 'Hora ' + (horasAgendar.length + 1) : 'Hora').no);
+        const chaveHorario = P.chave('Horário', false, ['Sim', 'Não'], (v) => { if (v && !horasAgendar.length) novaHora(); if (!v) horasAgendar.length = 0; pintarAgendar(); });
+        const maisHorarios = P.linhaAdicionar('Mais horários', 'Adicionar', () => { if (chaveHorario.ativo) novaHora(); else { chaveHorario.ativo = true; if (!horasAgendar.length) novaHora(); } pintarAgendar(); }, () => {});
+        const qAgendar = P.quadro('Agendar');
+        function pintarAgendar() { P.repor(qAgendar, dataAgendar, chaveHorario, ...horasAgendar, maisHorarios); repintar(); }
+        pintarAgendar();
 
         // Transferências (Rodrigo, 16/12/2026): origem, destino (ou vários destinos com a chave Múltiplos) e o lacre; o bloco termina aí.
         // Depois, o bloco "Transferências de retorno" (a mesma peça da Nova Transferência).
@@ -659,7 +673,7 @@
 
         const corpo = el('div', 'compras-etapa');
         docs = documentos(P, repintar, () => dataLanc.valor(), (fn) => dataLanc.input.addEventListener('change', fn));
-        corpo.append(anexos.no, docs, qDatas, qSoData, qEscolhas, qRetornos, qConferencia, ...qDiscConf, quadroGrupos(P), qOpcoes, qValores, repeticao(P, repintar), observacao(P, form));
+        corpo.append(anexos.no, docs, qDatas, qSoData, qEscolhas, qRetornos, qConferencia, ...qDiscConf, quadroGrupos(P), qOpcoes, qValores, qAgendar, repeticao(P, repintar), observacao(P, form));
         form.append(calc.no, corpo);
         return {};
       },
