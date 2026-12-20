@@ -303,6 +303,18 @@
        "Retorno 1", "Retorno 2"…, cada um com a chave C/lacre · S/lacre (com lacre, o número na própria linha) e a lixeira. O próximo nasce IGUAL ao
        anterior (com ou sem lacre; o primeiro, sem). Se o anterior está com lacre e sem o número, não adiciona: avisa e leva o cursor ao número.
        Havendo retornos, o nome vira a contagem e abre e recolhe a lista; tocar fora do bloco recolhe. lista: [{ com, numero }] (a tela lê dali). */
+    /* Excluir pela setinha (Rodrigo, 20/12/2026; supera a lixeira sempre à vista), nos retornos e nas cláusulas: a setinha no canto faz sair da lateral
+       escondida a lixeira de 36, cinza; ela fica vermelha ao passar o mouse ou ao tocar. A setinha de novo recolhe. nome: o que se exclui ("retorno 1 (-)"). */
+    excluirPelaSeta(nome, aoExcluir) {
+      const lixo = el('button', 'shortcut-circle compras-redondo lancamento-retorno-excluir'); lixo.type = 'button'; lixo.title = 'Excluir ' + nome; lixo.setAttribute('aria-label', 'Excluir ' + nome); lixo.innerHTML = U.svg(ICONE.lixeira);
+      lixo.onclick = (e) => { e.stopPropagation(); aoExcluir(); };
+      const gaveta = el('span', 'lancamento-retorno-gaveta'); gaveta.append(lixo); gaveta.inert = true;
+      const seta = el('button', 'lancamento-retorno-seta'); seta.type = 'button'; seta.innerHTML = U.svg('<path d="m15 6-6 6 6 6"/>');
+      const ponta = el('span', 'lancamento-retorno-ponta'); ponta.append(gaveta, seta);
+      const marcar = (abre) => { ponta.classList.toggle('aberta', abre); gaveta.inert = !abre; seta.setAttribute('aria-expanded', String(abre)); seta.setAttribute('aria-label', (abre ? 'Recolher' : 'Mostrar') + ' a lixeira: ' + nome); seta.title = seta.getAttribute('aria-label'); };
+      seta.onclick = (e) => { e.stopPropagation(); marcar(!ponta.classList.contains('aberta')); }; marcar(false);
+      return ponta;
+    },
     retornos(titulo, lista, repintar) {
       // Nome de cada retorno (Rodrigo, 16/12/2026): o último da lista é SEMPRE "Retorno último (-)" (um só também é o último); havendo dois ou mais, o
       // primeiro é "Retorno primeiro (-)" e os do meio levam o número da posição ("Retorno 2 (-)"…).
@@ -328,9 +340,7 @@
           const rotulo = nomeDoRetorno(k, lista.length);
           const l = padrao.lacre(rotulo, r, (v) => { l.pintar(); if (v) l.campo.focus(); }); l.classList.add('lancamento-retorno');
           if (r.com && focar === k) foco = l.campo;
-          const lixo = el('button', 'shortcut-circle compras-redondo perigo lancamento-retorno-excluir'); lixo.type = 'button'; lixo.title = 'Excluir ' + rotulo.toLowerCase(); lixo.setAttribute('aria-label', 'Excluir ' + rotulo.toLowerCase()); lixo.innerHTML = U.svg(ICONE.lixeira);
-          lixo.onclick = () => { lista.splice(k, 1); desenhar(); };
-          l.querySelector('.account-status-row').after(lixo);
+          l.querySelector('.account-status-row').after(padrao.excluirPelaSeta(rotulo.toLowerCase(), () => { lista.splice(k, 1); desenhar(); }));
           quadro.append(l);
         });
         U.iconarLinhas(quadro); if (repintar && !semRepintar) repintar();

@@ -534,8 +534,7 @@
       const linhas = !abertas ? [] : itens.flatMap((c, k) => {
         const n = k + 1; const titulo = entrada('text', c.titulo, { maxLength: 120, placeholder: 'Título' }); titulo.dataset.textoLivre = '1'; titulo.oninput = () => { c.titulo = titulo.value; };
         const linhaTitulo = P.campo('Cláusula ' + n, titulo); linhaTitulo.classList.add('lancamento-retorno');
-        const lixo = el('button', 'shortcut-circle compras-redondo perigo lancamento-retorno-excluir'); lixo.type = 'button'; lixo.title = 'Excluir cláusula ' + n; lixo.setAttribute('aria-label', 'Excluir cláusula ' + n); lixo.innerHTML = U.svg(T().pecas.ICONE.lixeira);
-        lixo.onclick = () => { itens.splice(k, 1); pintar(); }; linhaTitulo.append(lixo);
+        linhaTitulo.append(P.excluirPelaSeta('cláusula ' + n, () => { itens.splice(k, 1); pintar(); })); // a setinha faz sair a lixeira, como nos retornos (Rodrigo, 20/12/2026)
         const msg = U.mensagemEnvio(''); const caixa = msg.campos[0].querySelector('textarea'); caixa.maxLength = 4000; caixa.value = c.texto; caixa.dataset.textoLivre = '1'; caixa.placeholder = 'Texto da cláusula'; caixa.setAttribute('aria-label', 'Texto da cláusula ' + n); caixa.oninput = () => { c.texto = caixa.value; };
         msg.campos[0].querySelector('.compras-rotulo').textContent = 'Texto da cláusula ' + n;
         if (focar === k) queueMicrotask(() => titulo.focus());
