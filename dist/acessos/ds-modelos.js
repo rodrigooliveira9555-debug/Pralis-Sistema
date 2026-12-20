@@ -376,15 +376,17 @@
     const cor = U.campoCor({ valor: id.cor, rotulo: 'Cor', comCodigo: true, naTela: true }); cor.botao.addEventListener('change', () => { id.cor = cor.botao.value; pintar(); });
     const linhaCor = P.linha('Cor', cor.caixa, cor.faixa); linhaCor.classList.add('compras-campo-barra'); // o nome e o código em cima, a faixa das mais usadas embaixo
     const blocoCor = el('div', 'transferencia-bloco identificador-cor'); blocoCor.append(cor.painel); // Outros: a grade e o personalizar
-    cor.faixa.addEventListener('click', (e) => { if (e.target.closest('.compras-faixa-outros')) pintar(); }); cor.botao.addEventListener('click', () => pintar()); // o bloco da grade entra e sai do quadro com o Outros
+    cor.faixa.addEventListener('click', (e) => { if (e.target.closest('.compras-faixa-mais')) pintar(); }); cor.botao.addEventListener('click', () => pintar()); // o bloco da grade entra e sai do quadro com o Outros
     const letras = el('input'); letras.type = 'text'; letras.maxLength = 3; letras.autocomplete = 'off'; letras.placeholder = 'Até 3';
     letras.addEventListener('input', () => { letras.value = letras.value.toLocaleUpperCase('pt-BR'); id.letras = letras.value.trim(); pintar(); });
     const linhaLetras = P.campo('Caracteres *', letras);
-    // Ícone (Rodrigo, 20/12/2026), igual à Cor: a linha com o nome do escolhido e, embaixo, a faixa que rola com os mais usados (a contagem do sistema,
-    // CicluzIconLibrary.uso) e "Outros" no fim. O Outros abre todos os ícones, com a busca pelo nome (a lupa que o sistema põe em toda grade de ícones).
+    // Ícone (Rodrigo, 20/12/2026), igual à Cor: na linha, o nome e o escolhido em 36; embaixo, a faixa quadrada de 24 que rola com os mais usados (a contagem
+    // do sistema, CicluzIconLibrary.uso) e o "+" na ponta. O + abre todos os ícones (com a lupa que o sistema põe em toda grade) e o "Buscar na internet"
+    // (a Biblioteca de ícones do sistema).
     const botaoIcone = (ic) => { const b = el('button', 'account-icon-dot'); b.type = 'button'; b.innerHTML = '<svg viewBox="0 0 24 24">' + ic.path + '</svg>'; b.title = ic.label; b.setAttribute('aria-label', ic.label); b.dataset.id = ic.id; b.onclick = () => { id.icone = ic.id; pintar(); }; return b; };
-    const nomeIcone = el('span', 'lancamento-linha-valor');
-    const faixaIcone = el('div', 'compras-faixa-rolagem identificador-faixa-icones'); faixaIcone.setAttribute('aria-label', 'Ícones mais usados');
+    const nomeIcone = el('span'); const iconeTopo = el('span', 'identificador-icone-escolhido'); iconeTopo.setAttribute('aria-hidden', 'true');
+    const escolhidoIcone = el('span', 'lancamento-linha-valor identificador-escolhido'); escolhidoIcone.append(nomeIcone, iconeTopo);
+    const faixaIcone = el('div', 'compras-faixa-rolagem faixa-quadrada identificador-faixa-icones'); faixaIcone.setAttribute('aria-label', 'Ícones mais usados');
     const todos = el('div', 'account-icon-options'); // a grade de todos; a busca (a lupa) o sistema põe sozinho em toda grade de ícones
     const outrosIcone = el('div', 'transferencia-bloco identificador-outros'); outrosIcone.hidden = true; outrosIcone.append(todos);
     icones.forEach((ic) => todos.append(botaoIcone(ic)));
@@ -393,8 +395,11 @@
       const botoes = icones.map(botaoIcone); const ordem = botoes.map((b, k) => [b, uso(b), k]).sort((x, y) => (y[1][0] - x[1][0]) || (y[1][1] - x[1][1]) || (x[2] - y[2])); // mais vezes, depois o mais recente, depois a ordem da lista
       faixaIcone.replaceChildren(...ordem.slice(0, 12).map(([b]) => b), outrosBotao);
     };
-    const outrosBotao = U.botaoOutros(() => { outrosIcone.hidden = !outrosIcone.hidden; outrosBotao.setAttribute('aria-expanded', String(!outrosIcone.hidden)); pintar(); });
-    const linhaIcone = P.linha('Ícone', nomeIcone, faixaIcone); linhaIcone.classList.add('compras-campo-barra');
+    const outrosBotao = U.botaoMais('Outros ícones', () => { outrosIcone.hidden = !outrosIcone.hidden; outrosBotao.setAttribute('aria-expanded', String(!outrosIcone.hidden)); pintar(); }, true);
+    const linhaInternet = P.linhaAdicionar('Buscar na internet', 'Buscar', () => { if (window.CicluzIconLibrary && window.CicluzIconLibrary.abrir) window.CicluzIconLibrary.abrir(); }, () => {});
+    linhaInternet.querySelectorAll('.lancamento-anexo-seta').forEach((x) => x.remove()); // sem lista para expandir
+    linhaInternet.botao.setAttribute('aria-label', 'Buscar ícones na internet'); linhaInternet.botao.querySelector('svg').innerHTML = '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>'; // a lupa do sistema
+    const linhaIcone = P.linha('Ícone', escolhidoIcone, faixaIcone); linhaIcone.classList.add('compras-campo-barra');
     const escolha = el('div', 'identity-pick'); escolha.append(linhaIcone); // identity-pick: o mesmo desenho e a mesma marcação dos ícones do sistema
     pintarFaixaIcone();
     const quadro = P.quadro('Identificador');
@@ -402,9 +407,9 @@
       const texto = id.modo === 'text'; const icone = icones.find((x) => x.id === id.icone);
       selo.style.background = id.cor; selo.style.color = tintaSobre(id.cor);
       if (texto) selo.textContent = id.letras || '—'; else selo.innerHTML = icone ? '<svg viewBox="0 0 24 24">' + icone.path + '</svg>' : '';
-      [faixaIcone, todos].forEach((g) => g.querySelectorAll('.account-icon-dot').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id.icone)))); nomeIcone.textContent = icone ? icone.label : '';
+      [faixaIcone, todos].forEach((g) => g.querySelectorAll('.account-icon-dot').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id.icone)))); nomeIcone.textContent = icone ? icone.label : ''; iconeTopo.innerHTML = icone ? '<svg viewBox="0 0 24 24">' + icone.path + '</svg>' : '';
       letras.required = aberto && texto; linha.botao.setAttribute('aria-expanded', String(aberto)); seta.setAttribute('aria-expanded', String(aberto)); seta.classList.toggle('aberto', aberto); seta.querySelector('span').textContent = aberto ? 'Recolher' : 'Expandir';
-      const linhas = [linha, ...(aberto ? [tipo.no, linhaCor, ...(cor.painel.hidden ? [] : [blocoCor]), ...(texto ? [linhaLetras] : [linhaIcone, ...(outrosIcone.hidden ? [] : [outrosIcone])])] : [])];
+      const linhas = [linha, ...(aberto ? [tipo.no, linhaCor, ...(cor.painel.hidden ? [] : [blocoCor]), ...(texto ? [linhaLetras] : [linhaIcone, ...(outrosIcone.hidden ? [] : [outrosIcone, linhaInternet])])] : [])];
       if (linhas.length === quadro.children.length - 1 && linhas.every((x, k) => quadro.children[k + 1] === x)) { if (repintar) repintar(); return; } // nada a trocar: não mexe no quadro enquanto digita
       P.repor(quadro, ...linhas);
       linha.querySelectorAll(':scope > .compras-campo-icone:not(.account-previa-icone)').forEach((x) => x.remove()); // o selo no lugar do ícone da linha

@@ -1350,15 +1350,28 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 /* Largura para o par Cancelar · OK (os botões padrão têm no mínimo 128 px cada) caber lado a lado. */
 .compras-cor-painel { width: min(340px, calc(100vw - 24px)); }
 .compras-cor-painel.compras-cor-na-tela { width: auto; margin: 0; }
-/* Faixa de rolagem do Identificador (Rodrigo, 20/12/2026): as mais usadas numa linha que rola para os lados, sem barra de rolagem à vista, e "Outros" no fim.
-   Fica embaixo do nome da linha, a 12 das laterais, como a barra do Tipo. */
-.compras-faixa-rolagem { min-width: 0; display: flex; align-items: center; gap: 6px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; padding: 3px 0; }
+/* Faixa de rolagem do Identificador (Rodrigo, 20/12/2026; opção C): a barra cinza de 24, a altura da barra do Tipo, com as mais usadas de 24 (bolinhas na da Cor,
+   quadrados de canto 6 na dos Ícones) que rolam para os lados, sem barra de rolagem à vista, e o "+" de 24 preso na ponta direita, fechando a barra.
+   Fica embaixo do nome da linha, a 12 das laterais; o escolhido aparece em 36 na linha de cima. Cantos concêntricos: a barra tem o raio das peças (encostam). */
+.compras-faixa-rolagem { min-width: 0; height: 24px; display: flex; align-items: center; gap: 6px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; padding: 0; border-radius: 12px; background: var(--botao-cinza, #e5e5e6); }
+.compras-faixa-rolagem.faixa-quadrada { border-radius: 6px; }
+body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot { --circle-size: 24px; --icon-radius: 6px; } /* os ícones do sistema medem por --circle-size e --icon-radius (mobile-forms.css os põe no próprio ícone: 32 e redondo); aqui quadrados de 24, canto 6 */
 .compras-faixa-rolagem::-webkit-scrollbar { display: none; }
 .compras-faixa-rolagem > * { flex: none; }
-.compras-faixa-outros { height: 24px; min-height: 0; margin: 0; padding: 0 12px; border: 0; border-radius: 12px; background: var(--botao-cinza, #e5e5e6); color: var(--layout-ink, #606066); font: 500 12px/24px var(--ui-font); cursor: pointer; }
-.compras-faixa-outros[aria-expanded="true"] { background: var(--menu-accent, #7c3aed); color: var(--texto-vazado, #fff); }
-@media (hover: hover) { .compras-faixa-outros:hover { background: var(--menu-accent, #7c3aed); color: var(--texto-vazado, #fff); } }
+.compras-faixa-rolagem > .compras-cor-celula { width: 24px; height: 24px; }
+.compras-faixa-rolagem > .account-icon-dot { width: 24px; height: 24px; min-width: 0; min-height: 0; padding: 0; }
+.compras-faixa-rolagem > .account-icon-dot > svg { width: 16px; height: 16px; }
+.compras-faixa-mais { position: sticky; right: 0; display: grid; place-items: center; width: 24px; height: 24px; min-width: 0; min-height: 0; margin: 0 0 0 auto; padding: 0; border: 0; border-radius: 50%; background: var(--theme-card, #fff); color: var(--layout-ink, #606066); box-shadow: 0 0 0 1px var(--layout-line, #dedee3) inset; cursor: pointer; }
+.compras-faixa-mais.quadrado { border-radius: 6px; }
+.compras-faixa-mais > svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.compras-faixa-mais[aria-expanded="true"] { background: var(--menu-accent, #7c3aed); color: var(--texto-vazado, #fff); box-shadow: none; }
+@media (hover: hover) { .compras-faixa-mais:hover { background: var(--menu-accent, #7c3aed); color: var(--texto-vazado, #fff); box-shadow: none; } }
 .compras-cor-painel.compras-cor-na-tela[hidden], .identificador-outros[hidden] { display: none; }
+:is(:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo, .transferencia-tela .transferencia-linha) .compras-cor-campo.na-tela > .compras-cor-botao { width: 36px; height: 36px; } /* o escolhido em 36 na linha de cima */
+.identificador-escolhido { display: inline-flex; align-items: center; gap: 12px; min-width: 0; margin-left: auto; }
+.identificador-escolhido > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.identificador-icone-escolhido { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 26%; background: var(--menu-accent, #7c3aed); color: var(--texto-vazado, #fff); }
+.identificador-icone-escolhido > svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .compras-cor-painel.compras-cor-na-tela > .compras-cor-quadro { border: 0; border-radius: 0; background: transparent; } /* o quadro já é a moldura */
 .compras-cor-painel.compras-cor-na-tela .compras-cor-parte { padding: 12px 0; } /* na linha do quadro a grade começa na coluna dos ícones: cabe em 320 */ /* a grade direto na folha do Identificador (Rodrigo, 20/12/2026) */
 .compras-cor-painel.compras-cor-na-tela > .compras-cor-titulo-painel { display: none; } /* o nome já está no quadro "Cor" */
