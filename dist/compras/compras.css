@@ -2845,3 +2845,11 @@ body :is(#sector-view, .view, dialog, .dialog) .compras-etapa > p.profiles-error
   .compras-repetir-colunas .compras-grade-celula:hover:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { background: var(--theme-surface, #fff); }
 }
 .compras-repetir-colunas > .compras-repetir-unidades { margin-bottom: 12px; } /* a pílula do Dia (A cada | Dia/Sem. | Dia/Mês) acima das colunas */
+/* Repetir: com mais de uma coluna, as roletas são um bloco só (a pílula repartida), separado por uma linha no meio (Rodrigo, 19/12/2026). */
+.compras-repetir-unidas .compras-hora-cabecalho:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5), .compras-repetir-unidas .compras-hora-rodas:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5), .compras-repetir-unidas .compras-hora-faixa:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { column-gap: 0; gap: 0; }
+.compras-repetir-unidas .compras-hora-faixa:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { left: 0; right: 0; }
+.compras-repetir-unidas .compras-hora-lista:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { padding-left: 0; padding-right: 0; }
+.compras-repetir-unidas .compras-hora-lista .compras-grade-celula:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { border-radius: 0; border-right-width: 0; border-left-width: 0; }
+.compras-repetir-unidas .compras-hora-lista:first-child .compras-grade-celula:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { border-radius: 999px 0 0 999px; border-left-width: 1px; }
+.compras-repetir-unidas .compras-hora-lista.ultima-coluna .compras-grade-celula:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { border-radius: 0 999px 999px 0; border-right-width: 1px; }
+.compras-repetir-unidas .compras-hora-lista:not(:first-child) .compras-grade-celula:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { border-left-width: 1px; }

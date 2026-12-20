@@ -179,6 +179,8 @@
           r.cabecalho.children[i].replaceChildren(sw);
           if (porSemana) { r.cabecalho.children[i].style.gridColumn = 'span 2'; r.cabecalho.children[i + 1].style.display = 'none'; }
         }
+        { const ls = r.rodas.querySelectorAll('.compras-hora-lista'); ls.forEach((l, k) => l.classList.toggle('ultima-coluna', k === ls.length - 1)); }
+        colunas.classList.toggle('compras-repetir-unidas', colunasDaUnidade.length > 1 && unidade !== 'semana'); // as colunas formam um bloco só, repartido por uma linha
         colunas.replaceChildren(...(pilulaDoDia ? [pilulaDoDia] : []), r.cabecalho, r.rodas);
         // Dia da semana: bolinhas D S T Q Q S S, de marcar vários dias (Rodrigo, 19/12/2026); no lugar da roleta daquela coluna.
         colunasDaUnidade.forEach(([chave], i) => {
