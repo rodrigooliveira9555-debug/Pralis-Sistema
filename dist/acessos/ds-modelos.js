@@ -236,11 +236,12 @@
      abre a câmera em vídeo (ou a escolha do arquivo) e soma um vídeo; a pessoa vai anexando vários, um depois do outro. Com vídeos, o nome vira a contagem
      e abre e recolhe a lista; cada vídeo tem a lixeira. No modelo os vídeos ficam só na tela (nada é gravado). */
   const DESENHO_VIDEO = '<path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11"/><rect x="2" y="6" width="14" height="12" rx="2"/>';
+  const DESENHO_CAMERA_MAIS = DESENHO_VIDEO + '<path d="M9 9.2v5.6M6.2 12h5.6"/>'; // a mesma câmera, com um + dentro: só no botão Adicionar (Rodrigo, 19/12/2026)
   function conferenciaEmVideo(P, repintar) {
     const entrada = el('input'); entrada.type = 'file'; entrada.accept = 'video/*'; entrada.setAttribute('capture', 'environment'); entrada.multiple = true; entrada.hidden = true;
     const tamanho = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');
     const lista = quadroDeLista(P, repintar, {
-      titulo: 'Conferência', rotulo: 'Filmar produto', ariaAdicionar: 'Adicionar vídeo da conferência', iconeBotao: DESENHO_VIDEO, singular: 'Vídeo da conferência', plural: 'Vídeos da conferência', desenho: DESENHO_VIDEO,
+      titulo: 'Conferência', rotulo: 'Filmar produto', ariaAdicionar: 'Adicionar vídeo da conferência', iconeBotao: DESENHO_CAMERA_MAIS, singular: 'Vídeo da conferência', plural: 'Vídeos da conferência', desenho: DESENHO_VIDEO,
       nomeDoItem: (k) => 'Vídeo ' + (k + 1), textoDoItem: (v) => v.name + ' · ' + tamanho(v.size), aoAdicionar: () => entrada.click(),
     });
     entrada.addEventListener('change', () => { lista.adicionar(...entrada.files); entrada.value = ''; });
