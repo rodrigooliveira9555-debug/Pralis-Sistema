@@ -68,6 +68,10 @@
     mes: [['cada', 'A cada', sequencia(1, 12)], ['dia', 'Dia', sequencia(1, 31)]],
     ano: [['cada', 'A cada', sequencia(1, 10)], ['mes', 'Mês', sequencia(1, 12), NOMES_MES.map((n) => n.slice(0, 3))], ['dia', 'Dia', sequencia(1, 31)]],
   };
+  // A coluna Dia (Mês e Ano) tem a própria pílula Dia/Sem. | Dia/Mês (Rodrigo, 19/12/2026): Dia/Sem. vira duas colunas (semana do mês e dia da semana).
+  const MODOS_COLUNA_DIA = [['sem', 'Dia/Sem.'], ['mes', 'Dia/Mês']];
+  const COLUNAS_DIA_SEMANA = [['ordem', 'Semana', ['0', ...sequencia(1, 5)], ['—', '1ª', '2ª', '3ª', '4ª', '5ª']], ['dsem', 'Dia', sequencia(0, 6), NOMES_DIA.map((n) => n.slice(0, 3))]];
+  const diaDaSemanaTxt = (v, comMes) => { const k = Number(v.dsem); const m = k === 0 || k === 6; const nome = NOMES_DIA[k].toLowerCase(); return v.ordem === '0' ? (m ? 'todo ' : 'toda ') + nome : (m ? 'no ' : 'na ') + v.ordem + (m ? 'º ' : 'ª ') + nome + (comMes ? ' do mês' : ''); };
   const MODOS_DIA = [['cada', 'A cada'], ['sem', 'Dia/Sem.'], ['mes', 'Dia/Mês']];
   const COLUNAS_DO_DIA = {
     cada: [['cada', 'A cada', sequencia(1, 365)]],
@@ -88,6 +92,7 @@
       const valor = {};
       Object.entries(COLUNAS_REPETIR).forEach(([u, cols]) => { valor[u] = { diasSemana: u === 'semana' ? ['1'] : [] }; cols.forEach(([chave, , valores]) => { valor[u][chave] = valores[0]; }); });
       Object.assign(valor.dia, { modo: 'cada', ordem: '0', dsem: '0', dmes: '1' });
+      ['mes', 'ano'].forEach((u) => Object.assign(valor[u], { dmodo: 'mes', ordem: '0', dsem: '0' }));
       let unidade = ultimoTipo;
       const folha = el('div', 'compras-folha compras-repetir-folha'); folha.hidden = true;
       folha.style.setProperty('--menu-accent', COR); folha.style.setProperty('--dialog-accent', COR); folha.style.setProperty('--panel-text', COR_TEXTO);
@@ -148,7 +153,8 @@
       // As colunas da unidade escolhida: roletas para cima e para baixo, pequenas, lado a lado; tocar numa a expande.
       const colunas = el('div', 'compras-aniv-painel compras-repetir-colunas');
       function pintarColunas() {
-        const colunasDaUnidade = unidade === 'dia' ? COLUNAS_DO_DIA[valor.dia.modo] : COLUNAS_REPETIR[unidade];
+        const temDia = unidade === 'mes' || unidade === 'ano'; const porSemana = temDia && valor[unidade].dmodo === 'sem';
+        const colunasDaUnidade = unidade === 'dia' ? COLUNAS_DO_DIA[valor.dia.modo] : temDia ? COLUNAS_REPETIR[unidade].flatMap((c) => c[0] === 'dia' && porSemana ? COLUNAS_DIA_SEMANA : [c]) : COLUNAS_REPETIR[unidade];
         const defs = colunasDaUnidade.map(([chave, titulo, valores, textos]) => ({
           titulo, valores, textos, nome: (v) => titulo + ' ' + (textos ? textos[valores.indexOf(v)] : v), pegar: () => valor[unidade][chave], por: (v) => { valor[unidade][chave] = v; },
         }));
@@ -160,6 +166,14 @@
           MODOS_DIA.forEach(([k, nome]) => { const b = el('button', 'compras-repetir-modo', nome); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(valor.dia.modo === k)); b.onclick = () => { if (valor.dia.modo !== k) { valor.dia.modo = k; pintarColunas(); } }; sw.append(b); });
           return sw;
         })();
+        // Mês e Ano: a tarja da coluna Dia leva a pílula Dia/Sem. | Dia/Mês (em Dia/Sem. ela cobre as duas colunas).
+        if (temDia) {
+          const i = colunasDaUnidade.findIndex(([c]) => c === (porSemana ? 'ordem' : 'dia'));
+          const sw = el('div', 'compras-repetir-modos'); sw.setAttribute('role', 'radiogroup'); sw.setAttribute('aria-label', 'Dia da semana ou dia do mês');
+          MODOS_COLUNA_DIA.forEach(([k, nome]) => { const b = el('button', 'compras-repetir-modo', nome); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(valor[unidade].dmodo === k)); b.onclick = () => { if (valor[unidade].dmodo !== k) { valor[unidade].dmodo = k; pintarColunas(); } }; sw.append(b); });
+          r.cabecalho.children[i].replaceChildren(sw);
+          if (porSemana) { r.cabecalho.children[i].style.gridColumn = 'span 2'; r.cabecalho.children[i + 1].style.display = 'none'; }
+        }
         colunas.replaceChildren(...(pilulaDoDia ? [pilulaDoDia] : []), r.cabecalho, r.rodas);
         // Dia da semana: bolinhas D S T Q Q S S, de marcar vários dias (Rodrigo, 19/12/2026); no lugar da roleta daquela coluna.
         colunasDaUnidade.forEach(([chave], i) => {
@@ -198,11 +212,11 @@
         const dias = (v.diasSemana || []).map(Number).sort((x, y) => x - y).map((k) => NOMES_DIA[k].toLowerCase()); const dito = dias.length > 1 ? dias.slice(0, -1).join(', ') + ' e ' + dias[dias.length - 1] : dias.join('');
         if (unidade === 'dia') {
           if (v.modo === 'mes') txt = 'No dia ' + v.dmes + ' de cada mês';
-          else if (v.modo === 'sem') { const k = Number(v.dsem); const masc = k === 0 || k === 6; const nome = NOMES_DIA[k].toLowerCase(); txt = v.ordem === '0' ? (masc ? 'Todo ' : 'Toda ') + nome : 'Na ' + v.ordem + (masc ? 'º ' : 'ª ') + nome + ' do mês'; txt = txt.replace(/^Na (\d)º/, 'No $1º'); }
+          else if (v.modo === 'sem') { const t = diaDaSemanaTxt(v, true); txt = t[0].toUpperCase() + t.slice(1); }
         }
         else if (unidade === 'semana') txt += dito ? ', ' + dito : '';
-        else if (unidade === 'mes') txt += ', no dia ' + v.dia;
-        else if (unidade === 'ano') txt += ', em ' + v.dia + ' de ' + NOMES_MES[Number(v.mes) - 1].toLowerCase();
+        else if (unidade === 'mes') txt += v.dmodo === 'sem' ? ', ' + diaDaSemanaTxt(v, false) : ', no dia ' + v.dia;
+        else if (unidade === 'ano') txt += v.dmodo === 'sem' ? ', em ' + NOMES_MES[Number(v.mes) - 1].toLowerCase() + ', ' + diaDaSemanaTxt(v, false) : ', em ' + v.dia + ' de ' + NOMES_MES[Number(v.mes) - 1].toLowerCase();
         return txt;
       };
       const textoDoFim = () => { const f = fim.value; return f === 'data' ? 'até ' + (fimData.valor() || '—') : f === 'vezes' ? (vezes.input.value || '12') + ' vezes' : ''; };
@@ -210,7 +224,7 @@
       const validar = () => {
         const v = valor[unidade];
         if (unidade === 'semana' && !v.diasSemana.length) return 'Escolha ao menos um dia da semana.';
-        if (unidade === 'ano' && Number(v.dia) > DIAS_DO_MES[Number(v.mes) - 1]) return NOMES_MES[Number(v.mes) - 1] + ' não tem dia ' + v.dia + '.';
+        if (unidade === 'ano' && v.dmodo === 'mes' && Number(v.dia) > DIAS_DO_MES[Number(v.mes) - 1]) return NOMES_MES[Number(v.mes) - 1] + ' não tem dia ' + v.dia + '.';
         if (fim.value === 'data' && !fimData.valor()) return 'Diga em que data a repetição termina.';
         return '';
       };
