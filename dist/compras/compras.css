@@ -2872,3 +2872,10 @@ body :is(#sector-view, .view, dialog, .dialog) .compras-etapa > p.profiles-error
 /* A setinha das repetições salvas é só o ícone, sem o círculo (Rodrigo, 19/12/2026); editar e excluir seguem em círculo. */
 .compras-repetir-pilula > .compras-folha-botao.seta:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { background: transparent; box-shadow: none; }
 @media (hover: hover) { .compras-repetir-pilula > .compras-folha-botao.seta:hover:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5):not(#nao-existe-6) { background: transparent; color: var(--menu-accent, #7c3aed); } }
+/* Lançar horário: C/horário | S/horário no desenho do Fixo / Solto: 24 de altura, círculo com o ícone e o escrito ao lado (Rodrigo, 19/12/2026). */
+.compras-repetir-linha-chave { display: flex; justify-content: flex-end; }
+.compras-repetir-linha-chave[hidden] { display: none; }
+.compras-repetir-chave:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { display: inline-grid; grid-template-columns: 24px auto; align-items: center; height: 24px; padding: 0 12px 0 0; border: 0; border-radius: 999px; background: var(--botao-cinza, #e5e5e6); color: var(--layout-ink, #606066); font: 400 12px/16px var(--ui-font); cursor: pointer; }
+.compras-repetir-chave[aria-pressed="true"]:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { background: color-mix(in srgb, var(--menu-accent, #7c3aed) 18%, var(--theme-surface, #fff)); }
+.compras-repetir-chave > svg:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { box-sizing: border-box; width: 24px; height: 24px; padding: 5px; margin-right: 8px; border-radius: 50%; background: var(--bola-cinza, #c8c8cc); fill: none; stroke: var(--texto-vazado, #fff); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.compras-repetir-chave[aria-pressed="true"] > svg:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { background: var(--menu-accent, #7c3aed); }

@@ -64,7 +64,7 @@
   const H24 = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
   const M60 = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));
   const COLUNAS_HORA = [['hh', 'Hora', H24], ['mm', 'Min.', M60]];
-  const MODOS_HORARIO = [['nao', 'Sem horário'], ['sim', 'Com horário']]; // "Inclui horário?": Sem horário esconde as colunas Hora e Min.
+  const RELOGIO = '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>'; const RELOGIO_SEM = RELOGIO + '<path d="M4 4l16 16"/>';
   const COLUNAS_REPETIR = {
     hora: [['cada', 'A cada', sequencia(1, 24)]],
     // Dia (Rodrigo, 19/12/2026): uma pílula A cada | Dia/Sem. | Dia/Mês escolhe o jeito. Dia/Sem.: a semana do mês (vazio, 1ª a 5ª) e o dia (Dom a Sáb); Dia/Mês: o dia, de 1 a 31.
@@ -184,6 +184,10 @@
 
       // As colunas da unidade escolhida: roletas para cima e para baixo, pequenas, lado a lado; tocar numa a expande.
       const colunas = el('div', 'compras-aniv-painel compras-repetir-colunas');
+      // Lançar horário: C/horário | S/horário, no mesmo desenho do botão Fixo / Solto (círculo com o ícone + escrito), lá em cima, na ponta direita. Só nas unidades Dia, Semana, Mês e Ano.
+      const chave = el('button', 'compras-repetir-chave'); chave.type = 'button'; const chaveTexto = el('span'); const linhaChave = el('div', 'compras-repetir-linha-chave'); linhaChave.append(chave);
+      const pintarChave = () => { const com = valor[unidade].hh !== ''; linhaChave.hidden = unidade === 'hora'; chave.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (com ? RELOGIO : RELOGIO_SEM) + '</svg>'; chaveTexto.textContent = com ? 'C/horário' : 'S/horário'; chave.append(chaveTexto); chave.setAttribute('aria-pressed', String(com)); chave.title = com ? 'Com horário. Tocar para lançar sem horário' : 'Sem horário. Tocar para lançar com horário'; };
+      chave.onclick = () => { valor[unidade].hh = valor[unidade].hh === '' ? '00' : ''; valor[unidade].mm = '00'; pintarColunas(); };
       function pintarColunas() {
         const temDia = unidade === 'mes' || unidade === 'ano'; const porSemana = temDia && valor[unidade].dmodo === 'sem';
         let colunasDaUnidade = unidade === 'hora' ? COLUNAS_DA_HORA[valor.hora.modo] : unidade === 'dia' ? COLUNAS_DO_DIA[valor.dia.modo] : temDia ? COLUNAS_REPETIR[unidade].flatMap((c) => c[0] === 'dia' && porSemana ? COLUNAS_DIA_SEMANA : [c]) : COLUNAS_REPETIR[unidade];
@@ -208,10 +212,8 @@
         r.rodas.querySelectorAll('.compras-hora-lista').forEach((l, k) => { const ch = colunasDaUnidade[k][0]; l.classList.toggle('junta-ini', ch === 'ordem' || ch === 'hh'); l.classList.toggle('junta-fim', ch === 'dsem' || ch === 'mm'); });
         // Hora e Min. dividem uma repartição: um título só (Hora) por cima das duas, e os dois pontinhos dentro da faixa roxa, entre a hora e o minuto.
         { const ih = colunasDaUnidade.findIndex(([c]) => c === 'hh'); if (ih >= 0) { r.cabecalho.children[ih].textContent = 'Hora'; r.cabecalho.children[ih].style.gridColumn = 'span 2'; r.cabecalho.children[ih + 1].style.display = 'none'; r.rodas.querySelector(':scope > .compras-hora-faixa').children[ih].classList.add('dois-pontos'); } }
-        // Inclui horário? Sim | Não, numa pílula de 24 embaixo das colunas (nas unidades Dia, Semana, Mês e Ano); sem horário, as colunas Hora e Min. nem aparecem.
-        const bHorario = unidade === 'hora' ? null : barraDeslizante(MODOS_HORARIO, 'Inclui horário', semHorario ? 'nao' : 'sim', (k) => { valor[unidade].hh = k === 'sim' ? '00' : ''; valor[unidade].mm = '00'; pintarColunas(); }, 100);
-        if (bHorario) requestAnimationFrame(() => bHorario.levar(false));
-        colunas.replaceChildren(...(pilulaDoDia ? [pilulaDoDia] : []), r.cabecalho, r.rodas, ...(bHorario ? [bHorario.barra] : []));
+        colunas.replaceChildren(...(pilulaDoDia ? [pilulaDoDia] : []), r.cabecalho, r.rodas);
+        pintarChave();
         // Dia da semana: bolinhas D S T Q Q S S, de marcar vários dias (Rodrigo, 19/12/2026); no lugar da roleta daquela coluna.
         colunasDaUnidade.forEach(([chave], i) => {
           if (chave !== 'dia' || unidade !== 'semana') return;
@@ -298,7 +300,7 @@
       const iconeTitulo = el('span', 'compras-campo-icone'); iconeTitulo.setAttribute('aria-hidden', 'true'); iconeTitulo.innerHTML = U.svg(DESENHO_REPETIR);
       const cab = U.cabecalhoFolha('Repetir:', { aoFechar: () => fechar(), aoConfirmar: salvarEFechar, rodape: pe, icone: iconeTitulo, centro: frase });
       const criar = el('button', 'compras-folha-botao-texto acao-do-quadro'); criar.type = 'button'; criar.setAttribute('aria-label', 'Salvar e criar outra repetição'); criar.innerHTML = '<span class="bola">' + U.svg('<path d="M12 5v14M5 12h14"/>') + '</span><span class="texto">Salvar e criar</span>'; criar.onclick = salvarECriar; pe.insertBefore(criar, pe.querySelector('.confirmar'));
-      const corpo = el('div', 'compras-repetir-corpo'); const selecao = el('div', 'compras-repetir-selecao'); selecao.append(barra, colunas, erro);
+      const corpo = el('div', 'compras-repetir-corpo'); const selecao = el('div', 'compras-repetir-selecao'); selecao.append(linhaChave, barra, colunas, erro);
       corpo.append(selecao, feitas);
       caixa.append(cab, corpo, blocoFim, pe); pintarFim(); folha.append(caixa);
       folha.addEventListener('pointerdown', (e) => { if (e.target === folha) { e.preventDefault(); fechar(); } });
