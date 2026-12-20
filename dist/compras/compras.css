@@ -2840,3 +2840,10 @@ body :is(#sector-view, .view, dialog, .dialog) .compras-etapa > p.profiles-error
 .compras-repetir-pilula > .compras-folha-botao.seta svg { transition: transform .2s; }
 .compras-repetir-pilula.aberta > .compras-folha-botao.seta svg { transform: rotate(180deg); }
 .compras-repetir-pilula > .compras-folha-botao[hidden]:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4) { display: none; }
+/* Repetir: a linha salva ganha o sombreado da cor do cabeçalho no mouse; editar fica na cor do cabeçalho e excluir sempre vermelho; a seleção de unidades e colunas não sombreia (só enquadra a rolagem) (Rodrigo, 19/12/2026). */
+@media (hover: hover) {
+  .compras-repetir-folha .compras-repetir-pilula:hover:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { background: color-mix(in srgb, var(--menu-accent, #7c3aed) 12%, var(--theme-surface, #fff)); }
+  .compras-repetir-pilula > .compras-folha-botao.editar:hover:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { background: var(--menu-accent, #7c3aed); color: var(--texto-vazado, #fff); }
+  .compras-repetir-pilula > .compras-folha-botao.excluir:hover:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { background: #dc2626; color: #fff; }
+  .compras-repetir-colunas .compras-grade-celula:hover:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { background: var(--theme-surface, #fff); }
+}
