@@ -382,16 +382,13 @@
     { const ic = el('span', 'compras-campo-icone'); ic.setAttribute('aria-hidden', 'true'); ic.innerHTML = U.svg(U.iconeDoCampo('Tipo de venda')); tipo.no.querySelectorAll(':scope > .compras-campo-icone').forEach((x) => x.remove()); tipo.no.prepend(ic); } // o Tipo sempre tem um escolhido
     const cor = U.campoCor({ valor: id.cor, rotulo: 'Cor', comCodigo: true, naTela: true }); cor.botao.addEventListener('change', () => { id.cor = cor.botao.value; pintar(); });
     const linhaCor = P.linha('Cor', cor.caixa, cor.faixa); linhaCor.classList.add('compras-campo-barra'); // o nome e o código em cima, a faixa das mais usadas embaixo
-    const blocoCor = el('div', 'transferencia-bloco identificador-cor'); blocoCor.append(cor.painel); // Outras cores: a grade
-    // Personalizar (Rodrigo, 20/12/2026): uma linha de campo com o nome e o + do Adicionar, que abre o quadro da cor personalizada embaixo (mistura, matiz, Hex e RGB).
-    const linhaPers = P.linhaAdicionar('Personalizar', 'Adicionar', () => cor.personalizar(), () => {});
-    linhaPers.botao.setAttribute('aria-label', 'Nova cor personalizada');
-    const setaPers = linhaPers.querySelector('.lancamento-anexo-seta'); setaPers.hidden = false; setaPers.onclick = (e) => { e.stopPropagation(); cor.personalizar(); }; // Expandir / Recolher, como no Anexar
-    const pintarSetaPers = () => { const a = !cor.seletor.hidden; setaPers.classList.toggle('aberto', a); setaPers.firstChild.textContent = a ? 'Recolher' : 'Expandir'; setaPers.title = setaPers.firstChild.textContent; setaPers.setAttribute('aria-expanded', String(a)); setaPers.setAttribute('aria-label', 'Personalizar: ' + setaPers.title.toLowerCase()); }; pintarSetaPers();
-    { const ic = linhaPers.querySelector('.compras-campo-icone'); if (ic) ic.innerHTML = U.svg('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'); } // os controles de ajuste
-    const blocoPers = el('div', 'transferencia-bloco identificador-cor'); blocoPers.append(cor.seletor);
-    cor.botao.addEventListener('cor-vista', () => { linhaPers.botao.setAttribute('aria-expanded', String(!cor.seletor.hidden)); pintarSetaPers(); pintar(); });
-    cor.faixa.addEventListener('click', (e) => { if (e.target.closest('.compras-faixa-mais')) pintar(); }); cor.botao.addEventListener('click', () => pintar()); // o bloco da grade entra e sai do quadro com o Outros
+    // Personalizar (Rodrigo, 20/12/2026; supera o quadro aberto na tela): uma linha de campo com o Configurar, que abre a folha "Personalizar cor" (a grade, a mistura,
+    // a matiz, o Hex e o RGB), como a da data e a da hora; a bolinha de cima também abre. Sem o + na faixa.
+    const personalizar = (rotulo, aoTocar) => { const l = P.linhaAdicionar('Personalizar', 'Configurar', aoTocar, () => {}); l.querySelectorAll('.lancamento-anexo-seta').forEach((x) => x.remove());
+      l.botao.setAttribute('aria-label', rotulo); l.botao.querySelector('svg').innerHTML = DESENHO_CONFIGURAR;
+      const ic = l.querySelector('.compras-campo-icone'); if (ic) ic.innerHTML = U.svg('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'); return l; }; // os controles de ajuste
+    const linhaPers = personalizar('Personalizar cor', () => abrirCor(true)); linhaPers.append(cor.painel);
+    const abrirCor = cor.ligarPersonalizar(linhaPers.botao);
     // Os 3 caracteres na própria linha do Tipo, como a data (Rodrigo, 20/12/2026; supera o selo editável do mesmo dia): escolhendo "3 caracteres" na pílula, a
     // linha de cima mostra as letras para digitar à mão (no lugar do DD/MM/AA da data); o selo da primeira linha só mostra o resultado.
     const letras = el('input', 'identificador-letras'); letras.type = 'text'; letras.autocomplete = 'off'; letras.placeholder = 'ABC'; letras.setAttribute('aria-label', 'Caracteres do identificador (até 3)'); letras.dataset.textoLivre = '1';
@@ -414,14 +411,12 @@
     const escolhidoIcone = el('span', 'lancamento-linha-valor identificador-escolhido'); escolhidoIcone.append(nomeIcone, iconeTopo);
     const faixaIcone = el('div', 'compras-faixa-rolagem faixa-quadrada identificador-faixa-icones'); faixaIcone.setAttribute('aria-label', 'Ícones mais usados');
     const todos = el('div', 'account-icon-options'); todos.dataset.searchReady = '1'; // a grade de todos, sem a lupa que o sistema põe nas grades (Rodrigo, 20/12/2026: a busca é a da internet, embaixo)
-    const outrosIcone = el('div', 'transferencia-bloco identificador-outros'); outrosIcone.hidden = true; outrosIcone.append(todos);
     icones.forEach((ic) => todos.append(botaoIcone(ic)));
     const pintarFaixaIcone = () => {
       const uso = (b) => (window.CicluzIconLibrary && window.CicluzIconLibrary.uso ? window.CicluzIconLibrary.uso(b) : [0, 0]);
       const botoes = icones.map(botaoIcone); const ordem = botoes.map((b, k) => [b, uso(b), k]).sort((x, y) => (y[1][0] - x[1][0]) || (y[1][1] - x[1][1]) || (x[2] - y[2])); // mais vezes, depois o mais recente, depois a ordem da lista
-      faixaIcone.replaceChildren(...ordem.slice(0, 12).map(([b]) => b), outrosBotao);
+      faixaIcone.replaceChildren(...ordem.slice(0, 12).map(([b]) => b));
     };
-    const outrosBotao = U.botaoMais('Outros ícones', () => { outrosIcone.hidden = !outrosIcone.hidden; outrosBotao.setAttribute('aria-expanded', String(!outrosIcone.hidden)); pintar(); }, true);
     // Buscar na internet na própria tela (Rodrigo, 20/12/2026; supera a Biblioteca em outra janela): o globo na linha; o Buscar (ou o Expandir) abre embaixo
     // a busca e a grade dos achados, quadrada como a dos ícones. Tocar num achado escolhe; o modelo não grava nada (na tela de verdade, importa para a biblioteca).
     const linhaInternet = P.linhaAdicionar('Buscar na internet', 'Buscar', () => alternarNet(), () => {});
@@ -471,6 +466,13 @@
     buscaNet.addEventListener('input', () => { clearTimeout(esperaNet); esperaNet = setTimeout(buscarNet, 500); });
     buscaNet.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(esperaNet); buscarNet(); } });
     pintarSetaNet(); pintarNet();
+    // Personalizar ícone (Rodrigo, 20/12/2026): a folha com todos os ícones e o Buscar na internet; tocar escolhe na hora, o ✓ fecha e o ✕ volta o que estava.
+    const corpoIcone = el('fieldset', 'compras-fieldset compras-largo identificador-folha-corpo'); /* um quadro do sistema: as linhas (Buscar na internet, Acrescentar) no mesmo desenho */ const peIcone = el('div', 'compras-data-pe');
+    const painelIcone = el('div', 'compras-escolha-painel identificador-folha-icone'); painelIcone.append(corpoIcone, peIcone);
+    const linhaPersIcone = personalizar('Personalizar ícone', () => abrirIcone(true)); linhaPersIcone.append(painelIcone);
+    let iconeAntes = ''; let iconeOk = false;
+    const abrirIcone = U.flutuante(linhaPersIcone.botao, painelIcone, { rodape: peIcone, titulo: 'Personalizar ícone',
+      aoAbrir: () => { iconeAntes = id.icone; iconeOk = false; }, aoConfirmar: () => { iconeOk = true; }, aoFechar: () => { if (!iconeOk && id.icone !== iconeAntes) { id.icone = iconeAntes; pintar(); } } });
     const linhaIcone = P.linha('Ícone', escolhidoIcone, faixaIcone); linhaIcone.classList.add('compras-campo-barra');
     const escolha = el('div', 'identity-pick'); escolha.append(linhaIcone); // identity-pick: o mesmo desenho e a mesma marcação dos ícones do sistema
     pintarFaixaIcone();
@@ -489,7 +491,8 @@
       [faixaIcone, todos].forEach((g) => g.querySelectorAll('.account-icon-dot').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id.icone)))); nomeIcone.textContent = icone ? icone.label : ''; iconeTopo.innerHTML = icone ? '<svg viewBox="0 0 24 24">' + icone.path + '</svg>' : '';
       linha.botao.setAttribute('aria-expanded', String(aberto)); seta.setAttribute('aria-expanded', String(aberto)); seta.classList.toggle('aberto', aberto); seta.querySelector('span').textContent = aberto ? 'Recolher' : 'Expandir';
       repor(quadro, linha, ...(aberto ? [tipo.no] : []));
-      if (aberto) { repor(quadroCor, linhaCor, ...(cor.painel.hidden ? [] : [blocoCor]), linhaPers, ...(cor.seletor.hidden ? [] : [blocoPers])); if (!texto) repor(quadroIcone, linhaIcone, ...(outrosIcone.hidden ? [] : [outrosIcone, linhaInternet, ...(blocoNet.hidden ? [] : [blocoNet, ...(achadosNet.length ? [linhaAcrescentar] : [])])])); }
+      if (aberto) { repor(quadroCor, linhaCor, linhaPers); if (!texto) repor(quadroIcone, linhaIcone, linhaPersIcone); }
+      repor(corpoIcone, todos, linhaInternet, ...(blocoNet.hidden ? [] : [blocoNet, ...(achadosNet.length ? [linhaAcrescentar] : [])]));
       const cartoes = [quadro, ...(aberto ? [quadroCor, ...(texto ? [] : [quadroIcone])] : [])]; if (!iguais(blocos, cartoes)) blocos.replaceChildren(...cartoes);
       linha.querySelectorAll(':scope > .compras-campo-icone:not(.account-previa-icone)').forEach((x) => x.remove()); // o selo no lugar do ícone da linha
       if (repintar) repintar();

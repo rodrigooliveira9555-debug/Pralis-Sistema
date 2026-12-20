@@ -719,6 +719,12 @@ body.dark-theme .compras-campo>.campo-aviso>span{color:var(--layout-ink,#f2f1f6)
 .compras-folha-caixa > .compras-data-pe{position:sticky;bottom:0;z-index:1;justify-content:flex-start;gap:6px;box-sizing:border-box;min-height:60px;margin-top:auto;padding:11px;border:1px solid var(--layout-line,#dedee3);border-radius:30px;corner-shape:round;background:var(--vidro-fundo,#fff);box-shadow:0 10px 28px rgb(0 0 0 / .10);}
 body.dark-theme .compras-folha-caixa > .compras-data-pe{box-shadow:0 10px 28px rgb(0 0 0 / .35)} /* a sombra da barra do menu */
 .compras-folha-caixa > .compras-data-pe > .compras-folha-botao.fechar + *{margin-right:auto} /* o que vem depois do ✕ (Limpar) empurra Hoje e ✓ para a direita */
+.compras-folha-caixa > .compras-data-pe > .compras-folha-botao.fechar + .compras-folha-botao.confirmar{margin-right:0;margin-left:auto} /* só o ✕ e o ✓ (Personalizar cor / ícone): o ✓ na ponta direita, como na data */
+.compras-folha-caixa > :is(.compras-cor-folha-corpo, .identificador-folha-corpo){display:grid;gap:6px} /* o corpo da folha (Personalizar cor / ícone) */
+.compras-cor-folha-corpo > .compras-cor-quadro{overflow:visible}
+.compras-cor-folha-corpo{min-width:0} .compras-cor-folha-corpo .compras-cor-grade{grid-template-columns:repeat(10,minmax(0,22px));justify-content:space-between} .compras-cor-folha-corpo .compras-cor-grade > .compras-cor-celula{width:100%;height:auto;aspect-ratio:1} /* em 320 as bolinhas cedem um pouco (até 22) e a grade cabe na folha */
+.compras-folha-cab-sem-botoes > .compras-folha-titulo:only-child{grid-column:1 / -1;min-width:0} /* só o título na tarja (Personalizar cor / ícone): ocupa a largura toda, não a 1ª coluna (feita para Data e Hora) */
+.identificador-folha-corpo > .account-icon-options{padding:12px} /* a grade dos ícones a 12 da borda do quadro */ /* na folha os quadros não encolhem (com o corte, o grid os espremia): a folha é que rola */
 /* Cabeçalho da folha sem o ✕ e o ✓ (desceram para a barra), Rodrigo 19/12/2026: ícone e nome à esquerda, a data ou a hora digitada no meio
    (sai do branco: a folha fica mais baixa) e a troca grade / roleta na ponta direita. */
 .compras-folha-cab.compras-folha-cab-sem-botoes:is(*, :has(> .compras-folha-modos)){grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)} /* :is(...) para vencer a regra das 4 colunas com a troca de modo */
@@ -1353,11 +1359,9 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .compras-cor-painel .compras-cor-mini > input:focus { background: transparent; box-shadow: none; outline: none; } /* o foco é a própria pílula (anel abaixo), sem a caixinha lilás dentro */
 .compras-cor-mini:focus-within { box-shadow: inset 0 0 0 2px var(--menu-accent, #7c3aed); }
 .compras-cor-acoes { display: flex; justify-content: flex-end; gap: 8px; }
-.compras-cor-na-tela .compras-cor-parte:last-child:has(> .compras-cor-acoes) { padding-bottom: 0; } /* na tela, o fundo do quadro já dá os 12 até a borda de baixo (Rodrigo, 20/12/2026: 12 em cima, embaixo e dos lados) */
 .compras-cor-acoes > .btn.footer-save-accent:not(#nao-existe) { --botao-fundo: var(--menu-accent, #7c3aed); --botao-borda: var(--menu-accent, #7c3aed); --texto-vazado: #fff; } /* o Salvar do seletor é o do rodapé: roxo (o quadro deixa os outros botões cinza) */
 /* Largura para o par Cancelar · OK (os botões padrão têm no mínimo 128 px cada) caber lado a lado. */
 .compras-cor-painel { width: min(340px, calc(100vw - 24px)); }
-.compras-cor-painel.compras-cor-na-tela { width: auto; margin: 0; }
 /* Faixa de rolagem do Identificador (Rodrigo, 20/12/2026; opção C): a barra cinza de 24, a altura da barra do Tipo, com as mais usadas de 24 (bolinhas na da Cor,
    quadrados de canto 6 na dos Ícones) que rolam para os lados, sem barra de rolagem à vista, e o "+" de 24 preso na ponta direita, fechando a barra.
    Fica embaixo do nome da linha, a 12 das laterais; o escolhido aparece em 36 na linha de cima. Cantos concêntricos: a barra tem o raio das peças (encostam). */
@@ -1365,8 +1369,8 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .compras-faixa-rolagem.faixa-quadrada { border-radius: 6px; }
 body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot { --circle-size: 24px; --icon-radius: 6px; } /* os ícones do sistema medem por --circle-size e --icon-radius (mobile-forms.css os põe no próprio ícone: 32 e redondo); aqui quadrados de 24, canto 6 */
 /* Ícones da grade e da busca na internet (Rodrigo, 20/12/2026): quadrados de cantos arredondados, como os da faixa (32 com canto 8, a mesma proporção do 24 com 6). */
-body :is(.identificador-outros .account-icon-options, .identificador-net-grade) > .account-icon-dot { --icon-radius: 8px; }
-body :is(.identificador-outros .account-icon-options, .identificador-net-grade) > .account-icon-dot:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3) > svg { --shell-icon-stroke: 1.8; width: 20px; height: 20px; margin: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } /* o desenho na proporção da faixa (15 em 24 = 20 em 32) e no mesmo traço de 1,8 */
+body :is(.identificador-folha-icone .account-icon-options, .identificador-net-grade) > .account-icon-dot { --icon-radius: 8px; }
+body :is(.identificador-folha-icone .account-icon-options, .identificador-net-grade) > .account-icon-dot:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3) > svg { --shell-icon-stroke: 1.8; width: 20px; height: 20px; margin: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } /* o desenho na proporção da faixa (15 em 24 = 20 em 32) e no mesmo traço de 1,8 */
 .identificador-net-grade { display: flex; flex-wrap: wrap; gap: 6px; }
 .identificador-net-grade:empty { display: none; }
 .identificador-net[hidden] { display: none; }
@@ -1398,7 +1402,6 @@ body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot:not(#nao-existe) 
 body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot:not(#nao-existe) > svg { --shell-icon-stroke: 1.8; width: 15px; height: 15px; margin: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot[aria-pressed="true"]:not(#nao-existe) { box-shadow: 0 0 0 2px var(--theme-card, #fff), inset 0 0 0 2px var(--menu-accent, #7c3aed), inset 0 0 0 3px var(--texto-vazado, #fff); }
 @media (hover: hover) { body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot:not(#nao-existe):hover { box-shadow: 0 0 0 2px var(--theme-card, #fff), inset 0 0 0 2px var(--texto-vazado, #fff); } }
-.compras-cor-painel.compras-cor-na-tela[hidden], .identificador-outros[hidden] { display: none; }
 :is(:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo, .transferencia-tela .transferencia-linha) .compras-cor-campo.na-tela > .compras-cor-botao { width: 36px; height: 36px; border: 0; box-shadow: none; } /* o escolhido em 36 na linha de cima, maciço, sem borda */
 :is(:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo, .transferencia-tela .transferencia-linha).account-previa > .compras-rotulo { flex: 1 1 auto; min-width: 0; }
 :is(:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo, .transferencia-tela .transferencia-linha) > input.identificador-letras { --campo-altura: 36px; --campo-respiro: 0; --ui-field-height: 36px; --ui-field-padding-y: 0; --ui-field-padding-left: 0; --ui-field-padding-right: 0; --ui-control-bg: transparent; --ui-border-base: transparent; --theme-field: transparent; --layout-line: transparent; --ui-field-radius: 0; min-width: 0; box-shadow: none; text-transform: uppercase; } /* os 3 caracteres na linha do Tipo, no lugar do DD/MM/AA da data (o lugar vem da regra .data-com-pilula) */
@@ -1407,9 +1410,6 @@ body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot[aria-pressed="tru
 .identificador-escolhido > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .identificador-icone-escolhido { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 26%; background: var(--menu-accent, #7c3aed); color: var(--texto-vazado, #fff); }
 .identificador-icone-escolhido > svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.compras-cor-painel.compras-cor-na-tela > .compras-cor-quadro { border: 0; border-radius: 0; background: transparent; } /* o quadro já é a moldura */
-.compras-cor-painel.compras-cor-na-tela .compras-cor-parte { padding: 12px 0; } /* na linha do quadro a grade começa na coluna dos ícones: cabe em 320 */ /* a grade direto na folha do Identificador (Rodrigo, 20/12/2026) */
-.compras-cor-painel.compras-cor-na-tela > .compras-cor-titulo-painel { display: none; } /* o nome já está no quadro "Cor" */
 /* Escolha na linha (U.escolhaNaLinha): à direita o escolhido (ícone, nome e detalhe) com a seta; aberta, a lista desce DENTRO do quadro, na largura toda. */
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-escolha-linha > .compras-escolha-abre { display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-width: 0; min-height: 0; margin: 0 15px 0 0; padding: 8px 0; border: 0; background: none; color: inherit; font: inherit; font-size: 16px; text-align: left; cursor: pointer; } /* "Selecione…" no mesmo tamanho do Selecione das outras escolhas da linha (11/12/2026) */
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-escolha-linha > .compras-escolha-abre .compras-hier-texto > b { font-size: 16px; font-weight: 400; } /* o escolhido no tamanho dos outros valores da linha (29/11/2026) */

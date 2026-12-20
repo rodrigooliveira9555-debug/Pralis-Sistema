@@ -315,9 +315,10 @@
     // comCodigo (Rodrigo, 20/12/2026): o código da cor (#7C3AED) na mesma linha, antes da bolinha; a bolinha abre a grade, o + e o Hexadecimal/RGB (não precisa da linha "Paleta de cores").
     const codigo = comCodigo ? el('span', 'compras-cor-codigo') : null; if (codigo) { caixa.classList.add('com-codigo'); caixa.prepend(codigo); codigo.addEventListener('click', () => botao.click()); }
     const painel = el('div', 'compras-escolha-painel compras-aniv-painel compras-cor-painel'); painel.setAttribute('role', 'dialog'); painel.setAttribute('aria-label', rotulo + ': escolher a cor');
-    // naTela (Rodrigo, 20/12/2026): sem painel flutuante. Devolve a faixa (as cores mais usadas: as personalizadas recentes e as do Padrão, numa barra que rola para os
-    // lados, com o "+" de 24 na ponta) e o painel, que só abre no + (ou na bolinha de cima), com a grade e as personalizadas (o + delas abre a mistura, o Hexadecimal e o RGB). Quem usa põe os dois na tela.
-    if (naTela) { painel.className = 'compras-cor-painel compras-cor-na-tela'; painel.removeAttribute('role'); caixa.classList.add('na-tela'); } // na-tela: a bolinha de cima em 36
+    // naTela (Rodrigo, 20/12/2026): a faixa das mais usadas (as personalizadas recentes e as do Padrão, numa barra que rola para os lados) fica na tela; a grade
+    // e o seletor personalizado (mistura, matiz, Hex e RGB) abrem numa folha à parte, "Personalizar cor", como a da data e a da hora. Quem usa liga a folha ao
+    // botão que a abre (ligarPersonalizar); a bolinha de cima também abre.
+    if (naTela) { painel.className = 'compras-escolha-painel compras-cor-painel compras-cor-folha'; caixa.classList.add('na-tela'); } // na-tela: a bolinha de cima em 36
     const abrir = naTela ? () => {} : flutuante(botao, painel);
     const bolinha = (cor) => { const b = el('button', 'compras-cor-celula'); b.type = 'button'; b.title = cor; b.setAttribute('aria-label', 'Cor ' + cor); b.style.setProperty('--c', cor); b.dataset.cor = cor; if (corClaraDoPainel(cor)) b.classList.add('clara'); b.onclick = () => escolher(cor, false); return b; };
     const grade = (cores) => { const g = el('div', 'compras-cor-grade'); g.append(...cores.map(bolinha)); return g; };
@@ -354,24 +355,22 @@
     const linhaNum = el('div', 'compras-cor-numeros'); linhaNum.append(...canais.map((c, i) => campoMini(['R:', 'G:', 'B:'][i], c)));
     const acoes = el('div', 'compras-cor-acoes'); acoes.append(cancelar, ok);
     const quadroPers = el('div', 'compras-cor-quadro'); quadroPers.append(parte(sv, matiz, linhaFerr, linhaNum), parte(acoes));
-    function pintarSeletor(origem) {
+    let pintarSeletor = function (origem) {
       const [h, s, v] = hsv; const c = hexDe(...rgbDeHsv(h, s, v));
       sv.style.setProperty('--matiz', 'hsl(' + h + ', 100%, 50%)'); ponto.style.left = (s * 100) + '%'; ponto.style.top = ((1 - v) * 100) + '%';
       if (origem !== 'matiz') matiz.value = String(Math.round(h));
       previa.style.setProperty('--c', c);
       if (origem !== 'hex') hex.value = c;
       if (origem !== 'rgb') rgbDe(c).forEach((x, i) => { canais[i].value = String(x); });
-    }
+    };
     const pelaPosicao = (e) => { const r = sv.getBoundingClientRect(); const s = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); const v = 1 - Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)); hsv = [hsv[0], s, v]; pintarSeletor(); };
     sv.addEventListener('pointerdown', (e) => { sv.setPointerCapture(e.pointerId); pelaPosicao(e); });
     sv.addEventListener('pointermove', (e) => { if (sv.hasPointerCapture(e.pointerId)) pelaPosicao(e); });
     matiz.addEventListener('input', () => { hsv = [Number(matiz.value), hsv[1], hsv[2]]; pintarSeletor('matiz'); });
     hex.addEventListener('input', () => { const v = hex.value.trim().replace(/^([^#])/, '#$1'); if (/^#[0-9a-f]{6}$/i.test(v)) { hsv = hsvDe(rgbDe(v.toLowerCase())); pintarSeletor('hex'); } });
     canais.forEach((c) => c.addEventListener('input', () => { const v = canais.map((x) => Math.max(0, Math.min(255, Number(x.value) || 0))); hsv = hsvDe(v); pintarSeletor('rgb'); }));
-    // Na tela (Rodrigo, 20/12/2026): o seletor personalizado tem quadro próprio, aberto pela linha "Personalizar" (o + do Adicionar), embaixo da grade; quem usa põe o quadro na tela.
-    const seletor = naTela ? el('div', 'compras-cor-painel compras-cor-na-tela') : null; if (seletor) { seletor.append(quadroPers); seletor.hidden = true; }
     function mostrar(vista) {
-      if (seletor) { if (vista === 'personalizar') { hsv = hsvDe(rgbDe(atual)); pintarSeletor(); } seletor.hidden = vista !== 'personalizar'; if (!painel.firstChild) painel.append(quadroGrade); botao.dispatchEvent(new Event('cor-vista')); return; }
+      if (naTela) return; // na folha a grade e o seletor ficam juntos
       if (vista === 'personalizar') { hsv = hsvDe(rgbDe(atual)); painel.replaceChildren(tituloPers, quadroPers); pintarSeletor(); } else painel.replaceChildren(tituloGrade, quadroGrade);
     }
     let pintar = function () {
@@ -383,17 +382,28 @@
     // O painel mora na raiz da janela (não dentro da linha do formulário: as regras dos campos da linha pegariam os campos do painel).
     if (!naTela) botao.addEventListener('click', () => { const casa = botao.closest('dialog, .app-screen-shell') || document.body; if (painel.parentElement !== casa) casa.append(painel); if (painel.hidden) mostrar('grade'); abrir(painel.hidden); });
     Object.defineProperty(botao, 'value', { get: () => atual, set: (v) => { atual = String(v).toLowerCase(); pintar(); } });
-    let faixa = null; let pintarFaixa = () => {};
+    let faixa = null; let pintarFaixa = () => {}; let ligarPersonalizar = null;
     if (naTela) {
       faixa = el('div', 'compras-faixa-rolagem compras-cor-faixa'); faixa.setAttribute('aria-label', rotulo + ': as mais usadas');
-      const outros = botaoMais('Outras cores', () => { painel.hidden = !painel.hidden; outros.setAttribute('aria-expanded', String(!painel.hidden)); if (!painel.hidden) mostrar('grade'); });
-      botao.addEventListener('click', () => outros.click());
-      pintarFaixa = () => { const usadas = [...new Set([...lerCoresPersonalizadas(), ...CORES_PADRAO].map((c) => c.toLowerCase()))].slice(0, 12); faixa.replaceChildren(...usadas.map(bolinha), outros); faixa.querySelectorAll('.compras-cor-celula').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cor === atual))); };
-      painel.hidden = true;
+      pintarFaixa = () => { const usadas = [...new Set([...lerCoresPersonalizadas(), ...CORES_PADRAO].map((c) => c.toLowerCase()))].slice(0, 12); faixa.replaceChildren(...usadas.map(bolinha)); faixa.querySelectorAll('.compras-cor-celula').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cor === atual))); };
+      // A folha: a grade (tocar numa cor só a põe no seletor) e o seletor; o ✓ da barra de baixo escolhe (e guarda como personalizada a que não é da grade), o ✕ só fecha.
+      const daGrade = new Set(GRADE_CORES.flat().map((c) => c.toLowerCase()));
+      quadroGrade.querySelectorAll('.compras-cor-celula').forEach((b) => { b.onclick = () => { hsv = hsvDe(rgbDe(b.dataset.cor.toLowerCase())); pintarSeletor(); }; });
+      const marcarGrade = (c) => quadroGrade.querySelectorAll('.compras-cor-celula').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cor.toLowerCase() === c)));
+      const pintarSeletorTela = pintarSeletor; pintarSeletor = (origem) => { pintarSeletorTela(origem); marcarGrade(hexDe(...rgbDeHsv(...hsv))); };
+      quadroPers.replaceChildren(parte(sv, matiz, linhaFerr, linhaNum)); // sem Cancelar e Salvar: o ✕ e o ✓ são os da folha
+      const pe = el('div', 'compras-data-pe'); const corpo = el('div', 'compras-cor-folha-corpo'); corpo.append(quadroGrade, quadroPers); painel.replaceChildren(corpo, pe);
+      ligarPersonalizar = (ancora) => {
+        const abrirFolha = flutuante(ancora, painel, { rodape: pe, titulo: rotulo === 'Cor' ? 'Personalizar cor' : 'Personalizar ' + rotulo.toLowerCase(),
+          aoAbrir: () => { hsv = hsvDe(rgbDe(atual)); pintarSeletor(); },
+          aoConfirmar: () => { const c = hexDe(...rgbDeHsv(...hsv)); if (!daGrade.has(c)) guardarCorPersonalizada(c); escolher(c, false); } });
+        botao.addEventListener('click', () => abrirFolha(true));
+        return abrirFolha;
+      };
     }
     const pintarTudo = pintar; pintar = () => { pintarTudo(); pintarFaixa(); };
     mostrar('grade'); pintar();
-    return { caixa, painel, botao, faixa, seletor, personalizar: () => mostrar(seletor && !seletor.hidden ? 'grade' : 'personalizar') };
+    return { caixa, painel, botao, faixa, ligarPersonalizar };
   }
   /*
    * ESCOLHA NA LINHA (Rodrigo, 28/11/2026 — o padrão da Origem / Destino da Nova Transferência para qualquer escolha: grupo, colaborador, cargo...).
@@ -1991,7 +2001,7 @@
     document.addEventListener('pointerup', () => setTimeout(soltar, 400), { capture: true, once: true });
     setTimeout(soltar, 1500);
   }
-  function flutuante(ancora, painel, { foco, cabecalhoExtra = null, aoAbrir = null, aoFechar = null, rodape = null, cabecalhoCentro = null } = {}) {
+  function flutuante(ancora, painel, { foco, cabecalhoExtra = null, aoAbrir = null, aoFechar = null, rodape = null, cabecalhoCentro = null, titulo: tituloProprio = null, aoConfirmar = null } = {}) {
     painel.hidden = true;
     ancora.setAttribute('aria-haspopup', 'dialog');
     ancora.setAttribute('aria-expanded', 'false');
@@ -2003,10 +2013,10 @@
     function vestirFolha() {
       if (folha !== null) return folha;
       folha = emFolha(ancora); if (!folha) return false;
-      const titulo = tituloDaLinha(ancora, painel.getAttribute('aria-label'));
+      const titulo = tituloProprio || tituloDaLinha(ancora, painel.getAttribute('aria-label')); // titulo: o nome da folha quando não é o da linha (ex.: Personalizar cor)
       const caixa = el('div', 'compras-folha-caixa ' + [...painel.classList].filter((c) => c !== 'compras-escolha-painel').join(' '));
       const sair = () => { abrir(false); ancora.focus(); };
-      caixa.append(cabecalhoFolha(titulo, { aoFechar: sair, aoConfirmar: sair, extra: cabecalhoExtra, rodape, icone: iconeDaLinha(ancora), centro: cabecalhoCentro }), ...painel.childNodes);
+      caixa.append(cabecalhoFolha(titulo, { aoFechar: sair, aoConfirmar: aoConfirmar ? () => { aoConfirmar(); sair(); } : sair, extra: cabecalhoExtra, rodape, icone: iconeDaLinha(ancora), centro: cabecalhoCentro }), ...painel.childNodes);
       painel.className = 'compras-escolha-painel compras-folha'; painel.append(caixa);
       painel.addEventListener('pointerdown', (e) => { if (e.target === painel) soFechar(e); }); // o fundo escuro só fecha
       return true;
