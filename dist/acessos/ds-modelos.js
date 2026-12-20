@@ -385,10 +385,12 @@
     const blocoCor = el('div', 'transferencia-bloco identificador-cor'); blocoCor.append(cor.painel); // Outras cores: a grade
     // Personalizar (Rodrigo, 20/12/2026): uma linha de campo com o nome e o + do Adicionar, que abre o quadro da cor personalizada embaixo (mistura, matiz, Hex e RGB).
     const linhaPers = P.linhaAdicionar('Personalizar', 'Adicionar', () => cor.personalizar(), () => {});
-    linhaPers.querySelectorAll('.lancamento-anexo-seta').forEach((x) => x.remove()); linhaPers.botao.setAttribute('aria-label', 'Nova cor personalizada');
+    linhaPers.botao.setAttribute('aria-label', 'Nova cor personalizada');
+    const setaPers = linhaPers.querySelector('.lancamento-anexo-seta'); setaPers.hidden = false; setaPers.onclick = (e) => { e.stopPropagation(); cor.personalizar(); }; // Expandir / Recolher, como no Anexar
+    const pintarSetaPers = () => { const a = !cor.seletor.hidden; setaPers.classList.toggle('aberto', a); setaPers.firstChild.textContent = a ? 'Recolher' : 'Expandir'; setaPers.title = setaPers.firstChild.textContent; setaPers.setAttribute('aria-expanded', String(a)); setaPers.setAttribute('aria-label', 'Personalizar: ' + setaPers.title.toLowerCase()); }; pintarSetaPers();
     { const ic = linhaPers.querySelector('.compras-campo-icone'); if (ic) ic.innerHTML = U.svg('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'); } // os controles de ajuste
     const blocoPers = el('div', 'transferencia-bloco identificador-cor'); blocoPers.append(cor.seletor);
-    cor.botao.addEventListener('cor-vista', () => { linhaPers.botao.setAttribute('aria-expanded', String(!cor.seletor.hidden)); pintar(); });
+    cor.botao.addEventListener('cor-vista', () => { linhaPers.botao.setAttribute('aria-expanded', String(!cor.seletor.hidden)); pintarSetaPers(); pintar(); });
     cor.faixa.addEventListener('click', (e) => { if (e.target.closest('.compras-faixa-mais')) pintar(); }); cor.botao.addEventListener('click', () => pintar()); // o bloco da grade entra e sai do quadro com o Outros
     // Os 3 caracteres na própria linha do Tipo, como a data (Rodrigo, 20/12/2026; supera o selo editável do mesmo dia): escolhendo "3 caracteres" na pílula, a
     // linha de cima mostra as letras para digitar à mão (no lugar do DD/MM/AA da data); o selo da primeira linha só mostra o resultado.

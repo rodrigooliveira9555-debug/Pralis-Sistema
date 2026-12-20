@@ -350,8 +350,8 @@
     ok.onclick = () => { const c = hexDe(...rgbDeHsv(...hsv)); guardarCorPersonalizada(c); mostrar('grade'); escolher(c, true); };
     // Opção A (Rodrigo, 20/12/2026): a mistura larga, a matiz em pílula de 24 embaixo, depois a prévia de 36, o conta-gotas e o Hex numa linha e R, G e B na outra,
     // cada campo uma pílula cinza de 36 com o nome pequeno em cima.
-    const linhaFerr = el('div', 'compras-cor-ferramentas'); linhaFerr.append(previa, ...(window.EyeDropper ? [gotasPers] : []), campoMini('Hex', hex));
-    const linhaNum = el('div', 'compras-cor-numeros'); linhaNum.append(...canais.map((c, i) => campoMini(['R', 'G', 'B'][i], c)));
+    const linhaFerr = el('div', 'compras-cor-ferramentas'); linhaFerr.append(previa, ...(window.EyeDropper ? [gotasPers] : []), campoMini('Hex:', hex));
+    const linhaNum = el('div', 'compras-cor-numeros'); linhaNum.append(...canais.map((c, i) => campoMini(['R:', 'G:', 'B:'][i], c)));
     const acoes = el('div', 'compras-cor-acoes'); acoes.append(cancelar, ok);
     const quadroPers = el('div', 'compras-cor-quadro'); quadroPers.append(parte(sv, matiz, linhaFerr, linhaNum), parte(acoes));
     function pintarSeletor(origem) {
