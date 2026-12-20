@@ -381,9 +381,10 @@
     const linhaCor = P.linha('Cor', cor.caixa, cor.faixa); linhaCor.classList.add('compras-campo-barra'); // o nome e o código em cima, a faixa das mais usadas embaixo
     const blocoCor = el('div', 'transferencia-bloco identificador-cor'); blocoCor.append(cor.painel); // Outros: a grade e o personalizar
     cor.faixa.addEventListener('click', (e) => { if (e.target.closest('.compras-faixa-mais')) pintar(); }); cor.botao.addEventListener('click', () => pintar()); // o bloco da grade entra e sai do quadro com o Outros
-    // Os 3 caracteres moram no próprio selo da linha de cima (Rodrigo, 20/12/2026): sem linha "Caracteres" à parte; corrige-se ali mesmo.
-    const letras = el('input', 'identificador-letras'); letras.type = 'text'; letras.maxLength = 3; letras.autocomplete = 'off'; letras.placeholder = '—'; letras.setAttribute('aria-label', 'Caracteres do identificador (até 3)'); letras.dataset.textoLivre = '1';
-    ['click', 'pointerdown'].forEach((ev) => letras.addEventListener(ev, (e) => e.stopPropagation())); // tocar no selo não abre nem recolhe o Configurar
+    // Os 3 caracteres na própria linha do Tipo, como a data (Rodrigo, 20/12/2026; supera o selo editável do mesmo dia): escolhendo "3 caracteres" na pílula, a
+    // linha de cima mostra as letras para digitar à mão (no lugar do DD/MM/AA da data); o selo da primeira linha só mostra o resultado.
+    const letras = el('input', 'identificador-letras'); letras.type = 'text'; letras.maxLength = 3; letras.autocomplete = 'off'; letras.placeholder = 'ABC'; letras.setAttribute('aria-label', 'Caracteres do identificador (até 3)'); letras.dataset.textoLivre = '1';
+    tipo.no.querySelector(':scope > .compras-rotulo').after(letras);
     // Os 3 caracteres vêm sugeridos pelo nome da primeira linha (Rodrigo, 20/12/2026), na regra da sigla do sistema (CicluzIdentity.compact, a mesma da Área e
     // Setor e do Organograma: as 3 primeiras letras do nome, sem espaços). Seguem o nome enquanto ninguém digita nos Caracteres; apagar volta à sugestão.
     const sugestao = () => { const v = nome.value.replace(/\s+/g, ''); return (window.CicluzIdentity ? CicluzIdentity.compact(v) : Array.from(v).slice(0, 3).join('')).toLocaleUpperCase('pt-BR'); };
@@ -413,22 +414,28 @@
     const linhaIcone = P.linha('Ícone', escolhidoIcone, faixaIcone); linhaIcone.classList.add('compras-campo-barra');
     const escolha = el('div', 'identity-pick'); escolha.append(linhaIcone); // identity-pick: o mesmo desenho e a mesma marcação dos ícones do sistema
     pintarFaixaIcone();
+    // Cor e Ícone em cartões próprios, colados embaixo do Identificador (Rodrigo, 20/12/2026), como os do Anexar documentos: cada um com a sua borda.
     const quadro = P.quadro('Identificador');
+    const cartao = () => el('fieldset', 'compras-fieldset compras-largo lancamento-bloco-colado');
+    const quadroCor = cartao(); const quadroIcone = cartao();
+    const blocos = el('div', 'lancamento-blocos-colados'); blocos.append(quadro);
+    const iguais = (pai, filhos) => filhos.length === pai.children.length && filhos.every((x, k) => pai.children[k] === x);
+    const repor = (q, ...l) => { const leg = q.querySelector(':scope > legend'); const filhos = [...(leg ? [leg] : []), ...l]; if (iguais(q, filhos)) return; q.replaceChildren(...filhos); U.iconarLinhas(q); }; // só troca o que mudou: não tira o foco de quem digita
     function pintar() {
       const texto = id.modo === 'text'; const icone = icones.find((x) => x.id === id.icone);
       selo.style.background = id.cor; selo.style.color = tintaSobre(id.cor);
-      if (texto) { if (letras.parentElement !== selo) selo.replaceChildren(letras); if (document.activeElement !== letras) letras.value = id.letras; selo.removeAttribute('aria-hidden'); } else { selo.innerHTML = icone ? '<svg viewBox="0 0 24 24">' + icone.path + '</svg>' : ''; selo.setAttribute('aria-hidden', 'true'); }
-      selo.classList.toggle('com-letras', texto);
+      if (texto) selo.textContent = id.letras || '—'; else selo.innerHTML = icone ? '<svg viewBox="0 0 24 24">' + icone.path + '</svg>' : '';
+      letras.hidden = !texto; if (document.activeElement !== letras) letras.value = id.letras;
       [faixaIcone, todos].forEach((g) => g.querySelectorAll('.account-icon-dot').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id.icone)))); nomeIcone.textContent = icone ? icone.label : ''; iconeTopo.innerHTML = icone ? '<svg viewBox="0 0 24 24">' + icone.path + '</svg>' : '';
       linha.botao.setAttribute('aria-expanded', String(aberto)); seta.setAttribute('aria-expanded', String(aberto)); seta.classList.toggle('aberto', aberto); seta.querySelector('span').textContent = aberto ? 'Recolher' : 'Expandir';
-      const linhas = [linha, ...(aberto ? [tipo.no, linhaCor, ...(cor.painel.hidden ? [] : [blocoCor]), ...(texto ? [] : [linhaIcone, ...(outrosIcone.hidden ? [] : [outrosIcone, linhaInternet])])] : [])];
-      if (linhas.length === quadro.children.length - 1 && linhas.every((x, k) => quadro.children[k + 1] === x)) { if (repintar) repintar(); return; } // nada a trocar: não mexe no quadro enquanto digita
-      P.repor(quadro, ...linhas);
+      repor(quadro, linha, ...(aberto ? [tipo.no] : []));
+      if (aberto) { repor(quadroCor, linhaCor, ...(cor.painel.hidden ? [] : [blocoCor])); if (!texto) repor(quadroIcone, linhaIcone, ...(outrosIcone.hidden ? [] : [outrosIcone, linhaInternet])); }
+      const cartoes = [quadro, ...(aberto ? [quadroCor, ...(texto ? [] : [quadroIcone])] : [])]; if (!iguais(blocos, cartoes)) blocos.replaceChildren(...cartoes);
       linha.querySelectorAll(':scope > .compras-campo-icone:not(.account-previa-icone)').forEach((x) => x.remove()); // o selo no lugar do ícone da linha
       if (repintar) repintar();
     }
     pintar();
-    return quadro;
+    return blocos;
   }
 
   /* Cláusulas do contrato (Rodrigo, 15/12/2026), no desenho dos tipos de contrato: a linha "Cláusulas" com o Adicionar na ponta (como os Lacres) e, para
