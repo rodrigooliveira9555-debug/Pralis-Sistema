@@ -376,21 +376,27 @@
     linha.botao.setAttribute('aria-label', 'Configurar o identificador'); linha.botao.querySelector('svg').innerHTML = DESENHO_CONFIGURAR;
     const selo = el('span', 'location-icon location-initials compras-campo-icone account-previa-icone'); selo.setAttribute('aria-hidden', 'true');
     linha.querySelectorAll(':scope > .compras-campo-icone').forEach((x) => x.remove()); linha.prepend(selo);
-    const tipo = P.barra('Tipo', [['icon', 'Ícone'], ['text', '3 caracteres']], id.modo, (v) => { if (!v) { tipo.value = id.modo; return; } id.modo = v; pintar(); }); // o Tipo sempre tem um escolhido
+    const tipo = P.barra('Tipo', [['icon', 'Ícone'], ['text', '3 caracteres']], id.modo, (v) => { if (!v) { tipo.value = id.modo; return; } id.modo = v; U.avisoNoCampo(tipo.no, ''); pintar(); }, undefined, true);
+    // O Tipo no modelo da Data (Rodrigo, 20/12/2026): o nome em cima com o valor no lugar do DD/MM/AA e a pílula embaixo; o ícone é a etiqueta (a dos Tipos de Venda).
+    tipo.no.classList.add('data-com-pilula');
+    { const ic = el('span', 'compras-campo-icone'); ic.setAttribute('aria-hidden', 'true'); ic.innerHTML = U.svg(U.iconeDoCampo('Tipo de venda')); tipo.no.querySelectorAll(':scope > .compras-campo-icone').forEach((x) => x.remove()); tipo.no.prepend(ic); } // o Tipo sempre tem um escolhido
     const cor = U.campoCor({ valor: id.cor, rotulo: 'Cor', comCodigo: true, naTela: true }); cor.botao.addEventListener('change', () => { id.cor = cor.botao.value; pintar(); });
     const linhaCor = P.linha('Cor', cor.caixa, cor.faixa); linhaCor.classList.add('compras-campo-barra'); // o nome e o código em cima, a faixa das mais usadas embaixo
     const blocoCor = el('div', 'transferencia-bloco identificador-cor'); blocoCor.append(cor.painel); // Outros: a grade e o personalizar
     cor.faixa.addEventListener('click', (e) => { if (e.target.closest('.compras-faixa-mais')) pintar(); }); cor.botao.addEventListener('click', () => pintar()); // o bloco da grade entra e sai do quadro com o Outros
     // Os 3 caracteres na própria linha do Tipo, como a data (Rodrigo, 20/12/2026; supera o selo editável do mesmo dia): escolhendo "3 caracteres" na pílula, a
     // linha de cima mostra as letras para digitar à mão (no lugar do DD/MM/AA da data); o selo da primeira linha só mostra o resultado.
-    const letras = el('input', 'identificador-letras'); letras.type = 'text'; letras.maxLength = 3; letras.autocomplete = 'off'; letras.placeholder = 'ABC'; letras.setAttribute('aria-label', 'Caracteres do identificador (até 3)'); letras.dataset.textoLivre = '1';
+    const letras = el('input', 'identificador-letras'); letras.type = 'text'; letras.autocomplete = 'off'; letras.placeholder = 'ABC'; letras.setAttribute('aria-label', 'Caracteres do identificador (até 3)'); letras.dataset.textoLivre = '1';
     tipo.no.querySelector(':scope > .compras-rotulo').after(letras);
     // Os 3 caracteres vêm sugeridos pelo nome da primeira linha (Rodrigo, 20/12/2026), na regra da sigla do sistema (CicluzIdentity.compact, a mesma da Área e
     // Setor e do Organograma: as 3 primeiras letras do nome, sem espaços). Seguem o nome enquanto ninguém digita nos Caracteres; apagar volta à sugestão.
     const sugestao = () => { const v = nome.value.replace(/\s+/g, ''); return (window.CicluzIdentity ? CicluzIdentity.compact(v) : Array.from(v).slice(0, 3).join('')).toLocaleUpperCase('pt-BR'); };
     let letrasDigitadas = false;
     const seguirNome = () => { if (letrasDigitadas) return; letras.value = sugestao(); id.letras = letras.value; };
-    letras.addEventListener('input', () => { letras.value = letras.value.toLocaleUpperCase('pt-BR'); letrasDigitadas = letras.value.trim() !== ''; if (!letrasDigitadas) seguirNome(); else id.letras = letras.value.trim(); pintar(); });
+    letras.addEventListener('input', () => { // até 3: o que passar é cortado e a própria linha avisa (Rodrigo, 20/12/2026)
+      const partes = Array.from(letras.value.toLocaleUpperCase('pt-BR')); const passou = partes.length > 3; letras.value = partes.slice(0, 3).join('');
+      U.avisoNoCampo(tipo.no, passou ? 'Máximo de 3 caracteres.' : '');
+      letrasDigitadas = letras.value.trim() !== ''; if (!letrasDigitadas) seguirNome(); else id.letras = letras.value.trim(); pintar(); });
     nome.addEventListener('input', () => { seguirNome(); pintar(); });
     // Ícone (Rodrigo, 20/12/2026), igual à Cor: na linha, o nome e o escolhido em 36; embaixo, a faixa quadrada de 24 que rola com os mais usados (a contagem
     // do sistema, CicluzIconLibrary.uso) e o "+" na ponta. O + abre todos os ícones (com a lupa que o sistema põe em toda grade) e o "Buscar na internet"
