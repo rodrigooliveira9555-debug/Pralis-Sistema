@@ -315,9 +315,18 @@
   const hsvDe = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b); const d = mx - Math.min(r, g, b); let h = 0;
     if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx]; };
   const rgbDeHsv = (h, s, v) => { const f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return [f(5) * 255, f(3) * 255, f(1) * 255]; };
-  /** O "+" que fecha a ponta de uma faixa de rolagem (Rodrigo, 20/12/2026): 24, a altura da faixa, preso à direita; abre e recolhe o resto (fica roxo aberto).
-   *  quadrado: para a faixa dos ícones (canto de 6, o dos ícones de 24). */
-  function botaoMais(rotulo, aoTocar, quadrado = false) { const b = el('button', 'compras-faixa-mais' + (quadrado ? ' quadrado' : '')); b.type = 'button'; b.setAttribute('aria-label', rotulo); b.title = rotulo; b.setAttribute('aria-expanded', 'false'); b.innerHTML = svg('<path d="M12 6v12M6 12h12"/>'); b.onclick = aoTocar; return b; }
+  /** Setinhas nas pontas de uma faixa de rolagem (Rodrigo, 20/12/2026; supera o "+" da ponta): quando os itens não cabem, uma setinha em cada ponta, presa
+   *  à borda, mostra que a faixa anda para os dois lados; tocar rola uma página; a da ponta onde já se está fica apagada. repor(itens) troca os itens. */
+  function faixaComSetas(faixa) {
+    const seta = (lado) => { const b = el('button', 'compras-faixa-seta ' + lado); b.type = 'button'; b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); b.innerHTML = svg(lado === 'esq' ? '<path d="m15 6-6 6 6 6"/>' : '<path d="m9 6 6 6-6 6"/>');
+      b.onclick = () => { const passo = Math.max(24, faixa.clientWidth - 60) * (lado === 'esq' ? -1 : 1); faixa.scrollBy({ left: passo, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }; return b; };
+    const esq = seta('esq'); const dir = seta('dir');
+    const atualizar = () => { const comSetas = faixa.classList.contains('com-setas'); const sobra = faixa.scrollWidth - (comSetas ? 60 : 0) > faixa.clientWidth + 1; /* mede sem tirar as setinhas (24 + 6 de cada lado): tirar interrompe a rolagem */ if (sobra !== comSetas) faixa.classList.toggle('com-setas', sobra); if (!sobra) return;
+      esq.classList.toggle('apagada', faixa.scrollLeft <= 2); dir.classList.toggle('apagada', Math.ceil(faixa.scrollLeft + faixa.clientWidth) >= faixa.scrollWidth - 2); };
+    faixa.addEventListener('scroll', () => requestAnimationFrame(atualizar), { passive: true });
+    if (window.ResizeObserver) new ResizeObserver(() => atualizar()).observe(faixa); // muda de largura ao entrar na tela ou girar o aparelho
+    return { repor: (itens) => { faixa.replaceChildren(esq, ...itens, dir); requestAnimationFrame(atualizar); } };
+  }
   function campoCor({ valor = '#7c3aed', rotulo = 'Cor', comCodigo = false, naTela = false } = {}) {
     let atual = String(valor || '#7c3aed').toLowerCase();
     const botao = el('button', 'compras-cor-botao'); botao.type = 'button';
@@ -395,11 +404,11 @@
     Object.defineProperty(botao, 'value', { get: () => atual, set: (v) => { atual = String(v).toLowerCase(); pintar(); } });
     let faixa = null; let pintarFaixa = () => {}; let ligarPersonalizar = null;
     if (naTela) {
-      faixa = el('div', 'compras-faixa-rolagem compras-cor-faixa'); faixa.setAttribute('aria-label', rotulo + ': as mais usadas');
+      faixa = el('div', 'compras-faixa-rolagem compras-cor-faixa'); faixa.setAttribute('aria-label', rotulo + ': as mais usadas'); const setasFaixa = faixaComSetas(faixa);
       // Mais usadas também na folha, embaixo do seletor (Rodrigo, 20/12/2026): as mesmas da faixa da tela; tocar põe a cor no seletor, o ✓ escolhe.
       const gradeUsadas = el('div', 'compras-cor-grade compras-cor-usadas-grade'); const quadroUsadas = el('div', 'compras-cor-quadro compras-cor-usadas');
-      // Editar (Rodrigo, 20/12/2026; supera o botão ao lado do título): a setinha no fim da linha das bolinhas; tocar nela faz sair da lateral escondida o
-      // botão Editar; o Editar põe o ✕ em cada bolinha (tocar tira) e vira Pronto; a setinha de novo recolhe o botão e fecha a edição.
+      // Excluir (Rodrigo, 20/12/2026; a lixeira supera o lápis): a setinha no fim da linha das bolinhas; tocar nela faz sair da lateral escondida a
+      // lixeira de 36; a lixeira põe o ✕ em cada bolinha (tocar tira) e vira ✓; a setinha de novo recolhe o botão e fecha a edição.
       let aberta = false; let editando = false;
       const seta = el('button', 'compras-cor-usadas-seta'); seta.type = 'button'; seta.setAttribute('aria-expanded', 'false'); seta.innerHTML = svg('<path d="m15 6-6 6 6 6"/>');
       const editar = el('button', 'compras-cor-acao compras-cor-editar'); editar.type = 'button'; // só o ícone de 36, como o conta-gotas (Rodrigo, 20/12/2026)
@@ -411,13 +420,13 @@
       seta.onclick = () => { aberta = !aberta; if (!aberta) editando = false; pintarFaixa(); };
       editar.onclick = () => { editando = !editando; pintarFaixa(); };
       quadroUsadas.append(parte(titulo('Cores mais usadas'), linhaUsadas, restaurar));
-      pintarFaixa = () => { const ocultas = lerCoresOcultas(); const usadas = [...new Set([...lerCoresPersonalizadas(), ...CORES_PADRAO].map((c) => c.toLowerCase()))].filter((c) => !ocultas.includes(c)).slice(0, 12); faixa.replaceChildren(...usadas.map(bolinha)); faixa.querySelectorAll('.compras-cor-celula').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cor === atual)));
+      pintarFaixa = () => { const ocultas = lerCoresOcultas(); const usadas = [...new Set([...lerCoresPersonalizadas(), ...CORES_PADRAO].map((c) => c.toLowerCase()))].filter((c) => !ocultas.includes(c)).slice(0, 12); setasFaixa.repor(usadas.map(bolinha)); faixa.querySelectorAll('.compras-cor-celula').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cor === atual)));
         gradeUsadas.replaceChildren(...usadas.map((c) => { const b = bolinha(c);
           if (editando) { b.setAttribute('aria-label', 'Tirar ' + c + ' das mais usadas'); b.onclick = () => { tirarDasMaisUsadas(c); pintarFaixa(); }; } else b.onclick = () => { hsv = hsvDe(rgbDe(c)); pintarSeletor(); };
           return b; }));
         quadroUsadas.classList.toggle('editando', editando); linhaUsadas.classList.toggle('aberta', aberta); gaveta.inert = !aberta;
-        seta.setAttribute('aria-expanded', String(aberta)); seta.setAttribute('aria-label', aberta ? 'Recolher o Editar' : 'Mostrar o Editar das mais usadas'); seta.title = seta.getAttribute('aria-label');
-        editar.setAttribute('aria-label', editando ? 'Pronto: fechar a edição' : 'Editar: tirar cores das mais usadas'); editar.title = editando ? 'Pronto' : 'Editar'; editar.setAttribute('aria-pressed', String(editando)); editar.querySelector('svg').innerHTML = editando ? '<path d="m5 12 4 4L19 6"/>' : '<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>';
+        seta.setAttribute('aria-expanded', String(aberta)); seta.setAttribute('aria-label', aberta ? 'Recolher a lixeira' : 'Mostrar a lixeira das mais usadas'); seta.title = seta.getAttribute('aria-label');
+        editar.setAttribute('aria-label', editando ? 'Pronto: fechar a exclusão' : 'Excluir: tirar cores das mais usadas'); editar.title = editando ? 'Pronto' : 'Excluir'; editar.setAttribute('aria-pressed', String(editando)); editar.querySelector('svg').innerHTML = editando ? '<path d="m5 12 4 4L19 6"/>' : '<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>';
         restaurar.hidden = !(editando && ocultas.length); };
       // A folha: a grade (tocar numa cor só a põe no seletor) e o seletor; o ✓ da barra de baixo escolhe (e guarda como personalizada a que não é da grade), o ✕ só fecha.
       const daGrade = new Set(GRADE_CORES.flat().map((c) => c.toLowerCase()));
@@ -2675,6 +2684,6 @@
     seletorArvore, campoArvore, campoLocal, arvoreGruposMercadoria, botaoRemover,
     COR, COR_TEXTO, ICONES, svg, el, botao, dobrar, buscaRodape, cabecalhoColunas, arrastarParaRolar, botaoTitulo, pontaDaLista,
     PAUSA_DO_CHECK, DESENHO_LIMPAR, compartilharComAudio, digitarNoPainel, criarTela, atalho, secao, vazio, situacao, nota, campo, campoEmBarra, barraDeEscolha, entrada, seletor, chips, busca, buscaFixa,
-    tabela, linhaLista, infoDaLista, faixaDaLista, secaoComFaixa, umOuDoisToques, chipsDoSelect, botaoMais, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, roletaDeColunas, botoesModoData, botaoDaFolha, alturaDaFolha, cabecalhoFolha, mostrarFolha, focarNaFolha, modoData: () => modoData, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora, abrirTelaNova,
+    tabela, linhaLista, infoDaLista, faixaDaLista, secaoComFaixa, umOuDoisToques, chipsDoSelect, faixaComSetas, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, roletaDeColunas, botoesModoData, botaoDaFolha, alturaDaFolha, cabecalhoFolha, mostrarFolha, focarNaFolha, modoData: () => modoData, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora, abrirTelaNova,
   };
 })();

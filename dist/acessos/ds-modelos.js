@@ -409,18 +409,34 @@
     const botaoIcone = (ic) => { const b = el('button', 'account-icon-dot'); b.type = 'button'; b.innerHTML = '<svg viewBox="0 0 24 24">' + ic.path + '</svg>'; b.title = ic.label; b.setAttribute('aria-label', ic.label); b.dataset.id = ic.id; b.onclick = () => { id.icone = ic.id; pintar(); }; return b; };
     const nomeIcone = el('span'); const iconeTopo = el('span', 'identificador-icone-escolhido'); iconeTopo.setAttribute('aria-hidden', 'true');
     const escolhidoIcone = el('span', 'lancamento-linha-valor identificador-escolhido'); escolhidoIcone.append(nomeIcone, iconeTopo);
-    const faixaIcone = el('div', 'compras-faixa-rolagem faixa-quadrada identificador-faixa-icones'); faixaIcone.setAttribute('aria-label', 'Ícones mais usados');
+    const faixaIcone = el('div', 'compras-faixa-rolagem faixa-quadrada identificador-faixa-icones'); faixaIcone.setAttribute('aria-label', 'Ícones mais usados'); const setasIcone = U.faixaComSetas(faixaIcone);
     const todos = el('div', 'account-icon-options'); todos.dataset.searchReady = '1'; // a grade de todos, sem a lupa que o sistema põe nas grades (Rodrigo, 20/12/2026: a busca é a da internet, embaixo)
     icones.forEach((ic) => todos.append(botaoIcone(ic)));
-    const usadosIcone = el('div', 'account-icon-options'); usadosIcone.dataset.searchReady = '1';
+    // Ícones mais usados na folha, como as cores (Rodrigo, 20/12/2026): numa linha que rola, com a setinha no fim; a setinha faz sair a lixeira de 36, a lixeira
+    // põe o ✕ em cada um (tocar tira) e vira ✓. No modelo, os tirados ficam só na memória (nada é gravado).
+    const usadosIcone = el('div', 'compras-cor-usadas-grade identificador-usados');
+    const ocultosIcone = new Set(); let gavetaAberta = false; let excluindo = false;
+    const setaUsados = el('button', 'compras-cor-usadas-seta'); setaUsados.type = 'button'; setaUsados.innerHTML = U.svg('<path d="m15 6-6 6 6 6"/>');
+    const lixeira = el('button', 'compras-cor-acao compras-cor-editar'); lixeira.type = 'button'; lixeira.innerHTML = U.svg('');
+    const gavetaUsados = el('div', 'compras-cor-usadas-gaveta'); gavetaUsados.append(lixeira);
+    const linhaUsados = el('div', 'compras-cor-usadas-linha'); linhaUsados.append(usadosIcone, gavetaUsados, setaUsados);
+    const restaurarIcones = el('button', 'compras-cor-restaurar'); restaurarIcones.type = 'button'; restaurarIcones.append(el('span', null, 'Restaurar os ícones de fábrica')); restaurarIcones.insertAdjacentHTML('beforeend', U.svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'));
+    setaUsados.onclick = () => { gavetaAberta = !gavetaAberta; if (!gavetaAberta) excluindo = false; pintarFaixaIcone(); pintar(); };
+    lixeira.onclick = () => { excluindo = !excluindo; pintarFaixaIcone(); pintar(); };
+    restaurarIcones.onclick = () => { ocultosIcone.clear(); pintarFaixaIcone(); pintar(); };
     // Três blocos (Rodrigo, 20/12/2026), como a folha de cor: Ícones mais usados, Ícones diversos (a biblioteca) e Novos ícones (a busca na internet).
     const blocoIcone = (nomeBloco, ...filhos) => { const b = el('div', 'identificador-bloco'); b.append(el('p', 'identificador-novos-titulo', nomeBloco), ...filhos); return b; };
-    const blocoUsadosIcone = blocoIcone('Ícones mais usados', usadosIcone); const blocoDiversos = blocoIcone('Ícones diversos', todos);
+    const blocoUsadosIcone = blocoIcone('Ícones mais usados', linhaUsados, restaurarIcones); blocoUsadosIcone.classList.add('compras-cor-usadas'); const blocoDiversos = blocoIcone('Ícones diversos', todos);
     const pintarFaixaIcone = () => {
       const uso = (b) => (window.CicluzIconLibrary && window.CicluzIconLibrary.uso ? window.CicluzIconLibrary.uso(b) : [0, 0]);
       const botoes = icones.map(botaoIcone); const ordem = botoes.map((b, k) => [b, uso(b), k]).sort((x, y) => (y[1][0] - x[1][0]) || (y[1][1] - x[1][1]) || (x[2] - y[2])); // mais vezes, depois o mais recente, depois a ordem da lista
-      faixaIcone.replaceChildren(...ordem.slice(0, 12).map(([b]) => b));
-      usadosIcone.replaceChildren(...ordem.slice(0, 12).map(([b]) => botaoIcone(icones.find((ic) => ic.id === b.dataset.id)))); // os mesmos da faixa, no alto da folha
+      const mais = ordem.filter(([b]) => !ocultosIcone.has(b.dataset.id)).slice(0, 12); setasIcone.repor(mais.map(([b]) => b));
+      usadosIcone.replaceChildren(...mais.map(([b]) => { const ic = icones.find((x) => x.id === b.dataset.id); const n = botaoIcone(ic); // os mesmos da faixa, no alto da folha
+        if (excluindo) { n.setAttribute('aria-label', 'Tirar ' + ic.label + ' dos mais usados'); n.onclick = () => { ocultosIcone.add(ic.id); pintarFaixaIcone(); pintar(); }; } return n; }));
+      blocoUsadosIcone.classList.toggle('editando', excluindo); linhaUsados.classList.toggle('aberta', gavetaAberta); gavetaUsados.inert = !gavetaAberta;
+      setaUsados.setAttribute('aria-expanded', String(gavetaAberta)); setaUsados.setAttribute('aria-label', gavetaAberta ? 'Recolher a lixeira' : 'Mostrar a lixeira dos mais usados'); setaUsados.title = setaUsados.getAttribute('aria-label');
+      lixeira.setAttribute('aria-label', excluindo ? 'Pronto: fechar a exclusão' : 'Excluir: tirar ícones dos mais usados'); lixeira.title = excluindo ? 'Pronto' : 'Excluir'; lixeira.setAttribute('aria-pressed', String(excluindo));
+      lixeira.querySelector('svg').innerHTML = excluindo ? '<path d="m5 12 4 4L19 6"/>' : '<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>'; restaurarIcones.hidden = !(excluindo && ocultosIcone.size);
     };
     // Buscar na internet, opção C (Rodrigo, 20/12/2026; supera a busca na tarja): o terceiro bloco, "Novos ícones", com o título no padrão do
     // "Mais usadas", a pílula de busca e o Buscar (botão do padrão, com o globo) de 36; os achados aparecem embaixo. Tocar marca; o Adicionar leva os
@@ -430,7 +446,7 @@
     const caixaNet = el('div', 'identificador-net-caixa'); caixaNet.insertAdjacentHTML('beforeend', U.svg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>')); caixaNet.append(buscaNet);
     const buscarNetBotao = P.linhaAdicionar('Buscar', 'Buscar', () => { clearTimeout(esperaNet); buscarNet(); }, () => {}).botao; buscarNetBotao.setAttribute('aria-label', 'Buscar ícones na internet');
     buscarNetBotao.querySelector('svg').innerHTML = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'; // o globo: a busca é na internet
-    const linhaBuscaNet = el('div', 'identificador-net-linha'); linhaBuscaNet.append(caixaNet, buscarNetBotao);
+    const linhaBuscaNet = el('div', 'identificador-net-linha'); linhaBuscaNet.append(caixaNet, buscarNetBotao); // a pílula na linha toda; o Buscar embaixo, à direita, do tamanho do Configurar (Rodrigo, 20/12/2026)
     const blocoNovos = el('div', 'identificador-novos'); blocoNovos.append(el('p', 'identificador-novos-titulo', 'Novos ícones'), linhaBuscaNet, blocoNet);
     const avisoNet = el('p', 'identificador-net-aviso', 'Digite o que procura.'); avisoNet.setAttribute('role', 'status');
     const gradeNet = el('div', 'identificador-net-grade');
@@ -494,9 +510,9 @@
       [faixaIcone, usadosIcone, todos].forEach((g) => g.querySelectorAll('.account-icon-dot').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id.icone)))); nomeIcone.textContent = icone ? icone.label : ''; iconeTopo.innerHTML = icone ? '<svg viewBox="0 0 24 24">' + icone.path + '</svg>' : '';
       linha.botao.setAttribute('aria-expanded', String(aberto)); seta.setAttribute('aria-expanded', String(aberto)); seta.classList.toggle('aberto', aberto); seta.querySelector('span').textContent = aberto ? 'Recolher' : 'Expandir';
       repor(quadro, linha, ...(aberto ? [tipo.no] : []));
-      if (aberto) { repor(quadroCor, linhaCor, linhaPers); if (!texto) repor(quadroIcone, linhaIcone, linhaPersIcone); }
+      if (aberto) { if (!texto) repor(quadroIcone, linhaIcone, linhaPersIcone); repor(quadroCor, linhaCor, linhaPers); }
       repor(corpoIcone, blocoUsadosIcone, blocoDiversos, blocoNovos); addNet.hidden = !achadosNet.length;
-      const cartoes = [quadro, ...(aberto ? [quadroCor, ...(texto ? [] : [quadroIcone])] : [])]; if (!iguais(blocos, cartoes)) blocos.replaceChildren(...cartoes);
+      const cartoes = [quadro, ...(aberto ? [...(texto ? [] : [quadroIcone]), quadroCor] : [])]; /* o Ícone antes da Cor (Rodrigo, 20/12/2026) */ if (!iguais(blocos, cartoes)) blocos.replaceChildren(...cartoes);
       linha.querySelectorAll(':scope > .compras-campo-icone:not(.account-previa-icone)').forEach((x) => x.remove()); // o selo no lugar do ícone da linha
       if (repintar) repintar();
     }
