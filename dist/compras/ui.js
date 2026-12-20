@@ -613,6 +613,37 @@
     pintar();
     return barra;
   }
+  /**
+   * Pílula de rolagem (Rodrigo, 20/12/2026): para a barra com mais opções do que cabem numa linha (ex.: Anteontem a Depois de amanhã).
+   * Fica numa linha só, com só o contorno; rola para um lado e para o outro e a opção que para no meio é a escolhida (a marca fica no meio).
+   * Tocar numa opção também a escolhe e a traz para o meio. Devolve centrar(), para quem muda o valor por código (ex.: a data pelo calendário).
+   */
+  function barraDeRolagem(barra) {
+    barra.classList.add('barra-rolagem');
+    barra.prepend(el('span', 'barra-rolagem-folga')); barra.append(el('span', 'barra-rolagem-folga')); // as folgas deixam a primeira e a última chegarem ao meio
+    const botoes = () => [...barra.querySelectorAll('.compras-barra-opcao')];
+    const meio = () => barra.scrollLeft + barra.clientWidth / 2;
+    const levar = (b, suave) => barra.scrollTo({ left: b.offsetLeft + b.offsetWidth / 2 - barra.clientWidth / 2, behavior: suave && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
+    // Sem escolha, a do meio da lista fica no meio (ex.: Hoje), sem escolher nada.
+    const centrar = (suave = true) => { const t = botoes(); const b = t.find((x) => x.getAttribute('aria-checked') === 'true') || t[Math.floor(t.length / 2)]; if (b) levar(b, suave); };
+    botoes().forEach((b) => b.addEventListener('click', () => requestAnimationFrame(() => centrar())));
+    // Parou de rolar: escolhe a que ficou no meio (sem esperar o scrollend, que o Safari antigo do iPad não tem).
+    let espera; let mexeu = false;
+    barra.addEventListener('pointerdown', () => { mexeu = true; }); barra.addEventListener('wheel', () => { mexeu = true; }, { passive: true }); barra.addEventListener('touchstart', () => { mexeu = true; }, { passive: true });
+    barra.addEventListener('scroll', () => {
+      if (!mexeu) return; // rolagem feita pelo próprio centrar() não escolhe nada
+      clearTimeout(espera);
+      espera = setTimeout(() => {
+        mexeu = false; const m = meio();
+        const b = botoes().reduce((a, x) => (Math.abs(x.offsetLeft + x.offsetWidth / 2 - m) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - m) ? x : a));
+        if (b.getAttribute('aria-checked') !== 'true') b.click(); else levar(b, true);
+      }, 140);
+    }, { passive: true });
+    // Ao aparecer e quando a largura muda (girar o iPad), o escolhido volta ao meio.
+    if (window.ResizeObserver) new ResizeObserver(() => { if (!mexeu) centrar(false); }).observe(barra); else requestAnimationFrame(() => centrar(false));
+    if (document.fonts) document.fonts.ready.then(() => requestAnimationFrame(() => { if (!mexeu) centrar(false); })); // a letra carregada muda a largura das opções
+    return { centrar };
+  }
   /** Linha do cadastro com a barra de escolha: ícone e nome em cima, a barra de ponta a ponta embaixo. */
   function campoEmBarra(rotulo, sel, curtos) {
     const l = el('div', 'compras-campo compras-campo-barra'); const barra = barraDeEscolha(sel, curtos); barra.setAttribute('aria-label', rotulo);
@@ -2288,6 +2319,8 @@
       if (l.classList.contains('compras-escolha-linha')) { l.classList.remove('campo-aberto'); return; }
       // Linha de ação (Anexar…): nunca abre; o arquivo escondido e a chave de conferência não são o valor da linha.
       if (l.classList.contains('lancamento-linha-acao')) { l.classList.remove('campo-aberto'); return; }
+      // Linha com a chave Sim/Não antes do campo (Horário do Agendar, 20/12/2026): o nome, a chave e o valor ficam lado a lado, preenchida ou não.
+      if (l.classList.contains('linha-com-chave')) { l.classList.remove('campo-aberto'); return; }
       const x = l.querySelector('input:not([type=checkbox], [type=radio], [type=hidden]), select, textarea');
       l.classList.toggle('campo-aberto', Boolean(x) && (l.contains(document.activeElement) || String(x.value || '').trim() !== ''));
     });
@@ -2605,6 +2638,6 @@
     seletorArvore, campoArvore, campoLocal, arvoreGruposMercadoria, botaoRemover,
     COR, COR_TEXTO, ICONES, svg, el, botao, dobrar, buscaRodape, cabecalhoColunas, arrastarParaRolar, botaoTitulo, pontaDaLista,
     PAUSA_DO_CHECK, DESENHO_LIMPAR, compartilharComAudio, digitarNoPainel, criarTela, atalho, secao, vazio, situacao, nota, campo, campoEmBarra, barraDeEscolha, entrada, seletor, chips, busca, buscaFixa,
-    tabela, linhaLista, infoDaLista, faixaDaLista, secaoComFaixa, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, roletaDeColunas, botoesModoData, botaoDaFolha, alturaDaFolha, cabecalhoFolha, mostrarFolha, focarNaFolha, modoData: () => modoData, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora, abrirTelaNova,
+    tabela, linhaLista, infoDaLista, faixaDaLista, secaoComFaixa, umOuDoisToques, chipsDoSelect, barraDeRolagem, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, roletaDeColunas, botoesModoData, botaoDaFolha, alturaDaFolha, cabecalhoFolha, mostrarFolha, focarNaFolha, modoData: () => modoData, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora, abrirTelaNova,
   };
 })();

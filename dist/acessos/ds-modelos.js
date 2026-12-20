@@ -48,7 +48,7 @@
         const seta = U.botaoDaFolha('seta', 'Opções', '<path d="m15 6-6 6 6 6"/>', () => { lixo.hidden = !lixo.hidden; seta.setAttribute('aria-expanded', String(!lixo.hidden)); }); seta.setAttribute('aria-expanded', 'false');
         ac.append(lixo, seta); l.append(ic, tx, ac); quadro.append(l);
       });
-      U.iconarLinhas(quadro); quadro.querySelectorAll(':scope > .compras-campo > .compras-campo-icone').forEach((i) => { i.innerHTML = U.svg(o.desenho); });
+      U.iconarLinhas(quadro); linha.querySelectorAll(':scope > .compras-campo-icone').forEach((i) => { i.innerHTML = U.svg(o.desenho); }); // só a linha da lista: o quadro pode ter outras linhas (Agendar)
       if (repintar) repintar();
     }
     desenhar();
@@ -608,12 +608,13 @@
           pilula.addEventListener('click', (e) => { const b = e.target.closest('.compras-barra-opcao'); if (!b || b.disabled || b.getAttribute('aria-checked') !== 'true') return; e.stopPropagation(); barra.value = ''; }, true);
           linha.append(pilula); linha.classList.add('compras-campo-barra', 'barra-com-valor', 'data-com-pilula');
         };
-        const dataComPilula = (rotulo, opcoes) => {
+        const dataComPilula = (rotulo, opcoes, rolagem = false) => {
           const data = P.data(rotulo); const ATRAS = { hoje: 0, ontem: 1, anteontem: 2, amanha: -1, depois: -2 }; // Amanhã e Depois de amanhã: dias para a frente (Agendar)
           const barra = P.barra(rotulo, opcoes, '', (v) => { if (v === 'outros') { data.caixa.querySelector('button').click(); return; } data.definir(v ? diasAtras(ATRAS[v]) : ''); }, undefined, true);
           levarPilula(barra, data.no);
+          const rolar = rolagem ? U.barraDeRolagem(data.no.querySelector('.data-pilula')) : null; // pílula de rolagem (Agendar, Rodrigo, 20/12/2026)
           // O botão redondo do calendário fica na linha também com "Lançar" (Rodrigo, 19/12/2026; supera o de 18/12/2026, que o tirava).
-          data.input.addEventListener('change', () => { const v = Object.keys(ATRAS).find((k) => opcoes.some(([id]) => id === k) && diasAtras(ATRAS[k]) === data.valor()) || (data.valor() && opcoes.some(([id]) => id === 'outros') ? 'outros' : ''); if (barra.value !== v) barra.value = v; });
+          data.input.addEventListener('change', () => { const v = Object.keys(ATRAS).find((k) => opcoes.some(([id]) => id === k) && diasAtras(ATRAS[k]) === data.valor()) || (data.valor() && opcoes.some(([id]) => id === 'outros') ? 'outros' : ''); if (barra.value !== v) barra.value = v; if (rolar) rolar.centrar(); });
           return data.no;
         };
         // 2) Só hoje (Rodrigo, 18/12/2026): sem calendário; a data aparece quando toca na pílula Hoje (tocar de novo tira).
@@ -625,17 +626,28 @@
         };
         const qSoData = P.quadro('Data', P.data('Data').no, soHoje(), dataComPilula('Data', [['hoje', 'Hoje'], ['ontem', 'Ontem'], ['anteontem', 'Anteontem'], ['outros', 'Lançar']]));
 
-        // Agendar (Rodrigo, 20/12/2026): um embaixo do outro, a data, o horário e, logo depois do bloco, a Repetição (bloco próprio).
-        // Data: a pílula Anteontem · Ontem · Hoje · Amanhã · Depois de amanhã; qualquer outro dia pelo botão redondo do calendário na linha.
-        // Horário Sim/Não: Sim mostra a hora (roleta). "Mais horários" fica sempre à vista: com o Horário em Não, o + liga o Horário e mostra a hora;
-        // com Sim, cada + acrescenta outra hora (Hora 2, Hora 3...). Desligar o Horário tira as horas.
-        const dataAgendar = dataComPilula('Data', [['anteontem', 'Anteontem'], ['ontem', 'Ontem'], ['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['depois', 'Depois de amanhã']]);
+        // Agendar (Rodrigo, 20/12/2026): um bloco só, um embaixo do outro: a data, o horário, mais horários e a Repetição (a mesma peça, dentro do bloco).
+        // Data: a pílula de rolagem Anteontem · Ontem · Hoje · Amanhã · Depois de amanhã; qualquer outro dia pelo botão redondo do calendário na linha.
+        // Horário Sim/Não: com Sim, a hora entra na mesma linha, depois da chave (o campo e o reloginho). "Mais horários" fica sempre à vista: com o
+        // Horário em Não, o + liga o Horário; com Sim, cada + acrescenta outra hora embaixo (Hora 2, Hora 3...). Desligar o Horário tira as horas.
+        const dataAgendar = dataComPilula('Data', [['anteontem', 'Anteontem'], ['ontem', 'Ontem'], ['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['depois', 'Depois de amanhã']], true);
         const horasAgendar = [];
-        const novaHora = () => horasAgendar.push(P.hora(horasAgendar.length ? 'Hora ' + (horasAgendar.length + 1) : 'Hora').no);
-        const chaveHorario = P.chave('Horário', false, ['Sim', 'Não'], (v) => { if (v && !horasAgendar.length) novaHora(); if (!v) horasAgendar.length = 0; pintarAgendar(); });
-        const maisHorarios = P.linhaAdicionar('Mais horários', 'Adicionar', () => { if (chaveHorario.ativo) novaHora(); else { chaveHorario.ativo = true; if (!horasAgendar.length) novaHora(); } pintarAgendar(); }, () => {});
-        const qAgendar = P.quadro('Agendar');
-        function pintarAgendar() { P.repor(qAgendar, dataAgendar, chaveHorario, ...horasAgendar, maisHorarios); repintar(); }
+        // A linha do Horário é a linha de hora do sistema (o mesmo campo e o mesmo reloginho); a chave Sim/Não entra depois do nome.
+        const linhaHorario = P.hora('Horário'); linhaHorario.no.classList.add('horario-com-chave', 'linha-com-chave');
+        const chaveHorario = P.chave('Horário', false, ['Sim', 'Não'], (v) => { if (!v) horasAgendar.length = 0; pintarAgendar(); });
+        const rowChave = chaveHorario.querySelector('.account-status-row'); rowChave.addEventListener('click', (e) => e.stopPropagation()); // tocar na chave não abre a roleta
+        linhaHorario.no.querySelector(':scope > .compras-rotulo').after(rowChave);
+        const abrirHora = linhaHorario.no._aoTocar; linhaHorario.no._aoTocar = () => { if (chaveHorario.ativo && abrirHora) abrirHora(); }; // com Não, a linha não abre a roleta
+        const maisHorarios = P.linhaAdicionar('Mais horários', 'Adicionar', () => { if (chaveHorario.ativo) horasAgendar.push(P.hora('Hora ' + (horasAgendar.length + 2)).no); else chaveHorario.ativo = true; pintarAgendar(); }, () => {});
+        const qAgendar = repeticao(P, repintar); qAgendar.querySelector(':scope > legend').textContent = 'Agendar';
+        const linhaRepeticao = qAgendar.querySelector(':scope > .lancamento-lista-linha');
+        linhaRepeticao.before(dataAgendar, linhaHorario.no, maisHorarios); // fixas: não saem do lugar (tirar a data do quadro zeraria a rolagem da pílula)
+        function pintarAgendar() {
+          linhaHorario.caixa.hidden = !chaveHorario.ativo; if (!chaveHorario.ativo) { linhaHorario.painel.hidden = true; linhaHorario.input.value = ''; }
+          qAgendar.querySelectorAll(':scope > .hora-extra').forEach((l) => { if (!horasAgendar.includes(l)) l.remove(); });
+          horasAgendar.forEach((l) => { l.classList.add('hora-extra'); maisHorarios.before(l); });
+          U.iconarLinhas(qAgendar); repintar();
+        }
         pintarAgendar();
 
         // Transferências (Rodrigo, 16/12/2026): origem, destino (ou vários destinos com a chave Múltiplos) e o lacre; o bloco termina aí.
@@ -673,7 +685,7 @@
 
         const corpo = el('div', 'compras-etapa');
         docs = documentos(P, repintar, () => dataLanc.valor(), (fn) => dataLanc.input.addEventListener('change', fn));
-        corpo.append(anexos.no, docs, qDatas, qSoData, qEscolhas, qRetornos, qConferencia, ...qDiscConf, quadroGrupos(P), qOpcoes, qValores, qAgendar, repeticao(P, repintar), observacao(P, form));
+        corpo.append(anexos.no, docs, qDatas, qSoData, qEscolhas, qRetornos, qConferencia, ...qDiscConf, quadroGrupos(P), qOpcoes, qValores, qAgendar, observacao(P, form));
         form.append(calc.no, corpo);
         return {};
       },
