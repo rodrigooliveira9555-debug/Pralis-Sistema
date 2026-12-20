@@ -397,21 +397,27 @@
     if (naTela) {
       faixa = el('div', 'compras-faixa-rolagem compras-cor-faixa'); faixa.setAttribute('aria-label', rotulo + ': as mais usadas');
       // Mais usadas também na folha, embaixo do seletor (Rodrigo, 20/12/2026): as mesmas da faixa da tela; tocar põe a cor no seletor, o ✓ escolhe.
-      const gradeUsadas = el('div', 'compras-cor-grade compras-cor-usadas-grade'); const quadroUsadas = el('div', 'compras-cor-quadro compras-cor-usadas'); // Editar (Rodrigo, 20/12/2026): o botão do padrão (círculo e texto) ao lado do título; editando, cada bolinha ganha o ✕ e tocar nela a tira; vira "Pronto".
-      let editando = false;
-      const editar = el('button', 'btn acao-com-circulo lancamento-foto lancamento-adicionar compras-cor-editar'); editar.type = 'button';
-      const editarTexto = el('span', null, 'Editar'); editar.append(editarTexto); editar.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>');
-      const cabUsadas = el('div', 'compras-cor-usadas-cab'); cabUsadas.append(titulo('Mais usadas'), editar);
+      const gradeUsadas = el('div', 'compras-cor-grade compras-cor-usadas-grade'); const quadroUsadas = el('div', 'compras-cor-quadro compras-cor-usadas');
+      // Editar (Rodrigo, 20/12/2026; supera o botão ao lado do título): a setinha no fim da linha das bolinhas; tocar nela faz sair da lateral escondida o
+      // botão Editar; o Editar põe o ✕ em cada bolinha (tocar tira) e vira Pronto; a setinha de novo recolhe o botão e fecha a edição.
+      let aberta = false; let editando = false;
+      const seta = el('button', 'compras-cor-usadas-seta'); seta.type = 'button'; seta.setAttribute('aria-expanded', 'false'); seta.innerHTML = svg('<path d="m15 6-6 6 6 6"/>');
+      const editar = el('button', 'compras-cor-acao compras-cor-editar'); editar.type = 'button'; // só o ícone de 36, como o conta-gotas (Rodrigo, 20/12/2026)
+      editar.innerHTML = svg('');
+      const gaveta = el('div', 'compras-cor-usadas-gaveta'); gaveta.append(editar);
+      const linhaUsadas = el('div', 'compras-cor-usadas-linha'); linhaUsadas.append(gradeUsadas, gaveta, seta);
       const restaurar = el('button', 'compras-cor-restaurar'); restaurar.type = 'button'; restaurar.append(el('span', null, 'Restaurar as cores de fábrica')); restaurar.insertAdjacentHTML('beforeend', svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'));
       restaurar.onclick = () => { restaurarCoresDeFabrica(); pintarFaixa(); };
+      seta.onclick = () => { aberta = !aberta; if (!aberta) editando = false; pintarFaixa(); };
       editar.onclick = () => { editando = !editando; pintarFaixa(); };
-      quadroUsadas.append(parte(cabUsadas, gradeUsadas, restaurar));
+      quadroUsadas.append(parte(titulo('Mais usadas'), linhaUsadas, restaurar));
       pintarFaixa = () => { const ocultas = lerCoresOcultas(); const usadas = [...new Set([...lerCoresPersonalizadas(), ...CORES_PADRAO].map((c) => c.toLowerCase()))].filter((c) => !ocultas.includes(c)).slice(0, 12); faixa.replaceChildren(...usadas.map(bolinha)); faixa.querySelectorAll('.compras-cor-celula').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cor === atual)));
         gradeUsadas.replaceChildren(...usadas.map((c) => { const b = bolinha(c);
           if (editando) { b.setAttribute('aria-label', 'Tirar ' + c + ' das mais usadas'); b.onclick = () => { tirarDasMaisUsadas(c); pintarFaixa(); }; } else b.onclick = () => { hsv = hsvDe(rgbDe(c)); pintarSeletor(); };
           return b; }));
-        quadroUsadas.classList.toggle('editando', editando); editarTexto.textContent = editando ? 'Pronto' : 'Editar'; editar.setAttribute('aria-pressed', String(editando));
-        editar.querySelector('svg').innerHTML = editando ? '<path d="m5 12 4 4L19 6"/>' : '<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>';
+        quadroUsadas.classList.toggle('editando', editando); linhaUsadas.classList.toggle('aberta', aberta); gaveta.inert = !aberta;
+        seta.setAttribute('aria-expanded', String(aberta)); seta.setAttribute('aria-label', aberta ? 'Recolher o Editar' : 'Mostrar o Editar das mais usadas'); seta.title = seta.getAttribute('aria-label');
+        editar.setAttribute('aria-label', editando ? 'Pronto: fechar a edição' : 'Editar: tirar cores das mais usadas'); editar.title = editando ? 'Pronto' : 'Editar'; editar.setAttribute('aria-pressed', String(editando)); editar.querySelector('svg').innerHTML = editando ? '<path d="m5 12 4 4L19 6"/>' : '<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>';
         restaurar.hidden = !(editando && ocultas.length); };
       // A folha: a grade (tocar numa cor só a põe no seletor) e o seletor; o ✓ da barra de baixo escolhe (e guarda como personalizada a que não é da grade), o ✕ só fecha.
       const daGrade = new Set(GRADE_CORES.flat().map((c) => c.toLowerCase()));
