@@ -424,8 +424,10 @@
       quadroGrade.querySelectorAll('.compras-cor-celula').forEach((b) => { b.onclick = () => { hsv = hsvDe(rgbDe(b.dataset.cor.toLowerCase())); pintarSeletor(); }; });
       const marcarGrade = (c) => painel.querySelectorAll('.compras-cor-folha-corpo .compras-cor-celula').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cor.toLowerCase() === c)));
       const pintarSeletorTela = pintarSeletor; pintarSeletor = (origem) => { pintarSeletorTela(origem); marcarGrade(hexDe(...rgbDeHsv(...hsv))); };
-      quadroPers.replaceChildren(parte(sv, matiz, linhaFerr, linhaNum)); // sem Cancelar e Salvar: o ✕ e o ✓ são os da folha
-      const pe = el('div', 'compras-data-pe'); const corpo = el('div', 'compras-cor-folha-corpo'); corpo.append(quadroGrade, quadroPers, quadroUsadas); painel.replaceChildren(corpo, pe);
+      quadroPers.replaceChildren(parte(titulo('Personalização'), sv, matiz, linhaFerr, linhaNum)); // sem Cancelar e Salvar: o ✕ e o ✓ são os da folha
+      // Ordem (Rodrigo, 20/12/2026): as Mais usadas no alto, logo depois da tarja; depois a Personalização; e por fim a grade de cores.
+      quadroGrade.classList.add('compras-cor-paleta'); quadroPers.classList.add('compras-cor-pers');
+      const pe = el('div', 'compras-data-pe'); const corpo = el('div', 'compras-cor-folha-corpo'); corpo.append(quadroUsadas, quadroPers, quadroGrade); painel.replaceChildren(corpo, pe);
       ligarPersonalizar = (ancora) => {
         const abrirFolha = flutuante(ancora, painel, { rodape: pe, titulo: rotulo === 'Cor' ? 'Personalizar cor' : 'Personalizar ' + rotulo.toLowerCase(),
           aoAbrir: () => { hsv = hsvDe(rgbDe(atual)); pintarSeletor(); },
