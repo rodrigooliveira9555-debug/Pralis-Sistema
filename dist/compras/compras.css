@@ -1406,7 +1406,7 @@ body :is(.identificador-folha-icone .account-icon-options, .identificador-net-gr
 body .compras-faixa-rolagem > .compras-cor-celula[aria-pressed="true"]:not(#nao-existe) { background-color: var(--c); box-shadow: inset 0 0 0 2px var(--menu-accent, #7c3aed), inset 0 0 0 3px var(--theme-card, #fff); }
 /* Ícones da barra: quadrados de 24, maciços na cor do cabeçalho com o traço branco, separados por um corte branco de 2 (o do Adicionar);
    a proporção do traço e a centralização são as do escolhido de 36 (desenho de 15 na caixa de 24, como o de 22 na de 36). O escolhido leva a borda branca por dentro. */
-body .compras-faixa-rolagem.faixa-quadrada { gap: 2px; }
+body .compras-faixa-rolagem.faixa-quadrada { gap: 6px; } /* 24 de altura e 6 entre eles, como as bolinhas da cor (Rodrigo, 20/12/2026) */
 body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot:not(#nao-existe) { display: grid; place-items: center; border: 0; background: var(--menu-accent, #7c3aed); color: var(--texto-vazado, #fff); box-shadow: 0 0 0 2px var(--theme-card, #fff); }
 body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot:not(#nao-existe) > svg { --shell-icon-stroke: 1.8; width: 15px; height: 15px; margin: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot[aria-pressed="true"]:not(#nao-existe) { box-shadow: 0 0 0 2px var(--theme-card, #fff), inset 0 0 0 2px var(--menu-accent, #7c3aed), inset 0 0 0 3px var(--texto-vazado, #fff); }
