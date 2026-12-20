@@ -382,7 +382,13 @@
     { const ic = el('span', 'compras-campo-icone'); ic.setAttribute('aria-hidden', 'true'); ic.innerHTML = U.svg(U.iconeDoCampo('Tipo de venda')); tipo.no.querySelectorAll(':scope > .compras-campo-icone').forEach((x) => x.remove()); tipo.no.prepend(ic); } // o Tipo sempre tem um escolhido
     const cor = U.campoCor({ valor: id.cor, rotulo: 'Cor', comCodigo: true, naTela: true }); cor.botao.addEventListener('change', () => { id.cor = cor.botao.value; pintar(); });
     const linhaCor = P.linha('Cor', cor.caixa, cor.faixa); linhaCor.classList.add('compras-campo-barra'); // o nome e o código em cima, a faixa das mais usadas embaixo
-    const blocoCor = el('div', 'transferencia-bloco identificador-cor'); blocoCor.append(cor.painel); // Outros: a grade e o personalizar
+    const blocoCor = el('div', 'transferencia-bloco identificador-cor'); blocoCor.append(cor.painel); // Outras cores: a grade
+    // Personalizar (Rodrigo, 20/12/2026): uma linha de campo com o nome e o + do Adicionar, que abre o quadro da cor personalizada embaixo (mistura, matiz, Hex e RGB).
+    const linhaPers = P.linhaAdicionar('Personalizar', 'Adicionar', () => cor.personalizar(), () => {});
+    linhaPers.querySelectorAll('.lancamento-anexo-seta').forEach((x) => x.remove()); linhaPers.botao.setAttribute('aria-label', 'Nova cor personalizada');
+    { const ic = linhaPers.querySelector('.compras-campo-icone'); if (ic) ic.innerHTML = U.svg('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'); } // os controles de ajuste
+    const blocoPers = el('div', 'transferencia-bloco identificador-cor'); blocoPers.append(cor.seletor);
+    cor.botao.addEventListener('cor-vista', () => { linhaPers.botao.setAttribute('aria-expanded', String(!cor.seletor.hidden)); pintar(); });
     cor.faixa.addEventListener('click', (e) => { if (e.target.closest('.compras-faixa-mais')) pintar(); }); cor.botao.addEventListener('click', () => pintar()); // o bloco da grade entra e sai do quadro com o Outros
     // Os 3 caracteres na própria linha do Tipo, como a data (Rodrigo, 20/12/2026; supera o selo editável do mesmo dia): escolhendo "3 caracteres" na pílula, a
     // linha de cima mostra as letras para digitar à mão (no lugar do DD/MM/AA da data); o selo da primeira linha só mostra o resultado.
@@ -435,7 +441,7 @@
       [faixaIcone, todos].forEach((g) => g.querySelectorAll('.account-icon-dot').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id.icone)))); nomeIcone.textContent = icone ? icone.label : ''; iconeTopo.innerHTML = icone ? '<svg viewBox="0 0 24 24">' + icone.path + '</svg>' : '';
       linha.botao.setAttribute('aria-expanded', String(aberto)); seta.setAttribute('aria-expanded', String(aberto)); seta.classList.toggle('aberto', aberto); seta.querySelector('span').textContent = aberto ? 'Recolher' : 'Expandir';
       repor(quadro, linha, ...(aberto ? [tipo.no] : []));
-      if (aberto) { repor(quadroCor, linhaCor, ...(cor.painel.hidden ? [] : [blocoCor])); if (!texto) repor(quadroIcone, linhaIcone, ...(outrosIcone.hidden ? [] : [outrosIcone, linhaInternet])); }
+      if (aberto) { repor(quadroCor, linhaCor, ...(cor.painel.hidden ? [] : [blocoCor]), linhaPers, ...(cor.seletor.hidden ? [] : [blocoPers])); if (!texto) repor(quadroIcone, linhaIcone, ...(outrosIcone.hidden ? [] : [outrosIcone, linhaInternet])); }
       const cartoes = [quadro, ...(aberto ? [quadroCor, ...(texto ? [] : [quadroIcone])] : [])]; if (!iguais(blocos, cartoes)) blocos.replaceChildren(...cartoes);
       linha.querySelectorAll(':scope > .compras-campo-icone:not(.account-previa-icone)').forEach((x) => x.remove()); // o selo no lugar do ícone da linha
       if (repintar) repintar();

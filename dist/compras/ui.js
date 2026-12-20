@@ -333,7 +333,7 @@
     const mais = el('button', 'compras-cor-acao'); mais.type = 'button'; mais.title = 'Nova cor personalizada'; mais.setAttribute('aria-label', 'Nova cor personalizada'); mais.innerHTML = svg('<path d="M12 6v12M6 12h12"/>');
     mais.onclick = () => mostrar('personalizar');
     const gotasGrade = contaGotasBotao((c) => { guardarCorPersonalizada(c); escolher(c, true); });
-    quadroGrade.append(parte(grade(GRADE_CORES.flat())), ...(naTela ? [] : [parte(titulo('Padrão'), grade(CORES_PADRAO))]), parte(titulo('Cores personalizadas'), pessoais)); // na tela o Padrão já está na faixa
+    quadroGrade.append(parte(grade(GRADE_CORES.flat())), ...(naTela ? [] : [parte(titulo('Padrão'), grade(CORES_PADRAO)), parte(titulo('Cores personalizadas'), pessoais)])); // na tela o Padrão e as personalizadas já estão na faixa; o + delas virou a linha Personalizar
     // ---- Vista 2: o seletor personalizado (saturação × brilho, matiz, Hexadecimal e RGB).
     let hsv = hsvDe(rgbDe(atual));
     const sv = el('div', 'compras-cor-sv'); const ponto = el('span', 'compras-cor-sv-ponto'); sv.append(ponto);
@@ -368,7 +368,10 @@
     matiz.addEventListener('input', () => { hsv = [Number(matiz.value), hsv[1], hsv[2]]; pintarSeletor('matiz'); });
     hex.addEventListener('input', () => { const v = hex.value.trim().replace(/^([^#])/, '#$1'); if (/^#[0-9a-f]{6}$/i.test(v)) { hsv = hsvDe(rgbDe(v.toLowerCase())); pintarSeletor('hex'); } });
     canais.forEach((c) => c.addEventListener('input', () => { const v = canais.map((x) => Math.max(0, Math.min(255, Number(x.value) || 0))); hsv = hsvDe(v); pintarSeletor('rgb'); }));
+    // Na tela (Rodrigo, 20/12/2026): o seletor personalizado tem quadro próprio, aberto pela linha "Personalizar" (o + do Adicionar), embaixo da grade; quem usa põe o quadro na tela.
+    const seletor = naTela ? el('div', 'compras-cor-painel compras-cor-na-tela') : null; if (seletor) { seletor.append(quadroPers); seletor.hidden = true; }
     function mostrar(vista) {
+      if (seletor) { if (vista === 'personalizar') { hsv = hsvDe(rgbDe(atual)); pintarSeletor(); } seletor.hidden = vista !== 'personalizar'; if (!painel.firstChild) painel.append(quadroGrade); botao.dispatchEvent(new Event('cor-vista')); return; }
       if (vista === 'personalizar') { hsv = hsvDe(rgbDe(atual)); painel.replaceChildren(tituloPers, quadroPers); pintarSeletor(); } else painel.replaceChildren(tituloGrade, quadroGrade);
     }
     let pintar = function () {
@@ -390,7 +393,7 @@
     }
     const pintarTudo = pintar; pintar = () => { pintarTudo(); pintarFaixa(); };
     mostrar('grade'); pintar();
-    return { caixa, painel, botao, faixa };
+    return { caixa, painel, botao, faixa, seletor, personalizar: () => mostrar(seletor && !seletor.hidden ? 'grade' : 'personalizar') };
   }
   /*
    * ESCOLHA NA LINHA (Rodrigo, 28/11/2026 — o padrão da Origem / Destino da Nova Transferência para qualquer escolha: grupo, colaborador, cargo...).
