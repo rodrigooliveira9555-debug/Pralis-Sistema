@@ -386,7 +386,7 @@
     if (naTela) {
       faixa = el('div', 'compras-faixa-rolagem compras-cor-faixa'); faixa.setAttribute('aria-label', rotulo + ': as mais usadas');
       // Mais usadas também na folha, embaixo do seletor (Rodrigo, 20/12/2026): as mesmas da faixa da tela; tocar põe a cor no seletor, o ✓ escolhe.
-      const gradeUsadas = el('div', 'compras-cor-grade'); const quadroUsadas = el('div', 'compras-cor-quadro'); quadroUsadas.append(parte(titulo('Mais usadas'), gradeUsadas));
+      const gradeUsadas = el('div', 'compras-cor-grade compras-cor-usadas-grade'); const quadroUsadas = el('div', 'compras-cor-quadro compras-cor-usadas'); quadroUsadas.append(parte(titulo('Mais usadas'), gradeUsadas));
       pintarFaixa = () => { const usadas = [...new Set([...lerCoresPersonalizadas(), ...CORES_PADRAO].map((c) => c.toLowerCase()))].slice(0, 12); faixa.replaceChildren(...usadas.map(bolinha)); faixa.querySelectorAll('.compras-cor-celula').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cor === atual)));
         gradeUsadas.replaceChildren(...usadas.map((c) => { const b = bolinha(c); b.onclick = () => { hsv = hsvDe(rgbDe(c)); pintarSeletor(); }; return b; })); };
       // A folha: a grade (tocar numa cor só a põe no seletor) e o seletor; o ✓ da barra de baixo escolhe (e guarda como personalizada a que não é da grade), o ✕ só fecha.
