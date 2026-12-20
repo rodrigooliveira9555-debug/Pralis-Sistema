@@ -152,6 +152,7 @@
     telefone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
     local: '<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
     dinheiro: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+    real: '<path d="M21 6h-4a3 3 0 0 0 0 6h1a3 3 0 0 1 0 6h-4M4 18V6h3a3 3 0 0 1 0 6H4M8 12l3 6M17 4v2M17 18v2"/>', // o R$ (Rodrigo, 19/12/2026): todo valor em reais leva o cifrão no ícone
     porcento: '<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
     numero: '<path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/>',
     regua: '<path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/>',
@@ -207,13 +208,14 @@
     [/senha|acesso|permiss|perfil de acesso/, IC.cadeado],
     [/data|nascimento|aniversario|vencimento|validade|vigencia|admissao|demissao|periodo|competencia|prazo|\bmes\b|\bano\b|^dia\b/, IC.calendario],
     [/endereco|\brua\b|cep|bairro|cidade|municipio|\buf\b|complemento|logradouro|\blocal\b|sublocal/, IC.local],
+    [/^(?!.*(%|percent)).*(valor|total|\(r\$\)|\br\$)/, IC.real], // valor ou total em reais (valor dos juros, total com juros...) leva o cifrão, antes da regra do porcento (Rodrigo, 19/12/2026)
     [/%|percent|taxa|margem|comissao|aliquota|juros|desconto/, IC.porcento],
     // Forma de pagamento (Rodrigo, 15/12/2026): a etiqueta do "VND - Tipos de Venda", antes da regra do dinheiro.
     [/^tipo (d[ae] )?(nota|pagamento|doc)/, IC.pasta],
     // O código do pagamento (Rodrigo, 16/12/2026): barras no boleto, o quadrado do QR no código Pix, números no Pix digitado.
     [/^n\S* do codigo pix/, IC.qr], [/^n\S* do codigo de barras/, IC.codigo], [/^n\S* do (pix|doc)/, IC.numero], [/^despesa\b/, IC.pasta], // Tipo da nota e Tipo de pagamento: o mesmo ícone (Rodrigo, 16/12/2026)
     [/forma de pagamento|meio de pagamento|tipo de venda/, IC.etiquetaVenda],
-    [/valor|preco|custo|salario|total|r\$|pagamento|tarifa|troco|saldo|dinheiro|moeda|parcela/, IC.dinheiro],
+    [/valor|preco|custo|salario|total|r\$|pagamento|tarifa|troco|saldo|dinheiro|moeda|parcela/, IC.real],
     [/cartao|bandeira|operadora|maquininha/, IC.cartao],
     [/^lacre/, IC.cadeado], // "Lacre Destino (+)" continua com o cadeado
     [/\borigem\b/, IC.bancoMenos], [/\bdestinos?\b/, IC.bancoMais], // antes da regra do banco
