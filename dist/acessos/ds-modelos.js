@@ -381,9 +381,16 @@
     const linhaCor = P.linha('Cor', cor.caixa, cor.faixa); linhaCor.classList.add('compras-campo-barra'); // o nome e o código em cima, a faixa das mais usadas embaixo
     const blocoCor = el('div', 'transferencia-bloco identificador-cor'); blocoCor.append(cor.painel); // Outros: a grade e o personalizar
     cor.faixa.addEventListener('click', (e) => { if (e.target.closest('.compras-faixa-mais')) pintar(); }); cor.botao.addEventListener('click', () => pintar()); // o bloco da grade entra e sai do quadro com o Outros
-    const letras = el('input'); letras.type = 'text'; letras.maxLength = 3; letras.autocomplete = 'off'; letras.placeholder = 'Até 3';
-    letras.addEventListener('input', () => { letras.value = letras.value.toLocaleUpperCase('pt-BR'); id.letras = letras.value.trim(); pintar(); });
-    const linhaLetras = P.campo('Caracteres *', letras);
+    // Os 3 caracteres moram no próprio selo da linha de cima (Rodrigo, 20/12/2026): sem linha "Caracteres" à parte; corrige-se ali mesmo.
+    const letras = el('input', 'identificador-letras'); letras.type = 'text'; letras.maxLength = 3; letras.autocomplete = 'off'; letras.placeholder = '—'; letras.setAttribute('aria-label', 'Caracteres do identificador (até 3)'); letras.dataset.textoLivre = '1';
+    ['click', 'pointerdown'].forEach((ev) => letras.addEventListener(ev, (e) => e.stopPropagation())); // tocar no selo não abre nem recolhe o Configurar
+    // Os 3 caracteres vêm sugeridos pelo nome da primeira linha (Rodrigo, 20/12/2026), na regra da sigla do sistema (CicluzIdentity.compact, a mesma da Área e
+    // Setor e do Organograma: as 3 primeiras letras do nome, sem espaços). Seguem o nome enquanto ninguém digita nos Caracteres; apagar volta à sugestão.
+    const sugestao = () => { const v = nome.value.replace(/\s+/g, ''); return (window.CicluzIdentity ? CicluzIdentity.compact(v) : Array.from(v).slice(0, 3).join('')).toLocaleUpperCase('pt-BR'); };
+    let letrasDigitadas = false;
+    const seguirNome = () => { if (letrasDigitadas) return; letras.value = sugestao(); id.letras = letras.value; };
+    letras.addEventListener('input', () => { letras.value = letras.value.toLocaleUpperCase('pt-BR'); letrasDigitadas = letras.value.trim() !== ''; if (!letrasDigitadas) seguirNome(); else id.letras = letras.value.trim(); pintar(); });
+    nome.addEventListener('input', () => { seguirNome(); pintar(); });
     // Ícone (Rodrigo, 20/12/2026), igual à Cor: na linha, o nome e o escolhido em 36; embaixo, a faixa quadrada de 24 que rola com os mais usados (a contagem
     // do sistema, CicluzIconLibrary.uso) e o "+" na ponta. O + abre todos os ícones (com a lupa que o sistema põe em toda grade) e o "Buscar na internet"
     // (a Biblioteca de ícones do sistema).
@@ -410,10 +417,11 @@
     function pintar() {
       const texto = id.modo === 'text'; const icone = icones.find((x) => x.id === id.icone);
       selo.style.background = id.cor; selo.style.color = tintaSobre(id.cor);
-      if (texto) selo.textContent = id.letras || '—'; else selo.innerHTML = icone ? '<svg viewBox="0 0 24 24">' + icone.path + '</svg>' : '';
+      if (texto) { if (letras.parentElement !== selo) selo.replaceChildren(letras); if (document.activeElement !== letras) letras.value = id.letras; selo.removeAttribute('aria-hidden'); } else { selo.innerHTML = icone ? '<svg viewBox="0 0 24 24">' + icone.path + '</svg>' : ''; selo.setAttribute('aria-hidden', 'true'); }
+      selo.classList.toggle('com-letras', texto);
       [faixaIcone, todos].forEach((g) => g.querySelectorAll('.account-icon-dot').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id.icone)))); nomeIcone.textContent = icone ? icone.label : ''; iconeTopo.innerHTML = icone ? '<svg viewBox="0 0 24 24">' + icone.path + '</svg>' : '';
-      letras.required = aberto && texto; linha.botao.setAttribute('aria-expanded', String(aberto)); seta.setAttribute('aria-expanded', String(aberto)); seta.classList.toggle('aberto', aberto); seta.querySelector('span').textContent = aberto ? 'Recolher' : 'Expandir';
-      const linhas = [linha, ...(aberto ? [tipo.no, linhaCor, ...(cor.painel.hidden ? [] : [blocoCor]), ...(texto ? [linhaLetras] : [linhaIcone, ...(outrosIcone.hidden ? [] : [outrosIcone, linhaInternet])])] : [])];
+      linha.botao.setAttribute('aria-expanded', String(aberto)); seta.setAttribute('aria-expanded', String(aberto)); seta.classList.toggle('aberto', aberto); seta.querySelector('span').textContent = aberto ? 'Recolher' : 'Expandir';
+      const linhas = [linha, ...(aberto ? [tipo.no, linhaCor, ...(cor.painel.hidden ? [] : [blocoCor]), ...(texto ? [] : [linhaIcone, ...(outrosIcone.hidden ? [] : [outrosIcone, linhaInternet])])] : [])];
       if (linhas.length === quadro.children.length - 1 && linhas.every((x, k) => quadro.children[k + 1] === x)) { if (repintar) repintar(); return; } // nada a trocar: não mexe no quadro enquanto digita
       P.repor(quadro, ...linhas);
       linha.querySelectorAll(':scope > .compras-campo-icone:not(.account-previa-icone)').forEach((x) => x.remove()); // o selo no lugar do ícone da linha
