@@ -2812,3 +2812,6 @@ body :is(#sector-view, .view, dialog, .dialog) .compras-etapa > p.profiles-error
 .compras-repetir-pilula-texto { flex: 1 1 auto; min-width: 0; font: 400 14px/20px var(--ui-font); overflow-wrap: anywhere; }
 .compras-repetir-pilula > .compras-folha-botao { flex: none; }
 .compras-data-pe > .compras-folha-botao-texto:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4) { background: var(--theme-surface, #fff); color: var(--layout-ink, #606066); }
+/* A frase colada ao "Repetir:", no mesmo tamanho (16 em negrito) (Rodrigo, 19/12/2026). */
+.compras-repetir-folha .compras-folha-cab.compras-folha-cab-sem-botoes:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { column-gap: 6px; }
+.compras-repetir-folha .compras-folha-cab > .compras-repetir-frase:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { text-align: left; font: 700 16px/20px var(--ui-font); }

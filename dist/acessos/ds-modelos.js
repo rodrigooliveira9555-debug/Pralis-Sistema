@@ -179,7 +179,7 @@
       }
       const pe = el('div', 'compras-data-pe');
       const iconeTitulo = el('span', 'compras-campo-icone'); iconeTitulo.setAttribute('aria-hidden', 'true'); iconeTitulo.innerHTML = U.svg(DESENHO_REPETIR);
-      const cab = U.cabecalhoFolha('Repetir', { aoFechar: () => fechar(), aoConfirmar: salvarEFechar, rodape: pe, icone: iconeTitulo, centro: frase });
+      const cab = U.cabecalhoFolha('Repetir:', { aoFechar: () => fechar(), aoConfirmar: salvarEFechar, rodape: pe, icone: iconeTitulo, centro: frase });
       const criar = el('button', 'compras-folha-botao-texto'); criar.type = 'button'; criar.setAttribute('aria-label', 'Salvar e criar outra repetição'); criar.innerHTML = U.svg('<path d="M12 5v14M5 12h14"/>') + '<span>Salvar e criar</span>'; criar.onclick = salvarECriar; pe.insertBefore(criar, pe.querySelector('.confirmar'));
       const corpo = el('div', 'compras-repetir-corpo'); corpo.append(barra, colunas, quadroFim, erro, feitas);
       caixa.append(cab, corpo, pe); folha.append(caixa);
