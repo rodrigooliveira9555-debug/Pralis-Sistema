@@ -102,22 +102,36 @@
 
       // Barra deslizante (Rodrigo, 19/12/2026): o roxo fica parado no meio e só os nomes andam por baixo até encaixar; é o padrão de toda pílula de escolha da folha Repetir.
       const barraDeslizante = (itens, rotulo, inicial, aoTrocar, largura) => {
-        let escolhido = inicial;
+        let escolhido = inicial; let arrasto = null;
         const barra = el('div', 'compras-repetir-unidades'); barra.style.setProperty('--item', largura + 'px'); barra.setAttribute('role', 'radiogroup'); barra.setAttribute('aria-label', rotulo);
         const pista = el('div', 'compras-repetir-pista');
-        const opcoes = itens.map(([v, texto]) => { const b = el('button', 'compras-repetir-unidade', texto); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.valor = v; return b; });
+        // Roda sem fim (Rodrigo, 19/12/2026): três cópias lado a lado; depois do último nome volta o primeiro, e ao parar a roda volta para a cópia do meio sem que se note.
+        const n = itens.length; const cheia = [0, 1, 2].flatMap((c) => itens.map(([v, texto]) => [v, texto, c]));
+        const opcoes = cheia.map(([v, texto, c]) => { const b = el('button', 'compras-repetir-unidade', texto); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.valor = v; if (c !== 1) { b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); } return b; });
         pista.append(...opcoes);
         // A pílula roxa fica parada no meio (como a faixa das colunas); os nomes é que correm por baixo dela: uma cópia branca anda junto com a rolagem.
         const faixaDasUnidades = el('div', 'compras-repetir-faixa'); faixaDasUnidades.setAttribute('aria-hidden', 'true');
-        const copiaDasUnidades = el('div', 'compras-repetir-faixa-itens'); copiaDasUnidades.append(...itens.map(([, texto]) => el('span', null, texto))); faixaDasUnidades.append(copiaDasUnidades);
+        const copiaDasUnidades = el('div', 'compras-repetir-faixa-itens'); copiaDasUnidades.append(...cheia.map(([, texto]) => el('span', null, texto))); faixaDasUnidades.append(copiaDasUnidades);
         barra.append(pista, faixaDasUnidades);
         const marcarUnidade = () => opcoes.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.valor === escolhido)));
-        const levarUnidadeAoMeio = (suave) => { const b = opcoes.find((o) => o.dataset.valor === escolhido); if (b) pista.scrollTo({ left: b.offsetLeft - (pista.clientWidth - b.offsetWidth) / 2, behavior: suave ? 'smooth' : 'auto' }); };
+        const centroDe = (o) => o.offsetLeft + o.offsetWidth / 2;
+        const levarUnidadeAoMeio = (suave) => {
+          const meio = pista.scrollLeft + pista.clientWidth / 2; const donos = opcoes.filter((o) => o.dataset.valor === escolhido);
+          const b = suave ? donos.reduce((m, o) => (Math.abs(centroDe(o) - meio) < Math.abs(centroDe(m) - meio) ? o : m), donos[0]) : donos[1]; // sem animação: sempre a cópia do meio
+          if (b) pista.scrollTo({ left: b.offsetLeft - (pista.clientWidth - b.offsetWidth) / 2, behavior: suave ? 'smooth' : 'auto' });
+        };
+        // Parou nas pontas? Volta para a cópia do meio, o mesmo nome no mesmo lugar.
+        let quadroReciclar = 0;
+        const reciclar = () => {
+          const larg = opcoes[0].offsetWidth; if (!larg || arrasto) return; const i = opcoes.indexOf(maisPerto()); if (i >= n && i < 2 * n) return;
+          pista.style.scrollSnapType = 'none'; pista.scrollLeft += (i < n ? n : -n) * larg; requestAnimationFrame(() => { pista.style.scrollSnapType = ''; });
+        };
         let ignoraAte = 0; let quadroPista = 0;
         const trocarUnidade = (u, { rolar = false } = {}) => { if (u === escolhido) return; escolhido = u; marcarUnidade(); if (rolar) { ignoraAte = Date.now() + 450; levarUnidadeAoMeio(true); } aoTrocar(u); };
         opcoes.forEach((b) => { b.onclick = () => { if (b.dataset.valor === escolhido) { ignoraAte = Date.now() + 450; levarUnidadeAoMeio(true); } else trocarUnidade(b.dataset.valor, { rolar: true }); }; });
         pista.addEventListener('scroll', () => {
           copiaDasUnidades.style.transform = 'translateX(' + (-pista.scrollLeft) + 'px)';
+          clearTimeout(quadroReciclar); quadroReciclar = setTimeout(reciclar, 160);
           if (Date.now() < ignoraAte) return;
           cancelAnimationFrame(quadroPista);
           quadroPista = requestAnimationFrame(() => {
@@ -127,7 +141,7 @@
           });
         });
         // Arrastar com o mouse com inércia, como nas colunas de cima para baixo (no toque, a rolagem do aparelho já faz isso): ao soltar encaixa na unidade mais perto.
-        let arrasto = null; let inercia = 0; let semClique = false;
+        let inercia = 0; let semClique = false;
         const maisPerto = () => { const meio = pista.scrollLeft + pista.clientWidth / 2; return opcoes.reduce((m, o) => (Math.abs(o.offsetLeft + o.offsetWidth / 2 - meio) < Math.abs(m.offsetLeft + m.offsetWidth / 2 - meio) ? o : m), opcoes[0]); };
         const encaixarUnidade = () => { trocarUnidade(maisPerto().dataset.valor); ignoraAte = Date.now() + 450; levarUnidadeAoMeio(true); setTimeout(() => { pista.style.scrollSnapType = ''; }, 480); };
         pista.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' || e.button !== 0) return; cancelAnimationFrame(inercia); arrasto = { x: e.clientX, esq: pista.scrollLeft, ultX: e.clientX, ultT: performance.now(), v: 0, mexeu: false, id: e.pointerId }; });
@@ -149,7 +163,7 @@
         pista.addEventListener('click', (e) => { if (semClique) { e.stopPropagation(); e.preventDefault(); } }, true);
         pista.addEventListener('keydown', (e) => {
           const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
-          e.preventDefault(); const i = Math.max(0, Math.min(opcoes.length - 1, opcoes.findIndex((o) => o.dataset.valor === escolhido) + d)); trocarUnidade(opcoes[i].dataset.valor, { rolar: true });
+          e.preventDefault(); const k = itens.findIndex(([v]) => v === escolhido); trocarUnidade(itens[(k + d + n) % n][0], { rolar: true });
         });
         return { barra, levar: levarUnidadeAoMeio, definir: (v) => { escolhido = v; marcarUnidade(); } };
       };
@@ -190,7 +204,11 @@
           r.rodas.querySelectorAll(':scope > .compras-hora-lista')[i].style.display = 'none'; pintarDias(); r.rodas.append(caixaDias);
         });
         const listas = [...r.rodas.querySelectorAll(':scope > .compras-hora-lista')]; const faixa = r.rodas.querySelector(':scope > .compras-hora-faixa');
-        const expandir = (i) => { const modelo = listas.length > 1 ? listas.map((_, k) => (k === i ? '1.8fr' : '1fr')).join(' ') : ''; [r.cabecalho, r.rodas, faixa].forEach((no) => { no.style.gridTemplateColumns = modelo; }); };
+        // As repartições têm sempre o mesmo tamanho: Semana do mês + Dia da semana dividem entre si UMA repartição (meio a meio); tocar numa coluna expande a repartição dela.
+        const doPar = (k) => ['ordem', 'dsem'].includes(colunasDaUnidade[k][0]);
+        const repartDe = (k) => (doPar(k) ? colunasDaUnidade.findIndex(([c]) => c === 'ordem') : k);
+        const expandir = (i) => { const modelo = listas.length > 1 ? listas.map((_, k) => ((doPar(k) ? 0.5 : 1) * (i >= 0 && repartDe(k) === repartDe(i) ? 1.8 : 1)) + 'fr').join(' ') : ''; [r.cabecalho, r.rodas, faixa].forEach((no) => { no.style.gridTemplateColumns = modelo; }); };
+        if (listas.some((_, k) => doPar(k))) expandir(-1);
         listas.forEach((l, i) => { l.addEventListener('pointerdown', () => expandir(i)); l.addEventListener('focus', () => expandir(i)); });
         requestAnimationFrame(() => r.posicionar());
         marcarUnidade(); atualizarFrase();
