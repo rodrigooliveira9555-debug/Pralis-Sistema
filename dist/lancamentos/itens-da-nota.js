@@ -48,7 +48,7 @@
     const { estado, P, ICONE, repintar, recalcular, previa, totaisLinha, itensBox, avisoSoma, cadastros, comAtual } = ctx;
     const textos = { itens: 'Itens da nota', totalNota: 'Total da nota', vazio: 'Nenhum item na nota.', ...(ctx.textos || {}) };
     const desenhar = () => ctx.redesenhar();
-    let itemAberto = null; let itemNovo = false; let rascunho = null; // o item que está aberto na lista
+    const colunasAbertas = new Set(); let itemAberto = null; let itemNovo = false; let rascunho = null; // o item que está aberto na lista
     let aoRecalcular = null; // a lista dos itens e o desconto da nota acompanham cada conta
         let gDiscRef = null; let discSwRef = null; let erroNota = () => '';
         const botaoDoQuadro = (texto, desenho, acao, extra = '') => { const b = el('button', 'btn acao-com-circulo acao-do-quadro ' + extra); b.type = 'button'; b.append(el('span', null, texto)); b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true">' + desenho + '</svg>'); b.onclick = acao; return b; };
@@ -65,10 +65,12 @@
           const aberto = itemAberto; const it = aberto === null ? null : estado.itens[aberto];
           const abrirItem = (n) => { rascunho = { ...estado.itens[n] }; itemNovo = false; itemAberto = n; estado.linhaComErro = null; desenhar(); };
           const novoNaLista = () => { estado.itens.push(novoItem()); itemAberto = estado.itens.length - 1; itemNovo = true; rascunho = null; estado.linhaComErro = null; desenhar(); };
-          const gItens = P.quadro(textos.itens); gItens.classList.add('lancamento-itens-quadro');
+          const gItens = P.quadro(textos.itens); gItens.classList.add('lancamento-itens-quadro'); colunasAbertas.forEach((n) => gItens.classList.add('coluna-aberta-' + n));
+          // Expandir e recuar a coluna (Rodrigo, 19/12/2026): só a setinha no cabeçalho; para a direita expande, para a esquerda recua. O Produto não tem.
+          const botaoDaColuna = (n) => { const b = el('button', 'lancamento-itens-expande'); b.type = 'button'; const nome = ['', 'quantidade', 'desconto ou acréscimo', 'valor unitário', 'valor total'][n]; const pintarSeta = () => { const aberta = colunasAbertas.has(n); b.innerHTML = U.svg(aberta ? '<path d="m15 6-6 6 6 6"/>' : '<path d="m9 6 6 6-6 6"/>'); b.setAttribute('aria-expanded', String(aberta)); b.setAttribute('aria-label', (aberta ? 'Recuar a coluna ' : 'Expandir a coluna ') + nome); b.title = aberta ? 'Recuar' : 'Expandir'; }; pintarSeta(); b.onclick = (e) => { e.stopPropagation(); if (colunasAbertas.has(n)) colunasAbertas.delete(n); else colunasAbertas.add(n); gItens.classList.toggle('coluna-aberta-' + n, colunasAbertas.has(n)); pintarSeta(); }; return b; };
           const novaLista = (extra = '') => { const x = el('div', 'lancamento-itens' + extra); x.setAttribute('role', 'list'); gItens.append(x); return x; };
           let lista = novaLista();
-          const cab = el('div', 'lancamento-itens-linha lancamento-itens-cab'); ['Produto', 'Qtd.', 'Desc./Acr.', 'V. uni.', 'V. total', ''].forEach((t) => cab.append(el('span', null, t))); lista.append(cab);
+          const cab = el('div', 'lancamento-itens-linha lancamento-itens-cab'); ['Produto', 'Qtd.', 'Desc./Acr.', 'V. uni.', 'V. total', ''].forEach((t, n) => { const c = el('span', null, n >= 1 && n <= 4 ? '' : t); if (n >= 1 && n <= 4) c.append(el('span', null, t), botaoDaColuna(n)); cab.append(c); }); lista.append(cab);
           const celulas = estado.itens.map((item, n) => {
             const linha = el('button', 'lancamento-itens-linha' + (n === aberto ? ' atual' : '') + (estado.linhaComErro === n + 1 ? ' com-erro' : '')); linha.type = 'button'; linha.setAttribute('role', 'listitem'); linha.setAttribute('aria-expanded', String(n === aberto));
             const seta = el('span', 'lancamento-itens-seta'); seta.setAttribute('aria-hidden', 'true'); seta.innerHTML = U.svg(DES.seta);
