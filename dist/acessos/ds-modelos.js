@@ -433,25 +433,42 @@
     const caixaNet = el('div', 'identificador-net-caixa'); caixaNet.insertAdjacentHTML('beforeend', U.svg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>')); caixaNet.append(buscaNet);
     const avisoNet = el('p', 'identificador-net-aviso', 'Digite o que procura.'); avisoNet.setAttribute('role', 'status');
     const gradeNet = el('div', 'identificador-net-grade');
-    blocoNet.append(caixaNet, avisoNet, gradeNet);
+    // Achados marcáveis (Rodrigo, 20/12/2026): toca-se em cada um para marcar; o "Adicionar" ao lado da contagem, na mesma altura, leva os marcados para a biblioteca
+    // (aqui, no modelo, para a grade dos Outros ícones, só na memória).
+    const marcadosNet = new Set(); let achadosNet = [];
+    const addNet = el('button', 'btn acao-com-circulo lancamento-foto lancamento-adicionar'); addNet.type = 'button'; addNet.append(el('span', null, 'Adicionar')); addNet.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>');
+    const linhaNet = el('div', 'identificador-net-linha'); linhaNet.append(avisoNet, addNet);
+    const pintarNet = () => {
+      gradeNet.querySelectorAll('.account-icon-dot').forEach((b) => b.setAttribute('aria-pressed', String(marcadosNet.has(b.dataset.id))));
+      addNet.disabled = !marcadosNet.size; addNet.hidden = !achadosNet.length; addNet.setAttribute('aria-label', marcadosNet.size ? 'Adicionar ' + marcadosNet.size + ' à biblioteca' : 'Adicionar à biblioteca: marque os ícones');
+      if (achadosNet.length) avisoNet.textContent = marcadosNet.size ? marcadosNet.size + (marcadosNet.size === 1 ? ' marcado' : ' marcados') + ' de ' + achadosNet.length + '.' : achadosNet.length + ' encontrados. Marque os que quer.';
+    };
+    addNet.onclick = () => {
+      const novos = achadosNet.filter((ic) => marcadosNet.has(ic.id)); if (!novos.length) return;
+      novos.forEach((ic) => { daNet.push(ic); todos.append(botaoIcone(ic)); }); // entram na grade dos Outros ícones (no modelo, nada é gravado)
+      achadosNet = achadosNet.filter((ic) => !marcadosNet.has(ic.id)); gradeNet.querySelectorAll('.account-icon-dot').forEach((b) => { if (marcadosNet.has(b.dataset.id)) b.remove(); });
+      marcadosNet.clear(); pintarNet(); avisoNet.textContent = novos.length + (novos.length === 1 ? ' adicionado' : ' adicionados') + ' à biblioteca.'; pintar();
+    };
+    blocoNet.append(caixaNet, linhaNet, gradeNet);
     const daNet = []; let vezNet = 0; let esperaNet = 0; // os achados escolhidos (só na memória) e a busca da vez
     const pintarSetaNet = () => { const a = !blocoNet.hidden; setaNet.classList.toggle('aberto', a); setaNet.firstChild.textContent = a ? 'Recolher' : 'Expandir'; setaNet.title = setaNet.firstChild.textContent; setaNet.setAttribute('aria-expanded', String(a)); setaNet.setAttribute('aria-label', 'Buscar na internet: ' + setaNet.title.toLowerCase()); linhaInternet.botao.setAttribute('aria-expanded', String(a)); };
     function alternarNet() { blocoNet.hidden = !blocoNet.hidden; pintarSetaNet(); pintar(); if (!blocoNet.hidden) buscaNet.focus({ preventScroll: true }); }
     async function buscarNet() {
-      const q = buscaNet.value.trim(); const vez = ++vezNet; gradeNet.replaceChildren();
+      const q = buscaNet.value.trim(); const vez = ++vezNet; gradeNet.replaceChildren(); achadosNet = []; marcadosNet.clear(); pintarNet();
       if (!q) { avisoNet.textContent = 'Digite o que procura.'; return; }
       if (!(window.CicluzIconLibrary && window.CicluzIconLibrary.buscar)) { avisoNet.textContent = 'A busca na internet não está disponível.'; return; }
       avisoNet.textContent = 'Buscando…';
       try {
         const achados = await window.CicluzIconLibrary.buscar(q); if (vez !== vezNet) return;
         if (!achados.length) { avisoNet.textContent = 'Nada encontrado para “' + q + '”. Tente outra palavra.'; return; }
-        gradeNet.append(...achados.map((a, k) => { const ic = { id: 'net-' + vez + '-' + k, label: a.label.split(' · ')[0], path: a.path }; /* o nome sem a coleção */ const b = botaoIcone(ic); b.onclick = () => { if (!daNet.some((x) => x.id === ic.id)) daNet.push(ic); id.icone = ic.id; pintar(); }; return b; }));
-        avisoNet.textContent = achados.length + ' encontrados. Toque em um para usar.';
+        achadosNet = achados.map((a, k) => ({ id: 'net-' + vez + '-' + k, label: a.label.split(' · ')[0], path: a.path })); /* o nome sem a coleção */
+        gradeNet.append(...achadosNet.map((ic) => { const b = botaoIcone(ic); b.onclick = () => { if (marcadosNet.has(ic.id)) marcadosNet.delete(ic.id); else marcadosNet.add(ic.id); pintarNet(); }; return b; }));
+        pintarNet();
       } catch (e) { if (vez === vezNet) avisoNet.textContent = 'Sem conexão com a internet. Tente de novo.'; }
     }
     buscaNet.addEventListener('input', () => { clearTimeout(esperaNet); esperaNet = setTimeout(buscarNet, 500); });
     buscaNet.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(esperaNet); buscarNet(); } });
-    pintarSetaNet();
+    pintarSetaNet(); pintarNet();
     const linhaIcone = P.linha('Ícone', escolhidoIcone, faixaIcone); linhaIcone.classList.add('compras-campo-barra');
     const escolha = el('div', 'identity-pick'); escolha.append(linhaIcone); // identity-pick: o mesmo desenho e a mesma marcação dos ícones do sistema
     pintarFaixaIcone();
@@ -467,7 +484,7 @@
       selo.style.background = id.cor; selo.style.color = tintaSobre(id.cor);
       if (texto) selo.textContent = id.letras || '—'; else selo.innerHTML = icone ? '<svg viewBox="0 0 24 24">' + icone.path + '</svg>' : '';
       letras.hidden = !texto; if (document.activeElement !== letras) letras.value = id.letras;
-      [faixaIcone, todos, gradeNet].forEach((g) => g.querySelectorAll('.account-icon-dot').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id.icone)))); nomeIcone.textContent = icone ? icone.label : ''; iconeTopo.innerHTML = icone ? '<svg viewBox="0 0 24 24">' + icone.path + '</svg>' : '';
+      [faixaIcone, todos].forEach((g) => g.querySelectorAll('.account-icon-dot').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id.icone)))); nomeIcone.textContent = icone ? icone.label : ''; iconeTopo.innerHTML = icone ? '<svg viewBox="0 0 24 24">' + icone.path + '</svg>' : '';
       linha.botao.setAttribute('aria-expanded', String(aberto)); seta.setAttribute('aria-expanded', String(aberto)); seta.classList.toggle('aberto', aberto); seta.querySelector('span').textContent = aberto ? 'Recolher' : 'Expandir';
       repor(quadro, linha, ...(aberto ? [tipo.no] : []));
       if (aberto) { repor(quadroCor, linhaCor, ...(cor.painel.hidden ? [] : [blocoCor]), linhaPers, ...(cor.seletor.hidden ? [] : [blocoPers])); if (!texto) repor(quadroIcone, linhaIcone, ...(outrosIcone.hidden ? [] : [outrosIcone, linhaInternet, ...(blocoNet.hidden ? [] : [blocoNet])])); }
