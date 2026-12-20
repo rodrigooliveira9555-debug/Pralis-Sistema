@@ -63,8 +63,8 @@
   const COLUNAS_REPETIR = {
     hora: [['cada', 'A cada', sequencia(1, 24)]],
     // Dia: "A cada" e a coluna "Dia", que tem uma pílula Mês | Semana na tarja: dia do mês (1 a 31) ou dia da semana (domingo a sábado); "Todos" não restringe (Rodrigo, 19/12/2026).
-    dia: [['cada', 'A cada', sequencia(1, 365)], ['dia', 'Dia', null, null, [['mes', 'Mês', ['0', ...sequencia(1, 31)], ['Todos', ...sequencia(1, 31)]], ['semana', 'Semana', ['t', ...sequencia(0, 6)], ['Todos', ...NOMES_DIA.map((n) => n.slice(0, 3))]]]]],
-    semana: [['cada', 'A cada', sequencia(1, 52)], ['dia', 'Dia', sequencia(0, 6), NOMES_DIA.map((n) => n.slice(0, 3))]],
+    dia: [['cada', 'A cada', sequencia(1, 365)], ['dia', 'Dia', null, null, [['mes', 'Mês', ['0', ...sequencia(1, 31)], ['Todos', ...sequencia(1, 31)]], ['semana', 'Semana', ['t'], ['']]]]],
+    semana: [['cada', 'A cada', sequencia(1, 52)], ['dia', 'Dia', ['t'], ['']]],
     mes: [['cada', 'A cada', sequencia(1, 12)], ['dia', 'Dia', sequencia(1, 31)]],
     ano: [['cada', 'A cada', sequencia(1, 10)], ['mes', 'Mês', sequencia(1, 12), NOMES_MES.map((n) => n.slice(0, 3))], ['dia', 'Dia', sequencia(1, 31)]],
   };
@@ -80,7 +80,7 @@
     function abrirFolha() {
       // Os valores escolhidos de cada unidade ficam guardados enquanto a folha está aberta: trocar de unidade e voltar não perde nada.
       const valor = {};
-      Object.entries(COLUNAS_REPETIR).forEach(([u, cols]) => { valor[u] = {}; cols.forEach(([chave, , valores, , modos]) => { if (modos) { valor[u][chave + 'Modo'] = modos[0][0]; modos.forEach(([m, , vs]) => { valor[u][chave + '_' + m] = vs[0]; }); } else valor[u][chave] = valores[0]; }); });
+      Object.entries(COLUNAS_REPETIR).forEach(([u, cols]) => { valor[u] = { diasSemana: u === 'semana' ? ['1'] : [] }; cols.forEach(([chave, , valores, , modos]) => { if (modos) { valor[u][chave + 'Modo'] = modos[0][0]; modos.forEach(([m, , vs]) => { valor[u][chave + '_' + m] = vs[0]; }); } else valor[u][chave] = valores[0]; }); });
       let unidade = ultimoTipo;
       const folha = el('div', 'compras-folha compras-repetir-folha'); folha.hidden = true;
       folha.style.setProperty('--menu-accent', COR); folha.style.setProperty('--dialog-accent', COR); folha.style.setProperty('--panel-text', COR_TEXTO);
@@ -157,6 +157,13 @@
           r.cabecalho.children[i].replaceChildren(sw);
         });
         colunas.replaceChildren(r.cabecalho, r.rodas);
+        // Dia da semana: bolinhas D S T Q Q S S, de marcar vários dias (Rodrigo, 19/12/2026); no lugar da roleta daquela coluna.
+        COLUNAS_REPETIR[unidade].forEach(([chave], i) => {
+          if (chave !== 'dia' || !(unidade === 'semana' || (unidade === 'dia' && valor.dia.diaModo === 'semana'))) return;
+          const caixaDias = el('div', 'compras-repetir-dias'); caixaDias.setAttribute('role', 'group'); caixaDias.setAttribute('aria-label', 'Dias da semana'); caixaDias.style.gridArea = '1 / ' + (i + 1);
+          const pintarDias = () => caixaDias.replaceChildren(...NOMES_DIA.map((n, k) => { const marcado = valor[unidade].diasSemana.includes(String(k)); const b = el('button', 'compras-repetir-dia', n.slice(0, 1)); b.type = 'button'; b.title = n; b.setAttribute('aria-label', n); b.setAttribute('aria-pressed', String(marcado)); b.onclick = () => { const d = valor[unidade].diasSemana; const p = d.indexOf(String(k)); if (p >= 0) d.splice(p, 1); else d.push(String(k)); pintarDias(); atualizarFrase(); }; return b; }));
+          r.rodas.querySelectorAll(':scope > .compras-hora-lista')[i].style.display = 'none'; pintarDias(); r.rodas.append(caixaDias);
+        });
         const listas = [...r.rodas.querySelectorAll(':scope > .compras-hora-lista')]; const faixa = r.rodas.querySelector(':scope > .compras-hora-faixa');
         const expandir = (i) => { const modelo = listas.length > 1 ? listas.map((_, k) => (k === i ? '1.8fr' : '1fr')).join(' ') : ''; [r.cabecalho, r.rodas, faixa].forEach((no) => { no.style.gridTemplateColumns = modelo; }); };
         listas.forEach((l, i) => { l.addEventListener('pointerdown', () => expandir(i)); l.addEventListener('focus', () => expandir(i)); });
@@ -184,8 +191,9 @@
       const erro = el('p', 'profiles-error compras-repetir-erro'); erro.setAttribute('role', 'alert');
       const resumir = () => {
         const v = valor[unidade]; let txt = aCada(v.cada, unidade);
-        if (unidade === 'dia') { const m = v.diaModo; const d = v['dia_' + m]; if (m === 'mes' && d !== '0') txt += ', no dia ' + d; else if (m === 'semana' && d !== 't') txt += ', ' + NOMES_DIA[Number(d)].toLowerCase(); }
-        else if (unidade === 'semana') txt += ', ' + NOMES_DIA[Number(v.dia)].toLowerCase();
+        const dias = (v.diasSemana || []).map(Number).sort((x, y) => x - y).map((k) => NOMES_DIA[k].toLowerCase()); const dito = dias.length > 1 ? dias.slice(0, -1).join(', ') + ' e ' + dias[dias.length - 1] : dias.join('');
+        if (unidade === 'dia') { const m = v.diaModo; const d = v['dia_' + m]; if (m === 'mes' && d !== '0') txt += ', no dia ' + d; else if (m === 'semana' && dito) txt += ', ' + dito; }
+        else if (unidade === 'semana') txt += dito ? ', ' + dito : '';
         else if (unidade === 'mes') txt += ', no dia ' + v.dia;
         else if (unidade === 'ano') txt += ', em ' + v.dia + ' de ' + NOMES_MES[Number(v.mes) - 1].toLowerCase();
         return txt;
@@ -194,6 +202,7 @@
       const resumoCompleto = () => resumir() + (textoDoFim() ? ', ' + textoDoFim() : '');
       const validar = () => {
         const v = valor[unidade];
+        if (unidade === 'semana' && !v.diasSemana.length) return 'Escolha ao menos um dia da semana.';
         if (unidade === 'ano' && Number(v.dia) > DIAS_DO_MES[Number(v.mes) - 1]) return NOMES_MES[Number(v.mes) - 1] + ' não tem dia ' + v.dia + '.';
         if (fim.value === 'data' && !fimData.valor()) return 'Diga em que data a repetição termina.';
         return '';
