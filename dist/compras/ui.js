@@ -1756,6 +1756,7 @@
     let i = ALTURAS_DA_FOLHA.findIndex(([, parte]) => parte * tela >= precisa);
     // Folha que precisa mostrar tudo (Mês e Ano da data, Rodrigo, 19/12/2026): passa de 3/4 e sobe até caber, nunca acima de 60 do alto da tela.
     if (i < 0 && caixa.dataset.ateCaber) { caixa.dataset.altura = 'conteudo'; return; }
+    if (i < 0 && caixa.dataset.maisAlta) { caixa.dataset.altura = 'quatro-quintos'; return; } // folha que pode passar de 3/4 (Repetir, 19/12/2026)
     if (i < 0) i = ALTURAS_DA_FOLHA.length - 1;
     caixa.dataset.altura = ALTURAS_DA_FOLHA[Math.max(i, antes)][0];
   }

@@ -1575,6 +1575,7 @@ body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sec
 .compras-folha > .compras-folha-caixa[data-altura="metade"] { height: 50dvh; }
 .compras-folha > .compras-folha-caixa[data-altura="dois-tercos"] { height: calc(200dvh / 3); }
 .compras-folha > .compras-folha-caixa[data-altura="tres-quartos"] { height: 75dvh; }
+.compras-folha > .compras-folha-caixa[data-altura="quatro-quintos"] { height: 80dvh; }
 .compras-folha > .compras-folha-caixa[data-altura="conteudo"] { height: auto; max-height: calc(100dvh - 60px); } /* sobe até caber (Mês e Ano da data, Rodrigo, 19/12/2026) */
 .compras-folha > .compras-folha-caixa > .compras-escolha-lista { margin: 0; border: 0; border-radius: 0; max-height: none; overflow: visible; }
 .compras-folha-cab { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; gap: 12px; min-height: var(--linha-altura, 52px); margin: 0; padding: 8px 14px; box-sizing: border-box; border-bottom: 1px solid var(--layout-line, #dedee3); background: inherit; }
@@ -2879,3 +2880,7 @@ body :is(#sector-view, .view, dialog, .dialog) .compras-etapa > p.profiles-error
 .compras-repetir-chave[aria-pressed="true"]:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { background: color-mix(in srgb, var(--menu-accent, #7c3aed) 18%, var(--theme-surface, #fff)); }
 .compras-repetir-chave > svg:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { box-sizing: border-box; width: 24px; height: 24px; padding: 5px; margin-right: 8px; border-radius: 50%; background: var(--bola-cinza, #c8c8cc); fill: none; stroke: var(--texto-vazado, #fff); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .compras-repetir-chave[aria-pressed="true"] > svg:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { background: var(--menu-accent, #7c3aed); }
+/* Fim da repetição: o bloco de baixo cresce com a data e o horário e rola por dentro; o de cima encolhe e rola (Rodrigo, 19/12/2026). */
+.compras-repetir-fim-bloco:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { display: flex; flex-direction: column; max-height: 50dvh; }
+.compras-repetir-fim-bloco > .compras-folha-cab:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { flex: none; }
+.compras-repetir-fim-corpo:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }

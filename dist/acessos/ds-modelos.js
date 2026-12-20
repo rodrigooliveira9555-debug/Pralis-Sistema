@@ -105,7 +105,7 @@
       let unidade = ultimoTipo;
       const folha = el('div', 'compras-folha compras-repetir-folha'); folha.hidden = true;
       folha.style.setProperty('--menu-accent', COR); folha.style.setProperty('--dialog-accent', COR); folha.style.setProperty('--panel-text', COR_TEXTO);
-      const caixa = el('div', 'compras-folha-caixa'); caixa.setAttribute('role', 'dialog'); caixa.setAttribute('aria-modal', 'true'); caixa.setAttribute('aria-label', 'Repetir');
+      const caixa = el('div', 'compras-folha-caixa'); caixa.dataset.maisAlta = '1'; // com o Fim aberto a folha pode subir a 4/5 da tela caixa.setAttribute('role', 'dialog'); caixa.setAttribute('aria-modal', 'true'); caixa.setAttribute('aria-label', 'Repetir');
       let criarOutra = false;
       const fechar = (depois) => U.mostrarFolha(folha, false, () => { folha.remove(); if (depois) depois(); });
 
@@ -185,9 +185,9 @@
       // As colunas da unidade escolhida: roletas para cima e para baixo, pequenas, lado a lado; tocar numa a expande.
       const colunas = el('div', 'compras-aniv-painel compras-repetir-colunas');
       // Lançar horário: C/horário | S/horário, no mesmo desenho do botão Fixo / Solto (círculo com o ícone + escrito), lá em cima, na ponta direita. Só nas unidades Dia, Semana, Mês e Ano.
-      const chave = el('button', 'compras-repetir-chave'); chave.type = 'button'; const chaveTexto = el('span'); const linhaChave = el('div', 'compras-repetir-linha-chave'); linhaChave.append(chave);
-      const pintarChave = () => { const com = valor[unidade].hh !== ''; linhaChave.hidden = unidade === 'hora'; chave.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (com ? RELOGIO : RELOGIO_SEM) + '</svg>'; chaveTexto.textContent = com ? 'C/horário' : 'S/horário'; chave.append(chaveTexto); chave.setAttribute('aria-pressed', String(com)); chave.title = com ? 'Com horário. Tocar para lançar sem horário' : 'Sem horário. Tocar para lançar com horário'; };
-      chave.onclick = () => { valor[unidade].hh = valor[unidade].hh === '' ? '00' : ''; valor[unidade].mm = '00'; pintarColunas(); };
+      const criarChave = (aoTocar) => { const botao = el('button', 'compras-repetir-chave'); botao.type = 'button'; const texto = el('span'); const linha = el('div', 'compras-repetir-linha-chave'); linha.append(botao); botao.onclick = aoTocar; const pintar = (com) => { botao.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (com ? RELOGIO : RELOGIO_SEM) + '</svg>'; texto.textContent = com ? 'C/horário' : 'S/horário'; botao.append(texto); botao.setAttribute('aria-pressed', String(com)); botao.title = com ? 'Com horário. Tocar para lançar sem horário' : 'Sem horário. Tocar para lançar com horário'; }; return { linha, pintar }; };
+      const cUn = criarChave(() => { valor[unidade].hh = valor[unidade].hh === '' ? '00' : ''; valor[unidade].mm = '00'; pintarColunas(); }); const linhaChave = cUn.linha;
+      const pintarChave = () => { cUn.pintar(valor[unidade].hh !== ''); linhaChave.hidden = unidade === 'hora'; };
       function pintarColunas() {
         const temDia = unidade === 'mes' || unidade === 'ano'; const porSemana = temDia && valor[unidade].dmodo === 'sem';
         let colunasDaUnidade = unidade === 'hora' ? COLUNAS_DA_HORA[valor.hora.modo] : unidade === 'dia' ? COLUNAS_DO_DIA[valor.dia.modo] : temDia ? COLUNAS_REPETIR[unidade].flatMap((c) => c[0] === 'dia' && porSemana ? COLUNAS_DIA_SEMANA : [c]) : COLUNAS_REPETIR[unidade];
@@ -236,6 +236,16 @@
       // O fim da repetição, como era (Nunca, Em uma data, Vezes).
       const fim = P.barra('Fim da repetição', [['nunca', 'Nunca'], ['data', 'Em uma data'], ['vezes', 'Vezes']], 'nunca', () => pintarFim());
       const fimData = P.data('Termina em');
+      // O fim em uma data também aceita horário (C/horário | S/horário) com Hora e Min. num bloco só (Rodrigo, 19/12/2026).
+      const fimHora = { com: false, hh: '00', mm: '00' };
+      const cFim = criarChave(() => { fimHora.com = !fimHora.com; pintarFim(); });
+      const roletaDoFim = () => {
+        const defs = [['hh', 'Hora', H24], ['mm', 'Min.', M60]].map(([ch, titulo, valores]) => ({ titulo, valores, nome: (v) => titulo + ' ' + v, pegar: () => fimHora[ch], por: (v) => { fimHora[ch] = v; } }));
+        const r = U.roletaDeColunas(defs, { aoMudar: () => { r.marcar(); atualizarFrase(); } }); r.marcar();
+        r.cabecalho.children[0].textContent = 'Hora'; r.cabecalho.children[0].style.gridColumn = 'span 2'; r.cabecalho.children[1].style.display = 'none';
+        const ls = r.rodas.querySelectorAll('.compras-hora-lista'); ls[0].classList.add('junta-ini'); ls[1].classList.add('junta-fim'); r.rodas.querySelector(':scope > .compras-hora-faixa').children[0].classList.add('dois-pontos');
+        const no = el('div', 'compras-aniv-painel compras-repetir-colunas'); no.append(r.cabecalho, r.rodas); requestAnimationFrame(() => r.posicionar()); return no;
+      };
       const vezes = U.roletaNumero({ rotulo: 'Quantas vezes', titulo: 'Quantas vezes', min: 1, max: 365, valor: '12' });
       const linhaVezes = P.linha('Quantas vezes', vezes.input, vezes.painel); linhaVezes.classList.add('compras-aniv');
       // O fim da repetição é um segundo bloco, embaixo, no mesmo padrão do de cima: cabeçalho roxo de 60 (título e frase) e o conteúdo; com data ou vezes ele cresce para cima.
@@ -245,7 +255,7 @@
       const tituloDoFim = el('strong', 'compras-folha-titulo'); tituloDoFim.append(iconeDoFim, el('span', 'compras-folha-titulo-texto', 'Fim:'));
       const cabDoFim = el('div', 'compras-folha-cab compras-folha-cab-sem-botoes'); cabDoFim.append(tituloDoFim, fraseDoFim);
       const blocoFim = el('div', 'compras-repetir-fim-bloco'); blocoFim.append(cabDoFim, corpoFim);
-      function pintarFim() { corpoFim.replaceChildren(fim.no, ...(fim.value === 'data' ? [fimData.no] : []), ...(fim.value === 'vezes' ? [linhaVezes] : [])); U.iconarLinhas(corpoFim); atualizarFrase(); requestAnimationFrame(() => U.alturaDaFolha(caixa)); }
+      function pintarFim() { cFim.pintar(fimHora.com); corpoFim.replaceChildren(fim.no, ...(fim.value === 'data' ? [fimData.no, cFim.linha, ...(fimHora.com ? [roletaDoFim()] : [])] : []), ...(fim.value === 'vezes' ? [linhaVezes] : [])); U.iconarLinhas(corpoFim); atualizarFrase(); requestAnimationFrame(() => U.alturaDaFolha(caixa)); }
       corpoFim.addEventListener('change', () => atualizarFrase()); corpoFim.addEventListener('input', () => atualizarFrase());
 
       const frase = el('div', 'compras-repetir-frase'); frase.setAttribute('aria-live', 'polite');
@@ -265,7 +275,7 @@
         if (v.hh && unidade !== 'hora') txt += ', às ' + v.hh + ':' + (v.mm || '00');
         return txt;
       };
-      const textoDoFim = () => { const f = fim.value; return f === 'data' ? 'até ' + (fimData.valor() || '—') : f === 'vezes' ? (vezes.input.value || '12') + ' vezes' : ''; };
+      const textoDoFim = () => { const f = fim.value; return f === 'data' ? 'até ' + (fimData.valor() || '—') + (fimHora.com ? ', às ' + fimHora.hh + ':' + fimHora.mm : '') : f === 'vezes' ? (vezes.input.value || '12') + ' vezes' : ''; };
       const resumoCompleto = () => resumir() + (textoDoFim() ? ', ' + textoDoFim() : '');
       const validar = () => {
         const v = valor[unidade];
@@ -275,7 +285,7 @@
         return '';
       };
       const atualizarFrase = () => { frase.textContent = resumir() + '.'; const t = textoDoFim(); fraseDoFim.textContent = t ? t.charAt(0).toUpperCase() + t.slice(1) + '.' : 'Nunca termina.'; };
-      const salvar = () => { const msg = validar(); erro.textContent = msg; if (msg) return false; const item = lista.adicionar({ resumo: resumoCompleto(), estado: { unidade, valor: JSON.parse(JSON.stringify(valor)), fim: fim.value, data: fimData.valor(), vezes: vezes.input.value } }); return item; };
+      const salvar = () => { const msg = validar(); erro.textContent = msg; if (msg) return false; const item = lista.adicionar({ resumo: resumoCompleto(), estado: { unidade, valor: JSON.parse(JSON.stringify(valor)), fim: fim.value, data: fimData.valor(), fimHora: { ...fimHora }, vezes: vezes.input.value } }); return item; };
       function salvarEFechar() { if (salvar()) fechar(); }
       function salvarECriar() {
         const item = salvar(); if (!item) return;
@@ -294,7 +304,7 @@
         Object.keys(e.valor).forEach((u) => { valor[u] = e.valor[u]; }); unidade = e.unidade; ultimoTipo = unidade;
         lista.remover(item); pilula.remove();
         marcarUnidade(); levarUnidadeAoMeio(false); pintarColunas();
-        fim.value = e.fim; if (e.data) fimData.definir(e.data); if (e.vezes) vezes.definir(e.vezes); pintarFim(); atualizarFrase();
+        fim.value = e.fim; if (e.fimHora) Object.assign(fimHora, e.fimHora); if (e.data) fimData.definir(e.data); if (e.vezes) vezes.definir(e.vezes); pintarFim(); atualizarFrase();
       }
       const pe = el('div', 'compras-data-pe');
       const iconeTitulo = el('span', 'compras-campo-icone'); iconeTitulo.setAttribute('aria-hidden', 'true'); iconeTitulo.innerHTML = U.svg(DESENHO_REPETIR);
