@@ -2781,9 +2781,9 @@ body :is(#sector-view, .view, dialog, .dialog) .compras-etapa > p.profiles-error
 .compras-repetir-folha .compras-repetir-corpo { flex: 1 1 auto; min-height: 0; display: grid; align-content: start; gap: 12px; padding: 12px 0; overflow-y: auto; overscroll-behavior: contain; }
 .compras-repetir-folha .compras-repetir-erro:empty { display: none; }
 .compras-repetir-unidades { position: relative; box-sizing: border-box; height: 24px; border-radius: 12px; background: var(--botao-cinza, #e5e5e6); overflow: hidden; }
-.compras-repetir-pista { display: flex; height: 100%; padding: 0 calc(50% - 44px); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.compras-repetir-pista { display: flex; height: 100%; padding: 0 calc(50% - var(--item, 88px) / 2); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .compras-repetir-pista::-webkit-scrollbar { display: none; }
-.compras-repetir-unidade { flex: 0 0 88px; height: 24px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--layout-ink, #606066); font: 400 14px/24px var(--ui-font); scroll-snap-align: center; cursor: pointer; transition: background-color .2s, color .2s; }
+.compras-repetir-unidade { flex: 0 0 var(--item, 88px); height: 24px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--layout-ink, #606066); font: 400 14px/24px var(--ui-font); scroll-snap-align: center; cursor: pointer; transition: background-color .2s, color .2s; }
 .compras-repetir-unidade[aria-checked="true"] { background: var(--menu-accent, #7c3aed); color: var(--texto-vazado, #fff); font-weight: 600; }
 .compras-repetir-colunas .compras-hora-cabecalho > .compras-rotulo { font: 600 16px/20px var(--ui-font); color: var(--navigation-ink); text-align: center; }
 .compras-repetir-colunas .compras-hora-cabecalho, .compras-repetir-colunas .compras-hora-rodas, .compras-repetir-colunas .compras-hora-faixa { transition: grid-template-columns .25s ease; }
@@ -2800,9 +2800,9 @@ body :is(#sector-view, .view, dialog, .dialog) .compras-etapa > p.profiles-error
 /* Repetir (Rodrigo, 19/12/2026): tudo branco; a pílula roxa das unidades fica parada no meio e os nomes correm por baixo; a frase no cabeçalho, ao lado do título; cada repetição criada com editar e excluir. */
 .compras-repetir-folha .compras-repetir-unidades:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4) { background: var(--theme-surface, #fff); box-shadow: inset 0 0 0 1px var(--layout-line, #dedee3); }
 .compras-repetir-unidade:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4)[aria-checked="true"] { background: transparent; color: var(--layout-ink, #606066); font-weight: 400; }
-.compras-repetir-faixa { position: absolute; z-index: 1; top: 0; left: calc(50% - 44px); width: 88px; height: 24px; overflow: hidden; border-radius: 12px; background: var(--menu-accent, #7c3aed); color: #fff; pointer-events: none; }
+.compras-repetir-faixa { position: absolute; z-index: 1; top: 0; left: calc(50% - var(--item, 88px) / 2); width: var(--item, 88px); height: 24px; overflow: hidden; border-radius: 12px; background: var(--menu-accent, #7c3aed); color: #fff; pointer-events: none; }
 .compras-repetir-faixa-itens { display: flex; width: max-content; will-change: transform; }
-.compras-repetir-faixa-itens > span { flex: 0 0 88px; height: 24px; text-align: center; font: 600 14px/24px var(--ui-font); }
+.compras-repetir-faixa-itens > span { flex: 0 0 var(--item, 88px); height: 24px; text-align: center; font: 600 14px/24px var(--ui-font); }
 .compras-repetir-folha .compras-folha-cab.compras-folha-cab-sem-botoes:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4) { grid-template-columns: auto minmax(0, 1fr); }
 .compras-repetir-folha .compras-folha-cab > .compras-repetir-frase:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4) { grid-column: 2; margin: 0; padding: 0; border-radius: 0; background: transparent; color: #fff; text-align: right; font: 600 13px/16px var(--ui-font); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .compras-repetir-folha .compras-repetir-pilula:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4) { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 14px; border-radius: 999px; background: var(--theme-surface, #fff); box-shadow: inset 0 0 0 1px var(--layout-line, #dedee3); color: var(--layout-ink, #606066); }
@@ -2824,9 +2824,6 @@ body :is(#sector-view, .view, dialog, .dialog) .compras-etapa > p.profiles-error
 .compras-repetir-fim-corpo .compras-campo-barra:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5):not(#nao-existe-6) > .compras-barra-escolha { margin: 0; width: 100%; max-width: 100%; }
 .compras-repetir-fim-corpo .compras-campo-barra:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5):not(#nao-existe-6) { padding: 0; }
 /* A pílula Mês | Semana na tarja da coluna Dia (Rodrigo, 19/12/2026). */
-.compras-repetir-modos { display: flex; height: 24px; border-radius: 12px; background: var(--botao-cinza, #e5e5e6); overflow: hidden; }
-.compras-repetir-modos > .compras-repetir-modo:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4) { flex: 1 1 0; min-width: 0; height: 24px; padding: 0 8px; border: 0; border-radius: 12px; background: transparent; color: var(--layout-ink, #606066); font: 400 13px/24px var(--ui-font); cursor: pointer; transition: background-color .2s, color .2s; }
-.compras-repetir-modos > .compras-repetir-modo[aria-checked="true"]:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4) { background: var(--menu-accent, #7c3aed); color: var(--texto-vazado, #fff); font-weight: 600; }
 /* Salvar e criar: ao passar o mouse fica roxo, como os outros botões da barra de baixo (Rodrigo, 19/12/2026). */
 @media (hover: hover) { .compras-data-pe > .compras-folha-botao-texto.acao-do-quadro:hover:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { border-color: var(--menu-accent, #7c3aed); background: var(--menu-accent, #7c3aed); color: var(--theme-surface, #fff); } .compras-data-pe > .compras-folha-botao-texto.acao-do-quadro:hover > .bola:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4) { box-shadow: none; } .compras-data-pe > .compras-folha-botao-texto.acao-do-quadro:hover:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4) { -webkit-mask-image: radial-gradient(circle at 18px 50%, #000 17px, transparent 18.5px 19.5px, #000 21px); mask-image: radial-gradient(circle at 18px 50%, #000 17px, transparent 18.5px 19.5px, #000 21px); } /* no mouse: uma fresta branca separa a bola do corpo, como nos botões do item */ }
 /* Dias da semana em bolinhas, de marcar vários (Rodrigo, 19/12/2026): cobrem a coluna Dia (e a faixa roxa que passa por ela). */
@@ -2847,4 +2844,4 @@ body :is(#sector-view, .view, dialog, .dialog) .compras-etapa > p.profiles-error
   .compras-repetir-pilula > .compras-folha-botao.excluir:hover:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { background: #dc2626; color: #fff; }
   .compras-repetir-colunas .compras-grade-celula:hover:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { background: var(--theme-surface, #fff); }
 }
-.compras-repetir-colunas > .compras-repetir-modos { margin-bottom: 12px; } /* a pílula do Dia (A cada | Dia/Sem. | Dia/Mês) acima das colunas */
+.compras-repetir-colunas > .compras-repetir-unidades { margin-bottom: 12px; } /* a pílula do Dia (A cada | Dia/Sem. | Dia/Mês) acima das colunas */

@@ -100,55 +100,64 @@
       let criarOutra = false;
       const fechar = (depois) => U.mostrarFolha(folha, false, () => { folha.remove(); if (depois) depois(); });
 
-      // A barra das unidades: pílula de 24, de ponta a ponta (12 da lateral), numa roleta para os lados; a do meio é a escolhida.
-      const barra = el('div', 'compras-repetir-unidades'); barra.setAttribute('role', 'radiogroup'); barra.setAttribute('aria-label', 'Repetir por');
-      const pista = el('div', 'compras-repetir-pista');
-      const opcoes = TIPOS_REPETIR.map(([v, texto]) => { const b = el('button', 'compras-repetir-unidade', texto); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.valor = v; return b; });
-      pista.append(...opcoes);
-      // A pílula roxa fica parada no meio (como a faixa das colunas); os nomes é que correm por baixo dela: uma cópia branca anda junto com a rolagem.
-      const faixaDasUnidades = el('div', 'compras-repetir-faixa'); faixaDasUnidades.setAttribute('aria-hidden', 'true');
-      const copiaDasUnidades = el('div', 'compras-repetir-faixa-itens'); copiaDasUnidades.append(...TIPOS_REPETIR.map(([, texto]) => el('span', null, texto))); faixaDasUnidades.append(copiaDasUnidades);
-      barra.append(pista, faixaDasUnidades);
-      const marcarUnidade = () => opcoes.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.valor === unidade)));
-      const levarUnidadeAoMeio = (suave) => { const b = opcoes.find((o) => o.dataset.valor === unidade); if (b) pista.scrollTo({ left: b.offsetLeft - (pista.clientWidth - b.offsetWidth) / 2, behavior: suave ? 'smooth' : 'auto' }); };
-      let ignoraAte = 0; let quadroPista = 0;
-      const trocarUnidade = (u, { rolar = false } = {}) => { if (u === unidade) return; unidade = u; ultimoTipo = u; marcarUnidade(); if (rolar) { ignoraAte = Date.now() + 450; levarUnidadeAoMeio(true); } pintarColunas(); };
-      opcoes.forEach((b) => { b.onclick = () => { if (b.dataset.valor === unidade) { ignoraAte = Date.now() + 450; levarUnidadeAoMeio(true); } else trocarUnidade(b.dataset.valor, { rolar: true }); }; });
-      pista.addEventListener('scroll', () => {
-        copiaDasUnidades.style.transform = 'translateX(' + (-pista.scrollLeft) + 'px)';
-        if (Date.now() < ignoraAte) return;
-        cancelAnimationFrame(quadroPista);
-        quadroPista = requestAnimationFrame(() => {
-          const meio = pista.scrollLeft + pista.clientWidth / 2;
-          const perto = opcoes.reduce((m, o) => (Math.abs(o.offsetLeft + o.offsetWidth / 2 - meio) < Math.abs(m.offsetLeft + m.offsetWidth / 2 - meio) ? o : m), opcoes[0]);
-          trocarUnidade(perto.dataset.valor);
+      // Barra deslizante (Rodrigo, 19/12/2026): o roxo fica parado no meio e só os nomes andam por baixo até encaixar; é o padrão de toda pílula de escolha da folha Repetir.
+      const barraDeslizante = (itens, rotulo, inicial, aoTrocar, largura) => {
+        let escolhido = inicial;
+        const barra = el('div', 'compras-repetir-unidades'); barra.style.setProperty('--item', largura + 'px'); barra.setAttribute('role', 'radiogroup'); barra.setAttribute('aria-label', rotulo);
+        const pista = el('div', 'compras-repetir-pista');
+        const opcoes = itens.map(([v, texto]) => { const b = el('button', 'compras-repetir-unidade', texto); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.valor = v; return b; });
+        pista.append(...opcoes);
+        // A pílula roxa fica parada no meio (como a faixa das colunas); os nomes é que correm por baixo dela: uma cópia branca anda junto com a rolagem.
+        const faixaDasUnidades = el('div', 'compras-repetir-faixa'); faixaDasUnidades.setAttribute('aria-hidden', 'true');
+        const copiaDasUnidades = el('div', 'compras-repetir-faixa-itens'); copiaDasUnidades.append(...itens.map(([, texto]) => el('span', null, texto))); faixaDasUnidades.append(copiaDasUnidades);
+        barra.append(pista, faixaDasUnidades);
+        const marcarUnidade = () => opcoes.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.valor === escolhido)));
+        const levarUnidadeAoMeio = (suave) => { const b = opcoes.find((o) => o.dataset.valor === escolhido); if (b) pista.scrollTo({ left: b.offsetLeft - (pista.clientWidth - b.offsetWidth) / 2, behavior: suave ? 'smooth' : 'auto' }); };
+        let ignoraAte = 0; let quadroPista = 0;
+        const trocarUnidade = (u, { rolar = false } = {}) => { if (u === escolhido) return; escolhido = u; marcarUnidade(); if (rolar) { ignoraAte = Date.now() + 450; levarUnidadeAoMeio(true); } aoTrocar(u); };
+        opcoes.forEach((b) => { b.onclick = () => { if (b.dataset.valor === escolhido) { ignoraAte = Date.now() + 450; levarUnidadeAoMeio(true); } else trocarUnidade(b.dataset.valor, { rolar: true }); }; });
+        pista.addEventListener('scroll', () => {
+          copiaDasUnidades.style.transform = 'translateX(' + (-pista.scrollLeft) + 'px)';
+          if (Date.now() < ignoraAte) return;
+          cancelAnimationFrame(quadroPista);
+          quadroPista = requestAnimationFrame(() => {
+            const meio = pista.scrollLeft + pista.clientWidth / 2;
+            const perto = opcoes.reduce((m, o) => (Math.abs(o.offsetLeft + o.offsetWidth / 2 - meio) < Math.abs(m.offsetLeft + m.offsetWidth / 2 - meio) ? o : m), opcoes[0]);
+            trocarUnidade(perto.dataset.valor);
+          });
         });
-      });
-      // Arrastar com o mouse com inércia, como nas colunas de cima para baixo (no toque, a rolagem do aparelho já faz isso): ao soltar encaixa na unidade mais perto.
-      let arrasto = null; let inercia = 0; let semClique = false;
-      const maisPerto = () => { const meio = pista.scrollLeft + pista.clientWidth / 2; return opcoes.reduce((m, o) => (Math.abs(o.offsetLeft + o.offsetWidth / 2 - meio) < Math.abs(m.offsetLeft + m.offsetWidth / 2 - meio) ? o : m), opcoes[0]); };
-      const encaixarUnidade = () => { trocarUnidade(maisPerto().dataset.valor); ignoraAte = Date.now() + 450; levarUnidadeAoMeio(true); setTimeout(() => { pista.style.scrollSnapType = ''; }, 480); };
-      pista.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' || e.button !== 0) return; cancelAnimationFrame(inercia); arrasto = { x: e.clientX, esq: pista.scrollLeft, ultX: e.clientX, ultT: performance.now(), v: 0, mexeu: false, id: e.pointerId }; });
-      pista.addEventListener('pointermove', (e) => {
-        if (!arrasto || e.pointerId !== arrasto.id) return;
-        const dx = e.clientX - arrasto.x;
-        if (!arrasto.mexeu) { if (Math.abs(dx) < 4) return; arrasto.mexeu = true; try { pista.setPointerCapture(e.pointerId); } catch (_) { /* sem captura, o arrasto segue só dentro da barra */ } pista.style.scrollSnapType = 'none'; }
-        const t = performance.now(); const dt = Math.max(1, t - arrasto.ultT); arrasto.v = 0.6 * arrasto.v + 0.4 * ((arrasto.ultX - e.clientX) / dt); arrasto.ultX = e.clientX; arrasto.ultT = t;
-        pista.scrollLeft = arrasto.esq - dx;
-      });
-      const soltarPista = (e) => {
-        if (!arrasto || e.pointerId !== arrasto.id) return; const a = arrasto; arrasto = null; if (!a.mexeu) return;
-        semClique = true; setTimeout(() => { semClique = false; }, 0);
-        let v = performance.now() - a.ultT > 80 ? 0 : a.v; let antes = performance.now();
-        const passoDaInercia = (agora) => { const dt = Math.min(48, agora - antes); antes = agora; const antesEsq = pista.scrollLeft; pista.scrollLeft = antesEsq + v * dt; v *= Math.exp(-dt / 325); if (Math.abs(v) < 0.03 || pista.scrollLeft === antesEsq) { inercia = 0; encaixarUnidade(); return; } inercia = requestAnimationFrame(passoDaInercia); };
-        inercia = requestAnimationFrame(passoDaInercia);
+        // Arrastar com o mouse com inércia, como nas colunas de cima para baixo (no toque, a rolagem do aparelho já faz isso): ao soltar encaixa na unidade mais perto.
+        let arrasto = null; let inercia = 0; let semClique = false;
+        const maisPerto = () => { const meio = pista.scrollLeft + pista.clientWidth / 2; return opcoes.reduce((m, o) => (Math.abs(o.offsetLeft + o.offsetWidth / 2 - meio) < Math.abs(m.offsetLeft + m.offsetWidth / 2 - meio) ? o : m), opcoes[0]); };
+        const encaixarUnidade = () => { trocarUnidade(maisPerto().dataset.valor); ignoraAte = Date.now() + 450; levarUnidadeAoMeio(true); setTimeout(() => { pista.style.scrollSnapType = ''; }, 480); };
+        pista.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' || e.button !== 0) return; cancelAnimationFrame(inercia); arrasto = { x: e.clientX, esq: pista.scrollLeft, ultX: e.clientX, ultT: performance.now(), v: 0, mexeu: false, id: e.pointerId }; });
+        pista.addEventListener('pointermove', (e) => {
+          if (!arrasto || e.pointerId !== arrasto.id) return;
+          const dx = e.clientX - arrasto.x;
+          if (!arrasto.mexeu) { if (Math.abs(dx) < 4) return; arrasto.mexeu = true; try { pista.setPointerCapture(e.pointerId); } catch (_) { /* sem captura, o arrasto segue só dentro da barra */ } pista.style.scrollSnapType = 'none'; }
+          const t = performance.now(); const dt = Math.max(1, t - arrasto.ultT); arrasto.v = 0.6 * arrasto.v + 0.4 * ((arrasto.ultX - e.clientX) / dt); arrasto.ultX = e.clientX; arrasto.ultT = t;
+          pista.scrollLeft = arrasto.esq - dx;
+        });
+        const soltarPista = (e) => {
+          if (!arrasto || e.pointerId !== arrasto.id) return; const a = arrasto; arrasto = null; if (!a.mexeu) return;
+          semClique = true; setTimeout(() => { semClique = false; }, 0);
+          let v = performance.now() - a.ultT > 80 ? 0 : a.v; let antes = performance.now();
+          const passoDaInercia = (agora) => { const dt = Math.min(48, agora - antes); antes = agora; const antesEsq = pista.scrollLeft; pista.scrollLeft = antesEsq + v * dt; v *= Math.exp(-dt / 325); if (Math.abs(v) < 0.03 || pista.scrollLeft === antesEsq) { inercia = 0; encaixarUnidade(); return; } inercia = requestAnimationFrame(passoDaInercia); };
+          inercia = requestAnimationFrame(passoDaInercia);
+        };
+        pista.addEventListener('pointerup', soltarPista); pista.addEventListener('pointercancel', soltarPista);
+        pista.addEventListener('click', (e) => { if (semClique) { e.stopPropagation(); e.preventDefault(); } }, true);
+        pista.addEventListener('keydown', (e) => {
+          const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
+          e.preventDefault(); const i = Math.max(0, Math.min(opcoes.length - 1, opcoes.findIndex((o) => o.dataset.valor === escolhido) + d)); trocarUnidade(opcoes[i].dataset.valor, { rolar: true });
+        });
+        return { barra, levar: levarUnidadeAoMeio, definir: (v) => { escolhido = v; marcarUnidade(); } };
       };
-      pista.addEventListener('pointerup', soltarPista); pista.addEventListener('pointercancel', soltarPista);
-      pista.addEventListener('click', (e) => { if (semClique) { e.stopPropagation(); e.preventDefault(); } }, true);
-      pista.addEventListener('keydown', (e) => {
-        const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
-        e.preventDefault(); const i = Math.max(0, Math.min(opcoes.length - 1, opcoes.findIndex((o) => o.dataset.valor === unidade) + d)); trocarUnidade(opcoes[i].dataset.valor, { rolar: true });
-      });
+      // A barra das unidades: pílula de 24, de ponta a ponta (12 da lateral), numa roleta para os lados; a do meio é a escolhida.
+      const bUn = barraDeslizante(TIPOS_REPETIR, 'Repetir por', unidade, (u) => { unidade = u; ultimoTipo = u; pintarColunas(); }, 88);
+      const barra = bUn.barra;
+      const marcarUnidade = () => bUn.definir(unidade);
+      const levarUnidadeAoMeio = (suave) => bUn.levar(suave);
 
       // As colunas da unidade escolhida: roletas para cima e para baixo, pequenas, lado a lado; tocar numa a expande.
       const colunas = el('div', 'compras-aniv-painel compras-repetir-colunas');
@@ -161,16 +170,12 @@
         const r = U.roletaDeColunas(defs, { aoMudar: () => { r.marcar(); atualizarFrase(); }, aoEnter: () => salvarEFechar() });
         r.marcar();
         // Na unidade Dia, a pílula A cada | Dia/Sem. | Dia/Mês fica acima das colunas.
-        const pilulaDoDia = unidade !== 'dia' ? null : (() => {
-          const sw = el('div', 'compras-repetir-modos'); sw.setAttribute('role', 'radiogroup'); sw.setAttribute('aria-label', 'Jeito de repetir por dia');
-          MODOS_DIA.forEach(([k, nome]) => { const b = el('button', 'compras-repetir-modo', nome); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(valor.dia.modo === k)); b.onclick = () => { if (valor.dia.modo !== k) { valor.dia.modo = k; pintarColunas(); } }; sw.append(b); });
-          return sw;
-        })();
+        const bDia = unidade !== 'dia' ? null : barraDeslizante(MODOS_DIA, 'Jeito de repetir por dia', valor.dia.modo, (k) => { valor.dia.modo = k; pintarColunas(); }, 88);
+        const pilulaDoDia = bDia && bDia.barra; if (bDia) requestAnimationFrame(() => bDia.levar(false));
         // Mês e Ano: a tarja da coluna Dia leva a pílula Dia/Sem. | Dia/Mês (em Dia/Sem. ela cobre as duas colunas).
         if (temDia) {
           const i = colunasDaUnidade.findIndex(([c]) => c === (porSemana ? 'ordem' : 'dia'));
-          const sw = el('div', 'compras-repetir-modos'); sw.setAttribute('role', 'radiogroup'); sw.setAttribute('aria-label', 'Dia da semana ou dia do mês');
-          MODOS_COLUNA_DIA.forEach(([k, nome]) => { const b = el('button', 'compras-repetir-modo', nome); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(valor[unidade].dmodo === k)); b.onclick = () => { if (valor[unidade].dmodo !== k) { valor[unidade].dmodo = k; pintarColunas(); } }; sw.append(b); });
+          const bCol = barraDeslizante(MODOS_COLUNA_DIA, 'Dia da semana ou dia do mês', valor[unidade].dmodo, (k) => { valor[unidade].dmodo = k; pintarColunas(); }, 76); const sw = bCol.barra; requestAnimationFrame(() => bCol.levar(false));
           r.cabecalho.children[i].replaceChildren(sw);
           if (porSemana) { r.cabecalho.children[i].style.gridColumn = 'span 2'; r.cabecalho.children[i + 1].style.display = 'none'; }
         }
