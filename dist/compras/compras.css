@@ -2833,3 +2833,10 @@ body :is(#sector-view, .view, dialog, .dialog) .compras-etapa > p.profiles-error
 .compras-repetir-dias { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 6px; background: var(--theme-surface, #fff); }
 .compras-repetir-dias > .compras-repetir-dia:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4) { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--botao-cinza, #e5e5e6); color: var(--layout-ink, #606066); font: 600 14px/18px var(--ui-font); cursor: pointer; transition: background-color .2s, color .2s; }
 .compras-repetir-dias > .compras-repetir-dia[aria-pressed="true"]:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4) { background: var(--menu-accent, #7c3aed); color: var(--texto-vazado, #fff); }
+/* Repetir: a seleção (unidades e colunas) fica parada; só a lista das repetições salvas rola (Rodrigo, 19/12/2026). Cada salva: texto e a setinha que abre o editar e o excluir. */
+.compras-repetir-folha .compras-repetir-corpo:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4) { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+.compras-repetir-selecao { flex: none; display: grid; gap: 12px; }
+.compras-repetir-folha .compras-repetir-feitas:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4) { flex: 1 1 0; min-height: 96px; align-content: start; overflow-y: auto; overscroll-behavior: contain; }
+.compras-repetir-pilula > .compras-folha-botao.seta svg { transition: transform .2s; }
+.compras-repetir-pilula.aberta > .compras-folha-botao.seta svg { transform: rotate(180deg); }
+.compras-repetir-pilula > .compras-folha-botao[hidden]:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4) { display: none; }

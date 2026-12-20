@@ -215,7 +215,11 @@
         const pilula = el('div', 'compras-repetir-pilula'); pilula.append(el('span', 'compras-repetir-pilula-texto', item.resumo));
         const editar = U.botaoDaFolha('editar', 'Editar esta repetição', '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>', () => carregar(item, pilula));
         const excluir = U.botaoDaFolha('excluir', 'Excluir esta repetição', T().pecas.ICONE.lixeira, () => { lista.remover(item); pilula.remove(); });
-        pilula.append(editar, excluir); feitas.append(pilula);
+        // A setinha abre e fecha o editar e o excluir (Rodrigo, 19/12/2026).
+        const seta = U.botaoDaFolha('seta', 'Mostrar editar e excluir', '<path d="m15 6-6 6 6 6"/>', () => { const abrir = editar.hidden; editar.hidden = !abrir; excluir.hidden = !abrir; seta.setAttribute('aria-expanded', String(abrir)); pilula.classList.toggle('aberta', abrir); });
+        seta.setAttribute('aria-expanded', 'false'); editar.hidden = true; excluir.hidden = true;
+        pilula.append(seta, editar, excluir); feitas.append(pilula); feitas.scrollTop = feitas.scrollHeight;
+        requestAnimationFrame(() => U.alturaDaFolha(caixa));
       }
       // Editar: a repetição volta para as roletas (sai da lista, e ao salvar entra de novo com o que foi mudado).
       function carregar(item, pilula) {
@@ -229,7 +233,8 @@
       const iconeTitulo = el('span', 'compras-campo-icone'); iconeTitulo.setAttribute('aria-hidden', 'true'); iconeTitulo.innerHTML = U.svg(DESENHO_REPETIR);
       const cab = U.cabecalhoFolha('Repetir:', { aoFechar: () => fechar(), aoConfirmar: salvarEFechar, rodape: pe, icone: iconeTitulo, centro: frase });
       const criar = el('button', 'compras-folha-botao-texto acao-do-quadro'); criar.type = 'button'; criar.setAttribute('aria-label', 'Salvar e criar outra repetição'); criar.innerHTML = '<span class="bola">' + U.svg('<path d="M12 5v14M5 12h14"/>') + '</span><span class="texto">Salvar e criar</span>'; criar.onclick = salvarECriar; pe.insertBefore(criar, pe.querySelector('.confirmar'));
-      const corpo = el('div', 'compras-repetir-corpo'); corpo.append(barra, colunas, erro, feitas);
+      const corpo = el('div', 'compras-repetir-corpo'); const selecao = el('div', 'compras-repetir-selecao'); selecao.append(barra, colunas, erro);
+      corpo.append(selecao, feitas);
       caixa.append(cab, corpo, blocoFim, pe); pintarFim(); folha.append(caixa);
       folha.addEventListener('pointerdown', (e) => { if (e.target === folha) { e.preventDefault(); fechar(); } });
       folha.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(); } });
