@@ -352,7 +352,8 @@
     // Opção A (Rodrigo, 20/12/2026): a mistura larga, a matiz em pílula de 24 embaixo, depois a prévia de 36, o conta-gotas e o Hex numa linha e R, G e B na outra,
     // cada campo uma pílula cinza de 36 com o nome pequeno em cima.
     const linhaFerr = el('div', 'compras-cor-ferramentas'); linhaFerr.append(previa, ...(window.EyeDropper ? [gotasPers] : []), campoMini('Hex:', hex));
-    const linhaNum = el('div', 'compras-cor-numeros'); linhaNum.append(...canais.map((c, i) => campoMini(['R:', 'G:', 'B:'][i], c)));
+    const linhaNum = el('div', 'compras-cor-numeros'); // R, G e B (Rodrigo, 20/12/2026): no padrão do botão, a bola de 36 na cor do canal com a letra dentro e o número no corpo da pílula.
+    linhaNum.append(...canais.map((c, i) => { const l = el('span', 'compras-cor-mini canal'); const bola = el('span', 'compras-cor-canal canal-' + 'rgb'[i], 'RGB'[i]); bola.setAttribute('aria-hidden', 'true'); l.append(bola, c); return l; }));
     const acoes = el('div', 'compras-cor-acoes'); acoes.append(cancelar, ok);
     const quadroPers = el('div', 'compras-cor-quadro'); quadroPers.append(parte(sv, matiz, linhaFerr, linhaNum), parte(acoes));
     let pintarSeletor = function (origem) {
