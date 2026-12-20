@@ -2773,3 +2773,19 @@ body :is(#sector-view, .view, dialog, .dialog) .botoes-iguais > .btn.acao-com-ci
 body :is(#sector-view, .view, dialog, .dialog) .account-status > span > .compras-campo-icone.lancamento-selo-menu:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5):not(#nao-existe-6):not(#nao-existe-7) { display: inline-grid; vertical-align: middle; margin-right: 12px; }
 /* O aviso de erro vazio (profiles-error) não ocupa lugar: ele criava um vão a mais entre o bloco do acréscimo da nota e os Grupos (Rodrigo, 19/12/2026). */
 body :is(#sector-view, .view, dialog, .dialog) .compras-etapa > p.profiles-error:empty:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4) { display: none; }
+
+/* Folha Repetir (Rodrigo, 19/12/2026): cabeçalho de 60, a barra de pílula de 24 com as unidades numa roleta para os lados, as colunas pequenas lado a lado
+   (roleta para cima e para baixo; tocar numa a expande), o Fim da repetição e a barra de baixo. Sobe até 2/3 da tela, como a da data e a da hora. */
+.compras-repetir-folha > .compras-folha-caixa:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3) { display: flex; flex-direction: column; gap: 0; }
+.compras-repetir-folha > .compras-folha-caixa > .compras-folha-cab:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3) { flex: none; margin-bottom: 0; }
+.compras-repetir-folha .compras-repetir-corpo { flex: 1 1 auto; min-height: 0; display: grid; align-content: start; gap: 12px; padding: 12px 0; overflow-y: auto; overscroll-behavior: contain; }
+.compras-repetir-folha .compras-repetir-erro:empty { display: none; }
+.compras-repetir-unidades { position: relative; box-sizing: border-box; height: 24px; border-radius: 12px; background: var(--botao-cinza, #e5e5e6); overflow: hidden; }
+.compras-repetir-pista { display: flex; height: 100%; padding: 0 calc(50% - 44px); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.compras-repetir-pista::-webkit-scrollbar { display: none; }
+.compras-repetir-unidade { flex: 0 0 88px; height: 24px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--layout-ink, #606066); font: 400 14px/24px var(--ui-font); scroll-snap-align: center; cursor: pointer; transition: background-color .2s, color .2s; }
+.compras-repetir-unidade[aria-checked="true"] { background: var(--menu-accent, #7c3aed); color: var(--texto-vazado, #fff); font-weight: 600; }
+.compras-repetir-colunas .compras-hora-cabecalho > .compras-rotulo { font: 600 16px/20px var(--ui-font); color: var(--navigation-ink); text-align: center; }
+.compras-repetir-colunas .compras-hora-cabecalho, .compras-repetir-colunas .compras-hora-rodas, .compras-repetir-colunas .compras-hora-faixa { transition: grid-template-columns .25s ease; }
+.compras-repetir-colunas .compras-hora-cabecalho { margin-bottom: 6px; }
+.compras-repetir-folha .compras-repetir-colunas.compras-aniv-painel:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3) { width: auto; max-width: none; padding: 0; background: transparent; }
