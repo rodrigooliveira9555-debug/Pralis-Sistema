@@ -305,6 +305,8 @@
   const hsvDe = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b); const d = mx - Math.min(r, g, b); let h = 0;
     if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx]; };
   const rgbDeHsv = (h, s, v) => { const f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return [f(5) * 255, f(3) * 255, f(1) * 255]; };
+  /** "Outros" no fim de uma faixa de rolagem (Rodrigo, 20/12/2026): a pílula cinza de 24 que abre e recolhe o resto (fica roxa aberta). */
+  function botaoOutros(aoTocar) { const b = el('button', 'compras-faixa-outros', 'Outros'); b.type = 'button'; b.setAttribute('aria-expanded', 'false'); b.onclick = aoTocar; return b; }
   function campoCor({ valor = '#7c3aed', rotulo = 'Cor', comCodigo = false, naTela = false } = {}) {
     let atual = String(valor || '#7c3aed').toLowerCase();
     const botao = el('button', 'compras-cor-botao'); botao.type = 'button';
@@ -312,7 +314,8 @@
     // comCodigo (Rodrigo, 20/12/2026): o código da cor (#7C3AED) na mesma linha, antes da bolinha; a bolinha abre a grade, o + e o Hexadecimal/RGB (não precisa da linha "Paleta de cores").
     const codigo = comCodigo ? el('span', 'compras-cor-codigo') : null; if (codigo) { caixa.classList.add('com-codigo'); caixa.prepend(codigo); codigo.addEventListener('click', () => botao.click()); }
     const painel = el('div', 'compras-escolha-painel compras-aniv-painel compras-cor-painel'); painel.setAttribute('role', 'dialog'); painel.setAttribute('aria-label', rotulo + ': escolher a cor');
-    // naTela (Rodrigo, 20/12/2026): a grade fica direto na tela, sem painel flutuante (ex.: a folha do Identificador); quem usa põe o painel onde quer.
+    // naTela (Rodrigo, 20/12/2026): sem painel flutuante. Devolve a faixa (as cores mais usadas: as personalizadas recentes e as do Padrão, numa barra que rola para os
+    // lados, com "Outros" no fim) e o painel, que só abre no Outros (ou na bolinha), com a grade e o + do personalizar (Hexadecimal e RGB). Quem usa põe os dois na tela.
     if (naTela) { painel.className = 'compras-cor-painel compras-cor-na-tela'; painel.removeAttribute('role'); }
     const abrir = naTela ? () => {} : flutuante(botao, painel);
     const bolinha = (cor) => { const b = el('button', 'compras-cor-celula'); b.type = 'button'; b.title = cor; b.setAttribute('aria-label', 'Cor ' + cor); b.style.setProperty('--c', cor); b.dataset.cor = cor; if (corClaraDoPainel(cor)) b.classList.add('clara'); b.onclick = () => escolher(cor, false); return b; };
@@ -365,17 +368,26 @@
     function mostrar(vista) {
       if (vista === 'personalizar') { hsv = hsvDe(rgbDe(atual)); painel.replaceChildren(tituloPers, quadroPers); pintarSeletor(); } else painel.replaceChildren(tituloGrade, quadroGrade);
     }
-    function pintar() {
+    let pintar = function () {
       botao.style.setProperty('--c', atual); if (codigo) codigo.textContent = atual.toUpperCase(); botao.title = rotulo + ': ' + atual; botao.setAttribute('aria-label', rotulo + ': ' + atual + ' (tocar para trocar)');
       pessoais.replaceChildren(...lerCoresPersonalizadas().map(bolinha), mais, ...(window.EyeDropper ? [gotasGrade] : []));
       painel.querySelectorAll('.compras-cor-celula').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cor.toLowerCase() === atual)));
-    }
+    };
     function escolher(v, fechar) { atual = String(v).toLowerCase(); pintar(); botao.dispatchEvent(new Event('change', { bubbles: true })); if (fechar) { abrir(false); botao.focus(); } }
     // O painel mora na raiz da janela (não dentro da linha do formulário: as regras dos campos da linha pegariam os campos do painel).
     if (!naTela) botao.addEventListener('click', () => { const casa = botao.closest('dialog, .app-screen-shell') || document.body; if (painel.parentElement !== casa) casa.append(painel); if (painel.hidden) mostrar('grade'); abrir(painel.hidden); });
     Object.defineProperty(botao, 'value', { get: () => atual, set: (v) => { atual = String(v).toLowerCase(); pintar(); } });
+    let faixa = null; let pintarFaixa = () => {};
+    if (naTela) {
+      faixa = el('div', 'compras-faixa-rolagem compras-cor-faixa'); faixa.setAttribute('aria-label', rotulo + ': as mais usadas');
+      const outros = botaoOutros(() => { painel.hidden = !painel.hidden; outros.setAttribute('aria-expanded', String(!painel.hidden)); if (!painel.hidden) mostrar('grade'); });
+      botao.addEventListener('click', () => outros.click());
+      pintarFaixa = () => { const usadas = [...new Set([...lerCoresPersonalizadas(), ...CORES_PADRAO].map((c) => c.toLowerCase()))].slice(0, 12); faixa.replaceChildren(...usadas.map(bolinha), outros); faixa.querySelectorAll('.compras-cor-celula').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cor === atual))); };
+      painel.hidden = true;
+    }
+    const pintarTudo = pintar; pintar = () => { pintarTudo(); pintarFaixa(); };
     mostrar('grade'); pintar();
-    return { caixa, painel, botao };
+    return { caixa, painel, botao, faixa };
   }
   /*
    * ESCOLHA NA LINHA (Rodrigo, 28/11/2026 — o padrão da Origem / Destino da Nova Transferência para qualquer escolha: grupo, colaborador, cargo...).
@@ -2611,6 +2623,6 @@
     seletorArvore, campoArvore, campoLocal, arvoreGruposMercadoria, botaoRemover,
     COR, COR_TEXTO, ICONES, svg, el, botao, dobrar, buscaRodape, cabecalhoColunas, arrastarParaRolar, botaoTitulo, pontaDaLista,
     PAUSA_DO_CHECK, DESENHO_LIMPAR, compartilharComAudio, digitarNoPainel, criarTela, atalho, secao, vazio, situacao, nota, campo, campoEmBarra, barraDeEscolha, entrada, seletor, chips, busca, buscaFixa,
-    tabela, linhaLista, infoDaLista, faixaDaLista, secaoComFaixa, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, roletaDeColunas, botoesModoData, botaoDaFolha, alturaDaFolha, cabecalhoFolha, mostrarFolha, focarNaFolha, modoData: () => modoData, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora, abrirTelaNova,
+    tabela, linhaLista, infoDaLista, faixaDaLista, secaoComFaixa, umOuDoisToques, chipsDoSelect, botaoOutros, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, roletaDeColunas, botoesModoData, botaoDaFolha, alturaDaFolha, cabecalhoFolha, mostrarFolha, focarNaFolha, modoData: () => modoData, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora, abrirTelaNova,
   };
 })();

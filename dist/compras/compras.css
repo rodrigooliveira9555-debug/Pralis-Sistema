@@ -1350,6 +1350,15 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 /* Largura para o par Cancelar · OK (os botões padrão têm no mínimo 128 px cada) caber lado a lado. */
 .compras-cor-painel { width: min(340px, calc(100vw - 24px)); }
 .compras-cor-painel.compras-cor-na-tela { width: auto; margin: 0; }
+/* Faixa de rolagem do Identificador (Rodrigo, 20/12/2026): as mais usadas numa linha que rola para os lados, sem barra de rolagem à vista, e "Outros" no fim.
+   Fica embaixo do nome da linha, a 12 das laterais, como a barra do Tipo. */
+.compras-faixa-rolagem { min-width: 0; display: flex; align-items: center; gap: 6px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; padding: 3px 0; }
+.compras-faixa-rolagem::-webkit-scrollbar { display: none; }
+.compras-faixa-rolagem > * { flex: none; }
+.compras-faixa-outros { height: 24px; min-height: 0; margin: 0; padding: 0 12px; border: 0; border-radius: 12px; background: var(--botao-cinza, #e5e5e6); color: var(--layout-ink, #606066); font: 500 12px/24px var(--ui-font); cursor: pointer; }
+.compras-faixa-outros[aria-expanded="true"] { background: var(--menu-accent, #7c3aed); color: var(--texto-vazado, #fff); }
+@media (hover: hover) { .compras-faixa-outros:hover { background: var(--menu-accent, #7c3aed); color: var(--texto-vazado, #fff); } }
+.compras-cor-painel.compras-cor-na-tela[hidden], .identificador-outros[hidden] { display: none; }
 .compras-cor-painel.compras-cor-na-tela > .compras-cor-quadro { border: 0; border-radius: 0; background: transparent; } /* o quadro já é a moldura */
 .compras-cor-painel.compras-cor-na-tela .compras-cor-parte { padding: 12px 0; } /* na linha do quadro a grade começa na coluna dos ícones: cabe em 320 */ /* a grade direto na folha do Identificador (Rodrigo, 20/12/2026) */
 .compras-cor-painel.compras-cor-na-tela > .compras-cor-titulo-painel { display: none; } /* o nome já está no quadro "Cor" */
@@ -2219,7 +2228,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 /* Barra de escolha (Rodrigo, 13/12/2026): pílula cinza de 30 de ponta a ponta; a marca na cor da origem anda até a opção tocada (Tipo de cliente
    e Prazo de resposta do Enviar). A linha põe o ícone e o nome em cima e a barra embaixo, na largura toda. */
 :is(#sector-view, .view, dialog, .dialog) .compras-campo.compras-campo-barra:not(#nao-existe) { flex-wrap: wrap; align-content: flex-start; row-gap: 12px; height: auto; min-height: 0; padding-top: 12px; padding-bottom: 12px; } /* 12 + nome (20) + 12 + barra (30) + 12 = 86 (Rodrigo, 13/12/2026) */
-:is(#sector-view, .view, dialog, .dialog) .compras-campo.compras-campo-barra > .compras-barra-escolha:not(#nao-existe) { flex: 1 0 calc(100% - 24px); margin: 0 12px; } /* desce para a linha de baixo, de ponta a ponta */
+:is(#sector-view, .view, dialog, .dialog) .compras-campo.compras-campo-barra > :is(.compras-barra-escolha, .compras-faixa-rolagem):not(#nao-existe) { flex: 1 0 calc(100% - 24px); margin: 0 12px; } /* desce para a linha de baixo, de ponta a ponta (a barra e a faixa de rolagem) */
 :is(#sector-view, .view, dialog, .dialog) .compras-campo.compras-campo-barra > .compras-rotulo:not(#nao-existe) { flex: 1 1 0; max-width: none; min-width: 0; }
 .compras-barra-escolha { position: relative; display: flex; flex-wrap: wrap; box-sizing: border-box; width: 100%; min-height: 30px; margin: 0; padding: 0; border-radius: 15px; corner-shape: round; background: var(--botao-cinza, #e5e5e6); overflow: hidden; }
 .compras-barra-marca { position: absolute; top: var(--marca-y, 0px); height: 30px; left: var(--marca-x, 0px); width: var(--marca-w, 0px); border-radius: 15px; corner-shape: round; background: var(--cor-da-origem, var(--menu-accent, #eab308)); transition: left .22s ease, top .22s ease, width .22s ease; } /* onde os nomes não cabem numa linha, a barra quebra e a marca anda também entre as linhas */
