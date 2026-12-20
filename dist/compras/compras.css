@@ -1333,19 +1333,22 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .compras-cor-celula[aria-pressed=true] { background-image: var(--check-marcar); background-position: center; background-size: 14px; background-repeat: no-repeat; } /* o check do marcar (compras-selecao-bolinha), Rodrigo 20/12/2026 */
 .compras-cor-celula.clara[aria-pressed=true] { background-image: var(--check-marcar-escuro); }
 .compras-cor-celula:hover { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12), 0 0 0 2px var(--theme-card, #fff), 0 0 0 3px var(--border-strong, #b9b9c0); }
-/* Seletor personalizado: saturação × brilho, matiz, prévia, Hexadecimal e RGB. */
-.compras-cor-sv { position: relative; width: 256px; height: 150px; max-width: 100%; border-radius: 8px; background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent), var(--matiz, red); cursor: crosshair; touch-action: none; }
-.compras-cor-sv-ponto { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgb(0 0 0 / .35); pointer-events: none; }
-.compras-cor-ferramentas { display: flex; align-items: center; gap: 10px; }
-.compras-cor-previa { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .15); }
-.compras-cor-ferramentas .compras-cor-acao { width: 32px; height: 32px; }
+/* Seletor personalizado, opção A (Rodrigo, 20/12/2026): no quadro de canto 30 com 12 de folga, a mistura (saturação × brilho) larga com canto 18 (concêntrico);
+   a matiz numa pílula de 24, como as barras de Cor e Ícone, com o marcador de 24 de contorno branco; a prévia maciça de 36, o conta-gotas de 36 e os campos em
+   pílulas cinza de 36 (Hex numa linha; R, G e B na outra), o nome de 10 em cima e o valor de 13 embaixo. */
+.compras-cor-sv { position: relative; width: 100%; height: 150px; border-radius: 18px; background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent), var(--matiz, red); cursor: crosshair; touch-action: none; }
+.compras-cor-sv-ponto { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgb(0 0 0 / .35); pointer-events: none; }
+.compras-cor-ferramentas { display: flex; align-items: center; gap: 8px; }
+.compras-cor-previa { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--c); }
+.compras-cor-ferramentas .compras-cor-acao { flex: none; width: 36px; height: 36px; border: 0; background: var(--botao-cinza, #e5e5e6); color: var(--layout-ink, #606066); }
 .compras-cor-ferramentas .compras-cor-acao svg { width: 16px; height: 16px; }
-.compras-cor-painel .compras-cor-quadro input.compras-cor-matiz { --campo-altura: 12px; --campo-respiro: 0px; flex: 1 1 auto; min-width: 0; height: 12px; margin: 0; padding: 0; border: 0; border-radius: 6px; appearance: none; -webkit-appearance: none; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
-.compras-cor-matiz::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border: 2px solid #fff; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1px rgb(0 0 0 / .35); }
-.compras-cor-matiz::-moz-range-thumb { width: 14px; height: 14px; border: 2px solid #fff; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1px rgb(0 0 0 / .35); }
-.compras-cor-numeros { display: grid; grid-template-columns: 1.6fr repeat(3, 1fr); gap: 8px; width: 256px; max-width: 100%; }
-.compras-cor-mini { display: grid; gap: 4px; min-width: 0; white-space: nowrap; font: 500 11px/14px var(--ui-font); color: var(--muted, #73737a); }
-.compras-cor-painel .compras-cor-numeros .compras-cor-mini > input { --campo-altura: 32px; --campo-respiro: 0 4px; --ui-input-size: 13px; --ui-field-padding-right: 4px; width: 100%; min-width: 0; height: 32px; min-height: 0; box-sizing: border-box; padding: 0 6px; border: 1px solid var(--layout-line, #dedee3); border-radius: 6px; background: var(--theme-card, #fff); color: var(--layout-ink, #27272a); font: 500 13px/1 var(--ui-font); text-align: left; }
+.compras-cor-painel .compras-cor-quadro input.compras-cor-matiz:not(#nao-existe) { --campo-altura: 24px; --campo-respiro: 0px; --ui-field-height: 24px; width: 100%; min-width: 0; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 12px; appearance: none; -webkit-appearance: none; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+.compras-cor-matiz::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border: 3px solid #fff; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1px rgb(0 0 0 / .25); }
+.compras-cor-matiz::-moz-range-thumb { box-sizing: border-box; width: 24px; height: 24px; border: 3px solid #fff; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1px rgb(0 0 0 / .25); }
+.compras-cor-numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.compras-cor-ferramentas > .compras-cor-mini { flex: 1 1 auto; }
+.compras-cor-mini { display: grid; align-content: center; height: 36px; box-sizing: border-box; min-width: 0; padding: 0 14px; border-radius: 18px; background: var(--botao-cinza, #e5e5e6); white-space: nowrap; font: 500 10px/12px var(--ui-font); color: var(--muted, #73737a); }
+.compras-cor-painel .compras-cor-mini > input { --theme-field: transparent; --layout-line: transparent; --campo-altura: 18px; --campo-respiro: 0; --ui-field-height: 18px; --ui-field-padding-y: 0; --ui-field-padding-left: 0; --ui-field-padding-right: 0; --ui-input-size: 13px; --ui-input-peso: 500; --ui-control-bg: transparent; --ui-border-base: transparent; --ui-field-radius: 0; width: 100%; min-width: 0; height: 18px; min-height: 0; box-sizing: border-box; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--layout-ink, #27272a); font: 500 13px/18px var(--ui-font); text-align: left; }
 .compras-cor-acoes { display: flex; justify-content: flex-end; gap: 8px; }
 /* Largura para o par Cancelar · OK (os botões padrão têm no mínimo 128 px cada) caber lado a lado. */
 .compras-cor-painel { width: min(340px, calc(100vw - 24px)); }

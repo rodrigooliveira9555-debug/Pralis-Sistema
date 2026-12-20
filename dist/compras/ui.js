@@ -348,10 +348,12 @@
     const cancelar = el('button', 'btn ghost standard-form-action footer-cancel-accent acao-com-circulo', 'Cancelar'); cancelar.type = 'button'; cancelar.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>'); cancelar.onclick = () => mostrar('grade');
     const ok = el('button', 'btn standard-form-action footer-save-accent acao-com-circulo', 'Salvar'); ok.type = 'button'; ok.setAttribute('aria-label', 'Salvar esta cor'); ok.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>');
     ok.onclick = () => { const c = hexDe(...rgbDeHsv(...hsv)); guardarCorPersonalizada(c); mostrar('grade'); escolher(c, true); };
-    const linhaFerr = el('div', 'compras-cor-ferramentas'); linhaFerr.append(previa, ...(window.EyeDropper ? [gotasPers] : []), matiz);
-    const linhaNum = el('div', 'compras-cor-numeros'); linhaNum.append(campoMini('Hexadecimal', hex), ...canais.map((c, i) => campoMini(['Verm.', 'Verde', 'Azul'][i], c)));
+    // Opção A (Rodrigo, 20/12/2026): a mistura larga, a matiz em pílula de 24 embaixo, depois a prévia de 36, o conta-gotas e o Hex numa linha e R, G e B na outra,
+    // cada campo uma pílula cinza de 36 com o nome pequeno em cima.
+    const linhaFerr = el('div', 'compras-cor-ferramentas'); linhaFerr.append(previa, ...(window.EyeDropper ? [gotasPers] : []), campoMini('Hex', hex));
+    const linhaNum = el('div', 'compras-cor-numeros'); linhaNum.append(...canais.map((c, i) => campoMini(['R', 'G', 'B'][i], c)));
     const acoes = el('div', 'compras-cor-acoes'); acoes.append(cancelar, ok);
-    const quadroPers = el('div', 'compras-cor-quadro'); quadroPers.append(parte(sv, linhaFerr, linhaNum), parte(acoes));
+    const quadroPers = el('div', 'compras-cor-quadro'); quadroPers.append(parte(sv, matiz, linhaFerr, linhaNum), parte(acoes));
     function pintarSeletor(origem) {
       const [h, s, v] = hsv; const c = hexDe(...rgbDeHsv(h, s, v));
       sv.style.setProperty('--matiz', 'hsl(' + h + ', 100%, 50%)'); ponto.style.left = (s * 100) + '%'; ponto.style.top = ((1 - v) * 100) + '%';
