@@ -60,23 +60,28 @@
   const TIPOS_REPETIR = [['hora', 'Hora'], ['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês'], ['ano', 'Ano']];
   const sequencia = (de, ate) => Array.from({ length: ate - de + 1 }, (_, i) => String(de + i));
   // As colunas de cada unidade: [chave, título, valores, textos?]. O primeiro valor de cada coluna é o que vale ao abrir.
+  // Hora do dia (Rodrigo, 19/12/2026): uma coluna Hora (— = sem hora marcada, depois 00:00 a 23:45 de 15 em 15) nas unidades Dia, Semana, Mês e Ano; a unidade Hora tem a pílula A cada | Hora/Dia (hora e minuto).
+  const HORAS_DO_DIA = ['', ...Array.from({ length: 96 }, (_, i) => String(Math.floor(i / 4)).padStart(2, '0') + ':' + String((i % 4) * 15).padStart(2, '0'))];
+  const COLUNA_HORA = ['hora', 'Hora', HORAS_DO_DIA, ['—', ...HORAS_DO_DIA.slice(1)]];
   const COLUNAS_REPETIR = {
     hora: [['cada', 'A cada', sequencia(1, 24)]],
     // Dia (Rodrigo, 19/12/2026): uma pílula A cada | Dia/Sem. | Dia/Mês escolhe o jeito. Dia/Sem.: a semana do mês (vazio, 1ª a 5ª) e o dia (Dom a Sáb); Dia/Mês: o dia, de 1 a 31.
-    dia: [['cada', 'A cada', sequencia(1, 365)]],
-    semana: [['cada', 'A cada', sequencia(1, 52)], ['dia', 'Dia', ['t'], ['']]],
-    mes: [['cada', 'A cada', sequencia(1, 12)], ['dia', 'Dia', sequencia(1, 31)]],
-    ano: [['cada', 'A cada', sequencia(1, 10)], ['mes', 'Mês', sequencia(1, 12), NOMES_MES.map((n) => n.slice(0, 3))], ['dia', 'Dia', sequencia(1, 31)]],
+    dia: [['cada', 'A cada', sequencia(1, 365)], COLUNA_HORA],
+    semana: [['cada', 'A cada', sequencia(1, 52)], ['dia', 'Dia', ['t'], ['']], COLUNA_HORA],
+    mes: [['cada', 'A cada', sequencia(1, 12)], ['dia', 'Dia', sequencia(1, 31)], COLUNA_HORA],
+    ano: [['cada', 'A cada', sequencia(1, 10)], ['mes', 'Mês', sequencia(1, 12), NOMES_MES.map((n) => n.slice(0, 3))], ['dia', 'Dia', sequencia(1, 31)], COLUNA_HORA],
   };
   // A coluna Dia (Mês e Ano) tem a própria pílula Dia/Sem. | Dia/Mês (Rodrigo, 19/12/2026): Dia/Sem. vira duas colunas (semana do mês e dia da semana).
   const MODOS_COLUNA_DIA = [['sem', 'Dia/Sem.'], ['mes', 'Dia/Mês']];
   const COLUNAS_DIA_SEMANA = [['ordem', 'Semana', ['0', ...sequencia(1, 5)], ['—', '1ª', '2ª', '3ª', '4ª', '5ª']], ['dsem', 'Dia', sequencia(0, 6), NOMES_DIA.map((n) => n.slice(0, 3))]];
   const diaDaSemanaTxt = (v, comMes) => { const k = Number(v.dsem); const m = k === 0 || k === 6; const nome = NOMES_DIA[k].toLowerCase(); return v.ordem === '0' ? (m ? 'todo ' : 'toda ') + nome : (m ? 'no ' : 'na ') + v.ordem + (m ? 'º ' : 'ª ') + nome + (comMes ? ' do mês' : ''); };
+  const MODOS_HORA = [['cada', 'A cada'], ['hd', 'Hora/Dia']];
+  const COLUNAS_DA_HORA = { cada: [['cada', 'A cada', sequencia(1, 24)]], hd: [['hh', 'Hora', Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'))], ['mm', 'Min.', ['00', '15', '30', '45']]] };
   const MODOS_DIA = [['cada', 'A cada'], ['sem', 'Dia/Sem.'], ['mes', 'Dia/Mês']];
   const COLUNAS_DO_DIA = {
-    cada: [['cada', 'A cada', sequencia(1, 365)]],
-    sem: [['ordem', 'Semana', ['0', ...sequencia(1, 5)], ['—', '1ª', '2ª', '3ª', '4ª', '5ª']], ['dsem', 'Dia', sequencia(0, 6), NOMES_DIA.map((n) => n.slice(0, 3))]],
-    mes: [['dmes', 'Dia', sequencia(1, 31)]],
+    cada: [['cada', 'A cada', sequencia(1, 365)], COLUNA_HORA],
+    sem: [['ordem', 'Semana', ['0', ...sequencia(1, 5)], ['—', '1ª', '2ª', '3ª', '4ª', '5ª']], ['dsem', 'Dia', sequencia(0, 6), NOMES_DIA.map((n) => n.slice(0, 3))], COLUNA_HORA],
+    mes: [['dmes', 'Dia', sequencia(1, 31)], COLUNA_HORA],
   };
   const UNIDADE = { hora: ['hora', 'horas'], mes: ['mês', 'meses'], ano: ['ano', 'anos'], semana: ['semana', 'semanas'], dia: ['dia', 'dias'] };
   const aCada = (n, u) => 'A cada ' + n + ' ' + UNIDADE[u][n === '1' ? 0 : 1];
@@ -92,6 +97,7 @@
       const valor = {};
       Object.entries(COLUNAS_REPETIR).forEach(([u, cols]) => { valor[u] = { diasSemana: u === 'semana' ? ['1'] : [] }; cols.forEach(([chave, , valores]) => { valor[u][chave] = valores[0]; }); });
       Object.assign(valor.dia, { modo: 'cada', ordem: '0', dsem: '0', dmes: '1' });
+      Object.assign(valor.hora, { modo: 'cada', hh: '00', mm: '00' });
       ['mes', 'ano'].forEach((u) => Object.assign(valor[u], { dmodo: 'mes', ordem: '0', dsem: '0' }));
       let unidade = ultimoTipo;
       const folha = el('div', 'compras-folha compras-repetir-folha'); folha.hidden = true;
@@ -177,14 +183,14 @@
       const colunas = el('div', 'compras-aniv-painel compras-repetir-colunas');
       function pintarColunas() {
         const temDia = unidade === 'mes' || unidade === 'ano'; const porSemana = temDia && valor[unidade].dmodo === 'sem';
-        const colunasDaUnidade = unidade === 'dia' ? COLUNAS_DO_DIA[valor.dia.modo] : temDia ? COLUNAS_REPETIR[unidade].flatMap((c) => c[0] === 'dia' && porSemana ? COLUNAS_DIA_SEMANA : [c]) : COLUNAS_REPETIR[unidade];
+        const colunasDaUnidade = unidade === 'hora' ? COLUNAS_DA_HORA[valor.hora.modo] : unidade === 'dia' ? COLUNAS_DO_DIA[valor.dia.modo] : temDia ? COLUNAS_REPETIR[unidade].flatMap((c) => c[0] === 'dia' && porSemana ? COLUNAS_DIA_SEMANA : [c]) : COLUNAS_REPETIR[unidade];
         const defs = colunasDaUnidade.map(([chave, titulo, valores, textos]) => ({
           titulo, valores, textos, nome: (v) => titulo + ' ' + (textos ? textos[valores.indexOf(v)] : v), pegar: () => valor[unidade][chave], por: (v) => { valor[unidade][chave] = v; },
         }));
         const r = U.roletaDeColunas(defs, { aoMudar: () => { r.marcar(); atualizarFrase(); }, aoEnter: () => salvarEFechar() });
         r.marcar();
         // Na unidade Dia, a pílula A cada | Dia/Sem. | Dia/Mês fica acima das colunas.
-        const bDia = unidade !== 'dia' ? null : barraDeslizante(MODOS_DIA, 'Jeito de repetir por dia', valor.dia.modo, (k) => { valor.dia.modo = k; pintarColunas(); }, 88);
+        const bDia = (unidade !== 'dia' && unidade !== 'hora') ? null : barraDeslizante(unidade === 'dia' ? MODOS_DIA : MODOS_HORA, unidade === 'dia' ? 'Jeito de repetir por dia' : 'Jeito de repetir por hora', valor[unidade].modo, (k) => { valor[unidade].modo = k; pintarColunas(); }, 88);
         const pilulaDoDia = bDia && bDia.barra; if (bDia) requestAnimationFrame(() => bDia.levar(false));
         // Mês e Ano: a tarja da coluna Dia leva a pílula Dia/Sem. | Dia/Mês (em Dia/Sem. ela cobre as duas colunas).
         if (temDia) {
@@ -239,9 +245,11 @@
           if (v.modo === 'mes') txt = 'No dia ' + v.dmes + ' de cada mês';
           else if (v.modo === 'sem') { const t = diaDaSemanaTxt(v, true); txt = t[0].toUpperCase() + t.slice(1); }
         }
+        else if (unidade === 'hora') { if (v.modo === 'hd') txt = 'Todo dia, às ' + v.hh + ':' + v.mm; }
         else if (unidade === 'semana') txt += dito ? ', ' + dito : '';
         else if (unidade === 'mes') txt += v.dmodo === 'sem' ? ', ' + diaDaSemanaTxt(v, false) : ', no dia ' + v.dia;
         else if (unidade === 'ano') txt += v.dmodo === 'sem' ? ', em ' + NOMES_MES[Number(v.mes) - 1].toLowerCase() + ', ' + diaDaSemanaTxt(v, false) : ', em ' + v.dia + ' de ' + NOMES_MES[Number(v.mes) - 1].toLowerCase();
+        if (v.hora && unidade !== 'hora') txt += ', às ' + v.hora;
         return txt;
       };
       const textoDoFim = () => { const f = fim.value; return f === 'data' ? 'até ' + (fimData.valor() || '—') : f === 'vezes' ? (vezes.input.value || '12') + ' vezes' : ''; };
