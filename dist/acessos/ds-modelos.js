@@ -316,14 +316,14 @@
     // Nota
     let tipoNotaV = '';
     const fornecedorNota = lido(); const emissao = P.data('Data da emissão');
-    const tipoNota = P.barra('Tipo nota/\u200Brecebimento', [['nfe', 'NF-e'], ['nfce', 'NFC-e'], ['nfse', 'NFS-e'], ['outros', 'Outros']], '', (v) => { tipoNotaV = v; pintar(); }, undefined, true);
+    const tipoNota = P.barra('Tipo nota/\u200BRecebimento', [['nfe', 'NF-e'], ['nfce', 'NFC-e'], ['nfse', 'NFS-e'], ['outros', 'Outros']], '', (v) => { tipoNotaV = v; pintar(); }, undefined, true);
     const linhaNumero = P.campo('Nº da nota', entrada('text', '', { placeholder: 'Lido da foto', inputMode: 'numeric', maxLength: 20 }));
     // Valores (Rodrigo, 16/12/2026): o da nota e o do documento de pagamento; diferentes, aparece o custo (a diferença) e a despesa em que ele entra.
     const dinheiroEm = (rotulo) => { const i = entrada('text', '', { placeholder: 'R$ 0,00', inputMode: 'numeric' }); i.dataset.money = 'true'; i.setAttribute('aria-label', rotulo); i.addEventListener('input', () => pintarDiferenca()); i.addEventListener('change', () => pintarDiferenca()); return i; };
     const centavos = (i) => { const d = String(i.value || '').replace(/\D/g, ''); return d ? Number(d) : null; };
     const reais = (c) => (c < 0 ? '−' : '') + 'R$ ' + (Math.abs(c) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const valorNota = dinheiroEm('Valor nota/recebimento'); const linhaValorNota = P.campo('Valor nota/\u200Brecebimento', valorNota);
-    const valorPag = dinheiroEm('Valor doc./pagamento'); const linhaValorPag = P.campo('Valor doc./\u200Bpagamento', valorPag);
+    const valorNota = dinheiroEm('Valor nota/Recebimento'); const linhaValorNota = P.campo('Valor nota/\u200BRecebimento', valorNota);
+    const valorPag = dinheiroEm('Valor doc./Pagamento'); const linhaValorPag = P.campo('Valor doc./\u200BPagamento', valorPag);
     const linhaCusto = P.leitura('Custo (diferença)', 'R$ 0,00');
     // A despesa do custo (Rodrigo, 16/12/2026): o mesmo campo "DES - Grupos de Despesas" das Associações da Bandeira, com o ícone do menu de
     // despesas (o −$ vermelho) e a lista em níveis: o grupo e, dentro dele, os subgrupos ativos (lidos do cadastro, por id).
@@ -337,16 +337,16 @@
     P.seloDoMenu(despesa, 'menos', COR_DES); despesa.classList.add('lancamento-linha-des'); // o −$ vermelho do menu de despesas
     // A diferença só mostra ou esconde as duas linhas (sem redesenhar o bloco: o cursor continua no valor que está sendo digitado).
     function pintarDiferenca() { const n = centavos(valorNota), p = centavos(valorPag); const dif = n != null && p != null ? p - n : 0; linhaCusto.valor.textContent = reais(dif); linhaCusto.hidden = despesa.hidden = dif === 0; if (typeof pagamento !== 'undefined' && pagamento.chave) pintarChecks(); }
-    const nota = comFoto('Anexar nota/\u200Brecebimento', () => { tipoNota.value = 'outros'; U.avisar(NAO_LIGADA); });
+    const nota = comFoto('Anexar nota/\u200BRecebimento', () => { tipoNota.value = 'outros'; U.avisar(NAO_LIGADA); });
     // Pagamento (Rodrigo, 16/12/2026): fornecedor, vencimento, forma de pagamento (barra) e o código, nessa ordem, como a nota (fornecedor, emissão,
     // tipo e número). Boleto: o vencimento e o código vêm do próprio boleto. Pix: o código é posto à mão. Dinheiro (nota branca): sem código, e o
     // vencimento só numa sexta-feira, da data do lançamento em diante.
     let formaV = '';
     const fornecedorPag = lido(); const venc = P.data('Vencimento');
-    const forma = P.barra('Tipo doc./\u200Bpagamento', [['boleto-barras', 'Cód. barra'], ['boleto-pix', 'Cód. Pix'], ['pix', 'Pix'], ['dinheiro', 'Dinheiro']], '', (v) => { formaV = v; regraDoVencimento(); pintar(); }, undefined, true);
+    const forma = P.barra('Tipo doc./\u200BPagamento', [['boleto-barras', 'Cód. barra'], ['boleto-pix', 'Cód. Pix'], ['pix', 'Pix'], ['dinheiro', 'Dinheiro']], '', (v) => { formaV = v; regraDoVencimento(); pintar(); }, undefined, true);
     const campoCodigo = entrada('text', '', { placeholder: 'Lido do boleto', inputMode: 'numeric' });
     const linhaCodigo = P.campo('Código', campoCodigo);
-    const pagamento = comFoto('Anexar doc./\u200Bpagamento', () => { forma.value = 'dinheiro'; formaV = 'dinheiro'; regraDoVencimento(); U.avisar(NAO_LIGADA); });
+    const pagamento = comFoto('Anexar doc./\u200BPagamento', () => { forma.value = 'dinheiro'; formaV = 'dinheiro'; regraDoVencimento(); U.avisar(NAO_LIGADA); });
     const linhaFornNota = P.campo('Fornecedor', fornecedorNota); const linhaFornPag = P.campo('Fornecedor', fornecedorPag);
     function regraDoVencimento() {
       if (formaV !== 'dinheiro') { venc.limitar(null); return; }
@@ -376,7 +376,7 @@
       U.iconarLinhas(quadro); U.iconarLinhas(quadroPag); repintar();
     }
     // Pendente: um anexo em uso (aberto, com foto ou com algum check) que ainda tem campo sem conferir. Enquanto houver, o Salvar não salva.
-    blocos.pendente = () => { for (const [peca, nome] of [[nota, 'Anexar nota/recebimento'], [pagamento, 'Anexar doc./pagamento']]) { const c = peca.campos(); if ((peca.aberto || peca.arquivo || peca.conferidos.size) && !(c.length && c.every((x) => peca.conferidos.has(x)))) return 'Conferência pendente em ' + nome + ': confira todos os campos antes de salvar.'; } return ''; };
+    blocos.pendente = () => { for (const [peca, nome] of [[nota, 'Anexar nota/Recebimento'], [pagamento, 'Anexar doc./Pagamento']]) { const c = peca.campos(); if ((peca.aberto || peca.arquivo || peca.conferidos.size) && !(c.length && c.every((x) => peca.conferidos.has(x)))) return 'Conferência pendente em ' + nome + ': confira todos os campos antes de salvar.'; } return ''; };
     pintar(); return blocos;
   }
 
