@@ -324,7 +324,7 @@
     const parte = (...nos) => { const p = el('div', 'compras-cor-parte'); p.append(...nos); return p; };
     const titulo = (texto) => el('span', 'compras-cor-titulo', texto);
     const contaGotasBotao = (aoPegar) => { const b = el('button', 'compras-cor-acao'); b.type = 'button'; b.title = 'Pegar uma cor da tela'; b.setAttribute('aria-label', 'Pegar uma cor da tela');
-      b.innerHTML = svg('<path d="m14 7 3 3M5 19l9.5-9.5M17 3a2.8 2.8 0 0 1 4 4l-3 3-4-4z"/><path d="M5 19l-2 2"/>');
+      b.innerHTML = svg('<path d="m2 22 1-1h3l9-9M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/>'); // o conta-gotas tradicional (a pipeta com a bolinha), no traço dos outros ícones (Rodrigo, 20/12/2026)
       b.onclick = async () => { try { const r = await new window.EyeDropper().open(); aoPegar(r.sRGBHex.toLowerCase()); } catch (e) { /* cancelou */ } }; return b; };
     // ---- Vista 1: a grade.
     const quadroGrade = el('div', 'compras-cor-quadro');
