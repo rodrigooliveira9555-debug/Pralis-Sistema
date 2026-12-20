@@ -238,13 +238,27 @@
       const fimData = P.data('Termina em');
       // O fim em uma data também aceita horário (C/horário | S/horário) com Hora e Min. num bloco só (Rodrigo, 19/12/2026).
       const fimHora = { com: false, hh: '00', mm: '00' };
+      // Tocar em "Termina em" expande a data na roleta (Dia, Mês, Ano) aqui mesmo, no lugar do calendário em folha; a roleta da hora encolhe para dar lugar (Rodrigo, 19/12/2026).
+      let fimDataAberta = false;
+      const hojeISO = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+      const alternarData = (e) => { e.stopPropagation(); e.preventDefault(); fimDataAberta = !fimDataAberta; pintarFim(); };
+      fimData.no.addEventListener('click', alternarData, true);
+      fimData.no.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown') alternarData(e); }, true);
       const cFim = criarChave(() => { fimHora.com = !fimHora.com; pintarFim(); });
-      const roletaDoFim = () => {
+      const roletaDaData = () => {
+        const [a, m, d] = (fimData.valor() || hojeISO()).split('-'); const est = { a, m: String(Number(m)), d: String(Number(d)) };
+        const ano0 = Number(hojeISO().slice(0, 4)); const anos = Array.from({ length: 31 }, (_, i) => String(ano0 + i)); if (!anos.includes(est.a)) anos.push(est.a);
+        const grava = () => { const diasNoMes = new Date(Number(est.a), Number(est.m), 0).getDate(); if (Number(est.d) > diasNoMes) est.d = String(diasNoMes); fimData.definir(est.a + '-' + est.m.padStart(2, '0') + '-' + est.d.padStart(2, '0')); };
+        const defs = [['d', 'Dia', sequencia(1, 31), null], ['m', 'Mês', sequencia(1, 12), NOMES_MES.map((n) => n.slice(0, 3))], ['a', 'Ano', anos, null]].map(([ch, titulo, valores, textos]) => ({ titulo, valores, textos, nome: (v) => titulo + ' ' + (textos ? textos[valores.indexOf(v)] : v), pegar: () => est[ch], por: (v) => { est[ch] = v; } }));
+        const r = U.roletaDeColunas(defs, { aoMudar: () => { grava(); r.marcar(); atualizarFrase(); } }); r.marcar(); if (!fimData.valor()) grava();
+        const no = el('div', 'compras-aniv-painel compras-repetir-colunas'); no.append(r.cabecalho, r.rodas); requestAnimationFrame(() => r.posicionar()); return no;
+      };
+      const roletaDoFim = (compacta) => {
         const defs = [['hh', 'Hora', H24], ['mm', 'Min.', M60]].map(([ch, titulo, valores]) => ({ titulo, valores, nome: (v) => titulo + ' ' + v, pegar: () => fimHora[ch], por: (v) => { fimHora[ch] = v; } }));
         const r = U.roletaDeColunas(defs, { aoMudar: () => { r.marcar(); atualizarFrase(); } }); r.marcar();
         r.cabecalho.children[0].textContent = 'Hora'; r.cabecalho.children[0].style.gridColumn = 'span 2'; r.cabecalho.children[1].style.display = 'none';
         const ls = r.rodas.querySelectorAll('.compras-hora-lista'); ls[0].classList.add('junta-ini'); ls[1].classList.add('junta-fim'); r.rodas.querySelector(':scope > .compras-hora-faixa').children[0].classList.add('dois-pontos');
-        const no = el('div', 'compras-aniv-painel compras-repetir-colunas'); no.append(r.cabecalho, r.rodas); requestAnimationFrame(() => r.posicionar()); return no;
+        const no = el('div', 'compras-aniv-painel compras-repetir-colunas'); no.classList.toggle('compacta', !!compacta); no.append(r.cabecalho, r.rodas); requestAnimationFrame(() => r.posicionar()); return no;
       };
       const vezes = U.roletaNumero({ rotulo: 'Quantas vezes', titulo: 'Quantas vezes', min: 1, max: 365, valor: '12' });
       const linhaVezes = P.linha('Quantas vezes', vezes.input, vezes.painel); linhaVezes.classList.add('compras-aniv');
@@ -255,7 +269,7 @@
       const tituloDoFim = el('strong', 'compras-folha-titulo'); tituloDoFim.append(iconeDoFim, el('span', 'compras-folha-titulo-texto', 'Fim:'));
       const cabDoFim = el('div', 'compras-folha-cab compras-folha-cab-sem-botoes'); cabDoFim.append(tituloDoFim, fraseDoFim);
       const blocoFim = el('div', 'compras-repetir-fim-bloco'); blocoFim.append(cabDoFim, corpoFim);
-      function pintarFim() { cFim.pintar(fimHora.com); corpoFim.replaceChildren(fim.no, ...(fim.value === 'data' ? [fimData.no, cFim.linha, ...(fimHora.com ? [roletaDoFim()] : [])] : []), ...(fim.value === 'vezes' ? [linhaVezes] : [])); U.iconarLinhas(corpoFim); atualizarFrase(); requestAnimationFrame(() => U.alturaDaFolha(caixa)); }
+      function pintarFim() { cFim.pintar(fimHora.com); corpoFim.replaceChildren(fim.no, ...(fim.value === 'data' ? [fimData.no, ...(fimDataAberta ? [roletaDaData()] : []), cFim.linha, ...(fimHora.com ? [roletaDoFim(fimDataAberta)] : [])] : []), ...(fim.value === 'vezes' ? [linhaVezes] : [])); U.iconarLinhas(corpoFim); atualizarFrase(); requestAnimationFrame(() => U.alturaDaFolha(caixa)); }
       corpoFim.addEventListener('change', () => atualizarFrase()); corpoFim.addEventListener('input', () => atualizarFrase());
 
       const frase = el('div', 'compras-repetir-frase'); frase.setAttribute('aria-live', 'polite');
@@ -275,7 +289,7 @@
         if (v.hh && unidade !== 'hora') txt += ', às ' + v.hh + ':' + (v.mm || '00');
         return txt;
       };
-      const textoDoFim = () => { const f = fim.value; return f === 'data' ? 'até ' + (fimData.valor() || '—') + (fimHora.com ? ', às ' + fimHora.hh + ':' + fimHora.mm : '') : f === 'vezes' ? (vezes.input.value || '12') + ' vezes' : ''; };
+      const textoDoFim = () => { const f = fim.value; return f === 'data' ? 'até ' + (fimData.valor() ? fimData.input.value : '—') + (fimHora.com ? ', às ' + fimHora.hh + ':' + fimHora.mm : '') : f === 'vezes' ? (vezes.input.value || '12') + ' vezes' : ''; };
       const resumoCompleto = () => resumir() + (textoDoFim() ? ', ' + textoDoFim() : '');
       const validar = () => {
         const v = valor[unidade];
