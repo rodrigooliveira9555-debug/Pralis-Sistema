@@ -65,12 +65,14 @@
           const aberto = itemAberto; const it = aberto === null ? null : estado.itens[aberto];
           const abrirItem = (n) => { rascunho = { ...estado.itens[n] }; itemNovo = false; itemAberto = n; estado.linhaComErro = null; desenhar(); };
           const novoNaLista = () => { estado.itens.push(novoItem()); itemAberto = estado.itens.length - 1; itemNovo = true; rascunho = null; estado.linhaComErro = null; desenhar(); };
+          // O ícone pequeno no canto esquerdo das linhas (Rodrigo, 19/12/2026): a caixinha no cabeçalho (produto), o número 1, 2, 3 em cada item (contador do CSS), o # no total dos itens (quantidade) e o R$ no total da conferência.
+          const marca = (desenho) => { const m = el('span', 'lancamento-itens-icone'); m.setAttribute('aria-hidden', 'true'); m.innerHTML = U.svg(desenho); return m; };
           const gItens = P.quadro(textos.itens); gItens.classList.add('lancamento-itens-quadro'); colunasOcultas.forEach((n) => gItens.classList.add('coluna-oculta-' + n));
           // Ocultar e mostrar a coluna (Rodrigo, 19/12/2026): só a setinha no cabeçalho; ela aponta para a esquerda enquanto a coluna está à mostra (apertar oculta) e para a direita quando oculta (apertar mostra). O Produto não tem; o Grupo nasce oculto.
           const botaoDaColuna = (n) => { const b = el('button', 'lancamento-itens-expande'); b.type = 'button'; const nome = ['', 'grupo', 'quantidade', 'desconto ou acréscimo', 'valor unitário', 'valor total'][n]; const pintarSeta = () => { const oculta = colunasOcultas.has(n); b.innerHTML = U.svg(oculta ? '<path d="m9 6 6 6-6 6"/>' : '<path d="m15 6-6 6 6 6"/>'); b.setAttribute('aria-expanded', String(!oculta)); b.setAttribute('aria-label', (oculta ? 'Mostrar a coluna ' : 'Ocultar a coluna ') + nome); b.title = oculta ? 'Mostrar' : 'Ocultar'; }; pintarSeta(); b.onclick = (e) => { e.stopPropagation(); if (colunasOcultas.has(n)) colunasOcultas.delete(n); else colunasOcultas.add(n); gItens.classList.toggle('coluna-oculta-' + n, colunasOcultas.has(n)); pintarSeta(); }; return b; };
           const novaLista = (extra = '') => { const x = el('div', 'lancamento-itens' + extra); x.setAttribute('role', 'list'); gItens.append(x); return x; };
           let lista = novaLista();
-          const cab = el('div', 'lancamento-itens-linha lancamento-itens-cab'); ['Produto', 'Grupo', 'Qtd.', 'Desc./Acr.', 'V. uni.', 'V. total', ''].forEach((t, n) => { const c = el('span', null, n >= 1 && n <= 5 ? '' : t); if (n >= 1 && n <= 5) c.append(el('span', null, t), botaoDaColuna(n)); cab.append(c); }); lista.append(cab);
+          const cab = el('div', 'lancamento-itens-linha lancamento-itens-cab'); ['Produto', 'Grupo', 'Qtd.', 'Desc./Acr.', 'V. uni.', 'V. total', ''].forEach((t, n) => { const c = el('span', null, n >= 1 && n <= 5 ? '' : t); if (n >= 1 && n <= 5) c.append(el('span', null, t), botaoDaColuna(n)); cab.append(c); }); cab.append(marca(U.iconeDoCampo('Produto'))); lista.append(cab);
           const celulas = estado.itens.map((item, n) => {
             const linha = el('button', 'lancamento-itens-linha' + (n === aberto ? ' atual' : '') + (estado.linhaComErro === n + 1 ? ' com-erro' : '')); linha.type = 'button'; linha.setAttribute('role', 'listitem'); linha.setAttribute('aria-expanded', String(n === aberto));
             const seta = el('span', 'lancamento-itens-seta'); seta.setAttribute('aria-hidden', 'true'); seta.innerHTML = U.svg(DES.seta);
@@ -130,8 +132,8 @@
           lista = novaLista(' continua'); celulas.slice(aberto + 1).forEach((x) => lista.append(x.linha));
           }
           if (!estado.itens.length) { const vazio = el('div', 'lancamento-itens-linha lancamento-itens-vazio'); vazio.append(el('span', null, textos.vazio)); lista.append(vazio); }
-          const pe = (nome) => { const li = el('div', 'lancamento-itens-linha lancamento-itens-pe'); const v = el('span'); li.append(el('span', null, nome), el('span'), el('span'), el('span'), el('span'), v, el('span')); lista.append(li); return v; };
-          const peItens = pe('Total dos itens'); const peNota = pe(textos.totalNota);
+          const pe = (nome, desenho) => { const li = el('div', 'lancamento-itens-linha lancamento-itens-pe'); const v = el('span'); li.append(el('span', null, nome), el('span'), el('span'), el('span'), el('span'), v, el('span'), marca(desenho)); lista.append(li); return v; };
+          const peItens = pe('Total dos itens', U.iconeDoCampo('Quantidade')); const peNota = pe(textos.totalNota, DES.real);
           if (aberto === null) { const add = el('div', 'compras-campo lancamento-item-acoes'); const cx = el('div', 'lancamento-anexar-botoes'); cx.append(botaoDoQuadro('Adicionar item', '<path d="M12 5v14M5 12h14"/>', novoNaLista)); add.append(cx); gItens.append(add); }
           // Desconto ou acréscimo da NOTA (Rodrigo, 14/12/2026): escolhe-se desconto ou acréscimo, o valor total dele e se vale para todos os itens ou
           // só para os escolhidos. Regra de três: valor ÷ soma dos itens escolhidos = a mesma porcentagem em cada um deles. O servidor hoje só guarda
