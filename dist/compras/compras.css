@@ -1317,6 +1317,8 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 @media (max-width: 600px) { :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo > .compras-nota-linha { margin-top: 0; } } /* na tela estreita o valor desce para baixo do nome: a nota não sobe por cima dele */
 /* Campo de cor (U.campoCor): botão redondo com a cor; o painel tem a grade do jeito do Excel (tema com tons + padrão) e "Personalizar…". */
 .compras-cor-campo { display: flex; justify-content: flex-start; }
+.compras-cor-campo.com-codigo { flex: 1 1 auto; align-items: center; gap: 12px; min-width: 0; } /* o código da cor no lugar do valor e a bolinha na ponta direita, como o botão redondo da data (Rodrigo, 20/12/2026) */
+.compras-cor-campo.com-codigo > .compras-cor-codigo { flex: 1 1 auto; min-width: 0; color: var(--layout-ink, #27272a); font: 400 14px/20px var(--ui-font); cursor: pointer; }
 /* Na linha da Transferência (e das telas no padrão dela) a bolinha da cor fica na coluna do valor. */
 .transferencia-tela .transferencia-linha > .compras-cor-campo { flex: 1 1 0; min-width: 0; }
 :is(:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo, .transferencia-tela .transferencia-linha) .compras-cor-botao { --cor-borda: color-mix(in srgb, var(--c) 70%, #000); width: 30px; height: 30px; min-width: 0; min-height: 0; padding: 0; border: 2px solid var(--theme-card, #fff); border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px var(--cor-borda); }
@@ -1327,8 +1329,8 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .compras-cor-titulo { font: 600 13px/18px var(--ui-font); color: var(--layout-ink, #27272a); }
 .compras-cor-grade { display: grid; grid-template-columns: repeat(10, 22px); gap: 4px; }
 .compras-cor-celula { position: relative; width: 22px; height: 22px; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12); cursor: pointer; }
-.compras-cor-celula[aria-pressed=true]::after { content: ""; position: absolute; left: 7px; top: 5px; width: 5px; height: 9px; border: solid var(--theme-card, #fff); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-.compras-cor-celula.clara[aria-pressed=true]::after { border-color: var(--layout-ink, #27272a); }
+.compras-cor-celula[aria-pressed=true] { background-image: var(--check-marcar); background-position: center; background-size: 14px; background-repeat: no-repeat; } /* o check do marcar (compras-selecao-bolinha), Rodrigo 20/12/2026 */
+.compras-cor-celula.clara[aria-pressed=true] { background-image: var(--check-marcar-escuro); }
 .compras-cor-celula:hover { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12), 0 0 0 2px var(--theme-card, #fff), 0 0 0 3px var(--border-strong, #b9b9c0); }
 /* Seletor personalizado: saturação × brilho, matiz, prévia, Hexadecimal e RGB. */
 .compras-cor-sv { position: relative; width: 256px; height: 150px; max-width: 100%; border-radius: 8px; background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent), var(--matiz, red); cursor: crosshair; touch-action: none; }

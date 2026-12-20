@@ -305,10 +305,12 @@
   const hsvDe = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b); const d = mx - Math.min(r, g, b); let h = 0;
     if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx]; };
   const rgbDeHsv = (h, s, v) => { const f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return [f(5) * 255, f(3) * 255, f(1) * 255]; };
-  function campoCor({ valor = '#7c3aed', rotulo = 'Cor' } = {}) {
+  function campoCor({ valor = '#7c3aed', rotulo = 'Cor', comCodigo = false } = {}) {
     let atual = String(valor || '#7c3aed').toLowerCase();
     const botao = el('button', 'compras-cor-botao'); botao.type = 'button';
     const caixa = el('div', 'compras-cor-campo'); caixa.append(botao);
+    // comCodigo (Rodrigo, 20/12/2026): o código da cor (#7C3AED) na mesma linha, antes da bolinha; a bolinha abre a grade, o + e o Hexadecimal/RGB (não precisa da linha "Paleta de cores").
+    const codigo = comCodigo ? el('span', 'compras-cor-codigo') : null; if (codigo) { caixa.classList.add('com-codigo'); caixa.prepend(codigo); codigo.addEventListener('click', () => botao.click()); }
     const painel = el('div', 'compras-escolha-painel compras-aniv-painel compras-cor-painel'); painel.setAttribute('role', 'dialog'); painel.setAttribute('aria-label', rotulo + ': escolher a cor');
     const abrir = flutuante(botao, painel);
     const bolinha = (cor) => { const b = el('button', 'compras-cor-celula'); b.type = 'button'; b.title = cor; b.setAttribute('aria-label', 'Cor ' + cor); b.style.setProperty('--c', cor); b.dataset.cor = cor; if (corClaraDoPainel(cor)) b.classList.add('clara'); b.onclick = () => escolher(cor, false); return b; };
@@ -362,7 +364,7 @@
       if (vista === 'personalizar') { hsv = hsvDe(rgbDe(atual)); painel.replaceChildren(tituloPers, quadroPers); pintarSeletor(); } else painel.replaceChildren(tituloGrade, quadroGrade);
     }
     function pintar() {
-      botao.style.setProperty('--c', atual); botao.title = rotulo + ': ' + atual; botao.setAttribute('aria-label', rotulo + ': ' + atual + ' (tocar para trocar)');
+      botao.style.setProperty('--c', atual); if (codigo) codigo.textContent = atual.toUpperCase(); botao.title = rotulo + ': ' + atual; botao.setAttribute('aria-label', rotulo + ': ' + atual + ' (tocar para trocar)');
       pessoais.replaceChildren(...lerCoresPersonalizadas().map(bolinha), mais, ...(window.EyeDropper ? [gotasGrade] : []));
       painel.querySelectorAll('.compras-cor-celula').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cor.toLowerCase() === atual)));
     }
@@ -2129,12 +2131,12 @@
       return b;
     };
     const MIC = '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>';
-    const DITAR = '<rect x="5" y="3" width="6" height="11" rx="3"/><path d="M1 11a7 7 0 0 0 14 0M8 18v3M17.5 8h5M17.5 12h5M17.5 16h3.5"/>'; // microfone com linhas de texto: a fala vira texto
+    const ONDA = '<path d="M3 10v4M7.5 6v12M12 3v18M16.5 7v10M21 10v4"/>'; // as barrinhas altas e baixas do som: Gravar áudio (Rodrigo, 20/12/2026; o Ditar texto ficou com o microfone)
     const PARAR = '<rect x="7" y="7" width="10" height="10" rx="2"/>';
     // Ditar: cada trecho reconhecido entra no fim do texto.
     const Reconhecer = window.SpeechRecognition || window.webkitSpeechRecognition;
     let ditado = null;
-    const bDitar = pilula('Ditar texto', DITAR, () => {
+    const bDitar = pilula('Ditar texto', MIC, () => {
       if (ditado) { ditado.stop(); return; }
       if (!Reconhecer) { aviso.textContent = 'Este navegador não transforma voz em texto. Use o Chrome ou o Safari, ou digite.'; return; }
       const r = new Reconhecer(); r.lang = 'pt-BR'; r.continuous = true; r.interimResults = false;
@@ -2161,7 +2163,7 @@
       bOuvir.innerHTML = svg(PARAR); bOuvir.setAttribute('aria-label', 'Parar');
     };
     bTirar.onclick = (e) => { e.preventDefault(); pararTocar(); audio = null; pronto.hidden = true; aviso.textContent = 'Áudio tirado.'; };
-    const bGravar = pilula('Gravar áudio', MIC, async () => {
+    const bGravar = pilula('Gravar áudio', ONDA, async () => {
       if (G && G.gravando()) {
         clearInterval(relogio); const r = await G.parar(); bGravar.nome('Gravar áudio'); bGravar.classList.remove('gravando');
         if (!r) return;

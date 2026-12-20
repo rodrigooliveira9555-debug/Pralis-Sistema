@@ -357,9 +357,7 @@
   }
 
   /* Identificador: ícone e cor (Rodrigo, 20/12/2026), o bloco "Identificador" do cadastro de Área e Setor (location-tree.js) trazido para o modelo com as peças do
-     padrão, sem mexer naquela tela: Tipo (Ícone ou 3 caracteres), a prévia logo abaixo, Caracteres (só no tipo texto), Cor (o campo de cor do sistema), Paleta de
-     cores (a mesma grade e "Minhas cores", aqui só para ver) e, no tipo Ícone, os seis primeiros ícones e "Mais ícones". No modelo nada é gravado. */
-  const PALETA_IDENTIFICADOR = ['#000000', '#434343', '#666666', '#999999', '#b7b7b7', '#cccccc', '#eeeeee', '#ffffff', '#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#2563eb', '#7c3aed', '#db2777', '#fecaca', '#fed7aa', '#fef08a', '#bbf7d0', '#a5f3fc', '#bfdbfe', '#ddd6fe', '#fbcfe8', '#fca5a5', '#fdba74', '#fde047', '#86efac', '#67e8f9', '#93c5fd', '#c4b5fd', '#f9a8d4', '#b91c1c', '#c2410c', '#a16207', '#15803d', '#0e7490', '#1d4ed8', '#6d28d9', '#be185d', '#7f1d1d', '#7c2d12', '#713f12', '#14532d', '#164e63', '#1e3a8a', '#4c1d95', '#831843'];
+     padrão, sem mexer naquela tela: Tipo (Ícone ou 3 caracteres), a prévia logo abaixo, Caracteres (só no tipo texto), a Cor com a paleta dentro da própria linha Cor (Rodrigo, 20/12/2026: a cor e o código na mesma linha; a bolinha abre a grade, o + e o Hexadecimal/RGB) e, no tipo Ícone, os seis primeiros ícones e "Mais ícones". No modelo nada é gravado. */
   const tintaSobre = (hex) => { const c = hex.replace('#', ''); return (parseInt(c.slice(0, 2), 16) * 299 + parseInt(c.slice(2, 4), 16) * 587 + parseInt(c.slice(4, 6), 16) * 114) / 1000 > 150 ? '#171717' : '#fff'; }; // a mesma conta da Área e Setor
   function identificador(P, repintar) {
     const icones = window.CicluzBakeryIcons || []; let modo = 'icon'; let escolhido = icones.length ? icones[0].id : '';
@@ -370,18 +368,8 @@
     const caracteres = el('input'); caracteres.type = 'text'; caracteres.maxLength = 3; caracteres.autocomplete = 'off'; caracteres.placeholder = 'Até 3';
     caracteres.addEventListener('input', () => { caracteres.value = caracteres.value.toLocaleUpperCase('pt-BR'); pintar(); });
     const linhaCaracteres = P.campo('Caracteres *', caracteres);
-    const cor = U.campoCor({ valor: '#7c3aed', rotulo: 'Cor' }); cor.botao.addEventListener('change', () => pintar());
+    const cor = U.campoCor({ valor: '#7c3aed', rotulo: 'Cor', comCodigo: true }); cor.botao.addEventListener('change', () => pintar());
     const linhaCor = P.linha('Cor', cor.caixa);
-    // Paleta de cores: a linha abre e fecha a grade e "Minhas cores" (as cores que a Área e Setor guardou neste aparelho; aqui só aparecem).
-    const grade = el('div', 'location-palette'); const blocoPaleta = el('div', 'transferencia-bloco identificador-paleta'); blocoPaleta.hidden = true;
-    PALETA_IDENTIFICADOR.forEach((hex) => { const b = el('button', 'location-swatch'); b.type = 'button'; b.style.background = hex; b.title = hex; b.setAttribute('aria-label', 'Cor ' + hex); b.dataset.color = hex; b.onclick = () => { cor.botao.value = hex; pintar(); }; grade.append(b); });
-    let minhas = []; try { minhas = JSON.parse(localStorage.getItem('cicluz-custom-colors-v1') || '[]').filter((v) => /^#[0-9a-f]{6}$/i.test(v)); } catch (e) { minhas = []; }
-    const recentes = el('div', 'location-palette location-saved-colors');
-    if (!minhas.length) recentes.append(el('small', null, 'As cores personalizadas usadas serão guardadas aqui.'));
-    minhas.forEach((hex) => { const b = el('button', 'location-swatch'); b.type = 'button'; b.style.background = hex; b.title = hex; b.setAttribute('aria-label', 'Usar cor ' + hex); b.dataset.color = hex; b.onclick = () => { cor.botao.value = hex; pintar(); }; recentes.append(b); });
-    blocoPaleta.append(grade, el('span', 'transferencia-secao-titulo', 'Minhas cores'), recentes);
-    const paleta = P.linhaDeAcao('Paleta de cores', T().pecas.ICONE.baixo, 'Abrir a paleta de cores', () => { blocoPaleta.hidden = !blocoPaleta.hidden; paleta.botao.setAttribute('aria-expanded', String(!blocoPaleta.hidden)); });
-    paleta.botao.setAttribute('aria-expanded', 'false');
     // Ícone: os seis primeiros à vista e os outros em "Mais ícones".
     const opcoes = el('div', 'account-icon-options'); const grupo = el('div', 'account-field-group', 'Ícone do item'); grupo.append(opcoes);
     const escolha = el('div', 'identity-pick'); escolha.append(grupo); const blocoIcone = el('div', 'transferencia-bloco identificador-icones'); blocoIcone.append(escolha);
@@ -392,11 +380,9 @@
       const texto = modo === 'text'; const hex = cor.botao.value; const icone = icones.find((i) => i.id === escolhido);
       selo.style.background = hex; selo.style.color = tintaSobre(hex);
       if (texto) selo.textContent = caracteres.value || '—'; else selo.innerHTML = icone ? '<svg viewBox="0 0 24 24">' + icone.path + '</svg>' : '';
-      paleta.resumo.textContent = hex.toUpperCase();
-      grade.querySelectorAll('.location-swatch').forEach((b) => { const sim = b.dataset.color === hex; b.setAttribute('aria-pressed', String(sim)); b.textContent = sim ? '✓' : ''; });
       blocoIcone.querySelectorAll('.account-icon-dot').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === escolhido)));
       caracteres.required = texto;
-      P.repor(quadro, tipo.no, previa, texto ? linhaCaracteres : null, linhaCor, paleta.no, blocoPaleta, texto ? null : blocoIcone);
+      P.repor(quadro, tipo.no, previa, texto ? linhaCaracteres : null, linhaCor, texto ? null : blocoIcone);
       previa.querySelectorAll(':scope > .compras-campo-icone:not(.account-previa-icone)').forEach((i) => i.remove()); previa.prepend(selo); // o selo no lugar do ícone da linha
       if (repintar) repintar();
     }
