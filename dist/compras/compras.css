@@ -1366,7 +1366,7 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot { --circle-size: 24px; --icon-radius: 6px; } /* os ícones do sistema medem por --circle-size e --icon-radius (mobile-forms.css os põe no próprio ícone: 32 e redondo); aqui quadrados de 24, canto 6 */
 /* Ícones da grade e da busca na internet (Rodrigo, 20/12/2026): quadrados de cantos arredondados, como os da faixa (32 com canto 8, a mesma proporção do 24 com 6). */
 body :is(.identificador-outros .account-icon-options, .identificador-net-grade) > .account-icon-dot { --icon-radius: 8px; }
-body .identificador-outros .account-icon-options .local-search-toggle:not(#nao-existe) { border-radius: 8px; }
+body :is(.identificador-outros .account-icon-options, .identificador-net-grade) > .account-icon-dot:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3) > svg { --shell-icon-stroke: 1.8; width: 20px; height: 20px; margin: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } /* o desenho na proporção da faixa (15 em 24 = 20 em 32) e no mesmo traço de 1,8 */
 .identificador-net-grade { display: flex; flex-wrap: wrap; gap: 6px; }
 .identificador-net-grade:empty { display: none; }
 .identificador-net[hidden] { display: none; }
@@ -1374,10 +1374,7 @@ body .identificador-outros .account-icon-options .local-search-toggle:not(#nao-e
 .identificador-net-caixa:focus-within { box-shadow: inset 0 0 0 2px var(--menu-accent, #7c3aed); }
 .identificador-net-caixa > svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .identificador-net-caixa > input.identificador-net-busca:not(#nao-existe), .identificador-net-caixa > input.identificador-net-busca:focus:not(#nao-existe) { --ui-control-accent: transparent; --ui-focus-shadow: none; --theme-field: transparent; --layout-line: transparent; --campo-altura: 36px; --campo-respiro: 0; --ui-field-height: 36px; --ui-field-padding-y: 0; --ui-field-padding-left: 0; --ui-field-padding-right: 0; --ui-input-size: 14px; --ui-control-bg: transparent; --ui-border-base: transparent; --ui-field-radius: 0; flex: 1 1 auto; min-width: 0; height: 36px; padding: 0; border: 0; background: transparent; box-shadow: none; outline: none; font: 500 14px/18px var(--ui-font); color: var(--layout-ink, #27272a); }
-.identificador-net-linha { display: flex; align-items: center; gap: 8px; min-height: 36px; margin: 12px 0; } /* a contagem e, ao lado, o Adicionar na mesma altura da busca */
-.identificador-net-aviso { flex: 1 1 auto; min-width: 0; margin: 0; font: 500 12px/16px var(--ui-font); color: var(--muted, #73737a); }
-.identificador-net-linha > .lancamento-adicionar { flex: none; }
-.identificador-net-linha > .lancamento-adicionar[hidden] { display: none; }
+.identificador-net-aviso { margin: 8px 0; font: 500 12px/16px var(--ui-font); color: var(--muted, #73737a); }
 .compras-faixa-rolagem::-webkit-scrollbar { display: none; }
 .compras-faixa-rolagem > * { flex: none; }
 .compras-faixa-rolagem > .compras-cor-celula { width: 24px; height: 24px; }
@@ -1398,7 +1395,7 @@ body .compras-faixa-rolagem > .compras-cor-celula[aria-pressed="true"]:not(#nao-
    a proporção do traço e a centralização são as do escolhido de 36 (desenho de 15 na caixa de 24, como o de 22 na de 36). O escolhido leva a borda branca por dentro. */
 body .compras-faixa-rolagem.faixa-quadrada { gap: 2px; }
 body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot:not(#nao-existe) { display: grid; place-items: center; border: 0; background: var(--menu-accent, #7c3aed); color: var(--texto-vazado, #fff); box-shadow: 0 0 0 2px var(--theme-card, #fff); }
-body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot:not(#nao-existe) > svg { width: 15px; height: 15px; margin: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot:not(#nao-existe) > svg { --shell-icon-stroke: 1.8; width: 15px; height: 15px; margin: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot[aria-pressed="true"]:not(#nao-existe) { box-shadow: 0 0 0 2px var(--theme-card, #fff), inset 0 0 0 2px var(--menu-accent, #7c3aed), inset 0 0 0 3px var(--texto-vazado, #fff); }
 @media (hover: hover) { body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot:not(#nao-existe):hover { box-shadow: 0 0 0 2px var(--theme-card, #fff), inset 0 0 0 2px var(--texto-vazado, #fff); } }
 .compras-cor-painel.compras-cor-na-tela[hidden], .identificador-outros[hidden] { display: none; }
