@@ -35,12 +35,17 @@
     function desenhar() {
       const n = itens.length; if (!n) abertos = false;
       linha.contar(n, abertos, o.singular, o.plural);
-      quadro.querySelectorAll('.lancamento-retorno').forEach((x) => x.remove());
+      quadro.querySelectorAll('.compras-lista-item').forEach((x) => x.remove());
+      // Cada item: o ícone fixo à esquerda (centrado), o texto no meio (quebra em duas linhas e fica centrado) e, na ponta direita, a setinha que abre o excluir (Rodrigo, 20/12/2026).
       if (abertos) itens.forEach((it, k) => {
-        const l = P.leitura(o.nomeDoItem(k), o.textoDoItem(it)); l.classList.add('lancamento-retorno');
-        const lixo = el('button', 'shortcut-circle compras-redondo perigo lancamento-retorno-excluir'); lixo.type = 'button'; lixo.title = 'Excluir ' + o.nomeDoItem(k).toLowerCase(); lixo.setAttribute('aria-label', lixo.title); lixo.innerHTML = U.svg(ICONE.lixeira);
+        const l = el('div', 'compras-lista-item');
+        const ic = el('span', 'compras-lista-item-icone'); ic.setAttribute('aria-hidden', 'true'); ic.innerHTML = U.svg(o.desenho);
+        const tx = el('div', 'compras-lista-item-texto'); tx.append(el('strong', '', o.nomeDoItem(k)), el('div', '', o.textoDoItem(it)));
+        const ac = el('div', 'compras-lista-item-acoes');
+        const lixo = el('button', 'shortcut-circle compras-redondo perigo'); lixo.type = 'button'; lixo.title = 'Excluir ' + o.nomeDoItem(k).toLowerCase(); lixo.setAttribute('aria-label', lixo.title); lixo.innerHTML = U.svg(ICONE.lixeira); lixo.hidden = true;
         lixo.onclick = () => { itens.splice(k, 1); desenhar(); };
-        l.append(lixo); quadro.append(l);
+        const seta = U.botaoDaFolha('seta', 'Opções', '<path d="m15 6-6 6 6 6"/>', () => { lixo.hidden = !lixo.hidden; seta.setAttribute('aria-expanded', String(!lixo.hidden)); }); seta.setAttribute('aria-expanded', 'false');
+        ac.append(lixo, seta); l.append(ic, tx, ac); quadro.append(l);
       });
       U.iconarLinhas(quadro); quadro.querySelectorAll(':scope > .compras-campo > .compras-campo-icone').forEach((i) => { i.innerHTML = U.svg(o.desenho); });
       if (repintar) repintar();

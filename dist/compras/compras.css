@@ -2887,3 +2887,15 @@ body :is(#sector-view, .view, dialog, .dialog) .compras-etapa > p.profiles-error
 /* Hora encolhida (3 linhas) quando a data do Fim está aberta na roleta (Rodrigo, 19/12/2026). */
 .compras-repetir-colunas.compacta .compras-hora-lista:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { height: calc(var(--cel) * 3 + var(--gap) * 2); padding-top: calc(var(--cel) + var(--gap)); padding-bottom: calc(var(--cel) + var(--gap)); }
 .compras-repetir-colunas.compacta .compras-hora-faixa:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { top: calc(var(--cel) + var(--gap)); }
+/* Itens da lista com Adicionar (Repetição, Conferência): ícone fixo à esquerda, texto centrado no meio, setinha na ponta direita que abre o excluir (Rodrigo, 20/12/2026). */
+.compras-lista-item:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--linha, rgba(128,128,128,.25)); }
+.compras-lista-item-icone:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { display: grid; place-items: center; width: 32px; color: var(--cor-destaque, currentColor); }
+.compras-lista-item-icone svg:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.compras-lista-item-texto:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { min-width: 0; text-align: center; overflow-wrap: anywhere; }
+.compras-lista-item-texto strong:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { display: block; }
+.compras-lista-item-acoes:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { display: flex; align-items: center; gap: 6px; justify-self: end; }
+.compras-lista-item-acoes > [hidden]:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { display: none; }
+.compras-lista-item-acoes > .compras-folha-botao.seta:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { background: transparent; box-shadow: none; }
+.compras-lista-item-acoes > .compras-folha-botao.seta svg { transition: transform .2s; }
+.compras-lista-item-acoes > .compras-folha-botao.seta[aria-expanded="true"] svg { transform: rotate(180deg); }
+.compras-lista-item-icone:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { color: var(--menu-accent, #7c3aed); }
