@@ -62,11 +62,17 @@
   // As colunas de cada unidade: [chave, título, valores, textos?]. O primeiro valor de cada coluna é o que vale ao abrir.
   const COLUNAS_REPETIR = {
     hora: [['cada', 'A cada', sequencia(1, 24)]],
-    // Dia: "A cada" e a coluna "Dia", que tem uma pílula Mês | Semana na tarja: dia do mês (1 a 31) ou dia da semana (domingo a sábado); "Todos" não restringe (Rodrigo, 19/12/2026).
-    dia: [['cada', 'A cada', sequencia(1, 365)], ['dia', 'Dia', null, null, [['mes', 'Mês', ['0', ...sequencia(1, 31)], ['Todos', ...sequencia(1, 31)]], ['semana', 'Semana', ['t'], ['']]]]],
+    // Dia (Rodrigo, 19/12/2026): uma pílula A cada | Dia/Sem. | Dia/Mês escolhe o jeito. Dia/Sem.: a semana do mês (vazio, 1ª a 5ª) e o dia (Dom a Sáb); Dia/Mês: o dia, de 1 a 31.
+    dia: [['cada', 'A cada', sequencia(1, 365)]],
     semana: [['cada', 'A cada', sequencia(1, 52)], ['dia', 'Dia', ['t'], ['']]],
     mes: [['cada', 'A cada', sequencia(1, 12)], ['dia', 'Dia', sequencia(1, 31)]],
     ano: [['cada', 'A cada', sequencia(1, 10)], ['mes', 'Mês', sequencia(1, 12), NOMES_MES.map((n) => n.slice(0, 3))], ['dia', 'Dia', sequencia(1, 31)]],
+  };
+  const MODOS_DIA = [['cada', 'A cada'], ['sem', 'Dia/Sem.'], ['mes', 'Dia/Mês']];
+  const COLUNAS_DO_DIA = {
+    cada: [['cada', 'A cada', sequencia(1, 365)]],
+    sem: [['ordem', 'Semana', ['0', ...sequencia(1, 5)], ['—', '1ª', '2ª', '3ª', '4ª', '5ª']], ['dsem', 'Dia', sequencia(0, 6), NOMES_DIA.map((n) => n.slice(0, 3))]],
+    mes: [['dmes', 'Dia', sequencia(1, 31)]],
   };
   const UNIDADE = { hora: ['hora', 'horas'], mes: ['mês', 'meses'], ano: ['ano', 'anos'], semana: ['semana', 'semanas'], dia: ['dia', 'dias'] };
   const aCada = (n, u) => 'A cada ' + n + ' ' + UNIDADE[u][n === '1' ? 0 : 1];
@@ -80,7 +86,8 @@
     function abrirFolha() {
       // Os valores escolhidos de cada unidade ficam guardados enquanto a folha está aberta: trocar de unidade e voltar não perde nada.
       const valor = {};
-      Object.entries(COLUNAS_REPETIR).forEach(([u, cols]) => { valor[u] = { diasSemana: u === 'semana' ? ['1'] : [] }; cols.forEach(([chave, , valores, , modos]) => { if (modos) { valor[u][chave + 'Modo'] = modos[0][0]; modos.forEach(([m, , vs]) => { valor[u][chave + '_' + m] = vs[0]; }); } else valor[u][chave] = valores[0]; }); });
+      Object.entries(COLUNAS_REPETIR).forEach(([u, cols]) => { valor[u] = { diasSemana: u === 'semana' ? ['1'] : [] }; cols.forEach(([chave, , valores]) => { valor[u][chave] = valores[0]; }); });
+      Object.assign(valor.dia, { modo: 'cada', ordem: '0', dsem: '0', dmes: '1' });
       let unidade = ultimoTipo;
       const folha = el('div', 'compras-folha compras-repetir-folha'); folha.hidden = true;
       folha.style.setProperty('--menu-accent', COR); folha.style.setProperty('--dialog-accent', COR); folha.style.setProperty('--panel-text', COR_TEXTO);
@@ -141,25 +148,22 @@
       // As colunas da unidade escolhida: roletas para cima e para baixo, pequenas, lado a lado; tocar numa a expande.
       const colunas = el('div', 'compras-aniv-painel compras-repetir-colunas');
       function pintarColunas() {
-        const defs = COLUNAS_REPETIR[unidade].map(([chave, titulo, valoresFixos, textosFixos, modos]) => {
-          const m = modos ? modos.find(([k]) => k === valor[unidade][chave + 'Modo']) : null; const valores = m ? m[2] : valoresFixos; const textos = m ? m[3] : textosFixos; const guarda = m ? chave + '_' + m[0] : chave;
-          return {
-          titulo, valores, textos, nome: (v) => titulo + ' ' + (textos ? textos[valores.indexOf(v)] : v), pegar: () => valor[unidade][guarda], por: (v) => { valor[unidade][guarda] = v; },
-          };
-        });
+        const colunasDaUnidade = unidade === 'dia' ? COLUNAS_DO_DIA[valor.dia.modo] : COLUNAS_REPETIR[unidade];
+        const defs = colunasDaUnidade.map(([chave, titulo, valores, textos]) => ({
+          titulo, valores, textos, nome: (v) => titulo + ' ' + (textos ? textos[valores.indexOf(v)] : v), pegar: () => valor[unidade][chave], por: (v) => { valor[unidade][chave] = v; },
+        }));
         const r = U.roletaDeColunas(defs, { aoMudar: () => { r.marcar(); atualizarFrase(); }, aoEnter: () => salvarEFechar() });
         r.marcar();
-        // A tarja da coluna com modos leva a pílula Mês | Semana no lugar do nome.
-        COLUNAS_REPETIR[unidade].forEach(([chave, , , , modos], i) => {
-          if (!modos) return;
-          const sw = el('div', 'compras-repetir-modos'); sw.setAttribute('role', 'radiogroup'); sw.setAttribute('aria-label', 'Dia do mês ou dia da semana');
-          modos.forEach(([k, nome]) => { const b = el('button', 'compras-repetir-modo', nome); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(valor[unidade][chave + 'Modo'] === k)); b.onclick = () => { if (valor[unidade][chave + 'Modo'] !== k) { valor[unidade][chave + 'Modo'] = k; pintarColunas(); } }; sw.append(b); });
-          r.cabecalho.children[i].replaceChildren(sw);
-        });
-        colunas.replaceChildren(r.cabecalho, r.rodas);
+        // Na unidade Dia, a pílula A cada | Dia/Sem. | Dia/Mês fica acima das colunas.
+        const pilulaDoDia = unidade !== 'dia' ? null : (() => {
+          const sw = el('div', 'compras-repetir-modos'); sw.setAttribute('role', 'radiogroup'); sw.setAttribute('aria-label', 'Jeito de repetir por dia');
+          MODOS_DIA.forEach(([k, nome]) => { const b = el('button', 'compras-repetir-modo', nome); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(valor.dia.modo === k)); b.onclick = () => { if (valor.dia.modo !== k) { valor.dia.modo = k; pintarColunas(); } }; sw.append(b); });
+          return sw;
+        })();
+        colunas.replaceChildren(...(pilulaDoDia ? [pilulaDoDia] : []), r.cabecalho, r.rodas);
         // Dia da semana: bolinhas D S T Q Q S S, de marcar vários dias (Rodrigo, 19/12/2026); no lugar da roleta daquela coluna.
-        COLUNAS_REPETIR[unidade].forEach(([chave], i) => {
-          if (chave !== 'dia' || !(unidade === 'semana' || (unidade === 'dia' && valor.dia.diaModo === 'semana'))) return;
+        colunasDaUnidade.forEach(([chave], i) => {
+          if (chave !== 'dia' || unidade !== 'semana') return;
           const caixaDias = el('div', 'compras-repetir-dias'); caixaDias.setAttribute('role', 'group'); caixaDias.setAttribute('aria-label', 'Dias da semana'); caixaDias.style.gridArea = '1 / ' + (i + 1);
           const pintarDias = () => caixaDias.replaceChildren(...NOMES_DIA.map((n, k) => { const marcado = valor[unidade].diasSemana.includes(String(k)); const b = el('button', 'compras-repetir-dia', n.slice(0, 1)); b.type = 'button'; b.title = n; b.setAttribute('aria-label', n); b.setAttribute('aria-pressed', String(marcado)); b.onclick = () => { const d = valor[unidade].diasSemana; const p = d.indexOf(String(k)); if (p >= 0) d.splice(p, 1); else d.push(String(k)); pintarDias(); atualizarFrase(); }; return b; }));
           r.rodas.querySelectorAll(':scope > .compras-hora-lista')[i].style.display = 'none'; pintarDias(); r.rodas.append(caixaDias);
@@ -192,7 +196,10 @@
       const resumir = () => {
         const v = valor[unidade]; let txt = aCada(v.cada, unidade);
         const dias = (v.diasSemana || []).map(Number).sort((x, y) => x - y).map((k) => NOMES_DIA[k].toLowerCase()); const dito = dias.length > 1 ? dias.slice(0, -1).join(', ') + ' e ' + dias[dias.length - 1] : dias.join('');
-        if (unidade === 'dia') { const m = v.diaModo; const d = v['dia_' + m]; if (m === 'mes' && d !== '0') txt += ', no dia ' + d; else if (m === 'semana' && dito) txt += ', ' + dito; }
+        if (unidade === 'dia') {
+          if (v.modo === 'mes') txt = 'No dia ' + v.dmes + ' de cada mês';
+          else if (v.modo === 'sem') { const k = Number(v.dsem); const masc = k === 0 || k === 6; const nome = NOMES_DIA[k].toLowerCase(); txt = v.ordem === '0' ? (masc ? 'Todo ' : 'Toda ') + nome : 'Na ' + v.ordem + (masc ? 'º ' : 'ª ') + nome + ' do mês'; txt = txt.replace(/^Na (\d)º/, 'No $1º'); }
+        }
         else if (unidade === 'semana') txt += dito ? ', ' + dito : '';
         else if (unidade === 'mes') txt += ', no dia ' + v.dia;
         else if (unidade === 'ano') txt += ', em ' + v.dia + ' de ' + NOMES_MES[Number(v.mes) - 1].toLowerCase();

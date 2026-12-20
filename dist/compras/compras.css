@@ -2847,3 +2847,4 @@ body :is(#sector-view, .view, dialog, .dialog) .compras-etapa > p.profiles-error
   .compras-repetir-pilula > .compras-folha-botao.excluir:hover:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { background: #dc2626; color: #fff; }
   .compras-repetir-colunas .compras-grade-celula:hover:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { background: var(--theme-surface, #fff); }
 }
+.compras-repetir-colunas > .compras-repetir-modos { margin-bottom: 12px; } /* a pílula do Dia (A cada | Dia/Sem. | Dia/Mês) acima das colunas */
