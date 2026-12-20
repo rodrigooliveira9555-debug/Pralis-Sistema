@@ -24,35 +24,39 @@
   const NADA_GRAVA = 'Modelo do Design System: nada é gravado. Confira os campos e feche.';
 
   /* Quadro de lista com "Adicionar" (Rodrigo, 19/12/2026), a peça única dos blocos que juntam vários itens um depois do outro: o desenho do "Retorno (-)"
-     (o nome, Expandir e + Adicionar). Com itens, o nome vira a contagem e abre e recolhe a lista; cada item tem a lixeira. Usada pela Conferência
-     (vídeos) e pela Repetição (horários). o: titulo, rotulo, ariaAdicionar, iconeBotao (opcional: o desenho do botão no lugar do +), singular, plural, nomeDoItem(k), textoDoItem(item), desenho, aoAdicionar. */
+     (o nome, Expandir e + Adicionar). Com itens, o nome vira a contagem e abre e recolhe a lista. Cada item tem, na ponta direita, a setinha que abre os redondos
+     Excluir e, quando há como mudar o item (o.aoEditar), Editar (Rodrigo, 20/12/2026, o mesmo par das ações das linhas das listas). Usada pela Conferência (vídeos),
+     pela Repetição e pelos Horários do Agendar. o: titulo, rotulo, ariaAdicionar, iconeBotao (opcional: o desenho do botão no lugar do +), singular, plural,
+     nomeDoItem(k), textoDoItem(item), desenho, aoAdicionar, aoEditar(item) (opcional), quadro e antes (opcional: a lista entra num quadro que já existe, antes da linha "antes"). */
   function quadroDeLista(P, repintar, o) {
-    const ICONE = T().pecas.ICONE; const itens = []; let abertos = false;
-    const quadro = P.quadro(o.titulo);
+    const ICONE = T().pecas.ICONE; const itens = []; let abertos = false; let nos = [];
+    const quadro = o.quadro || P.quadro(o.titulo);
     const linha = P.linhaAdicionar(o.rotulo, 'Adicionar', () => o.aoAdicionar(), () => { abertos = !abertos; desenhar(); });
     linha.botao.setAttribute('aria-label', o.ariaAdicionar);
     if (o.iconeBotao) linha.botao.querySelector('svg').innerHTML = o.iconeBotao;
-    quadro.append(linha);
+    if (o.antes) o.antes.before(linha); else quadro.append(linha);
     function desenhar() {
       const n = itens.length; if (!n) abertos = false;
       linha.contar(n, abertos, o.singular, o.plural);
-      quadro.querySelectorAll('.compras-lista-item').forEach((x) => x.remove());
-      // Cada item: o ícone fixo à esquerda (centrado), o texto no meio (quebra em duas linhas e fica centrado) e, na ponta direita, a setinha que abre o excluir (Rodrigo, 20/12/2026).
+      nos.forEach((x) => x.remove()); nos = []; // só os itens desta lista: o quadro pode ter outra (Agendar: Horários e Repetições)
+      // Cada item: o ícone fixo à esquerda (centrado), o texto no meio (quebra em duas linhas e fica centrado) e, na ponta direita, a setinha (Rodrigo, 20/12/2026).
       if (abertos) itens.forEach((it, k) => {
-        const l = el('div', 'compras-lista-item');
+        const l = el('div', 'compras-lista-item'); const nome = o.nomeDoItem(k).toLowerCase();
         const ic = el('span', 'compras-lista-item-icone'); ic.setAttribute('aria-hidden', 'true'); ic.innerHTML = U.svg(o.desenho);
         const tx = el('div', 'compras-lista-item-texto'); tx.append(el('strong', '', o.nomeDoItem(k)), el('div', '', o.textoDoItem(it)));
         const ac = el('div', 'compras-lista-item-acoes');
-        const lixo = el('button', 'shortcut-circle compras-redondo perigo'); lixo.type = 'button'; lixo.title = 'Excluir ' + o.nomeDoItem(k).toLowerCase(); lixo.setAttribute('aria-label', lixo.title); lixo.innerHTML = U.svg(ICONE.lixeira); lixo.hidden = true;
-        lixo.onclick = () => { itens.splice(k, 1); desenhar(); };
-        const seta = U.botaoDaFolha('seta', 'Opções', '<path d="m15 6-6 6 6 6"/>', () => { lixo.hidden = !lixo.hidden; seta.setAttribute('aria-expanded', String(!lixo.hidden)); }); seta.setAttribute('aria-expanded', 'false');
-        ac.append(lixo, seta); l.append(ic, tx, ac); quadro.append(l);
+        const redondo = (classe, titulo, desenho, acao) => { const b = el('button', 'shortcut-circle compras-redondo' + classe); b.type = 'button'; b.title = titulo; b.setAttribute('aria-label', titulo); b.innerHTML = U.svg(desenho); b.hidden = true; b.onclick = acao; return b; };
+        const acoes = [redondo(' perigo', 'Excluir ' + nome, ICONE.lixeira, () => { itens.splice(k, 1); desenhar(); })];
+        if (o.aoEditar) acoes.push(redondo('', 'Editar ' + nome, ICONE.editar, () => o.aoEditar(it)));
+        const seta = U.botaoDaFolha('seta', 'Opções', '<path d="m15 6-6 6 6 6"/>', () => { const abrir = acoes[0].hidden; acoes.forEach((b) => { b.hidden = !abrir; }); seta.setAttribute('aria-expanded', String(abrir)); }); seta.setAttribute('aria-expanded', 'false');
+        ac.append(...acoes, seta); l.append(ic, tx, ac); nos.push(l);
       });
+      linha.after(...nos);
       U.iconarLinhas(quadro); linha.querySelectorAll(':scope > .compras-campo-icone').forEach((i) => { i.innerHTML = U.svg(o.desenho); }); // só a linha da lista: o quadro pode ter outras linhas (Agendar)
       if (repintar) repintar();
     }
     desenhar();
-    return { quadro, adicionar: (...novos) => { itens.push(...novos); abertos = true; desenhar(); return novos[0]; }, remover: (item) => { const i = itens.indexOf(item); if (i >= 0) { itens.splice(i, 1); desenhar(); } } };
+    return { quadro, linha, itens, desenhar, adicionar: (...novos) => { itens.push(...novos); abertos = true; desenhar(); return novos[0]; }, remover: (item) => { const i = itens.indexOf(item); if (i >= 0) { itens.splice(i, 1); desenhar(); } } };
   }
 
   /* Repetição (Rodrigo, 19/12/2026): o bloco só tem a linha "Repetições" com o + Adicionar (a peça quadroDeLista); o + abre a FOLHA "Repetir" (a mesma que sobe
@@ -427,6 +431,7 @@
   /* Conferência em vídeo (Rodrigo, 19/12/2026): a linha "Filmar produto" no desenho do "Retorno (-)" (a peça quadroDeLista: Expandir e + Adicionar). Cada +
      abre a câmera em vídeo (ou a escolha do arquivo) e soma um vídeo; a pessoa vai anexando vários, um depois do outro. Com vídeos, o nome vira a contagem
      e abre e recolhe a lista; cada vídeo tem a lixeira. No modelo os vídeos ficam só na tela (nada é gravado). */
+  const DESENHO_RELOGIO = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'; // o reloginho do campo de hora (Horários do Agendar)
   const DESENHO_VIDEO = '<path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11"/><rect x="2" y="6" width="14" height="12" rx="2"/>';
   const DESENHO_CAMERA_MAIS = DESENHO_VIDEO + '<path d="M9 9.2v5.6M6.2 12h5.6"/>'; // a mesma câmera, com um + dentro: só no botão Adicionar (Rodrigo, 19/12/2026)
   function conferenciaEmVideo(P, repintar) {
@@ -608,13 +613,13 @@
           pilula.addEventListener('click', (e) => { const b = e.target.closest('.compras-barra-opcao'); if (!b || b.disabled || b.getAttribute('aria-checked') !== 'true') return; e.stopPropagation(); barra.value = ''; }, true);
           linha.append(pilula); linha.classList.add('compras-campo-barra', 'barra-com-valor', 'data-com-pilula');
         };
-        const dataComPilula = (rotulo, opcoes, rolagem = false) => {
+        const dataComPilula = (rotulo, opcoes, pontas = false) => {
           const data = P.data(rotulo); const ATRAS = { hoje: 0, ontem: 1, anteontem: 2, amanha: -1, depois: -2 }; // Amanhã e Depois de amanhã: dias para a frente (Agendar)
           const barra = P.barra(rotulo, opcoes, '', (v) => { if (v === 'outros') { data.caixa.querySelector('button').click(); return; } data.definir(v ? diasAtras(ATRAS[v]) : ''); }, undefined, true);
           levarPilula(barra, data.no);
-          const rolar = rolagem ? U.barraDeRolagem(data.no.querySelector('.data-pilula')) : null; // pílula de rolagem (Agendar, Rodrigo, 20/12/2026)
+          if (pontas) data.no.querySelector('.data-pilula').classList.add('pilula-pontas'); // Agendar: as duas pontas maiores (Rodrigo, 20/12/2026)
           // O botão redondo do calendário fica na linha também com "Lançar" (Rodrigo, 19/12/2026; supera o de 18/12/2026, que o tirava).
-          data.input.addEventListener('change', () => { const v = Object.keys(ATRAS).find((k) => opcoes.some(([id]) => id === k) && diasAtras(ATRAS[k]) === data.valor()) || (data.valor() && opcoes.some(([id]) => id === 'outros') ? 'outros' : ''); if (barra.value !== v) barra.value = v; if (rolar) rolar.centrar(); });
+          data.input.addEventListener('change', () => { const v = Object.keys(ATRAS).find((k) => opcoes.some(([id]) => id === k) && diasAtras(ATRAS[k]) === data.valor()) || (data.valor() && opcoes.some(([id]) => id === 'outros') ? 'outros' : ''); if (barra.value !== v) barra.value = v; });
           return data.no;
         };
         // 2) Só hoje (Rodrigo, 18/12/2026): sem calendário; a data aparece quando toca na pílula Hoje (tocar de novo tira).
@@ -626,51 +631,30 @@
         };
         const qSoData = P.quadro('Data', P.data('Data').no, soHoje(), dataComPilula('Data', [['hoje', 'Hoje'], ['ontem', 'Ontem'], ['anteontem', 'Anteontem'], ['outros', 'Lançar']]));
 
-        // Agendar (Rodrigo, 20/12/2026): um bloco só, um embaixo do outro: a data, o horário, adicionar horário e a Repetição (a mesma peça, dentro do bloco).
-        // Data: a pílula de rolagem Anteontem · Ontem · Hoje · Amanhã · Depois de amanhã (a marca roxa fixa no centro); outro dia pelo calendário da linha.
+        // Agendar (Rodrigo, 20/12/2026): um bloco só, um embaixo do outro: a data, os horários e a Repetição (a mesma peça, dentro do bloco).
+        // Data: a pílula fixa e cinza Anteontem · Ontem · Hoje · Amanhã · Depois de amanhã (tocar marca, tocar de novo desmarca); outro dia pelo calendário da linha.
         const dataAgendar = dataComPilula('Data', [['anteontem', 'Anteontem'], ['ontem', 'Ontem'], ['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['depois', 'Depois de amanhã']], true);
-        // Horário: a linha de hora do sistema (o mesmo campo e o mesmo reloginho). A chave Sim/Não fica no canto direito, a 6 do botão redondo do relógio;
-        // com Sim, a hora aparece depois do nome. Com Não, ficam só o nome e a chave, e os horários a mais saem.
-        const ICONE = T().pecas.ICONE;
-        const linhaHorario = P.hora('Horário'); linhaHorario.no.classList.add('horario-com-chave', 'linha-lado-a-lado');
-        const chaveHorario = P.chave('Horário', false, ['Sim', 'Não'], (v) => { if (!v) { horasAgendar.length = 0; abertas = false; } pintarAgendar(); });
-        const rowChave = chaveHorario.querySelector('.account-status-row'); rowChave.addEventListener('click', (e) => e.stopPropagation()); // tocar na chave não abre a roleta
-        const relogio = linhaHorario.caixa.querySelector('.compras-redondo');
-        linhaHorario.input.after(rowChave);
-        const abrirHora = linhaHorario.no._aoTocar; linhaHorario.no._aoTocar = () => { if (chaveHorario.ativo && abrirHora) abrirHora(); }; // com Não, a linha não abre a roleta
-        // Adicionar horário (Rodrigo, 20/12/2026), como os retornos com lacre: cada toque cria "Horário 2", "Horário 3"…, cada um com a lixeira, embaixo da linha;
-        // havendo horários, o nome vira a contagem e abre e recolhe a lista. Não adiciona com o horário anterior vazio: avisa e abre o que falta.
-        // Com o Horário em Não, o Adicionar liga o Horário (a hora aparece na linha dele).
-        const horasAgendar = []; let abertas = false;
-        const adicionarHora = () => {
-          if (!chaveHorario.ativo) { chaveHorario.ativo = true; pintarAgendar(); return; }
-          const anterior = horasAgendar.length ? horasAgendar[horasAgendar.length - 1] : linhaHorario;
-          if (!String(anterior.input.value || '').trim()) { abertas = true; pintarAgendar(); U.avisar('Insira o ' + (horasAgendar.length ? 'Horário ' + (horasAgendar.length + 1) : 'Horário') + ' antes de adicionar o próximo.'); anterior.no.click(); return; }
-          const h = P.hora('Horário'); h.no.classList.add('hora-extra', 'linha-lado-a-lado');
-          const lixo = el('button', 'shortcut-circle compras-redondo perigo lancamento-retorno-excluir'); lixo.type = 'button'; lixo.innerHTML = U.svg(ICONE.lixeira);
-          lixo.onclick = (e) => { e.stopPropagation(); horasAgendar.splice(horasAgendar.indexOf(h), 1); h.no.remove(); pintarAgendar(); };
-          h.caixa.append(lixo); h.lixo = lixo; horasAgendar.push(h); abertas = true; pintarAgendar();
-        };
-        const linhaAdicionarHora = P.linhaAdicionar('Adicionar horário', 'Adicionar', adicionarHora, () => { abertas = !abertas; pintarAgendar(); });
-        linhaAdicionarHora.botao.setAttribute('aria-label', 'Adicionar horário');
         const qAgendar = repeticao(P, repintar); qAgendar.querySelector(':scope > legend').textContent = 'Agendar';
         const linhaRepeticao = qAgendar.querySelector(':scope > .lancamento-lista-linha');
-        linhaRepeticao.before(dataAgendar, linhaHorario.no, linhaAdicionarHora); // fixas: não saem do lugar (tirar a data do quadro zeraria a rolagem da pílula)
-        function pintarAgendar() {
-          linhaHorario.input.hidden = !chaveHorario.ativo; if (relogio) relogio.hidden = !chaveHorario.ativo; if (!chaveHorario.ativo) { linhaHorario.painel.hidden = true; linhaHorario.input.value = ''; }
-          const n = horasAgendar.length; if (!n) abertas = false;
-          linhaAdicionarHora.contar(n, abertas, 'Adicionar horário', 'Adicionar horário');
-          if (n) linhaAdicionarHora.querySelector('.compras-rotulo').textContent = (n === 1 ? 'Horário a mais ' : 'Horários a mais ') + n; // o nome e depois o número, como nos retornos
-          qAgendar.querySelectorAll(':scope > .hora-extra').forEach((l) => { if (!horasAgendar.some((h) => h.no === l)) l.remove(); });
-          let antes = linhaAdicionarHora;
-          horasAgendar.forEach((h, k) => {
-            const nome = 'Horário ' + (k + 2); h.no.querySelector(':scope > .compras-rotulo').textContent = nome;
-            h.lixo.title = 'Excluir ' + nome.toLowerCase(); h.lixo.setAttribute('aria-label', h.lixo.title);
-            h.no.hidden = !abertas; antes.after(h.no); antes = h.no;
-          });
-          U.iconarLinhas(qAgendar); repintar();
-        }
-        pintarAgendar();
+        linhaRepeticao.before(dataAgendar);
+        // Horários (Rodrigo, 20/12/2026), no funcionamento do Lacre: + Adicionar abre a roleta da hora (a mesma do campo de hora do sistema); a hora escolhida
+        // desce para a lista ("Horário 1 · 08:00", "Horário 2"…). Cada horário, o primeiro também, tem a setinha com Excluir e Editar (Editar abre a roleta na hora dele).
+        // Sem nenhum horário, o agendamento fica sem hora (não há chave Sim/Não: a lista vazia é o "não"). Hora repetida não entra.
+        let editando = null; let mexeu = false; // só entra o que a pessoa escolheu: abrir e fechar sem mexer não cria 00:00
+        const roleta = U.campoHora({ rotulo: 'Horário', aoFechar: () => {
+          const v = roleta.input.value; const item = editando; editando = null;
+          if (!mexeu) return; mexeu = false;
+          if (!/^\d\d:\d\d$/.test(v) || roleta.input.validationMessage) return;
+          if (horarios.itens.some((h) => h !== item && h.hora === v)) { U.avisar('O horário ' + v + ' já está na lista.'); return; }
+          if (item) { item.hora = v; horarios.desenhar(); } else horarios.adicionar({ hora: v });
+        } });
+        const abrirRoleta = (item) => { editando = item; mexeu = false; roleta.input.value = item ? item.hora : ''; roleta.input.dispatchEvent(new Event('input')); roleta.input.click(); };
+        const horarios = quadroDeLista(P, repintar, {
+          quadro: qAgendar, antes: linhaRepeticao, rotulo: 'Horários', ariaAdicionar: 'Adicionar horário', singular: 'Horário', plural: 'Horários', desenho: DESENHO_RELOGIO,
+          nomeDoItem: (k) => 'Horário ' + (k + 1), textoDoItem: (h) => h.hora, aoAdicionar: () => abrirRoleta(null), aoEditar: (h) => abrirRoleta(h),
+        });
+        ['pointerdown', 'wheel', 'keydown', 'input'].forEach((ev) => roleta.painel.addEventListener(ev, () => { mexeu = true; }, { passive: true, capture: true }));
+        roleta.caixa.hidden = true; horarios.linha.append(roleta.caixa, roleta.painel); // a roleta não tem linha própria: abre pela linha Horários
 
         // Transferências (Rodrigo, 16/12/2026): origem, destino (ou vários destinos com a chave Múltiplos) e o lacre; o bloco termina aí.
         // Depois, o bloco "Transferências de retorno" (a mesma peça da Nova Transferência).

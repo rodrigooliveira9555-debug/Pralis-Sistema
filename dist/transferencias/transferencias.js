@@ -423,6 +423,7 @@
     fechar: '<path d="M6 6l12 12M18 6 6 18"/>',
     baixo: '<path d="m5 9 7 7 7-7"/>',
     lixeira: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+    editar: '<path d="m4 20 4-.8L19 8l-3-3L5 16zM14.5 6.5l3 3"/>', // o lápis das ações da linha (createFinancialActions), par da lixeira
     texto: '<path d="M5 6h14M5 10h14M5 14h9M5 18h6"/>',
     local: '<path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11Z"/><circle cx="12" cy="10" r="2.2"/>',
     mais: '<path d="M12 5v14M5 12h14"/>',

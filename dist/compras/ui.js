@@ -613,47 +613,6 @@
     pintar();
     return barra;
   }
-  /**
-   * Pílula de rolagem (Rodrigo, 20/12/2026): para a barra com mais opções do que cabem numa linha (ex.: Anteontem a Depois de amanhã).
-   * Fica numa linha só, com só o contorno; a marca roxa fica FIXA no centro (Rodrigo, 20/12/2026) e as opções passam por baixo dela: a que para
-   * no meio é a escolhida, e só ela fica roxa. Tocar numa opção também a escolhe e a traz para o centro. Devolve centrar(), para quem muda o valor
-   * por código (ex.: a data pelo calendário).
-   */
-  function barraDeRolagem(barra) {
-    barra.classList.add('barra-rolagem');
-    barra.prepend(el('span', 'barra-rolagem-folga')); barra.append(el('span', 'barra-rolagem-folga')); // as folgas deixam a primeira e a última chegarem ao meio
-    const marca = barra.querySelector('.compras-barra-marca');
-    const botoes = () => [...barra.querySelectorAll('.compras-barra-opcao')];
-    const meio = () => barra.scrollLeft + barra.clientWidth / 2;
-    const doMeio = () => { const m = meio(); return botoes().reduce((a, x) => (Math.abs(x.offsetLeft + x.offsetWidth / 2 - m) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - m) ? x : a)); };
-    const marcada = () => botoes().find((x) => x.getAttribute('aria-checked') === 'true');
-    // A marca no centro da faixa, na largura da opção que está passando por ela; só essa opção fica com a letra branca.
-    const fixar = (mostrar) => {
-      const b = doMeio(); const ver = Boolean(mostrar || marcada());
-      marca.hidden = !ver; botoes().forEach((x) => x.classList.toggle('no-meio', ver && x === b));
-      if (ver) { barra.style.setProperty('--marca-x', meio() - b.offsetWidth / 2 + 'px'); barra.style.setProperty('--marca-w', b.offsetWidth + 'px'); }
-    };
-    const levar = (b, suave) => barra.scrollTo({ left: b.offsetLeft + b.offsetWidth / 2 - barra.clientWidth / 2, behavior: suave && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
-    // Sem escolha, a do meio da lista fica no meio (ex.: Hoje), sem escolher nada.
-    const centrar = (suave = true) => { const t = botoes(); const b = marcada() || t[Math.floor(t.length / 2)]; if (b) levar(b, suave); requestAnimationFrame(() => fixar(false)); };
-    botoes().forEach((b) => b.addEventListener('click', () => { fixar(false); requestAnimationFrame(() => centrar()); })); // a marca não sai do centro: a opção é que vem até ela
-    // Parou de rolar: escolhe a que ficou no meio (sem esperar o scrollend, que o Safari antigo do iPad não tem).
-    let espera; let mexeu = false;
-    barra.addEventListener('pointerdown', () => { mexeu = true; }); barra.addEventListener('wheel', () => { mexeu = true; }, { passive: true }); barra.addEventListener('touchstart', () => { mexeu = true; }, { passive: true });
-    barra.addEventListener('scroll', () => {
-      fixar(mexeu); // a marca acompanha o centro a cada passo da rolagem
-      if (!mexeu) return; // rolagem feita pelo próprio centrar() não escolhe nada
-      clearTimeout(espera);
-      espera = setTimeout(() => {
-        mexeu = false; const b = doMeio();
-        if (b.getAttribute('aria-checked') !== 'true') b.click(); else levar(b, true);
-      }, 140);
-    }, { passive: true });
-    // Ao aparecer e quando a largura muda (girar o iPad), o escolhido volta ao meio.
-    if (window.ResizeObserver) new ResizeObserver(() => { if (!mexeu) centrar(false); }).observe(barra); else requestAnimationFrame(() => centrar(false));
-    if (document.fonts) document.fonts.ready.then(() => requestAnimationFrame(() => { if (!mexeu) centrar(false); })); // a letra carregada muda a largura das opções
-    return { centrar };
-  }
   /** Linha do cadastro com a barra de escolha: ícone e nome em cima, a barra de ponta a ponta embaixo. */
   function campoEmBarra(rotulo, sel, curtos) {
     const l = el('div', 'compras-campo compras-campo-barra'); const barra = barraDeEscolha(sel, curtos); barra.setAttribute('aria-label', rotulo);
@@ -1664,7 +1623,7 @@
    * Qualquer minuto se escolhe na coluna ou se digita no campo. Devolve { caixa, painel, input }: quem usa põe a caixa na tela e o painel ao lado dela.
    * input.value é "HH:MM" (ou vazio); hora incompleta ou fora de 00:00 a 23:59 deixa o campo inválido (setCustomValidity).
    */
-  function campoHora({ valor = '', rotulo = 'Hora', horas = 24, maximo = '' } = {}) {
+  function campoHora({ valor = '', rotulo = 'Hora', horas = 24, maximo = '', aoFechar = null } = {}) {
     // horas/maximo: o mesmo campo serve para DURAÇÃO (ex.: carga da semana de 00:00 a 44:00, horas = 45, maximo = '44:00'); aí não há "Agora".
     const duracao = horas !== 24 || Boolean(maximo);
     const valida = (t) => /^\d\d:[0-5]\d$/.test(t) && Number(t.slice(0, 2)) < horas && (!maximo || t <= maximo);
@@ -1689,7 +1648,7 @@
     painel.append(digitar.no, roleta.cabecalho, roleta.rodas);
     // Barra de baixo no padrão da folha da data (Rodrigo, 19/12/2026): ✕ e Limpar à esquerda, Agora e ✓ à direita, redondos de 36.
     const pe = el('div', 'compras-data-pe');
-    const abrirPainel = flutuante(caixa, painel, { rodape: pe, cabecalhoCentro: digitar.no, aoAbrir: () => digitar.focar() });
+    const abrirPainel = flutuante(caixa, painel, { rodape: pe, cabecalhoCentro: digitar.no, aoAbrir: () => digitar.focar(), aoFechar });
     const validar = () => input.setCustomValidity(!input.value || valida(input.value) ? '' : 'Informe no formato HH:MM, de 00:00 a ' + (maximo || pad(horas - 1) + ':59') + '.');
     function marcar(escreve = true) {
       // Na duração com máximo (ex.: 44:00), a roleta não passa do máximo.
@@ -2010,7 +1969,7 @@
     document.addEventListener('pointerup', () => setTimeout(soltar, 400), { capture: true, once: true });
     setTimeout(soltar, 1500);
   }
-  function flutuante(ancora, painel, { foco, cabecalhoExtra = null, aoAbrir = null, rodape = null, cabecalhoCentro = null } = {}) {
+  function flutuante(ancora, painel, { foco, cabecalhoExtra = null, aoAbrir = null, aoFechar = null, rodape = null, cabecalhoCentro = null } = {}) {
     painel.hidden = true;
     ancora.setAttribute('aria-haspopup', 'dialog');
     ancora.setAttribute('aria-expanded', 'false');
@@ -2061,12 +2020,13 @@
       painel.style.left = Math.max(8, Math.min(Math.round(direita - painel.offsetWidth), window.innerWidth - painel.offsetWidth - 8)) + 'px';
     }
     function abrir(sim) {
+      const estava = ancora.getAttribute('aria-expanded') === 'true';
       if (painel.classList.contains('compras-folha')) mostrarFolha(painel, sim); else painel.hidden = !sim;
       ancora.setAttribute('aria-expanded', String(sim));
       document.removeEventListener('pointerdown', fora, true);
       window.removeEventListener('resize', posicionar);
       if (medidor) { medidor.disconnect(); medidor = null; }
-      if (!sim) return;
+      if (!sim) { if (estava && aoFechar) aoFechar(); return; } // aoFechar: fechou por qualquer caminho (✓, ✕, toque fora, Esc), ex.: os Horários do Agendar
       vestirFolha();
       if (cabecalhoExtra && cabecalhoExtra.pintar) cabecalhoExtra.pintar();
       if (aoAbrir) aoAbrir();
@@ -2327,10 +2287,9 @@
       // Linha de escolha com lista (conta, fornecedor): quem diz se está preenchida é o próprio resumo, não a busca da lista. Sem isto a linha ganhava e perdia
       // o 'campo-aberto' conforme o cursor entrava e saía da busca, e o bloco tremia a cada toque (Rodrigo, 14/12/2026).
       if (l.classList.contains('compras-escolha-linha')) { l.classList.remove('campo-aberto'); return; }
-      // Linha de ação (Anexar…): nunca abre; o arquivo escondido e a chave de conferência não são o valor da linha.
-      if (l.classList.contains('lancamento-linha-acao')) { l.classList.remove('campo-aberto'); return; }
-      // Linha lado a lado (Horários do Agendar, 20/12/2026): o nome, o valor, a chave e os botões ficam na mesma linha, preenchida ou não.
-      if (l.classList.contains('linha-lado-a-lado')) { l.classList.remove('campo-aberto'); return; }
+      // Linha de ação (Anexar…) e linha de lista com Adicionar (Horários, Repetições…): nunca abre; o arquivo escondido, a chave de conferência e a roleta escondida
+      // dos Horários do Agendar não são o valor da linha.
+      if (l.matches('.lancamento-linha-acao, .lancamento-lista-linha')) { l.classList.remove('campo-aberto'); return; }
       const x = l.querySelector('input:not([type=checkbox], [type=radio], [type=hidden]), select, textarea');
       l.classList.toggle('campo-aberto', Boolean(x) && (l.contains(document.activeElement) || String(x.value || '').trim() !== ''));
     });
@@ -2648,6 +2607,6 @@
     seletorArvore, campoArvore, campoLocal, arvoreGruposMercadoria, botaoRemover,
     COR, COR_TEXTO, ICONES, svg, el, botao, dobrar, buscaRodape, cabecalhoColunas, arrastarParaRolar, botaoTitulo, pontaDaLista,
     PAUSA_DO_CHECK, DESENHO_LIMPAR, compartilharComAudio, digitarNoPainel, criarTela, atalho, secao, vazio, situacao, nota, campo, campoEmBarra, barraDeEscolha, entrada, seletor, chips, busca, buscaFixa,
-    tabela, linhaLista, infoDaLista, faixaDaLista, secaoComFaixa, umOuDoisToques, chipsDoSelect, barraDeRolagem, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, roletaDeColunas, botoesModoData, botaoDaFolha, alturaDaFolha, cabecalhoFolha, mostrarFolha, focarNaFolha, modoData: () => modoData, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora, abrirTelaNova,
+    tabela, linhaLista, infoDaLista, faixaDaLista, secaoComFaixa, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, roletaDeColunas, botoesModoData, botaoDaFolha, alturaDaFolha, cabecalhoFolha, mostrarFolha, focarNaFolha, modoData: () => modoData, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora, abrirTelaNova,
   };
 })();
