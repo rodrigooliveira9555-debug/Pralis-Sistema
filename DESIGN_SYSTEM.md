@@ -54,6 +54,20 @@ rodapé) e a seta de voltar no cabeçalho.
   produtos, a lista mostra os primeiros 200 do filtro e pede a busca para os outros.
 - **Substitui:** as tabelas com abas e os diálogos do `compras/telas-cadastro.js` (apagado).
 - **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/catalogo-preco-base-navegador.mjs`).
+## MER - Pedido de Compra: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 15, parte 1)
+- **Tela:** `/novo/pedido-compra` (`telas/src/paginas/PedidoCompra.tsx`), na moldura do site e na cor de Mercadorias.
+  - Lista: "Para enviar (N)" (o grupo, "Pedido de DD/MM/AA HH:MM · N produto(s) · responsável" e "Fazer o pedido") e "Agendados (N)"
+    ("N produto(s) · repetição · responsável" e "Próximo DD/MM/AA HH:MM" ou "Sem próximas datas").
+  - Fazer o pedido: o grupo como título, a linha `.pedido-meta` (Pedido de · Resposta em · Variação aceita · Recebemos das), Buscar
+    produto e a tabela Produto (bolinhas, "Estoque X · máx. Y") · Quantidade (`.pedido-quantidade`: o campo, o select **Comprar em** e
+    "= N UN no estoque") · Vai para (os fornecedores, ou `.pedido-fornecedor`: "Escolha o fornecedor" com os que não podem receber
+    desabilitados e "Indisponível: …"), em `.tabela-rolagem`. O aviso âmbar do componente restrito no PGR (`.aviso-alerta`) aparece
+    para o produto com quantidade. Botões da tela: Cancelar · Enviar aos fornecedores.
+  - Enviado aos fornecedores: "Cotação nº N · prazo até DD/MM/AA HH:MM", um fornecedor por linha (itens, WhatsApp, a etiqueta da
+    situação, "Copiar link" e "Abrir como fornecedor", que passa pela entrada e abre a página do fornecedor). Botão da tela: Concluir.
+- **Substitui:** o `compras/telas-pedido.js` (apagado) e a porta `compras/agenda-pedidos-api.js` (o agendador roda ao abrir esta tela).
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/pedido-compra-navegador.mjs`).
+
 ## MER - Agenda de Pedidos: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 14)
 - **Tela:** `/novo/agenda-pedidos` (`telas/src/paginas/AgendaPedidos.tsx`), na moldura do site e na cor de Mercadorias.
   - Lista "Agendamentos": o grupo (e o subgrupo), "repetição às HH:MM · responsável · N produto(s)" e as próximas datas DD/MM/AA em
@@ -655,7 +669,7 @@ do PGR), sem visual novo:
 - **Venda (logo após o nome):** **Conteúdo da venda** + **Em quê?** (UN, KG, LT, G, ML) e **Referência de venda (automática)** = nome + conteúdo, sem a marca.
 - **Para que serve este produto?** (etapa 1, depois do Como se compra): select **Usado para** (Produção/transformação · Venda · Ambos) + chave **Embalagem ou material de uso?**. As chaves "Vendido na loja?" e "Insumo?" da etapa 2 saíram; lá fica só **Transferível entre unidades?** (bloco "Transferência").
 - Conferido em 320/390/1024, claro e escuro, sem rolagem lateral (`tests/produto-react-navegador.mjs`).
-- **Pedido de compra (MER - Agenda de Pedidos › Fazer o pedido, e Pedido urgente):** ao lado da quantidade, o select **Comprar em** (aria "Comprar em: <produto>") e, embaixo, "= 12 UN no estoque". O fornecedor e a cotação mostram "Pedimos 2 FD (12 UN)". Cabe em 320 px (`tests/compras-telas.mjs`).
+- **Pedido de compra (MER - Pedido de Compra › Fazer o pedido, React desde a entrega 15; e Pedido urgente):** ao lado da quantidade, o select **Comprar em** (aria "Comprar em: <produto>") e, embaixo, "= 12 UN no estoque". O fornecedor e a cotação mostram "Pedimos 2 FD (12 UN)". Cabe em 320 px (`tests/pedido-compra-navegador.mjs` e, no pedido urgente, `tests/compras-telas.mjs`).
 
 ## Telas em React dentro da moldura do S2 (04/12/2026, Marco — VERSÃO VIGENTE)
 

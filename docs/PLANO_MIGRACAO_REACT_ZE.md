@@ -232,8 +232,8 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
   - Tela `/novo/agenda-pedidos` (agendar com grupo, produtos, repetição e responsável; mudar ou excluir só uma data; gerar o pedido de
     uma data agora; editar a partir de uma data; excluir todas as futuras).
   - Regras: `servidor/shared/src/compras/agenda-pedidos.ts`. Servidor: `GET /api/compras/agendas-pedidos`, `POST /api/compras/agendas-pedidos`,
-    `PUT .../:id`, `POST .../:id/encerrar`, `POST .../:id/cancelar-data`, `POST .../:id/mover-data`, `POST .../:id/gerar` e
-    `POST /api/compras/agendas-pedidos/processar`.
+    `PUT .../:id`, `POST .../:id/encerrar`, `POST .../:id/cancelar-data`, `POST .../:id/mover-data` e `POST .../:id/gerar` (o
+    `POST /api/compras/agendas-pedidos/processar` desta entrega saiu na 15, com o Pedido de Compra antigo).
   - **Os dados ficam no documento do Compras** (`agendas`, `ocorrencias`, `solicitacoes`), no formato de sempre: o MER - Pedido de Compra
     (ainda no site antigo) lê e envia o pedido a partir deles. **O agendador é do servidor:** roda ao abrir a tela nova e ao abrir o Pedido
     de Compra (a porta `dist/compras/agenda-pedidos-api.js` chama `/processar` e, se nasceu pedido, a página traz o documento novo). A
@@ -242,6 +242,20 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
     encerrar, mudar e excluir data e o agendador (fica só o `proximasDatas`, que o Pedido de Compra mostra), o `mesmoLocal` (sem uso), a
     `tarefaDoPedidoDeCompra` do `agenda/rotina.js` e o CSS só dela (`.compras-agenda`, `.compras-datas`, `.compras-texto-auto`). O cartão
     abre a tela nova.
+- **Entrega 15, parte 1, MER - Pedido de Compra (21/12/2026; ramo `feat/migracao-typescript-pedido-compra-20261221`, sem migration):**
+  - Tela `/novo/pedido-compra` (Para enviar e Agendados; fazer o pedido com a quantidade, o Comprar em e o fornecedor escolhido na hora;
+    enviar aos fornecedores e ver os convites com o link).
+  - Regras: `servidor/shared/src/compras/pedido-compra.ts` (formas de pedir, teto do estoque máximo, quem pode ser convidado, enviar).
+    Servidor: `GET /api/compras/pedidos-compra` (roda o agendador, para quem pode enviar) e `POST /api/compras/pedidos-compra/:id/enviar`.
+  - **Os dados ficam no documento do Compras** (`ocorrencias`, `solicitacoes`, `rodadas`, `convites` e `catalogo`), no formato de
+    sempre: a MER - Cotação por Fornecedor e a página do fornecedor (`rodada.html`, ainda no site antigo) leem e gravam a partir deles.
+    O link do fornecedor passa a ser imprevisível (gerado no servidor). Enviar conclui a tarefa da Agenda no servidor. P-104.
+  - **Saiu:** `dist/compras/telas-pedido.js` e `dist/compras/agenda-pedidos-api.js` (com as tags no `index.html`), a rota
+    `/processar`, do `servico.js` o `enviarSolicitacao`, o `fornecedoresConvidaveis` e o `proximasDatas`, e o `pedidoDeCompraFeito`
+    do `agenda/rotina.js`. O cartão abre a tela nova.
+  - **Fica para a parte 2 (P-104):** a MER - Cotação por Fornecedor (aceitar, contrapropor, encerrar, pedido urgente) e a página do
+    fornecedor, que hoje lê o documento no próprio aparelho (sem login). Levar a página do fornecedor para o servidor pede rotas públicas
+    por link (token), com o cuidado de segurança que isso exige, e a decisão do Rodrigo de como o fornecedor entra.
 - ~~**Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.~~ **Feito em 17/12/2026 (P-97, entrega 8.3):** a moldura das telas novas mostra o aviso "Hoje nesta tela" e o ícone de agendar (`GET /api/agenda/tela`; regra no topo do `DESIGN_SYSTEM.md`).
 
 ## Riscos conhecidos

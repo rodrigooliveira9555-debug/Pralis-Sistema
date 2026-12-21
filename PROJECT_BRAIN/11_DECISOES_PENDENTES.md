@@ -1669,7 +1669,8 @@ custos de uniforme da Bianca; o e-mail da analista da ConPlus.
 2. **O agendador é do servidor:** roda quando alguém que pode agendar abre a MER - Agenda de Pedidos ou o MER - Pedido de Compra (antes
    rodava no aparelho, ao abrir o Pedido de Compra). As datas que chegaram (data e hora da loja) viram pedido uma vez só; sem nada vencido,
    nada é gravado. Se nasceu pedido ao abrir o Pedido de Compra, a página traz o documento novo sozinha (com algo esperando para subir, só
-   avisa, para não perder o que foi digitado).
+   avisa, para não perder o que foi digitado). Desde a entrega 15 (P-104) o Pedido de Compra também é tela nova: o agendador roda quando
+   ela abre, e a porta do site antigo saiu.
 3. **A tarefa na Agenda** ("Fazer o pedido de compra: grupo", ligada ao MER - Pedido de Compra) nasce no servidor, para o responsável (como
    antes, só quem tem conta). Enviar o pedido continua concluindo a tarefa.
 4. **Quem agenda** (criar, editar, mudar ou excluir data, gerar agora, encerrar): quem grava no Compras (Solicitar, Cotar, Aprovar ou Receber
@@ -1680,3 +1681,24 @@ custos de uniforme da Bianca; o e-mail da analista da ConPlus.
 **Perguntas para o Rodrigo:**
 - "Quem pode criar e mudar a agenda de pedidos de compra: qualquer pessoa de Compras, ou só quem tem 'Solicitar compra'?"
 - "O pedido agendado deve nascer sozinho no horário mesmo sem ninguém abrir o sistema? (hoje nasce quando alguém de Compras abre a Agenda de Pedidos ou o Pedido de Compra)"
+
+## P-104 — Pedido de Compra no servidor: os dados ficam no documento do Compras, quem envia e a página do fornecedor (aberta em 21/12/2026, migração entrega 15)
+
+**Escolhido pelo código (para o Rodrigo confirmar):**
+1. **Onde ficam os dados:** a tela do MER - Pedido de Compra é React e quem grava é o servidor. O envio continua gravando no documento do
+   Compras (`cicluz-compras-v1` › `solicitacoes`, `ocorrencias`, `rodadas`, `convites` e `catalogo`), no formato de sempre, porque a MER -
+   Cotação por Fornecedor e a página do fornecedor (`rodada.html`), ainda no site antigo, leem e gravam a partir deles. Vão para tabelas
+   quando a Cotação e o recebimento forem para o servidor. É o mesmo caminho das P-101 a P-103.
+2. **Quem envia o pedido:** quem grava no Compras (Solicitar, Cotar, Aprovar ou Receber compra; o administrador sempre). **Quem vê:** quem
+   vê compras. Antes, no aparelho, qualquer pessoa com o Compras aberto enviava.
+3. **As mesmas recusas de antes** (sem quantidade, passa do estoque máximo, produto fora do agendamento, fornecedor que não pode receber
+   cotação, produto sem fornecedor) e mais uma, que a tela não deixa acontecer: o mesmo produto duas vezes no envio.
+4. **O link do fornecedor** passou a ser imprevisível (gerado no servidor; antes era um número comum gerado no aparelho). "Abrir como
+   fornecedor" passa pela entrada do site para trazer a cotação nova ao aparelho.
+5. **A página do fornecedor e a MER - Cotação por Fornecedor ficam no site antigo (parte 2 da entrega 15).** A página do fornecedor ainda é a
+   simulação de antes: só funciona no mesmo navegador de quem envia (lê o documento do aparelho, sem login), porque o WhatsApp é simulado.
+   Levá-la para o servidor pede rotas públicas por link, sem login, com prazo e com limite de tentativas — uma decisão de segurança.
+
+**Perguntas para o Rodrigo:**
+- "Quem pode enviar o pedido de compra aos fornecedores: qualquer pessoa de Compras, ou só quem tem 'Solicitar compra'?"
+- "Como o fornecedor vai responder a cotação de verdade: só pelo link do WhatsApp, sem senha (o link vale até a cotação fechar), ou com um acesso próprio do fornecedor?"
