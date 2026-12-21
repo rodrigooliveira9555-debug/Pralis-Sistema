@@ -74,6 +74,25 @@ function naUnidadeBruta(qtd: number, unidade: string, p: ProdutoParaConverter | 
   const c = conteudos.find(([v, x]) => x === b && v > 0);
   return c ? arred(q / c[0], 4) : null;
 }
+/** As unidades da linha da estrutura, na ordem em que aparecem na tela. */
+export const UNIDADES_DA_LINHA = ["KG", "G", "LT", "ML", "UN"] as const;
+/**
+ * Demanda de 21/12/2026, entrega 1 (Rodrigo, G2 13:00–17:31: "não existe litro de farinha"): a linha da estrutura só oferece as unidades
+ * que o cadastro do produto sabe converter para a unidade do estoque, a mesma conta do custo e da baixa (naUnidadeDoEstoque). Ex.: farinha
+ * em saco de 5 KG (UN com 5 KG dentro) aceita KG, G e UN; ovo cadastrado só como UN aceita só UN (o cadastro de produtos só tem UN, KG e
+ * LT). Sem produto ou sem nada que converta (cadastro sem unidade), a lista inteira, como antes.
+ */
+export function unidadesDoProduto(p: ProdutoParaConverter | null | undefined): string[] {
+  if (!p) return [...UNIDADES_DA_LINHA];
+  const lista: string[] = UNIDADES_DA_LINHA.filter((u) => naUnidadeBruta(1, u, p) != null);
+  return lista.length ? lista : [...UNIDADES_DA_LINHA];
+}
+/** A unidade que a linha toma ao trocar de item: a atual, se o produto aceita; senão KG, LT ou a primeira que ele aceita. */
+export function unidadeParaLinha(atual: string, p: ProdutoParaConverter | null | undefined): string {
+  const lista = unidadesDoProduto(p);
+  if (lista.includes(String(atual || "").toUpperCase())) return String(atual).toUpperCase();
+  return lista.find((u) => u === "KG") ?? lista.find((u) => u === "LT") ?? lista[0] ?? "KG";
+}
 /* ---------- Plano: ciclos e tempos ---------- */
 export type CicloDoBem = { tipo?: string; unidade?: string; maximo?: number | null };
 export type BemDaConta = { id: string; nome: string; energia?: string | null; consumoHora?: number | null; ciclos?: CicloDoBem[] };

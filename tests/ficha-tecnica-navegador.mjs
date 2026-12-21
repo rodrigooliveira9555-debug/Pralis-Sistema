@@ -38,8 +38,9 @@ const pedir = async (metodo, caminho, data) => {
 // Produtos: a massa de pizza (fabricado base) e dois insumos comprados.
 const produto = (nome, extra) => pedir('POST', '/produtos', { nome, descricao: nome.toUpperCase(), tipo: 'revenda', status: 'ativo', liberadoCompra: false, calculoAutomatico: false, dados: {}, ...extra });
 await produto('Massa de pizza teste', { tipo: 'transformacao', grupoId: 'g11', setorResponsavelId: 's-cozinha' });
-await produto('Farinha teste');
-await produto('Agua teste');
+// Demanda de 21/12, entrega 1: a farinha é comprada em quilo e a água em litro (a linha só oferece as unidades do cadastro).
+await produto('Farinha teste', { dados: { unidade: 'KG' } });
+await produto('Agua teste', { dados: { unidade: 'LT' } });
 await produto('Fermento teste');
 const todos = (await pedir('GET', '/produtos/resumo')).produtos;
 const idDe = (nome) => todos.find((x) => x.descricao === nome.toUpperCase()).id;
@@ -98,6 +99,9 @@ ok(opcoesItem.includes('Fermento de teste') && !opcoesItem.some((t) => t.include
 await p.getByRole('button', { name: 'Adicionar à estrutura' }).click();
 await campo('Item (nome comum do insumo ou produto base)').nth(1).selectOption('ing:' + ING.agua);
 await campo('Quantidade').nth(1).fill('0,6');
+// Demanda de 21/12, entrega 1: a água é comprada em litro: a linha só oferece LT e ML e já trocou o KG (padrão da linha nova) por LT.
+const unidadesAgua = await campo('Unidade').nth(1).locator('option').allTextContents();
+ok(JSON.stringify(unidadesAgua) === '["LT","ML"]' && (await campo('Unidade').nth(1).inputValue()) === 'LT', 'A unidade da linha vem do cadastro do produto: água em litro só oferece LT e ML, e a linha passou para LT: ' + unidadesAgua.join(', '));
 await campo('Unidade').nth(1).selectOption('LT');
 ok(await p.locator('summary.etapa-ficha-cabecalho', { hasText: 'Pré-pesagem (automática)' }).count() === 1, 'A pré-pesagem aparece sozinha quando a estrutura tem insumo comprado');
 const opcoesMassa = async () => { await campo('Linha 1: componente').selectOption('comp-massa'); const o = await campo('Item (nome comum do insumo ou produto base)').first().locator('option').allTextContents(); await campo('Linha 1: componente').selectOption('comp-ingrediente'); return o; };
@@ -241,6 +245,19 @@ for (const largura of [320, 390]) {
   await p.goto(api.url + '/novo/fichas/' + encodeURIComponent(P.pizza), { waitUntil: 'load' });
   await p.locator('details.ficha-discriminada[open] table.tabela td', { hasText: /^peneirada$/ }).first().waitFor({ timeout: 30000 });
   ok(true, 'A ficha discriminada mostra o corte');
+}
+/* ---------- 5d) Demanda de 21/12, entrega 1: a linha salva com unidade fora do cadastro aparece com aviso e não se perde ---------- */
+{
+  const padrao = (await pedir('GET', '/producao/fichas-tecnicas')).fichas.find((x) => x.produtoId === P.pizza && x.padrao);
+  const { id: _id, ...resto } = padrao;
+  await pedir('PUT', '/producao/fichas-tecnicas/' + encodeURIComponent(padrao.id), { ...resto, estrutura: [...padrao.estrutura, { id: 'x-farinha-litro', componenteId: 'comp-ingrediente', produtoId: P.farinha, quantidade: 1, unidade: 'LT' }] });
+  await p.goto(api.url + '/novo/fichas/' + encodeURIComponent(P.pizza), { waitUntil: 'load' });
+  await lista().getByRole('button', { name: 'Abrir a ficha técnica ' + padrao.nome }).click();
+  await campo('Nome da ficha').waitFor({ timeout: 30000 });
+  const linha = p.locator('[aria-label^="Linha "][aria-label$=" da estrutura"]').last();
+  const texto = await linha.innerText();
+  const opcoes = await linha.getByLabel('Unidade', { exact: true }).locator('option').allTextContents();
+  ok(texto.includes('O cadastro deste produto não tem LT: escolha KG, G.') && (await linha.getByLabel('Unidade', { exact: true }).inputValue()) === 'LT' && JSON.stringify(opcoes) === '["LT","KG","G"]', 'A linha salva em LT de um produto comprado em quilo mostra o aviso, guarda o LT e oferece KG e G: ' + opcoes.join(', '));
 }
 /* ---------- 6) Larguras e temas: sem rolagem para o lado ---------- */
 for (const tema of ['luz', 'sombra']) {

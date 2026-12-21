@@ -40,7 +40,6 @@ type Dados = {
 type Rascunho = FT.FichaTecnicaEntrada & { id: string | null; versao: number };
 type Carga = { situacao: "carregando" } | { situacao: "erro"; mensagem: string } | { situacao: "pronta"; d: Dados };
 
-const UNIDADES = ["KG", "G", "LT", "ML", "UN"] as const;
 const PRODUTO_MONTADO = "__montado";
 const mensagemDe = (e: unknown) =>
   e instanceof ErroApi || e instanceof Error ? e.message : "Não foi possível falar com o servidor.";
@@ -136,11 +135,16 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
   const d = carga.situacao === "pronta" ? carga.d : null;
   const produtoDaFicha = useMemo(() => {
     const m = new Map((d?.produtos ?? []).map((p) => [p.id, p]));
-    return (id: string): FT.ProdutoDaFicha | null => {
+    return (id: string): (FT.ProdutoDaFicha & FT.ProdutoParaConverter) | null => {
       const p = m.get(id);
       if (!p) return null;
       const dd = p.dados ?? {};
+      const tr = dd["transformacao"] as { quantidade?: unknown; unidade?: unknown } | null | undefined;
       return {
+        transformacao:
+          tr && Number(tr.quantidade) > 0
+            ? { quantidade: Number(tr.quantidade), unidade: String(tr.unidade ?? "") }
+            : null,
         id: p.id,
         nome: p.descricao || p.nome,
         base: serveDeBase(p),
@@ -326,6 +330,7 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
         produtos={d.produtos}
         ingredientes={d.r.ingredientes}
         marcas={d.r.marcas}
+        produto={produtoDaFicha}
         aoMudar={(estrutura) => mudar({ estrutura })}
       />
 
@@ -490,6 +495,8 @@ function Estrutura(props: {
   produtos: ProdutoResposta[];
   ingredientes: FichasTecnicasResposta["ingredientes"];
   marcas: FichasTecnicasResposta["marcas"];
+  /** O produto como as contas o veem (unidade, conteúdo de cada unidade, transformação). */
+  produto: (id: string) => FT.ProdutoParaConverter | null;
   aoMudar: (e: ItemEstrutura[]) => void;
 }) {
   const { f, componentes } = props;
@@ -521,14 +528,27 @@ function Estrutura(props: {
       .map((p) => [p.id, (p.descricao || p.nome) + (serveDeBase(p) ? " (base)" : " (marca, sem nome comum)")] as const);
     return [...comuns, ...produtos].sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
   };
+  // Demanda de 21/12, entrega 1: ao trocar de item, a unidade fica se o novo produto aceita; senão passa para uma que ele aceita.
   const escolher = (x: ItemEstrutura, v: string) => {
-    if (!v.startsWith(VALOR_ING)) return mudarLinha(x.id, { produtoId: v, ingredienteId: null });
+    if (!v.startsWith(VALOR_ING))
+      return mudarLinha(x.id, {
+        produtoId: v,
+        ingredienteId: null,
+        unidade: FT.unidadeParaLinha(x.unidade, props.produto(v)),
+      });
     const id = v.slice(VALOR_ING.length);
     const ing = props.ingredientes.find((i) => i.id === id);
     const marca = props.marcas[id]?.produtoId ?? ing?.produtoIds[0] ?? "";
-    mudarLinha(x.id, { ingredienteId: id, produtoId: marca });
+    mudarLinha(x.id, {
+      ingredienteId: id,
+      produtoId: marca,
+      unidade: FT.unidadeParaLinha(x.unidade, props.produto(marca)),
+    });
   };
   const marcaDe = FT.marcaDaLinha(props.marcas);
+  /** As unidades que o cadastro da marca da linha aceita (a que vale no custo); sem item escolhido, todas. */
+  const unidadesDaLinha = (x: ItemEstrutura): string[] =>
+    x.produtoId ? FT.unidadesDoProduto(props.produto(marcaDe(x) ?? x.produtoId)) : [...FT.UNIDADES_DA_LINHA];
   /** De onde vem a marca e o custo da linha (o servidor escolhe de novo ao calcular). */
   const sobreAMarca = (x: ItemEstrutura): string => {
     if (!x.ingredienteId) {
@@ -589,11 +609,31 @@ function Estrutura(props: {
             valor={x.quantidade || null}
             aoMudar={(v) => mudarLinha(x.id, { quantidade: v ?? 0 })}
           />
-          <Campo rotulo="Unidade">
-            {(p) => (
-              <Select id={p.id} valor={x.unidade} opcoes={UNIDADES} aoMudar={(v) => mudarLinha(x.id, { unidade: v })} />
-            )}
-          </Campo>
+          {(() => {
+            // Demanda de 21/12, entrega 1: só as unidades do cadastro do produto. A unidade já salva fora delas continua na lista,
+            // com o aviso, para não se perder (a conta dessa linha fica parcial até trocar).
+            const aceitas = unidadesDaLinha(x);
+            const fora = !aceitas.includes(String(x.unidade || "").toUpperCase());
+            return (
+              <Campo
+                rotulo="Unidade"
+                aviso={
+                  fora
+                    ? `O cadastro deste produto não tem ${x.unidade}: escolha ${aceitas.join(", ")}. Com ${x.unidade}, o custo desta linha não entra na conta.`
+                    : undefined
+                }
+              >
+                {(p) => (
+                  <Select
+                    id={p.id}
+                    valor={x.unidade}
+                    opcoes={fora ? [x.unidade, ...aceitas] : aceitas}
+                    aoMudar={(v) => mudarLinha(x.id, { unidade: v })}
+                  />
+                )}
+              </Campo>
+            );
+          })()}
           {/* P-96 (coluna "Corte" da planilha do Rodrigo): como o ingrediente entra. */}
           <Campo rotulo="Corte (opcional)" dica="Como entra: peneirada, pomada, gema para pincelar, em cubos…">
             {(p) => (
