@@ -2651,3 +2651,55 @@ button.conplus-apontamento:hover {
   justify-content: flex-end;
   margin-top: 24px;
 }
+
+/* ---------- MER - Pedido de Compra (migração para React, entrega 15, parte 1; 21/12/2026) ---------- */
+/* Os dados do pedido numa linha que quebra; a quantidade, a referência de compra e o fornecedor na célula, em campos de 16px. */
+.pedido-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 12px;
+  color: var(--texto-suave);
+  font-size: 13px;
+}
+
+.pedido-meta b {
+  color: var(--texto);
+}
+
+.pedido-quantidade {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pedido-quantidade input {
+  width: 110px;
+}
+
+.pedido-quantidade input,
+.pedido-quantidade select,
+.pedido-fornecedor select {
+  min-height: var(--campo-altura);
+  padding: 0 10px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: 16px var(--ui-font);
+}
+
+.pedido-fornecedor {
+  display: grid;
+  gap: 4px;
+  min-width: 180px;
+}
+
+.pedido-fornecedor select {
+  width: 100%;
+}
+
+.pedido-restrito p {
+  margin: 0 0 4px;
+}

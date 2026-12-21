@@ -15,6 +15,7 @@ import { TiposPatrimonio } from "./paginas/TiposPatrimonio";
 import { CatalogoPrecoBase } from "./paginas/CatalogoPrecoBase";
 import { ContagemEstoque } from "./paginas/ContagemEstoque";
 import { AgendaPedidos } from "./paginas/AgendaPedidos";
+import { PedidoCompra } from "./paginas/PedidoCompra";
 import { EstoqueMercadorias } from "./paginas/EstoqueMercadorias";
 import { Ingredientes } from "./paginas/Ingredientes";
 import { Patrimonios } from "./paginas/Patrimonios";
@@ -42,6 +43,7 @@ const ROTAS: Record<string, ComponentType> = {
   "catalogo-preco-base": CatalogoPrecoBase,
   "contagem-estoque": ContagemEstoque,
   "agenda-pedidos": AgendaPedidos,
+  "pedido-compra": PedidoCompra,
   "estoque-mercadorias": EstoqueMercadorias,
   ingredientes: Ingredientes,
   patrimonios: Patrimonios,

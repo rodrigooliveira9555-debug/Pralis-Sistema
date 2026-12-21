@@ -96,6 +96,11 @@ export const TELAS_DO_MENU: Record<string, TelaDoMenu> = {
     titulo: "MER - Agenda de Pedidos",
     acoes: { "compras:agendar": "Lançar/criar agendamento de pedido" },
   },
+  "pedido-compra": {
+    endereco: "#/saidas-mercadorias/lancamentos/compras-solicitacao",
+    titulo: "MER - Pedido de Compra",
+    acoes: { "compras:enviar-pedido": "Lançar/criar pedido de compra" },
+  },
   "contagem-estoque": {
     endereco: "#/saidas-mercadorias/estoques/compras-conferencias",
     titulo: "MER - Contagem de Estoque",
