@@ -1604,3 +1604,23 @@ Fonte: transcrição do Rodrigo sobre o DP, comparada com a main. Decidido, em e
 **Perguntas ao Rodrigo:** teste de 3 dias (paga como freelance ou é o começo da experiência? quem assina? contabilidade e jurídico
 liberaram?); o PGR real da Julimara; os exames de cada função (PCMSO); a clínica (nome, endereço, e-mail, agenda online); a lista de
 custos de uniforme da Bianca; o e-mail da analista da ConPlus.
+
+## P-99 — DP: o organograma vira o mapa da loja (decidido pelo Marco em 21/12/2026)
+Fonte: pedido do Marco no chat de 21/12/2026 ("o organograma da empresa vai ser o mapa da loja… clicando, aqui fica tal setor,
+patrimônio, funcionário, cargo"; "coloca tudo como clicável"; "um 2D com as cores da Pralis"), com as plantas de levantamento do
+arquiteto (TNP - Catedral, 3 andares; Lisboa - Parque Halfeld, 2 andares).
+- **São duas padarias:** TNP (Catedral, Av. Barão do Rio Branco) e Lisboa (Parque Halfeld). O sistema serve as duas; o que se faz para
+  uma vale para a outra. **Referência: Catedral** (feita primeiro).
+- **Feito (entrega 1):** DES - Mapa da Loja ganhou a aba **Planta da loja** (a lista "Hoje por posto" continua na outra aba, mesma
+  tela, mesmo servidor). O desenho vem da planta do arquiteto (`dist/dp/plantas/catedral.json`): setores e móveis clicáveis.
+- **A planta não é cadastro:** o setor da planta **aponta** para um lugar do DES - Organograma Multifuncional (cargos, vagas e pessoas
+  continuam lá) e o móvel **aponta** para um bem do Patrimônio. Os vínculos moram no documento sincronizado `cicluz-planta-loja-v1`
+  (o mesmo caminho do organograma, sem migration). Setor com o mesmo nome de um lugar vira sugestão, que só vale confirmada.
+- **Cor do setor** = tipo (atendimento, produção, estoque, administrativo, apoio), escolhido na conversão da planta; é só pintura.
+
+**Em aberto:**
+- **Lisboa:** converter as 2 folhas da planta (mesmo processo da Catedral).
+- **Uma loja ou duas no sistema:** hoje tudo é por empresa (uma árvore de lugares por empresa); TNP e Lisboa não se separam no código.
+  Se forem a mesma empresa no sistema, a planta precisa de um seletor de loja e o organograma de um nível "loja" — decidir com o Rodrigo.
+- **Juntar o Organograma Multifuncional à planta** (editar lugar e cargo a partir do setor) e tirar a tela antiga só depois disso.
+- **Nomes dos móveis** são os do desenho (Geladeira, Bancada, Mesa…); o nome certo vem do bem ligado no Patrimônio.

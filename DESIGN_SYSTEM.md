@@ -774,6 +774,21 @@ Quadro de Lotação, com ícone de casinha (a loja). Mesma moldura e mesmas peç
   estar" e, no vago, "Reservas sugeridas" com o botão **Chamar no WhatsApp** (abre o wa.me pelo mesmo abrir-fora dos Exames; nada é
   enviado). Reserva sem número mostra "Sem WhatsApp".
 - Conferido em 390/768/1024/1280/1440, claro e escuro, sem rolagem lateral, e a janela a 390 (`tests/mapa-loja-telas.mjs`).
+- **Planta da loja (21/12/2026, P-99; Marco: "o organograma vai ser o mapa da loja", "tudo clicável", "um 2D com as cores da Pralis"):**
+  a tela abre na aba **Planta da loja** (abas Planta da loja · Hoje por posto; a aba escolhida fica ao reabrir). Barra: andares em
+  **pílula segmentada** (Térreo · 2º andar · 3º andar; o escolhido em marrom cheio) e, na ponta, afastar · aproximar · ver o andar
+  inteiro. Desenho 2D na **identidade Pralis** (manual `Pralis-Paleta_de_Cores.pdf`): papel claro `#f7f1e6`; chão de cada setor na
+  cor do tipo — atendimento **laranja #f37435**, produção **mostarda #b8860b**, estoque areia `#d9a441`, administrativo **marrom
+  #5e3731**, apoio neutro — a 22% sobre o chão `#fffaf2`; **paredes cheias em marrom**; móveis como blocos claros com sombra curta e
+  o traço do arquiteto por cima, apagado; rótulo do setor em **pílula** (nome e "X de Y presentes"); setor com posto vago em âmbar;
+  sem vínculo, mais claro. Escolher **anda a câmera** até o setor ou o móvel (420 ms, sem animação com reduced-motion) e o móvel
+  escolhido ganha o **alfinete laranja com a folha de trigo** da marca. Folha de trigo apagada no canto do papel (assinatura).
+  Painel ao lado (≥1024) ou embaixo: cabeça marrom com o andar/setor; **setor** → Lugar no organograma (Confirmar a sugestão de
+  mesmo nome · Ligar · Trocar), Quem trabalha aqui hoje (as linhas de posto da lista, que abrem a mesma janela das reservas),
+  Patrimônio neste lugar, Móveis desenhados; **móvel** → Patrimônio (Ligar/Trocar; os bens do setor primeiro, baixado não entra) e
+  "Ver o setor". Teclado: Tab nos setores; os móveis entram no Tab dentro do setor escolhido; Enter/espaço escolhe. Tema Sombra:
+  papel marrom escuro `#241614`, paredes creme. Rótulos e alfinete com tamanho fixo na tela (12 px de letra, 10 no celular).
+  Conferido em 390/768/1024/1280/1440, claro e escuro (`tests/mapa-loja-telas.mjs`).
 
 ## Exames Ocupacionais e Uniformes mais ricos: resumo, filtros, linha do tempo e bonequinho em destaque (10/12/2026, pedido do Marco)
 Pedido do Marco: as telas do DP "muito simples e sem conteúdo" ficam "mais ricas, profissionais, com mais elementos e fáceis de usar",
