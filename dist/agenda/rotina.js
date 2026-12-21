@@ -387,16 +387,8 @@
 
   /* ================= Pedido agendado vira tarefa (Compras e Produção) ================= */
   const ehConta = (id) => Boolean(id) && !/^u-/.test(id);
-  /** O pedido de compra agendado chegou na hora: tarefa na Agenda do responsável, que leva à tela do pedido. */
-  function tarefaDoPedidoDeCompra({ ocorrenciaId, grupo, data, hora, responsavelId }) {
-    if (!ehConta(responsavelId)) return;
-    A.tarefaDeTela({
-      vinculoRef: 'compras:oc:' + ocorrenciaId, vinculoTela: TELA_PEDIDO_COMPRA.endereco, vinculoTitulo: TELA_PEDIDO_COMPRA.titulo,
-      titulo: 'Fazer o pedido de compra' + (grupo ? ': ' + grupo : ''), data, hora,
-      notas: 'Agendado em MER - Agenda de Pedidos. Abra a tela, confira as quantidades e envie o pedido: a tarefa é concluída sozinha.',
-      responsaveis: [responsavelId],
-    });
-  }
+  // O pedido de compra agendado que chega na hora vira tarefa NO SERVIDOR (MER - Agenda de Pedidos, migração entrega 14, 21/12/2026:
+  // servidor/api/src/compras/agenda-pedidos.service.ts). Aqui fica só a conclusão, quando o pedido é enviado.
   const pedidoDeCompraFeito = (ocorrenciaId) => { A.concluirPorVinculo('compras:oc:' + ocorrenciaId); };
   function tarefaDoPedidoDeProducao({ pedidoId, numero, data, hora, responsavelId }) {
     if (!ehConta(responsavelId)) return;
@@ -758,7 +750,7 @@
 
   window.CicluzAgendaRotina = {
     abrirConfiguracoes, renderDesempenho, agendarDaTela, abrirTela, telaAtual,
-    tarefaDoPedidoDeCompra, pedidoDeCompraFeito, tarefaDoPedidoDeProducao, pedidoDeProducaoFeito,
+    pedidoDeCompraFeito, tarefaDoPedidoDeProducao, pedidoDeProducaoFeito,
     producaoParaLancar, producaoLancada, producaoCancelada, integracaoDoColaborador, enviarEscalas,
     acoesDaTela, acaoTemGrupo, rotuloAcao, campoGrupo, acaoFeita, contarSe, ACAO_GERAL, telasDoMenu, arvoreDoMenu, iconeLigado, carregarTelasIcone, DESLIGADAS_PADRAO, TELA_PRODUTOS,
     TELA_PEDIDO_COMPRA, TELA_PEDIDO_PRODUCAO, TELA_MAPA_PRODUCAO, TELA_PERIODO_TESTE,

@@ -15,10 +15,6 @@ body.dark-theme :is(.compras-view, .compras-dialog) .btn.secondary { color: #a7e
 .compras-secao-rodape:empty { display: none; }
 .compras-secao > .compras-tabela-box, .compras-bloco > .compras-tabela-box { border: 0; border-radius: 0; }
 .compras-secao > .compras-corpo-filtros + .compras-tabela-box { margin-top: 10px; border-top: 1px solid var(--layout-line, #dedee3); }
-.compras-agenda { border-top: 1px solid var(--layout-line, #dedee3); }
-.compras-lista > .compras-agenda:first-child { border-top: 0; }
-.compras-agenda > .compras-linha { border-top: 0; }
-.compras-datas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 14px 12px 56px; }
 /* Abas: linha inteira quando dividem a barra com filtros; na coluna do conteúdo, só a própria altura. */
 .compras-abas { flex: 0 0 auto; align-self: flex-start; }
 .profiles-controls > .compras-abas { flex: 1 1 100%; }
@@ -29,7 +25,6 @@ body.dark-theme :is(.compras-view, .compras-dialog) .btn.secondary { color: #a7e
 .compras-vai-para { font-size: 12px; }
 .btn.secondary.perigo-texto { color: #dc2626; border-color: #fca5a5; background: transparent; }
 @media (max-width: 600px) {
-  .compras-datas { padding-left: 14px; }
   .compras-item-urgente { grid-template-columns: 1fr 1fr; }
   .compras-item-urgente > label:first-child { grid-column: 1 / -1; }
 }
@@ -343,9 +338,7 @@ span.compras-chip { cursor: default; }
 /* Uma etapa com mais de um quadro (ex.: dados da empresa + endereço). */
 .compras-etapa { display: grid; gap: 12px; min-width: 0; }
 .compras-form-padrao .compras-form > .compras-etapa { grid-column: 1 / -1; }
-.compras-fieldset > .compras-interruptor, .compras-fieldset > .compras-texto-auto, .compras-fieldset > .compras-largo { grid-column: 1 / -1; }
-.compras-texto-auto { margin: 0; font-size: 12px; color: var(--panel-text, #12672e); font-weight: 600; }
-body.dark-theme .compras-texto-auto { color: #a7e8bd; }
+.compras-fieldset > .compras-interruptor, .compras-fieldset > .compras-largo { grid-column: 1 / -1; }
 .compras-dialog-acoes { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; position: sticky; bottom: -24px; background: var(--theme-surface, #fff); padding: 10px 0 0; }
 .compras-dialog .btn.perigo, .compras-content .btn.perigo { background: #ef4444; border-color: #ef4444; color: var(--texto-vazado, #fff); }
 .compras-form-rodape { display: flex; justify-content: flex-start; }

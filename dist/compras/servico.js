@@ -3,7 +3,7 @@
  * Telas chamam estas funções; cada uma valida, grava numa transação e devolve
  * { ok: true, ... } ou { erro: 'mensagem' }.
  *
- * Fluxo: agenda → (na data) ocorrência + solicitação → envio abre a cotação (rodada) com um
+ * Fluxo: agenda → (na data, no servidor) ocorrência + solicitação → envio abre a cotação (rodada) com um
  * convite por fornecedor → resposta do fornecedor → compra automática ou decisão do comprador
  * → pedido "Comprado" → recebimento (entrada de estoque). O outro movimento é o ajuste de conferência aprovada.
  */
@@ -16,93 +16,15 @@
   const dataHora = (iso, hora) => new Date(iso + 'T' + (hora || '00:00') + ':00');
   const proximoNumero = (lista) => lista.reduce((m, x) => Math.max(m, x.numero || 0), 0) + 1;
 
-  /* =================== Agendamento de pedidos =================== */
-
-  function validarAgenda(a) {
-    if (!a.grupoId) return 'Escolha o grupo.';
-    if (!a.produtoIds || !a.produtoIds.length) return 'Marque ao menos um produto na lista.';
-    if (a.produtoIds.length > 500) return 'No máximo 500 produtos por agendamento.';
-    if (!a.inicio || !a.hora) return 'Informe a data e a hora do primeiro pedido.';
-    if (!a.responsavelId) return 'Escolha o responsável por executar.';
-    if (!(a.prazoHoras >= 1 && a.prazoHoras <= 720)) return 'O tempo de resposta deve ficar entre 1 e 720 horas.';
-    if (Boolean(a.recebimentoInicio) !== Boolean(a.recebimentoFim)) return 'Preencha os dois horários de recebimento ou nenhum.';
-    if (a.recebimentoInicio && a.recebimentoFim <= a.recebimentoInicio) return 'O fim do recebimento deve ser depois do início.';
-    if (a.termino && a.termino.tipo === 'data' && a.termino.data && a.termino.data < a.inicio) return 'O término não pode ser antes do início.';
-    for (const id of a.produtoIds) {
-      const p = S.produto(id);
-      if (!p || !p.liberadoCompra || p.status !== 'ativo') return 'Produto não liberado para compra: ' + (p ? p.descricao : id);
-    }
-    return '';
-  }
-
-  function salvarAgenda(entrada, existente, aPartirDe) {
-    const a = { ...entrada };
-    const msg = validarAgenda(a);
-    if (msg) return erro(msg);
-    if (!existente && a.inicio < S.hojeIso()) return erro('A data do primeiro pedido não pode estar no passado.');
-    const r = S.transacao((d) => {
-      if (!existente) {
-        d.agendas.push({ id: S.novoId('ag'), status: 'ativa', excecoes: {}, criadaEm: S.agoraIso(), ...a });
-        return;
-      }
-      // Edição divide a série: a antiga termina antes de "a partir de", a nova começa nela (como no S1).
-      const antiga = d.agendas.find((x) => x.id === existente.id);
-      const corte = aPartirDe || S.hojeIso();
-      if (corte <= antiga.inicio) { Object.assign(antiga, a); return; }
-      antiga.termino = { tipo: 'data', data: D.isoData(D.somarDias(D.lerData(corte), -1)) };
-      d.agendas.push({ id: S.novoId('ag'), status: 'ativa', excecoes: {}, criadaEm: S.agoraIso(), serieAnteriorId: antiga.id, ...a, inicio: corte });
-    });
-    return r ? { ok: true } : erro('Não foi possível salvar neste navegador.');
-  }
-
-  /** "Excluir todas as futuras": encerra a série. */
-  function encerrarAgenda(id) {
-    return S.transacao((d) => { d.agendas.find((x) => x.id === id).status = 'encerrada'; }) ? { ok: true } : erro('Não foi possível salvar.');
-  }
-  function cancelarData(agendaId, previsto) {
-    if (S.dados.ocorrencias.some((o) => o.agendaId === agendaId && o.previsto === previsto && o.situacao !== 'cancelada')) return erro('Esta data já virou pedido e não pode ser cancelada.');
-    return S.transacao((d) => { const a = d.agendas.find((x) => x.id === agendaId); a.excecoes[previsto] = { cancelada: true }; }) ? { ok: true } : erro('Não foi possível salvar.');
-  }
-  function moverData(agendaId, previsto, data, hora) {
-    if (!data || !hora) return erro('Informe a nova data e a nova hora.');
-    if (S.dados.ocorrencias.some((o) => o.agendaId === agendaId && o.previsto === previsto)) return erro('Esta data já virou pedido.');
-    return S.transacao((d) => { const a = d.agendas.find((x) => x.id === agendaId); a.excecoes[previsto] = { data, hora }; }) ? { ok: true } : erro('Não foi possível salvar.');
-  }
+  /* =================== Agenda de Pedidos (leitura) =================== */
+  /* Agendar, editar, encerrar, mudar ou excluir uma data e o agendador (as datas que chegaram viram ocorrência + solicitação, com a
+   * tarefa na Agenda do responsável) saíram para o servidor: /api/compras/agendas-pedidos (tela nova /novo/agenda-pedidos, migração
+   * entrega 14, 21/12/2026; regras em servidor/shared/src/compras/agenda-pedidos.ts). Aqui fica só a leitura que MER - Pedido de Compra usa. */
 
   /** Datas futuras ainda não processadas da agenda. */
   function proximasDatas(agenda, limite = 6) {
     const feitas = new Set(S.dados.ocorrencias.filter((o) => o.agendaId === agenda.id).map((o) => o.previsto));
     return D.ocorrencias(agenda, { limite: limite + feitas.size + 2 }).filter((o) => !feitas.has(o.previsto) && dataHora(o.data, o.hora) > agora()).slice(0, limite);
-  }
-
-  /**
-   * Agendador (no S1 roda a cada 60 s no servidor): quando chega a data, cria a ocorrência
-   * "aguardando conferência" e uma solicitação sem quantidade, e avisa o responsável.
-   * Nunca envia cotação nem mexe em estoque. `forcar` gera uma data específica agora (simulação).
-   */
-  function processarAgendas(forcar) {
-    let criadas = 0;
-    const novas = [];
-    const ok = S.transacao((d) => {
-      for (const a of d.agendas.filter((x) => x.status === 'ativa')) {
-        const feitas = new Set(d.ocorrencias.filter((o) => o.agendaId === a.id).map((o) => o.previsto));
-        const vencidas = D.ocorrencias(a, { ate: S.hojeIso(), limite: 400 }).filter((o) => dataHora(o.data, o.hora) <= agora());
-        if (forcar && forcar.agendaId === a.id) vencidas.push(...D.ocorrencias(a, { limite: 400 }).filter((o) => o.previsto === forcar.previsto));
-        for (const o of vencidas) {
-          if (feitas.has(o.previsto)) continue;
-          feitas.add(o.previsto);
-          const solicitacaoId = S.novoId('sol');
-          d.solicitacoes.push({ id: solicitacaoId, origem: 'agendamento', agendaId: a.id, grupoId: a.grupoId, status: 'rascunho', itens: [], criadaEm: S.agoraIso(), responsavelId: a.responsavelId });
-          const oc = { id: S.novoId('oc'), agendaId: a.id, previsto: o.previsto, data: o.data, hora: o.hora, situacao: 'aguardando_conferencia', solicitacaoId, criadaEm: S.agoraIso() };
-          d.ocorrencias.push(oc);
-          novas.push({ ocorrenciaId: oc.id, grupo: S.nomeGrupo(a.grupoId), data: o.data, hora: o.hora, responsavelId: a.responsavelId });
-          criadas++;
-        }
-      }
-    });
-    // Chegou na hora: vira tarefa na Agenda do responsável, que leva à tela do pedido (P-46).
-    if (ok && window.CicluzAgendaRotina) novas.forEach((n) => window.CicluzAgendaRotina.tarefaDoPedidoDeCompra(n));
-    return ok ? criadas : 0;
   }
 
   /* =================== Solicitação de compra → cotação =================== */
@@ -517,13 +439,9 @@
     return S.transacao((d) => { const x = d.pedidos.find((y) => y.id === pedidoId); x.status = 'cancelado'; x.eventos.push({ em: S.agoraIso(), status: 'cancelado', quem: 'José · Compras', obs: '' }); }) ? { ok: true } : erro('Não foi possível salvar.');
   }
 
-  /* =================== Locais (o nome do local igual) =================== */
-
-  /** Nome de local igual, sem olhar maiúsculas, minúsculas e acentos (o setor do produto é gravado em maiúsculas; a árvore, não). */
-  const semAcento = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLocaleUpperCase('pt-BR');
-  const mesmoLocal = (a, b) => semAcento(a) === semAcento(b);
   /* As conferências de estoque (agendar, contar às cegas, recontar, aprovar e o ajuste do saldo) saíram para o servidor, /api/compras/conferencias
-   * (tela nova /novo/contagem-estoque, migração entrega 13, 21/12/2026). O mesmoLocal fica: a Agenda de Pedidos filtra os produtos com ele. */
+   * (tela nova /novo/contagem-estoque, migração entrega 13, 21/12/2026). O mesmoLocal saiu com a Agenda de Pedidos (entrega 14): a regra
+   * mora em servidor/shared/src/compras/contagem-estoque.ts. */
 
   /* Cadastro de compras (vincular, decidir a sugestão do fornecedor e o preço-base manual): saiu para o servidor, /api/compras/catalogo
    * e /api/compras/precos-base (tela nova /novo/catalogo-preco-base, migração entrega 12, 21/12/2026). */
@@ -535,7 +453,7 @@
   };
 
   window.CicluzComprasServico = {
-    salvarAgenda: contar('compras:agendar', salvarAgenda), encerrarAgenda, cancelarData, moverData, proximasDatas, processarAgendas,
+    proximasDatas,
     fornecedoresConvidaveis, enviarSolicitacao: contar('compras:enviar-pedido', enviarSolicitacao), pedidoUrgente: contar('compras:pedido-urgente', pedidoUrgente),
     conviteDoToken, responderConvite, aceitarContraproposta,
     pedidosDoConvite, registrarSeparacao, produtosParaFornecedor, marcarProdutosQueVende,
@@ -544,6 +462,5 @@
     encerrarRodada: contar('compras:encerrar-cotacao', encerrarRodada, (id, motivo = 'manual') => motivo === 'manual'),
     fecharVencidas, encerrarSolicitacao, estadoOferta,
     receberPedido: contar('compras:receber', receberPedido), cancelarPedido,
-    mesmoLocal,
   };
 })();
