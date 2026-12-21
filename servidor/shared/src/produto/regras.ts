@@ -107,8 +107,9 @@ const MAX_SUGESTOES = 5;
 
 export type ProdutoParaDuplicidade = { id?: unknown; nomeCatalogo?: unknown; descricao?: unknown; codigoBarras?: unknown };
 /**
- * Checagem do S1 na criação (produtos.service.ts: recusarDuplicados): EAN igual ou nome do catálogo igual (sem diferenciar
- * maiúsculas) pedem confirmação ("cadastrar mesmo assim"). Os parecidos (semelhança ≥ 55, até 5) só informam e nunca decidem sozinhos.
+ * Checagem do S1 na criação (produtos.service.ts: recusarDuplicados): nome do catálogo igual (sem diferenciar maiúsculas) pede
+ * confirmação ("cadastrar mesmo assim"); EAN igual (`porBarras`) não tem "mesmo assim" desde 21/12/2026 (P-72, resposta 6: a trava; o
+ * servidor recusa com CODIGO_BARRAS_EM_USO). Os parecidos (semelhança ≥ 55, até 5) só informam e nunca decidem sozinhos.
  */
 export function checarDuplicidade<P extends ProdutoParaDuplicidade>(novo: ProdutoParaDuplicidade, produtos: readonly P[], ignorarId?: unknown) {
   const outros = produtos.filter((p) => p.id !== ignorarId);

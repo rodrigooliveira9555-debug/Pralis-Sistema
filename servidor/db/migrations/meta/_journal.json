@@ -610,6 +610,13 @@
       "when": 1797421572618,
       "tag": "0088_lancamentos_credor",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1797870598853,
+      "tag": "0090_trava_codigo_barras",
+      "breakpoints": true
     }
   ]
 }
