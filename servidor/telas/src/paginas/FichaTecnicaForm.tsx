@@ -1197,9 +1197,13 @@ function BensDaSubetapa(props: {
     props.aoMudar(sub, parte);
   };
   if (!grupos.size) return <p className="texto-suave">Nenhum bem cadastrado no Patrimônio.</p>;
+  // O grupo com o equipamento que faz o processo da etapa vem primeiro; os outros, pelo nome.
+  const emOrdem = [...grupos].sort(
+    ([a, la], [b, lb]) => Number(lb.some(fazProcesso)) - Number(la.some(fazProcesso)) || a.localeCompare(b, "pt-BR"),
+  );
   return (
     <>
-      {[...grupos].map(([nome, lista]) => (
+      {emOrdem.map(([nome, lista]) => (
         <EscolhaVarias
           key={nome}
           rotulo={`${numero} · ${nome}`}

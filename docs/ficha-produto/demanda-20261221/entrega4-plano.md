@@ -3,6 +3,9 @@
 **Base:** [README.md](README.md), seções 1.5 e 1.10, e as duas folhas do Rodrigo. Esta entrega é montada **sobre a entrega 3**
 (PR #361, tempo em 3 modos e migration 0089).
 
+**Situação (21/12/2026):** plano e SQL aprovados pelo Zé; as três partes feitas no ramo `feat/ficha-subetapas-20261221`, com testes.
+Não publicado: espera a autorização do Rodrigo, e a entrega 3 (PR #361) entra antes.
+
 ## 1. O que já está decidido
 
 | Pergunta | Resposta | Quem, quando |

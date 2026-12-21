@@ -1619,3 +1619,6 @@ Demanda em `docs/ficha-produto/demanda-20261221/` (README com as 10 perguntas; p
   não mão de obra); o bloco separado do processo sai.
 **Com o Rodrigo:** 1 (rendimento = pedido mínimo?), 2 (embalagem e material de limpeza no custo, com quantidade e modo?), 4 (os sensos
 saem da ficha, confirmado pelo desenho; mais de uma tarefa com um tempo só?).
+**Entrega 4 feita (21/12/2026):** as sub-etapas no lugar do 5S, migration 0091 com a conversão das fichas salvas. Até a resposta 2,
+a embalagem e o material de limpeza entram como itens, sem quantidade na tela e fora do custo. Até a resposta 4, a sub-etapa aceita mais
+de uma tarefa, com um tempo só.
