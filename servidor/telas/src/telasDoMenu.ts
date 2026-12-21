@@ -77,7 +77,10 @@ export const TELAS_DO_MENU: Record<string, TelaDoMenu> = {
   },
   "estoque-cascata": { endereco: MER_LAN + "producao-estoque-cascata", titulo: "MER - Estoque em Cascata" },
   "relatorio-producao": { endereco: "#/saidas-mercadorias/relatorios/producao-relatorios", titulo: "MER - Produção" },
-  "unidades-medida": { endereco: "#/saidas-mercadorias/cadastros-geral/compras-unidades", titulo: "Unidades de Medida" },
+  "unidades-medida": {
+    endereco: "#/saidas-mercadorias/cadastros-geral/compras-unidades",
+    titulo: "Unidades de Medida",
+  },
   "tipos-patrimonio": {
     endereco: "#/saidas-retiradas/cadastros-geral/asset-tipos",
     titulo: "RET - Tipos de Patrimônio",

@@ -26,11 +26,7 @@ type Modo = null | { atual: UnidadeMedida | null; e: UnidadeMedidaEntrada };
 const mensagemDe = (erro: unknown) =>
   erro instanceof ErroApi || erro instanceof Error ? erro.message : "Não foi possível falar com o servidor.";
 const plural = (n: number, um: string, varios: string) => (n === 1 ? `1 ${um}` : `${n} ${varios}`);
-const chave = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLocaleLowerCase("pt-BR");
+const chave = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("pt-BR");
 
 export function UnidadesMedida() {
   const [carga, setCarga] = useState<Carga>({ situacao: "carregando" });
@@ -71,7 +67,10 @@ export function UnidadesMedida() {
   function abrir(atual: UnidadeMedida | null) {
     setAviso(null);
     setConfirmando(null);
-    setModo({ atual, e: atual ? { sigla: atual.sigla, nome: atual.nome, ativa: atual.ativa } : { sigla: "", nome: "", ativa: true } });
+    setModo({
+      atual,
+      e: atual ? { sigla: atual.sigla, nome: atual.nome, ativa: atual.ativa } : { sigla: "", nome: "", ativa: true },
+    });
   }
 
   function salvar() {
@@ -260,7 +259,12 @@ function FormUnidade({
       </Campo>
       <Campo rotulo="Nome" dica="Ex.: Caixa, Quilo, Pacote.">
         {(p) => (
-          <input {...p} maxLength={NOME_UNIDADE_MAXIMO} value={e.nome} onChange={(x) => mudar({ nome: x.target.value })} />
+          <input
+            {...p}
+            maxLength={NOME_UNIDADE_MAXIMO}
+            value={e.nome}
+            onChange={(x) => mudar({ nome: x.target.value })}
+          />
         )}
       </Campo>
       <p className="texto-suave">Unidade inativa sai das listas de escolha. Nada é apagado.</p>
