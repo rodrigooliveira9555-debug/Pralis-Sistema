@@ -654,6 +654,8 @@ export type FichaDoMotor = {
       porCiclo?: boolean;
       /** Demanda de 21/12, entrega 3: true = o tempo multiplica pela quantidade pedida (vale antes do porCiclo). */
       porUnidade?: boolean;
+      /** Demanda de 21/12, entrega 5: o passo a passo da sub-etapa (só quando o servidor passa os nomes). */
+      passo?: string;
       /** P-97, entrega 4: roda junto com o recurso anterior (a etapa conta o maior do grupo). */
       junto?: boolean;
     }[];
@@ -668,6 +670,56 @@ export function fracaoPresa(e: { acompanhamento?: AcompanhamentoEtapa | null; mi
 }
 /** O nome das tarefas da sub-etapa ("Organizar · Higienizar"), ou "" sem tarefa. */
 export const nomeDasTarefas = (s: Pick<Subetapa, "tarefas">) => s.tarefas.map((t) => NOMES_TAREFA[t]).join(" · ");
+
+/* ---------- Demanda de 21/12, entrega 5: o passo a passo escrito pelo sistema (G4 2:08–15:03; desenho, bloco 1.6) ---------- */
+/** Minutos (com segundos) por extenso curto: "5 min 15 s", "1 h 30 min", "45 s", "2 h". */
+export function duracaoPorExtenso(minutos: number): string {
+  const total = Math.round(Math.max(0, minutos) * 60);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const partes = [h ? `${h} h` : "", m ? `${m} min` : "", s ? `${s} s` : ""].filter(Boolean);
+  return partes.length ? partes.join(" ") : "0 min";
+}
+const juntarComE = (lista: string[]) => (lista.length > 1 ? `${lista.slice(0, -1).join(", ")} e ${lista[lista.length - 1]}` : (lista[0] ?? ""));
+const IMPERATIVO: Record<TarefaSubetapa, string> = { organizar: "organize", higienizar: "higienize", deslocar: "desloque", conferir: "confira" };
+const QUEM: Record<NivelEtapa, string> = { ajudante: "o ajudante", iniciante: "o profissional iniciante", intermediario: "o profissional intermediário", avancado: "o profissional avançado", especialista: "o especialista" };
+const O_QUE_SEPARAR: Record<TipoSubetapa, string> = { patrimonio: "", embalagem: " as embalagens", limpeza: " o material de limpeza", ingredientes: " os ingredientes" };
+const POR_MODO: Record<ModoTempo, string> = { fixo: "", por_unidade: " por unidade", por_ciclo: " por ciclo" };
+const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+export type NomesDoPasso = { bem: (id: string) => string; produto: (id: string) => string; linha: (estruturaId: string) => string };
+/**
+ * O passo a passo de uma sub-etapa, montado das escolhas (sem IA), no jeito do exemplo do Rodrigo: "Na etapa de pré-pesagem, o ajudante
+ * deverá separar: balança, colher e faca. Organize e higienize. Vocês têm 5 min." A máquina que trabalha sozinha (sem acompanhamento, sem
+ * tarefa) vira "o equipamento forno turbo trabalha sozinho: 18 min por ciclo". O tempo do pedido (pedido de 2: 10 min) é o Mapa que acrescenta.
+ */
+export function passoAPasso(nomeDaEtapa: string, s: Subetapa, nomes: NomesDoPasso): string {
+  const etapa = `Na etapa de ${nomeDaEtapa.toLocaleLowerCase("pt-BR")}, `;
+  const quem = s.nivel ? QUEM[s.nivel] : "quem faz";
+  const itens = s.itens
+    .map((i) => (i.bemId ? nomes.bem(i.bemId) : i.produtoId ? nomes.produto(i.produtoId) : i.estruturaId ? nomes.linha(i.estruturaId) : ""))
+    .filter(Boolean)
+    .map((n) => n.toLocaleLowerCase("pt-BR"));
+  const tempo = s.tempoMin > 0 ? duracaoPorExtenso(s.tempoMin) + POR_MODO[s.tempoModo] : "";
+  const frases: string[] = [];
+  const maquina = s.acompanhamento === "sem" && !s.tarefas.length && s.itens.some((i) => i.bemId);
+  if (maquina) {
+    const bens = s.itens.filter((i) => i.bemId).map((i) => nomes.bem(i.bemId!).toLocaleLowerCase("pt-BR"));
+    frases.push(`${etapa}${bens.length > 1 ? `os equipamentos ${juntarComE(bens)} trabalham sozinhos` : `o equipamento ${bens[0]} trabalha sozinho`}${tempo ? `: ${tempo}` : ""}.`);
+  } else {
+    if (itens.length) frases.push(`${etapa}${quem} deverá separar${O_QUE_SEPARAR[s.tipo]}: ${juntarComE(itens)}.`);
+    const tarefas = s.tarefas.map((t) => IMPERATIVO[t]);
+    if (tarefas.length) frases.push(itens.length ? `${maiuscula(juntarComE(tarefas))}.` : `${etapa}${quem} deverá ${juntarComE(s.tarefas.map((t) => NOMES_TAREFA[t].toLocaleLowerCase("pt-BR")))}.`);
+    if (!itens.length && !tarefas.length) frases.push(`${etapa}${quem} faz o trabalho da etapa.`);
+    if (tempo) frases.push(`Vocês têm ${tempo}.`);
+    if (s.acompanhamento === "parcial" && s.minutosPresos != null) frases.push(`Fique junto ${duracaoPorExtenso(s.minutosPresos)}; o resto o equipamento faz sozinho.`);
+  }
+  if (s.observacao) frases.push(maiuscula(/[.!?]$/.test(s.observacao) ? s.observacao : s.observacao + "."));
+  return frases.join(" ");
+}
+/** O nome da etapa no passo a passo: o do processo (catálogo) ou o da automática. */
+export const nomeDaEtapaNoPasso = (e: Pick<EtapaFicha, "automatica" | "processoId" | "processoAntigo">, nomeDoProcesso: (id: string) => string) =>
+  e.automatica === "pre_pesagem" ? "pré-pesagem" : e.automatica === "separar_bases" ? "separar as bases" : e.processoId ? nomeDoProcesso(e.processoId) : (e.processoAntigo ?? "produção");
 /**
  * Demanda de 21/12, entrega 4: os usos de tempo da etapa para tantos ciclos e tanta quantidade pedida: um por sub-etapa, na ordem do
  * desenho. Cada tempo conta pelo modo dele (vezesDoTempo: fixo 1, por unidade a quantidade, por ciclo os ciclos). Os que rodam "junto com o
@@ -731,7 +783,13 @@ const modoNoMotor = (modo: ModoTempo, e: EtapaFicha): { capacidade: { valor: num
  */
 export function fichaParaMotor(
   ficha: Omit<FichaTecnica, "versao">,
-  extras: { pesoBrutoKg?: number | null; cargosLigados?: readonly CargoParaEtapa[]; marcaDe?: (x: ItemEstrutura) => string | null | undefined } = {}
+  extras: {
+    pesoBrutoKg?: number | null;
+    cargosLigados?: readonly CargoParaEtapa[];
+    marcaDe?: (x: ItemEstrutura) => string | null | undefined;
+    /** Demanda de 21/12, entrega 5: com os nomes, cada recurso leva o passo a passo da sub-etapa (o Mapa mostra a quem executa). */
+    passos?: { nomes: NomesDoPasso; nomeDoProcesso: (id: string) => string };
+  } = {}
 ): FichaDoMotor {
   // P-97, entrega 1: o motor (ordens, baixa do estoque) usa a marca escolhida pela compra; a ordem guarda a que valia quando foi criada.
   const f = extras.marcaDe ? comMarcas(ficha, extras.marcaDe) : ficha;
@@ -765,7 +823,8 @@ export function fichaParaMotor(
                 patrimonioId: bem?.bemId ?? "", tempoMin: s.tempoMin, acompanhamento: fracaoPresa(s), ...pessoa(s.nivel),
                 principal: e.gargalo && Boolean(bem?.bemId) && bem?.bemId === principalDaEtapa,
                 faixaDe: null, faixaAte: null, ...modoNoMotor(s.tempoModo, e), junto: i > 0 && s.juntoAnterior,
-                ...(nome ? { apoio: nome } : {})
+                ...(nome ? { apoio: nome } : {}),
+                ...(extras.passos ? { passo: passoAPasso(nomeDaEtapaNoPasso(e, extras.passos.nomeDoProcesso), s, extras.passos.nomes) } : {})
               };
             })
           : [{ patrimonioId: "", tempoMin: 0, acompanhamento: 0, ...pessoa(null), principal: e.gargalo, faixaDe: null, faixaAte: null, capacidade: null, porCiclo: false }]

@@ -112,6 +112,21 @@ describe("execução da ordem no servidor (Mapa de Produção)", () => {
     expect((await saldoFarinha()).saldo).toBe(7);
   });
 
+  // Demanda de 21/12, entrega 5: o passo a passo de cada sub-etapa, gravado na ordem no envio e mostrado no Mapa com o tempo do pedido.
+  it("o Mapa mostra o passo a passo de cada sub-etapa, com o tempo deste pedido", async () => {
+    const { chamar, extra } = await cozinha();
+    await extra(60);
+    const mapa = (await chamar("GET", "/producao/mapa")).json().data;
+    const assar = mapa.tarefas.find((t: { processoNome: string }) => t.processoNome === "Assar");
+    expect(assar.passos).toHaveLength(2);
+    // 60 pães cabem numa fornada (8 assadeiras de 30): 1 ciclo de 25 min.
+    expect(assar.passos[0]).toMatch(/^Na etapa de assar, quem faz deverá separar: forno turbo\. Vocês têm 25 min por ciclo\. Fique junto 5 min; o resto o equipamento faz sozinho\. Neste pedido \(60 [^)]+\): 25 min\.$/);
+    expect(assar.passos[1]).toBe("Na etapa de assar, quem faz deverá separar os ingredientes: farinha.");
+    // A ordem guarda o texto do envio: mudar a ficha depois não mexe na produção em andamento.
+    const ordem = (await chamar("GET", "/producao/pedidos")).json().data.ordens[0];
+    expect(ordem.etapas.flatMap((e: { recursos: { passo?: string }[] }) => e.recursos.map((r) => r.passo)).filter(Boolean)).toHaveLength(3);
+  });
+
   it("desfazer antes de terminar volta a etapa; quem só vê a produção não marca", async () => {
     const { chamar, admin, extra, ler, saldoFarinha } = await cozinha();
     await extra(30);

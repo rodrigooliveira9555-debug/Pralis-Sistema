@@ -451,3 +451,33 @@ describe("sub-etapas: o que não deixa salvar", () => {
     ).toMatch(/um só equipamento principal/);
   });
 });
+
+// Demanda de 21/12, entrega 5: o passo a passo escrito pelo sistema (G4 2:08–15:03), no jeito do exemplo do Rodrigo.
+describe("sub-etapas: o passo a passo", () => {
+  const NOMES: Record<string, string> = { balanca: "BALANÇA", colher: "COLHER", faca: "FACA", forno: "FORNO TURBO", saco: "SACO 5 KG", x: "Farinha" };
+  const nomes: FT.NomesDoPasso = { bem: (id) => NOMES[id] ?? id, produto: (id) => NOMES[id] ?? id, linha: (id) => NOMES[id] ?? id };
+  const bens = (...ids: string[]) => ids.map((bemId) => ({ ...FT.itemVazio(), bemId }));
+  it("o exemplo do Rodrigo: separar os itens, as tarefas e o tempo", () => {
+    const s: Sub = { ...FT.subetapaVazia("s", "patrimonio"), nivel: "ajudante", tarefas: ["organizar", "higienizar"], tempoMin: 5, itens: bens("balanca", "colher", "faca") };
+    expect(FT.passoAPasso("Pré-pesagem", s, nomes)).toBe("Na etapa de pré-pesagem, o ajudante deverá separar: balança, colher e faca. Organize e higienize. Vocês têm 5 min.");
+  });
+  it("a máquina sozinha, a embalagem, os ingredientes, a tarefa sem itens, o parcial e a observação", () => {
+    const forno: Sub = { ...FT.subetapaVazia("f", "patrimonio"), tempoMin: 18, tempoModo: "por_ciclo", acompanhamento: "sem", itens: bens("forno") };
+    expect(FT.passoAPasso("Assar", forno, nomes)).toBe("Na etapa de assar, o equipamento forno turbo trabalha sozinho: 18 min por ciclo.");
+    const emb: Sub = { ...FT.subetapaVazia("e", "embalagem"), nivel: "iniciante", tempoMin: 10 / 60, tempoModo: "por_unidade", itens: [{ ...FT.itemVazio(), produtoId: "saco" }] };
+    expect(FT.passoAPasso("Embalar", emb, nomes)).toBe("Na etapa de embalar, o profissional iniciante deverá separar as embalagens: saco 5 kg. Vocês têm 10 s por unidade.");
+    const ing: Sub = { ...FT.subetapaVazia("i", "ingredientes"), itens: [{ ...FT.itemVazio(), estruturaId: "x" }] };
+    expect(FT.passoAPasso("Misturar", ing, nomes)).toBe("Na etapa de misturar, quem faz deverá separar os ingredientes: farinha.");
+    const conferir: Sub = { ...FT.subetapaVazia("c", "patrimonio"), nivel: "avancado", tarefas: ["conferir"], tempoMin: 1.5, observacao: "o ponto da massa" };
+    expect(FT.passoAPasso("Misturar", conferir, nomes)).toBe("Na etapa de misturar, o profissional avançado deverá conferir. Vocês têm 1 min 30 s. O ponto da massa.");
+    const parcial: Sub = { ...FT.subetapaVazia("p", "patrimonio"), nivel: "intermediario", tempoMin: 12, tempoModo: "por_ciclo", acompanhamento: "parcial", minutosPresos: 4, itens: bens("forno") };
+    expect(FT.passoAPasso("Misturar", parcial, nomes)).toBe("Na etapa de misturar, o profissional intermediário deverá separar: forno turbo. Vocês têm 12 min por ciclo. Fique junto 4 min; o resto o equipamento faz sozinho.");
+    expect([FT.duracaoPorExtenso(90), FT.duracaoPorExtenso(5.25), FT.duracaoPorExtenso(0.75), FT.duracaoPorExtenso(120)]).toEqual(["1 h 30 min", "5 min 15 s", "45 s", "2 h"]);
+  });
+  it("o motor leva o passo de cada sub-etapa quando o servidor passa os nomes", () => {
+    const e = etapa([sub("s1", { bem: "forno", principal: true, tempoMin: 18, acompanhamento: "sem" })]);
+    const motor = FT.fichaParaMotor(ficha(e), { passos: { nomes, nomeDoProcesso: () => "Assar" } });
+    expect(motor.etapas[0]!.recursos[0]!.passo).toBe("Na etapa de assar, o equipamento forno turbo trabalha sozinho: 18 min por ciclo.");
+    expect(FT.fichaParaMotor(ficha(e)).etapas[0]!.recursos[0]!.passo).toBeUndefined();
+  });
+});
