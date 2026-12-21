@@ -687,3 +687,73 @@ export const producaoFichaEtapaApoioBens = pgTable(
     foreignKey({ columns: [t.empresaId, t.bemId], foreignColumns: [patrimonioBens.empresaId, patrimonioBens.id], name: "producao_ficha_etapa_apoio_bens_bem_fk" })
   ]
 );
+
+// Demanda de 21/12/2026, entrega 4 (0091; plano e SQL aprovados pelo Zé em 21/12, P-99): as sub-etapas de cada etapa, no desenho do
+// Rodrigo (folha 1). Tipo (Patrimônio, Embalagem, Material de limpeza, Ingredientes), nível, tarefas (organizar, higienizar, deslocar,
+// conferir), tempo nos 3 modos, acompanhamento e a observação. Elas substituem o 5S, os bens e os ingredientes da etapa e o tempo da própria
+// etapa; as tabelas de antes ficam guardadas (sem uso) até a migration que as tira, depois do teste do Rodrigo. origem = de onde veio na
+// conversão da 0091 (bem, etapa, 5s, itens); null = criada na tela.
+export const producaoFichaSubetapas = pgTable(
+  "producao_ficha_subetapas",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    id: text("id").notNull(),
+    etapaId: text("etapa_id").notNull(),
+    ordem: smallint("ordem").notNull(),
+    tipo: text("tipo").notNull(),
+    nivel: text("nivel"),
+    tarefas: text("tarefas").array().notNull().default(sql`'{}'::text[]`),
+    tempoMin: numeric("tempo_min", { precision: 12, scale: 4 }).notNull().default("0"),
+    tempoModo: text("tempo_modo").notNull().default("fixo"),
+    acompanhamento: text("acompanhamento").notNull().default("com"),
+    minutosPresos: numeric("minutos_presos", { precision: 12, scale: 4 }),
+    juntoAnterior: boolean("junto_anterior").notNull().default(false),
+    observacao: text("observacao"),
+    origem: text("origem")
+  },
+  (t) => [
+    primaryKey({ name: "producao_ficha_subetapas_pk", columns: [t.empresaId, t.id] }),
+    foreignKey({ columns: [t.empresaId, t.etapaId], foreignColumns: [producaoFichaEtapas.empresaId, producaoFichaEtapas.id], name: "producao_ficha_subetapas_etapa_fk" }).onDelete("cascade"),
+    index("producao_ficha_subetapas_etapa_idx").on(t.empresaId, t.etapaId),
+    check("producao_ficha_subetapas_ordem_check", sql`${t.ordem} >= 0`),
+    check("producao_ficha_subetapas_tipo_check", sql`${t.tipo} in ('patrimonio', 'embalagem', 'limpeza', 'ingredientes')`),
+    check("producao_ficha_subetapas_nivel_check", sql`${t.nivel} is null or ${t.nivel} in ('ajudante', 'iniciante', 'intermediario', 'avancado', 'especialista')`),
+    check("producao_ficha_subetapas_tarefas_check", sql`${t.tarefas} <@ ARRAY['organizar', 'higienizar', 'deslocar', 'conferir']::text[]`),
+    check("producao_ficha_subetapas_tempo_check", sql`${t.tempoMin} >= 0`),
+    check("producao_ficha_subetapas_modo_check", sql`${t.tempoModo} in ('fixo', 'por_unidade', 'por_ciclo')`),
+    check("producao_ficha_subetapas_acompanhamento_check", sql`${t.acompanhamento} in ('com', 'sem', 'parcial')`),
+    check("producao_ficha_subetapas_presos_check", sql`${t.minutosPresos} is null or (${t.acompanhamento} = 'parcial' and ${t.minutosPresos} >= 0 and ${t.minutosPresos} <= ${t.tempoMin})`),
+    check("producao_ficha_subetapas_observacao_check", sql`${t.observacao} is null or length(${t.observacao}) <= 500`),
+    check("producao_ficha_subetapas_origem_check", sql`${t.origem} is null or ${t.origem} in ('bem', 'etapa', '5s', 'itens')`)
+  ]
+);
+// Os itens da sub-etapa: um bem (Patrimônio), um produto (Embalagem e Material de limpeza; a quantidade espera a pergunta 2 do Rodrigo) ou
+// uma linha da estrutura (Ingredientes: só marca, a quantidade fica na estrutura; pergunta 3). principal = o equipamento que dá a capacidade
+// do ciclo da etapa (um por etapa: conferido no serviço).
+export const producaoFichaSubetapaItens = pgTable(
+  "producao_ficha_subetapa_itens",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    subetapaId: text("subetapa_id").notNull(),
+    ordem: smallint("ordem").notNull(),
+    bemId: text("bem_id"),
+    produtoId: text("produto_id"),
+    estruturaId: text("estrutura_id"),
+    quantidade: numeric("quantidade", { precision: 12, scale: 4 }),
+    unidade: text("unidade"),
+    principal: boolean("principal").notNull().default(false)
+  },
+  (t) => [
+    primaryKey({ name: "producao_ficha_subetapa_itens_pk", columns: [t.empresaId, t.subetapaId, t.ordem] }),
+    foreignKey({ columns: [t.empresaId, t.subetapaId], foreignColumns: [producaoFichaSubetapas.empresaId, producaoFichaSubetapas.id], name: "producao_ficha_subetapa_itens_subetapa_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.empresaId, t.bemId], foreignColumns: [patrimonioBens.empresaId, patrimonioBens.id], name: "producao_ficha_subetapa_itens_bem_fk" }),
+    foreignKey({ columns: [t.empresaId, t.produtoId], foreignColumns: [produtos.empresaId, produtos.id], name: "producao_ficha_subetapa_itens_produto_fk" }),
+    foreignKey({ columns: [t.empresaId, t.estruturaId], foreignColumns: [producaoFichaEstrutura.empresaId, producaoFichaEstrutura.id], name: "producao_ficha_subetapa_itens_estrutura_fk" }).onDelete("cascade"),
+    index("producao_ficha_subetapa_itens_bem_idx").on(t.empresaId, t.bemId),
+    index("producao_ficha_subetapa_itens_produto_idx").on(t.empresaId, t.produtoId),
+    check("producao_ficha_subetapa_itens_um_check", sql`num_nonnulls(${t.bemId}, ${t.produtoId}, ${t.estruturaId}) = 1`),
+    check("producao_ficha_subetapa_itens_ordem_check", sql`${t.ordem} >= 0`),
+    check("producao_ficha_subetapa_itens_quantidade_check", sql`${t.quantidade} is null or ${t.quantidade} > 0`),
+    check("producao_ficha_subetapa_itens_principal_check", sql`not ${t.principal} or ${t.bemId} is not null`)
+  ]
+);

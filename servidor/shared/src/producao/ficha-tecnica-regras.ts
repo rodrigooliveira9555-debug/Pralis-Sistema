@@ -40,29 +40,23 @@ export const NIVEIS_ETAPA = NIVEIS_PROFISSIONAIS;
 export type NivelEtapa = NivelProfissional;
 export const NOMES_NIVEL = NOMES_NIVEL_PROFISSIONAL;
 /*
- * P-97, entrega 3 (0085; Zé aprovou em 15/12/2026): o 5S da etapa (UOHPD), antes "tarefas de apoio". Senso, onde (e quais bens), o tempo
- * fixo ou por ciclo da etapa (vezes os ciclos: cresce com o pedido; o ambiente fica fixo) e uma descrição opcional. Entra no tempo da pessoa.
+ * Demanda de 21/12/2026, entrega 4 (0091; Zé aprovou o plano em 21/12, P-99), no desenho do Rodrigo (folha 1): cada etapa tem sub-etapas,
+ * nesta ordem: 1 Patrimônio (equipamentos, utensílios, mobiliário), 2 Embalagem, 3 Material de limpeza, 4 Ingredientes. Cada uma tem o
+ * nível profissional, os itens, a tarefa (organizar, higienizar, deslocar, conferir; uma ou mais), o tempo nos 3 modos e o acompanhamento.
+ * Elas substituem o 5S (os sensos saíram: Organização virou Organizar, Higiene virou Higienizar), os bens e os ingredientes da etapa e o
+ * tempo da própria etapa. O tempo da máquina trabalhando sozinha (o forno assando) é uma sub-etapa Patrimônio "sem acompanhamento".
  */
-export const SENSOS_5S = ["utilizacao", "organizacao", "higiene", "padronizacao", "disciplina"] as const;
-export type Senso5S = (typeof SENSOS_5S)[number];
-export const NOMES_SENSO: Record<Senso5S, string> = {
-  utilizacao: "Utilização",
-  organizacao: "Organização",
-  higiene: "Higiene",
-  padronizacao: "Padronização",
-  disciplina: "Disciplina"
+export const TIPOS_SUBETAPA = ["patrimonio", "embalagem", "limpeza", "ingredientes"] as const;
+export type TipoSubetapa = (typeof TIPOS_SUBETAPA)[number];
+export const NOMES_TIPO_SUBETAPA: Record<TipoSubetapa, string> = {
+  patrimonio: "Patrimônio",
+  embalagem: "Embalagem",
+  limpeza: "Material de limpeza",
+  ingredientes: "Ingredientes"
 };
-export const ESCOPOS_APOIO = ["ambiente", "equipamento", "utensilio", "ingrediente"] as const;
-export type EscopoApoio = (typeof ESCOPOS_APOIO)[number];
-export const NOMES_ESCOPO_5S: Record<EscopoApoio, string> = { ambiente: "Ambiente", equipamento: "Equipamentos", utensilio: "Utensílios", ingrediente: "Ingredientes" };
-export const MODOS_TEMPO_5S = ["fixo", "por_ciclo"] as const;
-export type ModoTempo5S = (typeof MODOS_TEMPO_5S)[number];
-/** Minutos do 5S na etapa: fixo, ou o tempo vezes os ciclos da etapa. */
-export const minutosDo5S = (a: Pick<TarefaApoio, "tempoMin" | "tempoModo">, ciclos: number) =>
-  a.tempoModo === "por_ciclo" ? a.tempoMin * Math.max(1, ciclos) : a.tempoMin;
-/** O nome do 5S para mostrar: "Higiene · Utensílios" (com a descrição, se houver). */
-export const nomeDo5S = (a: Pick<TarefaApoio, "senso" | "escopo" | "tipo">) =>
-  `${NOMES_SENSO[a.senso]} · ${NOMES_ESCOPO_5S[a.escopo]}${a.tipo ? ` (${a.tipo})` : ""}`;
+export const TAREFAS_SUBETAPA = ["organizar", "higienizar", "deslocar", "conferir"] as const;
+export type TarefaSubetapa = (typeof TAREFAS_SUBETAPA)[number];
+export const NOMES_TAREFA: Record<TarefaSubetapa, string> = { organizar: "Organizar", higienizar: "Higienizar", deslocar: "Deslocar", conferir: "Conferir" };
 export const UNIDADES_CAPACIDADE = ["KG", "LT", "UN", "UTS"] as const;
 export const AUTOMATICAS = ["pre_pesagem", "separar_bases"] as const;
 export type Automatica = (typeof AUTOMATICAS)[number];
@@ -100,42 +94,57 @@ export function vezesDoTempo(modo: ModoTempo | null | undefined, ciclos: number,
   if (modo === "por_unidade") return Math.max(0, Number(quantidade) || 0);
   return Math.max(1, ciclos);
 }
-export type BemDaEtapa = {
-  bemId: string;
-  papel: "equipamento" | "utensilio";
-  principal: boolean;
-  /**
-   * P-97, entrega 4 (0086): o tempo deste equipamento ou utensílio (null = sem tempo próprio), no modo de MODOS_TEMPO (0089).
-   * Acompanhamento e minutos presos como os da etapa. juntoAnterior = roda junto com o bem anterior.
-   */
-  tempoMin?: number | null;
-  tempoModo?: ModoTempo | null;
-  acompanhamento?: AcompanhamentoEtapa | null;
-  minutosPresos?: number | null;
-  juntoAnterior?: boolean;
-};
-/** Os bens da etapa que têm tempo próprio (entrega 4); vazio = vale o tempo da própria etapa. */
-export const bensComTempo = (e: Pick<EtapaFicha, "bens">) => e.bens.filter((b) => b.tempoMin != null && b.acompanhamento != null);
 /**
- * Demanda de 21/12, entrega 3: algum tempo da etapa conta por ciclo (o dos bens com tempo, senão o da etapa; ou um 5S por ciclo)? Só então a
- * capacidade por ciclo (de X até Y) muda a conta.
+ * Um item da sub-etapa: um bem do Patrimônio (Patrimônio), um produto (Embalagem e Material de limpeza; a quantidade espera a pergunta 2 do
+ * Rodrigo) ou uma linha da estrutura (Ingredientes: só marca, pergunta 3). principal = o equipamento que dá a capacidade do ciclo da etapa.
  */
-export function temTempoPorCiclo(e: Pick<EtapaFicha, "bens" | "tempoModo" | "apoio">): boolean {
-  const bens = bensComTempo(e);
-  const doTempo = bens.length ? bens.some((b) => (b.tempoModo ?? "por_ciclo") === "por_ciclo") : e.tempoModo === "por_ciclo";
-  return doTempo || e.apoio.some((a) => a.tempoModo === "por_ciclo");
-}
-export type TarefaApoio = {
-  id: string;
-  senso: Senso5S;
-  /** Descrição opcional (o que fazer: "lavar as assadeiras"). */
-  tipo: string | null;
-  escopo: EscopoApoio;
-  tempoMin: number;
-  tempoModo: ModoTempo5S;
-  /** Quais equipamentos ou utensílios da etapa (vazio = todos os da etapa). */
-  bemIds: string[];
+export type ItemSubetapa = {
+  bemId: string | null;
+  produtoId: string | null;
+  estruturaId: string | null;
+  quantidade: number | null;
+  unidade: string | null;
+  principal: boolean;
 };
+export type Subetapa = {
+  id: string;
+  tipo: TipoSubetapa;
+  nivel: NivelEtapa | null;
+  tarefas: TarefaSubetapa[];
+  /** Minutos (com segundos: 4 casas), no modo de MODOS_TEMPO. */
+  tempoMin: number;
+  tempoModo: ModoTempo;
+  acompanhamento: AcompanhamentoEtapa;
+  /** No parcial, os minutos em que a pessoa fica presa (≤ o tempo). */
+  minutosPresos: number | null;
+  /** Roda ao mesmo tempo que a sub-etapa anterior (dois equipamentos juntos): a etapa conta o maior. */
+  juntoAnterior: boolean;
+  /** O que quem cadastra quer acrescentar (o passo a passo é montado pelo sistema: entrega 5). */
+  observacao: string | null;
+  itens: ItemSubetapa[];
+};
+export const subetapaVazia = (id: string, tipo: TipoSubetapa): Subetapa => ({
+  id, tipo, nivel: null, tarefas: [], tempoMin: 0, tempoModo: "fixo", acompanhamento: "com", minutosPresos: null, juntoAnterior: false, observacao: null, itens: []
+});
+export const itemVazio = (): ItemSubetapa => ({ bemId: null, produtoId: null, estruturaId: null, quantidade: null, unidade: null, principal: false });
+/** As sub-etapas na ordem do desenho (Patrimônio, Embalagem, Limpeza, Ingredientes); dentro do tipo, a ordem em que foram postas. */
+export const naOrdemDoDesenho = <S extends Pick<Subetapa, "tipo">>(lista: readonly S[]): S[] =>
+  lista
+    .map((s, i) => [s, i] as const)
+    .sort((a, b) => TIPOS_SUBETAPA.indexOf(a[0].tipo) - TIPOS_SUBETAPA.indexOf(b[0].tipo) || a[1] - b[1])
+    .map(([s]) => s);
+/** Os ingredientes (linhas da estrutura) que a etapa marca, pelas sub-etapas Ingredientes. */
+export const itensDaEtapa = (e: Pick<EtapaFicha, "subetapas">): string[] => [
+  ...new Set(e.subetapas.filter((s) => s.tipo === "ingredientes").flatMap((s) => s.itens.map((i) => i.estruturaId).filter((x): x is string => Boolean(x))))
+];
+/** Os bens do Patrimônio da etapa (das sub-etapas Patrimônio, sem repetir), com o principal. */
+export function bensDaEtapa(e: Pick<EtapaFicha, "subetapas">): { bemId: string; principal: boolean }[] {
+  const m = new Map<string, boolean>();
+  for (const s of e.subetapas) for (const i of s.itens) if (i.bemId) m.set(i.bemId, Boolean(m.get(i.bemId)) || i.principal);
+  return [...m].map(([bemId, principal]) => ({ bemId, principal }));
+}
+/** Demanda de 21/12, entrega 3: algum tempo da etapa conta por ciclo? Só então a capacidade por ciclo (de X até Y) muda a conta. */
+export const temTempoPorCiclo = (e: Pick<EtapaFicha, "subetapas">): boolean => e.subetapas.some((s) => s.tempoModo === "por_ciclo" && s.tempoMin > 0);
 export type CargoDaEtapa = { cargoKey: string; cargoNome: string };
 export type EtapaFicha = {
   id: string;
@@ -152,19 +161,12 @@ export type EtapaFicha = {
   capacidadeMin: number | null;
   capacidadeMax: number | null;
   capacidadeUnidade: (typeof UNIDADES_CAPACIDADE)[number] | null;
-  tempoMin: number;
-  /** Demanda de 21/12, entrega 3 (0089): o modo do tempo da etapa sem equipamento com tempo próprio (antes, sempre por ciclo). */
-  tempoModo: ModoTempo;
-  acompanhamento: AcompanhamentoEtapa;
-  minutosPresos: number | null;
-  nivelMinimo: NivelEtapa | null;
+  /** O cargo de antes (só guardado: quem faz sai do nível de cada sub-etapa). */
   cargoKey: string | null;
   cargoNome: string | null;
   cargosAlternativos: CargoDaEtapa[];
-  /** Ids das linhas da estrutura que entram nesta etapa. */
-  itens: string[];
-  bens: BemDaEtapa[];
-  apoio: TarefaApoio[];
+  /** Demanda de 21/12, entrega 4: as sub-etapas (o tempo, o nível, os bens e os ingredientes da etapa moram nelas). */
+  subetapas: Subetapa[];
 };
 export type FichaTecnica = {
   id: string;
@@ -213,9 +215,18 @@ export function itensPorTipo(estrutura: readonly ItemEstrutura[], produto: (id: 
 export function etapaVazia(id: string): EtapaFicha {
   return {
     id, automatica: null, processoId: null, processoAntigo: null, alvoComponenteId: null, localId: null, instrucao: "", faixaDe: null, faixaAte: null,
-    gargalo: false, capacidadeMin: null, capacidadeMax: null, capacidadeUnidade: null, tempoMin: 0, tempoModo: "por_ciclo", acompanhamento: "com", minutosPresos: null,
-    nivelMinimo: null, cargoKey: null, cargoNome: null, cargosAlternativos: [], itens: [], bens: [], apoio: []
+    gargalo: false, capacidadeMin: null, capacidadeMax: null, capacidadeUnidade: null, cargoKey: null, cargoNome: null, cargosAlternativos: [], subetapas: []
   };
+}
+/** A etapa com estes ingredientes marcados: troca os itens da 1ª sub-etapa Ingredientes (cria uma, se não houver; tira, se ficar vazia e sem tempo). */
+export function comIngredientes(e: EtapaFicha, estruturaIds: readonly string[], novoId: () => string): EtapaFicha {
+  const itens = estruturaIds.map((estruturaId) => ({ ...itemVazio(), estruturaId }));
+  const i = e.subetapas.findIndex((s) => s.tipo === "ingredientes");
+  if (i < 0) return itens.length ? { ...e, subetapas: [...e.subetapas, { ...subetapaVazia(novoId(), "ingredientes"), itens }] } : e;
+  const s = e.subetapas[i]!;
+  const vazia = !itens.length && !(s.tempoMin > 0) && !s.tarefas.length && !s.observacao;
+  const subetapas = vazia ? e.subetapas.filter((_, k) => k !== i) : e.subetapas.map((x, k) => (k === i ? { ...x, itens } : x));
+  return { ...e, subetapas };
 }
 
 /**
@@ -241,7 +252,8 @@ export function sincronizarAutomaticas(
       manuais = manuais.slice(1);
     }
     const base = antes ?? etapaVazia(novoId(tipo));
-    return [{ ...base, automatica: tipo, processoId: PROCESSO_DA_AUTOMATICA[tipo], processoAntigo: null, alvoComponenteId: null, itens: itens.map((x) => x.id) }];
+    const etapa = { ...base, automatica: tipo, processoId: PROCESSO_DA_AUTOMATICA[tipo], processoAntigo: null, alvoComponenteId: null };
+    return [comIngredientes(etapa, itens.map((x) => x.id), () => etapa.id + "-ing")];
   };
   return [...auto("pre_pesagem", insumos), ...auto("separar_bases", bases), ...manuais];
 }
@@ -393,58 +405,75 @@ export function validarFichaTecnica(f: FichaTecnicaEntrada, ctx: ContextoFicha):
     if (e.faixaDe != null && !naoNegativo(e.faixaDe)) return n + 'a faixa "de" não pode ser negativa.';
     if (e.faixaAte != null && !naoNegativo(e.faixaAte)) return n + 'a faixa "até" não pode ser negativa.';
     if (e.faixaDe != null && e.faixaAte != null && e.faixaDe > e.faixaAte) return n + 'a faixa "de" não pode ser maior que "até".';
-    if (!naoNegativo(e.tempoMin)) return n + "o tempo não pode ser negativo.";
-    if (!MODOS_TEMPO.includes(e.tempoModo)) return n + "diga se o tempo é fixo, por unidade ou por ciclo.";
-    if (e.acompanhamento === "parcial") {
-      if (e.minutosPresos == null || !naoNegativo(e.minutosPresos)) return n + "no acompanhamento parcial, informe quantos minutos a pessoa fica presa.";
-      if (e.minutosPresos > e.tempoMin) return n + "os minutos presos não podem passar do tempo da etapa.";
-    }
     if (e.capacidadeMin != null && !naoNegativo(e.capacidadeMin)) return n + "a capacidade mínima não pode ser negativa.";
     if (e.capacidadeMax != null && !positivo(e.capacidadeMax)) return n + "a capacidade máxima deve ser maior que zero.";
     if (e.capacidadeMin != null && e.capacidadeMax != null && e.capacidadeMin > e.capacidadeMax) return n + "a capacidade mínima passa da máxima.";
     if ((e.capacidadeMin != null || e.capacidadeMax != null) && !e.capacidadeUnidade) return n + "diga em que a capacidade é medida.";
-    for (const it of e.itens) if (!ids.has(it)) return n + "um dos ingredientes da etapa não está na estrutura.";
-    if (new Set(e.itens).size !== e.itens.length) return n + "ingrediente repetido na etapa.";
-    if (e.bens.filter((b) => b.principal).length > 1) return n + "marque um só equipamento principal.";
-    if (new Set(e.bens.map((b) => b.bemId)).size !== e.bens.length) return n + "equipamento repetido.";
-    const etapaAntes = ctx.antes?.etapas.find((x) => x.id === e.id);
-    for (const b of e.bens) {
-      if (!ctx.bemExiste(b.bemId)) return n + "um dos equipamentos não existe mais no Patrimônio.";
-      // PDF 12: a etapa só aceita equipamento ligado ao processo dela (o que já estava gravado com o mesmo processo continua).
-      const jaEstava = etapaAntes && etapaAntes.processoId === e.processoId && etapaAntes.bens.some((x) => x.bemId === b.bemId);
-      if (b.papel === "equipamento" && e.processoId && !jaEstava && !ctx.processosDoBem(b.bemId).includes(e.processoId)) {
-        const nome = ctx.catalogo.find((p) => p.id === e.processoId)?.nome ?? "";
-        return n + "o equipamento escolhido não faz " + nome.toLowerCase() + " (Patrimônio › Quais processos este equipamento faz?).";
-      }
-      // P-97, entrega 4: o tempo e o acompanhamento do bem.
-      if (b.tempoMin != null) {
-        if (!naoNegativo(b.tempoMin)) return n + "o tempo de um equipamento não pode ser negativo.";
-        if (!b.acompanhamento || !b.tempoModo || !MODOS_TEMPO.includes(b.tempoModo))
-          return n + "diga o acompanhamento e se o tempo é fixo, por unidade ou por ciclo.";
-        if (b.acompanhamento === "parcial") {
-          if (b.minutosPresos == null || !naoNegativo(b.minutosPresos)) return n + "no acompanhamento parcial, informe quanto tempo a pessoa fica presa.";
-          if (b.minutosPresos > b.tempoMin) return n + "o tempo preso não pode passar do tempo do equipamento.";
-        }
-      }
-    }
     if (e.gargalo) gargalos++;
-    // P-97, entrega 3: o 5S da etapa.
-    for (const [k, a] of e.apoio.entries()) {
-      const q = "5S " + (k + 1) + ": ";
-      if (!SENSOS_5S.includes(a.senso)) return n + q + "escolha o senso (utilização, organização, higiene, padronização ou disciplina).";
-      if (!naoNegativo(a.tempoMin)) return n + q + "o tempo não pode ser negativo.";
-      if (a.escopo === "ambiente" && a.tempoModo !== "fixo") return n + q + "no ambiente o tempo é fixo (não cresce com os ciclos).";
-      if (a.escopo === "ambiente" || a.escopo === "ingrediente") {
-        if (a.bemIds.length) return n + q + "equipamentos e utensílios só no 5S de equipamentos ou de utensílios.";
+    // Demanda de 21/12, entrega 4: as sub-etapas (desenho do Rodrigo, folha 1).
+    const msg = validarSubetapas(e, n, ids, ctx);
+    if (msg) return msg;
+  }
+  if (gargalos > 1) return "Marque um só equipamento principal (gargalo) na ficha.";
+  return "";
+}
+
+/** As sub-etapas de uma etapa: a 1ª coisa errada (com "Etapa N, sub-etapa M (tipo): ") ou "". estruturaIds = as linhas da estrutura. */
+function validarSubetapas(e: EtapaFicha, n: string, estruturaIds: ReadonlySet<string>, ctx: ContextoFicha): string {
+  const idsSub = new Set<string>();
+  const etapaAntes = ctx.antes?.etapas.find((x) => x.id === e.id);
+  const bensAntes = new Set(etapaAntes && etapaAntes.processoId === e.processoId ? bensDaEtapa(etapaAntes).map((b) => b.bemId) : []);
+  const ingredientes = new Set<string>();
+  let principais = 0;
+  for (const [k, s] of e.subetapas.entries()) {
+    const q = `${n}sub-etapa ${k + 1} (${NOMES_TIPO_SUBETAPA[s.tipo] ?? s.tipo}): `;
+    if (idsSub.has(s.id)) return q + "repetida.";
+    idsSub.add(s.id);
+    if (!TIPOS_SUBETAPA.includes(s.tipo)) return q + "escolha Patrimônio, Embalagem, Material de limpeza ou Ingredientes.";
+    if (s.nivel != null && !NIVEIS_ETAPA.includes(s.nivel)) return q + "escolha o nível profissional.";
+    if (new Set(s.tarefas).size !== s.tarefas.length || s.tarefas.some((t) => !TAREFAS_SUBETAPA.includes(t))) return q + "escolha as tarefas (organizar, higienizar, deslocar, conferir).";
+    if (!naoNegativo(s.tempoMin)) return q + "o tempo não pode ser negativo.";
+    if (!MODOS_TEMPO.includes(s.tempoModo)) return q + "diga se o tempo é fixo, por unidade ou por ciclo.";
+    if (!ACOMPANHAMENTOS_ETAPA.includes(s.acompanhamento)) return q + "escolha o acompanhamento.";
+    if (s.acompanhamento === "parcial") {
+      if (s.minutosPresos == null || !naoNegativo(s.minutosPresos)) return q + "no acompanhamento parcial, informe quanto tempo a pessoa fica presa.";
+      if (s.minutosPresos > s.tempoMin) return q + "o tempo preso não pode passar do tempo da sub-etapa.";
+    }
+    if (s.observacao != null && s.observacao.length > 500) return q + "a observação tem no máximo 500 caracteres.";
+    const chaves = new Set<string>();
+    for (const it of s.itens) {
+      const quantos = [it.bemId, it.produtoId, it.estruturaId].filter(Boolean).length;
+      if (quantos !== 1) return q + "cada item é um bem, um produto ou um ingrediente.";
+      if (it.quantidade != null && !positivo(it.quantidade)) return q + "a quantidade deve ser maior que zero (ou deixe em branco).";
+      if (it.principal && !it.bemId) return q + "só um equipamento pode ser o principal.";
+      if (it.principal) principais++;
+      const chave = it.bemId ?? it.produtoId ?? it.estruturaId ?? "";
+      if (chaves.has(chave)) return q + "item repetido.";
+      chaves.add(chave);
+      if (s.tipo === "patrimonio") {
+        if (!it.bemId) return q + "no Patrimônio, escolha equipamentos, utensílios ou mobiliário.";
+        if (!ctx.bemExiste(it.bemId)) return q + "um dos itens não existe mais no Patrimônio.";
+        // PDF 12: o equipamento que faz o trabalho da etapa (sub-etapa sem tarefa: o forno assando) faz o processo dela; nas tarefas
+        // (organizar, higienizar…) entra qualquer bem. O que já estava gravado com o mesmo processo continua.
+        const processos = ctx.processosDoBem(it.bemId);
+        const doTrabalho = !s.tarefas.length || it.principal;
+        if (doTrabalho && e.processoId && processos.length && !processos.includes(e.processoId) && !bensAntes.has(it.bemId)) {
+          const nome = ctx.catalogo.find((p) => p.id === e.processoId)?.nome ?? "";
+          return q + "o equipamento escolhido não faz " + nome.toLowerCase() + " (Patrimônio › Quais processos este equipamento faz?).";
+        }
+      } else if (s.tipo === "ingredientes") {
+        if (!it.estruturaId) return q + "escolha os ingredientes da estrutura da ficha.";
+        if (!estruturaIds.has(it.estruturaId)) return q + "um dos ingredientes não está na estrutura.";
+        if (ingredientes.has(it.estruturaId)) return q + "ingrediente repetido na etapa.";
+        ingredientes.add(it.estruturaId);
       } else {
-        // Os bens das etapas da ficha (o 5S final da produção higieniza os utensílios de todas as etapas).
-        const daFicha = new Set(f.etapas.flatMap((x) => x.bens.filter((b) => b.papel === a.escopo).map((b) => b.bemId)));
-        if (a.bemIds.some((id) => !daFicha.has(id))) return n + q + "marque só " + (a.escopo === "equipamento" ? "equipamentos" : "utensílios") + " das etapas desta ficha.";
-        if (new Set(a.bemIds).size !== a.bemIds.length) return n + q + "bem repetido.";
+        if (!it.produtoId) return q + "escolha os produtos (" + (s.tipo === "embalagem" ? "embalagens" : "material de limpeza") + ").";
+        if (!ctx.produto(it.produtoId)) return q + "um dos produtos não existe mais.";
+        if (it.quantidade != null && !it.unidade) return q + "diga a unidade da quantidade.";
       }
     }
   }
-  if (gargalos > 1) return "Marque um só equipamento principal (gargalo) na ficha.";
+  if (principais > 1) return n + "marque um só equipamento principal.";
   return "";
 }
 
@@ -525,8 +554,23 @@ export function fichaDeAntes(a: FichaAntiga, ctx: ContextoCopia): Omit<FichaTecn
         : [];
       const de = maior(num(e.faixaDe), num(r?.faixaDe));
       const ate = menor(num(e.faixaAte), num(r?.faixaAte));
+      const idDaEtapa = k === 0 ? idEtapa : reservar(idEtapa + "-" + (k + 1));
+      // Demanda de 21/12, entrega 4: o tempo, o nível e o equipamento da linha viram uma sub-etapa Patrimônio; os ingredientes, uma
+      // sub-etapa Ingredientes.
+      const comBem = Boolean(bem) && ctx.bemExiste(bem);
+      const subetapas: Subetapa[] = [];
+      if (tempoMin > 0 || comBem)
+        subetapas.push({
+          ...subetapaVazia(reservar(idDaEtapa + "-p"), "patrimonio"),
+          nivel: (NIVEIS_ETAPA as readonly string[]).includes(nivel) ? (nivel as NivelEtapa) : null,
+          tempoMin,
+          tempoModo: "por_ciclo",
+          ...acompanhamentoDeAntes(r?.acompanhamento, tempoMin),
+          itens: comBem ? [{ ...itemVazio(), bemId: bem, principal: true }] : []
+        });
+      if (k === 0 && itens.length) subetapas.push({ ...subetapaVazia(reservar(idDaEtapa + "-ing"), "ingredientes"), itens: itens.map((estruturaId) => ({ ...itemVazio(), estruturaId })) });
       etapas.push({
-        ...etapaVazia(k === 0 ? idEtapa : reservar(idEtapa + "-" + (k + 1))),
+        ...etapaVazia(idDaEtapa),
         processoId: noCatalogo ? proc : null,
         processoAntigo: noCatalogo ? null : txt(e.processo) || "sem-processo",
         alvoComponenteId: PARTE_PARA_COMPONENTE[txt(e.parte)] ?? null,
@@ -536,14 +580,10 @@ export function fichaDeAntes(a: FichaAntiga, ctx: ContextoCopia): Omit<FichaTecn
         faixaDe: de != null && ate != null && de > ate ? num(e.faixaDe) : de,
         faixaAte: de != null && ate != null && de > ate ? num(e.faixaAte) : ate,
         gargalo,
-        tempoMin,
-        ...acompanhamentoDeAntes(r?.acompanhamento, tempoMin),
-        nivelMinimo: (NIVEIS_ETAPA as readonly string[]).includes(nivel) ? (nivel as NivelEtapa) : null,
         cargoKey: txt(r?.cargoKey) || null,
         cargoNome: txt(r?.cargoNome) || null,
         cargosAlternativos: alternativos,
-        itens: k === 0 ? itens : [],
-        bens: bem && ctx.bemExiste(bem) ? [{ bemId: bem, papel: "equipamento", principal: true }] : []
+        subetapas
       });
     });
   });
@@ -626,23 +666,29 @@ export function fracaoPresa(e: { acompanhamento?: AcompanhamentoEtapa | null; mi
   if (e.acompanhamento === "sem" || !e.acompanhamento) return 0;
   return Number(e.tempoMin) > 0 && e.minutosPresos != null ? Math.min(1, e.minutosPresos / Number(e.tempoMin)) : 0;
 }
+/** O nome das tarefas da sub-etapa ("Organizar · Higienizar"), ou "" sem tarefa. */
+export const nomeDasTarefas = (s: Pick<Subetapa, "tarefas">) => s.tarefas.map((t) => NOMES_TAREFA[t]).join(" · ");
 /**
- * P-97, entrega 4: os usos de tempo da etapa para tantos ciclos e tanta quantidade pedida. Com bens com tempo próprio, um uso por bem; senão,
- * a própria etapa. Cada tempo conta pelo modo dele (vezesDoTempo: fixo 1, por unidade a quantidade, por ciclo os ciclos; demanda de 21/12,
- * entrega 3). Os que rodam "junto com o anterior" formam grupo: a etapa conta o maior de cada grupo e soma os grupos. A pessoa fica presa em
- * cada uso pela fração do acompanhamento dele (soma).
+ * Demanda de 21/12, entrega 4: os usos de tempo da etapa para tantos ciclos e tanta quantidade pedida: um por sub-etapa, na ordem do
+ * desenho. Cada tempo conta pelo modo dele (vezesDoTempo: fixo 1, por unidade a quantidade, por ciclo os ciclos). Os que rodam "junto com o
+ * anterior" formam grupo: a etapa conta o maior de cada grupo e soma os grupos. A pessoa fica presa em cada uso pela fração do acompanhamento
+ * dele (soma), no nível da sub-etapa. bemIds = os bens da sub-etapa (a energia deles conta pelos minutos dela).
  */
-export function usosDaEtapa(e: EtapaFicha, ciclos: number, quantidade: number) {
-  const comTempo = bensComTempo(e);
-  const usos = comTempo.length
-    ? comTempo.map((b) => {
-        const minutos = Number(b.tempoMin) * vezesDoTempo(b.tempoModo, ciclos, quantidade);
-        return { bemId: b.bemId as string | null, juntoAnterior: Boolean(b.juntoAnterior), acompanhamento: b.acompanhamento!, minutos, presaMin: minutos * fracaoPresa(b) };
-      })
-    : [(() => {
-        const minutos = e.tempoMin * vezesDoTempo(e.tempoModo, ciclos, quantidade);
-        return { bemId: null as string | null, juntoAnterior: false, acompanhamento: e.acompanhamento, minutos, presaMin: minutos * fracaoPresa(e) };
-      })()];
+export function usosDaEtapa(e: Pick<EtapaFicha, "subetapas">, ciclos: number, quantidade: number) {
+  const usos = naOrdemDoDesenho(e.subetapas).map((s) => {
+    const minutos = s.tempoMin * vezesDoTempo(s.tempoModo, ciclos, quantidade);
+    return {
+      subetapaId: s.id,
+      tipo: s.tipo,
+      nivel: s.nivel,
+      tarefas: s.tarefas,
+      bemIds: s.itens.map((i) => i.bemId).filter((x): x is string => Boolean(x)),
+      juntoAnterior: s.juntoAnterior,
+      acompanhamento: s.acompanhamento,
+      minutos,
+      presaMin: minutos * fracaoPresa(s)
+    };
+  });
   let producaoMin = 0;
   let grupo = 0;
   usos.forEach((u, i) => {
@@ -656,68 +702,73 @@ export function usosDaEtapa(e: EtapaFicha, ciclos: number, quantidade: number) {
   return { usos, producaoMin, presaMin: usos.reduce((s, u) => s + u.presaMin, 0) };
 }
 /**
- * Cada linha da estrutura conta UMA vez no motor (estoque, custo, peso da etapa): na primeira etapa não automática que a marca; se nenhuma
- * marca, na automática. A etapa vira um recurso (o equipamento principal, ou o primeiro, ou só mão de obra) e cada tarefa de apoio vira um
- * recurso sem equipamento, com a pessoa presa o tempo todo (PDF 5.3: entra no tempo da pessoa e no custo de mão de obra).
+ * Dono de cada linha da estrutura (cada uma conta uma vez no estoque, no custo e no peso da etapa): a 1ª etapa não automática que a marca
+ * numa sub-etapa Ingredientes; sem marca, a automática.
  */
+export function donosDaEstrutura(etapas: readonly EtapaFicha[]): Map<string, string> {
+  const dono = new Map<string, string>();
+  for (const e of etapas.filter((x) => !x.automatica)) for (const it of itensDaEtapa(e)) if (!dono.has(it)) dono.set(it, e.id);
+  for (const e of etapas.filter((x) => x.automatica)) for (const it of itensDaEtapa(e)) if (!dono.has(it)) dono.set(it, e.id);
+  return dono;
+}
 /** C15: a capacidade de um ciclo gravada na etapa, no formato do motor (só peso e unidade repetem o processo lá). */
 const capacidadeDoMotor = (e: EtapaFicha) =>
   e.capacidadeMax != null && e.capacidadeMax > 0 && (e.capacidadeUnidade === "KG" || e.capacidadeUnidade === "UN") ? { valor: e.capacidadeMax, unidade: e.capacidadeUnidade } : null;
 /**
  * O modo do tempo no formato do motor (demanda de 21/12, entrega 3): por ciclo leva a capacidade e repete pelos ciclos; fixo conta uma vez
- * (porCiclo false, como o "independente"); por unidade multiplica pela quantidade pedida. doBem = o recurso de um bem com tempo próprio, que
- * sempre levou porCiclo (o da etapa não levava): o formato dos casos de antes fica idêntico.
+ * (porCiclo false, como o "independente"); por unidade multiplica pela quantidade pedida.
  */
-const modoNoMotor = (
-  modo: ModoTempo,
-  e: EtapaFicha,
-  doBem: boolean
-): { capacidade: { valor: number; unidade: string } | null; porCiclo?: boolean; porUnidade?: boolean } =>
+const modoNoMotor = (modo: ModoTempo, e: EtapaFicha): { capacidade: { valor: number; unidade: string } | null; porCiclo: boolean; porUnidade?: boolean } =>
   modo === "fixo"
     ? { capacidade: null, porCiclo: false }
     : modo === "por_unidade"
       ? { capacidade: null, porCiclo: false, porUnidade: true }
-      : { capacidade: capacidadeDoMotor(e), ...(doBem ? { porCiclo: true } : {}) };
+      : { capacidade: capacidadeDoMotor(e), porCiclo: true };
+/**
+ * Cada linha da estrutura conta UMA vez no motor (estoque, custo, peso da etapa): na primeira etapa não automática que a marca; se nenhuma
+ * marca, na automática. Demanda de 21/12, entrega 4: cada sub-etapa vira um recurso (o equipamento principal dela, ou o primeiro bem, ou só
+ * mão de obra), com o nível e quem pode fazer dela; a que tem tarefa leva o nome das tarefas (o rótulo do motor).
+ */
 export function fichaParaMotor(
   ficha: Omit<FichaTecnica, "versao">,
   extras: { pesoBrutoKg?: number | null; cargosLigados?: readonly CargoParaEtapa[]; marcaDe?: (x: ItemEstrutura) => string | null | undefined } = {}
 ): FichaDoMotor {
   // P-97, entrega 1: o motor (ordens, baixa do estoque) usa a marca escolhida pela compra; a ordem guarda a que valia quando foi criada.
   const f = extras.marcaDe ? comMarcas(ficha, extras.marcaDe) : ficha;
-  const dono = new Map<string, string>();
-  for (const e of f.etapas.filter((x) => !x.automatica)) for (const it of e.itens) if (!dono.has(it)) dono.set(it, e.id);
-  for (const e of f.etapas.filter((x) => x.automatica)) for (const it of e.itens) if (!dono.has(it)) dono.set(it, e.id);
+  const dono = donosDaEstrutura(f.etapas);
   const massa = f.estrutura.find((x) => x.componenteId === COMPONENTE_MASSA);
   return {
     id: f.id, produtoId: f.produtoId, nome: f.nome, padrao: f.padrao, ativa: f.ativa, quantidadeBase: f.rende, producaoDe: f.producaoDe, producaoAte: f.producaoAte,
     rendimentoBruto: extras.pesoBrutoKg ?? null, rendimentoLiquido: f.pesoFinalKg, pesoUnitarioG: f.pesoUnitarioG, porcaoG: f.porcaoG, massaBaseId: massa ? massa.produtoId : "",
     etapas: f.etapas.map((e) => {
-      const principal = e.bens.find((b) => b.principal) ?? e.bens.find((b) => b.papel === "equipamento") ?? e.bens[0] ?? null;
-      // E2: sem cargo fixo; quem faz sai do nível mínimo da etapa e dos cargos ligados ao produto (o custo também sai do nível: E3, pergunta 8).
+      const principalDaEtapa = bensDaEtapa(e).find((b) => b.principal)?.bemId ?? null;
+      // E2: sem cargo fixo; quem faz sai do nível da sub-etapa e dos cargos ligados ao produto (o custo também sai do nível: E3, pergunta 8).
       // O cargo antigo gravado na etapa não vai para o motor.
-      const aptos = quemPodeExecutar(extras.cargosLigados ?? [], e.nivelMinimo).aptos;
-      const pessoa = { nivel: e.nivelMinimo ?? "", cargosAptos: aptos.map((c) => ({ cargoId: c.id, cargoNome: c.nome })) };
+      const pessoa = (nivel: NivelEtapa | null) => ({
+        nivel: nivel ?? "",
+        cargosAptos: quemPodeExecutar(extras.cargosLigados ?? [], nivel).aptos.map((c) => ({ cargoId: c.id, cargoNome: c.nome }))
+      });
+      const subetapas = naOrdemDoDesenho(e.subetapas);
       return {
         id: e.id,
         processo: e.processoId ?? e.processoAntigo ?? "",
         parte: e.alvoComponenteId ? (PARTE_DO_COMPONENTE[e.alvoComponenteId] ?? "") : "",
         faixaDe: e.faixaDe, faixaAte: e.faixaAte, localId: e.localId ?? "", instrucao: e.instrucao, automatica: e.automatica,
         ingredientes: f.estrutura.filter((x) => dono.get(x.id) === e.id).map((x) => ({ produtoId: x.produtoId, quantidade: x.quantidade, unidade: x.unidade, componenteId: x.componenteId })),
-        recursos: [
-          // P-97, entrega 4: um recurso por bem com tempo ("junto" roda com o anterior); sem bem com tempo, a etapa vira um recurso (o
-          // equipamento principal, ou só mão de obra), como antes. Demanda de 21/12, entrega 3: o modo do tempo vai ao motor (modoNoMotor).
-          ...(bensComTempo(e).length
-            ? bensComTempo(e).map((b, i) => ({
-                patrimonioId: b.bemId, tempoMin: Number(b.tempoMin), acompanhamento: fracaoPresa(b), ...pessoa, principal: e.gargalo && b.bemId === principal?.bemId,
-                faixaDe: null, faixaAte: null, ...modoNoMotor(b.tempoModo ?? "por_ciclo", e, true), junto: i > 0 && Boolean(b.juntoAnterior)
-              }))
-            : [{ patrimonioId: principal ? principal.bemId : "", tempoMin: e.tempoMin, acompanhamento: fracaoPresa(e), ...pessoa, principal: e.gargalo, faixaDe: null, faixaAte: null, ...modoNoMotor(e.tempoModo, e, false) }]),
-          // P-97, entrega 3: o 5S por ciclo repete como a etapa (a mesma capacidade dá os mesmos lotes no motor); o fixo conta uma vez.
-          ...e.apoio.map((a) => ({
-            patrimonioId: "", tempoMin: a.tempoMin, acompanhamento: 1, ...pessoa, principal: false, faixaDe: null, faixaAte: null, apoio: nomeDo5S(a),
-            capacidade: a.tempoModo === "por_ciclo" ? capacidadeDoMotor(e) : null
-          }))
-        ]
+        // Sem sub-etapa, a etapa ainda entra no motor (um recurso de 0 min), para aparecer no cronograma e nas ordens.
+        recursos: subetapas.length
+          ? subetapas.map((s, i) => {
+              const bens = s.itens.filter((x) => x.bemId);
+              const bem = bens.find((x) => x.principal) ?? bens[0] ?? null;
+              const nome = nomeDasTarefas(s);
+              return {
+                patrimonioId: bem?.bemId ?? "", tempoMin: s.tempoMin, acompanhamento: fracaoPresa(s), ...pessoa(s.nivel),
+                principal: e.gargalo && Boolean(bem?.bemId) && bem?.bemId === principalDaEtapa,
+                faixaDe: null, faixaAte: null, ...modoNoMotor(s.tempoModo, e), junto: i > 0 && s.juntoAnterior,
+                ...(nome ? { apoio: nome } : {})
+              };
+            })
+          : [{ patrimonioId: "", tempoMin: 0, acompanhamento: 0, ...pessoa(null), principal: e.gargalo, faixaDe: null, faixaAte: null, capacidade: null, porCiclo: false }]
       };
     })
   };
