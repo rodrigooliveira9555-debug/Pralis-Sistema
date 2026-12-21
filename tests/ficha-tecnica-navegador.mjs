@@ -84,11 +84,29 @@ ok(await p.getByText('Ficha técnica (processo produtivo)', { exact: true }).cou
 await p.getByRole('button', { name: 'Nova ficha técnica' }).click();
 await campo('Nome da ficha').waitFor({ timeout: 30000 });
 const titulos = await p.locator('.secao-titulo').allInnerTexts();
-ok(['Resumo da ficha', '1. Produto', '2. Estoque', '3. Estrutura', '4. Etapas', '5. Rendimento'].every((t, i, a) => titulos.indexOf(t) >= 0 && (i === 0 || titulos.indexOf(a[i - 1]) < titulos.indexOf(t))), 'O resumo da ficha fica no alto (P-97, entrega 5); as seções seguem a ordem do PDF: produto → estoque → estrutura → etapas → rendimento');
+ok(['Resumo da ficha', '1. Produto', '2. Como se pede', '3. Estrutura', '4. Etapas', '5. Rendimento'].every((t, i, a) => titulos.indexOf(t) >= 0 && (i === 0 || titulos.indexOf(a[i - 1]) < titulos.indexOf(t))), 'O resumo da ficha fica no alto (P-97, entrega 5); as seções seguem a ordem do PDF: produto → como se pede → estrutura → etapas → rendimento');
 ok((await p.locator('[aria-label="Resumo da ficha"]').first().innerText()).includes('Salve a ficha para ver o custo'), 'Na ficha nova, o resumo pede para salvar antes de mostrar o custo');
-// D1: o passo 2 mostra a resposta do produto (a base sem Como se pede ainda não respondeu) e leva ao cadastro para mudar.
-ok((await p.locator('[aria-label="2. Estoque"]').innerText()).includes('Falta o Como se pede') && await p.getByRole('link', { name: 'Preencher o Como se pede' }).count() === 1, 'O passo 2 (estoque) mostra a resposta do cadastro e leva até lá');
+// Demanda de 21/12, entrega 2: o passo 2 é o Como se pede do produto, e o Editar abre o cadastro numa janela (sem sair da ficha).
+const blocoPedido = p.locator('[aria-label="2. Como se pede"]');
+await blocoPedido.getByRole('button', { name: 'Preencher o Como se pede' }).waitFor({ timeout: 30000 });
+ok((await blocoPedido.innerText()).includes('Falta o Como se pede') && (await p.locator('a[href*="etapa=2"]').count()) === 0, 'O passo 2 mostra o Como se pede do produto (a base ainda não tem) e não leva mais para outra tela');
 await campo('Nome da ficha').fill('Com kit');
+{
+  await blocoPedido.getByRole('button', { name: 'Preencher o Como se pede' }).click();
+  const janela = p.getByRole('dialog', { name: 'Como se pede' });
+  await janela.getByRole('button', { name: 'Salvar o Como se pede' }).waitFor({ timeout: 30000 });
+  ok((await janela.innerText()).includes('Como se produz') && (await janela.locator('.etapas').count()) === 0, 'A janela abre o próprio cadastro do produto, só na etapa Como se pede (sem as outras etapas)');
+  await janela.getByLabel('Montar', { exact: true }).check();
+  await janela.getByRole('switch', { name: /^Só montagem/ }).click();
+  await janela.getByRole('radio', { name: /^Do estoque/ }).check();
+  await janela.getByRole('button', { name: 'Salvar o Como se pede' }).click();
+  // A massa de teste nasceu sem a unidade individual (Cadastro básico): a janela diz o que falta e em qual etapa, sem sair dali.
+  await janela.getByText('No cadastro do produto, etapa Cadastro básico:', { exact: false }).waitFor({ timeout: 30000 });
+  ok(await janela.isVisible(), 'O que falta em outra etapa do cadastro é dito com o nome dela, e a janela continua aberta');
+  await janela.getByRole('button', { name: 'Cancelar' }).click();
+  await janela.waitFor({ state: 'hidden', timeout: 15000 });
+  ok((await blocoPedido.innerText()).includes('Falta o Como se pede') && (await campo('Nome da ficha').inputValue()) === 'Com kit' && new URL(p.url()).pathname.includes('/tecnica/'), 'Cancelar fecha a janela sem gravar; a ficha continua aberta com o que já foi digitado');
+}
 await p.getByRole('button', { name: 'Adicionar à estrutura' }).click();
 await campo('Item (nome comum do insumo ou produto base)').first().selectOption('ing:' + ING.fermento);
 await campo('Quantidade').first().fill('1,2');
