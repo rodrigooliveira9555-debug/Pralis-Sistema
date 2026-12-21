@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { AgendaPedidos as AP, ok } from "@cicluz/shared";
 import { perfilDaRequisicao } from "../auth/guards.ts";
-import { cancelarData, encerrarAgenda, gerarAgora, moverData, obterAgendas, processarAgendas, salvarAgenda } from "./agenda-pedidos.service.ts";
+import { cancelarData, encerrarAgenda, gerarAgora, moverData, obterAgendas, salvarAgenda } from "./agenda-pedidos.service.ts";
 
 const idParams = z.object({ id: z.string().trim().min(1).max(120) });
 
@@ -10,7 +10,6 @@ const idParams = z.object({ id: z.string().trim().min(1).max(120) });
 // permissão, no serviço.
 export async function registrarRotasAgendaPedidos(app: FastifyInstance) {
   app.get("/api/compras/agendas-pedidos", async (request) => ok(await obterAgendas(perfilDaRequisicao(request))));
-  app.post("/api/compras/agendas-pedidos/processar", async (request) => ok(await processarAgendas(perfilDaRequisicao(request))));
   app.post("/api/compras/agendas-pedidos", async (request, reply) =>
     reply.status(201).send(ok(await salvarAgenda(perfilDaRequisicao(request), AP.agendaPedidoEntradaSchema.parse(request.body), null)))
   );

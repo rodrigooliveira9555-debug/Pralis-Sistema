@@ -14,11 +14,11 @@ import { lerDocumento, produtosDoEstoque } from "./estoque.service.ts";
 // MER - Agenda de Pedidos (Saídas · Mercadorias › Lançamentos), migração para React, entrega 14 (21/12/2026; sem migration). As agendas,
 // as ocorrências e as solicitações continuam no documento do Compras (cicluz-compras-v1), no formato de sempre: a tela antiga de MER -
 // Pedido de Compra lê e envia o pedido a partir delas (P-103). O servidor grava com a trava, a versão nova e o histórico
-// (gravarNoCompras). As regras: servidor/shared/src/compras/agenda-pedidos.ts.
+// (gravarNoCompras). As regras: servidor/shared/src/compras/agenda-pedidos.ts. Desde a entrega 15, MER - Pedido de Compra também é tela nova.
 // - Ver: quem lê o documento do Compras (vê compras ou grava nele). Agendar e mudar datas: quem grava nele (solicita, cota, aprova ou
 //   recebe compra), como antes.
-// - O agendador roda aqui: ao abrir esta tela e ao abrir MER - Pedido de Compra (a tela antiga chama /processar). Chegou a hora, a
-//   tarefa vai para a Agenda do responsável (P-46).
+// - O agendador roda aqui: ao abrir esta tela e ao abrir MER - Pedido de Compra (GET /api/compras/pedidos-compra, entrega 15). Chegou a
+//   hora, a tarefa vai para a Agenda do responsável (P-46).
 const VER: readonly ChavePermissao[] = ["compras_visualizar", ...COMPRAS_GRAVAR];
 const TELA_AGENDA = "#/saidas-mercadorias/lancamentos/compras-agendamento";
 const TELA_PEDIDO_COMPRA = { endereco: "#/saidas-mercadorias/lancamentos/compras-solicitacao", titulo: "MER - Pedido de Compra" };
@@ -96,11 +96,8 @@ async function processar(perfil: PerfilSessao, instante: Date, forcar?: { agenda
   return novos.length;
 }
 
-/** A tela antiga de MER - Pedido de Compra chama ao abrir: as datas que chegaram viram pedido (o mesmo agendador desta tela). */
-export async function processarAgendas(perfil: PerfilSessao, instante = new Date()): Promise<{ criados: number }> {
-  exigirGravar(perfil);
-  return { criados: await processar(perfil, instante) };
-}
+/** O agendador, para MER - Pedido de Compra, que o roda ao abrir (entrega 15). Devolve quantos pedidos nasceram. */
+export const rodarAgendador = (perfil: PerfilSessao, instante = new Date()) => processar(perfil, instante);
 
 export async function obterAgendas(perfil: PerfilSessao, instante = new Date()): Promise<AP.AgendaPedidosResposta> {
   exigirVer(perfil);
