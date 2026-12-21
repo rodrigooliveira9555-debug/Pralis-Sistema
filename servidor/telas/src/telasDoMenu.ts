@@ -86,6 +86,11 @@ export const TELAS_DO_MENU: Record<string, TelaDoMenu> = {
     titulo: "RET - Tipos de Patrimônio",
   },
   patrimonios: { endereco: "#/saidas-retiradas/cadastros-geral/asset", titulo: "RET - Patrimônios" },
+  "catalogo-preco-base": {
+    endereco: "#/saidas-mercadorias/cadastros-geral/compras-cadastro",
+    titulo: "MER - Catálogo e Preço-Base",
+    acoes: { "compras:preco-base": "Editar preço-base", "compras:vincular": "Ligar fornecedor a produto" },
+  },
 };
 
 /** O rótulo da ação de uma atividade (a ação geral de qualquer tela: "Salvar algo nesta tela"). */

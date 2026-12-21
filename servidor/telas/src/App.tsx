@@ -12,6 +12,7 @@ import { TiposProcesso } from "./paginas/TiposProcesso";
 import { ParametrosCusto } from "./paginas/ParametrosCusto";
 import { LocaisProducao } from "./paginas/LocaisProducao";
 import { TiposPatrimonio } from "./paginas/TiposPatrimonio";
+import { CatalogoPrecoBase } from "./paginas/CatalogoPrecoBase";
 import { Ingredientes } from "./paginas/Ingredientes";
 import { Patrimonios } from "./paginas/Patrimonios";
 import { AgendaProducao } from "./paginas/AgendaProducao";
@@ -35,6 +36,7 @@ const ROTAS: Record<string, ComponentType> = {
   "parametros-custo": ParametrosCusto,
   "locais-producao": LocaisProducao,
   "tipos-patrimonio": TiposPatrimonio,
+  "catalogo-preco-base": CatalogoPrecoBase,
   ingredientes: Ingredientes,
   patrimonios: Patrimonios,
   "agenda-producao": AgendaProducao,
