@@ -26,18 +26,18 @@ describe("vínculos da planta", () => {
   it("liga e desliga o setor sem mexer nos outros", () => {
     let v = P.vincularSetor(P.VINCULOS_VAZIOS, "catedral", "catedral-salao", "s1");
     v = P.vincularSetor(v, "catedral", "catedral-caixa", "s2");
-    expect(v.lojas.catedral!.setores).toEqual({ "catedral-salao": "s1", "catedral-caixa": "s2" });
+    expect(v.lojas["catedral"]!.setores).toEqual({ "catedral-salao": "s1", "catedral-caixa": "s2" });
     v = P.vincularSetor(v, "catedral", "catedral-salao", null);
-    expect(v.lojas.catedral!.setores).toEqual({ "catedral-caixa": "s2" });
+    expect(v.lojas["catedral"]!.setores).toEqual({ "catedral-caixa": "s2" });
     expect(P.lerVinculos(JSON.stringify(v))).toEqual(v);
   });
 
   it("um bem fica em um móvel só: ligar em outro tira do anterior", () => {
     let v = P.vincularPeca(P.VINCULOS_VAZIOS, "catedral", "p1", "bem-1");
     v = P.vincularPeca(v, "catedral", "p2", "bem-1");
-    expect(v.lojas.catedral!.pecas).toEqual({ p2: { bemId: "bem-1" } });
+    expect(v.lojas["catedral"]!.pecas).toEqual({ p2: { bemId: "bem-1" } });
     v = P.vincularPeca(v, "catedral", "p2", null);
-    expect(v.lojas.catedral!.pecas).toEqual({});
+    expect(v.lojas["catedral"]!.pecas).toEqual({});
   });
 });
 

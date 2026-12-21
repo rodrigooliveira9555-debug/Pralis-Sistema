@@ -419,28 +419,36 @@ body.dark-theme .ajuda-tela-ligada:hover, body.dark-theme .ajuda-tela-ligada:foc
   --planta-trigo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12.6 22C12 14.5 15 6.6 23 3c.4 8.3-3.7 16.6-10.4 19zM11.2 22C5.5 21.2 1.8 16.6 1 10.6c5.6.4 9.4 5.2 10.2 11.4z'/%3E%3C/svg%3E"); }
 #mapa-loja .planta-svg { position: relative; z-index: 1; display: block; width: 100%; height: auto; max-height: calc(100vh - 260px); min-height: 240px; touch-action: manipulation; user-select: none; }
 #mapa-loja .planta-papel { fill: var(--pralis-papel); }
-/* Setores: o chão de cada sala na cor do tipo; o fio claro separa as salas como rejunte. */
-#mapa-loja .planta-setor { --cor-setor: #c9b9a6; fill: color-mix(in srgb, var(--cor-setor) 22%, var(--pralis-chao)); stroke: var(--pralis-chao); stroke-width: 1.5; vector-effect: non-scaling-stroke; cursor: pointer; transition: fill .2s ease; }
-#mapa-loja .planta-setor[data-tipo="atendimento"] { --cor-setor: var(--pralis-laranja); }
-#mapa-loja .planta-setor[data-tipo="producao"] { --cor-setor: var(--pralis-mostarda); }
-#mapa-loja .planta-setor[data-tipo="estoque"] { --cor-setor: #d9a441; }
-#mapa-loja .planta-setor[data-tipo="administrativo"] { --cor-setor: var(--pralis-marrom); }
-#mapa-loja .planta-setor[data-sem-vinculo] { fill: color-mix(in srgb, var(--cor-setor) 12%, var(--pralis-chao)); }
-#mapa-loja .planta-setor[data-alerta] { fill: color-mix(in srgb, var(--planta-ambar) 30%, var(--pralis-chao)); }
-@media (hover: hover) { #mapa-loja .planta-setor:hover { fill: color-mix(in srgb, var(--cor-setor) 36%, var(--pralis-chao)); } }
-#mapa-loja .planta-setor[data-ativo] { fill: color-mix(in srgb, var(--cor-setor) 44%, var(--pralis-chao)); stroke: var(--pralis-laranja); stroke-width: 3; }
-#mapa-loja .planta-setor:focus-visible { outline: none; stroke: var(--pralis-marrom); stroke-width: 3; }
-/* Paredes cheias em marrom e o traço do arquiteto por cima, fino. */
-#mapa-loja .planta-paredes { fill: var(--pralis-marrom); pointer-events: none; }
-#mapa-loja .planta-linhas-paredes { fill: none; stroke: var(--pralis-marrom); stroke-width: 1.6; pointer-events: none; }
-/* Móveis: a peça é o bloco 2D (clicável); o desenho do levantamento fica por cima, bem leve, só como detalhe. */
-#mapa-loja .planta-peca { fill: #fffdf8; stroke: color-mix(in srgb, var(--pralis-marrom) 35%, transparent); stroke-width: .6; cursor: pointer; transition: fill .18s ease, stroke .18s ease; }
-#mapa-loja .planta-peca[data-vinculada] { fill: color-mix(in srgb, var(--pralis-mostarda) 22%, #fffdf8); stroke: var(--pralis-mostarda); stroke-width: 1; }
-#mapa-loja .planta-peca[data-do-setor] { stroke: var(--pralis-laranja); stroke-width: 1; }
-@media (hover: hover) { #mapa-loja .planta-peca:hover { fill: color-mix(in srgb, var(--pralis-laranja) 28%, #fffdf8); stroke: var(--pralis-laranja); stroke-width: 1.4; } }
-#mapa-loja .planta-peca[data-ativa], #mapa-loja .planta-peca:focus-visible { outline: none; fill: color-mix(in srgb, var(--pralis-laranja) 45%, #fffdf8); stroke: var(--pralis-laranja); stroke-width: 2; }
-#mapa-loja .planta-moveis { fill: none; stroke: var(--pralis-marrom); stroke-width: .6; opacity: .32; pointer-events: none; }
-/* Rótulos em pílula: papel com a letra marrom; o escolhido inverte (marrom cheio, letra branca); posto vago em âmbar. */
+#mapa-loja .planta-svg { overflow: hidden; }
+/* Setores (estilo joguinho, 21/12/2026, Marco: "mais corajoso"): chão chapado e forte na cor do tipo, com o rejunte branco do piso
+   por cima (.planta-pisos); sem o traço técnico do arquiteto. Escolher um setor apaga um pouco os outros (foco). */
+#mapa-loja .planta-setor { --cor-chao: #e6ddd0; fill: var(--cor-chao); stroke: none; cursor: pointer; transition: fill .2s ease, opacity .2s ease, filter .2s ease; }
+#mapa-loja .planta-setor[data-tipo="atendimento"] { --cor-chao: #f7914c; }
+#mapa-loja .planta-setor[data-tipo="producao"] { --cor-chao: #e2b23e; }
+#mapa-loja .planta-setor[data-tipo="estoque"] { --cor-chao: #edd39a; }
+#mapa-loja .planta-setor[data-tipo="administrativo"] { --cor-chao: #c39383; }
+#mapa-loja .planta-setor[data-sem-vinculo] { filter: saturate(.72); }
+#mapa-loja .planta-setor[data-alerta] { --cor-chao: #fbbf24; }
+@media (hover: hover) { #mapa-loja .planta-setor:hover { filter: brightness(1.06) saturate(1.1); } }
+#mapa-loja .planta-svg:has(.planta-setor[data-ativo]) .planta-setor:not([data-ativo]) { opacity: .55; }
+#mapa-loja .planta-setor[data-ativo] { stroke: #fff; stroke-width: 3; vector-effect: non-scaling-stroke; }
+#mapa-loja .planta-setor:focus-visible { outline: none; stroke: var(--pralis-marrom); stroke-width: 3; vector-effect: non-scaling-stroke; }
+#mapa-loja .planta-pisos { pointer-events: none; }
+/* Paredes: bloco marrom com a lateral escura embaixo. */
+#mapa-loja .planta-paredes { fill: var(--pralis-marrom); stroke: var(--pralis-marrom); stroke-width: 1.2; stroke-linejoin: round; pointer-events: none; }
+#mapa-loja .planta-paredes-lado { fill: #3a211d; stroke: #3a211d; stroke-width: 1.2; stroke-linejoin: round; pointer-events: none; }
+/* Móveis: bloco com contorno grosso (o de desenho animado) e a lateral mais escura; a cor vem da família do móvel. Passar o mouse ou
+   escolher "levanta" o bloco. */
+#mapa-loja .planta-movel { --tampo: #f6d9a0; --lado: #b8860b; }
+#mapa-loja .planta-movel[data-tipo="frio"] { --tampo: #e3f4f7; --lado: #7fb3bf; }
+#mapa-loja .planta-movel[data-tipo="assento"] { --tampo: #6e4038; --lado: #3a211d; }
+#mapa-loja .planta-movel[data-tipo="inox"] { --tampo: #ecebe8; --lado: #9a958f; }
+#mapa-loja .planta-movel[data-tipo="louca"] { --tampo: #ffffff; --lado: #a9cfd8; }
+#mapa-loja .planta-movel-lado { fill: var(--lado); pointer-events: none; }
+#mapa-loja .planta-peca { fill: var(--tampo); stroke: #3a211d; stroke-width: 1.4; cursor: pointer; transform: translateY(0); transition: transform .16s ease, fill .16s ease; }
+#mapa-loja .planta-peca[data-vinculada] { stroke: var(--pralis-mostarda); stroke-width: 2.4; }
+@media (hover: hover) { #mapa-loja .planta-peca:hover { transform: translateY(-1.6px); } }
+#mapa-loja .planta-peca[data-ativa], #mapa-loja .planta-peca:focus-visible { outline: none; fill: var(--pralis-laranja); stroke: #fff; stroke-width: 2.4; transform: translateY(-2.4px); }/* Rótulos em pílula: papel com a letra marrom; o escolhido inverte (marrom cheio, letra branca); posto vago em âmbar. */
 #mapa-loja .planta-rotulos { pointer-events: none; }
 #mapa-loja .planta-rotulo rect { fill: #fffdf8; stroke: color-mix(in srgb, var(--pralis-marrom) 18%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: .94; }
 #mapa-loja .planta-rotulo text { font-family: var(--ui-font, Montserrat, sans-serif); font-weight: 700; fill: var(--pralis-marrom); }
@@ -458,13 +466,13 @@ body.dark-theme .ajuda-tela-ligada:hover, body.dark-theme .ajuda-tela-ligada:foc
 /* Legenda: os tipos de setor (cor) e as marcas do dia. */
 #mapa-loja .planta-legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 12px 6px 0; position: relative; z-index: 1; font: 400 var(--ui-note, 12px)/16px var(--ui-font); color: var(--pralis-marrom); }
 #mapa-loja .planta-legenda-item { display: inline-flex; align-items: center; gap: 6px; }
-#mapa-loja .planta-legenda-item::before { content: ""; width: 14px; height: 14px; border-radius: 4px; background: color-mix(in srgb, var(--cor-setor, #c9b9a6) 40%, var(--pralis-chao)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pralis-marrom) 20%, transparent); }
-#mapa-loja .planta-legenda-item[data-tipo="atendimento"] { --cor-setor: var(--pralis-laranja); }
-#mapa-loja .planta-legenda-item[data-tipo="producao"] { --cor-setor: var(--pralis-mostarda); }
-#mapa-loja .planta-legenda-item[data-tipo="estoque"] { --cor-setor: #d9a441; }
-#mapa-loja .planta-legenda-item[data-tipo="administrativo"] { --cor-setor: var(--pralis-marrom); }
-#mapa-loja .planta-legenda-item.is-alerta::before { background: color-mix(in srgb, var(--planta-ambar) 45%, var(--pralis-chao)); }
-#mapa-loja .planta-legenda-item.is-bem::before { background: color-mix(in srgb, var(--pralis-mostarda) 22%, #fffdf8); box-shadow: inset 0 0 0 1.5px var(--pralis-mostarda); }
+#mapa-loja .planta-legenda-item::before { content: ""; width: 14px; height: 14px; border-radius: 4px; background: var(--cor-chao, #e6ddd0); box-shadow: inset 0 0 0 1.5px #3a211d; }
+#mapa-loja .planta-legenda-item[data-tipo="atendimento"] { --cor-chao: #f7914c; }
+#mapa-loja .planta-legenda-item[data-tipo="producao"] { --cor-chao: #e2b23e; }
+#mapa-loja .planta-legenda-item[data-tipo="estoque"] { --cor-chao: #edd39a; }
+#mapa-loja .planta-legenda-item[data-tipo="administrativo"] { --cor-chao: #c39383; }
+#mapa-loja .planta-legenda-item.is-alerta::before { background: #fbbf24; }
+#mapa-loja .planta-legenda-item.is-bem::before { background: #f6d9a0; box-shadow: inset 0 0 0 2.5px var(--pralis-mostarda); }
 #mapa-loja .planta-legenda-sep { width: 1px; align-self: stretch; background: color-mix(in srgb, var(--pralis-marrom) 18%, transparent); }
 /* Painel */
 #mapa-loja .planta-painel { min-width: 0; display: grid; gap: 12px; align-content: start; }
@@ -484,10 +492,8 @@ body.dark-theme .ajuda-tela-ligada:hover, body.dark-theme .ajuda-tela-ligada:foc
 }
 /* Tema Sombra: o papel vira o marrom escuro da marca; as cores dos setores ficam por cima dele. */
 body.dark-theme #mapa-loja .planta-tela { --pralis-papel: #241614; --pralis-chao: #33211d; --planta-tinta: #f3e6d8; }
-body.dark-theme #mapa-loja .planta-paredes { fill: #e9d9c6; }
-body.dark-theme #mapa-loja .planta-linhas-paredes, body.dark-theme #mapa-loja .planta-moveis { stroke: #e9d9c6; }
-body.dark-theme #mapa-loja .planta-peca { fill: #4a302a; stroke: #8f6d60; }
-body.dark-theme #mapa-loja .planta-peca[data-vinculada] { fill: #5a4216; stroke: var(--pralis-mostarda); }
+body.dark-theme #mapa-loja .planta-paredes { fill: #f3e6d8; stroke: #f3e6d8; }
+body.dark-theme #mapa-loja .planta-paredes-lado { fill: #a88f7a; stroke: #a88f7a; }
 body.dark-theme #mapa-loja .planta-rotulo rect { fill: #33211d; stroke: #8f6d60; }
 body.dark-theme #mapa-loja .planta-rotulo text { fill: #f3e6d8; }
 body.dark-theme #mapa-loja .planta-rotulo .planta-rotulo-numero { fill: #ffb48a; }

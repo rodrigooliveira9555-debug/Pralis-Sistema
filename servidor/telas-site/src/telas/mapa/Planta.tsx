@@ -97,9 +97,9 @@ export function Planta({
       aria-label={"Planta do " + andar.nome + ": toque num setor ou num móvel"}
     >
       <defs>
-        <filter id="planta-sombra" x="-20%" y="-20%" width="140%" height="160%">
-          <feDropShadow dx="0" dy="1.2" stdDeviation="1" floodColor="#5e3731" floodOpacity="0.28" />
-        </filter>
+        <pattern id="planta-piso" width="14" height="14" patternUnits="userSpaceOnUse">
+          <path d="M14 0H0v14" fill="none" stroke="#fff" strokeOpacity="0.28" strokeWidth="0.8" />
+        </pattern>
         <symbol id="planta-folha" viewBox="0 0 24 24">
           <path d={FOLHA} />
         </symbol>
@@ -135,41 +135,59 @@ export function Planta({
           );
         })}
       </g>
-      <g className="planta-pecas" filter="url(#planta-sombra)">
+      {/* Rejunte do piso por cima do chão (só desenho, não pega o clique). */}
+      <g className="planta-pisos" aria-hidden="true">
+        {andar.setores.map((s) => (
+          <polygon key={s.id} points={s.poligono.map((p) => p.join(",")).join(" ")} fill="url(#planta-piso)" />
+        ))}
+      </g>
+      {/* Paredes como no joguinho: bloco marrom com a "lateral" mais escura embaixo (profundidade), sem o traço técnico. */}
+      <path className="planta-paredes-lado" d={andar.paredes} transform="translate(0 2.6)" aria-hidden="true" />
+      <path className="planta-paredes" d={andar.paredes} aria-hidden="true" />
+      <g className="planta-pecas">
         {andar.pecas.map((p) => {
           const ativa = p.id === pecaEscolhida?.id;
           const [x0, y0, x1, y1] = p.caixa;
+          const w = Math.max(1, x1 - x0),
+            h = Math.max(1, y1 - y0);
+          const tipo = tipoDoMovel(p.nome);
+          // Assento pequeno vira bolinha; o resto, bloco de canto redondo. A "lateral" (mesma forma, mais escura) dá a altura.
+          const raio = tipo === "assento" && Math.max(w, h) < 26 ? Math.min(w, h) / 2 : Math.min(5, w / 3, h / 3);
+          const altura = Math.min(3.2, h * 0.28);
           const doSetor = p.setorId !== null && p.setorId === setorEscolhido;
           return (
-            <rect
-              key={p.id}
-              x={x0}
-              y={y0}
-              width={Math.max(1, x1 - x0)}
-              height={Math.max(1, y1 - y0)}
-              rx={Math.min(3, (x1 - x0) / 4, (y1 - y0) / 4)}
-              className="planta-peca"
-              data-ativa={ativa || undefined}
-              data-do-setor={doSetor || undefined}
-              data-vinculada={pecasVinculadas.has(p.id) || undefined}
-              role="button"
-              tabIndex={doSetor || ativa ? 0 : -1}
-              aria-pressed={ativa}
-              aria-label={p.nome + (pecasVinculadas.has(p.id) ? ", com patrimônio" : ", sem patrimônio")}
-              onClick={() => escolher({ tipo: "peca", id: p.id, setorId: p.setorId })}
-              onKeyDown={(ev) => teclaEscolhe(ev, () => escolher({ tipo: "peca", id: p.id, setorId: p.setorId }))}
-            />
+            <g key={p.id} className="planta-movel" data-tipo={tipo} data-ativa={ativa || undefined}>
+              <rect
+                className="planta-movel-lado"
+                x={x0}
+                y={y0 + altura}
+                width={w}
+                height={h}
+                rx={raio}
+                aria-hidden="true"
+              />
+              <rect
+                x={x0}
+                y={y0}
+                width={w}
+                height={h}
+                rx={raio}
+                className="planta-peca"
+                vectorEffect="non-scaling-stroke"
+                data-ativa={ativa || undefined}
+                data-do-setor={doSetor || undefined}
+                data-vinculada={pecasVinculadas.has(p.id) || undefined}
+                role="button"
+                tabIndex={doSetor || ativa ? 0 : -1}
+                aria-pressed={ativa}
+                aria-label={p.nome + (pecasVinculadas.has(p.id) ? ", com patrimônio" : ", sem patrimônio")}
+                onClick={() => escolher({ tipo: "peca", id: p.id, setorId: p.setorId })}
+                onKeyDown={(ev) => teclaEscolhe(ev, () => escolher({ tipo: "peca", id: p.id, setorId: p.setorId }))}
+              />
+            </g>
           );
         })}
       </g>
-      <path className="planta-moveis" d={andar.desenho} vectorEffect="non-scaling-stroke" aria-hidden="true" />
-      <path className="planta-paredes" d={andar.paredes} aria-hidden="true" />
-      <path
-        className="planta-linhas-paredes"
-        d={andar.linhasParedes}
-        vectorEffect="non-scaling-stroke"
-        aria-hidden="true"
-      />
       <g className="planta-rotulos" aria-hidden="true">
         {andar.setores.map((s) => {
           const [x, y] = pontoDoRotulo(s.poligono);
@@ -233,6 +251,16 @@ export function Planta({
       ) : null}
     </svg>
   );
+}
+
+/** Família do móvel pelo nome do desenho: dá a cor do bloco (madeira, frio, assento, inox, louça). Só pintura. */
+type TipoDeMovel = "madeira" | "frio" | "assento" | "inox" | "louca";
+function tipoDoMovel(nome: string): TipoDeMovel {
+  if (/geladeira|refrigerad|expositor/i.test(nome)) return "frio";
+  if (/cadeira|banqueta|poltrona|sof/i.test(nome)) return "assento";
+  if (/equipamento|fog|fatiador|bancada/i.test(nome)) return "inox";
+  if (/pia|tanque|vaso/i.test(nome)) return "louca";
+  return "madeira";
 }
 
 /** Folha de trigo da Pralis (o símbolo do manual: folha pequena à esquerda e grande à direita, nascendo do mesmo ponto). */
