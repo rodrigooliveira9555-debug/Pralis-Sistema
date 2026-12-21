@@ -1932,6 +1932,8 @@
     hoje: '<circle cx="12" cy="12" r="1"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="9"/>', aberto: '<rect x="5" y="11" width="14" height="10" rx="2"/><circle cx="12" cy="16" r="1"/><path d="M8 11V7a4 4 0 0 1 8 0"/>',
     atrasado: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/>',
     ontem: '<path d="M5 12h14M5 12l6 6M5 12l6-6"/>', amanha: '<path d="M19 12H5M19 12l-6 6M19 12l-6-6"/>',
+    // Todos os itens / Selecionar itens (Rodrigo, 21/12/2026, par 1): a lista com todos marcados e a lista com os itens soltos para escolher.
+    todos: '<path d="m3.5 5.5 1.5 1.5 2.5-2.5M3.5 11.5l1.5 1.5 2.5-2.5M3.5 17.5l1.5 1.5 2.5-2.5M11 6h9M11 12h9M11 18h9"/>', alguns: '<rect x="3" y="4" width="6" height="6" rx="1"/><rect x="3" y="14" width="6" height="6" rx="1"/><path d="M13 5h8M13 9h5M13 15h8M13 19h5"/>',
     anteontem: '<path d="M3 7h18M6 10 3 7l3-3M3 17h18M6 20l-3-3 3-3"/>', depois: '<path d="M21 7H3M18 10l3-3-3-3M21 17H3M18 20l3-3-3-3"/>',
     fisica: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0"/>', juridica: '<path d="M4 21V5l8-2v18M12 9h8v12M8 8v.01M8 12v.01M8 16v.01M16 13v.01M16 17v.01"/>', ...SELOS_GENERO }; // pessoa física e jurídica: os desenhos dos cartões de cadastro
   const seloDaOpcao = (valor) => (SELOS_GENERO[valor] ? { html: '<svg class="selo-genero" viewBox="0 0 24 24" aria-hidden="true">' + SELOS_GENERO[valor] + '</svg>' } : BANDEIRAS_UF[valor] ? { html: '<svg class="bandeira-uf" viewBox="0 0 24 24" aria-hidden="true">' + BANDEIRAS_UF[valor] + '<rect x=".5" y=".5" width="23" height="23" rx="5.7" fill="none" stroke="#000" stroke-opacity=".18"/></svg>' } : null);
