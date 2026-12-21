@@ -216,6 +216,18 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
     Fornecedores (etapa Vínculos) leem e gravam essas listas. O servidor grava com a trava, a versão nova e o histórico (a peça do
     Abastecimento). As tabelas vêm com a entrega 15, quando a cotação for para o servidor (P-101).
   - **Saiu:** `dist/compras/telas-cadastro.js` e, do `servico.js`, `vincular`, `decidirVinculo` e `definirPrecoBase`. O cartão abre a tela nova.
+- **Entrega 13, MER - Contagem de Estoque e MER - Grupo Mercadorias (21/12/2026; ramo `feat/migracao-typescript-contagem-estoque-20261221`, sem migration):**
+  - Telas `/novo/contagem-estoque` (agendar, gerar, contar às cegas, guardar e continuar, recontar com motivo, aprovar por outra pessoa ou
+    recusar) e `/novo/estoque-mercadorias` (saldo por produto com os indicadores e os filtros, e o extrato).
+  - Regras: `servidor/shared/src/compras/contagem-estoque.ts`. Servidor: `GET /api/compras/estoque`, `GET /api/compras/estoque/extrato`,
+    `GET /api/compras/conferencias`, `POST/PUT /api/compras/conferencias/agendas(/:id)`, `POST .../agendas/:id/encerrar`,
+    `POST .../agendas/:id/gerar`, `PUT /api/compras/conferencias/:id/contagem`, `POST .../:id/aprovar` e `POST .../:id/recusar`.
+  - **Os dados ficam no documento do Compras** (`conferenciaAgendas`, `conferencias`, `produtos[].saldo`, `movimentos`), no formato de
+    sempre: o recebimento do site antigo, a Produção e o Abastecimento mexem no mesmo saldo. O servidor grava com a trava, a versão nova e o
+    histórico (`gravarNoCompras`). A contagem é cega também no servidor (a resposta não leva o saldo enquanto se conta). P-102.
+  - A repetição do agendamento virou um componente só (`telas/src/componentes/Repeticao.tsx`), usado aqui e na Agenda de Produção.
+  - **Saiu:** `dist/compras/telas-conferencia.js`, a tela de estoque do `telas-recebimento.js` e, do `servico.js`, as funções de
+    conferência (o `mesmoLocal` fica: a Agenda de Pedidos ainda usa). Os cartões abrem as telas novas.
 - ~~**Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.~~ **Feito em 17/12/2026 (P-97, entrega 8.3):** a moldura das telas novas mostra o aviso "Hoje nesta tela" e o ícone de agendar (`GET /api/agenda/tela`; regra no topo do `DESIGN_SYSTEM.md`).
 
 ## Riscos conhecidos

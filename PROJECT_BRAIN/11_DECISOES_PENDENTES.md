@@ -1636,3 +1636,25 @@ custos de uniforme da Bianca; o e-mail da analista da ConPlus.
 **Perguntas para o Rodrigo:**
 - "O preço-base decide a compra automática na cotação. Quem pode mudar o preço-base: quem mexe com compras, ou só quem aprova compra?"
 - "Um vínculo aprovado pode ser desfeito? (hoje não há como; só o pendente do fornecedor é rejeitado)"
+
+## P-102 — Contagem de Estoque e estoque por produto no servidor: os dados ficam no documento do Compras, quem aprova e quem grava (aberta em 21/12/2026, migração entrega 13)
+
+**Escolhido pelo código (para o Rodrigo confirmar):**
+1. **Onde ficam os dados:** as telas são React e quem grava é o servidor. Os agendamentos de conferência, as conferências, o saldo
+   (`produtos[].saldo`) e os movimentos do extrato continuam no documento do Compras (`cicluz-compras-v1`), no formato de sempre. O
+   recebimento do site antigo (Pedidos a Receber), a Produção e o Abastecimento mexem no mesmo saldo e nos mesmos movimentos; tirar só a
+   contagem do documento deixaria dois saldos. O estoque vai para tabelas quando o recebimento for para o servidor (entrega 16). É o mesmo
+   caminho do Abastecimento e do Catálogo e Preço-Base (P-101).
+2. **Contagem cega no servidor:** enquanto se conta, a resposta não leva o saldo do sistema; na recontagem, nem a 1ª contagem. Antes, o
+   saldo estava no aparelho (só a tela escondia).
+3. **Quem aprova:** uma pessoa ativa da empresa, diferente de quem contou (como antes). Quem gravou a decisão fica registrado
+   (`decididaPor`, a conta logada), além de quem aprovou.
+4. **Quem grava** (agendar, gerar, contar, aprovar, recusar): quem edita produtos (Solicitar, Cotar, Aprovar ou Receber compra; o
+   administrador sempre). **Quem vê** (contagens, estoque e extrato): quem vê compras. Antes, no aparelho, qualquer pessoa com o Compras
+   aberto gravava.
+5. **O agendador** roda quando alguém que pode gravar abre a tela (como a Agenda de Produção): cria as contagens vencidas e congela o saldo
+   daquele momento. Sem nada vencido, abrir a tela não grava nada.
+
+**Perguntas para o Rodrigo:**
+- "Quem pode aprovar a contagem de estoque (o que ajusta o saldo): qualquer pessoa de Compras, ou só quem tem 'Aprovar compra'?"
+- "A contagem deve ser criada sozinha no horário mesmo sem ninguém abrir a tela? (hoje nasce quando alguém de Compras abre a tela)"

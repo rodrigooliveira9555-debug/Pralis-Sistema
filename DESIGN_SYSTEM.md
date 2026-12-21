@@ -54,6 +54,22 @@ rodapé) e a seta de voltar no cabeçalho.
   produtos, a lista mostra os primeiros 200 do filtro e pede a busca para os outros.
 - **Substitui:** as tabelas com abas e os diálogos do `compras/telas-cadastro.js` (apagado).
 - **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/catalogo-preco-base-navegador.mjs`).
+## MER - Contagem de Estoque e MER - Grupo Mercadorias: as telas são React (21/12/2026, migração da tela em JavaScript, entrega 13)
+- **Contagem:** `/novo/contagem-estoque` (`telas/src/paginas/ContagemEstoque.tsx`), na moldura do site e na cor de Mercadorias.
+  - Lista: escolha **"Mostrar"** (A fazer · Para aprovar · Feitas, com a contagem) e os agendamentos com as próximas datas DD/MM/AA;
+    "Gerar DD/MM/AA" e "Encerrar" pedem o segundo toque na própria linha. "Agendar conferência" fica nos botões da tela.
+  - Agendar: Grupo, Área e Setor de estoque na árvore (como antes), Local de venda, Ranking (escolha de vários), Quem conta *,
+    Primeira conferência em *, Hora * e a repetição (`componentes/Repeticao.tsx`, o mesmo bloco da Agenda de Produção), Orientação.
+  - Contar: tabela "Produto · Contado" dentro de `.tabela-rolagem`, sem o saldo do sistema; na recontagem, só o que não bateu, com o
+    motivo na linha. Botões da tela: Cancelar · Guardar e continuar depois · Concluir contagem (ou recontagem).
+  - Revisar: o resumo (diferenças, faltas, sobras e resultado em reais), "Sistema x contado" (Só com diferença · Todos), Quem aprova *
+    (sem quem contou), Recusar (abre "Motivo da recusa *") · Aprovar e ajustar o estoque.
+- **Estoque por produto:** `/novo/estoque-mercadorias` (`telas/src/paginas/EstoqueMercadorias.tsx`): busca, os indicadores (Produtos na
+  lista · No mínimo · Dá para completar até o máximo · Sem mínimo e máximo) como botões de filtro, Grupo/Área/Setor/Local de venda,
+  Limpar filtros, a tabela "Saldo por produto" e o **Extrato** (Produto, De, Até, Filtrar) com a origem de cada movimento.
+- **Substitui:** `compras/telas-conferencia.js` (apagado) e a tela de estoque do `compras/telas-recebimento.js`.
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/contagem-estoque-navegador.mjs`).
+
 ## DES - Uniformes Entrega (-) Recebimento (+) por etapas (Marco, 16/12/2026)
 Mesmo molde dos Exames e Ocorrências (Marco: "trabalhar por etapa"; "muita informação em todas as páginas").
 - **Duas abas** (React, `telas/uniformes/Entrega.tsx`): **Lançamentos** ("Para fazer agora": Termos pendentes, Uniforme incompleto e
