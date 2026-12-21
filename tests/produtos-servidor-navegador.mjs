@@ -333,7 +333,8 @@ await p.setViewportSize({ width: 1024, height: 900 });
 await p.goto(api.url + '/index.html', { waitUntil: 'load' });
 await p.waitForFunction(() => window.CicluzComprasDados && CicluzProdutos.modoServidor(), null, { timeout: 60000 });
 // (A Contagem de Estoque e o estoque são telas novas: o servidor lê os produtos da tabela, testes em tests/contagem-estoque-navegador.mjs.)
-for (const tela of ['solicitacao', 'cotacao', 'pedidos']) {
+// (O Pedido de Compra também: tela nova desde a entrega 15, tests/pedido-compra-navegador.mjs.)
+for (const tela of ['cotacao', 'pedidos']) {
   await p.evaluate((t) => CicluzCompras.abrir(t), tela);
   ok(await p.locator('#compras-' + tela + '.show').count() === 1, 'Compras: ' + tela + ' abre no modo servidor');
 }

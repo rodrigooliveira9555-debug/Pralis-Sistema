@@ -158,7 +158,7 @@ describe("agenda de pedidos: o servidor grava no documento do Compras", () => {
     expect((await agendas(cookie)).agendas[0]!.proximas[0]!.data).toBe(dia(2));
     // O agendador sem nada vencido não grava (nem cria versão nova).
     const v = (await docDe(cookie)).versao;
-    expect((await chamar(cookie, "POST", "/compras/agendas-pedidos/processar")).json().data).toEqual({ criados: 0 });
+    expect((await chamar(cookie, "GET", "/compras/pedidos-compra")).statusCode).toBe(200);
     expect((await docDe(cookie)).versao).toBe(v);
   });
 
@@ -166,8 +166,9 @@ describe("agenda de pedidos: o servidor grava no documento do Compras", () => {
     const { cookie, conta } = await empresa();
     // Hoje às 00:00: a hora já passou, então o agendador cria o pedido de hoje.
     const id = (await chamar(cookie, "POST", "/compras/agendas-pedidos", agenda(conta.usuarioId, { inicio: HOJE, hora: "00:00", regra: { tipo: "nunca" } }))).json().data.id as string;
-    expect((await chamar(cookie, "POST", "/compras/agendas-pedidos/processar")).json().data).toEqual({ criados: 1 });
-    expect((await chamar(cookie, "POST", "/compras/agendas-pedidos/processar")).json().data).toEqual({ criados: 0 });
+    // MER - Pedido de Compra (entrega 15) roda o agendador ao abrir: o pedido de hoje aparece para enviar, uma vez só.
+    expect((await chamar(cookie, "GET", "/compras/pedidos-compra")).json().data.paraEnviar).toHaveLength(1);
+    expect((await chamar(cookie, "GET", "/compras/pedidos-compra")).json().data.paraEnviar).toHaveLength(1);
     await agendas(cookie);
     const { doc } = await docDe(cookie);
     expect(doc.ocorrencias.map((o) => [o.agendaId, o.previsto])).toEqual([[id, HOJE]]);
@@ -219,7 +220,7 @@ describe("agenda de pedidos: o servidor grava no documento do Compras", () => {
     expect([lida.podeEditar, lida.agendas.map((x) => x.id)]).toEqual([false, [idA]]);
     expect((await chamar(c, "POST", "/compras/agendas-pedidos", agenda(a.conta.usuarioId))).statusCode).toBe(403);
     expect((await chamar(c, "POST", `/compras/agendas-pedidos/${idA}/gerar`, { previsto: AMANHA })).statusCode).toBe(403);
-    expect((await chamar(c, "POST", "/compras/agendas-pedidos/processar")).statusCode).toBe(403);
+    expect((await chamar(c, "GET", "/compras/pedidos-compra")).json().data.podeEnviar).toBe(false);
     const outroCargo = (await chamar(a.cookie, "POST", "/cargos-acesso", { nome: "Só lançamentos", permissoes: ["lancamentos_visualizar"] })).json().data;
     const semNada = await criarConta("usuario", a.conta.empresaNome);
     await chamar(a.cookie, "PATCH", `/usuarios/${semNada.usuarioId}`, { cargos: [outroCargo.id] });

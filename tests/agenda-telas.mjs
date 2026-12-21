@@ -854,7 +854,8 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   await p.keyboard.press('Escape');
 
   // Ícone roxo em outra tela: a tarefa fica ligada a ela e "Abrir a tela" leva de volta.
-  const tela = '#/saidas-mercadorias/lancamentos/compras-solicitacao';
+  // (MER - Cotação por Fornecedor: o MER - Pedido de Compra virou tela nova na entrega 15 e o cartão sai da página.)
+  const tela = '#/saidas-mercadorias/lancamentos/compras-cotacao';
   // Sem devolver a promessa de abrir (ela pode ficar pendente e o Playwright a perde: "Resulting promise was garbage collected");
   // a linha de baixo espera a tela.
   await p.evaluate((t) => { CicluzRotas.abrir(t); }, tela);
@@ -866,11 +867,11 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   // ícone de agendar é o roxo da Agenda mesmo numa tela verde.
   ok(await agendar.evaluate((b) => getComputedStyle(b).getPropertyValue('--menu-accent').trim()) === '#7c3aed', 'Ícone de agendar é roxo mesmo numa tela verde');
   await agendar.click();
-  ok((await dialogo(p).locator('.agenda-tela-ligada').textContent()).includes('MER - Pedido de Compra'), 'A janela já vem com a tela ligada');
+  ok((await dialogo(p).locator('.agenda-tela-ligada').textContent()).includes('MER - Cotação por Fornecedor'), 'A janela já vem com a tela ligada');
   await dialogo(p).getByLabel('Título', { exact: true }).fill('Conferir o pedido da semana');
   await confirmar(p);
   const ligado = await item(p, 'Conferir o pedido da semana');
-  ok(ligado && ligado.vinculoTela === tela && ligado.vinculoTitulo === 'MER - Pedido de Compra', 'Compromisso guarda a tela ligada');
+  ok(ligado && ligado.vinculoTela === tela && ligado.vinculoTitulo === 'MER - Cotação por Fornecedor', 'Compromisso guarda a tela ligada');
   await p.evaluate(() => { CicluzAgenda.estado.visao = 'listas'; CicluzAgenda.abrir(''); });
   await p.locator('.agenda-item', { hasText: 'Conferir o pedido da semana' }).locator('.agenda-abrir-tela').first().click();
   await p.waitForFunction((t) => location.hash === t, tela);
@@ -885,7 +886,8 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   await q.waitForFunction(() => CicluzAgendaDados.dados.itens.some((i) => i.vinculoRef === 'compras:oc:oc-teste-1'), null, { timeout: 15000 });
   const t1 = (await dados(q)).itens.find((i) => i.vinculoRef === 'compras:oc:oc-teste-1');
   ok(t1.titulo === 'Fazer o pedido de compra: Farinhas' && t1.listaId === 'lista-tarefas-das-telas', 'Pedido agendado vira tarefa do responsável na lista "Tarefas das telas"');
-  await q.evaluate(() => CicluzAgendaRotina.pedidoDeCompraFeito('oc-teste-1'));
+  // Enviar o pedido (MER - Pedido de Compra, entrega 15) conclui pelo vínculo no servidor; aqui, pelo mesmo caminho da Agenda.
+  await q.evaluate(() => CicluzAgendaDados.concluirPorVinculo('compras:oc:oc-teste-1'));
   await q.waitForFunction(() => CicluzAgendaDados.dados.itens.find((i) => i.vinculoRef === 'compras:oc:oc-teste-1').concluida, null, { timeout: 15000 });
   ok(true, 'Enviar o pedido conclui a tarefa');
   // Desempenho: o responsável vê o próprio cartão.

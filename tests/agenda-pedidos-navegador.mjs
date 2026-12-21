@@ -137,43 +137,20 @@ const tarefa = (await chamar('GET', '/agenda')).compromissos.find((c) => c.vincu
 ok(tarefa && tarefa.titulo === 'Fazer o pedido de compra: BEBIDAS' && tarefa.vinculoTela === '#/saidas-mercadorias/lancamentos/compras-solicitacao', 'A tarefa vai para a Agenda do responsável (com o nome do grupo, como antes) e leva ao MER - Pedido de Compra');
 ok(!(await texto(lista)).includes(curta(dia(1)) + ' 09:30'), 'A data que virou pedido sai das próximas');
 
-/* ---------- 4) O site antigo: o Pedido de Compra vê o pedido e roda o agendador do servidor ---------- */
-const PEDIDO = '/index.html' + GRUPO + '/compras-solicitacao';
-await p.goto(api.url + PEDIDO, { waitUntil: 'load' });
-await p.waitForFunction(() => window.CicluzComprasDados && CicluzComprasDados.dados.ocorrencias, null, { timeout: 60000 });
-const fazer = p.locator('#compras-solicitacao button', { hasText: 'Fazer o pedido' });
-if (await p.evaluate(() => CicluzComprasDados.dados.ocorrencias.length) === 0) {
-  // Este aparelho tinha o documento de antes. O site confere as versões a cada minuto e quando a aba volta a ficar visível: simula a volta.
-  await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await p.getByRole('button', { name: 'Atualizar', exact: true }).click({ timeout: 30000 });
-  await p.waitForURL(/\/index\.html/, { timeout: 60000 });
-  await p.waitForFunction(() => window.CicluzComprasDados && CicluzComprasDados.dados.ocorrencias, null, { timeout: 60000 });
-}
-await p.evaluate(() => CicluzCompras.abrir('solicitacao'));
-await fazer.first().waitFor({ timeout: 30000 });
-ok(await fazer.count() === 1, 'MER - Pedido de Compra (site antigo) mostra o pedido gerado pelo servidor em "Para enviar"');
-// Uma agenda que já venceu (hoje às 00:00): ao abrir o Pedido de Compra, o servidor cria o pedido e a página traz o documento novo.
+/* ---------- 4) MER - Pedido de Compra (tela nova desde a entrega 15) mostra o pedido e roda o agendador do servidor ao abrir ---------- */
+// Uma agenda que já venceu (hoje às 00:00): ao abrir o Pedido de Compra, o servidor cria o pedido.
 await chamar('POST', '/compras/agendas-pedidos', { grupoId: 'g1', subgrupoId: '', produtoIds: ['p-pao-teste'], inicio: HOJE, hora: '00:00', regra: { tipo: 'nunca' }, termino: { tipo: 'nunca' }, responsavelId: ADMIN, prazoHoras: 24, recebimentoInicio: '', recebimentoFim: '', margemPct: 10 });
-await p.goto(api.url + PEDIDO, { waitUntil: 'load' });
-await p.waitForFunction(() => window.CicluzComprasDados && CicluzComprasDados.dados.ocorrencias, null, { timeout: 60000 });
-ok(await p.evaluate(() => CicluzComprasDados.dados.ocorrencias.length) === 1, 'Antes de abrir o Pedido de Compra, este aparelho só tem o pedido de antes');
-// Abrir a tela pergunta ao servidor; nasceu um pedido, então a página passa pela entrada e volta (a navegação derruba a avaliação).
-await Promise.all([p.waitForURL(/entrar\.html/, { timeout: 30000 }), p.evaluate(() => CicluzCompras.abrir('solicitacao')).catch(() => null)]);
-await p.waitForURL((u) => u.pathname === '/index.html', { timeout: 60000 });
-await p.waitForFunction(() => window.CicluzComprasDados && CicluzComprasDados.dados.ocorrencias && CicluzComprasDados.dados.ocorrencias.length === 2, null, { timeout: 60000 });
-await p.evaluate(() => CicluzCompras.abrir('solicitacao'));
-await p.waitForFunction(() => document.querySelectorAll('#compras-solicitacao button').length && [...document.querySelectorAll('#compras-solicitacao button')].filter((b) => b.textContent.includes('Fazer o pedido')).length === 2, null, { timeout: 30000 });
-ok(new URL(p.url()).pathname === '/index.html' && (await docCompras()).ocorrencias.length === 2, 'Ao abrir o Pedido de Compra, o agendador do servidor cria o pedido vencido e a página volta com ele (2 para enviar)');
-await fazer.first().click();
-const janelaPedido = p.locator('dialog.compras-dialog[open]');
-await janelaPedido.waitFor({ timeout: 15000 });
-ok(await janelaPedido.getByLabel('Quantidade de ' + REFRI).count() + await janelaPedido.getByLabel('Quantidade de PAO FRANCES TESTE').count() === 1, 'Fazer o pedido abre com os produtos do agendamento');
-await janelaPedido.evaluate((d) => d.close());
+ok((await docCompras()).ocorrencias.length === 1, 'Antes de abrir o Pedido de Compra, só existe o pedido gerado agora');
+await p.goto(api.url + '/novo/pedido-compra', { waitUntil: 'load' });
+const paraEnviar = p.getByRole('list', { name: 'Pedidos para enviar' });
+await paraEnviar.waitFor({ timeout: 30000 });
+ok(await paraEnviar.getByRole('button', { name: /^Fazer o pedido de / }).count() === 2 && (await docCompras()).ocorrencias.length === 2, 'MER - Pedido de Compra mostra o pedido gerado e cria o que venceu ao abrir (2 para enviar)');
+await p.goto(api.url + '/index.html', { waitUntil: 'load' });
+await p.waitForFunction(() => window.CicluzComprasServico && window.CicluzAgendaRotina, null, { timeout: 60000 });
 ok(await p.evaluate(() => {
   const S = window.CicluzComprasServico;
-  return !S.salvarAgenda && !S.processarAgendas && !S.moverData && !S.cancelarData && !S.encerrarAgenda && typeof S.proximasDatas === 'function' && !window.CicluzComprasPedido && !window.CicluzAgendaRotina.tarefaDoPedidoDeCompra && !document.getElementById('compras-agendamento');
-}), 'A tela antiga, o agendador do aparelho e o caminho antigo de gravar saíram (um caminho só)');
-
+  return !S.salvarAgenda && !S.processarAgendas && !S.moverData && !S.cancelarData && !S.encerrarAgenda && !S.proximasDatas && !S.enviarSolicitacao && !window.CicluzComprasPedido && !window.CicluzAgendaPedidosApi && !window.CicluzAgendaRotina.tarefaDoPedidoDeCompra && !window.CicluzAgendaRotina.pedidoDeCompraFeito && !document.getElementById('compras-agendamento') && !document.getElementById('compras-solicitacao');
+}), 'As telas antigas, o agendador do aparelho e o caminho antigo de gravar saíram (um caminho só)');
 /* ---------- 5) Editar e excluir todas as futuras ---------- */
 await p.goto(api.url + '/novo/agenda-pedidos', { waitUntil: 'load' });
 await p.getByRole('list', { name: 'Agendamentos de pedido' }).waitFor({ timeout: 30000 });
