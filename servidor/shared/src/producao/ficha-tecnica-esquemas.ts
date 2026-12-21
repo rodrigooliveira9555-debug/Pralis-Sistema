@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ACOMPANHAMENTOS_ETAPA, AUTOMATICAS, ESCOPOS_APOIO, MODOS_TEMPO_5S, MODOS_TEMPO_BEM, NIVEIS_ETAPA, SENSOS_5S, UNIDADES_CAPACIDADE, type ComponenteEntrada, type FichaTecnicaEntrada } from "./ficha-tecnica-regras.ts";
+import { ACOMPANHAMENTOS_ETAPA, AUTOMATICAS, ESCOPOS_APOIO, MODOS_TEMPO, MODOS_TEMPO_5S, NIVEIS_ETAPA, SENSOS_5S, UNIDADES_CAPACIDADE, type ComponenteEntrada, type FichaTecnicaEntrada } from "./ficha-tecnica-regras.ts";
 
 // Ficha Técnica (Bloco C): os esquemas Zod da entrada (o servidor confere com eles; a tela usa os mesmos tipos). Ficam fora das regras
 // (ficha-tecnica-regras.ts) porque as regras também vão para o site (dist/producao/ficha-tecnica.js), sem o Zod.
@@ -39,6 +39,8 @@ export const etapaFichaSchema = z.object({
   capacidadeMax: numeroOuNulo,
   capacidadeUnidade: z.enum(UNIDADES_CAPACIDADE).nullable(),
   tempoMin: z.number().finite(),
+  // Demanda de 21/12, entrega 3: o modo do tempo da etapa (sem o campo, por ciclo: a conta de antes).
+  tempoModo: z.enum(MODOS_TEMPO).default("por_ciclo"),
   acompanhamento: z.enum(ACOMPANHAMENTOS_ETAPA),
   minutosPresos: numeroOuNulo,
   nivelMinimo: z.enum(NIVEIS_ETAPA).nullable(),
@@ -54,7 +56,12 @@ export const etapaFichaSchema = z.object({
         papel: z.enum(["equipamento", "utensilio"]),
         principal: z.boolean(),
         tempoMin: z.number().finite().nullable().optional().transform((v) => v ?? null),
-        tempoModo: z.enum(MODOS_TEMPO_BEM).nullable().optional().transform((v) => v ?? null),
+        // Demanda de 21/12, entrega 3: "independente" (tela aberta antes da troca) é o fixo de agora.
+        tempoModo: z
+          .enum([...MODOS_TEMPO, "independente"])
+          .nullable()
+          .optional()
+          .transform((v) => (v === "independente" ? "fixo" : (v ?? null))),
         acompanhamento: z.enum(ACOMPANHAMENTOS_ETAPA).nullable().optional().transform((v) => v ?? null),
         minutosPresos: z.number().finite().nullable().optional().transform((v) => v ?? null),
         juntoAnterior: z.boolean().optional().transform((v) => v ?? false)

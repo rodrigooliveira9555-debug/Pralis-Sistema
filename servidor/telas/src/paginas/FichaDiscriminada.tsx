@@ -300,9 +300,12 @@ export function FichaDiscriminada({
                 : a === "parcial"
                   ? `parcial (${escreverNumero(presos ?? 0)} min presa)`
                   : "";
+            // Demanda de 21/12, entrega 3: o modo do tempo de cada um (fixo, por unidade, por ciclo).
+            const modo = (m: FT.ModoTempo) =>
+              m === "fixo" ? "fixo" : m === "por_unidade" ? "por unidade" : "por ciclo";
             const porBem = FT.bensComTempo(e).map((b) =>
               [
-                `${nomeBem(b.bemId)} ${escreverNumero(Number(b.tempoMin))} min ${b.tempoModo === "independente" ? "por pedido" : "por ciclo"}`,
+                `${nomeBem(b.bemId)} ${escreverNumero(Number(b.tempoMin))} min ${modo(b.tempoModo ?? "por_ciclo")}`,
                 acomp(b.acompanhamento, b.minutosPresos),
                 b.juntoAnterior ? "junto com o anterior" : "",
               ]
@@ -313,7 +316,7 @@ export function FichaDiscriminada({
               porBem.length
                 ? porBem.join(" + ") + (ciclos ? ` (${ciclos} ciclo${ciclos === 1 ? "" : "s"})` : "")
                 : e.tempoMin
-                  ? `${escreverNumero(e.tempoMin)} min por ciclo${ciclos ? ` (${ciclos} ciclo${ciclos === 1 ? "" : "s"})` : ""}`
+                  ? `${escreverNumero(e.tempoMin)} min ${modo(e.tempoModo)}${ciclos && e.tempoModo === "por_ciclo" ? ` (${ciclos} ciclo${ciclos === 1 ? "" : "s"})` : ""}`
                   : "",
               porBem.length ? "" : bens.length ? bens.join(", ") : "",
               e.nivelMinimo ? FT.NOMES_NIVEL[e.nivelMinimo] : "",

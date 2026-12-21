@@ -154,8 +154,9 @@ export function planoDaFichaTecnica(f: Ficha, quantidade: number, ctx: { produto
         }
       }
       const ciclos = cap && carga > 0 ? Math.max(1, Math.ceil(carga / cap.max - 1e-9)) : 1;
-      // P-97, entrega 4: o tempo de cada equipamento (os que rodam juntos contam pelo maior); sem bem com tempo, o da etapa.
-      const t = usosDaEtapa(e, ciclos);
+      // P-97, entrega 4: o tempo de cada equipamento (os que rodam juntos contam pelo maior); sem bem com tempo, o da etapa. Demanda de
+      // 21/12, entrega 3: cada tempo pelo modo dele (fixo, por unidade da quantidade, por ciclo).
+      const t = usosDaEtapa(e, ciclos, quantidade);
       const producaoMin = arred(t.producaoMin, 2);
       // P-97, entrega 3: o 5S por ciclo multiplica pelos ciclos da etapa; o fixo conta uma vez.
       const apoioMin = arred(e.apoio.reduce((s, a) => s + minutosDo5S(a, ciclos), 0), 2);

@@ -823,7 +823,7 @@ function EtapaEditor(props: {
           });
       });
   };
-  const porCiclo = FT.bensComTempo(e).length ? FT.usosDaEtapa(e, 1).producaoMin : e.tempoMin;
+  const porCiclo = FT.bensComTempo(e).length ? FT.usosDaEtapa(e, 1, 1).producaoMin : e.tempoMin;
   return (
     <details
       ref={bloco}
@@ -989,7 +989,11 @@ function EtapaEditor(props: {
                 rotulo={e.bens.length ? "Tempo de um ciclo (min)" : "Tempo da etapa, sem equipamento (min)"}
                 valor={e.tempoMin}
                 aoMudar={(v) => mudar({ tempoMin: v ?? 0 })}
-                dica="A quantidade do pedido diz quantos ciclos."
+              />
+              <ModoDoTempo
+                rotulo="O tempo da etapa é"
+                valor={e.tempoModo}
+                aoEscolher={(m) => mudar({ tempoModo: m })}
               />
               <EscolhaUnica
                 rotulo="Acompanhamento"
@@ -1008,38 +1012,45 @@ function EtapaEditor(props: {
               ) : null}
             </>
           ) : null}
+          {/* Demanda de 21/12, entrega 3 (desenho, bloco 1.4): o "de X até Y" do ciclo fica junto do tempo, quando algum tempo da etapa
+              é por ciclo (o do equipamento, o da etapa ou o do 5S). Sem nenhum por ciclo, a capacidade não muda a conta e não aparece. */}
+          {!e.automatica && FT.temTempoPorCiclo(e) ? (
+            <div className="campo" role="group" aria-label={`Ciclo da etapa ${props.numero}`}>
+              <span className="rotulo">Por ciclo: de quanto até quanto cabe em um ciclo</span>
+              <CampoNumero
+                rotulo="Capacidade mínima por ciclo"
+                valor={e.capacidadeMin}
+                aoMudar={(v) => mudar({ capacidadeMin: v })}
+              />
+              <CampoNumero
+                rotulo="Capacidade máxima por ciclo"
+                valor={e.capacidadeMax}
+                aoMudar={(v) => mudar({ capacidadeMax: v })}
+                dica="Vem do ciclo do equipamento; ajuste para este produto. Os ciclos são a quantidade pedida ÷ a máxima, para cima."
+              />
+              <Campo rotulo="Capacidade em">
+                {(p) => (
+                  <Select
+                    id={p.id}
+                    valor={e.capacidadeUnidade ?? ""}
+                    vazio="Sem capacidade"
+                    opcoes={
+                      [
+                        ["KG", "kg"],
+                        ["LT", "litro"],
+                        ["UN", "unidade"],
+                        ["UTS", "utensílio"],
+                      ] as const
+                    }
+                    aoMudar={(v) => mudar({ capacidadeUnidade: (v || null) as EtapaFicha["capacidadeUnidade"] })}
+                  />
+                )}
+              </Campo>
+            </div>
+          ) : null}
         </div>
         {!e.automatica ? (
           <>
-            <CampoNumero
-              rotulo="Capacidade mínima por ciclo"
-              valor={e.capacidadeMin}
-              aoMudar={(v) => mudar({ capacidadeMin: v })}
-            />
-            <CampoNumero
-              rotulo="Capacidade máxima por ciclo"
-              valor={e.capacidadeMax}
-              aoMudar={(v) => mudar({ capacidadeMax: v })}
-              dica="Vem do ciclo do equipamento; ajuste para este produto."
-            />
-            <Campo rotulo="Capacidade em">
-              {(p) => (
-                <Select
-                  id={p.id}
-                  valor={e.capacidadeUnidade ?? ""}
-                  vazio="Sem capacidade"
-                  opcoes={
-                    [
-                      ["KG", "kg"],
-                      ["LT", "litro"],
-                      ["UN", "unidade"],
-                      ["UTS", "utensílio"],
-                    ] as const
-                  }
-                  aoMudar={(v) => mudar({ capacidadeUnidade: (v || null) as EtapaFicha["capacidadeUnidade"] })}
-                />
-              )}
-            </Campo>
             <Interruptor
               rotulo="Equipamento principal da ficha (gargalo)"
               ligado={e.gargalo}
@@ -1146,9 +1157,27 @@ function QuemPodeFazer({
 }
 
 /**
- * P-97, entrega 4: o tempo e o acompanhamento de cada equipamento e utensílio da etapa (cada um num bloco). Com tempo: por ciclo (vezes os
- * ciclos da etapa) ou independente do pedido; acompanhamento com, sem ou parcial (em % ou em minutos, um preenche o outro); "junto com o
- * anterior" = roda ao mesmo tempo (a etapa conta o maior). Sem tempo em nenhum bem, vale o tempo da própria etapa.
+ * Demanda de 21/12, entrega 3 (desenho do Rodrigo, bloco 1.4): o modo do tempo em três botões lado a lado, os mesmos no equipamento e na
+ * etapa: fixo (independente da quantidade), por unidade (vezes a quantidade pedida) e por ciclo (vezes os ciclos, de X até Y).
+ */
+function ModoDoTempo(props: { rotulo: string; valor: FT.ModoTempo; aoEscolher: (m: FT.ModoTempo) => void }) {
+  return (
+    <EscolhaUnica
+      rotulo={props.rotulo}
+      opcoes={FT.MODOS_TEMPO.map((m) => ({
+        valor: m,
+        titulo: FT.NOMES_MODO_TEMPO[m].titulo,
+        detalhe: FT.NOMES_MODO_TEMPO[m].detalhe,
+      }))}
+      valor={props.valor}
+      aoEscolher={(m) => props.aoEscolher(m as FT.ModoTempo)}
+    />
+  );
+}
+/**
+ * P-97, entrega 4: o tempo e o acompanhamento de cada equipamento e utensílio da etapa (cada um num bloco). Com tempo: o modo (ModoDoTempo);
+ * acompanhamento com, sem ou parcial (em % ou em minutos, um preenche o outro); "junto com o anterior" = roda ao mesmo tempo (a etapa conta
+ * o maior). Sem tempo em nenhum bem, vale o tempo da própria etapa.
  */
 function TempoDosBens(props: {
   numero: number;
@@ -1197,14 +1226,10 @@ function TempoDosBens(props: {
                     })
                   }
                 />
-                <EscolhaUnica
+                <ModoDoTempo
                   rotulo="O tempo do equipamento é"
-                  opcoes={[
-                    { valor: "por_ciclo", titulo: "Por ciclo (cresce com o pedido)" },
-                    { valor: "independente", titulo: "Independente do pedido" },
-                  ]}
                   valor={b.tempoModo ?? "por_ciclo"}
-                  aoEscolher={(m) => mudar(b.bemId, { tempoModo: m as FT.ModoTempoBem })}
+                  aoEscolher={(m) => mudar(b.bemId, { tempoModo: m })}
                 />
                 <EscolhaUnica
                   rotulo="Acompanhamento do equipamento"
@@ -1548,29 +1573,58 @@ function ResumoDaFicha(props: {
   );
 }
 
-/** P-97, entrega 5: tempo com máscara: aceita minutos (90) ou horas e minutos (1:30 ou 1h30) e mostra o total em horas. */
+/**
+ * P-97, entrega 5: tempo com máscara: aceita minutos (90) ou horas e minutos (1:30 ou 1h30) e mostra o total em horas. Demanda de 21/12,
+ * entrega 3 (pergunta 9, Zé): os segundos entram com três partes, hora:minuto:segundo (0:05:15 = 5 min 15 s).
+ */
 export function lerMinutos(texto: string): number | null {
   const t = texto.trim().toLowerCase().replace(/\s+/g, "");
+  const hms = /^(\d+):(\d{1,2}):(\d{1,2})$/.exec(t);
+  if (hms) return Number(hms[1]) * 60 + Number(hms[2]) + Number(hms[3]) / 60;
   const hm = /^(\d+)(?::|h)(\d{1,2})?(?:min|m)?$/.exec(t);
   if (hm) return Number(hm[1]) * 60 + Number(hm[2] ?? 0);
   return lerNumero(t.replace(/(min|m)$/, ""));
 }
-const emHoras = (m: number) =>
-  `${Math.floor(m / 60)} h${m % 60 ? ` ${escreverNumero(Math.round((m % 60) * 10) / 10)} min` : ""}`;
+/** O tempo para o campo: minutos inteiros como antes ("90"); com segundos, hora:minuto:segundo ("0:05:15"). */
+export function escreverMinutos(v: number | null): string {
+  if (v == null) return "";
+  const s = Math.round(v * 60);
+  if (s % 60 === 0) return escreverNumero(s / 60);
+  const dois = (n: number) => String(n).padStart(2, "0");
+  return `${Math.floor(s / 3600)}:${dois(Math.floor((s % 3600) / 60))}:${dois(s % 60)}`;
+}
+const emHoras = (m: number) => {
+  const s = Math.round(m * 60);
+  const h = Math.floor(s / 3600);
+  const min = Math.floor((s % 3600) / 60);
+  return `${h} h${min ? ` ${min} min` : ""}${s % 60 ? ` ${s % 60} s` : ""}`;
+};
 function CampoMinutos(props: {
   rotulo: string;
   valor: number | null;
   aoMudar: (v: number | null) => void;
   dica?: string;
 }) {
-  const [texto, setTexto] = useState(escreverNumero(props.valor));
+  const [texto, setTexto] = useState(escreverMinutos(props.valor));
   useEffect(() => {
-    if (lerMinutos(texto) !== props.valor) setTexto(escreverNumero(props.valor));
-    // Só quando o valor muda por fora.
+    // Só quando o valor muda por fora (o servidor guarda 4 casas: compara no segundo). Texto pela metade ("0:05:") fica: a pessoa está
+    // digitando.
+    const lido = lerMinutos(texto);
+    if (lido == null && texto.trim() !== "") return;
+    if (
+      lido == null || props.valor == null
+        ? lido !== props.valor
+        : Math.round(lido * 60) !== Math.round(props.valor * 60)
+    )
+      setTexto(escreverMinutos(props.valor));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.valor]);
   const v = props.valor ?? 0;
-  const dica = [props.dica, v >= 60 ? `= ${emHoras(v)}` : "", "Dá para digitar 1:30 (1 h 30 min)."]
+  const dica = [
+    props.dica,
+    v >= 60 ? `= ${emHoras(v)}` : "",
+    "Dá para digitar 1:30 (1 h 30 min) ou 0:05:15 (5 min 15 s).",
+  ]
     .filter(Boolean)
     .join(" ");
   return (

@@ -18,12 +18,12 @@ const bens = new Map<string, FT.BemDaConta>([
 const ctx = { produto: () => null, bem: (id: string) => bens.get(id) };
 
 describe("tempo por equipamento", () => {
-  it("soma quem roda depois, conta o maior de quem roda junto; independente conta uma vez; a pessoa soma o tempo presa", () => {
+  it("soma quem roda depois, conta o maior de quem roda junto; o fixo conta uma vez; a pessoa soma o tempo presa", () => {
     // 25 unidades em ciclos de 10 = 3 ciclos.
     const e = etapa([
       bem("forno", { principal: true, tempoMin: 18, acompanhamento: "parcial", minutosPresos: 4 }),
       bem("batedeira", { tempoMin: 10, juntoAnterior: true, acompanhamento: "sem" }),
-      bem("mesa", { papel: "utensilio", tempoMin: 5, tempoModo: "independente" })
+      bem("mesa", { papel: "utensilio", tempoMin: 5, tempoModo: "fixo" })
     ]);
     const p = FT.planoDaFichaTecnica(ficha(e), 25, ctx);
     // Etapa: max(18 × 3, 10 × 3) + 5 = 59. Pessoa: 54 × 4/18 + 0 + 5 = 17.
@@ -61,7 +61,7 @@ describe("tempo por equipamento", () => {
     const e = etapa([
       bem("forno", { principal: true, tempoMin: 18, acompanhamento: "parcial", minutosPresos: 4 }),
       bem("batedeira", { tempoMin: 10, juntoAnterior: true, acompanhamento: "sem" }),
-      bem("mesa", { papel: "utensilio", tempoMin: 5, tempoModo: "independente" })
+      bem("mesa", { papel: "utensilio", tempoMin: 5, tempoModo: "fixo" })
     ]);
     const motor = FT.fichaParaMotor(ficha(e));
     expect(motor.etapas[0]!.recursos.map((r) => [r.patrimonioId, r.porCiclo, r.junto])).toEqual([
@@ -71,6 +71,43 @@ describe("tempo por equipamento", () => {
     ]);
     const plano = site.planoDaFicha(motor, 25, () => null);
     expect([plano.tempo, plano.tempoEquipe]).toEqual([59, 17]);
+  });
+
+  // Demanda de 21/12/2026, entrega 3 (0089): o tempo em 3 modos, os mesmos no equipamento e na etapa.
+  it("os 3 modos: fixo uma vez, por unidade vezes a quantidade pedida, por ciclo vezes os ciclos", () => {
+    expect([FT.vezesDoTempo("fixo", 3, 25), FT.vezesDoTempo("por_unidade", 3, 25), FT.vezesDoTempo("por_ciclo", 3, 25), FT.vezesDoTempo("por_ciclo", 0, 25)]).toEqual([1, 25, 3, 1]);
+    // 25 pães: forno 18 min por ciclo (3 ciclos de 10) + modelar 0:00:10 (1/6 min) por pão, junto não.
+    const e = etapa([bem("forno", { principal: true, tempoMin: 18 }), bem("mesa", { papel: "utensilio", tempoMin: 1 / 6, tempoModo: "por_unidade" })]);
+    const p = FT.planoDaFichaTecnica(ficha(e), 25, ctx);
+    // 18 × 3 + 25 × 10 s (4 min 10 s = 4,17 min) = 58,17.
+    expect([p.producaoMin, p.pessoaMin]).toEqual([58.17, 58.17]);
+    // O motor do Mapa de Produção chega ao mesmo tempo, e o por unidade não repete o processo (1 lote).
+    const motor = FT.fichaParaMotor(ficha(e));
+    expect(motor.etapas[0]!.recursos.map((r) => [r.patrimonioId, r.porCiclo, r.porUnidade])).toEqual([
+      ["forno", true, undefined],
+      ["mesa", false, true]
+    ]);
+    const plano = site.planoDaFicha(motor, 25, () => null) as unknown as { tempo: number; etapas: { recursos: { lotes: number }[] }[] };
+    expect(plano.tempo).toBe(58.17);
+    expect(plano.etapas[0]!.recursos.map((r) => r.lotes)).toEqual([3, 1]);
+  });
+
+  it("a etapa sem equipamento com tempo também escolhe o modo; por ciclo é o de antes", () => {
+    const base = { tempoMin: 12, acompanhamento: "com" as const };
+    const tempo = (modo: FT.ModoTempo) => FT.planoDaFichaTecnica(ficha(etapa([], { ...base, tempoModo: modo })), 25, ctx).producaoMin;
+    expect([tempo("por_ciclo"), tempo("fixo"), tempo("por_unidade")]).toEqual([36, 12, 300]);
+    // O motor: o da etapa por ciclo fica no formato de antes (sem porCiclo); o fixo conta uma vez.
+    const motor = (modo: FT.ModoTempo) => FT.fichaParaMotor(ficha(etapa([], { ...base, tempoModo: modo }))).etapas[0]!.recursos[0]!;
+    expect([motor("por_ciclo").porCiclo, motor("fixo").porCiclo, motor("por_unidade").porUnidade]).toEqual([undefined, false, true]);
+    expect([site.planoDaFicha(FT.fichaParaMotor(ficha(etapa([], { ...base, tempoModo: "fixo" }))), 25, () => null).tempo]).toEqual([12]);
+  });
+
+  it("a capacidade por ciclo só aparece quando algum tempo da etapa é por ciclo", () => {
+    expect(FT.temTempoPorCiclo(etapa([bem("forno", { tempoModo: "fixo" })]))).toBe(false);
+    expect(FT.temTempoPorCiclo(etapa([bem("forno", { tempoModo: "fixo" }), bem("mesa", { tempoModo: "por_ciclo" })]))).toBe(true);
+    expect(FT.temTempoPorCiclo(etapa([], { tempoModo: "por_unidade" }))).toBe(false);
+    expect(FT.temTempoPorCiclo(etapa([], { tempoModo: "por_ciclo" }))).toBe(true);
+    expect(FT.temTempoPorCiclo(etapa([], { tempoModo: "fixo", apoio: [{ id: "a", senso: "higiene", tipo: null, escopo: "utensilio", tempoMin: 2, tempoModo: "por_ciclo", bemIds: [] }] }))).toBe(true);
   });
 
   it("o que não deixa salvar", () => {

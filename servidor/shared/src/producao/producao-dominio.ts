@@ -127,6 +127,8 @@ type RecursoFicha = Faixa & {
   tempoMin?: unknown;
   acompanhamento?: unknown;
   porCiclo?: boolean;
+  /** Demanda de 21/12, entrega 3: o tempo multiplica pela quantidade pedida. */
+  porUnidade?: boolean;
   junto?: boolean;
   capacidade?: Capacidade | null;
   [k: string]: unknown;
@@ -170,9 +172,10 @@ export function planoDaFicha(ficha: FichaMotor, qtd: number, patrimonio: (id: st
     const kg = arred(ingredientes.reduce((s, x) => s + emKg(x.quantidade, x.unidade), 0));
     const recursos = (e.recursos || []).filter((r) => naFaixa(r, qtd)).map((r) => {
       const bem = r.patrimonioId ? (patrimonio(r.patrimonioId) ?? null) : null;
-      // C15 (Bloco C): a capacidade gravada na etapa vale antes do ciclo do equipamento. P-97, entrega 4: o independente conta uma vez.
-      const n = r.porCiclo === false ? 1 : lotes(r.capacidade || capacidadeDoBem(bem, ctx), { kg, quantidade: qtd });
-      const tempo = arred(numero(r.tempoMin) * n, 2);
+      // C15 (Bloco C): a capacidade gravada na etapa vale antes do ciclo do equipamento. P-97, entrega 4: o fixo conta uma vez. Demanda de
+      // 21/12, entrega 3: o por unidade conta a quantidade pedida (o processo não se repete: 1 lote).
+      const n = r.porUnidade || r.porCiclo === false ? 1 : lotes(r.capacidade || capacidadeDoBem(bem, ctx), { kg, quantidade: qtd });
+      const tempo = arred(numero(r.tempoMin) * (r.porUnidade ? Math.max(0, qtd) : n), 2);
       return { ...r, bem, lotes: n, tempo, tempoEquipe: tempoEfetivo(tempo, r.acompanhamento) };
     });
     // P-97, entrega 4: o recurso "junto" roda com o anterior: a etapa conta o maior de cada grupo e soma os grupos (a equipe soma tudo).
