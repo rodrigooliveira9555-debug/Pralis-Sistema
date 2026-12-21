@@ -211,8 +211,13 @@ function idsDaFicha(f: FichaTecnicaEntrada, fichaId: string, usadosPorOutras: Se
     ...e,
     id: livre(e.id, "eta"),
     instrucao: e.instrucao.trim(),
-    itens: e.itens.map((i) => trocaEstrutura.get(i) ?? i),
-    apoio: e.apoio.map((a) => ({ ...a, tipo: a.tipo?.trim() || null, id: livre(a.id, "apo") }))
+    // Demanda de 21/12, entrega 4: cada sub-etapa com id próprio; os ingredientes dela seguem a linha da estrutura (que pode ter trocado de id).
+    subetapas: e.subetapas.map((s) => ({
+      ...s,
+      id: livre(s.id, "sub"),
+      observacao: s.observacao?.trim() || null,
+      itens: s.itens.map((i) => (i.estruturaId ? { ...i, estruturaId: trocaEstrutura.get(i.estruturaId) ?? i.estruturaId } : i))
+    }))
   }));
   return { estrutura, etapas };
 }
@@ -226,7 +231,7 @@ async function preparar(perfil: PerfilSessao, entrada: FichaTecnicaEntrada, fich
     for (const x of antes.estrutura) usados.delete(x.id);
     for (const e of antes.etapas) {
       usados.delete(e.id);
-      for (const a of e.apoio) usados.delete(a.id);
+      for (const s of e.subetapas) usados.delete(s.id);
     }
   }
   const listas = idsDaFicha(entrada, fichaId, usados);

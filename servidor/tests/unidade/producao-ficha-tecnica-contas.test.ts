@@ -211,25 +211,31 @@ describe("contas da ficha técnica: o que muda de propósito (plano, seção 5.2
     expect(FT.custoDaFichaTecnica(pao, ctx([massa])).ingredientes).toBe(10);
     expect(FT.custoDaFichaTecnica(pao, ctx([])).faltas).toContain("ficha técnica de Massa");
   });
-  it("tarefas de apoio entram no tempo da pessoa e na mão de obra; a capacidade da etapa vale antes do ciclo do equipamento", () => {
+  it("a tarefa (higienizar) entra no tempo da pessoa e na mão de obra; a capacidade da etapa vale antes do ciclo do equipamento", () => {
     const f = nova();
     const sem = FT.custoDaFichaTecnica(f, ctx());
-    f.etapas = f.etapas.map((e) => (e.processoId === "proc-misturar" ? { ...e, apoio: [{ id: "a", senso: "higiene" as const, tipo: null, escopo: "equipamento" as const, tempoMin: 10, tempoModo: "fixo" as const, bemIds: [] }] } : e));
+    // Demanda de 21/12, entrega 4: a tarefa é uma sub-etapa com o nível dela.
+    const higienizar: FT.Subetapa = { ...FT.subetapaVazia("a", "patrimonio"), tarefas: ["higienizar"], tempoMin: 10, nivel: "intermediario" };
+    f.etapas = f.etapas.map((e) => (e.processoId === "proc-misturar" ? { ...e, subetapas: [...e.subetapas, higienizar] } : e));
     const com = FT.custoDaFichaTecnica(f, ctx());
     expect(com.maoDeObra).toBeCloseTo(sem.maoDeObra + 10 * custoMinuto("intermediario")!, 2);
     // 31,5 kg de ingredientes na masseira de 20 kg = 2 ciclos; com a capacidade de 40 kg gravada na etapa, 1 ciclo.
     const plano = (x: typeof f) => FT.planoDaFichaTecnica(x, 100, ctx()).etapas.find((e) => e.etapa.processoId === "proc-misturar")!.ciclos;
-    const misturarCom = (extra: Partial<FT.EtapaFicha>) => ({ ...f, etapas: f.etapas.map((e) => (e.processoId === "proc-misturar" ? { ...e, ...extra, itens: f.estrutura.map((x) => x.id) } : e)) });
+    const ingredientes: FT.Subetapa = { ...FT.subetapaVazia("i", "ingredientes"), itens: f.estrutura.map((x) => ({ ...FT.itemVazio(), estruturaId: x.id })) };
+    const misturarCom = (extra: Partial<FT.EtapaFicha>) => ({
+      ...f,
+      etapas: f.etapas.map((e) => (e.processoId === "proc-misturar" ? { ...e, ...extra, subetapas: [...e.subetapas, ingredientes] } : e))
+    });
     expect(plano(misturarCom({}))).toBe(2);
     expect(plano(misturarCom({ capacidadeMax: 40, capacidadeUnidade: "KG" }))).toBe(1);
     expect(FT.avisosDeCapacidade(misturarCom({ capacidadeMax: 40, capacidadeUnidade: "KG" }), (id) => BENS[id])[0]).toMatch(/capacidade gravada \(40 kg\) é diferente do ciclo de Masseira \(20 kg\)/);
   });
 });
 
-describe("mão de obra pelo nível da etapa (Bloco E3, pergunta 8)", () => {
-  const comNivel = (nivel: FT.EtapaFicha["nivelMinimo"]) => {
+describe("mão de obra pelo nível de cada sub-etapa (Bloco E3, pergunta 8; demanda de 21/12, entrega 4)", () => {
+  const comNivel = (nivel: FT.Subetapa["nivel"]) => {
     const f = nova();
-    f.etapas = f.etapas.map((e) => ({ ...e, nivelMinimo: nivel }));
+    f.etapas = f.etapas.map((e) => ({ ...e, subetapas: e.subetapas.map((s) => ({ ...s, nivel })) }));
     return FT.custoDaFichaTecnica(f, ctx());
   };
   it("o custo do minuto vem do nível; o cargo antigo da etapa não conta mais", () => {
@@ -237,9 +243,9 @@ describe("mão de obra pelo nível da etapa (Bloco E3, pergunta 8)", () => {
     f.etapas = f.etapas.map((e) => ({ ...e, cargoKey: "ref:99", cargoNome: "OUTRO CARGO" }));
     expect(FT.custoDaFichaTecnica(f, ctx()).maoDeObra).toBe(FT.custoDaFichaTecnica(nova(), ctx()).maoDeObra);
   });
-  it("nível sem cargo com salário e etapa sem nível ficam em falta, sem valor inventado", () => {
+  it("nível sem cargo com salário e sub-etapa sem nível ficam em falta, sem valor inventado", () => {
     expect(comNivel("avancado").faltas).toContain("salário de um cargo com o nível profissional avançado ou horas por mês");
-    expect(comNivel(null).faltas).toContain("nível profissional da etapa");
+    expect(comNivel(null).faltas).toContain("nível profissional da sub-etapa");
     expect(comNivel(null).maoDeObra).toBe(0);
   });
 });

@@ -130,77 +130,94 @@ await campo('Item (nome comum do insumo ou produto base)').first().selectOption(
 await p.getByRole('button', { name: 'Adicionar etapa' }).click();
 const etapa = p.locator('[aria-label^="Etapa 2"]');
 await etapa.getByLabel('Processo', { exact: true }).selectOption('proc-misturar');
-const equipamentos = await etapa.getByRole('group', { name: 'Equipamentos (os que fazem o processo, no Patrimônio)' }).innerText();
-ok(equipamentos.includes('MASSEIRA 25 KG') && !equipamentos.includes('FORNO TURBO'), 'O processo filtra os equipamentos (só a masseira mistura)');
-await etapa.getByRole('group', { name: 'Ingredientes desta etapa' }).getByLabel(/Fermento de teste/).check();
-await etapa.getByRole('group', { name: 'Equipamentos (os que fazem o processo, no Patrimônio)' }).getByLabel(/MASSEIRA 25 KG/).check();
+/* Demanda de 21/12, entrega 4: as sub-etapas no desenho do Rodrigo (folha 1), pelo "+". */
+ok((await etapa.getByText('Nenhuma sub-etapa ainda.', { exact: false }).count()) === 1 && (await etapa.getByRole('group', { name: 'Adicionar sub-etapa na etapa 2' }).innerText()).replace(/\s+/g, ' ').includes('+ Patrimônio + Embalagem + Material de limpeza + Ingredientes'), 'A etapa começa sem sub-etapa e tem o "+" dos 4 tipos (Patrimônio, Embalagem, Material de limpeza, Ingredientes)');
+await etapa.getByRole('button', { name: 'Adicionar Patrimônio na etapa 2' }).click();
+const sub1 = etapa.locator('[aria-label="Sub-etapa 2.1: Patrimônio"]');
+const maquinas = sub1.getByRole('group', { name: /^2\.1 · MAC/ });
+const textoMaquinas = await maquinas.innerText();
+ok(textoMaquinas.includes('MASSEIRA 25 KG') && textoMaquinas.includes('faz este processo') && textoMaquinas.indexOf('MASSEIRA 25 KG') < textoMaquinas.indexOf('FORNO TURBO'), 'O Patrimônio vem por categoria; a masseira (que mistura) vem primeiro, com "faz este processo"');
+await maquinas.getByLabel(/MASSEIRA 25 KG/).check();
 // O preenchimento pelo ciclo acontece depois do clique (a tela redesenha): espera o valor chegar, até 3 s.
 const valorQuando = async (campoAlvo, esperado) => { for (let i = 0; i < 30 && (await campoAlvo.inputValue()) !== esperado; i++) await p.waitForTimeout(100); return campoAlvo.inputValue(); };
 const capacidade = await valorQuando(etapa.getByLabel('Capacidade máxima por ciclo', { exact: true }), '25');
-// P-97, entrega 4: o tempo do ciclo vai para o próprio equipamento (bloco "MASSEIRA 25 KG na etapa 2").
-const blocoMasseira = etapa.locator('[aria-label="MASSEIRA 25 KG na etapa 2"]');
-const tempoCiclo = await valorQuando(blocoMasseira.getByLabel('Tempo do equipamento (min)', { exact: true }), '12');
-ok(capacidade === '25' && tempoCiclo === '12', 'Capacidade e tempo vêm do ciclo do equipamento, e o tempo fica no próprio equipamento (25 kg, 12 min): ' + capacidade + ' / ' + tempoCiclo);
-ok((await etapa.getByLabel('Tempo de um ciclo (min)', { exact: true }).count()) === 0, 'Com o tempo no equipamento, a etapa não pede outro tempo (um caminho só)');
-ok((await etapa.getByRole('group', { name: 'Utensílios (ligados aos equipamentos)' }).innerText()).includes('BACIA INOX'), 'Os utensílios são os ligados ao equipamento escolhido');
-await blocoMasseira.getByRole('radio', { name: 'Parcial', exact: true }).check();
-ok((await blocoMasseira.getByLabel('Minutos em que a pessoa fica presa', { exact: true }).inputValue()) === '6', 'No parcial, a barra começa em 50% e preenche os minutos (6 de 12)');
-await blocoMasseira.getByLabel('Minutos em que a pessoa fica presa', { exact: true }).fill('4');
-ok((await blocoMasseira.getByText('Parte do tempo em que a pessoa fica presa: 33%').count()) === 1, 'Os minutos presos atualizam a porcentagem (4 de 12 = 33%)');
+const tempoMasseira = sub1.getByLabel('2.1 · Tempo', { exact: true });
+const tempoCiclo = await valorQuando(tempoMasseira, '12');
+ok(capacidade === '25' && tempoCiclo === '12', 'O 1º equipamento que faz o processo traz o ciclo: capacidade da etapa e tempo da sub-etapa (25 kg, 12 min): ' + capacidade + ' / ' + tempoCiclo);
+ok((await sub1.getByRole('group', { name: /^2\.1 · UTS/ }).innerText()).includes('BACIA INOX'), 'Os utensílios aparecem no seu grupo do Patrimônio');
+await sub1.getByRole('radio', { name: /^Parcial/ }).check();
+ok((await sub1.getByLabel('2.1 · Minutos em que a pessoa fica presa', { exact: true }).inputValue()) === '6', 'No parcial, a barra começa em 50% e preenche os minutos (6 de 12)');
+await sub1.getByLabel('2.1 · Minutos em que a pessoa fica presa', { exact: true }).fill('4');
+ok((await sub1.getByText('Parte do tempo em que a pessoa fica presa: 33%', { exact: false }).count()) === 1, 'Os minutos presos atualizam a porcentagem (4 de 12 = 33%)');
+ok((await sub1.getByRole('radiogroup', { name: '2.1 · Acompanhamento' }).innerText()).replace(/\s+/g, ' ').includes('Total'), 'Acompanhamento: Parcial, Total e Sem (o desenho)');
 /* Demanda de 21/12, entrega 3: o tempo em 3 modos (botões lado a lado) e com segundos (hora:minuto:segundo). */
 {
-  const modos = blocoMasseira.getByRole('radiogroup', { name: 'O tempo do equipamento é' });
+  const modos = sub1.getByRole('radiogroup', { name: '2.1 · O tempo é' });
   const textoModos = await modos.innerText();
-  ok(['Fixo', 'Independente da quantidade pedida', 'Por unidade', 'Multiplica pela quantidade pedida', 'Por ciclo', 'A cada tantas unidades (de X até Y)'].every((t) => textoModos.includes(t)) && (await modos.getByRole('radio', { name: /^Por ciclo/ }).isChecked()), 'O tempo do equipamento tem os 3 modos (fixo, por unidade, por ciclo); a masseira começa por ciclo');
+  ok(['Fixo', 'Independente da quantidade pedida', 'Por unidade', 'Multiplica pela quantidade pedida', 'Por ciclo', 'A cada tantas unidades (de X até Y)'].every((x) => textoModos.includes(x)) && (await modos.getByRole('radio', { name: /^Por ciclo/ }).isChecked()), 'O tempo tem os 3 modos (fixo, por unidade, por ciclo); a masseira começa por ciclo');
   const ciclo = etapa.getByRole('group', { name: 'Ciclo da etapa 2' });
-  ok((await ciclo.count()) === 1 && (await ciclo.getByLabel('Capacidade máxima por ciclo', { exact: true }).inputValue()) === '25', 'Por ciclo: o "de X até Y" (capacidade por ciclo) aparece junto do tempo');
+  ok((await ciclo.count()) === 1 && (await ciclo.getByLabel('Capacidade máxima por ciclo', { exact: true }).inputValue()) === '25', 'Por ciclo: o "de X até Y" (capacidade por ciclo) aparece');
   await modos.getByRole('radio', { name: /^Fixo/ }).check();
   ok((await ciclo.count()) === 0, 'Com o tempo fixo, a capacidade por ciclo não muda a conta e some');
   await modos.getByRole('radio', { name: /^Por unidade/ }).check();
   ok((await modos.getByRole('radio', { name: /^Por unidade/ }).isChecked()) && (await ciclo.count()) === 0, 'Por unidade também não usa o ciclo');
-  const tempoMasseira = blocoMasseira.getByLabel('Tempo do equipamento (min)', { exact: true });
   await tempoMasseira.fill('0:05:15');
-  const dicaTempo = await blocoMasseira.getByText('Dá para digitar 1:30 (1 h 30 min) ou 0:05:15 (5 min 15 s).').count();
+  const dicaTempo = await sub1.getByText('Dá para digitar 1:30 (1 h 30 min) ou 0:05:15 (5 min 15 s).').count();
   ok(dicaTempo >= 1 && (await tempoMasseira.inputValue()) === '0:05:15', 'O tempo aceita segundos em hora:minuto:segundo (0:05:15 = 5 min 15 s): ' + (await tempoMasseira.inputValue()));
   await tempoMasseira.fill('1:30');
-  ok((await blocoMasseira.getByText('= 1 h 30 min', { exact: false }).count()) === 1, '1:30 continua sendo 1 h 30 min (pergunta 9)');
+  ok((await sub1.getByText('= 1 h 30 min', { exact: false }).count()) === 1, '1:30 continua sendo 1 h 30 min (pergunta 9)');
   // Volta ao que era, para as contas mais adiante: 12 min por ciclo, 4 presos.
   await modos.getByRole('radio', { name: /^Por ciclo/ }).check();
   await tempoMasseira.fill('12');
-  await blocoMasseira.getByLabel('Minutos em que a pessoa fica presa', { exact: true }).fill('4');
+  await sub1.getByLabel('2.1 · Minutos em que a pessoa fica presa', { exact: true }).fill('4');
   ok((await ciclo.count()) === 1 && (await tempoMasseira.inputValue()) === '12', 'De volta ao por ciclo, a capacidade reaparece');
 }
-// P-97, entrega 3: o 5S é o primeiro bloco da etapa (2.1); ambiente, organização, 5 min fixos.
-const cincoS = etapa.getByRole('group', { name: '2.1 5S da etapa' });
-ok((await etapa.locator('.rotulo').first().innerText()).startsWith('2.1 · 5S da etapa'), 'O 5S é a primeira coisa da etapa (2.1)');
-await cincoS.getByRole('button', { name: 'Adicionar 5S' }).click();
-ok((await cincoS.getByRole('radiogroup', { name: '5S 1: senso' }).innerText()).includes('Padronização') && (await cincoS.getByRole('radiogroup', { name: 'Onde' }).innerText()).includes('Ambiente'), 'O 5S tem os cinco sensos (UOHPD) e onde (ambiente, equipamentos, utensílios, ingredientes)');
-await cincoS.getByLabel('Tempo do 5S (min)', { exact: true }).fill('5');
-ok((await cincoS.getByRole('radiogroup', { name: 'O tempo é' }).count()) === 0, 'No ambiente o tempo é só fixo');
-await p.getByRole('button', { name: '5S final (higienizar os utensílios usados)' }).click();
-ok((await cincoS.locator('[aria-label="5S 2 da etapa 2"]').count()) === 1 && (await cincoS.getByLabel('O que fazer (opcional)', { exact: true }).nth(1).inputValue()).startsWith('5S final'), 'O 5S final entra na última etapa (higiene dos utensílios)');
-await etapa.getByLabel('Nível profissional mínimo', { exact: true }).selectOption('intermediario');
-const quemFaz = await etapa.getByText('Quem pode fazer:').innerText();
-ok(quemFaz.includes('Pizzaiolo (profissional intermediário)') && !quemFaz.includes('Ajudante'), 'Quem pode fazer: só o cargo do setor com nível ≥ o mínimo (' + quemFaz + ')');
-ok((await etapa.getByLabel('Cargo para o custo', { exact: true }).count()) === 0 && (await etapa.getByLabel('Cargo', { exact: true }).count()) === 0, 'A etapa não tem mais cargo fixo: o custo vem do nível (pergunta 8)');
+// O nível é o 1º campo de cada sub-etapa (botões); quem pode fazer sai dele (Bloco E2).
+const niveis = sub1.getByRole('radiogroup', { name: '2.1 · Nível profissional' });
+ok((await niveis.innerText()).replace(/\s+/g, ' ').includes('Ajudante') && (await niveis.innerText()).includes('Especialista'), 'O nível profissional tem os 5 botões (Ajudante … Especialista)');
+await niveis.getByRole('radio', { name: 'Profissional intermediário' }).check();
+const quemFaz = await sub1.getByText('Quem pode fazer:').innerText();
+ok(quemFaz.includes('Pizzaiolo (profissional intermediário)') && !quemFaz.includes('Ajudante'), 'Quem pode fazer: só o cargo do setor com nível ≥ o da sub-etapa (' + quemFaz + ')');
+ok((await etapa.getByLabel('Nível profissional mínimo', { exact: true }).count()) === 0 && (await etapa.getByLabel('Cargo para o custo', { exact: true }).count()) === 0, 'A etapa não tem mais nível nem cargo próprios: cada sub-etapa tem o seu');
+// Ingredientes: só marca as linhas da estrutura (pergunta 3).
+await etapa.getByRole('button', { name: 'Adicionar Ingredientes na etapa 2' }).click();
+await etapa.locator('[aria-label="Sub-etapa 2.2: Ingredientes"]').getByRole('group', { name: '2.2 · Ingredientes' }).getByLabel(/Fermento de teste/).check();
+// Uma tarefa: organizar o ambiente, 5 min fixos (o "5S" de antes). Entra antes dos Ingredientes (a ordem do desenho).
+await etapa.getByRole('button', { name: 'Adicionar Patrimônio na etapa 2' }).click();
+const sub2 = etapa.locator('[aria-label="Sub-etapa 2.2: Patrimônio"]');
+ok((await etapa.locator('[aria-label="Sub-etapa 2.3: Ingredientes"]').count()) === 1, 'A sub-etapa nova entra na ordem do desenho (Patrimônio antes de Ingredientes)');
+await sub2.getByRole('group', { name: '2.2 · Tarefa' }).getByLabel(/^Organizar/).check();
+ok((await sub2.getByRole('group', { name: '2.2 · Tarefa' }).innerText()).replace(/\s+/g, ' ').includes('Organizar Higienizar Deslocar Conferir'), 'As tarefas são as quatro do desenho');
+await sub2.getByLabel('2.2 · Tempo', { exact: true }).fill('5');
+await sub2.getByRole('radiogroup', { name: '2.2 · O tempo é' }).getByRole('radio', { name: /^Fixo/ }).check();
+await sub2.getByRole('radiogroup', { name: '2.2 · Nível profissional' }).getByRole('radio', { name: 'Profissional intermediário' }).check();
+await p.getByRole('button', { name: 'Higienizar no fim (os bens usados)' }).click();
+const sub3 = etapa.locator('[aria-label="Sub-etapa 2.3: Patrimônio"]');
+ok((await sub3.getByRole('group', { name: '2.3 · Tarefa' }).getByLabel(/^Higienizar/).isChecked()) && (await sub3.getByLabel(/MASSEIRA 25 KG/).isChecked()), 'Higienizar no fim: uma sub-etapa Patrimônio com Higienizar e os bens que a ficha usa, na última etapa');
 await campo('Quantas unidades de pedido a ficha rende').fill('10');
 ok((await p.getByText('Peso bruto (soma da estrutura, sem a embalagem)').locator('..').innerText()).includes('1,8 kg') && !(await p.getByText('Peso bruto (soma da estrutura, sem a embalagem)').locator('..').innerText()).includes('não pesa'), 'O peso bruto é a soma da estrutura; o litro pesa pela densidade (P-96; 0,6 L de água = 0,6 kg)');
 await campo('Peso final / drenado, já frio (kg)').fill('1,6');
 await aviso('Perda de cocção: 0,2 kg (11,1%).');
 ok(true, 'A perda de cocção é bruto − final (0,2 kg, 11,1%)');
-// P-97, entrega 5: a etapa é um bloco que abre e fecha, com o número, o nome e os chips (ingredientes, equipamentos, tempo, 5S).
+// P-97, entrega 5: a etapa é um bloco que abre e fecha, com o número, o nome e os chips.
 const cabecalho = etapa.locator('summary.etapa-ficha-cabecalho');
 const textoCabecalho = (await cabecalho.innerText()).replace(/\s+/g, ' ');
-ok(textoCabecalho.includes('Misturar') && textoCabecalho.includes('1 ingrediente') && textoCabecalho.includes('1 equipamento') && textoCabecalho.includes('12 min por ciclo') && textoCabecalho.includes('5S'), 'O cabeçalho da etapa resume: ingredientes, equipamentos, tempo por ciclo e 5S: ' + textoCabecalho);
-ok((await etapa.getByRole('group', { name: '2.2 Ingredientes da etapa' }).count()) === 1 && (await etapa.getByRole('group', { name: '2.3 Equipamentos e utensílios' }).count()) === 1, 'A etapa tem 2.1 5S, 2.2 ingredientes e 2.3 equipamentos e utensílios');
+ok(textoCabecalho.includes('Misturar') && textoCabecalho.includes('1 ingrediente') && textoCabecalho.includes('1 item do Patrimônio') && textoCabecalho.includes('17 min por ciclo'), 'O cabeçalho da etapa resume: ingredientes, itens do Patrimônio e o tempo por ciclo (12 + 5 de organizar): ' + textoCabecalho);
 await cabecalho.click();
 ok(!(await etapa.evaluate((el) => el.open)), 'A etapa fecha e abre pelo cabeçalho');
 await cabecalho.click();
 await p.getByRole('button', { name: 'Salvar ficha técnica' }).click();
 await lista().locator('.item', { hasText: 'Com kit' }).waitFor({ timeout: 30000 });
 const nova = (await doServidor()).find((f) => f.nome === 'Com kit');
-ok(nova && nova.etapas.map((e) => e.automatica || e.processoId).join(',') === 'pre_pesagem,proc-misturar' && nova.etapas[1].bens.find((b) => b.bemId === 'bem-masseira')?.minutosPresos === 4 && nova.etapas[1].bens.find((b) => b.bemId === 'bem-masseira')?.tempoMin === 12 && nova.etapas[1].capacidadeMax === 25 && nova.etapas[1].apoio[0].tempoMin === 5 && nova.etapas[1].apoio[0].senso === 'organizacao' && nova.etapas[1].apoio[0].escopo === 'ambiente' && nova.etapas[1].apoio[0].tempoModo === 'fixo' && nova.etapas[1].apoio[1]?.senso === 'higiene' && nova.etapas[1].apoio[1]?.escopo === 'utensilio' && nova.rende === 10 && nova.pesoFinalKg === 1.6 && !nova.padrao,
-  'Salva no servidor: pré-pesagem + misturar, parcial com 4 min presos, capacidade 25, apoio de 5 min, rende 10, não é a padrão');
+const subs = nova ? nova.etapas[1].subetapas : [];
+const resumo = subs.map((s) => [s.tipo, s.tarefas.join('+'), s.tempoMin, s.tempoModo, s.acompanhamento, s.minutosPresos, s.nivel, s.itens.map((i) => i.bemId || i.estruturaId).join('+')]);
+ok(nova && nova.etapas.map((e) => e.automatica || e.processoId).join(',') === 'pre_pesagem,proc-misturar' && JSON.stringify(resumo) === JSON.stringify([
+  ['patrimonio', '', 12, 'por_ciclo', 'parcial', 4, 'intermediario', 'bem-masseira'],
+  ['patrimonio', 'organizar', 5, 'fixo', 'com', null, 'intermediario', ''],
+  ['patrimonio', 'higienizar', 0, 'fixo', 'com', null, null, 'bem-masseira'],
+  ['ingredientes', '', 0, 'fixo', 'com', null, null, nova.estrutura[0].id]
+]) && subs[0].itens[0].principal && nova.etapas[1].capacidadeMax === 25 && nova.rende === 10 && nova.pesoFinalKg === 1.6 && !nova.padrao,
+  'Salva no servidor: pré-pesagem + misturar com as sub-etapas (masseira parcial 4 de 12, organizar 5 min, higienizar, ingredientes), capacidade 25, rende 10: ' + JSON.stringify(resumo));
 ok(nova.estrutura.map((x) => [x.ingredienteId, x.produtoId]).join('|') === [[ING.fermento, P.fermento], [ING.agua, P.agua]].join('|'), 'A linha grava o nome comum e a marca de referência (P-97)');
 
 /* ---------- 3) Regra do servidor na tela: sem ingrediente não salva ---------- */
@@ -241,7 +258,7 @@ const lido = await site.evaluate(async (pizza) => {
   const plano = CicluzProducaoDominio.planoDaFicha(f, 10, () => null);
   return { nome: f.nome, etapas: f.etapas.length, tempo: plano.tempo, equipe: plano.tempoEquipe, salvar: typeof CicluzProducaoServico.salvarFicha };
 }, P.pizza);
-// Pré-pesagem (0 min) + misturar 12 min (presos 4) + apoio 5 min (pessoa presa): tempo 17, equipe 9.
+// Pré-pesagem (0 min) + misturar: masseira 12 min (presos 4) + organizar 5 min (pessoa presa) + higienizar 0: tempo 17, equipe 9.
 ok(lido.nome === 'Com kit' && lido.etapas === 2 && lido.tempo === 17 && lido.equipe === 9 && lido.salvar === 'undefined', 'O motor do site usa a ficha padrão da tabela (tempo 17 min, equipe 9 min) e não grava ficha: ' + JSON.stringify(lido));
 ok(await site.evaluate(() => !document.getElementById('producao-fichas')), 'A tela antiga saiu do site');
 await site.close();
@@ -326,6 +343,11 @@ for (const tema of ['luz', 'sombra']) {
     const noEditor = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     const fonte = await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector('input')).fontSize));
     ok(naLista <= 0 && noEditor <= 0 && fonte >= 16, `Sem rolagem lateral e campo com 16 px: ficha técnica ${largura}px ${tema} (lista ${naLista}, editor ${noEditor}, fonte ${fonte})`);
+    // Demanda de 21/12, entrega 4: com a etapa aberta, os cartões das sub-etapas (botões de nível, tarefa, tempo e acompanhamento) cabem.
+    await p.locator('[aria-label^="Etapa 2"] > summary').click();
+    await p.locator('[aria-label="Sub-etapa 2.1: Patrimônio"]').waitFor({ timeout: 30000 });
+    const comSubetapas = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    ok(comSubetapas <= 0, `Sub-etapas abertas sem rolagem lateral: ${largura}px ${tema} (${comSubetapas})`);
     // P-97, entrega 5 (achado no teste no ar, 16/12/2026): com "Ver o custo de cada etapa" aberto, a tabela rola dentro do bloco, não a página.
     await p.locator('.resumo-ficha-etapas > summary').click();
     await p.getByRole('table', { name: 'Custo de cada etapa' }).waitFor({ timeout: 30000 });

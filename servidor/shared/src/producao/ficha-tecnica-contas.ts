@@ -1,10 +1,11 @@
 import { calcularPrecoVenda } from "../produto/regras.ts";
 import {
   COMPONENTE_EMBALAGEM,
+  bensDaEtapa,
+  donosDaEstrutura,
   gramasDoItem,
-  minutosDo5S,
+  itensDaEtapa,
   usosDaEtapa,
-  type AcompanhamentoEtapa,
   type EtapaFicha,
   type FichaTecnica,
   type ItemEstrutura,
@@ -110,24 +111,19 @@ export type EtapaDoPlano = {
   ciclos: number;
   producaoMin: number;
   pessoaMin: number;
+  /** Demanda de 21/12, entrega 4: os minutos das sub-etapas com tarefa (organizar, higienizar, deslocar, conferir), já dentro do tempo de produção. */
   apoioMin: number;
-  /** P-97, entrega 4: cada uso de tempo (um por equipamento com tempo; sem eles, a etapa: bemId null). */
-  usos: { bemId: string | null; juntoAnterior: boolean; acompanhamento: AcompanhamentoEtapa; minutos: number; presaMin: number }[];
+  /** Cada uso de tempo: um por sub-etapa (o nível dela dá o custo da mão de obra; os bens dela, a energia). */
+  usos: ReturnType<typeof usosDaEtapa>["usos"];
 };
 export type Plano = { quantidade: number; etapas: EtapaDoPlano[]; producaoMin: number; pessoaMin: number; apoioMin: number; porAcompanhamento: Record<"com" | "sem" | "parcial", number> };
 
 const naFaixa = (de: number | null, ate: number | null, q: number) => (de == null || q >= de - 1e-9) && (ate == null || q <= ate + 1e-9);
-/** Dono de cada linha da estrutura: a 1ª etapa não automática que a marca; senão, a automática (a mesma regra de fichaParaMotor). */
-function donos(f: Ficha) {
-  const dono = new Map<string, string>();
-  for (const e of f.etapas.filter((x) => !x.automatica)) for (const it of e.itens) if (!dono.has(it)) dono.set(it, e.id);
-  for (const e of f.etapas.filter((x) => x.automatica)) for (const it of e.itens) if (!dono.has(it)) dono.set(it, e.id);
-  return dono;
-}
 /** Capacidade de um ciclo da etapa: a da própria etapa (para este produto); sem ela, o 1º ciclo em peso ou unidade do equipamento principal. */
 function capacidade(e: EtapaFicha, bem: (id: string) => BemDaConta | null | undefined): { max: number; unidade: string } | null {
   if (e.capacidadeMax != null && e.capacidadeMax > 0 && e.capacidadeUnidade && e.capacidadeUnidade !== "UTS") return { max: e.capacidadeMax, unidade: e.capacidadeUnidade };
-  const principal = e.bens.find((b) => b.principal) ?? e.bens[0];
+  const bens = bensDaEtapa(e);
+  const principal = bens.find((b) => b.principal) ?? bens[0];
   const b = principal ? bem(principal.bemId) : null;
   const c = (b?.ciclos ?? []).find((x) => x.tipo === "discreto" && ["KG", "G", "UN"].includes(String(x.unidade)) && Number(x.maximo) > 0);
   if (!c) return null;
@@ -137,7 +133,7 @@ function capacidade(e: EtapaFicha, bem: (id: string) => BemDaConta | null | unde
 /** O plano da ficha para uma quantidade (em unidades de pedido): só informa os ciclos, não arredonda o pedido (regra existente). */
 export function planoDaFichaTecnica(f: Ficha, quantidade: number, ctx: { produto: (id: string) => ProdutoDaFicha | null | undefined; bem: (id: string) => BemDaConta | null | undefined }): Plano {
   const escala = f.rende > 0 ? quantidade / f.rende : 1;
-  const dono = donos(f);
+  const dono = donosDaEstrutura(f.etapas);
   const etapas = f.etapas
     .filter((e) => naFaixa(e.faixaDe, e.faixaAte, quantidade))
     .map((e): EtapaDoPlano => {
@@ -147,21 +143,20 @@ export function planoDaFichaTecnica(f: Ficha, quantidade: number, ctx: { produto
       if (cap?.unidade === "UN") carga = quantidade;
       else if (cap) {
         // Peso (KG) ou volume (LT) dos itens da etapa (o que não converte não pesa).
-        for (const x of e.itens.map((id) => f.estrutura.find((y) => y.id === id)).filter((y): y is ItemEstrutura => Boolean(y))) {
+        for (const x of itensDaEtapa(e).map((id) => f.estrutura.find((y) => y.id === id)).filter((y): y is ItemEstrutura => Boolean(y))) {
           const g = cap.unidade === "KG" ? gramasDoItem({ quantidade: x.quantidade * escala, unidade: x.unidade }, ctx.produto(x.produtoId)) : null;
           if (g != null) carga += g / 1000;
           else if (cap.unidade === "LT" && FATOR[x.unidade.toUpperCase()]?.[0] === "LT") carga += x.quantidade * escala * FATOR[x.unidade.toUpperCase()]![1];
         }
       }
       const ciclos = cap && carga > 0 ? Math.max(1, Math.ceil(carga / cap.max - 1e-9)) : 1;
-      // P-97, entrega 4: o tempo de cada equipamento (os que rodam juntos contam pelo maior); sem bem com tempo, o da etapa. Demanda de
-      // 21/12, entrega 3: cada tempo pelo modo dele (fixo, por unidade da quantidade, por ciclo).
+      // Demanda de 21/12, entrega 4: um uso por sub-etapa, cada tempo pelo modo dele (fixo, por unidade da quantidade, por ciclo); as que
+      // rodam juntas contam pelo maior. As tarefas (o 5S de antes) entram no tempo de produção, como no desenho.
       const t = usosDaEtapa(e, ciclos, quantidade);
       const producaoMin = arred(t.producaoMin, 2);
-      // P-97, entrega 3: o 5S por ciclo multiplica pelos ciclos da etapa; o fixo conta uma vez.
-      const apoioMin = arred(e.apoio.reduce((s, a) => s + minutosDo5S(a, ciclos), 0), 2);
+      const apoioMin = arred(t.usos.reduce((s, u) => s + (u.tarefas.length ? u.minutos : 0), 0), 2);
       const usos = t.usos.map((u) => ({ ...u, minutos: arred(u.minutos, 2), presaMin: arred(u.presaMin, 2) }));
-      return { etapa: e, itens, ciclos, producaoMin, apoioMin, usos, pessoaMin: arred(t.presaMin + apoioMin, 2) };
+      return { etapa: e, itens, ciclos, producaoMin, apoioMin, usos, pessoaMin: arred(t.presaMin, 2) };
     });
   const soma = (fn: (x: EtapaDoPlano) => number) => arred(etapas.reduce((s, x) => s + fn(x), 0), 2);
   return {
@@ -234,24 +229,20 @@ export function custoDaFichaTecnica(f: Ficha, ctx: ContextoContas, quantidade: n
         porItem.set(x.id, antes === null ? null : (antes ?? 0) + q * unitario);
       }
     }
-    if (et.pessoaMin > 0) {
-      const nivel = et.etapa.nivelMinimo;
-      const m = nivel ? ctx.custoMinuto(nivel) : null;
+    // Demanda de 21/12, entrega 4: a mão de obra de cada sub-etapa pelo nível dela.
+    for (const u of et.usos) {
+      if (!(u.presaMin > 0)) continue;
+      const m = u.nivel ? ctx.custoMinuto(u.nivel) : null;
       if (m == null)
         faltas.add(
-          nivel
-            ? `salário de um cargo com o nível ${NOMES_NIVEL_PROFISSIONAL[nivel].toLocaleLowerCase("pt-BR")} ou horas por mês`
-            : "nível profissional da etapa"
+          u.nivel
+            ? `salário de um cargo com o nível ${NOMES_NIVEL_PROFISSIONAL[u.nivel].toLocaleLowerCase("pt-BR")} ou horas por mês`
+            : "nível profissional da sub-etapa"
         );
-      else maoDeObra += et.pessoaMin * m;
+      else maoDeObra += u.presaMin * m;
     }
-    // P-97, entrega 4: a energia de cada equipamento pelo tempo dele; sem bem com tempo, a do principal pelo tempo da etapa (como antes).
-    const principal = et.etapa.bens.find((b) => b.principal) ?? et.etapa.bens.find((b) => b.papel === "equipamento");
-    const consumos = et.usos.some((u) => u.bemId)
-      ? et.usos.filter((u) => u.bemId).map((u) => ({ bemId: u.bemId!, minutos: u.minutos }))
-      : principal
-        ? [{ bemId: principal.bemId, minutos: et.producaoMin }]
-        : [];
+    // A energia de cada bem da sub-etapa pelos minutos dela (o forno assando, sem acompanhamento: só energia).
+    const consumos = et.usos.flatMap((u) => u.bemIds.map((bemId) => ({ bemId, minutos: u.minutos })));
     for (const c of consumos) {
       const bem = ctx.bem(c.bemId);
       if (!bem?.energia || bem.energia === "nenhuma" || bem.energia === "solar" || !(c.minutos > 0)) continue;
@@ -366,7 +357,8 @@ export function avisosDeCapacidade(f: Ficha, bem: (id: string) => BemDaConta | n
   const avisos: string[] = [];
   f.etapas.forEach((e, i) => {
     if (e.capacidadeMax == null || !e.capacidadeUnidade || e.capacidadeUnidade === "UTS") return;
-    const principal = e.bens.find((b) => b.principal) ?? e.bens[0];
+    const bens = bensDaEtapa(e);
+    const principal = bens.find((b) => b.principal) ?? bens[0];
     const b = principal ? bem(principal.bemId) : null;
     const c = (b?.ciclos ?? []).find((x) => x.tipo === "discreto" && Number(x.maximo) > 0 && (x.unidade === e.capacidadeUnidade || (x.unidade === "G" && e.capacidadeUnidade === "KG")));
     if (!b || !c) return;
