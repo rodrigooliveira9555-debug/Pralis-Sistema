@@ -39,6 +39,15 @@ async function produtosDoEstoque(empresaId: string, doc: Doc | null): Promise<CE
 }
 
 /* ---------- Estoque por produto e extrato ---------- */
+// O estoque não leva o custo nem os números de venda, compra e lucro dos 3 meses (ficam no cadastro, para quem edita produtos).
+function semNumerosDaLoja(p: CE.ProdutoDoEstoque): Omit<CE.ProdutoDoEstoque, "custoUnitario" | "vendas3m" | "compras3m" | "lucro3m"> {
+  const copia: Partial<CE.ProdutoDoEstoque> = { ...p };
+  delete copia.custoUnitario;
+  delete copia.vendas3m;
+  delete copia.compras3m;
+  delete copia.lucro3m;
+  return copia as Omit<CE.ProdutoDoEstoque, "custoUnitario" | "vendas3m" | "compras3m" | "lucro3m">;
+}
 export async function obterEstoque(perfil: PerfilSessao): Promise<CE.EstoqueResposta> {
   exigirVer(perfil);
   const empresaId = perfil.empresa.id;
@@ -47,7 +56,7 @@ export async function obterEstoque(perfil: PerfilSessao): Promise<CE.EstoqueResp
     produtos: todos
       .filter((p) => p.ativo)
       .sort((a, b) => a.descricao.localeCompare(b.descricao, "pt-BR"))
-      .map(({ custoUnitario: _c, vendas3m: _v, compras3m: _co, lucro3m: _l, ...p }) => ({ ...p, situacao: CE.situacaoEstoque(p.saldo, p.estoqueMin, p.estoqueMax) }))
+      .map((p) => ({ ...semNumerosDaLoja(p), situacao: CE.situacaoEstoque(p.saldo, p.estoqueMin, p.estoqueMax) }))
   };
 }
 export async function extrato(perfil: PerfilSessao, f: CE.ExtratoFiltro): Promise<{ movimentos: CE.MovimentoDoExtrato[]; produtos: { id: string; descricao: string }[]; pessoas: { id: string; nome: string }[] }> {
