@@ -2,7 +2,8 @@
 -- no desenho do Rodrigo (folha 1), e a conversão das fichas salvas: cada bem com tempo vira uma sub-etapa Patrimônio; a etapa sem bem com
 -- tempo vira uma sub-etapa Patrimônio com o tempo dela; cada 5S vira uma sub-etapa (Organização → Organizar, Higiene → Higienizar; os
 -- outros sensos vão para a observação); os ingredientes da etapa viram uma sub-etapa Ingredientes. As tabelas de antes (bens, 5S e
--- itens da etapa) ficam como estão: nada se apaga. Para desfazer: servidor/db/rollback/0091_subetapas.sql.CREATE TABLE "producao_ficha_subetapa_itens" (
+-- itens da etapa) ficam como estão: nada se apaga. Para desfazer: servidor/db/rollback/0091_subetapas.sql.
+CREATE TABLE "producao_ficha_subetapa_itens" (
 	"empresa_id" uuid NOT NULL,
 	"subetapa_id" text NOT NULL,
 	"ordem" smallint NOT NULL,
