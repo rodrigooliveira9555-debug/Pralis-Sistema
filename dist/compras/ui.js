@@ -674,21 +674,141 @@
     const barra = el('div', 'compras-barra-escolha'); barra.setAttribute('role', 'radiogroup');
     const marca = el('span', 'compras-barra-marca'); marca.setAttribute('aria-hidden', 'true');
     const botoes = [...sel.options].filter((o) => o.value !== '').map((o) => {
-      const b = el('button', 'compras-barra-opcao', curtos[o.value] || o.textContent); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.valor = o.value;
+      const b = opcaoDaBarra(o.value, curtos[o.value] || o.textContent); b.setAttribute('role', 'radio');
       if (curtos[o.value]) b.setAttribute('aria-label', o.textContent);
       b.onclick = () => { if (sel.value !== o.value) { sel.value = o.value; sel.dispatchEvent(new Event('change')); } pintar(); };
       return b;
     });
     barra.append(marca, ...botoes);
+    let roleta = null; let encaixando = false;
+    const encaixar = () => {
+      if (encaixando) return; encaixando = true; const modo = encaixeDaBarra(barra, botoes); encaixando = false; if (!modo) return;
+      if (modo === 'rolando') {
+        if (!roleta) { roleta = barraDeslizante([...sel.options].filter((o) => o.value !== '').map((o) => [o.value, curtos[o.value] || o.textContent]), barra.getAttribute('aria-label') || '', sel.value, (v) => { if (sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change')); } }, 88); barra.append(roleta.barra); }
+        roleta.barra.style.setProperty('--item', barra.style.getPropertyValue('--opcao-padrao')); roleta.definir(sel.value); requestAnimationFrame(() => roleta.levar(false));
+      }
+      pintar();
+    };
     function pintar() {
+      if (roleta) roleta.definir(sel.value);
       botoes.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.valor === sel.value)));
       const b = botoes.find((x) => x.dataset.valor === sel.value); marca.hidden = !b;
       if (b) { barra.style.setProperty('--marca-y', b.offsetTop + 'px'); barra.style.setProperty('--marca-x', b.offsetLeft + 'px'); barra.style.setProperty('--marca-w', b.offsetWidth + 'px'); }
     }
-    sel.addEventListener('change', pintar);
-    if (window.ResizeObserver) new ResizeObserver(pintar).observe(barra);
+    sel.addEventListener('change', () => { pintar(); if (roleta && barra.classList.contains('rolando')) roleta.levar(true); });
+    if (window.ResizeObserver) new ResizeObserver(encaixar).observe(barra);
     pintar();
     return barra;
+  }
+  // Barra deslizante (Rodrigo, 19/12/2026): o roxo fica parado no meio e só os nomes andam por baixo até encaixar; é o padrão de toda pílula de escolha da folha Repetir
+  // e das duas barras da linha "Repetição a cada" (Rodrigo, 20/12/2026). itens: [[valor, texto]]; largura: a de cada nome, em px.
+  function barraDeslizante(itens, rotulo, inicial, aoTrocar, largura) {
+    let escolhido = inicial; let arrasto = null;
+    const barra = el('div', 'compras-repetir-unidades'); barra.style.setProperty('--item', largura + 'px'); barra.setAttribute('role', 'radiogroup'); barra.setAttribute('aria-label', rotulo);
+    const pista = el('div', 'compras-repetir-pista');
+    // Roda sem fim (Rodrigo, 19/12/2026): três cópias lado a lado; depois do último nome volta o primeiro, e ao parar a roda volta para a cópia do meio sem que se note.
+    const n = itens.length; const cheia = [0, 1, 2].flatMap((c) => itens.map(([v, texto]) => [v, texto, c]));
+    const opcoes = cheia.map(([v, texto, c]) => { const b = el('button', 'compras-repetir-unidade'); conteudoDaOpcao(b, v, texto); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.valor = v; if (c !== 1) { b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); } return b; });
+    pista.append(...opcoes);
+    // A pílula roxa fica parada no meio (como a faixa das colunas); os nomes é que correm por baixo dela: uma cópia branca anda junto com a rolagem.
+    const faixaDasUnidades = el('div', 'compras-repetir-faixa'); faixaDasUnidades.setAttribute('aria-hidden', 'true');
+    const copiaDasUnidades = el('div', 'compras-repetir-faixa-itens'); copiaDasUnidades.append(...cheia.map(([v, texto]) => conteudoDaOpcao(el('span'), v, texto))); faixaDasUnidades.append(copiaDasUnidades);
+    barra.append(pista, faixaDasUnidades);
+    const marcarUnidade = () => { opcoes.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.valor === escolhido))); barra.classList.toggle('sem-escolha', !itens.some(([v]) => v === escolhido)); }; // sem escolha, a pílula do meio some
+    const centroDe = (o) => o.offsetLeft + o.offsetWidth / 2;
+    const levarUnidadeAoMeio = (suave) => {
+      const meio = pista.scrollLeft + pista.clientWidth / 2; const donos = opcoes.filter((o) => o.dataset.valor === escolhido);
+      const b = suave ? donos.reduce((m, o) => (Math.abs(centroDe(o) - meio) < Math.abs(centroDe(m) - meio) ? o : m), donos[0]) : donos[1]; // sem animação: sempre a cópia do meio
+      if (b) pista.scrollTo({ left: b.offsetLeft - (pista.clientWidth - b.offsetWidth) / 2, behavior: suave ? 'smooth' : 'auto' });
+    };
+    // Parou nas pontas? Volta para a cópia do meio, o mesmo nome no mesmo lugar.
+    let quadroReciclar = 0;
+    const reciclar = () => {
+      const larg = opcoes[0].offsetWidth; if (!larg || arrasto) return; const i = opcoes.indexOf(maisPerto()); if (i >= n && i < 2 * n) return;
+      pista.style.scrollSnapType = 'none'; pista.scrollLeft += (i < n ? n : -n) * larg; requestAnimationFrame(() => { pista.style.scrollSnapType = ''; });
+    };
+    let ignoraAte = 0; let quadroPista = 0;
+    const trocarUnidade = (u, { rolar = false } = {}) => { if (u === escolhido) return; escolhido = u; marcarUnidade(); if (rolar) { ignoraAte = Date.now() + 450; levarUnidadeAoMeio(true); } aoTrocar(u); };
+    opcoes.forEach((b) => { b.onclick = () => { if (b.dataset.valor === escolhido) { ignoraAte = Date.now() + 450; levarUnidadeAoMeio(true); } else trocarUnidade(b.dataset.valor, { rolar: true }); }; });
+    pista.addEventListener('scroll', () => {
+      copiaDasUnidades.style.transform = 'translateX(' + (-pista.scrollLeft) + 'px)';
+      clearTimeout(quadroReciclar); quadroReciclar = setTimeout(reciclar, 160);
+      if (Date.now() < ignoraAte) return;
+      cancelAnimationFrame(quadroPista);
+      quadroPista = requestAnimationFrame(() => {
+        const meio = pista.scrollLeft + pista.clientWidth / 2;
+        const perto = opcoes.reduce((m, o) => (Math.abs(o.offsetLeft + o.offsetWidth / 2 - meio) < Math.abs(m.offsetLeft + m.offsetWidth / 2 - meio) ? o : m), opcoes[0]);
+        trocarUnidade(perto.dataset.valor);
+      });
+    });
+    // Arrastar com o mouse com inércia, como nas colunas de cima para baixo (no toque, a rolagem do aparelho já faz isso): ao soltar encaixa na unidade mais perto.
+    let inercia = 0; let semClique = false;
+    const maisPerto = () => { const meio = pista.scrollLeft + pista.clientWidth / 2; return opcoes.reduce((m, o) => (Math.abs(o.offsetLeft + o.offsetWidth / 2 - meio) < Math.abs(m.offsetLeft + m.offsetWidth / 2 - meio) ? o : m), opcoes[0]); };
+    const encaixarUnidade = () => { trocarUnidade(maisPerto().dataset.valor); ignoraAte = Date.now() + 450; levarUnidadeAoMeio(true); setTimeout(() => { pista.style.scrollSnapType = ''; }, 480); };
+    pista.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' || e.button !== 0) return; cancelAnimationFrame(inercia); arrasto = { x: e.clientX, esq: pista.scrollLeft, ultX: e.clientX, ultT: performance.now(), v: 0, mexeu: false, id: e.pointerId }; });
+    pista.addEventListener('pointermove', (e) => {
+      if (!arrasto || e.pointerId !== arrasto.id) return;
+      const dx = e.clientX - arrasto.x;
+      if (!arrasto.mexeu) { if (Math.abs(dx) < 4) return; arrasto.mexeu = true; try { pista.setPointerCapture(e.pointerId); } catch (_) { /* sem captura, o arrasto segue só dentro da barra */ } pista.style.scrollSnapType = 'none'; }
+      const t = performance.now(); const dt = Math.max(1, t - arrasto.ultT); arrasto.v = 0.6 * arrasto.v + 0.4 * ((arrasto.ultX - e.clientX) / dt); arrasto.ultX = e.clientX; arrasto.ultT = t;
+      pista.scrollLeft = arrasto.esq - dx;
+    });
+    const soltarPista = (e) => {
+      if (!arrasto || e.pointerId !== arrasto.id) return; const a = arrasto; arrasto = null; if (!a.mexeu) return;
+      semClique = true; setTimeout(() => { semClique = false; }, 0);
+      let v = performance.now() - a.ultT > 80 ? 0 : a.v; let antes = performance.now();
+      const passoDaInercia = (agora) => { const dt = Math.min(48, agora - antes); antes = agora; const antesEsq = pista.scrollLeft; pista.scrollLeft = antesEsq + v * dt; v *= Math.exp(-dt / 325); if (Math.abs(v) < 0.03 || pista.scrollLeft === antesEsq) { inercia = 0; encaixarUnidade(); return; } inercia = requestAnimationFrame(passoDaInercia); };
+      inercia = requestAnimationFrame(passoDaInercia);
+    };
+    pista.addEventListener('pointerup', soltarPista); pista.addEventListener('pointercancel', soltarPista);
+    pista.addEventListener('click', (e) => { if (semClique) { e.stopPropagation(); e.preventDefault(); } }, true);
+    pista.addEventListener('keydown', (e) => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
+      e.preventDefault(); const k = itens.findIndex(([v]) => v === escolhido); trocarUnidade(itens[(k + d + n) % n][0], { rolar: true });
+    });
+    return { barra, levar: levarUnidadeAoMeio, definir: (v) => { escolhido = v; marcarUnidade(); } };
+  }
+  /** O conteúdo de uma opção: quando o valor tem desenho (canais de contato, gênero, tipo de pessoa), o ícone vem antes do nome (Rodrigo, 21/12/2026). */
+  function conteudoDaOpcao(no, valor, texto) {
+    const desenho = DESENHOS_DA_BARRA[valor]; no.dataset.texto = texto;
+    if (desenho) { no.classList.add('com-icone'); no.innerHTML = svg(desenho); no.append(el('span', null, texto)); } else no.textContent = texto;
+    return no;
+  }
+  function opcaoDaBarra(valor, texto) { const b = conteudoDaOpcao(el('button', 'compras-barra-opcao'), valor, texto); b.type = 'button'; b.dataset.valor = valor; b.title = texto; return b; }
+  // A largura que o nome pede (o texto, o ícone de 14 com o espaço de 4 e o respiro de 8 de cada lado), medida sem depender do que está na tela.
+  const regua = document.createElement('canvas').getContext('2d');
+  const larguraNatural = (b) => { const cs = getComputedStyle(b); regua.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; return Math.ceil(regua.measureText(b.dataset.texto || '').width) + (b.classList.contains('com-icone') ? 18 : 0) + 16; };
+  /**
+   * O encaixe das opções na barra (Rodrigo, 21/12/2026): todas do mesmo tamanho quando cabem; se só uma não cabe, as outras ficam iguais e ela, um pouco
+   * maior, vai para a ponta direita; se nem assim cabe, a barra vira a roleta lateral (o escolhido fixo no meio e os nomes rolando para os lados).
+   * Devolve 'iguais', 'um-longo' ou 'rolando' (null enquanto a barra não aparece).
+   */
+  function encaixeDaBarra(barra, botoes) {
+    const W = barra.clientWidth; if (!W || !botoes.length) return null; const n = botoes.length;
+    const larg = botoes.map(larguraNatural); const maior = Math.max(...larg); let longo = -1; let modo = 'iguais';
+    if (maior * n > W) { const i = larg.indexOf(maior); const resto = Math.max(0, ...larg.filter((_, k) => k !== i)); if (n > 2 && resto * (n - 1) + maior <= W) { modo = 'um-longo'; longo = i; } else modo = 'rolando'; }
+    const ordem = [...botoes.filter((_, k) => k !== longo), ...(longo >= 0 ? [botoes[longo]] : [])];
+    const atual = [...barra.children].filter((x) => botoes.includes(x)); if (ordem.some((b, k) => atual[k] !== b)) barra.append(...ordem); // o maior na ponta; volta ao lugar quando todos cabem
+    botoes.forEach((b, k) => b.classList.toggle('opcao-longa', k === longo));
+    barra.classList.toggle('um-longo', modo === 'um-longo'); barra.classList.toggle('rolando', modo === 'rolando');
+    barra.style.setProperty('--opcao-padrao', Math.min(maior, Math.floor(W * 0.6)) + 'px');
+    return modo;
+  }
+  /**
+   * Barra de várias escolhas (Rodrigo, 21/12/2026; supera os chips dos Canais de contato): a mesma barra cinza de ponta a ponta, com o ícone e o nome;
+   * cada opção marca e desmarca sozinha e a marcada fica na cor forte. Devolve a linha com .value (a lista dos marcados) e o evento 'change'.
+   */
+  function campoEmBarraDeVarios(rotulo, opcoes, marcados = []) {
+    const l = el('div', 'compras-campo compras-campo-barra'); const barra = el('div', 'compras-barra-escolha barra-24 barra-varios'); barra.setAttribute('role', 'group'); barra.setAttribute('aria-label', rotulo);
+    const escolhidos = new Set(marcados);
+    const botoes = opcoes.map(([valor, texto]) => { const b = opcaoDaBarra(valor, texto);
+      b.onclick = () => { if (escolhidos.has(valor)) escolhidos.delete(valor); else escolhidos.add(valor); pintar(); l.dispatchEvent(new Event('change', { bubbles: true }));
+        if (barra.classList.contains('rolando')) barra.scrollTo({ left: b.offsetLeft - (barra.clientWidth - b.offsetWidth) / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }; return b; });
+    const pintar = () => botoes.forEach((b) => b.setAttribute('aria-pressed', String(escolhidos.has(b.dataset.valor))));
+    barra.append(...botoes); l.append(novoIconeDoCampo(rotulo), el('span', 'compras-rotulo', rotulo), barra); pintar();
+    if (window.ResizeObserver) new ResizeObserver(() => encaixeDaBarra(barra, botoes)).observe(barra); // iguais, um maior na ponta ou, sem caber, rolando para os lados (a tocada vai para o meio)
+    Object.defineProperty(l, 'value', { get: () => opcoes.map(([v]) => v).filter((v) => escolhidos.has(v)), set: (v) => { escolhidos.clear(); (v || []).forEach((x) => escolhidos.add(x)); pintar(); } });
+    return l;
   }
   /** Linha do cadastro com a barra de escolha: ícone e nome em cima, a barra de ponta a ponta embaixo. */
   function campoEmBarra(rotulo, sel, curtos) {
@@ -1803,6 +1923,8 @@
   /** O selo de uma opção de seleção: a bandeira do estado quando a lista é de UF. */
   // Gênero (Rodrigo, 15/12/2026): o símbolo no mesmo quadro e tamanho da bandeira do estado, na cor do cabeçalho; "prefiro não informar" é a exclamação.
   const SELOS_GENERO = { masculino: '<circle cx="10" cy="14" r="5"/><path d="M13.6 10.4 20 4m-5 0h5v5"/>', feminino: '<circle cx="12" cy="9" r="5"/><path d="M12 14v7m-3.5-3.5h7"/>', 'nao-informar': '<path d="M12 5v9m0 4.5v.5"/>' };
+  // Desenhos das opções das barras (Rodrigo, 21/12/2026), pelo valor: os canais de contato e o gênero (o mesmo símbolo do selo).
+  const DESENHOS_DA_BARRA = { whatsapp: ICONES.whatsapp, email: IC.email, ligacao: IC.telefone, sms: ICONES.sms, fisica: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0"/>', juridica: '<path d="M4 21V5l8-2v18M12 9h8v12M8 8v.01M8 12v.01M8 16v.01M16 13v.01M16 17v.01"/>', ...SELOS_GENERO }; // pessoa física e jurídica: os desenhos dos cartões de cadastro
   const seloDaOpcao = (valor) => (SELOS_GENERO[valor] ? { html: '<svg class="selo-genero" viewBox="0 0 24 24" aria-hidden="true">' + SELOS_GENERO[valor] + '</svg>' } : BANDEIRAS_UF[valor] ? { html: '<svg class="bandeira-uf" viewBox="0 0 24 24" aria-hidden="true">' + BANDEIRAS_UF[valor] + '<rect x=".5" y=".5" width="23" height="23" rx="5.7" fill="none" stroke="#000" stroke-opacity=".18"/></svg>' } : null);
   /**
    * SELEÇÃO NA LINHA (Rodrigo, 28/11/2026 — supera a SELEÇÃO EM PAINEL de 26/11/2026, a lista flutuante na borda do quadro): nos formulários, tocar num
@@ -2683,7 +2805,7 @@
     rotuloNoCampo,
     seletorArvore, campoArvore, campoLocal, arvoreGruposMercadoria, botaoRemover,
     COR, COR_TEXTO, ICONES, svg, el, botao, dobrar, buscaRodape, cabecalhoColunas, arrastarParaRolar, botaoTitulo, pontaDaLista,
-    PAUSA_DO_CHECK, DESENHO_LIMPAR, compartilharComAudio, digitarNoPainel, criarTela, atalho, secao, vazio, situacao, nota, campo, campoEmBarra, barraDeEscolha, entrada, seletor, chips, busca, buscaFixa,
+    PAUSA_DO_CHECK, DESENHO_LIMPAR, compartilharComAudio, digitarNoPainel, criarTela, atalho, secao, vazio, situacao, nota, campo, campoEmBarra, campoEmBarraDeVarios, barraDeEscolha, barraDeslizante, entrada, seletor, chips, busca, buscaFixa,
     tabela, linhaLista, infoDaLista, faixaDaLista, secaoComFaixa, umOuDoisToques, chipsDoSelect, faixaComSetas, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, roletaDeColunas, botoesModoData, botaoDaFolha, alturaDaFolha, cabecalhoFolha, mostrarFolha, focarNaFolha, modoData: () => modoData, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora, abrirTelaNova,
   };
 })();

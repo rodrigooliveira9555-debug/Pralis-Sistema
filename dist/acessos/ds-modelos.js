@@ -96,74 +96,7 @@
   const UNIDADE = { hora: ['hora', 'horas'], mes: ['mês', 'meses'], ano: ['ano', 'anos'], semana: ['semana', 'semanas'], dia: ['dia', 'dias'] };
   const aCada = (n, u) => 'A cada ' + n + ' ' + UNIDADE[u][n === '1' ? 0 : 1];
   const DIAS_DO_MES = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]; // fevereiro com 29: a repetição de 29/02 existe nos anos bissextos
-  // Barra deslizante (Rodrigo, 19/12/2026): o roxo fica parado no meio e só os nomes andam por baixo até encaixar; é o padrão de toda pílula de escolha da folha Repetir
-  // e das duas barras da linha "Repetição a cada" (Rodrigo, 20/12/2026). itens: [[valor, texto]]; largura: a de cada nome, em px.
-  const barraDeslizante = (itens, rotulo, inicial, aoTrocar, largura) => {
-    let escolhido = inicial; let arrasto = null;
-    const barra = el('div', 'compras-repetir-unidades'); barra.style.setProperty('--item', largura + 'px'); barra.setAttribute('role', 'radiogroup'); barra.setAttribute('aria-label', rotulo);
-    const pista = el('div', 'compras-repetir-pista');
-    // Roda sem fim (Rodrigo, 19/12/2026): três cópias lado a lado; depois do último nome volta o primeiro, e ao parar a roda volta para a cópia do meio sem que se note.
-    const n = itens.length; const cheia = [0, 1, 2].flatMap((c) => itens.map(([v, texto]) => [v, texto, c]));
-    const opcoes = cheia.map(([v, texto, c]) => { const b = el('button', 'compras-repetir-unidade', texto); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.valor = v; if (c !== 1) { b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); } return b; });
-    pista.append(...opcoes);
-    // A pílula roxa fica parada no meio (como a faixa das colunas); os nomes é que correm por baixo dela: uma cópia branca anda junto com a rolagem.
-    const faixaDasUnidades = el('div', 'compras-repetir-faixa'); faixaDasUnidades.setAttribute('aria-hidden', 'true');
-    const copiaDasUnidades = el('div', 'compras-repetir-faixa-itens'); copiaDasUnidades.append(...cheia.map(([, texto]) => el('span', null, texto))); faixaDasUnidades.append(copiaDasUnidades);
-    barra.append(pista, faixaDasUnidades);
-    const marcarUnidade = () => opcoes.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.valor === escolhido)));
-    const centroDe = (o) => o.offsetLeft + o.offsetWidth / 2;
-    const levarUnidadeAoMeio = (suave) => {
-      const meio = pista.scrollLeft + pista.clientWidth / 2; const donos = opcoes.filter((o) => o.dataset.valor === escolhido);
-      const b = suave ? donos.reduce((m, o) => (Math.abs(centroDe(o) - meio) < Math.abs(centroDe(m) - meio) ? o : m), donos[0]) : donos[1]; // sem animação: sempre a cópia do meio
-      if (b) pista.scrollTo({ left: b.offsetLeft - (pista.clientWidth - b.offsetWidth) / 2, behavior: suave ? 'smooth' : 'auto' });
-    };
-    // Parou nas pontas? Volta para a cópia do meio, o mesmo nome no mesmo lugar.
-    let quadroReciclar = 0;
-    const reciclar = () => {
-      const larg = opcoes[0].offsetWidth; if (!larg || arrasto) return; const i = opcoes.indexOf(maisPerto()); if (i >= n && i < 2 * n) return;
-      pista.style.scrollSnapType = 'none'; pista.scrollLeft += (i < n ? n : -n) * larg; requestAnimationFrame(() => { pista.style.scrollSnapType = ''; });
-    };
-    let ignoraAte = 0; let quadroPista = 0;
-    const trocarUnidade = (u, { rolar = false } = {}) => { if (u === escolhido) return; escolhido = u; marcarUnidade(); if (rolar) { ignoraAte = Date.now() + 450; levarUnidadeAoMeio(true); } aoTrocar(u); };
-    opcoes.forEach((b) => { b.onclick = () => { if (b.dataset.valor === escolhido) { ignoraAte = Date.now() + 450; levarUnidadeAoMeio(true); } else trocarUnidade(b.dataset.valor, { rolar: true }); }; });
-    pista.addEventListener('scroll', () => {
-      copiaDasUnidades.style.transform = 'translateX(' + (-pista.scrollLeft) + 'px)';
-      clearTimeout(quadroReciclar); quadroReciclar = setTimeout(reciclar, 160);
-      if (Date.now() < ignoraAte) return;
-      cancelAnimationFrame(quadroPista);
-      quadroPista = requestAnimationFrame(() => {
-        const meio = pista.scrollLeft + pista.clientWidth / 2;
-        const perto = opcoes.reduce((m, o) => (Math.abs(o.offsetLeft + o.offsetWidth / 2 - meio) < Math.abs(m.offsetLeft + m.offsetWidth / 2 - meio) ? o : m), opcoes[0]);
-        trocarUnidade(perto.dataset.valor);
-      });
-    });
-    // Arrastar com o mouse com inércia, como nas colunas de cima para baixo (no toque, a rolagem do aparelho já faz isso): ao soltar encaixa na unidade mais perto.
-    let inercia = 0; let semClique = false;
-    const maisPerto = () => { const meio = pista.scrollLeft + pista.clientWidth / 2; return opcoes.reduce((m, o) => (Math.abs(o.offsetLeft + o.offsetWidth / 2 - meio) < Math.abs(m.offsetLeft + m.offsetWidth / 2 - meio) ? o : m), opcoes[0]); };
-    const encaixarUnidade = () => { trocarUnidade(maisPerto().dataset.valor); ignoraAte = Date.now() + 450; levarUnidadeAoMeio(true); setTimeout(() => { pista.style.scrollSnapType = ''; }, 480); };
-    pista.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' || e.button !== 0) return; cancelAnimationFrame(inercia); arrasto = { x: e.clientX, esq: pista.scrollLeft, ultX: e.clientX, ultT: performance.now(), v: 0, mexeu: false, id: e.pointerId }; });
-    pista.addEventListener('pointermove', (e) => {
-      if (!arrasto || e.pointerId !== arrasto.id) return;
-      const dx = e.clientX - arrasto.x;
-      if (!arrasto.mexeu) { if (Math.abs(dx) < 4) return; arrasto.mexeu = true; try { pista.setPointerCapture(e.pointerId); } catch (_) { /* sem captura, o arrasto segue só dentro da barra */ } pista.style.scrollSnapType = 'none'; }
-      const t = performance.now(); const dt = Math.max(1, t - arrasto.ultT); arrasto.v = 0.6 * arrasto.v + 0.4 * ((arrasto.ultX - e.clientX) / dt); arrasto.ultX = e.clientX; arrasto.ultT = t;
-      pista.scrollLeft = arrasto.esq - dx;
-    });
-    const soltarPista = (e) => {
-      if (!arrasto || e.pointerId !== arrasto.id) return; const a = arrasto; arrasto = null; if (!a.mexeu) return;
-      semClique = true; setTimeout(() => { semClique = false; }, 0);
-      let v = performance.now() - a.ultT > 80 ? 0 : a.v; let antes = performance.now();
-      const passoDaInercia = (agora) => { const dt = Math.min(48, agora - antes); antes = agora; const antesEsq = pista.scrollLeft; pista.scrollLeft = antesEsq + v * dt; v *= Math.exp(-dt / 325); if (Math.abs(v) < 0.03 || pista.scrollLeft === antesEsq) { inercia = 0; encaixarUnidade(); return; } inercia = requestAnimationFrame(passoDaInercia); };
-      inercia = requestAnimationFrame(passoDaInercia);
-    };
-    pista.addEventListener('pointerup', soltarPista); pista.addEventListener('pointercancel', soltarPista);
-    pista.addEventListener('click', (e) => { if (semClique) { e.stopPropagation(); e.preventDefault(); } }, true);
-    pista.addEventListener('keydown', (e) => {
-      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
-      e.preventDefault(); const k = itens.findIndex(([v]) => v === escolhido); trocarUnidade(itens[(k + d + n) % n][0], { rolar: true });
-    });
-    return { barra, levar: levarUnidadeAoMeio, definir: (v) => { escolhido = v; marcarUnidade(); } };
-  };
+  const barraDeslizante = U.barraDeslizante; // a roleta lateral mora em compras/ui.js (peça única; também a usa a barra de escolha quando os nomes não cabem)
   function repeticao(P, repintar) {
     // Repetição (Rodrigo, 20/12/2026): a primeira linha é a chave Sim / Não (começa em Não). Com Sim, abre embaixo dela duas barras deslizantes lado a lado,
     // a do número e a da unidade (Hora, Dia, Mês, Ano): o escolhido fica fixo no meio e os nomes rolam para um lado e para o outro ("a cada 2 dias"). Abaixo das
@@ -902,18 +835,17 @@
         const nome = entrada('text', '', { placeholder: 'Ex.: Maria Exemplo', maxLength: 120 });
         const cpf = mascara(entrada('text', '', { placeholder: '000.000.000-00', inputMode: 'numeric', maxLength: 14 }), R().cpfMask); cpf.setAttribute('aria-label', 'CPF');
         const nasc = P.data('Data de nascimento');
-        const genero = seletor([['masculino', 'Masculino'], ['feminino', 'Feminino'], ['nao-informar', 'Prefiro não informar']], '', 'Selecione');
+        const genero = P.barra('Gênero', [['masculino', 'Masculino'], ['feminino', 'Feminino'], ['nao-informar', 'Prefiro não informar']], ''); // barra com o símbolo, como o Tipo de pessoa (Rodrigo, 21/12/2026)
         const etapa1 = el('div', 'compras-etapa compras-largo');
         etapa1.append(P.quadro('Situação', situacao, tipoCadastro),
-          P.quadro('Identificação', P.barra('Tipo de pessoa', [['fisica', 'Física'], ['juridica', 'Jurídica']], 'fisica').no, P.campo('Nome completo *', nome), P.campo('CPF *', cpf), nasc.no, P.campo('Gênero', genero)));
+          P.quadro('Identificação', P.barra('Tipo de pessoa', [['fisica', 'Física'], ['juridica', 'Jurídica']], 'fisica').no, P.campo('Nome completo *', nome), P.campo('CPF *', cpf), nasc.no, genero.no));
 
         // Etapa 2 · Contato: telefone, e-mail, pílulas de várias escolhas e a chave.
         const PH = window.CicluzPhoneBR;
         const tel = mascara(entrada('tel', '', { placeholder: '(00) 00000-0000', inputMode: 'tel', maxLength: 16 }), PH && PH.mask);
         const email = entrada('email', '', { placeholder: 'nome@exemplo.com', maxLength: 120 });
-        const canais = el('div', 'compras-chips'); canais.setAttribute('role', 'group'); canais.setAttribute('aria-label', 'Canais de contato');
-        ['WhatsApp', 'E-mail', 'Ligação', 'SMS'].forEach((n, i) => { const b = botao(n, () => { b.classList.toggle('ativo'); b.setAttribute('aria-pressed', String(b.classList.contains('ativo'))); }, 'compras-chip' + (i === 0 ? ' ativo' : '')); b.setAttribute('aria-pressed', String(i === 0)); canais.append(b); });
-        const linhaCanais = P.linha('Canais de contato', canais); linhaCanais.classList.add('compras-campo-barra');
+        // Canais de contato (Rodrigo, 21/12/2026; supera os chips): a barra de várias escolhas, de ponta a ponta, com o ícone de cada canal.
+        const linhaCanais = U.campoEmBarraDeVarios('Canais de contato', [['whatsapp', 'WhatsApp'], ['email', 'E-mail'], ['ligacao', 'Ligação'], ['sms', 'SMS']], ['whatsapp']);
         const etapa2 = el('div', 'compras-etapa compras-largo');
         etapa2.append(P.quadro('Contato', P.campo('WhatsApp *', tel), P.campo('E-mail', email), linhaCanais, P.chave('Aceita mensagens', true, ['Sim', 'Não'])));
 
