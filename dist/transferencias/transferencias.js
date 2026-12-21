@@ -408,7 +408,7 @@
       const para = (v) => (temSem && (v === '' || v == null) ? SEM : String(v)); const de = (v) => (v === SEM ? '' : v);
       const sel = seletor([...(temSem ? [[SEM, vazioTexto]] : []), ...opcoes], para(valor));
       if (comValor && temSem && (valor === '' || valor == null)) sel.selectedIndex = -1;
-      const no = U.campoEmBarra(rotulo, sel); no.querySelector('.compras-barra-escolha').classList.add('barra-24'); // toda barra de escolha com 24 de altura (Rodrigo, 15/12/2026)
+      const no = U.campoEmBarra(rotulo, sel, undefined, Object.fromEntries(opcoes.filter((o) => Array.isArray(o) && o[2]).map((o) => [o[0], o[2]]))); // o 3º item da opção é o desenho próprio dela (opcional) no.querySelector('.compras-barra-escolha').classList.add('barra-24'); // toda barra de escolha com 24 de altura (Rodrigo, 15/12/2026)
       if (comValor) no.classList.add('barra-com-valor'); // nome numa linha e a barra embaixo
       // Só a marcação mostra o escolhido (Rodrigo, 15/12/2026): o nome não repete o texto da opção. Toda barra desmarca: tocar de novo na opção marcada
       // deixa a barra toda cinza (sem escolha). O listener na captura chega antes do clique da própria opção.

@@ -20,6 +20,7 @@
     cotacao: '<path d="M12 3v18M7 21h10M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2M2 16l3-8 3 8a4.4 4.4 0 0 1-6 0ZM16 16l3-8 3 8a4.4 4.4 0 0 1-6 0Z"/>',
     raio: '<path d="M13 2 4 14h7l-1 8 9-12h-7Z"/>',
     send: '<path d="M21 3 10 14M21 3l-7 18-4-7-7-4Z"/>',
+    lancar: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>', // o lápis com o traço: Lançar (Rodrigo, 21/12/2026)
     whatsapp: '<path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/>',
     email: '<path d="M3 6h18v12H3zM3 7l9 6 9-6"/>',
     sms: '<path d="M4 5h16v11H9l-5 4zM8 10h.01M12 10h.01M16 10h.01"/>',
@@ -670,11 +671,11 @@
    * opção tocada. Fica por cima de um <select> (fora da tela) que continua guardando o valor e avisando a troca ("change"), então quem lê o
    * select não muda. curtos: { valor: 'texto na barra' } quando o nome da opção é longo demais (o nome inteiro vai para o leitor de tela).
    */
-  function barraDeEscolha(sel, curtos = {}) {
+  function barraDeEscolha(sel, curtos = {}, desenhos = {}) { // desenhos: { valor: path } da própria barra, quando o valor sozinho não diz o ícone (o 'outros' do Lançar)
     const barra = el('div', 'compras-barra-escolha'); barra.setAttribute('role', 'radiogroup');
     const marca = el('span', 'compras-barra-marca'); marca.setAttribute('aria-hidden', 'true');
     const botoes = [...sel.options].filter((o) => o.value !== '').map((o) => {
-      const b = opcaoDaBarra(o.value, curtos[o.value] || o.textContent); b.setAttribute('role', 'radio');
+      const b = opcaoDaBarra(o.value, curtos[o.value] || o.textContent, desenhos[o.value]); b.setAttribute('role', 'radio');
       if (curtos[o.value]) b.setAttribute('aria-label', o.textContent);
       b.onclick = () => { if (sel.value !== o.value) { sel.value = o.value; sel.dispatchEvent(new Event('change')); } pintar(); };
       return b;
@@ -684,7 +685,7 @@
     const encaixar = () => {
       if (encaixando) return; encaixando = true; const modo = encaixeDaBarra(barra, botoes); encaixando = false; if (!modo) return;
       if (modo === 'rolando') {
-        if (!roleta) { roleta = barraDeslizante([...sel.options].filter((o) => o.value !== '').map((o) => [o.value, curtos[o.value] || o.textContent]), barra.getAttribute('aria-label') || '', sel.value, (v) => { if (sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change')); } }, 88); barra.append(roleta.barra); }
+        if (!roleta) { roleta = barraDeslizante([...sel.options].filter((o) => o.value !== '').map((o) => [o.value, curtos[o.value] || o.textContent, desenhos[o.value]]), barra.getAttribute('aria-label') || '', sel.value, (v) => { if (sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change')); } }, 88); barra.append(roleta.barra); }
         roleta.barra.style.setProperty('--item', barra.style.getPropertyValue('--opcao-padrao')); roleta.definir(sel.value); requestAnimationFrame(() => roleta.levar(false));
       }
       pintar();
@@ -707,12 +708,12 @@
     const barra = el('div', 'compras-repetir-unidades'); barra.style.setProperty('--item', largura + 'px'); barra.setAttribute('role', 'radiogroup'); barra.setAttribute('aria-label', rotulo);
     const pista = el('div', 'compras-repetir-pista');
     // Roda sem fim (Rodrigo, 19/12/2026): três cópias lado a lado; depois do último nome volta o primeiro, e ao parar a roda volta para a cópia do meio sem que se note.
-    const n = itens.length; const cheia = [0, 1, 2].flatMap((c) => itens.map(([v, texto]) => [v, texto, c]));
-    const opcoes = cheia.map(([v, texto, c]) => { const b = el('button', 'compras-repetir-unidade'); conteudoDaOpcao(b, v, texto); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.valor = v; if (c !== 1) { b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); } return b; });
+    const n = itens.length; const cheia = [0, 1, 2].flatMap((c) => itens.map(([v, texto, d]) => [v, texto, c, d])); // d: o desenho próprio da opção (opcional)
+    const opcoes = cheia.map(([v, texto, c, d]) => { const b = el('button', 'compras-repetir-unidade'); conteudoDaOpcao(b, v, texto, d); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.valor = v; if (c !== 1) { b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); } return b; });
     pista.append(...opcoes);
     // A pílula roxa fica parada no meio (como a faixa das colunas); os nomes é que correm por baixo dela: uma cópia branca anda junto com a rolagem.
     const faixaDasUnidades = el('div', 'compras-repetir-faixa'); faixaDasUnidades.setAttribute('aria-hidden', 'true');
-    const copiaDasUnidades = el('div', 'compras-repetir-faixa-itens'); copiaDasUnidades.append(...cheia.map(([v, texto]) => conteudoDaOpcao(el('span'), v, texto))); faixaDasUnidades.append(copiaDasUnidades);
+    const copiaDasUnidades = el('div', 'compras-repetir-faixa-itens'); copiaDasUnidades.append(...cheia.map(([v, texto, , d]) => conteudoDaOpcao(el('span'), v, texto, d))); faixaDasUnidades.append(copiaDasUnidades);
     barra.append(pista, faixaDasUnidades);
     const marcarUnidade = () => { opcoes.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.valor === escolhido))); barra.classList.toggle('sem-escolha', !itens.some(([v]) => v === escolhido)); }; // sem escolha, a pílula do meio some
     const centroDe = (o) => o.offsetLeft + o.offsetWidth / 2;
@@ -769,12 +770,12 @@
     return { barra, levar: levarUnidadeAoMeio, definir: (v) => { escolhido = v; marcarUnidade(); } };
   }
   /** O conteúdo de uma opção: quando o valor tem desenho (canais de contato, gênero, tipo de pessoa), o ícone vem antes do nome (Rodrigo, 21/12/2026). */
-  function conteudoDaOpcao(no, valor, texto) {
-    const desenho = DESENHOS_DA_BARRA[valor]; no.dataset.texto = texto;
+  function conteudoDaOpcao(no, valor, texto, desenho = DESENHOS_DA_BARRA[valor]) {
+    no.dataset.texto = texto;
     if (desenho) { no.classList.add('com-icone'); no.innerHTML = svg(desenho); no.append(el('span', null, texto)); } else no.textContent = texto;
     return no;
   }
-  function opcaoDaBarra(valor, texto) { const b = conteudoDaOpcao(el('button', 'compras-barra-opcao'), valor, texto); b.type = 'button'; b.dataset.valor = valor; b.title = texto; return b; }
+  function opcaoDaBarra(valor, texto, desenho) { const b = conteudoDaOpcao(el('button', 'compras-barra-opcao'), valor, texto, desenho); b.type = 'button'; b.dataset.valor = valor; b.title = texto; return b; }
   // A largura que o nome pede (o texto, o ícone de 14 com o espaço de 4 e o respiro de 8 de cada lado), medida sem depender do que está na tela.
   const regua = document.createElement('canvas').getContext('2d');
   const larguraNatural = (b) => { const cs = getComputedStyle(b); regua.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; return Math.ceil(regua.measureText(b.dataset.texto || '').width) + (b.classList.contains('com-icone') ? 18 : 0) + 16; };
@@ -811,8 +812,8 @@
     return l;
   }
   /** Linha do cadastro com a barra de escolha: ícone e nome em cima, a barra de ponta a ponta embaixo. */
-  function campoEmBarra(rotulo, sel, curtos) {
-    const l = el('div', 'compras-campo compras-campo-barra'); const barra = barraDeEscolha(sel, curtos); barra.setAttribute('aria-label', rotulo);
+  function campoEmBarra(rotulo, sel, curtos, desenhos) {
+    const l = el('div', 'compras-campo compras-campo-barra'); const barra = barraDeEscolha(sel, curtos, desenhos); barra.setAttribute('aria-label', rotulo);
     l.append(novoIconeDoCampo(rotulo), el('span', 'compras-rotulo', rotulo), barra);
     return l;
   }
@@ -1924,7 +1925,9 @@
   // Gênero (Rodrigo, 15/12/2026): o símbolo no mesmo quadro e tamanho da bandeira do estado, na cor do cabeçalho; "prefiro não informar" é a exclamação.
   const SELOS_GENERO = { masculino: '<circle cx="10" cy="14" r="5"/><path d="M13.6 10.4 20 4m-5 0h5v5"/>', feminino: '<circle cx="12" cy="9" r="5"/><path d="M12 14v7m-3.5-3.5h7"/>', 'nao-informar': '<path d="M12 5v9m0 4.5v.5"/>' };
   // Desenhos das opções das barras (Rodrigo, 21/12/2026), pelo valor: os canais de contato e o gênero (o mesmo símbolo do selo).
-  const DESENHOS_DA_BARRA = { whatsapp: ICONES.whatsapp, email: IC.email, ligacao: IC.telefone, sms: ICONES.sms, fisica: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0"/>', juridica: '<path d="M4 21V5l8-2v18M12 9h8v12M8 8v.01M8 12v.01M8 16v.01M16 13v.01M16 17v.01"/>', ...SELOS_GENERO }; // pessoa física e jurídica: os desenhos dos cartões de cadastro
+  const DESENHOS_DA_BARRA = { whatsapp: ICONES.whatsapp, email: IC.email, ligacao: IC.telefone, sms: ICONES.sms, pago: '<path d="m5 12 5 5L20 7"/>',
+    acrescimo: '<path d="m3 17 6-6 4 4 8-8"/><path d="M14 7h7v7"/><path d="M18 16v6M15 19h6"/>', desconto: '<path d="m3 7 6 6 4-4 8 8"/><path d="M21 10v7h-7"/><path d="M15 4h6"/>', // a curva para cima com o +, para baixo com o − (Rodrigo, 21/12/2026)
+    fisica: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0"/>', juridica: '<path d="M4 21V5l8-2v18M12 9h8v12M8 8v.01M8 12v.01M8 16v.01M16 13v.01M16 17v.01"/>', ...SELOS_GENERO }; // pessoa física e jurídica: os desenhos dos cartões de cadastro
   const seloDaOpcao = (valor) => (SELOS_GENERO[valor] ? { html: '<svg class="selo-genero" viewBox="0 0 24 24" aria-hidden="true">' + SELOS_GENERO[valor] + '</svg>' } : BANDEIRAS_UF[valor] ? { html: '<svg class="bandeira-uf" viewBox="0 0 24 24" aria-hidden="true">' + BANDEIRAS_UF[valor] + '<rect x=".5" y=".5" width="23" height="23" rx="5.7" fill="none" stroke="#000" stroke-opacity=".18"/></svg>' } : null);
   /**
    * SELEÇÃO NA LINHA (Rodrigo, 28/11/2026 — supera a SELEÇÃO EM PAINEL de 26/11/2026, a lista flutuante na borda do quadro): nos formulários, tocar num

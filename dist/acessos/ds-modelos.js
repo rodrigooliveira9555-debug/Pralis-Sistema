@@ -750,7 +750,7 @@
           levarPilula(barra, linha);
           return linha;
         };
-        const qSoData = P.quadro('Data', P.data('Data').no, soHoje(), dataComPilula('Data', [['hoje', 'Hoje'], ['ontem', 'Ontem'], ['anteontem', 'Anteontem'], ['outros', 'Lançar']]));
+        const qSoData = P.quadro('Data', P.data('Data').no, soHoje(), dataComPilula('Data', [['hoje', 'Hoje'], ['ontem', 'Ontem'], ['anteontem', 'Anteontem'], ['outros', 'Lançar', U.ICONES.lancar]]));
 
         // Agendar (Rodrigo, 20/12/2026): um bloco só, um embaixo do outro: a data, os horários e a Repetição (a mesma peça, dentro do bloco).
         // Data: a pílula fixa e cinza Anteontem · Ontem · Hoje · Amanhã · Depois de amanhã (tocar marca, tocar de novo desmarca); outro dia pelo calendário da linha.
