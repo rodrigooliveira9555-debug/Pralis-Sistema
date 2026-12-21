@@ -1604,3 +1604,18 @@ Fonte: transcrição do Rodrigo sobre o DP, comparada com a main. Decidido, em e
 **Perguntas ao Rodrigo:** teste de 3 dias (paga como freelance ou é o começo da experiência? quem assina? contabilidade e jurídico
 liberaram?); o PGR real da Julimara; os exames de cada função (PCMSO); a clínica (nome, endereço, e-mail, agenda online); a lista de
 custos de uniforme da Bianca; o e-mail da analista da ConPlus.
+
+## P-99 — Ficha técnica: Como se pede, unidade, tempo em 3 modos e sub-etapas (gravações e desenhos do Rodrigo, 21/12/2026)
+Demanda em `docs/ficha-produto/demanda-20261221/` (README com as 10 perguntas; plano da entrega 4 em `entrega4-plano.md`).
+**Respondidas pelo Zé em 21/12/2026:**
+- **3.** A sub-etapa Ingredientes só marca em qual etapa entra cada linha da estrutura; a quantidade fica só na estrutura.
+- **5.** Pelo desenho: cada sub-etapa entra pelo "+" (sem a pergunta Sim/Não e sem "início e final"). Quem precisa higienizar no fim
+  adiciona outra sub-etapa com a tarefa Higienizar.
+- **7.** As fichas já salvas são convertidas: Organização → Organizar, Higiene → Higienizar, bens → sub-etapa Patrimônio; Utilização,
+  Padronização e Disciplina ficam guardadas como texto. Nada se apaga.
+- **8.** A unidade da linha da estrutura é escolhida entre as que o cadastro do produto converte (entrega 1).
+- **9.** Tempo em hora:minuto:segundo ("1:30" = 1 h 30 min; "0:05:15" = 5 min 15 s).
+- **10.** O tempo da máquina trabalhando sozinha (forno, câmara) fica na sub-etapa Patrimônio, com "Sem acompanhamento" (conta energia,
+  não mão de obra); o bloco separado do processo sai.
+**Com o Rodrigo:** 1 (rendimento = pedido mínimo?), 2 (embalagem e material de limpeza no custo, com quantidade e modo?), 4 (os sensos
+saem da ficha, confirmado pelo desenho; mais de uma tarefa com um tempo só?).
