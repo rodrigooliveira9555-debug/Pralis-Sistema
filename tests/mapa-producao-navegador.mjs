@@ -118,6 +118,21 @@ await aviso.waitFor({ timeout: 30000 });
 ok((await aviso.textContent()).includes('Limpar a masseira'), 'A tarefa nova aparece no aviso desta tela');
 await p.setViewportSize({ width: 320, height: 700 });
 ok((await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, 'Com o aviso aberto em 320 px, sem rolagem para o lado');
+// Achado do teste de 17/12: o aviso podia cobrir o último botão da tela. Com ele aberto, o conteúdo ganha folga no fim: rolando até o
+// fim, o último botão do conteúdo fica acima do aviso.
+for (const [largura, altura] of [[320, 700], [390, 600], [1024, 700]]) {
+  await p.setViewportSize({ width: largura, height: altura });
+  const livre = await p.evaluate(async () => {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    document.getElementById('conteudo').scrollTop = 1e6;
+    await new Promise((r) => setTimeout(r, 100));
+    const botoes = [...document.querySelectorAll('#conteudo button')].filter((b) => b.offsetParent);
+    const ultimo = botoes[botoes.length - 1].getBoundingClientRect();
+    const aviso = document.querySelector('.aviso-agenda').getBoundingClientRect();
+    return { sobra: aviso.top - ultimo.bottom, cruza: ultimo.right > aviso.left };
+  });
+  ok(livre.sobra >= 0 || !livre.cruza, `Rolando até o fim em ${largura}px, o último botão da tela fica fora do aviso (${JSON.stringify(livre)})`);
+}
 await p.setViewportSize({ width: 1024, height: 900 });
 /* ---------- 4) O cartão do site abre a tela nova; o Mapa antigo saiu ---------- */
 await p.goto(api.url + '/index.html', { waitUntil: 'load' });
