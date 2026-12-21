@@ -80,7 +80,7 @@ describe("ficha técnica: o que não deixa salvar (PDF 12)", () => {
   });
   it("a unidade da linha é a do cadastro (entrega 1 de 21/12: fixa); a linha já salva com outra continua até mexerem nela", () => {
     const c = ctx({ produto: (id) => (id === "p-farinha" ? { ...PRODUTOS[id]!, unidade: "KG" } : PRODUTOS[id]) });
-    const emGramas = ficha({ estrutura: [{ id: "x1", componenteId: FT.COMPONENTE_INGREDIENTE, produtoId: "p-farinha", quantidade: 1000, unidade: "G" }], etapas: [etapa("e1", { itens: ["x1"] })] });
+    const emGramas = ficha({ estrutura: [{ id: "x1", componenteId: FT.COMPONENTE_INGREDIENTE, produtoId: "p-farinha", quantidade: 1000, unidade: "G" }], etapas: [etapa("e1", { subetapas: [ing("s1", ["x1"])] })] });
     expect(FT.validarFichaTecnica(emGramas, c)).toBe("Estrutura, linha 1: a unidade vem do cadastro do produto (KG).");
     expect(FT.validarFichaTecnica(emGramas, ctx({ produto: c.produto, antes: { ...emGramas, id: "ft-1", versao: 1 } as FT.FichaTecnica }))).toBe("");
     expect(FT.validarFichaTecnica({ ...emGramas, estrutura: [{ ...emGramas.estrutura[0]!, quantidade: 1, unidade: "KG" }] }, c)).toBe("");
