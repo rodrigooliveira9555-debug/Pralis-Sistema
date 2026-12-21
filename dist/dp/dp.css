@@ -389,3 +389,56 @@ body.dark-theme .ajuda-tela-ligada:hover, body.dark-theme .ajuda-tela-ligada:foc
 .despesas-colab-pessoa{flex:1 1 100%;min-width:0}
 #despesas-colaboradores .compras-tabela td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .despesas-colab-total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:10px 0 0;padding:10px 14px;border-top:1px solid var(--line,#e5e7eb);font-variant-numeric:tabular-nums}
+
+/* DES - Mapa da Loja: planta clicável da loja (21/12/2026, Marco: "o organograma vai ser o mapa da loja", "tudo clicável").
+   Desenho do levantamento do arquiteto: paredes em tinta escura, móveis em traço fino cinza, setores pintados pela situação de hoje
+   (ligado = cor da tela bem clara; posto vago = âmbar; sem lugar no organograma = hachura). Escolher anda a câmera (viewBox, Planta.tsx).
+   Painel ao lado a partir de 1024 px; embaixo no celular. Cantos 30/24 e fio de 1, como os quadros das listas. */
+#mapa-loja .planta-tela { --planta-cor: var(--section-accent, #ef4444); --planta-ambar: #d97706; display: grid; gap: 12px; }
+#mapa-loja .planta-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+#mapa-loja .planta-andares { display: flex; flex-wrap: wrap; gap: 6px; }
+#mapa-loja .planta-andares .btn { min-height: 36px; }
+#mapa-loja .planta-zoom { display: flex; gap: 6px; }
+#mapa-loja .planta-zoom .uniforms-icon-action:disabled { opacity: .4; cursor: default; }
+#mapa-loja .planta-corpo { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1024px) { #mapa-loja .planta-corpo { grid-template-columns: minmax(0, 1fr) 360px; align-items: start; } }
+#mapa-loja .planta-quadro { min-width: 0; border: 1px solid var(--layout-line, #e5e5ea); border-radius: 30px; background: var(--theme-card, #fff); padding: 12px; overflow: hidden; }
+#mapa-loja .planta-svg { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; max-height: 72vh; touch-action: manipulation; user-select: none; }
+#mapa-loja .planta-setor { fill: color-mix(in srgb, var(--planta-cor) 6%, transparent); stroke: transparent; cursor: pointer; transition: fill .18s ease; }
+#mapa-loja .planta-setor[data-sem-vinculo] { fill: color-mix(in srgb, var(--muted, #8e8e93) 10%, transparent); }
+#mapa-loja .planta-setor[data-alerta] { fill: color-mix(in srgb, var(--planta-ambar) 16%, transparent); }
+@media (hover: hover) { #mapa-loja .planta-setor:hover { fill: color-mix(in srgb, var(--planta-cor) 14%, transparent); } }
+#mapa-loja .planta-setor[data-ativo] { fill: color-mix(in srgb, var(--planta-cor) 20%, transparent); stroke: var(--planta-cor); stroke-width: 2; vector-effect: non-scaling-stroke; }
+#mapa-loja .planta-setor:focus-visible { outline: none; stroke: var(--planta-cor); stroke-width: 3; vector-effect: non-scaling-stroke; }
+#mapa-loja .planta-paredes { fill: var(--layout-ink, #3a3a40); opacity: .55; pointer-events: none; }
+#mapa-loja .planta-linhas-paredes { fill: none; stroke: var(--layout-ink, #27272a); stroke-width: 1.6; pointer-events: none; }
+#mapa-loja .planta-moveis { fill: none; stroke: var(--muted, #808080); stroke-width: .8; pointer-events: none; }
+#mapa-loja .planta-peca { fill: transparent; stroke: transparent; cursor: pointer; transition: fill .18s ease, stroke .18s ease; }
+#mapa-loja .planta-peca[data-vinculada] { stroke: color-mix(in srgb, var(--planta-cor) 45%, transparent); stroke-width: 1; }
+#mapa-loja .planta-peca[data-do-setor] { fill: color-mix(in srgb, var(--planta-cor) 8%, transparent); }
+@media (hover: hover) { #mapa-loja .planta-peca:hover { fill: color-mix(in srgb, var(--planta-cor) 22%, transparent); stroke: var(--planta-cor); stroke-width: 1.5; } }
+#mapa-loja .planta-peca[data-ativa], #mapa-loja .planta-peca:focus-visible { outline: none; fill: color-mix(in srgb, var(--planta-cor) 30%, transparent); stroke: var(--planta-cor); stroke-width: 2.5; }
+#mapa-loja .planta-rotulos { pointer-events: none; }
+#mapa-loja .planta-rotulo text { font-family: var(--ui-font, Montserrat, sans-serif); font-weight: 700; fill: var(--layout-ink, #27272a); paint-order: stroke; stroke: var(--theme-card, #fff); stroke-width: 3px; stroke-linejoin: round; letter-spacing: .02em; }
+#mapa-loja .planta-rotulo .planta-rotulo-numero { font-weight: 600; fill: var(--planta-cor); }
+#mapa-loja .planta-rotulo .planta-rotulo-numero.is-alerta { fill: #8a5300; }
+#mapa-loja .planta-legenda { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 6px 0; font: 400 var(--ui-note, 12px)/16px var(--ui-font); color: var(--muted, #73737a); }
+#mapa-loja .planta-legenda-item { display: inline-flex; align-items: center; gap: 6px; }
+#mapa-loja .planta-legenda-item::before { content: ""; width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--layout-line, #e5e5ea); background: color-mix(in srgb, var(--planta-cor) 14%, transparent); }
+#mapa-loja .planta-legenda-item.is-alerta::before { background: color-mix(in srgb, var(--planta-ambar) 30%, transparent); }
+#mapa-loja .planta-legenda-item.is-sem::before { background: color-mix(in srgb, var(--muted, #8e8e93) 18%, transparent); }
+#mapa-loja .planta-legenda-item.is-bem::before { background: transparent; border: 1.5px solid var(--planta-cor); }
+#mapa-loja .planta-painel { min-width: 0; display: grid; gap: 12px; align-content: start; }
+@media (min-width: 1024px) { #mapa-loja .planta-painel { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; } }
+#mapa-loja .planta-painel-cab { display: grid; gap: 2px; padding: 4px 12px 0; animation: planta-entra .24s ease both; }
+#mapa-loja .planta-painel-cab small { font: 400 var(--ui-note, 12px)/16px var(--ui-font); color: var(--muted, #73737a); }
+#mapa-loja .planta-painel-cab h3 { margin: 0; font: 700 16px/22px var(--ui-font); color: var(--layout-ink, #27272a); }
+#mapa-loja .planta-painel-vazio { border: 1px dashed var(--layout-line, #e5e5ea); border-radius: 24px; padding: 18px; display: grid; gap: 6px; text-align: center; color: var(--muted, #73737a); }
+#mapa-loja .planta-painel-vazio b { color: var(--layout-ink, #27272a); font: 600 14px/20px var(--ui-font); }
+#mapa-loja .planta-painel-vazio p { margin: 0; font-size: 12px; line-height: 18px; }
+#mapa-loja .planta-voltar-setor { justify-self: start; }
+@keyframes planta-entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #mapa-loja .planta-painel-cab { animation: none; } #mapa-loja :is(.planta-setor, .planta-peca) { transition: none; } }
+body.dark-theme #mapa-loja .planta-paredes { opacity: .7; }
+body.dark-theme #mapa-loja .planta-rotulo .planta-rotulo-numero.is-alerta { fill: #f6d38f; }
+@media (max-width: 600px) { #mapa-loja .planta-svg { aspect-ratio: 1 / 1; } #mapa-loja .planta-quadro { border-radius: 24px; padding: 6px; } }
