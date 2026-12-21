@@ -297,7 +297,7 @@ registradas, mas sem cartão (órfãs). Abertura/Turno/Fechamento são abertas p
 | Cadastros Geral | MER - Grupos de Mercadorias | (vazia) | `ti-mercadorias` | `servidor/telas-site/src/telas/grupos/` (React) | Real, sincronizado |
 | Cadastros Geral | MER - Fornecedores | Quem vende para a loja | `compras:fornecedores` → `abrirFornecedores('mer')` | `dist/compras/cadastros.js` | Real, sincronizado |
 | Cadastros Geral | MER - Produtos | Cadastro, como se compra e estoque mínimo | `compras:produtos` → `CicluzComprasProdutos.abrir()` | `dist/compras/telas-produto-*.js`, `produtos-api.js` | Real; migrando para servidor (`produtos-api.js`: "modo servidor" só depois que o catálogo inteiro sobe; resumo local `cicluz-produtos-resumo-v1`) |
-| Cadastros Geral | Unidades de Medida | Siglas de embalagem, medida de compra e conversões | `compras:unidades` | `dist/compras/telas-produto-extras.js` | Real, sincronizado (`cicluz-compras-v1`) |
+| Cadastros Geral | Unidades de Medida | Siglas de embalagem, medida de compra e conversões | `compras:unidades` | React `/novo/unidades-medida` (`telas/src/paginas/UnidadesMedida.tsx`; entrega 11, 21/12/2026) | Real, tabela `compras_unidades_medida` (0092) |
 | Cadastros Geral | MER - Catálogo e Preço-Base | Quem vende o quê, histórico de compras e preço-base | `compras:cadastro` | `dist/compras/telas-cadastro.js` | Real, sincronizado |
 | Cadastros Geral Produção | MER - Produtos da Produção | Como se pede: utensílio, fornada, mínimo e máximo | `producao:produtos` | `dist/producao/telas-produtos.js` | Real, sincronizado (`cicluz-producao-v1`) |
 | Cadastros Geral Produção | MER - Ficha Técnica de Produtos | Etapas, ingredientes, equipamentos e tempos | `producao:fichas` | `dist/producao/telas-fichas.js` | Real, sincronizado |
@@ -1829,7 +1829,7 @@ Campos: Empresa (leitura, da sessão), WhatsApp oficial da Gestão de Pessoas (o
 | `dist/compras/recorrencia.js` | Campo "Tipo de recorrência" + painel "Recorrência personalizada" do contrato (`window.CicluzComprasRecorrencia`). Só descreve. |
 | `dist/compras/telas-produto-lista.js` | Lista MER - Produtos. `window.CicluzComprasProdutos`. |
 | `dist/compras/telas-produto-form.js` | Formulário do produto em etapas. `window.CicluzProdutoForm`. |
-| `dist/compras/telas-produto-extras.js` | Leitor de código de barras, foto, histórico de nomes, **Unidades de Medida**. |
+| `dist/compras/telas-produto-extras.js` | Foto do produto (as Unidades de Medida saíram: tela nova, entrega 11). |
 | `dist/compras/telas-produto-importacao.js` + `produto-importacao.js` | Importar do app de produtos (Backup XLSX) e Revincular grupo/local (só administrador). |
 | `dist/compras/produto-regras.js` | Regras puras do produto: descrição, "como se compra", preço de venda, promoções, múltiplos de embalagem, balança, duplicidade, pendências. `window.CicluzProdutoRegras`. |
 | `dist/compras/produto-fiscal.js` | Fiscal puxado pelo grupo (tabelas **fictícias** `TABELAS_EXEMPLO`). `window.CicluzProdutoFiscal`. |
@@ -2081,9 +2081,9 @@ Regras: sem repetição exige data de início; anual exige data; mensal sem dias
 
 **Ao salvar**: duplicidade no novo (mesmo código de barras ou mesmo nome bloqueia; nomes ≥ 55% parecidos avisam; "Cadastrar mesmo assim"). Textos descritivos em maiúsculas. Mudou grupo/local à mão → `vinculoManual` (Revincular não desfaz). Grava na API (cria ou edita com `versao`). Troca de nome registra `historicoNomes` no documento do Compras.
 
-### 4.4 Unidades de Medida — `telas-produto-extras.js`
-- Campos: Situação da unidade (interruptor), **Sigla \*** (até 6, A–Z 0–9 "/", maiúsculas), **Nome \*** (≤ 40). Sigla única. Gravado em `cicluz-compras-v1.unidades` `{ id, sigla, nome, ativa }`.
-- Unidade **em uso** (embalagem, medida de compra, medida base ou conversão de algum produto): sigla travada e não pode ser excluída (só desativar). Sem uso: exclusão definitiva com confirmação.
+### 4.4 Unidades de Medida — React `/novo/unidades-medida` (entrega 11, 21/12/2026)
+- Campos: Situação da unidade (interruptor), **Sigla \*** (até 6, A–Z 0–9 "/", maiúsculas), **Nome \*** (≤ 40). Sigla única por empresa. Gravado na tabela `compras_unidades_medida` (0092; o banco confere sigla e nome); a primeira leitura copiou `cicluz-compras-v1.unidades` com o mesmo id (o documento ficou como estava). API `/api/compras/unidades`; o site antigo lê por `compras/unidades-api.js`.
+- Unidade **em uso** (embalagem, medida de compra, unidade individual, conversão, unidade de estoque, unidade de venda ou nível da compra de algum produto, da tabela ou do documento): sigla travada e não pode ser excluída (só desativar). Sem uso: exclusão definitiva com o segundo toque. Gravar: quem edita produtos (P-100).
 - Ligação com o produto é **pela SIGLA (texto)**, não pelo id.
 
 ### 4.5 MER - Fornecedores / DES - Fornecedores — `cadastros.js`

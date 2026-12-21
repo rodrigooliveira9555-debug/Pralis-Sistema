@@ -94,10 +94,9 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   // O botão de cadastrar fica no cartão da lista (Fornecedores 15/11, Unidades 18/11 e, no Design System de 11/12/2026, as telas de Compras).
   // Unidades de Medida é tela nova (React, /novo/unidades-medida, migração entrega 11, 21/12/2026): o cartão leva para lá; a tela é testada em
   // tests/unidades-medida-navegador.mjs.
-  await p.route('**/novo/**', (r) => r.fulfill({ status: 204 }));
-  const [pedidoUnidades] = await Promise.all([p.waitForRequest((r) => r.url().includes('/novo/unidades-medida?volta='), { timeout: 15000 }), p.evaluate(() => CicluzCompras.abrir('unidades'))]);
-  ok(Boolean(pedidoUnidades), 'Unidades de Medida: o cartão abre a tela nova');
-  await p.unroute('**/novo/**');
+  // (A ida de verdade, com a volta, é conferida lá; aqui só o destino, sem sair da página.)
+  const destinoUnidades = await p.evaluate(() => { const U = CicluzComprasUI; const ida = U.abrirTelaNova; let destino = ''; U.abrirTelaNova = (c) => { destino = c; }; try { CicluzCompras.abrir('unidades'); } finally { U.abrirTelaNova = ida; } return destino; });
+  ok(destinoUnidades === '/novo/unidades-medida', 'Unidades de Medida: o cartão abre a tela nova (' + destinoUnidades + ')');
   for (const [tela, rotulo] of [['agendamento', 'Novo agendamento'], ['cotacao', 'Pedido urgente'], ['conferencias', 'Agendar conferência']]) {
     await p.evaluate((n) => CicluzCompras.abrir(n), tela);
     // Design System (11/12/2026, roteiro do VND - Clientes): o botão de criar fica no cartão claro sob o cabeçalho, além do + do menu rápido.
