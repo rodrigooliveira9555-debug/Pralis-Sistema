@@ -59,6 +59,8 @@
     if (nome === 'estoque') return U.abrirTelaNova('/novo/estoque-mercadorias');
     // MER - Agenda de Pedidos: tela nova (React, /novo/agenda-pedidos; migração, entrega 14, 21/12/2026).
     if (nome === 'agendamento') return U.abrirTelaNova('/novo/agenda-pedidos');
+    // MER - Pedido de Compra: tela nova em React (migração, entrega 15, parte 1, 21/12/2026).
+    if (nome === 'solicitacao') return U.abrirTelaNova('/novo/pedido-compra');
     const t = telas[nome];
     if (t) return t();
     console.warn('Compras: tela não encontrada', nome);

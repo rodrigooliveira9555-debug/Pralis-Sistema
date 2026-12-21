@@ -13,26 +13,12 @@
   const S = window.CicluzComprasDados;
   const erro = (m) => ({ erro: m });
   const agora = () => new Date();
-  const dataHora = (iso, hora) => new Date(iso + 'T' + (hora || '00:00') + ':00');
   const proximoNumero = (lista) => lista.reduce((m, x) => Math.max(m, x.numero || 0), 0) + 1;
 
-  /* =================== Agenda de Pedidos (leitura) =================== */
-  /* Agendar, editar, encerrar, mudar ou excluir uma data e o agendador (as datas que chegaram viram ocorrência + solicitação, com a
-   * tarefa na Agenda do responsável) saíram para o servidor: /api/compras/agendas-pedidos (tela nova /novo/agenda-pedidos, migração
-   * entrega 14, 21/12/2026; regras em servidor/shared/src/compras/agenda-pedidos.ts). Aqui fica só a leitura que MER - Pedido de Compra usa. */
-
-  /** Datas futuras ainda não processadas da agenda. */
-  function proximasDatas(agenda, limite = 6) {
-    const feitas = new Set(S.dados.ocorrencias.filter((o) => o.agendaId === agenda.id).map((o) => o.previsto));
-    return D.ocorrencias(agenda, { limite: limite + feitas.size + 2 }).filter((o) => !feitas.has(o.previsto) && dataHora(o.data, o.hora) > agora()).slice(0, limite);
-  }
-
-  /* =================== Solicitação de compra → cotação =================== */
-
-  /** Fornecedores que podem receber o produto: aprovados no catálogo, ativos e com WhatsApp. */
-  function fornecedoresConvidaveis(produtoId) {
-    return S.fornecedoresDoProduto(produtoId).filter(D.podeConvidar);
-  }
+  /* =================== Pedido urgente → cotação =================== */
+  /* MER - Pedido de Compra (o pedido agendado: pôr as quantidades e enviar aos fornecedores) saiu para a tela nova /novo/pedido-compra
+   * (React; migração, entrega 15, parte 1, 21/12/2026; regras em servidor/shared/src/compras/pedido-compra.ts). Aqui fica o pedido urgente,
+   * que a MER - Cotação por Fornecedor e a Avaliação do setor usam. */
 
   /** Recusa o pedido que faria o saldo passar do estoque máximo (S1: ESTOQUE_MAXIMO_ULTRAPASSADO). */
   function erroDeTeto(itens) {
@@ -51,50 +37,6 @@
     const p = S.produto(i.produtoId);
     const ok = i.compraEm && p && i.compraEm !== p.unidade && D.formasDePedir(p).some((f) => f.unidade === i.compraEm);
     return { produtoId: i.produtoId, quantidade: Number(i.quantidade), ...(ok ? { compraEm: i.compraEm } : {}) };
-  }
-
-  /**
-   * Envia aos fornecedores. itens: [{ produtoId, quantidade, fornecedorId?, compraEm? }]
-   * fornecedorId é usado quando o produto não tem fornecedor no catálogo (vínculo nasce aprovado).
-   */
-  function enviarSolicitacao(ocorrenciaId, itens) {
-    const oc = S.dados.ocorrencias.find((o) => o.id === ocorrenciaId);
-    if (!oc || oc.situacao !== 'aguardando_conferencia') return erro('Este pedido não está mais esperando envio.');
-    const agenda = S.dados.agendas.find((a) => a.id === oc.agendaId);
-    const validos = itens.filter((i) => Number(i.quantidade) > 0);
-    if (!validos.length) return erro('Ponha a quantidade de ao menos um produto.');
-    const teto = erroDeTeto(validos);
-    if (teto) return teto;
-    const semFornecedor = [];
-    const porFornecedor = new Map();
-    for (const i of validos) {
-      if (!agenda.produtoIds.includes(i.produtoId)) return erro('Produto fora do agendamento.');
-      let fs = fornecedoresConvidaveis(i.produtoId).map((f) => f.id);
-      if (!fs.length && i.fornecedorId) {
-        if (!D.podeConvidar(S.fornecedor(i.fornecedorId))) return erro('Fornecedor escolhido não pode ser convidado: ' + D.motivoNaoConvidavel(S.fornecedor(i.fornecedorId)));
-        fs = [i.fornecedorId];
-      }
-      if (!fs.length) { semFornecedor.push(S.produto(i.produtoId).descricao); continue; }
-      fs.forEach((f) => { if (!porFornecedor.has(f)) porFornecedor.set(f, []); porFornecedor.get(f).push(i.produtoId); });
-    }
-    if (semFornecedor.length) return erro('Escolha o fornecedor de: ' + semFornecedor.join(', '));
-    let rodadaId = null;
-    const ok = S.transacao((d) => {
-      const sol = d.solicitacoes.find((s) => s.id === oc.solicitacaoId);
-      sol.itens = validos.map(itemDaSolicitacao);
-      // Vínculo escolhido na hora entra no catálogo como aprovado.
-      validos.filter((i) => i.fornecedorId).forEach((i) => {
-        const v = d.catalogo.find((x) => x.fornecedorId === i.fornecedorId && x.produtoId === i.produtoId);
-        if (v) v.status = 'aprovado';
-        else d.catalogo.push({ id: S.novoId('v'), fornecedorId: i.fornecedorId, produtoId: i.produtoId, origem: 'compras', status: 'aprovado', precoOfertado: null, criadoEm: S.agoraIso() });
-      });
-      rodadaId = abrirRodada(d, sol, porFornecedor, { prazoHoras: agenda.prazoHoras, margemPct: agenda.margemPct, recebimentoInicio: agenda.recebimentoInicio, recebimentoFim: agenda.recebimentoFim, teto: null });
-      oc.situacao = 'enviada';
-      d.ocorrencias.find((o) => o.id === oc.id).situacao = 'enviada';
-    });
-    // O pedido foi feito: a tarefa da Agenda é concluída (P-46).
-    if (ok && window.CicluzAgendaRotina) window.CicluzAgendaRotina.pedidoDeCompraFeito(ocorrenciaId);
-    return ok ? { ok: true, rodadaId } : erro('Não foi possível enviar neste navegador.');
   }
 
   function abrirRodada(d, sol, porFornecedor, cfg) {
@@ -453,8 +395,7 @@
   };
 
   window.CicluzComprasServico = {
-    proximasDatas,
-    fornecedoresConvidaveis, enviarSolicitacao: contar('compras:enviar-pedido', enviarSolicitacao), pedidoUrgente: contar('compras:pedido-urgente', pedidoUrgente),
+    pedidoUrgente: contar('compras:pedido-urgente', pedidoUrgente),
     conviteDoToken, responderConvite, aceitarContraproposta,
     pedidosDoConvite, registrarSeparacao, produtosParaFornecedor, marcarProdutosQueVende,
     aceitarOferta: contar('compras:aceitar-oferta', aceitarOferta), contrapropor,
