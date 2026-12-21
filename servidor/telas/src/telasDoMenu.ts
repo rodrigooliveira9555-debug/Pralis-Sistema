@@ -91,8 +91,20 @@ export const TELAS_DO_MENU: Record<string, TelaDoMenu> = {
     titulo: "MER - Catálogo e Preço-Base",
     acoes: { "compras:preco-base": "Editar preço-base", "compras:vincular": "Ligar fornecedor a produto" },
   },
+  "contagem-estoque": {
+    endereco: "#/saidas-mercadorias/estoques/compras-conferencias",
+    titulo: "MER - Contagem de Estoque",
+    acoes: {
+      "compras:concluir-contagem": "Concluir contagem de estoque",
+      "compras:aprovar-contagem": "Aprovar contagem de estoque",
+      "compras:agendar-contagem": "Lançar/criar agendamento de contagem",
+    },
+  },
+  "estoque-mercadorias": {
+    endereco: "#/saidas-mercadorias/estoques/compras-estoque",
+    titulo: "MER - Grupo Mercadorias",
+  },
 };
-
 /** O rótulo da ação de uma atividade (a ação geral de qualquer tela: "Salvar algo nesta tela"). */
 export function rotuloDaAcao(tela: TelaDoMenu, acao: string): string {
   return acao === "tela:salvar" ? "Salvar algo nesta tela" : (tela.acoes?.[acao] ?? acao);
