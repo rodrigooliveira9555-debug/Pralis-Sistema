@@ -6,7 +6,6 @@ import {
   gramasDoItem,
   itensDaEtapa,
   usosDaEtapa,
-  type AcompanhamentoEtapa,
   type EtapaFicha,
   type FichaTecnica,
   type ItemEstrutura,
