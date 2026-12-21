@@ -190,7 +190,20 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
     O site antigo da Produção fica só com o Patrimônio e a regra por vínculo; a porta `pedidos-api.js` continua (a leitura dela faz nascer
     os pedidos agendados).
   - **A Produção inteira está em React.**
-- ~~**Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.~~ **Feito em 17/12/2026 (P-97, entrega 8.3):** a moldura das telas novas mostra o aviso "Hoje nesta tela" e o ícone de agendar (`GET /api/agenda/tela`; regra no topo do `DESIGN_SYSTEM.md`).
+- **Entrega 11, Unidades de Medida (21/12/2026; ramo `feat/migracao-typescript-unidades-medida-20261221`, migration 0092):**
+  - Tela `/novo/unidades-medida`: lista (ativas primeiro, pela sigla), busca, cadastrar, editar, inativar e excluir (com o segundo toque).
+  - Tabela `compras_unidades_medida` (empresa + id; sigla única por empresa; o banco confere a sigla `^[A-Z0-9/]{1,6}$` e o nome de 1 a
+    40 letras). Na primeira leitura copia uma vez `cicluz-compras-v1 › unidades` com o mesmo id (marca `compras-unidades` em
+    `producao_copias_documento`); sem lista no documento, nascem as 11 iniciais do Compras. O documento antigo fica como estava.
+  - Regras: `servidor/shared/src/compras/unidades-medida.ts` (a máscara da sigla, a cópia, as siglas que cada produto usa). Servidor:
+    `GET/POST /api/compras/unidades`, `PUT/DELETE /api/compras/unidades/:id`.
+  - Sigla em uso em produto (da tabela ou ainda do documento) não se troca nem se exclui; o nome e a situação mudam. Conta também a
+    unidade de estoque, a de venda e os níveis da compra (a tela antiga só olhava embalagem, medida, unidade individual e conversões).
+  - Quem vê: qualquer conta da empresa (o cadastro do produto e o do patrimônio usam a lista). Quem grava: quem edita produtos (P-100).
+  - O site antigo lê pelo `compras/unidades-api.js` (`CicluzComprasDados.unidades()`); o formulário do produto e o do patrimônio (React)
+    leem `/api/compras/unidades`.
+  - **Saiu:** o cadastro de unidades de `dist/compras/telas-produto-extras.js` (fica só a foto do produto) e a semente das unidades do
+    `dados.js`. O cartão abre a tela nova.- ~~**Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.~~ **Feito em 17/12/2026 (P-97, entrega 8.3):** a moldura das telas novas mostra o aviso "Hoje nesta tela" e o ícone de agendar (`GET /api/agenda/tela`; regra no topo do `DESIGN_SYSTEM.md`).
 
 ## Riscos conhecidos
 - **Mesma coleção lida pela tela antiga e pela nova:** enquanto uma coleção não for para a tabela, a tela antiga que a usa continua lendo o documento. Cada entrega lista quem mais lê aquela coleção e liga todos à tabela.

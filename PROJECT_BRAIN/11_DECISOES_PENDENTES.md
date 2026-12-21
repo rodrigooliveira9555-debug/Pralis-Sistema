@@ -1604,3 +1604,19 @@ Fonte: transcrição do Rodrigo sobre o DP, comparada com a main. Decidido, em e
 **Perguntas ao Rodrigo:** teste de 3 dias (paga como freelance ou é o começo da experiência? quem assina? contabilidade e jurídico
 liberaram?); o PGR real da Julimara; os exames de cada função (PCMSO); a clínica (nome, endereço, e-mail, agenda online); a lista de
 custos de uniforme da Bianca; o e-mail da analista da ConPlus.
+
+## P-100 — Unidades de Medida no servidor: quem grava e o que conta como "em uso" (aberta em 21/12/2026, migração entrega 11)
+
+**Escolhido pelo código (para o Rodrigo confirmar):**
+1. **Quem grava:** quem edita produtos (Solicitar, Cotar, Aprovar ou Receber compra; o administrador sempre). **Quem vê:** qualquer conta
+   da empresa, porque o cadastro do produto e o do patrimônio oferecem a lista. Antes, no aparelho, qualquer pessoa com o Compras aberto
+   gravava.
+2. **Em uso:** a sigla conta como usada se aparece na embalagem, na medida de compra, na unidade individual, nas conversões (como antes) e
+   também na unidade de estoque, na unidade de venda e nos níveis da compra. Assim nenhuma sigla que um produto usa some da lista.
+3. **Unidades iniciais:** quem não tinha lista no aparelho recebe as 11 do Compras (UN, KG, CX, FD, PC, SC, MI, LT, DZ, G, ML). As 4 que
+   só o formulário novo do produto oferecia (PCT, BAND, POTE, EMB) não nascem sozinhas; quem precisar cadastra.
+
+**Perguntas para o Rodrigo:**
+- "Quem pode criar, mudar ou excluir uma unidade de medida: só quem mexe com compras, ou qualquer pessoa?"
+- "Uma sigla usada só na unidade de venda ou num nível da compra pode ser excluída?" (hoje não pode)
+- "As siglas PCT, BAND, POTE e EMB devem nascer em toda empresa?"

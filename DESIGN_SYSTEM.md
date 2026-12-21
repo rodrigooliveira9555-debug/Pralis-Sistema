@@ -35,6 +35,14 @@ rodapé) e a seta de voltar no cabeçalho.
 - **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral (`tests/telas-novas.mjs`, `ficha-tecnica-navegador.mjs` e os testes de
   cada tela nova); `tests/apresentacao-ficha-producao.mjs` refaz os prints.
 
+## Unidades de Medida: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 11)
+- **Tela:** `/novo/unidades-medida` (`telas/src/paginas/UnidadesMedida.tsx`), na moldura do site e na cor de MER, como Tipos de Patrimônio.
+  Lista com a sigla em destaque, o nome, os produtos que usam e a situação; a inativa fica apagada (`.item-inativo`).
+- **Cadastro:** chave "Esta unidade está ativa?", Sigla (maiúsculas, A–Z, 0–9 e "/", até 6; só para ler quando está em uso, com o aviso) e
+  Nome (até 40). Botões da tela: Cancelar · Salvar; Nova unidade em cima da lista.
+- **Excluir** pede o segundo toque e some quando a unidade está em uso ("deixe a unidade inativa").
+- **Substitui:** o cadastro em diálogo do `compras/telas-produto-extras.js` (apagado).
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/unidades-medida-navegador.mjs`).
 ## DES - Uniformes Entrega (-) Recebimento (+) por etapas (Marco, 16/12/2026)
 Mesmo molde dos Exames e Ocorrências (Marco: "trabalhar por etapa"; "muita informação em todas as páginas").
 - **Duas abas** (React, `telas/uniformes/Entrega.tsx`): **Lançamentos** ("Para fazer agora": Termos pendentes, Uniforme incompleto e
