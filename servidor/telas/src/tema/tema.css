@@ -2223,6 +2223,20 @@ button.conplus-apontamento:hover {
   gap: 4px;
 }
 
+/* Demanda de 21/12, entrega 5: o passo a passo escrito pelo sistema (a caixa "Descrição" do desenho do Rodrigo, bloco 1.6), na ficha e no
+   Mapa. Texto de leitura, na superfície com a faixa na cor do menu, como uma fala para quem executa. */
+.passo-a-passo {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  border-left: 4px solid var(--cor-origem);
+  border-radius: 10px;
+  background: var(--fundo);
+  color: var(--texto);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
 /* Campo de tempo com o relógio à esquerda (máscara de horário: 90 ou 1:30). */
 .campo-com-icone {
   display: flex;

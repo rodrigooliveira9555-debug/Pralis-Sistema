@@ -1160,6 +1160,12 @@ function CartaoSubetapa(props: {
           />
         )}
       </Campo>
+      {/* Demanda de 21/12, entrega 5 (desenho, bloco 1.6): o passo a passo escrito pelo sistema, das escolhas acima. O Mapa mostra o mesmo
+          texto a quem executa, com o tempo do pedido. */}
+      <div className="campo" role="group" aria-label={`${numero} · Descrição`}>
+        <span className="rotulo">{numero} · Descrição (o passo a passo, montado pelo sistema)</span>
+        <p className="passo-a-passo">{passoDaSubetapa(props.etapa, s, d, props.nomeDaLinha, props.f)}</p>
+      </div>
       <div className="botoes">
         <button type="button" className="botao" aria-label={`Tirar a sub-etapa ${numero}`} onClick={props.aoTirar}>
           Tirar
@@ -1167,6 +1173,28 @@ function CartaoSubetapa(props: {
       </div>
     </div>
   );
+}
+
+/** O passo a passo da sub-etapa na tela, com os nomes do Patrimônio, dos produtos e das linhas da estrutura (a regra é a do shared). */
+function passoDaSubetapa(
+  e: EtapaFicha,
+  s: FT.Subetapa,
+  d: Dados,
+  nomeDaLinha: (x: ItemEstrutura) => string,
+  f: Rascunho,
+): string {
+  const nomeDoProcesso = (id: string) => d.processos.find((p) => p.id === id)?.nome ?? "produção";
+  return FT.passoAPasso(FT.nomeDaEtapaNoPasso(e, nomeDoProcesso), s, {
+    bem: (id) => d.bens.find((b) => b.id === id)?.nome ?? "bem",
+    produto: (id) => {
+      const p = d.produtos.find((x) => x.id === id);
+      return p ? p.descricao || p.nome : "produto";
+    },
+    linha: (id) => {
+      const x = f.estrutura.find((y) => y.id === id);
+      return x ? nomeDaLinha(x) : "ingrediente";
+    },
+  });
 }
 
 /** Os itens (1.2, a lista do * no desenho): bens do Patrimônio, produtos de embalagem ou de limpeza, ou as linhas da estrutura. */

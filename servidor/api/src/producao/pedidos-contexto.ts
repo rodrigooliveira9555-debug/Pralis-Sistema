@@ -52,6 +52,7 @@ export async function montarContexto(perfil: PerfilSessao, instante = new Date()
     : [];
   const saldos = saldosDoCompras(compras);
   const marcaDe = FT.marcaDaLinha(fichas.marcas ?? {});
+  const passos = await nomesDosPassos(empresaId, fichas, patrimonio);
   const agora = agoraDaLoja(instante);
   return {
     hoje: agora.data,
@@ -65,12 +66,52 @@ export async function montarContexto(perfil: PerfilSessao, instante = new Date()
     empresas: empresasDoCompras(compras),
     locais: locais.map((l) => ({ id: l.id, nome: l.nome, empresaId: l.unidadeId, modelo: l.modelo, atende: l.atende, ativo: l.ativo })),
     regrasVinculo: regrasComPadrao(Object.fromEntries(vinculos.map((v) => [v.vinculo, v.tratamento ?? ""]))),
-    fichas: fichas.fichas.map((f) => FT.fichaParaMotor(f, { cargosLigados: fichas.cargosPorProduto?.[f.produtoId] ?? [], marcaDe })) as unknown as Contexto["fichas"],
+    fichas: fichas.fichas.map((f) => FT.fichaParaMotor(f, { cargosLigados: fichas.cargosPorProduto?.[f.produtoId] ?? [], marcaDe, passos })) as unknown as Contexto["fichas"],
     bens: patrimonio.bens.map((b) => PatrimonioDominio.bemDaApi(b)) as unknown as Contexto["bens"],
     processos: patrimonio.tiposProcesso as unknown as Contexto["processos"],
     cascatas: cascata.produtos,
     pedidos: dados.pedidos,
     ordens: dados.ordens,
     novoId: (prefixo) => `${prefixo}-${Date.now().toString(36)}-${(++contador).toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+  };
+}
+
+/**
+ * Demanda de 21/12, entrega 5: os nomes do passo a passo de cada sub-etapa (o motor grava o texto na ordem e o Mapa mostra a quem executa):
+ * os bens do Patrimônio, os produtos (embalagem e limpeza), as linhas da estrutura (pelo nome comum; sem ele, o produto) e os processos.
+ */
+async function nomesDosPassos(
+  empresaId: string,
+  fichas: Awaited<ReturnType<typeof obterFichasTecnicas>>,
+  patrimonio: Awaited<ReturnType<typeof resumoPatrimonio>>
+): Promise<NonNullable<NonNullable<Parameters<typeof FT.fichaParaMotor>[1]>["passos"]>> {
+  const bens = new Map(patrimonio.bens.map((b) => [b.id, b.nome]));
+  const processos = new Map(patrimonio.tiposProcesso.map((p) => [p.id, p.nome]));
+  const ingredientes = new Map((fichas.ingredientes ?? []).map((i) => [i.id, i.nome]));
+  const linhas = new Map(fichas.fichas.flatMap((f) => f.estrutura).map((x) => [x.id, x]));
+  const ids = [
+    ...new Set([
+      ...[...linhas.values()].map((x) => x.produtoId),
+      ...fichas.fichas.flatMap((f) => f.etapas.flatMap((e) => e.subetapas.flatMap((s) => s.itens.map((i) => i.produtoId ?? "")))).filter(Boolean)
+    ])
+  ];
+  const nomes = ids.length
+    ? new Map(
+        (await banco.select({ id: produtos.id, nome: produtos.nome, descricao: produtos.descricao }).from(produtos).where(and(eq(produtos.empresaId, empresaId), inArray(produtos.id, ids)))).map((p) => [
+          p.id,
+          p.descricao || p.nome
+        ])
+      )
+    : new Map<string, string>();
+  return {
+    nomeDoProcesso: (id) => processos.get(id) ?? PatrimonioDominio.nomeDoProcesso(id, patrimonio.tiposProcesso),
+    nomes: {
+      bem: (id) => bens.get(id) ?? "bem",
+      produto: (id) => nomes.get(id) ?? "produto",
+      linha: (id) => {
+        const x = linhas.get(id);
+        return x ? ((x.ingredienteId ? ingredientes.get(x.ingredienteId) : null) ?? nomes.get(x.produtoId) ?? "ingrediente") : "ingrediente";
+      }
+    }
   };
 }

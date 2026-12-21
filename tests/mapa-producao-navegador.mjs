@@ -71,6 +71,11 @@ ok((await p.locator('main li.item').count()) === etapas.length, `O Mapa mostra a
 ok((await p.locator('details summary', { hasText: 'Cronograma estimado' }).count()) === 1, 'O Mapa mostra o cronograma estimado');
 ok((await p.getByRole('button', { name: 'Concluir PÃO DE SAL TESTE 2ª etapa' }).count()) === 0, 'A etapa seguinte só começa depois da anterior');
 ok((await p.locator('main').textContent()).includes('FORNO TURBO'), 'O cartão mostra o equipamento da etapa');
+// Demanda de 21/12, entrega 5: o passo a passo de cada sub-etapa, com o tempo deste pedido (o "pedido de 2: 10 minutos" do Rodrigo).
+{
+  const passos = (await p.getByRole('list', { name: 'Passo a passo: PÃO DE SAL TESTE 2ª etapa' }).innerText()).replace(/\s+/g, ' ');
+  ok(passos.includes('Na etapa de assar, o profissional intermediário deverá separar: forno turbo. Vocês têm 25 min por ciclo. Fique junto 5 min; o resto o equipamento faz sozinho. Neste pedido (') && passos.includes('Na etapa de assar, quem faz deverá separar os ingredientes: farinha'), 'O Mapa mostra o passo a passo de cada sub-etapa, com o tempo deste pedido: ' + passos);
+}
 
 /* ---------- 2) Iniciar e concluir; a ordem pronta baixa a farinha no servidor ---------- */
 for (const e of etapas) {

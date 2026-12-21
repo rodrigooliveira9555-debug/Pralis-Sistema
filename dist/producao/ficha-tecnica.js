@@ -54,6 +54,7 @@ var fichaTecnica = (() => {
     comIngredientes: () => comIngredientes,
     comMarcas: () => comMarcas,
     donosDaEstrutura: () => donosDaEstrutura,
+    duracaoPorExtenso: () => duracaoPorExtenso,
     etapaVazia: () => etapaVazia,
     fichaDeAntes: () => fichaDeAntes,
     fichaParaMotor: () => fichaParaMotor,
@@ -64,7 +65,9 @@ var fichaTecnica = (() => {
     itensPorTipo: () => itensPorTipo,
     marcaDaLinha: () => marcaDaLinha,
     naOrdemDoDesenho: () => naOrdemDoDesenho,
+    nomeDaEtapaNoPasso: () => nomeDaEtapaNoPasso,
     nomeDasTarefas: () => nomeDasTarefas,
+    passoAPasso: () => passoAPasso,
     perdaDeCoccao: () => perdaDeCoccao,
     pesoBruto: () => pesoBruto,
     sincronizarAutomaticas: () => sincronizarAutomaticas,
@@ -610,6 +613,42 @@ var fichaTecnica = (() => {
     return Number(e.tempoMin) > 0 && e.minutosPresos != null ? Math.min(1, e.minutosPresos / Number(e.tempoMin)) : 0;
   }
   var nomeDasTarefas = (s) => s.tarefas.map((t) => NOMES_TAREFA[t]).join(" · ");
+  function duracaoPorExtenso(minutos) {
+    const total = Math.round(Math.max(0, minutos) * 60);
+    const h = Math.floor(total / 3600);
+    const m = Math.floor(total % 3600 / 60);
+    const s = total % 60;
+    const partes = [h ? `${h} h` : "", m ? `${m} min` : "", s ? `${s} s` : ""].filter(Boolean);
+    return partes.length ? partes.join(" ") : "0 min";
+  }
+  var juntarComE = (lista) => lista.length > 1 ? `${lista.slice(0, -1).join(", ")} e ${lista[lista.length - 1]}` : lista[0] ?? "";
+  var IMPERATIVO = { organizar: "organize", higienizar: "higienize", deslocar: "desloque", conferir: "confira" };
+  var QUEM = { ajudante: "o ajudante", iniciante: "o profissional iniciante", intermediario: "o profissional intermediário", avancado: "o profissional avançado", especialista: "o especialista" };
+  var O_QUE_SEPARAR = { patrimonio: "", embalagem: " as embalagens", limpeza: " o material de limpeza", ingredientes: " os ingredientes" };
+  var POR_MODO = { fixo: "", por_unidade: " por unidade", por_ciclo: " por ciclo" };
+  var maiuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  function passoAPasso(nomeDaEtapa, s, nomes) {
+    const etapa = `Na etapa de ${nomeDaEtapa.toLocaleLowerCase("pt-BR")}, `;
+    const quem = s.nivel ? QUEM[s.nivel] : "quem faz";
+    const itens = s.itens.map((i) => i.bemId ? nomes.bem(i.bemId) : i.produtoId ? nomes.produto(i.produtoId) : i.estruturaId ? nomes.linha(i.estruturaId) : "").filter(Boolean).map((n) => n.toLocaleLowerCase("pt-BR"));
+    const tempo = s.tempoMin > 0 ? duracaoPorExtenso(s.tempoMin) + POR_MODO[s.tempoModo] : "";
+    const frases = [];
+    const maquina = s.acompanhamento === "sem" && !s.tarefas.length && s.itens.some((i) => i.bemId);
+    if (maquina) {
+      const bens = s.itens.filter((i) => i.bemId).map((i) => nomes.bem(i.bemId).toLocaleLowerCase("pt-BR"));
+      frases.push(`${etapa}${bens.length > 1 ? `os equipamentos ${juntarComE(bens)} trabalham sozinhos` : `o equipamento ${bens[0]} trabalha sozinho`}${tempo ? `: ${tempo}` : ""}.`);
+    } else {
+      if (itens.length) frases.push(`${etapa}${quem} deverá separar${O_QUE_SEPARAR[s.tipo]}: ${juntarComE(itens)}.`);
+      const tarefas = s.tarefas.map((t) => IMPERATIVO[t]);
+      if (tarefas.length) frases.push(itens.length ? `${maiuscula(juntarComE(tarefas))}.` : `${etapa}${quem} deverá ${juntarComE(s.tarefas.map((t) => NOMES_TAREFA[t].toLocaleLowerCase("pt-BR")))}.`);
+      if (!itens.length && !tarefas.length) frases.push(`${etapa}${quem} faz o trabalho da etapa.`);
+      if (tempo) frases.push(`Vocês têm ${tempo}.`);
+      if (s.acompanhamento === "parcial" && s.minutosPresos != null) frases.push(`Fique junto ${duracaoPorExtenso(s.minutosPresos)}; o resto o equipamento faz sozinho.`);
+    }
+    if (s.observacao) frases.push(maiuscula(/[.!?]$/.test(s.observacao) ? s.observacao : s.observacao + "."));
+    return frases.join(" ");
+  }
+  var nomeDaEtapaNoPasso = (e, nomeDoProcesso) => e.automatica === "pre_pesagem" ? "pré-pesagem" : e.automatica === "separar_bases" ? "separar as bases" : e.processoId ? nomeDoProcesso(e.processoId) : e.processoAntigo ?? "produção";
   function usosDaEtapa(e, ciclos, quantidade) {
     const usos = naOrdemDoDesenho(e.subetapas).map((s) => {
       const minutos = s.tempoMin * vezesDoTempo(s.tempoModo, ciclos, quantidade);
@@ -695,7 +734,8 @@ var fichaTecnica = (() => {
               faixaAte: null,
               ...modoNoMotor(s.tempoModo, e),
               junto: i > 0 && s.juntoAnterior,
-              ...nome ? { apoio: nome } : {}
+              ...nome ? { apoio: nome } : {},
+              ...extras.passos ? { passo: passoAPasso(nomeDaEtapaNoPasso(e, extras.passos.nomeDoProcesso), s, extras.passos.nomes) } : {}
             };
           }) : [{ patrimonioId: "", tempoMin: 0, acompanhamento: 0, ...pessoa(null), principal: e.gargalo, faixaDe: null, faixaAte: null, capacidade: null, porCiclo: false }]
         };

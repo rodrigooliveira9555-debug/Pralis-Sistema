@@ -241,7 +241,9 @@ export function montarOrdem(c: Contexto, o: NovaOrdem, numerosUsados: { numero: 
           nivel: ((r as Record<string, unknown>)["nivel"] as string) || "",
           acompanhamento: r.acompanhamento,
           lotes: r.lotes,
-          tempo: r.tempo
+          tempo: r.tempo,
+          // Demanda de 21/12, entrega 5: o passo a passo da sub-etapa, como estava na ficha no envio (o Mapa mostra a quem executa).
+          ...(typeof (r as Record<string, unknown>)["passo"] === "string" ? { passo: (r as Record<string, unknown>)["passo"] as string } : {})
         })),
         inicio: null,
         fim: null,

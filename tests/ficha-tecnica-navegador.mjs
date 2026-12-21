@@ -194,6 +194,15 @@ await sub2.getByRole('radiogroup', { name: '2.2 · Nível profissional' }).getBy
 await p.getByRole('button', { name: 'Higienizar no fim (os bens usados)' }).click();
 const sub3 = etapa.locator('[aria-label="Sub-etapa 2.3: Patrimônio"]');
 ok((await sub3.getByRole('group', { name: '2.3 · Tarefa' }).getByLabel(/^Higienizar/).isChecked()) && (await sub3.getByLabel(/MASSEIRA 25 KG/).isChecked()), 'Higienizar no fim: uma sub-etapa Patrimônio com Higienizar e os bens que a ficha usa, na última etapa');
+// Demanda de 21/12, entrega 5: a "Descrição" de cada sub-etapa é o passo a passo montado pelo sistema, das escolhas.
+{
+  const descricao = async (n) => (await etapa.getByRole('group', { name: n + ' · Descrição' }).innerText()).replace(/\s+/g, ' ');
+  ok((await descricao('2.1')).includes('Na etapa de misturar, o profissional intermediário deverá separar: masseira 25 kg. Vocês têm 12 min por ciclo. Fique junto 4 min; o resto o equipamento faz sozinho.'), 'Descrição da masseira: ' + (await descricao('2.1')));
+  ok((await descricao('2.2')).includes('Na etapa de misturar, o profissional intermediário deverá organizar. Vocês têm 5 min.'), 'Descrição da tarefa organizar: ' + (await descricao('2.2')));
+  await sub2.getByLabel('2.2 · Observação (opcional)', { exact: true }).fill('a bancada e a balança');
+  ok((await descricao('2.2')).endsWith('Vocês têm 5 min. A bancada e a balança.'), 'A observação entra no fim do passo a passo, na hora');
+  ok((await descricao('2.4')).includes('Na etapa de misturar, quem faz deverá separar os ingredientes: fermento de teste.'), 'Descrição dos ingredientes (pelo nome comum): ' + (await descricao('2.4')));
+}
 await campo('Quantas unidades de pedido a ficha rende').fill('10');
 ok((await p.getByText('Peso bruto (soma da estrutura, sem a embalagem)').locator('..').innerText()).includes('1,8 kg') && !(await p.getByText('Peso bruto (soma da estrutura, sem a embalagem)').locator('..').innerText()).includes('não pesa'), 'O peso bruto é a soma da estrutura; o litro pesa pela densidade (P-96; 0,6 L de água = 0,6 kg)');
 await campo('Peso final / drenado, já frio (kg)').fill('1,6');
