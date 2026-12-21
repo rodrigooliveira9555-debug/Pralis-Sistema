@@ -777,17 +777,20 @@ Quadro de Lotação, com ícone de casinha (a loja). Mesma moldura e mesmas peç
 - **Planta da loja (21/12/2026, P-99; Marco: "o organograma vai ser o mapa da loja", "tudo clicável", "um 2D com as cores da Pralis"):**
   a tela abre na aba **Planta da loja** (abas Planta da loja · Hoje por posto; a aba escolhida fica ao reabrir). Barra: andares em
   **pílula segmentada** (Térreo · 2º andar · 3º andar; o escolhido em marrom cheio) e, na ponta, afastar · aproximar · ver o andar
-  inteiro. Desenho 2D na **identidade Pralis** (manual `Pralis-Paleta_de_Cores.pdf`): papel claro `#f7f1e6`; chão de cada setor na
-  cor do tipo — atendimento **laranja #f37435**, produção **mostarda #b8860b**, estoque areia `#d9a441`, administrativo **marrom
-  #5e3731**, apoio neutro — a 22% sobre o chão `#fffaf2`; **paredes cheias em marrom**; móveis como blocos claros com sombra curta e
-  o traço do arquiteto por cima, apagado; rótulo do setor em **pílula** (nome e "X de Y presentes"); setor com posto vago em âmbar;
-  sem vínculo, mais claro. Escolher **anda a câmera** até o setor ou o móvel (420 ms, sem animação com reduced-motion) e o móvel
+  inteiro. Desenho 2D **estilo joguinho** na **identidade Pralis** (manual `Pralis-Paleta_de_Cores.pdf`; Marco: "mais corajoso",
+  "como se fosse um joguinho desenhado"): papel claro `#f7f1e6`; **chão chapado e forte** por tipo de setor — atendimento laranja
+  `#f7914c`, produção mostarda `#e2b23e`, estoque areia `#edd39a`, administrativo marrom claro `#c39383`, apoio neutro `#e6ddd0` — com
+  o rejunte branco do piso; **paredes em bloco marrom** `#5e3731` com a lateral escura `#3a211d` embaixo; **móveis em bloco** com
+  contorno grosso `#3a211d` e lateral mais escura, na cor da família (madeira, frio, assento marrom, inox, louça; assento pequeno vira
+  bolinha); **o traço técnico do arquiteto não aparece**. Passar o mouse ou escolher levanta o bloco; o escolhido fica laranja.
+  Escolher um setor apaga os outros (foco). Rótulo do setor em **pílula** (nome e "X de Y presentes"); posto vago = chão âmbar
+  `#fbbf24`; sem vínculo, cor menos saturada. Escolher **anda a câmera** até o setor ou o móvel (420 ms, sem animação com reduced-motion) e o móvel
   escolhido ganha o **alfinete laranja com a folha de trigo** da marca. Folha de trigo apagada no canto do papel (assinatura).
   Painel ao lado (≥1024) ou embaixo: cabeça marrom com o andar/setor; **setor** → Lugar no organograma (Confirmar a sugestão de
   mesmo nome · Ligar · Trocar), Quem trabalha aqui hoje (as linhas de posto da lista, que abrem a mesma janela das reservas),
   Patrimônio neste lugar, Móveis desenhados; **móvel** → Patrimônio (Ligar/Trocar; os bens do setor primeiro, baixado não entra) e
   "Ver o setor". Teclado: Tab nos setores; os móveis entram no Tab dentro do setor escolhido; Enter/espaço escolhe. Tema Sombra:
-  papel marrom escuro `#241614`, paredes creme. Rótulos e alfinete com tamanho fixo na tela (12 px de letra, 10 no celular).
+  papel marrom escuro `#241614`, paredes creme (o chão dos setores fica igual). Rótulos e alfinete com tamanho fixo na tela (12 px de letra, 10 no celular).
   Conferido em 390/768/1024/1280/1440, claro e escuro (`tests/mapa-loja-telas.mjs`).
 
 ## Exames Ocupacionais e Uniformes mais ricos: resumo, filtros, linha do tempo e bonequinho em destaque (10/12/2026, pedido do Marco)
