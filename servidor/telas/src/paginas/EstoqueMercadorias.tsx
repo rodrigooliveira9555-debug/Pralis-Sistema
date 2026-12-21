@@ -13,21 +13,33 @@ type Dados = CE.EstoqueResposta & { grupos: Grupo[] };
 type Carga = { situacao: "carregando" } | { situacao: "erro"; mensagem: string } | { situacao: "pronta"; d: Dados };
 type Indicador = "" | "no_minimo" | "completar" | "sem_faixa";
 type Extrato = { produtoId: string; de: string; ate: string };
-type RespostaExtrato = { movimentos: CE.MovimentoDoExtrato[]; produtos: { id: string; descricao: string }[]; pessoas: { id: string; nome: string }[] };
+type RespostaExtrato = {
+  movimentos: CE.MovimentoDoExtrato[];
+  produtos: { id: string; descricao: string }[];
+  pessoas: { id: string; nome: string }[];
+};
 
 const mensagemDe = (erro: unknown) =>
   erro instanceof ErroApi || erro instanceof Error ? erro.message : "Não foi possível falar com o servidor.";
 const numero = (v: number | null | undefined) =>
   v == null ? "—" : v.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
 const dataHora = (iso: string) =>
-  new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" });
+  new Date(iso).toLocaleString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 const chave = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("pt-BR");
 const lista = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
 
 async function carregar(): Promise<Dados> {
   const [r, { documentos }] = await Promise.all([
     chamarApi<CE.EstoqueResposta>("/compras/estoque"),
-    chamarApi<{ documentos: { chave: string; valor: string }[] }>("/documentos?chaves=cicluz-financial-hierarchy-v1").catch(() => ({
+    chamarApi<{ documentos: { chave: string; valor: string }[] }>(
+      "/documentos?chaves=cicluz-financial-hierarchy-v1",
+    ).catch(() => ({
       documentos: [] as { chave: string; valor: string }[],
     })),
   ]);
@@ -81,7 +93,11 @@ export function EstoqueMercadorias() {
             Fechar
           </button>
         ) : (
-          <button type="button" className="botao botao-cheio" onClick={() => setExtrato({ produtoId: "", de: "", ate: "" })}>
+          <button
+            type="button"
+            className="botao botao-cheio"
+            onClick={() => setExtrato({ produtoId: "", de: "", ate: "" })}
+          >
             Extrato completo
           </button>
         )
@@ -98,13 +114,21 @@ export function EstoqueMercadorias() {
       ) : extrato ? (
         <ExtratoDoEstoque inicial={extrato} />
       ) : (
-        <Produtos d={carga.d} nomeGrupo={nomeGrupo} abrirExtrato={(produtoId) => setExtrato({ produtoId, de: "", ate: "" })} />
+        <Produtos
+          d={carga.d}
+          nomeGrupo={nomeGrupo}
+          abrirExtrato={(produtoId) => setExtrato({ produtoId, de: "", ate: "" })}
+        />
       )}
     </Tela>
   );
 }
 
-function Produtos(props: { d: Dados; nomeGrupo: (g: string, s: string) => string; abrirExtrato: (produtoId: string) => void }) {
+function Produtos(props: {
+  d: Dados;
+  nomeGrupo: (g: string, s: string) => string;
+  abrirExtrato: (produtoId: string) => void;
+}) {
   const { d, nomeGrupo } = props;
   const [busca, setBusca] = useState("");
   const [indicador, setIndicador] = useState<Indicador>("");
@@ -115,8 +139,8 @@ function Produtos(props: { d: Dados; nomeGrupo: (g: string, s: string) => string
   const base = d.produtos;
   const locais = useMemo(
     () =>
-      [...new Set(base.flatMap((p) => [p.areaEstoque, p.setorEstoque, ...p.locaisVenda]).filter(Boolean))].sort((a, b) =>
-        a.localeCompare(b, "pt-BR"),
+      [...new Set(base.flatMap((p) => [p.areaEstoque, p.setorEstoque, ...p.locaisVenda]).filter(Boolean))].sort(
+        (a, b) => a.localeCompare(b, "pt-BR"),
       ),
     [base],
   );
@@ -164,13 +188,25 @@ function Produtos(props: { d: Dados; nomeGrupo: (g: string, s: string) => string
         ))}
       </div>
       <Campo rotulo="Grupo">
-        {(a) => <Select id={a.id} valor={grupo} vazio="Todos" opcoes={d.grupos.map((g) => [g.id, g.nome] as const)} aoMudar={setGrupo} />}
+        {(a) => (
+          <Select
+            id={a.id}
+            valor={grupo}
+            vazio="Todos"
+            opcoes={d.grupos.map((g) => [g.id, g.nome] as const)}
+            aoMudar={setGrupo}
+          />
+        )}
       </Campo>
-      <Campo rotulo="Área">{(a) => <Select id={a.id} valor={area} vazio="Todas" opcoes={locais} aoMudar={setArea} />}</Campo>
+      <Campo rotulo="Área">
+        {(a) => <Select id={a.id} valor={area} vazio="Todas" opcoes={locais} aoMudar={setArea} />}
+      </Campo>
       <Campo rotulo="Setor de estoque">
         {(a) => <Select id={a.id} valor={setor} vazio="Todos" opcoes={locais} aoMudar={setSetor} />}
       </Campo>
-      <Campo rotulo="Local de venda">{(a) => <Select id={a.id} valor={local} vazio="Todos" opcoes={locais} aoMudar={setLocal} />}</Campo>
+      <Campo rotulo="Local de venda">
+        {(a) => <Select id={a.id} valor={local} vazio="Todos" opcoes={locais} aoMudar={setLocal} />}
+      </Campo>
       <button
         type="button"
         className="botao"
@@ -283,8 +319,12 @@ function ExtratoDoEstoque(props: { inicial: Extrato }) {
           />
         )}
       </Campo>
-      <Campo rotulo="De">{(a) => <input {...a} type="date" value={f.de} onChange={(e) => setF({ ...f, de: e.target.value })} />}</Campo>
-      <Campo rotulo="Até">{(a) => <input {...a} type="date" value={f.ate} onChange={(e) => setF({ ...f, ate: e.target.value })} />}</Campo>
+      <Campo rotulo="De">
+        {(a) => <input {...a} type="date" value={f.de} onChange={(e) => setF({ ...f, de: e.target.value })} />}
+      </Campo>
+      <Campo rotulo="Até">
+        {(a) => <input {...a} type="date" value={f.ate} onChange={(e) => setF({ ...f, ate: e.target.value })} />}
+      </Campo>
       <button type="button" className="botao botao-cheio" onClick={() => setAplicado(f)}>
         Filtrar
       </button>
@@ -298,7 +338,8 @@ function ExtratoDoEstoque(props: { inicial: Extrato }) {
         </p>
       ) : !r.movimentos.length ? (
         <p className="texto-suave">
-          Nenhum movimento. Aparecem aqui os recebimentos conferidos, os ajustes de conferências aprovadas e os movimentos da Produção.
+          Nenhum movimento. Aparecem aqui os recebimentos conferidos, os ajustes de conferências aprovadas e os
+          movimentos da Produção.
         </p>
       ) : (
         <div className="tabela-rolagem">

@@ -85,7 +85,9 @@ export function CamposRepeticao(props: {
           </Campo>
           {marcas.length ? (
             <EscolhaVarias
-              rotulo={p.frequencia === "semanal" ? "Dias da semana" : p.frequencia === "mensal" ? "Dias do mês" : "Meses"}
+              rotulo={
+                p.frequencia === "semanal" ? "Dias da semana" : p.frequencia === "mensal" ? "Dias do mês" : "Meses"
+              }
               opcoes={marcas}
               marcados={marcados}
               aoMudar={(v) => mudarPersonalizada({ [chaveMarcas]: v.map(Number) })}

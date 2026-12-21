@@ -45,8 +45,7 @@ const hojeIso = () => {
 const dataLonga = CE.dataLonga;
 const numero = (v: number | null | undefined) =>
   v == null ? "—" : v.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
-const reais = (centavos: number) =>
-  (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const reais = (centavos: number) => (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const quando = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const chave = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("pt-BR");
@@ -133,7 +132,10 @@ export function ContagemEstoque() {
     },
     [d],
   );
-  const recorte = useCallback((f: Partial<CE.FiltroConferencia> | null) => CE.textoDoRecorte(f, nomeGrupo), [nomeGrupo]);
+  const recorte = useCallback(
+    (f: Partial<CE.FiltroConferencia> | null) => CE.textoDoRecorte(f, nomeGrupo),
+    [nomeGrupo],
+  );
 
   /** Executa, recarrega e devolve a conferência (para continuar nela, como a recontagem). */
   async function executar(acao: () => Promise<unknown>, ok: string, depois?: (d: Dados) => void) {
@@ -224,7 +226,8 @@ export function ContagemEstoque() {
         continue;
       }
       const n = lerNumero(t);
-      if (n == null || n < 0) return setAviso({ tipo: "erro", texto: `Quantidade inválida em ${nomeProduto(i.produtoId)}.` });
+      if (n == null || n < 0)
+        return setAviso({ tipo: "erro", texto: `Quantidade inválida em ${nomeProduto(i.produtoId)}.` });
       valores[i.produtoId] = n;
     }
     const recontagem = m.c.status === "recontagem";
@@ -264,7 +267,10 @@ export function ContagemEstoque() {
 
   function decidir(m: Extract<Modo, { tipo: "revisar" }>, aprovar: boolean) {
     if (!m.aprovadorId)
-      return setAviso({ tipo: "erro", texto: aprovar ? "Escolha quem aprova." : "Escolha quem aprova antes de recusar." });
+      return setAviso({
+        tipo: "erro",
+        texto: aprovar ? "Escolha quem aprova." : "Escolha quem aprova antes de recusar.",
+      });
     if (!aprovar && !m.motivo.trim())
       return setAviso({ tipo: "erro", texto: "Explique por que a conferência foi recusada." });
     let ajustados = 0;
@@ -324,7 +330,12 @@ export function ContagemEstoque() {
           <button type="button" className="botao" disabled={ocupado} onClick={() => salvarContagem(modo, false)}>
             Guardar e continuar depois
           </button>
-          <button type="button" className="botao botao-cheio" disabled={ocupado} onClick={() => salvarContagem(modo, true)}>
+          <button
+            type="button"
+            className="botao botao-cheio"
+            disabled={ocupado}
+            onClick={() => salvarContagem(modo, true)}
+          >
             {modo.c.status === "recontagem" ? "Concluir recontagem" : "Concluir contagem"}
           </button>
         </>
@@ -380,7 +391,12 @@ export function ContagemEstoque() {
           {carga.mensagem}
         </p>
       ) : modo?.tipo === "agenda" ? (
-        <FormAgenda d={carga.d} r={modo.r} mudar={(x) => setModo({ ...modo, r: { ...modo.r, ...x } })} nomeGrupo={nomeGrupo} />
+        <FormAgenda
+          d={carga.d}
+          r={modo.r}
+          mudar={(x) => setModo({ ...modo, r: { ...modo.r, ...x } })}
+          nomeGrupo={nomeGrupo}
+        />
       ) : modo?.tipo === "contar" ? (
         <Contar
           modo={modo}
@@ -455,7 +471,8 @@ function Lista(props: {
     .slice()
     .sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora));
   const VAZIO: Record<Aba, string> = {
-    fazer: "Nenhuma contagem para hoje. Agende uma conferência e use uma das próximas datas para gerar a contagem agora.",
+    fazer:
+      "Nenhuma contagem para hoje. Agende uma conferência e use uma das próximas datas para gerar a contagem agora.",
     aprovar: "Nenhuma conferência esperando aprovação.",
     feitas: "Nenhuma conferência decidida.",
   };
@@ -516,7 +533,9 @@ function Lista(props: {
                   </small>
                   <small>
                     Próximas datas:{" "}
-                    {a.proximas.length ? a.proximas.map((o) => `${dataLonga(o.data)} ${o.hora}`).join(" · ") : "sem próximas datas."}
+                    {a.proximas.length
+                      ? a.proximas.map((o) => `${dataLonga(o.data)} ${o.hora}`).join(" · ")
+                      : "sem próximas datas."}
                   </small>
                 </div>
                 {d.podeEditar ? (
@@ -622,7 +641,10 @@ function FormAgenda(props: {
   const nomeDoNo = (id: string) => d.locais.find((n) => n.id === id)?.rotulo ?? "";
   return (
     <>
-      <Secao titulo={r.id ? "Editar conferência" : "Agendar conferência"} sub="O que contar. Sem filtro, a conferência cobre o estoque todo.">
+      <Secao
+        titulo={r.id ? "Editar conferência" : "Agendar conferência"}
+        sub="O que contar. Sem filtro, a conferência cobre o estoque todo."
+      >
         <Campo rotulo="Grupo" dica="Toque para escolher um grupo ou subgrupo; sem escolha, conta todos.">
           {() => (
             <EscolhaNaArvore
@@ -831,11 +853,16 @@ function Revisar(props: {
   const divergentes = todos.filter((i) => i.diferenca);
   const itens = so === "todos" ? todos : divergentes;
   const historico = (i: CE.ItemConferido) =>
-    i.historico.map((h) => (h.etapa === "recontagem" ? "recontagem " : "") + numero(h.valor) + " (" + quando(h.em) + ")").join(" · ");
+    i.historico
+      .map((h) => (h.etapa === "recontagem" ? "recontagem " : "") + numero(h.valor) + " (" + quando(h.em) + ")")
+      .join(" · ");
   const decidir = c.status === "concluida" && props.d.podeEditar;
   return (
     <>
-      <Secao titulo={`Conferência de ${dataLonga(c.data)}`} sub={`${props.recorte(c.recorte)} · Contou: ${nomePessoa(c.responsavelId)}`}>
+      <Secao
+        titulo={`Conferência de ${dataLonga(c.data)}`}
+        sub={`${props.recorte(c.recorte)} · Contou: ${nomePessoa(c.responsavelId)}`}
+      >
         <ul className="lista" aria-label="Resumo da conferência">
           <li className="item">
             <div className="item-principal">
@@ -849,8 +876,8 @@ function Revisar(props: {
         </ul>
         {c.status === "aprovada" ? (
           <p className="texto-suave">
-            Aprovada por {nomePessoa(c.aprovadorId)} em {quando(c.decididaEm)}. O estoque foi ajustado pela diferença (veja o extrato do
-            estoque).
+            Aprovada por {nomePessoa(c.aprovadorId)} em {quando(c.decididaEm)}. O estoque foi ajustado pela diferença
+            (veja o extrato do estoque).
           </p>
         ) : c.status === "recusada" ? (
           <p className="texto-suave">
@@ -901,7 +928,9 @@ function Revisar(props: {
                     </td>
                     <td className="numero">
                       {numero(i.final)} {unidade(i.produtoId)}
-                      {i.recontado != null ? <small className="texto-suave"> 1ª contagem: {numero(i.contado)}</small> : null}
+                      {i.recontado != null ? (
+                        <small className="texto-suave"> 1ª contagem: {numero(i.contado)}</small>
+                      ) : null}
                     </td>
                     <td className="numero">{i.diferenca ? (i.diferenca > 0 ? "+" : "") + numero(i.diferenca) : "—"}</td>
                     <td className="numero">{i.centavos ? reais(i.centavos) : "—"}</td>
@@ -913,7 +942,8 @@ function Revisar(props: {
           </div>
         )}
         <p className="texto-suave">
-          Valor = diferença × custo de uma unidade (custo da embalagem ÷ quantidade da embalagem). Falta é negativa; sobra é positiva.
+          Valor = diferença × custo de uma unidade (custo da embalagem ÷ quantidade da embalagem). Falta é negativa;
+          sobra é positiva.
         </p>
       </Secao>
       {decidir ? (
@@ -933,7 +963,10 @@ function Revisar(props: {
             )}
           </Campo>
           {modo.recusando ? (
-            <Campo rotulo="Motivo da recusa *" dica="O estoque não muda. Para contar de novo, gere uma nova conferência pelo agendamento.">
+            <Campo
+              rotulo="Motivo da recusa *"
+              dica="O estoque não muda. Para contar de novo, gere uma nova conferência pelo agendamento."
+            >
               {(a) => (
                 <textarea
                   {...a}
