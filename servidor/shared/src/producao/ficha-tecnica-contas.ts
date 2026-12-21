@@ -74,6 +74,32 @@ function naUnidadeBruta(qtd: number, unidade: string, p: ProdutoParaConverter | 
   const c = conteudos.find(([v, x]) => x === b && v > 0);
   return c ? arred(q / c[0], 4) : null;
 }
+/** As unidades da linha da estrutura, na ordem em que aparecem na tela. */
+export const UNIDADES_DA_LINHA = ["KG", "G", "LT", "ML", "UN"] as const;
+/**
+ * Demanda de 21/12/2026, entrega 1 (Rodrigo, G2 13:00–17:31: "não existe litro de farinha"; Zé, 21/12: "fixa, sem escolher"): a unidade da
+ * linha da estrutura é a unidade do estoque no cadastro do produto (UN, KG ou LT), sem escolha. Sem unidade no cadastro: null (a linha
+ * escolhe entre todas, como antes, até o cadastro ser completado).
+ */
+export function unidadeDoCadastro(p: Pick<ProdutoParaConverter, "unidade"> | null | undefined): string | null {
+  const u = String(p?.unidade ?? "").trim().toUpperCase();
+  // O estoque é em UN, KG ou LT ("L" do cadastro antigo é o litro).
+  return u === "L" ? "LT" : u === "UN" || u === "KG" || u === "LT" ? u : null;
+}
+/** A unidade que a linha toma ao escolher o item: a do cadastro; sem ela, a que a linha já tinha. */
+export const unidadeParaLinha = (atual: string, p: Pick<ProdutoParaConverter, "unidade"> | null | undefined): string =>
+  unidadeDoCadastro(p) ?? (String(atual || "").toUpperCase() || "KG");
+/**
+ * A linha salva antes com outra unidade (ex.: 15 G de fermento, cadastrado em KG) passa para a unidade do cadastro com a quantidade
+ * convertida pela mesma conta do custo e da baixa (0,015 KG). null = não converte (o cadastro não sabe o peso): a pessoa digita de novo.
+ */
+export function naUnidadeDoCadastro(x: Pick<ItemEstrutura, "quantidade" | "unidade">, p: ProdutoParaConverter | null | undefined): { quantidade: number; unidade: string } | null {
+  const u = unidadeDoCadastro(p);
+  if (!u) return null;
+  if (String(x.unidade || "").toUpperCase() === u) return { quantidade: x.quantidade, unidade: u };
+  const q = naUnidadeBruta(x.quantidade, x.unidade, p);
+  return q == null ? null : { quantidade: q, unidade: u };
+}
 /* ---------- Plano: ciclos e tempos ---------- */
 export type CicloDoBem = { tipo?: string; unidade?: string; maximo?: number | null };
 export type BemDaConta = { id: string; nome: string; energia?: string | null; consumoHora?: number | null; ciclos?: CicloDoBem[] };

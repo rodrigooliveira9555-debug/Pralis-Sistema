@@ -347,6 +347,15 @@ export function validarFichaTecnica(f: FichaTecnicaEntrada, ctx: ContextoFicha):
       if (!jaEstava && !ing.produtoIds.includes(x.produtoId)) return n + `a marca escolhida não está no nome comum "${ing.nome}".`;
     }
     if (!positivo(x.quantidade)) return n + "a quantidade deve ser maior que zero.";
+    // Demanda de 21/12, entrega 1 (Zé, 21/12: "fixa, sem escolher"): a unidade da linha é a do estoque no cadastro do produto. A linha que
+    // já estava gravada com outra unidade (antes da regra) continua até alguém mexer nela.
+    const unidadeP = String(p.unidade ?? "").trim().toUpperCase();
+    const doCadastro = unidadeP === "L" ? "LT" : unidadeP;
+    if (["UN", "KG", "LT"].includes(doCadastro) && String(x.unidade || "").toUpperCase() !== doCadastro) {
+      const antes = ctx.antes?.estrutura.find((y) => y.id === x.id);
+      const jaEstava = antes && antes.produtoId === x.produtoId && String(antes.unidade).toUpperCase() === String(x.unidade).toUpperCase();
+      if (!jaEstava) return n + `a unidade vem do cadastro do produto (${doCadastro}).`;
+    }
   }
   const ciclo = cicloDeBases(f.produtoId, f.estrutura.map((x) => x.produtoId), ctx.estruturaDe);
   if (ciclo) return "Base dentro de si mesma: " + ciclo.map((id) => ctx.produto(id)?.nome ?? id).join(" › ") + ". Tire o item que fecha o ciclo.";
