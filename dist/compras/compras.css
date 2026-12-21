@@ -2907,6 +2907,10 @@ body :is(#sector-view, .view, dialog, .dialog) .compras-etapa > p.profiles-error
 .compras-repetir-pista::-webkit-scrollbar { display: none; }
 .compras-repetir-unidade { flex: 0 0 var(--item, 88px); height: 24px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--layout-ink, #606066); font: 400 14px/24px var(--ui-font); scroll-snap-align: center; cursor: pointer; transition: background-color .2s, color .2s; }
 .compras-repetir-unidade[aria-checked="true"] { background: var(--menu-accent, #7c3aed); color: var(--texto-vazado, #fff); font-weight: 600; }
+/* Repetição em Sim (Rodrigo, 20/12/2026): logo abaixo da chave, a barra do número (1/3) e a da unidade (2/3) lado a lado, a 12 das laterais. */
+.compras-repetir-rapida { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 6px; padding: 0 12px 12px; }
+.compras-fieldset.repetir-nao > .compras-lista-item.repetir-item { display: none; } /* Repetição em Não: as personalizações recolhem, sem apagar */
+.compras-repetir-rapida[hidden] { display: none; }
 .compras-repetir-colunas .compras-hora-cabecalho > .compras-rotulo { font: 600 16px/20px var(--ui-font); color: var(--navigation-ink); text-align: center; }
 .compras-repetir-colunas .compras-hora-cabecalho, .compras-repetir-colunas .compras-hora-rodas, .compras-repetir-colunas .compras-hora-faixa { transition: grid-template-columns .25s ease; }
 .compras-repetir-colunas .compras-hora-cabecalho { margin-bottom: 6px; }
