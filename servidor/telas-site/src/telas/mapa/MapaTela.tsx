@@ -50,7 +50,7 @@ export function detalheDoPosto(l: LinhaMapa) {
   return partes.join(" · ");
 }
 
-function LinhaDoPosto({ l, abrir, detalhe }: { l: LinhaMapa; abrir: () => void; detalhe?: string }) {
+export function LinhaDoPosto({ l, abrir, detalhe }: { l: LinhaMapa; abrir: () => void; detalhe?: string }) {
   const alerta = l.situacao === "vago";
   return (
     <button className="compras-linha" type="button" data-situacao={l.situacao} onClick={abrir}>
@@ -66,7 +66,16 @@ function LinhaDoPosto({ l, abrir, detalhe }: { l: LinhaMapa; abrir: () => void; 
   );
 }
 
-export function MapaTela({ estado, tentar }: { estado: EstadoMapa; tentar: () => void }) {
+export function MapaTela({
+  estado,
+  tentar,
+  aoAtualizar,
+}: {
+  estado: EstadoMapa;
+  tentar: () => void;
+  /** Mapa novo depois do convite pelo WhatsApp, para a aba da planta também ver (sem ele, só esta lista se atualiza). */
+  aoAtualizar?: (m: MapaLojaResposta) => void;
+}) {
   // O posto aberto (pelo id: o convite pelo WhatsApp devolve o mapa novo e a janela continua no mesmo posto) e o mapa depois do convite.
   const [aberto, setAberto] = useState<string | null>(null);
   const [atualizado, setAtualizado] = useState<MapaLojaResposta | null>(null);
@@ -190,7 +199,10 @@ export function MapaTela({ estado, tentar }: { estado: EstadoMapa; tentar: () =>
           simulada={d.fonte === "simulada"}
           canal={d.whatsapp}
           cobertura={d.coberturas.find((c) => c.postoId === linhaAberta.posto.id)}
-          aoAtualizar={setAtualizado}
+          aoAtualizar={(m) => {
+            setAtualizado(m);
+            aoAtualizar?.(m);
+          }}
           aoFechar={() => setAberto(null)}
         />
       ) : null}
