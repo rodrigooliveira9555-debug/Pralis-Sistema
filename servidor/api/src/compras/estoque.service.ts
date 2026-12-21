@@ -25,14 +25,14 @@ const naoEncontrada = () => new ErroDominio("Esta conferência não existe mais.
 
 type Doc = Record<string, unknown>;
 const comoDoc = (v: unknown): Doc | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Doc) : null);
-const lerDocumento = async (empresaId: string) => comoDoc(await documento(empresaId, CHAVE_COMPRAS));
+export const lerDocumento = async (empresaId: string) => comoDoc(await documento(empresaId, CHAVE_COMPRAS));
 
 /** Os produtos com o estado da loja: o cadastro da tabela, quando a empresa já levou o catálogo ao servidor; senão o do documento. */
-async function produtosDoEstoque(empresaId: string, doc: Doc | null): Promise<CE.ProdutoDoEstoque[]> {
+export async function produtosDoEstoque(empresaId: string, doc: Doc | null): Promise<CE.ProdutoDoEstoque[]> {
   const estado = CE.estadoDoDocumento(doc);
   if (await catalogoAtivado(empresaId)) {
     return (await cadastroDosProdutos(empresaId)).map((l) =>
-      CE.produtoDoEstoque({ ...((l.dados ?? {}) as Doc), id: l.id, descricao: l.descricao, status: l.status, grupoId: l.grupoId, subgrupoId: l.subgrupoId, custo: l.custo }, estado.get(l.id))
+      CE.produtoDoEstoque({ ...((l.dados ?? {}) as Doc), id: l.id, descricao: l.descricao, status: l.status, liberadoCompra: l.liberadoCompra, codigoInterno: l.codigoInterno, codigoBarras: l.codigoBarras, grupoId: l.grupoId, subgrupoId: l.subgrupoId, custo: l.custo }, estado.get(l.id))
     );
   }
   return [...estado.values()].filter((p) => p["descricao"]).map((p) => CE.produtoDoEstoque(p, p));

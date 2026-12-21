@@ -31,6 +31,10 @@ export type ProdutoDoEstoque = {
   descricao: string;
   unidade: string;
   ativo: boolean;
+  /** Liberado para compra (MER - Produtos): só esses entram na Agenda de Pedidos. */
+  liberadoCompra: boolean;
+  codigoInterno: string;
+  codigoBarras: string;
   grupoId: string;
   subgrupoId: string;
   areaEstoque: string;
@@ -62,6 +66,9 @@ export function produtoDoEstoque(cadastro: Doc, estado: Doc | undefined): Produt
     descricao: texto(cadastro["descricao"]) || "Produto sem nome",
     unidade: texto(cadastro["unidade"]),
     ativo: (cadastro["status"] ?? "ativo") === "ativo",
+    liberadoCompra: Boolean(cadastro["liberadoCompra"]),
+    codigoInterno: texto(cadastro["codigoInterno"]),
+    codigoBarras: texto(cadastro["codigoBarras"]),
     grupoId: texto(cadastro["grupoId"]),
     subgrupoId: texto(cadastro["subgrupoId"]),
     areaEstoque: texto(cadastro["areaEstoque"]),
