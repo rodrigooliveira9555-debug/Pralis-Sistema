@@ -681,12 +681,13 @@
       return b;
     });
     barra.append(marca, ...botoes);
-    let roleta = null; let encaixando = false;
+    let roleta = null; let encaixando = false; let daRoleta = false; // daRoleta: a troca veio da própria roleta (ela mesma encaixa; não a puxa de volta)
     const encaixar = () => {
       if (encaixando) return; encaixando = true; const modo = encaixeDaBarra(barra, botoes); encaixando = false; if (!modo) return;
+      if (modo !== 'rolando' && roleta) roleta.posta = false; // ao voltar a ser roleta, centra de novo
       if (modo === 'rolando') {
-        if (!roleta) { roleta = barraDeslizante([...sel.options].filter((o) => o.value !== '').map((o) => [o.value, curtos[o.value] || o.textContent, desenhos[o.value]]), barra.getAttribute('aria-label') || '', sel.value, (v) => { if (sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change')); } }, 88); barra.append(roleta.barra); }
-        roleta.barra.style.setProperty('--item', barra.style.getPropertyValue('--opcao-padrao')); roleta.definir(sel.value); requestAnimationFrame(() => roleta.levar(false));
+        if (!roleta) { roleta = barraDeslizante([...sel.options].filter((o) => o.value !== '').map((o) => [o.value, curtos[o.value] || o.textContent, desenhos[o.value]]), barra.getAttribute('aria-label') || '', sel.value, (v) => { if (sel.value !== v) { daRoleta = true; sel.value = v; sel.dispatchEvent(new Event('change')); daRoleta = false; } }, 88); barra.append(roleta.barra); }
+        const item = barra.style.getPropertyValue('--opcao-padrao'); if (roleta.barra.style.getPropertyValue('--item') !== item || !roleta.posta) { roleta.posta = true; roleta.barra.style.setProperty('--item', item); roleta.definir(sel.value); requestAnimationFrame(() => roleta.levar(false)); } /* só ao entrar na roleta ou quando a largura do nome muda: medir de novo no meio da rolagem puxava a roleta de volta (Rodrigo, 21/12/2026) */
       }
       pintar();
     };
@@ -696,7 +697,7 @@
       const b = botoes.find((x) => x.dataset.valor === sel.value); marca.hidden = !b;
       if (b) { barra.style.setProperty('--marca-y', b.offsetTop + 'px'); barra.style.setProperty('--marca-x', b.offsetLeft + 'px'); barra.style.setProperty('--marca-w', b.offsetWidth + 'px'); }
     }
-    sel.addEventListener('change', () => { pintar(); if (roleta && barra.classList.contains('rolando')) roleta.levar(true); });
+    sel.addEventListener('change', () => { pintar(); if (roleta && !daRoleta && barra.classList.contains('rolando')) roleta.levar(true); }); // só a troca de fora leva ao meio: durante a rolagem isso brigava com o dedo e a roleta balançava (Rodrigo, 21/12/2026)
     if (window.ResizeObserver) new ResizeObserver(encaixar).observe(barra);
     pintar();
     return barra;
