@@ -91,6 +91,11 @@ export const TELAS_DO_MENU: Record<string, TelaDoMenu> = {
     titulo: "MER - Catálogo e Preço-Base",
     acoes: { "compras:preco-base": "Editar preço-base", "compras:vincular": "Ligar fornecedor a produto" },
   },
+  "agenda-pedidos": {
+    endereco: "#/saidas-mercadorias/lancamentos/compras-agendamento",
+    titulo: "MER - Agenda de Pedidos",
+    acoes: { "compras:agendar": "Lançar/criar agendamento de pedido" },
+  },
   "contagem-estoque": {
     endereco: "#/saidas-mercadorias/estoques/compras-conferencias",
     titulo: "MER - Contagem de Estoque",
