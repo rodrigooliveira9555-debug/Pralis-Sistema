@@ -50,7 +50,7 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   ok(cad.join('|') === 'MER - Grupos de Mercadorias|MER - Fornecedores|MER - Produtos|Unidades de Medida|MER - Catálogo e Preço-Base', 'Cadastros Geral com o Catálogo e Preço-Base: ' + cad.join('|'));
   ok((await cardsDe('Estoques')).join('|') === 'MER - Grupo Mercadorias|MER - Contagem de Estoque', 'Estoques com o estoque e a contagem');
   ok(await p.locator('#sector-content .card-inherited-icon.revisar').count() === 0, 'Nenhuma exclamação de revisar nas linhas de Mercadorias');
-  for (const [sub, titulo, id] of [['Lançamentos', 'MER - Pedido de Compra', 'solicitacao'], ['Lançamentos', 'MER - Cotação por Fornecedor', 'cotacao'], ['Lançamentos', 'MER - Pedidos a Receber', 'pedidos'], ['Estoques', 'MER - Contagem de Estoque', 'conferencias'], ['Lançamentos', 'MER - Agenda de Pedidos', 'agendamento']]) {
+  for (const [sub, titulo, id] of [['Lançamentos', 'MER - Pedido de Compra', 'solicitacao'], ['Lançamentos', 'MER - Cotação por Fornecedor', 'cotacao'], ['Lançamentos', 'MER - Pedidos a Receber', 'pedidos'], ['Lançamentos', 'MER - Agenda de Pedidos', 'agendamento']]) {
     await p.evaluate((x) => menuBack(3, x)(), sub);
     await p.locator('#sector-content .section-card', { hasText: titulo }).click();
     ok(await p.locator('#compras-' + id + '.show').count() === 1 && (await p.locator('#compras-' + id + ' .head h2').first().textContent()).trim() === titulo, sub + ' → ' + titulo + ' abre a tela com o mesmo nome');
@@ -70,27 +70,12 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
     await p.unroute('**/novo/produtos**');
     ok(new URL(pedido.url()).searchParams.get('volta').startsWith('/'), 'Cartão MER - Produtos abre a lista na tela nova (/novo/produtos), com a volta para o site');
   }
-  for (const [tela, titulo] of [['fornecedores', 'Cadastro fornecedor'], ['cotacao', 'Pedido urgente'], ['conferencias', 'Agendar conferência']]) {
+  for (const [tela, titulo] of [['fornecedores', 'Cadastro fornecedor'], ['cotacao', 'Pedido urgente']]) {
     await p.evaluate((n) => CicluzCompras.abrir(n), tela);
     await p.locator('.view.show .people-add-control').click();
     ok(await p.locator('dialog.compras-dialog[open]', { hasText: titulo }).count() === 1, '"+" abre ' + titulo);
     await p.locator('dialog.compras-dialog[open] .people-close-control').click();
   }
-  // Agendar contagem com grupo e subgrupo escolhidos na árvore (23/11/2026, Zé): grava grupoId e subgrupoId como antes.
-  await p.evaluate(() => CicluzCompras.abrir('conferencias'));
-  await p.locator('.view.show .people-add-control').click();
-  const dc = p.locator('dialog.compras-dialog[open]').last();
-  ok((await dc.getByRole('button', { name: 'Grupo', exact: true }).textContent()).trim() === 'Todos os grupos', 'Contagem: sem escolha, o campo diz "Todos os grupos"');
-  await escolherNaArvore(p, dc.getByRole('button', { name: 'Grupo', exact: true }), { grupo: 'BEBIDAS', subgrupo: 'REFRIGERANTES' });
-  // Desde 28/11/2026 o campo abre na linha e mostra o escolhido com o selo: o nome fica no <b> do resumo.
-  ok((await dc.getByRole('button', { name: 'Grupo', exact: true }).locator('.compras-escolha-resumo b').textContent()).trim() === 'Bebidas › Refrigerantes', 'Contagem: o campo mostra o subgrupo escolhido');
-  await dc.getByLabel('Quem conta *', { exact: true }).selectOption({ index: 1 });
-  const agendasAntes = await p.evaluate(() => CicluzComprasDados.dados.conferenciaAgendas.length);
-  await salvarJanela(dc);
-  await p.waitForFunction((n) => CicluzComprasDados.dados.conferenciaAgendas.length === n + 1, agendasAntes, { timeout: 8000 });
-  const filtroContagem = await p.evaluate(() => CicluzComprasDados.dados.conferenciaAgendas.at(-1).filtro);
-  ok(filtroContagem.grupoId && filtroContagem.subgrupoId && filtroContagem.subgrupoId.startsWith(filtroContagem.grupoId), 'Contagem agendada grava o grupo e o subgrupo escolhidos na árvore: ' + JSON.stringify(filtroContagem));
-  await p.evaluate(() => CicluzComprasDados.transacao((d) => { d.conferenciaAgendas.pop(); })); // não interfere no resto do teste
   // O botão de cadastrar fica no cartão da lista (Fornecedores 15/11, Unidades 18/11 e, no Design System de 11/12/2026, as telas de Compras).
   // Unidades de Medida é tela nova (React, /novo/unidades-medida, migração entrega 11, 21/12/2026): o cartão leva para lá; a tela é testada em
   // tests/unidades-medida-navegador.mjs.
@@ -100,7 +85,13 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   // MER - Catálogo e Preço-Base é tela nova (React, /novo/catalogo-preco-base, migração entrega 12): o cartão leva para lá.
   const destinoCatalogo = await p.evaluate(() => { const U = CicluzComprasUI; const ida = U.abrirTelaNova; let destino = ''; U.abrirTelaNova = (c) => { destino = c; }; try { CicluzCompras.abrir('cadastro'); } finally { U.abrirTelaNova = ida; } return destino; });
   ok(destinoCatalogo === '/novo/catalogo-preco-base', 'MER - Catálogo e Preço-Base: o cartão abre a tela nova (' + destinoCatalogo + ')');
-  for (const [tela, rotulo] of [['agendamento', 'Novo agendamento'], ['cotacao', 'Pedido urgente'], ['conferencias', 'Agendar conferência']]) {
+  // MER - Contagem de Estoque e MER - Grupo Mercadorias (o estoque e o extrato) são telas novas (React, /novo/contagem-estoque e
+  // /novo/estoque-mercadorias, migração entrega 13): os cartões levam para lá; as telas são testadas em tests/contagem-estoque-navegador.mjs.
+  for (const [tela, destino] of [['conferencias', '/novo/contagem-estoque'], ['estoque', '/novo/estoque-mercadorias']]) {
+    const ida = await p.evaluate((n) => { const U = CicluzComprasUI; const original = U.abrirTelaNova; let d = ''; U.abrirTelaNova = (c) => { d = c; }; try { CicluzCompras.abrir(n); } finally { U.abrirTelaNova = original; } return d; }, tela);
+    ok(ida === destino, 'O cartão ' + tela + ' abre a tela nova (' + ida + ')');
+  }
+  for (const [tela, rotulo] of [['agendamento', 'Novo agendamento'], ['cotacao', 'Pedido urgente']]) {
     await p.evaluate((n) => CicluzCompras.abrir(n), tela);
     // Design System (11/12/2026, roteiro do VND - Clientes): o botão de criar fica no cartão claro sob o cabeçalho, além do + do menu rápido.
     ok(await p.locator('#compras-' + tela + ' .secao-faixa .compras-titulo-botao', { hasText: rotulo }).count() === 1, 'Botão de criar no cartão da lista em ' + tela);
@@ -286,9 +277,8 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   ok(await setaRamo.getAttribute('aria-expanded') === 'false' && await p.locator('#despesas-fornecedores .compras-linha.com-acoes .c-ramo').first().isHidden(), 'A setinha do título oculta a coluna');
   await setaRamo.click();
   ok(await setaRamo.getAttribute('aria-expanded') === 'true' && await p.locator('#despesas-fornecedores .compras-linha.com-acoes .c-ramo').first().isVisible(), '...e mostra de novo');
-  await p.evaluate(() => CicluzCompras.abrir('estoque'));
-  ok(await p.locator('#compras-estoque button', { hasText: 'Extrato completo' }).isVisible(), 'Extrato completo visível no Estoque');
-  // (MER - Catálogo e Preço-Base é tela nova: React, /novo/catalogo-preco-base, testada em tests/catalogo-preco-base-navegador.mjs.)
+  // (MER - Catálogo e Preço-Base e o estoque com o Extrato completo são telas novas: React, testadas em tests/catalogo-preco-base-navegador.mjs
+  // e tests/contagem-estoque-navegador.mjs.)
   for (const tela of ['pedidos']) {
     await p.evaluate((n) => CicluzCompras.abrir(n), tela);
     const altura = (await p.locator('#compras-' + tela + ' .compras-abas').boundingBox()).height;
@@ -428,10 +418,10 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
 }
 
 /* ---------- 2) Matriz de layout ---------- */
-// MER - Produtos, Unidades de Medida e Catálogo e Preço-Base são telas novas (React, /novo/produtos, /novo/unidades-medida e
-// /novo/catalogo-preco-base): as larguras delas são conferidas em tests/produtos-servidor-navegador.mjs, tests/unidades-medida-navegador.mjs
-// e tests/catalogo-preco-base-navegador.mjs.
-const telas = ['agendamento', 'solicitacao', 'cotacao', 'pedidos', 'conferencias', 'estoque', 'fornecedores'];
+// MER - Produtos, Unidades de Medida, Catálogo e Preço-Base, Contagem de Estoque e o estoque são telas novas (React, /novo/...): as larguras
+// delas são conferidas em tests/produtos-servidor-navegador.mjs, tests/unidades-medida-navegador.mjs, tests/catalogo-preco-base-navegador.mjs
+// e tests/contagem-estoque-navegador.mjs.
+const telas = ['agendamento', 'solicitacao', 'cotacao', 'pedidos', 'fornecedores'];
 let combinacoes = 0;
 for (const largura of [320, 390, 1024]) {
   const p = await abrirPagina(largura);
