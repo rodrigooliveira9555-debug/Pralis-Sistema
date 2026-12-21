@@ -309,7 +309,14 @@ export async function duplicarFichaTecnica(perfil: PerfilSessao, id: string): Pr
   const f = await obterFicha(perfil.empresa.id, id);
   if (!f) throw naoEncontrada();
   const nome = (f.nome.slice(0, 51) + " (cópia)").trim();
-  return criarFichaTecnica(perfil, { ...f, nome, padrao: false, ativa: true });
+  // Demanda de 21/12, entrega 1: a cópia nasce com a unidade do cadastro em cada linha (a quantidade convertida pela conta do custo); a
+  // linha que não converte fica como estava e a regra diz qual é.
+  const produtos = await produtosParaFicha(perfil.empresa.id);
+  const estrutura = f.estrutura.map((x) => {
+    const c = FT.naUnidadeDoCadastro(x, produtos.get(x.produtoId));
+    return c ? { ...x, ...c } : x;
+  });
+  return criarFichaTecnica(perfil, { ...f, nome, padrao: false, ativa: true, estrutura });
 }
 
 /** Esta passa a ser a padrão do produto (e fica ativa). */

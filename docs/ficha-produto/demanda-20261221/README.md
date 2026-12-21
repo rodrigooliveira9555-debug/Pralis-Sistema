@@ -156,8 +156,11 @@ Cinco entregas pequenas, cada uma em ramo e PR próprios, com testes (Vitest nas
 | — | Contagem regressiva no Mapa (1.7) e voz lendo o texto (1.6) | depois do teste do Rodrigo | — | futuro |
 
 ### Entrega 1: unidade pelo cadastro
-- A lista "Unidade" de cada linha passa a mostrar só as unidades que o produto permite.
-- Uma linha já salva com unidade fora da lista mostra um aviso e não se perde.
+- ~~A lista "Unidade" mostra só as unidades que o produto permite.~~ **SUPERADA em 21/12** (Zé: "fixa, sem escolher"):
+- A unidade de cada linha é a do estoque no cadastro do produto (UN, KG ou LT), só para ler; ao escolher o item, a linha já toma essa unidade.
+- Produto sem unidade no cadastro: a linha ainda escolhe, até o cadastro ser completado.
+- Uma linha já salva com outra unidade mostra um aviso e não se perde. O botão "Passar para KG (0,015 KG)" converte a quantidade pela mesma conta do custo; se não converte, a pessoa digita de novo.
+- O servidor recusa a linha nova (ou mudada) com outra unidade: "a unidade vem do cadastro do produto (KG)". A cópia de uma ficha já nasce convertida.
 - Arquivos: `servidor/shared/src/producao/` (a regra), `servidor/telas/src/paginas/FichaTecnicaForm.tsx`.
 
 ### Entrega 2: Como se pede dentro da ficha

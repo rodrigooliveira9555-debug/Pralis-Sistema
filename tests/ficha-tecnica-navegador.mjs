@@ -99,10 +99,12 @@ ok(opcoesItem.includes('Fermento de teste') && !opcoesItem.some((t) => t.include
 await p.getByRole('button', { name: 'Adicionar à estrutura' }).click();
 await campo('Item (nome comum do insumo ou produto base)').nth(1).selectOption('ing:' + ING.agua);
 await campo('Quantidade').nth(1).fill('0,6');
-// Demanda de 21/12, entrega 1: a água é comprada em litro: a linha só oferece LT e ML e já trocou o KG (padrão da linha nova) por LT.
-const unidadesAgua = await campo('Unidade').nth(1).locator('option').allTextContents();
-ok(JSON.stringify(unidadesAgua) === '["LT","ML"]' && (await campo('Unidade').nth(1).inputValue()) === 'LT', 'A unidade da linha vem do cadastro do produto: água em litro só oferece LT e ML, e a linha passou para LT: ' + unidadesAgua.join(', '));
-await campo('Unidade').nth(1).selectOption('LT');
+// Demanda de 21/12, entrega 1 (Zé, 21/12: "fixa, sem escolher"): a água é comprada em litro: a unidade da linha é LT, só para ler.
+{
+  const unidadeAgua = campo('Unidade').nth(1);
+  ok((await unidadeAgua.inputValue()) === 'LT' && (await unidadeAgua.evaluate((el) => el.tagName)) === 'INPUT' && (await unidadeAgua.getAttribute('readonly')) !== null, 'A unidade da linha vem fixa do cadastro do produto (água comprada em litro: LT, sem escolha)');
+  ok((await campo('Unidade').first().evaluate((el) => el.tagName)) === 'SELECT', 'O produto sem unidade no cadastro (o fermento) ainda escolhe, até o cadastro ser completado');
+}
 ok(await p.locator('summary.etapa-ficha-cabecalho', { hasText: 'Pré-pesagem (automática)' }).count() === 1, 'A pré-pesagem aparece sozinha quando a estrutura tem insumo comprado');
 const opcoesMassa = async () => { await campo('Linha 1: componente').selectOption('comp-massa'); const o = await campo('Item (nome comum do insumo ou produto base)').first().locator('option').allTextContents(); await campo('Linha 1: componente').selectOption('comp-ingrediente'); return o; };
 ok((await opcoesMassa()).every((t) => !t.includes('Fermento de teste')), 'Massa só oferece produto base (o fermento comprado não aparece)');
@@ -246,18 +248,29 @@ for (const largura of [320, 390]) {
   await p.locator('details.ficha-discriminada[open] table.tabela td', { hasText: /^peneirada$/ }).first().waitFor({ timeout: 30000 });
   ok(true, 'A ficha discriminada mostra o corte');
 }
-/* ---------- 5d) Demanda de 21/12, entrega 1: a linha salva com unidade fora do cadastro aparece com aviso e não se perde ---------- */
+/* ---------- 5d) Demanda de 21/12, entrega 1: a linha salva antes com outra unidade aparece com aviso, não se perde e passa para a do cadastro ---------- */
 {
+  // O óleo sem unidade no cadastro deixa a linha em ML; depois o cadastro é completado em litro (como uma ficha de antes da regra).
+  const oleo = await produto('Oleo teste');
   const padrao = (await pedir('GET', '/producao/fichas-tecnicas')).fichas.find((x) => x.produtoId === P.pizza && x.padrao);
   const { id: _id, ...resto } = padrao;
-  await pedir('PUT', '/producao/fichas-tecnicas/' + encodeURIComponent(padrao.id), { ...resto, estrutura: [...padrao.estrutura, { id: 'x-farinha-litro', componenteId: 'comp-ingrediente', produtoId: P.farinha, quantidade: 1, unidade: 'LT' }] });
+  await pedir('PUT', '/producao/fichas-tecnicas/' + encodeURIComponent(padrao.id), { ...resto, estrutura: [...padrao.estrutura, { id: 'x-oleo-ml', componenteId: 'comp-ingrediente', produtoId: oleo.id, quantidade: 500, unidade: 'ML' }] });
+  const p0 = await pedir('GET', '/produtos/item/' + encodeURIComponent(oleo.id));
+  const campos = ['nome', 'descricao', 'marca', 'codigoBarras', 'tipo', 'status', 'liberadoCompra', 'grupoId', 'subgrupoId', 'localId', 'custo', 'margem', 'precoVenda', 'calculoAutomatico'];
+  await pedir('PUT', '/produtos/item/' + encodeURIComponent(oleo.id), { ...Object.fromEntries(campos.map((k) => [k, p0[k]])), dados: { ...p0.dados, unidade: 'LT' }, versao: p0.versao });
   await p.goto(api.url + '/novo/fichas/' + encodeURIComponent(P.pizza), { waitUntil: 'load' });
   await lista().getByRole('button', { name: 'Abrir a ficha técnica ' + padrao.nome }).click();
   await campo('Nome da ficha').waitFor({ timeout: 30000 });
   const linha = p.locator('[aria-label^="Linha "][aria-label$=" da estrutura"]').last();
   const texto = await linha.innerText();
-  const opcoes = await linha.getByLabel('Unidade', { exact: true }).locator('option').allTextContents();
-  ok(texto.includes('O cadastro deste produto não tem LT: escolha KG, G.') && (await linha.getByLabel('Unidade', { exact: true }).inputValue()) === 'LT' && JSON.stringify(opcoes) === '["LT","KG","G"]', 'A linha salva em LT de um produto comprado em quilo mostra o aviso, guarda o LT e oferece KG e G: ' + opcoes.join(', '));
+  ok(texto.includes('Esta linha foi salva em ML; o cadastro do produto é em LT.') && (await linha.getByLabel('Unidade', { exact: true }).inputValue()) === 'ML', 'A linha salva em ML de um produto que agora é em litro mostra o aviso e guarda o ML (nada se perde)');
+  await linha.getByRole('button', { name: 'Passar para LT (0,5 LT)' }).click();
+  // A tela redesenha depois do toque: espera a unidade chegar, até 3 s.
+  for (let i = 0; i < 30 && (await linha.getByLabel('Unidade', { exact: true }).inputValue()) !== 'LT'; i++) await p.waitForTimeout(100);
+  ok((await linha.getByLabel('Unidade', { exact: true }).inputValue()) === 'LT' && (await linha.getByLabel('Quantidade', { exact: true }).inputValue()) === '0,5', 'O botão passa a linha para LT com a quantidade convertida (500 ML = 0,5 LT): ' + (await linha.getByLabel('Unidade', { exact: true }).inputValue()) + ' / ' + (await linha.getByLabel('Quantidade', { exact: true }).inputValue()));
+  // O servidor recusa a linha nova fora da unidade do cadastro.
+  const r = await contexto.request.fetch(api.url + '/api/producao/fichas-tecnicas/' + encodeURIComponent(padrao.id), { method: 'PUT', data: { ...resto, versao: padrao.versao + 1, estrutura: [...padrao.estrutura, { id: 'x-farinha-g', componenteId: 'comp-ingrediente', produtoId: P.farinha, quantidade: 100, unidade: 'G' }] }, headers: { origin: api.url } });
+  ok(r.status() === 400 && /a unidade vem do cadastro do produto \(KG\)/.test(await r.text()), 'O servidor recusa a linha nova com outra unidade (farinha em G)');
 }
 /* ---------- 6) Larguras e temas: sem rolagem para o lado ---------- */
 for (const tema of ['luz', 'sombra']) {

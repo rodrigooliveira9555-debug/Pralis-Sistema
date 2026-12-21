@@ -528,7 +528,7 @@ function Estrutura(props: {
       .map((p) => [p.id, (p.descricao || p.nome) + (serveDeBase(p) ? " (base)" : " (marca, sem nome comum)")] as const);
     return [...comuns, ...produtos].sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
   };
-  // Demanda de 21/12, entrega 1: ao trocar de item, a unidade fica se o novo produto aceita; senão passa para uma que ele aceita.
+  // Demanda de 21/12, entrega 1 (Zé: "fixa, sem escolher"): ao escolher o item, a linha toma a unidade do estoque no cadastro dele.
   const escolher = (x: ItemEstrutura, v: string) => {
     if (!v.startsWith(VALOR_ING))
       return mudarLinha(x.id, {
@@ -546,9 +546,6 @@ function Estrutura(props: {
     });
   };
   const marcaDe = FT.marcaDaLinha(props.marcas);
-  /** As unidades que o cadastro da marca da linha aceita (a que vale no custo); sem item escolhido, todas. */
-  const unidadesDaLinha = (x: ItemEstrutura): string[] =>
-    x.produtoId ? FT.unidadesDoProduto(props.produto(marcaDe(x) ?? x.produtoId)) : [...FT.UNIDADES_DA_LINHA];
   /** De onde vem a marca e o custo da linha (o servidor escolhe de novo ao calcular). */
   const sobreAMarca = (x: ItemEstrutura): string => {
     if (!x.ingredienteId) {
@@ -610,28 +607,60 @@ function Estrutura(props: {
             aoMudar={(v) => mudarLinha(x.id, { quantidade: v ?? 0 })}
           />
           {(() => {
-            // Demanda de 21/12, entrega 1: só as unidades do cadastro do produto. A unidade já salva fora delas continua na lista,
-            // com o aviso, para não se perder (a conta dessa linha fica parcial até trocar).
-            const aceitas = unidadesDaLinha(x);
-            const fora = !aceitas.includes(String(x.unidade || "").toUpperCase());
+            // Demanda de 21/12, entrega 1 (Zé, 21/12: "fixa, sem escolher"): a unidade é a do estoque no cadastro do produto, só para
+            // ler. A linha salva antes com outra unidade mostra o aviso e passa para a do cadastro com a quantidade convertida (a mesma conta
+            // do custo); sem conversão, a pessoa digita a quantidade de novo. Cadastro sem unidade: escolhe, até completar o cadastro.
+            const p = x.produtoId ? props.produto(x.produtoId) : null;
+            const doCadastro = FT.unidadeDoCadastro(p);
+            if (!doCadastro)
+              return (
+                <Campo
+                  rotulo="Unidade"
+                  dica={
+                    x.produtoId
+                      ? "O cadastro deste produto não tem unidade: escolha aqui até completar o cadastro."
+                      : undefined
+                  }
+                >
+                  {(q) => (
+                    <Select
+                      id={q.id}
+                      valor={x.unidade}
+                      opcoes={[...FT.UNIDADES_DA_LINHA]}
+                      aoMudar={(v) => mudarLinha(x.id, { unidade: v })}
+                    />
+                  )}
+                </Campo>
+              );
+            const diferente = String(x.unidade || "").toUpperCase() !== doCadastro;
+            const convertida = diferente ? FT.naUnidadeDoCadastro(x, p) : null;
             return (
-              <Campo
-                rotulo="Unidade"
-                aviso={
-                  fora
-                    ? `O cadastro deste produto não tem ${x.unidade}: escolha ${aceitas.join(", ")}. Com ${x.unidade}, o custo desta linha não entra na conta.`
-                    : undefined
-                }
-              >
-                {(p) => (
-                  <Select
-                    id={p.id}
-                    valor={x.unidade}
-                    opcoes={fora ? [x.unidade, ...aceitas] : aceitas}
-                    aoMudar={(v) => mudarLinha(x.id, { unidade: v })}
-                  />
-                )}
-              </Campo>
+              <>
+                <Campo
+                  rotulo="Unidade"
+                  dica={diferente ? undefined : "Vem do cadastro do produto (a unidade do estoque)."}
+                  aviso={
+                    diferente
+                      ? `Esta linha foi salva em ${x.unidade}; o cadastro do produto é em ${doCadastro}.`
+                      : undefined
+                  }
+                >
+                  {(q) => <input {...q} readOnly value={diferente ? x.unidade : doCadastro} />}
+                </Campo>
+                {diferente ? (
+                  <div className="botoes">
+                    <button
+                      type="button"
+                      className="botao"
+                      onClick={() => mudarLinha(x.id, convertida ?? { unidade: doCadastro, quantidade: 0 })}
+                    >
+                      {convertida
+                        ? `Passar para ${doCadastro} (${escreverNumero(convertida.quantidade)} ${doCadastro})`
+                        : `Passar para ${doCadastro} e digitar a quantidade de novo`}
+                    </button>
+                  </div>
+                ) : null}
+              </>
             );
           })()}
           {/* P-96 (coluna "Corte" da planilha do Rodrigo): como o ingrediente entra. */}

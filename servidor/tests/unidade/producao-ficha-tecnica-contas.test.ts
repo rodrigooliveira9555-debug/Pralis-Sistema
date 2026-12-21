@@ -157,38 +157,25 @@ describe("peso drenado no custo (P-96, recomendação)", () => {
     expect(FT.naUnidadeDoEstoque(130, "G", { ...milhoKg, pesoDrenado: 250 })).toBe(0.13);
   });
 });
-describe("unidades da linha pelo cadastro do produto (demanda de 21/12/2026, entrega 1)", () => {
-  it("só as unidades que a conta do estoque converte: não existe litro de farinha", () => {
-    const sacoFarinha = { unidade: "UN", quantidadeIndividual: 5, unidadeIndividual: "KG" };
-    expect(FT.unidadesDoProduto(sacoFarinha)).toEqual(["KG", "G", "UN"]);
-    expect(FT.unidadesDoProduto({ unidade: "KG" })).toEqual(["KG", "G"]);
-    expect(FT.unidadesDoProduto({ unidade: "L" })).toEqual(["LT", "ML"]);
-    expect(FT.unidadesDoProduto({ unidade: "UN", quantidadeIndividual: 1, unidadeIndividual: "LT" })).toEqual(["LT", "ML", "UN"]);
-    // Ovo só em unidade no cadastro: só UN (o quilo aparece quando o cadastro tiver o conteúdo em KG ou G).
-    expect(FT.unidadesDoProduto({ unidade: "UN" })).toEqual(["UN"]);
-    expect(FT.unidadesDoProduto({ unidade: "UN", quantidadeIndividual: 30, unidadeIndividual: "UN" })).toEqual(["UN"]);
-    // A transformação do receituário também converte (massa base guardada em UN com 1,5 KG cada).
-    expect(FT.unidadesDoProduto({ unidade: "UN", transformacao: { quantidade: 1.5, unidade: "KG" } })).toEqual(["KG", "G", "UN"]);
-    // Sem cadastro de unidade nem produto, a lista inteira, como antes.
-    expect(FT.unidadesDoProduto({})).toEqual(["KG", "G", "LT", "ML", "UN"]);
-    expect(FT.unidadesDoProduto(null)).toEqual(["KG", "G", "LT", "ML", "UN"]);
+describe("unidade da linha fixa pelo cadastro do produto (demanda de 21/12/2026, entrega 1; Zé: \"fixa, sem escolher\")", () => {
+  it("é a unidade do estoque no cadastro (UN, KG ou LT); sem ela, null", () => {
+    const sacoDeFarinha = { unidade: "UN", quantidadeIndividual: 5, unidadeIndividual: "KG" };
+    expect(FT.unidadeDoCadastro(sacoDeFarinha)).toBe("UN");
+    expect(FT.unidadeDoCadastro({ unidade: "kg" })).toBe("KG");
+    expect(FT.unidadeDoCadastro({ unidade: "L" })).toBe("LT");
+    expect(FT.unidadeDoCadastro({ unidade: "LT" })).toBe("LT");
+    expect([FT.unidadeDoCadastro({}), FT.unidadeDoCadastro(null), FT.unidadeDoCadastro({ unidade: "CX" })]).toEqual([null, null, null]);
+    // Ao escolher o item, a linha toma a do cadastro; sem ela, fica a que tinha.
+    expect([FT.unidadeParaLinha("G", { unidade: "KG" }), FT.unidadeParaLinha("LT", { unidade: "UN" }), FT.unidadeParaLinha("g", {})]).toEqual(["KG", "UN", "G"]);
   });
-  it("cada unidade oferecida converte de verdade na conta do custo", () => {
-    const casos = [
-      { unidade: "UN", quantidadeIndividual: 5, unidadeIndividual: "KG" },
-      { unidade: "KG" },
-      { unidade: "UN", quantidadeIndividual: 200, unidadeIndividual: "G", pesoDrenado: 130 },
-      { unidade: "UN", quantidadeIndividual: 1, unidadeIndividual: "LT" },
-    ];
-    for (const p of casos) for (const u of FT.unidadesDoProduto(p)) expect(FT.naUnidadeDoEstoque(1, u, p), `${u} em ${JSON.stringify(p)}`).not.toBeNull();
-  });
-  it("ao trocar de item a unidade fica se o produto aceita; senão KG, LT ou a primeira", () => {
-    const saco = { unidade: "UN", quantidadeIndividual: 5, unidadeIndividual: "KG" };
-    expect(FT.unidadeParaLinha("G", saco)).toBe("G");
-    expect(FT.unidadeParaLinha("LT", saco)).toBe("KG");
-    expect(FT.unidadeParaLinha("KG", { unidade: "L" })).toBe("LT");
-    expect(FT.unidadeParaLinha("KG", { unidade: "UN" })).toBe("UN");
-    expect(FT.unidadeParaLinha("kg", { unidade: "KG" })).toBe("KG");
+  it("a linha salva antes com outra unidade passa para a do cadastro com a quantidade convertida pela conta do custo", () => {
+    expect(FT.naUnidadeDoCadastro({ quantidade: 15, unidade: "G" }, { unidade: "KG" })).toEqual({ quantidade: 0.015, unidade: "KG" });
+    expect(FT.naUnidadeDoCadastro({ quantidade: 10, unidade: "KG" }, { unidade: "UN", quantidadeIndividual: 5, unidadeIndividual: "KG" })).toEqual({ quantidade: 2, unidade: "UN" });
+    expect(FT.naUnidadeDoCadastro({ quantidade: 600, unidade: "ML" }, { unidade: "LT" })).toEqual({ quantidade: 0.6, unidade: "LT" });
+    expect(FT.naUnidadeDoCadastro({ quantidade: 2, unidade: "KG" }, { unidade: "KG" })).toEqual({ quantidade: 2, unidade: "KG" });
+    // Não converte (o ovo só em unidade, sem o peso no cadastro): a pessoa digita de novo.
+    expect(FT.naUnidadeDoCadastro({ quantidade: 0.1, unidade: "KG" }, { unidade: "UN" })).toBeNull();
+    expect(FT.naUnidadeDoCadastro({ quantidade: 1, unidade: "KG" }, {})).toBeNull();
   });
 });
 describe("peso de cada unidade do ingrediente (P-92, chamada de 11/12/2026)", () => {
