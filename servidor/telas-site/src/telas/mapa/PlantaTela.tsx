@@ -4,6 +4,7 @@ import {
   lugarDoSetor,
   lugarEDescendentes,
   resumoDoSetor,
+  TIPOS_DE_SETOR,
   vincularPeca,
   vincularSetor,
   type BemDaPlanta,
@@ -148,7 +149,7 @@ export function PlantaTela({
             <button
               key={a.id}
               type="button"
-              className={"btn" + (a.id === andar.id ? "" : " secondary")}
+              className="planta-andar"
               aria-pressed={a.id === andar.id}
               onClick={() => trocarAndar(a.id)}
             >
@@ -209,15 +210,22 @@ export function PlantaTela({
             zoom={ZOOMS[zoom] ?? 1}
           />
           <p className="planta-legenda">
-            <span className="planta-legenda-item is-ok">Setor ligado</span>
+            {TIPOS_DE_SETOR.filter((tp) => andar.setores.some((s) => (s.tipo ?? "apoio") === tp.id)).map((tp) => (
+              <span key={tp.id} className="planta-legenda-item" data-tipo={tp.id}>
+                {tp.nome}
+              </span>
+            ))}
+            <span className="planta-legenda-sep" aria-hidden="true" />
             <span className="planta-legenda-item is-alerta">Posto vago hoje</span>
-            <span className="planta-legenda-item is-sem">Sem lugar no organograma</span>
             <span className="planta-legenda-item is-bem">Móvel com patrimônio</span>
           </p>
         </div>
         <aside className="planta-painel" aria-live="polite" aria-label="Detalhes do que foi escolhido na planta">
           {painel ?? (
             <div className="planta-painel-vazio">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12.6 22C12 14.5 15 6.6 23 3c.4 8.3-3.7 16.6-10.4 19zM11.2 22C5.5 21.2 1.8 16.6 1 10.6c5.6.4 9.4 5.2 10.2 11.4z" />
+              </svg>
               <b>Toque num setor ou num móvel</b>
               <p>
                 {andar.setores.length +

@@ -390,55 +390,113 @@ body.dark-theme .ajuda-tela-ligada:hover, body.dark-theme .ajuda-tela-ligada:foc
 #despesas-colaboradores .compras-tabela td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .despesas-colab-total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:10px 0 0;padding:10px 14px;border-top:1px solid var(--line,#e5e7eb);font-variant-numeric:tabular-nums}
 
-/* DES - Mapa da Loja: planta clicável da loja (21/12/2026, Marco: "o organograma vai ser o mapa da loja", "tudo clicável").
-   Desenho do levantamento do arquiteto: paredes em tinta escura, móveis em traço fino cinza, setores pintados pela situação de hoje
-   (ligado = cor da tela bem clara; posto vago = âmbar; sem lugar no organograma = hachura). Escolher anda a câmera (viewBox, Planta.tsx).
-   Painel ao lado a partir de 1024 px; embaixo no celular. Cantos 30/24 e fio de 1, como os quadros das listas. */
-#mapa-loja .planta-tela { --planta-cor: var(--section-accent, #ef4444); --planta-ambar: #d97706; display: grid; gap: 12px; }
+/* DES - Mapa da Loja: planta 2D da loja na identidade Pralis (21/12/2026, Marco: "o organograma vai ser o mapa da loja", "tudo
+   clicável", "um 2D com as cores da Pralis"). Paleta do manual da marca (Pralis-Paleta_de_Cores.pdf): mostarda #b8860b, laranja
+   #f37435, marrom #5e3731, branco; papel claro do institucional. Cada tipo de setor tem a sua cor (atendimento laranja, produção
+   mostarda, estoque areia, administrativo marrom, apoio neutro); paredes cheias em marrom; móveis viram peças 2D com sombra curta;
+   rótulo em pílula; o móvel escolhido ganha o alfinete com a folha de trigo da marca. O âmbar de "posto vago" continua o da casa.
+   Painel ao lado a partir de 1024 px; embaixo no celular. */
+#mapa-loja .planta-tela {
+  --pralis-mostarda: #b8860b; --pralis-laranja: #f37435; --pralis-marrom: #5e3731; --pralis-papel: #f7f1e6; --pralis-chao: #fffaf2;
+  --planta-ambar: #d97706; --planta-tinta: var(--pralis-marrom);
+  display: grid; gap: 12px;
+}
 #mapa-loja .planta-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-#mapa-loja .planta-andares { display: flex; flex-wrap: wrap; gap: 6px; }
-#mapa-loja .planta-andares .btn { min-height: 36px; }
+#mapa-loja .planta-andares { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--pralis-mostarda) 12%, transparent); }
+/* Andares em pílula segmentada (botão próprio, fora do .btn do site, que ganha a seta e a cor da origem). */
+#mapa-loja .planta-andar { min-height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--pralis-marrom); font: 600 14px/20px var(--ui-font); cursor: pointer; transition: background-color .18s ease, color .18s ease; }
+@media (hover: hover) { #mapa-loja .planta-andar:hover { background: color-mix(in srgb, var(--pralis-mostarda) 18%, transparent); } }
+#mapa-loja .planta-andar[aria-pressed="true"] { background: var(--pralis-marrom); color: #fff; }
+#mapa-loja .planta-andar:focus-visible { outline: 2px solid var(--pralis-laranja); outline-offset: 2px; }
 #mapa-loja .planta-zoom { display: flex; gap: 6px; }
 #mapa-loja .planta-zoom .uniforms-icon-action:disabled { opacity: .4; cursor: default; }
 #mapa-loja .planta-corpo { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1024px) { #mapa-loja .planta-corpo { grid-template-columns: minmax(0, 1fr) 360px; align-items: start; } }
-#mapa-loja .planta-quadro { min-width: 0; border: 1px solid var(--layout-line, #e5e5ea); border-radius: 30px; background: var(--theme-card, #fff); padding: 12px; overflow: hidden; }
-#mapa-loja .planta-svg { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; max-height: 72vh; touch-action: manipulation; user-select: none; }
-#mapa-loja .planta-setor { fill: color-mix(in srgb, var(--planta-cor) 6%, transparent); stroke: transparent; cursor: pointer; transition: fill .18s ease; }
-#mapa-loja .planta-setor[data-sem-vinculo] { fill: color-mix(in srgb, var(--muted, #8e8e93) 10%, transparent); }
-#mapa-loja .planta-setor[data-alerta] { fill: color-mix(in srgb, var(--planta-ambar) 16%, transparent); }
-@media (hover: hover) { #mapa-loja .planta-setor:hover { fill: color-mix(in srgb, var(--planta-cor) 14%, transparent); } }
-#mapa-loja .planta-setor[data-ativo] { fill: color-mix(in srgb, var(--planta-cor) 20%, transparent); stroke: var(--planta-cor); stroke-width: 2; vector-effect: non-scaling-stroke; }
-#mapa-loja .planta-setor:focus-visible { outline: none; stroke: var(--planta-cor); stroke-width: 3; vector-effect: non-scaling-stroke; }
-#mapa-loja .planta-paredes { fill: var(--layout-ink, #3a3a40); opacity: .55; pointer-events: none; }
-#mapa-loja .planta-linhas-paredes { fill: none; stroke: var(--layout-ink, #27272a); stroke-width: 1.6; pointer-events: none; }
-#mapa-loja .planta-moveis { fill: none; stroke: var(--muted, #808080); stroke-width: .8; pointer-events: none; }
-#mapa-loja .planta-peca { fill: transparent; stroke: transparent; cursor: pointer; transition: fill .18s ease, stroke .18s ease; }
-#mapa-loja .planta-peca[data-vinculada] { stroke: color-mix(in srgb, var(--planta-cor) 45%, transparent); stroke-width: 1; }
-#mapa-loja .planta-peca[data-do-setor] { fill: color-mix(in srgb, var(--planta-cor) 8%, transparent); }
-@media (hover: hover) { #mapa-loja .planta-peca:hover { fill: color-mix(in srgb, var(--planta-cor) 22%, transparent); stroke: var(--planta-cor); stroke-width: 1.5; } }
-#mapa-loja .planta-peca[data-ativa], #mapa-loja .planta-peca:focus-visible { outline: none; fill: color-mix(in srgb, var(--planta-cor) 30%, transparent); stroke: var(--planta-cor); stroke-width: 2.5; }
+#mapa-loja .planta-quadro { position: relative; min-width: 0; border-radius: 30px; background: var(--pralis-papel); padding: 12px; overflow: hidden; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pralis-marrom) 12%, transparent); }
+/* Folhas de trigo da marca no canto do papel, bem apagadas (assinatura; não disputam com o desenho). */
+#mapa-loja .planta-quadro::after { content: ""; position: absolute; right: -18px; bottom: -22px; width: 150px; height: 150px; pointer-events: none; opacity: .09;
+  background: var(--pralis-mostarda); -webkit-mask: var(--planta-trigo) center / contain no-repeat; mask: var(--planta-trigo) center / contain no-repeat;
+  --planta-trigo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12.6 22C12 14.5 15 6.6 23 3c.4 8.3-3.7 16.6-10.4 19zM11.2 22C5.5 21.2 1.8 16.6 1 10.6c5.6.4 9.4 5.2 10.2 11.4z'/%3E%3C/svg%3E"); }
+#mapa-loja .planta-svg { position: relative; z-index: 1; display: block; width: 100%; height: auto; max-height: calc(100vh - 260px); min-height: 240px; touch-action: manipulation; user-select: none; }
+#mapa-loja .planta-papel { fill: var(--pralis-papel); }
+/* Setores: o chão de cada sala na cor do tipo; o fio claro separa as salas como rejunte. */
+#mapa-loja .planta-setor { --cor-setor: #c9b9a6; fill: color-mix(in srgb, var(--cor-setor) 22%, var(--pralis-chao)); stroke: var(--pralis-chao); stroke-width: 1.5; vector-effect: non-scaling-stroke; cursor: pointer; transition: fill .2s ease; }
+#mapa-loja .planta-setor[data-tipo="atendimento"] { --cor-setor: var(--pralis-laranja); }
+#mapa-loja .planta-setor[data-tipo="producao"] { --cor-setor: var(--pralis-mostarda); }
+#mapa-loja .planta-setor[data-tipo="estoque"] { --cor-setor: #d9a441; }
+#mapa-loja .planta-setor[data-tipo="administrativo"] { --cor-setor: var(--pralis-marrom); }
+#mapa-loja .planta-setor[data-sem-vinculo] { fill: color-mix(in srgb, var(--cor-setor) 12%, var(--pralis-chao)); }
+#mapa-loja .planta-setor[data-alerta] { fill: color-mix(in srgb, var(--planta-ambar) 30%, var(--pralis-chao)); }
+@media (hover: hover) { #mapa-loja .planta-setor:hover { fill: color-mix(in srgb, var(--cor-setor) 36%, var(--pralis-chao)); } }
+#mapa-loja .planta-setor[data-ativo] { fill: color-mix(in srgb, var(--cor-setor) 44%, var(--pralis-chao)); stroke: var(--pralis-laranja); stroke-width: 3; }
+#mapa-loja .planta-setor:focus-visible { outline: none; stroke: var(--pralis-marrom); stroke-width: 3; }
+/* Paredes cheias em marrom e o traço do arquiteto por cima, fino. */
+#mapa-loja .planta-paredes { fill: var(--pralis-marrom); pointer-events: none; }
+#mapa-loja .planta-linhas-paredes { fill: none; stroke: var(--pralis-marrom); stroke-width: 1.6; pointer-events: none; }
+/* Móveis: a peça é o bloco 2D (clicável); o desenho do levantamento fica por cima, bem leve, só como detalhe. */
+#mapa-loja .planta-peca { fill: #fffdf8; stroke: color-mix(in srgb, var(--pralis-marrom) 35%, transparent); stroke-width: .6; cursor: pointer; transition: fill .18s ease, stroke .18s ease; }
+#mapa-loja .planta-peca[data-vinculada] { fill: color-mix(in srgb, var(--pralis-mostarda) 22%, #fffdf8); stroke: var(--pralis-mostarda); stroke-width: 1; }
+#mapa-loja .planta-peca[data-do-setor] { stroke: var(--pralis-laranja); stroke-width: 1; }
+@media (hover: hover) { #mapa-loja .planta-peca:hover { fill: color-mix(in srgb, var(--pralis-laranja) 28%, #fffdf8); stroke: var(--pralis-laranja); stroke-width: 1.4; } }
+#mapa-loja .planta-peca[data-ativa], #mapa-loja .planta-peca:focus-visible { outline: none; fill: color-mix(in srgb, var(--pralis-laranja) 45%, #fffdf8); stroke: var(--pralis-laranja); stroke-width: 2; }
+#mapa-loja .planta-moveis { fill: none; stroke: var(--pralis-marrom); stroke-width: .6; opacity: .32; pointer-events: none; }
+/* Rótulos em pílula: papel com a letra marrom; o escolhido inverte (marrom cheio, letra branca); posto vago em âmbar. */
 #mapa-loja .planta-rotulos { pointer-events: none; }
-#mapa-loja .planta-rotulo text { font-family: var(--ui-font, Montserrat, sans-serif); font-weight: 700; fill: var(--layout-ink, #27272a); paint-order: stroke; stroke: var(--theme-card, #fff); stroke-width: 3px; stroke-linejoin: round; letter-spacing: .02em; }
-#mapa-loja .planta-rotulo .planta-rotulo-numero { font-weight: 600; fill: var(--planta-cor); }
-#mapa-loja .planta-rotulo .planta-rotulo-numero.is-alerta { fill: #8a5300; }
-#mapa-loja .planta-legenda { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 6px 0; font: 400 var(--ui-note, 12px)/16px var(--ui-font); color: var(--muted, #73737a); }
+#mapa-loja .planta-rotulo rect { fill: #fffdf8; stroke: color-mix(in srgb, var(--pralis-marrom) 18%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: .94; }
+#mapa-loja .planta-rotulo text { font-family: var(--ui-font, Montserrat, sans-serif); font-weight: 700; fill: var(--pralis-marrom); }
+#mapa-loja .planta-rotulo .planta-rotulo-numero { font-weight: 600; fill: #a3460f; }
+#mapa-loja .planta-rotulo[data-alerta] rect { fill: #fff4dc; stroke: var(--planta-ambar); }
+#mapa-loja .planta-rotulo[data-alerta] .planta-rotulo-numero { fill: #8a5300; }
+#mapa-loja .planta-rotulo[data-ativo] rect { fill: var(--pralis-marrom); stroke: var(--pralis-marrom); opacity: 1; }
+#mapa-loja .planta-rotulo[data-ativo] text, #mapa-loja .planta-rotulo[data-ativo] .planta-rotulo-numero { fill: #fff; }
+/* Alfinete do móvel escolhido: gota laranja com a folha de trigo, cai e assenta (220 ms). */
+#mapa-loja .planta-alfinete { pointer-events: none; }
+#mapa-loja .planta-alfinete-corpo { animation: planta-alfinete .32s cubic-bezier(.2, .9, .3, 1.2) both; transform-box: fill-box; transform-origin: 50% 100%; }
+#mapa-loja .planta-alfinete path { fill: var(--pralis-laranja); stroke: #fff; stroke-width: 1.5; filter: drop-shadow(0 1px 1px rgba(94, 55, 49, .35)); }
+#mapa-loja .planta-alfinete use { fill: #fff; }
+@keyframes planta-alfinete { from { opacity: 0; transform: translateY(-40%) scale(.7); } to { opacity: 1; transform: none; } }
+/* Legenda: os tipos de setor (cor) e as marcas do dia. */
+#mapa-loja .planta-legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 12px 6px 0; position: relative; z-index: 1; font: 400 var(--ui-note, 12px)/16px var(--ui-font); color: var(--pralis-marrom); }
 #mapa-loja .planta-legenda-item { display: inline-flex; align-items: center; gap: 6px; }
-#mapa-loja .planta-legenda-item::before { content: ""; width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--layout-line, #e5e5ea); background: color-mix(in srgb, var(--planta-cor) 14%, transparent); }
-#mapa-loja .planta-legenda-item.is-alerta::before { background: color-mix(in srgb, var(--planta-ambar) 30%, transparent); }
-#mapa-loja .planta-legenda-item.is-sem::before { background: color-mix(in srgb, var(--muted, #8e8e93) 18%, transparent); }
-#mapa-loja .planta-legenda-item.is-bem::before { background: transparent; border: 1.5px solid var(--planta-cor); }
+#mapa-loja .planta-legenda-item::before { content: ""; width: 14px; height: 14px; border-radius: 4px; background: color-mix(in srgb, var(--cor-setor, #c9b9a6) 40%, var(--pralis-chao)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pralis-marrom) 20%, transparent); }
+#mapa-loja .planta-legenda-item[data-tipo="atendimento"] { --cor-setor: var(--pralis-laranja); }
+#mapa-loja .planta-legenda-item[data-tipo="producao"] { --cor-setor: var(--pralis-mostarda); }
+#mapa-loja .planta-legenda-item[data-tipo="estoque"] { --cor-setor: #d9a441; }
+#mapa-loja .planta-legenda-item[data-tipo="administrativo"] { --cor-setor: var(--pralis-marrom); }
+#mapa-loja .planta-legenda-item.is-alerta::before { background: color-mix(in srgb, var(--planta-ambar) 45%, var(--pralis-chao)); }
+#mapa-loja .planta-legenda-item.is-bem::before { background: color-mix(in srgb, var(--pralis-mostarda) 22%, #fffdf8); box-shadow: inset 0 0 0 1.5px var(--pralis-mostarda); }
+#mapa-loja .planta-legenda-sep { width: 1px; align-self: stretch; background: color-mix(in srgb, var(--pralis-marrom) 18%, transparent); }
+/* Painel */
 #mapa-loja .planta-painel { min-width: 0; display: grid; gap: 12px; align-content: start; }
 @media (min-width: 1024px) { #mapa-loja .planta-painel { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; } }
-#mapa-loja .planta-painel-cab { display: grid; gap: 2px; padding: 4px 12px 0; animation: planta-entra .24s ease both; }
-#mapa-loja .planta-painel-cab small { font: 400 var(--ui-note, 12px)/16px var(--ui-font); color: var(--muted, #73737a); }
-#mapa-loja .planta-painel-cab h3 { margin: 0; font: 700 16px/22px var(--ui-font); color: var(--layout-ink, #27272a); }
-#mapa-loja .planta-painel-vazio { border: 1px dashed var(--layout-line, #e5e5ea); border-radius: 24px; padding: 18px; display: grid; gap: 6px; text-align: center; color: var(--muted, #73737a); }
-#mapa-loja .planta-painel-vazio b { color: var(--layout-ink, #27272a); font: 600 14px/20px var(--ui-font); }
-#mapa-loja .planta-painel-vazio p { margin: 0; font-size: 12px; line-height: 18px; }
+#mapa-loja .planta-painel-cab { display: grid; gap: 2px; padding: 14px 16px; border-radius: 24px; background: var(--pralis-marrom); color: #fff; animation: planta-entra .24s ease both; }
+#mapa-loja .planta-painel-cab small { font: 600 var(--ui-note, 12px)/16px var(--ui-font); color: #f8c9a8; letter-spacing: .02em; }
+#mapa-loja .planta-painel-cab h3 { margin: 0; font: 700 18px/24px var(--ui-font); color: #fff; }
+#mapa-loja .planta-painel-vazio { border-radius: 24px; padding: 20px 18px; display: grid; gap: 8px; justify-items: center; text-align: center; color: var(--pralis-marrom); background: color-mix(in srgb, var(--pralis-mostarda) 9%, transparent); }
+#mapa-loja .planta-painel-vazio svg { width: 36px; height: 36px; fill: var(--pralis-mostarda); }
+#mapa-loja .planta-painel-vazio b { font: 700 14px/20px var(--ui-font); }
+#mapa-loja .planta-painel-vazio p { margin: 0; font-size: 12px; line-height: 18px; color: color-mix(in srgb, var(--pralis-marrom) 80%, #fff); }
 #mapa-loja .planta-voltar-setor { justify-self: start; }
 @keyframes planta-entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { #mapa-loja .planta-painel-cab { animation: none; } #mapa-loja :is(.planta-setor, .planta-peca) { transition: none; } }
-body.dark-theme #mapa-loja .planta-paredes { opacity: .7; }
-body.dark-theme #mapa-loja .planta-rotulo .planta-rotulo-numero.is-alerta { fill: #f6d38f; }
-@media (max-width: 600px) { #mapa-loja .planta-svg { aspect-ratio: 1 / 1; } #mapa-loja .planta-quadro { border-radius: 24px; padding: 6px; } }
+@media (prefers-reduced-motion: reduce) {
+  #mapa-loja .planta-painel-cab, #mapa-loja .planta-alfinete-corpo { animation: none; }
+  #mapa-loja :is(.planta-setor, .planta-peca) { transition: none; }
+}
+/* Tema Sombra: o papel vira o marrom escuro da marca; as cores dos setores ficam por cima dele. */
+body.dark-theme #mapa-loja .planta-tela { --pralis-papel: #241614; --pralis-chao: #33211d; --planta-tinta: #f3e6d8; }
+body.dark-theme #mapa-loja .planta-paredes { fill: #e9d9c6; }
+body.dark-theme #mapa-loja .planta-linhas-paredes, body.dark-theme #mapa-loja .planta-moveis { stroke: #e9d9c6; }
+body.dark-theme #mapa-loja .planta-peca { fill: #4a302a; stroke: #8f6d60; }
+body.dark-theme #mapa-loja .planta-peca[data-vinculada] { fill: #5a4216; stroke: var(--pralis-mostarda); }
+body.dark-theme #mapa-loja .planta-rotulo rect { fill: #33211d; stroke: #8f6d60; }
+body.dark-theme #mapa-loja .planta-rotulo text { fill: #f3e6d8; }
+body.dark-theme #mapa-loja .planta-rotulo .planta-rotulo-numero { fill: #ffb48a; }
+body.dark-theme #mapa-loja .planta-rotulo[data-alerta] rect { fill: #3b2a10; }
+body.dark-theme #mapa-loja .planta-rotulo[data-alerta] .planta-rotulo-numero { fill: #f6d38f; }
+body.dark-theme #mapa-loja .planta-rotulo[data-ativo] rect { fill: var(--pralis-laranja); stroke: var(--pralis-laranja); }
+body.dark-theme #mapa-loja .planta-rotulo[data-ativo] text { fill: #241614; }
+body.dark-theme #mapa-loja .planta-legenda, body.dark-theme #mapa-loja .planta-painel-vazio { color: #f3e6d8; }
+body.dark-theme #mapa-loja .planta-painel-vazio p { color: #d9c6b4; }
+body.dark-theme #mapa-loja .planta-andar { color: #f3e6d8; }
+body.dark-theme #mapa-loja .planta-andar[aria-pressed="true"] { background: var(--pralis-laranja); color: #241614; }
+@media (max-width: 600px) { #mapa-loja .planta-quadro { border-radius: 24px; padding: 6px; } #mapa-loja .planta-andar { padding: 0 12px; } }

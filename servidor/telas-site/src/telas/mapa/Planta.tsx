@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import {
   caixaDoPoligono,
   enquadrar,
@@ -78,19 +78,40 @@ export function Planta({
       ? enquadrar(caixaDoPoligono(setor.poligono), andar.vista, 0.12)
       : zoomNoCentro(andar.vista, zoom);
   const vista = useCamera(alvo);
-  // Letra em unidades da folha: acompanha o zoom sem ficar ilegível no andar inteiro.
-  const letra = Math.max(7, andar.vista[2] / 75);
+  // Medidas na escala da vista atual: rótulos e alfinete ficam do mesmo tamanho na tela com qualquer aproximação.
+  // Tamanho na tela (px) → unidades da folha, pela largura real do desenho: 12 px de letra (10 no celular) e alfinete de 30 px.
+  const [quadro, largura] = useLarguraDoDesenho();
+  const porPx = vista[2] / Math.max(1, largura);
+  const letra = Math.min(13, Math.max(10, largura / 70)) * porPx;
+  const alfinete = 30 * porPx;
+  const [ax, ay, aw, ah] = andar.vista;
+  const escolher = (e: Escolha) => aoEscolher(e);
 
   return (
     <svg
+      ref={quadro}
       className="planta-svg"
+      style={{ aspectRatio: andar.vista[2] + " / " + andar.vista[3] }}
       viewBox={vista.join(" ")}
       role="group"
       aria-label={"Planta do " + andar.nome + ": toque num setor ou num móvel"}
-      onClick={(ev) => {
-        if (ev.target === ev.currentTarget) aoEscolher(null);
-      }}
     >
+      <defs>
+        <filter id="planta-sombra" x="-20%" y="-20%" width="140%" height="160%">
+          <feDropShadow dx="0" dy="1.2" stdDeviation="1" floodColor="#5e3731" floodOpacity="0.28" />
+        </filter>
+        <symbol id="planta-folha" viewBox="0 0 24 24">
+          <path d={FOLHA} />
+        </symbol>
+      </defs>
+      <rect
+        className="planta-papel"
+        x={ax - aw}
+        y={ay - ah}
+        width={aw * 3}
+        height={ah * 3}
+        onClick={() => aoEscolher(null)}
+      />
       <g className="planta-setores">
         {andar.setores.map((s) => {
           const m = marcas[s.id];
@@ -100,6 +121,7 @@ export function Planta({
               key={s.id}
               points={s.poligono.map((p) => p.join(",")).join(" ")}
               className="planta-setor"
+              data-tipo={s.tipo ?? "apoio"}
               data-ativo={ativo || undefined}
               data-alerta={m?.alerta || undefined}
               data-sem-vinculo={m && !m.vinculado ? true : undefined}
@@ -107,21 +129,13 @@ export function Planta({
               tabIndex={0}
               aria-pressed={ativo}
               aria-label={"Setor " + s.nome + (m ? ". " + m.descricao : "")}
-              onClick={() => aoEscolher({ tipo: "setor", id: s.id })}
-              onKeyDown={(ev) => teclaEscolhe(ev, () => aoEscolher({ tipo: "setor", id: s.id }))}
+              onClick={() => escolher({ tipo: "setor", id: s.id })}
+              onKeyDown={(ev) => teclaEscolhe(ev, () => escolher({ tipo: "setor", id: s.id }))}
             />
           );
         })}
       </g>
-      <path className="planta-paredes" d={andar.paredes} aria-hidden="true" />
-      <path
-        className="planta-linhas-paredes"
-        d={andar.linhasParedes}
-        vectorEffect="non-scaling-stroke"
-        aria-hidden="true"
-      />
-      <path className="planta-moveis" d={andar.desenho} vectorEffect="non-scaling-stroke" aria-hidden="true" />
-      <g className="planta-pecas">
+      <g className="planta-pecas" filter="url(#planta-sombra)">
         {andar.pecas.map((p) => {
           const ativa = p.id === pecaEscolhida?.id;
           const [x0, y0, x1, y1] = p.caixa;
@@ -129,55 +143,115 @@ export function Planta({
           return (
             <rect
               key={p.id}
-              x={x0 - 1}
-              y={y0 - 1}
-              width={x1 - x0 + 2}
-              height={y1 - y0 + 2}
-              rx={2}
+              x={x0}
+              y={y0}
+              width={Math.max(1, x1 - x0)}
+              height={Math.max(1, y1 - y0)}
+              rx={Math.min(3, (x1 - x0) / 4, (y1 - y0) / 4)}
               className="planta-peca"
               data-ativa={ativa || undefined}
               data-do-setor={doSetor || undefined}
               data-vinculada={pecasVinculadas.has(p.id) || undefined}
-              vectorEffect="non-scaling-stroke"
               role="button"
               tabIndex={doSetor || ativa ? 0 : -1}
               aria-pressed={ativa}
               aria-label={p.nome + (pecasVinculadas.has(p.id) ? ", com patrimônio" : ", sem patrimônio")}
-              onClick={(ev) => {
-                ev.stopPropagation();
-                aoEscolher({ tipo: "peca", id: p.id, setorId: p.setorId });
-              }}
-              onKeyDown={(ev) => teclaEscolhe(ev, () => aoEscolher({ tipo: "peca", id: p.id, setorId: p.setorId }))}
+              onClick={() => escolher({ tipo: "peca", id: p.id, setorId: p.setorId })}
+              onKeyDown={(ev) => teclaEscolhe(ev, () => escolher({ tipo: "peca", id: p.id, setorId: p.setorId }))}
             />
           );
         })}
       </g>
+      <path className="planta-moveis" d={andar.desenho} vectorEffect="non-scaling-stroke" aria-hidden="true" />
+      <path className="planta-paredes" d={andar.paredes} aria-hidden="true" />
+      <path
+        className="planta-linhas-paredes"
+        d={andar.linhasParedes}
+        vectorEffect="non-scaling-stroke"
+        aria-hidden="true"
+      />
       <g className="planta-rotulos" aria-hidden="true">
         {andar.setores.map((s) => {
           const [x, y] = pontoDoRotulo(s.poligono);
           const m = marcas[s.id];
+          const ativo = s.id === setorEscolhido;
+          // Largura estimada da pílula (Montserrat 600 ≈ 0,62 da letra por caractere); a pílula é só fundo, o texto manda.
+          const largura = Math.max(s.nome.length, (m?.rotulo ?? "").length) * letra * 0.62 + letra * 1.6;
+          const altura = m?.rotulo ? letra * 2.7 : letra * 1.7;
           return (
-            <g key={s.id} className="planta-rotulo" data-ativo={s.id === setorEscolhido || undefined}>
+            <g
+              key={s.id}
+              className="planta-rotulo"
+              data-ativo={ativo || undefined}
+              data-alerta={m?.alerta || undefined}
+            >
+              <rect x={x - largura / 2} y={y - letra * 1.15} width={largura} height={altura} rx={altura / 2} />
               <text x={x} y={y} fontSize={letra} textAnchor="middle">
                 {s.nome}
               </text>
               {m?.rotulo ? (
                 <text
                   x={x}
-                  y={y + letra * 1.25}
+                  y={y + letra * 1.15}
                   fontSize={letra * 0.82}
                   textAnchor="middle"
-                  className={"planta-rotulo-numero" + (m.alerta ? " is-alerta" : "")}
+                  className="planta-rotulo-numero"
                 >
-                  {m.rotulo}
+                  {m.rotulo + " presentes"}
                 </text>
               ) : null}
             </g>
           );
         })}
       </g>
+      {pecaEscolhida ? (
+        <g
+          className="planta-alfinete"
+          aria-hidden="true"
+          transform={
+            "translate(" +
+            ((pecaEscolhida.caixa[0] + pecaEscolhida.caixa[2]) / 2 - alfinete * 0.375) +
+            " " +
+            (pecaEscolhida.caixa[1] - alfinete) +
+            ")"
+          }
+        >
+          <g className="planta-alfinete-corpo">
+            <path
+              d="M12 0C5.4 0 0 5.3 0 11.8 0 20.6 12 32 12 32s12-11.4 12-20.2C24 5.3 18.6 0 12 0z"
+              transform={"scale(" + alfinete / 32 + ")"}
+            />
+            <use
+              href="#planta-folha"
+              x={alfinete * 0.14}
+              y={alfinete * 0.12}
+              width={alfinete * 0.47}
+              height={alfinete * 0.47}
+            />
+          </g>
+        </g>
+      ) : null}
     </svg>
   );
+}
+
+/** Folha de trigo da Pralis (o símbolo do manual: folha pequena à esquerda e grande à direita, nascendo do mesmo ponto). */
+const FOLHA =
+  "M12.6 22C12 14.5 15 6.6 23 3c.4 8.3-3.7 16.6-10.4 19zM11.2 22C5.5 21.2 1.8 16.6 1 10.6c5.6.4 9.4 5.2 10.2 11.4z";
+/** Largura do desenho na tela, acompanhando a janela (ResizeObserver). Antes da 1ª medida vale 800. */
+function useLarguraDoDesenho(): [RefObject<SVGSVGElement | null>, number] {
+  const ref = useRef<SVGSVGElement>(null);
+  const [largura, setLargura] = useState(800);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver !== "function") return;
+    const ro = new ResizeObserver(([e]) => {
+      if (e) setLargura(e.contentRect.width);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, largura];
 }
 
 function zoomNoCentro(andar: Vista, zoom: number): Vista {

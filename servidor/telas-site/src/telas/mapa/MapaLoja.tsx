@@ -10,7 +10,7 @@ import { PlantaTela } from "./PlantaTela.tsx";
 // móveis, quem trabalha e o patrimônio) e a lista HOJE POR POSTO de sempre (vagos, resumo do dia, reservas). As duas leem o mesmo
 // GET /api/dp/mapa-loja; o convite pelo WhatsApp feito numa aba atualiza a outra.
 
-type Aba = "planta" | "hoje";
+export type Aba = "planta" | "hoje";
 const ABAS = [
   ["planta", "Planta da loja"],
   ["hoje", "Hoje por posto"],
@@ -18,8 +18,25 @@ const ABAS = [
 
 export type Carga = { loja: string; planta: Lido<PlantaDaLoja>; bens: Lido<BemDaPlanta[]> };
 
-export function MapaLoja({ estado, carga, tentar }: { estado: EstadoMapa; carga: Carga | null; tentar: () => void }) {
-  const [aba, setAba] = useState<Aba>("planta");
+/** abaInicial e aoTrocarAba: quem relê a tela (abrir de novo, Tentar de novo) volta para a aba em que o gerente estava. */
+export function MapaLoja({
+  estado,
+  carga,
+  tentar,
+  abaInicial,
+  aoTrocarAba,
+}: {
+  estado: EstadoMapa;
+  carga: Carga | null;
+  tentar: () => void;
+  abaInicial: Aba;
+  aoTrocarAba: (a: Aba) => void;
+}) {
+  const [aba, setAbaLocal] = useState<Aba>(abaInicial);
+  const setAba = (a: Aba) => {
+    setAbaLocal(a);
+    aoTrocarAba(a);
+  };
   const [atualizado, setAtualizado] = useState<MapaLojaResposta | null>(null);
   if (estado.tipo !== "pronto") return <MapaTela estado={estado} tentar={tentar} />;
   const mapa = atualizado ?? estado.dados;

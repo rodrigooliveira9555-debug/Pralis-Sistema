@@ -90,6 +90,12 @@ try {
     if (corpo.colaboradorId === 'r3') return json(r, 200, { ok: true, data: { resultado: { canal: 'link', motivo: 'fora_da_lista', link: 'https://wa.me/5532999990003?text=x' }, mapa: CONVIDADO } });
     return json(r, 200, { ok: true, data: { resultado: { canal: 'evolution', enviadoEm: '2026-12-10T12:41:00.000Z' }, mapa: CONVIDADO } });
   });
+  // Patrimônio (GET /api/patrimonio/resumo): um bem no Caixa (s2), um na Padaria e um baixado, que não aparece.
+  await s.route('**/api/patrimonio/resumo', (r) => json(r, 200, { ok: true, data: { tiposProcesso: [], bens: [
+    { id: 'bem-1', numero: '0001', nome: 'Balcão do caixa (teste)', categoria: 'MOB', situacao: 'ativo', localId: 's2' },
+    { id: 'bem-2', numero: '0002', nome: 'Mesa da padaria (teste)', categoria: 'MOB', situacao: 'ativo', localId: 's1' },
+    { id: 'bem-3', numero: '0003', nome: 'Forno baixado (teste)', categoria: 'MAQ', situacao: 'baixado', localId: 's2' },
+  ] } }));
   await s.goto(site.url, { waitUntil: 'load' });
   await s.waitForFunction(() => typeof menuBack === 'function' && window.showMapaLoja && window.CicluzComprasUI);
 
@@ -101,6 +107,75 @@ try {
   ok((await cartao.locator('svg path').count()) === 2, 'cartão com o ícone próprio');
   await cartao.click();
   const tela = s.locator('#mapa-loja');
+
+  // ===== Aba "Planta da loja" (21/12/2026): a planta 2D da TNP - Catedral, clicável (setor, móvel, posto, patrimônio). =====
+  const svg = tela.locator('svg.planta-svg');
+  await svg.waitFor();
+  ok((await tela.getByRole('tab', { name: 'Planta da loja' }).getAttribute('aria-selected')) === 'true', 'abre na aba Planta da loja');
+  ok((await tela.locator('.planta-andares button').allTextContents()).join('|') === 'Térreo|2º andar|3º andar', 'três andares da Catedral');
+  ok((await svg.locator('polygon.planta-setor').count()) === 6 && (await svg.locator('rect.planta-peca').count()) === 84, 'térreo: 6 setores e 84 móveis clicáveis');
+  ok((await svg.locator('polygon.planta-setor[data-tipo="atendimento"]').count()) === 4, 'setores de atendimento pintados na cor do tipo');
+  if (PRINTS) await s.screenshot({ path: `${PRINTS}/planta-1280-inicio.png` });
+  // Setor Caixa: o organograma tem "Caixa" (nível 2) → sugestão; confirmar liga e mostra os postos de hoje e o patrimônio do lugar.
+  await svg.getByRole('button', { name: /^Setor Caixa/ }).click();
+  const painel = tela.locator('.planta-painel');
+  await painel.getByText('Sugerido: Caixa').waitFor();
+  ok((await painel.locator('h3').first().innerText()) === 'Caixa', 'painel com o nome do setor');
+  await painel.getByRole('button', { name: 'Confirmar' }).click();
+  await painel.getByText('Quem trabalha aqui hoje').waitFor();
+  const gravado = await s.evaluate(() => JSON.parse(localStorage.getItem('cicluz-planta-loja-v1')));
+  ok(gravado.lojas.catedral.setores['catedral-caixa'] === 's2', 'vínculo setor → lugar gravado no documento sincronizado');
+  ok(/Operador de Caixa/.test(await painel.innerText()), 'posto do lugar no painel');
+  ok(/Balcão do caixa \(teste\)/.test(await painel.locator('.compras-lista[aria-label="Patrimônio neste lugar"]').innerText()), 'patrimônio do lugar no painel');
+  ok((await svg.locator('polygon[aria-label^="Setor Caixa"]').getAttribute('data-alerta')) === 'true', 'setor com posto vago fica em âmbar');
+  // Posto do painel abre a mesma janela da lista (reservas).
+  await painel.locator('.compras-linha', { hasText: 'Operador de Caixa' }).click();
+  const janelaPlanta = s.locator('dialog[open]');
+  await janelaPlanta.getByText('Quem deveria estar').waitFor();
+  ok(true, 'posto do setor abre a janela do posto');
+  await janelaPlanta.locator('button.round-action[aria-label="Fechar"]').click();
+  await s.waitForFunction(() => !document.querySelector('dialog[open]'));
+  // Móvel do setor: ligar ao bem do Patrimônio (os do setor primeiro); depois o painel mostra o bem e o alfinete marca o móvel.
+  await svg.locator('rect.planta-peca[data-do-setor]').first().click();
+  await painel.getByText('Sem patrimônio ligado').waitFor();
+  await painel.getByRole('button', { name: 'Ligar' }).click();
+  const escolha = s.locator('dialog[open]');
+  const opcoes = await escolha.locator('select option').allTextContents();
+  ok(opcoes[1] === 'Neste setor · Balcão do caixa (teste) (0001)', 'bens do setor primeiro: ' + opcoes.slice(0, 3).join(' | '));
+  ok(!opcoes.some((o) => o.includes('Forno baixado')), 'bem baixado não aparece');
+  await escolha.locator('select').selectOption('bem-1');
+  await escolha.getByRole('button', { name: 'Ligar' }).click();
+  await s.waitForFunction(() => !document.querySelector('dialog[open]'));
+  await painel.locator('h3', { hasText: 'Balcão do caixa (teste)' }).waitFor();
+  ok((await svg.locator('rect.planta-peca[data-vinculada]').count()) === 1 && (await svg.locator('.planta-alfinete').count()) === 1, 'móvel ligado e marcado com o alfinete');
+  if (PRINTS) await s.screenshot({ path: `${PRINTS}/planta-1280-movel.png` });
+  // Teclado: Tab chega ao setor, Enter escolhe; o botão de cantos volta ao andar inteiro.
+  await svg.locator('polygon[aria-label^="Setor Salão"]').focus();
+  await s.keyboard.press('Enter');
+  await painel.locator('h3', { hasText: 'Salão' }).waitFor();
+  ok(true, 'Enter no setor escolhe');
+  await tela.getByRole('button', { name: 'Ver o andar inteiro' }).click();
+  await painel.getByText('Toque num setor ou num móvel').waitFor();
+  ok(true, 'ver o andar inteiro solta a escolha');
+  await tela.getByRole('button', { name: '2º andar' }).click();
+  ok((await svg.locator('polygon.planta-setor').count()) === 9, '2º andar: 9 setores');
+  await svg.getByRole('button', { name: /^Setor Cozinha/ }).focus();
+  await s.keyboard.press('Enter');
+  await painel.getByText('Sem lugar no organograma').waitFor();
+  ok(true, 'setor sem lugar de mesmo nome pede para ligar');
+  for (const escuro of [false, true]) {
+    await s.evaluate((e) => document.body.classList.toggle('dark-theme', e), escuro);
+    for (const largura of [390, 768, 1024, 1280, 1440]) {
+      await s.setViewportSize({ width: largura, height: 860 });
+      const sobra = await s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      ok(sobra <= 0, `planta ${largura}px ${escuro ? 'escuro' : 'claro'}: sem rolagem para o lado (${sobra})`);
+      if (PRINTS && (largura === 390 || largura === 1280)) await s.screenshot({ path: `${PRINTS}/planta-${largura}-${escuro ? 'escuro' : 'claro'}.png` });
+    }
+  }
+  await s.evaluate(() => document.body.classList.remove('dark-theme'));
+  await s.setViewportSize({ width: 1280, height: 900 });
+  // A lista de sempre na outra aba; a aba escolhida fica ao reabrir a tela.
+  await tela.getByRole('tab', { name: 'Hoje por posto' }).click();
   await tela.getByText('Loja › Padaria').first().waitFor();
   ok(!s.url().includes('/novo/'), 'continua no site');
   ok((await tela.locator('.head h2').innerText()) === 'DES - Mapa da Loja' && /Relatórios/.test(await tela.locator('.head p').innerText()), 'título e caminho no cabeçalho');
@@ -113,7 +188,7 @@ try {
   const textoVagos = await vagos.innerText();
   ok((await vagos.locator('.compras-linha').count()) === 3, 'três postos vagos hoje');
   ok(/Bia Fictícia sem entrada \(simulado\) · 1 vaga sem ninguém no posto/.test(textoVagos) && /Caio Fictício avisou que não vem/.test(textoVagos), 'motivo: sem entrada (simulado) / avisou que não vem / vaga sem ninguém');
-  const titulos = await tela.locator('.compras-secao .compras-secao-cab h3').allTextContents();
+  const titulos = await tela.locator('#mapa-loja-painel-hoje .compras-secao .compras-secao-cab h3').allTextContents();
   ok(titulos.join('|') === 'Vagos hoje|Hoje, 10/12 às 09:40 (simulado)|Legenda dos postos|Loja › Padaria|Loja › Caixa', 'seções na ordem: ' + titulos.join('|'));
   // Legenda (10/12/2026): aberta enquanto há vago, cada situação com quantos postos; presentes por lugar na ponta; atalho para o ponto.
   const legenda = tela.locator('.compras-lista[aria-label="Legenda dos postos"]');

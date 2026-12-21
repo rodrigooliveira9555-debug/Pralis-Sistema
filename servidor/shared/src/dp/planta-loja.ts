@@ -11,7 +11,17 @@ import type { MapaLojaResposta, PessoaDoMapa, PostoDoMapa } from "./mapa-loja.ts
 export const CHAVE_PLANTA = "cicluz-planta-loja-v1";
 
 // ---------- Desenho (arquivo estático, gerado das plantas) ----------
-export type SetorDaPlanta = { id: string; nome: string; poligono: [number, number][] };
+/** Tipo do setor na planta: dá a cor da marca Pralis no desenho (atendimento laranja, produção mostarda, estoque areia, administrativo
+ * marrom, apoio neutro). Não é regra de negócio: só pintura. */
+export type TipoDeSetor = "atendimento" | "producao" | "estoque" | "administrativo" | "apoio";
+export const TIPOS_DE_SETOR: readonly { id: TipoDeSetor; nome: string }[] = [
+  { id: "atendimento", nome: "Atendimento" },
+  { id: "producao", nome: "Produção" },
+  { id: "estoque", nome: "Estoque" },
+  { id: "administrativo", nome: "Administrativo" },
+  { id: "apoio", nome: "Apoio" },
+];
+export type SetorDaPlanta = { id: string; nome: string; tipo?: TipoDeSetor; poligono: [number, number][] };
 export type PecaDaPlanta = { id: string; nome: string; caixa: [number, number, number, number]; setorId: string | null };
 export type AndarDaPlanta = {
   id: string;

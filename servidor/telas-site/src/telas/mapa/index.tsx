@@ -5,7 +5,7 @@ import { LOJAS_COM_PLANTA } from "@cicluz/shared/dp/planta-loja.ts";
 import { pedir } from "../../api/dp.ts";
 import { pecasDoSite, site } from "../../site/globais.ts";
 import type { EstadoMapa } from "./MapaTela.tsx";
-import { MapaLoja, type Carga } from "./MapaLoja.tsx";
+import { MapaLoja, type Aba, type Carga } from "./MapaLoja.tsx";
 import { lerBens, lerPlanta } from "./dados.ts";
 
 // Monta o DES - Mapa da Loja e publica window.showMapaLoja, chamado pelo cartão em DES › Relatórios, ao lado do Quadro de Lotação.
@@ -23,9 +23,19 @@ export function montarMapaLoja() {
   let tela: { body: HTMLElement; ativar(): void } | null = null;
   let raiz: Root | null = null;
   let carga = 0;
+  let aba: Aba = "planta";
   const desenhar = (estado: EstadoMapa, dados: Carga | null) =>
     flushSync(() =>
-      raiz!.render(<MapaLoja key={++carga} estado={estado} carga={dados} tentar={() => void carregar()} />),
+      raiz!.render(
+        <MapaLoja
+          key={++carga}
+          estado={estado}
+          carga={dados}
+          tentar={() => void carregar()}
+          abaInicial={aba}
+          aoTrocarAba={(a) => (aba = a)}
+        />,
+      ),
     );
 
   async function carregar() {
