@@ -109,7 +109,7 @@
     const pintarNumero = () => {
       const max = ATE[rapida.unidade]; if (Number(rapida.cada) > max) rapida.cada = String(max);
       const novo = barraDeslizante(sequencia(1, max).map((v) => [v, v]), 'A cada', rapida.cada, (v) => { rapida.cada = v; }, 44);
-      if (bNum) bNum.barra.replaceWith(novo.barra); else barras.prepend(novo.barra);
+      if (bNum) bNum.barra.replaceWith(novo.barra); else barras.append(novo.barra); // a quantidade embaixo da unidade (Rodrigo, 21/12/2026)
       novo.definir(rapida.cada); bNum = novo; if (!barras.hidden) requestAnimationFrame(() => novo.levar(false));
     };
     const bUnRapida = barraDeslizante([['hora', 'Hora'], ['dia', 'Dia'], ['mes', 'Mês'], ['ano', 'Ano']], 'Repetir por', rapida.unidade, (u) => { rapida.unidade = u; pintarNumero(); }, 88);
