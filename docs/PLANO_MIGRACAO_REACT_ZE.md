@@ -203,7 +203,20 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
   - O site antigo lê pelo `compras/unidades-api.js` (`CicluzComprasDados.unidades()`); o formulário do produto e o do patrimônio (React)
     leem `/api/compras/unidades`.
   - **Saiu:** o cadastro de unidades de `dist/compras/telas-produto-extras.js` (fica só a foto do produto) e a semente das unidades do
-    `dados.js`. O cartão abre a tela nova.- ~~**Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.~~ **Feito em 17/12/2026 (P-97, entrega 8.3):** a moldura das telas novas mostra o aviso "Hoje nesta tela" e o ícone de agendar (`GET /api/agenda/tela`; regra no topo do `DESIGN_SYSTEM.md`).
+    `dados.js`. O cartão abre a tela nova.
+- **Entrega 12, MER - Catálogo e Preço-Base (21/12/2026; ramo `feat/migracao-typescript-catalogo-preco-base-20261221`; sem migration):**
+  - Tela `/novo/catalogo-preco-base` com as três vistas de antes: catálogo fornecedor–produto (filtros, Vincular produto, Aprovar e Rejeitar a
+    sugestão do fornecedor), histórico de compras (1, 3, 6 ou 12 meses) e preço-base (filtro "Sem preço-base", definir/alterar com o histórico
+    das versões).
+  - Regras: `servidor/shared/src/compras/catalogo-preco-base.ts`. Servidor: `GET /api/compras/catalogo`, `POST /api/compras/catalogo/vinculos`,
+    `POST /api/compras/catalogo/vinculos/:id/decisao`, `GET/PUT /api/compras/precos-base/:id` e `GET /api/compras/historico-compras`.
+    Dinheiro na entrada em centavos.
+  - **Os dados ficam no documento do Compras** (`catalogo`, `precosBase`, `historico`), no formato de sempre: a cotação do site antigo
+    (abrir rodada com o preço-base, compra automática, fechar rodada que baixa o preço-base, sugestão do fornecedor) e o cadastro de
+    Fornecedores (etapa Vínculos) leem e gravam essas listas. O servidor grava com a trava, a versão nova e o histórico (a peça do
+    Abastecimento). As tabelas vêm com a entrega 15, quando a cotação for para o servidor (P-101).
+  - **Saiu:** `dist/compras/telas-cadastro.js` e, do `servico.js`, `vincular`, `decidirVinculo` e `definirPrecoBase`. O cartão abre a tela nova.
+- ~~**Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.~~ **Feito em 17/12/2026 (P-97, entrega 8.3):** a moldura das telas novas mostra o aviso "Hoje nesta tela" e o ícone de agendar (`GET /api/agenda/tela`; regra no topo do `DESIGN_SYSTEM.md`).
 
 ## Riscos conhecidos
 - **Mesma coleção lida pela tela antiga e pela nova:** enquanto uma coleção não for para a tabela, a tela antiga que a usa continua lendo o documento. Cada entrega lista quem mais lê aquela coleção e liga todos à tabela.

@@ -1620,3 +1620,19 @@ custos de uniforme da Bianca; o e-mail da analista da ConPlus.
 - "Quem pode criar, mudar ou excluir uma unidade de medida: só quem mexe com compras, ou qualquer pessoa?"
 - "Uma sigla usada só na unidade de venda ou num nível da compra pode ser excluída?" (hoje não pode)
 - "As siglas PCT, BAND, POTE e EMB devem nascer em toda empresa?"
+
+## P-101 — Catálogo e Preço-Base: os dados ficam no documento do Compras até a cotação ir para o servidor (aberta em 21/12/2026, migração entrega 12)
+
+**Escolhido pelo código (para o Rodrigo confirmar):**
+1. **Onde ficam os dados:** a tela é React e quem grava é o servidor. Os vínculos, o preço-base e o histórico continuam no documento do
+   Compras (`cicluz-compras-v1`), no formato de sempre. A cotação do site antigo usa essas listas a cada rodada: abre com o preço-base,
+   compra sozinha quando a oferta fica até ele e baixa o preço-base ao fechar. A sugestão do fornecedor também grava ali. Uma tabela agora
+   deixaria duas fontes para o mesmo dado. As tabelas entram com a entrega 15 (Pedido de Compra + Cotação). É o mesmo caminho do
+   Abastecimento (decisão do Zé de 16/12/2026).
+2. **Quem grava** (vincular, aprovar ou rejeitar a sugestão, preço-base manual): quem edita produtos (Solicitar, Cotar, Aprovar ou Receber
+   compra; o administrador sempre). **Quem vê:** quem vê compras. Antes, no aparelho, qualquer pessoa com o Compras aberto gravava.
+3. **Vincular** só aceita fornecedor e produto ativos e existentes (a tela antiga só oferecia os ativos, mas não conferia ao gravar).
+
+**Perguntas para o Rodrigo:**
+- "O preço-base decide a compra automática na cotação. Quem pode mudar o preço-base: quem mexe com compras, ou só quem aprova compra?"
+- "Um vínculo aprovado pode ser desfeito? (hoje não há como; só o pendente do fornecedor é rejeitado)"

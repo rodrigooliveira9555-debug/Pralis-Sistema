@@ -43,6 +43,17 @@ rodapé) e a seta de voltar no cabeçalho.
 - **Excluir** pede o segundo toque e some quando a unidade está em uso ("deixe a unidade inativa").
 - **Substitui:** o cadastro em diálogo do `compras/telas-produto-extras.js` (apagado).
 - **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/unidades-medida-navegador.mjs`).
+
+## MER - Catálogo e Preço-Base: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 12)
+- **Tela:** `/novo/catalogo-preco-base` (`telas/src/paginas/CatalogoPrecoBase.tsx`), na moldura do site e na cor de MER.
+  - As três abas de antes viram a escolha **"Ver"** (cartões de escolha única): Catálogo fornecedor–produto · Histórico de compras · Preço-base.
+- **Catálogo:** lista (produto em destaque; fornecedor · origem · situação · preço ofertado). A sugestão pendente do fornecedor tem Rejeitar e
+  Aprovar na linha; o rejeitado fica apagado (`.item-inativo`). "Vincular produto" fica nos botões da tela.
+- **Histórico:** a tabela de antes dentro de `.tabela-rolagem` (a página não rola para o lado; a tabela rola dentro do quadro).
+- **Preço-base:** lista com Definir/Alterar; o cadastro mostra o histórico das versões (Valor, Origem, Desde, Até/Vigente). Com muitos
+  produtos, a lista mostra os primeiros 200 do filtro e pede a busca para os outros.
+- **Substitui:** as tabelas com abas e os diálogos do `compras/telas-cadastro.js` (apagado).
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/catalogo-preco-base-navegador.mjs`).
 ## DES - Uniformes Entrega (-) Recebimento (+) por etapas (Marco, 16/12/2026)
 Mesmo molde dos Exames e Ocorrências (Marco: "trabalhar por etapa"; "muita informação em todas as páginas").
 - **Duas abas** (React, `telas/uniformes/Entrega.tsx`): **Lançamentos** ("Para fazer agora": Termos pendentes, Uniforme incompleto e

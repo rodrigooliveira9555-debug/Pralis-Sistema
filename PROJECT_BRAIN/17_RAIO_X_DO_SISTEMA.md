@@ -298,7 +298,7 @@ registradas, mas sem cartão (órfãs). Abertura/Turno/Fechamento são abertas p
 | Cadastros Geral | MER - Fornecedores | Quem vende para a loja | `compras:fornecedores` → `abrirFornecedores('mer')` | `dist/compras/cadastros.js` | Real, sincronizado |
 | Cadastros Geral | MER - Produtos | Cadastro, como se compra e estoque mínimo | `compras:produtos` → `CicluzComprasProdutos.abrir()` | `dist/compras/telas-produto-*.js`, `produtos-api.js` | Real; migrando para servidor (`produtos-api.js`: "modo servidor" só depois que o catálogo inteiro sobe; resumo local `cicluz-produtos-resumo-v1`) |
 | Cadastros Geral | Unidades de Medida | Siglas de embalagem, medida de compra e conversões | `compras:unidades` | React `/novo/unidades-medida` (`telas/src/paginas/UnidadesMedida.tsx`; entrega 11, 21/12/2026) | Real, tabela `compras_unidades_medida` (0092) |
-| Cadastros Geral | MER - Catálogo e Preço-Base | Quem vende o quê, histórico de compras e preço-base | `compras:cadastro` | `dist/compras/telas-cadastro.js` | Real, sincronizado |
+| Cadastros Geral | MER - Catálogo e Preço-Base | Quem vende o quê, histórico de compras e preço-base | `compras:cadastro` | React `/novo/catalogo-preco-base` (`telas/src/paginas/CatalogoPrecoBase.tsx`; entrega 12, 21/12/2026) | Real, no documento `cicluz-compras-v1`, gravado pelo servidor |
 | Cadastros Geral Produção | MER - Produtos da Produção | Como se pede: utensílio, fornada, mínimo e máximo | `producao:produtos` | `dist/producao/telas-produtos.js` | Real, sincronizado (`cicluz-producao-v1`) |
 | Cadastros Geral Produção | MER - Ficha Técnica de Produtos | Etapas, ingredientes, equipamentos e tempos | `producao:fichas` | `dist/producao/telas-fichas.js` | Real, sincronizado |
 | Cadastros Geral Produção | MER - Parâmetros de Custo | Horas por mês, encargos, preço do kWh e do gás | `producao:custos` | `dist/producao/telas-custos.js` | Real, sincronizado |
@@ -1838,7 +1838,6 @@ Campos: Empresa (leitura, da sessão), WhatsApp oficial da Gestão de Pessoas (o
 | `dist/compras/telas-cotacao.js` | MER - Cotação por Fornecedor, Pedido urgente, convites. |
 | `dist/compras/telas-recebimento.js` | MER - Pedidos a Receber (recebimento) e tela de estoque ("MER - Grupo Mercadorias") + Extrato. |
 | `dist/compras/telas-conferencia.js` | MER - Contagem de Estoque (conferência cega). |
-| `dist/compras/telas-cadastro.js` | MER - Catálogo e Preço-Base (catálogo fornecedor–produto, histórico, preço-base). |
 | `dist/compras/convite-link.js` | "Enviar link de cadastro" (simulação; usado por VND - Clientes, RET - Patrimônios, colaborador). |
 | `dist/compras/campo-data.js` | Campo de data com calendário (`U.campoData`), ISO por dentro, DD/MM/AA na tela. |
 | `dist/contracts.js` | **Não é deste módulo**: é o *DES - Contrato de Trabalho* (colaborador), chave `cicluz-contratos-v1`. Citado aqui só para não confundir com contratos de fornecedor/cliente. |
@@ -2129,7 +2128,8 @@ Etapa 6 — Contrato (ver §4.13) + bloco "Ficha do fornecedor": Imprimir ficha,
 
 Validação ao salvar: `D.validarFornecedorEtapas` (uma mensagem por etapa; leva à etapa com problema). Exigência vale ao salvar — fornecedor antigo incompleto continua sendo usado.
 
-### 4.6 MER - Catálogo e Preço-Base — `telas-cadastro.js`
+### 4.6 MER - Catálogo e Preço-Base — React `/novo/catalogo-preco-base` (entrega 12, 21/12/2026)
+**Desde a entrega 12:** a tela é React; as regras abaixo estão em `servidor/shared/src/compras/catalogo-preco-base.ts` e quem grava é o servidor (`/api/compras/catalogo`, `/api/compras/precos-base/:id`, `/api/compras/historico-compras`), **no mesmo documento e formato** (a cotação do site antigo ainda usa essas listas; P-101). Preço na API em centavos. Gravar: quem edita produtos; ver: quem vê compras.
 Abas:
 1. **Catálogo fornecedor–produto**: filtros Situação (Pendente/Aprovado/Rejeitado), Fornecedor, Origem (Compras/Fornecedor), busca. Colunas Fornecedor, Produto, Origem, Status, Preço ofertado. "Vincular produto": **Fornecedor \*** (ativos), **Produto \*** (ativos), Preço ofertado (opcional) — "Este vínculo já existe." se houver não rejeitado. Vínculo criado por Compras nasce **aprovado**; só a sugestão do fornecedor (`origem: 'fornecedor'`, `pendente`) pede Aprovar/Rejeitar. Não há como desfazer vínculo aprovado (comentário do código).
    Registro: `catalogo[] { id 'v-…', fornecedorId, produtoId, origem: compras|fornecedor, status: pendente|aprovado|rejeitado, precoOfertado, criadoEm, observacao? }`.
