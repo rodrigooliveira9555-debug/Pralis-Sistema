@@ -52,6 +52,7 @@ import {
   atualizarVinculo,
   catalogoAtivado,
   contarProdutos,
+  donoDoCodigoBarras,
   existeCodigo,
   gravarProdutos,
   gravarUltimoCodigo,
@@ -275,6 +276,32 @@ function conferirNome(nome: string) {
 }
 
 /**
+ * P-72, resposta 6 (trava ligada em 21/12/2026, quando não havia nenhum repetido): o código de barras não se repete na empresa. Vale no
+ * cadastro, na edição e na importação do app. O índice único produtos_barras_unico (0090) segura quem grava ao mesmo tempo.
+ */
+const CODIGO_BARRAS_EM_USO = "CODIGO_BARRAS_EM_USO";
+const codigoBarrasEmUso = (codigo: string, dono: { nome: string; codigoInterno: string }) =>
+  conflito(`O código de barras ${codigo} já é do produto ${dono.nome} (código ${dono.codigoInterno}).`, CODIGO_BARRAS_EM_USO);
+async function conferirCodigoBarras(tx: TransacaoBanco, empresaId: string, codigo: string | null, ignorarId: string | null) {
+  if (!codigo) return;
+  const dono = await donoDoCodigoBarras(tx, empresaId, codigo, ignorarId);
+  if (dono) throw codigoBarrasEmUso(codigo, dono);
+}
+/** Dois gravando o mesmo código ao mesmo tempo: o índice barra o segundo (23505; o drizzle embrulha em `cause`) e vira o mesmo 409. */
+function barrasRepetidoNoBanco(e: unknown) {
+  const pg = ((e as { cause?: unknown })?.cause ?? e) as { code?: string; constraint?: string } | undefined;
+  return pg?.code === "23505" && pg.constraint === "produtos_barras_unico";
+}
+async function comTravaDoCodigoBarras<T>(fazer: () => Promise<T>): Promise<T> {
+  try {
+    return await fazer();
+  } catch (e) {
+    if (barrasRepetidoNoBanco(e)) throw conflito("Este código de barras acabou de ser gravado em outro produto. Confira e tente de novo.", CODIGO_BARRAS_EM_USO);
+    throw e;
+  }
+}
+
+/**
  * Preço por canal maior que zero e margem de 0% a 1000%: a tela já conferia, o servidor não (o Organograma grava sem a tela). Só o que
  * mudou é conferido: dado antigo fora da regra não impede salvar outra coisa do produto.
  */
@@ -331,7 +358,7 @@ export async function criar(perfil: PerfilSessao, entrada: ProdutoCriacaoComCasc
   await conferirSetor(empresaId, nulo(dadosProduto.setorResponsavelId));
   // O fabricado não é comprado: nasce sem liberação de compra e com o tipo de antes "transformação" (como nascia na Ficha).
   const produto: ProdutoCriacao = fabricado ? { ...dadosProduto, liberadoCompra: false, tipo: "transformacao" } : dadosProduto;
-  const id = await banco.transaction(async (tx) => {
+  const id = await comTravaDoCodigoBarras(() => banco.transaction(async (tx) => {
     // O grupo é lido de novo dentro da transação: quem trocou a árvore de grupos no meio não cria produto com a origem errada.
     if (origemPeloGrupo(nulo(produto.grupoId), await papeisDe(empresaId, tx)).origem !== origem.origem) throw conflito("Os grupos de mercadorias mudaram agora. Tente de novo.", "GRUPOS_MUDARAM");
     conferirNome(produto.nome);
@@ -347,7 +374,7 @@ export async function criar(perfil: PerfilSessao, entrada: ProdutoCriacaoComCasc
     // Com a ficha técnica já feita (documento da Produção), o fabricado nasce completo (RN02).
     if (fabricado) await acertarSituacaoDasFichas(tx, empresaId);
     return novoId;
-  });
+  }));
   const salvo = await comAgenda(perfil, id, []);
   await contarNaAgenda(perfil, "produtos:cadastrar", salvo);
   return salvo;
@@ -365,7 +392,9 @@ async function criarNaTransacao(tx: TransacaoBanco, perfil: PerfilSessao, entrad
   const c = colunas(entrada);
   const origem = origemPeloGrupo(c.grupoId, await papeisDe(empresaId, tx));
   // Código de barras vazio recebe o código interno (regra do app de produtos).
-  await inserirProduto(tx, { empresaId, id: novoId, codigoInterno, ...comMarcacoes(c, origem), ...origem, prazoFicha, codigoBarras: c.codigoBarras ?? codigoInterno, criadoPor: perfil.usuarioId, atualizadoPor: perfil.usuarioId });
+  const codigoBarras = c.codigoBarras ?? codigoInterno;
+  await conferirCodigoBarras(tx, empresaId, codigoBarras, null);
+  await inserirProduto(tx, { empresaId, id: novoId, codigoInterno, ...comMarcacoes(c, origem), ...origem, prazoFicha, codigoBarras, criadoPor: perfil.usuarioId, atualizadoPor: perfil.usuarioId });
   await gravarUltimoCodigo(tx, empresaId, proximo);
   return novoId;
 }
@@ -382,7 +411,7 @@ export async function editar(perfil: PerfilSessao, id: string, entradaComFicha: 
   await conferirSetor(empresaId, nulo(entrada.setorResponsavelId), antes?.produto.setorResponsavelId ?? null);
   let promocoesAntes: ProdutoRegras.Promocao[] = [];
   let statusAntes = "";
-  await banco.transaction(async (tx) => {
+  await comTravaDoCodigoBarras(() => banco.transaction(async (tx) => {
     const atual = await obterProduto(empresaId, id, tx);
     if (!atual) throw naoEncontrado();
     statusAntes = atual.produto.status;
@@ -411,6 +440,7 @@ export async function editar(perfil: PerfilSessao, id: string, entradaComFicha: 
       }
     }
     if (c.nome !== atual.produto.nome) conferirNome(c.nome);
+    if (c.codigoBarras !== atual.produto.codigoBarras) await conferirCodigoBarras(tx, empresaId, c.codigoBarras, id);
     conferirVenda({ tipo: c.tipo, ...origem }, c.dados, entrada.locaisVendaIds, (atual.produto.dados ?? {}) as Record<string, unknown>);
     conferirPrecos(c.dados as Record<string, unknown>, c.margem, { dados: atual.produto.dados, margem: atual.produto.margem });
     // E2.04 (Ficha do Produto): o fabricado final tem preço de venda maior que zero. Só quando o preço muda: o fabricado antigo sem
@@ -445,7 +475,7 @@ export async function editar(perfil: PerfilSessao, id: string, entradaComFicha: 
     if (estoqueNiveis) await gravarNiveis(tx, perfil, id, estoqueNiveis);
     else if (origem.papelProducao !== "base") await exigirSemCascata(tx, empresaId, id);
     if (fabricado) await acertarSituacaoDasFichas(tx, empresaId);
-  });
+  }));
   const salvo = await comAgenda(perfil, id, promocoesAntes);
   await contarNaAgenda(perfil, statusAntes === "ativo" && salvo.status === "inativo" ? "produtos:excluir" : statusAntes === "inativo" && salvo.status === "ativo" ? "produtos:ativar" : "produtos:alterar", salvo);
   return salvo;
@@ -514,7 +544,7 @@ export async function importar(perfil: PerfilSessao, lote: ImportacaoProdutos) {
   exigirAdministrador(perfil);
   const empresaId = perfil.empresa.id;
   const [grupos, nos, papeis] = await Promise.all([gruposParaCasar(empresaId), locaisParaCasar(empresaId), papeisDe(empresaId)]);
-  return banco.transaction(async (tx) => {
+  return comTravaDoCodigoBarras(() => banco.transaction(async (tx) => {
     const existentes = await produtosPorAppOuCodigo(tx, empresaId, lote.produtos.map((p) => p.appId), lote.produtos.map((p) => p.codigoInterno));
     const porApp = new Map(existentes.filter((p) => p.appId).map((p) => [p.appId!, p]));
     const porCodigo = new Map(existentes.map((p) => [p.codigoInterno, p]));
@@ -560,10 +590,21 @@ export async function importar(perfil: PerfilSessao, lote: ImportacaoProdutos) {
       const dono = await existeCodigo(tx, empresaId, l.codigoInterno);
       if (dono && dono !== l.id) throw conflito(`O código interno ${l.codigoInterno} já é de outro produto do S2.`, "CODIGO_EM_USO");
     }
+    // P-72, resposta 6: o código de barras não se repete, nem dentro do lote nem com outro produto (a importação inteira para, com o nome).
+    const barrasNoLote = new Map<string, NovoProduto>();
+    for (const l of linhas) {
+      const codigo = l.codigoBarras;
+      if (!codigo) continue;
+      const outro = barrasNoLote.get(codigo);
+      if (outro) throw conflito(`O código de barras ${codigo} está em dois produtos do app: ${outro.nome} e ${l.nome}. Corrija no app e importe de novo.`, CODIGO_BARRAS_EM_USO);
+      barrasNoLote.set(codigo, l);
+      const dono = await donoDoCodigoBarras(tx, empresaId, codigo, l.id);
+      if (dono && !linhas.some((x) => x.id === dono.id && x.codigoBarras !== codigo)) throw codigoBarrasEmUso(codigo, dono);
+    }
     await gravarProdutos(tx, linhas);
     await gravarUltimoCodigo(tx, empresaId, Math.max(ULTIMO_CODIGO_DE_PRODUTO, lote.maiorCodigoApp));
     return { novos, atualizados };
-  });
+  }));
 }
 
 /* ---------- Revincular por nome (depois de ajustar grupos ou a árvore de locais) ---------- */

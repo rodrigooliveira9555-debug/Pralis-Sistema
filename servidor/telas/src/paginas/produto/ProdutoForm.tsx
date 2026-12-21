@@ -297,13 +297,14 @@ export function ProdutoForm({ produtoId, naJanela }: { produtoId: string | null;
       ir(primeiro.etapa);
       return;
     }
-    // Duplicidade na criação (S1): EAN igual ou nome igual, e os parecidos, com "cadastrar mesmo assim".
-    if (novo && !mesmoAssim) {
+    // Duplicidade na criação (S1): nome igual e os parecidos, com "cadastrar mesmo assim". O código de barras igual não tem "mesmo
+    // assim" desde 21/12/2026 (P-72, resposta 6: a trava; o servidor também recusa).
+    if (novo) {
       const dup = ProdutoRegras.checarDuplicidade(
         { nomeCatalogo: rasc.nome, codigoBarras: ean },
         op!.catalogo.map((x) => ({ ...x, nomeCatalogo: x.nome })),
       );
-      if (dup.bloqueia || dup.parecidos.length) {
+      if (dup.porBarras || (!mesmoAssim && (dup.bloqueia || dup.parecidos.length))) {
         setErroServidor("duplicidade");
         return;
       }
@@ -1557,17 +1558,23 @@ export function ProdutoForm({ produtoId, naJanela }: { produtoId: string | null;
               </ul>
             </>
           ) : null}
-          <button
-            type="button"
-            className="botao botao-cheio"
-            onClick={() => {
-              setForcar(true);
-              setErroServidor("");
-              void salvar(true);
-            }}
-          >
-            Cadastrar mesmo assim
-          </button>
+          {dup.porBarras ? (
+            <p>
+              <strong>O código de barras não se repete:</strong> troque o código de barras para cadastrar.
+            </p>
+          ) : (
+            <button
+              type="button"
+              className="botao botao-cheio"
+              onClick={() => {
+                setForcar(true);
+                setErroServidor("");
+                void salvar(true);
+              }}
+            >
+              Cadastrar mesmo assim
+            </button>
+          )}
         </div>
       ) : erroServidor ? (
         <p className="aviso aviso-erro" role="alert">
