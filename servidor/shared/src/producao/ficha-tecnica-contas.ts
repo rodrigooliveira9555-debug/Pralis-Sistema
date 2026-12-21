@@ -306,6 +306,15 @@ export function nutricaoDaFichaTecnica(
   return { por100g, totalG: arred(totalG, 1), faltas: [...faltas] };
 }
 
+/* ---------- O que a rota /produto/:id/tempos devolve (horário limite por leitura reversa, RN10) ---------- */
+export type TemposDoProduto = {
+  /** A ficha padrão do produto (a ativa marcada como padrão, ou a primeira ativa); null = o produto ainda não tem ficha técnica. */
+  fichaId: string | null;
+  fichaNome: string | null;
+  /** Tempo de produção (minutos, o mesmo "Tempo de produção" da Ficha Técnica) de cada quantidade; null = a ficha não tem tempo. */
+  tempos: { quantidade: number; producaoMin: number | null }[];
+};
+
 /* ---------- O que a rota /contas devolve (a tela mostra) ---------- */
 export type ContasDaFicha = {
   quantidade: number;

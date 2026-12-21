@@ -68,6 +68,28 @@ describe("P-97 entrega 4: tempo por equipamento", () => {
   });
 });
 
+describe("RN10: o tempo da ficha padrão do produto, para o horário limite do Como se pede", () => {
+  it("devolve o tempo de produção de cada quantidade; sem ficha, null; quantidade inválida, 400", async () => {
+    const { cookie } = await empresa();
+    const r = await chamar(cookie, "POST", "/producao/fichas-tecnicas", ficha([
+      { bemId: "forno", papel: "equipamento", principal: true, tempoMin: 18, tempoModo: "por_ciclo", acompanhamento: "com", minutosPresos: null }
+    ]));
+    expect(r.statusCode, r.body).toBe(201);
+    // 10 unidades = 1 ciclo de 18 min; 25 = 3 ciclos (54 min), a mesma conta das contas da ficha.
+    const t = await chamar(cookie, "GET", "/producao/fichas-tecnicas/produto/p-pao/tempos?quantidades=25,10,25");
+    expect(t.statusCode, t.body).toBe(200);
+    expect(t.json().data).toEqual({
+      fichaId: r.json().data.id,
+      fichaNome: "Do zero",
+      tempos: [{ quantidade: 25, producaoMin: 54 }, { quantidade: 10, producaoMin: 18 }]
+    });
+    const sem = (await chamar(cookie, "GET", "/producao/fichas-tecnicas/produto/far/tempos?quantidades=5")).json().data;
+    expect(sem).toEqual({ fichaId: null, fichaNome: null, tempos: [{ quantidade: 5, producaoMin: null }] });
+    expect((await chamar(cookie, "GET", "/producao/fichas-tecnicas/produto/p-pao/tempos?quantidades=0")).statusCode).toBe(400);
+    expect((await chamar(cookie, "GET", "/producao/fichas-tecnicas/produto/p-pao/tempos?quantidades=abc")).statusCode).toBe(400);
+  });
+});
+
 describe("0086: o tempo de hoje da etapa vai para o equipamento principal, sem mudar as contas", () => {
   const sql = readFileSync(new URL("../../db/migrations/0086_tempo_por_bem.sql", import.meta.url), "utf8")
     .split("--> statement-breakpoint")

@@ -557,12 +557,16 @@ const ehBase = (r: Rascunho) => !r.comprado && r.papel === "base";
 /** G1.09: nome final = referência de venda (nome + conteúdo, sem a marca desde 09/12/2026), gravado à parte. Na base, com a marca. */
 export function nomeFinalDe(r: Rascunho) {
   const [q, u] = conteudoDe(r);
-  return ehBase(r) ? ProdutoRegras.montarNomeDaBase(r.nome, r.marca, q, u) : ProdutoRegras.montarNomeFinal(r.nome, q, u);
+  return ehBase(r)
+    ? ProdutoRegras.montarNomeDaBase(r.nome, r.marca, q, u)
+    : ProdutoRegras.montarNomeFinal(r.nome, q, u);
 }
 export function descricaoDe(r: Rascunho) {
   const [q, u] = conteudoDe(r);
   if (!r.nome.trim() || !u) return "";
-  return ehBase(r) ? ProdutoRegras.montarNomeDaBase(r.nome, r.marca, q, u) : ProdutoRegras.montarDescricao(r.nome, q, u);
+  return ehBase(r)
+    ? ProdutoRegras.montarNomeDaBase(r.nome, r.marca, q, u)
+    : ProdutoRegras.montarDescricao(r.nome, q, u);
 }
 export function precoCalculado(op: Opcoes, r: Rascunho) {
   const m = r.margem === "" ? null : (lerNumero(r.margem) ?? 0) / 100;

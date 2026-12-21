@@ -1355,6 +1355,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
   const pedido = (
     <EtapaComoSePede
       op={op.ficha}
+      produtoId={produto?.id ?? null}
       papel={rasc.papel}
       r={rasc.pedido}
       mudar={(patch) => {
