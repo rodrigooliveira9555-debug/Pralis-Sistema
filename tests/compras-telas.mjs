@@ -92,10 +92,12 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   ok(filtroContagem.grupoId && filtroContagem.subgrupoId && filtroContagem.subgrupoId.startsWith(filtroContagem.grupoId), 'Contagem agendada grava o grupo e o subgrupo escolhidos na árvore: ' + JSON.stringify(filtroContagem));
   await p.evaluate(() => CicluzComprasDados.transacao((d) => { d.conferenciaAgendas.pop(); })); // não interfere no resto do teste
   // O botão de cadastrar fica no cartão da lista (Fornecedores 15/11, Unidades 18/11 e, no Design System de 11/12/2026, as telas de Compras).
-  await p.evaluate(() => CicluzCompras.abrir('unidades'));
-  await p.locator('#compras-unidades .compras-titulo-botao', { hasText: 'Nova Unidade' }).click();
-  ok(await p.locator('dialog.compras-dialog[open]').count() === 1, 'Unidades: o botão do cabeçalho da lista abre o cadastro');
-  await p.locator('dialog.compras-dialog[open] .people-close-control').click();
+  // Unidades de Medida é tela nova (React, /novo/unidades-medida, migração entrega 11, 21/12/2026): o cartão leva para lá; a tela é testada em
+  // tests/unidades-medida-navegador.mjs.
+  await p.route('**/novo/**', (r) => r.fulfill({ status: 204 }));
+  const [pedidoUnidades] = await Promise.all([p.waitForRequest((r) => r.url().includes('/novo/unidades-medida?volta='), { timeout: 15000 }), p.evaluate(() => CicluzCompras.abrir('unidades'))]);
+  ok(Boolean(pedidoUnidades), 'Unidades de Medida: o cartão abre a tela nova');
+  await p.unroute('**/novo/**');
   for (const [tela, rotulo] of [['agendamento', 'Novo agendamento'], ['cotacao', 'Pedido urgente'], ['conferencias', 'Agendar conferência']]) {
     await p.evaluate((n) => CicluzCompras.abrir(n), tela);
     // Design System (11/12/2026, roteiro do VND - Clientes): o botão de criar fica no cartão claro sob o cabeçalho, além do + do menu rápido.
@@ -423,8 +425,9 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
 }
 
 /* ---------- 2) Matriz de layout ---------- */
-// MER - Produtos é tela nova (React, /novo/produtos): as larguras dela são conferidas em tests/produtos-servidor-navegador.mjs.
-const telas = ['agendamento', 'solicitacao', 'cotacao', 'pedidos', 'conferencias', 'estoque', 'cadastro', 'unidades', 'fornecedores'];
+// MER - Produtos e Unidades de Medida são telas novas (React, /novo/produtos e /novo/unidades-medida): as larguras delas são conferidas em
+// tests/produtos-servidor-navegador.mjs e tests/unidades-medida-navegador.mjs.
+const telas = ['agendamento', 'solicitacao', 'cotacao', 'pedidos', 'conferencias', 'estoque', 'cadastro', 'fornecedores'];
 let combinacoes = 0;
 for (const largura of [320, 390, 1024]) {
   const p = await abrirPagina(largura);
