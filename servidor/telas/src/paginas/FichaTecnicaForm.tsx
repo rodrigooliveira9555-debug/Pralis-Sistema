@@ -19,6 +19,7 @@ import { chamarApi, ErroApi } from "../api/cliente";
 import { Campo, EscolhaUnica, EscolhaVarias, Interruptor, escreverNumero, lerNumero } from "../componentes/Campos";
 import { Tela } from "../moldura/Tela";
 import { irPara } from "../navegacao";
+import { BlocoComoSePede } from "./produto/BlocoComoSePede";
 import { Secao, Select } from "./produto/Partes";
 
 // Ficha Técnica (Bloco C do plano docs/ficha-produto/estrutura-e-processos.md, C2, 11/12/2026; tabelas da 0072). Mora na Ficha do Produto:
@@ -36,6 +37,8 @@ type Dados = {
   locais: LocaisProducaoResposta["locais"];
   /** O Como se pede do produto (o modelo de pedido e, na base, se trabalha com estoque: D1). null = ainda não tem. */
   comoSePede: FichaResposta["comoSePede"] | null;
+  /** A ficha do produto como veio (o bloco do Como se pede usa sem buscar de novo). */
+  fichaDoProduto: FichaResposta | null;
 };
 type Rascunho = FT.FichaTecnicaEntrada & { id: string | null; versao: number };
 type Carga = { situacao: "carregando" } | { situacao: "erro"; mensagem: string } | { situacao: "pronta"; d: Dados };
@@ -124,6 +127,7 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
             processos: pat.tiposProcesso,
             locais: loc.locais,
             comoSePede: fp?.comoSePede ?? null,
+            fichaDoProduto: fp,
           },
         });
       })
@@ -318,7 +322,15 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
         ) : null}
       </Secao>
 
-      <Estoque produto={d.produto} comoSePede={d.comoSePede} />
+      {/* Demanda de 21/12, entrega 2 (Rodrigo: "a receita tem que ser baseada na forma que se pede"): o Como se pede inteiro aqui, e o
+          Editar abre o cadastro numa janela; a ficha que está sendo montada fica como está. */}
+      <BlocoComoSePede
+        produtoId={produtoId}
+        inicial={d.fichaDoProduto ? { ficha: d.fichaDoProduto, produto: d.produto } : null}
+        titulo="2. Como se pede"
+        sub="Como o produto fica pronto e como é pedido. Vem do cadastro do produto (a ficha não repete)."
+        aoMudar={(comoSePede) => setCarga((x) => (x.situacao === "pronta" ? { ...x, d: { ...x.d, comoSePede } } : x))}
+      />
 
       <Estrutura
         f={f}
@@ -1522,42 +1534,5 @@ function CampoMinutos(props: {
         </span>
       )}
     </Campo>
-  );
-}
-/**
- * 2. Estoque (PDF 3 e 6.1; D1, 11/12/2026): na base, "trabalha com estoque ou é produzida direto?"; no final, o modelo de pedido. A resposta
- * é do produto (o Como se pede, junto da cascata) e vale para todas as fichas dele: aqui a ficha só mostra e leva ao cadastro para mudar.
- */
-function Estoque({ produto, comoSePede }: { produto: ProdutoResposta; comoSePede: Dados["comoSePede"] }) {
-  const base = produto.papelProducao === "base";
-  const modelo = comoSePede?.modelo ?? null;
-  const editar = `/novo/produtos/${encodeURIComponent(produto.id)}?etapa=2&volta=${encodeURIComponent(window.location.pathname + window.location.search)}`;
-  const texto = !comoSePede
-    ? "Falta o Como se pede do produto."
-    : base
-      ? modelo === "estoque"
-        ? "Trabalha com estoque: a produção repõe quando baixa do mínimo (ou pela cascata, se tiver)."
-        : modelo === "direto"
-          ? "Produzida direto: sai junto do pedido dos produtos que a usam."
-          : "Ainda sem resposta: vale como antes (com estoque em cascata, trabalha com estoque; sem, sai junto do pedido dos produtos que a usam)."
-      : modelo === "estoque"
-        ? "A loja pede ao estoque, que repõe quando baixa do mínimo."
-        : modelo === "estoque_horario"
-          ? "Estoque por horário."
-          : "A loja pede direto à produção.";
-  return (
-    <Secao
-      titulo="2. Estoque"
-      sub={base ? "Esta base trabalha com estoque ou é produzida direto?" : "Como a loja recebe este produto"}
-    >
-      <p className={comoSePede ? "texto-suave" : "aviso"} role="status">
-        {texto}
-      </p>
-      <div className="botoes">
-        <a className="botao" href={editar}>
-          {comoSePede ? "Mudar no cadastro (Como se pede)" : "Preencher o Como se pede"}
-        </a>
-      </div>
-    </Secao>
   );
 }
