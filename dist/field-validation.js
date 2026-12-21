@@ -25,6 +25,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
 // Uma varredura por rodada: o observador dispara a cada script e a cada tela montada, e varrer a página
 // inteira em cada disparo travava a abertura do site por vários segundos (o F5 caía fora da tela).
 let scanAgendado=false;
-function agendarScan(){if(scanAgendado)return;scanAgendado=true;const rodar=()=>{scanAgendado=false;scan()};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',rodar,{once:true});else setTimeout(rodar,0)}
+function agendarScan(){if(scanAgendado)return;scanAgendado=true;const rodar=()=>{scanAgendado=false;scan()};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',rodar,{once:true});else requestAnimationFrame(rodar)} /* uma rodada por quadro, antes do desenho (Rodrigo, 21/12/2026): depois do desenho ela forçava outro recálculo no meio das animações */
 new MutationObserver(records=>{if(records.some(r=>r.type==='childList'||r.target.tagName!=='SELECT'))agendarScan()}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']});scan();
 })(typeof window!=='undefined'?window:globalThis);

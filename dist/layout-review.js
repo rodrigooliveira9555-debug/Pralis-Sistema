@@ -111,6 +111,7 @@
    button.onclick=()=>toggle(input.hidden);input.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();toggle(false);button.focus()}});toggle(false);
   });
  }
- const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;sync()})};
+ // Uma rodada por quadro, logo antes do desenho (Rodrigo, 21/12/2026): por mudança, a abertura de uma folha rodava a varredura da página várias vezes.
+ const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;sync()})};
  new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','open']});sync();
 })();
