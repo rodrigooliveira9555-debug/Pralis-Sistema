@@ -1,5 +1,13 @@
 # CICLUZ — referência de interface
 
+## "Editar" da Revisão do tamanho do Salvar e do Cancelar, à direita do bloco (Zé, 21/12/2026)
+**Regra:** na Revisão dos cadastros em etapas, o botão "Editar" de cada bloco tem a **mesma medida do Salvar e do Cancelar** (`--acao-largura`, 126 × 36 de partida), o texto centrado ao lado do círculo do lápis, e fica **à direita do bloco**.
+**Quem decidiu:** Zé, com os prints do Modelo de preenchimento (Design System › Modelos de Tela).
+**Substitui:** o "Editar" encostado à esquerda e na largura do próprio texto (Rodrigo, 28/11 e 11/12/2026), só para este botão. Os outros botões de dentro do quadro (Adicionar, Foto, Excluir item) continuam como estão.
+- Onde: `dist/compras/ui.js` (`botaoEditarBloco`: o texto no `span.acao-texto`, como no rodapé) e `dist/compras/compras.css` (o `.compras-revisao-rodape` entra na família dos botões do rodapé; regra "Editar da Revisão").
+- Vale em toda Revisão que usa `U.quadroComEditar`. Na VND - Clientes (React, que escreve o texto sem o `span`), a mesma regra põe o lápis no círculo e o texto no fim.
+- Conferido em 320, 390 e 1024 px, claro e escuro: 126 × 36, dentro do bloco, sem rolagem para o lado.
+
 ## Telas novas com a moldura do site e a Ficha Técnica no padrão da Nova Mercadoria (Zé, 18/12/2026)
 **Regra:** as telas novas (`servidor/telas`, React) usam a **moldura do site**. Quem pediu foi o Zé, para o Rodrigo: "o visual é importante
 pro Rodrigo". O formulário que liga `<Tela padrao>` fica **igual à Nova Mercadoria** ("Lançamentos no padrão de referência", abaixo).
