@@ -228,6 +228,20 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
   - A repetição do agendamento virou um componente só (`telas/src/componentes/Repeticao.tsx`), usado aqui e na Agenda de Produção.
   - **Saiu:** `dist/compras/telas-conferencia.js`, a tela de estoque do `telas-recebimento.js` e, do `servico.js`, as funções de
     conferência (o `mesmoLocal` fica: a Agenda de Pedidos ainda usa). Os cartões abrem as telas novas.
+- **Entrega 14, MER - Agenda de Pedidos (21/12/2026; ramo `feat/migracao-typescript-agenda-pedidos-20261221`, sem migration):**
+  - Tela `/novo/agenda-pedidos` (agendar com grupo, produtos, repetição e responsável; mudar ou excluir só uma data; gerar o pedido de
+    uma data agora; editar a partir de uma data; excluir todas as futuras).
+  - Regras: `servidor/shared/src/compras/agenda-pedidos.ts`. Servidor: `GET /api/compras/agendas-pedidos`, `POST /api/compras/agendas-pedidos`,
+    `PUT .../:id`, `POST .../:id/encerrar`, `POST .../:id/cancelar-data`, `POST .../:id/mover-data`, `POST .../:id/gerar` e
+    `POST /api/compras/agendas-pedidos/processar`.
+  - **Os dados ficam no documento do Compras** (`agendas`, `ocorrencias`, `solicitacoes`), no formato de sempre: o MER - Pedido de Compra
+    (ainda no site antigo) lê e envia o pedido a partir deles. **O agendador é do servidor:** roda ao abrir a tela nova e ao abrir o Pedido
+    de Compra (a porta `dist/compras/agenda-pedidos-api.js` chama `/processar` e, se nasceu pedido, a página traz o documento novo). A
+    tarefa "Fazer o pedido de compra" nasce no servidor, na Agenda do responsável. P-103.
+  - **Saiu:** a parte "Agendamento de pedidos" do `telas-pedido.js` (com o `campoRepeticao`), do `servico.js` as funções de agendar,
+    encerrar, mudar e excluir data e o agendador (fica só o `proximasDatas`, que o Pedido de Compra mostra), o `mesmoLocal` (sem uso), a
+    `tarefaDoPedidoDeCompra` do `agenda/rotina.js` e o CSS só dela (`.compras-agenda`, `.compras-datas`, `.compras-texto-auto`). O cartão
+    abre a tela nova.
 - ~~**Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.~~ **Feito em 17/12/2026 (P-97, entrega 8.3):** a moldura das telas novas mostra o aviso "Hoje nesta tela" e o ícone de agendar (`GET /api/agenda/tela`; regra no topo do `DESIGN_SYSTEM.md`).
 
 ## Riscos conhecidos

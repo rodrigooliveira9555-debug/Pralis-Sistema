@@ -54,6 +54,21 @@ rodapé) e a seta de voltar no cabeçalho.
   produtos, a lista mostra os primeiros 200 do filtro e pede a busca para os outros.
 - **Substitui:** as tabelas com abas e os diálogos do `compras/telas-cadastro.js` (apagado).
 - **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/catalogo-preco-base-navegador.mjs`).
+## MER - Agenda de Pedidos: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 14)
+- **Tela:** `/novo/agenda-pedidos` (`telas/src/paginas/AgendaPedidos.tsx`), na moldura do site e na cor de Mercadorias.
+  - Lista "Agendamentos": o grupo (e o subgrupo), "repetição às HH:MM · responsável · N produto(s)" e as próximas datas DD/MM/AA em
+    `.agenda-datas` (a mudada diz "(movida)"); tocar numa data abre só aquela data. Editar e "Excluir todas as futuras" (este pede o
+    segundo toque na própria linha). "Novo agendamento" fica nos botões da tela.
+  - Uma data: Nova data, Nova hora, "Excluir só esta data", "Gerar o pedido agora (simulação)"; botões da tela Cancelar · Salvar só esta.
+  - Agendar: blocos Pedido (Grupo * na árvore, grupo ou subgrupo), Quando (Primeiro pedido em *, Hora *, a repetição de
+    `componentes/Repeticao.tsx` e, ao editar, "Mudanças valem a partir de"), Responsável (Responsável por executar *), Para o fornecedor
+    (Tempo de resposta da cotação em escolha única, Outro prazo (horas), Recebemos das, Até, Variação aceita na quantidade) e Produtos do
+    agendamento (busca, Área / setor da loja e Setor de estoque na árvore, Local de venda, "Só os marcados", "Marcar os listados", a
+    legenda das bolinhas e a tabela Marcar · Produto · Saldo · Mín · Máx em `.tabela-rolagem`, até 300 linhas). Sem quantidade: ela é
+    informada no dia do pedido.
+- **Substitui:** a parte "Agendamento de pedidos" do `compras/telas-pedido.js` (o MER - Pedido de Compra continua lá até a entrega 15).
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/agenda-pedidos-navegador.mjs`).
+
 ## MER - Contagem de Estoque e MER - Grupo Mercadorias: as telas são React (21/12/2026, migração da tela em JavaScript, entrega 13)
 - **Contagem:** `/novo/contagem-estoque` (`telas/src/paginas/ContagemEstoque.tsx`), na moldura do site e na cor de Mercadorias.
   - Lista: escolha **"Mostrar"** (A fazer · Para aprovar · Feitas, com a contagem) e os agendamentos com as próximas datas DD/MM/AA;

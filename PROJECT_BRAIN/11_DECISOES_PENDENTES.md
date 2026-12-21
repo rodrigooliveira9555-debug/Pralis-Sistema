@@ -1658,3 +1658,25 @@ custos de uniforme da Bianca; o e-mail da analista da ConPlus.
 **Perguntas para o Rodrigo:**
 - "Quem pode aprovar a contagem de estoque (o que ajusta o saldo): qualquer pessoa de Compras, ou só quem tem 'Aprovar compra'?"
 - "A contagem deve ser criada sozinha no horário mesmo sem ninguém abrir a tela? (hoje nasce quando alguém de Compras abre a tela)"
+
+## P-103 — Agenda de Pedidos no servidor: os dados ficam no documento do Compras, o agendador é do servidor e quem agenda (aberta em 21/12/2026, migração entrega 14)
+
+**Escolhido pelo código (para o Rodrigo confirmar):**
+1. **Onde ficam os dados:** a tela é React e quem grava é o servidor. Os agendamentos, as datas que viraram pedido (`ocorrencias`) e as
+   solicitações sem quantidade continuam no documento do Compras (`cicluz-compras-v1`), no formato de sempre: o MER - Pedido de Compra
+   (ainda no site antigo) lê e envia o pedido a partir deles. Vão para tabelas quando o Pedido de Compra e a Cotação forem para o servidor
+   (entrega 15). É o mesmo caminho da Contagem de Estoque (P-102) e do Catálogo e Preço-Base (P-101).
+2. **O agendador é do servidor:** roda quando alguém que pode agendar abre a MER - Agenda de Pedidos ou o MER - Pedido de Compra (antes
+   rodava no aparelho, ao abrir o Pedido de Compra). As datas que chegaram (data e hora da loja) viram pedido uma vez só; sem nada vencido,
+   nada é gravado. Se nasceu pedido ao abrir o Pedido de Compra, a página traz o documento novo sozinha (com algo esperando para subir, só
+   avisa, para não perder o que foi digitado).
+3. **A tarefa na Agenda** ("Fazer o pedido de compra: grupo", ligada ao MER - Pedido de Compra) nasce no servidor, para o responsável (como
+   antes, só quem tem conta). Enviar o pedido continua concluindo a tarefa.
+4. **Quem agenda** (criar, editar, mudar ou excluir data, gerar agora, encerrar): quem grava no Compras (Solicitar, Cotar, Aprovar ou Receber
+   compra; o administrador sempre). **Quem vê:** quem vê compras. Antes, no aparelho, qualquer pessoa com o Compras aberto gravava.
+5. **O responsável** tem que ser uma pessoa ativa da empresa (as "Pessoas com Acesso" de antes), escolhido pelo id. Editar um
+   agendamento encerrado ou que não existe responde "não existe mais" (404).
+
+**Perguntas para o Rodrigo:**
+- "Quem pode criar e mudar a agenda de pedidos de compra: qualquer pessoa de Compras, ou só quem tem 'Solicitar compra'?"
+- "O pedido agendado deve nascer sozinho no horário mesmo sem ninguém abrir o sistema? (hoje nasce quando alguém de Compras abre a Agenda de Pedidos ou o Pedido de Compra)"

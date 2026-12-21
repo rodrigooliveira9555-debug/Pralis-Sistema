@@ -283,7 +283,7 @@ registradas, mas sem cartão (órfãs). Abertura/Turno/Fechamento são abertas p
 | Sub-área | Cartão | Descrição | Alvo / função | Arquivo | Tipo |
 | --- | --- | --- | --- | --- | --- |
 | Lançamentos | MER - Mercadorias | (vazia) | `vz-lan-mer-mercadorias` → `CicluzLancamentos.abrir('mercadorias')` | `dist/lancamentos/lancamentos.js` | Real, servidor |
-| Lançamentos | MER - Agenda de Pedidos | Pedidos de compra que se repetem | `compras:agendamento` | `dist/compras/telas-pedido.js` (+ `recorrencia.js`) | Real, sincronizado (`cicluz-compras-v1`) |
+| Lançamentos | MER - Agenda de Pedidos | Pedidos de compra que se repetem | `compras:agendamento` | React `/novo/agenda-pedidos` (`telas/src/paginas/AgendaPedidos.tsx`; entrega 14, 21/12/2026) | Real, no documento do Compras (`cicluz-compras-v1`), gravado pelo servidor; o agendador é do servidor (P-103) |
 | Lançamentos | MER - Pedido de Compra | Fazer o pedido e enviar aos fornecedores | `compras:solicitacao` | `dist/compras/telas-pedido.js` (+ `restritos-pgr.js`: aviso âmbar de componente restrito no PGR, também no pedido urgente; não bloqueia) | Real, sincronizado |
 | Lançamentos | MER - Cotação por Fornecedor | Produtos em cotação e decisões | `compras:cotacao` | `dist/compras/telas-cotacao.js` (link do fornecedor: `dist/rodada.html?t=<token>`) | Real, sincronizado |
 | Lançamentos | MER - Pedidos a Receber | O que foi comprado e o recebimento | `compras:pedidos` | `dist/compras/telas-recebimento.js` | Real, sincronizado |
@@ -1834,7 +1834,7 @@ Campos: Empresa (leitura, da sessão), WhatsApp oficial da Gestão de Pessoas (o
 | `dist/compras/produto-regras.js` | Regras puras do produto: descrição, "como se compra", preço de venda, promoções, múltiplos de embalagem, balança, duplicidade, pendências. `window.CicluzProdutoRegras`. |
 | `dist/compras/produto-fiscal.js` | Fiscal puxado pelo grupo (tabelas **fictícias** `TABELAS_EXEMPLO`). `window.CicluzProdutoFiscal`. |
 | `dist/compras/produtos-api.js` | Única porta para a API de produtos do servidor; resumo local `cicluz-produtos-resumo-v1`. `window.CicluzProdutos`. |
-| `dist/compras/telas-pedido.js` | MER - Agenda de Pedidos e MER - Pedido de Compra (+ campo de repetição compartilhado). |
+| `dist/compras/telas-pedido.js` | MER - Pedido de Compra. A MER - Agenda de Pedidos é React desde a entrega 14 (o agendador é do servidor: `compras/agenda-pedidos-api.js`). |
 | `dist/compras/telas-cotacao.js` | MER - Cotação por Fornecedor, Pedido urgente, convites. |
 | `dist/compras/telas-recebimento.js` | MER - Pedidos a Receber (recebimento). O estoque e a Contagem de Estoque são React desde a entrega 13 (`telas-conferencia.js` apagado). |
 | `dist/compras/convite-link.js` | "Enviar link de cadastro" (simulação; usado por VND - Clientes, RET - Patrimônios, colaborador). |
