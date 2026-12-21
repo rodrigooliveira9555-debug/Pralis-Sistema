@@ -54,6 +54,9 @@
     if (nome === 'unidades') return U.abrirTelaNova('/novo/unidades-medida');
     // MER - Catálogo e Preço-Base: tela nova (React, /novo/catalogo-preco-base; migração, entrega 12, 21/12/2026).
     if (nome === 'cadastro') return U.abrirTelaNova('/novo/catalogo-preco-base');
+    // MER - Contagem de Estoque e MER - Grupo Mercadorias (o estoque e o extrato): telas novas (React; migração, entrega 13, 21/12/2026).
+    if (nome === 'conferencias') return U.abrirTelaNova('/novo/contagem-estoque');
+    if (nome === 'estoque') return U.abrirTelaNova('/novo/estoque-mercadorias');
     const t = telas[nome];
     if (t) return t();
     console.warn('Compras: tela não encontrada', nome);

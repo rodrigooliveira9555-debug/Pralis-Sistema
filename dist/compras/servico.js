@@ -517,183 +517,13 @@
     return S.transacao((d) => { const x = d.pedidos.find((y) => y.id === pedidoId); x.status = 'cancelado'; x.eventos.push({ em: S.agoraIso(), status: 'cancelado', quem: 'José · Compras', obs: '' }); }) ? { ok: true } : erro('Não foi possível salvar.');
   }
 
-  /* =================== Conferências de estoque =================== */
+  /* =================== Locais (o nome do local igual) =================== */
 
   /** Nome de local igual, sem olhar maiúsculas, minúsculas e acentos (o setor do produto é gravado em maiúsculas; a árvore, não). */
   const semAcento = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLocaleUpperCase('pt-BR');
   const mesmoLocal = (a, b) => semAcento(a) === semAcento(b);
-  function produtosDoRecorte(f) {
-    const b = S.bolinhas();
-    return S.dados.produtos.filter((p) => p.status === 'ativo'
-      && (!f.grupoId || p.grupoId === f.grupoId) && (!f.subgrupoId || p.subgrupoId === f.subgrupoId)
-      && (!f.area || mesmoLocal(p.areaEstoque, f.area)) && (!f.setor || mesmoLocal(p.setorEstoque, f.setor)) && (!f.localVenda || S.locaisDeVenda(p).some((l) => mesmoLocal(l, f.localVenda)))
-      && (!f.ranking || !f.ranking.length || f.ranking.some((k) => b[k].has(p.id))));
-  }
-  function salvarAgendaConferencia(entrada, existente) {
-    if (!entrada.responsavelId) return erro('Escolha quem conta.');
-    if (!entrada.inicio || !entrada.hora) return erro('Informe a data e a hora da primeira conferência.');
-    if (!existente && entrada.inicio < S.hojeIso()) return erro('A primeira conferência não pode estar no passado.');
-    if (!produtosDoRecorte(entrada.filtro).length) return erro('Nenhum produto ativo neste recorte.');
-    return S.transacao((d) => {
-      if (existente) Object.assign(d.conferenciaAgendas.find((x) => x.id === existente.id), entrada);
-      else d.conferenciaAgendas.push({ id: S.novoId('ca'), status: 'ativa', excecoes: {}, criadaEm: S.agoraIso(), ...entrada });
-    }) ? { ok: true } : erro('Não foi possível salvar.');
-  }
-  function encerrarAgendaConferencia(id) {
-    return S.transacao((d) => { d.conferenciaAgendas.find((x) => x.id === id).status = 'encerrada'; }) ? { ok: true } : erro('Não foi possível salvar.');
-  }
-  /** Agendador das conferências: congela o saldo do sistema no momento em que a contagem nasce. */
-  function processarConferencias(forcar) {
-    let criadas = 0;
-    S.transacao((d) => {
-      for (const a of d.conferenciaAgendas.filter((x) => x.status === 'ativa')) {
-        const feitas = new Set(d.conferencias.filter((c) => c.agendaId === a.id).map((c) => c.previsto));
-        const vencidas = D.ocorrencias(a, { ate: S.hojeIso(), limite: 400 }).filter((o) => dataHora(o.data, o.hora) <= agora());
-        if (forcar && forcar.agendaId === a.id) vencidas.push(...D.ocorrencias(a, { limite: 400 }).filter((o) => o.previsto === forcar.previsto));
-        for (const o of vencidas) {
-          if (feitas.has(o.previsto)) continue;
-          feitas.add(o.previsto);
-          d.conferencias.push({ id: S.novoId('cf'), agendaId: a.id, previsto: o.previsto, data: o.data, hora: o.hora, status: 'agendada', responsavelId: a.responsavelId, itens: produtosDoRecorte(a.filtro).map((p) => ({ produtoId: p.id, saldoSistema: p.saldo, contado: null })) });
-          criadas++;
-        }
-      }
-    });
-    return criadas;
-  }
-  function proximasConferencias(agenda, limite = 6) {
-    const feitas = new Set(S.dados.conferencias.filter((c) => c.agendaId === agenda.id).map((c) => c.previsto));
-    return D.ocorrencias(agenda, { limite: limite + feitas.size + 2 }).filter((o) => !feitas.has(o.previsto) && dataHora(o.data, o.hora) > agora()).slice(0, limite);
-  }
-  /*
-   * Conferência com controle (decisão do Zé, 04/11/2026, só no S2 por enquanto; S1 pendente):
-   * A) contagem cega: quem conta não vê o saldo do sistema;
-   * B) o que continuar diferente depois da recontagem exige motivo;
-   * C) o que não bater na 1ª contagem volta para recontagem cega antes de concluir;
-   * D) cada número digitado fica no histórico do item (quando e quem);
-   * E) concluída, outra pessoa aprova; só então o estoque é ajustado (movimento no extrato).
-   *    Recusada, o estoque não muda. Status: agendada → recontagem → concluida → aprovada | recusada.
-   */
-  const q3 = (n) => Math.round(Number(n) * 1000) / 1000;
-  const valorFinal = (i) => (i.recontado != null ? i.recontado : i.contado);
-  const diverge = (contado, sistema) => contado != null && q3(contado) !== q3(sistema);
-  /** Custo de uma unidade de estoque: o custo é o da embalagem de compra (S1 divide pela Qt. embalagem). */
-  const custoUnitario = (p) => (p ? (Number(p.custo) || 0) / (Number(p.qtdEmbalagem) || 1) : 0);
-  /** Diferença (contado − sistema) de cada item e o valor em centavos inteiros (falta negativa, sobra positiva). */
-  function resumoConferencia(c) {
-    let faltas = 0, sobras = 0;
-    const itens = c.itens.map((i) => {
-      const final = valorFinal(i);
-      const diferenca = final == null ? null : q3(final - i.saldoSistema);
-      const centavos = diferenca ? Math.round(diferenca * custoUnitario(S.produto(i.produtoId)) * 100) : 0;
-      if (centavos < 0) faltas += centavos; else sobras += centavos;
-      return { ...i, final, diferenca, centavos };
-    });
-    return { itens, divergentes: itens.filter((i) => i.diferenca), faltas: faltas / 100, sobras: sobras / 100, liquido: (faltas + sobras) / 100 };
-  }
-  function lerContagem(v) {
-    if (v == null || v === '') return { vazio: true };
-    const n = typeof v === 'number' ? v : D.lerNumero(v);
-    if (n == null || !Number.isFinite(n) || n < 0) return { invalido: true };
-    return { n: q3(n) };
-  }
-  /**
-   * Grava a contagem (etapa "contagem") ou a recontagem (etapa "recontagem").
-   * valores: { produtoId: número }; motivos: { produtoId: texto } (só na recontagem).
-   * Concluir a contagem manda para recontagem o que não bateu; concluir a recontagem fecha a conferência.
-   */
-  function salvarContagem(conferenciaId, valores, concluir, motivos = {}) {
-    const c = S.dados.conferencias.find((x) => x.id === conferenciaId);
-    if (!c || (c.status !== 'agendada' && c.status !== 'recontagem')) return erro('Esta conferência já foi fechada.');
-    const etapa = c.status === 'agendada' ? 'contagem' : 'recontagem';
-    const campo = etapa === 'contagem' ? 'contado' : 'recontado';
-    const abertos = c.itens.filter((i) => etapa === 'contagem' || i.recontar);
-    const novos = {};
-    for (const i of abertos) {
-      const r = lerContagem(valores[i.produtoId]);
-      if (r.invalido) return erro('Quantidade inválida em ' + (S.produto(i.produtoId)?.descricao || 'um produto') + '.');
-      if (!r.vazio) novos[i.produtoId] = r.n;
-    }
-    const valorDe = (i) => (i.produtoId in novos ? novos[i.produtoId] : i[campo]);
-    if (concluir) {
-      const faltam = abertos.filter((i) => valorDe(i) == null).length;
-      if (faltam) return erro(etapa === 'contagem' ? 'Conte todos os produtos para concluir (faltam ' + faltam + ').' : 'Reconte todos os produtos da lista para concluir (faltam ' + faltam + ').');
-      if (etapa === 'recontagem') {
-        const semMotivo = abertos.filter((i) => diverge(valorDe(i), i.saldoSistema) && !String(motivos[i.produtoId] ?? i.motivo ?? '').trim());
-        if (semMotivo.length) return erro('A recontagem continua diferente do sistema. Explique o motivo de: ' + semMotivo.map((i) => S.produto(i.produtoId)?.descricao || 'produto').join(', ') + '.');
-      }
-    }
-    let resultado = 'salva';
-    const ok = S.transacao((d) => {
-      const x = d.conferencias.find((y) => y.id === conferenciaId);
-      const em = S.agoraIso();
-      x.itens.forEach((i) => {
-        if (etapa === 'recontagem' && !i.recontar) return;
-        if (i.produtoId in novos && novos[i.produtoId] !== i[campo]) {
-          i[campo] = novos[i.produtoId];
-          (i.historico ||= []).push({ valor: novos[i.produtoId], etapa, em, por: x.responsavelId });
-        }
-        if (etapa === 'recontagem' && motivos[i.produtoId] != null) i.motivo = String(motivos[i.produtoId]).trim().slice(0, 200);
-      });
-      if (!concluir) return;
-      if (etapa === 'contagem') {
-        const divergentes = x.itens.filter((i) => diverge(i.contado, i.saldoSistema));
-        x.contagemConcluidaEm = em;
-        if (divergentes.length) {
-          divergentes.forEach((i) => { i.recontar = true; });
-          x.status = 'recontagem';
-          resultado = 'recontagem';
-          return;
-        }
-      }
-      x.itens.forEach((i) => { if (!diverge(valorFinal(i), i.saldoSistema)) delete i.motivo; });
-      x.status = 'concluida';
-      x.concluidaEm = em;
-      resultado = 'concluida';
-    });
-    return ok ? { ok: true, resultado, recontar: resultado === 'recontagem' ? S.dados.conferencias.find((y) => y.id === conferenciaId).itens.filter((i) => i.recontar).length : 0 } : erro('Não foi possível salvar.');
-  }
-  function validarAprovador(c, aprovadorId) {
-    if (!c || c.status !== 'concluida') return 'Só a conferência concluída e ainda não aprovada pode ser decidida.';
-    if (!aprovadorId) return 'Escolha quem aprova.';
-    if (aprovadorId === c.responsavelId) return 'Quem contou não pode aprovar a própria conferência.';
-    return null;
-  }
-  /** Aprova a conferência e ajusta o estoque pela diferença (contado − saldo congelado), com movimento no extrato. */
-  function aprovarConferencia(conferenciaId, aprovadorId) {
-    const c = S.dados.conferencias.find((x) => x.id === conferenciaId);
-    const msg = validarAprovador(c, aprovadorId);
-    if (msg) return erro(msg);
-    const resumo = resumoConferencia(c);
-    let ajustados = 0;
-    const ok = S.transacao((d) => {
-      const x = d.conferencias.find((y) => y.id === conferenciaId);
-      const em = S.agoraIso();
-      for (const i of x.itens) {
-        const dif = q3(valorFinal(i) - i.saldoSistema);
-        if (!dif) continue;
-        const prod = d.produtos.find((p) => p.id === i.produtoId);
-        if (!prod) continue;
-        const antes = Number(prod.saldo) || 0;
-        // A diferença vale sobre o saldo atual: o que entrou ou saiu depois da contagem continua contado.
-        prod.saldo = q3(antes + dif);
-        d.movimentos.push({ id: S.novoId('mov'), em, produtoId: prod.id, conferenciaId: x.id, tipo: 'ajuste_conferencia', entrada: dif, saldoAnterior: antes, saldoPosterior: prod.saldo, conferente: S.responsavel(x.responsavelId), aprovadorId, motivo: i.motivo || '' });
-        ajustados++;
-      }
-      Object.assign(x, { status: 'aprovada', aprovadorId, decididaEm: em, resultado: { faltas: resumo.faltas, sobras: resumo.sobras, liquido: resumo.liquido } });
-    });
-    return ok ? { ok: true, ajustados } : erro('Não foi possível salvar.');
-  }
-  /** Recusa a conferência concluída: o estoque não muda e o motivo fica registrado. */
-  function recusarConferencia(conferenciaId, aprovadorId, motivo) {
-    const c = S.dados.conferencias.find((x) => x.id === conferenciaId);
-    const msg = validarAprovador(c, aprovadorId);
-    if (msg) return erro(msg);
-    const texto = String(motivo || '').trim();
-    if (!texto) return erro('Explique por que a conferência foi recusada.');
-    return S.transacao((d) => {
-      Object.assign(d.conferencias.find((y) => y.id === conferenciaId), { status: 'recusada', aprovadorId, decididaEm: S.agoraIso(), motivoRecusa: texto.slice(0, 300) });
-    }) ? { ok: true } : erro('Não foi possível salvar.');
-  }
+  /* As conferências de estoque (agendar, contar às cegas, recontar, aprovar e o ajuste do saldo) saíram para o servidor, /api/compras/conferencias
+   * (tela nova /novo/contagem-estoque, migração entrega 13, 21/12/2026). O mesmoLocal fica: a Agenda de Pedidos filtra os produtos com ele. */
 
   /* Cadastro de compras (vincular, decidir a sugestão do fornecedor e o preço-base manual): saiu para o servidor, /api/compras/catalogo
    * e /api/compras/precos-base (tela nova /novo/catalogo-preco-base, migração entrega 12, 21/12/2026). */
@@ -714,9 +544,6 @@
     encerrarRodada: contar('compras:encerrar-cotacao', encerrarRodada, (id, motivo = 'manual') => motivo === 'manual'),
     fecharVencidas, encerrarSolicitacao, estadoOferta,
     receberPedido: contar('compras:receber', receberPedido), cancelarPedido,
-    produtosDoRecorte, mesmoLocal, salvarAgendaConferencia: contar('compras:agendar-contagem', salvarAgendaConferencia),
-    encerrarAgendaConferencia, processarConferencias, proximasConferencias,
-    salvarContagem: contar('compras:concluir-contagem', salvarContagem, (id, valores, concluir) => Boolean(concluir)),
-    resumoConferencia, aprovarConferencia: contar('compras:aprovar-contagem', aprovarConferencia), recusarConferencia, custoUnitario,
+    mesmoLocal,
   };
 })();

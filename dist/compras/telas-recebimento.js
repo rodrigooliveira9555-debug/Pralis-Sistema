@@ -1,6 +1,6 @@
 /*
- * Pedidos a receber (S1: /pedidos_finalizados) e Estoques de produtos (S1: /estoque_produtos).
- * O recebimento conferido é a entrada de estoque da compra; o outro movimento é o ajuste de conferência aprovada.
+ * Pedidos a receber (S1: /pedidos_finalizados). O recebimento conferido é a entrada de estoque da compra.
+ * O estoque por produto e o extrato são a tela nova MER - Grupo Mercadorias (/novo/estoque-mercadorias, migração entrega 13, 21/12/2026).
  */
 (function () {
   'use strict';
@@ -158,102 +158,5 @@
     });
   }
 
-  /* =====================================================================
-   * Estoques de produtos
-   * ===================================================================== */
-  let telaE = null;
-  const fe = { busca: '', grupo: '', area: '', local: '', setor: '', indicador: '' };
-  function abrirEstoque() {
-    if (!telaE) {
-      telaE = U.criarTela({ id: 'compras-estoque', titulo: 'MER - Grupo Mercadorias', caminho: 'Saídas · Mercadorias / Estoques / MER - Grupo Mercadorias', icone: 'estoque', voltar: () => menuBack(3, 'Estoques')() });
-      U.topoDoCartao(telaE.view); // cabeçalho e lista no padrão do Design System (VND - Clientes)
-    }
-    telaE.ativar();
-    renderEstoque();
-  }
-  function renderEstoque() {
-    const base = S.dados.produtos.filter((p) => p.status === 'ativo');
-    const sit = (p) => D.situacaoEstoque(p.saldo, p.estoqueMin, p.estoqueMax);
-    const ind = [
-      ['', 'Produtos na lista', base.length],
-      ['no_minimo', 'No mínimo', base.filter((p) => sit(p) === 'no_minimo').length],
-      ['completar', 'Dá para completar até o máximo', base.filter((p) => p.estoqueMax != null && Number(p.saldo) < Number(p.estoqueMax)).length],
-      ['sem_faixa', 'Sem mínimo e máximo', base.filter((p) => sit(p) === 'sem_faixa').length],
-    ];
-    const faixa = el('div', 'compras-indicadores');
-    ind.forEach(([k, t, n]) => { const b = el('button', 'compras-indicador' + (fe.indicador === k ? ' ativo' : '')); b.type = 'button'; b.setAttribute('aria-pressed', String(fe.indicador === k)); b.append(el('b', null, String(n)), el('small', null, t)); b.onclick = () => { fe.indicador = k; renderEstoque(); }; faixa.append(b); });
-    const lista = base.filter((p) => {
-      if (fe.indicador === 'completar' && !(p.estoqueMax != null && Number(p.saldo) < Number(p.estoqueMax))) return false;
-      if (fe.indicador && fe.indicador !== 'completar' && sit(p) !== fe.indicador) return false;
-      if (fe.grupo && p.grupoId !== fe.grupo) return false;
-      if (fe.area && p.areaEstoque !== fe.area) return false;
-      if (fe.local && !S.locaisDeVenda(p).includes(fe.local)) return false;
-      if (fe.setor && p.setorEstoque !== fe.setor) return false;
-      return U.dobrar(p.descricao + ' ' + S.nomeGrupo(p.grupoId, p.subgrupoId)).includes(U.dobrar(fe.busca));
-    }).sort((a, b) => a.descricao.localeCompare(b.descricao, 'pt-BR'));
-    const filtros = el('div', 'profiles-controls');
-    const bx = U.buscaFixa('estoque', 'Produto ou grupo', fe.busca, (v) => { fe.busca = v; renderEstoque(); });
-    const locais = S.locais();
-    const mk = (rot, opcoes, chave, vazio) => { const s = seletor(opcoes, fe[chave], vazio); s.onchange = () => { fe[chave] = s.value; renderEstoque(); }; return campo(rot, s); };
-    filtros.append(
-      mk('Grupo', S.gruposMercadoria().map((g) => [g.id, g.nome]), 'grupo', 'Todos'),
-      mk('Área', locais, 'area', 'Todas'), mk('Setor de estoque', locais, 'setor', 'Todos'), mk('Local de venda', locais, 'local', 'Todos'),
-      botao('Limpar filtros', () => { Object.keys(fe).forEach((k) => { fe[k] = ''; }); renderEstoque(); }));
-    filtros.classList.add('compras-corpo-filtros');
-    const tab = U.tabela([
-      ['Produto', (p) => { const s = el('span', 'compras-produto-celula'); s.append(el('b', null, p.descricao), el('small', null, S.nomeGrupo(p.grupoId, p.subgrupoId))); return s; }],
-      ['Onde fica', (p) => [p.areaEstoque, p.setorEstoque].filter(Boolean).join(' › ') || '—'],
-      ['Saldo', (p) => D.numero(p.saldo) + ' ' + (p.unidade || ''), 'num'],
-      ['Mín. / máx.', (p) => (p.estoqueMin ?? '—') + ' / ' + (p.estoqueMax ?? '—'), 'num'],
-      ['Situação', (p) => { const [t, tom] = D.SITUACOES_ESTOQUE[sit(p)]; return U.situacao(t, tom); }],
-      ['', (p) => botao('Extrato', () => extrato(p.id))],
-    ], lista, { vazioTexto: 'Nenhum produto com esses filtros.' });
-    // Padrão do Design System: o cartão claro com o Extrato completo e a busca, a quantidade na ponta; os indicadores, os filtros e a tabela embaixo.
-    const sec = U.faixaDaLista(U.secao('Produtos'), { botoes: [U.botaoTitulo('Extrato Completo', 'Extrato completo do estoque', () => extrato(), '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), bx], quantidade: lista.length, descricao: lista.length + ' produto(s) na lista' });
-    const corpo = el('div', 'compras-lista'); corpo.append(filtros, tab);
-    sec.append(faixa, corpo);
-    telaE.body.replaceChildren(U.infoDaLista(sec, 'Saldo por produto. Alteram o saldo: o recebimento conferido, a conferência aprovada e a Produção (consumo de ingredientes, produção pronta, abastecimento da loja e sobra que volta). Produto no mínimo pede revisão do comprador.', 'estoque'));
-  }
-  function origem(m) {
-    // Movimentos gravados pela Produção (dist/producao/servico.js) carregam o próprio número.
-    if (m.tipo === 'consumo_producao') return 'consumo da produção (ordem nº ' + m.ordemNumero + ')';
-    if (m.tipo === 'entrada_producao') return 'produção pronta (ordem nº ' + m.ordemNumero + ')';
-    if (m.tipo === 'sobra_retorno') return 'sobra que voltou da loja (pedido de produção nº ' + m.producaoPedidoNumero + ')';
-    if (m.tipo === 'saida_abastecimento') return 'abastecimento da loja (pedido de produção nº ' + m.producaoPedidoNumero + ')';
-    if (m.tipo === 'ajuste_conferencia') {
-      const c = S.dados.conferencias.find((x) => x.id === m.conferenciaId);
-      return 'ajuste da conferência' + (c ? ' de ' + D.dataLonga(c.data) : '') + (m.motivo ? ' (' + m.motivo + ')' : '');
-    }
-    return 'pedido nº ' + (S.dados.pedidos.find((p) => p.id === m.pedidoId)?.numero || '—');
-  }
-  function extrato(produtoId) {
-    const f = { produto: produtoId || '', de: '', ate: '' };
-    U.dialogo({ padrao: true,
-      titulo: 'Extrato auditável de estoque',
-      largo: true,
-      montar: (form) => {
-        const sp = seletor(S.dados.produtos.map((p) => [p.id, p.descricao]), f.produto, 'Todos os produtos');
-        const de = entrada('date'); const ate = entrada('date');
-        const box = el('div');
-        const filtros = el('div', 'profiles-controls');
-        const desenha = () => {
-          const movs = S.dados.movimentos.filter((m) => (!f.produto || m.produtoId === f.produto) && (!f.de || m.em.slice(0, 10) >= f.de) && (!f.ate || m.em.slice(0, 10) <= f.ate)).sort((a, b) => b.em.localeCompare(a.em));
-          box.replaceChildren(U.tabela([
-            ['Quando', (m) => dataHora(m.em)],
-            ['Produto / origem', (m) => (S.produto(m.produtoId)?.descricao || '—') + ' · ' + origem(m)],
-            ['Conferente', (m) => (m.aprovadorId ? m.conferente + ' · aprovou ' + S.responsavel(m.aprovadorId) : m.conferente)],
-            ['Quantidade', (m) => (m.entrada > 0 ? '+' : '') + D.numero(m.entrada), 'num'],
-            ['Saldo anterior', (m) => D.numero(m.saldoAnterior), 'num'],
-            ['Saldo posterior', (m) => D.numero(m.saldoPosterior), 'num'],
-          ], movs, { vazioTexto: 'Nenhum movimento. Aparecem aqui os recebimentos conferidos, os ajustes de conferências aprovadas e os movimentos da Produção.' }));
-        };
-        filtros.append(campo('Produto', sp), campo('De', de), campo('Até', ate), botao('Filtrar', () => { f.produto = sp.value; f.de = de.value; f.ate = ate.value; desenha(); }, 'btn'));
-        form.append(filtros, box, U.nota('Movimentos: entrada por recebimento de compra, ajuste por conferência aprovada (só no S2) e, da Produção, consumo de ingredientes, produção pronta, abastecimento da loja e sobra que volta.'));
-        desenha();
-      },
-    });
-  }
-
   M.registrar('pedidos', abrirPedidos);
-  M.registrar('estoque', abrirEstoque);
 })();
