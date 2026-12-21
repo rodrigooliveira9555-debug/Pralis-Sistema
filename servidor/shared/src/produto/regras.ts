@@ -35,6 +35,19 @@ export function montarNomeFinal(nome: unknown, quantidade: unknown, medida: unkn
   return [maiusculo(nome), q.trim()].filter(Boolean).join(" ");
 }
 
+/**
+ * P-85, resposta 6 (Zé, 10/12/2026): o nome do produto BASE de fabricação própria leva a marca da empresa: nome + marca + gramatura da
+ * ficha ("ARROZ PRALIS 200 G"). Só na base; o comprado e o fabricado final continuam sem a marca (montarNomeFinal). Sem marca, fica o
+ * nome de sempre; a marca que já está no nome não se repete.
+ */
+export function montarNomeDaBase(nome: unknown, marca: unknown, quantidade: unknown, medida: unknown): string {
+  const n = maiusculo(nome);
+  const m = maiusculo(marca);
+  const palavras = (t: string) => ` ${t.replace(/\s+/g, " ")} `;
+  const comMarca = m && !palavras(n).includes(palavras(m)) ? `${n} ${m}` : n;
+  return montarNomeFinal(comMarca, quantidade, medida);
+}
+
 /** Validação de quantidade da transformação: "DENTRO DA EMB (descricao) TEM [precisao] [qtd] [unidade]". */
 export function montarValidacaoQtd(descricao: unknown, precisao: unknown, qtd: unknown, unidade: unknown): string {
   const desc = String(descricao ?? "");

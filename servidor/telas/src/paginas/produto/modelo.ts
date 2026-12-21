@@ -552,15 +552,17 @@ export function fatorPrincipal(r: Rascunho): number {
 }
 /** Conteúdo que entra no nome: a referência de venda no comprado; a gramatura (da Ficha) no fabricado. */
 const conteudoDe = (r: Rascunho) => (r.comprado ? [r.vendaQtd, r.vendaUnidade] : [r.gramatura, r.medida]);
-/** G1.09: nome final = referência de venda (nome + conteúdo, sem a marca desde 09/12/2026), gravado à parte. */
+/** P-85, resposta 6: o produto base de fabricação própria leva a marca da empresa no nome ("ARROZ PRALIS 200 G"). */
+const ehBase = (r: Rascunho) => !r.comprado && r.papel === "base";
+/** G1.09: nome final = referência de venda (nome + conteúdo, sem a marca desde 09/12/2026), gravado à parte. Na base, com a marca. */
 export function nomeFinalDe(r: Rascunho) {
   const [q, u] = conteudoDe(r);
-  return ProdutoRegras.montarNomeFinal(r.nome, q, u);
+  return ehBase(r) ? ProdutoRegras.montarNomeDaBase(r.nome, r.marca, q, u) : ProdutoRegras.montarNomeFinal(r.nome, q, u);
 }
 export function descricaoDe(r: Rascunho) {
   const [q, u] = conteudoDe(r);
   if (!r.nome.trim() || !u) return "";
-  return ProdutoRegras.montarDescricao(r.nome, q, u);
+  return ehBase(r) ? ProdutoRegras.montarNomeDaBase(r.nome, r.marca, q, u) : ProdutoRegras.montarDescricao(r.nome, q, u);
 }
 export function precoCalculado(op: Opcoes, r: Rascunho) {
   const m = r.margem === "" ? null : (lerNumero(r.margem) ?? 0) / 100;
