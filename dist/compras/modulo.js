@@ -50,6 +50,8 @@
     if (nome === 'organograma-multifuncional') return window.CicluzOrganogramaMultifuncional.abrir();
     // MER - Produtos: tela nova (React, /novo/produtos, 03/12/2026); o Voltar de lá volta aos cartões do grupo.
     if (nome === 'produtos') return U.abrirTelaNova('/novo/produtos');
+    // Unidades de Medida: tela nova (React, /novo/unidades-medida; migração, entrega 11, 21/12/2026).
+    if (nome === 'unidades') return U.abrirTelaNova('/novo/unidades-medida');
     const t = telas[nome];
     if (t) return t();
     console.warn('Compras: tela não encontrada', nome);
