@@ -62,6 +62,9 @@ Mesmo molde dos Exames e Ocorrências (Marco: "trabalhar por etapa"; "muita info
   curta (título, lista, dia e hora) com a tela já ligada; atividades, pessoas e repetição se editam depois na Agenda.
 - **Aviso:** cartão flutuante acima do rodapé, à direita (largura até 340 px), com até 3 tarefas abertas de hoje ou atrasadas, o
   "Feito", o progresso das ações ("… N de Q · conclui sozinha ao chegar") e "+ N na Agenda"; o × fecha para estas tarefas na aba.
+  **Desde 21/12/2026** (achado do teste de 17/12): o cartão tem altura máxima `--aviso-agenda-max` (min(260px, 40vh); o resto rola
+  dentro dele) e, com ele aberto, o fim do conteúdo ganha essa altura de folga (`.area:has(.aviso-agenda)`): rolando até o fim, nenhum
+  botão da tela fica embaixo do aviso.
 - **Substitui:** a pendência "falta nas telas React o aviso roxo e o ícone de agendar" (`docs/PLANO_MIGRACAO_REACT_ZE.md`).
 - **Conferido:** `tests/mapa-producao-navegador.mjs` (aviso, Feito, agendar e 320 px com o aviso aberto).
 
