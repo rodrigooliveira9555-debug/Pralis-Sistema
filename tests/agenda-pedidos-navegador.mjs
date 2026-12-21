@@ -59,6 +59,8 @@ const chamar = (metodo, caminho, corpo) => p.evaluate(async ([m, c, b]) => {
   return j.data;
 }, [metodo, caminho, corpo]);
 const ADMIN = (await chamar('GET', '/agenda/pessoas')).pessoas.find((x) => x.nome === 'Administrador de Teste').id;
+// A Agenda da empresa vai para o servidor (a transferência): só então a tarefa do pedido agendado entra nela.
+await chamar('POST', '/agenda/transferencia', { documentoVersao: null, gestorSemCriador: ADMIN });
 const docCompras = async () => JSON.parse((await chamar('GET', '/documentos?chaves=cicluz-compras-v1')).documentos[0].valor);
 const botao = (nome) => p.getByRole('button', { name: nome, exact: true });
 const mensagem = (t) => p.getByText(t, { exact: true }).waitFor({ timeout: 20000 });
@@ -132,7 +134,7 @@ await mensagem('Pedido gerado: veja em MER - Pedido de Compra.');
 doc = await docCompras();
 ok(doc.ocorrencias.length === 1 && doc.ocorrencias[0].data === dia(1) && doc.ocorrencias[0].hora === '09:30' && doc.ocorrencias[0].situacao === 'aguardando_conferencia' && doc.solicitacoes.length === 1 && doc.solicitacoes[0].status === 'rascunho', 'O pedido gerado entra no documento: a ocorrência esperando envio e a solicitação sem quantidade');
 const tarefa = (await chamar('GET', '/agenda')).compromissos.find((c) => c.vinculoRef === 'compras:oc:' + doc.ocorrencias[0].id);
-ok(tarefa && tarefa.titulo === 'Fazer o pedido de compra: BEBIDAS › REFRIGERANTES' && tarefa.vinculoTela === '#/saidas-mercadorias/lancamentos/compras-solicitacao', 'A tarefa vai para a Agenda do responsável e leva ao MER - Pedido de Compra');
+ok(tarefa && tarefa.titulo === 'Fazer o pedido de compra: BEBIDAS' && tarefa.vinculoTela === '#/saidas-mercadorias/lancamentos/compras-solicitacao', 'A tarefa vai para a Agenda do responsável (com o nome do grupo, como antes) e leva ao MER - Pedido de Compra');
 ok(!(await texto(lista)).includes(curta(dia(1)) + ' 09:30'), 'A data que virou pedido sai das próximas');
 
 /* ---------- 4) O site antigo: o Pedido de Compra vê o pedido e roda o agendador do servidor ---------- */
@@ -153,6 +155,11 @@ ok(await fazer.count() === 1, 'MER - Pedido de Compra (site antigo) mostra o ped
 // Uma agenda que já venceu (hoje às 00:00): ao abrir o Pedido de Compra, o servidor cria o pedido e a página traz o documento novo.
 await chamar('POST', '/compras/agendas-pedidos', { grupoId: 'g1', subgrupoId: '', produtoIds: ['p-pao-teste'], inicio: HOJE, hora: '00:00', regra: { tipo: 'nunca' }, termino: { tipo: 'nunca' }, responsavelId: ADMIN, prazoHoras: 24, recebimentoInicio: '', recebimentoFim: '', margemPct: 10 });
 await p.goto(api.url + PEDIDO, { waitUntil: 'load' });
+await p.waitForFunction(() => window.CicluzComprasDados && CicluzComprasDados.dados.ocorrencias, null, { timeout: 60000 });
+ok(await p.evaluate(() => CicluzComprasDados.dados.ocorrencias.length) === 1, 'Antes de abrir o Pedido de Compra, este aparelho só tem o pedido de antes');
+// Abrir a tela pergunta ao servidor; nasceu um pedido, então a página passa pela entrada e volta (a navegação derruba a avaliação).
+await Promise.all([p.waitForURL(/entrar\.html/, { timeout: 30000 }), p.evaluate(() => CicluzCompras.abrir('solicitacao')).catch(() => null)]);
+await p.waitForURL((u) => u.pathname === '/index.html', { timeout: 60000 });
 await p.waitForFunction(() => window.CicluzComprasDados && CicluzComprasDados.dados.ocorrencias && CicluzComprasDados.dados.ocorrencias.length === 2, null, { timeout: 60000 });
 await p.evaluate(() => CicluzCompras.abrir('solicitacao'));
 await p.waitForFunction(() => document.querySelectorAll('#compras-solicitacao button').length && [...document.querySelectorAll('#compras-solicitacao button')].filter((b) => b.textContent.includes('Fazer o pedido')).length === 2, null, { timeout: 30000 });

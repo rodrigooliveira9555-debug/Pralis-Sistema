@@ -39,6 +39,9 @@ const HIERARQUIA = { mercadorias: [{ id: "g3", name: "BEBIDAS TESTE", children: 
 async function empresa(compras: Record<string, unknown> | null = COMPRAS()) {
   const conta = await criarConta("administrador");
   const { cookie } = await entrar(app, conta.email, conta.senha);
+  // A Agenda da empresa já está no servidor (como a transferência deixa): a tarefa do pedido entra nela.
+  const { pool } = await import("../../api/src/banco/conexao.ts");
+  await pool.query(`INSERT INTO agenda_estado (empresa_id) VALUES ($1)`, [conta.empresaId]);
   if (compras) {
     const itens = [
       { chave: "cicluz-compras-v1", valor: JSON.stringify(compras) },
