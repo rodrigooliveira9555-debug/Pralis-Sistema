@@ -876,8 +876,10 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   await p.waitForFunction((t) => location.hash === t, tela);
   ok(true, '"Abrir a tela" leva até a tela ligada');
 
-  // Pedido agendado chegou na hora: tarefa na Agenda do responsável; enviar o pedido conclui.
-  await p.evaluate(async (r) => { CicluzAgendaRotina.tarefaDoPedidoDeCompra({ ocorrenciaId: 'oc-teste-1', grupo: 'Farinhas', data: CicluzAgendaDominio.isoData(new Date()), hora: '08:00', responsavelId: r }); }, RESP_UM.id);
+  // Pedido agendado chegou na hora: tarefa na Agenda do responsável; enviar o pedido conclui. Desde a migração da MER - Agenda de Pedidos
+  // (entrega 14, 21/12/2026) quem cria a tarefa é o servidor (servidor/api/src/compras/agenda-pedidos.service.ts, testado em
+  // servidor/tests/integracao/compras-agenda-pedidos.test.ts); aqui ela entra pelo mesmo caminho, com os mesmos textos.
+  await p.evaluate(async (r) => { await CicluzAgendaDados.tarefaDeTela({ vinculoRef: 'compras:oc:oc-teste-1', vinculoTela: '#/saidas-mercadorias/lancamentos/compras-solicitacao', vinculoTitulo: 'MER - Pedido de Compra', titulo: 'Fazer o pedido de compra: Farinhas', data: CicluzAgendaDominio.isoData(new Date()), hora: '08:00', notas: 'Agendado em MER - Agenda de Pedidos. Abra a tela, confira as quantidades e envie o pedido: a tarefa é concluída sozinha.', responsaveis: [r] }); }, RESP_UM.id);
   const q = await abrirPagina(1024, 844, RESP_UM);
   await q.waitForFunction(() => CicluzAgendaDados.dados.itens.some((i) => i.vinculoRef === 'compras:oc:oc-teste-1'), null, { timeout: 15000 }).catch(() => q.evaluate(() => CicluzAgendaDados.atualizar(true)));
   await q.waitForFunction(() => CicluzAgendaDados.dados.itens.some((i) => i.vinculoRef === 'compras:oc:oc-teste-1'), null, { timeout: 15000 });

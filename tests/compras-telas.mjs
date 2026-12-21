@@ -7,7 +7,6 @@
 import { abrirNavegador } from './navegador.mjs';
 import assert from 'node:assert/strict';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
-import { escolherNaArvore } from './ajuda-arvore.mjs';
 
 const { servidor, url } = await iniciar();
 const navegador = await abrirNavegador();
@@ -50,7 +49,7 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   ok(cad.join('|') === 'MER - Grupos de Mercadorias|MER - Fornecedores|MER - Produtos|Unidades de Medida|MER - Catálogo e Preço-Base', 'Cadastros Geral com o Catálogo e Preço-Base: ' + cad.join('|'));
   ok((await cardsDe('Estoques')).join('|') === 'MER - Grupo Mercadorias|MER - Contagem de Estoque', 'Estoques com o estoque e a contagem');
   ok(await p.locator('#sector-content .card-inherited-icon.revisar').count() === 0, 'Nenhuma exclamação de revisar nas linhas de Mercadorias');
-  for (const [sub, titulo, id] of [['Lançamentos', 'MER - Pedido de Compra', 'solicitacao'], ['Lançamentos', 'MER - Cotação por Fornecedor', 'cotacao'], ['Lançamentos', 'MER - Pedidos a Receber', 'pedidos'], ['Lançamentos', 'MER - Agenda de Pedidos', 'agendamento']]) {
+  for (const [sub, titulo, id] of [['Lançamentos', 'MER - Pedido de Compra', 'solicitacao'], ['Lançamentos', 'MER - Cotação por Fornecedor', 'cotacao'], ['Lançamentos', 'MER - Pedidos a Receber', 'pedidos']]) {
     await p.evaluate((x) => menuBack(3, x)(), sub);
     await p.locator('#sector-content .section-card', { hasText: titulo }).click();
     ok(await p.locator('#compras-' + id + '.show').count() === 1 && (await p.locator('#compras-' + id + ' .head h2').first().textContent()).trim() === titulo, sub + ' → ' + titulo + ' abre a tela com o mesmo nome');
@@ -87,11 +86,12 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   ok(destinoCatalogo === '/novo/catalogo-preco-base', 'MER - Catálogo e Preço-Base: o cartão abre a tela nova (' + destinoCatalogo + ')');
   // MER - Contagem de Estoque e MER - Grupo Mercadorias (o estoque e o extrato) são telas novas (React, /novo/contagem-estoque e
   // /novo/estoque-mercadorias, migração entrega 13): os cartões levam para lá; as telas são testadas em tests/contagem-estoque-navegador.mjs.
-  for (const [tela, destino] of [['conferencias', '/novo/contagem-estoque'], ['estoque', '/novo/estoque-mercadorias']]) {
+  // MER - Agenda de Pedidos também (React, /novo/agenda-pedidos, migração entrega 14): testada em tests/agenda-pedidos-navegador.mjs.
+  for (const [tela, destino] of [['conferencias', '/novo/contagem-estoque'], ['estoque', '/novo/estoque-mercadorias'], ['agendamento', '/novo/agenda-pedidos']]) {
     const ida = await p.evaluate((n) => { const U = CicluzComprasUI; const original = U.abrirTelaNova; let d = ''; U.abrirTelaNova = (c) => { d = c; }; try { CicluzCompras.abrir(n); } finally { U.abrirTelaNova = original; } return d; }, tela);
     ok(ida === destino, 'O cartão ' + tela + ' abre a tela nova (' + ida + ')');
   }
-  for (const [tela, rotulo] of [['agendamento', 'Novo agendamento'], ['cotacao', 'Pedido urgente']]) {
+  for (const [tela, rotulo] of [['cotacao', 'Pedido urgente']]) {
     await p.evaluate((n) => CicluzCompras.abrir(n), tela);
     // Design System (11/12/2026, roteiro do VND - Clientes): o botão de criar fica no cartão claro sob o cabeçalho, além do + do menu rápido.
     ok(await p.locator('#compras-' + tela + ' .secao-faixa .compras-titulo-botao', { hasText: rotulo }).count() === 1, 'Botão de criar no cartão da lista em ' + tela);
@@ -284,25 +284,17 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
     const altura = (await p.locator('#compras-' + tela + ' .compras-abas').boundingBox()).height;
     ok(altura < 60, 'Abas com a altura dos chips em ' + tela + ' (' + Math.round(altura) + 'px)');
   }
-  // Agendamento pela interface: Lançamentos → "MER - Agenda de Pedidos" (Zé, 23/11/2026; antes ficava no menu Agenda)
-  await p.evaluate(() => menuBack(3, 'Lançamentos')());
-  await p.locator('#sector-content .section-card', { hasText: 'MER - Agenda de Pedidos' }).click();
-  ok(await p.locator('#compras-agendamento.show').count() === 1, 'Lançamentos → MER - Agenda de Pedidos abre o agendamento do Compras');
-  await p.locator('.view.show .people-add-control').click(); // "+" do rodapé fixo
-  const d1 = dialogo(p);
-  // Grupo e subgrupo num campo só, escolhidos na árvore (23/11/2026, Zé).
-  await escolherNaArvore(p, d1.getByRole('button', { name: 'Grupo', exact: true }), { grupo: 'BEBIDAS' }); // o campo que abre na linha leva o nome sem o *
-  await d1.getByRole('checkbox', { name: 'Marcar REFRIGERANTE COLA 2 LT' }).check();
-  await d1.getByRole('checkbox', { name: 'Marcar REFRIGERANTE GUARANÁ 2 LT' }).check();
-  await d1.locator('select[aria-label="Responsável por executar *"]').selectOption('conta-jose');
-  // Janela simples mostra Cancelar · Salvar por extenso, à direita e fora do quadro (Rodrigo, 19/11/2026); a com etapas esconde a linha.
-  ok(await d1.locator('.compras-dialog-acoes').isVisible() && (await d1.locator('.compras-dialog-acoes button').allTextContents()).map((t) => t.trim()).join('|') === 'Cancelar|Salvar', 'Janela simples com Cancelar e Salvar por extenso no fim');
-  await salvarJanela(d1);
-  ok(await p.locator('#compras-agendamento .compras-agenda').count() === 1, 'Agendamento salvo e listado');
-
-  // Gera o pedido da próxima data (simulação do agendador)
-  await p.locator('#compras-agendamento .compras-datas .compras-chip').first().click();
-  await clicarTexto(p, 'dialog.compras-dialog[open] button', 'Gerar o pedido agora');
+  // MER - Agenda de Pedidos é tela nova (React, /novo/agenda-pedidos, migração entrega 14, 21/12/2026): agendar, as datas e o "Gerar o
+  // pedido agora" moram no servidor (tests/agenda-pedidos-navegador.mjs). Aqui o pedido gerado entra no documento como o servidor grava
+  // (agenda + solicitação em rascunho + ocorrência esperando envio), para seguir o fluxo do Pedido de Compra. Sem servidor, o agendador não roda.
+  await p.evaluate(() => {
+    const S = CicluzComprasDados; const hoje = S.hojeIso(); const agora = S.agoraIso();
+    S.transacao((d) => {
+      d.agendas.push({ id: 'ag-teste-1', status: 'ativa', excecoes: {}, criadaEm: agora, grupoId: 'g3', subgrupoId: '', produtoIds: ['p-coca2l', 'p-guarana2l'], inicio: hoje, hora: '08:00', regra: { tipo: 'nunca' }, termino: { tipo: 'nunca' }, responsavelId: 'conta-jose', prazoHoras: 24, recebimentoInicio: '', recebimentoFim: '', margemPct: 10 });
+      d.solicitacoes.push({ id: 'sol-teste-1', origem: 'agendamento', agendaId: 'ag-teste-1', grupoId: 'g3', status: 'rascunho', itens: [], criadaEm: agora, responsavelId: 'conta-jose' });
+      d.ocorrencias.push({ id: 'oc-teste-1', agendaId: 'ag-teste-1', previsto: hoje, data: hoje, hora: '08:00', situacao: 'aguardando_conferencia', solicitacaoId: 'sol-teste-1', criadaEm: agora });
+    });
+  });
   await p.evaluate(() => CicluzCompras.abrir('solicitacao'));
   ok(await p.locator('#compras-solicitacao button', { hasText: 'Fazer o pedido' }).count() === 1, 'Pedido aparece em Para enviar');
 
@@ -418,10 +410,10 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
 }
 
 /* ---------- 2) Matriz de layout ---------- */
-// MER - Produtos, Unidades de Medida, Catálogo e Preço-Base, Contagem de Estoque e o estoque são telas novas (React, /novo/...): as larguras
+// MER - Produtos, Unidades de Medida, Catálogo e Preço-Base, Contagem de Estoque, o estoque e a Agenda de Pedidos são telas novas (React, /novo/...): as larguras
 // delas são conferidas em tests/produtos-servidor-navegador.mjs, tests/unidades-medida-navegador.mjs, tests/catalogo-preco-base-navegador.mjs
 // e tests/contagem-estoque-navegador.mjs.
-const telas = ['agendamento', 'solicitacao', 'cotacao', 'pedidos', 'fornecedores'];
+const telas = ['solicitacao', 'cotacao', 'pedidos', 'fornecedores'];
 let combinacoes = 0;
 for (const largura of [320, 390, 1024]) {
   const p = await abrirPagina(largura);

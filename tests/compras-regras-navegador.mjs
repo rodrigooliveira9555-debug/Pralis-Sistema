@@ -152,9 +152,10 @@ async function fecharDialogos() {
     Storage.prototype.setItem = function (k, v) { if (k === 'cicluz-compras-v1') gravacoes++; return original.call(this, k, v); };
     try {
       const SV = CicluzComprasServico;
-      SV.processarAgendas(); SV.fecharVencidas();
-      // A Contagem de Estoque e o estoque são telas novas (React): abrir o cartão sai da página.
-      ['agendamento', 'cotacao', 'pedidos'].forEach((t) => CicluzCompras.abrir(t));
+      SV.fecharVencidas();
+      // A Contagem de Estoque, o estoque e a Agenda de Pedidos são telas novas (React): abrir o cartão sai da página. O agendador dos
+      // pedidos é do servidor (entrega 14): o Pedido de Compra só pergunta a ele, sem gravar no aparelho.
+      ['solicitacao', 'cotacao', 'pedidos'].forEach((t) => CicluzCompras.abrir(t));
       const semMudanca = gravacoes;
       CicluzComprasDados.transacao((d) => { d.fornecedores[0].categoria = 'Teste de gravação'; });
       return { semMudanca, comMudanca: gravacoes - semMudanca };
