@@ -53,6 +53,7 @@ var regras = (() => {
     indiceDoEstoque: () => indiceDoEstoque,
     montarComoSeCompra: () => montarComoSeCompra,
     montarDescricao: () => montarDescricao,
+    montarNomeDaBase: () => montarNomeDaBase,
     montarNomeFinal: () => montarNomeFinal,
     montarValidacaoQtd: () => montarValidacaoQtd,
     niveisDeReferencia: () => niveisDeReferencia,
@@ -331,6 +332,13 @@ var regras = (() => {
     const n = Number.parseFloat(String(quantidade ?? "").replace(",", ".")) || 0;
     const q = n > 0 ? n.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 3 }) + " " + maiusculo2(medida) : "";
     return [maiusculo2(nome), q.trim()].filter(Boolean).join(" ");
+  }
+  function montarNomeDaBase(nome, marca, quantidade, medida) {
+    const n = maiusculo2(nome);
+    const m = maiusculo2(marca);
+    const palavras = (t) => ` ${t.replace(/\s+/g, " ")} `;
+    const comMarca = m && !palavras(n).includes(palavras(m)) ? `${n} ${m}` : n;
+    return montarNomeFinal(comMarca, quantidade, medida);
   }
   function montarValidacaoQtd(descricao, precisao, qtd, unidade) {
     const desc = String(descricao ?? "");

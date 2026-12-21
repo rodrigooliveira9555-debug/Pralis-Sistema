@@ -441,6 +441,24 @@ async function prepararContas(perfil: PerfilSessao) {
 }
 
 /**
+ * RN10 / E1.34 (horário limite por leitura reversa): o tempo de produção da ficha padrão do produto para cada quantidade pedida (a mesma
+ * conta da Ficha Técnica). Sem ficha ativa, ou sem tempo nas etapas, o tempo é null e o horário limite continua manual (RN11).
+ */
+export async function temposDoProduto(perfil: PerfilSessao, produtoId: string, quantidades: number[]): Promise<FT.TemposDoProduto> {
+  const { ctx } = await prepararContas(perfil);
+  const f = ctx.fichaPadrao(produtoId);
+  if (!f) return { fichaId: null, fichaNome: null, tempos: quantidades.map((quantidade) => ({ quantidade, producaoMin: null })) };
+  return {
+    fichaId: f.id,
+    fichaNome: f.nome,
+    tempos: quantidades.map((quantidade) => {
+      const min = FT.planoDaFichaTecnica(f, quantidade, ctx).producaoMin;
+      return { quantidade, producaoMin: min > 0 ? min : null };
+    })
+  };
+}
+
+/**
  * P-97, entrega 7 (Zé, 17/12/2026): o custo de cada ordem do relatório pela ficha dela, na quantidade da ordem — a mesma conta da Ficha
  * Técnica, lida uma vez para todas as ordens. Ficha que não existe mais: sem custo (null). Exige ver os parâmetros de custo, como as contas.
  */

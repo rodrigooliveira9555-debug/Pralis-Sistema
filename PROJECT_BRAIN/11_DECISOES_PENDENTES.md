@@ -799,7 +799,13 @@ Ficam aqui o que foi **adotado sem o Rodrigo confirmar** e o que **depende dele*
 - O rascunho da Ficha fica só na aba do navegador (sessionStorage) até salvar. Não é dado do sistema.
 
 **Feito só em parte, ou não feito (não estava registrado):**
-- **RN10/RN11:** o horário limite por leitura reversa espera o tempo de processo da Etapa 5. Até lá o horário é manual, com o aviso.
+- ~~**RN10/RN11:** o horário limite por leitura reversa espera o tempo de processo da Etapa 5. Até lá o horário é manual, com o aviso.~~
+  **FEITO em 21/12/2026** (ramo `feat/pendencias-nome-base-horario-20261221`): o Como se pede mostra, abaixo do horário limite, "Pela
+  ficha técnica, 630 un levam 2 h 10 min: pedir até 05:50" (fim da janela − tempo de produção da ficha padrão do produto) e o botão
+  "Usar 05:50". No pedido direto a conta sai para o pedido mínimo e para o máximo; no estoque de horário, para a quantidade fixa diária
+  (sem ela, o máximo). Sem ficha, sem tempo nas etapas ou sem janela, o horário continua digitado, com o aviso de RN11.
+  **Pergunta para o Rodrigo:** o horário limite deve sair **sozinho** (sem o botão) e por qual quantidade: o pedido máximo (garante
+  qualquer pedido) ou o mínimo? Até ele responder, é sugestão e quem cadastra escolhe.
 - **RN14:** consumo por janela, sobra projetada e histórico do mesmo dia da semana. Depende da operação do estoque de horário (P-74).
 - **Resposta 9:** automático, semiautomático e manual estão gravados na Ficha, mas a Produção ainda não usa. A reposição continua como sugestão que qualquer responsável aprova.
 - **RI04:** o aviso aparece dentro da Ficha, quando alguém a abre. Ninguém é avisado na hora em que o Patrimônio muda.
@@ -1254,6 +1260,9 @@ Perguntas da seção 3 de `docs/ficha-produto/estrutura-e-processos.md` (fonte �
   nível e de qual nível é o tempo cadastrado. Sem esse número, nada altera o tempo.
 - **6. Nome do produto base com a marca da empresa: sim** ("Arroz Pralis 200 g" = nome + marca + gramatura da ficha). Substitui, só na
   base, o "nome final sem a marca" de 09/12 (referência de venda, PR #276); comprado e fabricado final continuam sem a marca.
+  **Código feito em 21/12/2026** (`montarNomeDaBase`, servidor/shared/src/produto/regras.ts): a marca do campo Marca do cadastro (a da
+  empresa já vem sugerida no fabricado) entra entre o nome e a gramatura; a que já está no nome não se repete. As bases gravadas antes
+  mudam de nome quando alguém mexe no nome ou na gramatura do cadastro.
 - **Continuam abertas (Rodrigo):** 2 (minutos presos no acompanhamento parcial), 4 (embalagem na estrutura), 5 (quando a ficha é
   "básica"; prazo padrão e o que acontece ao vencer), 7 (de 5 para 3 níveis), 8 (salário do custo de mão de obra sem cargo na etapa),
   9 (Receber e Higienizar fora do catálogo de 19 processos).
