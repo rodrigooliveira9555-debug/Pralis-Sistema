@@ -34,10 +34,11 @@ const COMPRAS = {
   empresas: [{ id: 'emp-m', nomeFantasia: 'Matriz Teste', vinculo: 'matriz' }],
   unidades: [{ id: 'un-un', sigla: 'UN', nome: 'Unidade', ativa: true }],
   fornecedores: [],
+  // Os ids não são os dos produtos de exemplo do site antigo (p-agua, p-coca2l…), que não vão para o servidor.
   produtos: [
     // 49,20 a embalagem com 6: cada unidade custa 8,20. No mínimo (16 ≤ 20) depois do ajuste.
     { id: 'p-coca', descricao: COCA, status: 'ativo', unidade: 'UN', grupoId: 'g3', subgrupoId: 'g3s0', setorEstoque: 'BEBIDAS', localVenda1: 'Geladeira', custo: 49.2, qtdEmbalagem: 6, estoqueMin: 20, estoqueMax: 40, saldo: 18 },
-    { id: 'p-agua', descricao: AGUA, status: 'ativo', unidade: 'UN', grupoId: 'g3', subgrupoId: 'g3s0', setorEstoque: 'BEBIDAS', localVenda1: 'Geladeira', custo: 12, qtdEmbalagem: 12, saldo: 5 },
+    { id: 'p-agua-teste', descricao: AGUA, status: 'ativo', unidade: 'UN', grupoId: 'g3', subgrupoId: 'g3s0', setorEstoque: 'BEBIDAS', localVenda1: 'Geladeira', custo: 12, qtdEmbalagem: 12, saldo: 5 },
     { id: 'p-pao', descricao: 'PAO FRANCES TESTE', status: 'ativo', unidade: 'UN', grupoId: 'g1', localVenda1: 'Balcão', custo: 1, qtdEmbalagem: 1, estoqueMin: 5, estoqueMax: 50, saldo: 30 },
   ],
   pedidos: [{ id: 'ped-1', numero: 41, fornecedorId: 'f-x', status: 'recebido', criadoEm: '2026-12-01T10:00:00.000Z', itens: [] }],
@@ -93,9 +94,10 @@ await p.getByRole('button', { name: `Gerar agora a contagem de ${curta(AMANHA)} 
 await botao('Gerar a contagem agora').click();
 await mensagem('Contagem gerada.');
 const lista = p.getByRole('list', { name: 'Conferências' });
-ok((await texto(lista)).includes('0/2 contados'), 'A contagem nasce com os 2 produtos do recorte (o pão do balcão fica fora)');
+await lista.waitFor({ timeout: 15000 });
+ok((await texto(lista)).includes('0/2 contados'), 'A contagem nasce com os 2 produtos do recorte (o pão do balcão fica fora): ' + (await texto(lista)));
 let doc = await docCompras();
-ok(doc.conferencias.length === 1 && doc.conferencias[0].itens.map((i) => i.produtoId + ':' + i.saldoSistema).join('|') === 'p-coca:18|p-agua:5', 'O servidor congelou o saldo do sistema no documento do Compras, no formato de sempre');
+ok(doc.conferencias.length === 1 && doc.conferencias[0].itens.map((i) => i.produtoId + ':' + i.saldoSistema).join('|') === 'p-coca:18|p-agua-teste:5', 'O servidor congelou o saldo do sistema no documento do Compras, no formato de sempre');
 
 /* ---------- 3) Contagem cega, guardar e continuar, recontagem com motivo ---------- */
 const conferencias = await chamar('GET', '/compras/conferencias');
@@ -162,7 +164,7 @@ ok(agenda2.filtro.grupoId === 'g3' && agenda2.filtro.subgrupoId === 'g3s0' && ag
 const previsto = (await chamar('GET', '/compras/conferencias')).agendas.find((a) => a.id === agenda2.id).proximas[0].previsto;
 await chamar('POST', `/compras/conferencias/agendas/${agenda2.id}/gerar`, { previsto });
 const c2 = (await chamar('GET', '/compras/conferencias')).conferencias.find((c) => c.agendaId === agenda2.id);
-await chamar('PUT', `/compras/conferencias/${c2.id}/contagem`, { valores: { 'p-coca': 16, 'p-agua': 5 }, motivos: {}, concluir: true });
+await chamar('PUT', `/compras/conferencias/${c2.id}/contagem`, { valores: { 'p-coca': 16, 'p-agua-teste': 5 }, motivos: {}, concluir: true });
 await p.reload({ waitUntil: 'load' });
 await mostrar('Para aprovar');
 await p.getByRole('list', { name: 'Conferências' }).getByRole('button', { name: `Abrir a conferência de ${curta(AMANHA)} (BEBIDAS › REFRIGERANTES)` }).click();
@@ -203,6 +205,8 @@ await p.goto(api.url + '/index.html', { waitUntil: 'load' });
 await p.waitForFunction(() => window.CicluzComprasDados && CicluzComprasDados.dados.produtos, null, { timeout: 60000 });
 const saldoAntigo = () => p.evaluate(() => CicluzComprasDados.dados.produtos.find((x) => x.id === 'p-coca').saldo);
 if (await saldoAntigo() !== 16) {
+  // Este aparelho tinha o documento de antes. O site confere as versões a cada minuto e quando a aba volta a ficar visível: simula a volta.
+  await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await p.getByRole('button', { name: 'Atualizar', exact: true }).click({ timeout: 30000 });
   await p.waitForURL(/\/index\.html/, { timeout: 60000 });
   await p.waitForFunction(() => window.CicluzComprasDados && CicluzComprasDados.dados.produtos, null, { timeout: 60000 });
@@ -215,7 +219,8 @@ ok(await p.evaluate(() => {
 
 /* ---------- 8) Larguras e temas: sem rolagem para o lado ---------- */
 const medir = () => p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-const fonte = () => p.evaluate(() => Math.min(...[...document.querySelectorAll('input, select, textarea')].map((i) => parseFloat(getComputedStyle(i).fontSize))));
+// Campos de digitar e escolher (16 px evita o zoom do iPhone); caixinhas de marcar e opções não entram.
+const fonte = () => p.evaluate(() => Math.min(...[...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]), select, textarea')].map((i) => parseFloat(getComputedStyle(i).fontSize))));
 for (const tema of ['luz', 'sombra']) {
   await p.evaluate((t) => localStorage.setItem('cicluz-tema', t), tema);
   for (const largura of [320, 390, 1024]) {

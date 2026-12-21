@@ -223,7 +223,8 @@ describe("contagem de estoque: o servidor grava no documento do Compras", () => 
     const b = await empresa(null);
     const vazia = await conferencias(b.cookie);
     expect([vazia.agendas, vazia.conferencias]).toEqual([[], []]);
-    expect((await chamar(b.cookie, "POST", "/compras/conferencias/agendas", agenda(b.conta.usuarioId))).statusCode).toBe(400);
+    // Sem documento do Compras, a gravação é recusada (como no Catálogo e no Abastecimento).
+    expect((await chamar(b.cookie, "POST", "/compras/conferencias/agendas", agenda(b.conta.usuarioId))).statusCode).toBe(409);
     const cargo = (await chamar(a.cookie, "POST", "/cargos-acesso", { nome: "Só ver compras", permissoes: ["compras_visualizar"] })).json().data;
     const consulta = await criarConta("usuario", a.conta.empresaNome);
     await chamar(a.cookie, "PATCH", `/usuarios/${consulta.usuarioId}`, { cargos: [cargo.id] });
