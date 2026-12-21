@@ -52,6 +52,8 @@
     if (nome === 'produtos') return U.abrirTelaNova('/novo/produtos');
     // Unidades de Medida: tela nova (React, /novo/unidades-medida; migração, entrega 11, 21/12/2026).
     if (nome === 'unidades') return U.abrirTelaNova('/novo/unidades-medida');
+    // MER - Catálogo e Preço-Base: tela nova (React, /novo/catalogo-preco-base; migração, entrega 12, 21/12/2026).
+    if (nome === 'cadastro') return U.abrirTelaNova('/novo/catalogo-preco-base');
     const t = telas[nome];
     if (t) return t();
     console.warn('Compras: tela não encontrada', nome);

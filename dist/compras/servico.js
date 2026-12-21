@@ -695,28 +695,8 @@
     }) ? { ok: true } : erro('Não foi possível salvar.');
   }
 
-  /* =================== Cadastro de compras =================== */
-
-  function vincular(fornecedorId, produtoId, precoTexto) {
-    if (!fornecedorId || !produtoId) return erro('Escolha o fornecedor e o produto.');
-    if (S.dados.catalogo.some((v) => v.fornecedorId === fornecedorId && v.produtoId === produtoId && v.status !== 'rejeitado')) return erro('Este vínculo já existe.');
-    return S.transacao((d) => d.catalogo.push({ id: S.novoId('v'), fornecedorId, produtoId, origem: 'compras', status: 'aprovado', precoOfertado: D.lerNumero(precoTexto), criadoEm: S.agoraIso() }) && undefined) ? { ok: true } : erro('Não foi possível salvar.');
-  }
-  function decidirVinculo(id, status) {
-    const v = S.dados.catalogo.find((x) => x.id === id);
-    if (!v || v.origem !== 'fornecedor' || v.status !== 'pendente') return erro('Só a sugestão pendente do fornecedor pode ser decidida.');
-    return S.transacao((d) => { d.catalogo.find((x) => x.id === id).status = status; }) ? { ok: true } : erro('Não foi possível salvar.');
-  }
-  /** Define o preço-base (referência) do produto. A versão anterior fica no histórico. */
-  function definirPrecoBase(produtoId, valorTexto) {
-    const p = S.produto(produtoId);
-    if (!p) return erro('Escolha o produto.');
-    const valor = D.lerNumero(valorTexto);
-    if (!(valor > 0)) return erro('Informe um valor maior que zero.');
-    if (Math.round(valor * 100) !== Math.round(valor * 1e6) / 1e4) return erro('Use no máximo 2 casas decimais.');
-    if (S.referencia(produtoId) === valor) return erro('O valor é igual ao preço-base atual.');
-    return S.transacao((d) => S.definirReferencia(d, produtoId, valor, 'manual')) ? { ok: true } : erro('Não foi possível salvar.');
-  }
+  /* Cadastro de compras (vincular, decidir a sugestão do fornecedor e o preço-base manual): saiu para o servidor, /api/compras/catalogo
+   * e /api/compras/precos-base (tela nova /novo/catalogo-preco-base, migração entrega 12, 21/12/2026). */
 
   // Ações programadas da Agenda (P-53): o ato que deu certo conta para a tarefa ligada à tela que espera por ele.
   const contar = (acao, fn, quando = () => true) => (...a) => {
@@ -738,6 +718,5 @@
     encerrarAgendaConferencia, processarConferencias, proximasConferencias,
     salvarContagem: contar('compras:concluir-contagem', salvarContagem, (id, valores, concluir) => Boolean(concluir)),
     resumoConferencia, aprovarConferencia: contar('compras:aprovar-contagem', aprovarConferencia), recusarConferencia, custoUnitario,
-    vincular: contar('compras:vincular', vincular), decidirVinculo, definirPrecoBase: contar('compras:preco-base', definirPrecoBase),
   };
 })();
