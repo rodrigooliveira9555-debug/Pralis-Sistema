@@ -340,6 +340,9 @@ for (const largura of [320, 390]) {
   ok(r.status() === 400 && /a unidade vem do cadastro do produto \(KG\)/.test(await r.text()), 'O servidor recusa a linha nova com outra unidade (farinha em G)');
 }
 /* ---------- 6) Larguras e temas: sem rolagem para o lado ---------- */
+// A API aceita 300 consultas por minuto (app.ts). Com as conferências das entregas de 21/12 juntas, esta parte passava do limite (429 nas contas da
+// ficha, sem erro de tela): espera a janela de 1 minuto zerar antes das 6 combinações.
+await p.waitForTimeout(61000);
 for (const tema of ['luz', 'sombra']) {
   await p.evaluate((t) => localStorage.setItem('cicluz-tema', t), tema);
   for (const largura of [320, 390, 1024]) {
