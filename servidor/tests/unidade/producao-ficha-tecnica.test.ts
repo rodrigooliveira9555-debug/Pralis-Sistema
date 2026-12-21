@@ -34,6 +34,14 @@ const ctx = (extra: Partial<FT.ContextoFicha> = {}): FT.ContextoFicha => ({
   ...extra
 });
 const etapa = (id: string, extra: Partial<FT.EtapaFicha> = {}): FT.EtapaFicha => ({ ...FT.etapaVazia(id), processoId: "proc-misturar", ...extra });
+// Demanda de 21/12, entrega 4: o equipamento, o tempo e os ingredientes da etapa moram nas sub-etapas.
+const pat = (id: string, bemId: string | null, extra: Partial<FT.Subetapa> = {}, principal = true): FT.Subetapa => ({
+  ...FT.subetapaVazia(id, "patrimonio"),
+  tempoModo: "por_ciclo",
+  ...(bemId ? { itens: [{ ...FT.itemVazio(), bemId, principal }] } : {}),
+  ...extra
+});
+const ing = (id: string, estruturaIds: string[]): FT.Subetapa => ({ ...FT.subetapaVazia(id, "ingredientes"), itens: estruturaIds.map((estruturaId) => ({ ...FT.itemVazio(), estruturaId })) });
 const ficha = (extra: Partial<FT.FichaTecnicaEntrada> = {}): FT.FichaTecnicaEntrada => ({
   produtoId: "p-pizza",
   nome: "Do zero",
@@ -49,7 +57,7 @@ const ficha = (extra: Partial<FT.FichaTecnicaEntrada> = {}): FT.FichaTecnicaEntr
     { id: "x1", componenteId: FT.COMPONENTE_INGREDIENTE, produtoId: "p-farinha", quantidade: 1, unidade: "KG" },
     { id: "x2", componenteId: FT.COMPONENTE_INGREDIENTE, produtoId: "p-agua", quantidade: 600, unidade: "ML" }
   ],
-  etapas: [etapa("e1", { itens: ["x1", "x2"], bens: [{ bemId: "b-masseira", papel: "equipamento", principal: true }], tempoMin: 12 })],
+  etapas: [etapa("e1", { subetapas: [pat("s1", "b-masseira", { tempoMin: 12 }), ing("s2", ["x1", "x2"])] })],
   ...extra
 });
 
@@ -81,18 +89,19 @@ describe("ficha técnica: o que não deixa salvar (PDF 12)", () => {
     expect(FT.cicloDeBases("p-pizza", ["p-farinha"], () => [])).toBeNull();
   });
   it("equipamento que não faz o processo da etapa; o que já estava gravado continua", () => {
-    const f = ficha({ etapas: [etapa("e1", { bens: [{ bemId: "b-forno", papel: "equipamento", principal: true }] })] });
+    const f = ficha({ etapas: [etapa("e1", { subetapas: [pat("s1", "b-forno")] })] });
     expect(FT.validarFichaTecnica(f, ctx())).toMatch(/não faz misturar/);
     expect(FT.validarFichaTecnica(f, ctx({ antes: { ...f, id: "ft-1", versao: 1 } as FT.FichaTecnica }))).toBe("");
-    // Utensílio não precisa fazer o processo.
-    expect(FT.validarFichaTecnica(ficha({ etapas: [etapa("e1", { bens: [{ bemId: "b-forno", papel: "utensilio", principal: false }] })] }), ctx())).toBe("");
+    // Numa tarefa (higienizar o forno) o bem não precisa fazer o processo; nem o bem sem processo nenhum (a balança).
+    expect(FT.validarFichaTecnica(ficha({ etapas: [etapa("e1", { subetapas: [pat("s1", "b-forno", { tarefas: ["higienizar"] }, false)] })] }), ctx())).toBe("");
+    expect(FT.validarFichaTecnica(ficha({ etapas: [etapa("e1", { subetapas: [pat("s1", "b-balanca")] })] }), ctx())).toBe("");
   });
   it("parcial pede os minutos presos (até o tempo da etapa); um gargalo só; processo obrigatório", () => {
-    expect(FT.validarFichaTecnica(ficha({ etapas: [etapa("e1", { acompanhamento: "parcial", tempoMin: 20 })] }), ctx())).toMatch(/minutos a pessoa fica presa/);
-    expect(FT.validarFichaTecnica(ficha({ etapas: [etapa("e1", { acompanhamento: "parcial", tempoMin: 20, minutosPresos: 25 })] }), ctx())).toMatch(/não podem passar/);
+    expect(FT.validarFichaTecnica(ficha({ etapas: [etapa("e1", { subetapas: [pat("s1", null, { acompanhamento: "parcial", tempoMin: 20 })] })] }), ctx())).toMatch(/quanto tempo a pessoa fica presa/);
+    expect(FT.validarFichaTecnica(ficha({ etapas: [etapa("e1", { subetapas: [pat("s1", null, { acompanhamento: "parcial", tempoMin: 20, minutosPresos: 25 })] })] }), ctx())).toMatch(/não pode passar/);
     expect(FT.validarFichaTecnica(ficha({ etapas: [etapa("e1", { gargalo: true }), etapa("e2", { gargalo: true })] }), ctx())).toMatch(/um só equipamento principal/);
     expect(FT.validarFichaTecnica(ficha({ etapas: [etapa("e1", { processoId: null })] }), ctx())).toMatch(/escolha o processo/);
-    expect(FT.validarFichaTecnica(ficha({ etapas: [etapa("e1", { itens: ["nao-existe"] })] }), ctx())).toMatch(/não está na estrutura/);
+    expect(FT.validarFichaTecnica(ficha({ etapas: [etapa("e1", { subetapas: [ing("s1", ["nao-existe"])] })] }), ctx())).toMatch(/não está na estrutura/);
   });
 });
 
@@ -104,15 +113,18 @@ describe("ficha técnica: etapas automáticas (PDF 4.2)", () => {
       { id: "x3", componenteId: FT.COMPONENTE_EMBALAGEM, produtoId: "p-saco", quantidade: 1, unidade: "UN" }
     ];
     const r = FT.sincronizarAutomaticas([etapa("m1")], estrutura, (id) => PRODUTOS[id], (t) => "auto-" + t);
-    expect(r.map((e) => [e.id, e.automatica, e.processoId, e.itens])).toEqual([
+    expect(r.map((e) => [e.id, e.automatica, e.processoId, FT.itensDaEtapa(e)])).toEqual([
       ["auto-pre_pesagem", "pre_pesagem", "proc-pre-pesar", ["x1"]],
       ["auto-separar_bases", "separar_bases", "proc-separar-bases", ["x2"]],
       ["m1", null, "proc-misturar", []]
     ]);
-    // A automática guarda o que a pessoa mudou (tempo) e volta a ter só o que a regra diz.
-    const mudada = r.map((e) => (e.automatica === "pre_pesagem" ? { ...e, tempoMin: 7, processoId: "proc-misturar" } : e));
+    // A automática guarda o que a pessoa pôs (uma sub-etapa Patrimônio) e volta a ter só o que a regra diz no processo e nos ingredientes.
+    const mudada = r.map((e) => (e.automatica === "pre_pesagem" ? { ...e, processoId: "proc-misturar", subetapas: [...e.subetapas, pat("s-bal", "b-balanca", { tempoMin: 7 })] } : e));
     const r2 = FT.sincronizarAutomaticas(mudada, estrutura.slice(0, 1), (id) => PRODUTOS[id], (t) => "outra-" + t);
-    expect(r2.map((e) => [e.id, e.tempoMin, e.processoId])).toEqual([["auto-pre_pesagem", 7, "proc-pre-pesar"], ["m1", 0, "proc-misturar"]]);
+    expect(r2.map((e) => [e.id, e.processoId, e.subetapas.map((s) => s.tipo + ":" + s.tempoMin), FT.itensDaEtapa(e)])).toEqual([
+      ["auto-pre_pesagem", "proc-pre-pesar", ["ingredientes:0", "patrimonio:7"], ["x1"]],
+      ["m1", "proc-misturar", [], []]
+    ]);
   });
 });
 
@@ -162,14 +174,17 @@ describe("ficha técnica: cópia da ficha antiga e o motor da Produção", () =>
     const f = FT.fichaDeAntes(antiga, ctxCopia)!;
     expect(f.rende).toBe(100);
     expect(f.pesoFinalKg).toBe(6.2);
-    expect(f.etapas.map((e) => [e.id, e.processoId, e.processoAntigo, e.alvoComponenteId, e.tempoMin, e.acompanhamento, e.minutosPresos, e.faixaDe, e.faixaAte, e.gargalo])).toEqual([
+    // Demanda de 21/12, entrega 4: o tempo e o equipamento de cada linha viram uma sub-etapa Patrimônio; os ingredientes, uma Ingredientes.
+    const tempo = (e: FT.EtapaFicha) => e.subetapas.find((s) => s.tipo === "patrimonio");
+    expect(f.etapas.map((e) => [e.id, e.processoId, e.processoAntigo, e.alvoComponenteId, tempo(e)?.tempoMin ?? 0, tempo(e)?.acompanhamento ?? null, tempo(e)?.minutosPresos ?? null, e.faixaDe, e.faixaAte, e.gargalo])).toEqual([
       ["et-1", "proc-pre-pesar", null, FT.COMPONENTE_MASSA, 10, "com", null, null, null, false],
       ["et-2", "proc-misturar", null, null, 5, "com", null, 50, null, true],
       ["et-2-2", "proc-misturar", null, null, 10, "parcial", 3, 50, 400, false],
-      ["et-3", null, "receber", null, 0, "com", null, null, null, false]
+      ["et-3", null, "receber", null, 0, null, null, null, null, false]
     ]);
     expect(f.etapas[2]!.cargosAlternativos).toEqual([{ cargoKey: "k", cargoNome: "CONFEITEIRO" }]);
-    expect(f.etapas[0]!.nivelMinimo).toBe("ajudante");
+    expect(tempo(f.etapas[0]!)?.nivel).toBe("ajudante");
+    expect(FT.itensDaEtapa(f.etapas[0]!)).toHaveLength(1);
     // O produto que não existe mais não entra; a massa base fora dos ingredientes entra com o peso que o motor antigo usava.
     expect(f.estrutura.map((x) => [x.produtoId, x.componenteId, x.quantidade, x.unidade])).toEqual([
       ["p-farinha", FT.COMPONENTE_INGREDIENTE, 4, "KG"],
@@ -194,11 +209,12 @@ describe("ficha técnica: cópia da ficha antiga e o motor da Produção", () =>
       const ings = (p: Plano) => p.etapas.flatMap((e) => e.ingredientes.filter((x) => x.produtoId !== "p-sumiu").map((x) => x.produtoId + ":" + x.quantidade)).sort();
       expect(ings(depois)).toEqual(ings(antes));
     }
-    // A tarefa de apoio entra no tempo da pessoa (PDF 5.3).
+    // Uma sub-etapa com tarefa (higienizar, 4 min fixo, com acompanhamento) entra no tempo da pessoa e no da produção.
     const nova = FT.fichaDeAntes(semMassa, ctxCopia)!;
-    nova.etapas[0]!.apoio = [{ id: "a1", senso: "higiene", tipo: null, escopo: "equipamento", tempoMin: 4, tempoModo: "fixo", bemIds: [] }];
+    nova.etapas[0]!.subetapas.push({ ...FT.subetapaVazia("h1", "patrimonio"), tarefas: ["higienizar"], tempoMin: 4 });
     const p = motor.planoDaFicha(FT.fichaParaMotor(nova), 100, bem);
-    expect(p.tempoEquipe).toBe(motor.planoDaFicha(semMassa, 100, bem).tempoEquipe + 4);
+    const antes = motor.planoDaFicha(semMassa, 100, bem);
+    expect([p.tempoEquipe, p.tempo]).toEqual([antes.tempoEquipe + 4, antes.tempo + 4]);
   });
 
   it("com = 1, sem = 0, parcial = minutos presos ÷ tempo", () => {
