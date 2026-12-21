@@ -406,7 +406,7 @@
     if (naTela) {
       faixa = el('div', 'compras-faixa-rolagem compras-cor-faixa'); faixa.setAttribute('aria-label', rotulo + ': as mais usadas'); const setasFaixa = faixaComSetas(faixa);
       // Mais usadas também na folha, embaixo do seletor (Rodrigo, 20/12/2026): as mesmas da faixa da tela; tocar põe a cor no seletor, o ✓ escolhe.
-      const gradeUsadas = el('div', 'compras-cor-grade compras-cor-usadas-grade'); const quadroUsadas = el('div', 'compras-cor-quadro compras-cor-usadas');
+      const gradeUsadas = el('div', 'compras-cor-grade compras-cor-usadas-grade'); const setasUsadas = faixaComSetas(gradeUsadas); /* as setinhas nas pontas, como a faixa da tela (Rodrigo, 21/12/2026) */ const quadroUsadas = el('div', 'compras-cor-quadro compras-cor-usadas');
       // Excluir (Rodrigo, 20/12/2026; a lixeira supera o lápis): a setinha no fim da linha das bolinhas; tocar nela faz sair da lateral escondida a
       // lixeira de 36; a lixeira põe o ✕ em cada bolinha (tocar tira) e vira ✓; a setinha de novo recolhe o botão e fecha a edição.
       let aberta = false; let editando = false;
@@ -421,7 +421,7 @@
       editar.onclick = () => { editando = !editando; pintarFaixa(); };
       quadroUsadas.append(parte(titulo('Cores mais usadas'), linhaUsadas, restaurar));
       pintarFaixa = () => { const ocultas = lerCoresOcultas(); const usadas = [...new Set([...lerCoresPersonalizadas(), ...CORES_PADRAO].map((c) => c.toLowerCase()))].filter((c) => !ocultas.includes(c)).slice(0, 12); setasFaixa.repor(usadas.map(bolinha)); faixa.querySelectorAll('.compras-cor-celula').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cor === atual)));
-        gradeUsadas.replaceChildren(...usadas.map((c) => { const b = bolinha(c);
+        setasUsadas.repor(usadas.map((c) => { const b = bolinha(c);
           if (editando) { b.setAttribute('aria-label', 'Tirar ' + c + ' das mais usadas'); b.onclick = () => { tirarDasMaisUsadas(c); pintarFaixa(); }; } else b.onclick = () => { hsv = hsvDe(rgbDe(c)); pintarSeletor(); };
           return b; }));
         quadroUsadas.classList.toggle('editando', editando); linhaUsadas.classList.toggle('aberta', aberta); gaveta.inert = !aberta;
@@ -433,9 +433,9 @@
       quadroGrade.querySelectorAll('.compras-cor-celula').forEach((b) => { b.onclick = () => { hsv = hsvDe(rgbDe(b.dataset.cor.toLowerCase())); pintarSeletor(); }; });
       const marcarGrade = (c) => painel.querySelectorAll('.compras-cor-folha-corpo .compras-cor-celula').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cor.toLowerCase() === c)));
       const pintarSeletorTela = pintarSeletor; pintarSeletor = (origem) => { pintarSeletorTela(origem); marcarGrade(hexDe(...rgbDeHsv(...hsv))); };
-      quadroPers.replaceChildren(parte(titulo('Cores personalizadas'), sv, matiz, linhaFerr, linhaNum)); // sem Cancelar e Salvar: o ✕ e o ✓ são os da folha
-      // Três blocos (Rodrigo, 20/12/2026; supera a ordem com a Personalização no meio): Cores mais usadas, Cores diversas (a grade) e Cores personalizadas
-      // (o seletor). A folha de ícone segue a mesma ordem: Ícones mais usados, Ícones diversos e Novos ícones.
+      quadroPers.replaceChildren(parte(titulo('Cores novas'), sv, matiz, linhaFerr, linhaNum)); // sem Cancelar e Salvar: o ✕ e o ✓ são os da folha
+      // Três blocos (Rodrigo, 20/12/2026; supera a ordem com a Personalização no meio): Cores mais usadas, Cores diversas (a grade) e Cores novas
+      // (o seletor; o nome do terceiro, Rodrigo 21/12/2026). A folha de ícone segue a mesma ordem: Ícones mais usados, Ícones diversos e Ícones novos.
       quadroGrade.classList.add('compras-cor-paleta'); quadroGrade.firstElementChild.prepend(titulo('Cores diversas')); quadroPers.classList.add('compras-cor-pers');
       const pe = el('div', 'compras-data-pe'); const corpo = el('div', 'compras-cor-folha-corpo'); corpo.append(quadroUsadas, quadroGrade, quadroPers); painel.replaceChildren(corpo, pe);
       ligarPersonalizar = (ancora) => {

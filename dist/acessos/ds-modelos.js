@@ -439,7 +439,7 @@
     icones.forEach((ic) => todos.append(botaoIcone(ic)));
     // Ícones mais usados na folha, como as cores (Rodrigo, 20/12/2026): numa linha que rola, com a setinha no fim; a setinha faz sair a lixeira de 36, a lixeira
     // põe o ✕ em cada um (tocar tira) e vira ✓. No modelo, os tirados ficam só na memória (nada é gravado).
-    const usadosIcone = el('div', 'compras-cor-usadas-grade identificador-usados');
+    const usadosIcone = el('div', 'compras-cor-usadas-grade identificador-usados'); const setasUsadosIcone = U.faixaComSetas(usadosIcone); // as setinhas nas pontas, como a faixa da tela (Rodrigo, 21/12/2026)
     const ocultosIcone = new Set(); let gavetaAberta = false; let excluindo = false;
     const setaUsados = el('button', 'compras-cor-usadas-seta'); setaUsados.type = 'button'; setaUsados.innerHTML = U.svg('<path d="m15 6-6 6 6 6"/>');
     const lixeira = el('button', 'compras-cor-acao compras-cor-editar'); lixeira.type = 'button'; lixeira.innerHTML = U.svg('');
@@ -449,21 +449,21 @@
     setaUsados.onclick = () => { gavetaAberta = !gavetaAberta; if (!gavetaAberta) excluindo = false; pintarFaixaIcone(); pintar(); };
     lixeira.onclick = () => { excluindo = !excluindo; pintarFaixaIcone(); pintar(); };
     restaurarIcones.onclick = () => { ocultosIcone.clear(); pintarFaixaIcone(); pintar(); };
-    // Três blocos (Rodrigo, 20/12/2026), como a folha de cor: Ícones mais usados, Ícones diversos (a biblioteca) e Novos ícones (a busca na internet).
+    // Três blocos (Rodrigo, 20/12/2026), como a folha de cor: Ícones mais usados, Ícones diversos (a biblioteca) e Ícones novos (a busca na internet; o nome, Rodrigo 21/12/2026).
     const blocoIcone = (nomeBloco, ...filhos) => { const b = el('div', 'identificador-bloco'); b.append(el('p', 'identificador-novos-titulo', nomeBloco), ...filhos); return b; };
     const blocoUsadosIcone = blocoIcone('Ícones mais usados', linhaUsados, restaurarIcones); blocoUsadosIcone.classList.add('compras-cor-usadas'); const blocoDiversos = blocoIcone('Ícones diversos', todos);
     const pintarFaixaIcone = () => {
       const uso = (b) => (window.CicluzIconLibrary && window.CicluzIconLibrary.uso ? window.CicluzIconLibrary.uso(b) : [0, 0]);
       const botoes = icones.map(botaoIcone); const ordem = botoes.map((b, k) => [b, uso(b), k]).sort((x, y) => (y[1][0] - x[1][0]) || (y[1][1] - x[1][1]) || (x[2] - y[2])); // mais vezes, depois o mais recente, depois a ordem da lista
       const mais = ordem.filter(([b]) => !ocultosIcone.has(b.dataset.id)).slice(0, 12); setasIcone.repor(mais.map(([b]) => b));
-      usadosIcone.replaceChildren(...mais.map(([b]) => { const ic = icones.find((x) => x.id === b.dataset.id); const n = botaoIcone(ic); // os mesmos da faixa, no alto da folha
+      setasUsadosIcone.repor(mais.map(([b]) => { const ic = icones.find((x) => x.id === b.dataset.id); const n = botaoIcone(ic); // os mesmos da faixa, no alto da folha
         if (excluindo) { n.setAttribute('aria-label', 'Tirar ' + ic.label + ' dos mais usados'); n.onclick = () => { ocultosIcone.add(ic.id); pintarFaixaIcone(); pintar(); }; } return n; }));
       blocoUsadosIcone.classList.toggle('editando', excluindo); linhaUsados.classList.toggle('aberta', gavetaAberta); gavetaUsados.inert = !gavetaAberta;
       setaUsados.setAttribute('aria-expanded', String(gavetaAberta)); setaUsados.setAttribute('aria-label', gavetaAberta ? 'Recolher a lixeira' : 'Mostrar a lixeira dos mais usados'); setaUsados.title = setaUsados.getAttribute('aria-label');
       lixeira.setAttribute('aria-label', excluindo ? 'Pronto: fechar a exclusão' : 'Excluir: tirar ícones dos mais usados'); lixeira.title = excluindo ? 'Pronto' : 'Excluir'; lixeira.setAttribute('aria-pressed', String(excluindo));
       lixeira.querySelector('svg').innerHTML = excluindo ? '<path d="m5 12 4 4L19 6"/>' : '<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>'; restaurarIcones.hidden = !(excluindo && ocultosIcone.size);
     };
-    // Buscar na internet, opção C (Rodrigo, 20/12/2026; supera a busca na tarja): o terceiro bloco, "Novos ícones", com o título no padrão do
+    // Buscar na internet, opção C (Rodrigo, 20/12/2026; supera a busca na tarja): o terceiro bloco, "Ícones novos", com o título no padrão do
     // "Mais usadas", a pílula de busca e o Buscar (botão do padrão, com o globo) de 36; os achados aparecem embaixo. Tocar marca; o Adicionar leva os
     // marcados para a biblioteca (no modelo, só na memória).
     const blocoNet = el('div', 'identificador-net'); blocoNet.hidden = true;
@@ -472,7 +472,7 @@
     const buscarNetBotao = P.linhaAdicionar('Buscar', 'Buscar', () => { clearTimeout(esperaNet); buscarNet(); }, () => {}).botao; buscarNetBotao.setAttribute('aria-label', 'Buscar ícones na internet');
     buscarNetBotao.querySelector('svg').innerHTML = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'; // o globo: a busca é na internet
     const linhaBuscaNet = el('div', 'identificador-net-linha'); linhaBuscaNet.append(caixaNet, buscarNetBotao); // a pílula na linha toda; o Buscar embaixo, à direita, do tamanho do Configurar (Rodrigo, 20/12/2026)
-    const blocoNovos = el('div', 'identificador-novos'); blocoNovos.append(el('p', 'identificador-novos-titulo', 'Novos ícones'), linhaBuscaNet, blocoNet);
+    const blocoNovos = el('div', 'identificador-novos'); blocoNovos.append(el('p', 'identificador-novos-titulo', 'Ícones novos'), linhaBuscaNet, blocoNet);
     const avisoNet = el('p', 'identificador-net-aviso', 'Digite o que procura.'); avisoNet.setAttribute('role', 'status');
     const gradeNet = el('div', 'identificador-net-grade');
     // Achados marcáveis (Rodrigo, 20/12/2026): toca-se em cada um para marcar; o "Adicionar" ao lado da contagem, na mesma altura, leva os marcados para a biblioteca
