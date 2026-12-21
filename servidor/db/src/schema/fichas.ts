@@ -554,9 +554,11 @@ export const producaoFichaEtapas = pgTable(
     capacidadeMin: numeric("capacidade_min", { precision: 12, scale: 3 }),
     capacidadeMax: numeric("capacidade_max", { precision: 12, scale: 3 }),
     capacidadeUnidade: text("capacidade_unidade"),
-    tempoMin: numeric("tempo_min", { precision: 10, scale: 2 }).notNull().default("0"),
+    // Demanda de 21/12, entrega 3 (0089): 4 casas (segundos sem perder) e o modo do tempo da etapa (fixo, por unidade, por ciclo).
+    tempoMin: numeric("tempo_min", { precision: 12, scale: 4 }).notNull().default("0"),
+    tempoModo: text("tempo_modo").notNull().default("por_ciclo"),
     acompanhamento: text("acompanhamento").notNull(),
-    minutosPresos: numeric("minutos_presos", { precision: 10, scale: 2 }),
+    minutosPresos: numeric("minutos_presos", { precision: 12, scale: 4 }),
     nivelMinimo: text("nivel_minimo"),
     cargoKey: text("cargo_key"),
     cargoNome: text("cargo_nome"),
@@ -579,6 +581,7 @@ export const producaoFichaEtapas = pgTable(
     check("producao_ficha_etapas_faixa_check", sql`(${t.faixaDe} is null or ${t.faixaDe} >= 0) and (${t.faixaAte} is null or ${t.faixaAte} >= 0) and (${t.faixaDe} is null or ${t.faixaAte} is null or ${t.faixaDe} <= ${t.faixaAte})`),
     check("producao_ficha_etapas_capacidade_check", sql`(${t.capacidadeMin} is null or ${t.capacidadeMin} >= 0) and (${t.capacidadeMax} is null or ${t.capacidadeMax} > 0) and (${t.capacidadeMin} is null or ${t.capacidadeMax} is null or ${t.capacidadeMin} <= ${t.capacidadeMax}) and (${t.capacidadeUnidade} is null or ${t.capacidadeUnidade} in ('KG', 'LT', 'UN', 'UTS'))`),
     check("producao_ficha_etapas_tempo_check", sql`${t.tempoMin} >= 0`),
+    check("producao_ficha_etapas_modo_check", sql`${t.tempoModo} in ('fixo', 'por_unidade', 'por_ciclo')`),
     check("producao_ficha_etapas_acompanhamento_check", sql`${t.acompanhamento} in ('com', 'sem', 'parcial')`),
     check("producao_ficha_etapas_presos_check", sql`${t.minutosPresos} is null or (${t.acompanhamento} = 'parcial' and ${t.minutosPresos} >= 0 and ${t.minutosPresos} <= ${t.tempoMin})`),
     check("producao_ficha_etapas_nivel_check", sql`${t.nivelMinimo} is null or ${t.nivelMinimo} in ('ajudante', 'iniciante', 'intermediario', 'avancado', 'especialista')`),
@@ -613,12 +616,13 @@ export const producaoFichaEtapaBens = pgTable(
     principal: boolean("principal").notNull().default(false),
     ordem: smallint("ordem").notNull().default(0),
     // P-97, entrega 4 (0086): o tempo e o acompanhamento de cada equipamento ou utensílio. Sem tempo (null) = o bem não tem tempo próprio;
-    // se nenhum bem da etapa tem tempo, vale o tempo da própria etapa (trabalho sem equipamento). Por ciclo = vezes os ciclos da etapa;
-    // independente = uma vez por pedido. junto_anterior = roda ao mesmo tempo que o bem anterior (a etapa conta o maior); senão, soma.
-    tempoMin: numeric("tempo_min", { precision: 10, scale: 2 }),
+    // se nenhum bem da etapa tem tempo, vale o tempo da própria etapa (trabalho sem equipamento). Modo (0089): fixo = uma vez; por unidade
+    // = vezes a quantidade pedida; por ciclo = vezes os ciclos da etapa. junto_anterior = roda ao mesmo tempo que o bem anterior (a etapa
+    // conta o maior); senão, soma.
+    tempoMin: numeric("tempo_min", { precision: 12, scale: 4 }),
     tempoModo: text("tempo_modo"),
     acompanhamento: text("acompanhamento"),
-    minutosPresos: numeric("minutos_presos", { precision: 10, scale: 2 }),
+    minutosPresos: numeric("minutos_presos", { precision: 12, scale: 4 }),
     juntoAnterior: boolean("junto_anterior").notNull().default(false)
   },
   (t) => [
@@ -632,7 +636,7 @@ export const producaoFichaEtapaBens = pgTable(
     // Entrega 4: com tempo, vêm o modo e o acompanhamento; sem tempo, nenhum dos dois.
     check(
       "producao_ficha_etapa_bens_tempo_check",
-      sql`(${t.tempoMin} is null and ${t.tempoModo} is null and ${t.acompanhamento} is null and ${t.minutosPresos} is null) or (${t.tempoMin} >= 0 and ${t.tempoModo} in ('por_ciclo', 'independente') and ${t.acompanhamento} in ('com', 'sem', 'parcial'))`
+      sql`(${t.tempoMin} is null and ${t.tempoModo} is null and ${t.acompanhamento} is null and ${t.minutosPresos} is null) or (${t.tempoMin} >= 0 and ${t.tempoModo} in ('fixo', 'por_unidade', 'por_ciclo') and ${t.acompanhamento} in ('com', 'sem', 'parcial'))`
     ),
     check(
       "producao_ficha_etapa_bens_presos_check",
@@ -654,7 +658,7 @@ export const producaoFichaEtapaApoio = pgTable(
     senso: text("senso").notNull().default("organizacao"),
     tipo: text("tipo"), // descrição opcional (o que fazer)
     escopo: text("escopo").notNull(),
-    tempoMin: numeric("tempo_min", { precision: 10, scale: 2 }).notNull(),
+    tempoMin: numeric("tempo_min", { precision: 12, scale: 4 }).notNull(),
     tempoModo: text("tempo_modo").notNull().default("fixo")
   },
   (t) => [

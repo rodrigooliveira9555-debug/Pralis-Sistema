@@ -123,6 +123,29 @@ await blocoMasseira.getByRole('radio', { name: 'Parcial', exact: true }).check()
 ok((await blocoMasseira.getByLabel('Minutos em que a pessoa fica presa', { exact: true }).inputValue()) === '6', 'No parcial, a barra começa em 50% e preenche os minutos (6 de 12)');
 await blocoMasseira.getByLabel('Minutos em que a pessoa fica presa', { exact: true }).fill('4');
 ok((await blocoMasseira.getByText('Parte do tempo em que a pessoa fica presa: 33%').count()) === 1, 'Os minutos presos atualizam a porcentagem (4 de 12 = 33%)');
+/* Demanda de 21/12, entrega 3: o tempo em 3 modos (botões lado a lado) e com segundos (hora:minuto:segundo). */
+{
+  const modos = blocoMasseira.getByRole('radiogroup', { name: 'O tempo do equipamento é' });
+  const textoModos = await modos.innerText();
+  ok(['Fixo', 'Independente da quantidade pedida', 'Por unidade', 'Multiplica pela quantidade pedida', 'Por ciclo', 'A cada tantas unidades (de X até Y)'].every((t) => textoModos.includes(t)) && (await modos.getByRole('radio', { name: /^Por ciclo/ }).isChecked()), 'O tempo do equipamento tem os 3 modos (fixo, por unidade, por ciclo); a masseira começa por ciclo');
+  const ciclo = etapa.getByRole('group', { name: 'Ciclo da etapa 2' });
+  ok((await ciclo.count()) === 1 && (await ciclo.getByLabel('Capacidade máxima por ciclo', { exact: true }).inputValue()) === '25', 'Por ciclo: o "de X até Y" (capacidade por ciclo) aparece junto do tempo');
+  await modos.getByRole('radio', { name: /^Fixo/ }).check();
+  ok((await ciclo.count()) === 0, 'Com o tempo fixo, a capacidade por ciclo não muda a conta e some');
+  await modos.getByRole('radio', { name: /^Por unidade/ }).check();
+  ok((await modos.getByRole('radio', { name: /^Por unidade/ }).isChecked()) && (await ciclo.count()) === 0, 'Por unidade também não usa o ciclo');
+  const tempoMasseira = blocoMasseira.getByLabel('Tempo do equipamento (min)', { exact: true });
+  await tempoMasseira.fill('0:05:15');
+  const dicaTempo = await blocoMasseira.getByText('Dá para digitar 1:30 (1 h 30 min) ou 0:05:15 (5 min 15 s).').count();
+  ok(dicaTempo >= 1 && (await tempoMasseira.inputValue()) === '0:05:15', 'O tempo aceita segundos em hora:minuto:segundo (0:05:15 = 5 min 15 s): ' + (await tempoMasseira.inputValue()));
+  await tempoMasseira.fill('1:30');
+  ok((await blocoMasseira.getByText('= 1 h 30 min', { exact: false }).count()) === 1, '1:30 continua sendo 1 h 30 min (pergunta 9)');
+  // Volta ao que era, para as contas mais adiante: 12 min por ciclo, 4 presos.
+  await modos.getByRole('radio', { name: /^Por ciclo/ }).check();
+  await tempoMasseira.fill('12');
+  await blocoMasseira.getByLabel('Minutos em que a pessoa fica presa', { exact: true }).fill('4');
+  ok((await ciclo.count()) === 1 && (await tempoMasseira.inputValue()) === '12', 'De volta ao por ciclo, a capacidade reaparece');
+}
 // P-97, entrega 3: o 5S é o primeiro bloco da etapa (2.1); ambiente, organização, 5 min fixos.
 const cincoS = etapa.getByRole('group', { name: '2.1 5S da etapa' });
 ok((await etapa.locator('.rotulo').first().innerText()).startsWith('2.1 · 5S da etapa'), 'O 5S é a primeira coisa da etapa (2.1)');

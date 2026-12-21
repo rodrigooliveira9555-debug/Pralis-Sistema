@@ -470,8 +470,8 @@ var regras = (() => {
       const kg = arred(ingredientes.reduce((s, x) => s + emKg(x.quantidade, x.unidade), 0));
       const recursos = (e.recursos || []).filter((r) => naFaixa(r, qtd)).map((r) => {
         const bem = r.patrimonioId ? patrimonio(r.patrimonioId) ?? null : null;
-        const n = r.porCiclo === false ? 1 : lotes(r.capacidade || capacidadeDoBem(bem, ctx), { kg, quantidade: qtd });
-        const tempo2 = arred(numero2(r.tempoMin) * n, 2);
+        const n = r.porUnidade || r.porCiclo === false ? 1 : lotes(r.capacidade || capacidadeDoBem(bem, ctx), { kg, quantidade: qtd });
+        const tempo2 = arred(numero2(r.tempoMin) * (r.porUnidade ? Math.max(0, qtd) : n), 2);
         return { ...r, bem, lotes: n, tempo: tempo2, tempoEquipe: tempoEfetivo(tempo2, r.acompanhamento) };
       });
       let grupo = 0;

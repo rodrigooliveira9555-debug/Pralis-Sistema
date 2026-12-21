@@ -57,7 +57,8 @@ describe("P-97 entrega 4: tempo por equipamento", () => {
     const e = r.json().data.etapas.find((x: { processoId: string }) => x.processoId === "proc-assar");
     expect(e.bens).toEqual([
       { bemId: "forno", papel: "equipamento", principal: true, tempoMin: 18, tempoModo: "por_ciclo", acompanhamento: "parcial", minutosPresos: 4, juntoAnterior: false },
-      { bemId: "assadeira", papel: "utensilio", principal: false, tempoMin: 5, tempoModo: "independente", acompanhamento: "com", minutosPresos: null, juntoAnterior: true }
+      // Demanda de 21/12, entrega 3: o "independente" que chega de uma tela aberta antes da troca é gravado como fixo (a mesma conta).
+      { bemId: "assadeira", papel: "utensilio", principal: false, tempoMin: 5, tempoModo: "fixo", acompanhamento: "com", minutosPresos: null, juntoAnterior: true }
     ]);
     // 25 unidades = 3 ciclos: max(54, 5) = 54 de produção; pessoa 54 × 4/18 + 5 = 17.
     const c = (await chamar(cookie, "GET", `/producao/fichas-tecnicas/${r.json().data.id}/contas?quantidade=25`)).json().data;
@@ -96,5 +97,58 @@ describe("0086: o tempo de hoje da etapa vai para o equipamento principal, sem m
     ]);
     const tempos = (await chamar(cookie, "GET", `/producao/fichas-tecnicas/${f.id}/contas?quantidade=25`)).json().data.tempos;
     expect([tempos.producaoMin, tempos.pessoaMin]).toEqual([antes.producaoMin, antes.pessoaMin]);
+  });
+});
+
+describe("demanda de 21/12, entrega 3 (0089): tempo em 3 modos e com segundos", () => {
+  it("grava o por unidade e os segundos (4 casas) e as contas usam cada modo", async () => {
+    const { cookie } = await empresa();
+    // Forno 18 min por ciclo (25 = 3 ciclos) + assadeira 0:00:10 por unidade (25 × 10 s = 4 min 10 s) + a etapa fica fixa.
+    const r = await chamar(cookie, "POST", "/producao/fichas-tecnicas", ficha([
+      { bemId: "forno", papel: "equipamento", principal: true, tempoMin: 18, tempoModo: "por_ciclo", acompanhamento: "sem" },
+      { bemId: "assadeira", papel: "utensilio", principal: false, tempoMin: 10 / 60, tempoModo: "por_unidade", acompanhamento: "com" }
+    ], { tempoModo: "fixo" }));
+    expect(r.statusCode, r.body).toBe(201);
+    const e = r.json().data.etapas.find((x: { processoId: string }) => x.processoId === "proc-assar");
+    expect([e.tempoModo, e.bens.map((b: { tempoModo: string; tempoMin: number }) => [b.tempoModo, b.tempoMin])]).toEqual(["fixo", [["por_ciclo", 18], ["por_unidade", 0.1667]]]);
+    const c = (await chamar(cookie, "GET", `/producao/fichas-tecnicas/${r.json().data.id}/contas?quantidade=25`)).json().data;
+    // 54 + 25 × 0,1667 = 58,17 de produção; a pessoa só na assadeira: 4,17.
+    expect([c.tempos.producaoMin, c.tempos.pessoaMin]).toEqual([58.17, 4.17]);
+    const ruim = await chamar(cookie, "POST", "/producao/fichas-tecnicas", { ...ficha([], { tempoModo: "por_pedido" }), padrao: false, nome: "Outra" });
+    expect(ruim.statusCode).toBe(400);
+  });
+
+  it("a 0089 troca o independente por fixo sem mudar o tempo nem o custo", async () => {
+    const sql = readFileSync(new URL("../../db/migrations/0089_tempo_tres_modos.sql", import.meta.url), "utf8")
+      .split("--> statement-breakpoint")
+      .map((s) => s.replace(/^\s*--.*$/gm, "").trim())
+      .filter(Boolean);
+    const trocar = sql.find((s) => s.startsWith('UPDATE "producao_ficha_etapa_bens"'))!;
+    const regra = sql.find((s) => s.includes('ADD CONSTRAINT "producao_ficha_etapa_bens_tempo_check"'))!;
+    const { cookie, conta } = await empresa();
+    const f = (await chamar(cookie, "POST", "/producao/fichas-tecnicas", ficha([
+      { bemId: "forno", papel: "equipamento", principal: true, tempoMin: 18, tempoModo: "por_ciclo", acompanhamento: "parcial", minutosPresos: 4 },
+      { bemId: "assadeira", papel: "utensilio", principal: false, tempoMin: 5, tempoModo: "fixo", acompanhamento: "com", juntoAnterior: true }
+    ]))).json().data;
+    const antes = (await chamar(cookie, "GET", `/producao/fichas-tecnicas/${f.id}/contas?quantidade=25`)).json().data;
+    // Como estava antes da 0089 (na mesma transação, para não mexer nas outras empresas do teste): o fixo ainda era "independente".
+    const cliente = await pool.connect();
+    try {
+      await cliente.query("BEGIN");
+      await cliente.query('ALTER TABLE "producao_ficha_etapa_bens" DROP CONSTRAINT "producao_ficha_etapa_bens_tempo_check"');
+      await cliente.query(`UPDATE "producao_ficha_etapa_bens" SET "tempo_modo" = 'independente' WHERE empresa_id = $1 AND "tempo_modo" = 'fixo'`, [conta.empresaId]);
+      await cliente.query(trocar);
+      await cliente.query(regra);
+      await cliente.query("COMMIT");
+    } catch (erro) {
+      await cliente.query("ROLLBACK");
+      throw erro;
+    } finally {
+      cliente.release();
+    }
+    const depois = (await chamar(cookie, "GET", `/producao/fichas-tecnicas/${f.id}`)).json().data;
+    expect(depois.etapas.find((x: { processoId: string }) => x.processoId === "proc-assar").bens.map((b: { tempoModo: string }) => b.tempoModo)).toEqual(["por_ciclo", "fixo"]);
+    const contas = (await chamar(cookie, "GET", `/producao/fichas-tecnicas/${f.id}/contas?quantidade=25`)).json().data;
+    expect([contas.tempos.producaoMin, contas.tempos.pessoaMin, contas.custo.total]).toEqual([antes.tempos.producaoMin, antes.tempos.pessoaMin, antes.custo.total]);
   });
 });
