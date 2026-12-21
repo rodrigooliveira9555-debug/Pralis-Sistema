@@ -59,7 +59,7 @@ describe("P-97 entrega 2: TBCA", () => {
     expect([outro.statusCode, outro.json().title]).toEqual([400, 'Este alimento da TBCA já é o nome comum "Farinha fictícia": ligue as marcas a ele.']);
 
     // A ficha: 1 kg da farinha → 400 kcal por 100 g (da TBCA, não os 360 da TACO).
-    const etapa = { id: "e1", automatica: null, processoId: "proc-misturar", processoAntigo: null, alvoComponenteId: null, localId: null, instrucao: "", faixaDe: null, faixaAte: null, gargalo: false, capacidadeMin: null, capacidadeMax: null, capacidadeUnidade: null, tempoMin: 0, acompanhamento: "com", minutosPresos: null, nivelMinimo: null, cargoKey: null, cargoNome: null, cargosAlternativos: [], itens: [], bens: [], apoio: [] };
+    const etapa = { id: "e1", automatica: null, processoId: "proc-misturar", processoAntigo: null, alvoComponenteId: null, localId: null, instrucao: "", faixaDe: null, faixaAte: null, gargalo: false, capacidadeMin: null, capacidadeMax: null, capacidadeUnidade: null, cargoKey: null, cargoNome: null, cargosAlternativos: [], subetapas: [] };
     const f = await chamar(cookie, "POST", "/producao/fichas-tecnicas", { produtoId: "p-pizza", nome: "Do zero", padrao: true, ativa: true, rende: 10, producaoDe: null, producaoAte: null, pesoFinalKg: null, pesoUnitarioG: null, porcaoG: null, estrutura: [{ id: "x1", componenteId: "comp-ingrediente", produtoId: "far-a", ingredienteId: ing.id, quantidade: 1, unidade: "KG" }], etapas: [etapa] });
     expect(f.statusCode, f.body).toBe(201);
     const contas = (await chamar(cookie, "GET", `/producao/fichas-tecnicas/${f.json().data.id}/contas`)).json().data;
