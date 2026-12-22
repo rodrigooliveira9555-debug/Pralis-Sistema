@@ -114,7 +114,7 @@ rodapé) e a seta de voltar no cabeçalho.
   "Levar a Agenda para o servidor", que abre a tela nova. Quem não é administrador vê só o aviso de espera.
 - **Conteúdo, com os textos de antes:** os seis números da prévia em quadros (`.levar-numero`), o gestor dos compromissos sem criador
   (`Campo` + `Select`), o aviso das pessoas de teste e a lista "Para conferir depois". O botão de levar fica na barra de ações. A confirmação
-  é na própria página (Voltar e Levar), como nas outras telas React, no lugar do diálogo.
+  é na própria página (Cancelar e Levar), como nas outras telas React, no lugar do diálogo.
 - **Substitui:** `agenda/transferencia.js` e o `.agenda-transferencia-*` do `agenda.css` (apagados).
 - **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e com campos de 16 px (fim de `tests/agenda-telas.mjs`).
 ## Agenda · Atividades › Desempenho: a tela é React (22/12/2026, migração da Agenda, parte 1)

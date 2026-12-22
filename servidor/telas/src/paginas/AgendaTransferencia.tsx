@@ -68,7 +68,10 @@ export function AgendaTransferencia() {
       setConfirmando(false);
       setFeita(true);
     } catch (e) {
+      // Recusada (a Agenda antiga mudou, ou a conferência não fechou): nada mudou; o aviso fica e a prévia é lida de novo.
       setAviso(mensagemDe(e));
+      setConfirmando(false);
+      void ler();
     } finally {
       setOcupado(false);
     }
@@ -79,7 +82,7 @@ export function AgendaTransferencia() {
     !admin || !p || feita ? null : confirmando ? (
       <>
         <button type="button" className="botao" onClick={() => setConfirmando(false)}>
-          Voltar
+          Cancelar
         </button>
         <button type="button" className="botao botao-cheio" disabled={ocupado} onClick={() => void levar()}>
           {ocupado ? "Levando…" : "Levar"}
