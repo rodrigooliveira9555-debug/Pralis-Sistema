@@ -48,5 +48,7 @@ Rodrigo.
 13. **O #405 refaz uma parte desta entrega.** Ele passa só a aba Desempenho para `/novo/agenda-desempenho` e deixa o resto da Agenda
     parado na P-108 (o menu do site e o cadastro do DP não são vistos de `/novo/`). Aqui as duas coisas têm saída:
     - o menu vem de `telasDoSite.ts`, gerado do próprio `index.html`;
-    - as pessoas vêm das contas do servidor, e o cadastro do aparelho só completa o nome quando existe.
+    - as pessoas vêm das contas do servidor. O cadastro de colaboradores do DP só existe no aparelho e não é lido: nas Configurações, a
+      conta ligada mostra "Escala do colaborador ligado", sem o nome dele (o site antigo mostrava o nome quando o cadastro estava no
+      aparelho). Ligar e trocar continua em Pessoas com Acesso.
     - **Sugestão ao publicar:** ficar com a Agenda inteira (#407) e fechar o #405 sem juntar. Quem decide é quem publica.
