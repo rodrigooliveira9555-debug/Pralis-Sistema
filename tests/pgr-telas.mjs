@@ -76,8 +76,8 @@ try {
   const caixa = await s.evaluate(() => jobsCurrent().find((e) => /Operador de Caixa/.test(e.j.nome)) || jobsCurrent()[0]);
   ok(Boolean(caixa?.id), 'há cargo vigente para o teste (' + caixa?.j?.nome + ')');
 
-  // O cartão em DES > Cadastros Geral Colaboradores abre a tela.
-  await s.evaluate(() => menuBack(2, 'Cadastros Geral Colaboradores')());
+  // O cartão em Gestão de Pessoas › Cadastros abre a tela.
+  await s.evaluate(() => menuBack(MENU_PESSOAS, 'Cadastros')());
   await s.getByText('DES - PGR / Riscos', { exact: true }).first().click();
   await s.getByRole('heading', { name: 'Riscos por cargo' }).waitFor();
   ok(true, 'o cartão "DES - PGR / Riscos" abre a tela');

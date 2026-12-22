@@ -7,6 +7,8 @@ import { montarColaboradores } from "./telas/colaboradores/index.tsx";
 import { montarLotacao } from "./telas/lotacao/index.tsx";
 import { montarMapaLoja } from "./telas/mapa/index.tsx";
 import { montarExames } from "./telas/exames/index.tsx";
+import { montarTiposExame } from "./telas/tipos-exame/index.tsx";
+import { montarVinculacao } from "./telas/vinculacao/index.tsx";
 import { montarOcorrencias } from "./telas/ocorrencias/index.tsx";
 import { montarFichasDeCargos } from "./telas/fichas/index.tsx";
 import { montarAreaSetor } from "./telas/area/index.tsx";
@@ -45,13 +47,17 @@ montarFichasDeCargos();
 montarAreaSetor();
 // DES - Cargos C/Salários (antes showJobs/renderJobs no script do dist/index.html): a lista; o cadastro do cargo segue no site.
 montarCargos();
-// Exames Ocupacionais e o relatório vinham logo antes deste bundle (dist/exams.js e dist/exam-report.js).
-montarExames();
+// DES - Tipos de Exame (21/12/2026) e, com os exames por cargo dela, DES - Emissão da Guia, DES - Resultado de Exames e o relatório (antes
+// dist/exams.js e dist/exam-report.js).
+montarExames(montarTiposExame());
+// DES - Vinculação Rápida (22/12/2026): as tabelas cargo × uniforme, EPI, risco e exame, no lugar do quadro que ficava em DES - Tipos de
+// Uniforme. Publica window.showQuickLink.
+montarVinculacao();
 // DES - Ocorrências (16/12/2026): no lugar de dist/occurrences.js; publica window.showOccurrences e window.CicluzOccurrences.
 montarOcorrencias();
 montarPeriodo();
-montarChecklist(ADMISSAO, "Lançamentos Colaboradores", "showAdmission");
-montarChecklist(DESLIGAMENTO, "Lançamentos Colaboradores", "showDismissal");
+montarChecklist(ADMISSAO, "Processos", "showAdmission");
+montarChecklist(DESLIGAMENTO, "Processos", "showDismissal");
 // O Cadastro Colaborador vinha logo depois deste bundle (dist/collaborators.js): a view dele continua sendo a última daqui.
 montarColaboradores();
 // O Quadro de Lotação cria a tela na primeira abertura (moldura de dist/compras/ui.js, que carrega depois).
@@ -66,7 +72,7 @@ montarCapacitacao();
 montarPonto();
 // Avaliações › Avaliação do setor (bloco 14c): tela nova, no lugar de "Vínculos do setor" do dist/avaliacoes.js.
 montarAvaliacaoSetor();
-// DES - Plano de Cargos (DP 3.8): tela nova em Cadastros Geral Colaboradores, ao lado da Atualização Salários.
+// DES - Plano de Cargos (DP 3.8): tela nova em Gestão de Pessoas › Cadastros, ao lado da Atualização Salários.
 montarPlanoCargos();
 // Topo das listas do DES - Simples Colaborador e do DES - Completo Colaborador (telas do site, dist/people.js): etapas da admissão e
 // resumo, em React (10/12/2026). A lista pede o topo na primeira vez que abre (window.CicluzDPTopo).
