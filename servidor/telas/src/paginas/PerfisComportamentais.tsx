@@ -18,13 +18,15 @@ type Modo =
   | { tipo: "traco"; traco: string; lista: Editavel[] }
   | { tipo: "pessoa"; usuarioId: string; niveis: Record<string, number>; marcadas: string[] }
   | { tipo: "questionario"; respostas: Record<string, number>; marcadas: string[] };
-type Carga = { situacao: "carregando" } | { situacao: "erro"; mensagem: string } | { situacao: "pronta"; d: PerfisResposta };
+type Carga =
+  { situacao: "carregando" } | { situacao: "erro"; mensagem: string } | { situacao: "pronta"; d: PerfisResposta };
 
 const mensagemDe = (erro: unknown) =>
   erro instanceof ErroApi || erro instanceof Error ? erro.message : "Não foi possível falar com o servidor.";
 const novoId = () => "car-" + crypto.randomUUID().slice(0, 13);
 /** "DD/MM/AA" de um ISO. */
-const dataCurta = (iso: string) => (iso.length >= 10 ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : "");
+const dataCurta = (iso: string) =>
+  iso.length >= 10 ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : "";
 const caracteristicas = (n: number) => n + (n === 1 ? " característica" : " características");
 
 /** A forma do traço na cor dele (o desenho vem do código, servidor/shared/src/agenda/regras.ts). */
@@ -40,7 +42,13 @@ function Forma({ traco, rotulo, classe = "" }: { traco: string; rotulo?: string;
 }
 
 /** Botões de 0 a 5 (ou de 1 a 5): um só fica marcado. */
-function Escala(props: { rotulo: string; de: number; valor: number | undefined; aoEscolher: (n: number) => void; desabilitado?: boolean }) {
+function Escala(props: {
+  rotulo: string;
+  de: number;
+  valor: number | undefined;
+  aoEscolher: (n: number) => void;
+  desabilitado?: boolean;
+}) {
   const numeros = Array.from({ length: 6 - props.de }, (_, i) => i + props.de);
   return (
     <div className="perfis-escala" role="radiogroup" aria-label={props.rotulo}>
@@ -61,7 +69,14 @@ function Escala(props: { rotulo: string; de: number; valor: number | undefined; 
 }
 
 /** As características para marcar (cada uma liga e desliga). */
-function Marcar(props: { rotulo: string; opcoes: Caracteristica[]; marcadas: string[]; aoMudar: (v: string[]) => void; desabilitado?: boolean; comForma?: boolean }) {
+function Marcar(props: {
+  rotulo: string;
+  opcoes: Caracteristica[];
+  marcadas: string[];
+  aoMudar: (v: string[]) => void;
+  desabilitado?: boolean;
+  comForma?: boolean;
+}) {
   return (
     <div className="perfis-marcar" role="group" aria-label={props.rotulo}>
       {props.opcoes.map((c) => {
@@ -97,7 +112,11 @@ function resumoPessoa(p: PerfilPessoaResposta) {
       : p.origem === "gestor"
         ? " · ajustado por quem gerencia pessoas"
         : "";
-  return (fortes.length ? fortes.map(([t, v]) => t.nome + " " + v).join(" · ") : "Perfil ainda não preenchido") + (n ? " · " + caracteristicas(n) : "") + origem;
+  return (
+    (fortes.length ? fortes.map(([t, v]) => t.nome + " " + v).join(" · ") : "Perfil ainda não preenchido") +
+    (n ? " · " + caracteristicas(n) : "") +
+    origem
+  );
 }
 
 export function PerfisComportamentais() {
@@ -113,7 +132,11 @@ export function PerfisComportamentais() {
     (dados: PerfisResposta) => {
       const meu = dados.pessoas.find((p) => p.usuarioId === perfil.usuarioId);
       setAviso(null);
-      setModo({ tipo: "questionario", respostas: { ...(meu?.respostas ?? {}) }, marcadas: [...(meu?.caracteristicaIds ?? [])] });
+      setModo({
+        tipo: "questionario",
+        respostas: { ...(meu?.respostas ?? {}) },
+        marcadas: [...(meu?.caracteristicaIds ?? [])],
+      });
     },
     [perfil.usuarioId],
   );
@@ -132,7 +155,8 @@ export function PerfisComportamentais() {
     void ler();
   }, [ler]);
 
-  const doTraco = (t: string, soAtivas = false) => (d?.caracteristicas ?? []).filter((c) => c.traco === t && (!soAtivas || c.ativa));
+  const doTraco = (t: string, soAtivas = false) =>
+    (d?.caracteristicas ?? []).filter((c) => c.traco === t && (!soAtivas || c.ativa));
 
   async function gravar(caminho: string, corpo: unknown, texto: string) {
     setOcupado(true);
@@ -153,21 +177,47 @@ export function PerfisComportamentais() {
     if (!modo || !d) return;
     if (modo.tipo === "traco") {
       const vazio = modo.lista.findIndex((c) => !c.nome.trim());
-      if (vazio >= 0) return setAviso({ tipo: "erro", texto: "Escreva o nome da característica " + (vazio + 1) + " (ou tire a característica)." });
+      if (vazio >= 0)
+        return setAviso({
+          tipo: "erro",
+          texto: "Escreva o nome da característica " + (vazio + 1) + " (ou tire a característica).",
+        });
       // A lista inteira vai junto: as dos outros traços como estão; as deste, como ficaram (a que saiu fica inativa no servidor).
-      const outras = d.caracteristicas.filter((c) => c.traco !== modo.traco || !c.ativa).filter((c) => !(c.traco === modo.traco && modo.lista.some((x) => x.id === c.id)));
+      const outras = d.caracteristicas
+        .filter((c) => c.traco !== modo.traco || !c.ativa)
+        .filter((c) => !(c.traco === modo.traco && modo.lista.some((x) => x.id === c.id)));
       const lista = [
-        ...outras.map((c) => ({ id: c.id, traco: c.traco, nome: c.nome.trim(), descricao: c.descricao.trim(), ativa: c.ativa })),
-        ...modo.lista.map((c) => ({ id: c.id, traco: c.traco, nome: c.nome.trim(), descricao: c.descricao.trim(), ativa: true })),
+        ...outras.map((c) => ({
+          id: c.id,
+          traco: c.traco,
+          nome: c.nome.trim(),
+          descricao: c.descricao.trim(),
+          ativa: c.ativa,
+        })),
+        ...modo.lista.map((c) => ({
+          id: c.id,
+          traco: c.traco,
+          nome: c.nome.trim(),
+          descricao: c.descricao.trim(),
+          ativa: true,
+        })),
       ];
       return void gravar("/perfis/caracteristicas", { caracteristicas: lista }, "Características salvas.");
     }
     if (modo.tipo === "pessoa") {
-      return void gravar("/perfis/pessoas/" + encodeURIComponent(modo.usuarioId), { niveis: modo.niveis, caracteristicaIds: modo.marcadas }, "Perfil salvo.");
+      return void gravar(
+        "/perfis/pessoas/" + encodeURIComponent(modo.usuarioId),
+        { niveis: modo.niveis, caracteristicaIds: modo.marcadas },
+        "Perfil salvo.",
+      );
     }
     const falta = R.faltaNoQuestionario(modo.respostas);
     if (falta) return setAviso({ tipo: "erro", texto: 'Responda todas as frases (falta: "' + falta + '").' });
-    return void gravar("/perfis/meu", { respostas: modo.respostas, caracteristicaIds: modo.marcadas }, "Respostas enviadas. O seu perfil foi atualizado.");
+    return void gravar(
+      "/perfis/meu",
+      { respostas: modo.respostas, caracteristicaIds: modo.marcadas },
+      "Respostas enviadas. O seu perfil foi atualizado.",
+    );
   }
 
   const podeSalvar = modo && (modo.tipo !== "pessoa" || d?.podeEditar);
@@ -193,14 +243,29 @@ export function PerfisComportamentais() {
 
   const pessoaAberta = modo?.tipo === "pessoa" ? d?.pessoas.find((p) => p.usuarioId === modo.usuarioId) : undefined;
   const titulo =
-    modo?.tipo === "traco" ? (R.tracoPerfil(modo.traco)?.nome ?? "") : modo?.tipo === "pessoa" ? (pessoaAberta?.nome ?? "") : modo?.tipo === "questionario" ? "Questionário do perfil" : "Perfis Comportamentais";
+    modo?.tipo === "traco"
+      ? (R.tracoPerfil(modo.traco)?.nome ?? "")
+      : modo?.tipo === "pessoa"
+        ? (pessoaAberta?.nome ?? "")
+        : modo?.tipo === "questionario"
+          ? "Questionário do perfil"
+          : "Perfis Comportamentais";
   const subtitulo =
-    modo?.tipo === "traco" ? "Características do traço" : modo?.tipo === "pessoa" ? "Perfil comportamental" : modo?.tipo === "questionario" ? "Responda pensando no seu dia a dia" : "Os seis traços, as características e o perfil de cada pessoa";
+    modo?.tipo === "traco"
+      ? "Características do traço"
+      : modo?.tipo === "pessoa"
+        ? "Perfil comportamental"
+        : modo?.tipo === "questionario"
+          ? "Responda pensando no seu dia a dia"
+          : "Os seis traços, as características e o perfil de cada pessoa";
 
   return (
     <Tela origem="configuracoes" titulo={titulo} subtitulo={subtitulo} acoes={acoes}>
       {aviso ? (
-        <p className={aviso.tipo === "erro" ? "aviso aviso-erro" : "aviso aviso-ok"} role={aviso.tipo === "erro" ? "alert" : "status"}>
+        <p
+          className={aviso.tipo === "erro" ? "aviso aviso-erro" : "aviso aviso-ok"}
+          role={aviso.tipo === "erro" ? "alert" : "status"}
+        >
           {aviso.texto}
         </p>
       ) : null}
@@ -234,7 +299,12 @@ export function PerfisComportamentais() {
                     maxLength={80}
                     placeholder="Ex.: Foco no resultado"
                     value={c.nome}
-                    onChange={(e) => setModo({ ...modo, lista: modo.lista.map((x) => (x.id === c.id ? { ...x, nome: e.target.value } : x)) })}
+                    onChange={(e) =>
+                      setModo({
+                        ...modo,
+                        lista: modo.lista.map((x) => (x.id === c.id ? { ...x, nome: e.target.value } : x)),
+                      })
+                    }
                   />
                 )}
               </Campo>
@@ -246,7 +316,12 @@ export function PerfisComportamentais() {
                     maxLength={300}
                     placeholder="Opcional"
                     value={c.descricao}
-                    onChange={(e) => setModo({ ...modo, lista: modo.lista.map((x) => (x.id === c.id ? { ...x, descricao: e.target.value } : x)) })}
+                    onChange={(e) =>
+                      setModo({
+                        ...modo,
+                        lista: modo.lista.map((x) => (x.id === c.id ? { ...x, descricao: e.target.value } : x)),
+                      })
+                    }
                   />
                 )}
               </Campo>
@@ -262,12 +337,20 @@ export function PerfisComportamentais() {
               </div>
             </section>
           ))}
-          <Secao titulo={modo.lista.length ? "Mais uma" : "Características"} sub="Tirar uma característica a desativa: quem já tem e as atividades que pedem continuam mostrando o nome.">
+          <Secao
+            titulo={modo.lista.length ? "Mais uma" : "Características"}
+            sub="Tirar uma característica a desativa: quem já tem e as atividades que pedem continuam mostrando o nome."
+          >
             <div className="item-acoes">
               <button
                 type="button"
                 className="botao"
-                onClick={() => setModo({ ...modo, lista: [...modo.lista, { id: novoId(), traco: modo.traco, nome: "", descricao: "" }] })}
+                onClick={() =>
+                  setModo({
+                    ...modo,
+                    lista: [...modo.lista, { id: novoId(), traco: modo.traco, nome: "", descricao: "" }],
+                  })
+                }
               >
                 Adicionar característica
               </button>
@@ -297,7 +380,13 @@ export function PerfisComportamentais() {
                 {cs.length ? (
                   <div className="campo">
                     <span className="rotulo">Características</span>
-                    <Marcar rotulo={"Características de " + t.nome} opcoes={cs} marcadas={modo.marcadas} desabilitado={!d.podeEditar} aoMudar={(v) => setModo({ ...modo, marcadas: v })} />
+                    <Marcar
+                      rotulo={"Características de " + t.nome}
+                      opcoes={cs}
+                      marcadas={modo.marcadas}
+                      desabilitado={!d.podeEditar}
+                      aoMudar={(v) => setModo({ ...modo, marcadas: v })}
+                    />
                   </div>
                 ) : null}
               </section>
@@ -312,7 +401,8 @@ export function PerfisComportamentais() {
       ) : modo?.tipo === "questionario" ? (
         <>
           <p className="texto-suave">
-            Para cada frase, escolha de 1 (discordo totalmente) a 5 (concordo totalmente). No fim, marque as características que combinam com você.
+            Para cada frase, escolha de 1 (discordo totalmente) a 5 (concordo totalmente). No fim, marque as
+            características que combinam com você.
           </p>
           {R.TRACOS_PERFIL.map((t) => (
             <section key={t.id} className="bloco" aria-label={t.nome}>
@@ -323,7 +413,12 @@ export function PerfisComportamentais() {
               {R.QUESTIONARIO_PERFIL.filter((q) => q.traco === t.id).map((q) => (
                 <div key={q.id} className="campo perfis-frase">
                   <span className="rotulo">{q.frase}</span>
-                  <Escala rotulo={q.frase} de={1} valor={modo.respostas[q.id]} aoEscolher={(v) => setModo({ ...modo, respostas: { ...modo.respostas, [q.id]: v } })} />
+                  <Escala
+                    rotulo={q.frase}
+                    de={1}
+                    valor={modo.respostas[q.id]}
+                    aoEscolher={(v) => setModo({ ...modo, respostas: { ...modo.respostas, [q.id]: v } })}
+                  />
                 </div>
               ))}
             </section>
@@ -363,8 +458,8 @@ export function PerfisComportamentais() {
             </ul>
           </Secao>
           <p className="texto-suave">
-            Seis traços, cada um com a sua cor e forma, e as características de cada um. A atividade da Agenda diz o perfil que precisa e a
-            Agenda sugere quem combina. Nada vai para a folha nem para o cadastro do colaborador.
+            Seis traços, cada um com a sua cor e forma, e as características de cada um. A atividade da Agenda diz o
+            perfil que precisa e a Agenda sugere quem combina. Nada vai para a folha nem para o cadastro do colaborador.
           </p>
           <Secao titulo="Os seis traços">
             <ul className="lista" aria-label="Os seis traços">
@@ -392,7 +487,16 @@ export function PerfisComportamentais() {
                           aria-label={"Características de " + t.nome}
                           onClick={() => {
                             setAviso(null);
-                            setModo({ tipo: "traco", traco: t.id, lista: cs.map((c) => ({ id: c.id, traco: c.traco, nome: c.nome, descricao: c.descricao })) });
+                            setModo({
+                              tipo: "traco",
+                              traco: t.id,
+                              lista: cs.map((c) => ({
+                                id: c.id,
+                                traco: c.traco,
+                                nome: c.nome,
+                                descricao: c.descricao,
+                              })),
+                            });
                           }}
                         >
                           Editar
@@ -427,7 +531,12 @@ export function PerfisComportamentais() {
                         aria-label={"Abrir o perfil de " + p.nome}
                         onClick={() => {
                           setAviso(null);
-                          setModo({ tipo: "pessoa", usuarioId: p.usuarioId, niveis: { ...p.niveis }, marcadas: [...p.caracteristicaIds] });
+                          setModo({
+                            tipo: "pessoa",
+                            usuarioId: p.usuarioId,
+                            niveis: { ...p.niveis },
+                            marcadas: [...p.caracteristicaIds],
+                          });
                         }}
                       >
                         Abrir
