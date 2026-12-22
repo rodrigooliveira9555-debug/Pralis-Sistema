@@ -269,6 +269,17 @@ for (const tema of ['luz', 'sombra']) {
   }
 }
 
+/* ---------- Desempenho: a leitura falhou ---------- */
+await p.route('**/api/agenda/desempenho**', (r) => r.fulfill({ status: 503, contentType: 'application/problem+json', body: JSON.stringify({ type: 'about:blank', title: 'Servidor ocupado (teste)', status: 503, code: 'OCUPADO' }) }));
+await abrir();
+await aba('Desempenho');
+await p.getByText('Servidor ocupado (teste)').waitFor();
+await p.unroute('**/api/agenda/desempenho**');
+await p.getByRole('button', { name: 'Tentar de novo' }).click();
+await p.locator('.ag-pessoa-cartao, .ag-desempenho .ag-vazio').first().waitFor();
+ok(await p.getByText('Servidor ocupado (teste)').count() === 0, 'O aviso de erro some');
+ok(await p.locator('.tela-selo svg').count() === 1, 'Desempenho: "Tentar de novo" lê outra vez, e o selo mostra o calendário');
+
 ok(erros.length === 0, 'nenhum erro de página: ' + erros.join(' | '));
 await navegador.close();
 api.parar();

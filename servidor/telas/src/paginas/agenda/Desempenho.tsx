@@ -59,6 +59,7 @@ export function Desempenho() {
   const [periodo, setPeriodo] = useState(() => ({ ...periodoDe("mes"), atalho: "mes" }));
   const [pessoas, setPessoas] = useState<DesempenhoPessoa[] | null>(null);
   const [erro, setErro] = useState("");
+  const [leitura, setLeitura] = useState(0);
   const { de, ate } = periodo;
   useEffect(() => {
     if (!de || !ate) return;
@@ -72,7 +73,7 @@ export function Desempenho() {
     return () => {
       vale = false;
     };
-  }, [de, ate]);
+  }, [de, ate, leitura]);
   return (
     <div className="ag-desempenho">
       <Pilulas
@@ -87,9 +88,16 @@ export function Desempenho() {
       </Quadro>
       <div aria-live="polite" className="ag-desempenho-lista">
         {erro ? (
-          <p className="aviso aviso-erro" role="alert">
-            {erro}
-          </p>
+          <>
+            <p className="aviso aviso-erro" role="alert">
+              {erro}
+            </p>
+            {ate >= de ? (
+              <button type="button" className="botao" onClick={() => setLeitura((n) => n + 1)}>
+                Tentar de novo
+              </button>
+            ) : null}
+          </>
         ) : !pessoas ? (
           <Nota>{de && ate ? "Carregando…" : "Informe as duas datas."}</Nota>
         ) : pessoas.length ? (

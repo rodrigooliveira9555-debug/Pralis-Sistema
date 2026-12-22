@@ -51,4 +51,5 @@ Rodrigo.
     - as pessoas vêm das contas do servidor. O cadastro de colaboradores do DP só existe no aparelho e não é lido: nas Configurações, a
       conta ligada mostra "Escala do colaborador ligado", sem o nome dele (o site antigo mostrava o nome quando o cadastro estava no
       aparelho). Ligar e trocar continua em Pessoas com Acesso.
+    - o que eles tinham a mais já veio para cá: o calendário no selo, o tipo da prévia no `shared` e a prévia lida de novo na recusa.
     - **Sugestão ao publicar:** ficar com a Agenda inteira (#407) e fechar o #405 e o #409 sem juntar. Quem decide é quem publica.

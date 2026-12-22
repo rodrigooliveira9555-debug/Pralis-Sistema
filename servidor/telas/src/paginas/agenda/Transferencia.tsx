@@ -1,3 +1,4 @@
+import type { PreviaTransferenciaAgenda } from "@cicluz/shared";
 import { useCallback, useEffect, useState } from "react";
 import { chamarApi } from "../../api/cliente";
 import { ICONE, Nota, Quadro } from "../../ds/Pecas";
@@ -8,31 +9,20 @@ import { JanelaAcao, Selecao } from "./pecas";
 // Levar a Agenda antiga (documento cicluz-agenda-v1) para o servidor (parte A7; era dist/agenda/transferencia.js). O administrador vê a prévia,
 // escolhe o gestor dos compromissos feitos antes do login e confirma. O servidor lê o próprio documento, confere a contagem e não apaga nada.
 
-type Previa = {
-  contagens: { listas: number; itens: number; concluidos: number; notas: number; relacoes: number; subtarefas: number };
-  pessoas: { id: string; nome: string }[];
-  itensSemCriador: number;
-  idsSemConta: { usos: number }[];
-  pendencias: { titulo?: string; detalhe: string }[];
-  orfaos: { mensagens: number; arquivos: number } | null;
-  perdidosEmConflito: { id: string; titulo?: string }[];
-  documento: { versao: number } | null;
-  somaFecha: boolean;
-};
-
 export function Transferencia({ aoAvisar }: { aoAvisar: (t: string) => void }) {
   const perfil = useSessao();
   const a = useAgendaAberta();
   const administrador = perfil.papel === "administrador";
-  const [p, setP] = useState<Previa | null>(null);
+  const [p, setP] = useState<PreviaTransferenciaAgenda | null>(null);
   const [erro, setErro] = useState("");
   const [gestor, setGestor] = useState("");
   const [confirmando, setConfirmando] = useState(false);
   const lerPrevia = useCallback(async () => {
     try {
-      const r = await chamarApi<Previa>("/agenda/transferencia");
+      const r = await chamarApi<PreviaTransferenciaAgenda>("/agenda/transferencia");
       const vale = (id: string) => r.pessoas.some((x) => x.id === id);
       setP(r);
+      setErro("");
       setGestor((g) => (vale(g) ? g : vale(perfil.usuarioId) ? perfil.usuarioId : (r.pessoas[0]?.id ?? "")));
     } catch (e) {
       setErro(mensagemDe(e));
@@ -50,20 +40,25 @@ export function Transferencia({ aoAvisar }: { aoAvisar: (t: string) => void }) {
     );
   if (erro)
     return (
-      <p className="aviso aviso-erro" role="alert">
-        {erro}
-      </p>
+      <div className="ag-form">
+        <p className="aviso aviso-erro" role="alert">
+          {erro}
+        </p>
+        <button type="button" className="botao" onClick={() => void lerPrevia()}>
+          Tentar de novo
+        </button>
+      </div>
     );
   if (!p) return <Nota>Carregando a prévia…</Nota>;
-  const c = p.contagens;
+  const c = (k: string) => p.contagens[k] ?? 0;
   const usosTeste = p.idsSemConta.reduce((n, x) => n + x.usos, 0);
   const numeros: [string, number][] = [
-    ["Listas", c.listas],
-    ["Compromissos", c.itens],
-    ["Concluídos", c.concluidos],
-    ["Avaliações", c.notas],
-    ["Ligações do mapa", c.relacoes],
-    ["Atividades", c.subtarefas],
+    ["Listas", c("listas")],
+    ["Compromissos", c("itens")],
+    ["Concluídos", c("concluidos")],
+    ["Avaliações", c("notas")],
+    ["Ligações do mapa", c("relacoes")],
+    ["Atividades", c("subtarefas")],
   ];
   return (
     <div className="ag-form">
@@ -166,9 +161,9 @@ export function Transferencia({ aoAvisar }: { aoAvisar: (t: string) => void }) {
         >
           <p>
             {"Confirmar? " +
-              c.itens +
+              c("itens") +
               " compromisso(s) e " +
-              c.listas +
+              c("listas") +
               " lista(s) vão para o servidor. Se a conferência não fechar, nada muda."}
           </p>
         </JanelaAcao>

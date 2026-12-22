@@ -82,7 +82,7 @@ export function Configuracoes() {
 
   return (
     <Tela
-      origem="formularios"
+      origem="agenda"
       titulo="Configurações da Agenda"
       subtitulo="Agenda · Atividades / Configurações da Agenda"
       padrao
