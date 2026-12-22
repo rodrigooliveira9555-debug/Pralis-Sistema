@@ -3,7 +3,7 @@ export { examesQueValem } from "./exames-vencimento.ts";
 
 // Exames por cargo (DP bloco 06, migration 0040). Decisões do Marco (06/12/2026): o cargo guarda de quantos em quantos meses é o
 // periódico e uma SUGESTÃO de exames complementares, que a guia já traz marcada e o DP pode mudar (o PCMSO e o médico decidem); a
-// configuração fica numa seção de DES - Exames Ocupacionais; a antecedência do aviso é o parâmetro do DP aviso_periodico_dias.
+// configuração fica na aba Por cargo de DES - Tipos de Exame; a antecedência do aviso é o parâmetro do DP aviso_periodico_dias.
 
 export * from "./exames-vencimento.ts";
 

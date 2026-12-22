@@ -242,31 +242,31 @@ body.dark-theme .profiles-rotina .rotina-resumo { color: inherit; }
 /* Telas do DP mais ricas (10/12/2026, pedido do Marco): Exames Ocupacionais, Uniformes (estoque e entrega) e Tipos de Uniforme. As
    peças são as do Quadro de Lotação e do PGR (seção com contagem, linha de 52 px, âmbar para o que pede atenção, vazio centrado);
    aqui só os filtros em grade, a linha do tempo dos exames e o painel do colaborador em destaque. */
-:is(#exams-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) .exames-filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin: 0 0 8px; }
-:is(#exams-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) .exames-filtros label { min-width: 0; }
-:is(#exams-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) .exames-filtros :is(input, select) { width: 100%; min-width: 0; }
-:is(#exams-view, #exams-report-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) { justify-items: center; }
-:is(#exams-view, #exams-report-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) p { max-width: 62ch; }
-:is(#exams-view, #exams-report-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) .btn { margin-top: 8px; }
-:is(#exams-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) .compras-linha-direita .btn { min-height: var(--row-action-size, 32px); }
-:is(#exams-view, #occurrences-view, #uniforms-view, #uniform-types-view) :is(.profiles-error, .profiles-note):empty { margin: 0; padding: 0; min-height: 0; }
+:is(#exams-view, #exams-result-view, #exam-types-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) .exames-filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin: 0 0 8px; }
+:is(#exams-view, #exams-result-view, #exam-types-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) .exames-filtros label { min-width: 0; }
+:is(#exams-view, #exams-result-view, #exam-types-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) .exames-filtros :is(input, select) { width: 100%; min-width: 0; }
+:is(#exams-view, #exams-result-view, #exam-types-view, #exams-report-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) { justify-items: center; }
+:is(#exams-view, #exams-result-view, #exam-types-view, #exams-report-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) p { max-width: 62ch; }
+:is(#exams-view, #exams-result-view, #exam-types-view, #exams-report-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) .btn { margin-top: 8px; }
+:is(#exams-view, #exams-result-view, #exam-types-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) .compras-linha-direita .btn { min-height: var(--row-action-size, 32px); }
+:is(#exams-view, #exams-result-view, #exam-types-view, #occurrences-view, #uniforms-view, #uniform-types-view) :is(.profiles-error, .profiles-note):empty { margin: 0; padding: 0; min-height: 0; }
 /* O título da seção recebe o foco quando o resumo leva até ela ("Ver"): sem contorno, porque o foco não veio do teclado. */
-#exams-view .exames-vencimentos:focus, #uniforms-view .dp-foco:focus { outline: none; }
-#exams-report-view .exames-atalho { margin: 0 0 12px; justify-content: flex-start; }
+#exams-result-view .exames-vencimentos:focus, #uniforms-view .dp-foco:focus { outline: none; }
+:is(#exams-report-view, #exam-types-view) .exames-atalho { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; justify-content: flex-start; }
 
 /* Linha do tempo dos exames de uma pessoa: abre embaixo da linha, com um fio vertical e um ponto por exame (o que vale, na cor da tela). */
-#exams-view .exames-tempo { padding: 4px 16px 14px 58px; border-top: 1px solid var(--layout-line, #dedee3); }
-#exams-view .exames-tempo[hidden] { display: none; }
-#exams-view .exames-tempo-lista { list-style: none; margin: 0; padding: 0 0 0 18px; border-left: 2px solid var(--layout-line, #dedee3); display: grid; gap: 10px; }
-#exams-view .exames-tempo-item { position: relative; display: grid; gap: 4px; min-width: 0; }
-#exams-view .exames-tempo-item::before { content: ""; position: absolute; left: -25px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--theme-card, #fff); border: 2px solid var(--layout-line, #a1a1aa); }
-#exams-view .exames-tempo-item.is-base::before { background: var(--menu-accent, #ef4444); border-color: var(--menu-accent, #ef4444); }
-#exams-view .exames-tempo-item b { font: 500 var(--ui-text, 14px)/18px var(--ui-font); overflow-wrap: anywhere; }
-#exams-view .exames-tempo-item.is-cancelled b { text-decoration: line-through; color: var(--muted, #73737a); }
-#exams-view .exames-tempo-selos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-#exams-view .exames-tempo-selos small { color: var(--muted, #73737a); font: 400 var(--ui-note, 12px)/16px var(--ui-font); }
-#exams-view .exames-tempo .actions { margin-top: 12px; justify-content: flex-start; }
-@media (max-width: 600px) { #exams-view .exames-tempo { padding-left: 24px; padding-right: 12px; } }
+#exams-result-view .exames-tempo { padding: 4px 16px 14px 58px; border-top: 1px solid var(--layout-line, #dedee3); }
+#exams-result-view .exames-tempo[hidden] { display: none; }
+#exams-result-view .exames-tempo-lista { list-style: none; margin: 0; padding: 0 0 0 18px; border-left: 2px solid var(--layout-line, #dedee3); display: grid; gap: 10px; }
+#exams-result-view .exames-tempo-item { position: relative; display: grid; gap: 4px; min-width: 0; }
+#exams-result-view .exames-tempo-item::before { content: ""; position: absolute; left: -25px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--theme-card, #fff); border: 2px solid var(--layout-line, #a1a1aa); }
+#exams-result-view .exames-tempo-item.is-base::before { background: var(--menu-accent, #ef4444); border-color: var(--menu-accent, #ef4444); }
+#exams-result-view .exames-tempo-item b { font: 500 var(--ui-text, 14px)/18px var(--ui-font); overflow-wrap: anywhere; }
+#exams-result-view .exames-tempo-item.is-cancelled b { text-decoration: line-through; color: var(--muted, #73737a); }
+#exams-result-view .exames-tempo-selos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+#exams-result-view .exames-tempo-selos small { color: var(--muted, #73737a); font: 400 var(--ui-note, 12px)/16px var(--ui-font); }
+#exams-result-view .exames-tempo .actions { margin-top: 12px; justify-content: flex-start; }
+@media (max-width: 600px) { #exams-result-view .exames-tempo { padding-left: 24px; padding-right: 12px; } }
 
 /* DES - Exames Ocupacionais por etapas (15/12/2026, Marco: "trabalhar por etapa"). A guia usa as peças do Novo cliente (compras.css: anel,
    quadro, linha com o nome dentro do campo, barra de escolha, rodapé das etapas); aqui só o que é desta tela: a guia escondida na página
@@ -277,10 +277,10 @@ body.dark-theme .profiles-rotina .rotina-resumo { color: inherit; }
 #exams-view .exames-revisao-linha > .compras-rotulo { grid-column: 1; }
 #exams-view .exames-revisao-texto { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
 #exams-view .exames-revisao-linha > .btn { grid-column: 2; grid-row: 1 / span 2; }
-:is(#exams-view, #occurrences-view, #trial-view, #uniforms-view) .exames-linha-pilulas { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-:is(#exams-view, #occurrences-view, #uniforms-view) .exames-mais-filtros { display: contents; }
-:is(#exams-view, #occurrences-view, #uniforms-view) .exames-mais-filtros[hidden] { display: none; }
-:is(#exams-view, #occurrences-view, #uniforms-view) .exames-filtros-botao { align-self: end; }
+:is(#exams-view, #exams-result-view, #exam-types-view, #occurrences-view, #trial-view, #uniforms-view) .exames-linha-pilulas { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+:is(#exams-view, #exams-result-view, #exam-types-view, #occurrences-view, #uniforms-view) .exames-mais-filtros { display: contents; }
+:is(#exams-view, #exams-result-view, #exam-types-view, #occurrences-view, #uniforms-view) .exames-mais-filtros[hidden] { display: none; }
+:is(#exams-view, #exams-result-view, #exam-types-view, #occurrences-view, #uniforms-view) .exames-filtros-botao { align-self: end; }
 .exames-acoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 8px; margin: 0 0 14px; }
 /* DES - Ocorrências por etapas (16/12/2026, Marco: "trabalhar por etapa"), no molde dos Exames (componentes/GuiaEmEtapas.tsx). Aqui só o
    que é desta tela: o lançamento escondido na página (ele só aparece na janela) e as linhas das peças do site (matriz, aviso, atestado)

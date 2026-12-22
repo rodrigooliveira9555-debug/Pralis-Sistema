@@ -1,5 +1,5 @@
-// DES - Exames Ocupacionais por etapas (Marco, 15/12/2026: "trabalhar por etapa", "algo que não tenha tanta informação numa página só",
-// "100% responsivo"). Confere: a tela em três abas (Exames · Vencimentos · Por cargo), com "Para fazer agora" no topo; cada exame é uma
+// DES - Emissão da Guia e DES - Resultado de Exames por etapas (Marco, 15/12/2026: "trabalhar por etapa", "algo que não tenha tanta informação numa página só",
+// "100% responsivo"). Confere: o Resultado em duas abas (Resultados · Vencimentos), com "Para fazer agora" no topo; cada exame é uma
 // linha que abre o exame com o que fazer (não há mais botões em cada linha); a guia nova abre em cinco etapas com o cartão de etapas de
 // anel; Avançar trava só no que falta na etapa de agora; Salvar fica na revisão e grava o mesmo POST de antes; 390/768/1024/1440 sem
 // rolagem para o lado, no tema claro e no escuro, e nenhum erro de JavaScript. A API é FINGIDA. Dados fictícios.
@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import { abrirNavegador } from './navegador.mjs';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
+import { fingirTiposDeExame } from './tipos-exame-fingido.mjs';
 
 const prints = process.argv[2] || '';
 if (prints) fs.mkdirSync(prints, { recursive: true });
@@ -42,6 +43,7 @@ try {
   s.on('pageerror', (e) => erros.push(e.message));
   await s.route('https://fonts.googleapis.com/**', (r) => r.abort());
   await s.route('https://fonts.gstatic.com/**', (r) => r.abort());
+  await fingirTiposDeExame().ligar(s);
   await s.route('**/api/dp/postos', (r) => json(r, { lugares: [], postos: [], situacao: { assunto: 'locais', situacao: 'ok', mensagem: null } }));
   await s.route('**/api/dp/colaboradores', (r) => json(r, { hoje: HOJE, podeVer: true, podeEditar: true, podeVerSaude: true, colaboradores }));
   await s.route('**/api/dp/exames-cargo', (r) => json(r, { hoje: HOJE, avisoDias: 30, cargos: [] }));
@@ -57,22 +59,21 @@ try {
   });
   await s.goto(site.url, { waitUntil: 'load' });
   await s.waitForFunction(() => window.CicluzPeople?.get().exams.length === 3 && window.CicluzExamesCargo?.aviso() === 30);
-  await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu')?.click(); window.showExams(); });
-  const tela = s.locator('#exams-view');
+  await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu')?.click(); window.showExamsResult(); });
+  const resultado = s.locator('#exams-result-view');
 
   // 1. Abas: uma coisa por vez.
-  const abas = tela.getByRole('tablist', { name: 'Exames Ocupacionais' });
-  ok((await abas.getByRole('tab').allInnerTexts()).join('|') === 'Exames|Vencimentos|Por cargo', 'três abas: Exames, Vencimentos e Por cargo');
-  ok(await tela.getByRole('tab', { name: 'Exames' }).getAttribute('aria-selected') === 'true', 'abre na aba Exames');
-  await tela.getByText('Para fazer agora', { exact: true }).waitFor();
-  ok(await tela.locator('section.exams-cargo').isHidden() && await tela.locator('.exames-vencimentos').isHidden(), 'Vencimentos e Por cargo ficam fora da vista na aba Exames');
-  ok(await tela.locator('div.uniforms-history table').count() === 0, 'a lista não é mais uma tabela');
+  const abas = resultado.getByRole('tablist', { name: 'Resultado de Exames' });
+  ok((await abas.getByRole('tab').allInnerTexts()).join('|') === 'Resultados|Vencimentos', 'duas abas: Resultados e Vencimentos');
+  ok(await resultado.getByRole('tab', { name: 'Resultados' }).getAttribute('aria-selected') === 'true', 'abre na aba Resultados');
+  await resultado.getByText('Para fazer agora', { exact: true }).waitFor();
+  ok(await resultado.locator('.exames-vencimentos').isHidden(), 'Vencimentos fica fora da vista na aba Resultados');
+  ok(await resultado.locator('table').count() === 0, 'a lista não é mais uma tabela');
 
   // 2. A linha abre o exame com as ações por extenso; nenhuma linha tem botão de ícone.
-  const linhas = tela.locator('.exames-lista > .compras-linha');
-  ok(await linhas.count() === 3, 'uma linha por exame');
-  ok(await tela.locator('.exames-lista .uniforms-icon-action, .exames-lista .icon-action').count() === 0, 'nenhum botão de ícone nas linhas');
-  await tela.getByRole('button', { name: /^Abrir exame de Bruno Teste/ }).click();
+  ok(await resultado.locator('.exames-lista > .compras-linha').count() === 3, 'uma linha por exame');
+  ok(await resultado.locator('.exames-lista .uniforms-icon-action, .exames-lista .icon-action').count() === 0, 'nenhum botão de ícone nas linhas');
+  await resultado.getByRole('button', { name: /^Abrir exame de Bruno Teste/ }).click();
   const janela = s.locator('dialog[open]', { hasText: 'Exame — Bruno Teste' });
   await janela.waitFor();
   const acoes = await janela.getByRole('group', { name: /O que fazer com o exame/ }).getByRole('button').allInnerTexts();
@@ -82,14 +83,15 @@ try {
   await janela.waitFor({ state: 'detached' });
 
   // 3. "Ver" do Para fazer agora leva à aba Vencimentos já filtrada.
-  await tela.getByRole('button', { name: 'Ver os exames vencidos' }).click();
-  await s.waitForFunction(() => document.querySelector('#exams-view [aria-label="Situação do vencimento"]')?.value === 'vencido');
-  ok(await tela.getByRole('tab', { name: 'Vencimentos' }).getAttribute('aria-selected') === 'true' && await tela.locator('.exames-vencimentos').isVisible(), 'Ver os vencidos abre a aba Vencimentos filtrada');
-  await tela.getByRole('tab', { name: 'Por cargo' }).click();
-  ok(await tela.locator('section.exams-cargo').isVisible(), 'a aba Por cargo mostra os exames por cargo');
-  await tela.getByRole('tab', { name: 'Exames' }).click();
+  await resultado.getByRole('button', { name: 'Ver os exames vencidos' }).click();
+  await s.waitForFunction(() => document.querySelector('#exams-result-view [aria-label="Situação do vencimento"]')?.value === 'vencido');
+  ok(await resultado.getByRole('tab', { name: 'Vencimentos' }).getAttribute('aria-selected') === 'true' && await resultado.locator('.exames-vencimentos').isVisible(), 'Ver os vencidos abre a aba Vencimentos filtrada');
 
-  // 4. Guia nova em cinco etapas.
+  // 4. Guia nova em cinco etapas, na outra tela.
+  await s.evaluate(() => window.showExams());
+  const tela = s.locator('#exams-view');
+  const linhas = tela.locator('.exames-lista > .compras-linha');
+  ok(await linhas.count() === 0, 'exame com resultado não fica na Emissão da Guia');
   await tela.getByRole('button', { name: 'Novo encaminhamento de exame ocupacional' }).click();
   const guia = s.locator('#exams-view dialog[open]');
   await guia.waitFor();
@@ -140,7 +142,7 @@ try {
   await tela.getByText(/Exame registrado: PERIÓDICO · Caio Teste · Agendado/).waitFor();
   const post = pedidos.at(-1);
   ok(post?.metodo === 'POST' && post.corpo.colaboradorId === 'c3' && post.corpo.tipo === 'periodico' && post.corpo.data === diaMais(3) && post.corpo.hora === '09:15' && post.corpo.agenda === 'agendado' && post.corpo.dados.encaminhador.nome === 'Paula Teste', 'Salvar grava o POST de sempre: ' + JSON.stringify({ tipo: post?.corpo.tipo, data: post?.corpo.data, agenda: post?.corpo.agenda }));
-  ok(await linhas.count() === 4, 'o exame novo entra na lista');
+  ok(await linhas.count() === 1, 'o exame novo entra na lista');
 
   // 5. Erro de uma etapa anterior: o Salvar volta à etapa do erro (editando, Salvar vale em qualquer etapa).
   await tela.getByRole('button', { name: /^Abrir exame de Caio Teste: Periódico/i }).click();

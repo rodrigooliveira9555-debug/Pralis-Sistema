@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "pgr",
   nome: "DES - PGR / Riscos",
-  rota: "#/saidas-despesas/cadastros-geral-colaboradores/pgr",
+  rota: "#/gestao-de-pessoas/cadastros/pgr",
   vistas: [{ id: "pgr-riscos" }],
   serve:
     "Aqui fica o que o PGR (Programa de Gerenciamento de Riscos) da loja diz sobre cada cargo: os riscos, o nível, as medidas de prevenção e o EPI. Também ficam os componentes químicos dos produtos de limpeza, para a compra avisar quando um produto tem algo restrito.",
@@ -20,7 +20,7 @@ export const AJUDA: AjudaDaTela = {
     "Componente restrito sempre pede o motivo. Componente não se apaga: desmarque Ativo para desativar; o desativado não entra em produto novo nem avisa na compra.",
     "Tirar um risco do cargo fica registrado: quem tirou, quando e como era.",
     "No Resumo, o âmbar marca o que pede atenção: cargos ativos sem risco cadastrado e produtos que avisam na compra.",
-    "Os riscos aparecem na Ficha de Cargos, que também os imprime; os exames do cargo ficam em DES - Exames Ocupacionais, em Exames por cargo.",
+    "Os riscos aparecem na Ficha de Cargos, que também os imprime; os exames do cargo ficam em DES - Tipos de Exame, na aba Por cargo.",
     "O EPI é escolhido entre as peças da categoria EPI cadastradas em DES - Tipos de Uniforme.",
     "Ver o PGR é de quem tem a permissão “Ver colaboradores”; cadastrar riscos e componentes é de quem edita pessoas.",
   ],
