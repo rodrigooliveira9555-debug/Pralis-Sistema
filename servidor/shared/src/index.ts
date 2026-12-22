@@ -50,6 +50,7 @@ export * as Checklist from "./dp/checklist.ts";
 export * as Devolucoes from "./dp/devolucoes.ts";
 export * as Desligamento from "./dp/desligamento.ts";
 export * as ExamesCargo from "./dp/exames-cargo.ts";
+export * as TiposExame from "./dp/tipos-exame-esquemas.ts";
 export * as Uniformes from "./dp/uniformes.ts";
 export * as Ocorrencias from "./dp/ocorrencias.ts";
 export * as SetorEtapas from "./dp/setor-etapas.ts";
