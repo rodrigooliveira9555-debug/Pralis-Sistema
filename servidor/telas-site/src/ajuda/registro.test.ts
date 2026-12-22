@@ -23,6 +23,7 @@ const TELAS_DO_DP = [
   "exames",
   "exames-resultado",
   "tipos-exame",
+  "vinculacao-rapida",
   "exames-relatorio",
   "tipos-uniforme",
   "uniformes-estoque",

@@ -755,6 +755,17 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
 - Testes: `tests/checklist-telas.mjs`, `tests/desligamento-telas.mjs` (raiz, navegador), `servidor/telas-site/src/telas/regras.test.ts`,
   `servidor/tests/unidade/dp-checklist.test.ts` e `dp-telas-site.test.ts`.
 
+## DES - Vinculação Rápida: gravação de vários cargos de uma vez (22/12/2026)
+P-98 item 4. **Sem migration:** grava em `uniforme_cargos`, `dp_cargo_riscos` e `cargo_exames`, os mesmos dados das telas de origem.
+- **API nova** (mesma permissão e auditoria das rotas de um só): `PUT /api/dp/pgr/riscos` {gravar: [risco com id e versão, ou nulos], excluir:
+  [{id, versao}]}, até 500 de cada; `PUT /api/dp/exames-cargo` {cargos: [{cargoChave, …}]}, até 300. **Tudo ou nada**: uma versão velha (409)
+  ou um item que sumiu (404) desfaz o lote. Uniforme e EPI usam a rota que já existia, `PUT /api/dp/uniformes/cargos`.
+- As três gravações são independentes: se uma falha, as outras ficam salvas, a tela diz qual falhou e guarda a mudança dela.
+- **Correção junto:** o PGR lia `cicluz-uniformes-tipos-v1` como lista solta, mas o documento salvo é `{version, tipos}`; por isso nenhum EPI
+  aparecia para escolher no risco. `episDoCadastro` lê os dois formatos.
+- Testes: `servidor/telas-site/src/telas/vinculacao/regras.test.ts`, `tests/vinculacao-telas.mjs`, `servidor/tests/{unidade,integracao}/dp-pgr.test.ts`
+  e `dp-exames-cargo.test.ts`.
+
 ## Tipos de Exame: cadastro no servidor e Exames em três telas (21/12/2026)
 **Decisão do Marco (21/12/2026, sobre a fala do Rodrigo de 15/12, P-98 item 3).** Migration **0093** (SQL aprovado; rollback em
 `servidor/db/rollback/0093_dp_tipos_exame.sql`), só tabela nova:
@@ -805,7 +816,7 @@ SQL da 0040 aprovado. Migration **0040** (rollback em `servidor/db/rollback/0040
 
 ## Uniformes no servidor: lançamentos, compras, estoque e vínculo por cargo (07/12/2026, DP bloco 07a)
 Decisão do Marco ("Aprovo a 0041"). As telas DES - Uniformes Entrega (-) Recebimento (+), DES - Uniformes Compras, Estoque › DES - Uniformes
-e o quadro Tipo de Uniforme × Cargo continuam as mesmas; deixaram de gravar no aparelho (`cicluz-uniformes-v1`) e passaram a gravar no servidor.
+e o quadro Tipo de Uniforme × Cargo (desde 22/12/2026, DES - Vinculação Rápida) continuam as mesmas; deixaram de gravar no aparelho (`cicluz-uniformes-v1`) e passaram a gravar no servidor.
 Migration **0041** (SQL aprovado; rollback em `servidor/db/rollback/0041_dp_uniformes.sql`), schema em `servidor/db/src/schema/uniformes.ts`:
 - **`uniforme_pecas`** — por empresa e peça (`uni-NN`): estoque inicial, **custo unitário (novo)** e valor de venda, em centavos; `versao`.
 - **`uniforme_cargos`** + **`uniforme_cargo_pecas`** — vínculo cargo × peça, quantidade **1 a 3** (CHECK); chave do cargo igual à de antes
