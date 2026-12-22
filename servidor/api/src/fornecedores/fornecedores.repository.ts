@@ -25,7 +25,7 @@ export async function lerPessoais(executor: Executor, empresaId: string, id: str
 /** Grava a linha (nova ou alterada) e sobe a versão; quem criou, quando e o original da cópia não mudam. */
 export async function gravarPessoais(tx: TransacaoBanco, linha: NovaLinhaPessoal) {
   const { empresaId: _e, id: _i, criadoPor: _c, originalCifrado: _o, ...campos } = linha;
-  void _e, void _i, void _c, void _o;
+  void [_e, _i, _c, _o];
   await tx
     .insert(fornecedoresPessoais)
     .values(linha)
