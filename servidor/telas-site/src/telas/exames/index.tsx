@@ -4,27 +4,34 @@ import { pecasDoSite, site } from "../../site/globais.ts";
 import { criarLoja } from "../../site/loja.ts";
 import { criarVista } from "../../site/vista.ts";
 import { ICONE } from "../../site/icones.ts";
+import { tiposDeExame } from "../tipos-exame/controle.ts";
+import type { ControlePorCargo } from "../tipos-exame/PorCargo.tsx";
 import { criarControle } from "./controle.ts";
-import { ExamesTela } from "./ExamesTela.tsx";
 import { Formulario } from "./Formulario.tsx";
-import { criarPorCargo } from "./PorCargo.tsx";
+import { GuiaTela } from "./GuiaTela.tsx";
 import { Relatorio, type EstadoRelatorio } from "./Relatorio.tsx";
-import * as R from "./regras.ts";
+import { ResultadoTela } from "./ResultadoTela.tsx";
 
-// Monta DES - Exames Ocupacionais (antes dist/exams.js e dist/dp/exames-cargo.js) e o relatório de exames (antes
-// dist/exam-report.js). Como no Período de Teste: duas raízes React com o mesmo controle, o corpo da tela e o <form> da guia, que o
-// site leva para a janela de edição e devolve ao fechar. O primeiro desenho é síncrono, como o do JavaScript antigo.
+// Monta DES - Emissão da Guia, DES - Resultado de Exames (Lançamentos; até 21/12/2026 eram uma tela só, DES - Exames Ocupacionais) e o
+// relatório de exames. As duas telas dividem o mesmo controle, com o <form> da guia, que o site leva para a janela de edição e devolve
+// ao fechar: ele mora na Emissão da Guia, e por isso editar abre sempre lá. O primeiro desenho é síncrono, como o do JavaScript antigo.
 
-export function montarExames() {
+export function montarExames(cargo: ControlePorCargo | undefined) {
   const pecas = pecasDoSite();
   const w = site();
   const U = w.CicluzUniformUI;
-  if (!pecas || !U || !w.CicluzPhoneBR || !w.CicluzFieldRules) return;
+  if (!pecas || !cargo || !U || !w.CicluzPhoneBR || !w.CicluzFieldRules) return;
   const P = pecas.pessoas;
-  const vista = criarVista(pecas, {
+  const guia = criarVista(pecas, {
     viewId: "exams-view",
-    titulo: "DES - Exames Ocupacionais",
-    tituloCurto: "Exame Admissional",
+    titulo: "DES - Emissão da Guia",
+    tituloCurto: "Emissão da Guia",
+    grupo: "Lançamentos",
+  });
+  const resultado = criarVista(pecas, {
+    viewId: "exams-result-view",
+    titulo: "DES - Resultado de Exames",
+    tituloCurto: "Resultado de Exames",
     grupo: "Lançamentos",
   });
 
@@ -37,7 +44,6 @@ export function montarExames() {
   form.dataset["quadro"] = "Guia de encaminhamento";
   form.hidden = true;
   const ctl = criarControle(P, U, form);
-  const cargo = criarPorCargo();
   form.onsubmit = ctl.salvar;
 
   // Atalho "Novo exame" no cabeçalho, ao lado de Voltar e Fechar.
@@ -48,11 +54,12 @@ export function montarExames() {
   novo.title = "Novo exame";
   novo.setAttribute("aria-label", "Novo exame");
   novo.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONE.mais + '"/></svg>';
-  vista.view.querySelector(".shortcut-actions")?.append(novo);
+  guia.view.querySelector(".shortcut-actions")?.append(novo);
 
-  flushSync(() => createRoot(vista.corpo).render(<ExamesTela ctl={ctl} cargo={cargo} />));
+  flushSync(() => createRoot(guia.corpo).render(<GuiaTela ctl={ctl} />));
+  flushSync(() => createRoot(resultado.corpo).render(<ResultadoTela ctl={ctl} cargo={cargo} />));
   // O formulário fica escondido no fim do corpo (só aparece na janela de edição).
-  vista.corpo.append(form);
+  guia.corpo.append(form);
   flushSync(() => createRoot(form).render(<Formulario ctl={ctl} />));
   // Cada tecla ou escolha na guia refaz a pré-visualização e a mensagem (depois das máscaras de cada campo).
   // Select avisa "input" antes de "change": redesenhar ali voltaria o select controlado ao valor antigo antes de o React ler a escolha.
@@ -62,29 +69,30 @@ export function montarExames() {
   form.addEventListener("change", ctl.repintarGuia);
 
   w.showExams = (o) => {
-    vista.mostrar();
-    const comGuia = ctl.abrir((o ?? {}) as { personId?: string; type?: string });
-    void cargo.mostrar();
-    pecas.normalizeHeaderActions(vista.view);
-    if (comGuia) ctl.abrirGuia();
-    void site().CicluzParametrosDp?.atualizar();
+    const pedido = (o ?? {}) as { personId?: string; type?: string; editId?: string };
+    guia.mostrar();
+    const comGuia = ctl.abrir(pedido);
+    void cargo.carregar();
+    void tiposDeExame.carregar();
+    pecas.normalizeHeaderActions(guia.view);
+    const editado = pedido.editId ? ctl.exames().find((x) => x.id === pedido.editId) : undefined;
+    if (editado) ctl.editar(editado);
+    else if (comGuia) ctl.abrirGuia();
   };
-  // O aviso do periódico mudou nos Parâmetros da tela: relê os exames por cargo, que trazem a antecedência nova.
-  window.addEventListener("cicluz-parametros-dp", (ev) => {
-    if ((ev as CustomEvent<{ grupo?: string }>).detail?.grupo === "exames") void cargo.carregar();
-  });
-  // O link do Cadastro Completo também abre do Período de Teste e do Cadastro Colaborador; a janela dos exames por cargo lê as opções
-  // de complementares daqui.
-  w.CicluzExams = { linkDialog: ctl.janelaDoLink, complementares: R.opcoesComplementares };
-  w.CicluzExamesCargo = {
-    mostrar: () => void cargo.mostrar(),
-    carregar: cargo.carregar,
-    sugestao: cargo.sugestao,
-    aviso: cargo.aviso,
+  w.showExamsResult = (o) => {
+    resultado.mostrar();
+    ctl.abrirResultado((o ?? {}) as { personId?: string; examId?: string });
+    // Os vencimentos usam a antecedência do aviso, que vem com os exames por cargo.
+    void cargo.carregar();
+    void tiposDeExame.garantir();
+    pecas.normalizeHeaderActions(resultado.view);
+    void w.CicluzParametrosDp?.atualizar();
   };
-  // A cada leitura do servidor (gravação daqui ou de outro aparelho) o histórico se refaz.
+  // O link do Cadastro Completo também abre do Período de Teste e do Cadastro Colaborador.
+  w.CicluzExams = { linkDialog: ctl.janelaDoLink };
+  // A cada leitura do servidor (gravação daqui ou de outro aparelho) as listas se refazem.
   window.addEventListener("cicluz-pessoas-atualizadas", () => {
-    if (vista.visivel()) ctl.repintar();
+    if (guia.visivel() || resultado.visivel()) ctl.repintar();
   });
 
   montarRelatorio();

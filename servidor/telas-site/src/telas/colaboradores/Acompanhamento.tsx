@@ -124,7 +124,11 @@ export function ProximosPassos({ ctl, p }: { ctl: ControleColaboradores; p: Pess
       ) : null}
       {atual.key === "exam" ? (
         <Botao
-          onClick={() => w.showExams?.({ personId: emAndamento ? "" : p.id, type: emAndamento ? "" : "ADMISSIONAL" })}
+          onClick={() =>
+            emAndamento
+              ? w.showExamsResult?.({ personId: p.id })
+              : w.showExams?.({ personId: p.id, type: "ADMISSIONAL" })
+          }
         >
           {emAndamento ? "Registrar Resultado no Exame Admissional" : "Agendar Exame Admissional"}
         </Botao>

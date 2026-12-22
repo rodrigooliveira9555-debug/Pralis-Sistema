@@ -21,6 +21,8 @@ const TELAS_DO_DP = [
   "horario-escala",
   "organograma",
   "exames",
+  "exames-resultado",
+  "tipos-exame",
   "exames-relatorio",
   "tipos-uniforme",
   "uniformes-estoque",

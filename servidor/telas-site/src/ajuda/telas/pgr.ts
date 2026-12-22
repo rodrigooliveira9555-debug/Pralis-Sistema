@@ -20,7 +20,7 @@ export const AJUDA: AjudaDaTela = {
     "Componente restrito sempre pede o motivo. Componente não se apaga: desmarque Ativo para desativar; o desativado não entra em produto novo nem avisa na compra.",
     "Tirar um risco do cargo fica registrado: quem tirou, quando e como era.",
     "No Resumo, o âmbar marca o que pede atenção: cargos ativos sem risco cadastrado e produtos que avisam na compra.",
-    "Os riscos aparecem na Ficha de Cargos, que também os imprime; os exames do cargo ficam em DES - Exames Ocupacionais, em Exames por cargo.",
+    "Os riscos aparecem na Ficha de Cargos, que também os imprime; os exames do cargo ficam em DES - Tipos de Exame, na aba Por cargo.",
     "O EPI é escolhido entre as peças da categoria EPI cadastradas em DES - Tipos de Uniforme.",
     "Ver o PGR é de quem tem a permissão “Ver colaboradores”; cadastrar riscos e componentes é de quem edita pessoas.",
   ],

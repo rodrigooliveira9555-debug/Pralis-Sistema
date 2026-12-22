@@ -62,7 +62,7 @@ const TELAS = [
   { nome: 'Tipos de Ocorrência', abrir: 'showOccurrenceCatalog', view: '#occurrence-catalog-view', grupos: { 'Parâmetros: Aviso de ausência': 3, 'Parâmetros: Reincidência de ocorrências': 4 } },
   { nome: 'Tipos de Uniforme', abrir: 'showUniformTypes', view: '#uniform-types-view', grupos: { 'Parâmetros: Uniformes': 2 } },
   { nome: 'Ponto', abrir: 'showPontoEletronico', view: '#ponto-eletronico', grupos: { 'Parâmetros: Ponto': 2 } },
-  { nome: 'Exames', abrir: 'showExams', view: '#exams-view', grupos: { 'Parâmetros: Exames ocupacionais': 1 } },
+  { nome: 'Exames', abrir: 'showExamsResult', view: '#exams-result-view', grupos: { 'Parâmetros: Exames ocupacionais': 1 } },
   { nome: 'Período de Teste', abrir: 'showTrial', view: '#trial-view', grupos: { 'Parâmetros: Contrato de experiência': 1 } },
 ];
 

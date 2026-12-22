@@ -26,12 +26,15 @@ export function Previa({
   u,
   nome,
   assinatura,
+  preparos,
 }: {
   e: GuiaDeExame;
   u: Unidade | null;
   /** Nome na guia (o do exame ou, sem ele, o do cadastro). */
   nome: string;
   assinatura: string | null;
+  /** O que fazer antes de cada exame (DES - Tipos de Exame). */
+  preparos: R.Preparo[];
 }) {
   const w = site();
   const tel = (t: string) => (t ? w.CicluzPhoneBR!.mask(t) : "");
@@ -81,6 +84,9 @@ export function Previa({
           k="Exames complementares"
           v={e.complementary + (e.complementaryList?.length ? ": " + e.complementaryList.join(", ") : "")}
         />
+        {preparos.map((p) => (
+          <Linha key={p.exame} k={"Preparo — " + p.exame} v={p.preparo} />
+        ))}
         <Linha k="Unidade" v={u ? u.label + " — " + u.address + ", " + u.city : ""} />
         <Linha k="Agendado para" v={e.date ? dataBR(e.date) + (e.time ? " às " + e.time : "") : ""} />
         <Linha k="Status" v={e.scheduleStatus} />

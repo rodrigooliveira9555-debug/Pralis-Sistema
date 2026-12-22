@@ -52,7 +52,7 @@ export const TIPOS: readonly [string, ConfigDoTipo][] = [
   ],
   [
     "RETORNO DE AFASTAMENTO",
-    { hint: "Registre o dia da volta ao trabalho; o exame de retorno é lançado em DES - Exames Ocupacionais." },
+    { hint: "Registre o dia da volta ao trabalho; o exame de retorno é lançado em DES - Emissão da Guia." },
   ],
   [
     "LICENÇA",
