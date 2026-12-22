@@ -142,6 +142,12 @@ textarea:focus-visible {
   text-align: center;
 }
 
+/* Configurações não tem sigla: o selo é o ícone (entrega 17). */
+.tela-selo-icone {
+  display: block;
+  margin: 0 auto;
+}
+
 .tela-identidade {
   min-width: 0;
 }
