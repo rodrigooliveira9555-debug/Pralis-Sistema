@@ -19,7 +19,7 @@ const AMOSTRA = [
   ['Cadastros', 'DES - PGR / Riscos', 'pgr-riscos', 'DES - PGR / Riscos'],
   ['Cadastros', 'DES - Área / Setor', 'sector-view', 'DES - Área / Setor'],
   ['Cadastros', 'DES - Tipos de Uniforme', 'uniform-types-view', 'DES - Tipos de Uniforme'],
-  ['Lançamentos', 'DES - Período de Teste', 'trial-view', 'DES - Período de Teste'],
+  ['Processos', 'DES - Período de Teste', 'trial-view', 'DES - Período de Teste'],
   ['Lançamentos', 'DES - Ocorrências', 'occurrences-view', 'DES - Ocorrências'],
   ['Lançamentos', 'DES - Uniformes Entrega (-) Recebimento (+)', 'uniforms-view', 'DES - Uniformes Entrega'],
   ['Estoque', 'DES - Uniformes', 'uniforms-view', 'DES - Uniformes (estoque)'],
@@ -41,7 +41,7 @@ try {
   await p.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); });
 
   const abrirCartao = async (grupo, nome) => {
-    await p.evaluate((g) => menuBack(MENU_PESSOAS, g)(), grupo);
+    await p.evaluate((g) => menuBack(g === 'Estoque' ? 2 : MENU_PESSOAS, g)(), grupo);
     await p.evaluate((n) => [...document.querySelectorAll('#sector-view button.section-card')].find((b) => b.querySelector('b')?.textContent === n)?.click(), nome);
     await p.waitForTimeout(500);
   };
@@ -87,7 +87,7 @@ try {
   ok((await botao().getAttribute('aria-label'))?.includes('DES - Ficha de Cargos'), 'a Ficha de Cargos tem o seu "?"');
 
   // O "Ajuda" de Mais atalhos (barra de baixo) abre o mesmo painel.
-  await abrirCartao('Lançamentos', 'DES - Período de Teste');
+  await abrirCartao('Processos', 'DES - Período de Teste');
   // Todo atalho da barra começa desligado (o Rodrigo liga tela por tela): aqui o "Ajuda" é ligado só para tocar nele.
   await p.evaluate(() => {
     const b = document.querySelector('.view.show .people-bottom-header button[aria-label="Ajuda"]');

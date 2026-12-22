@@ -33,7 +33,7 @@
   const GP = 'gestao-de-pessoas/';
   const MUDOU = {
     'saidas-despesas/lancamentos-colaboradores': {
-      '': GP + 'lancamentos', exams: GP + 'lancamentos', uniforms: GP + 'lancamentos', occurrences: GP + 'lancamentos', trial: GP + 'lancamentos',
+      '': GP + 'lancamentos', exams: GP + 'lancamentos', uniforms: GP + 'lancamentos', occurrences: GP + 'lancamentos', trial: GP + 'processos',
       ponto: GP + 'ponto-eletronico', admission: GP + 'processos', dismissal: GP + 'processos', capacitacao: GP + 'processos',
       'despesas-colaboradores': 'saidas-despesas/lancamentos', 'folha-importacao': 'saidas-despesas/lancamentos',
     },

@@ -9,7 +9,7 @@ assert.equal(rotas.slugMenu('Resultados · Relatórios'),'resultados-relatorios'
 assert.equal(rotas.slugMenu('Configurações'),'configuracoes');
 assert.equal(rotas.slugMenu('Agenda/Atividades'),'agenda');
 assert.equal(rotas.slugMenu('Gestão de Pessoas'),'gestao-de-pessoas');
-assert.equal(rotas.enderecoAtual('#/saidas-despesas/lancamentos-colaboradores/trial'),'#/gestao-de-pessoas/lancamentos/trial','endereço antigo abre a mesma tela');
+assert.equal(rotas.enderecoAtual('#/saidas-despesas/lancamentos-colaboradores/trial'),'#/gestao-de-pessoas/processos/trial','endereço antigo abre a mesma tela');
 assert.equal(rotas.enderecoAtual('#/saidas-despesas/lancamentos/ti-despesas'),'#/saidas-despesas/lancamentos/ti-despesas','o que não mudou fica igual');
 assert.equal(rotas.slug('Lançamentos Produção'),'lancamentos-producao');
 assert.equal(rotas.slug('Gestão de Pessoas (revisar)'),'gestao-de-pessoas-revisar');

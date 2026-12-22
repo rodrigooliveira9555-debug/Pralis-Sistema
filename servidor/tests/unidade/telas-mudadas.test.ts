@@ -17,7 +17,7 @@ describe("telas que mudaram de lugar no menu", () => {
   it.each([
     [
       "#/saidas-despesas/lancamentos-colaboradores/trial",
-      "#/gestao-de-pessoas/lancamentos/trial",
+      "#/gestao-de-pessoas/processos/trial",
     ],
     [
       "#/saidas-despesas/lancamentos-colaboradores/admission",
@@ -49,8 +49,8 @@ describe("telas que mudaram de lugar no menu", () => {
       "#/saidas-despesas/estoque/uniforms-stock",
     ],
     [
-      "#/gestao-de-pessoas/lancamentos/trial",
-      "#/gestao-de-pessoas/lancamentos/trial",
+      "#/gestao-de-pessoas/processos/trial",
+      "#/gestao-de-pessoas/processos/trial",
     ],
     ["", ""],
   ])("%s → %s", (antigo, novo) => {

@@ -12,7 +12,7 @@ const navegador = await chromium.launch();
 
 const SECOES = ['Cadastros', 'Colaboradores', 'Lançamentos', 'Ponto Eletrônico', 'Processos', 'Avaliações', 'Pastas e Documentações', 'Relatórios'];
 const ANTIGOS = [
-  ['#/saidas-despesas/lancamentos-colaboradores/trial', '#/gestao-de-pessoas/lancamentos/trial', 'trial-view'],
+  ['#/saidas-despesas/lancamentos-colaboradores/trial', '#/gestao-de-pessoas/processos/trial', 'trial-view'],
   ['#/saidas-despesas/cadastros-geral-colaboradores/pgr', '#/gestao-de-pessoas/cadastros/pgr', 'pgr-riscos'],
   ['#/saidas-despesas/lancamentos-colaboradores/admission', '#/gestao-de-pessoas/processos/admission', 'admission-view'],
   ['#/avaliacoes/avaliacao-em-equipe', '#/gestao-de-pessoas/avaliacoes/avaliacao-em-equipe', 'avaliacoes-view'],
@@ -84,9 +84,9 @@ try {
     await s.setViewportSize({ width: largura, height: 900 });
     await s.goto('about:blank');
     await s.goto(site.url + '#/gestao-de-pessoas/processos', { waitUntil: 'load' });
-    await s.waitForFunction(() => document.querySelectorAll('#sector-content .section-card').length === 3, null, { timeout: 8000 }).catch(() => {});
+    await s.waitForFunction(() => document.querySelectorAll('#sector-content .section-card').length === 4, null, { timeout: 8000 }).catch(() => {});
     const r = await s.evaluate(() => ({ sobra: document.documentElement.scrollWidth - innerWidth, n: document.querySelectorAll('#sector-content .section-card').length }));
-    ok(r.sobra <= 0 && r.n === 3, `${largura} px: Processos com 3 cartões, sem rolagem lateral (${r.sobra})`);
+    ok(r.sobra <= 0 && r.n === 4, `${largura} px: Processos com 4 cartões, sem rolagem lateral (${r.sobra})`);
     if (prints) await s.screenshot({ path: `${prints}/processos-${largura}.png` });
   }
 

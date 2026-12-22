@@ -80,7 +80,7 @@ try {
     const tela = s.locator('#despesas-colaboradores');
     await tela.waitFor({ state: 'visible' });
     ok((await tela.locator('.head h2').innerText()) === 'DES - Despesas Colaboradores', 'título no cabeçalho');
-    ok(/Saídas · Despesas \/ .*Colaboradores \/ DES - Despesas Colaboradores$/.test(await tela.locator('.head p').textContent()), 'caminho no cabeçalho', await tela.locator('.head p').textContent());
+    ok(/^Saídas · Despesas \/ Criar \/ Lançar \/ DES - Despesas Colaboradores$/.test(await tela.locator('.head p').textContent()), 'caminho no cabeçalho', await tela.locator('.head p').textContent());
     ok(/Escolha o colaborador/.test(await tela.locator('.compras-vazio').innerText()), 'sem colaborador: pede a escolha');
     ok(await tela.getByRole('button', { name: /Nova despesa/ }).isDisabled(), '"Nova despesa" travada sem colaborador');
     ok(!pedidos.some((p) => p.caminho.startsWith('/api/lancamentos')), 'sem colaborador: nenhuma busca');

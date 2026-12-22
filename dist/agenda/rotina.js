@@ -32,7 +32,7 @@
   const TELA_PEDIDO_COMPRA = { endereco: '#/saidas-mercadorias/lancamentos/compras-solicitacao', titulo: 'MER - Pedido de Compra' };
   const TELA_PEDIDO_PRODUCAO = { endereco: '#/saidas-mercadorias/lancamentos-producao/producao-pedidos', titulo: 'MER - Pedidos de Produção' };
   const TELA_MAPA_PRODUCAO = { endereco: '#/saidas-mercadorias/lancamentos-producao/producao-mapa', titulo: 'MER - Mapa de Produção' };
-  const TELA_PERIODO_TESTE = { endereco: '#/gestao-de-pessoas/lancamentos/trial', titulo: 'DES - Período de Teste' };
+  const TELA_PERIODO_TESTE = { endereco: '#/gestao-de-pessoas/processos/trial', titulo: 'DES - Período de Teste' };
   const SUBTAREFAS_INTEGRACAO = ['Conferir documentos', 'Entregar uniforme', 'Treinamento/integração'];
 
   const perfil = () => (window.CicluzSessao && window.CicluzSessao.perfil) || null;

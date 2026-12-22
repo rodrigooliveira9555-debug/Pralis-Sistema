@@ -9,7 +9,7 @@ export const TELAS_MUDADAS: Record<string, Record<string, string>> = {
     exams: "gestao-de-pessoas/lancamentos",
     uniforms: "gestao-de-pessoas/lancamentos",
     occurrences: "gestao-de-pessoas/lancamentos",
-    trial: "gestao-de-pessoas/lancamentos",
+    trial: "gestao-de-pessoas/processos",
     ponto: "gestao-de-pessoas/ponto-eletronico",
     admission: "gestao-de-pessoas/processos",
     dismissal: "gestao-de-pessoas/processos",
