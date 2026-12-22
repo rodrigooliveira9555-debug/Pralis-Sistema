@@ -108,7 +108,7 @@ describe("Pedido de Compra: enviar aos fornecedores", () => {
     expect(r.valor.numero).toBe(8);
     expect(d.ocorrencias[0]!.situacao).toBe("enviada");
     expect(d.solicitacoes[0]).toMatchObject({ status: "em_cotacao", itens: [{ produtoId: "refri", quantidade: 18, compraEm: "FD" }, { produtoId: "agua", quantidade: 10 }] });
-    const rod = d.rodadas.find((x) => x["id"] === r.valor.rodadaId)!;
+    const rod = (d.rodadas as Record<string, unknown>[]).find((x) => x["id"] === r.valor.rodadaId)!;
     expect(rod).toMatchObject({ numero: 8, solicitacaoId: "sol", status: "aberta", prazoHoras: 12, margemPct: 20, teto: null, recebimentoInicio: "07:00", recebimentoFim: "11:00", expiraEm: "2026-12-22T00:00:00.000Z" });
     expect(rod["itens"]).toEqual([
       { produtoId: "refri", quantidade: 18, compraEm: "FD", referencia: 7.5 },

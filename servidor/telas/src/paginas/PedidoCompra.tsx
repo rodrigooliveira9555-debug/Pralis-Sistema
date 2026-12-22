@@ -12,9 +12,18 @@ import { Secao, Select } from "./produto/Partes";
 type Pessoa = { id: string; nome: string };
 type Grupo = { id: string; nome: string; subgrupos: { id: string; nome: string }[] };
 type Restrito = { produtoId: string; componentes: { nome: string; motivo: string }[] };
-type Dados = PC.PedidoCompraResposta & { pessoas: Pessoa[]; grupos: Grupo[]; restritos: Map<string, Restrito["componentes"]> };
+type Dados = PC.PedidoCompraResposta & {
+  pessoas: Pessoa[];
+  grupos: Grupo[];
+  restritos: Map<string, Restrito["componentes"]>;
+};
 type Carga = { situacao: "carregando" } | { situacao: "erro"; mensagem: string } | { situacao: "pronta"; d: Dados };
-type Rascunho = { qtd: Record<string, string>; forma: Record<string, string>; escolha: Record<string, string>; busca: string };
+type Rascunho = {
+  qtd: Record<string, string>;
+  forma: Record<string, string>;
+  escolha: Record<string, string>;
+  busca: string;
+};
 type Modo = null | { tipo: "pedido"; p: PC.PedidoParaEnviar; r: Rascunho } | { tipo: "enviado"; e: PC.EnvioResposta };
 
 const mensagemDe = (erro: unknown) =>
@@ -30,11 +39,7 @@ const dataHora = (iso: string) => {
   const dd = (n: number) => String(n).padStart(2, "0");
   return `${dd(d.getDate())}/${dd(d.getMonth() + 1)}/${String(d.getFullYear()).slice(2)} ${dd(d.getHours())}:${dd(d.getMinutes())}`;
 };
-const dobrar = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase();
+const dobrar = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 // O link que o fornecedor recebe pelo WhatsApp (a página dele ainda é a do site antigo).
 const linkFornecedor = (token: string) => `${location.origin}/rodada.html?t=${encodeURIComponent(token)}`;
 // Aberta daqui, a página do fornecedor passa pela entrada para trazer a cotação nova ao aparelho.
@@ -55,9 +60,9 @@ async function carregar(): Promise<Dados> {
   const [r, { pessoas }, { documentos }, restritos] = await Promise.all([
     chamarApi<PC.PedidoCompraResposta>("/compras/pedidos-compra"),
     chamarApi<{ pessoas: Pessoa[] }>("/agenda/pessoas").catch(() => ({ pessoas: [] as Pessoa[] })),
-    chamarApi<{ documentos: { chave: string; valor: string }[] }>("/documentos?chaves=cicluz-financial-hierarchy-v1").catch(
-      () => ({ documentos: [] as { chave: string; valor: string }[] }),
-    ),
+    chamarApi<{ documentos: { chave: string; valor: string }[] }>(
+      "/documentos?chaves=cicluz-financial-hierarchy-v1",
+    ).catch(() => ({ documentos: [] as { chave: string; valor: string }[] })),
     // DP bloco 13.6: o aviso do componente restrito no PGR. Sem permissão, não avisa (como antes).
     chamarApi<{ produtos: Restrito[] }>("/produtos/alertas-restritos").catch(() => ({ produtos: [] as Restrito[] })),
   ]);
@@ -151,10 +156,13 @@ export function PedidoCompra() {
     setOcupado(true);
     setAviso(null);
     try {
-      const e = await chamarApi<PC.EnvioResposta>(`/compras/pedidos-compra/${encodeURIComponent(p.ocorrenciaId)}/enviar`, {
-        metodo: "POST",
-        corpo: { itens },
-      });
+      const e = await chamarApi<PC.EnvioResposta>(
+        `/compras/pedidos-compra/${encodeURIComponent(p.ocorrenciaId)}/enviar`,
+        {
+          metodo: "POST",
+          corpo: { itens },
+        },
+      );
       await recarregar();
       setModo({ tipo: "enviado", e });
     } catch (e) {
@@ -177,7 +185,12 @@ export function PedidoCompra() {
       >
         Cancelar
       </button>
-      <button type="button" className="botao botao-cheio" disabled={ocupado} onClick={() => void enviar(modo.p, modo.r)}>
+      <button
+        type="button"
+        className="botao botao-cheio"
+        disabled={ocupado}
+        onClick={() => void enviar(modo.p, modo.r)}
+      >
         {ocupado ? "Enviando…" : "Enviar aos fornecedores"}
       </button>
     </>
@@ -195,7 +208,12 @@ export function PedidoCompra() {
   );
 
   return (
-    <Tela origem="mercadorias" titulo="MER - Pedido de Compra" subtitulo="Os pedidos agendados que você executa" acoes={acoes}>
+    <Tela
+      origem="mercadorias"
+      titulo="MER - Pedido de Compra"
+      subtitulo="Os pedidos agendados que você executa"
+      acoes={acoes}
+    >
       {aviso ? (
         <p
           className={aviso.tipo === "erro" ? "aviso aviso-erro" : "aviso aviso-ok"}
@@ -287,7 +305,8 @@ export function PedidoCompra() {
                       <div className="item-principal">
                         <strong>{titulo}</strong>
                         <small>
-                          Pedido de {dataCurta(p.data)} {p.hora} · {p.totalProdutos} produto(s) · {nomePessoa(p.responsavelId)}
+                          Pedido de {dataCurta(p.data)} {p.hora} · {p.totalProdutos} produto(s) ·{" "}
+                          {nomePessoa(p.responsavelId)}
                         </small>
                       </div>
                       {carga.d.podeEnviar ? (
@@ -370,10 +389,15 @@ function FormPedido({
     ["Pedido de", `${dataCurta(p.data)} ${p.hora}`],
     ["Resposta em", `${p.prazoHoras} h`],
     ["Variação aceita", `${p.margemPct}%`],
-    ...(p.recebimentoInicio ? [["Recebemos das", `${p.recebimentoInicio} às ${p.recebimentoFim}`] as [string, string]] : []),
+    ...(p.recebimentoInicio
+      ? [["Recebemos das", `${p.recebimentoInicio} às ${p.recebimentoFim}`] as [string, string]]
+      : []),
   ];
   return (
-    <Secao titulo={titulo} sub="Quantidade vazia: o produto não vai neste pedido. Cada fornecedor recebe só os produtos dele.">
+    <Secao
+      titulo={titulo}
+      sub="Quantidade vazia: o produto não vai neste pedido. Cada fornecedor recebe só os produtos dele."
+    >
       <p className="pedido-meta">
         {meta.map(([k, v]) => (
           <span key={k}>
@@ -424,7 +448,7 @@ function FormPedido({
                           <Select
                             extra={{ "aria-label": "Comprar em: " + x.descricao }}
                             valor={forma}
-                            opcoes={x.formas.map((y) => [y.unidade, y.unidade])}
+                            opcoes={x.formas.map((y) => y.unidade)}
                             aoMudar={(v) => mudar({ forma: { ...r.forma, [x.id]: v } })}
                           />
                         ) : (
@@ -472,9 +496,7 @@ function FormPedido({
       {restritos.length ? (
         <div className="aviso aviso-alerta pedido-restrito" role="status">
           {restritos.map((x) => (
-            <p key={x.id}>
-              {PC.textoDoRestrito(x.descricao, d.restritos.get(x.id) ?? [])}
-            </p>
+            <p key={x.id}>{PC.textoDoRestrito(x.descricao, d.restritos.get(x.id) ?? [])}</p>
           ))}
           <p className="texto-suave">O pedido não é bloqueado. Confira a FDS e o EPI antes de comprar.</p>
         </div>
