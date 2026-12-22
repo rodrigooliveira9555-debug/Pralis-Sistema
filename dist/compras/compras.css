@@ -243,13 +243,6 @@ body.dark-theme .compras-alerta-texto { color: #f6d38f; }
 .compras-indicador small { font-size: 11px; color: var(--muted, #73737a); }
 .compras-indicador.ativo { border-color: var(--menu-accent); box-shadow: inset 0 0 0 1px var(--menu-accent); }
 
-/* Etapas (trilha do pedido) */
-.compras-trilha { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; list-style: none; font-size: 12px; }
-.compras-trilha li { padding: 4px 10px; border-radius: 999px; background: #f0f0f3; color: #71717a; }
-.compras-trilha li.feito { background: color-mix(in srgb, var(--menu-accent) 18%, white); color: var(--panel-text, #12672e); font-weight: 600; }
-.compras-trilha li.atual { background: var(--menu-accent); color: #fff; font-weight: 600; }
-body.dark-theme .compras-trilha li { background: #34333b; color: #d4d4d8; }
-
 /* Diálogos (o shell do S2 adapta <dialog> em people-header-pilot.js). */
 .compras-dialog { background: var(--theme-surface, #fff); color: var(--layout-ink, #3f3f46); }
 
