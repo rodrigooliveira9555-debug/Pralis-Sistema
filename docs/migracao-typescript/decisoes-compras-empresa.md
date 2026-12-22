@@ -22,3 +22,38 @@ não parar para perguntar: cada escolha abaixo segue o que o código e os docume
 ### Perguntas para o Rodrigo
 - **P-nova (Salário Mínimo):** quem deve poder cadastrar o salário mínimo? Hoje é qualquer pessoa que grava em Compras. Deve ser só quem
   cuida de contratos, ou só o administrador?
+
+## Dados da Empresa (PR 2, migration 0100)
+- **P-104 / P-107 (o Zé mandou não perguntar):** os dados pessoais de quem assina pela empresa (CPF, RG, órgão, WhatsApp, e-mail, nascimento,
+  gênero, nacionalidade, estado civil, profissão, endereço e a representação legal, com os dados de quem representa) saíram do documento
+  do Compras e foram para a tabela `empresa_responsaveis`, **cifrados campo a campo** com o módulo que já existia
+  (`servidor/api/src/cripto/dados-pessoais.ts`, AES-256-GCM). O CPF tem hash para busca. **A chave é a mesma `DADOS_PESSOAIS_CHAVE` do DP,
+  da ConPlus e dos Clientes**: nenhuma variável nova. Antes de publicar, confira que ela existe no Coolify. Sem ela, a tela mostra os dados
+  como estão, não copia nada e não deixa gravar (503 com aviso).
+- **Abertos, como nos Clientes (P-71, 14):** o cargo e o nome do assinante continuam no documento, porque a Produção, os locais e os contratos
+  leem dali. A empresa (CNPJ, razão social, nome fantasia, regime, endereço) é dado de pessoa jurídica e continua aberta no documento.
+- **A cópia (dados do aparelho são sagrados):** na primeira leitura de quem grava no Compras, cada assinante com dado pessoal no documento
+  vai para a tabela, junto com o original inteiro cifrado (`original_cifrado`). O documento fica só com `{ id, cargo, nome }`, na mesma
+  transação e com a trava de versão. A ficha única de antes (`dados.empresa`) e o responsável único (`responsavel`) passam para as listas,
+  como a tela antiga fazia ao gravar. A marca fica em `migracoes.empresaAssinantesServidor`.
+- **Limite honesto (igual aos Clientes, P-71 item 6):** as **versões antigas** do documento (`documentos_historico`) ainda guardam os dados
+  pessoais abertos. Apagar isso é uma operação em produção que espera o Rodrigo.
+- **Quem vê os dados pessoais dos assinantes:** o administrador e quem ele liberou para os dados pessoais de fornecedores ou de clientes
+  (`fornecedores_dados_pessoais` / `clientes_dados_pessoais`). São essas pessoas que imprimem os contratos, onde os assinantes da empresa
+  aparecem com CPF e RG. Quem grava no Compras sem essa liberação edita a empresa e o cargo e o nome dos assinantes; os dados pessoais
+  guardados continuam como estavam (o servidor ignora o que vier neles).
+- **Excluir:** como antes (a Matriz por último; empresa em contrato de fornecedor ou de cliente não sai), agora conferido no servidor. Excluir
+  a empresa apaga também os dados pessoais dos assinantes dela na tabela; antes, eles saíam do documento.
+- **Estrutura de Dados da Empresa:** virou tela React com o mesmo "Em definição" (`/novo/estrutura-empresa`).
+- **Peças que ficaram no site antigo:** o bloco do assinante (`dist/acessos/empresa-pecas.js`, era o `empresa.js` sem a tela), porque o
+  representante do fornecedor (`compras/cadastros.js`) e o cliente com contrato (React embutido do `telas-site`, área de Clientes) ainda o
+  usam. Sai quando os dois forem React. A busca de CNPJ e CEP da tela nova (`consultas.ts`) repete a do `dist/consultas-publicas.js`, que os
+  cadastros antigos usam: a antiga sai com eles. A lista de países virou fonte única (`servidor/shared/src/paises.ts`; o site antigo usa a
+  cópia gerada `dist/compras/paises.js`).
+- **Pequena mudança de texto:** na ficha só para leitura, o botão de baixo diz "Fechar" (antes era "Salvar", que só fechava a ficha).
+
+### Perguntas para o Rodrigo
+- **P-nova (assinantes da empresa):** quem deve ver o CPF e o RG de quem assina pela empresa? Foi escolhido: o administrador e quem tem a
+  liberação dos dados pessoais de fornecedores ou de clientes. Está certo?
+- **P-nova (histórico):** as versões antigas do documento do Compras, que ainda têm os dados pessoais abertos, podem ser limpas (como a P-71
+  item 6 prevê para os clientes)?

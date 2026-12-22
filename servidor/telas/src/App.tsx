@@ -24,6 +24,8 @@ import { HorariosEmpresa } from "./paginas/HorariosEmpresa";
 import { Feriados } from "./paginas/Feriados";
 // Compras/Empresa (migração para React, 22/12/2026)
 import { SalarioMinimo } from "./paginas/compras-empresa/SalarioMinimo";
+import { DadosEmpresa } from "./paginas/compras-empresa/DadosEmpresa";
+import { EstruturaEmpresa } from "./paginas/compras-empresa/EstruturaEmpresa";
 // fim Compras/Empresa
 import { LeituraIa } from "./paginas/LeituraIa";
 import { CatalogoElementos } from "./paginas/CatalogoElementos";
@@ -81,6 +83,8 @@ const ROTAS: Record<string, ComponentType> = {
   "processo-desenvolvimento": ProcessoDesenvolvimento,
   // Compras/Empresa (migração para React, 22/12/2026)
   "salario-minimo": SalarioMinimo,
+  "dados-empresa": DadosEmpresa,
+  "estrutura-empresa": EstruturaEmpresa,
   // fim Compras/Empresa
 };
 

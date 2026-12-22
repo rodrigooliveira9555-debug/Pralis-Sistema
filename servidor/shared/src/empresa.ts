@@ -6,7 +6,7 @@ import {
   REGIMES_TRIBUTARIOS,
   VINCULOS_REPRESENTANTE,
   lerResponsavel,
-  validarResponsaveis
+  validarResponsaveis,
 } from "./clientes-regras.ts";
 import { cnpjValido } from "./cpf-cnpj.ts";
 
@@ -20,7 +20,14 @@ import { cnpjValido } from "./cpf-cnpj.ts";
 // e nome; o resto (CPF, RG, WhatsApp, e-mail, nascimento, endereço, estado civil, profissão, representação) vai cifrado para a tabela
 // empresa_responsaveis.
 
-export { CARGOS_EMPRESA, DOCUMENTOS_REPRESENTACAO, ESTADOS_CIVIS, MOTIVOS_REPRESENTACAO, REGIMES_TRIBUTARIOS, VINCULOS_REPRESENTANTE };
+export {
+  CARGOS_EMPRESA,
+  DOCUMENTOS_REPRESENTACAO,
+  ESTADOS_CIVIS,
+  MOTIVOS_REPRESENTACAO,
+  REGIMES_TRIBUTARIOS,
+  VINCULOS_REPRESENTANTE,
+};
 
 /*
  * Vínculo com a Matriz (17/11/2026):
@@ -36,14 +43,57 @@ export const VINCULOS = [
   ["grupo", "Empresa do mesmo grupo"],
   ["franquia", "Franquia"],
   ["parceira", "Loja parceira"],
-  ["associado", "Associado"]
+  ["associado", "Associado"],
 ] as const;
-export const ETAPAS = ["Dados da empresa", "Quem assina pela empresa", "Revisão dos dados"] as const;
-export const UFS = ["AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"] as const;
+export const ETAPAS = [
+  "Dados da empresa",
+  "Quem assina pela empresa",
+  "Revisão dos dados",
+] as const;
+export const UFS = [
+  "AC",
+  "AL",
+  "AP",
+  "AM",
+  "BA",
+  "CE",
+  "DF",
+  "ES",
+  "GO",
+  "MA",
+  "MT",
+  "MS",
+  "MG",
+  "PA",
+  "PB",
+  "PR",
+  "PE",
+  "PI",
+  "RJ",
+  "RN",
+  "RS",
+  "RO",
+  "RR",
+  "SC",
+  "SP",
+  "SE",
+  "TO",
+] as const;
 /** O motivo sugere o vínculo de quem representa. */
-export const VINCULO_SUGERIDO: Readonly<Record<string, string>> = { interditado: "curador", espolio: "inventariante" };
+export const VINCULO_SUGERIDO: Readonly<Record<string, string>> = {
+  interditado: "curador",
+  espolio: "inventariante",
+};
 
-export type Endereco = { cep: string; logradouro: string; numero: string; complemento: string; bairro: string; cidade: string; uf: string };
+export type Endereco = {
+  cep: string;
+  logradouro: string;
+  numero: string;
+  complemento: string;
+  bairro: string;
+  cidade: string;
+  uf: string;
+};
 export type Representante = {
   id: string;
   vinculo: string;
@@ -63,7 +113,11 @@ export type Representante = {
   processo: string;
   validade: string;
 };
-export type Representacao = { precisa: boolean; motivo: string; representantes: Representante[] };
+export type Representacao = {
+  precisa: boolean;
+  motivo: string;
+  representantes: Representante[];
+};
 export type Responsavel = {
   id: string;
   cargo: string;
@@ -108,18 +162,27 @@ export type EmpresasResposta = {
 
 const cheio = (v: unknown) => String(v ?? "").trim();
 const digitos = (v: unknown) => String(v ?? "").replace(/\D/g, "");
-const nomeEm = (lista: readonly (readonly [string, string])[], id: unknown) => (lista.find(([x]) => x === id) || [])[1] || "";
+const nomeEm = (lista: readonly (readonly [string, string])[], id: unknown) =>
+  (lista.find(([x]) => x === id) || [])[1] || "";
 export const nomeDoVinculo = (id: unknown) => nomeEm(VINCULOS, id);
 export const nomeDoCargo = (id: unknown) => nomeEm(CARGOS_EMPRESA, id);
 export const nomeDe = nomeEm;
-export const tituloDoResponsavel = (cargo: unknown) => "Assinante da empresa" + (nomeDoCargo(cargo) ? " — " + nomeDoCargo(cargo) : "");
-export const nomeDaEmpresa = (x: { nomeFantasia?: string; razaoSocial?: string }) => x.nomeFantasia || x.razaoSocial || "Empresa sem nome";
+export const tituloDoResponsavel = (cargo: unknown) =>
+  "Assinante da empresa" +
+  (nomeDoCargo(cargo) ? " — " + nomeDoCargo(cargo) : "");
+export const nomeDaEmpresa = (x: {
+  nomeFantasia?: string;
+  razaoSocial?: string;
+}) => x.nomeFantasia || x.razaoSocial || "Empresa sem nome";
 /** "no contrato: representado por…" / "assistido por…" (entre 16 e 18 anos). */
-export const formaDaRepresentacao = (motivo: unknown) => (motivo === "menor-16-18" ? "assistido por" : "representado por");
+export const formaDaRepresentacao = (motivo: unknown) =>
+  motivo === "menor-16-18" ? "assistido por" : "representado por";
 
 /** Idade em anos completos numa data 'AAAA-MM-DD', no dia hojeIso ('AAAA-MM-DD'); null quando a data não serve. */
 export function idadeEm(iso: unknown, hojeIso: string): number | null {
-  const p = String(iso || "").split("-").map(Number);
+  const p = String(iso || "")
+    .split("-")
+    .map(Number);
   const h = hojeIso.split("-").map(Number);
   if (p.length !== 3 || !p[0] || !p[1] || !p[2] || h.length !== 3) return null;
   let anos = h[0]! - p[0];
@@ -127,13 +190,27 @@ export function idadeEm(iso: unknown, hojeIso: string): number | null {
   return anos;
 }
 
-export const enderecoVazio = (): Endereco => ({ cep: "", logradouro: "", numero: "", complemento: "", bairro: "", cidade: "", uf: "" });
+export const enderecoVazio = (): Endereco => ({
+  cep: "",
+  logradouro: "",
+  numero: "",
+  complemento: "",
+  bairro: "",
+  cidade: "",
+  uf: "",
+});
 const enderecoDe = (e: unknown): Endereco => {
   const x = (e && typeof e === "object" ? e : {}) as Record<string, unknown>;
   const v = enderecoVazio();
-  return Object.fromEntries(Object.keys(v).map((k) => [k, typeof x[k] === "string" ? (x[k] as string) : ""])) as Endereco;
+  return Object.fromEntries(
+    Object.keys(v).map((k) => [
+      k,
+      typeof x[k] === "string" ? (x[k] as string) : "",
+    ]),
+  ) as Endereco;
 };
-const texto = (x: Record<string, unknown>, k: string) => (typeof x[k] === "string" ? (x[k] as string) : "");
+const texto = (x: Record<string, unknown>, k: string) =>
+  typeof x[k] === "string" ? (x[k] as string) : "";
 export const representanteVazio = (id: string, motivo = ""): Representante => ({
   id,
   vinculo: VINCULO_SUGERIDO[motivo] || "",
@@ -151,7 +228,7 @@ export const representanteVazio = (id: string, motivo = ""): Representante => ({
   endereco: enderecoVazio(),
   documento: "",
   processo: "",
-  validade: ""
+  validade: "",
 });
 export const responsavelVazio = (id: string): Responsavel => ({
   id,
@@ -169,20 +246,24 @@ export const responsavelVazio = (id: string): Responsavel => ({
   email: "",
   nascimento: "",
   endereco: enderecoVazio(),
-  representacao: { precisa: false, motivo: "", representantes: [] }
+  representacao: { precisa: false, motivo: "", representantes: [] },
 });
 
 let sequencia = 0;
 /** Id novo no formato do site antigo ("resp-…", "rep-…", "emp-…"). */
-export const novoId = (prefixo: string) => `${prefixo}-${Date.now().toString(36)}-${(++sequencia).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+export const novoId = (prefixo: string) =>
+  `${prefixo}-${Date.now().toString(36)}-${(++sequencia).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 /** Gênero gravado de jeitos antigos ("nao-binario", "nao-informado") abre como "outros" (29/11/2026). */
-const generoDe = (g: string) => (g === "nao-binario" || g === "nao-informado" ? "outros" : g);
+const generoDe = (g: string) =>
+  g === "nao-binario" || g === "nao-informado" ? "outros" : g;
 
 function representanteDe(p: unknown, motivo: string): Representante {
   const x = (p && typeof p === "object" ? p : {}) as Record<string, unknown>;
   const base = representanteVazio(texto(x, "id") || novoId("rep"), motivo);
-  const campos = Object.keys(base).filter((k) => k !== "endereco" && k !== "id") as (keyof Representante)[];
+  const campos = Object.keys(base).filter(
+    (k) => k !== "endereco" && k !== "id",
+  ) as (keyof Representante)[];
   const r = { ...base } as Record<string, unknown>;
   for (const k of campos) if (typeof x[k] === "string") r[k] = x[k];
   r["genero"] = generoDe(String(r["genero"]));
@@ -201,27 +282,50 @@ export function normalizarResponsavel(r: unknown): Responsavel {
   out["cargo"] = nomeDoCargo(out["cargo"]) ? out["cargo"] : "";
   out["genero"] = generoDe(String(out["genero"]));
   out["endereco"] = enderecoDe(x["endereco"]);
-  const rp = (x["representacao"] && typeof x["representacao"] === "object" ? x["representacao"] : {}) as Record<string, unknown>;
-  const motivo = nomeEm(MOTIVOS_REPRESENTACAO, rp["motivo"]) ? String(rp["motivo"]) : "";
+  const rp = (
+    x["representacao"] && typeof x["representacao"] === "object"
+      ? x["representacao"]
+      : {}
+  ) as Record<string, unknown>;
+  const motivo = nomeEm(MOTIVOS_REPRESENTACAO, rp["motivo"])
+    ? String(rp["motivo"])
+    : "";
   out["representacao"] = {
     precisa: Boolean(rp["precisa"]),
     motivo,
-    representantes: (Array.isArray(rp["representantes"]) ? rp["representantes"] : []).map((p) => representanteDe(p, motivo))
+    representantes: (Array.isArray(rp["representantes"])
+      ? rp["representantes"]
+      : []
+    ).map((p) => representanteDe(p, motivo)),
   };
   return out as Responsavel;
 }
 /** Responsáveis gravados; o primeiro formato (um responsável só, em "responsavel") vira o primeiro da lista. */
-export function responsaveisDe(v: { responsaveis?: unknown; responsavel?: unknown }): Responsavel[] {
-  const lista = Array.isArray(v.responsaveis) ? v.responsaveis : v.responsavel ? [v.responsavel] : [];
+export function responsaveisDe(v: {
+  responsaveis?: unknown;
+  responsavel?: unknown;
+}): Responsavel[] {
+  const lista = Array.isArray(v.responsaveis)
+    ? v.responsaveis
+    : v.responsavel
+      ? [v.responsavel]
+      : [];
   return lista.map(normalizarResponsavel);
 }
 
 /** As empresas do documento do Compras; a ficha única de antes (dados.empresa) é lida como a Matriz. */
-export function empresasDoDocumento(doc: Record<string, unknown> | null | undefined): Record<string, unknown>[] {
+export function empresasDoDocumento(
+  doc: Record<string, unknown> | null | undefined,
+): Record<string, unknown>[] {
   const d = doc || {};
-  if (Array.isArray(d["empresas"])) return (d["empresas"] as unknown[]).filter((x): x is Record<string, unknown> => !!x && typeof x === "object");
+  if (Array.isArray(d["empresas"]))
+    return (d["empresas"] as unknown[]).filter(
+      (x): x is Record<string, unknown> => !!x && typeof x === "object",
+    );
   const unica = d["empresa"] as Record<string, unknown> | undefined;
-  return unica && typeof unica === "object" && cheio(unica["cnpj"]) ? [{ id: "emp-matriz", vinculo: "matriz", ...unica }] : [];
+  return unica && typeof unica === "object" && cheio(unica["cnpj"])
+    ? [{ id: "emp-matriz", vinculo: "matriz", ...unica }]
+    : [];
 }
 /** Uma empresa do documento no formato da tela (os assinantes como vieram: o servidor completa com os dados da tabela). */
 export function empresaDe(x: Record<string, unknown>): EmpresaCadastro {
@@ -234,23 +338,43 @@ export function empresaDe(x: Record<string, unknown>): EmpresaCadastro {
     nomeFantasia: texto(x, "nomeFantasia"),
     regimeTributario: texto(x, "regimeTributario"),
     endereco: enderecoDe(x["endereco"]),
-    responsaveisDaMatriz: x["vinculo"] !== "matriz" && Boolean(x["responsaveisDaMatriz"]),
-    responsaveis: responsaveisDe(x as { responsaveis?: unknown; responsavel?: unknown }),
-    ...(typeof x["atualizadoEm"] === "string" ? { atualizadoEm: x["atualizadoEm"] as string } : {})
+    responsaveisDaMatriz:
+      x["vinculo"] !== "matriz" && Boolean(x["responsaveisDaMatriz"]),
+    responsaveis: responsaveisDe(
+      x as { responsaveis?: unknown; responsavel?: unknown },
+    ),
+    ...(typeof x["atualizadoEm"] === "string"
+      ? { atualizadoEm: x["atualizadoEm"] as string }
+      : {}),
   };
 }
 /** A Matriz primeiro; as outras na ordem do cadastro. */
-export const ordenadas = <T extends { vinculo: string }>(lista: readonly T[]): T[] =>
-  [...lista.filter((x) => x.vinculo === "matriz"), ...lista.filter((x) => x.vinculo !== "matriz")];
+export const ordenadas = <T extends { vinculo: string }>(
+  lista: readonly T[],
+): T[] => [
+  ...lista.filter((x) => x.vinculo === "matriz"),
+  ...lista.filter((x) => x.vinculo !== "matriz"),
+];
 
 /** Empresa e endereço obrigatórios, com o complemento (29/11/2026). '' quando em ordem. */
-export function validarDadosDaEmpresa(x: Pick<EmpresaCadastro, "vinculo" | "cnpj" | "razaoSocial" | "nomeFantasia" | "regimeTributario" | "endereco">): string {
+export function validarDadosDaEmpresa(
+  x: Pick<
+    EmpresaCadastro,
+    | "vinculo"
+    | "cnpj"
+    | "razaoSocial"
+    | "nomeFantasia"
+    | "regimeTributario"
+    | "endereco"
+  >,
+): string {
   const e = x.endereco || enderecoVazio();
   if (!nomeDoVinculo(x.vinculo)) return "Selecione o tipo de vínculo.";
   if (!cnpjValido(x.cnpj)) return "Informe um CNPJ válido (14 dígitos).";
   if (!cheio(x.razaoSocial)) return "Informe a razão social.";
   if (!cheio(x.nomeFantasia)) return "Informe o nome fantasia.";
-  if (!REGIMES_TRIBUTARIOS.some(([id]) => id === x.regimeTributario)) return "Selecione o regime tributário.";
+  if (!REGIMES_TRIBUTARIOS.some(([id]) => id === x.regimeTributario))
+    return "Selecione o regime tributário.";
   if (digitos(e.cep).length !== 8) return "Informe o CEP (8 dígitos).";
   if (!cheio(e.logradouro)) return "Informe a rua ou o logradouro.";
   if (!cheio(e.numero)) return "Informe o número do endereço.";
@@ -261,11 +385,18 @@ export function validarDadosDaEmpresa(x: Pick<EmpresaCadastro, "vinculo" | "cnpj
   return "";
 }
 /** Uma mensagem por etapa ('' quando em ordem): [empresa e endereço, responsáveis, revisão]. */
-export const validarEmpresaEtapas = (x: EmpresaCadastro): string[] => [validarDadosDaEmpresa(x), validarResponsaveis(x), ""];
-export const validarEmpresa = (x: EmpresaCadastro) => validarEmpresaEtapas(x).find(Boolean) || "";
+export const validarEmpresaEtapas = (x: EmpresaCadastro): string[] => [
+  validarDadosDaEmpresa(x),
+  validarResponsaveis(x),
+  "",
+];
+export const validarEmpresa = (x: EmpresaCadastro) =>
+  validarEmpresaEtapas(x).find(Boolean) || "";
 /** Duas empresas com o mesmo CNPJ não entram. */
-export const cnpjRepetido = (lista: readonly { id: string; cnpj: string }[], x: { id: string; cnpj: string }) =>
-  lista.some((y) => y.id !== x.id && digitos(y.cnpj) === digitos(x.cnpj));
+export const cnpjRepetido = (
+  lista: readonly { id: string; cnpj: string }[],
+  x: { id: string; cnpj: string },
+) => lista.some((y) => y.id !== x.id && digitos(y.cnpj) === digitos(x.cnpj));
 
 /** Bloco em branco não é gravado; com "os mesmos da Matriz", nenhum assinante é guardado nesta empresa. */
 export function assinantesParaGravar(x: EmpresaCadastro): Responsavel[] {
@@ -281,7 +412,11 @@ export type UsoEmContratos = { fornecedores: number; clientes: number };
  * O que impede excluir a empresa, ou '' (18/11/2026): a Matriz só sai depois das outras (as outras se apoiam nela); empresa usada em
  * contrato de fornecedor ou de cliente não sai (o vínculo é por id).
  */
-export function impedimentoDeExcluir(x: { id: string; vinculo: string }, lista: readonly { id: string }[], uso: UsoEmContratos): string {
+export function impedimentoDeExcluir(
+  x: { id: string; vinculo: string },
+  lista: readonly { id: string }[],
+  uso: UsoEmContratos,
+): string {
   if (x.vinculo === "matriz" && lista.some((y) => y.id !== x.id))
     return "A Matriz só pode ser excluída depois das outras empresas. Exclua antes as outras, ou edite os dados da Matriz.";
   const nF = uso.fornecedores;
@@ -289,7 +424,13 @@ export function impedimentoDeExcluir(x: { id: string; vinculo: string }, lista: 
   if (nF || nC)
     return (
       "Esta empresa está em " +
-      [nF && nF + (nF === 1 ? " contrato de fornecedor" : " contratos de fornecedor"), nC && nC + (nC === 1 ? " contrato de cliente" : " contratos de cliente")]
+      [
+        nF &&
+          nF +
+            (nF === 1 ? " contrato de fornecedor" : " contratos de fornecedor"),
+        nC &&
+          nC + (nC === 1 ? " contrato de cliente" : " contratos de cliente"),
+      ]
         .filter(Boolean)
         .join(" e ") +
       ". Troque a empresa nesses contratos antes de excluir, ou deixe-a inativa."
@@ -297,37 +438,79 @@ export function impedimentoDeExcluir(x: { id: string; vinculo: string }, lista: 
   return "";
 }
 /** Quantos contratos de fornecedor (documento do Compras) têm a empresa como contratante. */
-export function contratosDeFornecedor(doc: Record<string, unknown> | null | undefined, empresaId: string): number {
-  const lista = Array.isArray(doc?.["fornecedores"]) ? (doc["fornecedores"] as { contrato?: { tem?: unknown; contratanteEmpresaId?: unknown } }[]) : [];
-  return lista.filter((f) => f && f.contrato && f.contrato.contratanteEmpresaId === empresaId && f.contrato.tem).length;
+export function contratosDeFornecedor(
+  doc: Record<string, unknown> | null | undefined,
+  empresaId: string,
+): number {
+  const lista = Array.isArray(doc?.["fornecedores"])
+    ? (doc["fornecedores"] as {
+        contrato?: { tem?: unknown; contratanteEmpresaId?: unknown };
+      }[])
+    : [];
+  return lista.filter(
+    (f) =>
+      f &&
+      f.contrato &&
+      f.contrato.contratanteEmpresaId === empresaId &&
+      f.contrato.tem,
+  ).length;
 }
 
 /** "3 empresas cadastradas" e o resumo de cada linha da lista. */
-export const contador = (n: number) => n + (n === 1 ? " empresa cadastrada" : " empresas cadastradas");
+export const contador = (n: number) =>
+  n + (n === 1 ? " empresa cadastrada" : " empresas cadastradas");
 export function detalheDaLinha(x: EmpresaCadastro): string {
-  const quantos = x.responsaveisDaMatriz ? "assinantes da Matriz" : x.responsaveis.length + (x.responsaveis.length === 1 ? " assinante" : " assinantes");
-  return [nomeDoVinculo(x.vinculo) || "Sem vínculo", x.cnpj, x.razaoSocial, quantos].filter(Boolean).join(" · ");
+  const quantos = x.responsaveisDaMatriz
+    ? "assinantes da Matriz"
+    : x.responsaveis.length +
+      (x.responsaveis.length === 1 ? " assinante" : " assinantes");
+  return [
+    nomeDoVinculo(x.vinculo) || "Sem vínculo",
+    x.cnpj,
+    x.razaoSocial,
+    quantos,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /* ---------- O que sai do documento e vai cifrado para a tabela ---------- */
 /** Os campos pessoais do assinante (tudo menos id, cargo e nome). */
 export type DadosPessoaisAssinante = Omit<Responsavel, "id" | "cargo" | "nome">;
 /** Separa o assinante: o que fica aberto no documento ({ id, cargo, nome }) e o que vai cifrado. */
-export function separar(r: Responsavel): { aberto: { id: string; cargo: string; nome: string }; pessoais: DadosPessoaisAssinante } {
+export function separar(r: Responsavel): {
+  aberto: { id: string; cargo: string; nome: string };
+  pessoais: DadosPessoaisAssinante;
+} {
   const { id, cargo, nome, ...pessoais } = r;
   return { aberto: { id, cargo, nome }, pessoais };
 }
-export const juntar = (aberto: { id: string; cargo: string; nome: string }, pessoais: Partial<DadosPessoaisAssinante> | null): Responsavel =>
-  normalizarResponsavel({ ...(pessoais || {}), ...aberto });
+export const juntar = (
+  aberto: { id: string; cargo: string; nome: string },
+  pessoais: Partial<DadosPessoaisAssinante> | null,
+): Responsavel => normalizarResponsavel({ ...(pessoais || {}), ...aberto });
 /** O assinante do documento ainda tem algum dado pessoal (falta copiar para a tabela). */
 export function temDadoPessoal(r: unknown): boolean {
   const x = (r && typeof r === "object" ? r : {}) as Record<string, unknown>;
-  const pessoais = Object.keys(responsavelVazio("x")).filter((k) => !["id", "cargo", "nome", "endereco", "representacao"].includes(k));
+  const pessoais = Object.keys(responsavelVazio("x")).filter(
+    (k) => !["id", "cargo", "nome", "endereco", "representacao"].includes(k),
+  );
   if (pessoais.some((k) => cheio(x[k]))) return true;
-  const e = (x["endereco"] && typeof x["endereco"] === "object" ? x["endereco"] : {}) as Record<string, unknown>;
+  const e = (
+    x["endereco"] && typeof x["endereco"] === "object" ? x["endereco"] : {}
+  ) as Record<string, unknown>;
   if (Object.values(e).some((v) => cheio(v))) return true;
-  const rp = x["representacao"] as { precisa?: unknown; representantes?: unknown[] } | undefined;
-  return Boolean(rp && (rp.precisa || (Array.isArray(rp.representantes) && rp.representantes.length)));
+  const rp = x["representacao"] as
+    { precisa?: unknown; representantes?: unknown[] } | undefined;
+  return Boolean(
+    rp &&
+    (rp.precisa ||
+      (Array.isArray(rp.representantes) && rp.representantes.length)),
+  );
 }
 /** O assinante sem os dados pessoais (para quem não pode vê-los). */
-export const semDadosPessoais = (r: Responsavel): Responsavel => ({ ...responsavelVazio(r.id), cargo: r.cargo, nome: r.nome });
+export const semDadosPessoais = (r: Responsavel): Responsavel => ({
+  ...responsavelVazio(r.id),
+  cargo: r.cargo,
+  nome: r.nome,
+});

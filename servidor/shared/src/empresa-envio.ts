@@ -5,8 +5,24 @@ import { z } from "zod";
 // as mensagens de antes.
 const t = (max: number) => z.string().trim().max(max).default("");
 const enderecoSchema = z
-  .object({ cep: t(9), logradouro: t(160), numero: t(20), complemento: t(80), bairro: t(80), cidade: t(80), uf: t(2) })
-  .default({ cep: "", logradouro: "", numero: "", complemento: "", bairro: "", cidade: "", uf: "" });
+  .object({
+    cep: t(9),
+    logradouro: t(160),
+    numero: t(20),
+    complemento: t(80),
+    bairro: t(80),
+    cidade: t(80),
+    uf: t(2),
+  })
+  .default({
+    cep: "",
+    logradouro: "",
+    numero: "",
+    complemento: "",
+    bairro: "",
+    cidade: "",
+    uf: "",
+  });
 const id = z.string().trim().min(1).max(80);
 const representanteSchema = z.object({
   id,
@@ -25,7 +41,7 @@ const representanteSchema = z.object({
   endereco: enderecoSchema,
   documento: t(30),
   processo: t(40),
-  validade: t(10)
+  validade: t(10),
 });
 export const responsavelEnvioSchema = z.object({
   id,
@@ -44,8 +60,12 @@ export const responsavelEnvioSchema = z.object({
   nascimento: t(10),
   endereco: enderecoSchema,
   representacao: z
-    .object({ precisa: z.boolean().default(false), motivo: t(20), representantes: z.array(representanteSchema).max(10).default([]) })
-    .default({ precisa: false, motivo: "", representantes: [] })
+    .object({
+      precisa: z.boolean().default(false),
+      motivo: t(20),
+      representantes: z.array(representanteSchema).max(10).default([]),
+    })
+    .default({ precisa: false, motivo: "", representantes: [] }),
 });
 export const empresaEnvioSchema = z.object({
   vinculo: t(20),
@@ -56,6 +76,6 @@ export const empresaEnvioSchema = z.object({
   regimeTributario: t(20),
   endereco: enderecoSchema,
   responsaveisDaMatriz: z.boolean().default(false),
-  responsaveis: z.array(responsavelEnvioSchema).max(20).default([])
+  responsaveis: z.array(responsavelEnvioSchema).max(20).default([]),
 });
 export type EmpresaEnvio = z.infer<typeof empresaEnvioSchema>;

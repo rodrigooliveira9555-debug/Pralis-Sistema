@@ -1,6 +1,6 @@
 import { and, asc, eq, notInArray } from "drizzle-orm";
 import { empresaResponsaveis } from "@cicluz/db/schema";
-import { banco, type TransacaoBanco } from "../banco/conexao.ts";
+import type { banco, TransacaoBanco } from "../banco/conexao.ts";
 
 // Dados da Empresa: os assinantes com os dados pessoais cifrados (migration 0100). Sempre filtrado pela empresa (tenant) de quem pergunta.
 export type LinhaAssinante = typeof empresaResponsaveis.$inferSelect;

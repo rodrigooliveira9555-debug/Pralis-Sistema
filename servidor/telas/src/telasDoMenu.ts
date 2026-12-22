@@ -149,6 +149,11 @@ export const TELAS_DO_MENU: Record<string, TelaDoMenu> = {
   },
   // Compras/Empresa (migração para React, 22/12/2026)
   "salario-minimo": { endereco: "#/configuracoes/diversos/acessos-salario-minimo", titulo: "Salário Mínimo Vigente" },
+  "dados-empresa": { endereco: "#/configuracoes/empresa/acessos-empresa", titulo: "Dados da Empresa" },
+  "estrutura-empresa": {
+    endereco: "#/configuracoes/empresa/acessos-empresa-estrutura",
+    titulo: "Estrutura de Dados da Empresa",
+  },
   // fim Compras/Empresa
 };
 /** O rótulo da ação de uma atividade (a ação geral de qualquer tela: "Salvar algo nesta tela"). */

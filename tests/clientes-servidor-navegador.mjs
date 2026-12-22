@@ -105,7 +105,7 @@ try {
   ok(!(await at.s.locator('dialog[open]').count()), 'Editar: sem a permissão, avisa e não abre o cadastro');
   await at.ctx.close();
 
-  // 2b) Pasta VND - Contratos Clientes lê do servidor; sem a permissão o contrato não abre. Dados da Empresa confere no servidor.
+  // 2b) Pasta VND - Contratos Clientes lê do servidor; sem a permissão o contrato não abre.
   servidor.set('cl-a', { ...servidor.get('cl-a'), contrato: { tem: true, temDocumento: true, contratadaEmpresaId: 'emp-doc-1' } });
   const ct = await abrirComo({ usuarioId: 'u-at', nome: 'Atendente', papel: 'usuario', permissoes: ['clientes_visualizar', 'clientes_cadastrar'], empresa: { id: 'e1', nome: 'Empresa Teste' } });
   await ct.s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); window.CicluzContratos.abrirPastaContratos('vnd-contratos-clientes'); });
@@ -114,13 +114,8 @@ try {
   await ct.s.getByText('Ana Teste').first().click();
   await ct.s.getByText(/O contrato só é aberto por quem tem acesso aos dados pessoais/).first().waitFor();
   ok(!(await ct.s.locator('dialog[open]').count()), 'pasta de contratos: sem a permissão, avisa e não abre o documento');
-  await ct.s.evaluate(() => window.CicluzComprasDados.transacao((d) => { d.clientes = []; d.empresas = [{ id: 'emp-doc-1', vinculo: 'matriz', nomeFantasia: 'Matriz Teste', situacao: 'ativo' }]; }));
-  await ct.s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); window.CicluzEmpresa.abrir(); });
-  const linhaEmp = ct.s.locator('.account-list-row, .compras-lista > *').filter({ hasText: 'Matriz Teste' }).first();
-  await linhaEmp.locator('.account-action-toggle').click();
-  await linhaEmp.getByRole('button', { name: /Excluir/ }).click();
-  await ct.s.locator('dialog[open]').getByText(/está em 1 contrato de cliente/).waitFor();
-  ok(pedidos.some((p) => p.caminho === '/clientes/empresa-em-contrato/emp-doc-1'), 'Dados da Empresa: com o documento sem clientes, a exclusão confere os contratos no servidor e é impedida');
+  // Dados da Empresa virou tela React (22/12/2026): quem confere os contratos de cliente antes de excluir é o servidor
+  // (servidor/tests/integracao/compras-dados-empresa.test.ts e tests/dados-empresa-navegador.mjs).
   await ct.ctx.close();
 
   // 3) Sem conexão: aviso no lugar da lista (nunca uma lista vazia que levaria a cadastrar de novo).
