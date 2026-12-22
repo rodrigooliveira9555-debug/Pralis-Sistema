@@ -1,7 +1,27 @@
 import { AgendaExibicao as E, AgendaMapa as L, AgendaRegras as R } from "@cicluz/shared";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import { CampoTexto, Quadro } from "../../ds/Pecas";
-import { atividadeNova, atividadeParaApi, CONCLUIDO, novoId, useAgendaAberta, type Item, type Lista, type Mudanca, type Resultado } from "./dados";
+import { temaSalvo } from "../../tema/tema";
+import {
+  atividadeNova,
+  atividadeParaApi,
+  CONCLUIDO,
+  novoId,
+  useAgendaAberta,
+  type Item,
+  type Lista,
+  type Mudanca,
+  type Resultado,
+} from "./dados";
 import { JanelaAcao, Selecao, TRACO } from "./pecas";
 
 // Agenda › Mapa mental em React (parte A5; era dist/agenda/mapa-mental.js), no funcionamento do XMind: raiz → grupos (lista, data,
@@ -13,7 +33,13 @@ import { JanelaAcao, Selecao, TRACO } from "./pecas";
 const PREF = "cicluz-agenda-mapa"; // preferência do aparelho, a mesma do site
 const FONTE = "Montserrat, Arial, sans-serif";
 const CORES = ["#7c3aed", "#2563eb", "#16a34a", "#ea580c", "#db2777", "#0891b2", "#ca8a04"];
-const COR_PRIORIDADE: Record<string, string> = { "muito-alta": "#dc2626", alta: "#ea580c", normal: "#7c3aed", baixa: "#0891b2", "muito-baixa": "#71717a" };
+const COR_PRIORIDADE: Record<string, string> = {
+  "muito-alta": "#dc2626",
+  alta: "#ea580c",
+  normal: "#7c3aed",
+  baixa: "#0891b2",
+  "muito-baixa": "#71717a",
+};
 const SINAL: Record<string, string> = { "muito-alta": "!!!", alta: "!!", baixa: "↓", "muito-baixa": "↓↓" };
 const AGRUPAMENTOS = [
   ["lista", "Lista"],
@@ -24,9 +50,25 @@ const AGRUPAMENTOS = [
   ["etiqueta", "Etiqueta"],
 ] as const;
 
-type Extra = { listaId?: string; data?: string; prioridade?: string; colunaId?: string; pessoas?: Item["pessoas"]; etiquetas?: string[] };
+type Extra = {
+  listaId?: string;
+  data?: string;
+  prioridade?: string;
+  colunaId?: string;
+  pessoas?: Item["pessoas"];
+  etiquetas?: string[];
+};
 /** `extra`: com o que nasce um compromisso criado neste grupo (null = aqui não se cria). `soltar`: o que muda ao arrastar para cá. */
-type Grupo = { chave: string; titulo: string; cor: string; extra: Extra | null; soltar: Mudanca | null; lista?: Lista; sempre?: boolean; de: (i: Item) => boolean };
+type Grupo = {
+  chave: string;
+  titulo: string;
+  cor: string;
+  extra: Extra | null;
+  soltar: Mudanca | null;
+  lista?: Lista;
+  sempre?: boolean;
+  de: (i: Item) => boolean;
+};
 type Marca = { tipo: "prioridade" | "bandeira" | "nota"; texto: string; cor: string };
 type No = {
   id: string;
@@ -69,7 +111,17 @@ function medir(n: No) {
   n.h = Math.ceil(n.linhas.length * e.linha + e.padY * 2 + (n.meta ? e.meta : 0));
   n.filhos.forEach(medir);
 }
-const no = (x: Partial<No> & Pick<No, "id" | "tipo" | "titulo" | "cor">): No => ({ corLista: x.cor, meta: "", atrasado: false, marcas: [], filhos: [], linhas: [], w: 0, h: 0, ...x });
+const no = (x: Partial<No> & Pick<No, "id" | "tipo" | "titulo" | "cor">): No => ({
+  corLista: x.cor,
+  meta: "",
+  atrasado: false,
+  marcas: [],
+  filhos: [],
+  linhas: [],
+  w: 0,
+  h: 0,
+  ...x,
+});
 function achar(n: No, id: string): No | null {
   if (n.id === id) return n;
   for (const f of n.filhos) {
@@ -94,10 +146,30 @@ function lerPrefs(): Prefs {
     return padrao;
   }
 }
+/** Cópia sem o id: no destino, o servidor dá outro. */
+function semId<T extends { id?: unknown }>(x: T): Omit<T, "id"> {
+  const copia = { ...x };
+  delete copia.id;
+  return copia;
+}
 const tema = () =>
-  document.body.classList.contains("dark-theme") || document.documentElement.classList.contains("dark-theme")
-    ? { fundo: "#1c1b21", cartao: "#2a2930", texto: "#ececf1", suave: "#a1a1aa", linhaSub: "#4a4952", destaque: "#facc15" }
-    : { fundo: "#fafafb", cartao: "#ffffff", texto: "#27272a", suave: "#71717a", linhaSub: "#d4d4d8", destaque: "#f59e0b" };
+  temaSalvo() === "sombra"
+    ? {
+        fundo: "#1c1b21",
+        cartao: "#2a2930",
+        texto: "#ececf1",
+        suave: "#a1a1aa",
+        linhaSub: "#4a4952",
+        destaque: "#facc15",
+      }
+    : {
+        fundo: "#fafafb",
+        cartao: "#ffffff",
+        texto: "#27272a",
+        suave: "#71717a",
+        linhaSub: "#d4d4d8",
+        destaque: "#f59e0b",
+      };
 
 function curva(l: L.Ligacao): string {
   const mx = (l.x1 + l.x2) / 2;
@@ -133,7 +205,13 @@ export function MapaMental(p: {
   const [relacaoSel, setRelacaoSel] = useState("");
   const [camera, setCamera] = useState<Camera>({ x: 0, y: 0, z: 1 });
   const [arrasto, setArrasto] = useState<{ id: string; dx: number; dy: number; alvo: string } | null>(null);
-  const [edicao, setEdicao] = useState<{ x: number; y: number; w: number; valor: string; confirmar: (v: string) => Promise<Resultado> } | null>(null);
+  const [edicao, setEdicao] = useState<{
+    x: number;
+    y: number;
+    w: number;
+    valor: string;
+    confirmar: (v: string) => Promise<Resultado>;
+  } | null>(null);
   const [excluindo, setExcluindo] = useState<No | null>(null);
   const [nomeando, setNomeando] = useState<{ id: string; rotulo: string } | null>(null);
   const tela = useRef<HTMLDivElement | null>(null);
@@ -153,7 +231,10 @@ export function MapaMental(p: {
   }
   const t = tema();
   const agora = new Date();
-  const corRaiz = a.lista(p.itens[0]?.listaId ?? "") && p.itens.every((i) => i.listaId === p.itens[0]?.listaId) ? a.lista(p.itens[0]?.listaId ?? "")?.cor || "#7c3aed" : "#7c3aed";
+  const corRaiz =
+    a.lista(p.itens[0]?.listaId ?? "") && p.itens.every((i) => i.listaId === p.itens[0]?.listaId)
+      ? a.lista(p.itens[0]?.listaId ?? "")?.cor || "#7c3aed"
+      : "#7c3aed";
 
   /* ---------- A árvore a partir da Agenda ---------- */
   const completa = no({ id: "raiz", tipo: "raiz", titulo: p.titulo, cor: corRaiz });
@@ -165,7 +246,8 @@ export function MapaMental(p: {
     for (const i of doGrupo) {
       const pr = E.progresso(i);
       const marcas: Marca[] = [];
-      if (SINAL[i.prioridade]) marcas.push({ tipo: "prioridade", texto: SINAL[i.prioridade] ?? "", cor: COR_PRIORIDADE[i.prioridade] ?? "" });
+      if (SINAL[i.prioridade])
+        marcas.push({ tipo: "prioridade", texto: SINAL[i.prioridade] ?? "", cor: COR_PRIORIDADE[i.prioridade] ?? "" });
       if (i.sinalizado) marcas.push({ tipo: "bandeira", texto: "Sinalizado", cor: "#ea580c" });
       if (i.notas) marcas.push({ tipo: "nota", texto: i.notas, cor: t.suave });
       const corLista = a.lista(i.listaId)?.cor || g.cor;
@@ -181,8 +263,16 @@ export function MapaMental(p: {
           corLista,
           marcas,
           atrasado: E.atrasado(i, agora),
-          meta: [E.quando(i, agora), R.responsaveis(i).map(a.nomePessoa).join(", "), pr.total ? pr.feitas + "/" + pr.total : ""].filter(Boolean).join(" · "),
-          filhos: i.subtarefas.map((s) => no({ id: id + ">" + s.id, tipo: "sub", titulo: s.titulo, item: i, sub: s, cor: g.cor, corLista })),
+          meta: [
+            E.quando(i, agora),
+            R.responsaveis(i).map(a.nomePessoa).join(", "),
+            pr.total ? pr.feitas + "/" + pr.total : "",
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          filhos: i.subtarefas.map((s) =>
+            no({ id: id + ">" + s.id, tipo: "sub", titulo: s.titulo, item: i, sub: s, cor: g.cor, corLista }),
+          ),
         }),
       );
     }
@@ -194,14 +284,35 @@ export function MapaMental(p: {
   const termo = busca.trim();
   const recolhidos = new Set(termo ? [] : prefs.recolhidos);
   const des = L.calcular(arvore, prefs.estrutura, { recolhidos });
-  const casa = new Set(termo ? des.nos.filter((x) => E.combinaBusca({ titulo: x.no.titulo, notas: x.no.tipo === "item" ? (x.no.item?.notas ?? "") : "" } as Item, termo)).map((x) => x.id) : []);
+  const casa = new Set(
+    termo
+      ? des.nos
+          .filter((x) =>
+            E.combinaBusca(
+              { titulo: x.no.titulo, notas: x.no.tipo === "item" ? (x.no.item?.notas ?? "") : "" } as Item,
+              termo,
+            ),
+          )
+          .map((x) => x.id)
+      : [],
+  );
 
   function gruposDe(itens: Item[]): Grupo[] {
     const hoje = R.isoData(agora);
     const amanha = R.somarDias(hoje, 1);
     if (prefs.agrupar === "data") {
       const faixa = (i: Item) =>
-        !i.data ? "sem" : i.data < hoje || E.atrasado(i, agora) ? "atrasados" : i.data === hoje ? "hoje" : i.data === amanha ? "amanha" : i.data <= R.somarDias(hoje, 7) ? "semana" : "depois";
+        !i.data
+          ? "sem"
+          : i.data < hoje || E.atrasado(i, agora)
+            ? "atrasados"
+            : i.data === hoje
+              ? "hoje"
+              : i.data === amanha
+                ? "amanha"
+                : i.data <= R.somarDias(hoje, 7)
+                  ? "semana"
+                  : "depois";
       const g = (k: string, titulo: string, cor: string, data?: string): Grupo => ({
         chave: "d:" + k,
         titulo,
@@ -231,7 +342,14 @@ export function MapaMental(p: {
           de: (i: Item) => R.responsaveis(i).includes(x.id),
           sempre: x.id === a.usuarioId,
         })),
-        { chave: "r:", titulo: "Sem responsável", cor: "#71717a", extra: {}, soltar: null, de: (i) => !R.responsaveis(i).length },
+        {
+          chave: "r:",
+          titulo: "Sem responsável",
+          cor: "#71717a",
+          extra: {},
+          soltar: null,
+          de: (i) => !R.responsaveis(i).length,
+        },
       ];
     if (prefs.agrupar === "prioridade")
       return [...R.PRIORIDADES].reverse().map(([k, nome]) => ({
@@ -245,7 +363,8 @@ export function MapaMental(p: {
       }));
     if (prefs.agrupar === "coluna") {
       const primeira = a.colunas[0]?.id;
-      const coluna = (i: Item) => (i.concluida ? CONCLUIDO : a.colunas.some((c) => c.id === i.colunaId) ? i.colunaId : primeira);
+      const coluna = (i: Item) =>
+        i.concluida ? CONCLUIDO : a.colunas.some((c) => c.id === i.colunaId) ? i.colunaId : primeira;
       return [
         ...a.colunas.map((c, n) => ({
           chave: "c:" + c.id,
@@ -256,14 +375,36 @@ export function MapaMental(p: {
           de: (i: Item) => coluna(i) === c.id,
           sempre: true,
         })),
-        { chave: "c:" + CONCLUIDO, titulo: "Concluído", cor: "#dc2626", extra: null, soltar: { colunaId: CONCLUIDO }, de: (i) => i.concluida, sempre: true },
+        {
+          chave: "c:" + CONCLUIDO,
+          titulo: "Concluído",
+          cor: "#dc2626",
+          extra: null,
+          soltar: { colunaId: CONCLUIDO },
+          de: (i) => i.concluida,
+          sempre: true,
+        },
       ];
     }
     if (prefs.agrupar === "etiqueta") {
       const tags = [...new Set(itens.flatMap((i) => i.etiquetas))].sort((x, y) => x.localeCompare(y, "pt-BR"));
       return [
-        ...tags.map((e, n) => ({ chave: "e:" + e, titulo: "#" + e, cor: CORES[n % CORES.length] ?? "", extra: { etiquetas: [e] }, soltar: null, de: (i: Item) => i.etiquetas.includes(e) })),
-        { chave: "e:", titulo: "Sem etiqueta", cor: "#71717a", extra: {}, soltar: null, de: (i) => !i.etiquetas.length },
+        ...tags.map((e, n) => ({
+          chave: "e:" + e,
+          titulo: "#" + e,
+          cor: CORES[n % CORES.length] ?? "",
+          extra: { etiquetas: [e] },
+          soltar: null,
+          de: (i: Item) => i.etiquetas.includes(e),
+        })),
+        {
+          chave: "e:",
+          titulo: "Sem etiqueta",
+          cor: "#71717a",
+          extra: {},
+          soltar: null,
+          de: (i) => !i.etiquetas.length,
+        },
       ];
     }
     return a.listas.map((l) => ({
@@ -334,27 +475,52 @@ export function MapaMental(p: {
     if (r.erro) p.aoAvisar(r.erro);
     return r;
   };
-  const podeFilho = (n: No) => !a.somenteLeitura && (n.tipo === "raiz" || (n.tipo === "grupo" ? n.grupo?.extra !== null : Boolean(n.item?.acesso.editar)));
+  const podeFilho = (n: No) =>
+    !a.somenteLeitura &&
+    (n.tipo === "raiz" || (n.tipo === "grupo" ? n.grupo?.extra !== null : Boolean(n.item?.acesso.editar)));
   const podeIrmao = (n: No) =>
-    !a.somenteLeitura && (n.tipo === "grupo" ? prefs.agrupar === "lista" : n.tipo === "item" ? n.grupo?.extra !== null : n.tipo === "sub" && Boolean(n.item?.acesso.editar));
-  const podeRenomear = (n: No) => !a.somenteLeitura && (n.item ? n.item.acesso.editar && !n.item.rotinaModeloId : Boolean(n.grupo?.lista?.podeGerir));
+    !a.somenteLeitura &&
+    (n.tipo === "grupo"
+      ? prefs.agrupar === "lista"
+      : n.tipo === "item"
+        ? n.grupo?.extra !== null
+        : n.tipo === "sub" && Boolean(n.item?.acesso.editar));
+  const podeRenomear = (n: No) =>
+    !a.somenteLeitura && (n.item ? n.item.acesso.editar && !n.item.rotinaModeloId : Boolean(n.grupo?.lista?.podeGerir));
   const alternarRecolhido = (id: string) =>
-    mudarPrefs({ recolhidos: prefs.recolhidos.includes(id) ? prefs.recolhidos.filter((x) => x !== id) : [...prefs.recolhidos, id] });
+    mudarPrefs({
+      recolhidos: prefs.recolhidos.includes(id) ? prefs.recolhidos.filter((x) => x !== id) : [...prefs.recolhidos, id],
+    });
   function abrirEdicao(n: No, valor: string, onde: "em-cima" | "abaixo", confirmar: (v: string) => Promise<Resultado>) {
     const x = des.por.get(n.id);
     if (!x) return;
     const y = x.y * camera.z + camera.y + (onde === "abaixo" ? x.h * camera.z + 6 : 0);
-    setEdicao({ x: Math.max(4, x.x * camera.z + camera.x), y: Math.max(4, y), w: Math.max(180, onde === "abaixo" ? 200 : x.w * camera.z), valor, confirmar });
+    setEdicao({
+      x: Math.max(4, x.x * camera.z + camera.x),
+      y: Math.max(4, y),
+      w: Math.max(180, onde === "abaixo" ? 200 : x.w * camera.z),
+      valor,
+      confirmar,
+    });
   }
   const subs = (i: Item) => i.subtarefas.map(atividadeParaApi);
   function renomear(n: No) {
     if (!podeRenomear(n)) return;
     abrirEdicao(n, n.tipo === "grupo" ? (n.grupo?.lista?.nome ?? "") : n.titulo, "em-cima", async (v) => {
       const lista = n.grupo?.lista;
-      if (n.item && n.sub) return a.mudar(n.item, { subtarefas: n.item.subtarefas.map((s) => atividadeParaApi(s.id === n.sub?.id ? { ...s, titulo: v } : s)) });
+      if (n.item && n.sub)
+        return a.mudar(n.item, {
+          subtarefas: n.item.subtarefas.map((s) => atividadeParaApi(s.id === n.sub?.id ? { ...s, titulo: v } : s)),
+        });
       if (n.item) return a.mudar(n.item, { titulo: v });
       if (!lista) return {};
-      const r = await a.gravar("/agenda/grupos/" + encodeURIComponent(lista.id), "PUT", { versao: lista.versao, nome: v, cor: lista.cor, icone: lista.icone, area: lista.area ?? "" });
+      const r = await a.gravar("/agenda/grupos/" + encodeURIComponent(lista.id), "PUT", {
+        versao: lista.versao,
+        nome: v,
+        cor: lista.cor,
+        icone: lista.icone,
+        area: lista.area ?? "",
+      });
       return r.erro !== undefined ? { erro: r.erro } : {};
     });
   }
@@ -366,11 +532,18 @@ export function MapaMental(p: {
   /** Atividade nova: abaixo da `depoisDe`, ou no fim. */
   async function criarAtividade(i: Item, titulo: string, depoisDe?: string): Promise<Resultado> {
     const lista = subs(i);
-    lista.splice(depoisDe ? lista.findIndex((s) => s.id === depoisDe) + 1 : lista.length, 0, atividadeParaApi({ ...atividadeNova(), titulo }));
+    lista.splice(
+      depoisDe ? lista.findIndex((s) => s.id === depoisDe) + 1 : lista.length,
+      0,
+      atividadeParaApi({ ...atividadeNova(), titulo }),
+    );
     return a.mudar(i, { subtarefas: lista });
   }
   function novoFilho(n: No) {
-    if (!podeFilho(n)) return p.aoAvisar(n.tipo === "grupo" ? "Neste grupo não dá para criar (mude o agrupamento)." : "Você não pode editar aqui.");
+    if (!podeFilho(n))
+      return p.aoAvisar(
+        n.tipo === "grupo" ? "Neste grupo não dá para criar (mude o agrupamento)." : "Você não pode editar aqui.",
+      );
     abrirEdicao(n, "", "abaixo", (v) => {
       if (n.item) return criarAtividade(n.item, v, n.sub?.id);
       return criarNoGrupo(n.tipo === "raiz" ? n.filhos.find((x) => x.grupo?.extra)?.grupo : n.grupo, v);
@@ -379,13 +552,23 @@ export function MapaMental(p: {
   function novoIrmao(n: No) {
     if (!podeIrmao(n))
       return p.aoAvisar(
-        n.tipo === "raiz" ? "A raiz não tem irmão: use Tab para criar um compromisso." : n.tipo === "grupo" ? "Para criar um grupo novo, agrupe por lista (vira uma lista nova)." : "Aqui não dá para criar.",
+        n.tipo === "raiz"
+          ? "A raiz não tem irmão: use Tab para criar um compromisso."
+          : n.tipo === "grupo"
+            ? "Para criar um grupo novo, agrupe por lista (vira uma lista nova)."
+            : "Aqui não dá para criar.",
       );
     abrirEdicao(n, "", "abaixo", async (v) => {
       if (n.sub && n.item) return criarAtividade(n.item, v, n.sub.id);
       if (n.item) return criarNoGrupo(n.grupo, v);
       const id = novoId("lista");
-      const r = await a.gravar("/agenda/grupos", "POST", { id, nome: v, cor: CORES[a.listas.length % CORES.length], icone: "lista", area: "" });
+      const r = await a.gravar("/agenda/grupos", "POST", {
+        id,
+        nome: v,
+        cor: CORES[a.listas.length % CORES.length],
+        icone: "lista",
+        area: "",
+      });
       if (r.erro !== undefined) return { erro: r.erro };
       setSelecionado("l:" + id);
       return {};
@@ -393,12 +576,15 @@ export function MapaMental(p: {
   }
   function concluir(n: No) {
     if (n.item && n.sub) p.aoConcluirAtividade(n.item, n.sub);
-    else if (n.item?.acesso.concluir) void a.concluir(n.item, !n.item.concluida).then((r) => p.aoAvisar(r.erro ?? r.texto ?? ""));
+    else if (n.item?.acesso.concluir)
+      void a.concluir(n.item, !n.item.concluida).then((r) => p.aoAvisar(r.erro ?? r.texto ?? ""));
   }
   async function excluir(n: No): Promise<string> {
     if (!n.item) return "";
     const pai = paiDe(arvore, n.id)?.id ?? "raiz";
-    const r = n.sub ? await a.mudar(n.item, { subtarefas: n.item.subtarefas.filter((s) => s.id !== n.sub?.id).map(atividadeParaApi) }) : await a.excluir(n.item);
+    const r = n.sub
+      ? await a.mudar(n.item, { subtarefas: n.item.subtarefas.filter((s) => s.id !== n.sub?.id).map(atividadeParaApi) })
+      : await a.excluir(n.item);
     if (r.erro) return r.erro;
     setSelecionado(pai);
     p.aoAvisar(n.sub ? "Atividade excluída." : "Compromisso excluído.");
@@ -416,8 +602,15 @@ export function MapaMental(p: {
     const vertical = prefs.estrutura === "organograma";
     const mapa: Record<string, No | null | undefined> = vertical
       ? { ArrowDown: filhos[0], ArrowUp: pai, ArrowRight: irmaos[k + 1], ArrowLeft: irmaos[k - 1] }
-      : { ArrowRight: esquerda ? pai : filhos[0], ArrowLeft: esquerda ? filhos[0] : pai, ArrowDown: irmaos[k + 1], ArrowUp: irmaos[k - 1] };
-    const alvo = mapa[tecla] ?? (n.tipo === "raiz" && tecla === "ArrowLeft" ? n.filhos.find((f) => des.por.get(f.id)?.lado === -1) : null);
+      : {
+          ArrowRight: esquerda ? pai : filhos[0],
+          ArrowLeft: esquerda ? filhos[0] : pai,
+          ArrowDown: irmaos[k + 1],
+          ArrowUp: irmaos[k - 1],
+        };
+    const alvo =
+      mapa[tecla] ??
+      (n.tipo === "raiz" && tecla === "ArrowLeft" ? n.filhos.find((f) => des.por.get(f.id)?.lado === -1) : null);
     if (alvo) selecionar(alvo.id);
   }
   function tecla(e: KeyboardEvent) {
@@ -530,7 +723,13 @@ export function MapaMental(p: {
           n.sub
             ? "Solte a atividade em outro compromisso."
             : alvo.tipo === "grupo" && !alvo.grupo?.soltar
-              ? "Arrastar não muda " + (prefs.agrupar === "responsavel" ? "o responsável" : prefs.agrupar === "etiqueta" ? "a etiqueta" : "esta data") + "; use o compromisso."
+              ? "Arrastar não muda " +
+                (prefs.agrupar === "responsavel"
+                  ? "o responsável"
+                  : prefs.agrupar === "etiqueta"
+                    ? "a etiqueta"
+                    : "esta data") +
+                "; use o compromisso."
               : "Solte o compromisso em um grupo.",
         );
       setArrasto(null);
@@ -561,10 +760,19 @@ export function MapaMental(p: {
     if (!n.item) return {};
     if (n.sub && alvo.item) {
       // Duas gravações: primeiro entra no destino; se sair da origem falhar, tira de lá (nada se perde nem fica em dobro).
-      const { id: _antigo, ...copia } = atividadeParaApi(n.sub);
+      const copia = semId(atividadeParaApi(n.sub));
       const r = await a.mudar(alvo.item, {
         // O executor e os supervisores são do compromisso de origem: no destino, o executor passa a ser o gestor de lá.
-        subtarefas: [...subs(alvo.item), { ...copia, executorId: "", supervisorIds: [], acoes: copia.acoes.map(({ id: _a, ...x }) => x), subatividades: copia.subatividades.map(({ id: _s, ...x }) => x) }],
+        subtarefas: [
+          ...subs(alvo.item),
+          {
+            ...copia,
+            executorId: "",
+            supervisorIds: [],
+            acoes: copia.acoes.map(semId),
+            subatividades: copia.subatividades.map(semId),
+          },
+        ],
       });
       if (r.erro) return r;
       return a.mudar(n.item, { subtarefas: n.item.subtarefas.filter((s) => s.id !== n.sub?.id).map(atividadeParaApi) });
@@ -589,7 +797,13 @@ export function MapaMental(p: {
       const linhas: string[] = [];
       const andarMd = (n: No) => {
         const feito = "[" + ((n.sub ?? n.item)?.concluida ? "x" : " ") + "] ";
-        linhas.push(n.tipo === "raiz" ? "# " + n.titulo : n.tipo === "grupo" ? "\n## " + n.titulo : (n.sub ? "  " : "") + "- " + feito + n.titulo + (n.meta ? " — " + n.meta : ""));
+        linhas.push(
+          n.tipo === "raiz"
+            ? "# " + n.titulo
+            : n.tipo === "grupo"
+              ? "\n## " + n.titulo
+              : (n.sub ? "  " : "") + "- " + feito + n.titulo + (n.meta ? " — " + n.meta : ""),
+        );
         n.filhos.forEach(andarMd);
       };
       andarMd(arvore);
@@ -608,9 +822,12 @@ export function MapaMental(p: {
     copia.querySelector("g")?.removeAttribute("transform");
     copia.querySelectorAll('[data-acao="recolher"], .ag-mm-anel').forEach((x) => x.remove());
     const fundo = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-    for (const [k, v] of Object.entries({ x: c.x - m, y: c.y - m, width: w, height: h, fill: t.fundo })) fundo.setAttribute(k, String(v));
+    for (const [k, v] of Object.entries({ x: c.x - m, y: c.y - m, width: w, height: h, fill: t.fundo }))
+      fundo.setAttribute(k, String(v));
     copia.prepend(fundo);
-    const blob = new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(copia)], { type: "image/svg+xml;charset=utf-8" });
+    const blob = new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(copia)], {
+      type: "image/svg+xml;charset=utf-8",
+    });
     if (formato === "svg") return baixar(blob, nome + ".svg");
     const img = new Image();
     const url = URL.createObjectURL(blob);
@@ -632,7 +849,8 @@ export function MapaMental(p: {
 
   /* ---------- Desenho ---------- */
   const posicaoDoItem = new Map<string, L.Posicao<No>>();
-  for (const x of des.nos) if (x.no.tipo === "item" && x.no.item && !posicaoDoItem.has(x.no.item.id)) posicaoDoItem.set(x.no.item.id, x);
+  for (const x of des.nos)
+    if (x.no.tipo === "item" && x.no.item && !posicaoDoItem.has(x.no.item.id)) posicaoDoItem.set(x.no.item.id, x);
   const relacao = a.relacoes.find((r) => r.id === relacaoSel);
   const nomeItem = (id: string) => a.item(id)?.titulo ?? "";
   const botao = (texto: string, f: () => void, pode = true, dica?: string) => (
@@ -652,7 +870,13 @@ export function MapaMental(p: {
   else if (relacao)
     acoes = (
       <>
-        <strong>{"Ligação: " + nomeItem(relacao.de) + " → " + nomeItem(relacao.para) + (relacao.rotulo ? " (" + relacao.rotulo + ")" : "")}</strong>
+        <strong>
+          {"Ligação: " +
+            nomeItem(relacao.de) +
+            " → " +
+            nomeItem(relacao.para) +
+            (relacao.rotulo ? " (" + relacao.rotulo + ")" : "")}
+        </strong>
         {botao("Dar nome", () => setNomeando({ id: relacao.id, rotulo: relacao.rotulo }), !a.somenteLeitura)}
         {botao(
           "Excluir ligação",
@@ -674,8 +898,17 @@ export function MapaMental(p: {
         {n.item || n.grupo?.lista ? botao("Renomear", () => renomear(n), podeRenomear(n), "F2") : null}
         {botao("Subtópico", () => novoFilho(n), podeFilho(n), "Tab")}
         {botao("Tópico", () => novoIrmao(n), podeIrmao(n), "Enter")}
-        {n.item ? botao(feito ? "Reabrir" : "Concluir", () => concluir(n), !a.somenteLeitura && (n.sub ? a.podeConcluirAtividade(n.item, n.sub) : n.item.acesso.concluir), "Espaço") : null}
-        {n.tipo === "item" ? botao("Relação", () => setRelacaoDe(n.item?.id ?? ""), !a.somenteLeitura && Boolean(n.item?.acesso.editar)) : null}
+        {n.item
+          ? botao(
+              feito ? "Reabrir" : "Concluir",
+              () => concluir(n),
+              !a.somenteLeitura && (n.sub ? a.podeConcluirAtividade(n.item, n.sub) : n.item.acesso.concluir),
+              "Espaço",
+            )
+          : null}
+        {n.tipo === "item"
+          ? botao("Relação", () => setRelacaoDe(n.item?.id ?? ""), !a.somenteLeitura && Boolean(n.item?.acesso.editar))
+          : null}
         {(n.tipo === "grupo" || n.tipo === "item") && foco !== n.id
           ? botao("Focar", () => {
               setFoco(n.id);
@@ -683,7 +916,14 @@ export function MapaMental(p: {
             })
           : null}
         {foco ? botao("Mapa inteiro", () => setFoco("")) : null}
-        {n.filhos.length ? botao(prefs.recolhidos.includes(n.id) ? "Expandir" : "Recolher", () => alternarRecolhido(n.id), true, "Ctrl+/") : null}
+        {n.filhos.length
+          ? botao(
+              prefs.recolhidos.includes(n.id) ? "Expandir" : "Recolher",
+              () => alternarRecolhido(n.id),
+              true,
+              "Ctrl+/",
+            )
+          : null}
         {n.item ? botao("Excluir", () => setExcluindo(n), podeExcluir(n), "Delete") : null}
       </>
     );
@@ -693,7 +933,13 @@ export function MapaMental(p: {
   return (
     <div className="ag-mm">
       <Quadro titulo="Mapa mental">
-        <Selecao icone={TRACO.tela} rotulo="Estrutura" opcoes={L.ESTRUTURAS} valor={prefs.estrutura} aoMudar={(v) => mudarPrefs({ estrutura: v })} />
+        <Selecao
+          icone={TRACO.tela}
+          rotulo="Estrutura"
+          opcoes={L.ESTRUTURAS}
+          valor={prefs.estrutura}
+          aoMudar={(v) => mudarPrefs({ estrutura: v })}
+        />
         <Selecao
           icone={TRACO.lista}
           rotulo="Agrupar por"
@@ -705,13 +951,32 @@ export function MapaMental(p: {
             setSelecionado("raiz");
           }}
         />
-        <CampoTexto icone={TRACO.numero} rotulo="Procurar" exemplo="Procurar no mapa" maximo={80} valor={busca} aoMudar={setBusca} />
+        <CampoTexto
+          icone={TRACO.numero}
+          rotulo="Procurar"
+          exemplo="Procurar no mapa"
+          maximo={80}
+          valor={busca}
+          aoMudar={setBusca}
+        />
       </Quadro>
       <div className="ag-pilulas" role="group" aria-label="Mostrar e exportar">
-        <button type="button" className="ag-pilula" aria-pressed={prefs.concluidos} onClick={() => mudarPrefs({ concluidos: !prefs.concluidos })}>
+        <button
+          type="button"
+          className="ag-pilula"
+          aria-pressed={prefs.concluidos}
+          onClick={() => mudarPrefs({ concluidos: !prefs.concluidos })}
+        >
           Concluídos
         </button>
-        {botao("Recolher tudo", () => mudarPrefs({ recolhidos: arvore.filhos.flatMap((g) => [g, ...g.filhos]).filter((x) => x.filhos.length).map((x) => x.id) }))}
+        {botao("Recolher tudo", () =>
+          mudarPrefs({
+            recolhidos: arvore.filhos
+              .flatMap((g) => [g, ...g.filhos])
+              .filter((x) => x.filhos.length)
+              .map((x) => x.id),
+          }),
+        )}
         {botao("Expandir tudo", () => mudarPrefs({ recolhidos: [] }))}
         {botao("PNG", () => exportar("png"))}
         {botao("SVG", () => exportar("svg"))}
@@ -741,7 +1006,15 @@ export function MapaMental(p: {
         <svg ref={svg} className="ag-mm-svg" fontFamily={FONTE}>
           <g transform={`translate(${camera.x},${camera.y}) scale(${camera.z})`}>
             <defs>
-              <marker id="ag-mm-seta" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <marker
+                id="ag-mm-seta"
+                viewBox="0 0 10 10"
+                refX="8"
+                refY="5"
+                markerWidth="7"
+                markerHeight="7"
+                orient="auto-start-reverse"
+              >
                 <path d="M0,0 L10,5 L0,10 z" fill="#7c3aed" />
               </marker>
             </defs>
@@ -771,12 +1044,34 @@ export function MapaMental(p: {
               const w = medidor(600, 11)(r.rotulo) + 12;
               return (
                 <g key={r.id} data-relacao={r.id}>
-                  <path d={d} fill="none" stroke={relacaoSel === r.id ? t.destaque : "#7c3aed"} strokeWidth={2} strokeDasharray="6 5" markerEnd="url(#ag-mm-seta)" />
+                  <path
+                    d={d}
+                    fill="none"
+                    stroke={relacaoSel === r.id ? t.destaque : "#7c3aed"}
+                    strokeWidth={2}
+                    strokeDasharray="6 5"
+                    markerEnd="url(#ag-mm-seta)"
+                  />
                   <path d={d} fill="none" stroke="transparent" strokeWidth={14} />
                   {r.rotulo ? (
                     <>
-                      <rect x={(ax + bx) / 2 - w / 2} y={my - 10} width={w} height={20} rx={10} fill={t.cartao} stroke="#7c3aed" />
-                      <text x={(ax + bx) / 2} y={my + 4} textAnchor="middle" fontSize={11} fontWeight={600} fill={t.texto}>
+                      <rect
+                        x={(ax + bx) / 2 - w / 2}
+                        y={my - 10}
+                        width={w}
+                        height={20}
+                        rx={10}
+                        fill={t.cartao}
+                        stroke="#7c3aed"
+                      />
+                      <text
+                        x={(ax + bx) / 2}
+                        y={my + 4}
+                        textAnchor="middle"
+                        fontSize={11}
+                        fontWeight={600}
+                        fill={t.texto}
+                      >
                         {r.rotulo}
                       </text>
                     </>
@@ -825,10 +1120,20 @@ export function MapaMental(p: {
         ) : null}
       </div>
       <p className="ds-nota" role="status">
-        {posicaoDoItem.size + " compromisso(s) · " + des.nos.length + " tópico(s)" + (termo ? " · " + casa.size + " encontrado(s)" : "")}
+        {posicaoDoItem.size +
+          " compromisso(s) · " +
+          des.nos.length +
+          " tópico(s)" +
+          (termo ? " · " + casa.size + " encontrado(s)" : "")}
       </p>
       {excluindo ? (
-        <JanelaAcao titulo={excluindo.sub ? "Excluir atividade" : "Excluir compromisso"} fazer="Excluir" perigo aoFechar={() => setExcluindo(null)} aoFazer={() => excluir(excluindo)}>
+        <JanelaAcao
+          titulo={excluindo.sub ? "Excluir atividade" : "Excluir compromisso"}
+          fazer="Excluir"
+          perigo
+          aoFechar={() => setExcluindo(null)}
+          aoFazer={() => excluir(excluindo)}
+        >
           <p>{'Excluir "' + excluindo.titulo + '"? Não dá para desfazer.'}</p>
         </JanelaAcao>
       ) : null}
@@ -837,10 +1142,23 @@ export function MapaMental(p: {
           titulo="Nome da ligação"
           fazer="Salvar ligação"
           aoFechar={() => setNomeando(null)}
-          aoFazer={async () => (await a.gravar("/agenda/relacoes/" + encodeURIComponent(nomeando.id), "PATCH", { rotulo: nomeando.rotulo.trim() })).erro ?? ""}
+          aoFazer={async () =>
+            (
+              await a.gravar("/agenda/relacoes/" + encodeURIComponent(nomeando.id), "PATCH", {
+                rotulo: nomeando.rotulo.trim(),
+              })
+            ).erro ?? ""
+          }
         >
           <Quadro titulo="Ligação">
-            <CampoTexto icone={TRACO.link} rotulo="Nome" exemplo="Ex.: depende de, antes de" maximo={40} valor={nomeando.rotulo} aoMudar={(rotulo) => setNomeando({ ...nomeando, rotulo })} />
+            <CampoTexto
+              icone={TRACO.link}
+              rotulo="Nome"
+              exemplo="Ex.: depende de, antes de"
+              maximo={40}
+              valor={nomeando.rotulo}
+              aoMudar={(rotulo) => setNomeando({ ...nomeando, rotulo })}
+            />
           </Quadro>
         </JanelaAcao>
       ) : null}
@@ -899,12 +1217,17 @@ function Topico(x: {
   const cy = e.padY + e.linha / 2;
   const tx = e.padX + e.icone;
   const tam = n.tipo === "item" ? 14 : 12;
-  const anel = x.ligando || x.alvo || x.achado ? t.destaque : x.escolhido ? (n.tipo === "raiz" ? t.texto : "#7c3aed") : "";
+  const anel =
+    x.ligando || x.alvo || x.achado ? t.destaque : x.escolhido ? (n.tipo === "raiz" ? t.texto : "#7c3aed") : "";
   const degrau = x.estrutura === "arvore" || (x.estrutura === "linha" && n.tipo !== "raiz");
   const embaixo = x.estrutura === "organograma" || degrau;
   const rx = x.estrutura === "organograma" ? p.w / 2 : degrau ? 12 : p.lado === -1 ? -10 : p.w + 10;
   const ry = embaixo ? p.h + 10 : p.h / 2;
-  const nome = { raiz: "Mapa: ", grupo: "Grupo ", item: "Compromisso ", sub: "Atividade " }[n.tipo] + n.titulo + (feito ? ", feito" : "") + (n.meta ? ", " + n.meta : "");
+  const nome =
+    { raiz: "Mapa: ", grupo: "Grupo ", item: "Compromisso ", sub: "Atividade " }[n.tipo] +
+    n.titulo +
+    (feito ? ", feito" : "") +
+    (n.meta ? ", " + n.meta : "");
   return (
     <g
       id={cssId(n.id)}
@@ -918,21 +1241,71 @@ function Topico(x: {
       transform={`translate(${p.x + x.dx},${p.y + x.dy})`}
       opacity={x.apagado ? 0.3 : 1}
     >
-      <rect width={p.w} height={p.h} rx={e.rx} fill={cheio ? n.cor : n.tipo === "item" ? t.cartao : t.fundo} stroke={cheio ? "none" : n.tipo === "item" ? n.corLista : t.linhaSub} strokeWidth={1.5} />
-      {anel ? <rect className="ag-mm-anel" x={-4} y={-4} width={p.w + 8} height={p.h + 8} rx={e.rx + 4} fill="none" stroke={anel} strokeWidth={2.5} strokeDasharray={x.ligando ? "5 4" : undefined} /> : null}
+      <rect
+        width={p.w}
+        height={p.h}
+        rx={e.rx}
+        fill={cheio ? n.cor : n.tipo === "item" ? t.cartao : t.fundo}
+        stroke={cheio ? "none" : n.tipo === "item" ? n.corLista : t.linhaSub}
+        strokeWidth={1.5}
+      />
+      {anel ? (
+        <rect
+          className="ag-mm-anel"
+          x={-4}
+          y={-4}
+          width={p.w + 8}
+          height={p.h + 8}
+          rx={e.rx + 4}
+          fill="none"
+          stroke={anel}
+          strokeWidth={2.5}
+          strokeDasharray={x.ligando ? "5 4" : undefined}
+        />
+      ) : null}
       {e.icone ? (
         <g data-acao="concluir">
-          <rect x={e.padX} y={cy - tam / 2} width={tam} height={tam} rx={n.tipo === "item" ? tam / 2 : 3} fill={feito ? n.corLista : "transparent"} stroke={n.corLista} strokeWidth={2} />
-          {feito ? <path d={`M${e.padX + 3.5},${cy} l${tam * 0.2},${tam * 0.22} l${tam * 0.38},-${tam * 0.42}`} stroke="#fff" strokeWidth={2} fill="none" /> : null}
+          <rect
+            x={e.padX}
+            y={cy - tam / 2}
+            width={tam}
+            height={tam}
+            rx={n.tipo === "item" ? tam / 2 : 3}
+            fill={feito ? n.corLista : "transparent"}
+            stroke={n.corLista}
+            strokeWidth={2}
+          />
+          {feito ? (
+            <path
+              d={`M${e.padX + 3.5},${cy} l${tam * 0.2},${tam * 0.22} l${tam * 0.38},-${tam * 0.42}`}
+              stroke="#fff"
+              strokeWidth={2}
+              fill="none"
+            />
+          ) : null}
         </g>
       ) : null}
       {n.linhas.map((l, k) => (
-        <text key={k} x={tx} y={e.padY + (k + 1) * e.linha - 4} fontWeight={e.peso} fontSize={e.corpo} fill={cheio ? "#ffffff" : feito ? t.suave : t.texto} textDecoration={feito ? "line-through" : undefined}>
+        <text
+          key={k}
+          x={tx}
+          y={e.padY + (k + 1) * e.linha - 4}
+          fontWeight={e.peso}
+          fontSize={e.corpo}
+          fill={cheio ? "#ffffff" : feito ? t.suave : t.texto}
+          textDecoration={feito ? "line-through" : undefined}
+        >
           {l}
         </text>
       ))}
       {n.meta ? (
-        <text x={tx} y={e.padY + n.linhas.length * e.linha + e.meta - 3} fontSize={11} fontWeight={500} fill={n.atrasado ? "#dc2626" : t.suave}>
+        <text
+          x={tx}
+          y={e.padY + n.linhas.length * e.linha + e.meta - 3}
+          fontSize={11}
+          fontWeight={500}
+          fill={n.atrasado ? "#dc2626" : t.suave}
+        >
           {n.meta.length > 46 ? n.meta.slice(0, 45) + "…" : n.meta}
         </text>
       ) : null}
@@ -950,7 +1323,11 @@ function Topico(x: {
         return (
           <path
             key={m.tipo}
-            d={m.tipo === "bandeira" ? `M${mx + 3},${cy + 8} V${cy - 8} H${mx + 14} l-3,4 3,4 H${mx + 3}` : `M${mx + 2},${cy - 7} h11 l3,3 v11 h-14 z M${mx + 5},${cy - 1} h8 M${mx + 5},${cy + 3} h6`}
+            d={
+              m.tipo === "bandeira"
+                ? `M${mx + 3},${cy + 8} V${cy - 8} H${mx + 14} l-3,4 3,4 H${mx + 3}`
+                : `M${mx + 2},${cy - 7} h11 l3,3 v11 h-14 z M${mx + 5},${cy - 1} h8 M${mx + 5},${cy + 3} h6`
+            }
             fill={m.tipo === "bandeira" ? m.cor : "none"}
             stroke={m.cor}
             strokeWidth={1.5}
@@ -961,7 +1338,14 @@ function Topico(x: {
       })}
       {n.filhos.length ? (
         <g data-acao="recolher">
-          <circle cx={rx} cy={ry} r={9} fill={t.cartao} stroke={n.tipo === "sub" ? t.linhaSub : n.cor} strokeWidth={1.5} />
+          <circle
+            cx={rx}
+            cy={ry}
+            r={9}
+            fill={t.cartao}
+            stroke={n.tipo === "sub" ? t.linhaSub : n.cor}
+            strokeWidth={1.5}
+          />
           <text x={rx} y={ry + 4} textAnchor="middle" fontSize={10} fontWeight={700} fill={t.texto}>
             {x.recolhido ? n.filhos.length : "−"}
           </text>

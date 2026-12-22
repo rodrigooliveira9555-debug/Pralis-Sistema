@@ -7,7 +7,12 @@ import { TELAS_DO_SITE } from "./telasDoSite";
 // prestadores e as telas do menu. Quem não tem acesso a um deles vê a lista vazia; o que já estava escolhido continua escolhido.
 
 export type Terceiro = { valor: string; nome: string; ativo: boolean };
-export type Cadastros = { areas: NoArvore[]; cargos: { id: string; nome: string }[]; grupos: NoArvore[]; terceiros: Terceiro[] };
+export type Cadastros = {
+  areas: NoArvore[];
+  cargos: { id: string; nome: string }[];
+  grupos: NoArvore[];
+  terceiros: Terceiro[];
+};
 type Linha = Record<string, unknown>;
 const lista = (v: unknown): Linha[] => (Array.isArray(v) ? (v as Linha[]) : []);
 const texto = (v: unknown) => (typeof v === "string" ? v : "");
@@ -18,9 +23,16 @@ export const NOS_DAS_TELAS: NoArvore[] = (() => {
   let menu = "";
   let secao = "";
   for (const t of TELAS_DO_SITE) {
-    if (t.menu !== menu) nos.push({ id: "menu:" + t.menu, rotulo: t.menu, caminho: [t.menu], nivel: 1, desabilitado: true });
+    if (t.menu !== menu)
+      nos.push({ id: "menu:" + t.menu, rotulo: t.menu, caminho: [t.menu], nivel: 1, desabilitado: true });
     if (t.menu !== menu || t.secao !== secao)
-      nos.push({ id: "secao:" + t.menu + "|" + t.secao, rotulo: t.secao, caminho: [t.menu, t.secao], nivel: 2, desabilitado: true });
+      nos.push({
+        id: "secao:" + t.menu + "|" + t.secao,
+        rotulo: t.secao,
+        caminho: [t.menu, t.secao],
+        nivel: 2,
+        desabilitado: true,
+      });
     menu = t.menu;
     secao = t.secao;
     nos.push({ id: t.endereco, rotulo: t.titulo, caminho: [t.menu, t.secao, t.titulo], nivel: 3 });
@@ -51,7 +63,12 @@ async function ler(): Promise<Cadastros> {
     grupos.push({ id, rotulo: nome, caminho: [nome], nivel: 1 });
     for (const s of lista(g["children"])) {
       if (s["id"] == null || s["active"] === false) continue;
-      grupos.push({ id: id + "|" + String(s["id"]), rotulo: texto(s["name"]), caminho: [nome, texto(s["name"])], nivel: 2 });
+      grupos.push({
+        id: id + "|" + String(s["id"]),
+        rotulo: texto(s["name"]),
+        caminho: [nome, texto(s["name"])],
+        nivel: 2,
+      });
     }
   }
   return {
@@ -92,5 +109,8 @@ export function useCadastros(): Cadastros {
 }
 export function nomeTerceiro(c: Cadastros, tipo: string, id: string): string {
   if (!tipo || !id) return "";
-  return c.terceiros.find((t) => t.valor === tipo + ":" + id)?.nome ?? (tipo === "fornecedor" ? "Fornecedor" : "Prestador") + " · cadastro não encontrado";
+  return (
+    c.terceiros.find((t) => t.valor === tipo + ":" + id)?.nome ??
+    (tipo === "fornecedor" ? "Fornecedor" : "Prestador") + " · cadastro não encontrado"
+  );
 }

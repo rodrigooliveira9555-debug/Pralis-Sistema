@@ -41,7 +41,12 @@ export function Calendario(p: Props) {
   const passo = (n: number) =>
     p.aoMudar({
       modo,
-      ref: modo === "ano" ? R.somarMeses(ref, 12 * n) : modo === "mes" ? R.somarMeses(ref, n) : R.somarDias(ref, modo === "semana" ? 7 * n : n),
+      ref:
+        modo === "ano"
+          ? R.somarMeses(ref, 12 * n)
+          : modo === "mes"
+            ? R.somarMeses(ref, n)
+            : R.somarDias(ref, modo === "semana" ? 7 * n : n),
     });
   const [antes, depois] = {
     dia: ["Dia anterior", "Próximo dia"],
@@ -72,7 +77,13 @@ export function Calendario(p: Props) {
           <Desenho d={ICONE.seta} tamanho={18} />
         </button>
         <h2 aria-live="polite">
-          {modo === "ano" ? ref.slice(0, 4) : modo === "mes" ? E.tituloMes(ref) : modo === "semana" ? E.tituloSemana(ref) : E.tituloDia(ref)}
+          {modo === "ano"
+            ? ref.slice(0, 4)
+            : modo === "mes"
+              ? E.tituloMes(ref)
+              : modo === "semana"
+                ? E.tituloSemana(ref)
+                : E.tituloDia(ref)}
         </h2>
       </div>
       <Barra
@@ -88,7 +99,13 @@ export function Calendario(p: Props) {
       />
       <div className="ag-pilulas" role="group" aria-label="Listas que aparecem no calendário">
         {a.listas.map((l) => (
-          <button key={l.id} type="button" className="ag-pilula" aria-pressed={!ocultas.includes(l.id)} onClick={() => alternarLista(l.id)}>
+          <button
+            key={l.id}
+            type="button"
+            className="ag-pilula"
+            aria-pressed={!ocultas.includes(l.id)}
+            onClick={() => alternarLista(l.id)}
+          >
             <i className="ag-ponto" style={{ background: l.cor }} />
             {l.nome}
           </button>
@@ -152,9 +169,18 @@ function Pilula({ p, o }: { p: Partes; o: Oc }) {
   return (
     <button
       type="button"
-      className={"ag-cal-pilula" + (item.concluida ? " concluida" : "") + (atrasada ? " atrasada" : "") + (o.original ? "" : " repeticao")}
+      className={
+        "ag-cal-pilula" +
+        (item.concluida ? " concluida" : "") +
+        (atrasada ? " atrasada" : "") +
+        (o.original ? "" : " repeticao")
+      }
       style={corDaLista(p.cor(item.listaId))}
-      title={item.titulo + (o.hora ? " · " + o.hora + (o.horaFim ? "–" + o.horaFim : "") : "") + (o.original ? "" : " (repetição)")}
+      title={
+        item.titulo +
+        (o.hora ? " · " + o.hora + (o.horaFim ? "–" + o.horaFim : "") : "") +
+        (o.original ? "" : " (repetição)")
+      }
       onClick={() => p.aoAbrir(item)}
       {...arrastar(o)}
     >
@@ -182,7 +208,12 @@ function Mes(p: Partes) {
         return (
           <div
             key={iso}
-            className={"ag-mes-dia" + (iso.slice(0, 7) !== ref.slice(0, 7) ? " fora" : "") + (iso === hoje ? " hoje" : "") + (iso === ref ? " escolhido" : "")}
+            className={
+              "ag-mes-dia" +
+              (iso.slice(0, 7) !== ref.slice(0, 7) ? " fora" : "") +
+              (iso === hoje ? " hoje" : "") +
+              (iso === ref ? " escolhido" : "")
+            }
             onClick={(e) => e.target === e.currentTarget && escolher(iso)}
             {...receber(p, iso)}
           >
@@ -249,7 +280,8 @@ function Grade(p: Partes & { dias: string[] }) {
   const primeiro = dias[0];
   // Começa às 7h (ou perto de agora, se hoje aparece).
   useLayoutEffect(() => {
-    if (rolagem.current) rolagem.current.scrollTop = (dias.includes(hojeIso()) ? Math.max(0, new Date().getHours() - 2) : 7) * ALTURA_HORA;
+    if (rolagem.current)
+      rolagem.current.scrollTop = (dias.includes(hojeIso()) ? Math.max(0, new Date().getHours() - 2) : 7) * ALTURA_HORA;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [primeiro, dias.length]);
   const estilo = { "--dias": dias.length, "--altura-hora": ALTURA_HORA + "px" } as CSSProperties;
@@ -259,7 +291,13 @@ function Grade(p: Partes & { dias: string[] }) {
         <div className="ag-grade-linha">
           <span />
           {dias.map((iso) => (
-            <button key={iso} type="button" className={"ag-grade-cab" + (iso === hoje ? " hoje" : "")} aria-label={"Abrir " + E.tituloDia(iso)} onClick={() => p.aoMudar({ modo: "dia", ref: iso })}>
+            <button
+              key={iso}
+              type="button"
+              className={"ag-grade-cab" + (iso === hoje ? " hoje" : "")}
+              aria-label={"Abrir " + E.tituloDia(iso)}
+              onClick={() => p.aoMudar({ modo: "dia", ref: iso })}
+            >
               <small>{E.DIAS_CURTOS[R.diaDaSemana(iso)]}</small>
               <b>{+iso.slice(8, 10)}</b>
             </button>
@@ -294,11 +332,22 @@ function Grade(p: Partes & { dias: string[] }) {
               // Tocar num horário vazio cria ali (arredonda para a meia hora).
               onClick={(e) => {
                 if (e.target !== e.currentTarget) return;
-                p.aoCriar(iso, E.paraHora(Math.max(0, Math.min(1410, Math.floor((e.nativeEvent.offsetY / ALTURA_HORA) * 2) * 30))));
+                p.aoCriar(
+                  iso,
+                  E.paraHora(Math.max(0, Math.min(1410, Math.floor((e.nativeEvent.offsetY / ALTURA_HORA) * 2) * 30))),
+                );
               }}
               // Soltar um bloco: dia e hora do ponto (arredonda para 15 min).
               {...receber(p, iso, (e) =>
-                E.paraHora(Math.max(0, Math.min(1425, Math.round(((e.clientY - e.currentTarget.getBoundingClientRect().top) / ALTURA_HORA) * 4) * 15))),
+                E.paraHora(
+                  Math.max(
+                    0,
+                    Math.min(
+                      1425,
+                      Math.round(((e.clientY - e.currentTarget.getBoundingClientRect().top) / ALTURA_HORA) * 4) * 15,
+                    ),
+                  ),
+                ),
               )}
             >
               {E.blocosDoDia(mapa.get(iso) ?? []).map((b) => (
@@ -321,7 +370,13 @@ function Grade(p: Partes & { dias: string[] }) {
                   <small>{b.hora + (b.horaFim ? "–" + b.horaFim : "")}</small>
                 </button>
               ))}
-              {iso === hoje ? <i className="ag-agora" aria-hidden="true" style={{ top: (E.minutos(E.horaAgora(agora)) / 60) * ALTURA_HORA }} /> : null}
+              {iso === hoje ? (
+                <i
+                  className="ag-agora"
+                  aria-hidden="true"
+                  style={{ top: (E.minutos(E.horaAgora(agora)) / 60) * ALTURA_HORA }}
+                />
+              ) : null}
             </div>
           ))}
         </div>
@@ -340,7 +395,12 @@ function SemanaEmLista(p: Partes) {
         const doDia = mapa.get(iso) ?? [];
         return (
           <section key={iso} className={iso === hoje ? "hoje" : undefined} {...receber(p, iso)}>
-            <button type="button" className="ag-grade-cab" aria-label={"Abrir " + E.tituloDia(iso)} onClick={() => p.aoMudar({ modo: "dia", ref: iso })}>
+            <button
+              type="button"
+              className="ag-grade-cab"
+              aria-label={"Abrir " + E.tituloDia(iso)}
+              onClick={() => p.aoMudar({ modo: "dia", ref: iso })}
+            >
               <small>{E.DIAS_CURTOS[n]}</small>
               <b>{+iso.slice(8, 10)}</b>
             </button>
@@ -362,7 +422,12 @@ function Ano(p: Partes) {
         const ref = ano + "-" + String(m + 1).padStart(2, "0") + "-01";
         return (
           <section key={nome}>
-            <button type="button" className="ag-link" aria-label={"Abrir " + E.tituloMes(ref)} onClick={() => p.aoMudar({ modo: "mes", ref })}>
+            <button
+              type="button"
+              className="ag-link"
+              aria-label={"Abrir " + E.tituloMes(ref)}
+              onClick={() => p.aoMudar({ modo: "mes", ref })}
+            >
               {nome.slice(0, 1).toUpperCase() + nome.slice(1)}
             </button>
             <div className="ag-ano-grade">

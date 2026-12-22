@@ -11,12 +11,18 @@ const MAX_CONCLUIDOS = 30;
 const TIPO = "text/agenda-cartao";
 const nomePrioridade: Record<string, string> = Object.fromEntries(R.PRIORIDADES);
 
-export function Kanban(p: { itens: Item[]; aoAbrir: (i: Item) => void; aoCriar: (colunaId: string) => void; aoAvisar: (t: string) => void }) {
+export function Kanban(p: {
+  itens: Item[];
+  aoAbrir: (i: Item) => void;
+  aoCriar: (colunaId: string) => void;
+  aoAvisar: (t: string) => void;
+}) {
   const a = useAgendaAberta();
   const [recebendo, setRecebendo] = useState("");
   const [editando, setEditando] = useState(false);
   const primeira = a.colunas[0]?.id ?? "";
-  const colunaDe = (i: Item) => (i.concluida ? CONCLUIDO : a.colunas.some((c) => c.id === i.colunaId) ? i.colunaId : primeira);
+  const colunaDe = (i: Item) =>
+    i.concluida ? CONCLUIDO : a.colunas.some((c) => c.id === i.colunaId) ? i.colunaId : primeira;
   const colunas = [...a.colunas.map((c) => ({ id: c.id, nome: c.nome })), { id: CONCLUIDO, nome: "Concluído" }];
   async function soltar(id: string, coluna: { id: string; nome: string }) {
     setRecebendo("");
@@ -56,7 +62,12 @@ export function Kanban(p: { itens: Item[]; aoAbrir: (i: Item) => void; aoCriar: 
                 <h3>{c.nome}</h3>
                 <span>{cartoes.length}</span>
                 {c.id !== CONCLUIDO && !a.somenteLeitura ? (
-                  <button type="button" className="ds-redondo" aria-label={"Novo compromisso em " + c.nome} onClick={() => p.aoCriar(c.id)}>
+                  <button
+                    type="button"
+                    className="ds-redondo"
+                    aria-label={"Novo compromisso em " + c.nome}
+                    onClick={() => p.aoCriar(c.id)}
+                  >
                     <Desenho d={TRACO.mais} tamanho={18} />
                   </button>
                 ) : null}
@@ -64,13 +75,22 @@ export function Kanban(p: { itens: Item[]; aoAbrir: (i: Item) => void; aoCriar: 
               {cartoes.slice(0, c.id === CONCLUIDO ? MAX_CONCLUIDOS : undefined).map((i) => (
                 <Cartao key={i.id} item={i} aoAbrir={() => p.aoAbrir(i)} />
               ))}
-              {cartoes.length ? null : <p className="ag-vazio">{c.id === CONCLUIDO ? "Arraste para cá o que terminar." : "Nada aqui."}</p>}
-              {c.id === CONCLUIDO && cartoes.length > MAX_CONCLUIDOS ? <Nota>Mostrando os {MAX_CONCLUIDOS} mais recentes.</Nota> : null}
+              {cartoes.length ? null : (
+                <p className="ag-vazio">{c.id === CONCLUIDO ? "Arraste para cá o que terminar." : "Nada aqui."}</p>
+              )}
+              {c.id === CONCLUIDO && cartoes.length > MAX_CONCLUIDOS ? (
+                <Nota>Mostrando os {MAX_CONCLUIDOS} mais recentes.</Nota>
+              ) : null}
             </section>
           );
         })}
       </div>
-      {editando ? <JanelaColunas contar={(id) => a.itens.filter((i) => !i.concluida && colunaDe(i) === id).length} aoFechar={() => setEditando(false)} /> : null}
+      {editando ? (
+        <JanelaColunas
+          contar={(id) => a.itens.filter((i) => !i.concluida && colunaDe(i) === id).length}
+          aoFechar={() => setEditando(false)}
+        />
+      ) : null}
     </>
   );
 }
@@ -80,7 +100,11 @@ function Cartao({ item, aoAbrir }: { item: Item; aoAbrir: () => void }) {
   const agora = new Date();
   const p = E.progresso(item);
   const pct = item.concluida ? 100 : p.total ? Math.round((p.feitas / p.total) * 100) : 0;
-  const meta = [E.quando(item, agora), R.responsaveis(item).map(a.nomePessoa).join(", "), ...item.etiquetas.slice(0, 3).map((t) => "#" + t)].filter(Boolean);
+  const meta = [
+    E.quando(item, agora),
+    R.responsaveis(item).map(a.nomePessoa).join(", "),
+    ...item.etiquetas.slice(0, 3).map((t) => "#" + t),
+  ].filter(Boolean);
   return (
     <button
       type="button"
@@ -96,7 +120,14 @@ function Cartao({ item, aoAbrir }: { item: Item; aoAbrir: () => void }) {
       <small>{(nomePrioridade[item.prioridade] ?? "Normal") + (item.sinalizado ? " · Sinalizado" : "")}</small>
       <strong>{item.titulo}</strong>
       {p.total || item.concluida ? (
-        <span className="ag-progresso" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={"Progresso de " + item.titulo}>
+        <span
+          className="ag-progresso"
+          role="progressbar"
+          aria-valuenow={pct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={"Progresso de " + item.titulo}
+        >
           <i style={{ width: pct + "%" }} />
         </span>
       ) : null}
@@ -110,15 +141,29 @@ function JanelaColunas({ contar, aoFechar }: { contar: (id: string) => number; a
   const [nomeando, setNomeando] = useState<{ id: string; nome: string } | null>(null);
   const [excluindo, setExcluindo] = useState<{ id: string; nome: string } | null>(null);
   return (
-    <JanelaAcao titulo="Colunas do Kanban" subtitulo={'"Concluído" fica sempre no fim: levar um cartão para lá conclui o compromisso.'} aoFechar={aoFechar}>
+    <JanelaAcao
+      titulo="Colunas do Kanban"
+      subtitulo={'"Concluído" fica sempre no fim: levar um cartão para lá conclui o compromisso.'}
+      aoFechar={aoFechar}
+    >
       <Quadro titulo="Colunas">
         {a.colunas.map((c) => (
           <Linha key={c.id} icone={TRACO.lista} rotulo={c.nome}>
             <span className="ag-valor">{contar(c.id)} cartão(ões)</span>
-            <button type="button" className="ds-redondo" aria-label={"Renomear " + c.nome} onClick={() => setNomeando(c)}>
+            <button
+              type="button"
+              className="ds-redondo"
+              aria-label={"Renomear " + c.nome}
+              onClick={() => setNomeando(c)}
+            >
               <Desenho d={TRACO.editar} tamanho={18} />
             </button>
-            <button type="button" className="ds-redondo" aria-label={"Excluir a coluna " + c.nome} onClick={() => setExcluindo(c)}>
+            <button
+              type="button"
+              className="ds-redondo"
+              aria-label={"Excluir a coluna " + c.nome}
+              onClick={() => setExcluindo(c)}
+            >
               <Desenho d={TRACO.lixeira} tamanho={18} />
             </button>
           </Linha>
@@ -140,7 +185,14 @@ function JanelaColunas({ contar, aoFechar }: { contar: (id: string) => number; a
           }}
         >
           <Quadro titulo="Coluna">
-            <CampoTexto icone={TRACO.lista} rotulo="Nome" obrigatorio maximo={30} valor={nomeando.nome} aoMudar={(nome) => setNomeando({ ...nomeando, nome })} />
+            <CampoTexto
+              icone={TRACO.lista}
+              rotulo="Nome"
+              obrigatorio
+              maximo={30}
+              valor={nomeando.nome}
+              aoMudar={(nome) => setNomeando({ ...nomeando, nome })}
+            />
           </Quadro>
         </JanelaAcao>
       ) : null}
@@ -150,7 +202,9 @@ function JanelaColunas({ contar, aoFechar }: { contar: (id: string) => number; a
           fazer="Excluir"
           perigo
           aoFechar={() => setExcluindo(null)}
-          aoFazer={async () => (await a.gravar("/agenda/colunas/" + encodeURIComponent(excluindo.id), "DELETE")).erro ?? ""}
+          aoFazer={async () =>
+            (await a.gravar("/agenda/colunas/" + encodeURIComponent(excluindo.id), "DELETE")).erro ?? ""
+          }
         >
           <p>{'Excluir a coluna "' + excluindo.nome + '"? Não dá para desfazer.'}</p>
         </JanelaAcao>

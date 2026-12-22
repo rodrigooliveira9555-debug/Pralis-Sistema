@@ -21,7 +21,12 @@ import { CampoNumero, JanelaAcao, LinhaBotao, LinhaPilulas, Selecao, TRACO } fro
 
 type Interacao = { interacaoFora: string; interacaoForaMinutos: number | null };
 /** Regra de interação fora do expediente (0020): peça única do compromisso, da atividade e da subatividade. Minutos vazio = sem limite. */
-export function LinhasInteracao(p: { valor: Interacao; vazio: string; extra?: string; aoMudar: (v: Interacao) => void }) {
+export function LinhasInteracao(p: {
+  valor: Interacao;
+  vazio: string;
+  extra?: string;
+  aoMudar: (v: Interacao) => void;
+}) {
   const extra = p.extra ?? "";
   return (
     <>
@@ -32,7 +37,12 @@ export function LinhasInteracao(p: { valor: Interacao; vazio: string; extra?: st
         vazio={p.vazio}
         opcoes={R.INTERACOES_FORA as readonly (readonly [string, string])[]}
         valor={p.valor.interacaoFora}
-        aoMudar={(v) => p.aoMudar({ interacaoFora: v, interacaoForaMinutos: v === "tambem-fora" ? p.valor.interacaoForaMinutos : null })}
+        aoMudar={(v) =>
+          p.aoMudar({
+            interacaoFora: v,
+            interacaoForaMinutos: v === "tambem-fora" ? p.valor.interacaoForaMinutos : null,
+          })
+        }
       />
       {p.valor.interacaoFora === "tambem-fora" ? (
         <CampoNumero
@@ -51,20 +61,30 @@ export function LinhasInteracao(p: { valor: Interacao; vazio: string; extra?: st
 export const OPCOES_HORA_FORA = R.REMUNERACOES_FORA as readonly (readonly [string, string])[];
 
 /** Data do prazo: a data do compromisso mais os dias (a mesma distância em cada repetição). */
-const prazo = (item: Item, s: { prazoDias: number | null; prazoHora: string }) => (item.data && s.prazoDias !== null ? R.somarDias(item.data, s.prazoDias) : "");
+const prazo = (item: Item, s: { prazoDias: number | null; prazoHora: string }) =>
+  item.data && s.prazoDias !== null ? R.somarDias(item.data, s.prazoDias) : "";
 const textoDoPrazo = (item: Item, s: { prazoDias: number | null; prazoHora: string }) => {
   const d = prazo(item, s);
   return d ? "até " + E.dataCurta(d) + (s.prazoHora ? " " + s.prazoHora : "") : "";
 };
 /** "Executor: Ana · até 03/12/26 17:00 · 1 supervisor" */
-export function resumoAtividade(item: Item, s: Item["subtarefas"][number], nome: (id: string) => string, c: Cadastros): string {
+export function resumoAtividade(
+  item: Item,
+  s: Item["subtarefas"][number],
+  nome: (id: string) => string,
+  c: Cadastros,
+): string {
   const d = prazo(item, s);
   const terceiro = nomeTerceiro(c, s.terceiroTipo, s.terceiroId);
   const feitas = s.subatividades.filter((x) => x.concluida).length;
   const n = s.supervisorIds.length;
   return [
     "Executor: " + nome(s.executorId || item.criadoPor),
-    terceiro && terceiro + (s.avaliacaoTerceiro ? " (nota: " + E.textoNota(s.avaliacaoTerceiro.tipo, s.avaliacaoTerceiro.valor) + ")" : ""),
+    terceiro &&
+      terceiro +
+        (s.avaliacaoTerceiro
+          ? " (nota: " + E.textoNota(s.avaliacaoTerceiro.tipo, s.avaliacaoTerceiro.valor) + ")"
+          : ""),
     s.perfilTracos.length ? "Perfil: " + s.perfilTracos.map((t) => R.tracoPerfil(t)?.nome ?? t).join(", ") : "",
     textoDoPrazo(item, s),
     // O supervisor fiscaliza o prazo: feita, diz se foi no prazo.
@@ -74,17 +94,43 @@ export function resumoAtividade(item: Item, s: Item["subtarefas"][number], nome:
         : "feita fora do prazo"
       : "",
     n ? n + (n === 1 ? " supervisor" : " supervisores") : "",
-    ...R.notasDaAtividade(item, s.id).map((nt) => "Avaliação de " + nome(nt.porId ?? "") + ": " + E.textoNota(R.tipoDoSupervisor(item), nt.valor)),
-    ...s.acoes.map((a) => T.rotuloDaAcaoDeTela(a.acao) + (a.grupo ? " · " + (c.grupos.find((g) => g.id === a.grupo)?.caminho.join(" › ") ?? "grupo removido") : "") + " " + a.feitas + "/" + a.quantidade),
-    s.subatividades.length ? feitas + "/" + s.subatividades.length + (s.subatividades.length === 1 ? " subatividade" : " subatividades") : "",
+    ...R.notasDaAtividade(item, s.id).map(
+      (nt) => "Avaliação de " + nome(nt.porId ?? "") + ": " + E.textoNota(R.tipoDoSupervisor(item), nt.valor),
+    ),
+    ...s.acoes.map(
+      (a) =>
+        T.rotuloDaAcaoDeTela(a.acao) +
+        (a.grupo ? " · " + (c.grupos.find((g) => g.id === a.grupo)?.caminho.join(" › ") ?? "grupo removido") : "") +
+        " " +
+        a.feitas +
+        "/" +
+        a.quantidade,
+    ),
+    s.subatividades.length
+      ? feitas + "/" + s.subatividades.length + (s.subatividades.length === 1 ? " subatividade" : " subatividades")
+      : "",
   ]
     .filter(Boolean)
     .join(" · ");
 }
-export const resumoSubatividade = (item: Item, s: Item["subtarefas"][number], sa: Item["subtarefas"][number]["subatividades"][number], nome: (id: string) => string) =>
-  ["Executor: " + nome(sa.executorId || s.executorId || item.criadoPor), textoDoPrazo(item, sa)].filter(Boolean).join(" · ");
+export const resumoSubatividade = (
+  item: Item,
+  s: Item["subtarefas"][number],
+  sa: Item["subtarefas"][number]["subatividades"][number],
+  nome: (id: string) => string,
+) =>
+  ["Executor: " + nome(sa.executorId || s.executorId || item.criadoPor), textoDoPrazo(item, sa)]
+    .filter(Boolean)
+    .join(" · ");
 
-export type DoCompromisso = { titulo: string; data: string; gestorId: string; membros: string[]; tela: string; horaForaTipo: string } & Interacao;
+export type DoCompromisso = {
+  titulo: string;
+  data: string;
+  gestorId: string;
+  membros: string[];
+  tela: string;
+  horaForaTipo: string;
+} & Interacao;
 
 export function JanelaAtividades(p: {
   valor: Atividade[];
@@ -132,31 +178,57 @@ export function JanelaAtividades(p: {
                   setSubs([...subs.slice(0, n + 1), atividadeNova(), ...subs.slice(n + 1)]);
                 }}
               />
-              <small>{"Executor: " + a.nomePessoa(s.executorId || p.do.gestorId) + (s.concluida ? " · feita" : "")}</small>
+              <small>
+                {"Executor: " + a.nomePessoa(s.executorId || p.do.gestorId) + (s.concluida ? " · feita" : "")}
+              </small>
             </span>
             {p.soLeitura ? null : (
-              <>
-                <button type="button" className="ds-redondo" aria-label={"Executor, supervisores e prazo da atividade " + (n + 1)} onClick={() => setDetalhe(n)}>
+              <span className="ag-botoes">
+                <button
+                  type="button"
+                  className="ds-redondo"
+                  aria-label={"Executor, supervisores e prazo da atividade " + (n + 1)}
+                  onClick={() => setDetalhe(n)}
+                >
                   <Desenho d={ICONE.seta} tamanho={18} />
                 </button>
-                <button type="button" className="ds-redondo" aria-label={"Tirar atividade " + (n + 1)} onClick={() => setSubs(subs.filter((_, i) => i !== n))}>
+                <button
+                  type="button"
+                  className="ds-redondo"
+                  aria-label={"Tirar atividade " + (n + 1)}
+                  onClick={() => setSubs(subs.filter((_, i) => i !== n))}
+                >
                   <Desenho d={TRACO.lixeira} tamanho={18} />
                 </button>
-              </>
+              </span>
             )}
           </div>
         ))}
-        {p.soLeitura ? null : <LinhaBotao texto="Adicionar atividade" aoTocar={() => setSubs([...subs, atividadeNova()])} />}
+        {p.soLeitura ? null : (
+          <LinhaBotao texto="Adicionar atividade" aoTocar={() => setSubs([...subs, atividadeNova()])} />
+        )}
       </Quadro>
       <Nota>Toque na seta para escolher o executor (sem escolha, é o gestor), os supervisores e o prazo.</Nota>
       {aberta && detalhe !== null ? (
-        <JanelaAtividade valor={aberta} do={p.do} cadastros={p.cadastros} aoAplicar={(s) => trocar(detalhe, s)} aoFechar={() => setDetalhe(null)} />
+        <JanelaAtividade
+          valor={aberta}
+          do={p.do}
+          cadastros={p.cadastros}
+          aoAplicar={(s) => trocar(detalhe, s)}
+          aoFechar={() => setDetalhe(null)}
+        />
       ) : null}
     </JanelaAcao>
   );
 }
 
-function JanelaAtividade(p: { valor: Atividade; do: DoCompromisso; cadastros: Cadastros; aoAplicar: (s: Atividade) => void; aoFechar: () => void }) {
+function JanelaAtividade(p: {
+  valor: Atividade;
+  do: DoCompromisso;
+  cadastros: Cadastros;
+  aoAplicar: (s: Atividade) => void;
+  aoFechar: () => void;
+}) {
   const a = useAgendaAberta();
   const [s, setS] = useState<Atividade>(() => structuredClone(p.valor));
   const mudar = (m: Partial<Atividade>) => setS((x) => ({ ...x, ...m }));
@@ -180,8 +252,16 @@ function JanelaAtividade(p: { valor: Atividade; do: DoCompromisso; cadastros: Ca
         const semNome = s.subatividades.findIndex((x) => !x.titulo.trim());
         if (semNome >= 0) return "Escreva a subatividade " + (semNome + 1) + " (ou tire a subatividade).";
         // Só a hora do prazo: vale no dia do compromisso (0 dias depois).
-        const comPrazo = <X extends { prazoDias: number | null; prazoHora: string }>(x: X): X => (x.prazoHora && x.prazoDias === null ? { ...x, prazoDias: 0 } : x);
-        p.aoAplicar(comPrazo({ ...s, executorId: executor, supervisorIds: s.supervisorIds.filter((id) => id !== executor && membros.includes(id)), subatividades: s.subatividades.map(comPrazo) }));
+        const comPrazo = <X extends { prazoDias: number | null; prazoHora: string }>(x: X): X =>
+          x.prazoHora && x.prazoDias === null ? { ...x, prazoDias: 0 } : x;
+        p.aoAplicar(
+          comPrazo({
+            ...s,
+            executorId: executor,
+            supervisorIds: s.supervisorIds.filter((id) => id !== executor && membros.includes(id)),
+            subatividades: s.subatividades.map(comPrazo),
+          }),
+        );
         return "";
       }}
     >
@@ -199,7 +279,13 @@ function JanelaAtividade(p: { valor: Atividade; do: DoCompromisso; cadastros: Ca
           rotulo="Supervisores"
           opcoes={membros.filter((id) => id !== executor).map((id) => ({ id, texto: a.nomePessoa(id) }))}
           marcadas={s.supervisorIds}
-          aoTocar={(id) => mudar({ supervisorIds: s.supervisorIds.includes(id) ? s.supervisorIds.filter((x) => x !== id) : [...s.supervisorIds, id] })}
+          aoTocar={(id) =>
+            mudar({
+              supervisorIds: s.supervisorIds.includes(id)
+                ? s.supervisorIds.filter((x) => x !== id)
+                : [...s.supervisorIds, id],
+            })
+          }
         />
       </Quadro>
       <Nota>O executor conclui a atividade; o supervisor acompanha e avalia a execução.</Nota>
@@ -207,7 +293,8 @@ function JanelaAtividade(p: { valor: Atividade; do: DoCompromisso; cadastros: Ca
       {catalogo.length ? (
         <>
           {s.acoes.map((x, n) => {
-            const trocar = (m: Partial<typeof x>) => mudar({ acoes: s.acoes.map((y, i) => (i === n ? { ...y, ...m } : y)) });
+            const trocar = (m: Partial<typeof x>) =>
+              mudar({ acoes: s.acoes.map((y, i) => (i === n ? { ...y, ...m } : y)) });
             return (
               <Quadro key={n} titulo={"Ação " + (n + 1)}>
                 <Selecao
@@ -219,7 +306,14 @@ function JanelaAtividade(p: { valor: Atividade; do: DoCompromisso; cadastros: Ca
                   valor={x.acao}
                   aoMudar={(v) => trocar({ acao: v, grupo: T.acaoTemGrupo(v) ? x.grupo : "" })}
                 />
-                <CampoNumero rotulo="Quantidade" nome={"Quantidade da ação " + (n + 1)} min={1} max={365} valor={x.quantidade} aoMudar={(v) => trocar({ quantidade: v ?? 1 })} />
+                <CampoNumero
+                  rotulo="Quantidade"
+                  nome={"Quantidade da ação " + (n + 1)}
+                  min={1}
+                  max={365}
+                  valor={x.quantidade}
+                  aoMudar={(v) => trocar({ quantidade: v ?? 1 })}
+                />
                 {T.acaoTemGrupo(x.acao) ? (
                   <Linha icone={ICONE.pasta} rotulo="Grupo">
                     <EscolhaNaArvore
@@ -234,20 +328,37 @@ function JanelaAtividade(p: { valor: Atividade; do: DoCompromisso; cadastros: Ca
                     />
                   </Linha>
                 ) : null}
-                <LinhaBotao perigo texto="Tirar ação" nome={"Tirar ação " + (n + 1)} aoTocar={() => mudar({ acoes: s.acoes.filter((_, i) => i !== n) })} />
+                <LinhaBotao
+                  perigo
+                  texto="Tirar ação"
+                  nome={"Tirar ação " + (n + 1)}
+                  aoTocar={() => mudar({ acoes: s.acoes.filter((_, i) => i !== n) })}
+                />
               </Quadro>
             );
           })}
           <Quadro titulo={s.acoes.length ? "Mais uma ação" : "Ações que contam"}>
-            <LinhaBotao texto="Adicionar ação" aoTocar={() => mudar({ acoes: [...s.acoes, { acao: "", quantidade: 1, grupo: "" }] })} />
+            <LinhaBotao
+              texto="Adicionar ação"
+              aoTocar={() => mudar({ acoes: [...s.acoes, { acao: "", quantidade: 1, grupo: "" }] })}
+            />
           </Quadro>
-          <Nota>Cada vez que o executor faz a ação na tela, conta. Quando todas chegam na quantidade (em cada repetição), a atividade conclui sozinha.</Nota>
+          <Nota>
+            Cada vez que o executor faz a ação na tela, conta. Quando todas chegam na quantidade (em cada repetição), a
+            atividade conclui sozinha.
+          </Nota>
         </>
       ) : (
         <Nota>Ações que contam: escolha a tela do compromisso (Tela e área) para a atividade contar ações.</Nota>
       )}
       <Quadro titulo="Prazo">
-        <CampoNumero rotulo="Dias depois da data" min={0} max={365} valor={s.prazoDias} aoMudar={(v) => mudar({ prazoDias: v })} />
+        <CampoNumero
+          rotulo="Dias depois da data"
+          min={0}
+          max={365}
+          valor={s.prazoDias}
+          aoMudar={(v) => mudar({ prazoDias: v })}
+        />
         <CampoHora rotulo="Hora do prazo" valor={s.prazoHora} aoMudar={(v) => mudar({ prazoHora: v })} />
       </Quadro>
       <Nota>
@@ -256,7 +367,11 @@ function JanelaAtividade(p: { valor: Atividade; do: DoCompromisso; cadastros: Ca
           : "O prazo conta a partir da data do compromisso: dê uma data a ele para o prazo valer."}
       </Nota>
       <Quadro titulo="Fora do expediente">
-        <LinhasInteracao valor={s} vazio={"Como o compromisso (" + R.textoInteracao(R.regraInteracao(p.do)) + ")"} aoMudar={mudar} />
+        <LinhasInteracao
+          valor={s}
+          vazio={"Como o compromisso (" + R.textoInteracao(R.regraInteracao(p.do)) + ")"}
+          aoMudar={mudar}
+        />
         <Selecao
           icone={ICONE.relogio}
           rotulo="Hora fora do expediente"
@@ -266,7 +381,10 @@ function JanelaAtividade(p: { valor: Atividade; do: DoCompromisso; cadastros: Ca
           aoMudar={(v) => mudar({ horaForaTipo: v })}
         />
       </Quadro>
-      <Nota>A interação vale para concluir e para o chat desta atividade. A hora é só registro: aparece no Desempenho e não vai para a folha.</Nota>
+      <Nota>
+        A interação vale para concluir e para o chat desta atividade. A hora é só registro: aparece no Desempenho e não
+        vai para a folha.
+      </Nota>
       <Quadro titulo="Fornecedor ou prestador">
         <Selecao
           icone={ICONE.pessoa}
@@ -283,10 +401,18 @@ function JanelaAtividade(p: { valor: Atividade; do: DoCompromisso; cadastros: Ca
       <Nota>Quem de fora participa desta atividade. Ele não entra no sistema: fica só o vínculo com o cadastro.</Nota>
       {s.subatividades.map((x, n) => {
         const de = " da subatividade " + (n + 1);
-        const trocar = (m: Partial<typeof x>) => mudar({ subatividades: s.subatividades.map((y, i) => (i === n ? { ...y, ...m } : y)) });
+        const trocar = (m: Partial<typeof x>) =>
+          mudar({ subatividades: s.subatividades.map((y, i) => (i === n ? { ...y, ...m } : y)) });
         return (
           <Quadro key={x.id ?? "nova-" + n} titulo={"Subatividade " + (n + 1) + (x.concluida ? " · feita" : "")}>
-            <CampoTexto icone={TRACO.lista} rotulo="Subatividade" exemplo="Ex.: Ligar para a empresa" maximo={200} valor={x.titulo} aoMudar={(v) => trocar({ titulo: v })} />
+            <CampoTexto
+              icone={TRACO.lista}
+              rotulo="Subatividade"
+              exemplo="Ex.: Ligar para a empresa"
+              maximo={200}
+              valor={x.titulo}
+              aoMudar={(v) => trocar({ titulo: v })}
+            />
             <Selecao
               icone={ICONE.pessoa}
               rotulo="Executor"
@@ -296,7 +422,14 @@ function JanelaAtividade(p: { valor: Atividade; do: DoCompromisso; cadastros: Ca
               valor={x.executorId}
               aoMudar={(v) => trocar({ executorId: v })}
             />
-            <CampoNumero rotulo="Dias depois da data" nome={"Dias depois da data" + de} min={0} max={365} valor={x.prazoDias} aoMudar={(v) => trocar({ prazoDias: v })} />
+            <CampoNumero
+              rotulo="Dias depois da data"
+              nome={"Dias depois da data" + de}
+              min={0}
+              max={365}
+              valor={x.prazoDias}
+              aoMudar={(v) => trocar({ prazoDias: v })}
+            />
             <CampoHora rotulo="Hora" valor={x.prazoHora} aoMudar={(v) => trocar({ prazoHora: v })} />
             <LinhasInteracao valor={x} vazio="Como a atividade" extra={de} aoMudar={trocar} />
             <Selecao
@@ -308,20 +441,36 @@ function JanelaAtividade(p: { valor: Atividade; do: DoCompromisso; cadastros: Ca
               valor={x.horaForaTipo}
               aoMudar={(v) => trocar({ horaForaTipo: v })}
             />
-            <LinhaBotao perigo texto="Tirar subatividade" nome={"Tirar subatividade " + (n + 1)} aoTocar={() => mudar({ subatividades: s.subatividades.filter((_, i) => i !== n) })} />
+            <LinhaBotao
+              perigo
+              texto="Tirar subatividade"
+              nome={"Tirar subatividade " + (n + 1)}
+              aoTocar={() => mudar({ subatividades: s.subatividades.filter((_, i) => i !== n) })}
+            />
           </Quadro>
         );
       })}
       <Quadro titulo={s.subatividades.length ? "Mais uma subatividade" : "Subatividades"}>
-        <LinhaBotao texto="Adicionar subatividade" aoTocar={() => mudar({ subatividades: [...s.subatividades, subatividadeNova()] })} />
+        <LinhaBotao
+          texto="Adicionar subatividade"
+          aoTocar={() => mudar({ subatividades: [...s.subatividades, subatividadeNova()] })}
+        />
       </Quadro>
-      <Nota>Quando todas as subatividades terminam (e as ações chegam na quantidade), a atividade conclui sozinha.</Nota>
+      <Nota>
+        Quando todas as subatividades terminam (e as ações chegam na quantidade), a atividade conclui sozinha.
+      </Nota>
     </JanelaAcao>
   );
 }
 
 /** Perfil que a atividade pede (P-67): os traços, as características deles e quem combina (só a nota: o perfil das pessoas não chega aqui). */
-function PerfilPedido(p: { s: Atividade; membros: string[]; executor: string; nome: (id: string) => string; aoMudar: (m: Partial<Atividade>) => void }) {
+function PerfilPedido(p: {
+  s: Atividade;
+  membros: string[];
+  executor: string;
+  nome: (id: string) => string;
+  aoMudar: (m: Partial<Atividade>) => void;
+}) {
   const [catalogo, setCatalogo] = useState<CaracteristicaPerfilResposta[]>([]);
   const [sugestao, setSugestao] = useState<SugestaoPerfilResposta>([]);
   const [erro, setErro] = useState("");
@@ -360,7 +509,9 @@ function PerfilPedido(p: { s: Atividade; membros: string[]; executor: string; no
           aoTocar={(id) =>
             p.aoMudar({
               perfilTracos: alternar(tracos, id),
-              perfilCaracteristicas: tracos.includes(id) ? caracteristicas.filter((x) => catalogo.find((c) => c.id === x)?.traco !== id) : caracteristicas,
+              perfilCaracteristicas: tracos.includes(id)
+                ? caracteristicas.filter((x) => catalogo.find((c) => c.id === x)?.traco !== id)
+                : caracteristicas,
             })
           }
         />
@@ -381,7 +532,11 @@ function PerfilPedido(p: { s: Atividade; membros: string[]; executor: string; no
           <Quadro titulo="Quem combina">
             {sugestao.slice(0, 5).map((x) => (
               <Linha key={x.usuarioId} icone={ICONE.pessoa} rotulo={p.nome(x.usuarioId)}>
-                <span className="ag-valor">{x.pontos + "%" + (x.deCaracteristicas ? " · " + x.caracteristicas + " de " + x.deCaracteristicas : "")}</span>
+                <span className="ag-valor">
+                  {x.pontos +
+                    "%" +
+                    (x.deCaracteristicas ? " · " + x.caracteristicas + " de " + x.deCaracteristicas : "")}
+                </span>
                 {x.usuarioId === p.executor ? (
                   <small>Executor</small>
                 ) : (
@@ -389,7 +544,12 @@ function PerfilPedido(p: { s: Atividade; membros: string[]; executor: string; no
                     type="button"
                     className="ag-pilula"
                     aria-label={"Usar " + p.nome(x.usuarioId) + " como executor"}
-                    onClick={() => p.aoMudar({ executorId: x.usuarioId, supervisorIds: p.s.supervisorIds.filter((id) => id !== x.usuarioId) })}
+                    onClick={() =>
+                      p.aoMudar({
+                        executorId: x.usuarioId,
+                        supervisorIds: p.s.supervisorIds.filter((id) => id !== x.usuarioId),
+                      })
+                    }
                   >
                     Usar
                   </button>

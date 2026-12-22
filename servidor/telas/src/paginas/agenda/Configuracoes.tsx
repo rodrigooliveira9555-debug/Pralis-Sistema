@@ -26,7 +26,12 @@ type Pessoa = {
   inatividadeMinutos: number | null;
   saiPorTempoParado: boolean;
 };
-type Minha = { descricaoExpediente: string; foraExpediente: string; inatividadeEfetivaMinutos: number | null; bloqueadaAgora: boolean };
+type Minha = {
+  descricaoExpediente: string;
+  foraExpediente: string;
+  inatividadeEfetivaMinutos: number | null;
+  bloqueadaAgora: boolean;
+};
 type Dados = { minha: Minha; pessoas: Pessoa[]; colaboradorDe: Map<string, string>; excecoes: Record<string, boolean> };
 
 const PADRAO_PARADO = 15;
@@ -42,7 +47,9 @@ const DIAS = [
 function resumoExpediente(p: Pessoa): string {
   if (!p.expedienteInicio) return "Sem expediente definido";
   const nomes = DIAS.filter(([d]) => p.expedienteDias.includes(d)).map(([, n]) => n.toLowerCase());
-  return (nomes.length === 7 ? "todos os dias" : nomes.join(", ")) + ", das " + p.expedienteInicio + " às " + p.expedienteFim;
+  return (
+    (nomes.length === 7 ? "todos os dias" : nomes.join(", ")) + ", das " + p.expedienteInicio + " às " + p.expedienteFim
+  );
 }
 
 export function Configuracoes() {
@@ -61,7 +68,12 @@ export function Configuracoes() {
         chamarApi<{ contas: { usuarioId: string; colaboradorId: string }[] }>("/agenda/expedientes/contas"),
         chamarApi<{ telas: Record<string, boolean> }>("/agenda/telas-icone"),
       ]);
-      setD({ minha, pessoas: r.pessoas.filter((p) => p.ativo), colaboradorDe: new Map(c.contas.map((x) => [x.usuarioId, x.colaboradorId])), excecoes: t.telas });
+      setD({
+        minha,
+        pessoas: r.pessoas.filter((p) => p.ativo),
+        colaboradorDe: new Map(c.contas.map((x) => [x.usuarioId, x.colaboradorId])),
+        excecoes: t.telas,
+      });
     } catch (e) {
       setErro(mensagemDe(e));
     }
@@ -69,7 +81,12 @@ export function Configuracoes() {
   useEffect(() => void carregar(), [carregar]);
 
   return (
-    <Tela origem="formularios" titulo="Configurações da Agenda" subtitulo="Agenda · Atividades / Configurações da Agenda" padrao>
+    <Tela
+      origem="formularios"
+      titulo="Configurações da Agenda"
+      subtitulo="Agenda · Atividades / Configurações da Agenda"
+      padrao
+    >
       <div className="ag-form">
         {erro ? (
           <p className="aviso aviso-erro" role="alert">
@@ -92,22 +109,43 @@ export function Configuracoes() {
                 <span className="ag-valor">{d.minha.descricaoExpediente}</span>
               </Linha>
               <Linha icone={ICONE.relogio} rotulo="Fora do expediente">
-                <span className="ag-valor">{d.minha.foraExpediente === "bloquear" ? "Fecha fora do expediente" : "Abre a qualquer hora"}</span>
+                <span className="ag-valor">
+                  {d.minha.foraExpediente === "bloquear" ? "Fecha fora do expediente" : "Abre a qualquer hora"}
+                </span>
               </Linha>
               <Linha icone={ICONE.relogio} rotulo="Sair sozinho">
                 <span className="ag-valor">
-                  {d.minha.inatividadeEfetivaMinutos ? "Depois de " + minutosTexto(d.minha.inatividadeEfetivaMinutos) + " sem mexer" : "Nunca sai sozinho"}
+                  {d.minha.inatividadeEfetivaMinutos
+                    ? "Depois de " + minutosTexto(d.minha.inatividadeEfetivaMinutos) + " sem mexer"
+                    : "Nunca sai sozinho"}
                 </span>
               </Linha>
-              <Leva icone={ICONE.pessoa} rotulo="Meu perfil comportamental" resumo="Responder o questionário" aoTocar={() => irPara("perfis-comportamentais?questionario=1")} />
+              <Leva
+                icone={ICONE.pessoa}
+                rotulo="Meu perfil comportamental"
+                resumo="Responder o questionário"
+                aoTocar={() => irPara("perfis-comportamentais?questionario=1")}
+              />
             </Quadro>
-            {d.minha.bloqueadaAgora ? <p className="aviso">Agora você está fora do expediente: a Agenda abre de novo no horário.</p> : null}
-            <Nota>{administrador ? "Você é administrador: mude a sua regra na lista abaixo." : "Quem muda estas regras é o administrador."}</Nota>
+            {d.minha.bloqueadaAgora ? (
+              <p className="aviso">Agora você está fora do expediente: a Agenda abre de novo no horário.</p>
+            ) : null}
+            <Nota>
+              {administrador
+                ? "Você é administrador: mude a sua regra na lista abaixo."
+                : "Quem muda estas regras é o administrador."}
+            </Nota>
             {administrador ? (
               <>
                 <Quadro titulo="Pessoas">
                   {d.pessoas.map((p) => (
-                    <button key={p.usuarioId} type="button" className="ag-conversa" aria-label={"Configurar a Agenda de " + p.nome} onClick={() => setEditando(p)}>
+                    <button
+                      key={p.usuarioId}
+                      type="button"
+                      className="ag-conversa"
+                      aria-label={"Configurar a Agenda de " + p.nome}
+                      onClick={() => setEditando(p)}
+                    >
                       <span className="ds-linha-icone">
                         <Desenho d={ICONE.pessoa} />
                       </span>
@@ -117,7 +155,9 @@ export function Configuracoes() {
                           {[
                             d.colaboradorDe.get(p.usuarioId) ? "Escala do colaborador ligado" : resumoExpediente(p),
                             p.foraExpediente === "bloquear" ? "bloqueia fora do expediente" : "",
-                            p.saiPorTempoParado ? "sai em " + minutosTexto(p.inatividadeMinutos || PADRAO_PARADO) + " parado" : "nunca sai sozinho",
+                            p.saiPorTempoParado
+                              ? "sai em " + minutosTexto(p.inatividadeMinutos || PADRAO_PARADO) + " parado"
+                              : "nunca sai sozinho",
                           ]
                             .filter(Boolean)
                             .join(" · ")}
@@ -128,20 +168,25 @@ export function Configuracoes() {
                   ))}
                 </Quadro>
                 <Nota>
-                  Ligue cada pessoa ao colaborador do cadastro: o expediente passa a vir dos Horários/Escalas dele. Sem colaborador ligado, vale o
-                  expediente escrito aqui. A hora fora do expediente aparece no Desempenho e não vai para a folha de pagamento.
+                  Ligue cada pessoa ao colaborador do cadastro: o expediente passa a vir dos Horários/Escalas dele. Sem
+                  colaborador ligado, vale o expediente escrito aqui. A hora fora do expediente aparece no Desempenho e
+                  não vai para a folha de pagamento.
                 </Nota>
                 <Quadro titulo="Ícone de agendar">
                   <Leva
                     icone={TRACO.tela}
                     rotulo="Telas com o ícone"
-                    resumo={TELAS_DO_SITE.filter((t) => T.iconeLigado(t.endereco, d.excecoes)).length + " de " + TELAS_DO_SITE.length}
+                    resumo={
+                      TELAS_DO_SITE.filter((t) => T.iconeLigado(t.endereco, d.excecoes)).length +
+                      " de " +
+                      TELAS_DO_SITE.length
+                    }
                     aoTocar={() => setTelas(true)}
                   />
                 </Quadro>
                 <Nota>
-                  O ícone roxo da barra de baixo cria uma tarefa ligada à tela aberta (com repetição e, onde a tela conta, a ação que conclui sozinha).
-                  Começa ligado em todas, menos nos formulários de lançamento.
+                  O ícone roxo da barra de baixo cria uma tarefa ligada à tela aberta (com repetição e, onde a tela
+                  conta, a ação que conclui sozinha). Começa ligado em todas, menos nos formulários de lançamento.
                 </Nota>
               </>
             ) : null}
@@ -159,19 +204,37 @@ export function Configuracoes() {
           }}
         />
       ) : null}
-      {telas && d ? <TelasComIcone excecoes={d.excecoes} aoMudar={(excecoes) => setD({ ...d, excecoes })} aoFechar={() => setTelas(false)} /> : null}
+      {telas && d ? (
+        <TelasComIcone
+          excecoes={d.excecoes}
+          aoMudar={(excecoes) => setD({ ...d, excecoes })}
+          aoFechar={() => setTelas(false)}
+        />
+      ) : null}
     </Tela>
   );
 }
 
-function EditarPessoa({ pessoa, colaborador, aoFechar, aoSalvar }: { pessoa: Pessoa; colaborador: boolean; aoFechar: () => void; aoSalvar: () => void }) {
+function EditarPessoa({
+  pessoa,
+  colaborador,
+  aoFechar,
+  aoSalvar,
+}: {
+  pessoa: Pessoa;
+  colaborador: boolean;
+  aoFechar: () => void;
+  aoSalvar: () => void;
+}) {
   const eu = useSessao().usuarioId === pessoa.usuarioId;
   const [p, setP] = useState<Pessoa>(() => (eu ? { ...pessoa, foraExpediente: "permitir" } : pessoa));
   const mudar = (m: Partial<Pessoa>) => setP((x) => ({ ...x, ...m }));
   async function salvar(): Promise<string> {
     // As mesmas regras do servidor, com a mensagem antes de mandar.
-    if (Boolean(p.expedienteInicio) !== Boolean(p.expedienteFim)) return "Informe o início e o fim do expediente, ou nenhum dos dois.";
-    if (p.expedienteInicio && p.expedienteFim <= p.expedienteInicio) return "O fim do expediente deve ser depois do início.";
+    if (Boolean(p.expedienteInicio) !== Boolean(p.expedienteFim))
+      return "Informe o início e o fim do expediente, ou nenhum dos dois.";
+    if (p.expedienteInicio && p.expedienteFim <= p.expedienteInicio)
+      return "O fim do expediente deve ser depois do início.";
     if (p.expedienteInicio && !p.expedienteDias.length) return "Marque os dias do expediente.";
     if (!p.expedienteInicio && p.foraExpediente === "bloquear" && !colaborador)
       return "Para bloquear fora do expediente, informe o expediente ou ligue o colaborador (em Pessoas com Acesso).";
@@ -206,7 +269,9 @@ function EditarPessoa({ pessoa, colaborador, aoFechar, aoSalvar }: { pessoa: Pes
           <span className="ds-rotulo">Ligar ou trocar em Pessoas com Acesso</span>
         </a>
       </Quadro>
-      <Nota>Com colaborador, o expediente de cada dia vem dos Horários/Escalas dele. O de baixo vale só nos dias sem escala.</Nota>
+      <Nota>
+        Com colaborador, o expediente de cada dia vem dos Horários/Escalas dele. O de baixo vale só nos dias sem escala.
+      </Nota>
       <Quadro titulo="Expediente">
         <LinhaPilulas
           icone={ICONE.calendario}
@@ -216,10 +281,18 @@ function EditarPessoa({ pessoa, colaborador, aoFechar, aoSalvar }: { pessoa: Pes
           marcadas={p.expedienteDias.map(String)}
           aoTocar={(id) => {
             const dia = Number(id);
-            mudar({ expedienteDias: p.expedienteDias.includes(dia) ? p.expedienteDias.filter((x) => x !== dia) : [...p.expedienteDias, dia] });
+            mudar({
+              expedienteDias: p.expedienteDias.includes(dia)
+                ? p.expedienteDias.filter((x) => x !== dia)
+                : [...p.expedienteDias, dia],
+            });
           }}
         />
-        <CampoHora rotulo="Início do expediente" valor={p.expedienteInicio} aoMudar={(v) => mudar({ expedienteInicio: v })} />
+        <CampoHora
+          rotulo="Início do expediente"
+          valor={p.expedienteInicio}
+          aoMudar={(v) => mudar({ expedienteInicio: v })}
+        />
         <CampoHora rotulo="Fim do expediente" valor={p.expedienteFim} aoMudar={(v) => mudar({ expedienteFim: v })} />
       </Quadro>
       <Quadro titulo="Regras">
@@ -257,7 +330,9 @@ function EditarPessoa({ pessoa, colaborador, aoFechar, aoSalvar }: { pessoa: Pes
         ) : null}
       </Quadro>
       <Nota>
-        {(eu ? "Você não pode bloquear a sua própria Agenda. " : "Bloqueado: fora do horário a Agenda e o chat não abrem. ") +
+        {(eu
+          ? "Você não pode bloquear a sua própria Agenda. "
+          : "Bloqueado: fora do horário a Agenda e o chat não abrem. ") +
           "Minutos vazios = o padrão de " +
           PADRAO_PARADO +
           ". Posto do caixa nunca sai sozinho."}
@@ -267,7 +342,15 @@ function EditarPessoa({ pessoa, colaborador, aoFechar, aoSalvar }: { pessoa: Pes
 }
 
 /** Todas as telas do menu, por origem, com a chave do ícone de agendar. Grava cada mudança na hora. */
-function TelasComIcone({ excecoes, aoMudar, aoFechar }: { excecoes: Record<string, boolean>; aoMudar: (e: Record<string, boolean>) => void; aoFechar: () => void }) {
+function TelasComIcone({
+  excecoes,
+  aoMudar,
+  aoFechar,
+}: {
+  excecoes: Record<string, boolean>;
+  aoMudar: (e: Record<string, boolean>) => void;
+  aoFechar: () => void;
+}) {
   const [erro, setErro] = useState("");
   const grupos = [...new Set(TELAS_DO_SITE.map((t) => t.menu + " · " + t.secao))];
   return (

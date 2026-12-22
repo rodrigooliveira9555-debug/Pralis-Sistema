@@ -85,7 +85,9 @@ export function SeletorDeLugar(p: {
   aoFechar: () => void;
 }) {
   const [local, setLocal] = useState(p.local);
-  const [ponto, setPonto] = useState<Ponto | null>(R.temPonto(p.localizacao) ? { lat: p.localizacao.lat, lng: p.localizacao.lng } : null);
+  const [ponto, setPonto] = useState<Ponto | null>(
+    R.temPonto(p.localizacao) ? { lat: p.localizacao.lat, lng: p.localizacao.lng } : null,
+  );
   const [aviso, setAviso] = useState(p.localizacao?.aviso ?? "");
   const [raio, setRaio] = useState(Number(p.localizacao?.raio) || 200);
   const [busca, setBusca] = useState("");
@@ -102,7 +104,9 @@ export function SeletorDeLugar(p: {
     try {
       const e = enderecoDe(await pedir<Endereco>("reverse", { lat: String(x.lat), lon: String(x.lng), zoom: "18" }));
       if (e) setLocal(e);
-      setEstado(e ? "Endereço preenchido. Pode corrigir no campo Endereço." : "Ponto marcado. Escreva o endereço, se quiser.");
+      setEstado(
+        e ? "Endereço preenchido. Pode corrigir no campo Endereço." : "Ponto marcado. Escreva o endereço, se quiser.",
+      );
     } catch {
       setEstado("Ponto marcado, mas o endereço não veio (sem internet?). Escreva no campo Endereço, se quiser.");
     }
@@ -115,13 +119,22 @@ export function SeletorDeLugar(p: {
     carregarLeaflet()
       .then((L) => {
         if (!vivo || !caixa.current) return;
-        const m = L.map(caixa.current, { center: ponto ?? CENTRO, zoom: ponto ? 16 : 13, attributionControl: true });
+        // Sem animação de zoom: fechar a janela no meio dela deixa o Leaflet procurando um mapa que já saiu.
+        const m = L.map(caixa.current, {
+          center: ponto ?? CENTRO,
+          zoom: ponto ? 16 : 13,
+          attributionControl: true,
+          zoomAnimation: false,
+        });
         L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom: 19,
-          attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
+          attribution:
+            '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
           referrerPolicy: "strict-origin-when-cross-origin",
         }).addTo(m);
-        m.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener noreferrer">Leaflet</a>');
+        m.attributionControl.setPrefix(
+          '<a href="https://leafletjs.com" target="_blank" rel="noopener noreferrer">Leaflet</a>',
+        );
         m.on("click", (e) => aoTocar.current({ lat: e.latlng.lat, lng: e.latlng.lng }));
         mapa.current = { L, m };
         m.invalidateSize();
@@ -142,9 +155,14 @@ export function SeletorDeLugar(p: {
     x.pino?.remove();
     x.circulo?.remove();
     if (!ponto) return;
-    x.pino = x.L.marker(ponto, { icon: x.L.divIcon({ className: "ag-pino", html: "<span></span>", iconSize: [26, 26], iconAnchor: [13, 26] }), keyboard: false }).addTo(x.m);
+    x.pino = x.L.marker(ponto, {
+      icon: x.L.divIcon({ className: "ag-pino", html: "<span></span>", iconSize: [26, 26], iconAnchor: [13, 26] }),
+      keyboard: false,
+    }).addTo(x.m);
     if (aviso) {
-      x.circulo = x.L.circle(ponto, { radius: raio, color: "#7c3aed", weight: 2, fillOpacity: 0.12 }).addTo(x.m) as Circulo;
+      x.circulo = x.L.circle(ponto, { radius: raio, color: "#7c3aed", weight: 2, fillOpacity: 0.12 }).addTo(
+        x.m,
+      ) as Circulo;
       x.m.fitBounds(x.circulo.getBounds(), { maxZoom: 17, padding: [16, 16] });
     } else x.m.setView(ponto, Math.max(x.m.getZoom(), 16));
   }, [ponto, aviso, raio, pronto]);
@@ -169,7 +187,11 @@ export function SeletorDeLugar(p: {
     try {
       const lista = await pedir<Endereco[]>("search", { q: busca.trim(), limit: "5", countrycodes: "br" });
       setResultados(lista);
-      setEstado(lista.length ? "Escolha um resultado ou toque no mapa." : "Nada encontrado. Tente outro endereço ou toque no mapa.");
+      setEstado(
+        lista.length
+          ? "Escolha um resultado ou toque no mapa."
+          : "Nada encontrado. Tente outro endereço ou toque no mapa.",
+      );
     } catch {
       setEstado("A busca não respondeu (sem internet?). Toque no mapa para marcar.");
     }
@@ -244,14 +266,31 @@ export function SeletorDeLugar(p: {
         </>
       )}
       <Quadro titulo="Endereço">
-        <CampoTexto icone={TRACO.local[0] ?? ""} rotulo="Endereço" exemplo="Endereço ou nome do lugar" maximo={200} valor={local} aoMudar={(v) => !p.soLeitura && setLocal(v)} />
+        <CampoTexto
+          icone={TRACO.local[0] ?? ""}
+          rotulo="Endereço"
+          exemplo="Endereço ou nome do lugar"
+          maximo={200}
+          valor={local}
+          aoMudar={(v) => !p.soLeitura && setLocal(v)}
+        />
         {aviso && !p.soLeitura ? (
-          <Selecao icone={TRACO.sino} rotulo="Raio do aviso" opcoes={E.RAIOS as unknown as readonly (readonly [string, string])[]} valor={String(raio)} aoMudar={(v) => setRaio(Number(v))} />
+          <Selecao
+            icone={TRACO.sino}
+            rotulo="Raio do aviso"
+            opcoes={E.RAIOS as unknown as readonly (readonly [string, string])[]}
+            valor={String(raio)}
+            aoMudar={(v) => setRaio(Number(v))}
+          />
         ) : null}
       </Quadro>
       {ponto ? (
         <p className="ag-mapa-acoes">
-          <a href={"https://www.google.com/maps/dir/?api=1&destination=" + ponto.lat + "," + ponto.lng} target="_blank" rel="noopener noreferrer">
+          <a
+            href={"https://www.google.com/maps/dir/?api=1&destination=" + ponto.lat + "," + ponto.lng}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             Como chegar
           </a>
           {p.soLeitura ? null : (
@@ -268,7 +307,12 @@ export function SeletorDeLugar(p: {
           )}
         </p>
       ) : null}
-      {aviso ? <Nota>Avisa ao {aviso === "entrar" ? "entrar" : "sair"} deste círculo, com o sistema aberto e a localização permitida no aparelho.</Nota> : null}
+      {aviso ? (
+        <Nota>
+          Avisa ao {aviso === "entrar" ? "entrar" : "sair"} deste círculo, com o sistema aberto e a localização
+          permitida no aparelho.
+        </Nota>
+      ) : null}
     </JanelaAcao>
   );
 }

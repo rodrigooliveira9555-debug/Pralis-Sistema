@@ -39,7 +39,11 @@ p.setDefaultTimeout(20000);
 p.on('pageerror', (e) => erros.push(e.message));
 process.on('uncaughtException', async (e) => { console.error(String(e && e.stack || e).slice(0, 900)); if (process.env.IMAGENS) await p.screenshot({ path: process.env.IMAGENS + '/falha.png' }).catch(() => {}); process.exit(1); });
 const foto = (nome) => (process.env.IMAGENS ? p.screenshot({ path: process.env.IMAGENS + '/' + nome + '.png' }) : undefined);
-const abrir = async (rota = 'agenda') => { await p.goto(api.url + '/novo/' + rota, { waitUntil: 'load' }); };
+const abrir = async (rota = 'agenda') => {
+  await p.goto(api.url + '/novo/' + rota, { waitUntil: 'load' });
+  // Os alertas surgem sozinhos (a cada 30 s) e cobrem o canto da tela: ficam escondidos no teste.
+  await p.addStyleTag({ content: '.ag-alertas { display: none; }' });
+};
 const aba = (nome) => p.getByRole('radiogroup', { name: 'Partes da Agenda' }).getByRole('radio', { name: nome }).click();
 const janela = (nome) => p.getByRole('dialog', { name: nome }).last();
 

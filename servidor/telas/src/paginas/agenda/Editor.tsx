@@ -29,6 +29,9 @@ export function Editor(p: {
   const cadastros = useCadastros();
   const atual = p.item;
   const [f, setF] = useState<Formulario>(() => (atual ? formularioDe(atual) : p.base));
+  // O item chega sempre atual (a nota registrada aparece na hora); salvar usa a versão de quando abriu: se outra pessoa mudou nesse meio
+  // tempo, o servidor avisa em vez de a gravação passar por cima.
+  const [versaoAoAbrir] = useState(atual?.versao ?? 0);
   const [janela, setJanela] = useState<"" | "pessoas" | "atividades" | "local" | "arquivos" | "excluir">("");
   const mudar = (m: Partial<Formulario>) => setF((x) => ({ ...x, ...m }));
   const ac = atual?.acesso ?? { gestor: true, editar: true, concluir: true, excluir: true };
@@ -43,7 +46,7 @@ export function Editor(p: {
   const travaAvaliacao = !ac.gestor || Boolean(atual?.avaliacao.notas.length);
 
   async function salvar(): Promise<string> {
-    const r = await a.salvar(atual, f);
+    const r = await a.salvar(atual ? { ...atual, versao: versaoAoAbrir } : null, f);
     if (r.erro) return r.erro;
     p.aoAvisar(atual ? "Compromisso salvo." : "Compromisso criado.");
     return "";
@@ -71,7 +74,9 @@ export function Editor(p: {
               nos={NOS_DAS_TELAS}
               valor={f.vinculoTela}
               vazio="Nenhuma"
-              textoDoValor={f.vinculoTela ? tituloDaTela(f.vinculoTela) || f.vinculoTitulo || "Tela do sistema" : undefined}
+              textoDoValor={
+                f.vinculoTela ? tituloDaTela(f.vinculoTela) || f.vinculoTitulo || "Tela do sistema" : undefined
+              }
               limpar
               // Tarefa criada pela própria tela não troca de tela.
               desabilitado={soLeitura || Boolean(atual?.vinculoRef)}
@@ -85,7 +90,9 @@ export function Editor(p: {
               nos={cadastros.areas}
               valor={f.areaId}
               vazio="Nenhuma"
-              textoDoValor={f.areaId && !cadastros.areas.some((n) => n.id === f.areaId) ? "Área não encontrada" : undefined}
+              textoDoValor={
+                f.areaId && !cadastros.areas.some((n) => n.id === f.areaId) ? "Área não encontrada" : undefined
+              }
               limpar
               desabilitado={soLeitura}
               semNos="Nenhuma área em DES - Área / Setor."
@@ -93,7 +100,12 @@ export function Editor(p: {
             />
           </Linha>
           {podeRotina || f.rotinaArea ? (
-            <LinhaChave icone={TRACO.repetir} rotulo="Rotina da área" ligada={f.rotinaArea} aoMudar={(v) => podeRotina && mudar({ rotinaArea: v })} />
+            <LinhaChave
+              icone={TRACO.repetir}
+              rotulo="Rotina da área"
+              ligada={f.rotinaArea}
+              aoMudar={(v) => podeRotina && mudar({ rotinaArea: v })}
+            />
           ) : null}
           {f.rotinaArea && cadastros.cargos.length ? (
             <LinhaPilulas
@@ -103,7 +115,13 @@ export function Editor(p: {
               opcoes={cadastros.cargos.map((c) => ({ id: c.id, texto: c.nome }))}
               marcadas={f.rotinaCargoIds}
               desabilitado={!podeRotina}
-              aoTocar={(id) => mudar({ rotinaCargoIds: f.rotinaCargoIds.includes(id) ? f.rotinaCargoIds.filter((x) => x !== id) : [...f.rotinaCargoIds, id] })}
+              aoTocar={(id) =>
+                mudar({
+                  rotinaCargoIds: f.rotinaCargoIds.includes(id)
+                    ? f.rotinaCargoIds.filter((x) => x !== id)
+                    : [...f.rotinaCargoIds, id],
+                })
+              }
             />
           ) : null}
         </Quadro>
@@ -113,7 +131,9 @@ export function Editor(p: {
           ? "Cada pessoa da área e das subáreas" +
             (f.rotinaCargoIds.length ? " com um dos cargos marcados" : " (nenhum cargo marcado = todos)") +
             " recebe a sua cópia e conclui a dela; este é o modelo e não se conclui." +
-            (atual?.rotinaArea ? " Hoje: " + atual.rotinaPessoas + (atual.rotinaPessoas === 1 ? " pessoa." : " pessoas.") : "")
+            (atual?.rotinaArea
+              ? " Hoje: " + atual.rotinaPessoas + (atual.rotinaPessoas === 1 ? " pessoa." : " pessoas.")
+              : "")
           : atual?.vinculoRef
             ? "Criada pela própria tela: conclui sozinha quando o que ela pede é feito."
             : f.vinculoTela
@@ -127,9 +147,31 @@ export function Editor(p: {
       ) : null}
       <fieldset className="ag-travavel" disabled={soLeitura}>
         <Quadro titulo="O quê">
-          <CampoTexto icone={TRACO.lista} rotulo="Título" obrigatorio exemplo="Ex.: Conferir o estoque" maximo={200} valor={f.titulo} aoMudar={(v) => mudar({ titulo: v })} />
-          <CampoTexto icone={ICONE.documento} rotulo="Notas" exemplo="Opcional" maximo={2000} valor={f.notas} aoMudar={(v) => mudar({ notas: v })} />
-          <CampoTexto icone={TRACO.link} rotulo="Endereço na internet" exemplo="https://" maximo={500} valor={f.url} aoMudar={(v) => mudar({ url: v })} />
+          <CampoTexto
+            icone={TRACO.lista}
+            rotulo="Título"
+            obrigatorio
+            exemplo="Ex.: Conferir o estoque"
+            maximo={200}
+            valor={f.titulo}
+            aoMudar={(v) => mudar({ titulo: v })}
+          />
+          <CampoTexto
+            icone={ICONE.documento}
+            rotulo="Notas"
+            exemplo="Opcional"
+            maximo={2000}
+            valor={f.notas}
+            aoMudar={(v) => mudar({ notas: v })}
+          />
+          <CampoTexto
+            icone={TRACO.link}
+            rotulo="Endereço na internet"
+            exemplo="https://"
+            maximo={500}
+            valor={f.url}
+            aoMudar={(v) => mudar({ url: v })}
+          />
         </Quadro>
         <Quadro titulo="Quando">
           <CampoData rotulo="Data" valor={f.data} aoMudar={(v) => mudar({ data: v })} />
@@ -153,16 +195,30 @@ export function Editor(p: {
       <fieldset className="ag-travavel" disabled={soLeitura}>
         <Quadro titulo="Fora do expediente">
           <LinhasInteracao valor={f} vazio="Segue a configuração da pessoa" aoMudar={mudar} />
-          <Selecao icone={ICONE.relogio} rotulo="Hora fora do expediente" vazio="Não definida" opcoes={OPCOES_HORA_FORA} valor={f.horaForaTipo} aoMudar={(v) => mudar({ horaForaTipo: v })} />
+          <Selecao
+            icone={ICONE.relogio}
+            rotulo="Hora fora do expediente"
+            vazio="Não definida"
+            opcoes={OPCOES_HORA_FORA}
+            valor={f.horaForaTipo}
+            aoMudar={(v) => mudar({ horaForaTipo: v })}
+          />
         </Quadro>
       </fieldset>
       <Nota>
-        Se pode concluir e conversar fora do expediente (e até quanto tempo), e como conta essa hora. As atividades seguem estas escolhas, a não ser que tenham as
-        suas. A hora é só registro: aparece no Desempenho e não vai para a folha.
+        Se pode concluir e conversar fora do expediente (e até quanto tempo), e como conta essa hora. As atividades
+        seguem estas escolhas, a não ser que tenham as suas. A hora é só registro: aparece no Desempenho e não vai para
+        a folha.
       </Nota>
       <fieldset className="ag-travavel" disabled={soLeitura}>
         <Quadro titulo="Organização">
-          <Selecao icone={TRACO.lista} rotulo="Lista" opcoes={listas.map((l) => [l.id, l.nome])} valor={f.listaId} aoMudar={(v) => mudar({ listaId: v })} />
+          <Selecao
+            icone={TRACO.lista}
+            rotulo="Lista"
+            opcoes={listas.map((l) => [l.id, l.nome])}
+            valor={f.listaId}
+            aoMudar={(v) => mudar({ listaId: v })}
+          />
           {a.colunas.length ? (
             <Selecao
               icone={ICONE.pasta}
@@ -172,19 +228,47 @@ export function Editor(p: {
               aoMudar={(v) => mudar({ colunaId: v })}
             />
           ) : null}
-          <Selecao icone={TRACO.bandeira} rotulo="Prioridade" opcoes={R.PRIORIDADES as readonly (readonly [string, string])[]} valor={f.prioridade} aoMudar={(v) => mudar({ prioridade: v })} />
-          <CampoTexto icone={TRACO.numero} rotulo="Etiquetas" exemplo="Ex.: Loja, Estoque" valor={f.etiquetas} aoMudar={(v) => mudar({ etiquetas: v })} />
-          <LinhaChave icone={TRACO.bandeira} rotulo="Sinalizar" ligada={f.sinalizado} aoMudar={(v) => mudar({ sinalizado: v })} />
+          <Selecao
+            icone={TRACO.bandeira}
+            rotulo="Prioridade"
+            opcoes={R.PRIORIDADES as readonly (readonly [string, string])[]}
+            valor={f.prioridade}
+            aoMudar={(v) => mudar({ prioridade: v })}
+          />
+          <CampoTexto
+            icone={TRACO.numero}
+            rotulo="Etiquetas"
+            exemplo="Ex.: Loja, Estoque"
+            valor={f.etiquetas}
+            aoMudar={(v) => mudar({ etiquetas: v })}
+          />
+          <LinhaChave
+            icone={TRACO.bandeira}
+            rotulo="Sinalizar"
+            ligada={f.sinalizado}
+            aoMudar={(v) => mudar({ sinalizado: v })}
+          />
         </Quadro>
       </fieldset>
       <Quadro titulo="Detalhes">
         <Leva
           icone={ICONE.pessoa}
           rotulo="Pessoas"
-          resumo={responsaveis.length ? responsaveis.join(", ") : f.pessoas.length ? f.pessoas.length + (f.pessoas.length === 1 ? " pessoa" : " pessoas") : "Só o gestor"}
+          resumo={
+            responsaveis.length
+              ? responsaveis.join(", ")
+              : f.pessoas.length
+                ? f.pessoas.length + (f.pessoas.length === 1 ? " pessoa" : " pessoas")
+                : "Só o gestor"
+          }
           aoTocar={() => setJanela("pessoas")}
         />
-        <Leva icone={ICONE.check} rotulo="Atividades" resumo={f.subtarefas.length ? feitas + " de " + f.subtarefas.length + " feitas" : "Nenhuma"} aoTocar={() => setJanela("atividades")} />
+        <Leva
+          icone={ICONE.check}
+          rotulo="Atividades"
+          resumo={f.subtarefas.length ? feitas + " de " + f.subtarefas.length + " feitas" : "Nenhuma"}
+          aoTocar={() => setJanela("atividades")}
+        />
         <Leva
           icone={TRACO.local[0] ?? ""}
           rotulo="Local"
@@ -200,7 +284,12 @@ export function Editor(p: {
             resumo={p.naoLidas ? p.naoLidas + (p.naoLidas > 1 ? " novas" : " nova") : "Abrir o chat"}
             aoTocar={() => p.aoConversar({ item: atual })}
           />
-          <Leva icone={ICONE.documento} rotulo="Arquivos e evidências" resumo="Ver" aoTocar={() => setJanela("arquivos")} />
+          <Leva
+            icone={ICONE.documento}
+            rotulo="Arquivos e evidências"
+            resumo="Ver"
+            aoTocar={() => setJanela("arquivos")}
+          />
         </Quadro>
       ) : null}
       <Quadro titulo="Avaliação">
@@ -244,8 +333,15 @@ export function Editor(p: {
             // Tirar quem é executor de uma atividade é bloqueado (Rodrigo, 27/11/2026); supervisor que sai deixa de ser.
             const ficam = new Set([gestorId, ...pessoas.map((x) => x.id)]);
             const presa = f.subtarefas.find((s) => s.executorId && !ficam.has(s.executorId));
-            if (presa) return a.nomePessoa(presa.executorId) + ' é executor de "' + presa.titulo + '"; troque o executor antes.';
-            mudar({ pessoas, subtarefas: f.subtarefas.map((s) => ({ ...s, supervisorIds: s.supervisorIds.filter((id) => ficam.has(id)) })) });
+            if (presa)
+              return a.nomePessoa(presa.executorId) + ' é executor de "' + presa.titulo + '"; troque o executor antes.';
+            mudar({
+              pessoas,
+              subtarefas: f.subtarefas.map((s) => ({
+                ...s,
+                supervisorIds: s.supervisorIds.filter((id) => ficam.has(id)),
+              })),
+            });
             return "";
           }}
         />
@@ -295,7 +391,11 @@ export function Editor(p: {
           }}
         >
           <p>
-            {'Excluir "' + atual.titulo + '"?' + (R.temRepeticao(atual) ? " As próximas repetições também deixam de existir." : "") + " Não dá para desfazer."}
+            {'Excluir "' +
+              atual.titulo +
+              '"?' +
+              (R.temRepeticao(atual) ? " As próximas repetições também deixam de existir." : "") +
+              " Não dá para desfazer."}
           </p>
         </JanelaAcao>
       ) : null}
@@ -304,18 +404,42 @@ export function Editor(p: {
 }
 
 /** Repetir: as opções do Lembretes, a personalizada (a cada N dias, semanas, meses ou anos, nos dias escolhidos) e o fim. */
-function LinhasRepeticao({ valor, aoMudar }: { valor: Formulario["repeticao"]; aoMudar: (v: Formulario["repeticao"]) => void }) {
-  const r = valor ?? { tipo: "nunca", intervalo: 1, unidade: "semana", diasSemana: [], fim: { tipo: "nunca", data: "", vezes: 0 } };
+function LinhasRepeticao({
+  valor,
+  aoMudar,
+}: {
+  valor: Formulario["repeticao"];
+  aoMudar: (v: Formulario["repeticao"]) => void;
+}) {
+  const r = valor ?? {
+    tipo: "nunca",
+    intervalo: 1,
+    unidade: "semana",
+    diasSemana: [],
+    fim: { tipo: "nunca", data: "", vezes: 0 },
+  };
   const mudar = (m: Partial<typeof r>) => {
     const novo = { ...r, ...m };
     aoMudar(novo.tipo === "nunca" ? null : novo);
   };
   return (
     <>
-      <Selecao icone={TRACO.repetir} rotulo="Repetir" opcoes={R.REPETICOES as readonly (readonly [string, string])[]} valor={r.tipo} aoMudar={(v) => mudar({ tipo: v })} />
+      <Selecao
+        icone={TRACO.repetir}
+        rotulo="Repetir"
+        opcoes={R.REPETICOES as readonly (readonly [string, string])[]}
+        valor={r.tipo}
+        aoMudar={(v) => mudar({ tipo: v })}
+      />
       {r.tipo === "personalizada" ? (
         <>
-          <CampoNumero rotulo="A cada" min={1} max={99} valor={r.intervalo} aoMudar={(v) => mudar({ intervalo: v ?? 1 })} />
+          <CampoNumero
+            rotulo="A cada"
+            min={1}
+            max={99}
+            valor={r.intervalo}
+            aoMudar={(v) => mudar({ intervalo: v ?? 1 })}
+          />
           <Selecao
             icone={ICONE.calendario}
             rotulo="Unidade"
@@ -335,7 +459,13 @@ function LinhasRepeticao({ valor, aoMudar }: { valor: Formulario["repeticao"]; a
               rotulo="Dias da semana"
               opcoes={E.DIAS_CURTOS.map((d, i) => ({ id: String(i), texto: d.slice(0, 1), nome: E.DIAS_LONGOS[i] }))}
               marcadas={r.diasSemana.map(String)}
-              aoTocar={(id) => mudar({ diasSemana: r.diasSemana.includes(Number(id)) ? r.diasSemana.filter((x) => x !== Number(id)) : [...r.diasSemana, Number(id)] })}
+              aoTocar={(id) =>
+                mudar({
+                  diasSemana: r.diasSemana.includes(Number(id))
+                    ? r.diasSemana.filter((x) => x !== Number(id))
+                    : [...r.diasSemana, Number(id)],
+                })
+              }
             />
           ) : null}
         </>
@@ -353,9 +483,17 @@ function LinhasRepeticao({ valor, aoMudar }: { valor: Formulario["repeticao"]; a
           aoMudar={(v) => mudar({ fim: { ...r.fim, tipo: v, vezes: v === "vezes" ? r.fim.vezes || 5 : r.fim.vezes } })}
         />
       ) : null}
-      {r.tipo !== "nunca" && r.fim.tipo === "data" ? <CampoData rotulo="Termina em" valor={r.fim.data} aoMudar={(v) => mudar({ fim: { ...r.fim, data: v } })} /> : null}
+      {r.tipo !== "nunca" && r.fim.tipo === "data" ? (
+        <CampoData rotulo="Termina em" valor={r.fim.data} aoMudar={(v) => mudar({ fim: { ...r.fim, data: v } })} />
+      ) : null}
       {r.tipo !== "nunca" && r.fim.tipo === "vezes" ? (
-        <CampoNumero rotulo="Quantas vezes" min={1} max={365} valor={r.fim.vezes} aoMudar={(v) => mudar({ fim: { ...r.fim, vezes: v ?? 1 } })} />
+        <CampoNumero
+          rotulo="Quantas vezes"
+          min={1}
+          max={365}
+          valor={r.fim.vezes}
+          aoMudar={(v) => mudar({ fim: { ...r.fim, vezes: v ?? 1 } })}
+        />
       ) : null}
     </>
   );
@@ -381,7 +519,8 @@ function JanelaPessoas(p: {
         if (x.id !== id) return x;
         const ligada = !x[chave];
         // Quem não vê não faz nada; quem faz algo também vê.
-        if (chave === "ver" && !ligada) return { ...x, ver: false, editar: false, concluir: false, excluir: false, responsavel: false };
+        if (chave === "ver" && !ligada)
+          return { ...x, ver: false, editar: false, concluir: false, excluir: false, responsavel: false };
         return { ...x, [chave]: ligada, ...(ligada ? { ver: true } : {}) };
       }),
     );
@@ -399,7 +538,10 @@ function JanelaPessoas(p: {
           <span className="ag-valor">{p.gestorId ? a.nomePessoa(p.gestorId) : "Quem criar o compromisso"}</span>
         </Linha>
       </Quadro>
-      <Nota>O gestor (quem criou) escolhe quem participa e o que cada um pode fazer; quem não está aqui não vê o compromisso.</Nota>
+      <Nota>
+        O gestor (quem criou) escolhe quem participa e o que cada um pode fazer; quem não está aqui não vê o
+        compromisso.
+      </Nota>
       <Quadro titulo="Quem participa">
         {lista.length ? null : (
           <Linha icone={ICONE.pessoa} rotulo="Ninguém além do gestor">

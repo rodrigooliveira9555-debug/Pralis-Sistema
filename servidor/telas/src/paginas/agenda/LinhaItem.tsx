@@ -77,7 +77,12 @@ export function LinhaItem({
         {lista.nome}
       </span>,
     );
-  if (i.rotinaArea) partes.push(<span key="rotina">{"Rotina da área · " + i.rotinaPessoas + (i.rotinaPessoas === 1 ? " pessoa" : " pessoas")}</span>);
+  if (i.rotinaArea)
+    partes.push(
+      <span key="rotina">
+        {"Rotina da área · " + i.rotinaPessoas + (i.rotinaPessoas === 1 ? " pessoa" : " pessoas")}
+      </span>,
+    );
   else if (i.rotinaModeloId) partes.push(<span key="rotina">Rotina da área</span>);
   if (responsaveis.length) partes.push(<span key="resp">{responsaveis.map(a.nomePessoa).join(", ")}</span>);
   if (i.concluida && i.avaliacao.tipo) {
@@ -100,7 +105,8 @@ export function LinhaItem({
         #{t}
       </span>,
     );
-  if (p.total) partes.push(<span key="ativ">{p.feitas + "/" + p.total + (p.total === 1 ? " atividade" : " atividades")}</span>);
+  if (p.total)
+    partes.push(<span key="ativ">{p.feitas + "/" + p.total + (p.total === 1 ? " atividade" : " atividades")}</span>);
   if (novas) comIcone("chat", TRACO.chat, novas + (novas > 1 ? " mensagens novas" : " mensagem nova"));
   if (i.notas && !compacta) partes.push(<span key="notas">{i.notas.split("\n")[0]}</span>);
 
@@ -126,7 +132,12 @@ export function LinhaItem({
       }
     : {};
   return (
-    <li className={"ag-item" + (i.concluida ? " concluido" : "") + (recebendo ? " recebendo" : "")} data-id={i.id} style={{ "--lista-cor": lista?.cor } as CSSProperties} {...arrastar}>
+    <li
+      className={"ag-item" + (i.concluida ? " concluido" : "") + (recebendo ? " recebendo" : "")}
+      data-id={i.id}
+      style={{ "--lista-cor": lista?.cor } as CSSProperties}
+      {...arrastar}
+    >
       {arrasta ? (
         <span className="ag-alca" title="Arraste para mudar a ordem" aria-hidden="true">
           <Desenho d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" tamanho={16} />
@@ -149,9 +160,18 @@ export function LinhaItem({
         {partes.length ? <span className="ag-item-detalhes">{partes}</span> : null}
       </button>
       <span className="ag-item-lado">
-        {i.prioridade !== "normal" ? <span className={"ag-selo p-" + i.prioridade}>{R.PRIORIDADES.find(([k]) => k === i.prioridade)?.[1]}</span> : null}
+        {i.prioridade !== "normal" ? (
+          <span className={"ag-selo p-" + i.prioridade}>{R.PRIORIDADES.find(([k]) => k === i.prioridade)?.[1]}</span>
+        ) : null}
         {/^https?:\/\//i.test(i.url) ? (
-          <a className="ag-sinal" href={i.url} target="_blank" rel="noopener noreferrer" title="Abrir o endereço" aria-label={"Abrir o endereço de " + i.titulo}>
+          <a
+            className="ag-sinal"
+            href={i.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Abrir o endereço"
+            aria-label={"Abrir o endereço de " + i.titulo}
+          >
             <Desenho d={TRACO.link} />
           </a>
         ) : null}
@@ -204,22 +224,44 @@ function LinhaAtividade({ i, s, novas, acoes }: { i: Item; s: Sub; novas: number
   const pode = !a.somenteLeitura && a.podeConcluirAtividade(i, s);
   const terceiro = s.terceiroTipo === "fornecedor" ? "fornecedor" : "prestador";
   // A nota do gestor a quem é de fora (0021): atividade feita, ainda sem nota, em compromisso que não repete.
-  const avaliaFora = !a.somenteLeitura && s.concluida && s.terceiroTipo && !s.avaliacaoTerceiro && i.criadoPor === a.usuarioId && !R.temRepeticao(i);
+  const avaliaFora =
+    !a.somenteLeitura &&
+    s.concluida &&
+    s.terceiroTipo &&
+    !s.avaliacaoTerceiro &&
+    i.criadoPor === a.usuarioId &&
+    !R.temRepeticao(i);
   return (
     <>
       <li className={s.concluida ? "feita" : undefined}>
-        <Circulo feito={s.concluida} titulo={s.titulo} pode={pode} dica="Só o executor desta atividade (ou quem conclui o compromisso) marca a atividade" aoTocar={() => acoes.aoConcluirAtividade(i, s)} />
+        <Circulo
+          feito={s.concluida}
+          titulo={s.titulo}
+          pode={pode}
+          dica="Só o executor desta atividade (ou quem conclui o compromisso) marca a atividade"
+          aoTocar={() => acoes.aoConcluirAtividade(i, s)}
+        />
         <span className="ag-atividade-texto">
           <span>{s.titulo}</span>
           <small>{resumoAtividade(i, s, a.nomePessoa, cadastros)}</small>
         </span>
         {!a.somenteLeitura && !("erro" in R.podeAvaliarAtividade(i, s.id, a.usuarioId)) ? (
-          <button type="button" className="ag-pilula" aria-label={"Avaliar a execução de " + s.titulo} onClick={() => acoes.aoAvaliar({ tipo: "atividade", item: i, atividadeId: s.id })}>
+          <button
+            type="button"
+            className="ag-pilula"
+            aria-label={"Avaliar a execução de " + s.titulo}
+            onClick={() => acoes.aoAvaliar({ tipo: "atividade", item: i, atividadeId: s.id })}
+          >
             Avaliar
           </button>
         ) : null}
         {avaliaFora ? (
-          <button type="button" className="ag-pilula" aria-label={"Avaliar o " + terceiro + " de " + s.titulo} onClick={() => acoes.aoAvaliar({ tipo: "terceiro", item: i, atividadeId: s.id })}>
+          <button
+            type="button"
+            className="ag-pilula"
+            aria-label={"Avaliar o " + terceiro + " de " + s.titulo}
+            onClick={() => acoes.aoAvaliar({ tipo: "terceiro", item: i, atividadeId: s.id })}
+          >
             {"Avaliar " + terceiro}
           </button>
         ) : null}

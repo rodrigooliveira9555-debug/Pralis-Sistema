@@ -24,7 +24,15 @@ const opcoesDaNota = (tipo: string): { id: string; texto: string }[] =>
           ]
         : [1, 2, 3, 4, 5].map((n) => ({ id: String(n), texto: "★".repeat(n) }));
 
-export function JanelaAvaliar({ pedido, aoFechar, aoAvisar }: { pedido: Avaliar; aoFechar: () => void; aoAvisar: (t: string) => void }) {
+export function JanelaAvaliar({
+  pedido,
+  aoFechar,
+  aoAvisar,
+}: {
+  pedido: Avaliar;
+  aoFechar: () => void;
+  aoAvisar: (t: string) => void;
+}) {
   const a = useAgendaAberta();
   const cadastros = useCadastros();
   const [nota, setNota] = useState("");
@@ -41,7 +49,9 @@ export function JanelaAvaliar({ pedido, aoFechar, aoAvisar }: { pedido: Avaliar;
         : nomeTerceiro(cadastros, s?.terceiroTipo ?? "", s?.terceiroId ?? "");
   return (
     <JanelaAcao
-      titulo={pedido.tipo === "terceiro" ? "Avaliar " + (fornecedor ? "o fornecedor" : "o prestador") : "Avaliar a execução"}
+      titulo={
+        pedido.tipo === "terceiro" ? "Avaliar " + (fornecedor ? "o fornecedor" : "o prestador") : "Avaliar a execução"
+      }
       subtitulo={(s?.titulo ?? item.titulo) + " · " + quem}
       fazer="Registrar avaliação"
       aoFechar={aoFechar}
@@ -63,7 +73,14 @@ export function JanelaAvaliar({ pedido, aoFechar, aoAvisar }: { pedido: Avaliar;
         <div className="ag-nota">
           <Pilulas rotulo="Nota" opcoes={opcoesDaNota(tipo)} marcadas={nota === "" ? [] : [nota]} aoTocar={setNota} />
         </div>
-        <CampoTexto icone={TRACO.chat} rotulo="Comentário" exemplo="Opcional" maximo={500} valor={comentario} aoMudar={setComentario} />
+        <CampoTexto
+          icone={TRACO.chat}
+          rotulo="Comentário"
+          exemplo="Opcional"
+          maximo={500}
+          valor={comentario}
+          aoMudar={setComentario}
+        />
       </Quadro>
       <Nota>
         {pedido.tipo === "terceiro"
@@ -85,14 +102,19 @@ export function PainelAvaliacao({ item, aoAvaliar }: { item: Item; aoAvaliar: (p
   if (!comp.length)
     return (
       <Nota>
-        {R.responsaveis(item).length ? "A avaliação é vista pelo gestor e por cada responsável." : "Sem responsável: não há execução para avaliar."}
+        {R.responsaveis(item).length
+          ? "A avaliação é vista pelo gestor e por cada responsável."
+          : "Sem responsável: não há execução para avaliar."}
       </Nota>
     );
   return (
     <>
       {comp.map((c) => {
         const pode = R.podeAvaliar(item, a.usuarioId, c.id);
-        const notas = [...(doGestor ? [["gestor", "Avaliação do gestor", c.gestor] as const] : []), ["auto", doGestor ? "Autoavaliação" : "Sua autoavaliação", c.auto] as const];
+        const notas = [
+          ...(doGestor ? [["gestor", "Avaliação do gestor", c.gestor] as const] : []),
+          ["auto", doGestor ? "Autoavaliação" : "Sua autoavaliação", c.auto] as const,
+        ];
         return (
           <div key={c.id} className="ag-avaliacao">
             <strong>Execução de {a.nomePessoa(c.id)}</strong>
@@ -100,9 +122,15 @@ export function PainelAvaliacao({ item, aoAvaliar }: { item: Item; aoAvaliar: (p
               <p key={papel}>
                 {rotulo + ": "}
                 {nota ? (
-                  E.textoNota(item.avaliacao.tipo, nota.valor) + (nota.comentario ? " — " + nota.comentario : "") + (nota.em ? " (" + E.dataCurta(nota.em.slice(0, 10)) + ")" : "")
+                  E.textoNota(item.avaliacao.tipo, nota.valor) +
+                  (nota.comentario ? " — " + nota.comentario : "") +
+                  (nota.em ? " (" + E.dataCurta(nota.em.slice(0, 10)) + ")" : "")
                 ) : "papel" in pode && pode.papel === papel ? (
-                  <button type="button" className="ag-pilula" onClick={() => aoAvaliar({ tipo: "compromisso", item, avaliadoId: c.id })}>
+                  <button
+                    type="button"
+                    className="ag-pilula"
+                    onClick={() => aoAvaliar({ tipo: "compromisso", item, avaliadoId: c.id })}
+                  >
                     Avaliar
                   </button>
                 ) : (

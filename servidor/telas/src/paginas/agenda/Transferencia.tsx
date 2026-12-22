@@ -38,7 +38,12 @@ export function Transferencia({ aoAvisar }: { aoAvisar: (t: string) => void }) {
       .catch((e: unknown) => setErro(mensagemDe(e)));
   }, [administrador, perfil.usuarioId]);
 
-  if (!administrador) return <p className="ag-vazio">A Agenda está sendo levada para o servidor. Volte em alguns minutos: nada do que já existe se perde.</p>;
+  if (!administrador)
+    return (
+      <p className="ag-vazio">
+        A Agenda está sendo levada para o servidor. Volte em alguns minutos: nada do que já existe se perde.
+      </p>
+    );
   if (erro)
     return (
       <p className="aviso aviso-erro" role="alert">
@@ -59,7 +64,10 @@ export function Transferencia({ aoAvisar }: { aoAvisar: (t: string) => void }) {
   return (
     <div className="ag-form">
       <h2 className="ag-titulo-secao">Levar a Agenda para o servidor</h2>
-      <Nota>A partir daqui, cada compromisso fica guardado no servidor e cada pessoa só recebe o que participa. A Agenda antiga não é apagada.</Nota>
+      <Nota>
+        A partir daqui, cada compromisso fica guardado no servidor e cada pessoa só recebe o que participa. A Agenda
+        antiga não é apagada.
+      </Nota>
       <ul className="ag-indicadores">
         {numeros.map(([nome, n]) => (
           <li key={nome}>
@@ -69,12 +77,23 @@ export function Transferencia({ aoAvisar }: { aoAvisar: (t: string) => void }) {
         ))}
       </ul>
       <Quadro titulo="Quem fica com o quê">
-        <Selecao icone={ICONE.pessoa} rotulo="Gestor dos compromissos sem criador" opcoes={p.pessoas.map((x) => [x.id, x.nome] as const)} valor={gestor} aoMudar={setGestor} />
+        <Selecao
+          icone={ICONE.pessoa}
+          rotulo="Gestor dos compromissos sem criador"
+          opcoes={p.pessoas.map((x) => [x.id, x.nome] as const)}
+          valor={gestor}
+          aoMudar={setGestor}
+        />
       </Quadro>
-      <Nota>{p.itensSemCriador + " compromisso(s) foram feitos antes do login e hoje ficam abertos a todos. Escolha quem passa a ser o gestor deles."}</Nota>
+      <Nota>
+        {p.itensSemCriador +
+          " compromisso(s) foram feitos antes do login e hoje ficam abertos a todos. Escolha quem passa a ser o gestor deles."}
+      </Nota>
       <Nota>
         {usosTeste
-          ? "As pessoas de teste aparecem " + usosTeste + " vez(es) nos compromissos e ficam de fora: não viram pessoas da Agenda nem dão acesso a nada."
+          ? "As pessoas de teste aparecem " +
+            usosTeste +
+            " vez(es) nos compromissos e ficam de fora: não viram pessoas da Agenda nem dão acesso a nada."
           : "Todas as pessoas dos compromissos já são contas da empresa."}
       </Nota>
       <h2 className="ag-titulo-secao">{"Para conferir depois (" + p.pendencias.length + ")"}</h2>
@@ -89,11 +108,19 @@ export function Transferencia({ aoAvisar }: { aoAvisar: (t: string) => void }) {
       )}
       {p.pendencias.length > 200 ? <Nota>{"Mostrando 200 de " + p.pendencias.length + "."}</Nota> : null}
       {p.orfaos && (p.orfaos.mensagens || p.orfaos.arquivos) ? (
-        <Nota>{p.orfaos.mensagens + " mensagem(ns) e " + p.orfaos.arquivos + " arquivo(s) do chat são de compromissos que não existem mais. Ficam guardados."}</Nota>
+        <Nota>
+          {p.orfaos.mensagens +
+            " mensagem(ns) e " +
+            p.orfaos.arquivos +
+            " arquivo(s) do chat são de compromissos que não existem mais. Ficam guardados."}
+        </Nota>
       ) : null}
       {p.perdidosEmConflito.length ? (
         <>
-          <Nota>Compromissos que apareceram em gravações recusadas por conflito e não estão na Agenda (ficam guardados no histórico):</Nota>
+          <Nota>
+            Compromissos que apareceram em gravações recusadas por conflito e não estão na Agenda (ficam guardados no
+            histórico):
+          </Nota>
           <ul className="ag-lista-simples">
             {p.perdidosEmConflito.slice(0, 50).map((x) => (
               <li key={x.id}>{x.titulo || x.id}</li>
@@ -106,7 +133,12 @@ export function Transferencia({ aoAvisar }: { aoAvisar: (t: string) => void }) {
           A conferência da prévia não fechou. Avise o suporte antes de levar.
         </p>
       )}
-      <button type="button" className="botao botao-cheio" disabled={!p.somaFecha || !gestor} onClick={() => setConfirmando(true)}>
+      <button
+        type="button"
+        className="botao botao-cheio"
+        disabled={!p.somaFecha || !gestor}
+        onClick={() => setConfirmando(true)}
+      >
         Levar a Agenda para o servidor
       </button>
       {confirmando ? (
@@ -115,13 +147,22 @@ export function Transferencia({ aoAvisar }: { aoAvisar: (t: string) => void }) {
           fazer="Levar"
           aoFechar={() => setConfirmando(false)}
           aoFazer={async () => {
-            const r = await a.gravar("/agenda/transferencia", "POST", { documentoVersao: p.documento?.versao ?? null, gestorSemCriador: gestor });
+            const r = await a.gravar("/agenda/transferencia", "POST", {
+              documentoVersao: p.documento?.versao ?? null,
+              gestorSemCriador: gestor,
+            });
             if (r.erro !== undefined) return r.erro;
             aoAvisar("A Agenda está no servidor.");
             return "";
           }}
         >
-          <p>{"Confirmar? " + c.itens + " compromisso(s) e " + c.listas + " lista(s) vão para o servidor. Se a conferência não fechar, nada muda."}</p>
+          <p>
+            {"Confirmar? " +
+              c.itens +
+              " compromisso(s) e " +
+              c.listas +
+              " lista(s) vão para o servidor. Se a conferência não fechar, nada muda."}
+          </p>
         </JanelaAcao>
       ) : null}
     </div>

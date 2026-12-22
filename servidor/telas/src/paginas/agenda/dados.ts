@@ -18,7 +18,17 @@ import { chamarApi, ErroApi } from "../../api/cliente";
 export type Item = CompromissoResposta & { listaId: string; criadoPor: string };
 export type Lista = GrupoAgendaResposta;
 export type Resultado = { erro: string } | { erro?: undefined; id?: string; texto?: string };
-export const CORES_LISTA = ["#7c3aed", "#2563eb", "#16a34a", "#ea580c", "#dc2626", "#db2777", "#0891b2", "#ca8a04", "#52525b"];
+export const CORES_LISTA = [
+  "#7c3aed",
+  "#2563eb",
+  "#16a34a",
+  "#ea580c",
+  "#dc2626",
+  "#db2777",
+  "#0891b2",
+  "#ca8a04",
+  "#52525b",
+];
 export const LISTA_DO_SISTEMA = "lista-tarefas-das-telas";
 export const CONCLUIDO = "concluido";
 const INTERVALO = 30000;
@@ -94,7 +104,12 @@ export const atividadeParaApi = (s: Atividade) => ({
   perfilCaracteristicas: s.perfilCaracteristicas,
   terceiroTipo: s.terceiroTipo,
   terceiroId: s.terceiroTipo ? s.terceiroId : "",
-  acoes: s.acoes.map((a) => ({ ...(a.id ? { id: a.id } : {}), acao: a.acao, quantidade: a.quantidade, grupo: a.grupo })),
+  acoes: s.acoes.map((a) => ({
+    ...(a.id ? { id: a.id } : {}),
+    acao: a.acao,
+    quantidade: a.quantidade,
+    grupo: a.grupo,
+  })),
   subatividades: s.subatividades.map((x) => ({
     ...(x.id ? { id: x.id } : {}),
     titulo: x.titulo.trim(),
@@ -133,7 +148,13 @@ export type Formulario = Pick<
   | "interacaoFora"
   | "interacaoForaMinutos"
 > & {
-  repeticao: { tipo: string; intervalo: number; unidade: string; diasSemana: number[]; fim: { tipo: string; data: string; vezes: number } } | null;
+  repeticao: {
+    tipo: string;
+    intervalo: number;
+    unidade: string;
+    diasSemana: number[];
+    fim: { tipo: string; data: string; vezes: number };
+  } | null;
   etiquetas: string;
   subtarefas: Atividade[];
   avaliacaoTipo: string;
@@ -195,7 +216,13 @@ function paraApi(f: Formulario) {
     hora: f.hora,
     horaFim: f.horaFim,
     repeticao: rep
-      ? { tipo: rep.tipo, intervalo: rep.intervalo, unidade: rep.unidade, diasSemana: [...new Set(rep.diasSemana)].sort(), fim: rep.fim }
+      ? {
+          tipo: rep.tipo,
+          intervalo: rep.intervalo,
+          unidade: rep.unidade,
+          diasSemana: [...new Set(rep.diasSemana)].sort(),
+          fim: rep.fim,
+        }
       : null,
     alerta: f.alerta,
     prioridade: f.prioridade,
@@ -220,7 +247,9 @@ function paraApi(f: Formulario) {
 
 type Situacao = "carregando" | "servidor" | "nao-transferida" | "fora-expediente" | "sem-internet" | "erro";
 /** Campos que mudam sem abrir o formulário (PATCH): vão só os que mudaram. */
-export type Mudanca = Partial<Pick<Item, "titulo" | "prioridade" | "sinalizado" | "colunaId" | "data" | "hora" | "horaFim">> & {
+export type Mudanca = Partial<
+  Pick<Item, "titulo" | "prioridade" | "sinalizado" | "colunaId" | "data" | "hora" | "horaFim">
+> & {
   grupoId?: string;
   antesDe?: string | null;
   subtarefas?: ReturnType<typeof atividadeParaApi>[];
@@ -276,7 +305,11 @@ export function useAgenda() {
   const nomePessoa = (id: string) => (id ? (pessoas.find((p) => p.id === id)?.nome ?? "Pessoa não encontrada") : "");
 
   /** Grava e lê de novo. Devolve { erro } com a mensagem do servidor, ou o que a gravação devolveu. */
-  async function gravar<T>(caminho: string, metodo: "POST" | "PUT" | "PATCH" | "DELETE", corpo?: unknown): Promise<{ erro: string } | { erro?: undefined; dados: T }> {
+  async function gravar<T>(
+    caminho: string,
+    metodo: "POST" | "PUT" | "PATCH" | "DELETE",
+    corpo?: unknown,
+  ): Promise<{ erro: string } | { erro?: undefined; dados: T }> {
     gravacoes.current++;
     try {
       const dados = await chamarApi<T>(caminho, { metodo, ...(corpo === undefined ? {} : { corpo }) });
@@ -297,7 +330,8 @@ export function useAgenda() {
     const msg = R.validar({ ...corpo, criadoPor: atual?.criadoPor ?? usuarioId });
     if (msg) return { erro: msg };
     if (!lista(corpo.grupoId)) return { erro: "Escolha a lista do compromisso." };
-    if (corpo.rotinaArea && !corpo.areaId) return { erro: "A rotina da área precisa de uma área: escolha a área do compromisso." };
+    if (corpo.rotinaArea && !corpo.areaId)
+      return { erro: "A rotina da área precisa de uma área: escolha a área do compromisso." };
     const id = atual ? atual.id : novoId("ag");
     const r = atual
       ? await gravar(caminhoItem(id), "PUT", { versao: atual.versao, ...corpo })
@@ -344,9 +378,18 @@ export function useAgenda() {
     const fim = hora && dur ? E.paraHora(Math.min(1439, E.minutos(hora) + dur)) : "";
     return mudar(i, { data, hora, horaFim: fim > hora ? fim : "" });
   }
-  async function marcarAtividade(i: Item, sId: string, desejado: boolean, prova?: string, saId?: string): Promise<Resultado> {
+  async function marcarAtividade(
+    i: Item,
+    sId: string,
+    desejado: boolean,
+    prova?: string,
+    saId?: string,
+  ): Promise<Resultado> {
     const r = await gravar(
-      caminhoItem(i.id) + "/subtarefas/" + encodeURIComponent(sId) + (saId ? "/subatividades/" + encodeURIComponent(saId) : ""),
+      caminhoItem(i.id) +
+        "/subtarefas/" +
+        encodeURIComponent(sId) +
+        (saId ? "/subatividades/" + encodeURIComponent(saId) : ""),
       "PUT",
       { concluida: desejado, ...(prova ? { provaArquivoId: prova } : {}) },
     );
@@ -381,9 +424,15 @@ export function useAgenda() {
     marcarAtividade,
     excluir: (i: Item) => simples(gravar(caminhoItem(i.id) + "?versao=" + i.versao, "DELETE")),
     adiar: (i: Item, minutos: number) =>
-      simples(gravar(caminhoItem(i.id) + "/adiamento", "PUT", { ate: new Date(Date.now() + minutos * 60000).toISOString() })),
+      simples(
+        gravar(caminhoItem(i.id) + "/adiamento", "PUT", { ate: new Date(Date.now() + minutos * 60000).toISOString() }),
+      ),
     limparConcluidos: async (listaId: string): Promise<Resultado> => {
-      const r = await gravar<{ excluidos: number }>("/agenda/limpar-concluidos", "POST", listaId ? { grupoId: listaId } : {});
+      const r = await gravar<{ excluidos: number }>(
+        "/agenda/limpar-concluidos",
+        "POST",
+        listaId ? { grupoId: listaId } : {},
+      );
       return r.erro !== undefined ? { erro: r.erro } : { texto: r.dados.excluidos + " concluído(s) apagado(s)." };
     },
     avaliar: (i: Item, corpo: { avaliadoId?: string; atividadeId?: string; valor: number; comentario: string }) =>

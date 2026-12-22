@@ -9,8 +9,10 @@ import { JanelaAcao, LinhaBotao, LinhaPilulas, Selecao, TRACO } from "./pecas";
 
 export const ICONES_LISTA: Record<string, string> = {
   lista: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
-  pessoas: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2 20a7 7 0 0 1 14 0M16 4a3.5 3.5 0 0 1 0 7M18 13.5A7 7 0 0 1 22 20",
-  operacao: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1",
+  pessoas:
+    "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2 20a7 7 0 0 1 14 0M16 4a3.5 3.5 0 0 1 0 7M18 13.5A7 7 0 0 1 22 20",
+  operacao:
+    "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1",
   carrinho: "M2 3h3l3 13h12l2-10H6M10 21h1m6 0h1",
   loja: "M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18M9 20v-6h6v6",
   estrela: "m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z",
@@ -23,7 +25,12 @@ export const ICONES_LISTA: Record<string, string> = {
 };
 export const iconeDaLista = (nome: string) => ICONES_LISTA[nome] ?? ICONES_LISTA["lista"] ?? "";
 
-export function EditorLista(p: { lista: Lista | null; aoFechar: () => void; aoSalvar: (id: string) => void; aoExcluir: () => void }) {
+export function EditorLista(p: {
+  lista: Lista | null;
+  aoFechar: () => void;
+  aoSalvar: (id: string) => void;
+  aoExcluir: () => void;
+}) {
   const a = useAgendaAberta();
   const l = p.lista;
   const dono = l?.donoId || a.usuarioId;
@@ -57,13 +64,16 @@ export function EditorLista(p: { lista: Lista | null; aoFechar: () => void; aoSa
         const id = l?.id ?? (criada.current || novoId("lista"));
         const campos = { nome: nome.trim(), cor, icone, area };
         const versao = a.lista(id)?.versao ?? l?.versao;
-        const r = versao !== undefined
-          ? await a.gravar("/agenda/grupos/" + encodeURIComponent(id), "PUT", { versao, ...campos })
-          : await a.gravar("/agenda/grupos", "POST", { id, ...campos });
+        const r =
+          versao !== undefined
+            ? await a.gravar("/agenda/grupos/" + encodeURIComponent(id), "PUT", { versao, ...campos })
+            : await a.gravar("/agenda/grupos", "POST", { id, ...campos });
         if (r.erro !== undefined) return r.erro;
         criada.current = id;
         if (membros && !area) {
-          const m = await a.gravar("/agenda/grupos/" + encodeURIComponent(id) + "/membros", "PUT", { usuarioIds: membros });
+          const m = await a.gravar("/agenda/grupos/" + encodeURIComponent(id) + "/membros", "PUT", {
+            usuarioIds: membros,
+          });
           if (m.erro !== undefined) return "A lista foi salva, mas os membros não: " + m.erro;
         }
         p.aoSalvar(id);
@@ -71,15 +81,38 @@ export function EditorLista(p: { lista: Lista | null; aoFechar: () => void; aoSa
       }}
     >
       <Quadro titulo="Lista">
-        <CampoTexto icone={TRACO.lista} rotulo="Nome" obrigatorio exemplo="Ex.: Loja" maximo={40} valor={nome} aoMudar={setNome} />
+        <CampoTexto
+          icone={TRACO.lista}
+          rotulo="Nome"
+          obrigatorio
+          exemplo="Ex.: Loja"
+          maximo={40}
+          valor={nome}
+          aoMudar={setNome}
+        />
         <div className="ag-cores" role="radiogroup" aria-label="Cor da lista">
           {CORES_LISTA.map((c) => (
-            <button key={c} type="button" role="radio" aria-checked={c === cor} aria-label={"Cor " + c} style={{ background: c }} onClick={() => setCor(c)} />
+            <button
+              key={c}
+              type="button"
+              role="radio"
+              aria-checked={c === cor}
+              aria-label={"Cor " + c}
+              style={{ background: c }}
+              onClick={() => setCor(c)}
+            />
           ))}
         </div>
         <div className="ag-cores ag-icones" role="radiogroup" aria-label="Ícone da lista">
           {Object.entries(ICONES_LISTA).map(([k, d]) => (
-            <button key={k} type="button" role="radio" aria-checked={k === icone} aria-label={"Ícone " + k} onClick={() => setIcone(k)}>
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={k === icone}
+              aria-label={"Ícone " + k}
+              onClick={() => setIcone(k)}
+            >
               <Desenho d={d} tamanho={20} />
             </button>
           ))}
@@ -100,19 +133,29 @@ export function EditorLista(p: { lista: Lista | null; aoFechar: () => void; aoSa
             icone={ICONE.pessoa}
             titulo="Membros"
             rotulo="Membros do grupo"
-            opcoes={a.pessoas.map((x) => ({ id: x.id, texto: x.nome, dica: x.id === dono ? "Criou a lista: entra sempre." : undefined }))}
+            opcoes={a.pessoas.map((x) => ({
+              id: x.id,
+              texto: x.nome,
+              dica: x.id === dono ? "Criou a lista: entra sempre." : undefined,
+            }))}
             marcadas={membros}
-            aoTocar={(id) => id !== dono && setMembros(membros.includes(id) ? membros.filter((x) => x !== id) : [...membros, id])}
+            aoTocar={(id) =>
+              id !== dono && setMembros(membros.includes(id) ? membros.filter((x) => x !== id) : [...membros, id])
+            }
           />
         ) : null}
       </Quadro>
-      {erroMembros ? <Nota>Não foi possível ler os membros ({erroMembros}). Salvar não muda quem já está no grupo.</Nota> : null}
+      {erroMembros ? (
+        <Nota>Não foi possível ler os membros ({erroMembros}). Salvar não muda quem já está no grupo.</Nota>
+      ) : null}
       <Nota>
         {area
           ? "Entram sozinhos todos que têm esse acesso no Acesso por Tela, e quem criou a lista. Quem ganha ou perde o acesso entra ou sai do grupo."
           : "Os membros conversam no chat do grupo e podem criar compromissos nesta lista. Cada compromisso continua visível só para quem participa dele."}
       </Nota>
-      {l?.id === LISTA_DO_SISTEMA ? <Nota>Lista do sistema: é nela que as telas criam as tarefas sozinhas. Ela não se exclui.</Nota> : null}
+      {l?.id === LISTA_DO_SISTEMA ? (
+        <Nota>Lista do sistema: é nela que as telas criam as tarefas sozinhas. Ela não se exclui.</Nota>
+      ) : null}
       {l && l.id !== LISTA_DO_SISTEMA ? (
         <Quadro titulo="Excluir">
           <LinhaBotao perigo texto="Excluir lista" aoTocar={() => setExcluindo(true)} />
@@ -132,7 +175,11 @@ export function EditorLista(p: { lista: Lista | null; aoFechar: () => void; aoSa
           }}
         >
           <p>
-            {'Excluir a lista "' + l.nome + '"? ' + a.itens.filter((i) => i.listaId === l.id).length + " compromisso(s) nesta lista. Não dá para desfazer."}
+            {'Excluir a lista "' +
+              l.nome +
+              '"? ' +
+              a.itens.filter((i) => i.listaId === l.id).length +
+              " compromisso(s) nesta lista. Não dá para desfazer."}
           </p>
         </JanelaAcao>
       ) : null}

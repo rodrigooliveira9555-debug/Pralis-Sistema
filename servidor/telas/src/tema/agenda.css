@@ -1041,6 +1041,10 @@
   white-space: nowrap;
 }
 
+.ag-cal-pilula > :first-child:not(:only-child) {
+  flex: none;
+}
+
 .ag-cal-pilula.atrasada {
   color: var(--erro);
 }
@@ -1578,4 +1582,9 @@
 .ag-nova:focus-within {
   outline: 2px solid var(--cor-menu);
   outline-offset: 2px;
+}
+
+.ag-botoes {
+  display: flex;
+  gap: 6px;
 }

@@ -1,3 +1,5 @@
+// Gera também dist/agenda/mapa-layout.js (window.CicluzAgendaMapaLayout) a partir de servidor/shared/src/agenda/mapa-layout.ts: o
+// organograma multifuncional do site usa a mesma conta do mapa mental da Agenda.
 // Gera dist/agenda/dominio.js (window.CicluzAgendaDominio e module.exports) a partir de servidor/shared/src/agenda/exibicao.ts, a fonte
 // única das regras de exibição da Agenda (Agenda em React, parte A1, 22/12/2026). A regra de negócio (./regras.ts) NÃO entra no arquivo:
 // vem do dist/agenda/regras.js já carregado (window.CicluzAgendaRegras ou require('./regras.js')), e o domínio a reexporta com os mesmos
@@ -55,24 +57,59 @@ export async function gerarDominioAgenda() {
   ].join("\n");
 }
 
-const lerDestino = () => {
+const FONTE_MAPA = fileURLToPath(new URL("../shared/src/agenda/mapa-layout.ts", import.meta.url));
+const DESTINO_MAPA = fileURLToPath(new URL("../../dist/agenda/mapa-layout.js", import.meta.url));
+
+export async function gerarMapaLayout() {
+  const r = await build({
+    entryPoints: [FONTE_MAPA],
+    absWorkingDir: fileURLToPath(new URL("../../", import.meta.url)),
+    bundle: true,
+    write: false,
+    format: "iife",
+    globalName: "layout",
+    target: "es2020",
+    charset: "utf8",
+    legalComments: "none",
+    logLevel: "silent",
+  });
+  return [
+    "/*",
+    " * ARQUIVO GERADO — não edite. Fonte: servidor/shared/src/agenda/mapa-layout.ts",
+    " * Gerar de novo: node servidor/scripts/gerar-dominio-agenda.mjs",
+    " * Posição dos nós do mapa mental (também usada pelo organograma multifuncional).",
+    " */",
+    "(function (root) {",
+    "  'use strict';",
+    r.outputFiles[0].text.replace(/\r\n/g, "\n").trimEnd(),
+    "  const api = { ESTRUTURAS: layout.ESTRUTURAS, calcular: layout.calcular, quebrar: layout.quebrar };",
+    "  if (typeof module !== 'undefined' && module.exports) module.exports = api;",
+    "  root.CicluzAgendaMapaLayout = api;",
+    "})(typeof window !== 'undefined' ? window : globalThis);",
+    "",
+  ].join("\n");
+}
+
+const lerDestino = (destino) => {
   try {
-    return readFileSync(DESTINO, "utf8").replace(/\r\n/g, "\n");
+    return readFileSync(destino, "utf8").replace(/\r\n/g, "\n");
   } catch {
     return "";
   }
 };
 
 if (fileURLToPath(import.meta.url) === process.argv[1]) {
-  const novo = await gerarDominioAgenda();
-  if (process.argv.includes("--conferir")) {
-    if (lerDestino() !== novo) {
-      console.error("[agenda] dist/agenda/dominio.js está diferente da fonte. Rode: node servidor/scripts/gerar-dominio-agenda.mjs");
-      process.exit(1);
-    }
-    console.info("[agenda] dist/agenda/dominio.js igual à fonte");
-  } else {
-    writeFileSync(DESTINO, novo);
-    console.info("[agenda] dist/agenda/dominio.js gerado");
+  for (const [nome, destino, gerar] of [
+    ["dominio.js", DESTINO, gerarDominioAgenda],
+    ["mapa-layout.js", DESTINO_MAPA, gerarMapaLayout],
+  ]) {
+    const novo = await gerar();
+    if (!process.argv.includes("--conferir")) {
+      writeFileSync(destino, novo);
+      console.info(`[agenda] dist/agenda/${nome} gerado`);
+    } else if (lerDestino(destino) !== novo) {
+      console.error(`[agenda] dist/agenda/${nome} está diferente da fonte. Rode: node servidor/scripts/gerar-dominio-agenda.mjs`);
+      process.exitCode = 1;
+    } else console.info(`[agenda] dist/agenda/${nome} igual à fonte`);
   }
 }

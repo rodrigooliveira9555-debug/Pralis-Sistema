@@ -53,7 +53,10 @@ export async function enviarArquivo(compromissoId: string, f: File): Promise<{ i
     leitor.onerror = () => falha(new Error("Não foi possível ler o arquivo."));
     leitor.readAsDataURL(f);
   });
-  return chamarApi<{ id: string }>(caminhoItem(compromissoId) + "/arquivos", { metodo: "POST", corpo: { nome: f.name, conteudoBase64 } });
+  return chamarApi<{ id: string }>(caminhoItem(compromissoId) + "/arquivos", {
+    metodo: "POST",
+    corpo: { nome: f.name, conteudoBase64 },
+  });
 }
 
 /** Mensagens não lidas por compromisso, por chat ("compromisso|atividade") e por grupo; confere a cada 30 s. */
@@ -92,7 +95,8 @@ export function JanelaChat({ conversa, aoFechar }: { conversa: Conversa; aoFecha
     "grupo" in conversa
       ? "/agenda/grupos/" + encodeURIComponent(conversa.grupo.id)
       : caminhoItem(conversa.item.id) + (atividade ? "/atividades/" + encodeURIComponent(atividade.id) : "");
-  const titulo = "grupo" in conversa ? "Grupo · " + conversa.grupo.nome : "Chat · " + (atividade?.titulo ?? conversa.item.titulo);
+  const titulo =
+    "grupo" in conversa ? "Grupo · " + conversa.grupo.nome : "Chat · " + (atividade?.titulo ?? conversa.item.titulo);
   const subtitulo =
     "grupo" in conversa
       ? 'Conversa de quem é membro da lista "' + conversa.grupo.nome + '".'
@@ -101,7 +105,9 @@ export function JanelaChat({ conversa, aoFechar }: { conversa: Conversa; aoFecha
   const podeCriar =
     item !== null &&
     !a.somenteLeitura &&
-    (item.acesso.gestor || item.acesso.editar || (atividade !== undefined && (atividade.executorId || item.criadoPor) === a.usuarioId));
+    (item.acesso.gestor ||
+      item.acesso.editar ||
+      (atividade !== undefined && (atividade.executorId || item.criadoPor) === a.usuarioId));
 
   const [mensagens, setMensagens] = useState<Mensagem[] | null>(null);
   const [estado, setEstado] = useState("");
@@ -131,7 +137,8 @@ export function JanelaChat({ conversa, aoFechar }: { conversa: Conversa; aoFecha
         );
         if (!vivo) return;
         juntar(r.mensagens);
-        if (r.mensagens.length || primeira) void chamarApi(base + "/leitura", { metodo: "POST", corpo: {} }).catch(() => undefined);
+        if (r.mensagens.length || primeira)
+          void chamarApi(base + "/leitura", { metodo: "POST", corpo: {} }).catch(() => undefined);
         if (primeira) setEstado("");
       } catch (e) {
         if (vivo) setEstado(mensagemDe(e));
@@ -233,8 +240,12 @@ export function JanelaChat({ conversa, aoFechar }: { conversa: Conversa; aoFecha
               {novoDia ? <span className="ag-msg-dia">{E.rotuloData(dia, new Date())}</span> : null}
               <div className="ag-balao">
                 {comNome ? <small className="ag-msg-autor">{m.autorNome}</small> : null}
-                {m.arquivo?.tipo.startsWith("audio/") ? <audio controls preload="none" src={urlDoArquivo(m.arquivo.id)} /> : null}
-                {m.arquivo && ehFoto(m.arquivo.tipo) ? <img src={urlDoArquivo(m.arquivo.id)} alt={m.arquivo.nome} loading="lazy" /> : null}
+                {m.arquivo?.tipo.startsWith("audio/") ? (
+                  <audio controls preload="none" src={urlDoArquivo(m.arquivo.id)} />
+                ) : null}
+                {m.arquivo && ehFoto(m.arquivo.tipo) ? (
+                  <img src={urlDoArquivo(m.arquivo.id)} alt={m.arquivo.nome} loading="lazy" />
+                ) : null}
                 <span className="ag-msg-texto">{m.texto}</span>
                 <small className="ag-msg-hora">{hora(m.criadoEm)}</small>
               </div>
@@ -311,7 +322,12 @@ export function JanelaChat({ conversa, aoFechar }: { conversa: Conversa; aoFecha
         </button>
       </div>
       {criando && item ? (
-        <CriarPeloChat item={item} atividade={atividade} aoCriar={(m) => juntar([m])} aoFechar={() => setCriando(false)} />
+        <CriarPeloChat
+          item={item}
+          atividade={atividade}
+          aoCriar={(m) => juntar([m])}
+          aoFechar={() => setCriando(false)}
+        />
       ) : null}
     </JanelaAcao>
   );
@@ -353,7 +369,15 @@ function CriarPeloChat(p: {
       }}
     >
       <Quadro titulo={"O que fazer"}>
-        <CampoTexto icone={ICONE.documento} rotulo={p.atividade ? "Subatividade" : "Atividade"} obrigatorio valor={titulo} aoMudar={setTitulo} exemplo="Ex.: Ligar para a empresa" maximo={200} />
+        <CampoTexto
+          icone={ICONE.documento}
+          rotulo={p.atividade ? "Subatividade" : "Atividade"}
+          obrigatorio
+          valor={titulo}
+          aoMudar={setTitulo}
+          exemplo="Ex.: Ligar para a empresa"
+          maximo={200}
+        />
         <Selecao
           icone={ICONE.pessoa}
           rotulo="Executor *"
@@ -368,8 +392,10 @@ function CriarPeloChat(p: {
         <CampoHora rotulo="Hora" valor={prazoHora} aoMudar={setPrazoHora} />
       </Quadro>
       <Nota>
-        {p.item.data ? "Conta a partir da data do compromisso. " : "O compromisso não tem data: o prazo conta quando ele ganhar uma. "}O executor precisa estar
-        nas Pessoas do compromisso.
+        {p.item.data
+          ? "Conta a partir da data do compromisso. "
+          : "O compromisso não tem data: o prazo conta quando ele ganhar uma. "}
+        O executor precisa estar nas Pessoas do compromisso.
       </Nota>
     </JanelaAcao>
   );
@@ -411,17 +437,32 @@ export function JanelaArquivos({ item, aoFechar }: { item: Item; aoFechar: () =>
         <ul className="ag-arquivos">
           {arquivos.map((x) => (
             <li key={x.id}>
-              {ehFoto(x.tipo) ? <img src={urlDoArquivo(x.id)} alt="" loading="lazy" /> : <Desenho d={ICONE.documento} tamanho={28} />}
+              {ehFoto(x.tipo) ? (
+                <img src={urlDoArquivo(x.id)} alt="" loading="lazy" />
+              ) : (
+                <Desenho d={ICONE.documento} tamanho={28} />
+              )}
               <span>
                 <a href={urlDoArquivo(x.id)} target="_blank" rel="noopener noreferrer">
                   {x.nome}
                 </a>
                 <small>
-                  {(x.papel === "evidencia" ? "Evidência do responsável" : "Material") + " · " + x.enviadoPorNome + " · " + quando(x.criadoEm) + " · " + tamanho(x.tamanho)}
+                  {(x.papel === "evidencia" ? "Evidência do responsável" : "Material") +
+                    " · " +
+                    x.enviadoPorNome +
+                    " · " +
+                    quando(x.criadoEm) +
+                    " · " +
+                    tamanho(x.tamanho)}
                 </small>
               </span>
               {x.podeExcluir ? (
-                <button type="button" className="ds-redondo" aria-label={"Excluir " + x.nome} onClick={() => setExcluindo(x)}>
+                <button
+                  type="button"
+                  className="ds-redondo"
+                  aria-label={"Excluir " + x.nome}
+                  onClick={() => setExcluindo(x)}
+                >
                   <Desenho d={TRACO.lixeira} tamanho={18} />
                 </button>
               ) : null}
@@ -479,7 +520,13 @@ export function JanelaArquivos({ item, aoFechar }: { item: Item; aoFechar: () =>
 }
 
 /** Sem tela ligada, a atividade conclui com a foto ou o arquivo que prova que foi feita (Rodrigo, 27/11/2026). */
-export function JanelaProva(p: { item: Item; atividadeId: string; subatividadeId?: string | undefined; titulo: string; aoFechar: () => void }) {
+export function JanelaProva(p: {
+  item: Item;
+  atividadeId: string;
+  subatividadeId?: string | undefined;
+  titulo: string;
+  aoFechar: () => void;
+}) {
   const a = useAgendaAberta();
   const [arquivos, setArquivos] = useState<File[]>([]);
   return (
@@ -501,9 +548,18 @@ export function JanelaProva(p: { item: Item; atividadeId: string; subatividadeId
     >
       <label className="botao ag-escolher-arquivo">
         {arquivos.length ? arquivos.map((f) => f.name).join(", ") : "Escolher a foto ou o arquivo"}
-        <input type="file" multiple accept={ACEITOS} aria-label="Prova" onChange={(e) => setArquivos([...(e.target.files ?? [])])} />
+        <input
+          type="file"
+          multiple
+          accept={ACEITOS}
+          aria-label="Prova"
+          onChange={(e) => setArquivos([...(e.target.files ?? [])])}
+        />
       </label>
-      <Nota>Sem tela ligada, a atividade conclui com uma foto ou um arquivo que prove que foi feita. Ele fica nos arquivos do compromisso.</Nota>
+      <Nota>
+        Sem tela ligada, a atividade conclui com uma foto ou um arquivo que prove que foi feita. Ele fica nos arquivos
+        do compromisso.
+      </Nota>
     </JanelaAcao>
   );
 }
@@ -519,7 +575,13 @@ type LinhaConversa = {
   ultima: { autorNome: string; texto: string; em: string } | null;
 };
 /** Aba Mensagens: os grupos das listas e os chats dos compromissos e das atividades. */
-export function Mensagens({ aoAbrir, aoAvisar }: { aoAbrir: (c: Conversa) => void; aoAvisar: (texto: string) => void }) {
+export function Mensagens({
+  aoAbrir,
+  aoAvisar,
+}: {
+  aoAbrir: (c: Conversa) => void;
+  aoAvisar: (texto: string) => void;
+}) {
   const a = useAgendaAberta();
   const [linhas, setLinhas] = useState<LinhaConversa[] | null>(null);
   const [erro, setErro] = useState("");
@@ -535,7 +597,12 @@ export function Mensagens({ aoAbrir, aoAvisar }: { aoAbrir: (c: Conversa) => voi
       </p>
     );
   if (!linhas) return <Nota>Carregando…</Nota>;
-  if (!linhas.length) return <p className="ag-vazio">Nenhuma conversa ainda. Os grupos das suas listas e os chats dos compromissos aparecem aqui.</p>;
+  if (!linhas.length)
+    return (
+      <p className="ag-vazio">
+        Nenhuma conversa ainda. Os grupos das suas listas e os chats dos compromissos aparecem aqui.
+      </p>
+    );
   return (
     <>
       <ul className="ag-itens">
@@ -557,7 +624,9 @@ export function Mensagens({ aoAbrir, aoAvisar }: { aoAbrir: (c: Conversa) => voi
               </span>
               <span className="ag-conversa-texto">
                 <strong>{c.titulo}</strong>
-                <small>{c.subtitulo + (c.ultima ? " · " + c.ultima.autorNome + ": " + c.ultima.texto : " · sem mensagens")}</small>
+                <small>
+                  {c.subtitulo + (c.ultima ? " · " + c.ultima.autorNome + ": " + c.ultima.texto : " · sem mensagens")}
+                </small>
               </span>
               <span className="ag-conversa-lado">
                 {c.ultima ? <small>{quando(c.ultima.em)}</small> : null}

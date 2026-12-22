@@ -101,7 +101,8 @@ export function Alertas({ aoAbrir, aoAvisar }: { aoAbrir: (i: Item) => void; aoA
             novos.push({
               chave: "lugar@" + i.id + "@" + Date.now(),
               item: i,
-              texto: (i.localizacao?.aviso === "entrar" ? "Você chegou: " : "Você saiu: ") + (i.local || "lugar marcado"),
+              texto:
+                (i.localizacao?.aviso === "entrar" ? "Você chegou: " : "Você saiu: ") + (i.local || "lugar marcado"),
             });
         }
         mostrar(novos);
@@ -125,7 +126,11 @@ export function Alertas({ aoAbrir, aoAvisar }: { aoAbrir: (i: Item) => void; aoA
   };
   const convidaLugar = comLugar && !lugarLiberado && "geolocation" in navigator;
   const convidaAviso =
-    !convidaLugar && !pediuAviso && typeof Notification !== "undefined" && Notification.permission === "default" && a.itens.some((i) => E.momentoAlerta(i));
+    !convidaLugar &&
+    !pediuAviso &&
+    typeof Notification !== "undefined" &&
+    Notification.permission === "default" &&
+    a.itens.some((i) => E.momentoAlerta(i));
   return (
     <>
       {convidaLugar || convidaAviso ? (
@@ -138,7 +143,11 @@ export function Alertas({ aoAbrir, aoAvisar }: { aoAbrir: (i: Item) => void; aoA
           <button
             type="button"
             className="ag-pilula"
-            onClick={() => (convidaLugar ? setLugarLiberado(true) : void Notification.requestPermission().then(() => setPediuAviso(true)))}
+            onClick={() =>
+              convidaLugar
+                ? setLugarLiberado(true)
+                : void Notification.requestPermission().then(() => setPediuAviso(true))
+            }
           >
             {convidaLugar ? "Permitir localização" : "Ativar avisos"}
           </button>

@@ -89,10 +89,22 @@ export function CampoNumero(p: {
 }
 
 /** Linha que abre outra janela: o nome, o resumo e a seta. */
-export function Leva(p: { icone: string; rotulo: string; resumo: string; aoTocar: () => void; desabilitado?: boolean }) {
+export function Leva(p: {
+  icone: string;
+  rotulo: string;
+  resumo: string;
+  aoTocar: () => void;
+  desabilitado?: boolean;
+}) {
   return (
     <Linha icone={p.icone} rotulo={p.rotulo}>
-      <button type="button" className="ag-leva" aria-label={p.rotulo + ": " + p.resumo} disabled={p.desabilitado} onClick={p.aoTocar}>
+      <button
+        type="button"
+        className="ag-leva"
+        aria-label={p.rotulo + ": " + p.resumo}
+        disabled={p.desabilitado}
+        onClick={p.aoTocar}
+      >
         <span>{p.resumo}</span>
         <Desenho d={ICONE.seta} />
       </button>
@@ -142,7 +154,13 @@ export function LinhaPilulas(p: Parameters<typeof Pilulas>[0] & { icone: string;
 }
 
 /** Botão de ponta a ponta dentro do quadro (Adicionar…, Excluir…). */
-export function LinhaBotao(p: { texto: string; nome?: string; perigo?: boolean; desabilitado?: boolean; aoTocar: () => void }) {
+export function LinhaBotao(p: {
+  texto: string;
+  nome?: string;
+  perigo?: boolean;
+  desabilitado?: boolean;
+  aoTocar: () => void;
+}) {
   return (
     <button
       type="button"
@@ -191,7 +209,12 @@ export function JanelaAcao(p: {
             {p.fazer ? "Cancelar" : "Fechar"}
           </button>
           {p.fazer ? (
-            <button type="button" className={"botao " + (p.perigo ? "botao-perigo" : "botao-cheio")} disabled={ocupado} onClick={() => void fazer()}>
+            <button
+              type="button"
+              className={"botao " + (p.perigo ? "botao-perigo" : "botao-cheio")}
+              disabled={ocupado}
+              onClick={() => void fazer()}
+            >
               {ocupado ? "Salvando…" : p.fazer}
             </button>
           ) : null}
