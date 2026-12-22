@@ -28,7 +28,8 @@ export const fornecedorEnvioSchema = z.object({
   prestadores: z.array(z.object({ id, nome: t(120), whatsapp: t(30), email: t(160), aniversario: t(10), funcoes: ids })).max(50).default([]),
   financeiro: contato,
   representante: responsavelEnvioSchema.omit({ id: true }).extend({ mesmo: z.boolean().default(false), cargoEmpresa: t(30) }),
-  contrato: contratoClienteSchema,
+  // Chave antiga que o cadastro não conhece sai daqui sem barrar: o servidor mantém no contrato o que já estava guardado.
+  contrato: z.object(contratoClienteSchema.shape),
   /** Produtos marcados agora, na categoria Produto: viram vínculo no catálogo do Compras. */
   novosProdutos: ids
 });

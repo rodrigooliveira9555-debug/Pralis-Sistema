@@ -24,6 +24,8 @@ import { HorariosEmpresa } from "./paginas/HorariosEmpresa";
 import { Feriados } from "./paginas/Feriados";
 // Compras/Empresa (migração para React, 22/12/2026)
 import { Cotacao } from "./paginas/compras-empresa/Cotacao";
+import { CadastroFornecedorPublico } from "./paginas/compras-empresa/CadastroFornecedorPublico";
+import { FornecedoresDes, FornecedoresMer } from "./paginas/compras-empresa/Fornecedores";
 import { PaginaFornecedor } from "./paginas/compras-empresa/PaginaFornecedor";
 import { SalarioMinimo } from "./paginas/compras-empresa/SalarioMinimo";
 import { DadosEmpresa } from "./paginas/compras-empresa/DadosEmpresa";
@@ -96,6 +98,8 @@ const ROTAS: Record<string, ComponentType> = {
   "contratos-fornecedores-mer": ContratosFornecedoresMer,
   "contratos-clientes": ContratosClientes,
   cotacao: Cotacao,
+  fornecedores: FornecedoresMer,
+  "fornecedores-servico": FornecedoresDes,
   // fim Compras/Empresa
 };
 
@@ -103,6 +107,8 @@ const ROTAS: Record<string, ComponentType> = {
 const ROTAS_PUBLICAS: Record<string, ComponentType> = {
   // Compras/Empresa: a página do fornecedor na cotação (P-104).
   "cotacao-fornecedor": PaginaFornecedor,
+  // Compras/Empresa: o cadastro que o próprio fornecedor preenche (P-29).
+  "cadastro-fornecedor": CadastroFornecedorPublico,
 };
 
 export function App() {

@@ -158,6 +158,14 @@ export const TELAS_DO_MENU: Record<string, TelaDoMenu> = {
       "compras:encerrar-cotacao": "Encerrar cotação",
     },
   },
+  fornecedores: {
+    endereco: "#/saidas-mercadorias/cadastros-geral/compras-fornecedores",
+    titulo: "MER - Fornecedores",
+  },
+  "fornecedores-servico": {
+    endereco: "#/saidas-despesas/cadastros-geral/despesas-fornecedores",
+    titulo: "DES - Fornecedores",
+  },
   "dados-empresa": { endereco: "#/configuracoes/empresa/acessos-empresa", titulo: "Dados da Empresa" },
   "estrutura-empresa": {
     endereco: "#/configuracoes/empresa/acessos-empresa-estrutura",

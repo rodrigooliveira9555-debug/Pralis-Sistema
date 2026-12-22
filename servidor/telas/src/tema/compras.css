@@ -159,3 +159,77 @@
   height: 20px;
   accent-color: var(--cor-origem);
 }
+
+/* Fornecedores: a categoria na cor da origem (Produto = Mercadorias, Serviço = Despesas). */
+.compras-categoria-produto {
+  --categoria: #15803d;
+}
+.compras-categoria-servico {
+  --categoria: #b91c1c;
+}
+.compras-categoria-produto,
+.compras-categoria-servico {
+  background: color-mix(in srgb, var(--categoria) 12%, transparent);
+  color: var(--categoria);
+}
+:root[data-tema="sombra"] .compras-categoria-produto {
+  --categoria: rgb(74, 222, 128);
+}
+:root[data-tema="sombra"] .compras-categoria-servico {
+  --categoria: rgb(252, 165, 165);
+}
+
+/* Escolha em árvore: o item e, à direita, o botão que abre o grupo. */
+.compras-no {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.compras-no > .arvore-item {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Contrato: uma lista de atividades, uma cláusula do modelo e uma linha do objeto. */
+.compras-atividades,
+.compras-clausula,
+.compras-objeto {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.compras-clausula,
+.compras-objeto {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--linha-fio);
+}
+.compras-clausula > .botao,
+.compras-objeto > .botao {
+  justify-self: start;
+}
+.compras-objeto {
+  padding-left: 10px;
+  border-left: 3px solid var(--origem-do-objeto);
+}
+.compras-objeto-mer {
+  --origem-do-objeto: #22c55e;
+}
+.compras-objeto-des {
+  --origem-do-objeto: #ef4444;
+}
+.compras-objeto-ret {
+  --origem-do-objeto: #2563eb;
+}
+
+.compras-link {
+  overflow-wrap: anywhere;
+}
+.compras-doc-previa {
+  width: 100%;
+  min-height: 320px;
+  border: 1px solid var(--linha-fio);
+}
+img.compras-doc-previa {
+  min-height: 0;
+  height: auto;
+}

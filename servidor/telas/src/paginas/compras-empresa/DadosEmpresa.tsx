@@ -6,8 +6,9 @@ import { Tela } from "../../moldura/Tela";
 import { CampoLista, CampoTexto } from "../patrimonio/campos";
 import { Secao } from "../produto/Partes";
 import { abrirComPais, BlocoAssinante, CamposEndereco } from "./BlocoAssinante";
-import { CampoMascara, dataBR, digitosDe, mascaraCnpj } from "./campos";
+import { CampoMascara, digitosDe, mascaraCnpj } from "./campos";
 import { consultarCnpj, FALHA } from "./consultas";
+import { linhasDoAssinante } from "./linhasDoAssinante";
 import { Revisao } from "./Revisao";
 import "../../tema/compras.css";
 
@@ -46,40 +47,6 @@ const paraAbrir = (x: Empresa.EmpresaCadastro): Empresa.EmpresaCadastro => ({
   })),
 });
 const nomeDe = (lista: readonly (readonly [string, string])[], id: string) => E.nomeDe(lista, id);
-
-/** As linhas da Revisão de um assinante (só o que está preenchido). */
-function linhasDoAssinante(r: Empresa.Responsavel): [string, string][] {
-  const en = r.endereco;
-  const rp = r.representacao;
-  return [
-    ["Nome completo", r.nome],
-    [
-      "Representação legal",
-      rp.precisa
-        ? nomeDe(E.MOTIVOS_REPRESENTACAO, rp.motivo) +
-          ": " +
-          E.formaDaRepresentacao(rp.motivo) +
-          " " +
-          rp.representantes
-            .map((p) => p.nome)
-            .filter(Boolean)
-            .join(" e ")
-        : "",
-    ],
-    ["CPF", r.cpf],
-    ["RG", r.rg ? r.rg + (r.rgOrgao ? " (" + r.rgOrgao + ")" : "") : ""],
-    ["Nacionalidade", r.nacionalidade],
-    ["Estado civil", nomeDe(E.ESTADOS_CIVIS, r.estadoCivil)],
-    ["Profissão", r.profissao],
-    ["Data de nascimento", dataBR(r.nascimento)],
-    ["WhatsApp", r.whatsapp],
-    ["E-mail", r.email],
-    [
-      "Endereço",
-      [en.logradouro, en.numero, en.complemento, en.bairro, en.cidade, en.uf, en.cep].filter(Boolean).join(", "),
-    ],
-  ];
-}
 
 export function DadosEmpresa() {
   const [carga, setCarga] = useState<Carga>({ situacao: "carregando" });

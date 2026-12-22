@@ -13,7 +13,7 @@ const texto = (v: unknown) =>
       .replace(/\s+/g, " ")
       .trim(),
   );
-const UFS = [
+export const UFS = [
   "AC",
   "AL",
   "AP",
