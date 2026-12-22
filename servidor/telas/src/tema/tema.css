@@ -650,7 +650,7 @@ textarea:focus-visible {
 }
 
 /* Cartões de escolha (Campos.tsx › EscolhaUnica/EscolhaVarias) no desenho do Design System (ds-cartao-escolha): borda a 30%, canto 12, a
-   marca redonda de 24 à direita e o escolhido com a borda e 9% da cor do menu. O rádio/caixa do navegador fica por cima, invisível. */
+   marca redonda de 24 à direita e o escolhido com a borda e 9% da cor do menu. O rádio/caixa do navegador fica em cima da marca, invisível. */
 .cartao {
   position: relative;
   display: grid;
@@ -673,9 +673,12 @@ textarea:focus-visible {
 
 .cartao input {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  z-index: 1;
+  /* Só em cima da marca: no resto do cartão o toque cai no texto, e o label marca do mesmo jeito. */
+  top: calc(50% - 12px);
+  right: 12px;
+  width: 24px;
+  height: 24px;
   margin: 0;
   opacity: 0;
   cursor: pointer;
