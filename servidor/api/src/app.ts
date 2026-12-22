@@ -49,6 +49,7 @@ import { registrarRotasCatalogoCompras } from "./compras/catalogo.controller.ts"
 import { registrarRotasEstoqueCompras } from "./compras/estoque.controller.ts";
 import { registrarRotasAgendaPedidos } from "./compras/agenda-pedidos.controller.ts";
 import { registrarRotasPedidoCompra } from "./compras/pedido-compra.controller.ts";
+import { registrarRotasPedidosReceber } from "./compras/pedidos-receber.controller.ts";
 import { registrarRotasProdutos } from "./produtos/produtos.controller.ts";
 import { registrarRotasClientes } from "./clientes/clientes.controller.ts";
 import { registrarRotasProdutoSaneante } from "./produtos/saneante.controller.ts";
@@ -185,6 +186,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await registrarRotasEstoqueCompras(app);
   await registrarRotasAgendaPedidos(app);
   await registrarRotasPedidoCompra(app);
+  await registrarRotasPedidosReceber(app);
   await registrarRotasFichas(app);
   await registrarRotasEstoqueCascata(app);
   await registrarRotasParametrosCusto(app);
