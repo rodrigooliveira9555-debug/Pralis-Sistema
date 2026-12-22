@@ -256,7 +256,16 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
   - **Fica para a parte 2 (P-104):** a MER - Cotação por Fornecedor (aceitar, contrapropor, encerrar, pedido urgente) e a página do
     fornecedor, que hoje lê o documento no próprio aparelho (sem login). Levar a página do fornecedor para o servidor pede rotas públicas
     por link (token), com o cuidado de segurança que isso exige, e a decisão do Rodrigo de como o fornecedor entra.
-- ~~**Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.~~ **Feito em 17/12/2026 (P-97, entrega 8.3):** a moldura das telas novas mostra o aviso "Hoje nesta tela" e o ícone de agendar (`GET /api/agenda/tela`; regra no topo do `DESIGN_SYSTEM.md`).
+- **Entrega 16, MER - Pedidos a Receber (21/12/2026; ramo `feat/migracao-typescript-pedidos-receber-20261221`, sem migration):**
+  - Tela `/novo/pedidos-receber` (A caminho, Recebidos e Cancelados; o detalhe com as etapas e o histórico; conferir o recebimento, em
+    outra unidade, com devolução e motivo; cancelar).
+  - Regras: `servidor/shared/src/compras/pedidos-receber.ts`. Servidor: `GET /api/compras/pedidos-receber`,
+    `POST /api/compras/pedidos-receber/:id/receber` e `POST /api/compras/pedidos-receber/:id/cancelar`.
+  - **Os dados ficam no documento do Compras** (`pedidos`, `produtos[].saldo` e `movimentos`), no formato de sempre: a Cotação (site
+    antigo) cria os pedidos e a Produção e o Abastecimento mexem no mesmo saldo. Quem conferiu é a pessoa que gravou. P-105.
+  - **Saiu:** `dist/compras/telas-recebimento.js` (com a tag no `index.html`), do `servico.js` o `receberPedido` e o `cancelarPedido`,
+    do `dominio.js` o `aplicarRecebimento`, o `unidadesDeRecebimento` e o `SITUACOES_PEDIDO` (os testes foram para o Vitest) e o CSS
+    `.compras-trilha`. O cartão abre a tela nova.- ~~**Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.~~ **Feito em 17/12/2026 (P-97, entrega 8.3):** a moldura das telas novas mostra o aviso "Hoje nesta tela" e o ícone de agendar (`GET /api/agenda/tela`; regra no topo do `DESIGN_SYSTEM.md`).
 
 ## Riscos conhecidos
 - **Mesma coleção lida pela tela antiga e pela nova:** enquanto uma coleção não for para a tabela, a tela antiga que a usa continua lendo o documento. Cada entrega lista quem mais lê aquela coleção e liga todos à tabela.

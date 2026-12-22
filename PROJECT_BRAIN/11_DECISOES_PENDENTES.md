@@ -1702,3 +1702,21 @@ custos de uniforme da Bianca; o e-mail da analista da ConPlus.
 **Perguntas para o Rodrigo:**
 - "Quem pode enviar o pedido de compra aos fornecedores: qualquer pessoa de Compras, ou só quem tem 'Solicitar compra'?"
 - "Como o fornecedor vai responder a cotação de verdade: só pelo link do WhatsApp, sem senha (o link vale até a cotação fechar), ou com um acesso próprio do fornecedor?"
+
+## P-105 — Pedidos a Receber no servidor: os dados ficam no documento do Compras e quem recebe (aberta em 21/12/2026, migração entrega 16)
+
+**Escolhido pelo código (para o Rodrigo confirmar):**
+1. **Onde ficam os dados:** a tela do MER - Pedidos a Receber é React e quem grava é o servidor. Receber e cancelar continuam gravando no
+   documento do Compras (`cicluz-compras-v1` › `pedidos`, `produtos[].saldo` e `movimentos`), no formato de sempre, porque a MER - Cotação por
+   Fornecedor (site antigo) cria os pedidos e a Produção e o Abastecimento mexem no mesmo saldo e no mesmo extrato. Vão para tabelas quando
+   a Cotação for para o servidor (P-104). É o mesmo caminho das P-101 a P-104.
+2. **Quem recebe e cancela:** quem grava no Compras (Solicitar, Cotar, Aprovar ou Receber compra; o administrador sempre). **Quem vê:** quem
+   vê compras. Antes, no aparelho, qualquer pessoa com o Compras aberto recebia.
+3. **Quem conferiu** (no extrato e no histórico do pedido) passa a ser o nome de quem gravou. Antes era um nome fixo de exemplo.
+4. **As mesmas regras de antes:** recebido + devolvido não passa do que falta; a devolução pede o motivo e fecha o item; receber em outra
+   unidade (caixa, fardo) entra no estoque pela unidade do estoque e o extrato guarda como chegou; cancelar só o que está a caminho, e o que
+   já foi recebido continua no estoque.
+
+**Perguntas para o Rodrigo:**
+- "Quem pode conferir o recebimento e cancelar um pedido: qualquer pessoa de Compras, ou só quem tem 'Receber compra'?"
+- "Cancelar um pedido que já chegou em parte deve avisar o fornecedor, ou só tirar da lista?"

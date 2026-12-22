@@ -54,7 +54,18 @@ rodapé) e a seta de voltar no cabeçalho.
   produtos, a lista mostra os primeiros 200 do filtro e pede a busca para os outros.
 - **Substitui:** as tabelas com abas e os diálogos do `compras/telas-cadastro.js` (apagado).
 - **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/catalogo-preco-base-navegador.mjs`).
-## MER - Pedido de Compra: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 15, parte 1)
+## MER - Pedidos a Receber: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 16)
+- **Tela:** `/novo/pedidos-receber` (`telas/src/paginas/PedidosReceber.tsx`), na moldura do site e na cor de Mercadorias.
+  - Lista: "Mostrar" com A caminho (N) / Recebidos (N) / Cancelados (N), o filtro **Fornecedor** ("Todos os fornecedores") e cada pedido
+    com "Fornecedor · nº N", "N item(ns) · origem · comprado em DD/MM/AA HH:MM", a etiqueta da situação e Abrir.
+  - Detalhe: as etapas Comprado → Recebido parcialmente → Recebido (a peça `.etapas` das telas novas), a tabela Produto · Custo · Pedido ·
+    Recebido · (Devolvido) · Falta e o Histórico. Cancelar pedido pede o segundo toque, com o texto de antes.
+  - Conferir recebimento: Recebi tudo e Zerar; por item Falta, Unidade (a do estoque ou as de compra, "FD = 6 UN"), Recebido ("= N UN no
+    estoque"), Devolvido e Motivo da devolução, em `.recebimento-campo` (16 px; a tabela rola dentro do quadro no celular); Observação
+    da conferência; "+N no estoque" e "N devolvido". Confirmar recebimento fica no cabeçalho.
+- **Quem conferiu** é a pessoa que gravou (antes, um nome fixo de exemplo).
+- **Substitui:** `compras/telas-recebimento.js` (apagado) e o CSS `.compras-trilha`.
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/pedidos-receber-navegador.mjs`).## MER - Pedido de Compra: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 15, parte 1)
 - **Tela:** `/novo/pedido-compra` (`telas/src/paginas/PedidoCompra.tsx`), na moldura do site e na cor de Mercadorias.
   - Lista: "Para enviar (N)" (o grupo, "Pedido de DD/MM/AA HH:MM · N produto(s) · responsável" e "Fazer o pedido") e "Agendados (N)"
     ("N produto(s) · repetição · responsável" e "Próximo DD/MM/AA HH:MM" ou "Sem próximas datas").
@@ -96,7 +107,7 @@ rodapé) e a seta de voltar no cabeçalho.
 - **Estoque por produto:** `/novo/estoque-mercadorias` (`telas/src/paginas/EstoqueMercadorias.tsx`): busca, os indicadores (Produtos na
   lista · No mínimo · Dá para completar até o máximo · Sem mínimo e máximo) como botões de filtro, Grupo/Área/Setor/Local de venda,
   Limpar filtros, a tabela "Saldo por produto" e o **Extrato** (Produto, De, Até, Filtrar) com a origem de cada movimento.
-- **Substitui:** `compras/telas-conferencia.js` (apagado) e a tela de estoque do `compras/telas-recebimento.js`.
+- **Substitui:** `compras/telas-conferencia.js` (apagado) e a tela de estoque do `compras/telas-recebimento.js` (apagado na entrega 16).
 - **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/contagem-estoque-navegador.mjs`).
 
 ## DES - Uniformes Entrega (-) Recebimento (+) por etapas (Marco, 16/12/2026)
