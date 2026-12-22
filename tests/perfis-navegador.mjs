@@ -28,7 +28,7 @@ const novaPagina = async (ctx) => {
 const p = await novaPagina(contexto);
 const botao = (nome) => p.getByRole('button', { name: nome, exact: true });
 const mensagem = (pg, t) => pg.getByText(t, { exact: true }).first().waitFor({ timeout: 20000 });
-const dados = async () => (await contexto.request.get(api.url + '/api/perfis')).json();
+const dados = async () => (await (await contexto.request.get(api.url + '/api/perfis')).json()).data;
 
 // Uma segunda pessoa (fictícia), sem gerenciar pessoas.
 const outraEmail = 'pessoa.' + Date.now() + '@exemplo.test';
