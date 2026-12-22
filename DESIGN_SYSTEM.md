@@ -108,6 +108,15 @@ rodapé) e a seta de voltar no cabeçalho.
   produtos, a lista mostra os primeiros 200 do filtro e pede a busca para os outros.
 - **Substitui:** as tabelas com abas e os diálogos do `compras/telas-cadastro.js` (apagado).
 - **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/catalogo-preco-base-navegador.mjs`).
+## Agenda · Atividades › Levar a Agenda para o servidor: a tela é React (22/12/2026, migração da Agenda, parte 2)
+- **Tela:** `/novo/agenda-transferencia` (`telas/src/paginas/AgendaTransferencia.tsx`), na origem `agenda` (o roxo e o calendário no selo,
+  que agora vêm da moldura para toda tela da Agenda). Antes da transferência, a Agenda mostra ao administrador um quadro vazio com o botão
+  "Levar a Agenda para o servidor", que abre a tela nova. Quem não é administrador vê só o aviso de espera.
+- **Conteúdo, com os textos de antes:** os seis números da prévia em quadros (`.levar-numero`), o gestor dos compromissos sem criador
+  (`Campo` + `Select`), o aviso das pessoas de teste e a lista "Para conferir depois". O botão de levar fica na barra de ações. A confirmação
+  é na própria página (Voltar e Levar), como nas outras telas React, no lugar do diálogo.
+- **Substitui:** `agenda/transferencia.js` e o `.agenda-transferencia-*` do `agenda.css` (apagados).
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e com campos de 16 px (fim de `tests/agenda-telas.mjs`).
 ## Agenda · Atividades › Desempenho: a tela é React (22/12/2026, migração da Agenda, parte 1)
 - **Tela:** `/novo/agenda-desempenho` (`telas/src/paginas/AgendaDesempenho.tsx`). A aba **Desempenho** da Agenda abre a tela, e o Voltar leva de
   volta à Agenda. A origem nova `agenda` tem o roxo do menu (`#7c3aed`) e, no lugar da sigla, o calendário do menu (`agenda-menu.js`).

@@ -3208,7 +3208,8 @@ Diálogo "Salvar · Criar compromisso"/"Salvar compromisso"; texto livre (sem ma
 | Período de Teste registrado | `pessoas:integracao:<colaboradorId>` → DES - Período de Teste, subtarefas "Conferir documentos", "Entregar uniforme", "Treinamento/integração" | Contas com `pessoas_editar` | Manual |
 - Uma tarefa por referência (dois aparelhos não duplicam). Gestor = dono da lista "Tarefas das telas". Responsável recebe ver+concluir. Ids que começam com `u-` (pessoas de teste) não geram tarefa. Nasce mesmo fora do expediente de quem disparou.
 
-### 2.9 Transferência da Agenda antiga (`transferencia.js`)
+### 2.9 Transferência da Agenda antiga (React `/novo/agenda-transferencia` desde 22/12/2026, `telas/src/paginas/AgendaTransferencia.tsx`; era `transferencia.js`)
+- Antes da transferência, a Agenda mostra ao administrador o botão "Levar a Agenda para o servidor", que abre a tela nova; a confirmação é na própria página.
 - Só **administrador**: prévia (`GET /api/agenda/transferencia`) com contagens (Listas, Compromissos, Concluídos, Avaliações, Ligações do mapa, Subtarefas), escolha do **Gestor dos compromissos sem criador**, pendências, órfãos do chat, perdidos em conflito; "Levar a Agenda para o servidor" (`POST /api/agenda/transferencia` com `documentoVersao` e `gestorSemCriador`). Só libera se "a soma fecha". O servidor lê o documento, confere a contagem e **não apaga** o documento (`agenda_transferencias` guarda o registro).
 
 ---

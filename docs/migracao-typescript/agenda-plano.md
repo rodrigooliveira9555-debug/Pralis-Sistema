@@ -14,7 +14,7 @@ Falta só a tela.
 | Parte | O que | Arquivos antigos | Depende de |
 | ----- | ----- | ---------------- | ---------- |
 | **1 (feita)** | Aba **Desempenho** | parte de `rotina.js` | nada: só lê o servidor |
-| 2 | **Transferência** (levar a Agenda antiga para o servidor, uma vez, pelo administrador) | `transferencia.js` | nada: só o servidor |
+| **2 (feita)** | **Transferência** (levar a Agenda antiga para o servidor, uma vez, pelo administrador) | `transferencia.js` | nada: só o servidor |
 | 3 | **Configurações da Agenda** | parte de `rotina.js` | **P-108** |
 | 4 | **Listas e a janela do compromisso** (o centro da Agenda: as outras abas abrem a mesma janela) | `telas.js`, `mapa.js` (lugar no mapa) | **P-108** (o campo "Tela" lê o menu do site) |
 | 5 | **Calendário** e **Kanban** | `calendario.js`, `kanban.js` | parte 4 |
@@ -51,3 +51,17 @@ uma decisão de transição, e a regra 3.5 e a seção 7 do `CLAUDE.md` mandam p
   - `tests/agenda-desempenho-navegador.mjs`: 20 verificações;
   - `tests/agenda-telas.mjs`: o trecho do Desempenho agora passa pela aba e confere o cartão na tela nova.
 - **Diferença pequena:** com uma das datas vazia, a tela agora diz "Informe as duas datas do período.". Antes, só não pedia nada ao servidor.
+
+## Parte 2, feita: levar a Agenda para o servidor
+- **Tela:** `/novo/agenda-transferencia` (`servidor/telas/src/paginas/AgendaTransferencia.tsx`), com os mesmos textos da tela antiga.
+  - Antes da transferência, a Agenda mostra ao administrador o botão "Levar a Agenda para o servidor", que abre a tela nova.
+  - Quem não é administrador continua vendo o aviso de espera, na Agenda e na tela nova.
+  - A confirmação fica na própria página, como nas outras telas React. Depois de levar, o botão "Abrir a Agenda" volta para a Agenda.
+- **O formato da prévia** virou um tipo do `shared` (`PreviaTransferenciaAgenda` em `servidor/shared/src/agenda/contratos.ts`), usado pelo
+  servidor (`transferencia.service.ts › previa`) e pela tela.
+- **Saiu:** `dist/agenda/transferencia.js`, o `previaTransferencia` e o `transferir` de `dist/agenda/dados.js` e o CSS
+  `.agenda-transferencia-*` de `dist/agenda/agenda.css`.
+- **Não mudou:** o servidor continua lendo o próprio documento, conferindo a soma e não apagando nada. A cópia antiga que estiver num aparelho
+  continua indo uma vez para o servidor, sozinha (`dados.js`).
+- **Testes:** o trecho 0 de `tests/agenda-telas.mjs` agora passa pela tela nova, e o fim do teste mede a tela em 320, 390 e 1024, no claro e
+  no escuro. `tests/produto-react-navegador.mjs` leva a Agenda direto pela API.
