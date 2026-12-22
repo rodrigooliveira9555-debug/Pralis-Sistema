@@ -457,34 +457,47 @@
     // valor cadastrado, o botão ao lado abre o cadastro ali mesmo e, ao salvar, o valor do contrato é calculado na hora.
     const smRef = entrada('text', '', { readOnly: true, placeholder: 'Não cadastrado' }); smRef.setAttribute('aria-label', 'Mínimo vigente (referência)');
     const smRefDica = el('small', 'profiles-note'); const smRefCampo = campo('Salário mínimo vigente', smRef); smRefCampo.append(smRefDica);
-    const smCadastrar = botao('Cadastrar salário mínimo', () => { if (window.CicluzSalarioMinimo && window.CicluzSalarioMinimo.novo) window.CicluzSalarioMinimo.novo(() => { recalcularPeloMinimo(); pintarSm(); }); }, 'btn secondary');
+    // Salário mínimo pela porta do servidor (acessos/salario-minimo-api.js, 22/12/2026): "Cadastrar" abre a tela nova noutra aba; ao voltar,
+    // o valor é lido de novo e o contrato recalcula.
+    const SM = window.CicluzSalarioMinimo;
+    const smCadastrar = botao('Cadastrar salário mínimo', () => { if (SM) SM.cadastrar(); }, 'btn secondary');
     /** Com a referência ligada e o percentual preenchido, o valor passa a ser o percentual do salário vigente. */
     function recalcularPeloMinimo() {
-      const v = smVigente(); const calculado = smQuadro.ativo && v ? D.valorDoPercentualDoMinimo(v.valorCentavos, smNumero()) : null;
+      const v = smVigente(); const calculado = smQuadro.ativo && v ? SM.valorDoPercentual(v.valorCentavos, smNumero()) : null;
       if (calculado != null) { cValor.value = R().moneyMask(String(calculado)); pintarValor(); }
       pintarSm();
     }
-    const smVigente = () => D.salarioMinimoVigente((S.dados && S.dados.salariosMinimos) || [], D.isoData(new Date()));
+    const smVigente = () => (SM ? SM.vigente() : null);
     const smNumero = () => { const n = D.lerNumero(U.lerPercentual(smPct)); return typeof n === 'number' && n > 0 ? n : null; };
     const pintarSm = () => {
       const v = smVigente(); const ligado = smQuadro.ativo;
       mostrar(smRefCampo, ligado); mostrar(smCadastrar, ligado && !v);
       smRef.value = v ? D.moeda(v.valorCentavos / 100) : '';
-      { const alertaSm = v && window.CicluzSalarioMinimo && window.CicluzSalarioMinimo.alerta ? window.CicluzSalarioMinimo.alerta() : ''; smRefDica.textContent = v ? 'Desde ' + window.CicluzDateFields.display(v.inicio) + '. Vem de Configurações → Diversos → Salário Mínimo Vigente.' + (alertaSm ? ' Atenção: ' + alertaSm : '') : 'Ainda não há salário mínimo cadastrado.'; }
+      { const alertaSm = v && SM ? SM.alerta() : ''; smRefDica.textContent = v ? 'Desde ' + window.CicluzDateFields.display(v.inicio) + '. Vem de Configurações → Diversos → Salário Mínimo Vigente.' + (alertaSm ? ' Atenção: ' + alertaSm : '') : 'Ainda não há salário mínimo cadastrado.'; }
       if (!ligado) { smNota.textContent = ''; return; }
       if (!v) { smNota.textContent = 'Sem o salário mínimo cadastrado, o percentual não vira valor. Toque em "Cadastrar salário mínimo".'; return; }
       const base = '';
-      const esperado = D.valorDoPercentualDoMinimo(v.valorCentavos, smNumero()); const atual = valorCentavos();
+      const esperado = SM.valorDoPercentual(v.valorCentavos, smNumero()); const atual = valorCentavos();
       smNota.textContent = base + (esperado != null && atual != null && esperado !== atual
         ? 'Atenção: pelo salário vigente, este percentual dá ' + D.moeda(esperado / 100) + ', e o valor do contrato está em ' + D.moeda(atual / 100) + '. Digite o percentual de novo para atualizar o valor.'
         : 'Digite o percentual para calcular o valor, ou o valor para calcular o percentual.');
     };
     smPct.addEventListener('input', () => recalcularPeloMinimo());
     cValor.addEventListener('input', () => {
-      const v = smVigente(); const pct = smQuadro.ativo && v ? D.percentualDoValorSobreMinimo(valorCentavos(), v.valorCentavos) : null;
+      const v = smVigente(); const pct = smQuadro.ativo && v ? SM.percentualDoValor(valorCentavos(), v.valorCentavos) : null;
       if (pct != null) smPct.value = String(pct).replace('.', ',') + '%';
       pintarSm();
     });
+    // O valor vigente vem do servidor: lido ao abrir e quando a pessoa volta da aba do cadastro. Se antes não havia valor, o contrato calcula
+    // na hora (como fazia o cadastro de dentro do contrato); a escuta para quando o contrato sai da tela.
+    if (SM) {
+      let tinha = Boolean(smVigente()); let naTela = false;
+      const parar = SM.ouvir(() => {
+        if (!smQuadro.isConnected) { if (naTela) parar(); return; } naTela = true;
+        const tem = Boolean(smVigente()); if (tem && !tinha) recalcularPeloMinimo(); else pintarSm(); tinha = tem;
+      });
+      void SM.atualizar();
+    }
     // Em linha, como as outras chaves do quadro (29/11/2026, Rodrigo): a chave da referência à direita, sem quadro dentro da linha; o
     // mínimo vigente (com "Cadastrar" quando não há) e o percentual (com a nota do cálculo) são as linhas seguintes do mesmo quadro.
     smQuadro.classList.add('compras-largo'); smRefCampo.append(smCadastrar); smPctCampo.append(smNota);
