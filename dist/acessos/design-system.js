@@ -174,7 +174,7 @@
         'Onde o cadastro não pode ser apagado (cliente, colaborador, patrimônio), o excluir dá lugar a Desativar ou Baixar.'] },
       { titulo: 'Botão secundário', texto: ['Botão de contorno, sem preenchimento, para ações de apoio dentro do quadro: "Copiar link", "Visualizar formulário", "Usar texto sugerido", "Adicionar".', 'Nunca disputa atenção com o botão principal da página.'],
         amostra: () => amostra(botao('Botão secundário', () => {}, 'btn secondary'), U.botaoEditarBloco('exemplo', () => {})) },
-      { titulo: 'Editar do bloco', texto: ['Na Revisão dos dados, cada bloco tem embaixo um botão retangular "Editar", que leva à etapa de onde aqueles dados vieram.'] },
+      { titulo: 'Editar do bloco', texto: ['Na Revisão dos dados, cada bloco tem embaixo, à direita, um botão retangular "Editar" do tamanho do Salvar e do Cancelar, que leva à etapa de onde aqueles dados vieram.'] },
       { titulo: 'Chips', texto: ['São etiquetas arredondadas. Servem para mostrar o que foi escolhido numa lista (com um "×" para tirar) ou para escolher entre poucas opções.'],
         amostra: () => amostra(el('span', 'compras-chip ativo', 'Item escolhido ×'), el('span', 'compras-chip', 'Opção não escolhida')) },
       { titulo: 'Cartões de escolha', texto: ['Quando a escolha muda o cadastro inteiro (Pessoa Física ou Pessoa Jurídica), ela aparece em cartões lado a lado, com o ícone, o nome e a marca de selecionado.'], itens: [['Altura', '70 px'], ['Selecionado', 'Borda e fundo claro na cor da origem, com o ✓']] },

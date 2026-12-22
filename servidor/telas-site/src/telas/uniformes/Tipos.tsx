@@ -5,13 +5,11 @@ import { LinhaLista, Numero } from "../../componentes/LinhaLista.tsx";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
 import * as T from "./tipos-regras.ts";
 
-// Topo de DES - Tipos de Uniforme (pedido do Marco, 10/12/2026): o resumo do cadastro e "Uniforme por cargo", a leitura do quadro
-// Tipo de Uniforme × Cargo — cada cargo numa linha com as peças que usa, sem precisar decifrar a grade. Editar continua no quadro (a
-// janela do site, CicluzUniformTypes.abrirQuadro), que já abre filtrado no cargo. A lista dos tipos, abaixo, continua a do site.
+// Topo de DES - Tipos de Uniforme (pedido do Marco, 10/12/2026): o resumo do cadastro e "Uniforme por cargo", a leitura do vínculo —
+// cada cargo numa linha com as peças que usa. Editar abre DES - Vinculação Rápida (22/12/2026) já no cargo, na aba do uniforme. A lista
+// dos tipos, abaixo, continua a do site.
 
 export type EstadoTipos = { versao: number; filtro: T.FiltroDosKits; foco: number };
-type TiposDoSite = { abrirQuadro(busca?: string): void };
-const tiposDoSite = () => (window as unknown as { CicluzUniformTypes?: TiposDoSite }).CicluzUniformTypes;
 
 const plural = (n: number, um: string, varios: string) => n + " " + (n === 1 ? um : varios);
 const alguns = (nomes: string[]) =>
@@ -28,7 +26,8 @@ function dados() {
   const kits = T.kitsPorCargo(cargos, refs, D.uniforms);
   return { kits, r: T.resumoDosTipos(D.uniforms, kits, refs) };
 }
-const quadro = (busca?: string) => tiposDoSite()?.abrirQuadro(busca);
+const editar = (cargo: string) =>
+  site().showQuickLink?.({ aba: "uniforme", busca: cargo, voltar: () => site().showUniformTypes?.() });
 
 export function ResumoDosTipos({ loja }: { loja: Loja<EstadoTipos> }) {
   useLoja(loja);
@@ -50,8 +49,8 @@ export function ResumoDosTipos({ loja }: { loja: Loja<EstadoTipos> }) {
         titulo="Cargos sem uniforme"
         texto={
           r.cargosSemUniforme.length
-            ? "Sem peça no quadro, a entrega não tem máximo: " + alguns(r.cargosSemUniforme.map((k) => k.nome)) + "."
-            : "Todos os cargos têm peça no quadro."
+            ? "Sem peça vinculada, a entrega não tem máximo: " + alguns(r.cargosSemUniforme.map((k) => k.nome)) + "."
+            : "Todos os cargos têm peça vinculada."
         }
         direita={
           <>
@@ -72,7 +71,7 @@ export function ResumoDosTipos({ loja }: { loja: Loja<EstadoTipos> }) {
       />
       <LinhaLista
         icone="grade"
-        titulo="Vínculos no quadro"
+        titulo="Vínculos com cargo"
         texto="Peça × cargo com quantidade de 1 a 3."
         direita={<Numero valor={r.vinculos} />}
       />
@@ -113,7 +112,7 @@ export function UniformePorCargo({ loja }: { loja: Loja<EstadoTipos> }) {
       >
         <p className="profiles-note">
           O que cada cargo recebe, com os tamanhos juntos (como no bonequinho do lançamento). Para mudar, use Editar:
-          abre o quadro Tipo de Uniforme × Cargo já no cargo.
+          abre DES - Vinculação Rápida já no cargo.
         </p>
         {kits.length ? (
           <div className="form-fields uniforms-selector dp-filtros">
@@ -159,7 +158,7 @@ export function UniformePorCargo({ loja }: { loja: Loja<EstadoTipos> }) {
                 key={k.chave}
                 icone="pessoa"
                 titulo={k.nome}
-                texto={k.total ? T.textoDoKit(k) : "Sem peça no quadro: a entrega para este cargo não tem máximo."}
+                texto={k.total ? T.textoDoKit(k) : "Sem peça vinculada: a entrega para este cargo não tem máximo."}
                 direita={
                   <>
                     <span className={k.total ? "account-list-state" : "account-list-state compras-alerta-texto"}>
@@ -169,7 +168,7 @@ export function UniformePorCargo({ loja }: { loja: Loja<EstadoTipos> }) {
                       className="btn ghost"
                       type="button"
                       aria-label={"Editar o uniforme de " + k.nome}
-                      onClick={() => quadro(k.nome)}
+                      onClick={() => editar(k.nome)}
                     >
                       Editar
                     </button>

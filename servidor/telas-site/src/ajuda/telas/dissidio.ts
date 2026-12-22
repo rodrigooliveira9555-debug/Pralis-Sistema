@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "dissidio",
   nome: "DES - Atualização Salários Dissídio Coletivo",
-  rota: "#/saidas-despesas/cadastros-geral-colaboradores/salary-update",
+  rota: "#/gestao-de-pessoas/cadastros/salary-update",
   vistas: [{ id: "salary-view" }],
   serve:
     "Aqui o DP registra o novo salário de cada cargo quando sai o dissídio ou outro reajuste, com a data em que ele começa a valer. É desta tela que vem o salário mostrado em DES - Cargos C/Salários e no DES - Plano de Cargos.",

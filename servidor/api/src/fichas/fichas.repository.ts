@@ -118,6 +118,14 @@ export async function recalcularSituacaoFicha(tx: TransacaoBanco, empresaId: str
   await tx.execute(sql`update ${produtos} p set situacao_ficha = ${nova}
     where p.empresa_id = ${empresaId} and p.origem = 'fabricado' and p.situacao_ficha is distinct from ${nova}`);
 }
+/**
+ * Montado com a base feita na hora: mínimo, múltiplos e unidade são os da base AGORA (antes ficava a cópia do dia em que a ficha do montado
+ * foi salva, e a base podia ter mudado). regraDe = a regra de cada produto.
+ */
+export function regraComABase(propria: LinhaRegra, regraDe: ReadonlyMap<string, LinhaRegra>): LinhaRegra {
+  const base = !propria.equipamentoId && propria.baseDoEstoque === false && propria.baseProdutoId ? regraDe.get(propria.baseProdutoId) : undefined;
+  return base ? { ...propria, minimo: base.minimo, multiplo: base.multiplo, unidade: base.unidade } : propria;
+}
 /** Todas as regras de pedido da empresa, com o produto e quanto cabe em cada utensílio (para o resumo da Produção). */
 export async function regrasDaEmpresa(empresaId: string) {
   const [regras, utensilios] = await Promise.all([

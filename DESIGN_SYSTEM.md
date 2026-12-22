@@ -1,5 +1,59 @@
 # CICLUZ — referência de interface
 
+## Exames em três telas (Marco, 21/12/2026; decisões de 15/12 sobre a fala do Rodrigo, item 3)
+**Regra:** a tela única DES - Exames Ocupacionais saiu. No lugar dela, em Gestão de Pessoas:
+- **Cadastros › DES - Tipos de Exame:** abas **Tipos de exame** e **Por cargo**. Cada exame é uma linha de 52 px que abre a janela dele: nome,
+  código do eSocial, preparatório, clínica e Ativo. O que falta fica dito na linha ("Sem preparatório · sem código do eSocial"). O botão
+  **Clínicas** abre DES - Prestadores de Serviços, que continua sem cartão no menu (P-33); o Voltar dela volta para cá.
+- **Lançamentos › DES - Emissão da Guia:** a guia em 5 etapas de sempre e a lista das guias sem resultado e das canceladas. A mensagem e a guia
+  levam o **Preparo para o exame**. Com uma clínica só no cadastro dos exames escolhidos, a etapa 3 já vem com ela.
+- **Lançamentos › DES - Resultado de Exames:** abas **Resultados** (Para fazer agora + a lista) e **Vencimentos**, e os Parâmetros no fim.
+**Cada ação mora numa tela só:** o exame sem resultado se edita e se exclui na guia; o que já tem, no Resultado. "Registrar resultado" na guia
+leva ao Resultado com o registro aberto. Os componentes, as cores e a ordem das ações são os do piloto (seção "por etapas", abaixo).
+Onde as seções abaixo dizem "DES - Exames Ocupacionais", vale a tela daqui. Conferido em 390, 768, 1024 e 1440, claro e escuro
+(`node tests/tipos-exame-telas.mjs [pasta]`).
+
+## Menu Gestão de Pessoas (Marco, 21/12/2026; especificação "Cicluz S2 Gestão de Pessoas", seção 1)
+**Regra:** o DP tem menu próprio no quadro Gestão, depois de Resultados, com oito seções nesta ordem: **Cadastros, Colaboradores,
+Lançamentos, Ponto Eletrônico, Processos, Avaliações, Pastas e Documentações e Relatórios**. As telas não mudaram de desenho: seguem com a
+sigla DES e o vermelho de Despesas (`#ef4444`), que é também a cor do menu.
+**Substitui:** as seções Lançamentos Colaboradores e Cadastros Geral Colaboradores de Saídas · Despesas e o grupo Avaliações do quadro Agenda.
+- **Processos:** Admissão, Período de Teste, Demissão e Capacitação. **Lançamentos:** Ocorrências, Emissão da Guia, Resultado de Exames, Uniformes e Contrato de Trabalho.
+- **Dinheiro fica em Saídas · Despesas:** Despesas Colaboradores e a importação da folha em Lançamentos; Folha de Pagamento em Relatórios.
+  O estoque de uniformes segue em Estoque.
+- **Avaliações:** a lista é a do menu; a lista igual que havia dentro da tela saiu, e o Voltar leva a Gestão de Pessoas › Avaliações.
+- **Endereço antigo** (link, favorito, tarefa da Agenda) abre a mesma tela no lugar novo (`dist/rotas.js` e `shared/src/telas-mudadas.ts`).
+- Onde as seções abaixo dizem "Lançamentos Colaboradores" ou "Cadastros Geral Colaboradores", vale o lugar daqui.
+
+## "Editar" da Revisão do tamanho do Salvar e do Cancelar, à direita do bloco (Zé, 21/12/2026)
+**Regra:** na Revisão dos cadastros em etapas, o botão "Editar" de cada bloco tem a **mesma medida do Salvar e do Cancelar** (`--acao-largura`, 126 × 36 de partida), o texto centrado ao lado do círculo do lápis, e fica **à direita do bloco**.
+**Quem decidiu:** Zé, com os prints do Modelo de preenchimento (Design System › Modelos de Tela).
+**Substitui:** o "Editar" encostado à esquerda e na largura do próprio texto (Rodrigo, 28/11 e 11/12/2026), só para este botão. Os outros botões de dentro do quadro (Adicionar, Foto, Excluir item) continuam como estão.
+- Onde: `dist/compras/ui.js` (`botaoEditarBloco`: o texto no `span.acao-texto`, como no rodapé) e `dist/compras/compras.css` (o `.compras-revisao-rodape` entra na família dos botões do rodapé; regra "Editar da Revisão").
+- Vale em toda Revisão que usa `U.quadroComEditar`. Na VND - Clientes (React, que escreve o texto sem o `span`), a mesma regra põe o lápis no círculo e o texto no fim.
+- Conferido em 320, 390 e 1024 px, claro e escuro: 126 × 36, dentro do bloco, sem rolagem para o lado.
+
+## Ficha Técnica: as sub-etapas da etapa no desenho do Rodrigo (Zé, 21/12/2026; demanda de 21/12, entrega 4, P-99)
+**Regra:** cada etapa da MER - Ficha Técnica mostra as **sub-etapas em cartões** (`.bloco.subetapa`), na ordem da folha 1 do Rodrigo:
+1 Patrimônio, 2 Embalagem, 3 Material de limpeza, 4 Ingredientes. Elas entram pelos botões **"+ Patrimônio", "+ Embalagem", "+ Material de
+limpeza", "+ Ingredientes"**, sem a pergunta Sim/Não (pergunta 5, Zé).
+- **O cartão** (`CartaoSubetapa` em `FichaTecnicaForm.tsx`) tem o título "2.1 · Patrimônio" e os blocos do desenho, nesta ordem:
+  1. nível profissional: os 5 níveis, lado a lado (`EscolhaUnica`);
+  2. itens: os bens do Patrimônio por categoria, com "faz este processo" nos que fazem o da etapa; os produtos comprados pela busca
+     (Embalagem e Limpeza); as linhas da estrutura (Ingredientes);
+  3. tarefa: Organizar, Higienizar, Deslocar, Conferir (`EscolhaVarias`);
+  4. tempo: o campo de minutos, com segundos, e os 3 modos;
+  5. acompanhamento: Parcial (com a barra de % e os minutos), Total, Sem acompanhamento;
+  6. a observação.
+- **Os rótulos começam pelo número** da sub-etapa ("2.1 · Tempo"), para cada campo ter nome próprio na tela e no leitor de tela.
+- **Saíram** (o caminho antigo, no mesmo PR):
+  - o bloco "x.1 5S da etapa" (sensos e "onde");
+  - "x.2 Ingredientes da etapa";
+  - "x.3 Equipamentos e utensílios", com o tempo por equipamento;
+  - o nível profissional da etapa;
+  - o botão "5S final", que virou **"Higienizar no fim (os bens usados)"**.
+- **Conferido:** 320, 390 e 1024, claro e escuro, com as sub-etapas abertas (`tests/ficha-tecnica-navegador.mjs`).
+
 ## Telas novas com a moldura do site e a Ficha Técnica no padrão da Nova Mercadoria (Zé, 18/12/2026)
 **Regra:** as telas novas (`servidor/telas`, React) usam a **moldura do site**. Quem pediu foi o Zé, para o Rodrigo: "o visual é importante
 pro Rodrigo". O formulário que liga `<Tela padrao>` fica **igual à Nova Mercadoria** ("Lançamentos no padrão de referência", abaixo).
@@ -35,6 +89,144 @@ rodapé) e a seta de voltar no cabeçalho.
 - **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral (`tests/telas-novas.mjs`, `ficha-tecnica-navegador.mjs` e os testes de
   cada tela nova); `tests/apresentacao-ficha-producao.mjs` refaz os prints.
 
+## Unidades de Medida: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 11)
+- **Tela:** `/novo/unidades-medida` (`telas/src/paginas/UnidadesMedida.tsx`), na moldura do site e na cor de MER, como Tipos de Patrimônio.
+  Lista com a sigla em destaque, o nome, os produtos que usam e a situação; a inativa fica apagada (`.item-inativo`).
+- **Cadastro:** chave "Esta unidade está ativa?", Sigla (maiúsculas, A–Z, 0–9 e "/", até 6; só para ler quando está em uso, com o aviso) e
+  Nome (até 40). Botões da tela: Cancelar · Salvar; Nova unidade em cima da lista.
+- **Excluir** pede o segundo toque e some quando a unidade está em uso ("deixe a unidade inativa").
+- **Substitui:** o cadastro em diálogo do `compras/telas-produto-extras.js` (apagado).
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/unidades-medida-navegador.mjs`).
+
+## MER - Catálogo e Preço-Base: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 12)
+- **Tela:** `/novo/catalogo-preco-base` (`telas/src/paginas/CatalogoPrecoBase.tsx`), na moldura do site e na cor de MER.
+  - As três abas de antes viram a escolha **"Ver"** (cartões de escolha única): Catálogo fornecedor–produto · Histórico de compras · Preço-base.
+- **Catálogo:** lista (produto em destaque; fornecedor · origem · situação · preço ofertado). A sugestão pendente do fornecedor tem Rejeitar e
+  Aprovar na linha; o rejeitado fica apagado (`.item-inativo`). "Vincular produto" fica nos botões da tela.
+- **Histórico:** a tabela de antes dentro de `.tabela-rolagem` (a página não rola para o lado; a tabela rola dentro do quadro).
+- **Preço-base:** lista com Definir/Alterar; o cadastro mostra o histórico das versões (Valor, Origem, Desde, Até/Vigente). Com muitos
+  produtos, a lista mostra os primeiros 200 do filtro e pede a busca para os outros.
+- **Substitui:** as tabelas com abas e os diálogos do `compras/telas-cadastro.js` (apagado).
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/catalogo-preco-base-navegador.mjs`).
+## Design System › Componentes de Tela › Catálogo de Elementos HTML: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 23)
+- **Tela:** `/novo/catalogo-elementos` (`telas/src/paginas/CatalogoElementos.tsx`), com a nota de antes e o quadro com a página
+  `acessos/design-system-referencia.html` (lida e entregue em `srcdoc`, pelo mesmo motivo de antes: os cabeçalhos de segurança bloqueiam quadro
+  com endereço). O tema vai no `data-tema` do quadro ("light"/"dark"); trocar o tema no cabeçalho recarrega o quadro no tema novo
+  (`salvarTema` avisa a tela com o evento `cicluz-tema`, sem observar o estilo).
+- **Substitui:** `acessos/ds-referencia.js` (apagado) e o `.ds-referencia-quadro` do `acessos.css` (foi para o `tema.css`).
+- **Conferido:** 320, 390 e 1024, claro e escuro (`tests/catalogo-elementos-navegador.mjs`).
+## Configurações › Diversos › Leitura por IA: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 22)
+- **Tela:** `/novo/leitura-ia` (`telas/src/paginas/LeituraIa.tsx`), no roxo de Configurações, com os textos de antes: Situação (etiqueta
+  "Desligada"), Provedor (Provedor, Modelo, Chave de acesso), Custo (limite por mês e aviso em %) e Onde a IA lê (as etapas 1 e 2 do
+  Fechamento). Os cinco campos continuam travados e vazios até a decisão do P-66; nada é guardado, e a chave nunca vai para o aparelho.
+- **Substitui:** `acessos/ia-leitura.js` (apagado). **Conferido:** 320, 390 e 1024, claro e escuro (`tests/leitura-ia-navegador.mjs`).
+## Configurações › Empresa › Feriados: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 21)
+- **Tela:** `/novo/feriados` (`telas/src/paginas/Feriados.tsx`), no roxo de Configurações. Uma seção por ano, do mais antigo para o mais
+  novo, com "N feriados em AAAA" e **Expandir/Recolher** à direita (o ano de hoje começa aberto); cada feriado com o nome, a data DD/MM/AA e o
+  dia da semana, e **Editar**. **Novo Feriado** no topo.
+- **Novo e Editar** viram a própria tela (Cancelar/Salvar no topo): Data do feriado (controle de data do aparelho) e Nome do feriado, com as
+  recusas de antes. **Cancelar este feriado** pede a confirmação de antes ("… deixa de valer. O registro não é apagado.").
+- **Dados:** a lista continua em `cicluz-compras-v1` › `feriadosEmpresa` (a Abertura de Caixa, a Vendas dos PDVs e os Cadastros leem dali); o
+  servidor grava (`/api/feriados`). As migrações que rodam uma vez em cada aparelho (a carga de 2026 a 2030 e a separação dos feriados das
+  escalas do DES) ficaram no site antigo, sem tela, em `dist/acessos/feriados-aparelho.js`.
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/feriados-navegador.mjs`).
+## Configurações › Empresa › Horários Empresa: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 20)
+- **Tela:** `/novo/horarios-empresa` (`telas/src/paginas/HorariosEmpresa.tsx`), no roxo de Configurações. A lista: um dia por linha
+  (segunda a domingo e feriado) com "Manhã: … · Tarde: … · Funcionamento: …" e **Editar** em cada dia; **Editar Horários** no topo abre a
+  semana na segunda. A grade de colunas recolhíveis do site antigo virou o resumo do dia na linha (cabe em 320 px).
+- **A semana** vira a própria tela (Cancelar/Salvar no topo): os dias do esboço (S T Q Q S S D F) em botões redondos de 44 px, com o ponto no
+  dia que tem horário; um grupo por turno com Abre e Fecha (`input type="time"`); "Copiar para outros dias" com os dias para marcar e o
+  botão Copiar. Os textos e as recusas são os de antes.
+- **Dados:** o quadro continua em `cicluz-compras-v1` › `horariosEmpresa` (o Caixa, os Horários dos Caixas, o Organograma, os Feriados e o
+  PDV leem dali); o servidor grava (`PUT /api/horarios-empresa`). As regras são uma só (`servidor/shared/src/horarios-empresa.ts`); o site
+  antigo usa a cópia gerada `dist/acessos/horarios-empresa-dominio.js`.
+- **Substitui:** `acessos/horarios-empresa.js` (apagado) e o CSS só dela (a grade `.grade-horarios-empresa`, `.hr-dias-copia`, `.hr-copiar`,
+  `.hr-linha`); `.hr-dias`, `.hr-dia` e `.hr-dia-nome` ficam, porque as etapas do Fechamento do Caixa usam.
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/horarios-empresa-navegador.mjs`).
+## Configurações › Diversos › Perfis Comportamentais: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 19)
+- **Tela:** `/novo/perfis-comportamentais` (`telas/src/paginas/PerfisComportamentais.tsx`), no roxo de Configurações. A lista: O seu
+  questionário, a explicação, Os seis traços (a forma de cada um na cor dele, as características e a contagem; **Editar** só para quem muda)
+  e Perfil das pessoas (ou O seu perfil), com a forma dos traços fortes (nível 4 ou 5) e **Abrir**.
+- **Editar um traço, abrir uma pessoa e o questionário** viram a própria tela (título e subtítulo de antes; Cancelar/Salvar no topo), não
+  diálogo. Nível de 0 a 5 e as frases de 1 a 5 são botões redondos de 44 px (`role="radio"`); as características ligam e desligam
+  (`aria-pressed`); tudo quebra para a linha de baixo no celular (`.perfis-escala`, `.perfis-marcar`).
+- **Agenda:** "Meu perfil comportamental: responder o questionário" abre a tela nova já no questionário (`?questionario=1`).
+- **Substitui:** `acessos/perfis.js` (apagado) e o CSS só dela (`.perfis-traco-cab`, `.perfis-formas`, `.perfis-frase`, a forma na linha e
+  no título); `.perfil-forma` e `.perfis-linha-chips` ficam, porque a Agenda usa.
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral (`tests/perfis-navegador.mjs`).
+## Configurações › Senhas: as telas são React (21/12/2026, migração da tela em JavaScript, entrega 18)
+- **Telas:** `/novo/minha-senha` (Minha Senha) e `/novo/senha-outra-pessoa` (Senha de Outra Pessoa), `telas/src/paginas/Senhas.tsx`, no roxo de
+  Configurações. O nome da pessoa no menu continua levando à Minha Senha.
+- **Minha Senha:** "Trocar a senha" com Senha atual, Nova senha e Repita a nova senha, cada uma com **Mostrar/Ocultar** ao lado
+  (`.campo-com-botao`); a nota "Pelo menos N caracteres. Ao trocar, os outros aparelhos saem da conta." (N vem do servidor). O aviso de cada
+  conferência fica no próprio campo, com o foco nele; a senha atual errada mostra o aviso e a pessoa continua na tela.
+- **Senha de Outra Pessoa:** só o administrador (os outros veem "Só o administrador"); Pessoa (as contas da empresa, menos a própria, "nome ·
+  e-mail", "(sem acesso)") e Nova senha, com as notas de antes.
+- **Substitui:** `acessos/senhas.js` (apagado) e o CSS `.acessos-senha`, `.acessos-ok` e `.acessos-acoes`, que só ela usava.
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/senhas-navegador.mjs`).## Configurações nas telas React: o roxo e o ícone no selo (21/12/2026, migração entrega 17)
+- **Cor:** a origem `configuracoes` das telas novas (`telas/src/tema/cores.ts`) é o roxo de Configurações do site, #7c3aed (o mesmo par de
+  `dist/acessos/modulo.js`), no cabeçalho, na barra de baixo e nos botões cheios; no tema Sombra o texto e o foco usam o tom claro.
+- **Selo:** Configurações não tem sigla no site, então o selo do cabeçalho é o ícone de Configurações (a pessoa e o cadeado, em traço),
+  `.tela-selo-icone`. As outras origens continuam com a sigla (VND, DES, MER, RET, FOR).
+- **Primeira tela:** Configurações › Usuários › **Dados no Servidor** (`/novo/dados-servidor`, `telas/src/paginas/DadosServidor.tsx`): os oito
+  assuntos de antes, cada um com Em dia / Precisa de correção (com o que ajustar) / Sem dados ainda; quem não é administrador vê só o aviso
+  "Só o administrador". **Substitui** `acessos/dados.js` (apagado). **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral
+  (`tests/dados-servidor-navegador.mjs`).## MER - Pedidos a Receber: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 16)
+- **Tela:** `/novo/pedidos-receber` (`telas/src/paginas/PedidosReceber.tsx`), na moldura do site e na cor de Mercadorias.
+  - Lista: "Mostrar" com A caminho (N) / Recebidos (N) / Cancelados (N), o filtro **Fornecedor** ("Todos os fornecedores") e cada pedido
+    com "Fornecedor · nº N", "N item(ns) · origem · comprado em DD/MM/AA HH:MM", a etiqueta da situação e Abrir.
+  - Detalhe: as etapas Comprado → Recebido parcialmente → Recebido (a peça `.etapas` das telas novas), a tabela Produto · Custo · Pedido ·
+    Recebido · (Devolvido) · Falta e o Histórico. Cancelar pedido pede o segundo toque, com o texto de antes.
+  - Conferir recebimento: Recebi tudo e Zerar; por item Falta, Unidade (a do estoque ou as de compra, "FD = 6 UN"), Recebido ("= N UN no
+    estoque"), Devolvido e Motivo da devolução, em `.recebimento-campo` (16 px; a tabela rola dentro do quadro no celular); Observação
+    da conferência; "+N no estoque" e "N devolvido". Confirmar recebimento fica no cabeçalho.
+- **Quem conferiu** é a pessoa que gravou (antes, um nome fixo de exemplo).
+- **Substitui:** `compras/telas-recebimento.js` (apagado) e o CSS `.compras-trilha`.
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/pedidos-receber-navegador.mjs`).## MER - Pedido de Compra: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 15, parte 1)
+- **Tela:** `/novo/pedido-compra` (`telas/src/paginas/PedidoCompra.tsx`), na moldura do site e na cor de Mercadorias.
+  - Lista: "Para enviar (N)" (o grupo, "Pedido de DD/MM/AA HH:MM · N produto(s) · responsável" e "Fazer o pedido") e "Agendados (N)"
+    ("N produto(s) · repetição · responsável" e "Próximo DD/MM/AA HH:MM" ou "Sem próximas datas").
+  - Fazer o pedido: o grupo como título, a linha `.pedido-meta` (Pedido de · Resposta em · Variação aceita · Recebemos das), Buscar
+    produto e a tabela Produto (bolinhas, "Estoque X · máx. Y") · Quantidade (`.pedido-quantidade`: o campo, o select **Comprar em** e
+    "= N UN no estoque") · Vai para (os fornecedores, ou `.pedido-fornecedor`: "Escolha o fornecedor" com os que não podem receber
+    desabilitados e "Indisponível: …"), em `.tabela-rolagem`. O aviso âmbar do componente restrito no PGR (`.aviso-alerta`) aparece
+    para o produto com quantidade. Botões da tela: Cancelar · Enviar aos fornecedores.
+  - Enviado aos fornecedores: "Cotação nº N · prazo até DD/MM/AA HH:MM", um fornecedor por linha (itens, WhatsApp, a etiqueta da
+    situação, "Copiar link" e "Abrir como fornecedor", que passa pela entrada e abre a página do fornecedor). Botão da tela: Concluir.
+- **Substitui:** o `compras/telas-pedido.js` (apagado) e a porta `compras/agenda-pedidos-api.js` (o agendador roda ao abrir esta tela).
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/pedido-compra-navegador.mjs`).
+
+## MER - Agenda de Pedidos: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 14)
+- **Tela:** `/novo/agenda-pedidos` (`telas/src/paginas/AgendaPedidos.tsx`), na moldura do site e na cor de Mercadorias.
+  - Lista "Agendamentos": o grupo (e o subgrupo), "repetição às HH:MM · responsável · N produto(s)" e as próximas datas DD/MM/AA em
+    `.agenda-datas` (a mudada diz "(movida)"); tocar numa data abre só aquela data. Editar e "Excluir todas as futuras" (este pede o
+    segundo toque na própria linha). "Novo agendamento" fica nos botões da tela.
+  - Uma data: Nova data, Nova hora, "Excluir só esta data", "Gerar o pedido agora (simulação)"; botões da tela Cancelar · Salvar só esta.
+  - Agendar: blocos Pedido (Grupo * na árvore, grupo ou subgrupo), Quando (Primeiro pedido em *, Hora *, a repetição de
+    `componentes/Repeticao.tsx` e, ao editar, "Mudanças valem a partir de"), Responsável (Responsável por executar *), Para o fornecedor
+    (Tempo de resposta da cotação em escolha única, Outro prazo (horas), Recebemos das, Até, Variação aceita na quantidade) e Produtos do
+    agendamento (busca, Área / setor da loja e Setor de estoque na árvore, Local de venda, "Só os marcados", "Marcar os listados", a
+    legenda das bolinhas e a tabela Marcar · Produto · Saldo · Mín · Máx em `.tabela-rolagem`, até 300 linhas). Sem quantidade: ela é
+    informada no dia do pedido.
+- **Substitui:** a parte "Agendamento de pedidos" do `compras/telas-pedido.js` (o MER - Pedido de Compra continua lá até a entrega 15).
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/agenda-pedidos-navegador.mjs`).
+
+## MER - Contagem de Estoque e MER - Grupo Mercadorias: as telas são React (21/12/2026, migração da tela em JavaScript, entrega 13)
+- **Contagem:** `/novo/contagem-estoque` (`telas/src/paginas/ContagemEstoque.tsx`), na moldura do site e na cor de Mercadorias.
+  - Lista: escolha **"Mostrar"** (A fazer · Para aprovar · Feitas, com a contagem) e os agendamentos com as próximas datas DD/MM/AA;
+    "Gerar DD/MM/AA" e "Encerrar" pedem o segundo toque na própria linha. "Agendar conferência" fica nos botões da tela.
+  - Agendar: Grupo, Área e Setor de estoque na árvore (como antes), Local de venda, Ranking (escolha de vários), Quem conta *,
+    Primeira conferência em *, Hora * e a repetição (`componentes/Repeticao.tsx`, o mesmo bloco da Agenda de Produção), Orientação.
+  - Contar: tabela "Produto · Contado" dentro de `.tabela-rolagem`, sem o saldo do sistema; na recontagem, só o que não bateu, com o
+    motivo na linha. Botões da tela: Cancelar · Guardar e continuar depois · Concluir contagem (ou recontagem).
+  - Revisar: o resumo (diferenças, faltas, sobras e resultado em reais), "Sistema x contado" (Só com diferença · Todos), Quem aprova *
+    (sem quem contou), Recusar (abre "Motivo da recusa *") · Aprovar e ajustar o estoque.
+- **Estoque por produto:** `/novo/estoque-mercadorias` (`telas/src/paginas/EstoqueMercadorias.tsx`): busca, os indicadores (Produtos na
+  lista · No mínimo · Dá para completar até o máximo · Sem mínimo e máximo) como botões de filtro, Grupo/Área/Setor/Local de venda,
+  Limpar filtros, a tabela "Saldo por produto" e o **Extrato** (Produto, De, Até, Filtrar) com a origem de cada movimento.
+- **Substitui:** `compras/telas-conferencia.js` (apagado) e a tela de estoque do `compras/telas-recebimento.js` (apagado na entrega 16).
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/contagem-estoque-navegador.mjs`).
+
 ## DES - Uniformes Entrega (-) Recebimento (+) por etapas (Marco, 16/12/2026)
 Mesmo molde dos Exames e Ocorrências (Marco: "trabalhar por etapa"; "muita informação em todas as páginas").
 - **Duas abas** (React, `telas/uniformes/Entrega.tsx`): **Lançamentos** ("Para fazer agora": Termos pendentes, Uniforme incompleto e
@@ -62,6 +254,9 @@ Mesmo molde dos Exames e Ocorrências (Marco: "trabalhar por etapa"; "muita info
   curta (título, lista, dia e hora) com a tela já ligada; atividades, pessoas e repetição se editam depois na Agenda.
 - **Aviso:** cartão flutuante acima do rodapé, à direita (largura até 340 px), com até 3 tarefas abertas de hoje ou atrasadas, o
   "Feito", o progresso das ações ("… N de Q · conclui sozinha ao chegar") e "+ N na Agenda"; o × fecha para estas tarefas na aba.
+  **Desde 21/12/2026** (achado do teste de 17/12): o cartão tem altura máxima `--aviso-agenda-max` (min(260px, 40vh); o resto rola
+  dentro dele) e, com ele aberto, o fim do conteúdo ganha essa altura de folga (`.area:has(.aviso-agenda)`): rolando até o fim, nenhum
+  botão da tela fica embaixo do aviso.
 - **Substitui:** a pendência "falta nas telas React o aviso roxo e o ícone de agendar" (`docs/PLANO_MIGRACAO_REACT_ZE.md`).
 - **Conferido:** `tests/mapa-producao-navegador.mjs` (aviso, Feito, agendar e 320 px com o aviso aberto).
 
@@ -497,7 +692,7 @@ fica pendente e roda logo depois (antes era descartado); uma leitura que chega d
 com o mesmo HTML, os mesmos textos e o mesmo visual de antes: moldura `CicluzComprasUI.criarTela`, data e hora pelos campos do site
 (`U.campoData`, `U.campoHora`), tabela do Compras já dentro da moldura `shell-table-scroll`. O **popup só de leitura** também é React
 (`Popup.tsx`) e continua publicado como `window.CicluzVendasPdvPopup` (mesma interface: `abrir({ titulo, subtitulo, cor, corTexto, montar })`
-devolve a função que fecha), usado por extrato-tnp (pela ponte) e importado direto pela Comandas e pelos Cartões Stone. O CSS segue em `dist/vendas-pdv/vendas-pdv.css`, sem mudança;
+devolve a função que fecha), usado pela Comandas (pela ponte) e importado direto pelos Cartões Stone e pelo Open Finance. O CSS segue em `dist/vendas-pdv/vendas-pdv.css`, sem mudança;
 nenhum estilo novo. Conferido em 320/390/1024, claro e escuro, sem rolagem lateral; HTML igual ao da tela antiga (só a ordem de atributos)
 e prints iguais (só a hora "Atualizado às" e o logo animado da barra de baixo mudam) (`tests/vendas-pdv-telas.mjs`).
 Duas mudanças de comportamento, de propósito: "Mais filtros (n)" conta na hora (antes só ao abrir/fechar) e um pedido feito no meio de
@@ -629,7 +824,7 @@ do PGR), sem visual novo:
 - **Venda (logo após o nome):** **Conteúdo da venda** + **Em quê?** (UN, KG, LT, G, ML) e **Referência de venda (automática)** = nome + conteúdo, sem a marca.
 - **Para que serve este produto?** (etapa 1, depois do Como se compra): select **Usado para** (Produção/transformação · Venda · Ambos) + chave **Embalagem ou material de uso?**. As chaves "Vendido na loja?" e "Insumo?" da etapa 2 saíram; lá fica só **Transferível entre unidades?** (bloco "Transferência").
 - Conferido em 320/390/1024, claro e escuro, sem rolagem lateral (`tests/produto-react-navegador.mjs`).
-- **Pedido de compra (MER - Agenda de Pedidos › Fazer o pedido, e Pedido urgente):** ao lado da quantidade, o select **Comprar em** (aria "Comprar em: <produto>") e, embaixo, "= 12 UN no estoque". O fornecedor e a cotação mostram "Pedimos 2 FD (12 UN)". Cabe em 320 px (`tests/compras-telas.mjs`).
+- **Pedido de compra (MER - Pedido de Compra › Fazer o pedido, React desde a entrega 15; e Pedido urgente):** ao lado da quantidade, o select **Comprar em** (aria "Comprar em: <produto>") e, embaixo, "= 12 UN no estoque". O fornecedor e a cotação mostram "Pedimos 2 FD (12 UN)". Cabe em 320 px (`tests/pedido-compra-navegador.mjs` e, no pedido urgente, `tests/compras-telas.mjs`).
 
 ## Telas em React dentro da moldura do S2 (04/12/2026, Marco — VERSÃO VIGENTE)
 
@@ -654,7 +849,7 @@ Fala do Rodrigo de 15/12 + decisão do Marco: "cada configuração fica na tela 
 - **DES - Tipos de Ocorrência:** Aviso de ausência (atraso, falta, prazo do atestado) e Reincidência de ocorrências (leve, média, grave, imediatidade), acima do painel da escada.
 - **DES - Tipos de Uniforme:** Uniformes (descontos de danificado e não devolvido), no fim da tela.
 - **DES - Ponto Eletrônico Importação:** Ponto (tolerância por marcação e do dia), no fim da tela; a etiqueta da tolerância diz "Muda nos Parâmetros, no fim desta tela".
-- **DES - Exames Ocupacionais:** Exames ocupacionais (aviso do periódico), depois de Exames por cargo.
+- **DES - Resultado de Exames:** Exames ocupacionais (aviso do periódico), no fim da tela.
 - **DES - Período de Teste:** Contrato de experiência (aviso do fim), depois do Contrato de experiência.
 - **Linha:** o nome e "valor · desde dd/mm/aaaa" ou "valor · padrão (fonte)"; com mudança agendada, "· muda para X em dd/mm/aaaa" e **Mudança agendada** em âmbar; os de uniforme mostram **Validar com o contador**. Embaixo do título, o que o grupo muda e a regra da vigência. Tocar na linha abre a janela.
 - **Janela (padrão linha por linha da Nova Transferência):** a ajuda e a fonte; **Histórico** primeiro (valor, "agendada para / valendo desde / valeu desde", motivo, quem gravou e quando; por último o **Padrão**); embaixo **Nova vigência**: Valor (roleta presa aos limites) · A partir de (DD/MM/AA) · Motivo. **Cancelar · Salvar**. A data é hoje ou depois; o banco também barra. Mudança agendada tem **Cancelar mudança**, com confirmação. Quem só vê tem o Histórico e **Fechar**.
@@ -830,12 +1025,11 @@ no modelo do DES - PGR / Riscos e do Quadro de Lotação. Mesma moldura e mesmas
   escolhida. O histórico de todos ganhou **Buscar** (pessoa, cargo ou peça), **Tipo**, **Situação** e **Termo**; colunas, selos e
   ações iguais.
 - **DES - Tipos de Uniforme:** **Resumo** em cima da lista (Tipos ativos "x de y" · Cargos sem uniforme, em âmbar, com **Ver** · Peças
-  que nenhum cargo usa · Vínculos no quadro, só o número: o quadro abre pelo botão do cabeçalho, um botão por ato) e, embaixo da lista, **Uniforme por cargo**: um cargo por linha com
+  que nenhum cargo usa · Vínculos com cargo, só o número) e, embaixo da lista, **Uniforme por cargo**: um cargo por linha com
   as peças que usa, tamanhos juntos e somados como no bonequinho ("CAMISA (P, M) ×3 · BONÉ ×1"), a contagem à direita e **Editar**, que
-  abre o quadro já filtrado no cargo. No **quadro Tipo de Uniforme × Cargo**, a célula em foco ou sob o mouse realça a linha da peça e
-  a coluna do cargo (só fundo), e a última linha, presa embaixo, soma **Peças por cargo**.
+  abre DES - Vinculação Rápida já no cargo (desde 22/12/2026; antes, o quadro Tipo de Uniforme × Cargo).
 - **Código:** as partes novas são React em `servidor/telas-site/src/telas/uniformes/` dentro das telas de `dist/uniforms.js` e
-  `dist/uniform-types.js` (que publicam `CicluzUniformLancamento`, `CicluzUniformStore.configurarPeca` e `CicluzUniformTypes.abrirQuadro`
+  `dist/uniform-types.js` (que publicam `CicluzUniformLancamento` e `CicluzUniformStore.configurarPeca`
   e chamam `CicluzUniformesTelas` para redesenhar); saíram `renderStock` e `renderHistory` antigos (um caminho só). CSS em
   `dist/dp/dp.css` (`.exames-*`, `.uniformes-destaque*`, `.dp-filtros`) e no quadro (`.matriz-cruz`, `tfoot`) em `ui-foundation.css`.
 
@@ -1030,7 +1224,7 @@ Pedido do Washington (figura do "+ NOVO → Transferência" do principal; **refe
 ## Open Finance por empresa: TNP, HORA e Lisboa (26/11/2026, VERSÃO VIGENTE)
 
 - Resultados › API tem um cartão por empresa: "Open Finance · Caixa TNP", "Open Finance · Bradesco HORA" e
-  "Open Finance · Padaria Lisboa". Os três abrem a MESMA tela (dist/extrato-tnp), com a fonte da empresa (FONTES em
+  "Open Finance · Padaria Lisboa". Os três abrem a MESMA tela (servidor/telas-site/src/telas/extrato-tnp, antes dist/extrato-tnp), com a fonte da empresa (FONTES em
   tela.js); cada uma tem a sua tela (id próprio), e trocar de empresa zera conta, filtros e dados (o período fica).
 - A API recebe `fonte=tnp|hora|lisboa` (sem fonte = TNP, como sempre). Cada fonte tem endereço, token e empresa
   próprios no servidor (TNP_/HORA_/LISBOA_EXTRATO_*); empresa diferente recebe 403. Sem configuração, a tela diz
@@ -1312,7 +1506,7 @@ moldura da tela antiga (`CicluzComprasUI.criarTela`, id `ponto-eletronico`) e as
 ## Relatório DES - Folha de Pagamento e Importação Contabilidade (19/11/2026)
 Pedido do Rodrigo. Duas telas novas, com as peças que já existem:
 - **DES - Folha de Pagamento** (Saídas · Despesas › Relatórios): tabela de colaboradores ativos (linhas) × reflexos da folha (colunas). As colunas são os **grupos de despesa de pessoal já cadastrados** (Folha Pag, Premiação, Benefícios, Diárias e H. Extras, Encargos Sociais, Vale Trans., 13º, Férias e Rescisões), cada uma com três subcolunas: **Projetado · Realizado · Diferença**, mais a coluna Total e a linha Total do Mês. Em cima, a barra do mês (‹ mês ›, botões redondos de 32 px) e o botão **Colunas**, que abre a mesma janela de escolha das árvores para ocultar/mostrar colunas (a escolha fica guardada neste aparelho, em `cicluz-folha-colunas-ocultas`).
-- A tabela mora no quadro `.matriz-uniformes` (mesmo do quadro Tipo de Uniforme × Cargo): só ela rola; a coluna do colaborador, as duas linhas de título e a linha de total ficam presas. Classes `.folha-*` em `ui-foundation.css`. Diferença diferente de zero sai em destaque na cor da origem.
+- A tabela mora no quadro `.matriz-uniformes` (mesmo de DES - Vinculação Rápida): só ela rola; a coluna do colaborador, as duas linhas de título e a linha de total ficam presas. Classes `.folha-*` em `ui-foundation.css`. Diferença diferente de zero sai em destaque na cor da origem.
 - **Projetado fica em branco ("—")**: os cálculos virão dos relatórios que ainda serão definidos pelo Rodrigo. Nenhuma fórmula foi inventada; a Diferença só aparece quando houver os dois valores.
 - **DES - Folha de Pagamento Importação Contabilidade** (Lançamentos Colaboradores): três passos numa tela só — 1. mês e arquivo (planilha CSV), 2. qual coluna do arquivo é o quê (o sistema sugere pelo nome), 3. conferência (linhas, colaboradores encontrados, linhas sem colaborador, total) — e a lista dos meses já importados, com excluir. O colaborador é achado pelo CPF e, sem CPF, pelo nome igual ao do cadastro; linha sem colaborador não entra e é avisada.
 - Dados: chave nova `cicluz-folha-custos-v1` (`meses['AAAA-MM'].valores[idDoColaborador][idDoGrupo] = centavos`). Chave nova e opcional: sem migração. Importar de novo o mesmo mês substitui o mês inteiro.
@@ -1369,7 +1563,21 @@ A barra do % tem a parte cheia (já com o colaborador) e a listrada (com esta en
 | Uniforme completo nesta entrega | pulinho e 8 folhinhas da Pralis saindo de trás dela | 0,8 s e 1,3 s |
 Com `prefers-reduced-motion`, nada se mexe: ficam só a mudança de cor, o foco e o aviso `aria-live`.
 
-## Quadro Tipo de Uniforme × Cargo ("batalha naval") (19/11/2026)
+## DES - Vinculação Rápida: a tabela cargo × item (22/12/2026)
+Pedido do Rodrigo (fala de 15/12: "aparece todos os cargos embaixo e em cima todos os EPIs… só vou marcando… depois é só salvar… tabela
+naval") e regra "Tabela rápida" da especificação de 21/12. **Supera** o quadro Tipo de Uniforme × Cargo, que saiu de DES - Tipos de Uniforme.
+- **Lugar:** Gestão de Pessoas › Cadastros. Uma tela, quatro abas: **Cargo × Uniforme · Cargo × EPI · Cargo × Risco · Cargo × Exame**.
+- **Tabela:** cargos nas linhas (com o total do cargo à direita), itens nas colunas, faixa do grupo por cima, nome da coluna na vertical.
+  Só a tabela rola; o cargo e as duas linhas de título ficam presos. Coluna de 48 px (78 px no risco), nome do cargo com 260 px (148 no celular).
+- **Célula:** quantidade de 0 a 3 (uniforme e EPI), nível (risco) ou marca redonda (exame). As setas andam entre as células. Mudou e falta
+  salvar: canto cheio na cor da tela, e a aba mostra quantas. **Âmbar:** o EPI que um risco do cargo pede no PGR e está sem quantidade.
+- **Vários de uma vez:** o nome da coluna é um botão; aplica um valor aos cargos **à mostra** (busca, área, grupo). Não grava.
+- **Um Salvar** para as quatro abas. Tirar risco pede confirmação com a lista. Sair e voltar mantém o que falta salvar; Cancelar descarta, com
+  confirmação. Outro aparelho gravou antes: relê, mantém o marcado e pede para conferir.
+- **Classes:** `.matriz-uniformes.matriz-por-cargo`, `.matriz-faixa`, `.matriz-coluna`, `.matriz-larga`, `.matriz-marca`, `.matriz-mudou`,
+  `.matriz-pede` em `ui-foundation.css`. **Para reusar:** cruzamento de cargos com itens usa esta tabela, como aba nova, não outra tela.
+
+## (Superada em 22/12/2026 por "DES - Vinculação Rápida") Quadro Tipo de Uniforme × Cargo ("batalha naval") (19/11/2026)
 Ideia do Rodrigo. **Supera**, no mesmo dia, o quadro "Vínculo com cargo" dentro da janela do tipo de uniforme (apagado) e a tela "DES - Uniformes por Cargo". O vínculo tem **um lugar só**: em DES - Tipos de Uniforme, o botão **Vínculo Tipo de Uniforme / Cargo**, ao lado de "Novo Tipo de Uniforme", abre uma janela com a tabela: **linhas = tipos de uniforme** (separados pelo grupo, com o ícone da peça), **colunas = cargos**, **célula = quantidade de peças** daquele uniforme para aquele cargo. Célula vazia = o cargo não usa a peça; a preenchida ganha a borda na cor da tela. Só números; zero não é aceito. **Ajustes pedidos pelo Rodrigo no mesmo dia:** os nomes dos **cargos ficam na vertical** (lidos de baixo para cima), com colunas de 48 px; a célula é um campo curto, sem moldura própria (a grade desenha o quadro), e a preenchida ganha o contorno na cor da tela; a **quantidade vai de 0 a 3** (vazio ou 0 = o cargo não usa a peça); a **faixa do grupo** tem o nome preso na mesma coluna das peças, em maiúsculas na cor da tela, com filete à esquerda e a contagem de peças; todas as linhas têm a mesma altura e a mesma borda. A tabela rola **por dentro do quadro** (para os lados e para baixo — a janela não rola para o lado); a **linha dos cargos e a coluna das peças ficam presas**. Em cima há o filtro por grupo de uniforme, a busca de cargo e a contagem de vínculos preenchidos. Cancelar · Salvar como em toda janela; nada é gravado antes do Salvar. A lista de tipos mostra quantos cargos cada peça tem. **Dados:** os mesmos de antes — `references[cargo].items = [{uniformId, quantity}]` em `cicluz-uniformes-v1`. Sem migração. **Padrão para reusar:** quando o cadastro é o cruzamento de duas listas com um número no meio, usa-se este quadro (classes `.matriz-uniformes`, `.matriz-tabela` em `ui-foundation.css`).
 
 ## Conferência automática do Design System (19/11/2026)
@@ -2544,17 +2752,14 @@ Contêiner do aplicativo fixo no viewport; documento sem rolagem, conteúdo inte
 
 Regra265: ao entrar, retornar ou selecionar novamente uma aba pelo menu, título e ícone começam abertos; mudança de destino na view compartilhada também reabre. Não preservar recolhimento entre visitas.
 
-
 ## Piloto Gestão de Pessoas — círculos maciços e área móvel
 Somente nesta aba: inferior com círculos cinza --navigation-ink e símbolos brancos; superior com círculos brancos e símbolos na cor do menu. Marca colorida animada preservada; recolher continua sem círculo. Até600px usar toda a área disponível do navegador, sem margens externas/reserva inferior da main; respeitar safe-area, faixas fixas e centro com rolagem vertical. Busca16px no celular.
 
 ## Gestão de Pessoas — cabeçalho inferior personalizável
 Contorno superior cinza de1px segue a reta central e as duas curvas ascendentes; usa o mesmo token da borda inferior. Marca animada32×32px, sem círculo, alinhada com botões32px. A/Z reutiliza createAlphabetizeButton e alterna ordem alfabética/restauração. Três pontos são o penúltimo controle, antes da seta de ocultar/restaurar cabeçalho; painel mostra todos os controles opcionais, clique alterna visibilidade e check, escolha salva neste navegador. Marca, três pontos e seta final permanecem disponíveis. Busca com contorno no espectro exato do menu e luz via CicluzBeam compartilhado, no botão e campo aberto. Cabeçalhos fixos e conteúdo rolável mantidos.
 
-
 ## Menu de botões —294
 Gestão de Pessoas: seta lateral única (direita para contrair, esquerda para expandir). Checks sempre desenhados à direita em quadrado30×30px, mesmo diâmetro dos símbolos à esquerda; inativos com opacidade35%, ativos100%. Moldura branca sem sombra, borda1px --layout-line e recuo14px para o quadro interno cinza, igual ao conteúdo externo. Três pontos ficam brancos somente com menu aberto; segundo clique oculta integralmente o quadro e sua interação, preservando modo expandido/compacto. Substitui checks invisíveis e respiro8px anteriores.
-
 
 ## Refinamento295 — menu dos botões inferiores
 Gestão de Pessoas: faixa superior cinza --navigation-ink com ícone de três pontos branco e título “Botões do cabeçalho inferior”, seta lateral única preservada. Rótulos “Organizar por + vendido / − vendido”, “Organizar por + comprado / − comprado”, “Organizar por + lucro / − lucro” e novo roxo#7c3aed “+RES / −RES” para resultado. Não assumir zero onde indicador não existe. Salvar tem apenas a palavra na descrição, símbolo check separado à esquerda e check de seleção à direita. Normalizador de botões de formulário não deve reescrever controles do cabeçalho inferior. Busca inicia o grupo de ações à direita; marca permanece isolada à esquerda. Compacto mantém coluna limpa, ocultar remove completamente.
@@ -2566,7 +2771,6 @@ Gestão de Pessoas: faixa superior cinza --navigation-ink com ícone de três po
 - Menu de datas302: janela preenchida com a cor do cabeçalho ativo via --menu-accent/--panel-color. Rótulos/mensagens brancos; campos de datas brancos e texto neutro. Três botões circulares com contorno e símbolos brancos vazados, fundo transparente mostrando a cor da janela. Substitui o branco/cinza anterior somente nessa janela. Preservar posição, recuos e dimensões.
 
 - Correção303: no celular, ocultar totalmente o cabeçalho de Gestão de Pessoas também torna branco o preenchimento superior; restaurar devolve a cor do cabeçalho. O afastamento das informações e a safe-area permanecem. Substitui a regra301 de manter a cor mesmo oculto. No calendário, três círculos brancos maciços com símbolos na cor do cabeçalho, reproduzindo o vazado dos identificadores superiores; substitui o contorno transparente302, mantendo32px e espaçamento.
-
 
 Ordem dos cards salva pelo usuário (`menu-order.js`): card novo, ainda sem posição salva, entra logo depois do card que o precede na ordem natural, em vez de ir para o fim da lista (05/11/2026).
 
@@ -2760,7 +2964,6 @@ Na Nova Transferência, data, hora, dias e anexos começam **sempre na mesma alt
 
 ### Calendário: tocar no mês e ano abre os três quadros (26/11/2026, Rodrigo)
 Tocar no título "mês de ano" mostra **dias, mês e ano ao mesmo tempo**; escolher um mês ou um ano atualiza os dias sem fechar; escolher um dia fecha. Se passar da altura da tela, o painel rola por dentro. (Substitui "só mês e ano".)
-
 
 ---
 
@@ -3014,7 +3217,7 @@ Novo **setor** no menu de Configurações, **logo abaixo de Design System (e nã
 - **Por que o quadro usa srcdoc:** o `vercel.json` publica com `X-Frame-Options: DENY` e `frame-ancestors 'none'`, que bloqueiam qualquer quadro com `src` (conferido com um servidor local com esses cabeçalhos). O texto da página é lido (`fetch`) e entregue ao quadro em `srcdoc`, que não passa por esse bloqueio; os cabeçalhos de segurança **não foram mexidos**.
 - **Links de âncora (corrigido em 27/11/2026):** dentro de um `srcdoc`, `href="#secao"` é resolvido contra o endereço da página que embute o quadro e o clique levava o quadro para `…/index.html#secao`, que o Vercel recusa ("A conexão foi recusada" ao clicar no menu do catálogo; rolar não dava erro). A página agora intercepta todo link de âncora e todo formulário sem tratamento e só rola até o alvo, sem navegar. Conferido com um servidor local com os cabeçalhos do `vercel.json`: a versão antiga navega para fora, a nova fica em `about:srcdoc`. **Regra para qualquer página nova mostrada em `srcdoc`:** nada de link ou formulário que dependa do endereço da página.
 - **Tema:** o tema do sistema vai no `data-tema` do quadro; a página lê isso ao abrir. Aberta sozinha, vale o último tema escolhido nela.
-- **Mudou o catálogo, mude o arquivo** `design-system-referencia.html` (o `?v=` no `ds-referencia.js` serve para o navegador buscar de novo).
+- **Mudou o catálogo, mude o arquivo** `design-system-referencia.html` (o `?v=` em `telas/src/paginas/CatalogoElementos.tsx`, que era o `ds-referencia.js`, serve para o navegador buscar de novo).
 
 ### 39. Abertura de Caixa refeita (27/11/2026, Washington — em localhost, aguardando aprovação)
 A Abertura (Entradas › Vendas / Faturamento › Lançamentos › VND - Vendas › Abertura de Caixa) deixou de ter o posto fixo e passou a seguir o roteiro do Washington. Mesmo padrão de linhas da Transferência. A tela é **progressiva**: cada passo só aparece depois do anterior.

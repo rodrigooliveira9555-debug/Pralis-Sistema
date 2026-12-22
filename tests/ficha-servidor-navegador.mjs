@@ -179,6 +179,8 @@ ok(await p.getByRole('radio', { name: /^ARMARIO DE APOIO/ }).count() === 0 && aw
   await p.getByText(/PÃO DE SAL · código/).waitFor({ timeout: 30000 });
   ok(await p.getByText(/Ficha pendente\..*pedido manual à produção segue/).isVisible(), 'B5/B7: a Ficha diz a situação e que o pedido manual segue');
   ok(await p.getByText('Completar a ficha até 31/12/26.', { exact: false }).isVisible(), 'B6: a Ficha mostra o prazo');
+  // Demanda de 21/12, entrega 2: o bloco do Como se pede carrega sozinho (o mesmo da Ficha Técnica).
+  await p.getByText('30 un, em múltiplos').waitFor({ timeout: 30000 });
   ok(await p.getByText('FORNO TURBO', { exact: false }).count() >= 1 && await p.getByText('30 un, em múltiplos').isVisible(), 'a Ficha mostra o Como se pede herdado do cadastro');
   ok(await p.locator('.tela-conteudo input, .tela-conteudo select, .tela-conteudo textarea').count() === 0, 'a Ficha não tem campo para editar (um caminho só)');
   ok(await p.getByRole('link', { name: 'Editar no cadastro do produto' }).count() === 1, 'a Ficha leva ao cadastro para editar');
@@ -229,6 +231,20 @@ ok(await p.getByRole('radio', { name: /^ARMARIO DE APOIO/ }).count() === 0 && aw
   await p.getByRole('button', { name: 'Abrir a Ficha de PÃO DE SAL' }).click();
   await p.getByText(/PÃO DE SAL · código/).waitFor({ timeout: 15000 });
   ok(true, 'escolher o fabricado abre a Ficha dele');
+  // Demanda de 21/12/2026, entrega 2: o Editar do Como se pede abre o cadastro numa janela, salva e a pessoa continua na Ficha.
+  {
+    const bloco = p.getByRole('region', { name: 'Como se pede' });
+    await bloco.getByRole('button', { name: 'Editar o Como se pede' }).click();
+    const janela = p.getByRole('dialog', { name: 'Como se pede' });
+    const maximo = janela.getByLabel(/^Qual é o pedido máximo\?/);
+    await maximo.waitFor({ timeout: 30000 });
+    await maximo.fill('630');
+    await janela.getByRole('button', { name: 'Salvar o Como se pede' }).click();
+    await janela.waitFor({ state: 'hidden', timeout: 30000 });
+    await bloco.getByText('630', { exact: false }).first().waitFor({ timeout: 30000 });
+    const gravado = await api_('/fichas/item/' + item.id);
+    ok(gravado.data.comoSePede.maximo === 630 && new URL(p.url()).pathname.startsWith('/novo/fichas/'), 'O Editar abre o cadastro numa janela; salvar grava o Como se pede (máximo 630, em múltiplos de 30) e a pessoa continua na Ficha');
+  }
 
   /* ---------- 5) O fabricado novo também pode nascer sem o Como se pede (B1) ---------- */
   await p.goto(api.url + '/novo/produtos/novo?origem=fabricacao');

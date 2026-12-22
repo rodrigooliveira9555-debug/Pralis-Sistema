@@ -30,7 +30,7 @@ const EXPLICA: Record<R.ChaveEtapa, { icone: IconeLinha; texto: string; tela?: s
   exam: {
     icone: "exame",
     texto: "Agendar e registrar o resultado (APTO libera o período de teste).",
-    tela: "DES - Exames Ocupacionais",
+    tela: "DES - Emissão da Guia",
     abrir: () => site().showExams?.(),
   },
   trial: {

@@ -97,6 +97,10 @@ describe("saneante e alerta", () => {
       { id: "uni-60", nome: "LUVA" },
       { id: "uni-61", nome: "ÓCULOS" }
     ]);
+    // O formato que a tela DES - Tipos de Uniforme grava de verdade: { version, tipos }.
+    expect(P.episDoCadastro(JSON.stringify({ version: 1, tipos: JSON.parse(doc) as unknown }))).toEqual(P.episDoCadastro(doc));
+    expect(P.episDoCadastro(JSON.stringify({ version: 1 }))).toEqual([]);
+    expect(P.episDoCadastro("null")).toEqual([]);
     expect(P.episDoCadastro("{")).toEqual([]);
     expect(P.episDoCadastro(null)).toEqual([]);
   });

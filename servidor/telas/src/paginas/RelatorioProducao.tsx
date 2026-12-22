@@ -9,7 +9,7 @@ import { Secao } from "./produto/Partes";
 // por dia (o que ficou pronto, o tempo gasto e o custo), por profissional (as etapas que cada pessoa fez no Mapa) e as estimativas (o que
 // as ordens abertas vão pedir de tempo, de pessoas e de ingredientes). Tudo calculado no servidor; o custo é a conta da Ficha Técnica na
 // quantidade de cada ordem. Era dist/producao/telas-relatorios.js (só o "por produto").
-type Custo = { ingredientes: number; maoDeObra: number; energia: number; total: number };
+type Custo = { ingredientes: number; maoDeObra: number; energia: number; materiais: number; total: number };
 type Relatorio = {
   de: string;
   ate: string;
@@ -212,6 +212,9 @@ function TabelaCusto({ custo, semCusto, titulo }: { custo: Custo | null; semCust
               Energia
             </th>
             <th scope="col" className="numero">
+              Embalagem e limpeza
+            </th>
+            <th scope="col" className="numero">
               Total
             </th>
           </tr>
@@ -221,6 +224,7 @@ function TabelaCusto({ custo, semCusto, titulo }: { custo: Custo | null; semCust
             <td className="numero">{reais(custo.ingredientes)}</td>
             <td className="numero">{reais(custo.maoDeObra)}</td>
             <td className="numero">{reais(custo.energia)}</td>
+            <td className="numero">{reais(custo.materiais)}</td>
             <td className="numero">
               <b>{reais(custo.total)}</b>
             </td>

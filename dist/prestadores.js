@@ -7,7 +7,7 @@
 'use strict';
 const U=window.CicluzUniformUI,PH=window.CicluzPhoneBR;if(!U)return;
 const {el,button,iconButton,ICON,fold,newId,today,confirmDialog}=U;
-const KEY='cicluz-prestadores-v1',ACCENT='var(--section-accent,#ef4444)',TITLE='DES - Prestadores de Serviços',GROUP='Cadastros Geral Colaboradores';
+const KEY='cicluz-prestadores-v1',ACCENT='var(--section-accent,#ef4444)',TITLE='DES - Prestadores de Serviços',GROUP='Cadastros';
 const SERVICES=['Medicina do Trabalho','Segurança do Trabalho','Contabilidade','Outro'];
 const SEED={name:'AcessaMed+ Trabalho',service:'Medicina do Trabalho',phone:'(32) 3031-6269',mobile:'(32) 99813-4294',site:'www.acessamedmais.com.br',hours:'Horário de atendimento: de segunda a sexta-feira, das 7h às 19h.',
  notes:'Pagamento: boleto bancário com vencimento dez dias fora o mês em que o exame foi realizado. É reservado o direito de não atender cliente com débito vencido.',
@@ -29,8 +29,8 @@ const list=({service,activeOnly=true}={})=>{load();return data.providers.filter(
 /* ---------- Tela ---------- */
 const view=el('section','view');view.id='prestadores-view';view.style.setProperty('--menu-accent',ACCENT);
 const panel=el('div','panel form-demo uniforms-panel');panel.style.setProperty('--panel-color',ACCENT);panel.style.setProperty('--panel-text','var(--section-text,#9c1c1c)');
-const head=el('div','head'),heading=el('div');heading.append(el('h2',null,TITLE),el('p',null,menuCrumb(2,GROUP,TITLE)));head.append(heading);
-const body=el('div','content uniforms-content');panel.append(head,body);view.append(panel);document.querySelector('main').append(view);addShortcuts(view.id,()=>menuBack(2,GROUP)());
+const head=el('div','head'),heading=el('div');heading.append(el('h2',null,TITLE),el('p',null,menuCrumb(MENU_PESSOAS,GROUP,TITLE)));head.append(heading);
+const body=el('div','content uniforms-content');panel.append(head,body);view.append(panel);document.querySelector('main').append(view);addShortcuts(view.id,()=>window.showExamTypes?window.showExamTypes():menuBack(MENU_PESSOAS,GROUP)());
 body.append(el('div','form-note','Clínicas e outros prestadores usados pela Gestão de Pessoas. Cada prestador pode ter vários endereços; o agendamento de exames escolhe o prestador e depois o endereço. Nada é apagado: prestadores e endereços são desativados.'));
 const lbl=(name,node,cls)=>{const l=el('label',cls,name);node.setAttribute('aria-label',name.replace(/\s*\*$/,''));l.append(node);return l};
 const warn=el('p','people-alert');warn.hidden=true;warn.textContent='Não foi possível ler os prestadores salvos neste navegador. Nada será gravado para não sobrescrever os dados.';
@@ -71,7 +71,7 @@ function render(){load();warn.hidden=!loadError;listBox.replaceChildren();const 
   a.append(iconButton('Editar prestador '+p.name,ICON.edit,()=>edit(p),'is-accent'),iconButton((p.active?'Desativar':'Reativar')+' prestador '+p.name,p.active?ICON.ban:ICON.ok,()=>toggle(p)));
   tr.append(el('td',null,p.name),el('td',null,p.service),el('td',null,p.phone||p.mobile||'—'),el('td',null,p.addresses.filter(x=>x.active!==false).map(x=>x.label+' — '+x.street+', '+x.city).join(' | ')||'—'),st,a);tb.append(tr)}
  t.append(th,tb);const w=el('div','uniforms-table-wrap');w.append(t);listBox.append(w)}
-function show(){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=menuCrumb(2,GROUP,TITLE);const tt=document.getElementById('title');if(tt)tt.textContent=TITLE;load();reset();render();normalizeHeaderActions?.(view)}
+function show(){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=menuCrumb(MENU_PESSOAS,GROUP,TITLE);const tt=document.getElementById('title');if(tt)tt.textContent=TITLE;load();reset();render();normalizeHeaderActions?.(view)}
 window.showPrestadores=show;
 window.CicluzProviders={list,byId,addressOf,resolve,load,SERVICES};
 })();

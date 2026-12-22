@@ -799,7 +799,13 @@ Ficam aqui o que foi **adotado sem o Rodrigo confirmar** e o que **depende dele*
 - O rascunho da Ficha fica só na aba do navegador (sessionStorage) até salvar. Não é dado do sistema.
 
 **Feito só em parte, ou não feito (não estava registrado):**
-- **RN10/RN11:** o horário limite por leitura reversa espera o tempo de processo da Etapa 5. Até lá o horário é manual, com o aviso.
+- ~~**RN10/RN11:** o horário limite por leitura reversa espera o tempo de processo da Etapa 5. Até lá o horário é manual, com o aviso.~~
+  **FEITO em 21/12/2026** (ramo `feat/pendencias-nome-base-horario-20261221`): o Como se pede mostra, abaixo do horário limite, "Pela
+  ficha técnica, 630 un levam 2 h 10 min: pedir até 05:50" (fim da janela − tempo de produção da ficha padrão do produto) e o botão
+  "Usar 05:50". No pedido direto a conta sai para o pedido mínimo e para o máximo; no estoque de horário, para a quantidade fixa diária
+  (sem ela, o máximo). Sem ficha, sem tempo nas etapas ou sem janela, o horário continua digitado, com o aviso de RN11.
+  **Pergunta para o Rodrigo:** o horário limite deve sair **sozinho** (sem o botão) e por qual quantidade: o pedido máximo (garante
+  qualquer pedido) ou o mínimo? Até ele responder, é sugestão e quem cadastra escolhe.
 - **RN14:** consumo por janela, sobra projetada e histórico do mesmo dia da semana. Depende da operação do estoque de horário (P-74).
 - **Resposta 9:** automático, semiautomático e manual estão gravados na Ficha, mas a Produção ainda não usa. A reposição continua como sugestão que qualquer responsável aprova.
 - **RI04:** o aviso aparece dentro da Ficha, quando alguém a abre. Ninguém é avisado na hora em que o Patrimônio muda.
@@ -1254,6 +1260,9 @@ Perguntas da seção 3 de `docs/ficha-produto/estrutura-e-processos.md` (fonte �
   nível e de qual nível é o tempo cadastrado. Sem esse número, nada altera o tempo.
 - **6. Nome do produto base com a marca da empresa: sim** ("Arroz Pralis 200 g" = nome + marca + gramatura da ficha). Substitui, só na
   base, o "nome final sem a marca" de 09/12 (referência de venda, PR #276); comprado e fabricado final continuam sem a marca.
+  **Código feito em 21/12/2026** (`montarNomeDaBase`, servidor/shared/src/produto/regras.ts): a marca do campo Marca do cadastro (a da
+  empresa já vem sugerida no fabricado) entra entre o nome e a gramatura; a que já está no nome não se repete. As bases gravadas antes
+  mudam de nome quando alguém mexe no nome ou na gramatura do cadastro.
 - **Continuam abertas (Rodrigo):** 2 (minutos presos no acompanhamento parcial), 4 (embalagem na estrutura), 5 (quando a ficha é
   "básica"; prazo padrão e o que acontece ao vencer), 7 (de 5 para 3 níveis), 8 (salário do custo de mão de obra sem cargo na etapa),
   9 (Receber e Higienizar fora do catálogo de 19 processos).
@@ -1590,9 +1599,19 @@ Fonte: transcrição do Rodrigo sobre o DP, comparada com a main. Decidido, em e
 1. **Parâmetros do DP nas telas onde valem (feito, entrega 1):** a tela e o cartão "DES - Parâmetros do DP" saíram. Aviso de ausência e
    reincidência → DES - Tipos de Ocorrência; tolerâncias → Ponto; descontos de uniforme → Tipos de Uniforme; aviso do periódico → Exames;
    aviso do fim da experiência → Período de Teste. Mesmo servidor, mesma vigência.
-2. **Admissão, Período de Teste e Demissão** saem de Lançamentos; Relatórios ganha "Processo admissional" e "Processo demissional".
-3. **Exames** em duas telas (Emissão da guia · Resultado) + cadastro **Tipos de exame** com clínica e preparatórios (tem migration).
-4. **DES - Vinculação Rápida:** uma tela com abas Cargo×Uniforme, Cargo×EPI, Cargo×Risco e Cargo×Exame, gravando nos dados de hoje.
+2. **Admissão, Período de Teste e Demissão (feito em 21/12/2026):** saíram de Lançamentos e ficam em **Gestão de Pessoas › Processos**. A
+   especificação de 21/12 (seção 1) supera a ideia de pôr os dois processos em Relatórios. O menu Gestão de Pessoas inteiro está no
+   DESIGN_SYSTEM.md. **DES - Contrato de Trabalho voltou ao menu** (Gestão de Pessoas › Lançamentos, aprovado pelo Marco em 21/12): tinha
+   saído em 18/11 (P-33), e sem o cartão não havia como registrar a experiência que o Período de Teste acompanha. Para confirmar com o
+   Rodrigo: o Período de Teste não está nos 7 passos da admissão da especificação, mas hoje é obrigatório no sistema.
+3. **Exames (feito em 21/12/2026):** Emissão da Guia · Resultado de Exames (Lançamentos) + cadastro **Tipos de Exame** (Cadastros) com código
+   do eSocial, preparatório, clínica e os exames por cargo (migration 0093, SQL aprovado pelo Marco). Supera a seção "Exames por cargo" dentro de
+   Exames (06/12). As **clínicas** abrem só de dentro de Tipos de Exame: o cartão de Prestadores segue fora do menu (P-33); para o Rodrigo
+   confirmar. O sistema não preenche código nem preparatório: faltam os da clínica e do PCMSO.
+4. **DES - Vinculação Rápida (feito em 22/12/2026):** Gestão de Pessoas › Cadastros, com as abas Cargo×Uniforme, Cargo×EPI, Cargo×Risco e
+   Cargo×Exame, gravando nos dados de hoje, sem tabela nova. A matriz saiu de Tipos de Uniforme. **Para confirmar com o Rodrigo:** o cargo que
+   ganha um risco pela tabela recebe as medidas e o EPI que o perigo já tem quando são iguais em todos os cargos; se não, ficam em branco para
+   completar no PGR. A especificação cita também **documento** por cargo: hoje não existe esse dado no sistema, então não entrou.
 5. **Despesas Colaboradores (feito, PR #333):** o cartão lista as despesas de cada colaborador gravadas em DES - Despesas (credor
    Colaborador, migration 0088, P-47); a hora extra entra como despesa com o valor digitado. Só quem tem acesso ao DP vê de quem é
    cada despesa (decisão do Marco). **Apagada em 16/12/2026 (decisão do Marco):** a tela de Horas Extras (`dist/overtime.js`, só no navegador e fora do menu desde
@@ -1604,3 +1623,175 @@ Fonte: transcrição do Rodrigo sobre o DP, comparada com a main. Decidido, em e
 **Perguntas ao Rodrigo:** teste de 3 dias (paga como freelance ou é o começo da experiência? quem assina? contabilidade e jurídico
 liberaram?); o PGR real da Julimara; os exames de cada função (PCMSO); a clínica (nome, endereço, e-mail, agenda online); a lista de
 custos de uniforme da Bianca; o e-mail da analista da ConPlus.
+
+## P-99 — Ficha técnica: Como se pede, unidade, tempo em 3 modos e sub-etapas (gravações e desenhos do Rodrigo, 21/12/2026)
+Demanda em `docs/ficha-produto/demanda-20261221/` (README com as 10 perguntas; plano da entrega 4 em `entrega4-plano.md`).
+**Respondidas pelo Zé em 21/12/2026:**
+- **3.** A sub-etapa Ingredientes só marca em qual etapa entra cada linha da estrutura; a quantidade fica só na estrutura.
+- **5.** Pelo desenho: cada sub-etapa entra pelo "+" (sem a pergunta Sim/Não e sem "início e final"). Quem precisa higienizar no fim
+  adiciona outra sub-etapa com a tarefa Higienizar.
+- **7.** As fichas já salvas são convertidas: Organização → Organizar, Higiene → Higienizar, bens → sub-etapa Patrimônio; Utilização,
+  Padronização e Disciplina ficam guardadas como texto. Nada se apaga.
+- **8.** A unidade da linha da estrutura é escolhida entre as que o cadastro do produto converte (entrega 1).
+- **9.** Tempo em hora:minuto:segundo ("1:30" = 1 h 30 min; "0:05:15" = 5 min 15 s).
+- **10.** O tempo da máquina trabalhando sozinha (forno, câmara) fica na sub-etapa Patrimônio, com "Sem acompanhamento" (conta energia,
+  não mão de obra); o bloco separado do processo sai.
+**Respondidas pelo Zé em 22/12/2026:**
+- **1.** O rendimento da ficha é o **pedido mínimo do Como se pede**. Na ficha nova ele vem de lá, só para ler; o servidor recusa outro.
+  A ficha já salva com outro rendimento não muda sozinha: mostra o aviso e um botão que passa a receita para o mínimo (quantidades da
+  estrutura e peso final na mesma proporção), e a pessoa confere e salva. Produto sem mínimo: continua digitado.
+  Leitura nossa: a cópia (Duplicar) é uma ficha nova e nasce ajustada; na base, o mínimo passa para a unidade do estoque, e sem conversão
+  o rendimento continua digitado.
+- **2.** A embalagem e o material de limpeza das sub-etapas **entram no custo** (total, por unidade e por etapa), e não na nutrição nem no
+  peso. Custo = quantidade na unidade do estoque × custo da unidade, a mesma fonte dos ingredientes. O produto que já está na estrutura
+  como Embalagem conta só lá, e a tela avisa. Item sem quantidade ou sem custo: conta parcial, com o que falta.
+  **Leitura nossa (para o Rodrigo confirmar):** a quantidade segue o **mesmo modo do tempo** da sub-etapa: fixo conta uma vez, por unidade
+  multiplica pela quantidade pedida, por ciclo multiplica pelos ciclos.
+- **4.** O tempo de fazer duas vezes **depende da tarefa**: lavar duas assadeiras é o dobro; bater duas receitas pode levar o mesmo tempo
+  se couber na máquina. Os modos que já existem atendem ("por unidade" e "por ciclo", com a capacidade): nada mudou, só ganhou teste.
+**Entrega 4 feita (21/12/2026):** as sub-etapas no lugar do 5S, migration 0091 com a conversão das fichas salvas.
+
+## P-100 — Unidades de Medida no servidor: quem grava e o que conta como "em uso" (aberta em 21/12/2026, migração entrega 11)
+
+**Escolhido pelo código (para o Rodrigo confirmar):**
+1. **Quem grava:** quem edita produtos (Solicitar, Cotar, Aprovar ou Receber compra; o administrador sempre). **Quem vê:** qualquer conta
+   da empresa, porque o cadastro do produto e o do patrimônio oferecem a lista. Antes, no aparelho, qualquer pessoa com o Compras aberto
+   gravava.
+2. **Em uso:** a sigla conta como usada se aparece na embalagem, na medida de compra, na unidade individual, nas conversões (como antes) e
+   também na unidade de estoque, na unidade de venda e nos níveis da compra. Assim nenhuma sigla que um produto usa some da lista.
+3. **Unidades iniciais:** quem não tinha lista no aparelho recebe as 11 do Compras (UN, KG, CX, FD, PC, SC, MI, LT, DZ, G, ML). As 4 que
+   só o formulário novo do produto oferecia (PCT, BAND, POTE, EMB) não nascem sozinhas; quem precisar cadastra.
+
+**Perguntas para o Rodrigo:**
+- "Quem pode criar, mudar ou excluir uma unidade de medida: só quem mexe com compras, ou qualquer pessoa?"
+- "Uma sigla usada só na unidade de venda ou num nível da compra pode ser excluída?" (hoje não pode)
+- "As siglas PCT, BAND, POTE e EMB devem nascer em toda empresa?"
+
+## P-101 — Catálogo e Preço-Base: os dados ficam no documento do Compras até a cotação ir para o servidor (aberta em 21/12/2026, migração entrega 12)
+
+**Escolhido pelo código (para o Rodrigo confirmar):**
+1. **Onde ficam os dados:** a tela é React e quem grava é o servidor. Os vínculos, o preço-base e o histórico continuam no documento do
+   Compras (`cicluz-compras-v1`), no formato de sempre. A cotação do site antigo usa essas listas a cada rodada: abre com o preço-base,
+   compra sozinha quando a oferta fica até ele e baixa o preço-base ao fechar. A sugestão do fornecedor também grava ali. Uma tabela agora
+   deixaria duas fontes para o mesmo dado. As tabelas entram com a entrega 15 (Pedido de Compra + Cotação). É o mesmo caminho do
+   Abastecimento (decisão do Zé de 16/12/2026).
+2. **Quem grava** (vincular, aprovar ou rejeitar a sugestão, preço-base manual): quem edita produtos (Solicitar, Cotar, Aprovar ou Receber
+   compra; o administrador sempre). **Quem vê:** quem vê compras. Antes, no aparelho, qualquer pessoa com o Compras aberto gravava.
+3. **Vincular** só aceita fornecedor e produto ativos e existentes (a tela antiga só oferecia os ativos, mas não conferia ao gravar).
+
+**Perguntas para o Rodrigo:**
+- "O preço-base decide a compra automática na cotação. Quem pode mudar o preço-base: quem mexe com compras, ou só quem aprova compra?"
+- "Um vínculo aprovado pode ser desfeito? (hoje não há como; só o pendente do fornecedor é rejeitado)"
+
+## P-102 — Contagem de Estoque e estoque por produto no servidor: os dados ficam no documento do Compras, quem aprova e quem grava (aberta em 21/12/2026, migração entrega 13)
+
+**Escolhido pelo código (para o Rodrigo confirmar):**
+1. **Onde ficam os dados:** as telas são React e quem grava é o servidor. Os agendamentos de conferência, as conferências, o saldo
+   (`produtos[].saldo`) e os movimentos do extrato continuam no documento do Compras (`cicluz-compras-v1`), no formato de sempre. O
+   recebimento do site antigo (Pedidos a Receber), a Produção e o Abastecimento mexem no mesmo saldo e nos mesmos movimentos; tirar só a
+   contagem do documento deixaria dois saldos. O estoque vai para tabelas quando o recebimento for para o servidor (entrega 16). É o mesmo
+   caminho do Abastecimento e do Catálogo e Preço-Base (P-101).
+2. **Contagem cega no servidor:** enquanto se conta, a resposta não leva o saldo do sistema; na recontagem, nem a 1ª contagem. Antes, o
+   saldo estava no aparelho (só a tela escondia).
+3. **Quem aprova:** uma pessoa ativa da empresa, diferente de quem contou (como antes). Quem gravou a decisão fica registrado
+   (`decididaPor`, a conta logada), além de quem aprovou.
+4. **Quem grava** (agendar, gerar, contar, aprovar, recusar): quem edita produtos (Solicitar, Cotar, Aprovar ou Receber compra; o
+   administrador sempre). **Quem vê** (contagens, estoque e extrato): quem vê compras. Antes, no aparelho, qualquer pessoa com o Compras
+   aberto gravava.
+5. **O agendador** roda quando alguém que pode gravar abre a tela (como a Agenda de Produção): cria as contagens vencidas e congela o saldo
+   daquele momento. Sem nada vencido, abrir a tela não grava nada.
+
+**Perguntas para o Rodrigo:**
+- "Quem pode aprovar a contagem de estoque (o que ajusta o saldo): qualquer pessoa de Compras, ou só quem tem 'Aprovar compra'?"
+- "A contagem deve ser criada sozinha no horário mesmo sem ninguém abrir a tela? (hoje nasce quando alguém de Compras abre a tela)"
+
+## P-103 — Agenda de Pedidos no servidor: os dados ficam no documento do Compras, o agendador é do servidor e quem agenda (aberta em 21/12/2026, migração entrega 14)
+
+**Escolhido pelo código (para o Rodrigo confirmar):**
+1. **Onde ficam os dados:** a tela é React e quem grava é o servidor. Os agendamentos, as datas que viraram pedido (`ocorrencias`) e as
+   solicitações sem quantidade continuam no documento do Compras (`cicluz-compras-v1`), no formato de sempre: o MER - Pedido de Compra
+   (ainda no site antigo) lê e envia o pedido a partir deles. Vão para tabelas quando o Pedido de Compra e a Cotação forem para o servidor
+   (entrega 15). É o mesmo caminho da Contagem de Estoque (P-102) e do Catálogo e Preço-Base (P-101).
+2. **O agendador é do servidor:** roda quando alguém que pode agendar abre a MER - Agenda de Pedidos ou o MER - Pedido de Compra (antes
+   rodava no aparelho, ao abrir o Pedido de Compra). As datas que chegaram (data e hora da loja) viram pedido uma vez só; sem nada vencido,
+   nada é gravado. Se nasceu pedido ao abrir o Pedido de Compra, a página traz o documento novo sozinha (com algo esperando para subir, só
+   avisa, para não perder o que foi digitado). Desde a entrega 15 (P-104) o Pedido de Compra também é tela nova: o agendador roda quando
+   ela abre, e a porta do site antigo saiu.
+3. **A tarefa na Agenda** ("Fazer o pedido de compra: grupo", ligada ao MER - Pedido de Compra) nasce no servidor, para o responsável (como
+   antes, só quem tem conta). Enviar o pedido continua concluindo a tarefa.
+4. **Quem agenda** (criar, editar, mudar ou excluir data, gerar agora, encerrar): quem grava no Compras (Solicitar, Cotar, Aprovar ou Receber
+   compra; o administrador sempre). **Quem vê:** quem vê compras. Antes, no aparelho, qualquer pessoa com o Compras aberto gravava.
+5. **O responsável** tem que ser uma pessoa ativa da empresa (as "Pessoas com Acesso" de antes), escolhido pelo id. Editar um
+   agendamento encerrado ou que não existe responde "não existe mais" (404).
+
+**Perguntas para o Rodrigo:**
+- "Quem pode criar e mudar a agenda de pedidos de compra: qualquer pessoa de Compras, ou só quem tem 'Solicitar compra'?"
+- "O pedido agendado deve nascer sozinho no horário mesmo sem ninguém abrir o sistema? (hoje nasce quando alguém de Compras abre a Agenda de Pedidos ou o Pedido de Compra)"
+
+## P-104 — Pedido de Compra no servidor: os dados ficam no documento do Compras, quem envia e a página do fornecedor (aberta em 21/12/2026, migração entrega 15)
+
+**Escolhido pelo código (para o Rodrigo confirmar):**
+1. **Onde ficam os dados:** a tela do MER - Pedido de Compra é React e quem grava é o servidor. O envio continua gravando no documento do
+   Compras (`cicluz-compras-v1` › `solicitacoes`, `ocorrencias`, `rodadas`, `convites` e `catalogo`), no formato de sempre, porque a MER -
+   Cotação por Fornecedor e a página do fornecedor (`rodada.html`), ainda no site antigo, leem e gravam a partir deles. Vão para tabelas
+   quando a Cotação e o recebimento forem para o servidor. É o mesmo caminho das P-101 a P-103.
+2. **Quem envia o pedido:** quem grava no Compras (Solicitar, Cotar, Aprovar ou Receber compra; o administrador sempre). **Quem vê:** quem
+   vê compras. Antes, no aparelho, qualquer pessoa com o Compras aberto enviava.
+3. **As mesmas recusas de antes** (sem quantidade, passa do estoque máximo, produto fora do agendamento, fornecedor que não pode receber
+   cotação, produto sem fornecedor) e mais uma, que a tela não deixa acontecer: o mesmo produto duas vezes no envio.
+4. **O link do fornecedor** passou a ser imprevisível (gerado no servidor; antes era um número comum gerado no aparelho). "Abrir como
+   fornecedor" passa pela entrada do site para trazer a cotação nova ao aparelho.
+5. **A página do fornecedor e a MER - Cotação por Fornecedor ficam no site antigo (parte 2 da entrega 15).** A página do fornecedor ainda é a
+   simulação de antes: só funciona no mesmo navegador de quem envia (lê o documento do aparelho, sem login), porque o WhatsApp é simulado.
+   Levá-la para o servidor pede rotas públicas por link, sem login, com prazo e com limite de tentativas — uma decisão de segurança.
+
+**Perguntas para o Rodrigo:**
+- "Quem pode enviar o pedido de compra aos fornecedores: qualquer pessoa de Compras, ou só quem tem 'Solicitar compra'?"
+- "Como o fornecedor vai responder a cotação de verdade: só pelo link do WhatsApp, sem senha (o link vale até a cotação fechar), ou com um acesso próprio do fornecedor?"
+
+## P-105 — Pedidos a Receber no servidor: os dados ficam no documento do Compras e quem recebe (aberta em 21/12/2026, migração entrega 16)
+
+**Escolhido pelo código (para o Rodrigo confirmar):**
+1. **Onde ficam os dados:** a tela do MER - Pedidos a Receber é React e quem grava é o servidor. Receber e cancelar continuam gravando no
+   documento do Compras (`cicluz-compras-v1` › `pedidos`, `produtos[].saldo` e `movimentos`), no formato de sempre, porque a MER - Cotação por
+   Fornecedor (site antigo) cria os pedidos e a Produção e o Abastecimento mexem no mesmo saldo e no mesmo extrato. Vão para tabelas quando
+   a Cotação for para o servidor (P-104). É o mesmo caminho das P-101 a P-104.
+2. **Quem recebe e cancela:** quem grava no Compras (Solicitar, Cotar, Aprovar ou Receber compra; o administrador sempre). **Quem vê:** quem
+   vê compras. Antes, no aparelho, qualquer pessoa com o Compras aberto recebia.
+3. **Quem conferiu** (no extrato e no histórico do pedido) passa a ser o nome de quem gravou. Antes era um nome fixo de exemplo.
+4. **As mesmas regras de antes:** recebido + devolvido não passa do que falta; a devolução pede o motivo e fecha o item; receber em outra
+   unidade (caixa, fardo) entra no estoque pela unidade do estoque e o extrato guarda como chegou; cancelar só o que está a caminho, e o que
+   já foi recebido continua no estoque.
+
+**Perguntas para o Rodrigo:**
+- "Quem pode conferir o recebimento e cancelar um pedido: qualquer pessoa de Compras, ou só quem tem 'Receber compra'?"
+- "Cancelar um pedido que já chegou em parte deve avisar o fornecedor, ou só tirar da lista?"
+
+## P-106 — Dados no Servidor: só o administrador também no servidor (aberta em 21/12/2026, migração entrega 17)
+
+**Escolhido pelo código (para o Rodrigo confirmar):**
+1. A tela Configurações › Usuários › Dados no Servidor é React (`/novo/dados-servidor`) e mostra os mesmos oito assuntos de antes, com os
+   mesmos textos.
+2. **Só o administrador vê**, como a tela antiga já dizia. A diferença: antes só a tela conferia; o servidor entregava a situação a qualquer
+   pessoa logada que pedisse `/api/projecoes`. Agora o servidor também confere e responde 403 a quem não é administrador. A tela antiga
+   era a única que pedia essa rota.
+3. A tela nova de Configurações usa o roxo de Configurações (#7c3aed) e, no selo do cabeçalho, o ícone de Configurações do site (sem
+   sigla), porque Configurações não tem sigla no menu.
+
+**Pergunta para o Rodrigo:**
+- "A situação dos dados no servidor deve continuar só para o administrador, ou outra pessoa (por exemplo, quem cuida do financeiro) também
+  deve ver?"
+
+## P-107 — Dados pessoais da empresa e dos fornecedores no servidor: a criptografia campo a campo (aberta em 21/12/2026, relatório da migração)
+
+**O que o código fez:** nada mudou nesses dados. **Dados da Empresa** (CPF, RG e endereço dos responsáveis legais e dos representantes),
+**Salário Mínimo Vigente** e os **Fornecedores** (CPF, WhatsApp, e-mail e dados do responsável) continuam nas telas antigas e no documento do
+Compras, como estão hoje. A migração para React parou aqui porque a regra 7.5 do `CLAUDE.md` pede esses dados criptografados campo a campo
+no servidor, com a chave fora do banco e do código. Essa chave ainda não existe, e sem ela não dá para gravar do jeito certo. Os Contratos
+(Compras) usam os Dados da Empresa e cadastram o Salário Mínimo no meio do preenchimento, então essas telas vão juntas, na migração do Compras
+(a última, `CLAUDE.md` 7.8).
+
+**Perguntas para o Rodrigo:**
+- "Os CPF, RG e contatos dos responsáveis da empresa e dos fornecedores podem ir para o servidor, criptografados campo a campo?"
+- "Quem cria e guarda a chave: uma variável de ambiente no Coolify ou um cofre de chaves? Quem mais tem acesso a ela?"
+- "Busca por CPF (hash) é necessária nesses cadastros, ou basta abrir pela lista?"

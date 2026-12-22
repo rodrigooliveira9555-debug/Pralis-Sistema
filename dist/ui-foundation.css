@@ -423,10 +423,6 @@ body:is(.dark-theme,:not(.dark-theme)) dialog.shell-dialog.app-screen-shell.unif
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,dialog).shell-dialog.app-screen-shell.uniforms-dialog>.panel>.head+.content{flex:1 1 auto!important;min-height:0!important;overflow:auto!important}
 
 /* Documentações (05/11/2026, reorganizada): menu expands into the 11 documents; each document lists the active collaborators. Status colors reuse the p-red/p-yellow/p-green pills. */
-.docs-subcards{display:grid;gap:0;margin:0 0 4px 18px;padding-left:10px;border-left:2px solid color-mix(in srgb,var(--card-color,#7c3aed) 35%,transparent)}
-.docs-sub-card{position:relative;display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;align-items:center;width:100%;min-height:42px;text-align:left;padding:9px 30px 9px 8px;border:0;border-bottom:1px solid var(--layout-line,#ececf0);background:transparent;color:var(--layout-ink,inherit);font:500 12px/16px var(--ui-font);cursor:pointer}
-.docs-sub-card:last-child{border-bottom:0}.docs-sub-card:hover{background:color-mix(in srgb,var(--card-color,#7c3aed) 10%,transparent);border-radius:8px}.docs-sub-card:focus-visible{outline:2px solid var(--card-color,#7c3aed);outline-offset:-2px}
-.docs-sub-name{overflow-wrap:anywhere}.docs-sub-card .card-arrow{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:18px;color:var(--card-color,#7c3aed)}
 .docs-nav{display:grid;gap:6px;min-width:0}
 .docs-nav-item{display:grid;grid-template-columns:28px 22px minmax(0,1fr);grid-template-areas:"icon idx name" "icon idx state";column-gap:8px;row-gap:2px;align-items:center;text-align:left;padding:10px 12px;border:1px solid var(--layout-line,#d4d4d8);border-radius:10px;background:var(--theme-card,#fff);color:var(--layout-ink,inherit);font:500 var(--ui-label,13px)/18px var(--ui-font);cursor:pointer;min-width:0}
 .docs-nav-item .docs-icon{grid-area:icon}.docs-nav-index{grid-area:idx;color:var(--muted,#73737a);font-weight:600}.docs-nav-name{grid-area:name;overflow-wrap:anywhere}.docs-nav-item small{grid-area:state;font:400 var(--ui-note)/16px var(--ui-font);color:var(--muted,#73737a)}
@@ -449,7 +445,6 @@ body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,dialog).shell-dialog.app
 .docs-pdf-box{height:min(70dvh,900px);overflow:auto;display:grid;justify-items:center;align-content:start;gap:12px;padding:8px;border:1px solid var(--layout-line,#e5e5ea);border-radius:10px;background:color-mix(in srgb,var(--layout-line,#e5e5ea) 45%,transparent)}
 .docs-pdf-inline{height:auto;max-height:75dvh}.docs-pdf-page{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18);max-width:none}
 .docs-pdf-downloads{display:flex;gap:8px;flex-wrap:wrap}.docs-pdf-downloads a.btn{text-decoration:none}
-.docs-sub-card>*{grid-area:auto}
 body:is(.dark-theme,:not(.dark-theme)) dialog.docs-pdf-dialog form{display:grid;grid-template-columns:minmax(0,1fr)}body:is(.dark-theme,:not(.dark-theme)) dialog.docs-pdf-dialog form>*{grid-column:1/-1;min-width:0}
 @media(max-width:600px){.docs-table th:nth-child(2),.docs-table td:nth-child(2){display:none}.docs-status-cell>span:last-child{display:none}.docs-table td.uniforms-row-actions{white-space:nowrap}}
 /* Sigla de três letras como ícone (VND, DES, MER, RET, CNT) — regra única (17/11/2026, Rodrigo): em qualquer lugar (cartão do menu, cabeçalho, linha de grupo, escolha de ícone no cadastro do grupo, amostra) a sigla tem 11 px em negrito, numa linha só, centrada na caixa. */
@@ -551,11 +546,8 @@ body .btn.acao-com-circulo[hidden]{display:none}
 /* Segundo quadro dentro de uma janela de cadastro (ex.: "Vínculo com cargo"): mesma moldura e título dos quadros do sistema. */
 .quadro-interno{display:grid;gap:8px;margin:0;padding:12px;border:1px solid var(--layout-line,#d4d4d8);border-radius:10px;min-width:0;background:var(--theme-card,#fff)}
 .quadro-interno>legend{padding:0 6px;font:600 var(--ui-label,12px)/18px var(--ui-font);color:var(--layout-ink,inherit)}
-/* Quadro Tipo de Uniforme × Cargo ("batalha naval"): a tabela rola por dentro do quadro (para os lados e para baixo); a primeira coluna
+/* Quadro cargo × item ("batalha naval" do Rodrigo; DES - Vinculação Rápida): a tabela rola por dentro do quadro (para os lados e para baixo); a primeira coluna
    (a peça) e a linha dos cargos ficam paradas. Célula = campo de quantidade; a preenchida ganha a cor da tela. */
-.matriz-filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;min-width:0}
-/* A moldura do quadro (fieldset) tem largura mínima igual ao conteúdo por padrão; zerada aqui para a tabela larga rolar dentro do quadro em vez de empurrar a janela. */
-.matriz-uniformes-janela :is(form,fieldset){min-width:0}
 /* O sistema embrulha toda tabela numa caixa de rolagem (.shell-table-scroll). Aqui essa caixa é a ÚNICA que rola (para os lados e para
    baixo), para a linha dos cargos e a coluna das peças ficarem presas nela. Sem a caixa, quem rola é o próprio quadro. */
 .matriz-uniformes{box-sizing:border-box;width:100%;max-width:100%;min-width:0;overflow:hidden;border:1px solid var(--layout-line,#d4d4d8);border-radius:12px;background:var(--theme-card,#fff)}
@@ -568,21 +560,10 @@ body .btn.acao-com-circulo[hidden]{display:none}
 /* Cabeçalho: o nome do cargo na vertical (lê-se de baixo para cima), para a coluna ficar estreita. */
 .matriz-tabela thead th{position:sticky;top:0;z-index:2;height:132px;background:var(--theme-card,#fff);border-bottom:2px solid var(--menu-accent,#7c3aed)}
 .matriz-tabela th.matriz-cargo{width:48px;min-width:48px;max-width:48px;vertical-align:bottom;padding:8px 0}
-.matriz-tabela th.matriz-cargo>span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);max-height:116px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 11px/14px var(--ui-font);letter-spacing:.2px;color:var(--layout-ink,inherit)}
 .matriz-tabela th.matriz-canto{left:0;z-index:3;width:280px;min-width:280px;padding:0 12px 10px;text-align:left;vertical-align:bottom;font:600 var(--ui-label,12px)/16px var(--ui-font)}
 /* Coluna das peças, presa à esquerda. */
 .matriz-tabela th.matriz-peca{position:sticky;left:0;z-index:1;width:280px;min-width:280px;max-width:280px;text-align:left;font-weight:500}
 .matriz-peca-miolo{display:flex;align-items:center;gap:8px;min-height:39px;padding:0 12px;min-width:0}
-.matriz-peca-miolo>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.matriz-peca-miolo>.compras-linha-icone{flex:0 0 var(--escolha-icone);width:var(--escolha-icone);height:var(--escolha-icone);border-radius:26%;display:grid;place-items:center;background:var(--menu-accent);color:#fff}
-.matriz-peca-miolo>.compras-linha-icone svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-/* Faixa do grupo: o nome fica preso na mesma coluna das peças (não some ao rolar para o lado). Desenho: fundo no tom do cabeçalho bem
-   claro na linha inteira, filete da cor do cabeçalho à esquerda, nome em maiúsculas na cor do cabeçalho e a contagem de peças à direita. */
-.matriz-tabela tr.matriz-grupo :is(th,td){height:34px;background:color-mix(in srgb,var(--menu-accent,#7c3aed) 9%,var(--theme-card,#fff));border-right:0;border-top:1px solid color-mix(in srgb,var(--menu-accent,#7c3aed) 28%,transparent);border-bottom:1px solid color-mix(in srgb,var(--menu-accent,#7c3aed) 28%,transparent)}
-.matriz-tabela th.matriz-grupo-nome{position:sticky;left:0;z-index:1;width:280px;min-width:280px;max-width:280px;text-align:left;box-shadow:inset 4px 0 0 var(--menu-accent,#7c3aed)}
-.matriz-grupo-miolo{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 0 16px}
-.matriz-grupo-miolo>span{font:700 11px/14px var(--ui-font);letter-spacing:.6px;text-transform:uppercase;color:var(--menu-accent,#7c3aed);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.matriz-grupo-miolo>small{flex:none;font:500 10px/14px var(--ui-font);color:var(--muted,#73737a)}
 /* Célula de quantidade: campo curto, sem moldura própria (a grade já desenha o quadro); a preenchida fica na cor da tela. */
 .matriz-tabela td{width:48px;min-width:48px}
 /* O fundo, a borda e a cor dos campos são fixados por regras gerais que leem estas variáveis; a célula as troca só para si. */
@@ -591,13 +572,60 @@ body .btn.acao-com-circulo[hidden]{display:none}
 .matriz-tabela td:has(>input.preenchido){background:color-mix(in srgb,var(--menu-accent,#7c3aed) 12%,var(--theme-card,#fff));outline:2px solid var(--menu-accent,#7c3aed);outline-offset:-2px} /* o contorno é desenhado por cima do campo, que tem o fundo fixado por regra geral */
 /* destaque por sombra interna: o fundo do campo é fixado por regra geral, a sombra pinta por cima dele e por baixo do número */
 .matriz-uniformes .matriz-tabela td>input.preenchido{--layout-ink:var(--menu-accent,#7c3aed);box-shadow:inset 0 0 0 40px color-mix(in srgb,var(--menu-accent,#7c3aed) 16%,transparent),inset 0 -2px 0 var(--menu-accent,#7c3aed);font-weight:700;color:var(--menu-accent,#7c3aed)}
-.matriz-tabela tbody tr:not(.matriz-grupo):hover :is(th,td){background:color-mix(in srgb,var(--menu-accent,#7c3aed) 4%,var(--theme-card,#fff))}
-/* Quadro Tipo de Uniforme × Cargo mais legível (10/12/2026, Marco): a célula em foco ou sob o mouse realça a linha da peça e a coluna do
-   cargo, e a última linha (presa embaixo) soma as peças de cada cargo. Só cor de fundo: nada se mexe. */
+.matriz-tabela tbody tr:hover :is(th,td){background:color-mix(in srgb,var(--menu-accent,#7c3aed) 4%,var(--theme-card,#fff))}
+/* Mais legível (10/12/2026, Marco): a célula em foco ou sob o mouse realça a linha e a coluna. Só cor de fundo: nada se mexe. */
 .matriz-tabela tr.matriz-cruz>:is(th,td):not(:has(>input.preenchido)),.matriz-tabela :is(th,td).matriz-cruz:not(:has(>input.preenchido)){background:color-mix(in srgb,var(--menu-accent,#7c3aed) 9%,var(--theme-card,#fff))}
 .matriz-tabela thead th.matriz-cargo.matriz-cruz{box-shadow:inset 0 -4px 0 var(--menu-accent,#7c3aed)}
-.matriz-tabela tfoot :is(th,td){position:sticky;bottom:0;z-index:2;height:36px;font:700 var(--ui-label,12px)/16px var(--ui-font);background:var(--theme-card,#fff);border-top:2px solid var(--menu-accent,#7c3aed);border-bottom:0}
-.matriz-tabela tfoot th.matriz-peca{left:0;z-index:3;padding:0 12px}
+/* DES - Vinculação Rápida (22/12/2026, Rodrigo: "aparece todos os cargos embaixo e em cima todos os EPIs"): cargos nas linhas, itens nas
+   colunas, com a faixa do grupo por cima. O nome da coluna é o botão que aplica o mesmo valor a vários cargos. */
+.matriz-uniformes.matriz-por-cargo{--matriz-nome:260px;width:fit-content}
+body .matriz-por-cargo .shell-table-scroll>table.matriz-tabela{width:max-content;min-width:0}
+.matriz-por-cargo .matriz-tabela :is(th.matriz-canto,th.matriz-peca){width:var(--matriz-nome);min-width:var(--matriz-nome);max-width:var(--matriz-nome)}
+.matriz-por-cargo .matriz-tabela thead th.matriz-canto{padding-bottom:10px}
+.matriz-por-cargo .matriz-tabela thead th.matriz-faixa{height:32px;padding:0;text-align:left;background:color-mix(in srgb,var(--menu-accent,#7c3aed) 9%,var(--theme-card,#fff));border-bottom:1px solid color-mix(in srgb,var(--menu-accent,#7c3aed) 28%,transparent)}
+.matriz-faixa>span{position:sticky;left:var(--matriz-nome);display:inline-block;max-width:100%;padding:0 12px;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font:700 11px/14px var(--ui-font);letter-spacing:.6px;text-transform:uppercase;color:var(--layout-ink,inherit)}
+.matriz-por-cargo .matriz-tabela thead th.matriz-cargo{top:32px;height:140px;padding:0}
+.matriz-coluna{box-sizing:border-box;width:100%;height:138px;min-height:0;margin:0;padding:8px 0;border:0;border-radius:0;background:transparent;color:var(--layout-ink,inherit);display:flex;align-items:flex-end;justify-content:center;cursor:pointer}
+.matriz-coluna>span{writing-mode:vertical-rl;transform:rotate(180deg);max-height:122px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 11px/14px var(--ui-font);letter-spacing:.2px}
+.matriz-coluna:hover:not(:disabled)>span{text-decoration:underline;text-underline-offset:3px}
+.matriz-coluna:focus-visible{outline:2px solid var(--menu-accent,#7c3aed);outline-offset:-2px}
+.matriz-coluna:disabled{cursor:default}
+.matriz-por-cargo .matriz-peca-miolo{justify-content:space-between}
+.matriz-por-cargo .matriz-peca-miolo>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.matriz-por-cargo .matriz-peca-miolo>small{flex:none;font:500 11px/14px var(--ui-font);color:var(--layout-ink,inherit)}
+/* Nível do risco: a lista no lugar do número, com a coluna mais larga para caber "Muito alto". */
+.matriz-tabela.matriz-larga :is(td,th.matriz-cargo){width:78px;min-width:78px;max-width:78px}
+/* O campo do site (borda, 42 px, seta com 40 px de respiro) vem com !important e id: aqui a lista ocupa a célula inteira, sem seta, para o
+   nível caber. */
+#quick-link-view .matriz-tabela td>select{box-sizing:border-box;display:block;width:100%;min-width:0;height:39px!important;min-height:0!important;margin:0;padding:0 2px!important;border:0!important;border-radius:0!important;background:transparent!important;text-align:center;text-align-last:center;font:500 12px/16px var(--ui-font)!important;cursor:pointer}
+#quick-link-view .matriz-tabela td>select.preenchido{font-weight:700!important}
+/* Foco: anel escuro na célula inteira. O contorno do campo é anulado por regra geral do site, e o da célula preenchida é da cor da tela. */
+#quick-link-view .matriz-tabela td:has(>:focus-visible){outline:3px solid var(--layout-ink,#3f3f46);outline-offset:-3px}
+/* O campo com foco não para atrás do cabeçalho, do nome do cargo nem da barra de botões. */
+.matriz-por-cargo>.shell-table-scroll{scroll-padding:172px 0 0 var(--matriz-nome)}
+.matriz-por-cargo .matriz-tabela td>:is(input,select){scroll-margin-bottom:90px}
+/* O número na cor do texto (o vermelho não dá contraste em 13 px); a borda e o fundo já têm a cor da tela. */
+.matriz-uniformes.matriz-por-cargo .matriz-tabela td>input.preenchido{--layout-ink:inherit;color:var(--layout-ink,inherit)}
+.matriz-tabela td:has(>select.preenchido){background:color-mix(in srgb,var(--menu-accent,#7c3aed) 14%,var(--theme-card,#fff));box-shadow:inset 0 -2px 0 var(--menu-accent,#7c3aed)}
+/* Sim ou não: a célula inteira é a caixa, com a marca redonda do sistema no meio. */
+.matriz-uniformes .matriz-tabela td>input.matriz-marca:is(:checked,:not(:checked)){appearance:none;-webkit-appearance:none;display:grid;place-items:center;width:100%;height:39px;border:0;border-radius:0;background:transparent;box-shadow:none;cursor:pointer}
+.matriz-marca::before{content:"";box-sizing:border-box;width:22px;height:22px;border:1.5px solid var(--border-strong,#8b8b93);border-radius:50%}
+.matriz-marca:checked::before{border-color:var(--menu-accent);background:var(--menu-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 12 4.5 4.5L19 7' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
+.matriz-tabela td>:is(input,select):is(:disabled,[aria-disabled=true]){cursor:not-allowed;opacity:.55}
+/* Mudou e falta salvar: um canto cheio. O EPI que o PGR pede e está sem quantidade: âmbar, como tudo o que pede atenção. */
+.matriz-por-cargo .matriz-tabela td{position:relative}
+.matriz-por-cargo td.matriz-mudou::after,.matriz-por-cargo td.matriz-mudou.matriz-pede::after{content:"";position:absolute;top:0;right:0;border:5px solid;border-color:var(--menu-accent,#7c3aed) var(--menu-accent,#7c3aed) transparent transparent;pointer-events:none}
+.matriz-por-cargo .matriz-tabela td.matriz-pede{background:color-mix(in srgb,#f59e0b 26%,var(--theme-card,#fff));box-shadow:inset 0 0 0 2px #d97706}
+.matriz-motivo{min-height:18px;margin:0;padding:8px 12px;border-top:1px solid var(--layout-line,#e5e5ea);width:0;min-width:100%;box-sizing:border-box;font:500 12px/18px var(--ui-font);color:var(--layout-ink,inherit)}
+.vinculacao-filtro{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.vinculacao-filtro:has(>.profiles-note:not(:empty)){margin:0 0 8px}
+.vinculacao-filtro>.profiles-note{margin:0}
+.vinculacao-acoes{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px 12px;margin-top:12px}
+.vinculacao-acoes>.profiles-note{margin:0 auto 0 0}
+.matriz-lista-tirar{margin:0;padding-left:20px;display:grid;gap:4px;overflow-wrap:anywhere}
+@media (max-width:600px){.matriz-uniformes.matriz-por-cargo{--matriz-nome:148px}.matriz-por-cargo .matriz-peca-miolo{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;padding:0 8px}.matriz-por-cargo .matriz-peca-miolo>span{max-width:100%;white-space:normal}.matriz-faixa>span{left:0;padding:0 6px}}
+/* Zoom ou tela baixa: com o cabeçalho preso não sobraria uma linha; a tabela cresce e quem rola é a página. */
+@media (max-height:640px){.matriz-uniformes.matriz-por-cargo>.shell-table-scroll{max-height:none}}
 /* MARCAÇÃO REDONDA COM CHECK (referência: Acesso por Tela, 24/11/2026): 22 px, só o contorno quando desligada; ligada, enche na cor da origem com o
    check branco. Vale para o botão (.acessos-marca) e para o input (.compras-selecao-bolinha: seleção das listas e caixas do cadastro de produto). */
 input.compras-selecao-bolinha{appearance:none;-webkit-appearance:none;box-sizing:border-box;flex:none;width:22px;height:22px;min-height:0;margin:0;padding:0;border:1.5px solid var(--border-strong,#b9b9c0);border-radius:50%;background:transparent center/14px no-repeat;cursor:pointer;transition:background-color 120ms ease,border-color 120ms ease}
@@ -691,12 +719,6 @@ body :is(.location-tree.unidades-arvore .location-row,.uniforms-options .uniform
 .avaliacoes-extra{display:grid;gap:6px}.avaliacoes-extra[hidden]{display:none}
 .avaliacoes-good{font-weight:600}
 .avaliacoes-list{margin:0;padding-left:20px;display:grid;gap:4px;overflow-wrap:anywhere}
-.docs-subcards[hidden]{display:none}
-.avaliacoes-head{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 4px;padding:10px 12px;text-align:left;border:1px solid color-mix(in srgb,var(--card-color,#7c3aed) 35%,transparent);border-radius:12px;background:color-mix(in srgb,var(--card-color,#7c3aed) 8%,transparent);color:inherit;font:inherit;cursor:pointer;min-width:0}
-.avaliacoes-head-icon{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:10px;background:var(--card-color,#7c3aed)}
-.avaliacoes-head-icon svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.avaliacoes-head-title{display:grid;gap:2px;min-width:0}.avaliacoes-head-title b{font:600 15px/20px var(--ui-font);color:var(--card-color,#7c3aed)}
-.avaliacoes-head-title small{color:var(--muted,#73737a);font:400 var(--ui-note,12px)/16px var(--ui-font)}
 .people-complete-pickbox{display:grid;gap:6px;margin:0 0 14px}
 .people-complete-pickbox .profiles-note{margin:0}
 .people-doc-scan{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:0 0 12px}

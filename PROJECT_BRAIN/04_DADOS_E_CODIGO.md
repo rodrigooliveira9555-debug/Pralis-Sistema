@@ -715,8 +715,8 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
   `servidor/telas-site/src/telas/vendas-pdv/`, no mesmo bundle. Só lê `/api/vendas-pdv*` (fetch com o cookie da sessão; nada novo no
   aparelho: os grupos de vendas e os horários dos caixas continuam lidos de onde já estavam, `financialGroups` / `cicluz-financial-hierarchy-v1`
   e `CicluzHorarioFuncionamento`); mesmos cartão, endereço `#/entradas-vendas/api/vendas-pdv-relatorio`, view `vendas-pdv-view`, textos e HTML.
-  Pontes mantidas com a mesma interface, publicadas ao carregar o bundle: `window.CicluzVendasPdvPopup` (extrato-tnp/detalhe.js;
-  Comandas e Cartões Stone importam o Popup.tsx), `window.CicluzVendasPdvDados` (`dados.ts`: groups.js lê `estado.opcoes.pdvs` e chama
+  Pontes mantidas com a mesma interface, publicadas ao carregar o bundle: `window.CicluzVendasPdvPopup` (Comandas;
+  Cartões Stone e Open Finance importam o Popup.tsx), `window.CicluzVendasPdvDados` (`dados.ts`: groups.js lê `estado.opcoes.pdvs` e chama
   `carregarOpcoes()`) e `window.CicluzVendasPdv` (`cards`/`abrir` do menu). Dinheiro: só formata o que vem da API; o ticket médio
   (total ÷ quantidade) e a soma das barras por tipo são as contas da tela antiga, idênticas, em `regras.ts` com teste.
   **Saiu:** `dist/vendas-pdv/{dados,filtros,popup,tela}.js` (o `vendas-pdv.css` fica). Teste: `tests/vendas-pdv-telas.mjs` e
@@ -757,10 +757,41 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
 - Testes: `tests/checklist-telas.mjs`, `tests/desligamento-telas.mjs` (raiz, navegador), `servidor/telas-site/src/telas/regras.test.ts`,
   `servidor/tests/unidade/dp-checklist.test.ts` e `dp-telas-site.test.ts`.
 
+## DES - Vinculação Rápida: gravação de vários cargos de uma vez (22/12/2026)
+P-98 item 4. **Sem migration:** grava em `uniforme_cargos`, `dp_cargo_riscos` e `cargo_exames`, os mesmos dados das telas de origem.
+- **API nova** (mesma permissão e auditoria das rotas de um só): `PUT /api/dp/pgr/riscos` {gravar: [risco com id e versão, ou nulos], excluir:
+  [{id, versao}]}, até 500 de cada; `PUT /api/dp/exames-cargo` {cargos: [{cargoChave, …}]}, até 300. **Tudo ou nada**: uma versão velha (409)
+  ou um item que sumiu (404) desfaz o lote. Uniforme e EPI usam a rota que já existia, `PUT /api/dp/uniformes/cargos`.
+- As três gravações são independentes: se uma falha, as outras ficam salvas, a tela diz qual falhou e guarda a mudança dela.
+- Risco novo que o cargo já tem dá 409 `DP_PGR_RISCO_REPETIDO` (Salvar repetido ou dois aparelhos), com uma trava por empresa no lote.
+- **Correção junto:** cargo cadastrado (fora da lista de referência) sem kit recebia 404 ao gravar o uniforme: o servidor não reconhecia a chave
+  `custom:[nome,cbo]`. Agora confere com `cicluz-cargos-v1` (`nomeDaChaveDeUniforme`).
+- **Correção junto:** o PGR lia `cicluz-uniformes-tipos-v1` como lista solta, mas o documento salvo é `{version, tipos}`; por isso nenhum EPI
+  aparecia para escolher no risco. `episDoCadastro` lê os dois formatos.
+- Testes: `servidor/telas-site/src/telas/vinculacao/regras.test.ts`, `tests/vinculacao-telas.mjs`, `servidor/tests/{unidade,integracao}/dp-pgr.test.ts`
+  e `dp-exames-cargo.test.ts`.
+
+## Tipos de Exame: cadastro no servidor e Exames em três telas (21/12/2026)
+**Decisão do Marco (21/12/2026, sobre a fala do Rodrigo de 15/12, P-98 item 3).** Migration **0093** (SQL aprovado; rollback em
+`servidor/db/rollback/0093_dp_tipos_exame.sql`), só tabela nova:
+- **`dp_tipos_exame`** — (empresa, id); `nome` + `nome_chave` (único por empresa, sem acento nem maiúscula), `grupo` (clinico | complementar),
+  `codigo_esocial` (4 números ou nulo), `preparatorio` (até 1000), `prestador_id` (id em `cicluz-prestadores-v1`), `ativo`, `versao`.
+- **Primeira leitura:** entram os 5 tipos da guia e a lista antiga (`cicluz-exames-complementares-v1` ou, sem ela, a padrão), sem código nem
+  preparatório: quem preenche é o DP. O documento antigo fica no servidor como está; o site não o usa mais.
+- **API** (só quem edita pessoas): `GET`/`POST /api/dp/tipos-exame`, `PUT /api/dp/tipos-exame/:id`. Erros: `TIPO_EXAME_REPETIDO`, `_VERSAO` (409),
+  `_NAO_ENCONTRADO` (404), `_FIXO` (422: o tipo da guia não muda de nome nem desativa). Excluir = desativar.
+- **O vínculo com cargo e vaga continua pelo nome:** mudar o nome do tipo troca também em `cargo_exames` e nos exames da vaga; as guias já lançadas
+  (cifradas) ficam com o nome da época. Desativado não entra em guia nova.
+- **Site:** `servidor/telas-site/src/telas/tipos-exame/` (`window.showExamTypes`, `#exam-types-view`) e `telas/exames/` (`showExams`, `#exams-view` =
+  Emissão da Guia; `showExamsResult`, `#exams-result-view`). Testes: `servidor/tests/{unidade,integracao}/dp-tipos-exame.test.ts` e
+  `tests/tipos-exame-telas.mjs`.
+- **Não entrou:** custo do exame, "incluso no pacote", nota da clínica, indicadores e os exames que cada risco do PGR exige. O arquivo do ASO
+  segue só no aparelho até existir o bucket.
+
 ## Validade do exame e exames por cargo: DES - Exames Ocupacionais (06/12/2026, DP bloco 06)
 **Decisões do Marco (06/12/2026):** (1) o cargo guarda **de quantos em quantos meses** é o exame periódico e uma **sugestão de exames
 complementares**, que a guia nova traz marcada e o DP muda à vontade (quem decide é o PCMSO e o médico; o sistema não decide prazo legal);
-(2) a configuração é uma **seção "Exames por cargo" dentro de DES - Exames Ocupacionais** (sem cartão novo); (3) a **antecedência do aviso do
+(2) a configuração é uma **seção "Exames por cargo"** (desde 21/12/2026, aba de DES - Tipos de Exame); (3) a **antecedência do aviso do
 periódico** saiu da Configuração GP (aparelho) e virou o parâmetro do DP **`aviso_periodico_dias`** (padrão 30, de 1 a 180, com vigência).
 SQL da 0040 aprovado. Migration **0040** (rollback em `servidor/db/rollback/0040_dp_exames_cargo.sql`):
 - **`colaborador_exames.vence_em`** (date, nulo) + índice parcial `colaborador_exames_vence_em_idx`.
@@ -776,7 +807,7 @@ SQL da 0040 aprovado. Migration **0040** (rollback em `servidor/db/rollback/0040
 - **API** (só quem edita pessoas): `GET /api/dp/exames-cargo` → {hoje, avisoDias, cargos}; `PUT /api/dp/exames-cargo/:chave`
   {periodicidadeMeses, complementares, observacao, versao} (404 `EXAMES_CARGO_NAO_ENCONTRADO`, 409 `EXAMES_CARGO_VERSAO`). Auditoria
   `cargo_exames` (criou/alterou). O exame devolve `venceEm`.
-- **Site:** a seção Exames por cargo (React desde 09/12/2026, `servidor/telas-site/src/telas/exames/PorCargo.tsx`, dentro de `#exams-view`,
+- **Site:** a seção Exames por cargo (React desde 09/12/2026, `servidor/telas-site/src/telas/tipos-exame/PorCargo.tsx`, dentro de `#exam-types-view`,
   `window.CicluzExamesCargo`; antes `dist/dp/exames-cargo.js`); a guia (antes `exams.js`) aplica a sugestão na guia nova
   sem complementares marcados; `exam-aso.js` monta "Exames periódicos a programar" pelo `venceEm` do último exame de cada pessoa ativa ou em
   admissão (um periódico lançado depois resolve). **Saiu:** `periodicLeadDays` da Configuração GP (`cicluz-gp-config-v1`) e a leitura do
@@ -790,7 +821,7 @@ SQL da 0040 aprovado. Migration **0040** (rollback em `servidor/db/rollback/0040
 
 ## Uniformes no servidor: lançamentos, compras, estoque e vínculo por cargo (07/12/2026, DP bloco 07a)
 Decisão do Marco ("Aprovo a 0041"). As telas DES - Uniformes Entrega (-) Recebimento (+), DES - Uniformes Compras, Estoque › DES - Uniformes
-e o quadro Tipo de Uniforme × Cargo continuam as mesmas; deixaram de gravar no aparelho (`cicluz-uniformes-v1`) e passaram a gravar no servidor.
+e o quadro Tipo de Uniforme × Cargo (desde 22/12/2026, DES - Vinculação Rápida) continuam as mesmas; deixaram de gravar no aparelho (`cicluz-uniformes-v1`) e passaram a gravar no servidor.
 Migration **0041** (SQL aprovado; rollback em `servidor/db/rollback/0041_dp_uniformes.sql`), schema em `servidor/db/src/schema/uniformes.ts`:
 - **`uniforme_pecas`** — por empresa e peça (`uni-NN`): estoque inicial, **custo unitário (novo)** e valor de venda, em centavos; `versao`.
 - **`uniforme_cargos`** + **`uniforme_cargo_pecas`** — vínculo cargo × peça, quantidade **1 a 3** (CHECK); chave do cargo igual à de antes

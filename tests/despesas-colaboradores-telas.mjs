@@ -1,8 +1,7 @@
 // DES - Despesas Colaboradores (P-98 item 5, 15/12/2026), no navegador. A API é FINGIDA aqui, com o contrato de
 // servidor/api/src/lancamentos/lancamentos.controller.ts (regras e banco: servidor/tests/integracao/lancamentos.test.ts, "credor Colaborador").
 // Confere: o cartão abre a tela (não a vazia), sem colaborador a lista pede a escolha, a busca por colaborador e mês, a lista e o total, o mês
-// anterior, "Nova despesa" abre a DES - Despesas com o Colaborador já escolhido e o POST leva o credor, a lista relê depois de salvar, a linha
-// abre o lançamento, quem não cria não vê "Nova despesa", sem acesso ao DP a tela não mostra nada, 403, 4 larguras sem rolagem lateral, tema escuro e nenhum erro de JavaScript.
+// anterior, "Nova despesa" abre a DES - Despesas (tela nova) com o Colaborador já escolhido, a linha abre o lançamento na tela nova, quem não cria não vê "Nova despesa", sem acesso ao DP a tela não mostra nada, 403, 4 larguras sem rolagem lateral, tema escuro e nenhum erro de JavaScript.
 // Dados fictícios. Uso: node tests/despesas-colaboradores-telas.mjs
 import { abrirNavegador } from './navegador.mjs';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
@@ -73,14 +72,14 @@ try {
   {
     const { ctx, s } = await abrirPagina(1024);
     // O cartão abre a tela (não a tela vazia "em definição").
-    await s.evaluate(() => menuBack(2, 'Lançamentos Colaboradores')());
+    await s.evaluate(() => menuBack(2, 'Lançamentos')());
     const cartao = s.locator('#sector-content .section-card', { hasText: 'DES - Despesas Colaboradores' });
     ok((await cartao.count()) === 1, 'um cartão só das Despesas Colaboradores');
     await cartao.click();
     const tela = s.locator('#despesas-colaboradores');
     await tela.waitFor({ state: 'visible' });
     ok((await tela.locator('.head h2').innerText()) === 'DES - Despesas Colaboradores', 'título no cabeçalho');
-    ok(/Saídas · Despesas \/ .*Colaboradores \/ DES - Despesas Colaboradores$/.test(await tela.locator('.head p').textContent()), 'caminho no cabeçalho', await tela.locator('.head p').textContent());
+    ok(/^Saídas · Despesas \/ Criar \/ Lançar \/ DES - Despesas Colaboradores$/.test(await tela.locator('.head p').textContent()), 'caminho no cabeçalho', await tela.locator('.head p').textContent());
     ok(/Escolha o colaborador/.test(await tela.locator('.compras-vazio').innerText()), 'sem colaborador: pede a escolha');
     ok(await tela.getByRole('button', { name: /Nova despesa/ }).isDisabled(), '"Nova despesa" travada sem colaborador');
     ok(!pedidos.some((p) => p.caminho.startsWith('/api/lancamentos')), 'sem colaborador: nenhuma busca');
@@ -105,32 +104,26 @@ try {
     await tela.getByRole('button', { name: 'Próximo mês' }).click();
     await s.waitForFunction(() => document.querySelectorAll('#despesas-colaboradores .compras-tabela tbody tr').length === 2);
 
-    // Nova despesa: abre a DES - Despesas com o Colaborador já escolhido; o POST leva o credor; a lista relê.
+    // Nova despesa: abre a DES - Despesas (tela React /novo/lancamentos desde a migração para TypeScript, 22/12/2026) com o Colaborador já
+    // escolhido no endereço; voltar é para esta tela. O POST com o credor e a gravação são conferidos com a API de verdade em
+    // tests/lancamentos-navegador.mjs. Aqui a tela nova é só um endereço (o servidor deste teste não tem /novo).
+    const idas = [];
+    await s.route('**/novo/lancamentos**', (r) => { idas.push(new URL(r.request().url())); return r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>novo</title>' }); });
     await tela.getByRole('button', { name: /Nova despesa/ }).click();
-    const d = s.locator('dialog[open]'); await d.waitFor(); await s.waitForTimeout(500);
-    ok((await d.locator('h2').first().innerText()).trim() === 'Nova Despesa', 'abre a Nova Despesa');
-    const credor = await d.evaluate((dlg) => { const l = [...dlg.querySelectorAll('label.compras-campo')].find((x) => x.querySelector('.compras-rotulo')?.textContent === 'Nome'); const sel = l && l.querySelector('select'); return sel ? { valor: sel.value, texto: sel.options[sel.selectedIndex]?.textContent } : null; });
-    ok(credor && credor.valor === 'c1' && credor.texto === 'Carla Teste', 'credor Colaborador já escolhido', credor);
-    ok(/O credor Colaborador é gravado/.test(await d.innerText()), 'aviso: o Colaborador é gravado');
-    await d.locator('.lancamento-valor-tela').click();
-    for (const n of ['3', '0', '0', '0']) await d.locator('.lancamento-tecla', { hasText: new RegExp('^' + n + '$') }).click();
-    await d.locator('.lancamento-tecla.igual').click();
-    await d.getByLabel('Observação *').fill('Hora extra de dezembro');
-    const antes = pedidos.length;
-    await d.locator('button[type=submit].standard-form-action').last().click();
-    await s.waitForFunction(() => !document.querySelector('dialog[open]'));
-    const post = pedidos.slice(antes).find((p) => p.metodo === 'POST');
-    ok(post && post.caminho === '/api/lancamentos/despesas' && post.corpo.credor && post.corpo.credor.tipo === 'colaborador' && post.corpo.credor.id === 'c1' && post.corpo.valorOriginal === '30.00', 'POST com o credor e o valor', post && post.corpo);
-    await s.waitForFunction(() => document.querySelectorAll('#despesas-colaboradores .compras-tabela tbody tr').length === 3);
-    ok(pedidos.slice(antes).filter((p) => p.metodo === 'GET' && p.caminho === '/api/lancamentos/despesas').length >= 1, 'depois de salvar, a lista relê');
+    await s.waitForURL(/\/novo\/lancamentos\?/);
+    const ida = idas.at(-1);
+    ok(ida && ida.searchParams.get('categoria') === 'despesas' && ida.searchParams.get('credor') === 'colaborador:c1' && ida.searchParams.get('credorNome') === 'Carla Teste', 'Nova despesa abre a tela nova com o Colaborador escolhido', ida && ida.search);
+    ok(ida && /^\/(index\.html)?#/.test(ida.searchParams.get('volta') || ''), 'o Voltar da tela nova traz para esta tela', ida && ida.searchParams.get('volta'));
 
-    // A linha abre o lançamento.
+    // A linha abre o lançamento na tela nova.
+    await s.goBack();
+    await s.waitForFunction(() => window.CicluzDespesasColaboradores);
+    await s.evaluate(() => window.CicluzDespesasColaboradores.abrir({ colaboradorId: 'c1' }));
     await tela.locator('.compras-tabela tbody tr', { hasText: 'Vale' }).click();
-    await d.waitFor(); await s.waitForTimeout(400);
-    ok(pedidos.some((p) => p.caminho === '/api/lancamentos/item/d2'), 'a linha abre o lançamento');
-    const credorEd = await d.evaluate((dlg) => [...dlg.querySelectorAll('label.compras-campo')].find((x) => x.querySelector('.compras-rotulo')?.textContent === 'Nome')?.querySelector('select')?.value);
-    ok(credorEd === 'c1', 'na edição, o credor gravado aparece escolhido', credorEd);
-    await s.evaluate(() => document.querySelectorAll('dialog[open]').forEach((x) => x.close()));
+    await s.waitForURL(/\/novo\/lancamentos\?/);
+    ok(idas.at(-1).searchParams.get('id') === 'd2' && idas.at(-1).searchParams.get('categoria') === 'despesas', 'a linha abre o lançamento na tela nova', idas.at(-1).search);
+    await s.goBack();
+    await s.waitForFunction(() => window.CicluzDespesasColaboradores);
     ok(erros.length === 0, 'sem erro de JavaScript', erros.splice(0));
     await ctx.close();
   }

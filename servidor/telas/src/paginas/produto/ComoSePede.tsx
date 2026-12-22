@@ -4,10 +4,12 @@ import {
   ciclosDoPedido,
   comoSePedeSchema,
   conferirQuantidade,
+  type FichaTecnica,
   horasDoPedido,
   opcoesDeMinimo,
   PatrimonioDominio,
   rotuloDaSituacao,
+  sugestaoDeHorarioLimite,
   textoCiclos,
   type ComoSePede,
   type EstoqueHorario,
@@ -16,7 +18,7 @@ import {
   type OpcoesFicha,
   type UnidadeFicha,
 } from "@cicluz/shared";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { chamarApi } from "../../api/cliente";
 import { EscolhaNaArvore, type NoArvore } from "../../componentes/Arvore";
 import { Campo, EscolhaUnica, EscolhaVarias, escreverNumero, Interruptor, lerNumero } from "../../componentes/Campos";
@@ -214,6 +216,8 @@ export function errosDoPedido(
 /** A etapa "Como se pede" do fabricado no cadastro de produtos. */
 export function EtapaComoSePede(props: {
   op: OpcoesFicha | null;
+  /** O produto já gravado (o horário limite sai do tempo da ficha técnica dele, RN10); null no produto novo. */
+  produtoId?: string | null;
   papel: "final" | "base" | null;
   r: RascunhoPedido;
   mudar: (patch: Partial<RascunhoPedido>) => void;
@@ -734,6 +738,9 @@ export function EtapaComoSePede(props: {
               estoques={props.estoques}
               aoCriar={props.aoCriarEstoque}
               aviso={aviso("estoquesHorario")}
+              produtoId={props.produtoId ?? null}
+              quantidadeSemPadrao={maximo ?? minimoAtual}
+              unidade={unidadePedido}
             />
           ) : null}
           {r.modelo === "direto" ? (
@@ -770,8 +777,15 @@ export function EtapaComoSePede(props: {
                 rotulo="Horário limite do pedido"
                 valor={r.horarioLimite}
                 aviso={aviso("horarioLimite")}
-                dica={AVISO_FICHA_INCOMPLETA + "."}
                 aoMudar={(v) => mudar({ horarioLimite: v })}
+              />
+              <SugestaoDeHorario
+                produtoId={props.produtoId ?? null}
+                janelaFim={r.todoDia ? "" : r.janelaFim}
+                quantidades={[minimoAtual, maximo]}
+                unidade={unidadePedido}
+                atual={r.horarioLimite}
+                aoUsar={(h) => mudar({ horarioLimite: h })}
               />
             </>
           ) : null}
@@ -884,6 +898,88 @@ function CampoHora(p: {
   );
 }
 
+/** Os tempos já pedidos ao servidor nesta tela (produto + quantidades), para os vários campos não repetirem a mesma conta. */
+const temposPedidos = new Map<string, Promise<FichaTecnica.TemposDoProduto | null>>();
+function temposDaFicha(produtoId: string, quantidades: number[]) {
+  const chave = produtoId + "|" + quantidades.join(",");
+  let p = temposPedidos.get(chave);
+  if (!p) {
+    p = chamarApi<FichaTecnica.TemposDoProduto>(
+      `/producao/fichas-tecnicas/produto/${encodeURIComponent(produtoId)}/tempos?quantidades=${quantidades.join(",")}`,
+    ).catch(() => {
+      temposPedidos.delete(chave);
+      return null;
+    });
+    temposPedidos.set(chave, p);
+  }
+  return p;
+}
+
+/**
+ * RN10 / E1.34 (horário limite por leitura reversa): fim da janela − tempo de produção da ficha técnica do produto, para cada quantidade.
+ * É sugestão: o horário continua no campo, e quem cadastra usa a sugestão com um toque. Sem ficha ou sem tempo, fica o aviso de RN11.
+ */
+function SugestaoDeHorario(p: {
+  produtoId: string | null;
+  janelaFim: string;
+  quantidades: (number | null | undefined)[];
+  unidade: string;
+  atual: string;
+  aoUsar: (hora: string) => void;
+}) {
+  const qs = [...new Set(p.quantidades.filter((q): q is number => q != null && q > 0))].sort((a, b) => a - b);
+  const chave = qs.join(",");
+  const [tempos, setTempos] = useState<{ chave: string; t: FichaTecnica.TemposDoProduto | null } | null>(null);
+  useEffect(() => {
+    if (!p.produtoId || !chave) return;
+    let vivo = true;
+    void temposDaFicha(p.produtoId, chave.split(",").map(Number)).then((t) => {
+      if (vivo) setTempos({ chave: p.produtoId + "|" + chave, t });
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [p.produtoId, chave]);
+  const t = tempos && tempos.chave === p.produtoId + "|" + chave ? tempos.t : null;
+  const sugestoes = t
+    ? t.tempos
+        .map((x) => sugestaoDeHorarioLimite(p.janelaFim, x.producaoMin, x.quantidade, p.unidade))
+        .filter((x): x is { hora: string; texto: string } => x != null)
+    : [];
+  if (!sugestoes.length) {
+    const motivo = !p.janelaFim
+      ? "Com a janela de entrega preenchida, o horário limite sai do tempo da ficha técnica."
+      : !p.produtoId || !chave
+        ? "Com o produto salvo e o pedido mínimo ou máximo preenchido, o horário limite sai do tempo da ficha técnica."
+        : t && !t.fichaId
+          ? "Este produto ainda não tem ficha técnica: o horário limite é digitado."
+          : t
+            ? "A ficha técnica deste produto ainda não tem os tempos das etapas: o horário limite é digitado."
+            : "";
+    return motivo ? (
+      <p className="texto-suave">
+        {AVISO_FICHA_INCOMPLETA}. {motivo}
+      </p>
+    ) : null;
+  }
+  return (
+    <div role="group" aria-label="Horário limite pela ficha técnica">
+      {sugestoes.map((s) => (
+        <p key={s.texto} className="texto-suave">
+          {s.texto}{" "}
+          {s.hora === p.atual ? (
+            <span>(é o horário do campo)</span>
+          ) : (
+            <button type="button" className="link" onClick={() => p.aoUsar(s.hora)}>
+              Usar {s.hora}
+            </button>
+          )}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 /** E1.32: os estoques de horário que atendem o produto, com a quantidade fixa diária e o horário limite; o "+" cria um ali mesmo. */
 function EstoquesDeHorario(p: {
   r: RascunhoPedido;
@@ -891,6 +987,10 @@ function EstoquesDeHorario(p: {
   estoques: EstoqueHorario[];
   aoCriar: (e: EstoqueHorario) => void;
   aviso: string | undefined;
+  produtoId: string | null;
+  /** Sem a quantidade fixa diária, o horário limite é calculado pelo pedido máximo (ou, sem ele, pelo mínimo). */
+  quantidadeSemPadrao: number | null;
+  unidade: string;
 }) {
   const { r, mudar } = p;
   const visiveis = p.estoques.filter((e) => e.ativo || r.estoquesHorario[e.id]);
@@ -942,7 +1042,7 @@ function EstoquesDeHorario(p: {
                       />
                     )}
                   </Campo>
-                  <Campo rotulo={`Horário limite do pedido em ${e.nome}`} dica={AVISO_FICHA_INCOMPLETA + "."}>
+                  <Campo rotulo={`Horário limite do pedido em ${e.nome}`}>
                     {(a) => (
                       <input
                         {...a}
@@ -953,6 +1053,16 @@ function EstoquesDeHorario(p: {
                     )}
                   </Campo>
                 </div>
+              ) : null}
+              {marcado ? (
+                <SugestaoDeHorario
+                  produtoId={p.produtoId}
+                  janelaFim={e.janelaFim}
+                  quantidades={[lerNumero(marcado.quantidadePadrao) ?? p.quantidadeSemPadrao]}
+                  unidade={p.unidade}
+                  atual={marcado.horarioLimite}
+                  aoUsar={(h) => trocar(e.id, { ...marcado, horarioLimite: h })}
+                />
               ) : null}
             </div>
           );

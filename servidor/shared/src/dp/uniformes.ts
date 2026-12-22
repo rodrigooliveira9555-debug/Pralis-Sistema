@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { chaveDoNome } from "./pgr.ts";
 import { validDate } from "./uniformes-saldo.ts";
 import { CONTESTACAO_MAX, DESTINOS, ESTADOS, MOTIVO_MAX, errosDoItem } from "./uniformes-devolucao.ts";
 import { CA_REGEX, MSG_JUNTOS, MSG_NUMERO, errosDoCa } from "./uniformes-epi.ts";
@@ -124,6 +125,23 @@ export const cargosSchema = z.object({
     .refine((l) => new Set(l.map((c) => c.cargoChave)).size === l.length, "Cargo repetido.")
 });
 export type CargosEnvio = z.infer<typeof cargosSchema>;
+
+/**
+ * O cargo cadastrado (não o de referência) fica no uniforme com a chave custom:["nome","cbo"], montada pelo site com o nome já formatado.
+ * Devolve o nome do cadastro que ela representa, ou null: compara sem acento nem maiúscula, com o mesmo CBO.
+ */
+export function nomeDaChaveDeUniforme(chave: string, cadastrados: { nome: string; cbo: string }[]): string | null {
+  if (!chave.startsWith("custom:")) return null;
+  try {
+    const partes: unknown = JSON.parse(chave.slice(7));
+    if (!Array.isArray(partes) || typeof partes[0] !== "string") return null;
+    const nome = chaveDoNome(partes[0]);
+    const cbo = String(partes[1] ?? "");
+    return cadastrados.find((c) => chaveDoNome(c.nome) === nome && c.cbo === cbo)?.nome ?? null;
+  } catch {
+    return null;
+  }
+}
 
 // Kit próprio da vaga (ficha da vaga, 0071; P-81 D3/D5): substitui o do cargo para quem está no posto. Pelo menos uma peça; para
 // voltar ao kit do cargo, apaga-se o da vaga (DELETE com a versão).

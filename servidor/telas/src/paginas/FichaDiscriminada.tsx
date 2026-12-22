@@ -251,6 +251,11 @@ export function FichaDiscriminada({
                 <td />
               </tr>
               <tr>
+                <td colSpan={6}>Embalagem e limpeza (sub-etapas)</td>
+                <td className="numero">{moeda(contas.custo.materiais)}</td>
+                <td />
+              </tr>
+              <tr>
                 <td colSpan={6}>Custo total (rende {escreverNumero(contas.quantidade)})</td>
                 <td className="numero">{moeda(contas.custo.total)}</td>
                 <td />
@@ -283,8 +288,7 @@ export function FichaDiscriminada({
               ? NOMES_AUTOMATICA[e.automatica]
               : (processos.find((p) => p.id === e.processoId)?.nome ??
                 (e.processoAntigo ? `${e.processoAntigo} (lista antiga)` : "Etapa"));
-            const bens = e.bens.map((b) => nomeBem(b.bemId)).filter(Boolean);
-            const doItens = e.itens
+            const doItens = FT.itensDaEtapa(e)
               .map((id) => ficha.estrutura.find((y) => y.id === id))
               .filter((y): y is NonNullable<typeof y> => Boolean(y))
               .map((y) => {
@@ -293,47 +297,67 @@ export function FichaDiscriminada({
                 return `${nomeDaLinha(y)} ${escreverNumero(y.quantidade)} ${y.unidade}${v != null ? ` (${moeda(v)})` : ""}`;
               });
             const ciclos = contas?.tempos.ciclos.find((c) => c.etapaId === e.id)?.ciclos ?? null;
-            // P-97, entrega 4: com tempo por equipamento, cada um com o tempo e o acompanhamento dele; senão, o da etapa (como antes).
-            const acomp = (a: FT.AcompanhamentoEtapa | null | undefined, presos?: number | null) =>
-              a === "sem"
+            const acomp = (s: FT.Subetapa) =>
+              s.acompanhamento === "sem"
                 ? "sem acompanhamento"
-                : a === "parcial"
-                  ? `parcial (${escreverNumero(presos ?? 0)} min presa)`
+                : s.acompanhamento === "parcial"
+                  ? `parcial (${escreverNumero(s.minutosPresos ?? 0)} min presa)`
                   : "";
-            const porBem = FT.bensComTempo(e).map((b) =>
-              [
-                `${nomeBem(b.bemId)} ${escreverNumero(Number(b.tempoMin))} min ${b.tempoModo === "independente" ? "por pedido" : "por ciclo"}`,
-                acomp(b.acompanhamento, b.minutosPresos),
-                b.juntoAnterior ? "junto com o anterior" : "",
-              ]
-                .filter(Boolean)
-                .join(", "),
-            );
-            const partes = [
-              porBem.length
-                ? porBem.join(" + ") + (ciclos ? ` (${ciclos} ciclo${ciclos === 1 ? "" : "s"})` : "")
-                : e.tempoMin
-                  ? `${escreverNumero(e.tempoMin)} min por ciclo${ciclos ? ` (${ciclos} ciclo${ciclos === 1 ? "" : "s"})` : ""}`
-                  : "",
-              porBem.length ? "" : bens.length ? bens.join(", ") : "",
-              e.nivelMinimo ? FT.NOMES_NIVEL[e.nivelMinimo] : "",
-              porBem.length ? "" : acomp(e.acompanhamento, e.minutosPresos),
-            ].filter(Boolean);
+            // Demanda de 21/12, entregas 3 e 4: cada sub-etapa com os itens, o tempo pelo modo, o nível, o acompanhamento e as tarefas.
+            const modo = (m: FT.ModoTempo) =>
+              m === "fixo" ? "fixo" : m === "por_unidade" ? "por unidade" : "por ciclo";
+            // P-99, pergunta 2: a embalagem e a limpeza com a quantidade e o custo (ou "conta na estrutura").
+            const nomeDoItem = (i: FT.ItemSubetapa, subetapaId: string) => {
+              if (i.bemId) return nomeBem(i.bemId);
+              if (!i.produtoId) return "";
+              const m = contas?.custo.itensDeMaterial.find(
+                (x) => x.subetapaId === subetapaId && x.produtoId === i.produtoId,
+              );
+              return [
+                produto(i.produtoId)?.descricao ?? "produto",
+                i.quantidade != null ? ` ${escreverNumero(i.quantidade)} ${i.unidade ?? ""}` : "",
+                m?.naEstrutura ? " (conta na estrutura)" : m?.valor != null ? ` (${moeda(m.valor)})` : "",
+              ].join("");
+            };
+            const subetapas = FT.naOrdemDoDesenho(e.subetapas)
+              .filter((s) => s.tipo !== "ingredientes" || s.tempoMin > 0 || s.tarefas.length)
+              .map((s) =>
+                [
+                  `${FT.NOMES_TIPO_SUBETAPA[s.tipo]}${
+                    s.itens.some((i) => i.bemId || i.produtoId)
+                      ? ": " +
+                        s.itens
+                          .map((i) => nomeDoItem(i, s.id))
+                          .filter(Boolean)
+                          .join(", ")
+                      : ""
+                  }`,
+                  s.tempoMin ? `${escreverNumero(s.tempoMin)} min ${modo(s.tempoModo)}` : "",
+                  s.nivel ? FT.NOMES_NIVEL[s.nivel] : "",
+                  acomp(s),
+                  FT.nomeDasTarefas(s),
+                  s.juntoAnterior ? "junto com a anterior" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · "),
+              );
             return (
               <li key={e.id}>
                 <strong>{nome}</strong>
-                {partes.length ? <span className="texto-suave"> · {partes.join(" · ")}</span> : null}
-                {/* P-97, entrega 3: o 5S da etapa (senso, onde e o tempo). */}
-                {e.apoio.length ? (
-                  <div className="texto-suave">
-                    5S:{" "}
-                    {e.apoio
-                      .map(
-                        (a) =>
-                          `${FT.nomeDo5S(a)} ${escreverNumero(a.tempoMin)} min${a.tempoModo === "por_ciclo" ? " por ciclo" : ""}`,
-                      )
-                      .join("; ")}
-                  </div>
+                {ciclos && FT.temTempoPorCiclo(e) ? (
+                  <span className="texto-suave">
+                    {" "}
+                    · {ciclos} ciclo{ciclos === 1 ? "" : "s"}
+                  </span>
+                ) : null}
+                {subetapas.length ? (
+                  <ul className="lista-simples">
+                    {subetapas.map((x, i) => (
+                      <li key={i} className="texto-suave">
+                        {x}
+                      </li>
+                    ))}
+                  </ul>
                 ) : null}
                 {e.instrucao ? <div>{e.instrucao}</div> : null}
                 {doItens.length ? <div className="texto-suave">Itens: {doItens.join("; ")}</div> : null}

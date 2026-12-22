@@ -102,11 +102,31 @@ await p.locator('.aviso-erro, .aviso-ok, .campo-aviso').first().waitFor({ timeou
 const avisoQtd = await p.locator('.aviso-erro').first().textContent();
 ok(avisoQtd.includes('Informe a quantidade fixa diária de Pães 1'), 'Estoque automático pede a quantidade fixa diária: ' + avisoQtd);
 await p.getByLabel('Quantidade fixa diária em Pães 1').fill('20');
+// RN10: sem ficha técnica, o horário limite é digitado (com o aviso de RN11).
+await p.getByText('Este produto ainda não tem ficha técnica: o horário limite é digitado.').first().waitFor({ timeout: 30000 });
+ok(true, 'RN10/RN11: sem ficha técnica, o Como se pede avisa que o horário limite é digitado');
 await p.getByLabel('Horário limite do pedido em Pães 1').fill('04:30');
 await p.getByRole('button', { name: 'Salvar', exact: true }).click();
 await p.locator('.aviso-ok').waitFor({ timeout: 30000 });
-const ficha = await chamar('GET', '/fichas/item/' + pao.id);
+let ficha = await chamar('GET', '/fichas/item/' + pao.id);
 ok(ficha.comoSePede.modelo === 'estoque_horario' && JSON.stringify(ficha.comoSePede.estoquesHorario.map((e) => [e.quantidadePadrao, e.horarioLimite])) === '[[20,"04:30"],[null,null]]', 'Como se pede gravado com os dois estoques: ' + JSON.stringify(ficha.comoSePede.estoquesHorario));
+// RN10 com a ficha técnica (o tempo vem do servidor; a conta do servidor tem o teste de integração producao-ficha-tempo-bens): 20 un
+// levam 1 h 30 min e a janela de Pães 1 fecha às 09:00, então pedir até 07:30. A sugestão entra no campo com um toque.
+await p.route('**/api/producao/fichas-tecnicas/produto/**', (r) => {
+  const q = Number(new URL(r.request().url()).searchParams.get('quantidades'));
+  r.fulfill({ json: { data: { fichaId: 'ft-teste', fichaNome: 'Teste', tempos: [{ quantidade: q, producaoMin: 90 }] } } });
+});
+await p.reload({ waitUntil: 'load' });
+await p.getByText('Pela ficha técnica, 20 un levam 1 h 30 min: pedir até 07:30.').waitFor({ timeout: 30000 });
+ok(true, 'RN10: o horário limite sugerido = fim da janela (09:00) − tempo da ficha técnica para a quantidade fixa diária (1 h 30 min)');
+await p.getByRole('button', { name: 'Usar 07:30' }).click();
+ok(await p.getByLabel('Horário limite do pedido em Pães 1').inputValue() === '07:30', 'A sugestão entra no campo');
+ok(await p.getByText('(é o horário do campo)').count() === 1, 'Com o horário já no campo, a sugestão não oferece o botão de novo');
+await p.getByRole('button', { name: 'Salvar', exact: true }).click();
+await p.locator('.aviso-ok').waitFor({ timeout: 30000 });
+await p.unroute('**/api/producao/fichas-tecnicas/produto/**');
+ficha = await chamar('GET', '/fichas/item/' + pao.id);
+ok(ficha.comoSePede.estoquesHorario[0].horarioLimite === '07:30', 'O horário sugerido é o que fica gravado');
 
 /* ---------- 4) A Produção do site lê do servidor ---------- */
 await p.goto(api.url + '/index.html', { waitUntil: 'load' });

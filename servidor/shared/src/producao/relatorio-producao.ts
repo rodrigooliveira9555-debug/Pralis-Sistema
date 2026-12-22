@@ -8,7 +8,8 @@ import * as D from "./producao-dominio.ts";
 // O tempo gasto vem do início e do fim de cada etapa marcados no Mapa de Produção, com quem fez (P-97, pergunta 9, Zé: a conta logada ou
 // a pessoa escolhida). O custo é a conta da Ficha Técnica na quantidade da ordem (Zé, 17/12: nenhuma fórmula nova de dinheiro).
 
-export type ValorDeCusto = { ingredientes: number; maoDeObra: number; energia: number; total: number };
+/** materiais = a embalagem e a limpeza das sub-etapas (P-99, pergunta 2). */
+export type ValorDeCusto = { ingredientes: number; maoDeObra: number; energia: number; materiais: number; total: number };
 /** O custo da ordem (null: sem ficha, ou quem pede não vê os custos). */
 export type CustoDaOrdem = (o: OrdemProducao) => Custo | null;
 
@@ -28,15 +29,16 @@ export function prontaEm(o: OrdemProducao): string | null {
   return o.etapas.reduce<string | null>((m, e) => (e.fim && (!m || e.fim > m) ? e.fim : m), null);
 }
 
-const zero = (): ValorDeCusto => ({ ingredientes: 0, maoDeObra: 0, energia: 0, total: 0 });
+const zero = (): ValorDeCusto => ({ ingredientes: 0, maoDeObra: 0, energia: 0, materiais: 0, total: 0 });
 const somar = (a: ValorDeCusto, b: ValorDeCusto): ValorDeCusto => ({
   ingredientes: a.ingredientes + b.ingredientes,
   maoDeObra: a.maoDeObra + b.maoDeObra,
   energia: a.energia + b.energia,
+  materiais: a.materiais + b.materiais,
   total: a.total + b.total
 });
-const arredCusto = (c: ValorDeCusto): ValorDeCusto => ({ ingredientes: D.arred(c.ingredientes, 2), maoDeObra: D.arred(c.maoDeObra, 2), energia: D.arred(c.energia, 2), total: D.arred(c.total, 2) });
-const doCusto = (c: Pick<Custo, "ingredientes" | "maoDeObra" | "energia" | "total">): ValorDeCusto => ({ ingredientes: c.ingredientes, maoDeObra: c.maoDeObra, energia: c.energia, total: c.total });
+const arredCusto = (c: ValorDeCusto): ValorDeCusto => ({ ingredientes: D.arred(c.ingredientes, 2), maoDeObra: D.arred(c.maoDeObra, 2), energia: D.arred(c.energia, 2), materiais: D.arred(c.materiais, 2), total: D.arred(c.total, 2) });
+const doCusto = (c: Pick<Custo, "ingredientes" | "maoDeObra" | "energia" | "materiais" | "total">): ValorDeCusto => ({ ingredientes: c.ingredientes, maoDeObra: c.maoDeObra, energia: c.energia, materiais: c.materiais, total: c.total });
 
 /** Soma de custos que sabe quantas ordens ficaram de fora (sem ficha ou sem custo). */
 function acumulador() {

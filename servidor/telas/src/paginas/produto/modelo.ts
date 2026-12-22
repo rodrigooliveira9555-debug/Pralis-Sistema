@@ -6,6 +6,7 @@ import {
   ehFabricado,
   ehLocalDeVenda,
   ehVendido,
+  siglasAtivas,
   unidadeDeEstoque,
   type EstoqueHorario,
   type FichaResposta,
@@ -13,6 +14,7 @@ import {
   type OpcoesFicha,
   type ParametrosProdutos,
   type ProdutoResposta,
+  type UnidadesMedidaResposta,
 } from "@cicluz/shared";
 import { chamarApi } from "../../api/cliente";
 import { escreverNumero, lerNumero } from "../../componentes/Campos";
@@ -74,24 +76,6 @@ export const AREAS_VENDA: readonly (readonly [string, string])[] = [
   ["dml_limpeza", "DML / limpeza"],
 ];
 export const MEDIDAS_BASE = ["UN", "KG", "G", "LT", "ML"];
-// Unidades iniciais do Compras (dist/compras/dados.js), quando a empresa ainda não tem o cadastro de unidades.
-const UNIDADES_INICIAIS = [
-  "UN",
-  "KG",
-  "CX",
-  "FD",
-  "PC",
-  "SC",
-  "MI",
-  "LT",
-  "DZ",
-  "G",
-  "ML",
-  "PCT",
-  "BAND",
-  "POTE",
-  "EMB",
-];
 // Nomes das etapas: os do documento da Ficha do Produto (Rodrigo, 02/12/2026, seções 1 e 9: básico, produção, loja, promoção e
 // fiscal), que substituem os de 17/11/2026 (geral, produção/transformação, específico…). Só os nomes; o conteúdo da seção 9 espera a P-74.
 // Ficha, Bloco B (B3/B4, 10/12/2026): o "Como se pede" é uma etapa própria do fabricado, depois da produção (o comprado não a vê).
@@ -168,7 +152,7 @@ function nosDaArvore(valor: unknown): NoLocal[] {
 
 export async function carregarOpcoes(): Promise<Opcoes> {
   const chaves = ["cicluz-financial-hierarchy-v1", "cicluz-location-tree-v1", "cicluz-compras-v1"].join(",");
-  const [{ documentos }, patrimonio, resumo, parametros, ficha, estoquesHorario] = await Promise.all([
+  const [{ documentos }, patrimonio, resumo, parametros, ficha, estoquesHorario, medidas] = await Promise.all([
     chamarApi<{ documentos: Documento[] }>(`/documentos?chaves=${encodeURIComponent(chaves)}`),
     chamarApi<{
       bens: {
@@ -184,13 +168,13 @@ export async function carregarOpcoes(): Promise<Opcoes> {
     chamarApi<ParametrosProdutos>("/produtos/parametros").catch(() => ({ arredondamentoPreco: 1 })),
     chamarApi<OpcoesFicha>("/fichas/opcoes").catch(() => null),
     chamarApi<EstoqueHorario[]>("/estoques-horario").catch(() => []),
+    chamarApi<UnidadesMedidaResposta>("/compras/unidades"),
   ]);
   const hierarquia = ler(documentos, "cicluz-financial-hierarchy-v1") as {
     mercadorias?: unknown;
     vendas?: unknown;
   } | null;
   const compras = ler(documentos, "cicluz-compras-v1") as {
-    unidades?: unknown;
     produtos?: unknown;
     historicoNomes?: unknown;
   } | null;
@@ -212,11 +196,6 @@ export async function carregarOpcoes(): Promise<Opcoes> {
         .filter((s) => s.active !== false)
         .map((s) => ({ id: String(s.id), nome: String(s.name ?? "") })),
     );
-  const unidadesDoc = (
-    Array.isArray(compras?.unidades) ? (compras.unidades as { sigla?: unknown; ativa?: unknown }[]) : []
-  )
-    .filter((u) => u.ativa !== false && typeof u.sigla === "string")
-    .map((u) => String(u.sigla));
   const estados = new Map(
     (Array.isArray(compras?.produtos) ? (compras.produtos as { id?: unknown; saldo?: unknown }[]) : []).map((p) => [
       String(p.id),
@@ -229,7 +208,8 @@ export async function carregarOpcoes(): Promise<Opcoes> {
   return {
     grupos,
     canais,
-    unidades: unidadesDoc.length ? unidadesDoc : UNIDADES_INICIAIS,
+    // As siglas ativas de Unidades de Medida (tabela da 0092; antes, cicluz-compras-v1 › unidades).
+    unidades: siglasAtivas(medidas.unidades),
     nos: nosDaArvore(ler(documentos, "cicluz-location-tree-v1")),
     bens: patrimonio.bens.map((b) => ({
       id: b.id,
@@ -552,15 +532,21 @@ export function fatorPrincipal(r: Rascunho): number {
 }
 /** Conteúdo que entra no nome: a referência de venda no comprado; a gramatura (da Ficha) no fabricado. */
 const conteudoDe = (r: Rascunho) => (r.comprado ? [r.vendaQtd, r.vendaUnidade] : [r.gramatura, r.medida]);
-/** G1.09: nome final = referência de venda (nome + conteúdo, sem a marca desde 09/12/2026), gravado à parte. */
+/** P-85, resposta 6: o produto base de fabricação própria leva a marca da empresa no nome ("ARROZ PRALIS 200 G"). */
+const ehBase = (r: Rascunho) => !r.comprado && r.papel === "base";
+/** G1.09: nome final = referência de venda (nome + conteúdo, sem a marca desde 09/12/2026), gravado à parte. Na base, com a marca. */
 export function nomeFinalDe(r: Rascunho) {
   const [q, u] = conteudoDe(r);
-  return ProdutoRegras.montarNomeFinal(r.nome, q, u);
+  return ehBase(r)
+    ? ProdutoRegras.montarNomeDaBase(r.nome, r.marca, q, u)
+    : ProdutoRegras.montarNomeFinal(r.nome, q, u);
 }
 export function descricaoDe(r: Rascunho) {
   const [q, u] = conteudoDe(r);
   if (!r.nome.trim() || !u) return "";
-  return ProdutoRegras.montarDescricao(r.nome, q, u);
+  return ehBase(r)
+    ? ProdutoRegras.montarNomeDaBase(r.nome, r.marca, q, u)
+    : ProdutoRegras.montarDescricao(r.nome, q, u);
 }
 export function precoCalculado(op: Opcoes, r: Rascunho) {
   const m = r.margem === "" ? null : (lerNumero(r.margem) ?? 0) / 100;

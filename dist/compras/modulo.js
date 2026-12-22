@@ -46,10 +46,23 @@
     if (nome === 'clientes-vnd') return window.CicluzComprasClientes.abrir();
     // VND - Horário de Funcionamento (Entradas · Vendas · Cadastros Geral).
     if (nome === 'horario-funcionamento') return window.CicluzHorarioFuncionamento.abrir();
-    // DES - Organograma Multifuncional (Saídas · Despesas › Cadastros Geral Colaboradores) — ambiente de teste, 27/11/2026.
+    // DES - Organograma Multifuncional (Gestão de Pessoas › Cadastros) — ambiente de teste, 27/11/2026.
     if (nome === 'organograma-multifuncional') return window.CicluzOrganogramaMultifuncional.abrir();
     // MER - Produtos: tela nova (React, /novo/produtos, 03/12/2026); o Voltar de lá volta aos cartões do grupo.
     if (nome === 'produtos') return U.abrirTelaNova('/novo/produtos');
+    // Unidades de Medida: tela nova (React, /novo/unidades-medida; migração, entrega 11, 21/12/2026).
+    if (nome === 'unidades') return U.abrirTelaNova('/novo/unidades-medida');
+    // MER - Catálogo e Preço-Base: tela nova (React, /novo/catalogo-preco-base; migração, entrega 12, 21/12/2026).
+    if (nome === 'cadastro') return U.abrirTelaNova('/novo/catalogo-preco-base');
+    // MER - Contagem de Estoque e MER - Grupo Mercadorias (o estoque e o extrato): telas novas (React; migração, entrega 13, 21/12/2026).
+    if (nome === 'conferencias') return U.abrirTelaNova('/novo/contagem-estoque');
+    if (nome === 'estoque') return U.abrirTelaNova('/novo/estoque-mercadorias');
+    // MER - Agenda de Pedidos: tela nova (React, /novo/agenda-pedidos; migração, entrega 14, 21/12/2026).
+    if (nome === 'agendamento') return U.abrirTelaNova('/novo/agenda-pedidos');
+    // MER - Pedido de Compra: tela nova em React (migração, entrega 15, parte 1, 21/12/2026).
+    if (nome === 'solicitacao') return U.abrirTelaNova('/novo/pedido-compra');
+    // MER - Pedidos a Receber: tela nova em React (migração, entrega 16, 21/12/2026).
+    if (nome === 'pedidos') return U.abrirTelaNova('/novo/pedidos-receber');
     const t = telas[nome];
     if (t) return t();
     console.warn('Compras: tela não encontrada', nome);

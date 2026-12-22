@@ -109,7 +109,7 @@ export async function salvarPessoa(perfil: PerfilSessao, usuarioId: string, e: P
   const caracteristicaIds = [...new Set(e.caracteristicaIds)];
   await banco
     .insert(perfilPessoas)
-    .values({ empresaId, usuarioId, niveis, caracteristicaIds, atualizadoPor: perfil.usuarioId })
+    .values({ empresaId, usuarioId, niveis, caracteristicaIds, origem: "gestor", atualizadoPor: perfil.usuarioId })
     .onConflictDoUpdate({ target: [perfilPessoas.empresaId, perfilPessoas.usuarioId], set: { niveis, caracteristicaIds, origem: "gestor", atualizadoEm: new Date(), atualizadoPor: perfil.usuarioId } });
   return listar(perfil);
 }

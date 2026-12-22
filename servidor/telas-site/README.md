@@ -76,9 +76,9 @@ arquivo dela; tela nova, arquivo novo (o registro junta sozinho). Regra completa
   `dist/dp/lotacao-regras.js`.
 - DES - Mapa da Loja (`showMapaLoja`, tela nova do bloco 11, PROVISÓRIA), em `src/telas/mapa/`, na mesma moldura; regras de
   `@cicluz/shared/dp/mapa-loja.ts`. A presença é simulada no servidor até o ponto (bloco 10).
-- DES - Exames Ocupacionais (`showExams`) e o relatório (`showExamsReport`), em `src/telas/exames/`: a guia (raiz própria no `<form>`,
-  como o Período), o histórico, os Exames por cargo e as janelas; continuam publicados `CicluzExams` (link do Cadastro Completo e opções
-  de complementares) e `CicluzExamesCargo` (sugestão e antecedência, lidas por `exam-aso.js`). Saíram `dist/exams.js`,
+- DES - Emissão da Guia (`showExams`), DES - Resultado de Exames (`showExamsResult`) e o relatório (`showExamsReport`), em `src/telas/exames/`,
+  e DES - Tipos de Exame (`showExamTypes`, com a aba Por cargo), em `src/telas/tipos-exame/`; continuam publicados `CicluzExams` (link do
+  Cadastro Completo) e `CicluzExamesCargo` (sugestão e antecedência, lidas por `exam-aso.js`). Saíram `dist/exams.js`,
   `dist/exam-report.js` e `dist/dp/exames-cargo.js`; `exam-aso.js` (ASO e alertas) continua do site.
 - DES - Ficha de Cargos (`showJobProfiles`), em `src/telas/fichas/`: quadro por área, ficha do cargo, Matriz de Exigências e
   Ranking, e `window.CicluzJobCards` (lido por Escalas, Contratos, Horas extras, Avaliações e Caixa). As janelas usam a janela padrão
@@ -103,6 +103,11 @@ arquivo dela; tela nova, arquivo novo (o registro junta sozinho). Regra completa
   de `CicluzComprasUI.criarTela` com as classes de Vendas dos PDVs; só lê `/api/cartoes*` (`lerDaApi`), datas pelo `U.campoData`, detalhe no
   popup das Vendas dos PDVs. Reaproveita as peças de `src/telas/vendas-pdv/` (seção, vazio, nota, número, linha de campo, blocos do detalhe).
   Saíram `dist/cartao-api/{dados,filtros,paineis,detalhe,tela}.js`; o `cartao-api.css` fica.
+- CNT - API Open Finance TNP / HORA / LI (`CicluzExtratoTnp`, Transferências › API, fora do DP; Caixa/Vendas, 22/12/2026), em
+  `src/telas/extrato-tnp/`: uma tela por empresa na moldura de `CicluzComprasUI.criarTela`; só lê `/api/extrato-tnp*` (`lerDaApi`), datas pelo
+  `U.campoData`, detalhe no popup das Vendas dos PDVs. Regras portadas iguais em `regras.ts` (com `regras.test.ts`, que inclui o antigo
+  `tests/extrato-tnp-dados.cjs`). Saíram `dist/extrato-tnp/{dados,filtros,paineis,detalhe,tela}.js`; o `extrato-tnp.css` fica. Prova:
+  `tests/extrato-tnp-telas.mjs` (o mesmo teste passa na antiga e na nova; o HTML de 13 dos 14 estados saiu igual).
 - VND - Horário de Funcionamento (`CicluzHorarioFuncionamento`, Entradas › Cadastros Geral, fora do DP), em `src/telas/horario-funcionamento/`,
   na moldura de `CicluzComprasUI.criarTela`, com a janela padrão (`U.dialogo`) de corpo em React e a hora pelo `U.campoHora`. **Grava no
   aparelho** (`cicluz-horarios-funcionamento-v2`, mesmo JSON, mesma conversão da v1, em `dados.ts`) e publica a ponte com a mesma interface ao

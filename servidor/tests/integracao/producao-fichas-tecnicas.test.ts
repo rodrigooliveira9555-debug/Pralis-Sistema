@@ -2,6 +2,8 @@ import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type * as Conexao from "../../api/src/banco/conexao.ts";
 import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
+import { FichaTecnica as FT } from "@cicluz/shared";
+import { comSubetapas } from "./etapa-antiga.ts";
 
 // Ficha Técnica (Bloco C, tabelas da 0072): API, regras no servidor e a cópia única das fichas do documento antigo. Dados 100% fictícios.
 let app: FastifyInstance;
@@ -47,7 +49,8 @@ const ESTRUTURA = [
   { id: "x1", componenteId: "comp-ingrediente", produtoId: "p-farinha", quantidade: 1, unidade: "KG" },
   { id: "x2", componenteId: "comp-ingrediente", produtoId: "p-agua", quantidade: 0.6, unidade: "LT" }
 ];
-const etapa = (id: string, extra: Record<string, unknown> = {}) => ({
+// Demanda de 21/12, entrega 4: a etapa de antes vira sub-etapas pela regra da 0091 (etapa-antiga.ts).
+const etapa = (id: string, extra: Record<string, unknown> = {}) => comSubetapas({
   id, automatica: null, processoId: "proc-misturar", processoAntigo: null, alvoComponenteId: null, localId: null, instrucao: "", faixaDe: null, faixaAte: null,
   gargalo: false, capacidadeMin: null, capacidadeMax: null, capacidadeUnidade: null, tempoMin: 12, acompanhamento: "com", minutosPresos: null,
   nivelMinimo: "intermediario", cargoKey: null, cargoNome: "PIZZAIOLO", cargosAlternativos: [], itens: ["x1", "x2"],
@@ -82,17 +85,18 @@ describe("fichas técnicas: a cópia única do documento antigo", () => {
     const r = (await chamar(cookie, "GET", "/producao/fichas-tecnicas")).json().data;
     expect(r.podeEditar).toBe(true);
     expect(r.componentes.map((c: { id: string }) => c.id)).toEqual(["comp-ingrediente", "comp-massa", "comp-recheio", "comp-cobertura", "comp-embalagem"]);
-    const fichas = r.fichas as { id: string; padrao: boolean; etapas: { id: string; automatica: string | null; processoId: string | null; processoAntigo: string | null; tempoMin: number; acompanhamento: string; minutosPresos: number | null; itens: string[] }[]; estrutura: { id: string }[] }[];
+    const fichas = r.fichas as (FT.FichaTecnica & { etapas: FT.EtapaFicha[] })[];
     expect(fichas.map((f) => [f.id, f.padrao])).toEqual([["ft-pao-2", false], ["ft-pao", true]]);
     const pao = fichas.find((f) => f.id === "ft-pao")!;
-    expect(pao.etapas.map((e) => [e.automatica, e.processoId, e.processoAntigo, e.tempoMin, e.acompanhamento, e.minutosPresos])).toEqual([
+    const tempo = (e: (typeof pao.etapas)[number]) => e.subetapas.find((s) => s.tipo === "patrimonio");
+    expect(pao.etapas.map((e) => [e.automatica, e.processoId, e.processoAntigo, tempo(e)?.tempoMin ?? 0, tempo(e)?.acompanhamento ?? "com", tempo(e)?.minutosPresos ?? null])).toEqual([
       ["pre_pesagem", "proc-pre-pesar", null, 10, "com", null],
       [null, "proc-misturar", null, 5, "com", null],
       [null, "proc-misturar", null, 10, "parcial", 5],
       [null, null, "receber", 0, "com", null]
     ]);
     // A etapa "pre-pesar" de antes virou a automática; a pré-pesagem lista os insumos (farinha e água).
-    expect([pao.etapas[0]!.id, pao.etapas[0]!.itens.length]).toEqual(["et-a", 2]);
+    expect([pao.etapas[0]!.id, FT.itensDaEtapa(pao.etapas[0]!).length]).toEqual(["et-a", 2]);
     // O id da etapa repetido entre fichas (et-a) ganha outro na segunda: a chave é por empresa.
     const ids = fichas.flatMap((f) => f.etapas.map((e) => e.id));
     expect(new Set(ids).size).toBe(ids.length);
@@ -115,14 +119,18 @@ describe("fichas técnicas no servidor", () => {
       [null, "proc-misturar"],
       [null, "proc-porcionar"]
     ]);
-    expect(f.etapas[2].apoio).toMatchObject([{ senso: "higiene", tipo: null, escopo: "utensilio", tempoMin: 5, tempoModo: "fixo", bemIds: [] }]);
-    expect(f.etapas[1].itens).toHaveLength(2);
+    // O tempo da etapa (12 min) e o 5S de antes (higiene dos utensílios, 5 min fixos) viram duas sub-etapas Patrimônio; o 5S com Higienizar.
+    expect(f.etapas[2].subetapas).toMatchObject([
+      { tipo: "patrimonio", tarefas: [], tempoMin: 12, tempoModo: "por_ciclo", nivel: "intermediario" },
+      { tipo: "patrimonio", tarefas: ["higienizar"], tempoMin: 5, tempoModo: "fixo", acompanhamento: "com", itens: [] }
+    ]);
+    expect(FT.itensDaEtapa(f.etapas[1])).toHaveLength(2);
 
     const casos: [Record<string, unknown>, RegExp][] = [
       [{ estrutura: [], etapas: [etapa("e1", { itens: [] })] }, /ao menos um ingrediente/],
       [{ produtoId: "p-farinha" }, /fabricação própria/],
       [{ etapas: [etapa("e1", { bens: [{ bemId: "b-forno", papel: "equipamento", principal: true }] })] }, /não faz misturar/],
-      [{ etapas: [etapa("e1", { acompanhamento: "parcial" })] }, /minutos a pessoa fica presa/],
+      [{ etapas: [etapa("e1", { acompanhamento: "parcial" })] }, /a pessoa fica presa/],
       [{ estrutura: [{ id: "x1", componenteId: "comp-recheio", produtoId: "p-farinha", quantidade: 1, unidade: "KG" }], etapas: [etapa("e1", { itens: [] })] }, /recheio é sempre um produto base/]
     ];
     for (const [extra, msg] of casos) {
@@ -154,6 +162,40 @@ describe("fichas técnicas no servidor", () => {
     const bAtual = (await chamar(cookie, "GET", `/producao/fichas-tecnicas/${b.id}`)).json().data;
     expect((await chamar(cookie, "PUT", `/producao/fichas-tecnicas/${b.id}`, { ...bAtual, ativa: false, padrao: false })).statusCode).toBe(200);
     expect(await lista()).toEqual([["a", true, true], ["b", false, false]]);
+  });
+
+  it("P-99, pergunta 1: a ficha rende o pedido mínimo do Como se pede; a antiga não muda sozinha e a cópia nasce ajustada", async () => {
+    const { cookie, conta } = await empresa();
+    const lista = async () => (await chamar(cookie, "GET", "/producao/fichas-tecnicas")).json().data;
+    // Gravada antes de o produto ter o mínimo: 1 kg de farinha para 10.
+    const antiga = (await chamar(cookie, "POST", "/producao/fichas-tecnicas", ficha())).json().data;
+    expect((await lista()).rendimentos).toEqual({});
+    await pool.query(`INSERT INTO produtos_regra_pedido (empresa_id, produto_id, unidade, minimo) VALUES ($1,'p-pizza','un',5)`, [conta.empresaId]);
+    expect((await lista()).rendimentos).toEqual({ "p-pizza": { quantidade: 5, unidade: "un" } });
+    // A ficha nova fora do mínimo é recusada; com ele, grava.
+    const recusada = await chamar(cookie, "POST", "/producao/fichas-tecnicas", ficha());
+    expect([recusada.statusCode, recusada.json().title]).toEqual([400, "O rendimento da ficha é o pedido mínimo do Como se pede (5 un)."]);
+    expect((await chamar(cookie, "POST", "/producao/fichas-tecnicas", ficha({ nome: "Nova", rende: 5 }))).statusCode).toBe(201);
+    // A antiga: sem mexer no rendimento, salva; mudando para outro que não o mínimo, não; para o mínimo, sim.
+    const editar = (extra: Record<string, unknown>) => chamar(cookie, "PUT", `/producao/fichas-tecnicas/${antiga.id}`, { ...antiga, ...extra });
+    const igual = await editar({ nome: "Outro nome" });
+    expect([igual.statusCode, igual.json().data.rende, igual.json().data.estrutura[0].quantidade]).toEqual([200, 10, 1]);
+    expect((await editar({ rende: 8, versao: 2 })).statusCode).toBe(400);
+    // A cópia é ficha nova: nasce ajustada (metade); a original fica como está.
+    const copia = (await chamar(cookie, "POST", `/producao/fichas-tecnicas/${antiga.id}/duplicar`)).json().data;
+    expect([copia.rende, copia.estrutura.map((x: { quantidade: number }) => x.quantidade), copia.pesoFinalKg]).toEqual([5, [0.5, 0.3], 0.75]);
+    expect((await chamar(cookie, "GET", `/producao/fichas-tecnicas/${antiga.id}`)).json().data.rende).toBe(10);
+    expect((await editar({ ...FT.ajustarRendimento(antiga, 5).ficha, versao: 2 })).json().data.rende).toBe(5);
+  });
+
+  it("P-99, pergunta 1: o montado com a base feita na hora rende o mínimo da base de agora", async () => {
+    const { cookie, conta } = await empresa();
+    await pool.query(
+      `INSERT INTO produtos_regra_pedido (empresa_id, produto_id, unidade, minimo, base_do_estoque, base_produto_id) VALUES ($1,'p-massa','un',12,null,null), ($1,'p-pao','un',5,false,'p-massa')`,
+      [conta.empresaId]
+    );
+    const r = (await chamar(cookie, "GET", "/producao/fichas-tecnicas")).json().data.rendimentos;
+    expect(r["p-pao"]).toEqual({ quantidade: 12, unidade: "un" });
   });
 
   it("componentes: cria, renomeia, não repete nome e o Ingrediente não se inativa", async () => {
@@ -197,7 +239,7 @@ describe("fichas técnicas: as contas (C3)", () => {
     const { cookie } = await empresa({ "cicluz-cargos-v1": cargos, "cicluz-cargos-referencia-v1": {}, "cicluz-salarios-vigencias-v1": salarios });
     expect((await chamar(cookie, "PUT", "/producao/parametros-custo", { horasMes: 220, encargosPct: 0, precoKwh: 1, precoGasKg: 8, versao: 0 })).statusCode).toBeLessThan(300);
     const contas = async (nivel: string) => {
-      const f = (await chamar(cookie, "POST", "/producao/fichas-tecnicas", ficha({ etapas: ficha().etapas.map((e) => ({ ...e, nivelMinimo: nivel })) }))).json().data;
+      const f = (await chamar(cookie, "POST", "/producao/fichas-tecnicas", ficha({ etapas: ficha().etapas.map((e) => ({ ...e, subetapas: e.subetapas.map((s) => ({ ...s, nivel: nivel as FT.NivelEtapa })) })) }))).json().data;
       return (await chamar(cookie, "GET", `/producao/fichas-tecnicas/${f.id}/contas`)).json().data.custo;
     };
     const inter = await contas("intermediario");

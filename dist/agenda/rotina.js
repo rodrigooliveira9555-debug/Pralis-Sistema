@@ -32,7 +32,7 @@
   const TELA_PEDIDO_COMPRA = { endereco: '#/saidas-mercadorias/lancamentos/compras-solicitacao', titulo: 'MER - Pedido de Compra' };
   const TELA_PEDIDO_PRODUCAO = { endereco: '#/saidas-mercadorias/lancamentos-producao/producao-pedidos', titulo: 'MER - Pedidos de Produção' };
   const TELA_MAPA_PRODUCAO = { endereco: '#/saidas-mercadorias/lancamentos-producao/producao-mapa', titulo: 'MER - Mapa de Produção' };
-  const TELA_PERIODO_TESTE = { endereco: '#/saidas-despesas/lancamentos-colaboradores/trial', titulo: 'DES - Período de Teste' };
+  const TELA_PERIODO_TESTE = { endereco: '#/gestao-de-pessoas/processos/trial', titulo: 'DES - Período de Teste' };
   const SUBTAREFAS_INTEGRACAO = ['Conferir documentos', 'Entregar uniforme', 'Treinamento/integração'];
 
   const perfil = () => (window.CicluzSessao && window.CicluzSessao.perfil) || null;
@@ -94,11 +94,11 @@
     if (m.bloqueadaAgora) sua.append(U.situacao('Agora você está fora do expediente: a Agenda abre de novo no horário.', 'atencao'));
     sua.append(U.nota(ehAdmin() ? 'Você é administrador: mude a sua regra na lista abaixo.' : 'Quem muda estas regras é o administrador.'));
     // Perfil comportamental (0022): a própria pessoa responde o questionário (a tela dos perfis fica em Configurações › Diversos).
-    if (window.CicluzPerfis) {
+    {
       const meuPerfil = el('button', 'transferencia-linha transferencia-linha-acao');
       meuPerfil.type = 'button';
       meuPerfil.append(el('span', 'transferencia-linha-rotulo', 'Meu perfil comportamental: responder o questionário'));
-      meuPerfil.onclick = () => window.CicluzPerfis.questionario();
+      meuPerfil.onclick = () => U.abrirTelaNova('/novo/perfis-comportamentais?questionario=1');
       sua.append(P.quadro(meuPerfil));
     }
     corpo.append(sua);
@@ -387,17 +387,8 @@
 
   /* ================= Pedido agendado vira tarefa (Compras e Produção) ================= */
   const ehConta = (id) => Boolean(id) && !/^u-/.test(id);
-  /** O pedido de compra agendado chegou na hora: tarefa na Agenda do responsável, que leva à tela do pedido. */
-  function tarefaDoPedidoDeCompra({ ocorrenciaId, grupo, data, hora, responsavelId }) {
-    if (!ehConta(responsavelId)) return;
-    A.tarefaDeTela({
-      vinculoRef: 'compras:oc:' + ocorrenciaId, vinculoTela: TELA_PEDIDO_COMPRA.endereco, vinculoTitulo: TELA_PEDIDO_COMPRA.titulo,
-      titulo: 'Fazer o pedido de compra' + (grupo ? ': ' + grupo : ''), data, hora,
-      notas: 'Agendado em MER - Agenda de Pedidos. Abra a tela, confira as quantidades e envie o pedido: a tarefa é concluída sozinha.',
-      responsaveis: [responsavelId],
-    });
-  }
-  const pedidoDeCompraFeito = (ocorrenciaId) => { A.concluirPorVinculo('compras:oc:' + ocorrenciaId); };
+  // O pedido de compra agendado vira tarefa e é concluído ao enviar NO SERVIDOR (MER - Agenda de Pedidos e MER - Pedido de Compra, migração
+  // entregas 14 e 15, 21/12/2026: servidor/api/src/compras/agenda-pedidos.service.ts e pedido-compra.service.ts).
   function tarefaDoPedidoDeProducao({ pedidoId, numero, data, hora, responsavelId }) {
     if (!ehConta(responsavelId)) return;
     A.tarefaDeTela({
@@ -631,7 +622,7 @@
    * A sigla e a cor de cada menu são as da origem (VND, CNT, DES, MER, RET; cor de `menuColor` do index.html); Resultados e
    * Configurações levam RES e CFG; Desenvolvimento do Sistema leva DEV. Sem "Ativo/Inativo": tela do menu não tem situação.
    */
-  const SIGLAS_MENU = ['VND', 'CNT', 'DES', 'MER', 'RET', 'RES', 'CFG', 'DEV']; /* DEV: Desenvolvimento do Sistema, menu criado depois de Configurações (sigla provisória, a confirmar com o Rodrigo) */
+  const SIGLAS_MENU = ['VND', 'CNT', 'DES', 'MER', 'RET', 'RES', 'CFG', 'DEV', 'DES']; /* DEV: Desenvolvimento do Sistema, menu criado depois de Configurações (sigla provisória, a confirmar com o Rodrigo). O último é Gestão de Pessoas, com a sigla que as telas do DP já usam. */
   function arvoreDoMenu() {
     const menus = new Map();
     telasDoMenu().forEach((t) => {
@@ -758,7 +749,7 @@
 
   window.CicluzAgendaRotina = {
     abrirConfiguracoes, renderDesempenho, agendarDaTela, abrirTela, telaAtual,
-    tarefaDoPedidoDeCompra, pedidoDeCompraFeito, tarefaDoPedidoDeProducao, pedidoDeProducaoFeito,
+    tarefaDoPedidoDeProducao, pedidoDeProducaoFeito,
     producaoParaLancar, producaoLancada, producaoCancelada, integracaoDoColaborador, enviarEscalas,
     acoesDaTela, acaoTemGrupo, rotuloAcao, campoGrupo, acaoFeita, contarSe, ACAO_GERAL, telasDoMenu, arvoreDoMenu, iconeLigado, carregarTelasIcone, DESLIGADAS_PADRAO, TELA_PRODUTOS,
     TELA_PEDIDO_COMPRA, TELA_PEDIDO_PRODUCAO, TELA_MAPA_PRODUCAO, TELA_PERIODO_TESTE,

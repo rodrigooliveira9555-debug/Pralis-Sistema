@@ -133,7 +133,7 @@ describe("marcaDaLinha e comMarcas", () => {
     const f = {
       id: "f", produtoId: "pao", nome: "Do zero", padrao: true, ativa: true, rende: 10, producaoDe: null, producaoAte: null, pesoFinalKg: null,
       pesoUnitarioG: null, porcaoG: null, estrutura: [linha("saco25", "i")],
-      etapas: [{ ...FT.etapaVazia("e1"), automatica: "pre_pesagem" as const, processoId: "proc-pre-pesar", itens: ["l-saco25"] }]
+      etapas: [{ ...FT.etapaVazia("e1"), automatica: "pre_pesagem" as const, processoId: "proc-pre-pesar", subetapas: [{ ...FT.subetapaVazia("s1", "ingredientes"), itens: [{ ...FT.itemVazio(), estruturaId: "l-saco25" }] }] }]
     };
     const marcaDe = FT.marcaDaLinha({ i: { ...base, produtoId: "kg", origem: "compra_recente", marcasComCadastro: [] } });
     expect(FT.fichaParaMotor(f, { marcaDe }).etapas[0]!.ingredientes[0]!.produtoId).toBe("kg");

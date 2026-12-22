@@ -16,7 +16,7 @@ import { acaoFeita } from "../agenda/acoes-tela.service.ts";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { conflito, ErroDominio } from "../erros.ts";
 import { listarCargos, listarSalariosVigentes } from "../consultas/consultas.repository.ts";
-import { recalcularSituacaoFicha } from "../fichas/fichas.repository.ts";
+import { recalcularSituacaoFicha, regraComABase, regrasDaEmpresa } from "../fichas/fichas.repository.ts";
 import { arredondamentoDaEmpresa } from "../produtos/produtos.repository.ts";
 import { documento } from "../fichas/producao-produto.repository.ts";
 import { listarTiposProcesso } from "../patrimonio/patrimonio.repository.ts";
@@ -35,7 +35,8 @@ import {
   marcarPadrao,
   obterFicha,
   produtosParaFicha,
-  tirarPadraoDasOutras
+  tirarPadraoDasOutras,
+  type ProdutoParaFicha
 } from "./fichas-tecnicas.repository.ts";
 import { ligarTodasAsLinhas, listarIngredientes } from "./ingredientes.repository.ts";
 import { acertarNomesPelaTaco, itensTbcaEmUso, tabelaEmUso } from "./ingredientes.service.ts";
@@ -61,6 +62,18 @@ const contar = async (perfil: PerfilSessao, acao: string) => {
 };
 
 /* ---------- O contexto das regras ---------- */
+/** P-99, pergunta 1 (Zé, 22/12/2026): o rendimento de cada produto pelo pedido mínimo do Como se pede (o do montado, pela base de agora). */
+async function rendimentosDaEmpresa(empresaId: string, produtos: ReadonlyMap<string, ProdutoParaFicha>): Promise<Record<string, FT.RendimentoDoPedido>> {
+  const { regras } = await regrasDaEmpresa(empresaId);
+  const regraDe = new Map(regras.map((x) => [x.produto.id, x.regra]));
+  const saida: Record<string, FT.RendimentoDoPedido> = {};
+  for (const { produto, regra: propria } of regras) {
+    const regra = regraComABase(propria, regraDe);
+    const r = FT.rendimentoDoPedido({ minimo: regra.minimo == null ? null : Number(regra.minimo), unidade: regra.unidade }, produtos.get(produto.id));
+    if (r) saida[produto.id] = r;
+  }
+  return saida;
+}
 async function contexto(empresaId: string, antes: FichaTecnicaDados | null = null) {
   const [produtos, { bens, processosDo, locais }, catalogo, componentes, fichas, ingredientes] = await Promise.all([
     produtosParaFicha(empresaId),
@@ -177,8 +190,8 @@ export async function obterFichasTecnicas(perfil: PerfilSessao): Promise<FichasT
   await acertarNomesPelaTaco(empresaId);
   const [fichas, componentes, cargos, produtos] = await Promise.all([listarFichas(empresaId), listarComponentes(empresaId), cargosPorProduto(empresaId), produtosParaFicha(empresaId)]);
   // P-97, entrega 1: a marca de cada nome comum (a tela mostra; a Produção do site baixa o estoque dela).
-  const { marcas, ingredientes } = await marcasDaEmpresa(empresaId, fichas, produtos);
-  return { fichas, componentes, podeEditar: podeEditarParametros(perfil), cargosPorProduto: cargos, marcas, ingredientes };
+  const [{ marcas, ingredientes }, rendimentos] = await Promise.all([marcasDaEmpresa(empresaId, fichas, produtos), rendimentosDaEmpresa(empresaId, produtos)]);
+  return { fichas, componentes, podeEditar: podeEditarParametros(perfil), cargosPorProduto: cargos, marcas, ingredientes, rendimentos };
 }
 export async function obterFichaTecnica(perfil: PerfilSessao, id: string): Promise<FichaTecnicaDados> {
   exigirVerParametros(perfil);
@@ -211,8 +224,13 @@ function idsDaFicha(f: FichaTecnicaEntrada, fichaId: string, usadosPorOutras: Se
     ...e,
     id: livre(e.id, "eta"),
     instrucao: e.instrucao.trim(),
-    itens: e.itens.map((i) => trocaEstrutura.get(i) ?? i),
-    apoio: e.apoio.map((a) => ({ ...a, tipo: a.tipo?.trim() || null, id: livre(a.id, "apo") }))
+    // Demanda de 21/12, entrega 4: cada sub-etapa com id próprio; os ingredientes dela seguem a linha da estrutura (que pode ter trocado de id).
+    subetapas: e.subetapas.map((s) => ({
+      ...s,
+      id: livre(s.id, "sub"),
+      observacao: s.observacao?.trim() || null,
+      itens: s.itens.map((i) => (i.estruturaId ? { ...i, estruturaId: trocaEstrutura.get(i.estruturaId) ?? i.estruturaId } : i))
+    }))
   }));
   return { estrutura, etapas };
 }
@@ -220,13 +238,14 @@ function idsDaFicha(f: FichaTecnicaEntrada, fichaId: string, usadosPorOutras: Se
 async function preparar(perfil: PerfilSessao, entrada: FichaTecnicaEntrada, fichaId: string, antes: FichaTecnicaDados | null) {
   const empresaId = perfil.empresa.id;
   const { ctx, produtos, fichas } = await contexto(empresaId, antes);
+  ctx.rendimento = (await rendimentosDaEmpresa(empresaId, produtos))[entrada.produtoId] ?? null;
   const usados = await idsEmUso(empresaId);
   if (antes) {
     // As linhas desta ficha podem manter o id.
     for (const x of antes.estrutura) usados.delete(x.id);
     for (const e of antes.etapas) {
       usados.delete(e.id);
-      for (const a of e.apoio) usados.delete(a.id);
+      for (const s of e.subetapas) usados.delete(s.id);
     }
   }
   const listas = idsDaFicha(entrada, fichaId, usados);
@@ -309,7 +328,17 @@ export async function duplicarFichaTecnica(perfil: PerfilSessao, id: string): Pr
   const f = await obterFicha(perfil.empresa.id, id);
   if (!f) throw naoEncontrada();
   const nome = (f.nome.slice(0, 51) + " (cópia)").trim();
-  return criarFichaTecnica(perfil, { ...f, nome, padrao: false, ativa: true });
+  // Demanda de 21/12, entrega 1: a cópia nasce com a unidade do cadastro em cada linha (a quantidade convertida pela conta do custo); a
+  // linha que não converte fica como estava e a regra diz qual é.
+  const produtos = await produtosParaFicha(perfil.empresa.id);
+  const estrutura = f.estrutura.map((x) => {
+    const c = FT.naUnidadeDoCadastro(x, produtos.get(x.produtoId));
+    return c ? { ...x, ...c } : x;
+  });
+  // P-99, pergunta 1: a cópia é uma ficha nova: nasce com a receita ajustada ao pedido mínimo (a original não muda).
+  const rendimento = (await rendimentosDaEmpresa(perfil.empresa.id, produtos))[f.produtoId];
+  const { ficha } = FT.ajustarRendimento({ ...f, estrutura }, rendimento?.quantidade ?? f.rende);
+  return criarFichaTecnica(perfil, { ...ficha, nome, padrao: false, ativa: true });
 }
 
 /** Esta passa a ser a padrão do produto (e fica ativa). */
@@ -429,8 +458,28 @@ async function prepararContas(perfil: PerfilSessao) {
     const v = numero(tipo === "gas" ? parametros?.precoGasKg : parametros?.precoKwh);
     return v != null && v > 0 ? v : null;
   };
-  const ctx: FT.ContextoContas = { produto: escolha.produto, bem: (x) => bens.get(x), fichaPadrao, custoMinuto, precoEnergia };
+  const marcasDe = new Map(ingredientes.map((i) => [i.id, i.produtoIds]));
+  const doIngrediente = (ingredienteId: string, produtoId: string) => Boolean(marcasDe.get(ingredienteId)?.includes(produtoId));
+  const ctx: FT.ContextoContas = { produto: escolha.produto, bem: (x) => bens.get(x), fichaPadrao, custoMinuto, precoEnergia, doIngrediente };
   return { fichasGravadas, fichas, escolha, ctx, produtos, bens, passo, arvore, ingredientes, tabela, itensTbca };
+}
+
+/**
+ * RN10 / E1.34 (horário limite por leitura reversa): o tempo de produção da ficha padrão do produto para cada quantidade pedida (a mesma
+ * conta da Ficha Técnica). Sem ficha ativa, ou sem tempo nas etapas, o tempo é null e o horário limite continua manual (RN11).
+ */
+export async function temposDoProduto(perfil: PerfilSessao, produtoId: string, quantidades: number[]): Promise<FT.TemposDoProduto> {
+  const { ctx } = await prepararContas(perfil);
+  const f = ctx.fichaPadrao(produtoId);
+  if (!f) return { fichaId: null, fichaNome: null, tempos: quantidades.map((quantidade) => ({ quantidade, producaoMin: null })) };
+  return {
+    fichaId: f.id,
+    fichaNome: f.nome,
+    tempos: quantidades.map((quantidade) => {
+      const min = FT.planoDaFichaTecnica(f, quantidade, ctx).producaoMin;
+      return { quantidade, producaoMin: min > 0 ? min : null };
+    })
+  };
 }
 
 /**

@@ -33,6 +33,9 @@ export const rotuloDoTipo = (t: string) => rotulo(TIPOS_DE_RISCO, t);
 export const rotuloDoNivel = (n: string) => rotulo(NIVEIS, n);
 export const ordemDoNivel = (n: string) => NIVEIS.findIndex((x) => x[0] === n);
 
+/** O mesmo perigo em cargos diferentes: tipo, componente químico e nome sem acento nem maiúscula (coluna de DES - Vinculação Rápida). */
+export const chaveDoPerigo = (r: Pick<Risco, "tipo" | "perigo" | "componenteId">) => [r.tipo, r.componenteId ?? "", chaveDoNome(r.perigo)].join("|");
+
 // Nome comparável: sem acento, minúsculo e com um espaço só ("Hipoclorito  de SÓDIO" = "hipoclorito de sodio").
 export const chaveDoNome = (nome: string) =>
   String(nome || "")
@@ -91,12 +94,13 @@ export type PgrResposta = {
 };
 export type UsoDoComponente = { componenteId: string; produtoId: string; produto: string };
 
-// Peças de categoria EPI do cadastro DES - Tipos de Uniforme (documento cicluz-uniformes-tipos-v1: [{ id, name, category }]), por nome.
-// Sem o documento ou ilegível, nenhuma: o catálogo base de peças não tem EPI.
+// Peças de categoria EPI do cadastro DES - Tipos de Uniforme (documento cicluz-uniformes-tipos-v1, que a tela grava como
+// { version: 1, tipos: [{ id, name, category }] }), por nome. Sem o documento ou ilegível, nenhuma: o catálogo base não tem EPI.
 export function episDoCadastro(bruto: string | null): { id: string; nome: string }[] {
   if (!bruto) return [];
   try {
-    const lista: unknown = JSON.parse(bruto);
+    const lido = JSON.parse(bruto) as { tipos?: unknown } | null;
+    const lista: unknown = Array.isArray(lido) ? lido : lido?.tipos;
     if (!Array.isArray(lista)) return [];
     return lista
       .filter((x): x is { id: string; name: string; category: unknown } => !!x && typeof x.id === "string" && typeof x.name === "string")

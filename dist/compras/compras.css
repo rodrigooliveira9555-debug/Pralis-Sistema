@@ -15,10 +15,6 @@ body.dark-theme :is(.compras-view, .compras-dialog) .btn.secondary { color: #a7e
 .compras-secao-rodape:empty { display: none; }
 .compras-secao > .compras-tabela-box, .compras-bloco > .compras-tabela-box { border: 0; border-radius: 0; }
 .compras-secao > .compras-corpo-filtros + .compras-tabela-box { margin-top: 10px; border-top: 1px solid var(--layout-line, #dedee3); }
-.compras-agenda { border-top: 1px solid var(--layout-line, #dedee3); }
-.compras-lista > .compras-agenda:first-child { border-top: 0; }
-.compras-agenda > .compras-linha { border-top: 0; }
-.compras-datas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 14px 12px 56px; }
 /* Abas: linha inteira quando dividem a barra com filtros; na coluna do conteúdo, só a própria altura. */
 .compras-abas { flex: 0 0 auto; align-self: flex-start; }
 .profiles-controls > .compras-abas { flex: 1 1 100%; }
@@ -29,7 +25,6 @@ body.dark-theme :is(.compras-view, .compras-dialog) .btn.secondary { color: #a7e
 .compras-vai-para { font-size: 12px; }
 .btn.secondary.perigo-texto { color: #dc2626; border-color: #fca5a5; background: transparent; }
 @media (max-width: 600px) {
-  .compras-datas { padding-left: 14px; }
   .compras-item-urgente { grid-template-columns: 1fr 1fr; }
   .compras-item-urgente > label:first-child { grid-column: 1 / -1; }
 }
@@ -248,13 +243,6 @@ body.dark-theme .compras-alerta-texto { color: #f6d38f; }
 .compras-indicador small { font-size: 11px; color: var(--muted, #73737a); }
 .compras-indicador.ativo { border-color: var(--menu-accent); box-shadow: inset 0 0 0 1px var(--menu-accent); }
 
-/* Etapas (trilha do pedido) */
-.compras-trilha { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; list-style: none; font-size: 12px; }
-.compras-trilha li { padding: 4px 10px; border-radius: 999px; background: #f0f0f3; color: #71717a; }
-.compras-trilha li.feito { background: color-mix(in srgb, var(--menu-accent) 18%, white); color: var(--panel-text, #12672e); font-weight: 600; }
-.compras-trilha li.atual { background: var(--menu-accent); color: #fff; font-weight: 600; }
-body.dark-theme .compras-trilha li { background: #34333b; color: #d4d4d8; }
-
 /* Diálogos (o shell do S2 adapta <dialog> em people-header-pilot.js). */
 .compras-dialog { background: var(--theme-surface, #fff); color: var(--layout-ink, #3f3f46); }
 
@@ -343,9 +331,7 @@ span.compras-chip { cursor: default; }
 /* Uma etapa com mais de um quadro (ex.: dados da empresa + endereço). */
 .compras-etapa { display: grid; gap: 12px; min-width: 0; }
 .compras-form-padrao .compras-form > .compras-etapa { grid-column: 1 / -1; }
-.compras-fieldset > .compras-interruptor, .compras-fieldset > .compras-texto-auto, .compras-fieldset > .compras-largo { grid-column: 1 / -1; }
-.compras-texto-auto { margin: 0; font-size: 12px; color: var(--panel-text, #12672e); font-weight: 600; }
-body.dark-theme .compras-texto-auto { color: #a7e8bd; }
+.compras-fieldset > .compras-interruptor, .compras-fieldset > .compras-largo { grid-column: 1 / -1; }
 .compras-dialog-acoes { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; position: sticky; bottom: -24px; background: var(--theme-surface, #fff); padding: 10px 0 0; }
 .compras-dialog .btn.perigo, .compras-content .btn.perigo { background: #ef4444; border-color: #ef4444; color: var(--texto-vazado, #fff); }
 .compras-form-rodape { display: flex; justify-content: flex-start; }
@@ -1611,7 +1597,6 @@ body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot[aria-pressed="tru
 /* Grades cuja 1ª célula presa não encosta na borda (Cargos: a alça presa a 12 px; Horários Empresa: 2 px): o traço volta até a borda. */
 .compras-secao .compras-lista-grade > .compras-linha > :first-child::before { left: calc(-1 * var(--faixa-recuo, 0px)); }
 .compras-linha.grade-cargo:not(.compras-linha-cabecalho) { --faixa-recuo: 12px; } /* o cabeçalho encosta na borda */
-.compras-linha.grade-horarios-empresa { --faixa-recuo: 2px; } /* aqui o cabeçalho também fica 2 px para dentro */
 /* Última linha da lista: o quadro termina rente a ela; a faixa faz a curva do canto de baixo (o traço da 1ª célula desce até o fim da linha e arredonda como o quadro). */
 .compras-secao .compras-lista > .compras-linha.com-acoes:last-child > :first-child::before { bottom: -8px; width: 11px; background: transparent; border-bottom-left-radius: 11px; box-shadow: inset 4px 0 0 var(--menu-accent, #eab308); } /* -8 px: a folga de baixo da linha */
 /* DIVISÃO ENTRE AS LINHAS SÓ DO TEXTO PARA A FRENTE (Rodrigo, 29/11/2026 — regra de todo quadro branco): o traço cinza que separa as linhas
@@ -2684,8 +2669,8 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 
 /* Rodapé e Foto do mesmo tamanho (Rodrigo, 15/12/2026): a largura vem de --acao-largura (U.larguraDosBotoes: o maior nome, em passos de 18, mínimo 108)
    e o nome fica no MEIO do espaço ao lado do círculo. */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) :is(:is(.compras-dialog-acoes, .compras-etapas-nav, .compras-mensagem-acoes) > .btn.acao-com-circulo, .btn.acao-com-circulo.lancamento-foto):not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3) { gap: 0; padding-left: 0; padding-right: 0; --acao-pad-esq: 0px; --acao-pad-dir: 0px; height: 36px; min-height: 36px; } /* 36 cravado: sem isso o Avançar (sem a altura do Cancelar) somava a borda ao círculo e ficava com 38 */ /* o vão fica dentro do texto, igual dos dois lados */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) :is(:is(.compras-dialog-acoes, .compras-etapas-nav, .compras-mensagem-acoes, .compras-form-rodape) > .btn.acao-com-circulo, .btn.acao-com-circulo:is(.lancamento-foto, .compras-revisao-editar)):not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3) > :is(.acao-texto, span) { flex: 1 1 auto; min-width: 0; padding: 0 6px; text-align: center; } /* Rodrigo, 22/12/2026: a palavra de Editar, Salvar, Cancelar e Voltar no centro do espaço ao lado do círculo */ /* 6 dos lados (era 12): no botão de 126, palavra maior que "Adicionar" (Configurar) vazava para a direita e saía do centro (Rodrigo, 20/12/2026) */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) :is(:is(.compras-dialog-acoes, .compras-etapas-nav, .compras-mensagem-acoes, .compras-revisao-rodape) > .btn.acao-com-circulo, .btn.acao-com-circulo.lancamento-foto):not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3) { gap: 0; padding-left: 0; padding-right: 0; --acao-pad-esq: 0px; --acao-pad-dir: 0px; height: 36px; min-height: 36px; } /* 36 cravado: sem isso o Avançar (sem a altura do Cancelar) somava a borda ao círculo e ficava com 38 */ /* o vão fica dentro do texto, igual dos dois lados */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) :is(:is(.compras-dialog-acoes, .compras-etapas-nav, .compras-mensagem-acoes, .compras-form-rodape, .compras-revisao-rodape) > .btn.acao-com-circulo, .btn.acao-com-circulo:is(.lancamento-foto, .compras-revisao-editar)):not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3) > :is(.acao-texto, span) { flex: 1 1 auto; min-width: 0; padding: 0 6px; text-align: center; } /* Rodrigo, 22/12/2026: a palavra de Editar, Salvar, Cancelar e Voltar no centro do espaço ao lado do círculo */ /* 6 dos lados (era 12): no botão de 126, palavra maior que "Adicionar" (Configurar) vazava para a direita e saía do centro (Rodrigo, 20/12/2026) */
 
 /* Salvar e criar sempre na linha de baixo, embaixo do Salvar, em qualquer largura (Rodrigo, 15/12/2026): a margem à esquerda ocupa o resto da linha,
    então ele não cabe ao lado dos outros e desce; o rodapé alinha à direita, e o vão entre as linhas é o mesmo entre os botões. */
@@ -2703,9 +2688,14 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-dialog-acoes + .compras-dialog-acoes.compras-modelo-nav:not(#nao-existe) { padding-top: 0; margin-top: calc(var(--acao-vao, 10px) - 12px); } /* o formulário já põe 12 entre as linhas */
 
 /* Círculo sempre à esquerda (Rodrigo, 15/12/2026): Cancelar, Salvar, Salvar e criar, Voltar, Avançar, Foto, Adicionar, Ditar texto e Gravar áudio. */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) :is(:is(.compras-dialog-acoes, .compras-etapas-nav, .compras-mensagem-acoes) > .btn.acao-com-circulo, .btn.acao-com-circulo.lancamento-foto):not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { flex-direction: row; }
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) :is(:is(.compras-dialog-acoes, .compras-etapas-nav, .compras-mensagem-acoes) > .btn.acao-com-circulo, .btn.acao-com-circulo.lancamento-foto):not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3) > .footer-action-icon { order: -1; }
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) :is(:is(.compras-dialog-acoes, .compras-etapas-nav, .compras-mensagem-acoes) > .btn.acao-com-circulo, .btn.acao-com-circulo.lancamento-foto):has(> .footer-action-icon):not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4)::after { right: auto; left: -1px; clip-path: inset(0 -2px 0 50%); }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) :is(:is(.compras-dialog-acoes, .compras-etapas-nav, .compras-mensagem-acoes, .compras-revisao-rodape) > .btn.acao-com-circulo, .btn.acao-com-circulo.lancamento-foto):not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { flex-direction: row; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) :is(:is(.compras-dialog-acoes, .compras-etapas-nav, .compras-mensagem-acoes, .compras-revisao-rodape) > .btn.acao-com-circulo, .btn.acao-com-circulo.lancamento-foto):not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3) > .footer-action-icon { order: -1; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) :is(:is(.compras-dialog-acoes, .compras-etapas-nav, .compras-mensagem-acoes, .compras-revisao-rodape) > .btn.acao-com-circulo, .btn.acao-com-circulo.lancamento-foto):has(> .footer-action-icon):not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4)::after { right: auto; left: -1px; clip-path: inset(0 -2px 0 50%); }
+/* Editar da Revisão (Zé, 21/12/2026): do tamanho do Salvar e do Cancelar (--acao-largura), na mesma família de botões do rodapé (as regras acima),
+   e à DIREITA do bloco. Substitui o "encostado à esquerda" de 28/11 só para este botão. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-revisao-rodape { justify-content: flex-end; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-revisao-rodape > .btn.acao-com-circulo:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3) { flex: 0 0 auto; width: var(--acao-largura, 126px); min-width: var(--acao-largura, 126px); }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-revisao-rodape > .btn.acao-com-circulo:not(:has(> .acao-texto)):not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3) { justify-content: space-between; padding-right: 16px; } /* tela que escreve o Editar sem o span (VND - Clientes, em React): o lápis no círculo e o texto no fim */
 /* Adicionar da linha de lista: do tamanho do rodapé, como o Foto. */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-lista-linha .btn.acao-com-circulo.lancamento-adicionar:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4) { width: var(--acao-largura, 162px); min-width: var(--acao-largura, 162px); }
 /* Nome da lista que abre e recolhe ("3 retornos"): toca no nome. */

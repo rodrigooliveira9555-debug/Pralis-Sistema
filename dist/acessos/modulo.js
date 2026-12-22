@@ -194,6 +194,29 @@
   telas['ds-grupo-modelos'] = () => abrirSetor('Modelos de Tela');
   telas['ds-grupo-componentes'] = () => abrirSetor('Componentes de Tela');
 
+  // Dados no Servidor: tela nova em React (/novo/dados-servidor, migração entrega 17, 21/12/2026); era acessos/dados.js.
+  telas.dados = () => U.abrirTelaNova('/novo/dados-servidor');
+  // Minha Senha e Senha de Outra Pessoa: telas novas em React (migração entrega 18, 21/12/2026); era acessos/senhas.js.
+  telas.senhas = () => U.abrirTelaNova('/novo/minha-senha');
+  telas['senha-outra'] = () => U.abrirTelaNova('/novo/senha-outra-pessoa');
+  // Perfis Comportamentais (migração entrega 19, 21/12/2026): a tela é React; o questionário abre direto com ?questionario=1.
+  telas.perfis = () => U.abrirTelaNova('/novo/perfis-comportamentais');
+  // Horários Empresa (migração entrega 20, 21/12/2026): a tela é React; o quadro continua no documento do Compras.
+  telas.horarios = () => U.abrirTelaNova('/novo/horarios-empresa');
+  // Feriados (migração entrega 21, 21/12/2026): a tela é React; as migrações do aparelho ficaram em acessos/feriados-aparelho.js.
+  telas.feriados = () => U.abrirTelaNova('/novo/feriados');
+  // Leitura por IA (migração entrega 22, 21/12/2026): a tela é React, ainda travada (P-66).
+  telas['ia-leitura'] = () => U.abrirTelaNova('/novo/leitura-ia');
+  // Catálogo de Elementos HTML (migração entrega 23, 21/12/2026): a tela é React.
+  telas['ds-referencia'] = () => U.abrirTelaNova('/novo/catalogo-elementos');
+  // DP/Acessos (início): Pessoas com Acesso em React (servidor/telas-site/src/telas/acessos/pessoas, 22/12/2026); era acessos/usuarios.js.
+  telas.usuarios = () => window.CicluzAcessosPessoas.abrir();
+  // Acesso por Tela em React (servidor/telas-site/src/telas/acessos/telas, 22/12/2026); era acessos/telas.js e acessos/telas-dados.js.
+  telas.telas = () => window.CicluzAcessosTelas.abrir();
+  // DP/Acessos (fim)
+  // Compras/Empresa (migração para React, 22/12/2026): Salário Mínimo Vigente é React (/novo/salario-minimo); era acessos/salario-minimo.js.
+  telas['salario-minimo'] = () => U.abrirTelaNova('/novo/salario-minimo');
+  // fim Compras/Empresa
   window.CicluzAcessos = {
     COR, COR_TEXTO, ICONE,
     cards: (setor) => (CARDS[setor] || []).map(([id, t, d]) => [t, d, 'acessos:' + id]),

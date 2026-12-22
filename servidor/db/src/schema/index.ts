@@ -5,16 +5,20 @@ import * as auditoria from "./auditoria.ts";
 import * as autenticacao from "./autenticacao.ts";
 import * as cadastro from "./cadastro.ts";
 import * as clientes from "./clientes.ts";
+import * as compras from "./compras.ts";
 import * as conplus from "./conplus.ts";
 import * as documentos from "./documentos.ts";
 import * as dp from "./dp.ts";
 import * as dpAvaliacaoSetor from "./dp-avaliacao-setor.ts";
 import * as dpPlanoCargos from "./dp-plano-cargos.ts";
+import * as dpTiposExame from "./dp-tipos-exame.ts";
 import * as estoqueCascata from "./estoque-cascata.ts";
 import * as estrutura from "./estrutura.ts";
 import * as fichas from "./fichas.ts";
 import * as financeiro from "./financeiro.ts";
 import * as lancamentos from "./lancamentos.ts";
+// Transferências/Lançamentos: CNT - Transferências (0110).
+import * as transferencias from "./transferencias.ts";
 import * as convites from "./convites.ts";
 import * as ocorrencias from "./ocorrencias.ts";
 import * as patrimonio from "./patrimonio.ts";
@@ -34,16 +38,20 @@ export * from "./auditoria.ts";
 export * from "./autenticacao.ts";
 export * from "./cadastro.ts";
 export * from "./clientes.ts";
+export * from "./compras.ts";
 export * from "./conplus.ts";
 export * from "./documentos.ts";
 export * from "./dp.ts";
 export * from "./dp-avaliacao-setor.ts";
 export * from "./dp-plano-cargos.ts";
+export * from "./dp-tipos-exame.ts";
 export * from "./estoque-cascata.ts";
 export * from "./estrutura.ts";
 export * from "./fichas.ts";
 export * from "./financeiro.ts";
 export * from "./lancamentos.ts";
+// Transferências/Lançamentos
+export * from "./transferencias.ts";
 export * from "./convites.ts";
 export * from "./ocorrencias.ts";
 export * from "./patrimonio.ts";
@@ -56,5 +64,36 @@ export * from "./projecoes.ts";
 export * from "./uniformes.ts";
 export * from "./whatsapp.ts";
 
-export const schema = { ...acessos, ...acessosPorTela, ...agenda, ...auditoria, ...autenticacao, ...cadastro, ...clientes, ...conplus, ...convites, ...documentos, ...dp, ...dpAvaliacaoSetor, ...dpPlanoCargos, ...estoqueCascata, ...estrutura, ...fichas, ...financeiro, ...lancamentos, ...ocorrencias, ...patrimonio, ...perfis, ...pgr, ...ponto, ...producaoPedidos, ...produtos, ...projecoes, ...uniformes, ...whatsapp };
+export const schema = {
+  ...acessos,
+  ...acessosPorTela,
+  ...agenda,
+  ...auditoria,
+  ...autenticacao,
+  ...cadastro,
+  ...clientes,
+  ...compras,
+  ...conplus,
+  ...convites,
+  ...documentos,
+  ...dp,
+  ...dpAvaliacaoSetor,
+  ...dpPlanoCargos,
+  ...dpTiposExame,
+  ...estoqueCascata,
+  ...estrutura,
+  ...fichas,
+  ...financeiro,
+  ...lancamentos, ...transferencias,
+  ...ocorrencias,
+  ...patrimonio,
+  ...perfis,
+  ...pgr,
+  ...ponto,
+  ...producaoPedidos,
+  ...produtos,
+  ...projecoes,
+  ...uniformes,
+  ...whatsapp,
+};
 export type Schema = typeof schema;
