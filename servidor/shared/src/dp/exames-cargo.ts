@@ -22,6 +22,16 @@ export const gravacaoSchema = z
   );
 export type Gravacao = z.infer<typeof gravacaoSchema>;
 
+/** DES - Vinculação Rápida (22/12/2026): os exames de vários cargos numa gravação só, tudo ou nada. */
+export const loteSchema = z.object({
+  cargos: z
+    .array(gravacaoSchema.and(z.object({ cargoChave: z.string().trim().min(1).max(120) })))
+    .min(1, "Nada para gravar.")
+    .max(300, "No máximo 300 cargos por vez.")
+    .refine((l) => new Set(l.map((c) => c.cargoChave)).size === l.length, "Cargo repetido.")
+});
+export type LoteEnvio = z.input<typeof loteSchema>;
+
 export type ExamesDoCargo = {
   cargoChave: string;
   periodicidadeMeses: number | null;

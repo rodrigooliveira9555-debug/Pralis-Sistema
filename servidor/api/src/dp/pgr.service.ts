@@ -52,7 +52,7 @@ export async function listar(perfil: PerfilSessao): Promise<P.PgrResposta> {
     nomesDosCargos(empresaId),
     documentoDeTipos(banco, empresaId),
     repo.componentesDaEmpresa(banco, empresaId),
-    repo.riscosDaEmpresa(empresaId),
+    repo.riscosDaEmpresa(banco, empresaId),
     repo.usosDosComponentes(empresaId)
   ]);
   const cargos = [...nomes].map(([chave, nome]) => ({ chave, nome })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
@@ -110,8 +110,16 @@ export async function gravarComponente(perfil: PerfilSessao, id: string | null, 
 const auditavel = (l: repo.LinhaComponente) => ({ nome: l.nome, cas: l.cas, restrito: l.restrito, motivo: l.motivo, ativo: l.ativo });
 
 // ---------- Riscos ----------
-async function conferirRisco(tx: TransacaoBanco, empresaId: string, envio: P.RiscoEnvio, antes: repo.LinhaRisco | null) {
-  if (!(await nomesDosCargos(empresaId)).has(envio.cargoChave)) {
+type Referencias = { cargos: Map<string, string>; epis: Set<string> };
+/** Os cargos e as peças de EPI de hoje: lidos uma vez por gravação, mesmo com muitos riscos. */
+async function referencias(tx: TransacaoBanco, empresaId: string): Promise<Referencias> {
+  return {
+    cargos: await nomesDosCargos(empresaId),
+    epis: new Set(P.episDoCadastro(await documentoDeTipos(tx, empresaId)).map((e) => e.id))
+  };
+}
+async function conferirRisco(tx: TransacaoBanco, empresaId: string, ref: Referencias, envio: P.RiscoEnvio, antes: repo.LinhaRisco | null) {
+  if (!ref.cargos.has(envio.cargoChave)) {
     throw new ErroDominio("Cargo não encontrado. Recarregue a lista de cargos.", 404, "DP_PGR_CARGO_NAO_ENCONTRADO");
   }
   if (envio.componenteId && envio.componenteId !== antes?.componenteId) {
@@ -119,8 +127,7 @@ async function conferirRisco(tx: TransacaoBanco, empresaId: string, envio: P.Ris
     if (!c || !c.ativo) throw new ErroDominio("Componente inativo ou não encontrado. Recarregue a tela.", 422, "DP_PGR_COMPONENTE_INVALIDO");
   }
   // EPI: só peças de categoria EPI hoje (a que já estava no risco pode ficar, mesmo se mudou de categoria depois).
-  const epis = new Set(P.episDoCadastro(await documentoDeTipos(tx, empresaId)).map((e) => e.id));
-  const fora = envio.epiPecas.filter((p) => !epis.has(p) && !antes?.epiPecas.includes(p));
+  const fora = envio.epiPecas.filter((p) => !ref.epis.has(p) && !antes?.epiPecas.includes(p));
   if (fora.length) throw new ErroDominio("Escolha o EPI entre as peças de categoria EPI de DES - Tipos de Uniforme.", 422, "DP_PGR_EPI_INVALIDO");
 }
 const riscoAuditavel = (l: repo.LinhaRisco) => ({
@@ -133,9 +140,7 @@ const riscoAuditavel = (l: repo.LinhaRisco) => ({
   epiPecas: l.epiPecas.join(",")
 });
 
-export async function gravarRisco(perfil: PerfilSessao, id: string | null, corpo: unknown) {
-  exigirEditar(perfil);
-  const envio = P.riscoSchema.parse(corpo);
+async function gravarUmRisco(tx: TransacaoBanco, perfil: PerfilSessao, ref: Referencias, id: string | null, envio: P.RiscoEnvio) {
   const empresaId = perfil.empresa.id;
   const campos = {
     cargoChave: envio.cargoChave,
@@ -147,34 +152,64 @@ export async function gravarRisco(perfil: PerfilSessao, id: string | null, corpo
     epiPecas: envio.epiPecas,
     atualizadoPor: perfil.usuarioId
   };
-  await banco.transaction(async (tx) => {
-    if (!id) {
-      if (envio.versao !== null) throw mudouAntes("os riscos");
-      await conferirRisco(tx, empresaId, envio, null);
-      const novo = await repo.inserirRisco(tx, empresaId, campos);
-      await registrarAuditoria(tx, { empresaId, atorId: perfil.usuarioId, entidade: "dp_cargo_riscos", entidadeId: novo.id, acao: "criou", depois: riscoAuditavel(novo) });
-      return;
-    }
-    const antes = await repo.risco(tx, empresaId, id, true);
-    if (!antes) throw naoAchou("Risco");
-    if (envio.versao !== antes.versao) throw mudouAntes("este risco");
-    await conferirRisco(tx, empresaId, envio, antes);
-    const depois = await repo.atualizarRisco(tx, empresaId, id, antes.versao, campos);
-    if (!depois) throw mudouAntes("este risco");
-    await registrarAuditoria(tx, { empresaId, atorId: perfil.usuarioId, entidade: "dp_cargo_riscos", entidadeId: id, acao: "alterou", antes: riscoAuditavel(antes), depois: riscoAuditavel(depois) });
-  });
+  if (!id) {
+    if (envio.versao !== null) throw mudouAntes("os riscos");
+    await conferirRisco(tx, empresaId, ref, envio, null);
+    const novo = await repo.inserirRisco(tx, empresaId, campos);
+    await registrarAuditoria(tx, { empresaId, atorId: perfil.usuarioId, entidade: "dp_cargo_riscos", entidadeId: novo.id, acao: "criou", depois: riscoAuditavel(novo) });
+    return;
+  }
+  const antes = await repo.risco(tx, empresaId, id, true);
+  if (!antes) throw naoAchou("Risco");
+  if (envio.versao !== antes.versao) throw mudouAntes("este risco");
+  await conferirRisco(tx, empresaId, ref, envio, antes);
+  const depois = await repo.atualizarRisco(tx, empresaId, id, antes.versao, campos);
+  if (!depois) throw mudouAntes("este risco");
+  await registrarAuditoria(tx, { empresaId, atorId: perfil.usuarioId, entidade: "dp_cargo_riscos", entidadeId: id, acao: "alterou", antes: riscoAuditavel(antes), depois: riscoAuditavel(depois) });
+}
+
+export async function gravarRisco(perfil: PerfilSessao, id: string | null, corpo: unknown) {
+  exigirEditar(perfil);
+  const envio = P.riscoSchema.parse(corpo);
+  await banco.transaction(async (tx) => gravarUmRisco(tx, perfil, await referencias(tx, perfil.empresa.id), id, envio));
   return listar(perfil);
 }
 
 // Tirar um risco do cargo apaga a linha; a auditoria guarda o que era (ação "desativou", com o antes inteiro).
+async function excluirUmRisco(tx: TransacaoBanco, perfil: PerfilSessao, id: string, versao: number) {
+  const empresaId = perfil.empresa.id;
+  const antes = await repo.risco(tx, empresaId, id, true);
+  if (!antes) throw naoAchou("Risco");
+  if (versao !== antes.versao || !(await repo.apagarRisco(tx, empresaId, id, versao))) throw mudouAntes("este risco");
+  await registrarAuditoria(tx, { empresaId, atorId: perfil.usuarioId, entidade: "dp_cargo_riscos", entidadeId: id, acao: "desativou", antes: riscoAuditavel(antes), depois: null });
+}
+
 export async function excluirRisco(perfil: PerfilSessao, id: string, versao: number) {
   exigirEditar(perfil);
-  const empresaId = perfil.empresa.id;
+  await banco.transaction((tx) => excluirUmRisco(tx, perfil, id, versao));
+  return listar(perfil);
+}
+
+// DES - Vinculação Rápida (22/12/2026): os riscos de vários cargos numa transação só, com as mesmas conferências e a mesma auditoria
+// de cada risco. Um que não possa ser gravado desfaz tudo, e a tela continua com o que foi marcado. Risco novo que o cargo já tem dá 409:
+// é o Salvar repetido (a resposta do primeiro se perdeu) ou outro aparelho que marcou a mesma célula.
+export async function gravarRiscos(perfil: PerfilSessao, corpo: unknown) {
+  exigirEditar(perfil);
+  const envio = P.riscosLoteSchema.parse(corpo);
   await banco.transaction(async (tx) => {
-    const antes = await repo.risco(tx, empresaId, id, true);
-    if (!antes) throw naoAchou("Risco");
-    if (versao !== antes.versao || !(await repo.apagarRisco(tx, empresaId, id, versao))) throw mudouAntes("este risco");
-    await registrarAuditoria(tx, { empresaId, atorId: perfil.usuarioId, entidade: "dp_cargo_riscos", entidadeId: id, acao: "desativou", antes: riscoAuditavel(antes), depois: null });
+    await repo.travarRiscos(tx, perfil.empresa.id);
+    const ref = await referencias(tx, perfil.empresa.id);
+    for (const r of envio.excluir) await excluirUmRisco(tx, perfil, r.id, r.versao);
+    const chave = (r: { cargoChave: string; tipo: string; perigo: string; componenteId: string | null }) =>
+      JSON.stringify([r.cargoChave, P.chaveDoPerigo({ ...r, tipo: r.tipo as P.TipoDeRisco })]);
+    const existentes = new Set((await repo.riscosDaEmpresa(tx, perfil.empresa.id)).map(chave));
+    for (const { id, ...r } of envio.gravar) {
+      if (!id && existentes.has(chave(r))) {
+        throw conflito(`O cargo ${ref.cargos.get(r.cargoChave) ?? ""} já tem o risco ${r.perigo}.`, "DP_PGR_RISCO_REPETIDO");
+      }
+      existentes.add(chave(r));
+      await gravarUmRisco(tx, perfil, ref, id, r);
+    }
   });
   return listar(perfil);
 }

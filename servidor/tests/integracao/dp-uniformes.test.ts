@@ -89,6 +89,7 @@ beforeAll(async () => {
       itens: [
         { chave: "cicluz-location-tree-v1", valor: JSON.stringify(arvore) },
         { chave: "cicluz-cargos-referencia-v1", valor: "{}" },
+        { chave: "cicluz-cargos-v1", valor: JSON.stringify([{ id: "cg-chap", nome: "CHAPEIRO FICTÍCIO", cbo: "5135-05" }]) },
         { chave: "cicluz-uniformes-tipos-v1", valor: JSON.stringify({ version: 1, tipos: [{ id: "uni-05", name: "CAMISA M FICTÍCIA" }] }) }
       ]
     }
@@ -234,6 +235,16 @@ describe("uniformes no servidor", () => {
     expect(codigo(await pedir(admin, "PUT", BASE + "/cargos", cargo([], null, "ref:9999")))).toEqual([404, "UNIFORMES_NAO_ENCONTRADO"]);
     const vazio = await pedir(admin, "PUT", BASE + "/cargos", cargo([], 1));
     expect(vazio.corpo.data.cargos[0]).toMatchObject({ itens: [], versao: 2 });
+  });
+
+  it("o cargo cadastrado, sem kit, recebe o vínculo pela chave do site; o que não existe é recusado pelo nome", async () => {
+    const cargo = (nome: string) => ({
+      cargos: [{ cargoChave: "custom:" + JSON.stringify([nome, "5135-05"]), cargoNome: nome, itens: [{ pecaId: "uni-05", quantidade: 1 }], versao: null }]
+    });
+    const r = await pedir(admin, "PUT", BASE + "/cargos", cargo("Chapeiro Fictício"));
+    expect(r.status).toBe(200);
+    expect(r.corpo.data.cargos.find((c) => c.cargoChave.startsWith("custom:"))).toMatchObject({ cargoNome: "CHAPEIRO FICTÍCIO", versao: 1 });
+    expect(codigo(await pedir(admin, "PUT", BASE + "/cargos", cargo("Inventado")))).toEqual([404, "UNIFORMES_NAO_ENCONTRADO"]);
   });
 
   it("outra empresa não vê nem mexe", async () => {
