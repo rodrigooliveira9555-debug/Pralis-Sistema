@@ -194,6 +194,8 @@
   telas['ds-grupo-modelos'] = () => abrirSetor('Modelos de Tela');
   telas['ds-grupo-componentes'] = () => abrirSetor('Componentes de Tela');
 
+  // Dados no Servidor: tela nova em React (/novo/dados-servidor, migração entrega 17, 21/12/2026); era acessos/dados.js.
+  telas.dados = () => U.abrirTelaNova('/novo/dados-servidor');
   window.CicluzAcessos = {
     COR, COR_TEXTO, ICONE,
     cards: (setor) => (CARDS[setor] || []).map(([id, t, d]) => [t, d, 'acessos:' + id]),
