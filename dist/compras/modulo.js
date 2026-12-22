@@ -35,7 +35,6 @@
 
   const voltarLancamentos = () => menuBack(3, 'Lançamentos')();
   const voltarCadastros = () => menuBack(3, 'Cadastros Geral')();
-  const voltarEstoques = () => menuBack(3, 'Estoques')();
 
   function registrar(nome, abrir) { telas[nome] = abrir; }
   function abrir(nome) {
@@ -74,6 +73,6 @@
     cards: () => CARDS.map(([id, t, d]) => [t, d, 'compras:' + id]),
     estoqueCards: () => ESTOQUES.map(([id, t, d]) => [t, d, 'compras:' + id]),
     cadastroCards: () => CADASTROS.map(([id, t, d]) => [t, d, 'compras:' + id]),
-    icone, abrir, registrar, voltarLancamentos, voltarCadastros, voltarEstoques,
+    icone, abrir, registrar, voltarLancamentos, voltarCadastros,
   };
 })();

@@ -365,8 +365,6 @@
   function arvoreLocais() {
     try { return JSON.parse(localStorage.getItem('cicluz-location-tree-v1') || '[]'); } catch (e) { return []; }
   }
-  /** Nós da árvore com o caminho completo; o vínculo do produto é pelo id do nó (localId). */
-  const nosLocais = () => window.CicluzProdutoImportacao.nosDaArvore(arvoreLocais()).map((n) => ({ id: n.id, nome: n.nome, caminho: n.caminho.join(' › ') }));
   /**
    * LUGARES do produto (Rodrigo, 29/11/2026 — Organograma Multifuncional, PROJECT_BRAIN/11 P-62): o produto pode estar em vários setores e
    * subsetores (nunca na área). É um dado do PRÓPRIO produto (`lugarIds`, ids da árvore Área › Setor › Subsetor), editado no cadastro do produto e no
@@ -402,9 +400,6 @@
     const pb = dados.precosBase.find((p) => p.produtoId === produtoId && !p.ate);
     return pb ? pb.valor : null;
   };
-  /** Fornecedores aprovados no catálogo para o produto. */
-  const fornecedoresDoProduto = (produtoId) =>
-    dados.catalogo.filter((v) => v.produtoId === produtoId && v.status === 'aprovado').map((v) => fornecedor(v.fornecedorId)).filter(Boolean);
 
   /** Bolinhas: topo 20% de vendas, compras e lucro dos últimos 3 meses. */
   function bolinhas() {
@@ -416,9 +411,6 @@
       lucro: D.topoDoRanking(ativos.map((p) => ({ id: p.id, valor: p.lucro3m }))),
     };
   }
-
-  /** Locais de venda do produto (o S1 tem dois). */
-  const locaisDeVenda = (p) => [p.localVenda1, p.localVenda2].filter(Boolean);
   /** Siglas ativas das Unidades de Medida: as do servidor (porta compras/unidades-api.js); sem cópia no aparelho, as do documento antigo. */
   const unidades = () => {
     const doServidor = window.CicluzUnidadesApi && window.CicluzUnidadesApi.siglas();
@@ -426,15 +418,15 @@
   };
 
   window.CicluzComprasDados = {
-    normalizarProduto, locaisDeVenda, unidades,
+    normalizarProduto, unidades,
     KEY,
     /** Contas ativas da empresa (lidas na hora: chegam do servidor depois de a tela abrir). */
     get RESPONSAVEIS() { return responsaveis(); },
     get dados() { return dados; },
     get erroLeitura() { return erroLeitura; },
     transacao, novoId, agoraIso, hojeIso,
-    gruposMercadoria, gruposRetirada, gruposPatrimonio, nomeGrupo, arvoreLocais, nosLocais, lugaresDoProduto, vinculo, transferirSePreciso, emModoServidor: servidor, locais,
-    fornecedor, produto, responsavel, referencia, fornecedoresDoProduto, bolinhas,
+    gruposMercadoria, gruposRetirada, gruposPatrimonio, nomeGrupo, arvoreLocais, lugaresDoProduto, vinculo, transferirSePreciso, emModoServidor: servidor, locais,
+    fornecedor, produto, responsavel, referencia, bolinhas,
   };
 
   // Ao abrir com sessão real: atualiza o resumo de produtos e, se for o caso, faz a transferência (ver acima).

@@ -1,5 +1,5 @@
 /*
- * Peças de cadastro que o VND - Clientes (e o bloco do assinante, acessos/empresa-pecas.js) ainda usam: as máscaras, o campo de aniversário e
+ * Peças de cadastro que o VND - Clientes (e o bloco do assinante, acessos/empresa-pecas.js) ainda usam: a máscara do telefone, o campo de aniversário e
  * as linhas do contrato. A tela de Fornecedores que morava aqui é React (/novo/fornecedores, servidor/telas/src/paginas/compras-empresa/;
  * migração, 22/12/2026), com os dados pessoais cifrados no servidor. Sai de vez quando o cadastro de clientes for para o /novo.
  */
@@ -8,13 +8,6 @@
   const D = window.CicluzComprasDominio;
   const U = window.CicluzComprasUI;
   const { el, entrada } = U;
-
-  /* ---------- Máscaras ---------- */
-  function mascaraDocumento(v) {
-    const d = D.digitos(v).slice(0, 14);
-    if (d.length <= 11) return d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
-    return d.replace(/^(\d{2})(\d)/, '$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1/$2').replace(/(\d{4})(\d)/, '$1-$2');
-  }
   function mascaraTelefone(v) {
     const d = D.digitos(v).slice(0, 11);
     if (d.length <= 2) return d;
@@ -138,5 +131,5 @@
     return { no, valor, input };
   }
 
-  window.CicluzComprasCadastros = { mascaraTelefone, mascaraDocumento, seletoresAniversario, linhasContrato };
+  window.CicluzComprasCadastros = { mascaraTelefone, seletoresAniversario, linhasContrato };
 })();
