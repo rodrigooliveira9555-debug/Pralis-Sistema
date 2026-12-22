@@ -2703,3 +2703,24 @@ button.conplus-apontamento:hover {
 .pedido-restrito p {
   margin: 0 0 4px;
 }
+
+/* ---------- MER - Pedidos a Receber (migração para React, entrega 16; 21/12/2026) ---------- */
+/* Os campos da conferência na célula da tabela, em 16px (a tabela rola dentro do quadro no celular). */
+.recebimento-campo input,
+.recebimento-campo select {
+  min-height: var(--campo-altura);
+  padding: 0 10px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: 16px var(--ui-font);
+}
+
+.recebimento-campo input {
+  width: 100px;
+}
+
+.recebimento-motivo input {
+  width: 180px;
+}
