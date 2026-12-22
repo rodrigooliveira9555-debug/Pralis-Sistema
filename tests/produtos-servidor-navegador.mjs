@@ -332,7 +332,10 @@ await p.setViewportSize({ width: 1024, height: 900 });
 /* ---------- 7) Outras telas leem os produtos do servidor ---------- */
 await p.goto(api.url + '/index.html', { waitUntil: 'load' });
 await p.waitForFunction(() => window.CicluzComprasDados && CicluzProdutos.modoServidor(), null, { timeout: 60000 });
-for (const tela of ['solicitacao', 'cotacao', 'pedidos', 'conferencias', 'cadastro', 'estoque']) {
+// (A Contagem de Estoque e o estoque são telas novas: o servidor lê os produtos da tabela, testes em tests/contagem-estoque-navegador.mjs.)
+// (O Pedido de Compra e os Pedidos a Receber também: telas novas desde as entregas 15 e 16, tests/pedido-compra-navegador.mjs e
+// tests/pedidos-receber-navegador.mjs.)
+for (const tela of ['cotacao']) {
   await p.evaluate((t) => CicluzCompras.abrir(t), tela);
   ok(await p.locator('#compras-' + tela + '.show').count() === 1, 'Compras: ' + tela + ' abre no modo servidor');
 }

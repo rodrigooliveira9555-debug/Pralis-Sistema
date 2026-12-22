@@ -5,6 +5,7 @@ import * as auditoria from "./auditoria.ts";
 import * as autenticacao from "./autenticacao.ts";
 import * as cadastro from "./cadastro.ts";
 import * as clientes from "./clientes.ts";
+import * as compras from "./compras.ts";
 import * as conplus from "./conplus.ts";
 import * as documentos from "./documentos.ts";
 import * as dp from "./dp.ts";
@@ -35,6 +36,7 @@ export * from "./auditoria.ts";
 export * from "./autenticacao.ts";
 export * from "./cadastro.ts";
 export * from "./clientes.ts";
+export * from "./compras.ts";
 export * from "./conplus.ts";
 export * from "./documentos.ts";
 export * from "./dp.ts";
@@ -58,5 +60,36 @@ export * from "./projecoes.ts";
 export * from "./uniformes.ts";
 export * from "./whatsapp.ts";
 
-export const schema = { ...acessos, ...acessosPorTela, ...agenda, ...auditoria, ...autenticacao, ...cadastro, ...clientes, ...conplus, ...convites, ...documentos, ...dp, ...dpAvaliacaoSetor, ...dpPlanoCargos, ...dpTiposExame, ...estoqueCascata, ...estrutura, ...fichas, ...financeiro, ...lancamentos, ...ocorrencias, ...patrimonio, ...perfis, ...pgr, ...ponto, ...producaoPedidos, ...produtos, ...projecoes, ...uniformes, ...whatsapp };
+export const schema = {
+  ...acessos,
+  ...acessosPorTela,
+  ...agenda,
+  ...auditoria,
+  ...autenticacao,
+  ...cadastro,
+  ...clientes,
+  ...compras,
+  ...conplus,
+  ...convites,
+  ...documentos,
+  ...dp,
+  ...dpAvaliacaoSetor,
+  ...dpPlanoCargos,
+  ...dpTiposExame,
+  ...estoqueCascata,
+  ...estrutura,
+  ...fichas,
+  ...financeiro,
+  ...lancamentos,
+  ...ocorrencias,
+  ...patrimonio,
+  ...perfis,
+  ...pgr,
+  ...ponto,
+  ...producaoPedidos,
+  ...produtos,
+  ...projecoes,
+  ...uniformes,
+  ...whatsapp,
+};
 export type Schema = typeof schema;

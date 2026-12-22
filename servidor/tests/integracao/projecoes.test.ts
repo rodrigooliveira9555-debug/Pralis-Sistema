@@ -206,6 +206,18 @@ describe("contas, cargos, salários, locais e organograma em tabelas", () => {
   });
 });
 
+describe("quem vê a situação dos dados (Configurações › Dados no Servidor, entrega 17)", () => {
+  it("só o administrador: quem não é recebe 403; sem login, 401", async () => {
+    const admin = await empresaComDados([{ chave: HIERARQUIA, valor: financeiro([regra()]) }]);
+    expect((await app.inject({ method: "GET", url: "/api/projecoes", headers: comSessao(admin.cookie) })).statusCode).toBe(200);
+    const pessoa = await criarConta("usuario", admin.empresaNome);
+    const { cookie } = await entrar(app, pessoa.email, pessoa.senha);
+    const r = await app.inject({ method: "GET", url: "/api/projecoes", headers: comSessao(cookie) });
+    expect([r.statusCode, r.json().title]).toEqual([403, "A situação dos dados no servidor é acompanhada pelo administrador."]);
+    expect((await app.inject({ method: "GET", url: "/api/projecoes" })).statusCode).toBe(401);
+  });
+});
+
 describe("casos do pré-mortem", () => {
   it("tarifa com 4 casas fica exata; com 5 casas ou em formato estranho vira falha, sem arredondar", async () => {
     const admin = await empresaComDados([{ chave: HIERARQUIA, valor: financeiro([regra({ fixed: "0.0125" })]) }]);

@@ -89,6 +89,144 @@ rodapé) e a seta de voltar no cabeçalho.
 - **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral (`tests/telas-novas.mjs`, `ficha-tecnica-navegador.mjs` e os testes de
   cada tela nova); `tests/apresentacao-ficha-producao.mjs` refaz os prints.
 
+## Unidades de Medida: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 11)
+- **Tela:** `/novo/unidades-medida` (`telas/src/paginas/UnidadesMedida.tsx`), na moldura do site e na cor de MER, como Tipos de Patrimônio.
+  Lista com a sigla em destaque, o nome, os produtos que usam e a situação; a inativa fica apagada (`.item-inativo`).
+- **Cadastro:** chave "Esta unidade está ativa?", Sigla (maiúsculas, A–Z, 0–9 e "/", até 6; só para ler quando está em uso, com o aviso) e
+  Nome (até 40). Botões da tela: Cancelar · Salvar; Nova unidade em cima da lista.
+- **Excluir** pede o segundo toque e some quando a unidade está em uso ("deixe a unidade inativa").
+- **Substitui:** o cadastro em diálogo do `compras/telas-produto-extras.js` (apagado).
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/unidades-medida-navegador.mjs`).
+
+## MER - Catálogo e Preço-Base: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 12)
+- **Tela:** `/novo/catalogo-preco-base` (`telas/src/paginas/CatalogoPrecoBase.tsx`), na moldura do site e na cor de MER.
+  - As três abas de antes viram a escolha **"Ver"** (cartões de escolha única): Catálogo fornecedor–produto · Histórico de compras · Preço-base.
+- **Catálogo:** lista (produto em destaque; fornecedor · origem · situação · preço ofertado). A sugestão pendente do fornecedor tem Rejeitar e
+  Aprovar na linha; o rejeitado fica apagado (`.item-inativo`). "Vincular produto" fica nos botões da tela.
+- **Histórico:** a tabela de antes dentro de `.tabela-rolagem` (a página não rola para o lado; a tabela rola dentro do quadro).
+- **Preço-base:** lista com Definir/Alterar; o cadastro mostra o histórico das versões (Valor, Origem, Desde, Até/Vigente). Com muitos
+  produtos, a lista mostra os primeiros 200 do filtro e pede a busca para os outros.
+- **Substitui:** as tabelas com abas e os diálogos do `compras/telas-cadastro.js` (apagado).
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/catalogo-preco-base-navegador.mjs`).
+## Design System › Componentes de Tela › Catálogo de Elementos HTML: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 23)
+- **Tela:** `/novo/catalogo-elementos` (`telas/src/paginas/CatalogoElementos.tsx`), com a nota de antes e o quadro com a página
+  `acessos/design-system-referencia.html` (lida e entregue em `srcdoc`, pelo mesmo motivo de antes: os cabeçalhos de segurança bloqueiam quadro
+  com endereço). O tema vai no `data-tema` do quadro ("light"/"dark"); trocar o tema no cabeçalho recarrega o quadro no tema novo
+  (`salvarTema` avisa a tela com o evento `cicluz-tema`, sem observar o estilo).
+- **Substitui:** `acessos/ds-referencia.js` (apagado) e o `.ds-referencia-quadro` do `acessos.css` (foi para o `tema.css`).
+- **Conferido:** 320, 390 e 1024, claro e escuro (`tests/catalogo-elementos-navegador.mjs`).
+## Configurações › Diversos › Leitura por IA: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 22)
+- **Tela:** `/novo/leitura-ia` (`telas/src/paginas/LeituraIa.tsx`), no roxo de Configurações, com os textos de antes: Situação (etiqueta
+  "Desligada"), Provedor (Provedor, Modelo, Chave de acesso), Custo (limite por mês e aviso em %) e Onde a IA lê (as etapas 1 e 2 do
+  Fechamento). Os cinco campos continuam travados e vazios até a decisão do P-66; nada é guardado, e a chave nunca vai para o aparelho.
+- **Substitui:** `acessos/ia-leitura.js` (apagado). **Conferido:** 320, 390 e 1024, claro e escuro (`tests/leitura-ia-navegador.mjs`).
+## Configurações › Empresa › Feriados: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 21)
+- **Tela:** `/novo/feriados` (`telas/src/paginas/Feriados.tsx`), no roxo de Configurações. Uma seção por ano, do mais antigo para o mais
+  novo, com "N feriados em AAAA" e **Expandir/Recolher** à direita (o ano de hoje começa aberto); cada feriado com o nome, a data DD/MM/AA e o
+  dia da semana, e **Editar**. **Novo Feriado** no topo.
+- **Novo e Editar** viram a própria tela (Cancelar/Salvar no topo): Data do feriado (controle de data do aparelho) e Nome do feriado, com as
+  recusas de antes. **Cancelar este feriado** pede a confirmação de antes ("… deixa de valer. O registro não é apagado.").
+- **Dados:** a lista continua em `cicluz-compras-v1` › `feriadosEmpresa` (a Abertura de Caixa, a Vendas dos PDVs e os Cadastros leem dali); o
+  servidor grava (`/api/feriados`). As migrações que rodam uma vez em cada aparelho (a carga de 2026 a 2030 e a separação dos feriados das
+  escalas do DES) ficaram no site antigo, sem tela, em `dist/acessos/feriados-aparelho.js`.
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/feriados-navegador.mjs`).
+## Configurações › Empresa › Horários Empresa: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 20)
+- **Tela:** `/novo/horarios-empresa` (`telas/src/paginas/HorariosEmpresa.tsx`), no roxo de Configurações. A lista: um dia por linha
+  (segunda a domingo e feriado) com "Manhã: … · Tarde: … · Funcionamento: …" e **Editar** em cada dia; **Editar Horários** no topo abre a
+  semana na segunda. A grade de colunas recolhíveis do site antigo virou o resumo do dia na linha (cabe em 320 px).
+- **A semana** vira a própria tela (Cancelar/Salvar no topo): os dias do esboço (S T Q Q S S D F) em botões redondos de 44 px, com o ponto no
+  dia que tem horário; um grupo por turno com Abre e Fecha (`input type="time"`); "Copiar para outros dias" com os dias para marcar e o
+  botão Copiar. Os textos e as recusas são os de antes.
+- **Dados:** o quadro continua em `cicluz-compras-v1` › `horariosEmpresa` (o Caixa, os Horários dos Caixas, o Organograma, os Feriados e o
+  PDV leem dali); o servidor grava (`PUT /api/horarios-empresa`). As regras são uma só (`servidor/shared/src/horarios-empresa.ts`); o site
+  antigo usa a cópia gerada `dist/acessos/horarios-empresa-dominio.js`.
+- **Substitui:** `acessos/horarios-empresa.js` (apagado) e o CSS só dela (a grade `.grade-horarios-empresa`, `.hr-dias-copia`, `.hr-copiar`,
+  `.hr-linha`); `.hr-dias`, `.hr-dia` e `.hr-dia-nome` ficam, porque as etapas do Fechamento do Caixa usam.
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/horarios-empresa-navegador.mjs`).
+## Configurações › Diversos › Perfis Comportamentais: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 19)
+- **Tela:** `/novo/perfis-comportamentais` (`telas/src/paginas/PerfisComportamentais.tsx`), no roxo de Configurações. A lista: O seu
+  questionário, a explicação, Os seis traços (a forma de cada um na cor dele, as características e a contagem; **Editar** só para quem muda)
+  e Perfil das pessoas (ou O seu perfil), com a forma dos traços fortes (nível 4 ou 5) e **Abrir**.
+- **Editar um traço, abrir uma pessoa e o questionário** viram a própria tela (título e subtítulo de antes; Cancelar/Salvar no topo), não
+  diálogo. Nível de 0 a 5 e as frases de 1 a 5 são botões redondos de 44 px (`role="radio"`); as características ligam e desligam
+  (`aria-pressed`); tudo quebra para a linha de baixo no celular (`.perfis-escala`, `.perfis-marcar`).
+- **Agenda:** "Meu perfil comportamental: responder o questionário" abre a tela nova já no questionário (`?questionario=1`).
+- **Substitui:** `acessos/perfis.js` (apagado) e o CSS só dela (`.perfis-traco-cab`, `.perfis-formas`, `.perfis-frase`, a forma na linha e
+  no título); `.perfil-forma` e `.perfis-linha-chips` ficam, porque a Agenda usa.
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral (`tests/perfis-navegador.mjs`).
+## Configurações › Senhas: as telas são React (21/12/2026, migração da tela em JavaScript, entrega 18)
+- **Telas:** `/novo/minha-senha` (Minha Senha) e `/novo/senha-outra-pessoa` (Senha de Outra Pessoa), `telas/src/paginas/Senhas.tsx`, no roxo de
+  Configurações. O nome da pessoa no menu continua levando à Minha Senha.
+- **Minha Senha:** "Trocar a senha" com Senha atual, Nova senha e Repita a nova senha, cada uma com **Mostrar/Ocultar** ao lado
+  (`.campo-com-botao`); a nota "Pelo menos N caracteres. Ao trocar, os outros aparelhos saem da conta." (N vem do servidor). O aviso de cada
+  conferência fica no próprio campo, com o foco nele; a senha atual errada mostra o aviso e a pessoa continua na tela.
+- **Senha de Outra Pessoa:** só o administrador (os outros veem "Só o administrador"); Pessoa (as contas da empresa, menos a própria, "nome ·
+  e-mail", "(sem acesso)") e Nova senha, com as notas de antes.
+- **Substitui:** `acessos/senhas.js` (apagado) e o CSS `.acessos-senha`, `.acessos-ok` e `.acessos-acoes`, que só ela usava.
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/senhas-navegador.mjs`).## Configurações nas telas React: o roxo e o ícone no selo (21/12/2026, migração entrega 17)
+- **Cor:** a origem `configuracoes` das telas novas (`telas/src/tema/cores.ts`) é o roxo de Configurações do site, #7c3aed (o mesmo par de
+  `dist/acessos/modulo.js`), no cabeçalho, na barra de baixo e nos botões cheios; no tema Sombra o texto e o foco usam o tom claro.
+- **Selo:** Configurações não tem sigla no site, então o selo do cabeçalho é o ícone de Configurações (a pessoa e o cadeado, em traço),
+  `.tela-selo-icone`. As outras origens continuam com a sigla (VND, DES, MER, RET, FOR).
+- **Primeira tela:** Configurações › Usuários › **Dados no Servidor** (`/novo/dados-servidor`, `telas/src/paginas/DadosServidor.tsx`): os oito
+  assuntos de antes, cada um com Em dia / Precisa de correção (com o que ajustar) / Sem dados ainda; quem não é administrador vê só o aviso
+  "Só o administrador". **Substitui** `acessos/dados.js` (apagado). **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral
+  (`tests/dados-servidor-navegador.mjs`).## MER - Pedidos a Receber: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 16)
+- **Tela:** `/novo/pedidos-receber` (`telas/src/paginas/PedidosReceber.tsx`), na moldura do site e na cor de Mercadorias.
+  - Lista: "Mostrar" com A caminho (N) / Recebidos (N) / Cancelados (N), o filtro **Fornecedor** ("Todos os fornecedores") e cada pedido
+    com "Fornecedor · nº N", "N item(ns) · origem · comprado em DD/MM/AA HH:MM", a etiqueta da situação e Abrir.
+  - Detalhe: as etapas Comprado → Recebido parcialmente → Recebido (a peça `.etapas` das telas novas), a tabela Produto · Custo · Pedido ·
+    Recebido · (Devolvido) · Falta e o Histórico. Cancelar pedido pede o segundo toque, com o texto de antes.
+  - Conferir recebimento: Recebi tudo e Zerar; por item Falta, Unidade (a do estoque ou as de compra, "FD = 6 UN"), Recebido ("= N UN no
+    estoque"), Devolvido e Motivo da devolução, em `.recebimento-campo` (16 px; a tabela rola dentro do quadro no celular); Observação
+    da conferência; "+N no estoque" e "N devolvido". Confirmar recebimento fica no cabeçalho.
+- **Quem conferiu** é a pessoa que gravou (antes, um nome fixo de exemplo).
+- **Substitui:** `compras/telas-recebimento.js` (apagado) e o CSS `.compras-trilha`.
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/pedidos-receber-navegador.mjs`).## MER - Pedido de Compra: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 15, parte 1)
+- **Tela:** `/novo/pedido-compra` (`telas/src/paginas/PedidoCompra.tsx`), na moldura do site e na cor de Mercadorias.
+  - Lista: "Para enviar (N)" (o grupo, "Pedido de DD/MM/AA HH:MM · N produto(s) · responsável" e "Fazer o pedido") e "Agendados (N)"
+    ("N produto(s) · repetição · responsável" e "Próximo DD/MM/AA HH:MM" ou "Sem próximas datas").
+  - Fazer o pedido: o grupo como título, a linha `.pedido-meta` (Pedido de · Resposta em · Variação aceita · Recebemos das), Buscar
+    produto e a tabela Produto (bolinhas, "Estoque X · máx. Y") · Quantidade (`.pedido-quantidade`: o campo, o select **Comprar em** e
+    "= N UN no estoque") · Vai para (os fornecedores, ou `.pedido-fornecedor`: "Escolha o fornecedor" com os que não podem receber
+    desabilitados e "Indisponível: …"), em `.tabela-rolagem`. O aviso âmbar do componente restrito no PGR (`.aviso-alerta`) aparece
+    para o produto com quantidade. Botões da tela: Cancelar · Enviar aos fornecedores.
+  - Enviado aos fornecedores: "Cotação nº N · prazo até DD/MM/AA HH:MM", um fornecedor por linha (itens, WhatsApp, a etiqueta da
+    situação, "Copiar link" e "Abrir como fornecedor", que passa pela entrada e abre a página do fornecedor). Botão da tela: Concluir.
+- **Substitui:** o `compras/telas-pedido.js` (apagado) e a porta `compras/agenda-pedidos-api.js` (o agendador roda ao abrir esta tela).
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/pedido-compra-navegador.mjs`).
+
+## MER - Agenda de Pedidos: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 14)
+- **Tela:** `/novo/agenda-pedidos` (`telas/src/paginas/AgendaPedidos.tsx`), na moldura do site e na cor de Mercadorias.
+  - Lista "Agendamentos": o grupo (e o subgrupo), "repetição às HH:MM · responsável · N produto(s)" e as próximas datas DD/MM/AA em
+    `.agenda-datas` (a mudada diz "(movida)"); tocar numa data abre só aquela data. Editar e "Excluir todas as futuras" (este pede o
+    segundo toque na própria linha). "Novo agendamento" fica nos botões da tela.
+  - Uma data: Nova data, Nova hora, "Excluir só esta data", "Gerar o pedido agora (simulação)"; botões da tela Cancelar · Salvar só esta.
+  - Agendar: blocos Pedido (Grupo * na árvore, grupo ou subgrupo), Quando (Primeiro pedido em *, Hora *, a repetição de
+    `componentes/Repeticao.tsx` e, ao editar, "Mudanças valem a partir de"), Responsável (Responsável por executar *), Para o fornecedor
+    (Tempo de resposta da cotação em escolha única, Outro prazo (horas), Recebemos das, Até, Variação aceita na quantidade) e Produtos do
+    agendamento (busca, Área / setor da loja e Setor de estoque na árvore, Local de venda, "Só os marcados", "Marcar os listados", a
+    legenda das bolinhas e a tabela Marcar · Produto · Saldo · Mín · Máx em `.tabela-rolagem`, até 300 linhas). Sem quantidade: ela é
+    informada no dia do pedido.
+- **Substitui:** a parte "Agendamento de pedidos" do `compras/telas-pedido.js` (o MER - Pedido de Compra continua lá até a entrega 15).
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/agenda-pedidos-navegador.mjs`).
+
+## MER - Contagem de Estoque e MER - Grupo Mercadorias: as telas são React (21/12/2026, migração da tela em JavaScript, entrega 13)
+- **Contagem:** `/novo/contagem-estoque` (`telas/src/paginas/ContagemEstoque.tsx`), na moldura do site e na cor de Mercadorias.
+  - Lista: escolha **"Mostrar"** (A fazer · Para aprovar · Feitas, com a contagem) e os agendamentos com as próximas datas DD/MM/AA;
+    "Gerar DD/MM/AA" e "Encerrar" pedem o segundo toque na própria linha. "Agendar conferência" fica nos botões da tela.
+  - Agendar: Grupo, Área e Setor de estoque na árvore (como antes), Local de venda, Ranking (escolha de vários), Quem conta *,
+    Primeira conferência em *, Hora * e a repetição (`componentes/Repeticao.tsx`, o mesmo bloco da Agenda de Produção), Orientação.
+  - Contar: tabela "Produto · Contado" dentro de `.tabela-rolagem`, sem o saldo do sistema; na recontagem, só o que não bateu, com o
+    motivo na linha. Botões da tela: Cancelar · Guardar e continuar depois · Concluir contagem (ou recontagem).
+  - Revisar: o resumo (diferenças, faltas, sobras e resultado em reais), "Sistema x contado" (Só com diferença · Todos), Quem aprova *
+    (sem quem contou), Recusar (abre "Motivo da recusa *") · Aprovar e ajustar o estoque.
+- **Estoque por produto:** `/novo/estoque-mercadorias` (`telas/src/paginas/EstoqueMercadorias.tsx`): busca, os indicadores (Produtos na
+  lista · No mínimo · Dá para completar até o máximo · Sem mínimo e máximo) como botões de filtro, Grupo/Área/Setor/Local de venda,
+  Limpar filtros, a tabela "Saldo por produto" e o **Extrato** (Produto, De, Até, Filtrar) com a origem de cada movimento.
+- **Substitui:** `compras/telas-conferencia.js` (apagado) e a tela de estoque do `compras/telas-recebimento.js` (apagado na entrega 16).
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/contagem-estoque-navegador.mjs`).
+
 ## DES - Uniformes Entrega (-) Recebimento (+) por etapas (Marco, 16/12/2026)
 Mesmo molde dos Exames e Ocorrências (Marco: "trabalhar por etapa"; "muita informação em todas as páginas").
 - **Duas abas** (React, `telas/uniformes/Entrega.tsx`): **Lançamentos** ("Para fazer agora": Termos pendentes, Uniforme incompleto e
@@ -662,7 +800,7 @@ do PGR), sem visual novo:
 - **Venda (logo após o nome):** **Conteúdo da venda** + **Em quê?** (UN, KG, LT, G, ML) e **Referência de venda (automática)** = nome + conteúdo, sem a marca.
 - **Para que serve este produto?** (etapa 1, depois do Como se compra): select **Usado para** (Produção/transformação · Venda · Ambos) + chave **Embalagem ou material de uso?**. As chaves "Vendido na loja?" e "Insumo?" da etapa 2 saíram; lá fica só **Transferível entre unidades?** (bloco "Transferência").
 - Conferido em 320/390/1024, claro e escuro, sem rolagem lateral (`tests/produto-react-navegador.mjs`).
-- **Pedido de compra (MER - Agenda de Pedidos › Fazer o pedido, e Pedido urgente):** ao lado da quantidade, o select **Comprar em** (aria "Comprar em: <produto>") e, embaixo, "= 12 UN no estoque". O fornecedor e a cotação mostram "Pedimos 2 FD (12 UN)". Cabe em 320 px (`tests/compras-telas.mjs`).
+- **Pedido de compra (MER - Pedido de Compra › Fazer o pedido, React desde a entrega 15; e Pedido urgente):** ao lado da quantidade, o select **Comprar em** (aria "Comprar em: <produto>") e, embaixo, "= 12 UN no estoque". O fornecedor e a cotação mostram "Pedimos 2 FD (12 UN)". Cabe em 320 px (`tests/pedido-compra-navegador.mjs` e, no pedido urgente, `tests/compras-telas.mjs`).
 
 ## Telas em React dentro da moldura do S2 (04/12/2026, Marco — VERSÃO VIGENTE)
 
@@ -3028,7 +3166,7 @@ Novo **setor** no menu de Configurações, **logo abaixo de Design System (e nã
 - **Por que o quadro usa srcdoc:** o `vercel.json` publica com `X-Frame-Options: DENY` e `frame-ancestors 'none'`, que bloqueiam qualquer quadro com `src` (conferido com um servidor local com esses cabeçalhos). O texto da página é lido (`fetch`) e entregue ao quadro em `srcdoc`, que não passa por esse bloqueio; os cabeçalhos de segurança **não foram mexidos**.
 - **Links de âncora (corrigido em 27/11/2026):** dentro de um `srcdoc`, `href="#secao"` é resolvido contra o endereço da página que embute o quadro e o clique levava o quadro para `…/index.html#secao`, que o Vercel recusa ("A conexão foi recusada" ao clicar no menu do catálogo; rolar não dava erro). A página agora intercepta todo link de âncora e todo formulário sem tratamento e só rola até o alvo, sem navegar. Conferido com um servidor local com os cabeçalhos do `vercel.json`: a versão antiga navega para fora, a nova fica em `about:srcdoc`. **Regra para qualquer página nova mostrada em `srcdoc`:** nada de link ou formulário que dependa do endereço da página.
 - **Tema:** o tema do sistema vai no `data-tema` do quadro; a página lê isso ao abrir. Aberta sozinha, vale o último tema escolhido nela.
-- **Mudou o catálogo, mude o arquivo** `design-system-referencia.html` (o `?v=` no `ds-referencia.js` serve para o navegador buscar de novo).
+- **Mudou o catálogo, mude o arquivo** `design-system-referencia.html` (o `?v=` em `telas/src/paginas/CatalogoElementos.tsx`, que era o `ds-referencia.js`, serve para o navegador buscar de novo).
 
 ### 39. Abertura de Caixa refeita (27/11/2026, Washington — em localhost, aguardando aprovação)
 A Abertura (Entradas › Vendas / Faturamento › Lançamentos › VND - Vendas › Abertura de Caixa) deixou de ter o posto fixo e passou a seguir o roteiro do Washington. Mesmo padrão de linhas da Transferência. A tela é **progressiva**: cada passo só aparece depois do anterior.

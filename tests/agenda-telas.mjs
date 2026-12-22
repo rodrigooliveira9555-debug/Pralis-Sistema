@@ -854,7 +854,8 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   await p.keyboard.press('Escape');
 
   // Ícone roxo em outra tela: a tarefa fica ligada a ela e "Abrir a tela" leva de volta.
-  const tela = '#/saidas-mercadorias/lancamentos/compras-solicitacao';
+  // (MER - Cotação por Fornecedor: o MER - Pedido de Compra virou tela nova na entrega 15 e o cartão sai da página.)
+  const tela = '#/saidas-mercadorias/lancamentos/compras-cotacao';
   // Sem devolver a promessa de abrir (ela pode ficar pendente e o Playwright a perde: "Resulting promise was garbage collected");
   // a linha de baixo espera a tela.
   await p.evaluate((t) => { CicluzRotas.abrir(t); }, tela);
@@ -866,24 +867,27 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   // ícone de agendar é o roxo da Agenda mesmo numa tela verde.
   ok(await agendar.evaluate((b) => getComputedStyle(b).getPropertyValue('--menu-accent').trim()) === '#7c3aed', 'Ícone de agendar é roxo mesmo numa tela verde');
   await agendar.click();
-  ok((await dialogo(p).locator('.agenda-tela-ligada').textContent()).includes('MER - Pedido de Compra'), 'A janela já vem com a tela ligada');
+  ok((await dialogo(p).locator('.agenda-tela-ligada').textContent()).includes('MER - Cotação por Fornecedor'), 'A janela já vem com a tela ligada');
   await dialogo(p).getByLabel('Título', { exact: true }).fill('Conferir o pedido da semana');
   await confirmar(p);
   const ligado = await item(p, 'Conferir o pedido da semana');
-  ok(ligado && ligado.vinculoTela === tela && ligado.vinculoTitulo === 'MER - Pedido de Compra', 'Compromisso guarda a tela ligada');
+  ok(ligado && ligado.vinculoTela === tela && ligado.vinculoTitulo === 'MER - Cotação por Fornecedor', 'Compromisso guarda a tela ligada');
   await p.evaluate(() => { CicluzAgenda.estado.visao = 'listas'; CicluzAgenda.abrir(''); });
   await p.locator('.agenda-item', { hasText: 'Conferir o pedido da semana' }).locator('.agenda-abrir-tela').first().click();
   await p.waitForFunction((t) => location.hash === t, tela);
   ok(true, '"Abrir a tela" leva até a tela ligada');
 
-  // Pedido agendado chegou na hora: tarefa na Agenda do responsável; enviar o pedido conclui.
-  await p.evaluate(async (r) => { CicluzAgendaRotina.tarefaDoPedidoDeCompra({ ocorrenciaId: 'oc-teste-1', grupo: 'Farinhas', data: CicluzAgendaDominio.isoData(new Date()), hora: '08:00', responsavelId: r }); }, RESP_UM.id);
+  // Pedido agendado chegou na hora: tarefa na Agenda do responsável; enviar o pedido conclui. Desde a migração da MER - Agenda de Pedidos
+  // (entrega 14, 21/12/2026) quem cria a tarefa é o servidor (servidor/api/src/compras/agenda-pedidos.service.ts, testado em
+  // servidor/tests/integracao/compras-agenda-pedidos.test.ts); aqui ela entra pelo mesmo caminho, com os mesmos textos.
+  await p.evaluate(async (r) => { await CicluzAgendaDados.tarefaDeTela({ vinculoRef: 'compras:oc:oc-teste-1', vinculoTela: '#/saidas-mercadorias/lancamentos/compras-solicitacao', vinculoTitulo: 'MER - Pedido de Compra', titulo: 'Fazer o pedido de compra: Farinhas', data: CicluzAgendaDominio.isoData(new Date()), hora: '08:00', notas: 'Agendado em MER - Agenda de Pedidos. Abra a tela, confira as quantidades e envie o pedido: a tarefa é concluída sozinha.', responsaveis: [r] }); }, RESP_UM.id);
   const q = await abrirPagina(1024, 844, RESP_UM);
   await q.waitForFunction(() => CicluzAgendaDados.dados.itens.some((i) => i.vinculoRef === 'compras:oc:oc-teste-1'), null, { timeout: 15000 }).catch(() => q.evaluate(() => CicluzAgendaDados.atualizar(true)));
   await q.waitForFunction(() => CicluzAgendaDados.dados.itens.some((i) => i.vinculoRef === 'compras:oc:oc-teste-1'), null, { timeout: 15000 });
   const t1 = (await dados(q)).itens.find((i) => i.vinculoRef === 'compras:oc:oc-teste-1');
   ok(t1.titulo === 'Fazer o pedido de compra: Farinhas' && t1.listaId === 'lista-tarefas-das-telas', 'Pedido agendado vira tarefa do responsável na lista "Tarefas das telas"');
-  await q.evaluate(() => CicluzAgendaRotina.pedidoDeCompraFeito('oc-teste-1'));
+  // Enviar o pedido (MER - Pedido de Compra, entrega 15) conclui pelo vínculo no servidor; aqui, pelo mesmo caminho da Agenda.
+  await q.evaluate(() => CicluzAgendaDados.concluirPorVinculo('compras:oc:oc-teste-1'));
   await q.waitForFunction(() => CicluzAgendaDados.dados.itens.find((i) => i.vinculoRef === 'compras:oc:oc-teste-1').concluida, null, { timeout: 15000 });
   ok(true, 'Enviar o pedido conclui a tarefa');
   // Desempenho: o responsável vê o próprio cartão.
@@ -1336,36 +1340,15 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   await p.close();
 }
 
-/* ---------- 5k) Perfis comportamentais (0019, P-67): configuração fora da Agenda e "quem combina" na atividade ---------- */
+/* ---------- 5k) Perfis comportamentais (0019, P-67): o perfil vem do servidor e a atividade mostra "quem combina" ---------- */
+// A tela dos Perfis é React desde a entrega 19 (tests/perfis-navegador.mjs); aqui o perfil é gravado pela mesma API que ela usa.
 {
   const p = await abrirPagina(1024);
   await limparAgenda(p);
-  const janela = () => p.locator('dialog[open]').last();
-  const salvarJanela = async () => { await janela().locator('.people-save-control').click(); await p.waitForTimeout(300); };
-  await p.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAcessos.abrir('perfis'); return null; });
-  // Em 1 de ~6 rodadas completas a tela não apareceu no primeiro toque (causa não achada; com pouca memória). Abre de novo uma
-  // vez e deixa o motivo no registro do teste, para investigar se voltar a acontecer.
-  await p.waitForFunction(() => window.CicluzPerfis && window.CicluzPerfis.dados(), null, { timeout: 15000 }).catch(async () => {
-    console.log('AVISO perfis: abriu de novo', await p.evaluate(() => JSON.stringify({ perfis: typeof window.CicluzPerfis, acessos: typeof window.CicluzAcessos, tela: Boolean(document.querySelector('#acessos-perfis')) })), JSON.stringify(erros));
-    await p.evaluate(() => { window.CicluzPerfis.abrir(); return null; });
-    await p.waitForFunction(() => window.CicluzPerfis && window.CicluzPerfis.dados(), null, { timeout: 20000 });
-  });
-  const linhaExec = p.locator('#acessos-perfis .compras-linha', { hasText: 'Execução' }).first();
-  await linhaExec.waitFor({ timeout: 15000 });
-  ok(await p.locator('#acessos-perfis .compras-linha .perfil-forma svg').count() >= 6, 'A tela mostra os seis traços com a forma de cada um');
-  await linhaExec.click();
-  await janela().getByRole('button', { name: 'Adicionar característica' }).click();
-  await janela().getByLabel('Característica 1', { exact: true }).fill('Foco no resultado');
-  await salvarJanela();
-  await p.waitForFunction(() => (CicluzPerfis.dados() || { caracteristicas: [] }).caracteristicas.some((c) => c.nome === 'Foco no resultado'), null, { timeout: 15000 });
-  ok(true, 'Característica cadastrada no traço Execução');
-  await p.locator('#acessos-perfis .compras-linha', { hasText: RESP_UM.nome }).first().click();
-  await janela().getByRole('group', { name: 'Nível em Execução' }).getByRole('button', { name: '5', exact: true }).click();
-  await janela().getByRole('button', { name: 'Foco no resultado' }).click();
-  await salvarJanela();
-  await p.waitForFunction((id) => ((CicluzPerfis.dados() || { pessoas: [] }).pessoas.find((x) => x.usuarioId === id) || { niveis: {} }).niveis.execucao === 5, RESP_UM.id, { timeout: 15000 });
-  ok(true, 'Perfil do Responsável Um salvo (Execução 5, Foco no resultado)');
-
+  const put = (caminho, data) => p.request.put(api.url + '/api/perfis' + caminho, { data, headers: { origin: api.url } });
+  const r1 = await put('/caracteristicas', { caracteristicas: [{ id: 'car-foco', traco: 'execucao', nome: 'Foco no resultado' }] });
+  const r2 = await put('/pessoas/' + encodeURIComponent(RESP_UM.id), { niveis: { execucao: 5 }, caracteristicaIds: ['car-foco'] });
+  ok(r1.ok() && r2.ok(), 'Característica e perfil do Responsável Um gravados (Execução 5, Foco no resultado)');
   // Na Agenda: a atividade pede Execução; quem combina aparece com a nota e vira executor com "Usar".
   const criado = await p.evaluate((r) => CicluzAgendaDados.salvarItem('', { titulo: 'Organizar o estoque', listaId: 'lista-diretor-operacoes', pessoas: [{ id: r, ver: true }], subtarefas: [{ titulo: 'Contar' }] }), RESP_UM.id);
   ok(!criado.erro, 'Compromisso criado' + (criado.erro ? ': ' + criado.erro : ''));
