@@ -265,7 +265,12 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
     antigo) cria os pedidos e a Produção e o Abastecimento mexem no mesmo saldo. Quem conferiu é a pessoa que gravou. P-105.
   - **Saiu:** `dist/compras/telas-recebimento.js` (com a tag no `index.html`), do `servico.js` o `receberPedido` e o `cancelarPedido`,
     do `dominio.js` o `aplicarRecebimento`, o `unidadesDeRecebimento` e o `SITUACOES_PEDIDO` (os testes foram para o Vitest) e o CSS
-    `.compras-trilha`. O cartão abre a tela nova.- ~~**Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.~~ **Feito em 17/12/2026 (P-97, entrega 8.3):** a moldura das telas novas mostra o aviso "Hoje nesta tela" e o ícone de agendar (`GET /api/agenda/tela`; regra no topo do `DESIGN_SYSTEM.md`).
+    `.compras-trilha`. O cartão abre a tela nova.- **Depois do plano: as outras telas antigas, das menores para as maiores (CLAUDE.md 7.8; DP, Vendas/Caixa/Clientes e Compras/Cotação
+  ficam de fora por enquanto, com outros responsáveis ou esperando decisão):**
+  - **Entrega 17, Configurações › Dados no Servidor (21/12/2026; ramo `feat/migracao-typescript-dados-servidor-20261221`, sem migration):**
+    tela `/novo/dados-servidor`, a primeira de Configurações em React (o roxo e o ícone no selo). Os dados já estavam no servidor
+    (`GET /api/projecoes`), que agora também confere que é o administrador (antes, só a tela conferia). Regras e nomes dos assuntos em
+    `servidor/shared/src/projecoes.ts`. **Saiu:** `dist/acessos/dados.js` (com a tag no `index.html`). P-106.- ~~**Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.~~ **Feito em 17/12/2026 (P-97, entrega 8.3):** a moldura das telas novas mostra o aviso "Hoje nesta tela" e o ícone de agendar (`GET /api/agenda/tela`; regra no topo do `DESIGN_SYSTEM.md`).
 
 ## Riscos conhecidos
 - **Mesma coleção lida pela tela antiga e pela nova:** enquanto uma coleção não for para a tabela, a tela antiga que a usa continua lendo o documento. Cada entrega lista quem mais lê aquela coleção e liga todos à tabela.

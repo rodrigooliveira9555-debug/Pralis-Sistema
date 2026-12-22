@@ -54,7 +54,15 @@ rodapé) e a seta de voltar no cabeçalho.
   produtos, a lista mostra os primeiros 200 do filtro e pede a busca para os outros.
 - **Substitui:** as tabelas com abas e os diálogos do `compras/telas-cadastro.js` (apagado).
 - **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/catalogo-preco-base-navegador.mjs`).
-## MER - Pedidos a Receber: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 16)
+## Configurações nas telas React: o roxo e o ícone no selo (21/12/2026, migração entrega 17)
+- **Cor:** a origem `configuracoes` das telas novas (`telas/src/tema/cores.ts`) é o roxo de Configurações do site, #7c3aed (o mesmo par de
+  `dist/acessos/modulo.js`), no cabeçalho, na barra de baixo e nos botões cheios; no tema Sombra o texto e o foco usam o tom claro.
+- **Selo:** Configurações não tem sigla no site, então o selo do cabeçalho é o ícone de Configurações (a pessoa e o cadeado, em traço),
+  `.tela-selo-icone`. As outras origens continuam com a sigla (VND, DES, MER, RET, FOR).
+- **Primeira tela:** Configurações › Usuários › **Dados no Servidor** (`/novo/dados-servidor`, `telas/src/paginas/DadosServidor.tsx`): os oito
+  assuntos de antes, cada um com Em dia / Precisa de correção (com o que ajustar) / Sem dados ainda; quem não é administrador vê só o aviso
+  "Só o administrador". **Substitui** `acessos/dados.js` (apagado). **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral
+  (`tests/dados-servidor-navegador.mjs`).## MER - Pedidos a Receber: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 16)
 - **Tela:** `/novo/pedidos-receber` (`telas/src/paginas/PedidosReceber.tsx`), na moldura do site e na cor de Mercadorias.
   - Lista: "Mostrar" com A caminho (N) / Recebidos (N) / Cancelados (N), o filtro **Fornecedor** ("Todos os fornecedores") e cada pedido
     com "Fornecedor · nº N", "N item(ns) · origem · comprado em DD/MM/AA HH:MM", a etiqueta da situação e Abrir.

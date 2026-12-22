@@ -1720,3 +1720,18 @@ custos de uniforme da Bianca; o e-mail da analista da ConPlus.
 **Perguntas para o Rodrigo:**
 - "Quem pode conferir o recebimento e cancelar um pedido: qualquer pessoa de Compras, ou só quem tem 'Receber compra'?"
 - "Cancelar um pedido que já chegou em parte deve avisar o fornecedor, ou só tirar da lista?"
+
+## P-106 — Dados no Servidor: só o administrador também no servidor (aberta em 21/12/2026, migração entrega 17)
+
+**Escolhido pelo código (para o Rodrigo confirmar):**
+1. A tela Configurações › Usuários › Dados no Servidor é React (`/novo/dados-servidor`) e mostra os mesmos oito assuntos de antes, com os
+   mesmos textos.
+2. **Só o administrador vê**, como a tela antiga já dizia. A diferença: antes só a tela conferia; o servidor entregava a situação a qualquer
+   pessoa logada que pedisse `/api/projecoes`. Agora o servidor também confere e responde 403 a quem não é administrador. A tela antiga
+   era a única que pedia essa rota.
+3. A tela nova de Configurações usa o roxo de Configurações (#7c3aed) e, no selo do cabeçalho, o ícone de Configurações do site (sem
+   sigla), porque Configurações não tem sigla no menu.
+
+**Pergunta para o Rodrigo:**
+- "A situação dos dados no servidor deve continuar só para o administrador, ou outra pessoa (por exemplo, quem cuida do financeiro) também
+  deve ver?"
