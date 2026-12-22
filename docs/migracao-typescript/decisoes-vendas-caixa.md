@@ -48,6 +48,10 @@ quem juntar os PRs decide se alguma delas sobe para lá.
   existia: "Fechou certo" exige o retorno recebido na Tesouraria, e ninguém chega à Tesouraria pelo menu. O DESIGN_SYSTEM diz "Decisão
   pendente: apagar esse código ou religar em outro lugar".
 
+- **Erro antigo achado, não corrigido** (**Para o Rodrigo**): na Tesouraria, ao sair do campo, o site põe o lacre em "nome próprio" (`SNG-014` vira
+  `Sng-014`). A conferência compara letra por letra e por isso recusa toda sangria e todo retorno com letra no lacre. Já era assim na tela
+  antiga e o teste confere esse comportamento. Corrigir muda o que a tela aceita, então ficou anotado em vez de entrar calado na migração.
+
 ## Horário dos caixas PDV
 - A rotina que dá horário a cada caixa (1M, 1T…) grava no aparelho. Foi portada com as **mesmas chaves e a mesma ordem** (copia, confere a
   cópia e só então tira do lugar antigo), sem mudar o formato do que está guardado.
