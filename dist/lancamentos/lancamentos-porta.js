@@ -4,6 +4,7 @@
  * continua chamando o mesmo nome, sem mudar nada:
  *  - os cartões Saídas › Lançamentos (index.html, appLancamentos) e os atalhos do cabeçalho (people-header-pilot.js): CicluzLancamentos.abrir(cat);
  *  - a DES - Despesas Colaboradores (dp/despesas-colaboradores.js): abrir('despesas', { credor }) e editar('despesas', id).
+ * A Nova Transferência (/novo/transferencias) sai pela mesma porta: CicluzTransferencias.abrir (transferencias/pecas.js) chama o irPara daqui.
  * Antes de sair do site, deixa nesta aba as contas liberadas para quem entrou (Acesso por Tela › CNT - Grupos de Contas, que ainda mora só no
  * aparelho; CicluzHierarquia.contasLiberadas): a tela nova filtra a Conta por elas (docs/migracao-typescript/decisoes-cnt-lancamentos.md, D3).
  * A volta: do cartão do menu, a página de cartões do grupo (U.abrirTelaNova); de dentro de outra tela, a própria tela. O aviso do Salvar

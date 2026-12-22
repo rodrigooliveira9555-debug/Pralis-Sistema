@@ -33,6 +33,7 @@ import { registrarRotasDpAvaliacaoSetor } from "./dp/avaliacao-setor.controller.
 import { registrarRotasDpPlanoCargos } from "./dp/plano-cargos.controller.ts";
 import { registrarRotasDpUniformes } from "./dp/uniformes.controller.ts";
 import { registrarRotasLancamentos } from "./lancamentos/lancamentos.controller.ts";
+import { registrarRotasTransferencias } from "./transferencias/transferencias.controller.ts";
 import { registrarRotasPerfis } from "./perfis/perfis.controller.ts";
 import { registrarRotasFichas } from "./fichas/fichas.controller.ts";
 import { registrarRotasEstoqueCascata } from "./estoque-cascata/estoque-cascata.controller.ts";
@@ -178,6 +179,8 @@ export async function buildApp(): Promise<FastifyInstance> {
   await registrarRotasAcessosPorTela(app);
   await registrarRotasConsultas(app);
   await registrarRotasLancamentos(app);
+  // Transferências/Lançamentos: CNT - Transferências (0110).
+  await registrarRotasTransferencias(app);
   await registrarRotasProdutos(app);
   await registrarRotasClientes(app);
   await registrarRotasProdutoSaneante(app);

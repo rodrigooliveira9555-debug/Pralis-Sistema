@@ -16,6 +16,8 @@ import * as estrutura from "./estrutura.ts";
 import * as fichas from "./fichas.ts";
 import * as financeiro from "./financeiro.ts";
 import * as lancamentos from "./lancamentos.ts";
+// Transferências/Lançamentos: CNT - Transferências (0110).
+import * as transferencias from "./transferencias.ts";
 import * as convites from "./convites.ts";
 import * as ocorrencias from "./ocorrencias.ts";
 import * as patrimonio from "./patrimonio.ts";
@@ -46,6 +48,8 @@ export * from "./estrutura.ts";
 export * from "./fichas.ts";
 export * from "./financeiro.ts";
 export * from "./lancamentos.ts";
+// Transferências/Lançamentos
+export * from "./transferencias.ts";
 export * from "./convites.ts";
 export * from "./ocorrencias.ts";
 export * from "./patrimonio.ts";
@@ -58,5 +62,5 @@ export * from "./projecoes.ts";
 export * from "./uniformes.ts";
 export * from "./whatsapp.ts";
 
-export const schema = { ...acessos, ...acessosPorTela, ...agenda, ...auditoria, ...autenticacao, ...cadastro, ...clientes, ...compras, ...conplus, ...convites, ...documentos, ...dp, ...dpAvaliacaoSetor, ...dpPlanoCargos, ...estoqueCascata, ...estrutura, ...fichas, ...financeiro, ...lancamentos, ...ocorrencias, ...patrimonio, ...perfis, ...pgr, ...ponto, ...producaoPedidos, ...produtos, ...projecoes, ...uniformes, ...whatsapp };
+export const schema = { ...acessos, ...acessosPorTela, ...agenda, ...auditoria, ...autenticacao, ...cadastro, ...clientes, ...compras, ...conplus, ...convites, ...documentos, ...dp, ...dpAvaliacaoSetor, ...dpPlanoCargos, ...estoqueCascata, ...estrutura, ...fichas, ...financeiro, ...lancamentos, ...transferencias, ...ocorrencias, ...patrimonio, ...perfis, ...pgr, ...ponto, ...producaoPedidos, ...produtos, ...projecoes, ...uniformes, ...whatsapp };
 export type Schema = typeof schema;

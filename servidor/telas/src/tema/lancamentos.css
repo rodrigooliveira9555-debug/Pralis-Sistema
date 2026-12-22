@@ -427,3 +427,19 @@ button.lancamento-itens-linha {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* ---------- Nova Transferência (CNT): a linha de lacre e os dias do tempo de aceite ---------- */
+.transferencia-lacre {
+  display: grid;
+}
+
+.transferencia-dias {
+  width: 64px;
+  min-height: 36px;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--tinta);
+  font: 600 16px/20px var(--ui-font);
+  text-align: center;
+}

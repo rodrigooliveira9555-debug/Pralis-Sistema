@@ -50,3 +50,36 @@ aqui, com a pergunta para o Rodrigo quando ela existe. Nada aqui foi escrito no 
   - Conta já gravada no lançamento nunca some da escolha.
 - **Pergunta para o Rodrigo e o Marco:** as contas liberadas por pessoa vão para o servidor junto com o Acesso por Tela (área do DP)? Só
   assim o servidor também recusa uma conta não liberada; hoje ele confere que a conta existe.
+
+## D4. P-48 (a): a Transferência grava em tabela própria
+- Tabelas `transferencias`, `transferencias_destinos` e `transferencias_retornos` (migration **0110**, com volta). API `/api/transferencias`.
+- O esboço nunca gravou nada: não há dado do aparelho para copiar.
+- A tela só **cria**, como o esboço. Editar, cancelar e listar não existiam e dependem de regra (o relatório CNT - Transferências está "em
+  definição"). A API já devolve a lista e cada transferência.
+
+## D5. Dinheiro (P-48 h)
+- Tudo em centavos, inteiro. Guarda o total **e** as somas de Notas e de Moedas da calculadora; o banco confere que as duas somam o total.
+
+## D6. Quem lança e quais contas (P-48 b)
+- Lança quem tem **Lançar transferência** (`transferencias_lancar`); vê quem tem essa ou **Ver as transferências**. As duas já existiam no
+  catálogo de permissões, sem uso; agora valem no servidor. Conta antiga sem cargo já tinha as duas pelo catálogo: não mudei.
+- Origem e destino: as contas ativas do cadastro, filtradas pelas liberadas para a pessoa (D3). A conta é ligada pelo **nome**, que é a chave do
+  cadastro de contas (não existe outro id), como nos lançamentos. A origem nunca é destino.
+
+## D7. Múltiplo destino, lacres e retornos (P-48 f, g)
+- **Múltiplo destino:** guarda o valor total e a lista de contas. **Pergunta para o Rodrigo:** o valor se divide entre as contas (como?) ou cada
+  conta recebe o valor inteiro? Não inventei divisão.
+- **Lacres:** com lacre, o número é obrigatório, e os números são diferentes entre si dentro da mesma transferência (regra do esboço). Repetir
+  um lacre em outra transferência não é recusado: não há regra escrita.
+- **Retornos:** sem limite da regra de negócio (Rodrigo, 28/11/2026); o servidor aceita até 100 por segurança. Guarda só com ou sem lacre e o
+  número (P-51: se o retorno é outra transferência no sentido contrário continua em aberto).
+
+## D8. Tempo de aceite, recebimento e saldo (P-48 c, d; P-51)
+- O tempo de aceite (dias, horas ou os dois) é guardado, e só. Nada acontece quando ele vence.
+- Não há confirmação de recebimento nem conferência de saldo: não há regra. A transferência gravada **não** movimenta saldo de conta nenhuma.
+
+## D9. O que sobrou de `dist/transferencias/`
+- A tela antiga saiu. As **peças de formulário** que moravam no mesmo arquivo foram para `dist/transferencias/pecas.js`: cerca de 15 telas
+  antigas ainda usam (Agenda, Caixa, DP, Organograma, Uniformes, Ocorrências, Documentos, Design System…). Saem quando elas virarem React.
+- Saíram também `dist/lancamentos/regras.js`, o gerador dela e `regras-site.ts`: a última tela antiga que usava essa cópia saiu.
+- Os anexos continuam só de tela (P-47); gravar áudio dentro do Anexar não veio (nada era guardado). O ícone de cada conta na escolha não veio.

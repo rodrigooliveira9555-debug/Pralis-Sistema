@@ -1,38 +1,22 @@
 /*
- * Transferências › Lançamentos › CNT - Transferências (25/11/2026, pedido do Washington): o formulário "Nova Transferência", refeito pelo esboço
- * dele (1ª fase, só estes campos): Valor (calculadora), Data, Origem / Saída, Destino / Entrada, Múltiplo destino e Transferência com lacre (+).
- * DESENHO (Rodrigo, 14/12/2026, "Lançamentos no padrão de referência", DESIGN_SYSTEM.md): a janela segue o Novo cliente. O valor é um cartão branco
- * colado na faixa do cabeçalho (o cartão de etapas, .stepper-anel) e a calculadora abre dentro dele; embaixo, quadros compras-fieldset com o nome
- * dentro do campo, chave em pílula, escolha curta em barra, data e contas na folha de baixo e rodapé padrão. O quadro "Anexar" vem logo depois do
- * valor, com o botão Foto na linha do título. As peças novas saem daqui para os três lançamentos de Saídas: calculadora, quadroAnexar e padrao.
- * As peças antigas (pecas: linha, quadro, secao, chave...) continuam servindo as outras telas que ainda usam a classe transferencia-tela.
- * LEITURA POR IA: não existe (PROJECT_BRAIN/11, P-66 e P-94). aoAnexarFoto é o único gancho: hoje só mostra um aviso neutro.
- *
- * Regras desta tela (pedido do Washington):
- *  - Valor: uma calculadora de teclas (0 a 9, + − × ÷ e "=") no lugar do campo de digitar. Os números entram como centavos (digitar 1, 0, 0, 0, 0 = 100,00).
- *    Cada valor (que pode ser × ou ÷ por um número inteiro) é de Notas ou de Moedas: tocar numa das duas escolhas já soma o valor ao acumulado; "+", "−" e "=" fecham o valor
- *    como Notas (sem escolha, é nota); o "=" está sempre ligado e fecha a conta. No fim fica só o TOTAL, sem distinguir nota de moeda (por dentro a tela guarda a soma de cada tipo, para quando a gravação existir).
- *  - Múltiplo destino = Sim: a caixa de Destino some e entra, na própria tela (sem abrir janela), a lista de TODAS as contas ativas (menos a de
- *    origem) com o ícone, para marcar várias.
- *  - Transferência com lacre: o "+" acrescenta uma linha de lacre embaixo do destino. O 1º clique cria a "Transferência final"; cada clique
- *    seguinte cria a "2ª", "3ª", "4ª transferência" ACIMA da final (a final sempre fica por último). Máximo de 4 (as quatro do esboço).
- *
- * TELA EM CONSTRUÇÃO: o CICLUZ ainda não tem servidor de transferências (PROJECT_BRAIN/11, P-48), então o Salvar só CONFERE o preenchimento
- * e avisa que não gravou. As contas vêm de /api/contas (ativas). Ficaram fora desta fase (saíram da tela, não estão escondidas):
- * transferência sem lacre, agendamento, tempo de confirmação.
+ * Peças de formulário do site (window.CicluzTransferencias): o que sobrou de dist/transferencias/transferencias.js na migração para
+ * TypeScript (22/12/2026). A tela Nova Transferência saiu daqui: mora em /novo/transferencias (servidor/telas/src/paginas/transferencias) e
+ * grava no servidor. As peças continuam porque ainda servem telas antigas: Agenda, Caixa, DP, Organograma, Uniformes, Ocorrências,
+ * Documentos, Salário mínimo, o cadastro da conta (index.html), o Design System e os Modelos de Tela. Saem quando essas telas virarem React.
+ *  - pecas: linha, quadro, secao, chave, anexos, aceite e ícones ("linha por linha", classe transferencia-tela);
+ *  - padrao, calculadora, quadroAnexar e subirAoAbrir: o padrão de referência (Rodrigo, 14/12/2026).
+ * A conta da calculadora é a de servidor/shared/src/lancamentos/calculadora.ts (testada lá): mudou lá, muda aqui.
+ * LEITURA POR IA: não existe (PROJECT_BRAIN/11, P-66 e P-94). aoAnexarFoto só mostra um aviso neutro.
  */
 (function () {
   'use strict';
-  const U = window.CicluzComprasUI; const R = window.CicluzLancamentosRegras;
-  if (!U || !R) return;
+  const U = window.CicluzComprasUI;
+  if (!U) return;
   const { el, botao, campo, entrada, seletor } = U;
 
-  const CAMINHO = 'Transferências · Contas / Locais / Lançamentos / CNT - Transferências';
-  const COR_TEXTO = '#9a3412';
   const MAX_DIGITOS = 11;
   const MAX_FATOR = 6; // o número depois de × ou ÷ é uma quantidade inteira
   const LIMITE = 99999999999; // centavos (R$ 999 milhões): trava o × que estouraria
-  const cor = () => (typeof menuColor !== 'undefined' && menuColor[1]) || '#f97316';
   const reais = (c) => (c < 0 ? '−' : '') + 'R$ ' + (Math.abs(c) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   // Data no padrão do site, com o rótulo e o painel dentro do campo.
@@ -40,13 +24,6 @@
     const d = U.campoData({ rotulo, valor });
     d.no = el('div', 'compras-campo compras-data'); d.no.append(el('span', 'compras-rotulo', rotulo), d.caixa, d.painel);
     return d;
-  }
-
-  async function abrir() {
-    // As contas ativas do cadastro CNT - Grupos de Contas (as mesmas do campo Grupo de Contas; Rodrigo, 28/11/2026). Antes vinham do servidor, que só tinha as de demonstração.
-    const contas = typeof contasAtivas === 'function' ? contasAtivas() : [];
-    if (!contas.length) return U.avisar('Nenhuma conta ativa no cadastro CNT - Grupos de Contas.');
-    formulario(contas);
   }
 
   /**
@@ -692,89 +669,6 @@
     return { no, anexos: bloco.anexos, audio: bloco.audio, foto };
   }
 
-  function formulario(contas) {
-    const estado = { multiplo: false, lacre: { com: false, numero: '' }, retornos: [] };
-    U.dialogo({
-      titulo: 'Nova Transferência', subtitulo: CAMINHO, largo: true, padrao: true, classe: 'compras-form-padrao lancamento-tela', cor: cor(), corTexto: COR_TEXTO, rotuloSalvar: 'Salvar',
-      montar: (form, dlg) => {
-        /* Valor (calculadora no cartão branco), anexos e data */
-        const calc = calculadora('Valor da transferência *');
-        const anexos = quadroAnexar({ tela: 'transferencia' });
-        const dataTransf = padrao.data('Data Lançamento *', R.diaNegocio(new Date()));
-
-        /* Origem e destino (um só, ou várias contas com Múltiplo destino): a escolha na linha do sistema (U.escolhaNaLinha), que no padrão abre
-           na folha que sobe de baixo, com a busca, o ícone CNT, o nome e a situação. */
-        const itensDe = (lista) => padrao.itensDeContas(lista);
-        // Só as contas liberadas para quem entrou (Rodrigo, 16/12/2026): na Origem as marcadas com − ou ±, no Destino as com + ou ±.
-        const doLado = (lista, lado) => (window.CicluzHierarquia && window.CicluzHierarquia.filtrarContas ? window.CicluzHierarquia.filtrarContas(lista, lado) : lista);
-        const candidatas = () => contas.filter((n) => n !== origem.value);
-        const origem = U.escolhaNaLinha({ rotulo: 'CNT Origem (-) *', itens: () => itensDe(doLado(contas, 'o')), textoVazio: 'Selecione', vazio: 'Nenhuma conta liberada para você. O administrador libera em Acesso por Tela › Cadastros Geral › CNT - Grupos de Contas.', rotuloBusca: 'Buscar conta' });
-        const destino = U.escolhaNaLinha({ rotulo: 'CNT Destino (+) *', itens: () => itensDe(doLado(candidatas(), 'd')), textoVazio: 'Selecione', vazio: 'Nenhuma conta liberada para você. O administrador libera em Acesso por Tela › Cadastros Geral › CNT - Grupos de Contas.', rotuloBusca: 'Buscar conta' });
-        const variasContas = U.escolhaNaLinha({ rotulo: 'CNT Destinos (+) *', itens: () => itensDe(doLado(candidatas(), 'd')), valor: [], textoVazio: 'Escolher', vazio: 'Nenhuma conta liberada para você. O administrador libera em Acesso por Tela › Cadastros Geral › CNT - Grupos de Contas.', rotuloBusca: 'Buscar conta', varios: true });
-        padrao.seloDoMenu(origem, 'menos', '#f97316'); padrao.seloDoMenu(destino, 'mais', '#f97316'); padrao.seloDoMenu(variasContas, 'mais', '#f97316'); // −$ sai, +$ entra
-        // A conta de origem não pode ser destino: ao trocar a origem, sai do destino (e das várias) se estava lá.
-        origem.addEventListener('change', () => {
-          const lista = candidatas();
-          if (destino.value && !lista.includes(destino.value)) destino.value = '';
-          variasContas.value = variasContas.value.filter((n) => lista.includes(n));
-        });
-
-        /* Lacre da transferência normal: Com lacre ou Sem lacre; com lacre, pede o número na própria linha (padrao.lacre). */
-        const linhaDeLacre = padrao.lacre;
-        const lacreNormal = linhaDeLacre('Lacre Destino (+)', estado.lacre, (v) => { lacreNormal.pintar(); if (v) lacreNumero.focus(); });
-        const lacreNumero = lacreNormal.campo;
-
-        /* Transferências de retorno: a peça padrao.retornos (o próximo nasce igual ao anterior; com lacre, só adiciona depois do número). */
-        const quadroRetornos = padrao.retornos('Transferência/Retorno', estado.retornos, () => repintar());
-
-        /* Opções: Múltiplo destino e Tempo de aceite */
-        const linhaMultiplo = padrao.chave('Múltiplos CNT Destinos (+)', false, ['Sim', 'Não'], (v) => { estado.multiplo = v; mostrar(); });
-        const aceite = opcaoAceite('Tempo de aceite', { noPadrao: true });
-        const quadroTransf = padrao.quadro('Transferência');
-        function mostrar() { padrao.repor(quadroTransf, dataTransf.no, origem, estado.multiplo ? variasContas : destino, linhaMultiplo, lacreNormal); repintar(); }
-
-        // Observação no padrão da Nova Mercadoria (Rodrigo, 14/12/2026): a pergunta "Tem observação"; com Sim, o quadro do Enviar (texto, Ditar texto e Gravar áudio). O áudio é só de tela.
-        const obsMsg = U.mensagemEnvio(''); const obsCaixa = obsMsg.campos[0].querySelector('textarea'); obsCaixa.maxLength = 500; obsCaixa.setAttribute('aria-label', 'Observação'); obsCaixa.placeholder = 'Ex.: Suprimento CX1 — reforço de troco';
-        obsMsg.campos[0].querySelector('.compras-rotulo').textContent = 'Observação';
-        let temObs = false; const quadroObs = padrao.quadro('Observação');
-        const chaveObs = padrao.chave('Tem observação', false, ['Sim', 'Não'], (sim) => { temObs = sim; pintarObs(); if (sim) obsCaixa.focus(); });
-        const pintarObs = () => { padrao.repor(quadroObs, chaveObs, ...(temObs ? obsMsg.campos : [])); U.iconarLinhas(quadroObs); form.dispatchEvent(new Event('focusout')); };
-        const obs = { get value() { return temObs ? obsCaixa.value : ''; } };
-        // As linhas que entram depois (número do lacre, retornos, tempo de aceite) pedem a repintura do nome dentro do campo.
-        const repintar = () => form.dispatchEvent(new Event('focusout'));
-        subirAoAbrir(form);
-        // Valor em cima (cartão branco colado na faixa); depois, um assunto por quadro: anexar, a transferência, o retorno, as opções e a observação.
-        const corpo = el('div', 'compras-etapa');
-        corpo.append(anexos.no, quadroTransf, quadroRetornos, padrao.quadro('Opções', aceite.no), quadroObs); pintarObs();
-        if (!contas.length) corpo.append(el('p', 'profiles-error', 'Nenhuma conta ativa cadastrada. Cadastre as contas em Transferências › Cadastros Geral.'));
-        // O aviso fica embaixo dos botões do rodapé: o vão do último bloco aos botões é 60 (Rodrigo, 15/12/2026).
-        const avisoObra = U.nota('Tela em construção: a transferência ainda não é gravada. O Salvar confere o preenchimento.');
-        setTimeout(() => { const ac = [...dlg.querySelectorAll('.compras-dialog-acoes')].pop(); if (ac) ac.after(avisoObra); else corpo.append(avisoObra); }, 0);
-        form.append(calc.no, corpo);
-        mostrar(); quadroRetornos.desenhar();
-
-        U.botaoSalvarECriar(dlg, form); // por ora só confere, como o Salvar
-        return { dataTransf, origem, destino, variasContas, calc, estado, obs, lacreNumero, aceite, anexos };
-      },
-      salvar: async (c) => {
-        const e = c.estado;
-        if (!c.dataTransf.valor()) return c.dataTransf.input.value ? 'Data da transferência inválida. Use DD/MM/AA.' : 'Informe a data da transferência.';
-        if (!c.origem.value || (e.multiplo ? !c.variasContas.value.length : !c.destino.value)) return 'Escolha a origem e o destino.';
-        const v = c.calc.finalizar();
-        if (v.erro) return v.erro;
-        if (!(v.total > 0)) return 'Informe o valor da transferência.';
-        const erroAceite = c.aceite.conferir();
-        if (erroAceite) return erroAceite;
-        if (c.anexos.audio && c.anexos.audio.gravando()) return 'Pare a gravação do áudio antes de salvar.';
-        if (e.lacre.com && !e.lacre.numero.trim()) { c.lacreNumero.focus(); return 'Informe o número do lacre da transferência.'; }
-        if (e.retornos.some((r) => r.com && !r.numero.trim())) return 'Informe o número do lacre de cada transferência de retorno com lacre.';
-        const lacres = [...(e.lacre.com ? [e.lacre.numero] : []), ...e.retornos.filter((r) => r.com).map((r) => r.numero)].map((x) => x.trim().toLowerCase());
-        if (new Set(lacres).size !== lacres.length) return 'Os lacres precisam ser diferentes entre si.';
-        return 'Conferido, mas NÃO gravado: a gravação das transferências ainda está em construção.';
-      },
-    });
-  }
-
   /**
    * Data e escolhas que abrem PARA BAIXO, dentro do bloco (Rodrigo, 14/12/2026, nas quatro telas de lançamento): ao abrir, a linha sobe até 1/5 da altura
    * da área (sobram 4/5 para o que abriu). Ao recolher, a tela fica onde está: não volta.
@@ -787,5 +681,7 @@
       area.scrollTo({ top: area.scrollTop + linha.getBoundingClientRect().top - (area.getBoundingClientRect().top + area.clientHeight / 5), behavior: 'smooth' });
     }, 80));
   }
+  // Abrir a Nova Transferência: a porta do site leva à tela nova (os cartões e o atalho do cabeçalho chamam este nome).
+  const abrir = () => window.CicluzLancamentos.irPara('/novo/transferencias');
   window.CicluzTransferencias = { abrir, calculadora, quadroAnexar, padrao, subirAoAbrir, pecas: { linha, linhaDe, quadro, secao, chave, linhaQueAbre, abreAoTocarNaLinha, blocoAnexos, opcaoAceite, campoDeData, botaoExcluir, ICONE } };
 })();

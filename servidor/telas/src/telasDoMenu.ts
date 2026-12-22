@@ -147,6 +147,11 @@ export const TELAS_DO_MENU: Record<string, TelaDoMenu> = {
     endereco: DEV + "arquitetura-de-design-design-system/acessos-ds-grupo-componentes/desenvolvimento-designsystem",
     titulo: "Padrão do Cadastro de Cliente",
   },
+  // Transferências/Lançamentos. A rota "lancamentos" serve três cartões (DES, MER e RET) e por isso não entra aqui.
+  transferencias: {
+    endereco: "#/transferencias-contas/lancamentos/vz-lan-cnt-transfere-ncias",
+    titulo: "CNT - Transferências",
+  },
 };
 /** O rótulo da ação de uma atividade (a ação geral de qualquer tela: "Salvar algo nesta tela"). */
 export function rotuloDaAcao(tela: TelaDoMenu, acao: string): string {
