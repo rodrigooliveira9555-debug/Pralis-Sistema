@@ -75,7 +75,7 @@ describe("Dados da Empresa: a cópia dos dados pessoais para o servidor", () => 
     expect(Array.isArray(doc["produtos"])).toBe(true);
     const { pool } = await import("../../api/src/banco/conexao.ts");
     const linhas = (await pool.query(`SELECT * FROM empresa_responsaveis WHERE unidade_id = 'emp-matriz' AND id = 'resp-1'`)).rows;
-    const minha = linhas.find((l) => l.cpf_cifrado) as Record<string, string>;
+    const minha = linhas.find((l) => l.cpf_cifrado) as { cpf_cifrado: string; cpf_hash: string; original_cifrado: string };
     expect(minha.cpf_cifrado.startsWith("v1:")).toBe(true);
     expect(minha.cpf_hash).toMatch(/^[0-9a-f]{64}$/);
     expect(minha.original_cifrado.startsWith("v1:")).toBe(true);
