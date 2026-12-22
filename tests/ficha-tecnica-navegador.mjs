@@ -385,6 +385,100 @@ for (const tema of ['luz', 'sombra']) {
   }
 }
 
+/* ---------- 7) P-99 (Zé, 22/12): o rendimento é o pedido mínimo do Como se pede; embalagem e limpeza das sub-etapas no custo ---------- */
+{
+  await p.waitForTimeout(61000); // o limite de 300 consultas por minuto da API (ver a parte 6)
+  await p.setViewportSize({ width: 1024, height: 900 });
+  await bem('bem-assadeira', { categoria: 'UTS', nome: 'ASSADEIRA 70X60' });
+  await bem('bem-forno-uts', { nome: 'FORNO DE LASTRO', processoIds: ['proc-assar'], utensilioIds: ['bem-assadeira'], dados: { energia: 'gas', consumoGas: { valor: 1, unidade: 'kg/h' }, ciclos: [{ id: 'c1', tipo: 'discreto', unidade: 'UTS', utensilioId: 'bem-assadeira', minimo: 1, maximo: 8, tempoMin: 20, tempoPor: 'ciclo' }] } });
+  const far = await produto('Farinha de bolo teste', { custo: 4, dados: { unidade: 'KG' } });
+  const saco = await produto('Saco de bolo teste com nome comprido', { custo: 25, dados: { unidade: 'UN', qtdEmbalagem: 100 } });
+  const alcool = await produto('Alcool teste', { custo: 40, dados: { unidade: 'UN', quantidadeIndividual: 5, unidadeIndividual: 'LT' } });
+  const bolo = await produto('Bolo teste', { tipo: 'transformacao', grupoId: 'g10', setorResponsavelId: 's-cozinha', dados: { unidade: 'UN', quantidadeIndividual: 0, unidadeIndividual: 'UN' } });
+  // A ficha salva antes do Como se pede: a receita rende 72.
+  const etapaAssar = { id: 'b-e1', automatica: null, processoId: 'proc-assar', processoAntigo: null, alvoComponenteId: null, localId: null, instrucao: '', faixaDe: null, faixaAte: null, gargalo: false, capacidadeMin: null, capacidadeMax: null, capacidadeUnidade: null, cargoKey: null, cargoNome: null, cargosAlternativos: [], subetapas: [] };
+  const antigaBolo = await pedir('POST', '/producao/fichas-tecnicas', { produtoId: bolo.id, nome: 'Rende 72', padrao: true, ativa: true, rende: 72, producaoDe: null, producaoAte: null, pesoFinalKg: 7.2, pesoUnitarioG: null, porcaoG: null, estrutura: [{ id: 'b-far', componenteId: 'comp-ingrediente', produtoId: far.id, quantidade: 6, unidade: 'KG' }], etapas: [etapaAssar] });
+  const b0 = await pedir('GET', '/produtos/item/' + encodeURIComponent(bolo.id));
+  const campos = ['nome', 'descricao', 'marca', 'codigoBarras', 'tipo', 'status', 'liberadoCompra', 'grupoId', 'subgrupoId', 'localId', 'custo', 'margem', 'precoVenda', 'calculoAutomatico', 'setorResponsavelId'];
+  await pedir('PUT', '/produtos/item/' + encodeURIComponent(bolo.id), { ...Object.fromEntries(campos.map((k) => [k, b0[k]])), dados: b0.dados, versao: b0.versao, comoSePede: { papel: 'final', processoIds: ['proc-assar'], processoId: 'proc-assar', equipamentoId: 'bem-forno-uts', utensilios: [{ utensilioId: 'bem-assadeira', quantidade: 36 }], minimo: 36, utensilioPadraoId: 'bem-assadeira', multiplo: true, maximo: 360, modelo: 'direto', modoEstoque: null } });
+  const rende = campo('Quantas unidades de pedido a ficha rende');
+  const quando = async (alvo, esperado) => { for (let i = 0; i < 30 && (await alvo.inputValue()) !== esperado; i++) await p.waitForTimeout(100); return alvo.inputValue(); };
+  const daFicha = async (id) => (await pedir('GET', '/producao/fichas-tecnicas')).fichas.find((x) => x.id === id);
+  const abrir = async (nome) => {
+    await p.goto(api.url + '/novo/fichas/' + encodeURIComponent(bolo.id), { waitUntil: 'load' });
+    await lista().getByRole('button', { name: 'Abrir a ficha técnica ' + nome }).click();
+    await rende.waitFor({ timeout: 30000 });
+  };
+  await abrir('Rende 72');
+  const botao = p.getByRole('button', { name: 'Ajustar a receita para 36 un' });
+  ok((await rende.inputValue()) === '72' && (await rende.getAttribute('readonly')) !== null && (await p.getByText('A receita está para 72, mas o pedido mínimo do Como se pede é 36 un.').count()) === 1 && (await botao.count()) === 1, 'A ficha salva com 72 não muda sozinha: mostra o aviso do pedido mínimo (36) e o botão de ajustar');
+  await botao.click();
+  const qtd = await quando(campo('Quantidade').first(), '3');
+  ok(qtd === '3' && (await rende.inputValue()) === '36' && (await campo('Peso final / drenado, já frio (kg)').inputValue()) === '3,6' && (await p.getByText('Receita ajustada de 72 para 36', { exact: false }).count()) === 1 && (await botao.count()) === 0, 'O botão ajusta na tela: 6 kg viram 3 kg, o peso final 3,6 kg, e pede para conferir e salvar');
+  ok((await daFicha(antigaBolo.id)).rende === 72, 'Antes de salvar, a ficha gravada continua com 72');
+  // Embalagem: a busca, a quantidade e o modo.
+  const e2 = p.locator('[aria-label^="Etapa 2"]');
+  await e2.locator('summary').first().click();
+  await e2.getByRole('button', { name: 'Adicionar Embalagem na etapa 2' }).click();
+  const emb = e2.locator('[aria-label="Sub-etapa 2.1: Embalagem"]');
+  await emb.getByLabel('2.1 · Buscar embalagem', { exact: true }).fill('saco de bolo');
+  await emb.getByRole('button', { name: /^\+ SACO DE BOLO/ }).click();
+  const qSaco = emb.getByLabel('Quantidade', { exact: true });
+  ok((await emb.getByLabel('Unidade', { exact: true }).inputValue()) === 'UN' && (await emb.getByText('Sem a quantidade, o custo deste item fica faltando.').count()) === 1, 'A embalagem entra na unidade do estoque (UN) e avisa que falta a quantidade');
+  await qSaco.fill('1');
+  await emb.getByRole('radio', { name: /^Por unidade/ }).check();
+  ok((await emb.getByText('Por unidade: multiplica pela quantidade pedida.').count()) === 1, 'A quantidade segue o modo da sub-etapa (por unidade)');
+  await e2.getByRole('button', { name: 'Adicionar Material de limpeza na etapa 2' }).click();
+  const limp = e2.locator('[aria-label="Sub-etapa 2.2: Material de limpeza"]');
+  await limp.getByLabel('2.2 · Buscar material de limpeza', { exact: true }).fill('alcool');
+  await limp.getByRole('button', { name: /^\+ ALCOOL TESTE/ }).click();
+  ok((await quando(limp.getByLabel('Unidade', { exact: true }), 'ML')) === 'ML', 'O álcool (galão de 5 L) é dito em ML');
+  await limp.getByLabel('Quantidade', { exact: true }).fill('10');
+  await p.getByRole('button', { name: 'Salvar ficha técnica' }).click();
+  await lista().waitFor({ timeout: 30000 });
+  const salva = await daFicha(antigaBolo.id);
+  const materiais = salva.etapas.flatMap((x) => x.subetapas).flatMap((s) => s.itens.filter((i) => i.produtoId).map((i) => [i.produtoId === saco.id ? 'saco' : 'alcool', i.quantidade, i.unidade, s.tempoModo]));
+  ok(salva.rende === 36 && salva.estrutura[0].quantidade === 3 && JSON.stringify(materiais) === JSON.stringify([['saco', 1, 'UN', 'por_unidade'], ['alcool', 10, 'ML', 'fixo']]), 'Salvou o ajuste e as quantidades: ' + JSON.stringify(materiais));
+  // 3 kg × R$ 4 = R$ 12,00; 36 sacos × R$ 0,25 = R$ 9,00; 10 ML = R$ 0,08.
+  await abrir('Rende 72');
+  await p.locator('[aria-label="Contas da ficha"]').waitFor({ timeout: 30000 });
+  const contasTexto = (await p.locator('[aria-label="Contas da ficha"]').innerText()).replace(/\s+/g, ' ');
+  ok(contasTexto.includes('embalagem e limpeza R$ 9,08') && contasTexto.includes('R$ 21,08'), 'A embalagem e a limpeza entram no custo (R$ 9,00 + R$ 0,08; total R$ 21,08): ' + contasTexto.slice(0, 170));
+  for (const largura of [320, 390, 1024]) {
+    await p.setViewportSize({ width: largura, height: 800 });
+    if (!(await e2.evaluate((el) => el.open))) await e2.locator('summary').first().click();
+    await emb.waitFor({ timeout: 30000 });
+    const sobra = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    const cabe = await emb.evaluate((el) => [...el.querySelectorAll('input, select, button')].every((x) => x.getBoundingClientRect().right <= document.documentElement.clientWidth + 0.5));
+    ok(sobra <= 0 && cabe, `Rendimento e embalagem com quantidade sem rolagem lateral: ${largura}px (${sobra})`);
+  }
+  if (process.env.FOTOS) for (const [w, tema] of [[320, 'luz'], [320, 'sombra'], [1024, 'luz']]) {
+    await p.setViewportSize({ width: w, height: 800 });
+    await p.evaluate((t) => { document.documentElement.dataset.tema = t; }, tema);
+    await emb.screenshot({ path: process.env.FOTOS + '/emb-' + w + '-' + tema + '.png' });
+  }
+  await p.setViewportSize({ width: 1024, height: 900 });
+  // O mesmo saco na estrutura como Embalagem, marcado na etapa: a sub-etapa avisa e não conta de novo.
+  await p.getByRole('button', { name: 'Adicionar à estrutura' }).click();
+  await campo('Linha 2: componente').selectOption('comp-embalagem');
+  await campo('Item (nome comum do insumo ou produto base)').nth(1).selectOption(saco.id);
+  await p.locator('[aria-label="Linha 2 da estrutura"]').getByLabel('Quantidade', { exact: true }).fill('36');
+  await e2.getByRole('button', { name: 'Adicionar Ingredientes na etapa 2' }).click();
+  await e2.locator('[aria-label="Sub-etapa 2.3: Ingredientes"]').getByLabel(/SACO DE BOLO/).check();
+  await emb.getByText('Já está na estrutura como Embalagem: o custo conta só lá.').waitFor({ timeout: 5000 });
+  await p.getByRole('button', { name: 'Salvar ficha técnica' }).click();
+  await lista().waitFor({ timeout: 30000 });
+  const uma = (await pedir('GET', '/producao/fichas-tecnicas/' + encodeURIComponent(antigaBolo.id) + '/contas')).custo;
+  ok(uma.ingredientes === 21 && uma.materiais === 0.08 && uma.total === 21.08, 'O saco na estrutura e na sub-etapa conta uma vez só (total continua R$ 21,08)');
+  // A ficha nova já nasce com o mínimo, só para ler; o servidor recusa outro.
+  await p.getByRole('button', { name: 'Nova ficha técnica' }).click();
+  await rende.waitFor({ timeout: 30000 });
+  ok((await rende.inputValue()) === '36' && (await rende.getAttribute('readonly')) !== null && (await p.getByText('Vem do pedido mínimo do Como se pede (36 un).', { exact: false }).count()) === 1, 'A ficha nova já rende o pedido mínimo (36), só para ler, com a dica de onde vem');
+  const { id: _i, versao: _v, ...corpo } = salva;
+  const r = await contexto.request.fetch(api.url + '/api/producao/fichas-tecnicas', { method: 'POST', data: { ...corpo, nome: 'Errada', rende: 50 }, headers: { origin: api.url } });
+  ok(r.status() === 400 && /pedido mínimo do Como se pede \(36 un\)/.test(await r.text()), 'O servidor recusa a ficha nova com outro rendimento');
+}
+
 ok(erros.length === 0, 'nenhum erro de página: ' + erros.join(' | '));
 await navegador.close();
 api.parar();
