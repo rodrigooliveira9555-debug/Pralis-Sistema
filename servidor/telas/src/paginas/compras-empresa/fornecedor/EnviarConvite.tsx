@@ -5,6 +5,7 @@ import { Janela } from "../../../componentes/Arvore";
 import { Campo } from "../../../componentes/Campos";
 import { CampoArea, CampoData, CampoLista } from "../../patrimonio/campos";
 import { compartilharComAudio, GravadorDeAudio, type Audio } from "./Audio";
+import { BotaoDitar } from "./Ditado";
 
 // "Enviar link para cadastro" (P-29, 30/11/2026): o servidor gera um link de uso único com prazo, e o aplicativo da pessoa abre com a mensagem
 // pronta. O token vai depois do "#", que o navegador não manda ao servidor.
@@ -16,6 +17,7 @@ const CANAIS = [
   ["sms", "SMS"],
   ["link", "Só gerar e copiar o link"],
 ] as const;
+const PRAZO_PADRAO = "cicluz-fornecedores-prazo-convite";
 type Canal = (typeof CANAIS)[number][0];
 export const nomeDoCanal = (c: string) =>
   ({ whatsapp: "WhatsApp", email: "e-mail", sms: "SMS", link: "link copiado" })[c] ?? c;
@@ -43,7 +45,11 @@ type Gerado = { canal: Canal; url: string; texto: string; ate: string };
 
 export function EnviarConvite(p: { aoFechar: () => void; aoGerar: () => void }) {
   const [canal, setCanal] = useState<Canal>("whatsapp");
-  const [prazo, setPrazo] = useState("3");
+  // O último prazo em dias fica como padrão neste aparelho (a mesma preferência do site antigo).
+  const [prazo, setPrazo] = useState(() => {
+    const p = localStorage.getItem(PRAZO_PADRAO) ?? "";
+    return ["1", "3", "5", "7"].includes(p) ? p : "3";
+  });
   const [data, setData] = useState("");
   const [hora, setHora] = useState("");
   const [mensagem, setMensagem] = useState(MENSAGEM);
@@ -160,7 +166,10 @@ export function EnviarConvite(p: { aoFechar: () => void; aoGerar: () => void }) 
               ["7", "7 dias"],
               ["data", "Data e hora"],
             ]}
-            aoMudar={setPrazo}
+            aoMudar={(v) => {
+              setPrazo(v);
+              if (v !== "data") localStorage.setItem(PRAZO_PADRAO, v);
+            }}
           />
           {prazo === "data" ? (
             <>
@@ -173,6 +182,7 @@ export function EnviarConvite(p: { aoFechar: () => void; aoGerar: () => void }) 
           {canal === "link" ? null : (
             <>
               <CampoArea rotulo="Mensagem" linhas={4} valor={mensagem} aoMudar={(m) => setMensagem(m.slice(0, 400))} />
+              <BotaoDitar aoOuvir={(t) => setMensagem((m) => (m.trimEnd() + " " + t).trim().slice(0, 400))} />
               <GravadorDeAudio audio={audio} aoMudar={setAudio} />
             </>
           )}

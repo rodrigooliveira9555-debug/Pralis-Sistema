@@ -174,7 +174,6 @@
   const CATEGORIAS_FORNECEDOR = [['produto', 'Produto'], ['servico', 'Serviço']];
   const categoriasDe = (f) => CATEGORIAS_FORNECEDOR.filter(([id]) => Array.isArray(f && f.categorias) && f.categorias.includes(id));
   const categoriaFornecedor = (f) => { const c = categoriasDe(f); return c.length === 1 ? c[0][0] : ''; };
-  const nomeCategoriasFornecedor = (f) => { const c = categoriasDe(f); return c.length === 1 ? c[0][1] : ''; };
   /**
    * Migração (marca d.migracoes.ramoFornecedor): o texto livre que o cadastro antigo chamava de "categoria"
    * (Bebidas, Laticínios, Mercearia…) é o ramo do fornecedor e passa para o campo f.ramo. Também desfaz a lista de
@@ -261,18 +260,6 @@
     d.migracoes = { ...(d.migracoes || {}), categoriaProdutoFornecedor: 1 };
     return d;
   }
-  /**
-   * Fornecedor é sempre por CNPJ (decisão do Rodrigo, 15/11/2026; o caminho de pessoa física saiu). Cadastro antigo
-   * com outro documento (um CPF, de quando existia pessoa física) continua abrindo: esta função devolve esse
-   * documento antigo, ou '' quando o cadastro já tem CNPJ ou não tem documento.
-   */
-  function documentoAntigoFornecedor(f) {
-    const doc = String((f && f.documento) || '').trim();
-    const n = digitos(doc).length;
-    // 11 dígitos é CPF de pessoa física (voltou em 16/11/2026); só o que não é CPF nem CNPJ é "antigo".
-    return doc && n !== 14 && n !== 11 ? doc : '';
-  }
-  const emailValido = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || '').trim());
   /** Regime tributário do fornecedor pessoa jurídica: só guarda a opção escolhida, não entra em cálculo nenhum. */
   const REGIMES_TRIBUTARIOS = [['mei', 'MEI'], ['simples', 'Simples Nacional'], ['presumido', 'Lucro Presumido'], ['real', 'Lucro Real'], ['imune-isenta', 'Imune / Isenta'], ['nao-informado', 'Não informado']];
   /** O que o representante é na empresa (lista fixa, escolha única; campo opcional). */
@@ -321,24 +308,6 @@
     const p = aniversarioPartes(v);
     return p.dia && p.mes && MESES_ABREVIADOS[Number(p.mes) - 1] ? p.dia + '/' + MESES_ABREVIADOS[Number(p.mes) - 1] : '';
   }
-  /** Quem é o contato da 2ª etapa, pela categoria: prestador (Serviço) ou vendedor (Produto, e enquanto nada foi escolhido). */
-  function quemVendeFornecedor(categorias) {
-    const c = Array.isArray(categorias) ? categorias : [];
-    return c.length === 1 && c[0] === 'servico' ? 'prestador' : 'vendedor';
-  }
-  /** Etapas do cadastro (decisão do Rodrigo, 15/11/2026), nomes padronizados "Dados do …". A 2ª depende da categoria. */
-  function etapasFornecedor(categorias, tipoPessoa, { semContrato = false } = {}) {
-    // "Terá contrato?" = Não (18/11/2026, Rodrigo): a etapa Contrato não existe e o cadastro vai dos Vínculos direto para a Revisão.
-    if (semContrato) return etapasFornecedor(categorias, tipoPessoa).filter((nome) => nome !== 'Contrato');
-    const c = Array.isArray(categorias) ? categorias : [];
-    const prestador = quemVendeFornecedor(c) === 'prestador';
-    // Pessoa física (18/11/2026, Rodrigo): não existe a etapa da empresa; a primeira já é a da pessoa (vendedor ou prestador de
-    // serviço), com os campos do cadastro de cliente pessoa física. As demais seguem iguais.
-    if (tipoPessoa === 'fisica') return [prestador ? 'Dados do prestador de serviço' : 'Dados do vendedor', 'Dados do responsável financeiro', 'Quem assina', 'Vínculos', 'Contrato', 'Revisão dos dados'];
-    // Nomes de 18/11/2026 (Rodrigo): a 2ª depende da categoria; a 3ª e a 4ª dizem quem é a pessoa (não confundir com as condições de
-    // pagamento); a 7ª é a Revisão, como nos outros cadastros em etapas (só leitura, com "Editar" por bloco e o Salvar no fim).
-    return ['Dados da empresa', quemVendeFornecedor(c) === 'prestador' ? 'Dados do prestador de serviço' : 'Dados do vendedor', 'Dados do responsável financeiro', 'Quem assina pela empresa', 'Vínculos', 'Contrato', 'Revisão dos dados'];
-  }
   /**
    * Migração (marca d.migracoes.vendedorFornecedor): no cadastro em etapas o contato do fornecedor é o vendedor ou
    * prestador de serviço (2ª etapa). Nome, WhatsApp e e-mail continuam nos mesmos campos (contatoNome, whatsapp, email:
@@ -361,16 +330,6 @@
     'Encanador', 'Pedreiro', 'Técnico de informática', 'Dedetizador'];
   /** Id da função inicial a partir do nome: igual em todo aparelho, para dois aparelhos não criarem a mesma função duas vezes. */
   const idFuncaoPrestador = (nome) => 'fp-' + semAcento(nome).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  /** Função com o mesmo nome (sem diferenciar maiúsculas nem acentos), ou undefined. */
-  const funcaoPrestadorIgual = (lista, nome) => (lista || []).find((x) => semAcento(x.nome) === semAcento(nome));
-  /** O que impede acrescentar a função: nome vazio, longo demais ou repetido. */
-  function validarFuncaoPrestador(nome, lista) {
-    const n = String(nome || '').trim();
-    if (!n) return 'Informe o nome da função.';
-    if (n.length > 60) return 'O nome da função deve ter no máximo 60 caracteres.';
-    if (funcaoPrestadorIgual(lista, n)) return 'Já existe uma função com este nome.';
-    return '';
-  }
   /**
    * Migração (marca d.migracoes.prestadoresFornecedor): (1) cria o cadastro d.funcoesPrestador ({ id, nome, ativa })
    * com a lista inicial, se ainda estiver vazio; (2) no fornecedor de categoria Serviço, o contato único vira o
@@ -505,7 +464,6 @@
     d.migracoes = { ...(d.migracoes || {}), contratoFinanceiro: 1 };
     return d;
   }
-  const telefoneRuim = (v) => { const n = digitos(v); return Boolean(n) && (n.length < 8 || String(v).length > 30); };
   /**
    * Contrato (quadro "Tem contrato?" dos dados do financeiro; vale para fornecedor e cliente): só é conferido quando tem.
    * Tudo opcional, menos o percentual quando o reajuste é "Percentual fixo". O valor e o índice são só informados: sem fórmula.
@@ -536,82 +494,6 @@
     if (c.reajuste === 'percentual' && !(typeof c.reajustePercentual === 'number' && c.reajustePercentual > 0 && c.reajustePercentual <= 100)) return 'Informe o percentual do reajuste (maior que 0 e até 100).';
     if (String(c.observacoes || '').length > 2000) return 'As observações do contrato devem ter no máximo 2000 caracteres.';
     return '';
-  }
-  /**
-   * O que impede salvar, etapa por etapa: devolve um texto por etapa ('' quando a etapa está em ordem). Obrigatórios: categoria
-   * (Produto ou Serviço, uma só), nome (nome fantasia ou razão social), CNPJ
-   * com dígito verificador e WhatsApp do vendedor ou prestador. O aniversário do vendedor (mês e ano) é opcional (o CPF dele não é
-   * mais pedido; valor antigo, se houver, fica guardado sem uso).
-   * regras = { cnpjValid } do field-validation.js. A exigência vale ao salvar: fornecedor antigo sem esses
-   * dados continua abrindo e sendo usado.
-   */
-  function validarFornecedorEtapas(f, regras, { fornecedores = [], funcoes = null } = {}) {
-    // Contato que recebe a cotação (WhatsApp obrigatório; e-mail e aniversário no formato). Na pessoa jurídica é o vendedor ou
-    // prestador (2ª etapa); na pessoa física é a própria pessoa e os campos ficam no primeiro quadro (18/11/2026, Rodrigo).
-    const contatoPrincipal = (pf) => {
-      if (!digitos(f.whatsapp)) return pf ? 'Informe o WhatsApp.' : 'Informe o WhatsApp do vendedor ou prestador.';
-      if (telefoneRuim(f.whatsapp)) return 'WhatsApp inválido.';
-      if (f.email && !emailValido(f.email)) return pf ? 'E-mail inválido.' : 'E-mail do vendedor ou prestador inválido.';
-      // Aniversário: dia e mês (MM-DD), opcional; não existe ano.
-      if (aniversarioRuim(f.vendedorAniversario)) return aniversarioRuim(f.vendedorAniversario);
-      return '';
-    };
-    const basico = () => {
-      const pf = f.tipoPessoa === 'fisica';
-      const cats = Array.isArray(f.categorias) ? f.categorias : [];
-      if (!cats.length) return 'Escolha a categoria do fornecedor: Produto ou Serviço.';
-      if (cats.length > 1) return 'Escolha só uma categoria: Produto ou Serviço.';
-      if (cats.some((c) => !CATEGORIAS_FORNECEDOR.some(([id]) => id === c))) return 'Categoria do fornecedor inválida.';
-      if (!String(f.nome || '').trim()) return pf ? 'Informe o nome completo.' : 'Informe o nome fantasia ou a razão social.';
-      if (fornecedores.some((x) => x.id !== f.id && semAcento(x.nome) === semAcento(f.nome))) return 'Já existe um fornecedor com este nome.';
-      if (pf ? !regras.cpfValid(f.documento) : !regras.cnpjValid(f.documento)) return pf ? 'Informe um CPF válido (11 dígitos).' : 'Informe um CNPJ válido (14 dígitos).';
-      if (!pf && f.regimeTributario && !REGIMES_TRIBUTARIOS.some(([id]) => id === f.regimeTributario)) return 'Regime tributário inválido.';
-      // Endereço é opcional; o que vier preenchido precisa estar no formato.
-      const e = f.endereco || {};
-      if (e.cep && digitos(e.cep).length !== 8) return 'O CEP deve ter 8 dígitos.';
-      if (e.uf && !/^[A-Z]{2}$/.test(e.uf)) return 'UF inválida.';
-      // Pessoa física: endereço completo, com o complemento (29/11/2026). Pessoa jurídica: opcional, mas o que for informado vai completo.
-      if (pf) {
-        const falta = faltaNoEndereco(e);
-        if (falta.length) return 'Pessoa física: informe o endereço completo (falta ' + falta.join(', ') + ').';
-        return contatoPrincipal(true);
-      }
-      if (temEndereco(e)) { const falta = faltaNoEndereco(e); if (falta.length) return 'Informe o endereço completo (falta ' + falta.join(', ') + ').'; }
-      return '';
-    };
-    const vendedor = () => {
-      if (f.tipoPessoa !== 'fisica') { const c = contatoPrincipal(false); if (c) return c; }
-      // Prestadores (categoria Serviço): o 1º espelha o contato acima; do 2º em diante, nome obrigatório e o resto no formato.
-      const prestadores = Array.isArray(f.prestadores) ? f.prestadores : [];
-      for (let i = 0; i < prestadores.length; i++) {
-        const p = prestadores[i] || {}; const quem = 'prestador ' + (i + 1);
-        if (i > 0 && !String(p.nome || '').trim()) return 'Informe o nome do ' + quem + ' (ou remova o quadro dele).';
-        if (i > 0 && telefoneRuim(p.whatsapp)) return 'WhatsApp do ' + quem + ' inválido.';
-        if (i > 0 && p.email && !emailValido(p.email)) return 'E-mail do ' + quem + ' inválido.';
-        if (i > 0 && aniversarioRuim(p.aniversario)) return 'Aniversário do ' + quem + ' inválido: escolha o dia e o mês.';
-        if (funcoes && (p.funcoes || []).some((id) => !funcoes.some((x) => x.id === id))) return 'Função do ' + quem + ' inválida.';
-      }
-      return '';
-    };
-    const contato = (c, quem) => {
-      const x = c || {};
-      if (telefoneRuim(x.whatsapp)) return 'WhatsApp do ' + quem + ' inválido.';
-      if (x.email && !emailValido(x.email)) return 'E-mail do ' + quem + ' inválido.';
-      return '';
-    };
-    const representante = () => {
-      const cargo = f.representante && f.representante.cargo;
-      if (cargo && !CARGOS_REPRESENTANTE.some(([id]) => id === cargo)) return 'Cargo do representante inválido.';
-      return contato(f.representante, 'representante');
-    };
-    // Vínculos: grupos de despesa (Serviço) vão por id; a lista só guarda o vínculo, sem lançamento nem regra de dinheiro.
-    const vinculos = () => (f.gruposDespesaIds != null && (!Array.isArray(f.gruposDespesaIds) || f.gruposDespesaIds.some((id) => !id || typeof id !== 'string')) ? 'Grupo de despesa inválido.' : '');
-    // Contrato (quadro "Tem contrato?" dos dados do financeiro): só é conferido quando tem. Tudo opcional, menos o
-    // percentual quando o reajuste é "Percentual fixo". O valor e o índice são só informados: sem fórmula.
-    const contrato = () => validarContratoFinanceiro(f.contrato);
-    // O contrato (condições) é conferido na etapa do responsável financeiro (3ª); a 6ª confere as atividades, o modelo e os campos adicionais.
-    // 18/11/2026 (Rodrigo): o contrato inteiro (valor, vencimento, reajuste, atividades, rescisão) mora na etapa Contrato (6ª); a 3ª confere só o contato do financeiro.
-    return [basico(), vendedor(), contato(f.financeiro, 'financeiro'), representante(), vinculos(), contrato() || validarContratoDocumento(f.contrato)];
   }
   /* ---------- Contratos: atividades, modelos e documento (18/11/2026) ----------
    * Atividades e responsabilidades INCLUÍDAS e NÃO INCLUÍDAS no contrato são listas de itens { id, texto, ref? } (ref = id do grupo ou
@@ -781,8 +663,6 @@
     for (const d of c.camposAdicionaisDef || []) if (d.obrigatorio && (vals[d.id] == null || vals[d.id] === '')) faltas.push('campo "' + d.rotulo + '"');
     return faltas;
   }
-  /** Primeiro impedimento do cadastro inteiro, ou ''. */
-  const validarFornecedor = (f, regras, ctx) => validarFornecedorEtapas(f, regras, ctx).find(Boolean) || '';
 
   /* Salário mínimo vigente (validar, vigente, alerta e percentual ↔ valor): saiu daqui em 22/12/2026 e mora em
    * servidor/shared/src/salario-minimo.ts; o site antigo usa a cópia gerada dist/acessos/salario-minimo-dominio.js. */
@@ -815,11 +695,11 @@
     REPETICOES, DIAS_SEMANA, MESES, ocorrencias, resumoRegra,
     topoDoRanking,
     digitos, motivoNaoConvidavel, podeConvidar,
-    CATEGORIAS_FORNECEDOR, categoriaFornecedor, nomeCategoriasFornecedor, migrarRamoFornecedor, migrarNomesPadrao, migrarCategoriaProduto, vinculosComProdutos, contarVinculos, documentoAntigoFornecedor, validarFornecedor,
+    CATEGORIAS_FORNECEDOR, categoriaFornecedor, migrarRamoFornecedor, migrarNomesPadrao, migrarCategoriaProduto, vinculosComProdutos, contarVinculos, 
     chaveTexto, TIPOS_CAMPO_ADICIONAL, RENOVACOES_CONTRATO, LIMITES_CONTRATO, validarListaAtividades, validarAtividadesContrato, novaAtividade, validarModeloContrato,
     somarMesesIso, aplicarModeloAoContrato, validarContratoDocumento, faltasDoContrato, papelContrato, CHAVES_OBJETO_CONTRATO,
-    validarFornecedorEtapas, REGIMES_TRIBUTARIOS, CARGOS_REPRESENTANTE, etapasFornecedor, quemVendeFornecedor, aniversarioVendedor, migrarVendedorFornecedor,
-    FUNCOES_PRESTADOR_INICIAIS, idFuncaoPrestador, funcaoPrestadorIgual, validarFuncaoPrestador, migrarPrestadoresFornecedor,
+    REGIMES_TRIBUTARIOS, CARGOS_REPRESENTANTE, aniversarioVendedor, migrarVendedorFornecedor,
+    FUNCOES_PRESTADOR_INICIAIS, idFuncaoPrestador, migrarPrestadoresFornecedor,
     FORMAS_PAGAMENTO_CONTRATO, FORMAS_PAGAMENTO_FORNECEDOR, RECORRENCIAS_CONTRATO, RECORRENCIAS_CLIENTE, CLIENTE_MENSAL, periodoMensal, validarTermino, resumoTermino, UNIDADES_REPETICAO, POSICOES_MES, DIAS_SEMANA_LONGOS, REAJUSTES_CONTRATO, migrarContratoFinanceiro,
     validarContratoFinanceiro,
     validarRecorrenciaPersonalizada, resumoRecorrenciaPersonalizada, resumoValorRecorrencia, aniversarioPartes, aniversarioRuim, aniversarioTexto, MESES_ABREVIADOS,

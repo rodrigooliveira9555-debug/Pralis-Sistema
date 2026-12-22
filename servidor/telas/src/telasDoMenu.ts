@@ -163,7 +163,7 @@ export const TELAS_DO_MENU: Record<string, TelaDoMenu> = {
     titulo: "MER - Fornecedores",
   },
   "fornecedores-servico": {
-    endereco: "#/saidas-despesas/cadastros-geral/despesas-fornecedores",
+    endereco: "#/saidas-despesas/cadastros-geral/compras-fornecedores-des",
     titulo: "DES - Fornecedores",
   },
   "dados-empresa": { endereco: "#/configuracoes/empresa/acessos-empresa", titulo: "Dados da Empresa" },

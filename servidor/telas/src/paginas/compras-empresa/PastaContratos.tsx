@@ -70,60 +70,62 @@ function PastaContratos({ pasta, origem }: { pasta: CD.PastaDeContratos; origem:
         ) : null
       }
     >
-      {aviso ? (
-        <p className="aviso aviso-erro" role="alert">
-          {aviso}
-        </p>
-      ) : null}
-      {carga.situacao === "carregando" ? (
-        <p className="texto-suave" role="status">
-          Carregando os contratos…
-        </p>
-      ) : carga.situacao === "erro" ? (
-        <Secao titulo="Não deu para carregar">
+      <div className="compras-quadros">
+        {aviso ? (
           <p className="aviso aviso-erro" role="alert">
-            {carga.mensagem}
+            {aviso}
           </p>
-          <button type="button" className="botao" onClick={() => void ler()}>
-            Tentar de novo
-          </button>
-        </Secao>
-      ) : aberto ? (
-        <PreviaDoContrato documento={aberto.documento} />
-      ) : (
-        <>
-          <p className="texto-suave">
-            {"Toque numa linha para ver o documento. Para alterar, abra o cadastro em Cadastros Geral → " +
-              p.cadastro +
-              "."}
+        ) : null}
+        {carga.situacao === "carregando" ? (
+          <p className="texto-suave" role="status">
+            Carregando os contratos…
           </p>
-          <Secao titulo="Contratos">
-            <p className="texto-suave">{contratos.length + (contratos.length === 1 ? " contrato" : " contratos")}</p>
-            {!contratos.length ? (
-              <p className="texto-suave">
-                {`Nenhum ${p.papel} com contrato. O contrato é preenchido em Cadastros Geral → ${p.cadastro}, na etapa Contrato.`}
-              </p>
-            ) : (
-              <ul className="lista" aria-label="Contratos">
-                {contratos.map((x) => (
-                  <li key={x.id} className="item">
-                    <button
-                      type="button"
-                      className="item-principal item-tocavel"
-                      aria-label={"Ver o contrato de " + x.nome}
-                      onClick={() => void abrir(x)}
-                    >
-                      <strong>{x.nome}</strong>
-                      <small>{x.detalhe}</small>
-                    </button>
-                    <span className="texto-suave">{x.estado}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
+        ) : carga.situacao === "erro" ? (
+          <Secao titulo="Não deu para carregar">
+            <p className="aviso aviso-erro" role="alert">
+              {carga.mensagem}
+            </p>
+            <button type="button" className="botao" onClick={() => void ler()}>
+              Tentar de novo
+            </button>
           </Secao>
-        </>
-      )}
+        ) : aberto ? (
+          <PreviaDoContrato documento={aberto.documento} />
+        ) : (
+          <>
+            <p className="texto-suave">
+              {"Toque numa linha para ver o documento. Para alterar, abra o cadastro em Cadastros Geral → " +
+                p.cadastro +
+                "."}
+            </p>
+            <Secao titulo="Contratos">
+              <p className="texto-suave">{contratos.length + (contratos.length === 1 ? " contrato" : " contratos")}</p>
+              {!contratos.length ? (
+                <p className="texto-suave">
+                  {`Nenhum ${p.papel} com contrato. O contrato é preenchido em Cadastros Geral → ${p.cadastro}, na etapa Contrato.`}
+                </p>
+              ) : (
+                <ul className="lista" aria-label="Contratos">
+                  {contratos.map((x) => (
+                    <li key={x.id} className="item">
+                      <button
+                        type="button"
+                        className="item-principal item-tocavel"
+                        aria-label={"Ver o contrato de " + x.nome}
+                        onClick={() => void abrir(x)}
+                      >
+                        <strong>{x.nome}</strong>
+                        <small>{x.detalhe}</small>
+                      </button>
+                      <span className="texto-suave">{x.estado}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Secao>
+          </>
+        )}
+      </div>
     </Tela>
   );
 }

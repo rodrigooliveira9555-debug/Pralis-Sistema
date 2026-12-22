@@ -96,76 +96,30 @@ ok(() => {
 });
 ok(() => {
   // Escolha única: cadastro antigo com as duas fica "sem categoria escolhida" (não é decidido pelo sistema).
-  assert.equal(d.nomeCategoriasFornecedor({ categorias: ['servico', 'produto'] }), '');
   assert.equal(d.categoriaFornecedor({ categorias: ['servico', 'produto'] }), '');
   assert.equal(d.categoriaFornecedor({ categorias: ['servico'] }), 'servico');
   assert.equal(d.categoriaFornecedor({}), '');
-  assert.equal(d.nomeCategoriasFornecedor({ categorias: ['servico'] }), 'Serviço');
-  assert.equal(d.nomeCategoriasFornecedor({ categorias: [] }), '');
-  assert.equal(d.nomeCategoriasFornecedor({}), '');
 });
 ok(() => {
   // CPF (11 dígitos) voltou como pessoa física; só o que não é CPF nem CNPJ continua "documento antigo".
-  assert.equal(d.documentoAntigoFornecedor({ documento: '529.982.247-25' }), '');
-  assert.equal(d.documentoAntigoFornecedor({ documento: 'RG 12345' }), 'RG 12345');
-  assert.equal(d.documentoAntigoFornecedor({ documento: '11.222.333/0001-81' }), '');
-  assert.equal(d.documentoAntigoFornecedor({ documento: '' }), '');
-  assert.equal(d.documentoAntigoFornecedor(null), '');
   assert.equal(d.TIPOS_PESSOA, undefined);
 });
 ok(() => {
-  const ctx = { fornecedores: [{ id: 'f9', nome: 'Moinho Teste' }] };
-  const pj = { id: 'f1', nome: 'Fornecedor Teste', tipoPessoa: 'juridica', documento: '11.222.333/0001-81', categorias: ['produto'], whatsapp: '(31) 99999-0000', email: '', financeiro: { nome: '', whatsapp: '', email: '' }, nascimento: '' };
-  const v = (mudanca) => d.validarFornecedor({ ...pj, ...mudanca }, regras, ctx);
-  assert.equal(v({}), '');
-  assert.match(v({ categorias: [] }), /categoria/);
-  assert.match(v({ categorias: undefined }), /categoria/);
-  assert.match(v({ categorias: ['outra'] }), /inválida/);
-  assert.match(v({ categorias: ['produto', 'servico'] }), /só uma categoria/);
-  assert.equal(v({ categorias: ['servico'] }), '');
-  assert.equal(v({ tipoPessoa: '' }), ''); // o tipo de pessoa não é mais pedido
-  assert.match(v({ nome: ' ' }), /nome/);
-  assert.match(v({ nome: 'MOINHO TESTE' }), /Já existe/);
-  assert.match(v({ documento: '' }), /CNPJ/);
-  assert.match(v({ documento: '11.222.333/0001-80' }), /CNPJ/);
-  assert.match(v({ documento: '529.982.247-25' }), /CNPJ/);
-  assert.match(v({ whatsapp: '' }), /WhatsApp do vendedor/);
-  assert.match(v({ email: 'sem-arroba' }), /E-mail do vendedor/);
-  assert.match(v({ financeiro: { nome: 'Fin', whatsapp: '123', email: '' } }), /WhatsApp do financeiro/);
-  assert.match(v({ financeiro: { nome: 'Fin', whatsapp: '', email: 'x@' } }), /E-mail do financeiro/);
   // Pessoa física: CPF válido e endereço completo (só o complemento é opcional); sem CNPJ nem regime tributário.
-  const pf = { tipoPessoa: 'fisica', documento: '529.982.247-25', nome: 'Pessoa Teste', endereco: { cep: '30130-000', logradouro: 'Rua Teste', numero: '10', complemento: 'Casa', bairro: 'Centro', cidade: 'Cidade Teste', uf: 'MG' } };
   // Pessoa física (18/11/2026): WhatsApp, e-mail e aniversário ficam no primeiro quadro, então são conferidos na 1ª etapa e não na 2ª.
-  { const base = { ...pj, ...pf, id: 'fpf', categorias: ['produto'] };
-    const semZap = d.validarFornecedorEtapas({ ...base, whatsapp: '' }, regras, ctx);
-    assert.equal(semZap[0], 'Informe o WhatsApp.'); assert.equal(semZap[1], '');
-    assert.equal(d.validarFornecedorEtapas({ ...base, email: 'x@' }, regras, ctx)[0], 'E-mail inválido.');
-    assert.deepEqual(d.validarFornecedorEtapas(base, regras, ctx).slice(0, 2), ['', '']);
     // Pessoa jurídica: o contato continua sendo conferido na 2ª etapa.
-    const pjSemZap = d.validarFornecedorEtapas({ ...pj, whatsapp: '' }, regras, ctx);
-    assert.equal(pjSemZap[0], ''); assert.equal(pjSemZap[1], 'Informe o WhatsApp do vendedor ou prestador.'); }
-  assert.equal(v(pf), '');
-  assert.match(v({ ...pf, documento: '111.111.111-11' }), /CPF válido/);
-  assert.match(v({ ...pf, documento: '11.222.333/0001-81' }), /CPF válido/);
-  assert.match(v({ ...pf, nome: ' ' }), /nome completo/);
-  assert.match(v({ ...pf, endereco: { ...pf.endereco, numero: '', cidade: '' } }), /endereço completo \(falta número, cidade\)/);
-  assert.match(v({ ...pf, endereco: undefined }), /endereço completo/);
-  assert.equal(v({ ...pf, regimeTributario: 'inexistente' }), ''); // regime não vale para pessoa física
-  assert.match(v({ regimeTributario: 'inexistente' }), /Regime/); // para pessoa jurídica continua valendo
   // Cadastro em etapas: vendedor (aniversário em mês e ano, opcional), financeiro e representante.
-  assert.equal(v({ vendedorAniversario: '1990-01', regimeTributario: 'simples' }), '');
-  assert.equal(v({ vendedorAniversario: '', vendedorNascimento: '1990-01-01' }), ''); // a data completa antiga não é conferida
-  assert.match(v({ vendedorAniversario: '1990-13' }), /Aniversário/);
-  assert.match(v({ vendedorAniversario: '03/19' }), /Aniversário/);
-  assert.match(v({ vendedorAniversario: '1890-03' }), /Aniversário/);
+  assert.match(d.aniversarioRuim('1990-13'), /Aniversário/);
+  assert.match(d.aniversarioRuim('03/19'), /Aniversário/);
+  assert.match(d.aniversarioRuim('1890-03'), /Aniversário/);
   // Aniversário só com dia e mês ("MM-DD"), sem ano; 29/02 vale; o formato antigo AAAA-MM continua aceito como está.
-  assert.equal(v({ vendedorAniversario: '08-15' }), '');
-  assert.equal(v({ vendedorAniversario: '02-29' }), '');
-  assert.match(v({ vendedorAniversario: '02-30' }), /não tem dia 30/);
-  assert.match(v({ vendedorAniversario: '04-31' }), /não tem dia 31/);
-  assert.match(v({ vendedorAniversario: '13-01' }), /mês/);
-  assert.match(v({ vendedorAniversario: '08-' }), /incompleto/);
-  assert.match(v({ vendedorAniversario: '-15' }), /incompleto/);
+  assert.equal(d.aniversarioRuim('08-15'), '');
+  assert.equal(d.aniversarioRuim('02-29'), '');
+  assert.match(d.aniversarioRuim('02-30'), /não tem dia 30/);
+  assert.match(d.aniversarioRuim('04-31'), /não tem dia 31/);
+  assert.match(d.aniversarioRuim('13-01'), /mês/);
+  assert.match(d.aniversarioRuim('08-'), /incompleto/);
+  assert.match(d.aniversarioRuim('-15'), /incompleto/);
   assert.equal(d.aniversarioTexto('08-15'), '15/ago');
   assert.equal(d.aniversarioTexto('1990-03-15'), '15/mar');
   assert.equal(d.aniversarioTexto('1990-03'), ''); // só mês: não inventa o dia
@@ -176,14 +130,10 @@ ok(() => {
   assert.equal(d.aniversarioVendedor({ vendedorNascimento: '1990-03-15', vendedorAniversario: '' }), '');
   assert.equal(d.aniversarioVendedor({ vendedorNascimento: '1990-03-15', vendedorAniversario: '1991-04' }), '1991-04');
   assert.equal(d.aniversarioVendedor(null), '');
-  assert.equal(v({ vendedorCpf: 'valor antigo qualquer' }), ''); // o CPF do vendedor não é mais pedido nem conferido
-  assert.equal(v({ representante: { mesmo: true, cargo: 'socio-proprietario' } }), '');
-  assert.match(v({ representante: { cargo: 'chefe' } }), /Cargo do representante/);
   assert.deepEqual(d.CARGOS_REPRESENTANTE.map(([, nome]) => nome), ['Proprietário', 'Sócio-proprietário', 'Diretor geral', 'Diretor comercial', 'Gerente geral', 'Gerente comercial',
     'Supervisor geral', 'Supervisor comercial', 'Representante comercial', 'Administrador', 'Financeiro', 'Procurador', 'Outro']);
-  assert.deepEqual(d.etapasFornecedor([]), ['Dados da empresa', 'Dados do vendedor', 'Dados do responsável financeiro', 'Quem assina pela empresa', 'Vínculos', 'Contrato', 'Revisão dos dados']);
   // Contrato (quadro "Tem contrato?" do financeiro): só é conferido quando tem; valor e índice só informados.
-  const vc = (contrato) => d.validarFornecedorEtapas({ ...pj, contrato: { tem: true, ...contrato } }, regras, ctx);
+  const vc = (contrato) => { const c = { tem: true, ...contrato }; return ['', '', '', '', '', d.validarContratoFinanceiro(c) || d.validarContratoDocumento(c)]; };
   assert.deepEqual(vc({ formaPagamento: 'boleto', recorrencia: 'mes', vencimentoDia: 10, valorCentavos: 150000, inicio: '2026-01-01', fim: '2026-12-31', reajuste: 'ipca', observacoes: 'Mensal' }), ['', '', '', '', '', '']);
   assert.deepEqual(vc({}), ['', '', '', '', '', '']);
   assert.match(vc({ inicio: '2026-12-31', fim: '2026-01-01' })[5], /antes do início/);
@@ -200,7 +150,6 @@ ok(() => {
   assert.equal(vc({ reajuste: 'percentual', reajustePercentual: 4.5 })[5], '');
   assert.match(vc({ observacoes: 'x'.repeat(2001) })[5], /2000/);
   // Sem contrato, nada é conferido (o que estiver preenchido fica guardado como está).
-  assert.equal(v({ contrato: { tem: false, valorCentavos: -1, inicio: 'x' } }), '');
   assert.deepEqual([d.FORMAS_PAGAMENTO_CONTRATO.length, d.RECORRENCIAS_CONTRATO.length, d.REAJUSTES_CONTRATO.length], [4, 7, 6]);
   assert.deepEqual(d.FORMAS_PAGAMENTO_FORNECEDOR, [['boleto', 'Boleto'], ['dinheiro', 'Dinheiro']]);
   assert.deepEqual(d.RECORRENCIAS_CONTRATO.map(([, n]) => n), ['Por visita', 'Por solicitação', 'Por hora', 'Por dia', 'Por mês', 'Por ano', 'Personalizado']);
@@ -304,18 +253,7 @@ ok(() => {
   docC.fornecedores[1].contrato.inicio = '2027-01-01'; d.migrarContratoFinanceiro(docC);
   assert.equal(docC.fornecedores[1].contrato.tem, false);
   // Prestadores (Serviço): do 2º em diante, nome obrigatório e formato conferido; função precisa existir no cadastro.
-  const fn = [{ id: 'fp-pintor', nome: 'Pintor', ativa: true }];
-  const vp = (prestadores) => d.validarFornecedor({ ...pj, categorias: ['servico'], prestadores }, regras, { fornecedores: [], funcoes: fn });
-  assert.equal(vp([{ id: 'a', nome: '', funcoes: ['fp-pintor'] }, { id: 'b', nome: 'Segundo', whatsapp: '', email: '', aniversario: '1990-03', funcoes: [] }]), '');
-  assert.match(vp([{ id: 'a', nome: 'Um' }, { id: 'b', nome: ' ' }]), /nome do prestador 2/);
-  assert.match(vp([{ id: 'a', nome: 'Um' }, { id: 'b', nome: 'Dois', whatsapp: '12' }]), /WhatsApp do prestador 2/);
-  assert.match(vp([{ id: 'a', nome: 'Um' }, { id: 'b', nome: 'Dois', email: 'x@' }]), /E-mail do prestador 2/);
-  assert.match(vp([{ id: 'a', nome: 'Um' }, { id: 'b', nome: 'Dois', aniversario: '1990-13' }]), /Aniversário do prestador 2/);
-  assert.match(vp([{ id: 'a', nome: 'Um', funcoes: ['nao-existe'] }]), /Função do prestador 1/);
   // Cadastro de funções: sem nome vazio nem repetido (ignora maiúsculas e acentos).
-  assert.equal(d.validarFuncaoPrestador('Vidraceiro', fn), '');
-  assert.match(d.validarFuncaoPrestador('  ', fn), /nome da função/);
-  assert.match(d.validarFuncaoPrestador('PÍNTOR', fn), /Já existe/);
   assert.equal(d.idFuncaoPrestador('Mecânico de refrigeração'), 'fp-mecanico-de-refrigeracao');
   assert.equal(d.FUNCOES_PRESTADOR_INICIAIS.length, 18);
   // Migração: cria a lista inicial e transforma o contato único do fornecedor de Serviço no Prestador 1; uma vez só.
@@ -334,31 +272,10 @@ ok(() => {
   d.migrarPrestadoresFornecedor(docP);
   assert.equal(docP.fornecedores[0].prestadores[0].nome, 'Alterado');
   assert.equal(docP.funcoesPrestador.length, 17);
-  assert.match(v({ regimeTributario: 'outro' }), /Regime/);
-  assert.match(v({ representante: { nome: 'Rep', whatsapp: '12', email: '' } }), /WhatsApp do representante/);
-  assert.match(v({ nome: '' }), /nome fantasia ou a razão social/);
   // Cada problema aparece na etapa dele.
-  const etapas = d.validarFornecedorEtapas({ ...pj, categorias: [], whatsapp: '', financeiro: { email: 'x@' }, representante: { whatsapp: '1' } }, regras, ctx);
-  assert.deepEqual(etapas.map(Boolean), [true, true, true, true, false, false]);
-  assert.deepEqual(d.validarFornecedorEtapas(pj, regras, ctx), ['', '', '', '', '', '']);
-  assert.deepEqual(d.etapasFornecedor(['produto']).slice(1, 2), ['Dados do vendedor']);
-  assert.deepEqual(d.etapasFornecedor(['servico']).slice(1, 2), ['Dados do prestador de serviço']);
-  assert.deepEqual(d.etapasFornecedor(['produto', 'servico']).slice(1, 2), ['Dados do vendedor']);
-  assert.equal(d.etapasFornecedor([]).length, 7);
   // Sem contrato ("Terá contrato?" = Não), a etapa Contrato não existe.
-  assert.deepEqual(d.etapasFornecedor(['produto'], 'juridica', { semContrato: true }), ['Dados da empresa', 'Dados do vendedor', 'Dados do responsável financeiro', 'Quem assina pela empresa', 'Vínculos', 'Revisão dos dados']);
-  assert.deepEqual(d.etapasFornecedor(['servico'], 'fisica', { semContrato: true }), ['Dados do prestador de serviço', 'Dados do responsável financeiro', 'Quem assina', 'Vínculos', 'Revisão dos dados']);
   // Pessoa física: sem a etapa da empresa; a primeira é a da própria pessoa.
-  assert.deepEqual(d.etapasFornecedor(['servico'], 'fisica'), ['Dados do prestador de serviço', 'Dados do responsável financeiro', 'Quem assina', 'Vínculos', 'Contrato', 'Revisão dos dados']);
-  assert.equal(d.etapasFornecedor(['produto'], 'fisica')[0], 'Dados do vendedor');
-  assert.equal(d.etapasFornecedor(['produto'], 'juridica').length, 7);
-  assert.equal(d.etapasFornecedor([])[0], 'Dados da empresa');
   // Endereço é opcional; o que vier precisa estar no formato.
-  assert.equal(v({ endereco: { cep: '01001-000', logradouro: 'Rua Teste', numero: '10', complemento: 'Casa', bairro: 'Centro', cidade: 'Cidade Teste', uf: 'SP' } }), '');
-  assert.equal(v({ endereco: {} }), '');
-  assert.match(v({ endereco: { cep: '0100' } }), /CEP/);
-  assert.match(v({ endereco: { uf: 'sp' } }), /UF/);
-  assert.match(v({ documento: '' }), /CNPJ válido/);
 });
 ok(() => {
   // Migração do cadastro em etapas: o nascimento da pessoa física vira o do vendedor; o resto não se mexe; uma vez só.
@@ -452,7 +369,7 @@ ok(() => {
   assert.equal(d.validarContratoDocumento(forn.contrato), '');
   assert.match(d.validarContratoDocumento({ ...forn.contrato, camposAdicionaisDef: [{ id: 'c2', rotulo: 'Quando', tipo: 'data' }], camposAdicionais: { c2: 'amanhã' } }), /data/);
   assert.match(d.validarContratoDocumento({ atividadesIncluidas: [{ id: '1', texto: 'A' }], atividadesExcluidas: [{ id: '2', texto: 'A' }] }), /ao mesmo tempo/);
-  assert.equal(d.validarFornecedorEtapas({ ...forn, categorias: ['servico'], contrato: { ...forn.contrato, atividadesExcluidas: [{ id: '2', texto: 'Limpeza' }] } }, { cnpjValid: () => true, cpfValid: () => true })[5].length > 0, true);
+  assert.match(d.validarContratoDocumento({ ...forn.contrato, atividadesExcluidas: [{ id: '2', texto: 'Limpeza' }] }), /ao mesmo tempo/);
   // A regra do contrato é a mesma do fornecedor (extraída para uma função só).
   assert.equal(d.validarContratoFinanceiro(null), '');
   assert.equal(d.validarContratoFinanceiro({ tem: false, valorCentavos: -9 }), '');

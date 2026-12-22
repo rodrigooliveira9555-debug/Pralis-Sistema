@@ -254,151 +254,153 @@ function TelaFornecedores({ entrada }: { entrada: Entrada }) {
       subtitulo={ficha?.original ? ficha.original.fornecedor.nome : "Um cadastro só, em Despesas e em Mercadorias"}
       acoes={acoes}
     >
-      {aviso ? (
-        <p
-          className={aviso.tipo === "erro" ? "aviso aviso-erro" : "aviso aviso-ok"}
-          role={aviso.tipo === "erro" ? "alert" : "status"}
-        >
-          {aviso.texto}
-        </p>
-      ) : null}
-      {carga.situacao === "carregando" ? (
-        <p className="texto-suave" role="status">
-          Carregando os fornecedores…
-        </p>
-      ) : carga.situacao === "erro" ? (
-        <Secao titulo="Não deu para carregar">
-          <p className="aviso aviso-erro" role="alert">
-            {carga.mensagem}
+      <div className="compras-quadros">
+        {aviso ? (
+          <p
+            className={aviso.tipo === "erro" ? "aviso aviso-erro" : "aviso aviso-ok"}
+            role={aviso.tipo === "erro" ? "alert" : "status"}
+          >
+            {aviso.texto}
           </p>
-          <button type="button" className="botao" onClick={() => void ler()}>
-            Tentar de novo
-          </button>
-        </Secao>
-      ) : !d ? null : ficha && apoio ? (
-        <FichaFornecedor
-          ficha={ficha}
-          apoio={apoio}
-          podeEditar={d.podeEditar}
-          ocultos={ocultos}
-          aoMudar={mudarFicha}
-          aoIr={ir}
-          podeIr={podeIr}
-          aoMudarApoio={(x) => setApoio((a) => (a ? { ...a, ...x } : a))}
-        />
-      ) : modo?.tipo === "excluir" ? (
-        <Secao titulo={modo.l.nome}>
-          <p>
-            {modo.onde === null
-              ? 'Excluir "' +
-                modo.l.nome +
-                '"? Se ele não tem cotação, pedido, compra nem peça vinculada, sai da lista e não dá para desfazer. Se tem, nada é apagado e você pode inativar.'
-              : '"' +
-                modo.l.nome +
-                '" não pode ser excluído, para o histórico não ficar sem fornecedor. ' +
-                modo.onde +
-                (modo.l.situacao === "ativo"
-                  ? " Inativar? Ele deixa de aparecer para novas cotações e peças."
-                  : " Ele já está inativo.")}
+        ) : null}
+        {carga.situacao === "carregando" ? (
+          <p className="texto-suave" role="status">
+            Carregando os fornecedores…
           </p>
-        </Secao>
-      ) : (
-        <>
-          {d.semChave ? (
-            <p className="aviso" role="note">
-              O servidor está sem a chave dos dados pessoais: os dados dos fornecedores estão guardados, mas não
-              aparecem e nada pode ser gravado. Avise o administrador.
+        ) : carga.situacao === "erro" ? (
+          <Secao titulo="Não deu para carregar">
+            <p className="aviso aviso-erro" role="alert">
+              {carga.mensagem}
             </p>
-          ) : d.copiaPendente ? (
-            <p className="aviso" role="note">
-              Os dados pessoais de alguns fornecedores ainda não foram para a parte protegida do servidor. Nada foi
-              perdido: isso é feito sozinho quando alguém que edita o Compras abre esta tela.
-            </p>
-          ) : null}
-          {d.podeEditar ? (
-            <div className="item-acoes">
-              <button type="button" className="botao" onClick={() => setJanela("convite")}>
-                Enviar link para cadastro
-              </button>
-              <button
-                type="button"
-                className="botao"
-                disabled={ocupado}
-                onClick={() => void comApoio(() => setJanela("tipos"))}
-              >
-                Contratos
-              </button>
-            </div>
-          ) : null}
-          <ConvitesRecebidos
-            convites={convites}
-            podeEditar={d.podeEditar}
-            aoMudar={(texto) => {
-              setAviso({ tipo: "ok", texto });
-              void lerConvites();
-            }}
-            aoAprovar={(id) => {
-              void ler();
-              if (id)
-                void abrir(id).then(() =>
-                  setAviso({ tipo: "ok", texto: "Fornecedor cadastrado. Confira e complete o cadastro." }),
-                );
-            }}
-          />
-          <Secao titulo="Fornecedores">
-            <div className="lista-busca">
-              <input
-                type="search"
-                aria-label="Buscar fornecedor"
-                placeholder="Buscar fornecedor"
-                value={busca}
-                onChange={(e) => setBusca(e.target.value)}
-              />
-            </div>
-            <p className="texto-suave" role="status">
-              {d.fornecedores.length +
-                (d.fornecedores.length === 1 ? " fornecedor" : " fornecedores") +
-                ", os mesmos em Despesas e em Mercadorias."}
-              {busca.trim() ? " Mostrando " + visiveis.length + "." : ""}
-            </p>
-            {visiveis.length ? (
-              <ul className="lista" aria-label="Fornecedores cadastrados">
-                {visiveis.map((l) => (
-                  <ItemFornecedor
-                    key={l.id}
-                    l={l}
-                    podeEditar={d.podeEditar}
-                    ocupado={ocupado}
-                    aoAbrir={() => void abrir(l.id)}
-                    aoExcluir={() => {
-                      setAviso(null);
-                      setModo({ tipo: "excluir", l, onde: null });
-                      subir();
-                    }}
-                  />
-                ))}
-              </ul>
-            ) : (
-              <p className="texto-suave">
-                {d.fornecedores.length
-                  ? "Nenhum fornecedor encontrado."
-                  : 'Nenhum fornecedor cadastrado. Use "Novo Fornecedor" para começar.'}
-              </p>
-            )}
+            <button type="button" className="botao" onClick={() => void ler()}>
+              Tentar de novo
+            </button>
           </Secao>
-          {janela === "convite" ? (
-            <EnviarConvite aoFechar={() => setJanela("")} aoGerar={() => void lerConvites()} />
-          ) : janela === "tipos" && apoio ? (
-            <JanelaTiposContrato
-              modelos={apoio.modelos}
-              despesas={apoio.despesas}
+        ) : !d ? null : ficha && apoio ? (
+          <FichaFornecedor
+            ficha={ficha}
+            apoio={apoio}
+            podeEditar={d.podeEditar}
+            ocultos={ocultos}
+            aoMudar={mudarFicha}
+            aoIr={ir}
+            podeIr={podeIr}
+            aoMudarApoio={(x) => setApoio((a) => (a ? { ...a, ...x } : a))}
+          />
+        ) : modo?.tipo === "excluir" ? (
+          <Secao titulo={modo.l.nome}>
+            <p>
+              {modo.onde === null
+                ? 'Excluir "' +
+                  modo.l.nome +
+                  '"? Se ele não tem cotação, pedido, compra nem peça vinculada, sai da lista e não dá para desfazer. Se tem, nada é apagado e você pode inativar.'
+                : '"' +
+                  modo.l.nome +
+                  '" não pode ser excluído, para o histórico não ficar sem fornecedor. ' +
+                  modo.onde +
+                  (modo.l.situacao === "ativo"
+                    ? " Inativar? Ele deixa de aparecer para novas cotações e peças."
+                    : " Ele já está inativo.")}
+            </p>
+          </Secao>
+        ) : (
+          <>
+            {d.semChave ? (
+              <p className="aviso" role="note">
+                O servidor está sem a chave dos dados pessoais: os dados dos fornecedores estão guardados, mas não
+                aparecem e nada pode ser gravado. Avise o administrador.
+              </p>
+            ) : d.copiaPendente ? (
+              <p className="aviso" role="note">
+                Os dados pessoais de alguns fornecedores ainda não foram para a parte protegida do servidor. Nada foi
+                perdido: isso é feito sozinho quando alguém que edita o Compras abre esta tela.
+              </p>
+            ) : null}
+            <ConvitesRecebidos
+              convites={convites}
               podeEditar={d.podeEditar}
-              aoMudar={(modelos) => setApoio({ ...apoio, modelos })}
-              aoFechar={() => setJanela("")}
+              aoMudar={(texto) => {
+                setAviso({ tipo: "ok", texto });
+                void lerConvites();
+              }}
+              aoAprovar={(id) => {
+                void ler();
+                if (id)
+                  void abrir(id).then(() =>
+                    setAviso({ tipo: "ok", texto: "Fornecedor cadastrado. Confira e complete o cadastro." }),
+                  );
+              }}
             />
-          ) : null}
-        </>
-      )}
+            <Secao titulo="Fornecedores">
+              {d.podeEditar ? (
+                <div className="item-acoes">
+                  <button type="button" className="botao" onClick={() => setJanela("convite")}>
+                    Enviar link para cadastro
+                  </button>
+                  <button
+                    type="button"
+                    className="botao"
+                    disabled={ocupado}
+                    onClick={() => void comApoio(() => setJanela("tipos"))}
+                  >
+                    Contratos
+                  </button>
+                </div>
+              ) : null}
+              <div className="campo lista-busca">
+                <input
+                  type="search"
+                  aria-label="Buscar fornecedor"
+                  placeholder="Buscar fornecedor"
+                  value={busca}
+                  onChange={(e) => setBusca(e.target.value)}
+                />
+              </div>
+              <p className="texto-suave" role="status">
+                {d.fornecedores.length +
+                  (d.fornecedores.length === 1 ? " fornecedor" : " fornecedores") +
+                  ", os mesmos em Despesas e em Mercadorias."}
+                {busca.trim() ? " Mostrando " + visiveis.length + "." : ""}
+              </p>
+              {visiveis.length ? (
+                <ul className="lista" aria-label="Fornecedores cadastrados">
+                  {visiveis.map((l) => (
+                    <ItemFornecedor
+                      key={l.id}
+                      l={l}
+                      podeEditar={d.podeEditar}
+                      ocupado={ocupado}
+                      aoAbrir={() => void abrir(l.id)}
+                      aoExcluir={() => {
+                        setAviso(null);
+                        setModo({ tipo: "excluir", l, onde: null });
+                        subir();
+                      }}
+                    />
+                  ))}
+                </ul>
+              ) : (
+                <p className="texto-suave">
+                  {d.fornecedores.length
+                    ? "Nenhum fornecedor encontrado."
+                    : 'Nenhum fornecedor cadastrado. Use "Novo Fornecedor" para começar.'}
+                </p>
+              )}
+            </Secao>
+            {janela === "convite" ? (
+              <EnviarConvite aoFechar={() => setJanela("")} aoGerar={() => void lerConvites()} />
+            ) : janela === "tipos" && apoio ? (
+              <JanelaTiposContrato
+                modelos={apoio.modelos}
+                despesas={apoio.despesas}
+                podeEditar={d.podeEditar}
+                aoMudar={(modelos) => setApoio({ ...apoio, modelos })}
+                aoFechar={() => setJanela("")}
+              />
+            ) : null}
+          </>
+        )}
+      </div>
     </Tela>
   );
 }

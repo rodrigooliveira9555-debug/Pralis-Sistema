@@ -84,11 +84,7 @@ export function ConvitesRecebidos(p: {
                     <small key={l}>{l}</small>
                   ))}
                 </div>
-                {c.jaExiste ? (
-                  <span className="etiqueta etiqueta-alerta">
-                    Já existe fornecedor com este documento: {c.jaExiste}
-                  </span>
-                ) : null}
+                {c.jaExiste ? <p className="aviso">Já existe fornecedor com este documento: {c.jaExiste}</p> : null}
                 {p.podeEditar ? (
                   <div className="item-acoes">
                     {c.situacao === "aprovado" ? (

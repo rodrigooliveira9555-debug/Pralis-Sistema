@@ -233,3 +233,13 @@ img.compras-doc-previa {
   min-height: 0;
   height: auto;
 }
+
+/* O espaço entre os quadros da tela (o .bloco só separa o que está dentro dele). */
+.compras-quadros {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+}
+.compras-quadros > .etapas {
+  margin: 0;
+}

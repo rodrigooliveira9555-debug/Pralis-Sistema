@@ -296,8 +296,7 @@ export function validarFornecedorEtapas(
   const assina = () => {
     const r = f.representante;
     if (r.cargo && !nomeDe(CARGOS_REPRESENTANTE, r.cargo)) return "Cargo do representante inválido.";
-    const m = contato(r, "representante");
-    if (m || !f.contrato.tem) return m;
+    if (!f.contrato.tem) return contato(r, "representante");
     // Com contrato, quem assina é cadastrado por completo, com as regras de Dados da Empresa.
     return validarResponsaveis({ responsaveis: [{ ...r, id: "assinante", cargo: r.cargoEmpresa } as ResponsavelRegra] }).split("responsável 1").join("assinante");
   };

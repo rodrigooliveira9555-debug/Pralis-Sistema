@@ -1,4 +1,4 @@
-// Atualiza ?v= (12 hex do SHA-256 do conteúdo com finais LF) dos assets citados em dist/index.html, dist/cadastro-fornecedor.html e dist/celular.html.
+// Atualiza ?v= (12 hex do SHA-256 do conteúdo com finais LF) dos assets citados em dist/index.html, dist/cadastro-fornecedor.html (o endereço antigo do link) e dist/celular.html.
 // Rodar depois de alterar qualquer .js/.css: npm run versoes
 const fs=require('fs'),path=require('path'),crypto=require('crypto');
 const dist=path.resolve(__dirname,'..','dist');

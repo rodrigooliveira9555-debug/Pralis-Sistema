@@ -285,119 +285,121 @@ export function DadosEmpresa() {
       subtitulo="CNPJ, razão social, regime tributário, endereço e responsáveis"
       acoes={acoes}
     >
-      {aviso ? (
-        <p
-          className={aviso.tipo === "erro" ? "aviso aviso-erro" : "aviso aviso-ok"}
-          role={aviso.tipo === "erro" ? "alert" : "status"}
-        >
-          {aviso.texto}
-        </p>
-      ) : null}
-      {carga.situacao === "carregando" ? (
-        <p className="texto-suave" role="status">
-          Carregando…
-        </p>
-      ) : carga.situacao === "erro" ? (
-        <Secao titulo="Não deu para carregar">
-          <p className="aviso aviso-erro" role="alert">
-            {carga.mensagem}
+      <div className="compras-quadros">
+        {aviso ? (
+          <p
+            className={aviso.tipo === "erro" ? "aviso aviso-erro" : "aviso aviso-ok"}
+            role={aviso.tipo === "erro" ? "alert" : "status"}
+          >
+            {aviso.texto}
           </p>
-          <button type="button" className="botao" onClick={() => void ler()}>
-            Tentar de novo
-          </button>
-        </Secao>
-      ) : !d ? null : ficha ? (
-        <FichaEmpresa
-          f={ficha}
-          ehMatriz={ehMatriz}
-          matriz={matrizGravada}
-          d={d}
-          hoje={hoje}
-          avisoCnpj={avisoCnpj}
-          ir={ir}
-          editar={(etapa) => mudarFicha({ editando: true, etapa })}
-          mudar={mudar}
-          aoMudarCnpj={(cnpj) => {
-            mudar({ cnpj });
-            void buscarCnpj(cnpj, false);
-          }}
-          aoEnterCnpj={() => void buscarCnpj(ficha.x.cnpj, true)}
-        />
-      ) : modo?.tipo === "excluir" ? (
-        <Secao titulo={E.nomeDaEmpresa(modo.x)}>
-          <p className="texto-suave">
-            {modo.impedimento ||
-              'A empresa "' +
-                E.nomeDaEmpresa(modo.x) +
-                '" e os assinantes cadastrados nela serão apagados. Não dá para desfazer.'}
+        ) : null}
+        {carga.situacao === "carregando" ? (
+          <p className="texto-suave" role="status">
+            Carregando…
           </p>
-        </Secao>
-      ) : (
-        <>
-          {d.semChave ? (
-            <p className="aviso" role="note">
-              O servidor está sem a chave dos dados pessoais: os dados dos assinantes estão guardados, mas não aparecem
-              e nada pode ser gravado. Avise o administrador.
+        ) : carga.situacao === "erro" ? (
+          <Secao titulo="Não deu para carregar">
+            <p className="aviso aviso-erro" role="alert">
+              {carga.mensagem}
             </p>
-          ) : null}
-          {d.copiaPendente ? (
-            <p className="aviso" role="note">
-              Os dados pessoais dos assinantes ainda não foram para o servidor (falta a chave dos dados pessoais no
-              servidor). Nada foi mexido; avise o administrador.
-            </p>
-          ) : null}
-          <p className="texto-suave">
-            A primeira empresa é a Matriz. As outras entram com o tipo de vínculo e têm os próprios assinantes, ou usam
-            os da Matriz.
-          </p>
-          <Secao titulo="Empresas">
-            <p className="texto-suave">{E.contador(lista.length)}</p>
-            {!lista.length ? (
-              <p className="texto-suave">Nenhuma empresa cadastrada. Comece pela Matriz, a empresa principal.</p>
-            ) : (
-              <ul className="lista" aria-label="Empresas cadastradas">
-                {lista.map((x) => {
-                  const nome = E.nomeDaEmpresa(x);
-                  return (
-                    <li key={x.id} className="item">
-                      <button
-                        type="button"
-                        className="item-principal item-tocavel"
-                        aria-label={"Ver dados de " + nome}
-                        onClick={() => abrirFicha(x, false)}
-                      >
-                        <strong>{nome}</strong>
-                        <small>{E.detalheDaLinha(x)}</small>
-                      </button>
-                      <span className="texto-suave">{x.situacao === "inativo" ? "Inativa" : "Ativa"}</span>
-                      {d.podeEditar ? (
-                        <div className="item-acoes">
-                          <button
-                            type="button"
-                            className="botao"
-                            aria-label={"Editar " + nome}
-                            onClick={() => abrirFicha(x, true)}
-                          >
-                            Editar
-                          </button>
-                          <button
-                            type="button"
-                            className="botao botao-perigo"
-                            aria-label={"Excluir " + nome}
-                            onClick={() => pedirExclusao(x)}
-                          >
-                            Excluir
-                          </button>
-                        </div>
-                      ) : null}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+            <button type="button" className="botao" onClick={() => void ler()}>
+              Tentar de novo
+            </button>
           </Secao>
-        </>
-      )}
+        ) : !d ? null : ficha ? (
+          <FichaEmpresa
+            f={ficha}
+            ehMatriz={ehMatriz}
+            matriz={matrizGravada}
+            d={d}
+            hoje={hoje}
+            avisoCnpj={avisoCnpj}
+            ir={ir}
+            editar={(etapa) => mudarFicha({ editando: true, etapa })}
+            mudar={mudar}
+            aoMudarCnpj={(cnpj) => {
+              mudar({ cnpj });
+              void buscarCnpj(cnpj, false);
+            }}
+            aoEnterCnpj={() => void buscarCnpj(ficha.x.cnpj, true)}
+          />
+        ) : modo?.tipo === "excluir" ? (
+          <Secao titulo={E.nomeDaEmpresa(modo.x)}>
+            <p className="texto-suave">
+              {modo.impedimento ||
+                'A empresa "' +
+                  E.nomeDaEmpresa(modo.x) +
+                  '" e os assinantes cadastrados nela serão apagados. Não dá para desfazer.'}
+            </p>
+          </Secao>
+        ) : (
+          <>
+            {d.semChave ? (
+              <p className="aviso" role="note">
+                O servidor está sem a chave dos dados pessoais: os dados dos assinantes estão guardados, mas não
+                aparecem e nada pode ser gravado. Avise o administrador.
+              </p>
+            ) : null}
+            {d.copiaPendente ? (
+              <p className="aviso" role="note">
+                Os dados pessoais dos assinantes ainda não foram para o servidor (falta a chave dos dados pessoais no
+                servidor). Nada foi mexido; avise o administrador.
+              </p>
+            ) : null}
+            <p className="texto-suave">
+              A primeira empresa é a Matriz. As outras entram com o tipo de vínculo e têm os próprios assinantes, ou
+              usam os da Matriz.
+            </p>
+            <Secao titulo="Empresas">
+              <p className="texto-suave">{E.contador(lista.length)}</p>
+              {!lista.length ? (
+                <p className="texto-suave">Nenhuma empresa cadastrada. Comece pela Matriz, a empresa principal.</p>
+              ) : (
+                <ul className="lista" aria-label="Empresas cadastradas">
+                  {lista.map((x) => {
+                    const nome = E.nomeDaEmpresa(x);
+                    return (
+                      <li key={x.id} className="item">
+                        <button
+                          type="button"
+                          className="item-principal item-tocavel"
+                          aria-label={"Ver dados de " + nome}
+                          onClick={() => abrirFicha(x, false)}
+                        >
+                          <strong>{nome}</strong>
+                          <small>{E.detalheDaLinha(x)}</small>
+                        </button>
+                        <span className="texto-suave">{x.situacao === "inativo" ? "Inativa" : "Ativa"}</span>
+                        {d.podeEditar ? (
+                          <div className="item-acoes">
+                            <button
+                              type="button"
+                              className="botao"
+                              aria-label={"Editar " + nome}
+                              onClick={() => abrirFicha(x, true)}
+                            >
+                              Editar
+                            </button>
+                            <button
+                              type="button"
+                              className="botao botao-perigo"
+                              aria-label={"Excluir " + nome}
+                              onClick={() => pedirExclusao(x)}
+                            >
+                              Excluir
+                            </button>
+                          </div>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </Secao>
+          </>
+        )}
+      </div>
     </Tela>
   );
 }
