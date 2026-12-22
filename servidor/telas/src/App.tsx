@@ -39,6 +39,7 @@ import { UnidadesMedida } from "./paginas/UnidadesMedida";
 import { ArquiteturaSoftware, PadraoCadastroCliente } from "./paginas/DocumentosDesenvolvimento";
 import { ProcessoDesenvolvimento, QuadroTarefas } from "./paginas/quadro-tarefas/QuadroTarefas";
 import { AgendaDesempenho } from "./paginas/AgendaDesempenho";
+import { AgendaTransferencia } from "./paginas/AgendaTransferencia";
 import { ProvedorSessao } from "./sessao/sessao";
 
 // Tabela de rotas: "" é /novo/. Cada tela nova entra aqui com o seu endereço.
@@ -85,6 +86,8 @@ const ROTAS: Record<string, ComponentType> = {
   // fim Compras/Empresa
   // Agenda · Atividades: a aba Desempenho (sem endereço no menu: a Agenda não tem aviso nem ícone de agendar).
   "agenda-desempenho": AgendaDesempenho,
+  // Levar a Agenda para o servidor (uma vez por empresa, o administrador): a Agenda antiga abre esta tela.
+  "agenda-transferencia": AgendaTransferencia,
 };
 
 export function App() {

@@ -40,10 +40,12 @@ async function lista(api, documentos, largura = 1024) {
   await p.waitForFunction(() => window.CicluzAgendaDados && !['carregando', 'cache'].includes(CicluzAgendaDados.situacao), null, { timeout: 30000 });
   await p.evaluate(async () => {
     if (CicluzAgendaDados.situacao !== 'nao-transferida') return;
+    // Leva a Agenda pelo servidor (a tela é /novo/agenda-transferencia) e lê de novo.
     const previa = await CicluzSync.api('/agenda/transferencia');
-    const r = await CicluzAgendaDados.transferir({ documentoVersao: previa.documento.versao, gestorSemCriador: CicluzSessao.perfil.usuarioId });
-    if (r.erro) throw new Error(r.erro);
+    await CicluzSync.api('/agenda/transferencia', { metodo: 'POST', corpo: { documentoVersao: previa.documento.versao, gestorSemCriador: CicluzSessao.perfil.usuarioId } });
+    await CicluzAgendaDados.atualizar(true);
   });
+  await p.waitForFunction(() => CicluzAgendaDados.situacao === 'servidor', null, { timeout: 30000 });
   await p.waitForFunction(() => !CicluzSync.pendentes(), null, { timeout: 30000 });
   await abrirLista(p);
   return p;

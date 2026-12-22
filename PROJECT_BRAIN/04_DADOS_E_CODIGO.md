@@ -45,7 +45,7 @@
   para conferência), e as preferências `cicluz-agenda-calendario-ocultas`, `cicluz-agenda-alertas-mostrados` e
   `cicluz-agenda-mapa`.
   **Documento antigo `cicluz-agenda-v1`:** continua na sincronização até a entrega C (não é apagado); a tela não lê nem grava
-  mais. Só a transferência o lê (o administrador vê a prévia e confirma: `dist/agenda/transferencia.js`). Formato dele
+  mais. Só a transferência o lê (o administrador vê a prévia e confirma na tela nova `/novo/agenda-transferencia`, React, 22/12/2026). Formato dele
   (histórico): listas, colunas, itens com pessoas/avaliação/repetição/localização, relações.
   Chat e arquivos: tabelas `agenda_mensagens`, `agenda_chat_leituras` e `agenda_arquivos` (0003), com a permissão lida das
   tabelas da Agenda a cada pedido (o documento não decide mais nada; G1 fechado).

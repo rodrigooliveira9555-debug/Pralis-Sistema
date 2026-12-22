@@ -700,24 +700,7 @@
     return { ok: true };
   }
 
-  /* ---------- Transferência (administrador) ---------- */
-  async function previaTransferencia() {
-    try { return { dados: await window.CicluzSync.api('/agenda/transferencia') }; }
-    catch (e) { return erro((e && e.message) || 'Não foi possível ler a prévia.'); }
-  }
-  async function transferir(corpo) {
-    emAndamento++;
-    try {
-      const r = await window.CicluzSync.api('/agenda/transferencia', { metodo: 'POST', corpo });
-      // Uma leitura que começou antes (ainda "não transferida") não vale: espera ela e busca de novo.
-      gravacoes++;
-      if (buscando) await buscando.catch(() => undefined);
-      etag = '';
-      await atualizar(true);
-      return { dados: r };
-    } catch (e) { return erro((e && e.message) || 'Não foi possível levar a Agenda.'); }
-    finally { emAndamento--; }
-  }
+  /* Transferência (administrador): é a tela nova /novo/agenda-transferencia (React, 22/12/2026), que fala direto com o servidor. */
 
   /* ---------- Membros da lista (grupo), configurações, desempenho, tarefa de tela (P-46) ---------- */
   const api = async (caminho, opcoes) => {
@@ -849,7 +832,6 @@
     salvarItem, criarRapido, concluir, marcarSubtarefa, marcarSubatividade, podeConcluirAtividade, podeConcluirSub, precisaProva, alternarSinalizado, excluirItem, moverPara, adiar,
     moverColuna, reordenar, limparConcluidos,
     salvarLista, definirOrdenacao, excluirLista, salvarColuna, excluirColuna,
-    previaTransferencia, transferir,
     membros, definirMembros, minhaConfig, configs, salvarConfig, desempenho, tarefaDeTela, concluirPorVinculo, cancelarPorVinculo, esvaziarFila, conectado,
     contasEColaboradores, enviarExpedientes, areasAcesso, acaoFeita, telasIcone, definirTelaIcone, perfisCatalogo, sugestaoPerfil,
   };

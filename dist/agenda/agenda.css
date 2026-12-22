@@ -447,14 +447,6 @@ body.dark-theme .agenda-chat-msg.minha .agenda-chat-hora { color: color-mix(in s
 .agenda-chat-enviar:focus-visible { outline: 3px solid var(--ui-focus-ring, color-mix(in srgb, var(--menu-accent) 45%, transparent)); outline-offset: 2px; }
 .agenda-chat-estado:empty { display: none; }
 
-/* Levar a Agenda para o servidor (agenda/transferencia.js): números da prévia e lista do que conferir. */
-.agenda-transferencia { display: grid; gap: 12px; }
-.agenda-transferencia-numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; }
-.agenda-transferencia-numero { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--ui-border-base); background: var(--theme-card, #fff); }
-.agenda-transferencia-numero b { font: 700 var(--ui-title)/var(--ui-title-line) var(--ui-font); color: var(--layout-ink); }
-.agenda-transferencia-numero small { color: var(--layout-muted, #6b6b76); }
-.agenda-transferencia-pendencias { margin: 0; padding-left: 18px; display: grid; gap: 4px; font: 400 var(--ui-text)/var(--ui-text-line) var(--ui-font); overflow-wrap: anywhere; }
-
 
 /* ===== Rotina da Agenda (P-46): grupo, tela ligada, membros, configurações e desempenho ===== */
 .agenda-grupo-novas { flex: 0 0 auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center; background: var(--menu-accent); color: #fff; font: 700 var(--ui-note)/1 var(--ui-font); font-variant-numeric: tabular-nums; }

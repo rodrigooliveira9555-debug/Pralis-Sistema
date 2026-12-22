@@ -298,6 +298,9 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
   - **Agenda, parte 1, a aba Desempenho (22/12/2026; ramo `feat/migracao-ts-agenda-desempenho-20261222`, sem migration, o servidor já
     existia):** `/novo/agenda-desempenho`. As contas da tela ficam em `servidor/shared/src/agenda/desempenho.ts`. **Saiu:** o Desempenho de
     `dist/agenda/rotina.js`. O plano das outras partes está em `docs/migracao-typescript/agenda-plano.md`.
+  - **Agenda, parte 2, levar a Agenda para o servidor (22/12/2026; ramo `feat/migracao-ts-agenda-transferencia-20261222`, em cima da parte
+    1, sem migration):** `/novo/agenda-transferencia`. A prévia ganhou um tipo no `shared` (`PreviaTransferenciaAgenda`). **Saiu:**
+    `dist/agenda/transferencia.js` e o `previaTransferencia`/`transferir` de `dist/agenda/dados.js`.
 - ~~**Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.~~ **Feito em 17/12/2026 (P-97, entrega 8.3):** a moldura das telas novas mostra o aviso "Hoje nesta tela" e o ícone de agendar (`GET /api/agenda/tela`; regra no topo do `DESIGN_SYSTEM.md`).
 
 ## Riscos conhecidos
