@@ -3,8 +3,7 @@
  * - Configurações da Agenda (menu Agenda › Configurações da Agenda): o administrador liga cada conta ao colaborador
  *   do cadastro (o expediente passa a vir dos Horários/Escalas dele) e define, por pessoa, o expediente de reserva,
  *   se a Agenda abre fora dele e em quantos minutos parado o sistema sai (padrão 15). Cada pessoa vê a própria regra.
- * - Desempenho (aba da Agenda): no prazo, fora do prazo, não feitas, em aberto, resposta média e hora fora do
- *   expediente (sempre calculada, só relatório: P-46 item 6). Cada pessoa vê o seu; o administrador vê todos.
+ * - Desempenho (aba da Agenda): passou para a tela nova em React (/novo/agenda-desempenho, 22/12/2026).
  * - Ícone roxo de agendar (barra de baixo, em toda tela): cria um compromisso ligado à tela aberta; a tarefa
  *   leva de volta a ela.
  * - Pedido agendado (Compras e Produção) que chega na hora vira tarefa na Agenda do responsável, que leva à tela
@@ -246,121 +245,6 @@
         return undefined;
       },
     });
-  }
-
-  /* ================= Desempenho (aba da Agenda) ================= */
-  // Quadro "Período" (atalhos + datas) e um cartão por pessoa: iniciais, % no prazo em destaque, barra com legenda,
-  // os quatro indicadores no desenho dos da Agenda (Para hoje, Programados…) e a linha de apoio.
-  const periodo = { de: '', ate: '', atalho: 'mes' };
-  const ICONES_DESEMPENHO = {
-    'no-prazo': '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM8 12l3 3 5-6"/>',
-    'fora-prazo': '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v5l3 2"/>',
-    'nao-feitas': '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM9 9l6 6M15 9l-6 6"/>',
-    'em-aberto': '<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>',
-  };
-  const iniciais = (nome) => String(nome || '?').split(/\s+/).filter((p) => /^[A-Za-zÀ-ÿ]/.test(p)).slice(0, 2).map((p) => p[0].toUpperCase()).join('') || '?';
-  function mesAtual() {
-    const hoje = D.isoData(new Date());
-    const de = hoje.slice(0, 8) + '01';
-    return { de, ate: D.somarDias(D.somarMeses(de, 1), -1) };
-  }
-  function aplicarAtalho(v) {
-    const hoje = D.isoData(new Date());
-    if (v === 'mes') Object.assign(periodo, mesAtual());
-    else if (v === 'anterior') Object.assign(periodo, { de: D.somarMeses(mesAtual().de, -1), ate: D.somarDias(mesAtual().de, -1) });
-    else if (v === '7') Object.assign(periodo, { de: D.somarDias(hoje, -6), ate: hoje });
-    periodo.atalho = v;
-  }
-  function renderDesempenho(body) {
-    if (!periodo.de) aplicarAtalho('mes');
-    const tela = el('div', 'agenda-desempenho');
-
-    // Período
-    const quadro = U.secao(ehAdmin() ? 'Desempenho da equipe' : 'O seu desempenho');
-    const filtros = el('div', 'agenda-desempenho-periodo');
-    const de = U.entrada('date', periodo.de);
-    const ate = U.entrada('date', periodo.ate);
-    const atalhos = U.chips([['mes', 'Este mês'], ['anterior', 'Mês passado'], ['7', 'Últimos 7 dias']], periodo.atalho, (v) => {
-      aplicarAtalho(v);
-      de.value = periodo.de;
-      ate.value = periodo.ate;
-      carregar();
-    });
-    atalhos.setAttribute('aria-label', 'Período');
-    const datas = el('div', 'agenda-desempenho-datas');
-    datas.append(U.campo('De', de), U.campo('Até', ate));
-    filtros.append(atalhos, datas);
-    quadro.append(filtros);
-    const mudou = () => {
-      if (!de.value || !ate.value) return;
-      Object.assign(periodo, { de: de.value, ate: ate.value, atalho: '' });
-      atalhos.atualizar('');
-      carregar();
-    };
-    de.addEventListener('change', mudou);
-    ate.addEventListener('change', mudou);
-
-    const resultado = el('div', 'agenda-desempenho-lista');
-    resultado.setAttribute('aria-live', 'polite');
-    tela.append(quadro, resultado, U.nota('Conta os compromissos com data no período em que a pessoa é responsável. No prazo = concluído até o término do compromisso (sem término, até o fim do dia). Hora fora do expediente: só registro, não vai para a folha.'));
-    body.append(tela);
-
-    async function carregar() {
-      if (!A.conectado()) { resultado.replaceChildren(U.vazio('O desempenho vem do servidor.', 'Entre com seu usuário para ver.')); return; }
-      if (periodo.ate < periodo.de) { resultado.replaceChildren(U.situacao('O fim do período deve ser depois do início.', 'atencao')); return; }
-      resultado.replaceChildren(U.nota('Carregando…'));
-      const r = await A.desempenho(periodo.de, periodo.ate);
-      if (r.erro) { resultado.replaceChildren(U.situacao(r.erro, 'negativo')); return; }
-      const pessoas = r.dados.pessoas;
-      if (!pessoas.length) { resultado.replaceChildren(U.vazio('Nada no período.', 'Ninguém tinha compromisso como responsável nessas datas.')); return; }
-      resultado.replaceChildren(...pessoas.map(cartao));
-    }
-    carregar();
-  }
-
-  function cartao(p) {
-    const feitas = p.noPrazo + p.foraDoPrazo;
-    const pct = feitas ? Math.round((p.noPrazo / feitas) * 100) : null;
-    const sec = el('section', 'compras-secao agenda-desempenho-cartao');
-
-    const cab = el('div', 'compras-secao-cab agenda-desempenho-cab');
-    const quem = el('div', 'agenda-desempenho-quem');
-    const av = el('span', 'agenda-avatar', iniciais(p.nome));
-    av.setAttribute('aria-hidden', 'true');
-    const nome = el('div', 'agenda-desempenho-nome');
-    nome.append(el('h3', null, p.nome), el('small', null, p.recebidas + (p.recebidas === 1 ? ' compromisso recebido' : ' compromissos recebidos')));
-    quem.append(av, nome);
-    const destaque = el('div', 'agenda-desempenho-pct');
-    destaque.append(el('b', null, pct === null ? '—' : pct + '%'), el('small', null, pct === null ? 'nada concluído' : 'no prazo'));
-    cab.append(quem, destaque);
-
-    const partes = [['no-prazo', 'No prazo', p.noPrazo], ['fora-prazo', 'Fora do prazo', p.foraDoPrazo], ['nao-feitas', 'Não feitas', p.naoFeitas], ['em-aberto', 'Em aberto', p.emAberto]];
-    const barra = el('div', 'agenda-desempenho-barra');
-    barra.setAttribute('role', 'img');
-    barra.setAttribute('aria-label', partes.map(([, t, n]) => n + ' ' + t.toLowerCase()).join(', '));
-    partes.forEach(([k, , n]) => { if (!n) return; const s = el('span', 'agenda-desempenho-parte ' + k); s.style.flexGrow = String(n); barra.append(s); });
-
-    const indicadores = el('div', 'compras-indicadores agenda-desempenho-indicadores');
-    partes.forEach(([k, t, n]) => {
-      const c = el('div', 'compras-indicador agenda-automatica agenda-desempenho-indicador d-' + k);
-      const i = el('span', 'agenda-automatica-icone');
-      i.innerHTML = svg(ICONES_DESEMPENHO[k]);
-      c.append(i, el('b', null, String(n)), el('small', null, t));
-      indicadores.append(c);
-    });
-
-    const apoio = el('dl', 'agenda-desempenho-apoio');
-    const item = (t, v) => { const d = el('div'); d.append(el('dt', null, t), el('dd', null, v)); apoio.append(d); };
-    item('Resposta média', p.tempoMedioRespostaHoras === null ? '—' : String(p.tempoMedioRespostaHoras).replace('.', ',') + ' h');
-    item('Fora do expediente', minutosTexto(p.minutosForaExpediente) + (p.diasForaSemExpediente ? ' + ' + p.diasForaSemExpediente + (p.diasForaSemExpediente === 1 ? ' dia de folga' : ' dias de folga') : ''));
-    // Separado pela remuneração escolhida no compromisso/atividade (0018). Só registro: não vai para a folha.
-    const RG = window.CicluzAgendaRegras;
-    Object.entries(p.minutosPorRemuneracao || {}).filter(([, m]) => m > 0).forEach(([k, m]) => item('· ' + RG.nomeRemuneracao(k), minutosTexto(m)));
-
-    const corpo = el('div', 'agenda-desempenho-corpo');
-    corpo.append(barra, indicadores, apoio);
-    sec.append(cab, corpo);
-    return sec;
   }
 
   /* ================= Ícone roxo de agendar (em toda tela) ================= */
@@ -748,7 +632,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciarInatividade); else setTimeout(iniciarInatividade, 0);
 
   window.CicluzAgendaRotina = {
-    abrirConfiguracoes, renderDesempenho, agendarDaTela, abrirTela, telaAtual,
+    abrirConfiguracoes, agendarDaTela, abrirTela, telaAtual,
     tarefaDoPedidoDeProducao, pedidoDeProducaoFeito,
     producaoParaLancar, producaoLancada, producaoCancelada, integracaoDoColaborador, enviarEscalas,
     acoesDaTela, acaoTemGrupo, rotuloAcao, campoGrupo, acaoFeita, contarSe, ACAO_GERAL, telasDoMenu, arvoreDoMenu, iconeLigado, carregarTelasIcone, DESLIGADAS_PADRAO, TELA_PRODUTOS,

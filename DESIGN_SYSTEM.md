@@ -108,6 +108,20 @@ rodapé) e a seta de voltar no cabeçalho.
   produtos, a lista mostra os primeiros 200 do filtro e pede a busca para os outros.
 - **Substitui:** as tabelas com abas e os diálogos do `compras/telas-cadastro.js` (apagado).
 - **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/catalogo-preco-base-navegador.mjs`).
+## Agenda · Atividades › Desempenho: a tela é React (22/12/2026, migração da Agenda, parte 1)
+- **Tela:** `/novo/agenda-desempenho` (`telas/src/paginas/AgendaDesempenho.tsx`). A aba **Desempenho** da Agenda abre a tela, e o Voltar leva de
+  volta à Agenda. A origem nova `agenda` tem o roxo do menu (`#7c3aed`) e, no lugar da sigla, o calendário do menu (`agenda-menu.js`).
+- **Conteúdo, com os textos de antes:**
+  - o quadro "Desempenho da equipe" (administrador) ou "O seu desempenho";
+  - o período com os atalhos Este mês, Mês passado e Últimos 7 dias, em pílulas (`radiogroup`), e as datas De e Até;
+  - um cartão por pessoa: iniciais, nome, compromissos recebidos e o "% no prazo" em destaque;
+  - a barra das quatro partes, os quatro indicadores (No prazo, Fora do prazo, Não feitas, Em aberto) e a linha de apoio (Resposta média,
+    Fora do expediente e os minutos por remuneração).
+- **Cores das quatro partes:** os tokens do tema React (`--sucesso`, `--alerta`, `--erro`, `--navegacao-tinta`). O círculo das iniciais e a
+  pílula da barra ficam de fora da regra dos cantos concêntricos.
+- **Os dois campos de data:** em 320 px dividem a linha. O campo de data do aparelho não encolhe sozinho, então ganhou `min-width: 0`.
+- **Substitui:** o Desempenho de `agenda/rotina.js` e o `.agenda-desempenho-*` do `agenda.css` (apagados).
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e com campos de 16 px (`tests/agenda-desempenho-navegador.mjs`).
 ## Design System › Componentes de Tela › Catálogo de Elementos HTML: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 23)
 - **Tela:** `/novo/catalogo-elementos` (`telas/src/paginas/CatalogoElementos.tsx`), com a nota de antes e o quadro com a página
   `acessos/design-system-referencia.html` (lida e entregue em `srcdoc`, pelo mesmo motivo de antes: os cabeçalhos de segurança bloqueiam quadro

@@ -3,7 +3,7 @@
  * à esquerda as listas automáticas (Para hoje, Programados, Todos, Sinalizados, Atrasados, Atribuídos a
  * mim, Concluídos) e "Minhas listas"; à direita a lista escolhida. No celular, a lista abre por cima,
  * com "‹ Listas" para voltar. Abas: Listas, Calendário (agenda/calendario.js), Kanban (agenda/kanban.js), Mapa mental
- * e Desempenho (agenda/rotina.js). Cada lista é um grupo (P-46): membros e chat do grupo. A tarefa pode estar ligada a
+ * e Desempenho (tela nova em React, /novo/agenda-desempenho). Cada lista é um grupo (P-46): membros e chat do grupo. A tarefa pode estar ligada a
  * uma tela do sistema (ícone roxo de agendar ou pedido agendado): "Abrir a tela" leva até ela.
  * Peças de tela, diálogo e abas: as mesmas do Compras (compras/ui.js), na cor roxa do menu Agenda.
  */
@@ -57,7 +57,7 @@
   const nomeAuto = Object.fromEntries(D.LISTAS_AUTOMATICAS);
 
   const estado = {
-    visao: 'listas', // listas | calendario | kanban | mapa | mensagens | desempenho
+    visao: 'listas', // listas | calendario | kanban | mapa | mensagens (o Desempenho é a tela nova /novo/agenda-desempenho)
     automatica: 'todos', // lista automática escolhida ('' quando é uma lista do usuário)
     listaId: '', // lista do usuário escolhida
     detalhe: false, // celular: a lista está aberta por cima das listas
@@ -171,7 +171,12 @@
     if (A.situacao === 'sem-internet') body.append(U.situacao('Sem internet: mostrando a última cópia da Agenda. Para criar ou alterar, conecte.', 'atencao'));
     if (A.situacao === 'erro') body.append(U.situacao('O servidor não respondeu. A Agenda mostra a última cópia; tente de novo em instantes.', 'negativo'));
 
-    const abas = U.chips([['listas', 'Listas'], ['calendario', 'Calendário'], ['kanban', 'Kanban'], ['mapa', 'Mapa mental'], ['mensagens', 'Mensagens'], ['desempenho', 'Desempenho']], estado.visao, (v) => { estado.visao = v; render(); });
+    // Desempenho é tela nova (React, /novo/agenda-desempenho, 22/12/2026): a aba abre ela, e o Voltar de lá traz de volta à Agenda.
+    const abas = U.chips([['listas', 'Listas'], ['calendario', 'Calendário'], ['kanban', 'Kanban'], ['mapa', 'Mapa mental'], ['mensagens', 'Mensagens'], ['desempenho', 'Desempenho']], estado.visao, (v) => {
+      if (v === 'desempenho') { U.abrirTelaNova('/novo/agenda-desempenho'); return; }
+      estado.visao = v;
+      render();
+    });
     abas.classList.add('compras-abas');
     body.append(abas);
     const aviso = window.CicluzAgendaAlertas && window.CicluzAgendaAlertas.convite();
@@ -180,7 +185,6 @@
     else if (estado.visao === 'kanban') renderKanban(body);
     else if (estado.visao === 'mapa') renderMapa(body);
     else if (estado.visao === 'mensagens') window.CicluzAgendaConversa.renderMensagens(body);
-    else if (estado.visao === 'desempenho') window.CicluzAgendaRotina.renderDesempenho(body);
     else renderListas(body);
     body.scrollTop = rolagem;
   }

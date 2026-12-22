@@ -7,6 +7,7 @@ export * from "./acessos-por-tela.ts";
 export * from "./lancamentos/index.ts";
 export * from "./agenda.ts";
 export * as AgendaRegras from "./agenda/regras.ts";
+export * as AgendaDesempenho from "./agenda/desempenho.ts";
 export * from "./agenda/contratos.ts";
 export * from "./telas-mudadas.ts";
 export * from "./produtos.ts";

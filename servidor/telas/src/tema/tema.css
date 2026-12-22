@@ -4027,3 +4027,205 @@ button.conplus-apontamento:hover {
     padding-inline: 8px 10px;
   }
 }
+
+/* ---------- Agenda › Desempenho (migração para React, 22/12/2026): era o fim de dist/agenda/agenda.css ---------- */
+.desempenho-datas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 220px));
+  gap: 12px;
+}
+
+@media (max-width: 520px) {
+  .desempenho-datas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* O campo de data do aparelho não encolhe sozinho abaixo de ~175 px: aqui ocupa a coluna (cabem os dois em 320 px). */
+.desempenho-datas :is(label, input) {
+  min-width: 0;
+  width: 100%;
+}
+
+.desempenho-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+  gap: 12px;
+}
+
+.desempenho-lista > :not(.desempenho-cartao) {
+  grid-column: 1 / -1;
+}
+
+/* Um cartão por pessoa: o quadro de borda fina das telas novas. */
+.desempenho-cartao {
+  min-width: 0;
+  gap: 12px;
+  padding: var(--recuo);
+  border: 1px solid var(--linha-fio);
+  border-radius: var(--canto);
+  background: var(--superficie);
+}
+
+.desempenho-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.desempenho-quem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Círculo: fica de fora da regra dos cantos concêntricos. */
+.desempenho-avatar {
+  flex: 0 0 36px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--cor-menu) 16%, var(--superficie));
+  color: var(--cor-origem-texto);
+  font: 700 13px/1 var(--ui-font);
+}
+
+:root[data-tema="sombra"] .desempenho-avatar {
+  background: color-mix(in srgb, var(--cor-menu) 35%, var(--superficie));
+  color: #fff;
+}
+
+.desempenho-nome {
+  display: grid;
+  min-width: 0;
+}
+
+.desempenho-nome h3 {
+  margin: 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.desempenho-nome small,
+.desempenho-pct small,
+.desempenho-apoio dt {
+  color: var(--texto-suave);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.desempenho-pct {
+  display: grid;
+  flex: 0 0 auto;
+  justify-items: end;
+}
+
+.desempenho-pct b {
+  color: var(--cor-origem-texto);
+  font: 700 22px/26px var(--ui-font);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pílula: fica de fora da regra dos cantos concêntricos. */
+.desempenho-barra {
+  display: flex;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--linha-fio);
+}
+
+.d-no-prazo {
+  --parte-cor: var(--sucesso);
+}
+
+.d-fora-prazo {
+  --parte-cor: var(--alerta);
+}
+
+.d-nao-feitas {
+  --parte-cor: var(--erro);
+}
+
+.d-em-aberto {
+  --parte-cor: var(--navegacao-tinta);
+}
+
+.desempenho-parte {
+  min-width: 4px;
+  background: var(--parte-cor);
+}
+
+.desempenho-indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 124px), 1fr));
+  gap: 10px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.desempenho-indicador {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.desempenho-indicador > b {
+  font: 700 18px/22px var(--ui-font);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.desempenho-indicador > small {
+  grid-column: 1 / -1;
+  color: var(--texto-suave);
+  font-size: 12px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+
+.desempenho-indicador-icone {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--parte-cor);
+  color: var(--superficie);
+}
+
+.desempenho-indicador-icone svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.desempenho-apoio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--linha-fio);
+}
+
+.desempenho-apoio > div {
+  display: grid;
+  min-width: 0;
+}
+
+.desempenho-apoio dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}

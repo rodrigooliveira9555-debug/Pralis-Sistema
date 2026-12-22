@@ -38,6 +38,7 @@ import { MapaProducao } from "./paginas/MapaProducao";
 import { UnidadesMedida } from "./paginas/UnidadesMedida";
 import { ArquiteturaSoftware, PadraoCadastroCliente } from "./paginas/DocumentosDesenvolvimento";
 import { ProcessoDesenvolvimento, QuadroTarefas } from "./paginas/quadro-tarefas/QuadroTarefas";
+import { AgendaDesempenho } from "./paginas/AgendaDesempenho";
 import { ProvedorSessao } from "./sessao/sessao";
 
 // Tabela de rotas: "" é /novo/. Cada tela nova entra aqui com o seu endereço.
@@ -82,6 +83,8 @@ const ROTAS: Record<string, ComponentType> = {
   // Compras/Empresa (migração para React, 22/12/2026)
   "salario-minimo": SalarioMinimo,
   // fim Compras/Empresa
+  // Agenda · Atividades: a aba Desempenho (sem endereço no menu: a Agenda não tem aviso nem ícone de agendar).
+  "agenda-desempenho": AgendaDesempenho,
 };
 
 export function App() {

@@ -1786,3 +1786,21 @@ no servidor, com a chave fora do banco e do código. Essa chave ainda não exist
 - "Os CPF, RG e contatos dos responsáveis da empresa e dos fornecedores podem ir para o servidor, criptografados campo a campo?"
 - "Quem cria e guarda a chave: uma variável de ambiente no Coolify ou um cofre de chaves? Quem mais tem acesso a ela?"
 - "Busca por CPF (hash) é necessária nesses cadastros, ou basta abrir pela lista?"
+
+## P-108 — Agenda em React: onde ficam as partes que leem o cadastro do DP e o menu do site (aberta em 22/12/2026, migração da Agenda)
+
+**O que o código fez:** a aba **Desempenho** da Agenda passou para React (`/novo/agenda-desempenho`), porque só lê o servidor. O plano das
+outras partes está em `docs/migracao-typescript/agenda-plano.md`. As **Configurações da Agenda** e a **janela do compromisso** usam duas
+coisas que só existem dentro da página do site antigo:
+- os colaboradores do cadastro do DP, que ficam só no aparelho (P-11);
+- o menu do site, de onde saem a lista "Telas com o ícone de agendar" e o campo "Tela" do compromisso.
+
+Uma tela em `/novo/` não enxerga nenhuma das duas. A sessão do DP/Acessos (#399) resolveu isso pondo as telas dentro do site
+(`servidor/telas-site`), mas essa pasta é a área do Rodrigo, e a seção 7 do `CLAUDE.md` pede perguntar antes de decidir a transição. Até a
+resposta, as Configurações, as Listas, o Calendário, o Kanban, o Mapa mental e as Mensagens continuam no site antigo, funcionando como hoje.
+
+**Perguntas para o Rodrigo:**
+- "A Agenda em React pode ficar dentro do site (`servidor/telas-site`, como Pessoas com Acesso), lendo o cadastro e o menu da página? Ou
+  deve ser uma tela em `/novo/`, esperando o cadastro dos colaboradores e a lista das telas do menu irem para o servidor?"
+- "Se for em `/novo/`: a lista das telas do menu (endereço, nome, menu e seção) pode passar a ser dada pelo servidor, a mesma para o site e
+  para as telas novas?"
