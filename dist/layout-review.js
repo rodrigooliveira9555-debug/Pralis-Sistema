@@ -72,6 +72,7 @@
     const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',ICONS[kind]);icon.append(path);button.append(icon);
    }
    if(button.classList.contains('btn')&&button.classList.contains('acao-com-circulo')!==!!(has||kind))button.classList.toggle('acao-com-circulo',!!(has||kind));
+   if((has||kind)&&button.closest('.compras-form-rodape,.compras-dialog-acoes,.compras-etapas-nav,.compras-mensagem-acoes,.form-actions')&&!button.querySelector(':scope>span')){const t=[...button.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());if(t){const s=document.createElement('span');s.className='acao-texto';s.textContent=t.textContent.trim();t.replaceWith(s)}}/* a palavra num <span> para ficar no centro do espaço ao lado do círculo, também nos botões que aparecem depois (Voltar e Salvar das etapas) (Rodrigo, 22/12/2026) */
   });
   document.querySelectorAll('.footer-save-accent').forEach(save=>{
    const parent=save.parentElement,cancel=[...parent.children].find(el=>el.classList.contains('footer-cancel-accent'));

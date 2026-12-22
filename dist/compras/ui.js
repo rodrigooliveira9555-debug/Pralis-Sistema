@@ -1595,7 +1595,7 @@
   /** Botão retangular "Editar" de um bloco da Revisão (o botão padrão do sistema): leva à etapa do bloco. Use quadroComEditar para pô-lo no lugar. */
   function botaoEditarBloco(titulo, acao) {
     // Botão de dentro do quadro (acao-do-quadro, 29/11/2026, Rodrigo): cinza; ao passar o mouse, na cor do cabeçalho.
-    const b = el('button', 'btn acao-com-circulo acao-do-quadro compras-revisao-editar', 'Editar');
+    const b = el('button', 'btn acao-com-circulo acao-do-quadro compras-revisao-editar'); b.append(el('span', 'acao-texto', 'Editar'));
     b.type = 'button'; b.setAttribute('aria-label', 'Editar ' + titulo);
     b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>'); // o lápis já vem aqui
     b.onclick = acao;
