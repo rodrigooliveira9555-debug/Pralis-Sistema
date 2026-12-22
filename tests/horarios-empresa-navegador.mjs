@@ -82,6 +82,13 @@ ok((await texto(linha('Domingo'))).includes('Manhã: —'), 'Cancelar descarta o
 /* ---------- 4) O site antigo lê o que o servidor gravou; o caminho antigo saiu ---------- */
 await p.goto(api.url + '/index.html', { waitUntil: 'load' });
 await p.waitForFunction(() => window.CicluzComprasDados && window.CicluzComprasDados.dados && window.CicluzComprasDados.dados.horariosEmpresa, null, { timeout: 60000 });
+if (await p.evaluate(() => (window.CicluzComprasDados.dados.horariosEmpresa.dias.feriado || {}).f?.fecha !== '02:00')) {
+  // Este aparelho tinha o documento de antes. O site confere as versões a cada minuto e quando a aba volta a ficar visível: simula a volta.
+  await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await p.getByRole('button', { name: 'Atualizar', exact: true }).click({ timeout: 30000 });
+  await p.waitForURL(/\/index\.html/, { timeout: 60000 });
+  await p.waitForFunction(() => window.CicluzComprasDados && window.CicluzComprasDados.dados && window.CicluzComprasDados.dados.horariosEmpresa, null, { timeout: 60000 });
+}
 ok(await p.evaluate(() => window.CicluzHorariosEmpresaDominio.texto(window.CicluzHorariosEmpresaDominio.normalizar(window.CicluzComprasDados.dados.horariosEmpresa).dias.feriado.f)) === '22:00 às 02:00 (dia seguinte)', 'O site antigo (regras geradas do shared) lê o feriado salvo pela tela nova');
 ok(await p.evaluate(() => !('CicluzHorariosEmpresa' in window) && ![...document.scripts].some((s) => (s.getAttribute('src') || '').startsWith('acessos/horarios-empresa.js'))), 'A tela antiga (acessos/horarios-empresa.js) saiu do site');
 
