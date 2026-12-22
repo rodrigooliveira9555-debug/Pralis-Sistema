@@ -252,7 +252,7 @@ body.dark-theme .profiles-rotina .rotina-resumo { color: inherit; }
 :is(#exams-view, #exams-result-view, #exam-types-view, #occurrences-view, #uniforms-view, #uniform-types-view) :is(.profiles-error, .profiles-note):empty { margin: 0; padding: 0; min-height: 0; }
 /* O título da seção recebe o foco quando o resumo leva até ela ("Ver"): sem contorno, porque o foco não veio do teclado. */
 #exams-result-view .exames-vencimentos:focus, #uniforms-view .dp-foco:focus { outline: none; }
-:is(#exams-report-view, #exam-types-view) .exames-atalho { margin: 0 0 12px; justify-content: flex-start; }
+:is(#exams-report-view, #exam-types-view) .exames-atalho { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; justify-content: flex-start; }
 
 /* Linha do tempo dos exames de uma pessoa: abre embaixo da linha, com um fio vertical e um ponto por exame (o que vale, na cor da tela). */
 #exams-result-view .exames-tempo { padding: 4px 16px 14px 58px; border-top: 1px solid var(--layout-line, #dedee3); }

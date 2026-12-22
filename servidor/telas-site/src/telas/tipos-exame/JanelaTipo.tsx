@@ -100,7 +100,7 @@ export function JanelaTipo({ ctl, tipo }: { ctl: ControleTipos; tipo: TipoExame 
         </select>
       </label>
       {tipo && !fixo ? (
-        <>
+        <div>
           <label className="exam-comp-item">
             <input
               type="checkbox"
@@ -115,7 +115,7 @@ export function JanelaTipo({ ctl, tipo }: { ctl: ControleTipos; tipo: TipoExame 
               {"Sai da sugestão de " + usos + (usos === 1 ? " cargo ou vaga" : " cargos e vagas") + " na guia nova."}
             </p>
           ) : null}
-        </>
+        </div>
       ) : null}
     </Janela>
   );

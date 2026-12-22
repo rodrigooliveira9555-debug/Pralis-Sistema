@@ -210,6 +210,9 @@ try {
       }
       await cad.getByRole('button', { name: 'Editar Audiometria' }).click();
       if ((await sobra()) > 0) ruins.push('janela do tipo');
+      // O tema escuro já apagou a marca da caixa (regra das janelas): marcada tem de ficar na cor da tela.
+      const marca = await jan.getByLabel('Ativo').evaluate((c) => c.checked && getComputedStyle(c).backgroundImage !== 'none');
+      if (!marca) ruins.push('caixa Ativo sem a marca');
       if (largura === 390) await foto(`tipos-janela-390-${escuro ? 'escuro' : 'claro'}`);
       await jan.getByRole('button', { name: 'Cancelar' }).first().click();
       await jan.waitFor({ state: 'detached' });
