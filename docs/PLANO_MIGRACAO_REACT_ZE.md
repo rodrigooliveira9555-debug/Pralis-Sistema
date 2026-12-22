@@ -295,6 +295,9 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
     `dist/acessos/ia-leitura.js`.
   - **Entrega 23, Design System › Catálogo de Elementos HTML (21/12/2026; ramo `feat/migracao-typescript-catalogo-elementos-20261221`, sem
     migration, sem servidor):** `/novo/catalogo-elementos`, com a mesma página de referência num quadro. **Saiu:** `dist/acessos/ds-referencia.js`.
+  - **Agenda, parte 1, a aba Desempenho (22/12/2026; ramo `feat/migracao-ts-agenda-desempenho-20261222`, sem migration, o servidor já
+    existia):** `/novo/agenda-desempenho`. As contas da tela ficam em `servidor/shared/src/agenda/desempenho.ts`. **Saiu:** o Desempenho de
+    `dist/agenda/rotina.js`. O plano das outras partes está em `docs/migracao-typescript/agenda-plano.md`.
 - ~~**Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.~~ **Feito em 17/12/2026 (P-97, entrega 8.3):** a moldura das telas novas mostra o aviso "Hoje nesta tela" e o ícone de agendar (`GET /api/agenda/tela`; regra no topo do `DESIGN_SYSTEM.md`).
 
 ## Riscos conhecidos
