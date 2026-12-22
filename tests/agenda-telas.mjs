@@ -890,17 +890,17 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   await q.evaluate(() => CicluzAgendaDados.concluirPorVinculo('compras:oc:oc-teste-1'));
   await q.waitForFunction(() => CicluzAgendaDados.dados.itens.find((i) => i.vinculoRef === 'compras:oc:oc-teste-1').concluida, null, { timeout: 15000 });
   ok(true, 'Enviar o pedido conclui a tarefa');
-  // Desempenho: o responsável vê o próprio cartão.
-  await q.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAgenda.estado.visao = 'desempenho'; CicluzAgenda.abrir(''); });
-  // Lê a lista numa só passada, quando ela já tem o cartão da pessoa (o redesenho podia esvaziá-la entre esperar e ler).
-  const { cartoes, indicadores } = await (await q.waitForFunction((nome) => {
-    const l = [...document.querySelectorAll('.agenda-desempenho-nome h3')].map((h) => h.textContent);
-    return l.includes(nome) && { cartoes: l, indicadores: document.querySelectorAll('.agenda-desempenho-cartao .agenda-desempenho-indicador').length };
-  }, RESP_UM.nome)).jsonValue();
+  // Desempenho: a aba abre a tela nova (React, 22/12/2026; o resto dela é testado em tests/agenda-desempenho-navegador.mjs) e o responsável
+  // vê o próprio cartão.
+  await q.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAgenda.estado.visao = 'listas'; CicluzAgenda.abrir(''); });
+  await q.locator('#agenda-view .compras-abas').getByText('Desempenho', { exact: true }).click();
+  await q.waitForURL(/\/novo\/agenda-desempenho\?volta=/, { timeout: 60000 });
+  await q.getByRole('region', { name: RESP_UM.nome }).waitFor({ timeout: 30000 });
+  const cartoes = await q.locator('.desempenho-cartao h3').allTextContents();
+  const indicadores = await q.getByRole('region', { name: RESP_UM.nome }).locator('.desempenho-indicador').count();
   ok(cartoes.length === 1 && cartoes[0] === RESP_UM.nome, 'Desempenho: cada pessoa vê o seu (veio: ' + JSON.stringify(cartoes) + ')');
   ok(indicadores === 4, 'Desempenho: os quatro indicadores no cartão (veio: ' + indicadores + ')');
   await q.close();
-  await p.evaluate(() => { CicluzAgenda.estado.visao = 'listas'; });
   await p.close();
 }
 
@@ -1428,7 +1428,7 @@ const estados = [
   ['ano', (e) => { e.visao = 'calendario'; e.calendario.modo = 'ano'; }],
   ['kanban', (e) => { e.visao = 'kanban'; e.listaId = ''; e.automatica = 'todos'; }],
   ['mapa mental', (e) => { e.visao = 'mapa'; e.listaId = ''; e.automatica = 'todos'; }],
-  ['desempenho', (e) => { e.visao = 'desempenho'; e.listaId = ''; e.automatica = 'todos'; }],
+  // O Desempenho saiu daqui: é tela nova, com as larguras e os temas em tests/agenda-desempenho-navegador.mjs.
 ];
 let combinacoes = 0;
 for (const largura of [320, 390, 1024, 1900]) {
