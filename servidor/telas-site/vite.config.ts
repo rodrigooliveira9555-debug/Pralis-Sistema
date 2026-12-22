@@ -11,6 +11,15 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: [
+      // As peças de tela da etapa Contrato com o desenho do site (a etapa é a mesma do /novo: telas/vite.config.ts).
+      {
+        find: "@cicluz/pecas-contrato",
+        replacement: fileURLToPath(new URL("src/telas/contrato/pecas.tsx", import.meta.url)),
+      },
+      {
+        find: /^@cicluz\/shared$/,
+        replacement: fileURLToPath(new URL("src/telas/contrato/shared.ts", import.meta.url)),
+      },
       {
         find: /^@cicluz\/shared\/(.*)$/,
         replacement: fileURLToPath(new URL("../shared/src/", import.meta.url)) + "$1",

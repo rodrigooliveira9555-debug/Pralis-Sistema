@@ -1,27 +1,19 @@
+import { Nota, Numerada, Revisao, Secao, Texto } from "@cicluz/pecas-contrato";
 import { type ContratoDocumento as CD } from "@cicluz/shared";
-import { Secao } from "../../produto/Partes";
-import { Revisao } from "../Revisao";
 
-// O documento do contrato: a prévia na tela e o papel para assinar à mão (o mesmo desenho do site antigo). Usado pelas Pastas de contratos e
-// pela etapa Contrato do fornecedor. Imprimir não registra assinatura.
+// A prévia do documento do contrato na tela. Usada pelas Pastas de contratos e pela etapa Contrato dos dois cadastros.
 export function PreviaDoContrato({ documento }: { documento: CD.DocumentoResposta }) {
   return (
     <>
-      <p className="texto-suave">
-        Prévia do documento gerado a partir dos dados cadastrados. Não é um contrato assinado.
-      </p>
+      <Nota>Prévia do documento gerado a partir dos dados cadastrados. Não é um contrato assinado.</Nota>
       {documento.secoes.map(([t, l]) => (
         <Secao key={t} titulo={t}>
           {Array.isArray(l) ? (
             <Revisao linhas={l} />
           ) : "itens" in l ? (
-            <ol className="compras-contrato-itens">
-              {l.itens.map((x, i) => (
-                <li key={i}>{x}</li>
-              ))}
-            </ol>
+            <Numerada itens={l.itens} />
           ) : (
-            <p className="compras-contrato-texto">{l.texto}</p>
+            <Texto>{l.texto}</Texto>
           )}
         </Secao>
       ))}

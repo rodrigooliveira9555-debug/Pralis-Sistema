@@ -1,11 +1,9 @@
+import { Acoes, Botao, CampoData, CampoLista, CampoNumero, Conjunto, Janela, Nota } from "@cicluz/pecas-contrato";
 import { Clientes, Fornecedores as F, type Fornecedores } from "@cicluz/shared";
 import { useState } from "react";
-import { Janela } from "../../../componentes/Arvore";
-import { Campo } from "../../../componentes/Campos";
-import { CampoData, CampoLista, CampoNumero } from "../../patrimonio/campos";
 
 // "Tipo de recorrência" do contrato e o painel "Recorrência personalizada" (16/11/2026, Rodrigo), no estilo da repetição do Calendário e dos
-// Lembretes. Só descreve a repetição: não gera pagamento nem lançamento. Era dist/compras/recorrencia.js (o cadastro de cliente ainda a usa).
+// Lembretes. Só descreve a repetição: não gera pagamento nem lançamento. Era dist/compras/recorrencia.js.
 type Contrato = Fornecedores.Contrato;
 type Config = NonNullable<Contrato["recorrenciaPersonalizada"]>;
 const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -50,11 +48,9 @@ export function CampoRecorrencia(p: {
         aoMudar={(v) => (v === "personalizado" ? setAberto(true) : p.aoMudar(v, p.personalizada))}
       />
       {p.valor === "personalizado" ? (
-        <div className="item-acoes">
-          <button type="button" className="botao" onClick={() => setAberto(true)}>
-            Editar recorrência personalizada
-          </button>
-        </div>
+        <Acoes>
+          <Botao aoTocar={() => setAberto(true)}>Editar recorrência personalizada</Botao>
+        </Acoes>
       ) : null}
       {aberto ? (
         <Personalizada
@@ -87,7 +83,6 @@ function Personalizada(p: { atual: Config; aoFechar: () => void; aoSalvar: (c: C
     data: t0.data ?? "",
     vezes: t0.ocorrencias ? String(t0.ocorrencias) : "",
   });
-  const [erro, setErro] = useState("");
   const config: Config = {
     intervalo: Number(cada),
     unidade,
@@ -110,43 +105,32 @@ function Personalizada(p: { atual: Config; aoFechar: () => void; aoSalvar: (c: C
   return (
     <Janela
       titulo="Recorrência personalizada"
-      aberta
       aoFechar={p.aoFechar}
-      rodape={
-        <>
-          <button type="button" className="botao" onClick={p.aoFechar}>
-            Cancelar
-          </button>
-          <button
-            type="button"
-            className="botao botao-cheio"
-            onClick={() => (falta ? setErro(falta) : p.aoSalvar(config))}
-          >
-            Salvar recorrência
-          </button>
-        </>
-      }
+      confirmar={{
+        rotulo: "Salvar recorrência",
+        aoConfirmar: () => {
+          if (!falta) p.aoSalvar(config);
+          return falta;
+        },
+      }}
     >
       <CampoNumero rotulo="Repetir a cada" inteiro valor={cada} aoMudar={(v) => setCada(v.slice(0, 3))} />
       <CampoLista rotulo="Unidade" valor={unidade} opcoes={Clientes.UNIDADES_REPETICAO} aoMudar={setUnidade} />
       {unidade === "semana" ? (
-        <div className="campo" role="group" aria-label="Repetir nos dias">
-          <span className="rotulo">Repetir nos dias</span>
-          <div className="botoes">
+        <Conjunto rotulo="Repetir nos dias" comNome>
+          <Acoes>
             {DIAS.map((d, i) => (
-              <button
+              <Botao
                 key={d}
-                type="button"
-                aria-pressed={dias.includes(i)}
-                aria-label={DIAS_LONGOS[i]}
-                className={dias.includes(i) ? "botao botao-cheio" : "botao"}
-                onClick={() => setDias(dias.includes(i) ? dias.filter((x) => x !== i) : [...dias, i])}
+                rotulo={DIAS_LONGOS[i]}
+                ligado={dias.includes(i)}
+                aoTocar={() => setDias(dias.includes(i) ? dias.filter((x) => x !== i) : [...dias, i])}
               >
                 {d}
-              </button>
+              </Botao>
             ))}
-          </div>
-        </div>
+          </Acoes>
+        </Conjunto>
       ) : null}
       {unidade === "mes" ? (
         <>
@@ -195,25 +179,14 @@ function Personalizada(p: { atual: Config; aoFechar: () => void; aoSalvar: (c: C
         <CampoData rotulo="Data de término" valor={termina.data} aoMudar={(data) => setTermina({ ...termina, data })} />
       ) : null}
       {termina.tipo === "ocorrencias" ? (
-        <Campo rotulo="Quantidade de ocorrências">
-          {(a) => (
-            <input
-              {...a}
-              inputMode="numeric"
-              value={termina.vezes}
-              onChange={(e) => setTermina({ ...termina, vezes: e.target.value.replace(/\D/g, "").slice(0, 4) })}
-            />
-          )}
-        </Campo>
+        <CampoNumero
+          rotulo="Quantidade de ocorrências"
+          inteiro
+          valor={termina.vezes}
+          aoMudar={(v) => setTermina({ ...termina, vezes: v.slice(0, 4) })}
+        />
       ) : null}
-      <p className="texto-suave" role="status">
-        Resumo: {falta || F.resumoRecorrenciaPersonalizada(config)}
-      </p>
-      {erro && falta ? (
-        <p className="campo-aviso" role="alert">
-          {falta}
-        </p>
-      ) : null}
+      <Nota aviso>Resumo: {falta || F.resumoRecorrenciaPersonalizada(config)}</Nota>
     </Janela>
   );
 }

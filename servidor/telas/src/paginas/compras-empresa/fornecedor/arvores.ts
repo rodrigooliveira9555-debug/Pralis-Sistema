@@ -13,6 +13,8 @@ export type NoDaArvore = {
   travado?: string | undefined;
   /** Só agrupa; não pode ser marcado. */
   soTitulo?: boolean | undefined;
+  /** Inativo no cadastro de origem (só aparece porque já estava escolhido). */
+  inativo?: boolean | undefined;
 };
 type Item = { id: string; nome: string; ativo: boolean; grupoId: string; subgrupoId: string };
 type Grupos = readonly Fornecedores.NoDeGrupo[];
@@ -24,12 +26,13 @@ export function arvoreDeGrupos(grupos: Grupos, marcados: ReadonlySet<string>, pr
     const subs = g.subgrupos.filter((s) => (g.ativo && s.ativo) || marcados.has(idG + "|" + s.id));
     if (!g.ativo && !marcados.has(idG) && !subs.length) return [];
     return [
-      { id: idG, nome: g.nome + inativo(g.ativo), caminho: g.nome },
+      { id: idG, nome: g.nome + inativo(g.ativo), caminho: g.nome, inativo: !g.ativo },
       ...subs.map((s) => ({
         id: idG + "|" + s.id,
         nome: s.nome + inativo(g.ativo && s.ativo),
         caminho: g.nome + " › " + s.nome,
         pai: idG,
+        inativo: !(g.ativo && s.ativo),
       })),
     ];
   });
@@ -59,6 +62,7 @@ export function arvoreComItens(
       nome: i.nome + inativo(i.ativo),
       caminho: (porId.get(pai)?.caminho ? porId.get(pai)!.caminho + " › " : "") + i.nome,
       pai,
+      inativo: !i.ativo,
     };
   });
   const semGrupo = pais.includes("sem-grupo")

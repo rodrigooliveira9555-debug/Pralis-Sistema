@@ -1,8 +1,18 @@
+import {
+  Acoes,
+  Botao,
+  CaixaDeAtividades,
+  CampoTexto,
+  Erro,
+  Item,
+  Janela,
+  JanelaDeEscolha,
+  Lista,
+  Nota,
+} from "@cicluz/pecas-contrato";
 import { Fornecedores as F, type Fornecedores } from "@cicluz/shared";
 import { useState } from "react";
-import { CampoTexto } from "../../patrimonio/campos";
 import { arvoreDeGrupos } from "./arvores";
-import { SeletorDeItens } from "./SeletorDeItens";
 
 // As atividades e responsabilidades do contrato: a lista do que está incluso e a do que não está (16/11/2026, Rodrigo). Escrever, escolher dos
 // grupos de despesa, editar e excluir. A mesma atividade não se repete nem fica nas duas listas. Usada no contrato e no tipo de contrato.
@@ -17,25 +27,22 @@ export function ListaAtividades(p: {
   const [texto, setTexto] = useState("");
   const [erro, setErro] = useState("");
   const [editando, setEditando] = useState<Atividade | null>(null);
+  const [escolhendo, setEscolhendo] = useState(false);
   const qual = p.incluidas ? "incluída" : "não incluída";
   const refs = p.itens.flatMap((i) => (i.ref ? [i.ref] : []));
 
-  function guardar() {
-    const alvo = editando;
-    const r = F.novaAtividade(
-      p.itens,
-      p.outra,
-      alvo ? alvo.texto : texto,
-      alvo ? { ignorarId: alvo.id, ref: alvo.ref ?? "" } : {},
-    );
+  function adicionar() {
+    const r = F.novaAtividade(p.itens, p.outra, texto);
     if ("erro" in r) return setErro(r.erro);
     setErro("");
-    if (alvo) {
-      p.aoMudar(p.itens.map((i) => (i.id === alvo.id ? r.item : i)));
-      return setEditando(null);
-    }
     p.aoMudar([...p.itens, r.item]);
     setTexto("");
+  }
+  function guardar(alvo: Atividade): string {
+    const r = F.novaAtividade(p.itens, p.outra, alvo.texto, { ignorarId: alvo.id, ref: alvo.ref ?? "" });
+    if ("erro" in r) return r.erro;
+    p.aoMudar(p.itens.map((i) => (i.id === alvo.id ? { ...i, texto: r.item.texto } : i)));
+    return "";
   }
   function dosGrupos(ids: string[]) {
     const nomes = new Map(arvoreDeGrupos(p.despesas, new Set(ids)).map((n) => [n.id, n.caminho]));
@@ -53,80 +60,55 @@ export function ListaAtividades(p: {
   }
 
   return (
-    <div className="compras-atividades" role="group" aria-label={"Atividades " + qual + "s no contrato"}>
+    <CaixaDeAtividades incluidas={p.incluidas} rotulo={"Atividades " + qual + "s no contrato"}>
       {p.itens.length ? (
-        <ul className="lista">
+        <Lista>
           {p.itens.map((i) => (
-            <li key={i.id} className="item">
-              {editando?.id === i.id ? (
-                <>
-                  <div className="item-principal">
-                    <CampoTexto
-                      rotulo="Atividade"
-                      valor={editando.texto}
-                      max={200}
-                      aoMudar={(t) => setEditando({ ...editando, texto: t })}
-                    />
-                  </div>
-                  <div className="item-acoes">
-                    <button type="button" className="botao" onClick={() => setEditando(null)}>
-                      Cancelar
-                    </button>
-                    <button type="button" className="botao botao-cheio" onClick={guardar}>
-                      Salvar atividade
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <span className="item-principal">{i.texto}</span>
-                  <div className="item-acoes">
-                    <button
-                      type="button"
-                      className="botao"
-                      aria-label={"Editar atividade " + i.texto}
-                      onClick={() => setEditando(i)}
-                    >
-                      Editar
-                    </button>
-                    <button
-                      type="button"
-                      className="botao botao-perigo"
-                      aria-label={"Excluir atividade " + i.texto}
-                      onClick={() => p.aoMudar(p.itens.filter((x) => x.id !== i.id))}
-                    >
-                      Excluir
-                    </button>
-                  </div>
-                </>
-              )}
-            </li>
+            <Item key={i.id} titulo={i.texto}>
+              <Botao icone="editar" rotulo={"Editar atividade " + i.texto} aoTocar={() => setEditando(i)}>
+                Editar
+              </Botao>
+              <Botao
+                tom="perigo"
+                rotulo={"Excluir atividade " + i.texto}
+                aoTocar={() => p.aoMudar(p.itens.filter((x) => x.id !== i.id))}
+              >
+                Excluir
+              </Botao>
+            </Item>
           ))}
-        </ul>
+        </Lista>
       ) : (
-        <p className="texto-suave">
-          {p.incluidas ? "Nenhuma atividade incluída ainda." : "Nenhuma atividade excluída ainda."}
-        </p>
+        <Nota>{p.incluidas ? "Nenhuma atividade incluída ainda." : "Nenhuma atividade excluída ainda."}</Nota>
       )}
-      {editando ? null : (
-        <CampoTexto
-          rotulo={"Nova atividade " + qual}
-          valor={texto}
-          max={200}
-          placeholder={p.incluidas ? "Ex.: limpeza das áreas de produção" : "Ex.: pintura e reformas"}
-          aoMudar={setTexto}
-        />
-      )}
-      <div className="item-acoes">
-        {editando ? null : (
-          <button type="button" className="botao" aria-label={"Adicionar atividade " + qual} onClick={guardar}>
-            Adicionar
-          </button>
-        )}
-        <SeletorDeItens
-          botao="Escolher da lista de grupos de despesa"
+      <CampoTexto
+        rotulo={"Nova atividade " + qual}
+        valor={texto}
+        max={200}
+        placeholder={p.incluidas ? "Ex.: limpeza das áreas de produção" : "Ex.: pintura e reformas"}
+        aoMudar={setTexto}
+        aoEnter={adicionar}
+      />
+      <Acoes>
+        <Botao icone="adicionar" rotulo={"Adicionar atividade " + qual} aoTocar={adicionar}>
+          Adicionar
+        </Botao>
+        <Botao
           rotulo={"Escolher atividades " + qual + "s da lista de grupos de despesa"}
+          aoTocar={() => {
+            setErro("");
+            setEscolhendo(true);
+          }}
+        >
+          Escolher da lista de grupos de despesa
+        </Botao>
+      </Acoes>
+      <Erro>{erro}</Erro>
+      {escolhendo ? (
+        <JanelaDeEscolha
+          tipo="despesa"
           titulo={(p.incluidas ? "Atividades incluídas" : "Atividades não incluídas") + ": grupos de despesa"}
+          busca="Buscar grupo ou subgrupo"
           marcados={refs}
           vazio="Nenhum grupo de despesa cadastrado em Saídas › Grupos de Despesas."
           nos={() => {
@@ -138,13 +120,23 @@ export function ListaAtividades(p: {
             );
           }}
           aoConfirmar={dosGrupos}
+          aoFechar={() => setEscolhendo(false)}
         />
-      </div>
-      {erro ? (
-        <p className="campo-aviso" role="alert">
-          {erro}
-        </p>
       ) : null}
-    </div>
+      {editando ? (
+        <Janela
+          titulo="Editar atividade"
+          aoFechar={() => setEditando(null)}
+          confirmar={{ rotulo: "Salvar", aoConfirmar: () => guardar(editando) }}
+        >
+          <CampoTexto
+            rotulo="Atividade"
+            valor={editando.texto}
+            max={200}
+            aoMudar={(t) => setEditando({ ...editando, texto: t })}
+          />
+        </Janela>
+      ) : null}
+    </CaixaDeAtividades>
   );
 }
