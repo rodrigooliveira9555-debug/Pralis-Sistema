@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ddmmaaDeIso, isoDeDDMMAA, mascaraData } from "./data";
+import { ddmmaaDeIso, horaValida, isoDeDDMMAA, mascaraData, mascaraHora } from "./data";
 
 describe("datas DD/MM/AA das peças do Design System", () => {
   it("a máscara põe as barras e para em 6 números", () => {
@@ -21,5 +21,14 @@ describe("datas DD/MM/AA das peças do Design System", () => {
     expect(ddmmaaDeIso("2026-12-05")).toBe("05/12/26");
     expect(ddmmaaDeIso("")).toBe("");
     expect(ddmmaaDeIso(null)).toBe("");
+  });
+  it("hora HH:MM: os dois-pontos entram sozinhos e a hora que não existe é recusada", () => {
+    expect(mascaraHora("0930")).toBe("09:30");
+    expect(mascaraHora("9")).toBe("9");
+    expect(mascaraHora("12:345")).toBe("12:34");
+    expect(horaValida("23:59")).toBe("23:59");
+    expect(horaValida("24:00")).toBeNull();
+    expect(horaValida("09:60")).toBeNull();
+    expect(horaValida("9:30")).toBeNull();
   });
 });

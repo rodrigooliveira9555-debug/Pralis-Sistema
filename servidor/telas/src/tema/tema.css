@@ -4543,3 +4543,154 @@ button.conplus-apontamento:hover {
   font-size: 12px;
   line-height: 16px;
 }
+
+/* Cartão do valor com a calculadora (parte 2): o mesmo cartão das etapas; o valor 24/700 (mais claro vazio), o redondo da calculadora (na
+   cor do menu com ela aberta), Notas e Moedas de 150 × 36, a legenda de 12 e o teclado de 72 × 36 (54 em tela estreita), 6 entre as teclas. */
+.ds-valor-tela {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: var(--ds-cinza);
+  font: 700 24px/36px var(--ui-font);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ds-valor-tela.vazio {
+  color: color-mix(in srgb, #808080 70%, var(--superficie));
+}
+
+.ds-valor-numero {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-valor-redondo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ds-pilula);
+  color: var(--ds-cinza);
+}
+
+.ds-valor-tela[aria-expanded="true"] .ds-valor-redondo {
+  background: var(--cor-menu);
+  color: #fff;
+}
+
+.ds-calc {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ds-linha);
+}
+
+.ds-calc-tipos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 150px));
+  gap: 6px;
+}
+
+.ds-calc-tipo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 12px 0 0;
+  border: 0;
+  border-radius: 18px;
+  background: var(--ds-pilula);
+  color: var(--ds-cinza);
+  font: 400 14px/20px var(--ui-font);
+  cursor: pointer;
+}
+
+.ds-calc-tipo > span:last-child {
+  flex: 1;
+  text-align: center;
+}
+
+.ds-calc-tipo-circulo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--superficie);
+}
+
+.ds-calc-legenda {
+  max-width: 306px;
+  color: color-mix(in srgb, #808080 62%, var(--superficie));
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.ds-teclado {
+  display: grid;
+  grid-template-columns: repeat(4, 72px);
+  gap: 6px;
+}
+
+.ds-tecla {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: var(--ds-pilula);
+  color: var(--ds-cinza);
+  font: 400 16px/20px var(--ui-font);
+  cursor: pointer;
+}
+
+.ds-tecla-op {
+  background: color-mix(in srgb, var(--cor-menu) 26%, var(--superficie));
+  font-weight: 700;
+}
+
+.ds-tecla-igual {
+  background: var(--cor-menu);
+  color: #fff;
+  font-weight: 700;
+}
+
+@media (hover: hover) {
+  .ds-tecla:hover {
+    background: var(--cor-menu);
+    color: #fff;
+  }
+}
+
+@media (max-width: 360px) {
+  .ds-teclado {
+    grid-template-columns: repeat(4, 54px);
+  }
+}
+
+.ds-calc-aviso {
+  color: var(--erro);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.ds-valor-resumo {
+  margin: 0;
+  text-align: right;
+}

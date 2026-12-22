@@ -24,3 +24,16 @@ export function ddmmaaDeIso(iso: string | null | undefined): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? "");
   return m ? `${m[3]}/${m[2]}/${(m[1] ?? "").slice(2)}` : "";
 }
+
+/** Hora na tela em HH:MM (24 h): a máscara só põe os dois-pontos ("0930" → "09:30"). */
+export function mascaraHora(texto: string): string {
+  const n = texto.replace(/\D/g, "").slice(0, 4);
+  return n.length > 2 ? n.slice(0, 2) + ":" + n.slice(2) : n;
+}
+
+/** "09:30" certa (00:00 a 23:59) → a mesma; senão null. */
+export function horaValida(texto: string): string | null {
+  const m = /^(\d{2}):(\d{2})$/.exec(texto.trim());
+  if (!m) return null;
+  return Number(m[1]) <= 23 && Number(m[2]) <= 59 ? texto.trim() : null;
+}

@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Tela } from "../moldura/Tela";
 import { CampoData, CartaoEtapas } from "../ds/Etapas";
+import { CampoHora } from "../ds/Hora";
+import { CartaoValor, type AlcaValor } from "../ds/Valor";
 import { BotoesDoFim, CampoTexto, CartoesEscolha, ICONE, LinhaBarra, LinhaChave, Nota, Quadro } from "../ds/Pecas";
 
 // Peças do Design System em React (parte 1, 22/12/2026): a página de conferência. Monta o "Modelo de preenchimento" do site (Desenvolvimento
@@ -23,6 +25,14 @@ const mascaraTelefone = (v: string) =>
     .replace(/(\d{5})(\d{1,4})$/, "$1-$2");
 
 export function PecasDesignSystem() {
+  return new URLSearchParams(window.location.search).get("modelo") === "lancamento" ? (
+    <ModeloLancamento />
+  ) : (
+    <ModeloPreenchimento />
+  );
+}
+
+function ModeloPreenchimento() {
   const [etapa, setEtapa] = useState(0);
   const [ativo, setAtivo] = useState(true);
   const [cadastro, setCadastro] = useState<"fisica" | "juridica" | null>("fisica");
@@ -146,6 +156,70 @@ export function PecasDesignSystem() {
       ) : null}
       <Nota>
         Modelo do Design System: nada é gravado. Confira os campos e compare com o Modelo de preenchimento do site.
+      </Nota>
+    </Tela>
+  );
+}
+
+/** O "Modelo de lançamento" (parte 2): o cartão do valor com a calculadora e os campos de data, hora, barra e chave. */
+function ModeloLancamento() {
+  const valor = useRef<AlcaValor | null>(null);
+  const [data, setData] = useState(() => new Date().toISOString().slice(0, 10));
+  const [hora, setHora] = useState("");
+  const [forma, setForma] = useState<"dinheiro" | "pix" | "cartao">("dinheiro");
+  const [conferido, setConferido] = useState(false);
+  const [aviso, setAviso] = useState("");
+  return (
+    <Tela origem="formularios" titulo="Modelo de lançamento" subtitulo="Peças do Design System em React · conferência">
+      <CartaoValor ref={valor} rotulo="Valor do lançamento *" />
+      <Quadro titulo="Data/Horário">
+        <CampoData rotulo="Data do lançamento" obrigatorio valor={data} aoMudar={setData} />
+        <CampoHora rotulo="Horário" valor={hora} aoMudar={setHora} />
+      </Quadro>
+      <Quadro titulo="Pagamento">
+        <LinhaBarra
+          icone={ICONE.documento}
+          rotulo="Forma de pagamento"
+          opcoes={[
+            ["dinheiro", "Dinheiro"],
+            ["pix", "Pix"],
+            ["cartao", "Cartão"],
+          ]}
+          valor={forma}
+          aoMudar={setForma}
+        />
+        <LinhaChave
+          icone={ICONE.check}
+          rotulo="Conferido"
+          ligada={conferido}
+          aoMudar={setConferido}
+          textos={["Conf.", "S/conf"]}
+        />
+      </Quadro>
+      <BotoesDoFim
+        avancar={{
+          rotulo: "Salvar",
+          aoTocar: () => {
+            const r = valor.current?.finalizar();
+            setAviso(
+              !r
+                ? ""
+                : "erro" in r
+                  ? r.erro
+                  : "Modelo do Design System: nada é gravado. Valor fechado: " +
+                    (r.total / 100).toFixed(2).replace(".", ",") +
+                    ".",
+            );
+          },
+        }}
+      />
+      {aviso ? (
+        <p className="aviso aviso-ok" role="status">
+          {aviso}
+        </p>
+      ) : null}
+      <Nota>
+        Modelo do Design System: nada é gravado. Confira os campos e compare com o Modelo de lançamento do site.
       </Nota>
     </Tela>
   );

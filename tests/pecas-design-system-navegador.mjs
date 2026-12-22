@@ -108,6 +108,68 @@ for (const tema of ['luz', 'sombra']) {
   }
 }
 
+/** Traz o botão para o meio da tela antes de tocar (embaixo, a barra flutuante cobre a última linha, como no celular). */
+const tocarNoMeio = async (b) => { await b.evaluate((x) => x.scrollIntoView({ block: 'center' })); await b.click(); };
+
+// Parte 2: o cartão do valor com a calculadora aberta, comparado com o do Modelo de lançamento do site.
+const CALC = [
+  ['tecla', '.lancamento-tecla:not(.operador):not(.igual):not(.apagar)', '.ds-tecla:not(.ds-tecla-op):not(.ds-tecla-igual)', ['_w', '_h', 'borderTopLeftRadius', 'backgroundColor', 'fontSize']],
+  ['tecla de operador', '.lancamento-tecla.operador', '.ds-tecla-op', ['_w', '_h', 'backgroundColor', 'fontWeight']],
+  ['tecla =', '.lancamento-tecla.igual', '.ds-tecla-igual', ['_w', '_h', 'backgroundColor', 'color']],
+  ['teclado', '.lancamento-teclado', '.ds-teclado', ['_w', '_h', 'gridTemplateColumns']],
+  ['Notas e Moedas', '.lancamento-calc-tipos .compras-chip', '.ds-calc-tipo', ['_w', '_h', 'borderTopLeftRadius', 'backgroundColor']],
+  ['legenda', '.lancamento-calc-legenda', '.ds-calc-legenda', ['fontSize', 'lineHeight', 'textAlign']],
+  ['valor', '.lancamento-valor-numero', '.ds-valor-numero', ['fontSize', 'fontWeight', 'lineHeight']],
+];
+await p.setViewportSize({ width: 390, height: 844 });
+await p.evaluate(() => localStorage.setItem('cicluz-tema', 'luz'));
+await p.goto(api.url + SITE.replace('preenchimento', 'financeiro'), { waitUntil: 'load' });
+await p.locator('.lancamento-valor-tela:visible').first().waitFor({ timeout: 60000 });
+await p.waitForTimeout(500);
+await p.locator('.lancamento-valor-tela:visible').first().click();
+await p.mouse.move(0, 0);
+const calcSite = await medir(CALC.map(([n, s, , pr]) => [n, s, pr]));
+await p.goto(api.url + '/novo/pecas-design-system?modelo=lancamento', { waitUntil: 'load' });
+const telaValor = p.getByRole('button', { name: /Valor do lançamento: R\$ 0,00\. Abrir a calculadora/ });
+await telaValor.click();
+await p.mouse.move(0, 0);
+const calcReact = await medir(CALC.map(([n, , s, pr]) => [n, s, pr]).map(([n, s, pr]) => [n, s, pr.map((k) => k)]));
+const difCalc = [];
+for (const [nome] of CALC) {
+  const igual = JSON.stringify(calcSite[nome]) === JSON.stringify(calcReact[nome]);
+  console.log((igual ? 'ok  ' : 'DIF ') + `${nome}: React ${JSON.stringify(calcReact[nome])}${igual ? '' : ' x site ' + JSON.stringify(calcSite[nome])}`);
+  if (!igual) difCalc.push(nome);
+}
+ok(difCalc.length === 0, 'Calculadora igual à do site (diferentes: ' + difCalc.join(', ') + ')');
+const t = (texto) => p.locator('.ds-teclado').getByRole('button', { name: texto, exact: true });
+for (const k of ['2', '0', '0', '0']) await t(k).click();
+await p.getByRole('button', { name: 'Multiplicar' }).click();
+await t('5').click();
+ok((await p.locator('.ds-valor-numero').textContent()) === 'R$ 20,00 × 5', 'O visor mostra o termo: R$ 20,00 × 5');
+await p.locator('.ds-calc-tipo', { hasText: 'Notas' }).click();
+for (const k of ['5', '0']) await t(k).click();
+await tocarNoMeio(p.getByRole('button', { name: 'Salvar', exact: true }));
+ok((await p.locator('.aviso-ok').textContent()).includes('Clique em = para fechar o valor.'), 'Salvar sem o "=" pede para fechar o valor');
+await p.locator('.ds-valor-tela').click({ force: true });
+if (!(await p.locator('.ds-calc').count())) await p.locator('.ds-valor-tela').click();
+await p.locator('.ds-calc-tipo', { hasText: 'Moedas' }).click();
+await p.getByRole('button', { name: 'Fechar o total' }).click();
+ok((await p.locator('.ds-valor-resumo').textContent()) === 'R$ 100,00 notas + R$ 0,50 moedas = R$ 100,50' && await p.locator('.ds-calc').count() === 0, 'Notas e Moedas somam, o "=" fecha a conta e a calculadora');
+await tocarNoMeio(p.getByRole('button', { name: 'Salvar', exact: true }));
+ok((await p.locator('.aviso-ok').textContent()).includes('100,50'), 'Salvar com o valor fechado');
+const hora = p.getByRole('textbox', { name: 'Horário' });
+await hora.fill('0930');
+ok((await hora.inputValue()) === '09:30', 'Hora: os dois-pontos entram sozinhos');
+await hora.fill('2575');
+ok(await p.getByRole('alert').filter({ hasText: 'Hora que não existe' }).count() === 1, 'Hora que não existe avisa');
+for (const largura of [320, 1024]) {
+  await p.setViewportSize({ width: largura, height: 800 });
+  await p.goto(api.url + '/novo/pecas-design-system?modelo=lancamento', { waitUntil: 'load' });
+  await p.locator('.ds-valor-tela').click();
+  const sobra = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  ok(sobra <= 0, `Modelo de lançamento com a calculadora aberta sem rolagem lateral: ${largura}px (${sobra})`);
+}
+
 ok(erros.length === 0, 'nenhum erro de página: ' + erros.join(' | '));
 await navegador.close();
 api.parar();
