@@ -1,6 +1,7 @@
 // Caixa — gera caixa-motor-antigo.json: roda o roteiro (caixa-motor-roteiro.mjs) no motor ANTIGO, em JavaScript, como ele estava no commit
 // f8df18c6 (dist/caixa/dados.js, modulo.js e inicio-vendas.js, com as regras de 7a06eaca), lido do git. Só precisa rodar de novo se o
 // roteiro mudar. Uso (na pasta servidor/tests): node unidade/caixa-motor-gerar-antigo.mjs
+/* global console, URL */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import vm from 'node:vm';
