@@ -1466,7 +1466,6 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 /* Grades cuja 1ª célula presa não encosta na borda (Cargos: a alça presa a 12 px; Horários Empresa: 2 px): o traço volta até a borda. */
 .compras-secao .compras-lista-grade > .compras-linha > :first-child::before { left: calc(-1 * var(--faixa-recuo, 0px)); }
 .compras-linha.grade-cargo:not(.compras-linha-cabecalho) { --faixa-recuo: 12px; } /* o cabeçalho encosta na borda */
-.compras-linha.grade-horarios-empresa { --faixa-recuo: 2px; } /* aqui o cabeçalho também fica 2 px para dentro */
 /* Última linha da lista: o quadro termina rente a ela; a faixa faz a curva do canto de baixo (o traço da 1ª célula desce até o fim da linha e arredonda como o quadro). */
 .compras-secao .compras-lista > .compras-linha.com-acoes:last-child > :first-child::before { bottom: -8px; width: 11px; background: transparent; border-bottom-left-radius: 11px; box-shadow: inset 4px 0 0 var(--menu-accent, #eab308); } /* -8 px: a folga de baixo da linha */
 /* DIVISÃO ENTRE AS LINHAS SÓ DO TEXTO PARA A FRENTE (Rodrigo, 29/11/2026 — regra de todo quadro branco): o traço cinza que separa as linhas
