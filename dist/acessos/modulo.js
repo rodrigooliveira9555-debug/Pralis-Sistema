@@ -207,6 +207,8 @@
   telas.feriados = () => U.abrirTelaNova('/novo/feriados');
   // Leitura por IA (migração entrega 22, 21/12/2026): a tela é React, ainda travada (P-66).
   telas['ia-leitura'] = () => U.abrirTelaNova('/novo/leitura-ia');
+  // Catálogo de Elementos HTML (migração entrega 23, 21/12/2026): a tela é React.
+  telas['ds-referencia'] = () => U.abrirTelaNova('/novo/catalogo-elementos');
   window.CicluzAcessos = {
     COR, COR_TEXTO, ICONE,
     cards: (setor) => (CARDS[setor] || []).map(([id, t, d]) => [t, d, 'acessos:' + id]),

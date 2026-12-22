@@ -414,7 +414,6 @@ body.dark-theme .acessos-telas-opcao:focus-visible, body.dark-theme .acessos-tl-
 .compras-chip.hr-dia.tem.ativo::after { background: var(--panel-text, #5520ad); box-shadow: 0 0 0 2px #fff; }
 .transferencia-tela .transferencia-valor-cab .hr-dia-nome { display: block; margin-top: 8px; color: #fff; font: 600 15px/20px var(--ui-font); }
 /* Design System Referência: o quadro que mostra a página do catálogo; ocupa o resto da tela e rola por dentro. */
-.ds-referencia-quadro { display: block; width: 100%; height: calc(100dvh - 230px); min-height: 480px; border: 1px solid var(--layout-line, #dedee3); border-radius: 14px; background: var(--theme-card, #fff); }
 /* A forma de cada traço na cor dele (desenho em agenda/regras.js), usada na Agenda (a tela dos Perfis é React desde a entrega 19). */
 .perfil-forma { flex: none; width: 22px; height: 22px; display: inline-grid; place-items: center; }
 .perfil-forma svg { width: 100%; height: 100%; }
