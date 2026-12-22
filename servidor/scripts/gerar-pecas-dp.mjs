@@ -1,6 +1,7 @@
 // Gera as peças do DP que o site carrega por <script> (dist/dp/<nome>.js), a partir da fonte em TypeScript em
 // servidor/telas-site/src/pontes/<nome>.ts (CLAUDE.md §7: todo código é TypeScript). O arquivo do site continua no mesmo caminho,
 // com o mesmo global (window.CicluzX) e na mesma ordem de carga do dist/index.html: as telas antigas leem o global ao carregar.
+//   dist/dp/admissao-api.js              (window.CicluzAdmissaoApi)
 //   dist/dp/ocorrencias-api.js           (window.CicluzOcorrenciasApi)
 //   dist/dp/ocorrencias-catalogo-api.js  (window.CicluzOcorrenciasCatalogoApi)
 //   dist/dp/ocorrencias-escala-tela.js   (window.CicluzOcorrenciasEscalaTela)
@@ -15,6 +16,11 @@ import { build } from "esbuild";
 const raiz = (caminho) => fileURLToPath(new URL("../../" + caminho, import.meta.url));
 
 export const ALVOS = [
+  {
+    nome: "admissao-api",
+    global: "CicluzAdmissaoApi",
+    descricao: "Admissão: exame, período de teste, contrato de experiência e exames por cargo entre as telas e /api/dp (bloco 05a)."
+  },
   {
     nome: "ocorrencias-api",
     global: "CicluzOcorrenciasApi",
