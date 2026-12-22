@@ -85,7 +85,14 @@ await p.getByLabel('Nome do feriado *', { exact: true }).fill('Feriado Do Caixa 
 await botao('Salvar').click();
 await mensagem('Feriado salvo.');
 await p.goto(api.url + '/index.html', { waitUntil: 'load' });
-await p.waitForFunction((a) => window.CicluzFeriados && window.CicluzFeriados.feriadoEm(a + '-08-18'), ano, { timeout: 60000 });
+await p.waitForFunction(() => window.CicluzFeriados && window.CicluzComprasDados && window.CicluzComprasDados.dados, null, { timeout: 60000 });
+if (!(await p.evaluate((a) => Boolean(window.CicluzFeriados.feriadoEm(a + '-08-18')), ano))) {
+  // Este aparelho tinha o documento de antes. O site confere as versões a cada minuto e quando a aba volta a ficar visível: simula a volta.
+  await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await p.getByRole('button', { name: 'Atualizar', exact: true }).click({ timeout: 30000 });
+  await p.waitForURL(/\/index\.html/, { timeout: 60000 });
+  await p.waitForFunction((a) => window.CicluzFeriados && window.CicluzFeriados.feriadoEm(a + '-08-18'), ano, { timeout: 60000 });
+}
 ok((await p.evaluate((a) => window.CicluzFeriados.feriadoEm(a + '-08-18').name, ano)) === 'Feriado Do Caixa Teste', 'O site antigo (Abertura de Caixa) acha o feriado salvo pela tela nova');
 ok(await p.evaluate(() => !('abrir' in window.CicluzFeriados) && ![...document.scripts].some((s) => /^acessos\/feriados\.js/.test(s.getAttribute('src') || ''))), 'A tela antiga (acessos/feriados.js) saiu do site; ficaram só as migrações do aparelho');
 
