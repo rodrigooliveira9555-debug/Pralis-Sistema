@@ -2675,3 +2675,120 @@ button.conplus-apontamento:hover {
   justify-content: flex-end;
   margin-top: 24px;
 }
+/* Desenvolvimento do Sistema: documentos de leitura (frente 2, entrega 24; eram dist/documentacao/documentacao.css). O desenho do cartão
+   no lugar da sigla, o texto em até 760px e o destaque na cor do menu. A rolagem lateral da tabela e do código fica dentro da caixa de
+   cada uma, nunca na página. */
+.tela-selo-desenho {
+  display: block;
+  margin: 0 auto;
+}
+
+.doc {
+  max-width: 760px;
+  min-width: 0;
+  color: var(--texto);
+  font: 400 14px/22px var(--ui-font);
+  overflow-wrap: anywhere;
+}
+
+.doc .doc-titulo {
+  margin: 0 0 6px;
+  font: 600 18px/26px var(--ui-font);
+}
+
+.doc .doc-fonte {
+  margin: 0 0 4px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--cor-menu);
+  border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--cor-menu) 8%, transparent);
+  color: var(--texto-suave);
+  font: 400 12px/18px var(--ui-font);
+}
+
+.doc h2 {
+  margin: 28px 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--linha-fio);
+  font: 600 16px/22px var(--ui-font);
+}
+
+.doc h3 {
+  margin: 20px 0 6px;
+  font: 600 14px/20px var(--ui-font);
+}
+
+.doc p {
+  margin: 8px 0;
+}
+
+.doc .doc-rotulo {
+  margin: 16px 0 4px;
+  font-weight: 600;
+}
+
+.doc ul,
+.doc ol {
+  margin: 6px 0 10px;
+  padding-left: 22px;
+}
+
+.doc li {
+  margin: 4px 0;
+}
+
+.doc li::marker {
+  color: var(--cor-menu);
+}
+
+.doc-tabela {
+  margin: 10px 0;
+  overflow-x: auto;
+}
+
+.doc table {
+  width: 100%;
+  min-width: 320px;
+  border-collapse: collapse;
+  overflow-wrap: normal;
+}
+
+.doc th,
+.doc td {
+  padding: 8px 12px;
+  border: 1px solid var(--linha-fio);
+  text-align: left;
+  vertical-align: top;
+}
+
+.doc th {
+  background: color-mix(in srgb, var(--cor-menu) 10%, transparent);
+  font-weight: 600;
+}
+
+.doc-codigo {
+  min-width: 0;
+  margin: 12px 0;
+}
+
+.doc-codigo figcaption {
+  margin: 0 0 4px;
+  color: var(--texto-suave);
+  font: 600 12px/18px var(--ui-font);
+}
+
+.doc-codigo pre {
+  max-width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border: 1px solid var(--linha-fio);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--cor-menu) 5%, transparent);
+  font:
+    400 12px/18px ui-monospace,
+    monospace;
+  overflow-wrap: normal;
+  white-space: pre;
+  tab-size: 2;
+}
