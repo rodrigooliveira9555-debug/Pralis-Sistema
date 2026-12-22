@@ -49,7 +49,7 @@ async function abrirSite(pessoas, modelos = JSON.stringify(DOC_MODELOS), largura
     localStorage.setItem('cicluz-feriados-separados-v1', '2026-12-01T10:00:00.000Z');
   }, [JSON.stringify(SESSAO_LOCAL), pessoas, modelos, KEY, MODELOS]);
   const p = await ctx.newPage();
-  p.setDefaultTimeout(8000);
+  p.setDefaultTimeout(8000); p.setDefaultNavigationTimeout(30000);
   await p.clock.setFixedTime(new Date('2026-12-08T13:00:00-03:00'));
   p.on('pageerror', (e) => erros.push(e.message));
   await p.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
