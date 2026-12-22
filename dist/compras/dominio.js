@@ -1003,43 +1003,8 @@
     return numero(+(Number(quantidade) / f).toFixed(3)) + ' ' + forma + ' (' + base + ')';
   }
 
-  /**
-   * Unidades em que o item pode ser recebido além da do estoque: as referências de compra marcadas (09/12/2026); sem elas, a
-   * embalagem do Como se compra; e as conversões de antes.
-   */
-  function unidadesDeRecebimento(produto) {
-    if (!produto) return [];
-    const refs = Array.isArray(produto.compraNiveis) && Array.isArray(produto.compraReferencias) ? produto.compraReferencias : [];
-    const lista = [...(refs.length ? refs : [produto.embalagem]), ...(produto.conversoes || []).map((c) => c.unidade)];
-    return [...new Set(lista.filter((u) => u && u !== produto.unidade && fatorDaUnidade(produto, u)))];
-  }
-
-  function aplicarRecebimento(status, itens, entrada) {
-    if (status !== 'confirmado' && status !== 'recebido_parcial') return { erro: 'Só é possível receber pedido comprado ou recebido parcialmente.' };
-    const novos = [];
-    let algum = false;
-    for (const item of itens) {
-      const e = entrada[item.id] || {};
-      const rec = Number(e.recebido) || 0;
-      const dev = Number(e.devolvido) || 0;
-      if (rec < 0 || dev < 0) return { erro: 'Quantidades não podem ser negativas.' };
-      if (rec + dev > item.pendente + 1e-9) return { erro: 'Recebido + devolvido passa do que falta em um item.' };
-      if (dev > 0 && !String(e.motivo || '').trim()) return { erro: 'Informe o motivo da devolução.' };
-      if (rec > 0 || dev > 0) algum = true;
-      const pendente = dev > 0 ? 0 : +(item.pendente - rec).toFixed(3);
-      novos.push({ ...item, recebida: +(item.recebida + rec).toFixed(3), devolvida: +(item.devolvida + dev).toFixed(3), pendente, entrou: rec, devolveu: dev, motivo: e.motivo || '' });
-    }
-    if (!algum) return { erro: 'Informe ao menos uma quantidade recebida ou devolvida.' };
-    const status2 = novos.every((i) => i.pendente <= 0) ? 'recebido' : 'recebido_parcial';
-    return { itens: novos, status: status2 };
-  }
-
-  const SITUACOES_PEDIDO = {
-    confirmado: ['Comprado', 'info'],
-    recebido_parcial: ['Recebido parcialmente', 'atencao'],
-    recebido: ['Recebido', 'positivo'],
-    cancelado: ['Cancelado', 'negativo'],
-  };
+  /* O recebimento do pedido (aplicarRecebimento, unidadesDeRecebimento e as situações do pedido) saiu para o servidor com a MER - Pedidos a
+   * Receber (migração entrega 16, 21/12/2026): servidor/shared/src/compras/pedidos-receber.ts. */
 
   /* ---------- Formatação ---------- */
 
@@ -1077,7 +1042,7 @@
     validarRecorrenciaPersonalizada, resumoRecorrenciaPersonalizada, resumoValorRecorrencia, aniversarioPartes, aniversarioRuim, aniversarioTexto, MESES_ABREVIADOS,
     avaliarItem, limitesDaMargem, quantidadeDentroDaMargem, MOTIVOS, novaReferencia, COLUNAS_MATRIZ, contarMatriz,
     situacaoEstoque, SITUACOES_ESTOQUE, sugestaoReposicao, pendenciasDeTeto,
-    aplicarRecebimento, fatorDaUnidade, unidadesDeRecebimento, formasDePedir, formaPadraoDePedir, textoNaForma, SITUACOES_PEDIDO,
+    fatorDaUnidade, formasDePedir, formaPadraoDePedir, textoNaForma,
     moeda, numero, dataCurta, dataLonga, lerNumero, faltaNoEndereco, temEndereco,
   };
 });

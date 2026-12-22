@@ -6,7 +6,8 @@ import type { Tema } from "./tema";
 // - clara: texto, contorno e foco sobre a superfície escura do tema Sombra (≥ 4,5:1 sobre #222128).
 // Mesmos valores do app Nuxt (servidor/web/utils/cores.ts); quando Lançamentos vier para o React,
 // aquele arquivo sai e este fica sendo a fonte única.
-export type Origem = "vendas" | "despesas" | "mercadorias" | "retiradas" | "formularios";
+// Configurações (migração entrega 17, 21/12/2026): o roxo das telas de dist/acessos/ (#7c3aed), com o ícone no lugar da sigla.
+export type Origem = "vendas" | "despesas" | "mercadorias" | "retiradas" | "formularios" | "configuracoes";
 
 type Tons = { original: string; forte: string; clara: string };
 
@@ -16,6 +17,7 @@ export const CORES: Record<Origem, Tons> = {
   mercadorias: { original: "#22c55e", forte: "#15803d", clara: "rgb(74,222,128)" },
   retiradas: { original: "#2563eb", forte: "#2563eb", clara: "rgb(96,165,250)" },
   formularios: { original: "#7c3aed", forte: "#7c3aed", clara: "rgb(177,151,252)" },
+  configuracoes: { original: "#7c3aed", forte: "#7c3aed", clara: "rgb(177,151,252)" },
 };
 
 /** Sigla da origem no selo do cabeçalho (a mesma do menu do site). */
@@ -25,6 +27,8 @@ export const SIGLA: Record<Origem, string> = {
   mercadorias: "MER",
   retiradas: "RET",
   formularios: "FOR",
+  // Sem sigla no site: o selo é o ícone de Configurações (pessoa e cadeado), como no dist/acessos/modulo.js.
+  configuracoes: "",
 };
 
 /**

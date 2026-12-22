@@ -190,6 +190,111 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
     O site antigo da Produção fica só com o Patrimônio e a regra por vínculo; a porta `pedidos-api.js` continua (a leitura dela faz nascer
     os pedidos agendados).
   - **A Produção inteira está em React.**
+- **Entrega 11, Unidades de Medida (21/12/2026; ramo `feat/migracao-typescript-unidades-medida-20261221`, migration 0092):**
+  - Tela `/novo/unidades-medida`: lista (ativas primeiro, pela sigla), busca, cadastrar, editar, inativar e excluir (com o segundo toque).
+  - Tabela `compras_unidades_medida` (empresa + id; sigla única por empresa; o banco confere a sigla `^[A-Z0-9/]{1,6}$` e o nome de 1 a
+    40 letras). Na primeira leitura copia uma vez `cicluz-compras-v1 › unidades` com o mesmo id (marca `compras-unidades` em
+    `producao_copias_documento`); sem lista no documento, nascem as 11 iniciais do Compras. O documento antigo fica como estava.
+  - Regras: `servidor/shared/src/compras/unidades-medida.ts` (a máscara da sigla, a cópia, as siglas que cada produto usa). Servidor:
+    `GET/POST /api/compras/unidades`, `PUT/DELETE /api/compras/unidades/:id`.
+  - Sigla em uso em produto (da tabela ou ainda do documento) não se troca nem se exclui; o nome e a situação mudam. Conta também a
+    unidade de estoque, a de venda e os níveis da compra (a tela antiga só olhava embalagem, medida, unidade individual e conversões).
+  - Quem vê: qualquer conta da empresa (o cadastro do produto e o do patrimônio usam a lista). Quem grava: quem edita produtos (P-100).
+  - O site antigo lê pelo `compras/unidades-api.js` (`CicluzComprasDados.unidades()`); o formulário do produto e o do patrimônio (React)
+    leem `/api/compras/unidades`.
+  - **Saiu:** o cadastro de unidades de `dist/compras/telas-produto-extras.js` (fica só a foto do produto) e a semente das unidades do
+    `dados.js`. O cartão abre a tela nova.
+- **Entrega 12, MER - Catálogo e Preço-Base (21/12/2026; ramo `feat/migracao-typescript-catalogo-preco-base-20261221`; sem migration):**
+  - Tela `/novo/catalogo-preco-base` com as três vistas de antes: catálogo fornecedor–produto (filtros, Vincular produto, Aprovar e Rejeitar a
+    sugestão do fornecedor), histórico de compras (1, 3, 6 ou 12 meses) e preço-base (filtro "Sem preço-base", definir/alterar com o histórico
+    das versões).
+  - Regras: `servidor/shared/src/compras/catalogo-preco-base.ts`. Servidor: `GET /api/compras/catalogo`, `POST /api/compras/catalogo/vinculos`,
+    `POST /api/compras/catalogo/vinculos/:id/decisao`, `GET/PUT /api/compras/precos-base/:id` e `GET /api/compras/historico-compras`.
+    Dinheiro na entrada em centavos.
+  - **Os dados ficam no documento do Compras** (`catalogo`, `precosBase`, `historico`), no formato de sempre: a cotação do site antigo
+    (abrir rodada com o preço-base, compra automática, fechar rodada que baixa o preço-base, sugestão do fornecedor) e o cadastro de
+    Fornecedores (etapa Vínculos) leem e gravam essas listas. O servidor grava com a trava, a versão nova e o histórico (a peça do
+    Abastecimento). As tabelas vêm com a entrega 15, quando a cotação for para o servidor (P-101).
+  - **Saiu:** `dist/compras/telas-cadastro.js` e, do `servico.js`, `vincular`, `decidirVinculo` e `definirPrecoBase`. O cartão abre a tela nova.
+- **Entrega 13, MER - Contagem de Estoque e MER - Grupo Mercadorias (21/12/2026; ramo `feat/migracao-typescript-contagem-estoque-20261221`, sem migration):**
+  - Telas `/novo/contagem-estoque` (agendar, gerar, contar às cegas, guardar e continuar, recontar com motivo, aprovar por outra pessoa ou
+    recusar) e `/novo/estoque-mercadorias` (saldo por produto com os indicadores e os filtros, e o extrato).
+  - Regras: `servidor/shared/src/compras/contagem-estoque.ts`. Servidor: `GET /api/compras/estoque`, `GET /api/compras/estoque/extrato`,
+    `GET /api/compras/conferencias`, `POST/PUT /api/compras/conferencias/agendas(/:id)`, `POST .../agendas/:id/encerrar`,
+    `POST .../agendas/:id/gerar`, `PUT /api/compras/conferencias/:id/contagem`, `POST .../:id/aprovar` e `POST .../:id/recusar`.
+  - **Os dados ficam no documento do Compras** (`conferenciaAgendas`, `conferencias`, `produtos[].saldo`, `movimentos`), no formato de
+    sempre: o recebimento do site antigo, a Produção e o Abastecimento mexem no mesmo saldo. O servidor grava com a trava, a versão nova e o
+    histórico (`gravarNoCompras`). A contagem é cega também no servidor (a resposta não leva o saldo enquanto se conta). P-102.
+  - A repetição do agendamento virou um componente só (`telas/src/componentes/Repeticao.tsx`), usado aqui e na Agenda de Produção.
+  - **Saiu:** `dist/compras/telas-conferencia.js`, a tela de estoque do `telas-recebimento.js` e, do `servico.js`, as funções de
+    conferência (o `mesmoLocal` fica: a Agenda de Pedidos ainda usa). Os cartões abrem as telas novas.
+- **Entrega 14, MER - Agenda de Pedidos (21/12/2026; ramo `feat/migracao-typescript-agenda-pedidos-20261221`, sem migration):**
+  - Tela `/novo/agenda-pedidos` (agendar com grupo, produtos, repetição e responsável; mudar ou excluir só uma data; gerar o pedido de
+    uma data agora; editar a partir de uma data; excluir todas as futuras).
+  - Regras: `servidor/shared/src/compras/agenda-pedidos.ts`. Servidor: `GET /api/compras/agendas-pedidos`, `POST /api/compras/agendas-pedidos`,
+    `PUT .../:id`, `POST .../:id/encerrar`, `POST .../:id/cancelar-data`, `POST .../:id/mover-data` e `POST .../:id/gerar` (o
+    `POST /api/compras/agendas-pedidos/processar` desta entrega saiu na 15, com o Pedido de Compra antigo).
+  - **Os dados ficam no documento do Compras** (`agendas`, `ocorrencias`, `solicitacoes`), no formato de sempre: o MER - Pedido de Compra
+    (ainda no site antigo) lê e envia o pedido a partir deles. **O agendador é do servidor:** roda ao abrir a tela nova e ao abrir o Pedido
+    de Compra (a porta `dist/compras/agenda-pedidos-api.js` chama `/processar` e, se nasceu pedido, a página traz o documento novo). A
+    tarefa "Fazer o pedido de compra" nasce no servidor, na Agenda do responsável. P-103.
+  - **Saiu:** a parte "Agendamento de pedidos" do `telas-pedido.js` (com o `campoRepeticao`), do `servico.js` as funções de agendar,
+    encerrar, mudar e excluir data e o agendador (fica só o `proximasDatas`, que o Pedido de Compra mostra), o `mesmoLocal` (sem uso), a
+    `tarefaDoPedidoDeCompra` do `agenda/rotina.js` e o CSS só dela (`.compras-agenda`, `.compras-datas`, `.compras-texto-auto`). O cartão
+    abre a tela nova.
+- **Entrega 15, parte 1, MER - Pedido de Compra (21/12/2026; ramo `feat/migracao-typescript-pedido-compra-20261221`, sem migration):**
+  - Tela `/novo/pedido-compra` (Para enviar e Agendados; fazer o pedido com a quantidade, o Comprar em e o fornecedor escolhido na hora;
+    enviar aos fornecedores e ver os convites com o link).
+  - Regras: `servidor/shared/src/compras/pedido-compra.ts` (formas de pedir, teto do estoque máximo, quem pode ser convidado, enviar).
+    Servidor: `GET /api/compras/pedidos-compra` (roda o agendador, para quem pode enviar) e `POST /api/compras/pedidos-compra/:id/enviar`.
+  - **Os dados ficam no documento do Compras** (`ocorrencias`, `solicitacoes`, `rodadas`, `convites` e `catalogo`), no formato de
+    sempre: a MER - Cotação por Fornecedor e a página do fornecedor (`rodada.html`, ainda no site antigo) leem e gravam a partir deles.
+    O link do fornecedor passa a ser imprevisível (gerado no servidor). Enviar conclui a tarefa da Agenda no servidor. P-104.
+  - **Saiu:** `dist/compras/telas-pedido.js` e `dist/compras/agenda-pedidos-api.js` (com as tags no `index.html`), a rota
+    `/processar`, do `servico.js` o `enviarSolicitacao`, o `fornecedoresConvidaveis` e o `proximasDatas`, e o `pedidoDeCompraFeito`
+    do `agenda/rotina.js`. O cartão abre a tela nova.
+  - **Fica para a parte 2 (P-104):** a MER - Cotação por Fornecedor (aceitar, contrapropor, encerrar, pedido urgente) e a página do
+    fornecedor, que hoje lê o documento no próprio aparelho (sem login). Levar a página do fornecedor para o servidor pede rotas públicas
+    por link (token), com o cuidado de segurança que isso exige, e a decisão do Rodrigo de como o fornecedor entra.
+- **Entrega 16, MER - Pedidos a Receber (21/12/2026; ramo `feat/migracao-typescript-pedidos-receber-20261221`, sem migration):**
+  - Tela `/novo/pedidos-receber` (A caminho, Recebidos e Cancelados; o detalhe com as etapas e o histórico; conferir o recebimento, em
+    outra unidade, com devolução e motivo; cancelar).
+  - Regras: `servidor/shared/src/compras/pedidos-receber.ts`. Servidor: `GET /api/compras/pedidos-receber`,
+    `POST /api/compras/pedidos-receber/:id/receber` e `POST /api/compras/pedidos-receber/:id/cancelar`.
+  - **Os dados ficam no documento do Compras** (`pedidos`, `produtos[].saldo` e `movimentos`), no formato de sempre: a Cotação (site
+    antigo) cria os pedidos e a Produção e o Abastecimento mexem no mesmo saldo. Quem conferiu é a pessoa que gravou. P-105.
+  - **Saiu:** `dist/compras/telas-recebimento.js` (com a tag no `index.html`), do `servico.js` o `receberPedido` e o `cancelarPedido`,
+    do `dominio.js` o `aplicarRecebimento`, o `unidadesDeRecebimento` e o `SITUACOES_PEDIDO` (os testes foram para o Vitest) e o CSS
+    `.compras-trilha`. O cartão abre a tela nova.- **Depois do plano: as outras telas antigas, das menores para as maiores (CLAUDE.md 7.8; DP, Vendas/Caixa/Clientes e Compras/Cotação
+  ficam de fora por enquanto, com outros responsáveis ou esperando decisão):**
+  - **Entrega 17, Configurações › Dados no Servidor (21/12/2026; ramo `feat/migracao-typescript-dados-servidor-20261221`, sem migration):**
+    tela `/novo/dados-servidor`, a primeira de Configurações em React (o roxo e o ícone no selo). Os dados já estavam no servidor
+    (`GET /api/projecoes`), que agora também confere que é o administrador (antes, só a tela conferia). Regras e nomes dos assuntos em
+    `servidor/shared/src/projecoes.ts`. **Saiu:** `dist/acessos/dados.js` (com a tag no `index.html`). P-106.
+  - **Entrega 18, Configurações › Senhas (21/12/2026; ramo `feat/migracao-typescript-senhas-20261221`, sem migration):** Minha Senha
+    (`/novo/minha-senha`) e Senha de Outra Pessoa (`/novo/senha-outra-pessoa`). O servidor já gravava (better-auth e
+    `/api/usuarios/:id/senha`); as conferências da tela foram para `servidor/shared/src/senhas.ts`. A tela nova não manda para a entrada
+    quando a senha atual está errada (o 401 da troca não é de sessão). **Saiu:** `dist/acessos/senhas.js` e o CSS só dela.
+  - **Entrega 19, Configurações › Diversos › Perfis Comportamentais (21/12/2026; ramo `feat/migracao-typescript-perfis-20261221`, sem
+    migration):** `/novo/perfis-comportamentais`. Servidor e regras já existiam (`/api/perfis`, `servidor/shared/src/agenda/regras.ts`); a
+    tela usa as mesmas. O botão da Agenda abre o questionário na tela nova. **Saiu:** `dist/acessos/perfis.js`, o CSS só dela e
+    `tests/perfis-telas.mjs` (trocado por `tests/perfis-navegador.mjs`; a parte 5k do `agenda-telas.mjs` grava o perfil pela API).
+  - **Entrega 20, Configurações › Empresa › Horários Empresa (21/12/2026; ramo `feat/migracao-typescript-horarios-empresa-20261221`, sem
+    migration):** `/novo/horarios-empresa`. As regras foram para `servidor/shared/src/horarios-empresa.ts` (a cópia do site antigo é gerada
+    por `servidor/scripts/gerar-regras-horarios-empresa.mjs`); o servidor grava a semana no documento do Compras (`GET`/`PUT
+    /api/horarios-empresa`; lê e grava quem já lia e gravava esse documento). **Saiu:** `dist/acessos/horarios-empresa.js` e o CSS só dela.
+  - **Ficou para depois, Salário Mínimo Vigente:** o Contrato (Compras) cadastra o mínimo no meio do preenchimento (`CicluzSalarioMinimo.novo`);
+    levar a tela para o React agora faria a pessoa sair do contrato no meio. Vai junto com a migração dos Contratos (Compras, por último).
+  - **Entrega 21, Configurações › Empresa › Feriados (21/12/2026; ramo `feat/migracao-typescript-feriados-20261221`, sem migration):**
+    `/novo/feriados`. As regras foram para `servidor/shared/src/feriados.ts` (cópia do site antigo gerada por
+    `servidor/scripts/gerar-regras-feriados.mjs`); o servidor grava no documento do Compras (`GET/POST /api/feriados`, `PUT /api/feriados/:id`,
+    `POST /api/feriados/:id/cancelar`). **Saiu:** a tela de `dist/acessos/feriados.js`; o arquivo virou `feriados-aparelho.js`, só com
+    `feriadoEm`/`ativos` (lidos pelo Caixa e pelos Cadastros) e as duas migrações de uma vez por aparelho, que não podem se perder.
+  - **Entrega 22, Configurações › Diversos › Leitura por IA (21/12/2026; ramo `feat/migracao-typescript-leitura-ia-20261221`, sem migration,
+    sem servidor):** `/novo/leitura-ia`, o esboço travado de antes (P-66 continua aberta: provedor, chave e custo). **Saiu:**
+    `dist/acessos/ia-leitura.js`.
+  - **Entrega 23, Design System › Catálogo de Elementos HTML (21/12/2026; ramo `feat/migracao-typescript-catalogo-elementos-20261221`, sem
+    migration, sem servidor):** `/novo/catalogo-elementos`, com a mesma página de referência num quadro. **Saiu:** `dist/acessos/ds-referencia.js`.
 - ~~**Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.~~ **Feito em 17/12/2026 (P-97, entrega 8.3):** a moldura das telas novas mostra o aviso "Hoje nesta tela" e o ícone de agendar (`GET /api/agenda/tela`; regra no topo do `DESIGN_SYSTEM.md`).
 
 ## Riscos conhecidos

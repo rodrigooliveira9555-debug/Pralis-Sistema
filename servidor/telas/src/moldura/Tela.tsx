@@ -18,13 +18,37 @@ type Props = {
   voltarPara?: { rota: string; rotulo: string };
   /** O formulário no padrão de referência do site (quadros, linhas e cartão no cabeçalho; DESIGN_SYSTEM 18/12/2026). */
   padrao?: boolean;
+  /** Desenho no lugar da sigla, para a tela de um menu sem sigla (ex.: Desenvolvimento do Sistema). */
+  selo?: ReactNode;
   children: ReactNode;
 };
+
+/** O ícone de Configurações do site (dist/acessos/modulo.js): a pessoa e o cadeado, em traço. */
+function IconeConfiguracoes() {
+  return (
+    <svg
+      className="tela-selo-icone"
+      viewBox="0 0 24 24"
+      width="20"
+      height="20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20v-1a6.5 6.5 0 0 1 9.4-5.8" />
+      <rect x="13" y="13" width="8" height="7" rx="1.5" />
+      <path d="M15 13v-2a2 2 0 0 1 4 0v2" />
+    </svg>
+  );
+}
 
 // Moldura de toda tela nova, igual ao site (Zé, 18/12/2026): o cabeçalho na cor da origem de ponta a ponta (selo, título e
 // caminho), o conteúdo e a barra de baixo do site flutuando sobre ele. O "Voltar" da barra leva à tela do site que abriu esta
 // (?volta=), ou ao início do sistema.
-export function Tela({ origem, titulo, subtitulo, acoes, voltarPara, padrao, children }: Props) {
+export function Tela({ origem, titulo, subtitulo, acoes, voltarPara, padrao, selo, children }: Props) {
   const perfil = useSessao();
   const [tema, setTema] = useState<Tema>(temaSalvo);
   const [topoOculto, setTopoOculto] = useState(false);
@@ -67,7 +91,7 @@ export function Tela({ origem, titulo, subtitulo, acoes, voltarPara, padrao, chi
       >
         <header className="tela-topo">
           <span className="tela-selo" aria-hidden="true">
-            {SIGLA[origem]}
+            {selo ?? (SIGLA[origem] || <IconeConfiguracoes />)}
           </span>
           <div className="tela-identidade">
             <h1>{titulo}</h1>
