@@ -30,6 +30,7 @@ import { montarClientesServidor } from "./telas/clientes/servidor.ts";
 import { montarClientes } from "./telas/clientes/index.tsx";
 // Caixa/Vendas (migração para TypeScript, 22/12/2026)
 import { montarExtratoTnp } from "./telas/extrato-tnp/index.tsx";
+import { publicarRegrasDoCaixa } from "./telas/caixa/ponte-regras.ts";
 // fim Caixa/Vendas
 import { ligarPilulaDeRolagem } from "./site/pilulaRolagem.ts";
 import { ligarMenuAberto } from "./site/menuAberto.ts";
@@ -110,6 +111,9 @@ montarClientes();
 // CNT - API Open Finance TNP / HORA / LI (Transferências › API): no lugar de dist/extrato-tnp/*.js (o extrato-tnp.css fica). Publica
 // window.CicluzExtratoTnp (cards e abrir), que o menu de Transferências › API chama; cada empresa nasce na primeira abertura (dist/compras/ui.js).
 montarExtratoTnp();
+// As regras puras do Caixa (servidor/shared/src/caixa/), no lugar de dist/caixa/*-regras.js: as telas do Caixa em JavaScript leem
+// window.CicluzCaixa*Regras ao carregar (o bundle vem antes delas).
+publicarRegrasDoCaixa();
 // fim Caixa/Vendas
 // Pílula de rolagem (Rodrigo, 18/12/2026): a chave de pé no canto de toda tela que rola, React ou JavaScript (src/site/pilulaRolagem.ts).
 ligarPilulaDeRolagem();

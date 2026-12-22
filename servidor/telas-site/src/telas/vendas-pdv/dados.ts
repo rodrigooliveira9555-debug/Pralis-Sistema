@@ -1,3 +1,5 @@
+import { faixaDoPosto, type HorarioDoSubgrupo, type QuadroDeHorarios } from "@cicluz/shared/caixa/abertura-regras.ts";
+import * as RP from "@cicluz/shared/caixa/primeira-venda-regras.ts";
 import { hierarquiaFinanceira, site, type NoFinanceiro } from "../../site/globais.ts";
 import { lerOpcoes, lerPrimeira, lerSituacao, lerTotais, lerVendas } from "./api.ts";
 import {
@@ -115,11 +117,9 @@ const quadroEmpresa = () => {
 };
 /** A faixa { abre, fecha } de um subgrupo num dia: horário do caixa, senão Horários Empresa do turno; feriado cadastrado vale a faixa Feriado. */
 function faixaDoSubgrupoNoDia(s: NoFinanceiro, horarios: Map<string, Horario>, data: Date) {
-  const R = site().CicluzCaixaAberturaRegras;
-  if (!R || !R.faixaDoPosto) return null;
-  return R.faixaDoPosto({
-    horario: s.horarioId ? horarios.get(s.horarioId) || null : null,
-    doc: quadroEmpresa(),
+  return faixaDoPosto({
+    horario: (s.horarioId ? horarios.get(s.horarioId) || null : null) as HorarioDoSubgrupo,
+    doc: quadroEmpresa() as QuadroDeHorarios,
     letra: letraDo(s.name),
     data,
     feriado: feriadoEm(isoDe(data)),
@@ -129,8 +129,6 @@ const faixaDeHoje = (s: NoFinanceiro, horarios: Map<string, Horario>) => faixaDo
 
 /** O piso do turno: no turno da TARDE (1T), o fechamento do turno da MANHÃ do mesmo PDV (1M) no dia, em minutos. */
 function pisoDoTurno(grupoId: string, dataIso: string) {
-  const RP = site().CicluzCaixaPrimeiraVendaRegras;
-  if (!RP) return null;
   const alvo = (hierarquiaFinanceira().vendas || [])
     .flatMap((g) => (g.children || []).map((s) => ({ g, s })))
     .find((x) => x.s.id === grupoId);
@@ -147,8 +145,7 @@ async function resolverPrimeiraVenda() {
   estado.primeiraVenda = { chave: "", hora: "" };
   if (!f.grupoId || f.dataInicio !== f.dataFim) return; // com vários dias a API só aceita uma janela: vale o horário do caixa
   const g = gruposDeVendas().find((x) => x.id === f.grupoId);
-  const RP = site().CicluzCaixaPrimeiraVendaRegras;
-  if (!g || !g.pdv || !RP) return;
+  if (!g || !g.pdv) return;
   try {
     const q = new URLSearchParams({ pdvNome: g.pdv.nome, data: f.dataInicio });
     const piso = pisoDoTurno(f.grupoId, f.dataInicio);
@@ -174,9 +171,8 @@ export function janelaDoGrupo(grupoId: string, dataInicio: string, dataFim: stri
   const faixa = faixaDoPeriodo(dataInicio, dataFim, (d) => faixaDoSubgrupoNoDia(alvo, horarios, d));
   if (!faixa) return null;
   const { abre, fecha } = faixa;
-  const RP = site().CicluzCaixaPrimeiraVendaRegras;
   const pv = estado.primeiraVenda;
-  if (RP && dataInicio === dataFim && pv && pv.chave === grupoId + "|" + dataInicio && pv.hora) {
+  if (dataInicio === dataFim && pv && pv.chave === grupoId + "|" + dataInicio && pv.hora) {
     const j = RP.janelaDoTurno({ abre, fecha, primeira: pv.hora });
     return { inicio: j.inicio, fim: j.fim, daPrimeiraVenda: j.daPrimeiraVenda, primeiraVenda: pv.hora };
   }
