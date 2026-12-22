@@ -1,5 +1,5 @@
 // Menu rápido: os quadrados de lançamento e de relatório abrem as telas que já existem.
-// DES/MER/RET/CNT abrem a janela de lançamento por cima da tela atual; CAR/PDV/CMD vão ao relatório pelo endereço do menu;
+// DES/MER/RET/CNT abrem a tela nova (/novo/, React desde 22/12/2026) e o Voltar dela traz para a tela atual; CAR/PDV/CMD vão ao relatório pelo endereço do menu;
 // VND e RES, ainda sem tela, só avisam. Todos começam desligados (decisão do Rodrigo, 05/11/2026).
 // Site local (tests/servidor.mjs), sessão de revisão local, sem servidor real nem dado real.
 // Rodar: node tests/menu-rapido-atalhos-navegador.mjs
@@ -26,7 +26,7 @@ const ESPERADO = {
   res: ['RES', 'Lançar resultado', 'rgb(124, 58, 237)'],
   fch: ['FCH', 'Fechamento de caixa', 'rgb(234, 179, 8)'],
 };
-const JANELA = { cnt: 'Nova Transferência', des: 'Nova Despesa', mer: 'Nova Mercadoria', ret: 'Nova Retirada' };
+const TELA_NOVA = { cnt: '/novo/transferencias', des: '/novo/lancamentos?categoria=despesas', mer: '/novo/lancamentos?categoria=mercadorias', ret: '/novo/lancamentos?categoria=retiradas' };
 const ENDERECO = {
   car: '#/entradas-vendas/api/cartao-api-tnp',
   pdv: '#/entradas-vendas/api/vendas-pdv-relatorio',
@@ -38,6 +38,9 @@ try {
   const p = await ctx.newPage();
   await p.route('https://fonts.googleapis.com/**', (r) => r.abort());
   await p.route('https://fonts.gstatic.com/**', (r) => r.abort());
+  // O servidor deste teste não tem /novo: o 204 guarda o endereço pedido e o navegador continua na página.
+  const idas = [];
+  await p.route('**/novo/**', (r) => { const u = new URL(r.request().url()); idas.push({ url: u.pathname + u.search, volta: u.searchParams.get('volta') || '' }); return r.fulfill({ status: 204, body: '' }); });
   await p.goto(base + 'local.html');
   await p.waitForURL('**/index.html*');
   await p.evaluate(() => Object.keys(localStorage).filter((k) => k.endsWith('-footer-buttons-v1')).forEach((k) => localStorage.removeItem(k)));
@@ -112,9 +115,10 @@ try {
     }, key);
     ok(res.visivel, `${key}: aparece no menu rápido ao fixar`);
     ok(res.largura <= 390, `${key}: sem rolagem horizontal em 390 px (${res.largura})`);
-    if (JANELA[key]) {
-      ok(res.janelas.some((t) => t.includes(JANELA[key])), `${key}: abre ${JANELA[key]} (${res.janelas.map((t) => t.slice(0, 40)).join(' | ')})`);
-      ok(res.hash === CAIXA, `${key}: continua na tela do Caixa por baixo da janela`);
+    if (TELA_NOVA[key]) {
+      const ida = idas.at(-1);
+      ok(ida && ida.url.startsWith(TELA_NOVA[key]), `${key}: abre ${TELA_NOVA[key]} (foi a ${ida && ida.url})`);
+      ok(ida.volta.endsWith(CAIXA), `${key}: o Voltar da tela nova traz para a tela do Caixa (${ida.volta})`);
     } else if (ENDERECO[key]) {
       ok(res.hash === ENDERECO[key], `${key}: vai a ${ENDERECO[key]} (foi a ${res.hash})`);
     } else {
