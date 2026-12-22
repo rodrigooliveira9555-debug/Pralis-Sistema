@@ -113,7 +113,7 @@ export function Diaria({ ctl, d }: { ctl: ControlePonto; d: PontoDiaResposta }) 
         ) : (
           <Vazio
             titulo="Nenhum colaborador ativo."
-            texto="Cadastre os colaboradores em Gestão de Pessoas › Colaboradores."
+            texto="Cadastre os colaboradores em Cadastros Geral Colaboradores."
           />
         )}
       </Secao>

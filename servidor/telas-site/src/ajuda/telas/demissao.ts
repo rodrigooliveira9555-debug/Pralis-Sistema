@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "demissao",
   nome: "DES - Demissão / Desligamento",
-  rota: "#/gestao-de-pessoas/processos/dismissal",
+  rota: "#/saidas-despesas/relatorios/dismissal",
   vistas: [{ id: "dismissal-view" }],
   serve:
     "Único lugar para iniciar, concluir e cancelar o desligamento de um colaborador. Traz também o checklist da demissão: exame demissional, uniformes, crachá, chave e EPI, patrimônio, lançamentos e dados da rescisão, com responsável e prazo.",

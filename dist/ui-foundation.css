@@ -423,6 +423,10 @@ body:is(.dark-theme,:not(.dark-theme)) dialog.shell-dialog.app-screen-shell.unif
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,dialog).shell-dialog.app-screen-shell.uniforms-dialog>.panel>.head+.content{flex:1 1 auto!important;min-height:0!important;overflow:auto!important}
 
 /* Documentações (05/11/2026, reorganizada): menu expands into the 11 documents; each document lists the active collaborators. Status colors reuse the p-red/p-yellow/p-green pills. */
+.docs-subcards{display:grid;gap:0;margin:0 0 4px 18px;padding-left:10px;border-left:2px solid color-mix(in srgb,var(--card-color,#7c3aed) 35%,transparent)}
+.docs-sub-card{position:relative;display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;align-items:center;width:100%;min-height:42px;text-align:left;padding:9px 30px 9px 8px;border:0;border-bottom:1px solid var(--layout-line,#ececf0);background:transparent;color:var(--layout-ink,inherit);font:500 12px/16px var(--ui-font);cursor:pointer}
+.docs-sub-card:last-child{border-bottom:0}.docs-sub-card:hover{background:color-mix(in srgb,var(--card-color,#7c3aed) 10%,transparent);border-radius:8px}.docs-sub-card:focus-visible{outline:2px solid var(--card-color,#7c3aed);outline-offset:-2px}
+.docs-sub-name{overflow-wrap:anywhere}.docs-sub-card .card-arrow{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:18px;color:var(--card-color,#7c3aed)}
 .docs-nav{display:grid;gap:6px;min-width:0}
 .docs-nav-item{display:grid;grid-template-columns:28px 22px minmax(0,1fr);grid-template-areas:"icon idx name" "icon idx state";column-gap:8px;row-gap:2px;align-items:center;text-align:left;padding:10px 12px;border:1px solid var(--layout-line,#d4d4d8);border-radius:10px;background:var(--theme-card,#fff);color:var(--layout-ink,inherit);font:500 var(--ui-label,13px)/18px var(--ui-font);cursor:pointer;min-width:0}
 .docs-nav-item .docs-icon{grid-area:icon}.docs-nav-index{grid-area:idx;color:var(--muted,#73737a);font-weight:600}.docs-nav-name{grid-area:name;overflow-wrap:anywhere}.docs-nav-item small{grid-area:state;font:400 var(--ui-note)/16px var(--ui-font);color:var(--muted,#73737a)}
@@ -445,6 +449,7 @@ body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,dialog).shell-dialog.app
 .docs-pdf-box{height:min(70dvh,900px);overflow:auto;display:grid;justify-items:center;align-content:start;gap:12px;padding:8px;border:1px solid var(--layout-line,#e5e5ea);border-radius:10px;background:color-mix(in srgb,var(--layout-line,#e5e5ea) 45%,transparent)}
 .docs-pdf-inline{height:auto;max-height:75dvh}.docs-pdf-page{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18);max-width:none}
 .docs-pdf-downloads{display:flex;gap:8px;flex-wrap:wrap}.docs-pdf-downloads a.btn{text-decoration:none}
+.docs-sub-card>*{grid-area:auto}
 body:is(.dark-theme,:not(.dark-theme)) dialog.docs-pdf-dialog form{display:grid;grid-template-columns:minmax(0,1fr)}body:is(.dark-theme,:not(.dark-theme)) dialog.docs-pdf-dialog form>*{grid-column:1/-1;min-width:0}
 @media(max-width:600px){.docs-table th:nth-child(2),.docs-table td:nth-child(2){display:none}.docs-status-cell>span:last-child{display:none}.docs-table td.uniforms-row-actions{white-space:nowrap}}
 /* Sigla de três letras como ícone (VND, DES, MER, RET, CNT) — regra única (17/11/2026, Rodrigo): em qualquer lugar (cartão do menu, cabeçalho, linha de grupo, escolha de ícone no cadastro do grupo, amostra) a sigla tem 11 px em negrito, numa linha só, centrada na caixa. */
@@ -718,6 +723,12 @@ body :is(.location-tree.unidades-arvore .location-row,.uniforms-options .uniform
 .avaliacoes-extra{display:grid;gap:6px}.avaliacoes-extra[hidden]{display:none}
 .avaliacoes-good{font-weight:600}
 .avaliacoes-list{margin:0;padding-left:20px;display:grid;gap:4px;overflow-wrap:anywhere}
+.docs-subcards[hidden]{display:none}
+.avaliacoes-head{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 4px;padding:10px 12px;text-align:left;border:1px solid color-mix(in srgb,var(--card-color,#7c3aed) 35%,transparent);border-radius:12px;background:color-mix(in srgb,var(--card-color,#7c3aed) 8%,transparent);color:inherit;font:inherit;cursor:pointer;min-width:0}
+.avaliacoes-head-icon{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:10px;background:var(--card-color,#7c3aed)}
+.avaliacoes-head-icon svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.avaliacoes-head-title{display:grid;gap:2px;min-width:0}.avaliacoes-head-title b{font:600 15px/20px var(--ui-font);color:var(--card-color,#7c3aed)}
+.avaliacoes-head-title small{color:var(--muted,#73737a);font:400 var(--ui-note,12px)/16px var(--ui-font)}
 .people-complete-pickbox{display:grid;gap:6px;margin:0 0 14px}
 .people-complete-pickbox .profiles-note{margin:0}
 .people-doc-scan{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:0 0 12px}

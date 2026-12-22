@@ -42,7 +42,7 @@ try {
 
   // Abre pelo cartão de sempre e lê os cargos da tela.
   await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); });
-  await s.evaluate(() => menuBack(MENU_PESSOAS, 'Cadastros')());
+  await s.evaluate(() => menuBack(2, 'Cadastros Geral Colaboradores')());
   const cartao = s.locator('#sector-content .section-card', { hasText: 'DES - Atualização Salários Dissídio Coletivo' });
   ok((await cartao.count()) === 1, 'um cartão só de DES - Atualização Salários');
   await cartao.click();

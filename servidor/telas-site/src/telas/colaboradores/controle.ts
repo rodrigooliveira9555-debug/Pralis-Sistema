@@ -3,7 +3,6 @@ import { flushSync } from "react-dom";
 import { criarLoja } from "../../site/loja.ts";
 import { site, type Anexo, type PecasDoSite, type Pessoa } from "../../site/globais.ts";
 import type { Vista } from "../../site/vista.ts";
-import { MENU_PESSOAS } from "../../site/vista.ts";
 
 // Controle do DES - Cadastro Colaborador (antes dist/collaborators.js): as abas, a ficha individual e as janelas, com os mesmos
 // passos da tela antiga (selectTab, openFile, renderTrack, refresh). Como na antiga, o que não foi desenhado fica vazio: a lista só
@@ -66,7 +65,7 @@ export function criarControle(pecas: PecasDoSite, vista: () => Vista) {
     return e().versao + 1;
   };
   const trilha = createRef<HTMLDivElement>();
-  const voltarAoMenu = () => pecas.menuBack(MENU_PESSOAS, "Relatórios")();
+  const voltarAoMenu = () => pecas.menuBack(2, "Relatórios")();
   let voltar = voltarAoMenu;
 
   const cabecalho = (titulo: string, subtitulo: string) => {

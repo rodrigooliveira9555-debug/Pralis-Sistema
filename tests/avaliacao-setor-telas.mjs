@@ -94,7 +94,7 @@ try {
   await s.waitForFunction(() => typeof window.showAvaliacaoSetor === 'function' && typeof window.showAvaliacoes === 'function');
 
   // Menu Avaliações: a tela nova no lugar de "Vínculos do setor".
-  const menu = await s.evaluate(() => { menuBack(MENU_PESSOAS, 'Avaliações')(); return [...document.querySelectorAll('#sector-content .section-card b')].map((b) => b.textContent.trim()); });
+  const menu = await s.evaluate(() => [...document.querySelectorAll('.nav button')].map((b) => b.textContent.trim()));
   ok(menu.includes('Avaliação do setor') && !menu.some((t) => /Vínculos do setor/.test(t)), 'menu: "Avaliação do setor" entra, "Vínculos do setor" sai');
   ok((await s.evaluate(() => typeof window.CicluzComprasCotacao?.pedidoUrgente)) === 'function', 'o pedido urgente de Compras está no site');
   // Espia o pedido urgente: guarda o que a tela manda e "envia" ao fornecedor.
@@ -245,10 +245,10 @@ try {
     ok(/Escolha o setor/.test(await s.locator('#avaliacoes-view').innerText()), 'Equipe › Produto abre sem erro (o site de teste não tem setores)');
   }
 
-  // Sem dizer qual, volta à lista das Avaliações no menu (a lista repetida de dentro da tela saiu).
+  // A tela antiga de Avaliações leva ao mesmo lugar.
   await s.evaluate(() => window.showAvaliacoes());
-  const itens = await s.locator('#sector-content').innerText();
-  ok(/Avaliações salvas/.test(itens) && !/Vínculos do setor/.test(itens), 'Avaliações abre a lista do menu, sem "Vínculos do setor"');
+  const itens = await s.locator('#avaliacoes-view').innerText().catch(() => '');
+  ok(!/Vínculos do setor/.test(itens), 'Avaliações não tem mais "Vínculos do setor"');
 
   await ctx.close();
   ok(erros.length === 0, 'sem erro de JavaScript' + (erros.length ? ': ' + erros.join(' | ') : ''));

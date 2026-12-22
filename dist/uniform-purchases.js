@@ -4,7 +4,7 @@
 'use strict';
 const D=window.CicluzUniformData,S=window.CicluzUniformStock,store=window.CicluzUniformStore,U=window.CicluzUniformUI;if(!D||!S||!store||!U)return;
 const {el,button,iconButton,svg,ICON,fold,newId,money,moneyInput,cents,dateBR,today,enumField,dialog,confirmDialog,uniformName,STATUS}=U;
-const ACCENT='var(--section-accent,#ef4444)',PATH=menuCrumb(MENU_PESSOAS,'Lançamentos','DES - Uniformes Compras'),CART=telaIcone.compra;
+const ACCENT='var(--section-accent,#ef4444)',PATH=menuCrumb(2,'Lançamentos Colaboradores','DES - Uniformes Compras'),CART=telaIcone.compra;
 const data=()=>store.get(); /* a lista de uniformes vem do cadastro DES - Tipos de Uniforme e pode mudar com a tela aberta: sempre lida de D.uniforms */
 
 /* Supplier source: empty until the registry exists; the database will replace this function. */
@@ -26,7 +26,7 @@ const view=el('section','view');view.id='uniform-purchases-view';view.style.setP
 const panel=el('div','panel form-demo uniforms-panel');panel.style.setProperty('--panel-color',ACCENT);panel.style.setProperty('--panel-text','var(--section-text,#9c1c1c)');
 const head=el('div','head'),badge=el('span','origin-icon');badge.innerHTML=svg(CART);const heading=el('div');heading.append(el('h2',null,'DES - Uniformes Compras'),el('p',null,PATH));head.append(heading);
 const body=el('div','content uniforms-content');panel.append(head,body);view.append(panel);document.querySelector('main').append(view);
-addShortcuts(view.id,()=>menuBack(MENU_PESSOAS,'Lançamentos')());
+addShortcuts(view.id,()=>menuBack(2,'Lançamentos Colaboradores')());
 const addButton=button('',()=>{resetForm();formStatus.textContent='';dateIn.node.focus()},'shortcut-circle');addButton.title='Nova compra';addButton.setAttribute('aria-label','Nova compra');addButton.innerHTML=svg(ICON.plus);head.querySelector('.shortcut-actions').append(addButton);
 const loadNote=el('p','profiles-error');loadNote.setAttribute('role','alert');
 body.append(el('div','form-note','As compras entram no mesmo estoque de Uniformes. Os fornecedores vêm do cadastro de Compras (MER - Fornecedores), o mesmo usado nas cotações.'),loadNote);

@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "vinculacao-rapida",
   nome: "DES - Vinculação Rápida",
-  rota: "#/gestao-de-pessoas/cadastros/quick-link",
+  rota: "#/saidas-despesas/cadastros-geral-colaboradores/quick-link",
   vistas: [{ id: "quick-link-view" }],
   serve:
     "Aqui o DP liga cada cargo ao uniforme, ao EPI, aos riscos e aos exames dele, numa tabela com os cargos nas linhas e os itens nas colunas. O que é salvo aqui aparece na hora em Tipos de Uniforme, PGR / Riscos e Tipos de Exame.",

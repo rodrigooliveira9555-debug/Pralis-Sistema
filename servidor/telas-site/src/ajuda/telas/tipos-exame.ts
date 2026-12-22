@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "tipos-exame",
   nome: "DES - Tipos de Exame",
-  rota: "#/gestao-de-pessoas/cadastros/exam-types",
+  rota: "#/saidas-despesas/cadastros-geral-colaboradores/exam-types",
   vistas: [{ id: "exam-types-view" }],
   serve:
     "Aqui o DP cadastra os exames ocupacionais, com o código do eSocial, o preparatório e a clínica de cada um. Também define, por cargo, de quantos em quantos meses é o exame periódico e quais exames complementares a guia já traz marcados.",

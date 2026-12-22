@@ -13,7 +13,7 @@ import { FaixasPorCategoria, PassoAPasso, Resumo } from "./Painel.tsx";
 import * as R from "./regras.ts";
 import { janela, type CargoDaLista, type PecasDosCargos } from "./site.ts";
 
-// Gestão de Pessoas › Cadastros › DES - Cargos C/Salários: a nota, a barra (busca, categoria e "+ Novo cargo"), a seção "Cargos" com a
+// Cadastros Geral Colaboradores › DES - Cargos C/Salários: a nota, a barra (busca, categoria e "+ Novo cargo"), a seção "Cargos" com a
 // contagem e as colunas recolhíveis (CicluzComprasUI.cabecalhoColunas) e as linhas; a confirmação de desativar e reativar.
 // O site leva a barra para o cabeçalho logo depois de abrir (e o "+ Novo cargo" vira um círculo): por isso ela não redesenha e ouve a
 // digitação e o clique direto no nó (o React não recebe eventos de fora da tela).

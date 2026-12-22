@@ -2,8 +2,8 @@ import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import { enderecoAtualDaTela, TELAS_MUDADAS } from "@cicluz/shared";
 
-// O menu Gestão de Pessoas (21/12/2026) mudou o endereço das telas do DP. Link, favorito e tarefa da Agenda com o endereço antigo
-// continuam abrindo a mesma tela, e o site (dist/rotas.js) e o servidor trocam pelo mesmo endereço.
+// O DP fica em Saídas · Despesas (Marco, 22/12/2026). Link, favorito e tarefa da Agenda com o endereço do menu Gestão de Pessoas, ou com
+// o lugar antigo dos três processos, continuam abrindo a mesma tela, e o site (dist/rotas.js) e o servidor trocam pelo mesmo endereço.
 const rotas = createRequire(import.meta.url)("../../../dist/rotas.js") as {
   MUDOU: Record<string, Record<string, string>>;
   enderecoAtual(e: string): string;
@@ -15,43 +15,22 @@ describe("telas que mudaram de lugar no menu", () => {
   });
 
   it.each([
-    [
-      "#/saidas-despesas/lancamentos-colaboradores/trial",
-      "#/gestao-de-pessoas/processos/trial",
-    ],
-    [
-      "#/saidas-despesas/lancamentos-colaboradores/admission",
-      "#/gestao-de-pessoas/processos/admission",
-    ],
-    [
-      "#/saidas-despesas/lancamentos-colaboradores/folha-importacao",
-      "#/saidas-despesas/lancamentos/folha-importacao",
-    ],
-    [
-      "#/saidas-despesas/cadastros-geral-colaboradores",
-      "#/gestao-de-pessoas/cadastros",
-    ],
-    [
-      "#/saidas-despesas/relatorios/mapa-loja",
-      "#/gestao-de-pessoas/relatorios/mapa-loja",
-    ],
-    [
-      "#/avaliacoes/avaliacao-do-setor",
-      "#/gestao-de-pessoas/avaliacoes/avaliacao-do-setor",
-    ],
+    ["#/gestao-de-pessoas/processos/trial", "#/saidas-despesas/relatorios/trial"],
+    ["#/gestao-de-pessoas/processos/capacitacao", "#/saidas-despesas/lancamentos-colaboradores/capacitacao"],
+    ["#/gestao-de-pessoas/cadastros/exam-types", "#/saidas-despesas/cadastros-geral-colaboradores/exam-types"],
+    ["#/gestao-de-pessoas/colaboradores/simple", "#/saidas-despesas/cadastros-geral-colaboradores/simple"],
+    ["#/gestao-de-pessoas/lancamentos/exams-result", "#/saidas-despesas/lancamentos-colaboradores/exams-result"],
+    ["#/gestao-de-pessoas/lancamentos", "#/saidas-despesas/lancamentos-colaboradores"],
+    ["#/gestao-de-pessoas/relatorios/mapa-loja", "#/saidas-despesas/relatorios/mapa-loja"],
+    ["#/gestao-de-pessoas/avaliacoes/avaliacao-do-setor", "#/avaliacoes/avaliacao-do-setor"],
+    ["#/gestao-de-pessoas/pastas-e-documentacoes/vz-doc-des-documentos-colaboradores", "#/saidas-despesas/pastas-documentos/vz-doc-des-documentos-colaboradores"],
+    ["#/saidas-despesas/lancamentos-colaboradores/admission", "#/saidas-despesas/relatorios/admission"],
+    ["#/saidas-despesas/lancamentos/folha-importacao", "#/saidas-despesas/lancamentos-colaboradores/folha-importacao"],
     // Não mudaram: ficam iguais.
-    [
-      "#/saidas-despesas/relatorios/folha-custos",
-      "#/saidas-despesas/relatorios/folha-custos",
-    ],
-    [
-      "#/saidas-despesas/estoque/uniforms-stock",
-      "#/saidas-despesas/estoque/uniforms-stock",
-    ],
-    [
-      "#/gestao-de-pessoas/processos/trial",
-      "#/gestao-de-pessoas/processos/trial",
-    ],
+    ["#/saidas-despesas/lancamentos-colaboradores/occurrences", "#/saidas-despesas/lancamentos-colaboradores/occurrences"],
+    ["#/saidas-despesas/lancamentos/vz-lan-des-despesas", "#/saidas-despesas/lancamentos/vz-lan-des-despesas"],
+    ["#/saidas-despesas/relatorios/trial", "#/saidas-despesas/relatorios/trial"],
+    ["#/avaliacoes/avaliacao-em-equipe", "#/avaliacoes/avaliacao-em-equipe"],
     ["", ""],
   ])("%s → %s", (antigo, novo) => {
     expect(enderecoAtualDaTela(antigo)).toBe(novo);

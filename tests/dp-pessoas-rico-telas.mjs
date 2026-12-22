@@ -82,7 +82,7 @@ try {
   const valor = async (tela, titulo) => (await linha(tela, titulo).locator('.compras-linha-direita b').first().innerText()).trim();
   const ambar = async (tela, titulo) => (await linha(tela, titulo).locator('.compras-linha-direita b.compras-alerta-texto').count()) === 1;
   const abrirCartao = async (nome) => {
-    await s.evaluate(() => menuBack(MENU_PESSOAS, 'Colaboradores')());
+    await s.evaluate(() => menuBack(2, 'Cadastros Geral Colaboradores')());
     await s.locator('#sector-content .section-card', { hasText: nome }).click();
   };
 

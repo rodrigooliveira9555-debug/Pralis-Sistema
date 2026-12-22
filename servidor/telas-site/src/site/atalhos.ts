@@ -33,5 +33,5 @@ export const abrirAreaSetor = (): Abrir =>
   se(w().showConfig, () => {
     document.querySelectorAll(".view").forEach((v) => v.classList.remove("show"));
     document.getElementById("sector-view")?.classList.add("show");
-    w().showConfig!("area", "Cadastros");
+    w().showConfig!("area", "Cadastros Geral Colaboradores");
   });

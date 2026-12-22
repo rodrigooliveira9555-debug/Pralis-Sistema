@@ -84,7 +84,7 @@ describe("registro da ajuda das telas", () => {
     expect(ajudaPara("uniforms-view", "DES - Uniformes", lista)?.id).toBe("a");
     expect(ajudaPara("uniforms-view", "des - uniformes entrega (-) recebimento (+)", lista)?.id).toBe("b");
     expect(ajudaPara("sector-view", "DES -  Area / Setor", lista)?.id).toBe("c");
-    expect(ajudaPara("sector-view", "Cadastros", lista)).toBeNull();
+    expect(ajudaPara("sector-view", "Cadastros Geral Colaboradores", lista)).toBeNull();
     expect(ajudaPara("trial-view", "Qualquer título", lista)?.id).toBe("d");
     expect(ajudaPara("outra-view", "DES - Uniformes", lista)).toBeNull();
   });

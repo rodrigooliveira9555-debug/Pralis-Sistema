@@ -25,36 +25,29 @@
   const montarEndereco = (rota) => '#/' + rota.map(encodeURIComponent).join('/');
 
   /*
-   * Telas que mudaram de lugar no menu (21/12/2026, menu Gestão de Pessoas). O endereço antigo continua valendo para link mandado,
-   * favorito e tarefa da Agenda: é trocado pelo novo na hora de abrir. O servidor faz a mesma troca nos endereços gravados na Agenda
-   * (servidor/shared/src/telas-mudadas.ts; um teste confere que as duas listas são iguais).
-   * Chave: menu/seção antigos. Valor: cartão → menu/seção novos; "" é a própria seção.
+   * Telas que mudaram de lugar no menu. O endereço antigo continua valendo para link mandado, favorito e tarefa da Agenda: é trocado
+   * pelo novo na hora de abrir. O servidor faz a mesma troca nos endereços gravados na Agenda (servidor/shared/src/telas-mudadas.ts;
+   * um teste confere que as duas listas são iguais).
+   * 22/12/2026 (Marco): o DP fica em Saídas · Despesas, e o menu Gestão de Pessoas, que durou um dia, saiu. Admissão, Período de Teste
+   * e Demissão passaram de Lançamentos Colaboradores para Relatórios.
+   * Chave: menu/seção antigos. Valor: cartão → menu/seção de hoje; "" vale para a própria seção e para os cartões sem linha.
    */
-  const GP = 'gestao-de-pessoas/';
+  const LC = 'saidas-despesas/lancamentos-colaboradores', CC = 'saidas-despesas/cadastros-geral-colaboradores', REL = 'saidas-despesas/relatorios';
   const MUDOU = {
-    'saidas-despesas/lancamentos-colaboradores': {
-      '': GP + 'lancamentos', exams: GP + 'lancamentos', uniforms: GP + 'lancamentos', occurrences: GP + 'lancamentos', trial: GP + 'processos',
-      ponto: GP + 'ponto-eletronico', admission: GP + 'processos', dismissal: GP + 'processos', capacitacao: GP + 'processos',
-      'despesas-colaboradores': 'saidas-despesas/lancamentos', 'folha-importacao': 'saidas-despesas/lancamentos',
-    },
-    'saidas-despesas/cadastros-geral-colaboradores': {
-      '': GP + 'cadastros', simple: GP + 'colaboradores', form: GP + 'colaboradores', 'config-area': GP + 'cadastros', jobs: GP + 'cadastros',
-      'salary-update': GP + 'cadastros', 'plano-cargos': GP + 'cadastros', 'job-profiles': GP + 'cadastros',
-      'compras-organograma-multifuncional': GP + 'cadastros', 'jornada-shifts': GP + 'cadastros', 'occurrence-catalog': GP + 'cadastros',
-      'uniform-types': GP + 'cadastros', pgr: GP + 'cadastros',
-    },
-    'saidas-despesas/relatorios': {
-      'vz-rel-des-uniformes': GP + 'relatorios', 'vz-rel-des-ocorrencias': GP + 'relatorios', 'exams-report': GP + 'relatorios',
-      collaborators: GP + 'relatorios', 'quadro-lotacao': GP + 'relatorios', 'mapa-loja': GP + 'relatorios',
-    },
-    'saidas-despesas/pastas-documentos': {
-      'vz-doc-des-contratos-colaboradores': GP + 'pastas-e-documentacoes', 'vz-doc-des-documentos-colaboradores': GP + 'pastas-e-documentacoes',
-    },
+    'saidas-despesas/lancamentos-colaboradores': { trial: REL, admission: REL, dismissal: REL },
+    'saidas-despesas/lancamentos': { 'despesas-colaboradores': LC, 'folha-importacao': LC },
+    'gestao-de-pessoas/cadastros': { '': CC },
+    'gestao-de-pessoas/colaboradores': { '': CC },
+    'gestao-de-pessoas/lancamentos': { '': LC },
+    'gestao-de-pessoas/ponto-eletronico': { '': LC },
+    'gestao-de-pessoas/processos': { '': REL, capacitacao: LC },
+    'gestao-de-pessoas/avaliacoes': { '': 'avaliacoes' },
+    'gestao-de-pessoas/pastas-e-documentacoes': { '': 'saidas-despesas/pastas-documentos' },
+    'gestao-de-pessoas/relatorios': { '': REL },
   };
   const rotaAtual = (rota) => {
-    if (rota[0] === 'avaliacoes') return ['gestao-de-pessoas', ...rota];
     const lista = MUDOU[rota.slice(0, 2).join('/')];
-    const novo = lista && lista[rota[2] || ''];
+    const novo = lista && (lista[rota[2] || ''] || lista['']);
     return novo ? [...novo.split('/'), ...rota.slice(2)] : rota;
   };
   const enderecoAtual = (endereco) => {

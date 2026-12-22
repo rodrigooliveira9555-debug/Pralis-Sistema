@@ -55,8 +55,8 @@ try {
   const salvar = async () => { await janela.locator('button.footer-save-accent').click(); await s.waitForTimeout(200); };
   const abrir = () => s.evaluate(() => {
     if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click();
-    menuBack(MENU_PESSOAS, 'Cadastros')();
-    showConfig('area', 'Cadastros');
+    menuBack(2, 'Cadastros Geral Colaboradores')();
+    showConfig('area', 'Cadastros Geral Colaboradores');
   });
   const no = (nome) => lista.locator('.location-node').filter({ has: s.locator(':scope > .location-row .location-name', { hasText: new RegExp('^' + nome + '$') }) }).first();
 

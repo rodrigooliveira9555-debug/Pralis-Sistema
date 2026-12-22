@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "mapa-loja",
   nome: "DES - Mapa da Loja",
-  rota: "#/gestao-de-pessoas/relatorios/mapa-loja",
+  rota: "#/saidas-despesas/relatorios/mapa-loja",
   vistas: [{ id: "mapa-loja" }],
   serve:
     "Mostra, na hora, quem está na loja, quem atrasou, quem está faltando e quais postos estão vagos hoje. Serve para o gerente agir rápido e chamar uma reserva quando falta gente num posto.",

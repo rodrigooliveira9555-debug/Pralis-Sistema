@@ -5,7 +5,7 @@ import { Campo } from "../../componentes/Campos";
 import { useConplus } from "./contexto";
 
 // Aba Retorno: o que volta da ConPlus. Os relatórios em CSV (folha do dia 05, adiantamento do dia 20, rescisões e férias)
-// são lidos nas telas DES - Folha de Pagamento…: mesma leitura, sem um
+// são lidos nas telas DES - Folha de Pagamento… (Saídas · Despesas › Cadastros Geral Colaboradores): mesma leitura, sem um
 // segundo importador aqui. O relatório identifica o empregado pelo contrato ("Func:" = CODIGOFUNCCONTR, confirmado pela
 // ConPlus em 03/12/2026), e a ligação com o cadastro usa os contratos guardados no servidor (aba Colaboradores). Contrato
 // que ainda não veio na planilha da ConPlus (admissão recente) é ligado à mão aqui.
@@ -69,9 +69,9 @@ export function AbaRetorno() {
         </h2>
         <p className="texto-suave">
           A folha (dia 05), o adiantamento (dia 20), as rescisões e as férias são importados nas telas DES - Folha de
-          Pagamento…. Quando a linha do relatório não traz CPF, o contrato ("Func:") é procurado nos contratos da aba
-          Colaboradores e nos vínculos abaixo. O cabeçalho traz "código-EMPRESA", sem CNPJ: o contrato precisa ser de
-          uma empresa só.
+          Pagamento… em Saídas · Despesas › Cadastros Geral Colaboradores. Quando a linha do relatório não traz CPF, o
+          contrato ("Func:") é procurado nos contratos da aba Colaboradores e nos vínculos abaixo. O cabeçalho traz
+          "código-EMPRESA", sem CNPJ: o contrato precisa ser de uma empresa só.
         </p>
         <p className="texto-suave">{contratos.length} contrato(s) no servidor para ligar os relatórios ao cadastro.</p>
       </section>

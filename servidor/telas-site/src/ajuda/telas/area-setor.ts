@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "area-setor",
   nome: "DES - Área / Setor",
-  rota: "#/gestao-de-pessoas/cadastros/config-area",
+  rota: "#/saidas-despesas/cadastros-geral-colaboradores/config-area",
   vistas: [{ id: "sector-view", titulo: "DES - Área / Setor" }],
   serve:
     "É o desenho da estrutura da padaria em quatro níveis: Área › Setor › Subsetor › Subsetor (ex.: Produção › Confeitaria). As outras telas do DP usam estes lugares para dizer onde ficam os cargos, as vagas, as pessoas e as rotinas.",

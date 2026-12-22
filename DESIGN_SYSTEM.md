@@ -13,17 +13,18 @@ leva ao Resultado com o registro aberto. Os componentes, as cores e a ordem das 
 Onde as seções abaixo dizem "DES - Exames Ocupacionais", vale a tela daqui. Conferido em 390, 768, 1024 e 1440, claro e escuro
 (`node tests/tipos-exame-telas.mjs [pasta]`).
 
-## Menu Gestão de Pessoas (Marco, 21/12/2026; especificação "Cicluz S2 Gestão de Pessoas", seção 1)
-**Regra:** o DP tem menu próprio no quadro Gestão, depois de Resultados, com oito seções nesta ordem: **Cadastros, Colaboradores,
-Lançamentos, Ponto Eletrônico, Processos, Avaliações, Pastas e Documentações e Relatórios**. As telas não mudaram de desenho: seguem com a
-sigla DES e o vermelho de Despesas (`#ef4444`), que é também a cor do menu.
-**Substitui:** as seções Lançamentos Colaboradores e Cadastros Geral Colaboradores de Saídas · Despesas e o grupo Avaliações do quadro Agenda.
-- **Processos:** Admissão, Período de Teste, Demissão e Capacitação. **Lançamentos:** Ocorrências, Emissão da Guia, Resultado de Exames, Uniformes e Contrato de Trabalho.
-- **Dinheiro fica em Saídas · Despesas:** Despesas Colaboradores e a importação da folha em Lançamentos; Folha de Pagamento em Relatórios.
-  O estoque de uniformes segue em Estoque.
-- **Avaliações:** a lista é a do menu; a lista igual que havia dentro da tela saiu, e o Voltar leva a Gestão de Pessoas › Avaliações.
-- **Endereço antigo** (link, favorito, tarefa da Agenda) abre a mesma tela no lugar novo (`dist/rotas.js` e `shared/src/telas-mudadas.ts`).
-- Onde as seções abaixo dizem "Lançamentos Colaboradores" ou "Cadastros Geral Colaboradores", vale o lugar daqui.
+## O DP fica em Saídas · Despesas (Marco, 22/12/2026)
+**Regra:** as telas do Departamento Pessoal ficam no menu **Saídas · Despesas**, nas seções **Lançamentos Colaboradores**, **Relatórios**,
+**Cadastros Geral Colaboradores**, Estoque (uniformes) e Pastas Documentos. O que é relatório fica em **Relatórios**.
+**Supera:** o menu próprio "Gestão de Pessoas", com oito seções, criado em 21/12/2026 e retirado no dia seguinte a pedido do Marco.
+- **Lançamentos Colaboradores:** Despesas Colaboradores, Emissão da Guia, Resultado de Exames, Uniformes, Ocorrências, Contrato de Trabalho,
+  Ponto Eletrônico Importação, Folha Importação e Capacitação.
+- **Relatórios:** Folha de Pagamento, Uniformes, Ocorrências, Exames, Cadastro Colaborador, **Admissão, Período de Teste, Demissão** (saíram de
+  Lançamentos: decisão do Marco de 15/12/2026, item 1), Quadro de Lotação e Mapa da Loja.
+- **Cadastros Geral Colaboradores:** os de antes, mais Vinculação Rápida e Tipos de Exame.
+- **Avaliações** volta a ser um grupo do quadro Agenda, depois de Entrevistas.
+- **Endereço do menu Gestão de Pessoas** (link, favorito, tarefa da Agenda) abre a mesma tela no lugar de hoje (`dist/rotas.js` e
+  `shared/src/telas-mudadas.ts`).
 
 ## "Editar" da Revisão do tamanho do Salvar e do Cancelar, à direita do bloco (Zé, 21/12/2026)
 **Regra:** na Revisão dos cadastros em etapas, o botão "Editar" de cada bloco tem a **mesma medida do Salvar e do Cancelar** (`--acao-largura`, 126 × 36 de partida), o texto centrado ao lado do círculo do lápis, e fica **à direita do bloco**.
@@ -1515,7 +1516,7 @@ Com `prefers-reduced-motion`, nada se mexe: ficam só a mudança de cor, o foco 
 ## DES - Vinculação Rápida: a tabela cargo × item (22/12/2026)
 Pedido do Rodrigo (fala de 15/12: "aparece todos os cargos embaixo e em cima todos os EPIs… só vou marcando… depois é só salvar… tabela
 naval") e regra "Tabela rápida" da especificação de 21/12. **Supera** o quadro Tipo de Uniforme × Cargo, que saiu de DES - Tipos de Uniforme.
-- **Lugar:** Gestão de Pessoas › Cadastros. Uma tela, quatro abas: **Cargo × Uniforme · Cargo × EPI · Cargo × Risco · Cargo × Exame**.
+- **Lugar:** Cadastros Geral Colaboradores. Uma tela, quatro abas: **Cargo × Uniforme · Cargo × EPI · Cargo × Risco · Cargo × Exame**.
 - **Tabela:** cargos nas linhas (com o total do cargo à direita), itens nas colunas, faixa do grupo por cima, nome da coluna na vertical.
   Só a tabela rola; o cargo e as duas linhas de título ficam presos. Coluna de 48 px (78 px no risco), nome do cargo com 260 px (148 no celular).
 - **Célula:** quantidade de 0 a 3 (uniforme e EPI), nível (risco) ou marca redonda (exame). As setas andam entre as células. Mudou e falta

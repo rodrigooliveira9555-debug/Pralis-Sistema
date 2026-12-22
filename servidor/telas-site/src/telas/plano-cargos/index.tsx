@@ -14,7 +14,7 @@ export function montarPlanoCargos() {
     viewId: "plano-cargos-view",
     titulo: "DES - Plano de Cargos",
     tituloCurto: "Plano de Cargos",
-    grupo: "Cadastros",
+    grupo: "Cadastros Geral Colaboradores",
   });
   let abrir = () => {};
   const trocarPosto = (id: string) => site().CicluzSimpleForm?.edit(id);

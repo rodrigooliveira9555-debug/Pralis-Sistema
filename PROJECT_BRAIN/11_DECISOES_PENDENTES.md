@@ -1599,16 +1599,16 @@ Fonte: transcrição do Rodrigo sobre o DP, comparada com a main. Decidido, em e
 1. **Parâmetros do DP nas telas onde valem (feito, entrega 1):** a tela e o cartão "DES - Parâmetros do DP" saíram. Aviso de ausência e
    reincidência → DES - Tipos de Ocorrência; tolerâncias → Ponto; descontos de uniforme → Tipos de Uniforme; aviso do periódico → Exames;
    aviso do fim da experiência → Período de Teste. Mesmo servidor, mesma vigência.
-2. **Admissão, Período de Teste e Demissão (feito em 21/12/2026):** saíram de Lançamentos e ficam em **Gestão de Pessoas › Processos**. A
-   especificação de 21/12 (seção 1) supera a ideia de pôr os dois processos em Relatórios. O menu Gestão de Pessoas inteiro está no
-   DESIGN_SYSTEM.md. **DES - Contrato de Trabalho voltou ao menu** (Gestão de Pessoas › Lançamentos, aprovado pelo Marco em 21/12): tinha
-   saído em 18/11 (P-33), e sem o cartão não havia como registrar a experiência que o Período de Teste acompanha. Para confirmar com o
-   Rodrigo: o Período de Teste não está nos 7 passos da admissão da especificação, mas hoje é obrigatório no sistema.
+2. **Admissão, Período de Teste e Demissão:** saem de Lançamentos e ficam em **Saídas · Despesas › Relatórios** (Marco, 15/12; feito em
+   22/12/2026). O menu próprio "Gestão de Pessoas" de 21/12 foi retirado a pedido do Marco: o DP fica em Saídas · Despesas (DESIGN_SYSTEM.md).
+   **DES - Contrato de Trabalho** continua no menu, em Lançamentos Colaboradores (aprovado pelo Marco em 21/12): sem o cartão não há como
+   registrar a experiência que o Período de Teste acompanha. Para confirmar com o Rodrigo: o Período de Teste não está nos 7 passos da
+   admissão da especificação, mas hoje é obrigatório no sistema.
 3. **Exames (feito em 21/12/2026):** Emissão da Guia · Resultado de Exames (Lançamentos) + cadastro **Tipos de Exame** (Cadastros) com código
    do eSocial, preparatório, clínica e os exames por cargo (migration 0093, SQL aprovado pelo Marco). Supera a seção "Exames por cargo" dentro de
    Exames (06/12). As **clínicas** abrem só de dentro de Tipos de Exame: o cartão de Prestadores segue fora do menu (P-33); para o Rodrigo
    confirmar. O sistema não preenche código nem preparatório: faltam os da clínica e do PCMSO.
-4. **DES - Vinculação Rápida (feito em 22/12/2026):** Gestão de Pessoas › Cadastros, com as abas Cargo×Uniforme, Cargo×EPI, Cargo×Risco e
+4. **DES - Vinculação Rápida (feito em 22/12/2026):** Cadastros Geral Colaboradores, com as abas Cargo×Uniforme, Cargo×EPI, Cargo×Risco e
    Cargo×Exame, gravando nos dados de hoje, sem tabela nova. A matriz saiu de Tipos de Uniforme. **Para confirmar com o Rodrigo:** o cargo que
    ganha um risco pela tabela recebe as medidas e o EPI que o perigo já tem quando são iguais em todos os cargos; se não, ficam em branco para
    completar no PGR. A especificação cita também **documento** por cargo: hoje não existe esse dado no sistema, então não entrou.

@@ -5,7 +5,7 @@
 'use strict';
 const P=window.CicluzPeople,U=window.CicluzUniformUI,F=window.CicluzFieldRules,DB=window.CicluzDateBR;if(!P||!U||!DB)return;
 const {el,button,iconButton,svg,ICON,fold,newId,dateBR,today,dialog,confirmDialog}=U;
-const KEY='cicluz-documentos-v1',ACCENT='var(--section-accent,#ef4444)',PATH=menuCrumb(MENU_PESSOAS,'Pastas e Documentações','DES - Documentos Colaboradores'),MAX=10*1024*1024;
+const KEY='cicluz-documentos-v1',ACCENT='var(--section-accent,#ef4444)',PATH=menuCrumb(2,'Pastas Documentos','DES - Documentos Colaboradores'),MAX=10*1024*1024;
 const ORIGINS=['Entrega física','WhatsApp','E-mail','Outro'];const EXT=[];
 const ACCEPT=['image/jpeg','image/png','image/webp','application/pdf'];
 const DOC_ICON=telaIcone.ocorrencias,CAMERA='M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',X_ICON='M6 6l12 12M18 6 6 18',DOT='M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',DASH='M6 12h12';
@@ -23,7 +23,7 @@ const CATS=[
  {id:'imagem',name:'Termo de Autorização de Uso de Imagem'},
  {id:'experiencia',name:'Avaliação do Período de Experiência',multi:'Nova avaliação (ex.: 30 ou 60 dias)'},
  {id:'intervalo',name:'Acordo Individual de Redução do Intervalo Intrajornada'},
- {id:'contrato',name:'Contrato de Trabalho',multi:true,note:'Cada versão gerada em Gestão de Pessoas › Lançamentos → DES - Contrato de Trabalho entra aqui; anexe o contrato físico assinado e confira. Nenhuma cláusula é gerada pelo sistema.'}];
+ {id:'contrato',name:'Contrato de Trabalho',multi:true,note:'Cada versão gerada em Cadastros Geral Colaboradores → DES - Contrato de Trabalho entra aqui; anexe o contrato físico assinado e confira. Nenhuma cláusula é gerada pelo sistema.'}];
 const catById=id=>CATS.find(c=>c.id===id);
 const STATE={pending:{label:'Pendente',pill:'p-red',icon:X_ICON},review:{label:'Aguardando conferência',pill:'p-yellow',icon:DOT},done:{label:'Concluído',pill:'p-green',icon:ICON.ok},na:{label:'Não aplicável',pill:'',icon:DASH}};
 
@@ -98,7 +98,7 @@ const view=el('section','view');view.id='documents-view';view.style.setProperty(
 const panel=el('div','panel form-demo uniforms-panel');panel.style.setProperty('--panel-color',ACCENT);panel.style.setProperty('--panel-text','var(--section-text,#9c1c1c)');
 const head=el('div','head'),badge=el('span','origin-icon');badge.innerHTML=svg(DOC_ICON);const heading=el('div'),title=el('h2',null,'DES - Documentos Colaboradores'),subtitle=el('p',null,PATH);heading.append(title,subtitle);head.append(heading);
 const body=el('div','content uniforms-content');panel.append(head,body);view.append(panel);document.querySelector('main').append(view);
-let back=()=>menuBack(MENU_PESSOAS,'Pastas e Documentações')();addShortcuts(view.id,()=>back());
+let back=()=>menuBack(2,'Pastas Documentos')();addShortcuts(view.id,()=>back());
 const internalNote=el('div','form-note','Documentos assinados fisicamente e fotografados ou digitalizados pelo DP. Os anexos ficam somente neste navegador (IndexedDB): não vão para servidores nem para outros aparelhos e somem se os dados do navegador forem limpos. Um documento só fica Concluído depois de Marcar como Conferido.');body.append(internalNote);
 const status=el('p','profiles-note');status.setAttribute('role','status');
 const screen=el('div','uniforms-section docs-screen');body.append(status,screen);
@@ -112,7 +112,7 @@ const icon=st=>{const i=el('span','docs-icon is-'+st);i.innerHTML=svg(STATE[st].
 function catCounts(c){const s={done:0,review:0,pending:0,na:0};const list=actives();for(const p of list)s[catState(p.id,c)]++;s.total=list.length;return s}
 
 /* Landing: the 11 documents (the same list the menu expands to). */
-function renderIndex(){load();internalNote.hidden=false;currentCat=null;openPersonId=null;title.textContent='DES - Documentos Colaboradores';subtitle.textContent=PATH;back=()=>menuBack(MENU_PESSOAS,'Pastas e Documentações')();screen.replaceChildren(el('h3','uniforms-heading','Documentos internos da empresa'));
+function renderIndex(){load();internalNote.hidden=false;currentCat=null;openPersonId=null;title.textContent='DES - Documentos Colaboradores';subtitle.textContent=PATH;back=()=>menuBack(2,'Pastas Documentos')();screen.replaceChildren(el('h3','uniforms-heading','Documentos internos da empresa'));
  const list=el('div','docs-nav docs-index');CATS.forEach((cat,i)=>{const s=catCounts(cat.id),b=button('',()=>openCat(cat.id),'docs-nav-item');b.append(icon(s.total&&s.done+s.na===s.total?'done':s.review?'review':'pending'),el('span','docs-nav-index',String(i+1)),el('span','docs-nav-name',cat.name),el('small',null,s.done+' de '+(s.total-s.na)+' concluído(s)'+(s.review?' · '+s.review+' a conferir':'')+(s.na?' · '+s.na+' não aplicável':'')));list.append(b)});screen.append(list);const pr=personalRows(null),po=pr.filter(x=>!x.r.checkedAt).length,pl=el('div','docs-nav docs-index'),pb=button('',()=>openCat(PERSONAL),'docs-nav-item');pb.append(icon(!pr.length?'na':po?'review':'done'),el('span','docs-nav-index','•'),el('span','docs-nav-name',PERSONAL_NAME),el('small',null,pr.length?pr.length+' recebido(s) pelo Cadastro Completo'+(po?' · '+po+' a conferir':''):'Nenhum recebido pelo Cadastro Completo'));pl.append(pb);screen.append(el('h3','uniforms-heading',PERSONAL_NAME),pl);const rr=receiptRows(null),rl=el('div','docs-nav docs-index'),rb=button('',()=>openCat(RECEIPTS),'docs-nav-item');rb.append(icon(rr.length?'done':'na'),el('span','docs-nav-index','•'),el('span','docs-nav-name',RECEIPTS_NAME),el('small',null,rr.length?rr.length+' comprovante(s) de entrega, venda ou devolução':'Nenhum comprovante'));rl.append(rb);screen.append(el('h3','uniforms-heading','Gerados pela plataforma'),rl)}
 
 /* Document screen: template header + every active collaborator with the status of this document. */

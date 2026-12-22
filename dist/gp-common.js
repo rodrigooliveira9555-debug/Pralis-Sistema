@@ -5,7 +5,7 @@
 'use strict';
 const U=window.CicluzUniformUI,PH=window.CicluzPhoneBR;if(!U)return;
 const {el,button,fold,newId,dateBR,today}=U;
-const KEY='cicluz-gp-config-v1',ACCENT='var(--section-accent,#ef4444)',TITLE='DES - Comunicação da Gestão de Pessoas',GROUP='Cadastros';
+const KEY='cicluz-gp-config-v1',ACCENT='var(--section-accent,#ef4444)',TITLE='DES - Comunicação da Gestão de Pessoas',GROUP='Cadastros Geral Colaboradores';
 
 /* ---------- Sessão ---------- */
 const profile=()=>{try{return JSON.parse(sessionStorage.getItem('cicluz-sync-aba')||'null')?.perfil||null}catch{return null}};
@@ -45,8 +45,8 @@ const viewFile=(heading,meta,sensitive=true)=>window.CicluzDocuments?.files.view
 /* ---------- Tela de configuração ---------- */
 const view=el('section','view');view.id='gp-config-view';view.style.setProperty('--menu-accent',ACCENT);
 const panel=el('div','panel form-demo uniforms-panel');panel.style.setProperty('--panel-color',ACCENT);panel.style.setProperty('--panel-text','var(--section-text,#9c1c1c)');
-const head=el('div','head'),heading=el('div');heading.append(el('h2',null,TITLE),el('p',null,menuCrumb(MENU_PESSOAS,GROUP,TITLE)));head.append(heading);
-const body=el('div','content uniforms-content');panel.append(head,body);view.append(panel);document.querySelector('main').append(view);addShortcuts(view.id,()=>menuBack(MENU_PESSOAS,GROUP)());
+const head=el('div','head'),heading=el('div');heading.append(el('h2',null,TITLE),el('p',null,menuCrumb(2,GROUP,TITLE)));head.append(heading);
+const body=el('div','content uniforms-content');panel.append(head,body);view.append(panel);document.querySelector('main').append(view);addShortcuts(view.id,()=>menuBack(2,GROUP)());
 body.append(el('div','form-note','Configuração única da comunicação da Gestão de Pessoas para a empresa da sessão. O WhatsApp oficial é usado como referência para receber exames, atestados e documentos. Não há números por departamento: essa decisão ainda não foi definida.'));
 const lbl=(n,node,cls)=>{const l=el('label',cls,n);node.setAttribute('aria-label',n.replace(/\s*\*$/,''));l.append(node);return l};
 const form=el('form','form-fields uniforms-form');form.noValidate=true;const co=el('input'),wa=el('input'),nx=el('input'),err=el('p','uniforms-wide profiles-error'),st=el('p','uniforms-wide profiles-note');
@@ -57,7 +57,7 @@ const warn=el('p','people-alert');warn.hidden=true;body.append(warn,form);
 function render(){const s=settings();co.value=companyName();wa.value=s.whatsapp||'';nx.value=s.nextDays;warn.hidden=!!companyName()&&!cfgError;warn.textContent=cfgError?'Não foi possível ler a configuração salva neste navegador. Nada será gravado.':'A sessão não informa a empresa: não é possível salvar a configuração.'}
 form.onsubmit=e=>{e.preventDefault();err.textContent=st.textContent='';const errs=[];if(!companyName())errs.push('A sessão não informa a empresa.');if(wa.value&&PH&&!PH.valid(wa.value))errs.push('WhatsApp inválido. Use DDD + número.');const b=Number(nx.value);if(!(Number.isInteger(b)&&b>=1))errs.push('Agendamentos próximos: use dias inteiros a partir de 1.');
  if(errs.length){err.textContent=errs.join(' ');return}if(!saveSettings({whatsapp:digits(wa.value),nextDays:b})){err.textContent='Não foi possível salvar neste navegador.';return}render();st.textContent='Configuração salva para '+companyName()+'.'};
-function show(){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=menuCrumb(MENU_PESSOAS,GROUP,TITLE);const t=document.getElementById('title');if(t)t.textContent=TITLE;render();normalizeHeaderActions?.(view)}
+function show(){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=menuCrumb(2,GROUP,TITLE);const t=document.getElementById('title');if(t)t.textContent=TITLE;render();normalizeHeaderActions?.(view)}
 window.showGpConfig=show;
 /* ---------- Dica dos botões de ícone ([data-tip]): mouse, foco do teclado e toque longo ---------- */
 (()=>{if(window.__uiTip)return;window.__uiTip=true;const tip=document.createElement('div');tip.className='ui-tip';tip.setAttribute('role','tooltip');tip.setAttribute('popover','manual');

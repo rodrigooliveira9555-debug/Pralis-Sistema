@@ -94,7 +94,7 @@ try {
   await s.waitForFunction(() => typeof menuBack === 'function' && window.showMapaLoja && window.CicluzComprasUI);
 
   // O cartão em DES › Relatórios, logo depois do Quadro de Lotação, abre a tela no site.
-  await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); menuBack(MENU_PESSOAS, 'Relatórios')(); });
+  await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); menuBack(2, 'Relatórios')(); });
   const cartoes = await s.locator('#sector-content .section-card b').allTextContents();
   ok(cartoes.indexOf('DES - Mapa da Loja') === cartoes.indexOf('DES - Quadro de Lotação') + 1, 'cartão logo depois do Quadro de Lotação');
   const cartao = s.locator('#sector-content .section-card', { hasText: 'DES - Mapa da Loja' });

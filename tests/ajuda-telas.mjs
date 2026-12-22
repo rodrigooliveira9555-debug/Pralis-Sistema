@@ -16,12 +16,12 @@ const ok = (cond, msg) => {
 
 // [submenu de Saídas · Despesas, cartão, view esperada, trecho do nome da ajuda]
 const AMOSTRA = [
-  ['Cadastros', 'DES - PGR / Riscos', 'pgr-riscos', 'DES - PGR / Riscos'],
-  ['Cadastros', 'DES - Área / Setor', 'sector-view', 'DES - Área / Setor'],
-  ['Cadastros', 'DES - Tipos de Uniforme', 'uniform-types-view', 'DES - Tipos de Uniforme'],
-  ['Processos', 'DES - Período de Teste', 'trial-view', 'DES - Período de Teste'],
-  ['Lançamentos', 'DES - Ocorrências', 'occurrences-view', 'DES - Ocorrências'],
-  ['Lançamentos', 'DES - Uniformes Entrega (-) Recebimento (+)', 'uniforms-view', 'DES - Uniformes Entrega'],
+  ['Cadastros Geral Colaboradores', 'DES - PGR / Riscos', 'pgr-riscos', 'DES - PGR / Riscos'],
+  ['Cadastros Geral Colaboradores', 'DES - Área / Setor', 'sector-view', 'DES - Área / Setor'],
+  ['Cadastros Geral Colaboradores', 'DES - Tipos de Uniforme', 'uniform-types-view', 'DES - Tipos de Uniforme'],
+  ['Relatórios', 'DES - Período de Teste', 'trial-view', 'DES - Período de Teste'],
+  ['Lançamentos Colaboradores', 'DES - Ocorrências', 'occurrences-view', 'DES - Ocorrências'],
+  ['Lançamentos Colaboradores', 'DES - Uniformes Entrega (-) Recebimento (+)', 'uniforms-view', 'DES - Uniformes Entrega'],
   ['Estoque', 'DES - Uniformes', 'uniforms-view', 'DES - Uniformes (estoque)'],
   ['Relatórios', 'DES - Quadro de Lotação', 'quadro-lotacao', 'DES - Quadro de Lotação'],
 ];
@@ -41,7 +41,7 @@ try {
   await p.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); });
 
   const abrirCartao = async (grupo, nome) => {
-    await p.evaluate((g) => menuBack(g === 'Estoque' ? 2 : MENU_PESSOAS, g)(), grupo);
+    await p.evaluate((g) => menuBack(2, g)(), grupo);
     await p.evaluate((n) => [...document.querySelectorAll('#sector-view button.section-card')].find((b) => b.querySelector('b')?.textContent === n)?.click(), nome);
     await p.waitForTimeout(500);
   };
@@ -49,9 +49,9 @@ try {
   const janela = () => p.locator('dialog.ajuda-tela-janela[open]');
 
   // O menu (a grade de cartões, na mesma view da Área / Setor) não tem ajuda.
-  await p.evaluate(() => menuBack(MENU_PESSOAS, 'Cadastros')());
+  await p.evaluate(() => menuBack(2, 'Cadastros Geral Colaboradores')());
   await p.waitForTimeout(300);
-  ok((await botao().count()) === 0, 'o menu Cadastros não ganha "?"');
+  ok((await botao().count()) === 0, 'o menu Cadastros Geral Colaboradores não ganha "?"');
 
   for (const [grupo, nome, view, ajuda] of AMOSTRA) {
     await abrirCartao(grupo, nome);
@@ -75,11 +75,11 @@ try {
   }
 
   // Telas ligadas: o link leva à outra tela (pelo endereço do menu).
-  await abrirCartao('Cadastros', 'DES - PGR / Riscos');
+  await abrirCartao('Cadastros Geral Colaboradores', 'DES - PGR / Riscos');
   await botao().click();
   await janela().waitFor();
   const link = janela().locator('a.ajuda-tela-ligada', { hasText: 'DES - Ficha de Cargos' });
-  ok((await link.getAttribute('href')) === '#/gestao-de-pessoas/cadastros/job-profiles', 'PGR: link para a Ficha de Cargos com o endereço');
+  ok((await link.getAttribute('href')) === '#/saidas-despesas/cadastros-geral-colaboradores/job-profiles', 'PGR: link para a Ficha de Cargos com o endereço');
   await link.click();
   await p.waitForFunction(() => document.querySelector('.view.show')?.id === 'job-profiles-view', null, { timeout: 8000 }).catch(() => {});
   ok((await p.evaluate(() => document.querySelector('.view.show')?.id)) === 'job-profiles-view', 'o link abriu a Ficha de Cargos');
@@ -87,7 +87,7 @@ try {
   ok((await botao().getAttribute('aria-label'))?.includes('DES - Ficha de Cargos'), 'a Ficha de Cargos tem o seu "?"');
 
   // O "Ajuda" de Mais atalhos (barra de baixo) abre o mesmo painel.
-  await abrirCartao('Processos', 'DES - Período de Teste');
+  await abrirCartao('Relatórios', 'DES - Período de Teste');
   // Todo atalho da barra começa desligado (o Rodrigo liga tela por tela): aqui o "Ajuda" é ligado só para tocar nele.
   await p.evaluate(() => {
     const b = document.querySelector('.view.show .people-bottom-header button[aria-label="Ajuda"]');
@@ -106,7 +106,7 @@ try {
     await p.evaluate((t) => document.body.classList.toggle('dark-theme', t === 'escuro'), tema);
     for (const largura of [1440, 1024, 768, 390]) {
       await p.setViewportSize({ width: largura, height: 860 });
-      await abrirCartao('Cadastros', 'DES - PGR / Riscos');
+      await abrirCartao('Cadastros Geral Colaboradores', 'DES - PGR / Riscos');
       const caixa = await botao().boundingBox();
       const cab = await p.locator('.view.show > .panel > .head').boundingBox();
       ok(!!caixa && !!cab && caixa.x >= cab.x && caixa.x + caixa.width <= cab.x + cab.width + 0.5 && caixa.width >= 24, `${tema} ${largura}: "?" dentro do cabeçalho, 24 px ou mais`);
@@ -125,7 +125,7 @@ try {
   }
   if (prints) {
     await p.setViewportSize({ width: 390, height: 860 });
-    await abrirCartao('Lançamentos', 'DES - Ocorrências');
+    await abrirCartao('Lançamentos Colaboradores', 'DES - Ocorrências');
     await p.screenshot({ path: `${prints}/ajuda-botao-390.png` });
   }
   ok(erros.length === 0, 'nenhum erro de página' + (erros.length ? ': ' + erros.join(' | ') : ''));
