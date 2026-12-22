@@ -1,6 +1,6 @@
 /* DES - Despesas Colaboradores (Lançamentos Colaboradores; P-98 item 5, decisão do Marco em 15/12/2026 sobre a fala do Rodrigo).
    O cartão abre as despesas DA PESSOA: escolhe o colaborador e o mês e vê as despesas lançadas com o credor Colaborador (a mesma DES - Despesas,
-   gravada no servidor desde a migration 0088). Não há lançamento novo aqui: "Nova despesa" abre a janela de sempre (lancamentos.js) com o
+   gravada no servidor desde a migration 0088). Não há lançamento novo aqui: "Nova despesa" abre a DES - Despesas de sempre (a tela nova /novo/lancamentos, pela porta lancamentos/lancamentos-porta.js) com o
    colaborador já escolhido, e tocar numa linha abre o lançamento. Hora extra, vale e adiantamento entram como despesa com o valor digitado (nenhuma
    conta nova). Atestado e advertência continuam em DES - Ocorrências. O mês é o do vencimento, como na lista de Despesas.
    Dados: GET /api/lancamentos/despesas?credorTipo=colaborador&credorId=…; os colaboradores vêm do cadastro do DP (window.CicluzPeople). */

@@ -1,5 +1,5 @@
-// Lançamentos no padrão de referência (Rodrigo, 14/12/2026): Nova Mercadoria, Nova Despesa, Nova Retirada (dist/lancamentos/lancamentos.js)
-// e Nova Transferência (dist/transferencias/transferencias.js), no navegador, em 320/390/1024, claro e escuro. Confere:
+// Nova Transferência no padrão de referência (Rodrigo, 14/12/2026). A Nova Mercadoria, a Nova Despesa e a Nova Retirada saíram daqui: viraram
+// a tela React /novo/lancamentos (migração para TypeScript, 22/12/2026), conferida em tests/lancamentos-navegador.mjs. Fica a Nova Transferência (dist/transferencias/transferencias.js), no navegador, em 320/390/1024, claro e escuro. Confere:
 //  A. o cartão BRANCO do valor: colado na faixa de 60 do cabeçalho, a 12 das laterais, canto 30; o valor em 700 24/36;
 //  B. a calculadora dentro do cartão: 16 teclas de 36 de altura (72 de largura; 54 até 359 de tela), 6 entre elas, ponta de 18;
 //     Notas e Moedas desmarcadas ao abrir; e a CONTA, que não mudou (1, 2, 5, 0 e "=" dão R$ 12,50);
@@ -15,9 +15,6 @@ import { abrirNavegador } from './navegador.mjs';
 import { iniciar } from './servidor.mjs';
 
 const TELAS = {
-  mercadoria: ['#/saidas-mercadorias/lancamentos', () => { window.CicluzLancamentos.abrir('mercadorias'); }, 'Nova Mercadoria'],
-  despesa: ['#/saidas-despesas/lancamentos', () => { window.CicluzLancamentos.abrir('despesas'); }, 'Nova Despesa'],
-  retirada: ['#/saidas-retiradas/lancamentos', () => { window.CicluzLancamentos.abrir('retiradas'); }, 'Nova Retirada'],
   transferencia: ['#/transferencias-contas/lancamentos', () => { window.CicluzTransferencias.abrir(); }, 'Nova Transferência'],
 };
 const AVISO = 'Foto anexada. O preenchimento automático liga quando a Leitura por IA for configurada.';
@@ -154,34 +151,6 @@ try {
       confere(onde, '"=" fecha a calculadora', (await tela.getAttribute('aria-expanded')) === 'false' && await d.locator('.lancamento-calc').isHidden());
       confere(onde, 'sem erro de JavaScript', erros.length === 0, erros.splice(0));
     }
-    await ctx.close();
-  }
-  // G: o que vai para o servidor não mudou (rota simulada; nada é gravado). Valor aberto pede o "=" e traz o teclado de volta.
-  {
-    const ctx = await nav.newContext({ viewport: { width: 390, height: 844 } });
-    const p = await ctx.newPage(); const pedidos = [];
-    await p.route('**/api/lancamentos/**', (r) => { const q = r.request(); if (q.method() === 'GET') return r.fulfill({ contentType: 'application/json', body: '[]' }); pedidos.push([q.method(), new URL(q.url()).pathname, JSON.parse(q.postData())]); return r.fulfill({ contentType: 'application/json', status: 201, body: JSON.stringify({ id: 'ficticio-1' }) }); });
-    await p.goto(url + 'local.html'); await p.waitForURL('**/index.html*');
-    await p.waitForFunction(() => window.CicluzLancamentos && window.CicluzRotas && document.readyState === 'complete');
-    await p.evaluate(() => { window.CicluzRotas.abrir('#/saidas-mercadorias/lancamentos'); }); await p.waitForTimeout(300);
-    await p.evaluate(() => { window.CicluzLancamentos.abrir('mercadorias'); });
-    const d = p.locator('dialog[open]'); await d.waitFor(); await p.waitForTimeout(500);
-    const salvar = async () => { await d.locator('button[type=submit].standard-form-action').last().click(); await p.waitForTimeout(600); };
-    const avisos = () => p.evaluate(() => [...document.querySelectorAll('dialog[open] [role=alert]')].map((e) => e.textContent.trim()).filter(Boolean));
-    // Observação na Nova Mercadoria (Rodrigo, 14/12/2026): primeiro a chave 'Tem observação'; com Sim, o quadro de texto.
-    await d.getByRole('switch', { name: 'Tem observação' }).click(); await d.getByLabel('Observação', { exact: true }).fill('Lançamento fictício');
-    await salvar();
-    confere('salvar', 'sem valor: "Informe o valor." e nada enviado', (await avisos()).includes('Informe o valor.') && pedidos.length === 0, await avisos());
-    await d.locator('.lancamento-valor-tela').click();
-    for (const n of ['1', '2', '5', '0']) await d.locator('.lancamento-tecla', { hasText: new RegExp('^' + n + '$') }).click();
-    await salvar();
-    confere('salvar', 'valor aberto: pede o "=", nada enviado e o teclado volta à vista', (await avisos()).includes('Clique em = para fechar o valor.') && pedidos.length === 0 && await d.locator('.lancamento-tecla.igual').isVisible(), await avisos());
-    await d.locator('.lancamento-tecla.igual').click();
-    await salvar();
-    confere('salvar', 'um POST em /api/lancamentos/mercadorias', pedidos.length === 1 && pedidos[0][0] === 'POST' && pedidos[0][1] === '/api/lancamentos/mercadorias', pedidos.map((x) => x.slice(0, 2)));
-    const corpo = pedidos[0] ? pedidos[0][2] : {};
-    confere('salvar', 'valorOriginal no formato de sempre ("12.50")', corpo.valorOriginal === '12.50', corpo.valorOriginal);
-    confere('salvar', 'as mesmas chaves de sempre no envio', Object.keys(corpo).sort().join() === ['contaNome', 'dataDocumentoFiscal', 'dataPagamento', 'dataReferencia', 'dataVencimento', 'descontoGeralTipo', 'descontoGeralValor', 'grupoId', 'itens', 'jurosTipo', 'jurosValorInformado', 'numeroDocumentoFiscal', 'observacao', 'valorOriginal'].join(), Object.keys(corpo));
     await ctx.close();
   }
 } finally { await nav.close(); servidor.close(); }

@@ -36,6 +36,8 @@ import { UnidadesMedida } from "./paginas/UnidadesMedida";
 import { ArquiteturaSoftware, PadraoCadastroCliente } from "./paginas/DocumentosDesenvolvimento";
 import { ProcessoDesenvolvimento, QuadroTarefas } from "./paginas/quadro-tarefas/QuadroTarefas";
 import { ProvedorSessao } from "./sessao/sessao";
+// Transferências/Lançamentos (migração para TypeScript, 22/12/2026): DES, MER e RET (e, depois, CNT).
+import { Lancamentos } from "./paginas/lancamentos/Lancamentos";
 
 // Tabela de rotas: "" é /novo/. Cada tela nova entra aqui com o seu endereço.
 const ROTAS: Record<string, ComponentType> = {
@@ -76,6 +78,8 @@ const ROTAS: Record<string, ComponentType> = {
   "padrao-cadastro-cliente": PadraoCadastroCliente,
   "quadro-tarefas": QuadroTarefas,
   "processo-desenvolvimento": ProcessoDesenvolvimento,
+  // Transferências/Lançamentos: DES - Despesas, MER - Mercadorias e RET - Retiradas (?categoria=despesas|mercadorias|retiradas).
+  lancamentos: Lancamentos,
 };
 
 export function App() {
