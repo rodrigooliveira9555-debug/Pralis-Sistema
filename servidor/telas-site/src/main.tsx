@@ -36,6 +36,8 @@ import { publicarMotorDoCaixa } from "./telas/caixa/ponte.ts";
 import { montarFechamentosDeCaixa } from "./telas/caixa/fechamentos/index.tsx";
 import { montarGrupoDeVendas } from "./telas/caixa/grupo/index.tsx";
 import { montarAberturaDeCaixa } from "./telas/caixa/abertura/index.tsx";
+import { montarGerenciaDeCaixas } from "./telas/caixa/gerencia/index.tsx";
+import { montarTesouraria } from "./telas/caixa/tesouraria/index.tsx";
 import { montarTurnoDoCaixa } from "./telas/caixa/turno/index.tsx";
 import { montarFechamentoDeCaixa } from "./telas/caixa/fechamento/index.tsx";
 // fim Caixa/Vendas
@@ -132,6 +134,9 @@ montarGrupoDeVendas();
 montarAberturaDeCaixa();
 montarTurnoDoCaixa();
 montarFechamentoDeCaixa();
+// VND - Gerência de Caixas e CNT - Tesouraria (sem cartão no menu desde 24/11/2026), no lugar de dist/caixa/gerencia*.js e tesouraria*.js.
+montarGerenciaDeCaixas();
+montarTesouraria();
 // O horário de cada caixa PDV (1M, 1T…), criado uma vez por aparelho a partir de Horários Empresa: no lugar de
 // dist/compras/horarios-dos-caixas.js, com as mesmas chaves.
 ligarHorariosDosCaixas();
