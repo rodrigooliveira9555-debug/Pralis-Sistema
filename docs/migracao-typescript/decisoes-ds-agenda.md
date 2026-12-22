@@ -29,3 +29,19 @@ Rodrigo.
    - **Pergunta P-nova para o Rodrigo:** "Alguma data do sistema pode ser antes de 2000 (ex.: nascimento de colaborador)? Se sim, a data
      de nascimento precisa de quatro dígitos no ano."
    - Até a resposta, o campo de nascimento das telas novas continua como hoje em cada tela.
+
+## Agenda em React
+7. **Onde mora.** `/novo/agenda` (Listas, Calendário, Kanban, Mapa mental, Mensagens e Desempenho) e `/novo/agenda-configuracoes`. Outra
+   tela abre direto num ponto pelo endereço: `?item=<id>`, `?lista=<id>`, `?aba=mensagens` ou `?novo=1&tela=…&titulo=…&data=…&hora=…&notas=…`.
+8. **A porta do site.** `window.CicluzAgenda` continua com `abrir`, `editar` e `novo` (o DP usa `abrir("lista-rotina-do-setor")`) e
+   só monta o endereço. A volta tira o `#/agenda/…`: senão, voltar repetiria o clique do menu e abriria a Agenda de novo.
+9. **Sem internet.** A Agenda antiga mostrava a última cópia guardada no aparelho. A nova é uma página do servidor: sem internet, ela não
+   abre. A cópia do aparelho continua servindo aos alertas do site.
+   - **Pergunta P-nova para o Rodrigo:** "Vocês consultam a Agenda sem internet? Se sim, guardamos uma cópia para ver nas telas novas."
+10. **Editor aberto e novidade do servidor.** O editor mostra o compromisso sempre atual (a nota registrada aparece na hora), mas salva com
+    a versão de quando abriu: se outra pessoa mudou nesse meio tempo, o servidor avisa em vez de gravar por cima.
+11. **Telas do menu.** A escolha da tela no compromisso usa `telasDoSite.ts`, gerado do menu do site. Quando o menu mudar, rodar
+    `node servidor/scripts/gerar-telas-do-site.mjs`. As telas dos grupos de vendas dependem do cadastro da empresa e não entram na lista.
+12. **O que saiu do site.** `telas.js`, `calendario.js`, `kanban.js`, `mapa.js`, `mapa-mental.js`, `conversa.js` e `transferencia.js`;
+    a parte de telas do `rotina.js`; as gravações do `dados.js` que só elas usavam; e o estilo delas no `agenda.css`. Nenhum dado
+    guardado no aparelho mudou de formato nem foi apagado.

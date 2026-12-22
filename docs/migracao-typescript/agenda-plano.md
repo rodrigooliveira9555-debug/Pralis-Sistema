@@ -1,5 +1,9 @@
 # Agenda em React: plano em partes (22/12/2026)
 
+> **Situação em 22/12/2026: as sete partes estão prontas** (`/novo/agenda` e `/novo/agenda-configuracoes`). O menu do site abre as telas
+> novas pela porta `dist/agenda/porta.js`, e os arquivos antigos saíram na mesma entrega. Testes: `tests/agenda-react-navegador.mjs`,
+> `tests/agenda-react-pessoas-navegador.mjs` e `tests/agenda-no-site-navegador.mjs`.
+
 A Agenda é a maior tela do site antigo (`dist/agenda/`, 443 KB). É um aplicativo inteiro, no formato do Lembretes do iPhone, e todas as
 outras telas usam pedaços dela (o aviso "Hoje nesta tela", o ícone de agendar e os alertas).
 
@@ -25,6 +29,7 @@ Regras de todas as partes:
 **O que continua no site até a última tela antiga sair** (são peças de todas as telas antigas, não da Agenda):
 - o ícone roxo de agendar e o aviso "Hoje nesta tela" das telas antigas (`rotina.js`, a parte das telas);
 - os alertas (`alertas.js`);
-- a porta `dados.js`.
+- os dados que os dois usam (`dados.js`, só leitura, concluir, adiar e a fila das tarefas das telas);
+- `mapa-layout.js`, gerado de `servidor/shared/src/agenda/mapa-layout.ts`: o organograma multifuncional usa a mesma conta.
 
 As telas React já têm a versão delas em `moldura/AgendaDaTela.tsx`.
