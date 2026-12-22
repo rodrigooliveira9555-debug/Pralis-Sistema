@@ -661,7 +661,12 @@ describe("Caixa — Totais do PDV vindos da API de vendas: regras puras (dist/ca
 
 describe("Caixa — Monitor de comandas: regras puras (dist/caixa/comandas-regras.js), Especificação do Módulo de Vendas item 4.5 (P-66).", () => {
   const R: any = Comandas;
-  const c = (numero, inicio, fim, pdv = "P1") => ({ numero, pdv, inicio, fim });
+  const c = (
+    numero: number,
+    inicio: number,
+    fim: number | null,
+    pdv = "P1",
+  ) => ({ numero, pdv, inicio, fim });
 
   it("tempo da comanda: do primeiro produto até o pagamento; aberta conta até agora", () => {
     assert.equal(R.minutosDe(c(1, 10, 25), 100), 15);
@@ -683,7 +688,7 @@ describe("Caixa — Monitor de comandas: regras puras (dist/caixa/comandas-regra
       c(5, 99, null),
     ]; // média das pagas = 15; agora = 100
     assert.deepEqual(
-      R.excedidas(l, 100).map((x) => x.numero),
+      R.excedidas(l, 100).map((x: any) => x.numero),
       [2, 4],
     ); // 20 min e 30 min (aberta); 15 = média não alerta; 1 min não alerta
     assert.deepEqual(R.excedidas([c(9, 0, null)], 100), []); // sem comanda paga não há média
@@ -751,12 +756,12 @@ describe("Caixa — Gerente responsável pelo fechamento: regras puras (dist/cai
       active: true,
     },
   ];
-  const lideres = { "ref:1": "ref:9", "ref:2": "" };
+  const lideres: any = { "ref:1": "ref:9", "ref:2": "" };
   const base = {
     pessoas,
-    liderDoCargo: (id) => lideres[id] || "",
-    nomeDoCargo: (id) =>
-      ({ "ref:1": "Caixa", "ref:9": "Gerência Loja" })[id] || "",
+    liderDoCargo: (id: any) => lideres[id] || "",
+    nomeDoCargo: (id: any) =>
+      (({ "ref:1": "Caixa", "ref:9": "Gerência Loja" }) as any)[id] || "",
   };
 
   it("o líder direto do cargo do operador, na mesma área, entra sozinho (a inativa e quem é de outra área ficam de fora)", () => {
@@ -813,12 +818,12 @@ describe("Caixa — Gerente responsável pelo fechamento: regras puras (dist/cai
     });
     assert.equal(v.situacao, "varios");
     assert.deepEqual(
-      v.candidatos.map((c) => c.name),
+      v.candidatos.map((c: any) => c.name),
       ["Patrícia", "Júlia"],
     );
   });
   it("cada elo que falta devolve a situação e o motivo (nada de texto livre para fugir)", () => {
-    const f = (o) => R.gerentesDoOperador({ ...base, ...o });
+    const f = (o: any) => R.gerentesDoOperador({ ...base, ...o });
     assert.equal(f({ colaboradorId: "" }).situacao, "sem-colaborador");
     assert.equal(f({ colaboradorId: null }).situacao, "sem-colaborador");
     assert.equal(f({ colaboradorId: undefined }).situacao, "sem-colaborador");
