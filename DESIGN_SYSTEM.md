@@ -244,7 +244,7 @@ nas três larguras e nos dois temas os números abaixo se repetem, só a largura
     no **formulário em etapas**, no cartão de etapas. Um só por tela. Nas telas do DP que têm ajuda, o "?" fica na faixa.
 - **Letra:** Montserrat; texto de dentro **14 / 400**; nome da linha da lista e do menu **14 / 500**; título de quadro (legend) **14 / 700**.
 - **Medidas:** múltiplos de 36 ou de 18 (60 = 36 + 2 × 12 de respiro); **cantos concêntricos** (regra 9 do CLAUDE.md).
-- **Canto Apple concêntrico (Rodrigo, 22/12/2026, PRÉVIA só no Modelo de Preenchimento; classe `canto-apple` no diálogo):**
+- **Canto Apple concêntrico (Rodrigo, 22/12/2026, APROVADO no Modelo de Preenchimento; classe `canto-apple` no diálogo):**
   o canto dos **ícones quadrados** é o dos ícones de app da Apple, **22,4 % do tamanho**, e **todo quadro é concêntrico a partir do ícone**,
   de dentro para fora: canto do quadro = canto do que está dentro + o espaço até ele. Onde o navegador entende o canto contínuo
   (`corner-shape`), a forma é a da Apple (`--ui-canto`) e os cantos crescem pela `--ui-canto-escala`; sem suporte (Safari do iPad), o
