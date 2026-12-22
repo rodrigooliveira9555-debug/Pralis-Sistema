@@ -30,11 +30,6 @@ ok(() => assert.deepEqual([...d.topoDoRanking([{ id: 'a', valor: 10 }, { id: 'b'
 ok(() => assert.deepEqual([...d.topoDoRanking([{ id: 'a', valor: 5 }, { id: 'b', valor: 5 }, { id: 'c', valor: 1 }])].sort(), ['a', 'b']));
 ok(() => assert.equal(d.topoDoRanking([{ id: 'a', valor: 0 }]).size, 0));
 
-// Fornecedor convidável
-ok(() => assert.equal(d.motivoNaoConvidavel({ situacao: 'inativo', whatsapp: '31999998888' }), 'Fornecedor inativo'));
-ok(() => assert.equal(d.motivoNaoConvidavel({ situacao: 'ativo', whatsapp: '99998888' }), 'WhatsApp válido (com DDD)'));
-ok(() => assert.equal(d.podeConvidar({ situacao: 'ativo', whatsapp: '(31) 99999-8888' }), true));
-
 // Cotação (compra automática, referência, matriz, margem), estoque e formas de pedir: as regras saíram para o servidor, testadas em
 // servidor/tests/unidade/compras-cotacao.test.ts, compras-pedido-compra.test.ts e compras-pedidos-receber.test.ts.
 

@@ -182,6 +182,34 @@ describe("Fornecedores: cadastro", () => {
     expect((await pool.query("SELECT count(*)::int AS n FROM fornecedores_pessoais WHERE id = 'f2' AND removido_em IS NOT NULL")).rows[0]!["n"]).toBeGreaterThan(0);
   });
 
+  it("excluir com a cópia pendente: antes guarda cifrados os dados do excluído; sem a chave, recusa e nada muda", async () => {
+    const id = "f-sai-" + randomBytes(4).toString("hex");
+    const sai = { ...PF, id };
+    const { cookie } = await empresa({ fornecedores: [PJ, sai] });
+    const antes = await docCompras(cookie);
+    const { env } = await import("../../api/src/env.ts");
+    const { esquecerChave, chavesDadosPessoais } = await import("../../api/src/cripto/chaves.ts");
+    const { decifrar } = await import("../../api/src/cripto/dados-pessoais.ts");
+    const comChave = env as { DADOS_PESSOAIS_CHAVE?: string | undefined };
+    delete comChave.DADOS_PESSOAIS_CHAVE;
+    esquecerChave();
+    try {
+      expect((await chamar(cookie, "DELETE", "/fornecedores/" + id)).statusCode).toBe(503);
+    } finally {
+      comChave.DADOS_PESSOAIS_CHAVE = CHAVE;
+      esquecerChave();
+    }
+    expect(await docCompras(cookie)).toEqual(antes);
+
+    expect((await chamar(cookie, "DELETE", "/fornecedores/" + id)).json().data).toEqual({ situacao: "excluido", onde: "" });
+    const [linha] = (await pool.query("SELECT original_cifrado, removido_em FROM fornecedores_pessoais WHERE id = $1", [id])).rows;
+    expect(linha!["removido_em"]).toBeTruthy();
+    expect(JSON.parse(decifrar(chavesDadosPessoais(), String(linha!["original_cifrado"]), "fornecedores_pessoais.original"))).toEqual(sai);
+    const depois = await docCompras(cookie);
+    expect(depois["fornecedores"]!.map((f) => f["id"])).toEqual(["f1"]);
+    expect(JSON.stringify(depois)).not.toContain("529.982");
+  });
+
   it("funções do prestador e tipos de contrato", async () => {
     const { cookie } = await empresa({ fornecedores: [PF] });
     const apoio = await chamar(cookie, "GET", "/fornecedores/apoio");

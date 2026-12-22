@@ -152,14 +152,6 @@
   /** Endereço completo (29/11/2026, Rodrigo: "todos os endereços" — empresa, cliente, fornecedor, assinante e representante): CEP, rua, número,
    *  complemento, bairro, cidade e UF. Devolve o que falta (nomes para a mensagem); [] quando está completo. */
   const faltaNoEndereco = (e) => { const x = e || {}; return [['cep', 'CEP'], ['logradouro', 'rua'], ['numero', 'número'], ['complemento', 'complemento'], ['bairro', 'bairro'], ['cidade', 'cidade'], ['uf', 'UF']].filter(([k]) => !String(x[k] || '').trim()).map(([, n]) => n); };
-  /** Só pode receber cotação quem está ativo e tem WhatsApp com DDD (≥ 10 dígitos). */
-  function motivoNaoConvidavel(f) {
-    if (!f) return 'Fornecedor não encontrado';
-    if (f.situacao !== 'ativo') return 'Fornecedor inativo';
-    if (digitos(f.whatsapp).length < 10) return 'WhatsApp válido (com DDD)';
-    return '';
-  }
-  const podeConvidar = (f) => motivoNaoConvidavel(f) === '';
 
   /* ---------- Cadastro de fornecedor (decisões do Rodrigo, 15/11/2026) ---------- */
   const semAcento = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -395,7 +387,7 @@
     isoData, lerData, somarDias, diasNoMes,
     REPETICOES, DIAS_SEMANA, MESES, ocorrencias, resumoRegra,
     topoDoRanking,
-    digitos, motivoNaoConvidavel, podeConvidar,
+    digitos,
     CATEGORIAS_FORNECEDOR, categoriaFornecedor, migrarRamoFornecedor, migrarNomesPadrao, migrarCategoriaProduto, vinculosComProdutos, contarVinculos, 
     REGIMES_TRIBUTARIOS, CARGOS_REPRESENTANTE, aniversarioVendedor, migrarVendedorFornecedor,
     FUNCOES_PRESTADOR_INICIAIS, idFuncaoPrestador, migrarPrestadoresFornecedor,

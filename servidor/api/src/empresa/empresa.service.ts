@@ -276,11 +276,15 @@ export async function salvarEmpresa(perfil: PerfilSessao, id: string | null, env
   return listarEmpresas(perfil);
 }
 
-/** Exclui a empresa (como antes), com as proteções: a Matriz por último; empresa em contrato de fornecedor ou de cliente não sai. */
+/** Exclui a empresa (como antes), com as proteções: a Matriz por último; empresa em contrato de fornecedor ou de cliente não sai.
+ *  Antes de tirar do documento, os dados pessoais e a ficha antiga que ainda estiverem nele vão cifrados para a tabela, na mesma transação. */
 export async function excluirEmpresa(perfil: PerfilSessao, id: string): Promise<E.EmpresasResposta> {
   exigirGravar(perfil);
+  const chaves = chavesDadosPessoais(); // sem a chave, 503 com o aviso claro: não há como guardar o que sairia do documento
   try {
     await banco.transaction(async (tx) => {
+      await conferirChaveDaEmpresa(tx, perfil.empresa.id, chaves);
+      await copiarDoDocumento(tx, perfil, chaves);
       const doc = await lerComprasTravado(tx, perfil.empresa.id);
       const gravadas = E.empresasDoDocumento(doc).map(E.empresaDe);
       const x = gravadas.find((y) => y.id === id);

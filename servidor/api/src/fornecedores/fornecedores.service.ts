@@ -241,10 +241,13 @@ export async function mudarSituacao(perfil: PerfilSessao, id: string, situacao: 
   return listarFornecedores(perfil);
 }
 
-/** A lixeira: sem uso, sai da lista (a linha cifrada fica guardada); com uso, nada muda e a resposta diz onde é usado (a tela oferece inativar). */
+/** A lixeira: sem uso, sai da lista (a linha cifrada fica guardada); com uso, nada muda e a resposta diz onde é usado (a tela oferece inativar).
+ *  Antes, os dados pessoais que ainda estiverem no documento vão cifrados para a tabela, na mesma transação. */
 export async function excluirFornecedor(perfil: PerfilSessao, id: string): Promise<F.ExclusaoResposta> {
   exigirGravar(perfil);
+  const chaves = chavesDadosPessoais(); // sem a chave, 503 com o aviso claro: não há como guardar o que sairia do documento
   return transacao(async (tx) => {
+    await copiarDoDocumento(tx, perfil, chaves);
     const doc = await lerComprasTravado(tx, perfil.empresa.id);
     const f = registros(doc).find((x) => x["id"] === id);
     if (!f) throw naoAchou();

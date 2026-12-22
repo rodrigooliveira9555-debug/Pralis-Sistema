@@ -241,6 +241,44 @@ describe("Dados da Empresa: revisão do PR (nada se perde, chave conferida, quem
     expect((await chamar(copiada.cookie, "GET", "/empresas")).json().data.empresas[0].responsaveis[0].cpf).toBe(CPF);
   });
 
+  it("excluir com a cópia pendente: antes guarda cifrados os dados da excluída e a ficha antiga; sem a chave, recusa e nada muda", async () => {
+    const doc = {
+      produtos: [],
+      empresa: { razaoSocial: "Ficha Antiga Teste", responsavel: { ...ASSINANTE, id: "resp-ficha" } },
+      empresas: [{ ...MATRIZ, responsaveis: [ASSINANTE] }, { ...MATRIZ, id: "emp-sai", vinculo: "filial", cnpj: "11.444.777/0001-61", responsaveis: [{ ...ASSINANTE, id: "resp-sai", nome: "Assinante da Filial Teste" }] }]
+    };
+    const { cookie } = await empresa({ "cicluz-compras-v1": doc });
+    // Ninguém abriu a tela: a cópia não rodou. Sem a chave, a exclusão é recusada e o documento fica igual.
+    await comChave(undefined, async () => {
+      expect((await chamar(cookie, "DELETE", "/empresas/emp-sai")).statusCode).toBe(503);
+    });
+    expect(await docCompras(cookie)).toEqual(doc);
+
+    const ex = await chamar(cookie, "DELETE", "/empresas/emp-sai");
+    expect(ex.statusCode, ex.body).toBe(200);
+    expect(ex.json().data.empresas.map((x: { id: string }) => x.id)).toEqual(["emp-matriz"]);
+    expect(ex.json().data.empresas[0].responsaveis[0].cpf).toBe(CPF);
+    const depois = await docCompras(cookie);
+    expect(depois["empresa"]).toBeUndefined();
+    expect(JSON.stringify(depois)).not.toContain("529.982");
+    const linhas = (await tabela("SELECT empresa_id, unidade_id, id, original_cifrado, removido_em FROM empresa_responsaveis")).filter((l, _i, todas) => l["empresa_id"] === todas.find((y) => y["unidade_id"] === "emp-sai")?.["empresa_id"]);
+    const { decifrar } = await import("../../api/src/cripto/dados-pessoais.ts");
+    const { chavesDadosPessoais } = await import("../../api/src/cripto/chaves.ts");
+    const original = (unidade: string) => {
+      const l = linhas.find((y) => y["unidade_id"] === unidade)!;
+      return { removido: Boolean(l["removido_em"]), ...(JSON.parse(decifrar(chavesDadosPessoais(), String(l["original_cifrado"]), "empresa_responsaveis.original")) as object) };
+    };
+    expect(linhas).toHaveLength(3);
+    expect(original("emp-sai")).toEqual({ removido: true, ...doc.empresas[1]!.responsaveis[0]! });
+    expect(original("ficha-antiga")).toEqual({ removido: true, ...doc.empresa });
+    expect(original("emp-matriz")).toEqual({ removido: false, ...ASSINANTE });
+    // Com a chave trocada, também recusa.
+    await comChave(randomBytes(32).toString("base64"), async () => {
+      expect((await chamar(cookie, "DELETE", "/empresas/emp-matriz")).statusCode).toBe(503);
+    });
+    expect(await docCompras(cookie)).toEqual(depois);
+  });
+
   it("quem não vê os dados não troca o nome nem tira o assinante, mas põe um novo só com cargo e nome", async () => {
     const adm = await empresa({ "cicluz-compras-v1": { produtos: [], empresas: [{ ...MATRIZ, responsaveis: [ASSINANTE] }] } });
     await chamar(adm.cookie, "GET", "/empresas");
