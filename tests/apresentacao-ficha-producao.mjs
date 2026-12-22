@@ -269,7 +269,7 @@ await parte(5, 'O layout da ficha', 'Etapas numeradas que abrem e fecham, com as
   await e3.locator('summary.etapa-ficha-cabecalho').click();
   conferido(!(await e2.evaluate((el) => el.open)), 'A etapa fecha e abre pelo cabeçalho (não ficam todas abertas uma embaixo da outra)');
   await foto('As etapas fechadas: cada uma é uma linha com o número, o nome e os resumos (chips).', p.locator('[aria-label="4. Etapas"]'));
-  await campo('Quantas unidades de pedido a ficha rende').fill('30');
+  conferido((await campo('Quantas unidades de pedido a ficha rende').inputValue()) === '30', 'O rendimento já vem do pedido mínimo do Como se pede (30), só para ler');
   await campo('Peso final / drenado, já frio (kg)').fill('1,5');
   await campo('Peso por unidade, cru (g)').fill('50');
   await p.getByRole('button', { name: 'Salvar ficha técnica' }).click();

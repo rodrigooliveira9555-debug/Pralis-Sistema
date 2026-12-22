@@ -246,6 +246,51 @@ describe("sub-etapas pela API", () => {
     ]).toEqual([59, 21.17, 5]);
   });
 
+  it("P-99, pergunta 2: a embalagem e a limpeza entram no custo pela quantidade no modo da sub-etapa; na estrutura, contam só lá", async () => {
+    const { cookie, conta } = await empresa();
+    // Farinha a R$ 4 o kg; pacote de 100 sacos a R$ 25 (R$ 0,25 o saco); álcool em galão de 5 L a R$ 40.
+    const dados = async (id: string, custo: number, d: object) =>
+      pool.query(`UPDATE produtos SET custo = $3, dados = $4 WHERE empresa_id = $1 AND id = $2`, [conta.empresaId, id, custo, JSON.stringify(d)]);
+    await dados("far", 4, { unidade: "KG" });
+    await dados("saco", 25, { unidade: "UN", qtdEmbalagem: 100 });
+    await pool.query(
+      `INSERT INTO produtos (empresa_id, id, codigo_interno, nome, descricao, tipo, status, origem, custo, dados)
+       VALUES ($1,'alcool','alcool','Álcool','Álcool','revenda','ativo','comprado',40,'{"unidade":"UN","quantidadeIndividual":5,"unidadeIndividual":"LT"}')`,
+      [conta.empresaId],
+    );
+    const subs = [
+      sub("s-ing", { tipo: "ingredientes", itens: [item({ estruturaId: "x1" })] }),
+      sub("s-emb", { tipo: "embalagem", tempoModo: "por_unidade", itens: [item({ produtoId: "saco", quantidade: 1, unidade: "UN" })] }),
+      sub("s-lim", { tipo: "limpeza", tempoModo: "por_ciclo", itens: [item({ produtoId: "alcool", quantidade: 10, unidade: "ML" })] }),
+    ];
+    const f = (await chamar(cookie, "POST", "/producao/fichas-tecnicas", ficha([etapa(subs)]))).json().data;
+    const contas = async (id: string) => (await chamar(cookie, "GET", `/producao/fichas-tecnicas/${id}/contas?quantidade=25`)).json().data.custo;
+    // 25 unidades = 3 ciclos: 2,5 kg de farinha R$ 10,00; 25 sacos R$ 6,25; 30 ML de álcool R$ 0,24.
+    const c = await contas(f.id);
+    expect([c.ingredientes, c.materiais, c.total, c.faltas]).toEqual([10, 6.49, 16.49, []]);
+    expect(c.itensDeMaterial.map((x: { produtoId: string; valor: number }) => [x.produtoId, x.valor])).toEqual([["saco", 6.25], ["alcool", 0.24]]);
+    expect(c.etapas.reduce((s: number, x: { total: number }) => s + x.total, 0)).toBeCloseTo(c.total, 10);
+    // O saco também na estrutura, como Embalagem (10 para 10 unidades = 25): conta uma vez só, na estrutura.
+    const comLinha = {
+      ...ficha([etapa([sub("t-ing", { tipo: "ingredientes", itens: [item({ estruturaId: "y1" }), item({ estruturaId: "y2" })] }), { ...subs[1]!, id: "t-emb" }], { id: "e2" })]),
+      nome: "Com o saco na estrutura",
+      padrao: false,
+      estrutura: [{ ...ESTRUTURA[0]!, id: "y1" }, { id: "y2", componenteId: "comp-embalagem", produtoId: "saco", quantidade: 10, unidade: "UN" }],
+    };
+    const g = await chamar(cookie, "POST", "/producao/fichas-tecnicas", comLinha);
+    expect(g.statusCode, g.body).toBe(201);
+    const d = await contas(g.json().data.id);
+    expect([d.ingredientes, d.materiais, d.total, d.itensDeMaterial[0].naEstrutura]).toEqual([16.25, 0, 16.25, true]);
+    // Item sem quantidade (como as fichas salvas até 22/12): a conta sai parcial e diz o que falta.
+    const h = await chamar(cookie, "PUT", `/producao/fichas-tecnicas/${f.id}`, {
+      ...f,
+      etapas: f.etapas.map((e: { subetapas: { itens: object[]; tipo: string }[] }) => ({ ...e, subetapas: e.subetapas.map((s) => (s.tipo === "embalagem" ? { ...s, itens: [item({ produtoId: "saco" })] } : s)) })),
+    });
+    expect(h.statusCode, h.body).toBe(200);
+    const p = await contas(f.id);
+    expect([p.materiais, p.faltas]).toEqual([0.24, ["quantidade de Saco plástico"]]);
+  });
+
   it("o que o servidor recusa, em português", async () => {
     const { cookie } = await empresa();
     const casos: [unknown[], RegExp][] = [

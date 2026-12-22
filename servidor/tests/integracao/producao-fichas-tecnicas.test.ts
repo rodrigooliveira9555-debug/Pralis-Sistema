@@ -164,6 +164,40 @@ describe("fichas técnicas no servidor", () => {
     expect(await lista()).toEqual([["a", true, true], ["b", false, false]]);
   });
 
+  it("P-99, pergunta 1: a ficha rende o pedido mínimo do Como se pede; a antiga não muda sozinha e a cópia nasce ajustada", async () => {
+    const { cookie, conta } = await empresa();
+    const lista = async () => (await chamar(cookie, "GET", "/producao/fichas-tecnicas")).json().data;
+    // Gravada antes de o produto ter o mínimo: 1 kg de farinha para 10.
+    const antiga = (await chamar(cookie, "POST", "/producao/fichas-tecnicas", ficha())).json().data;
+    expect((await lista()).rendimentos).toEqual({});
+    await pool.query(`INSERT INTO produtos_regra_pedido (empresa_id, produto_id, unidade, minimo) VALUES ($1,'p-pizza','un',5)`, [conta.empresaId]);
+    expect((await lista()).rendimentos).toEqual({ "p-pizza": { quantidade: 5, unidade: "un" } });
+    // A ficha nova fora do mínimo é recusada; com ele, grava.
+    const recusada = await chamar(cookie, "POST", "/producao/fichas-tecnicas", ficha());
+    expect([recusada.statusCode, recusada.json().title]).toEqual([400, "O rendimento da ficha é o pedido mínimo do Como se pede (5 un)."]);
+    expect((await chamar(cookie, "POST", "/producao/fichas-tecnicas", ficha({ nome: "Nova", rende: 5 }))).statusCode).toBe(201);
+    // A antiga: sem mexer no rendimento, salva; mudando para outro que não o mínimo, não; para o mínimo, sim.
+    const editar = (extra: Record<string, unknown>) => chamar(cookie, "PUT", `/producao/fichas-tecnicas/${antiga.id}`, { ...antiga, ...extra });
+    const igual = await editar({ nome: "Outro nome" });
+    expect([igual.statusCode, igual.json().data.rende, igual.json().data.estrutura[0].quantidade]).toEqual([200, 10, 1]);
+    expect((await editar({ rende: 8, versao: 2 })).statusCode).toBe(400);
+    // A cópia é ficha nova: nasce ajustada (metade); a original fica como está.
+    const copia = (await chamar(cookie, "POST", `/producao/fichas-tecnicas/${antiga.id}/duplicar`)).json().data;
+    expect([copia.rende, copia.estrutura.map((x: { quantidade: number }) => x.quantidade), copia.pesoFinalKg]).toEqual([5, [0.5, 0.3], 0.75]);
+    expect((await chamar(cookie, "GET", `/producao/fichas-tecnicas/${antiga.id}`)).json().data.rende).toBe(10);
+    expect((await editar({ ...FT.ajustarRendimento(antiga, 5).ficha, versao: 2 })).json().data.rende).toBe(5);
+  });
+
+  it("P-99, pergunta 1: o montado com a base feita na hora rende o mínimo da base de agora", async () => {
+    const { cookie, conta } = await empresa();
+    await pool.query(
+      `INSERT INTO produtos_regra_pedido (empresa_id, produto_id, unidade, minimo, base_do_estoque, base_produto_id) VALUES ($1,'p-massa','un',12,null,null), ($1,'p-pao','un',5,false,'p-massa')`,
+      [conta.empresaId]
+    );
+    const r = (await chamar(cookie, "GET", "/producao/fichas-tecnicas")).json().data.rendimentos;
+    expect(r["p-pao"]).toEqual({ quantidade: 12, unidade: "un" });
+  });
+
   it("componentes: cria, renomeia, não repete nome e o Ingrediente não se inativa", async () => {
     const { cookie } = await empresa();
     const c = await chamar(cookie, "POST", "/producao/componentes", { nome: "Calda", ativo: true });

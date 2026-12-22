@@ -1636,11 +1636,20 @@ Demanda em `docs/ficha-produto/demanda-20261221/` (README com as 10 perguntas; p
 - **9.** Tempo em hora:minuto:segundo ("1:30" = 1 h 30 min; "0:05:15" = 5 min 15 s).
 - **10.** O tempo da máquina trabalhando sozinha (forno, câmara) fica na sub-etapa Patrimônio, com "Sem acompanhamento" (conta energia,
   não mão de obra); o bloco separado do processo sai.
-**Com o Rodrigo:** 1 (rendimento = pedido mínimo?), 2 (embalagem e material de limpeza no custo, com quantidade e modo?), 4 (os sensos
-saem da ficha, confirmado pelo desenho; mais de uma tarefa com um tempo só?).
-**Entrega 4 feita (21/12/2026):** as sub-etapas no lugar do 5S, migration 0091 com a conversão das fichas salvas. Até a resposta 2,
-a embalagem e o material de limpeza entram como itens, sem quantidade na tela e fora do custo. Até a resposta 4, a sub-etapa aceita mais
-de uma tarefa, com um tempo só.
+**Respondidas pelo Zé em 22/12/2026:**
+- **1.** O rendimento da ficha é o **pedido mínimo do Como se pede**. Na ficha nova ele vem de lá, só para ler; o servidor recusa outro.
+  A ficha já salva com outro rendimento não muda sozinha: mostra o aviso e um botão que passa a receita para o mínimo (quantidades da
+  estrutura e peso final na mesma proporção), e a pessoa confere e salva. Produto sem mínimo: continua digitado.
+  Leitura nossa: a cópia (Duplicar) é uma ficha nova e nasce ajustada; na base, o mínimo passa para a unidade do estoque, e sem conversão
+  o rendimento continua digitado.
+- **2.** A embalagem e o material de limpeza das sub-etapas **entram no custo** (total, por unidade e por etapa), e não na nutrição nem no
+  peso. Custo = quantidade na unidade do estoque × custo da unidade, a mesma fonte dos ingredientes. O produto que já está na estrutura
+  como Embalagem conta só lá, e a tela avisa. Item sem quantidade ou sem custo: conta parcial, com o que falta.
+  **Leitura nossa (para o Rodrigo confirmar):** a quantidade segue o **mesmo modo do tempo** da sub-etapa: fixo conta uma vez, por unidade
+  multiplica pela quantidade pedida, por ciclo multiplica pelos ciclos.
+- **4.** O tempo de fazer duas vezes **depende da tarefa**: lavar duas assadeiras é o dobro; bater duas receitas pode levar o mesmo tempo
+  se couber na máquina. Os modos que já existem atendem ("por unidade" e "por ciclo", com a capacidade): nada mudou, só ganhou teste.
+**Entrega 4 feita (21/12/2026):** as sub-etapas no lugar do 5S, migration 0091 com a conversão das fichas salvas.
 
 ## P-100 — Unidades de Medida no servidor: quem grava e o que conta como "em uso" (aberta em 21/12/2026, migração entrega 11)
 
