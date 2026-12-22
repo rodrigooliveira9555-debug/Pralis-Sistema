@@ -5,6 +5,19 @@
 > Decisão de 05/11/2026: o Caixa segue o **menu principal do site** (sem menu lateral), no mesmo
 > padrão do módulo Compras (`dist/compras/`). Quem continua: **Washington**; Marco revisa e decide o merge.
 
+## Migração para TypeScript (22/12/2026, frente Caixa/Vendas)
+
+- As 5 regras puras (`abertura-regras`, `primeira-venda-regras`, `totais-pdv-regras`, `comandas-regras`, `gerente-regras`) saíram de
+  `dist/caixa/*-regras.js` para `servidor/shared/src/caixa/*.ts`, iguais, com os casos dos antigos `tests/caixa-*-regras.cjs` em
+  `servidor/tests/unidade/caixa-regras.test.ts`. Enquanto as telas do Caixa estão em JavaScript, o bundle do `telas-site`
+  (`src/telas/caixa/ponte-regras.ts`) publica as mesmas `window.CicluzCaixa*Regras`. As menções a `*-regras.js` e `.cjs` abaixo são da
+  época; o andamento das outras partes está em `docs/migracao-typescript/RELATORIO-vendas-caixa.md`.
+
+- O motor (estado único, ações e contas de dinheiro) saiu de `dist/caixa/modulo.js`, `dados.js` e `inicio-vendas.js` para
+  `servidor/shared/src/caixa/motor.ts` e `sementes.ts` (os dados fictícios). A leitura dos cadastros e da sessão fica em
+  `servidor/telas-site/src/telas/caixa/site.ts`, e `ponte.ts` publica o mesmo `window.CicluzCaixa`. Continua demonstração em memória:
+  nada é gravado. Prova: `servidor/tests/unidade/caixa-motor.test.ts` compara 45 passos com o que o motor antigo devolvia.
+
 ## Onde está
 
 - Menu do site (06/11/2026, depois que a main reorganizou os setores): **Entradas · Vendas /
