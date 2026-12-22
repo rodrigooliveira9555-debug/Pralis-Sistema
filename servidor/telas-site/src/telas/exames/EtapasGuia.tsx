@@ -1,7 +1,8 @@
 import { useLayoutEffect } from "react";
 import { site } from "../../site/globais.ts";
 import { dobrar } from "../../site/formato.ts";
-import type { ControleExames, EstadoExames } from "./controle.ts";
+import type { ControleExames } from "./controle.ts";
+import type { EstadoExames } from "./estado.ts";
 import { Campo, Data, Nota, Quadro } from "./pecas.tsx";
 import * as R from "./regras.ts";
 
@@ -79,6 +80,7 @@ export function EtapaClinica({ ctl, e }: { ctl: ControleExames; e: EstadoExames 
   const { campos } = ctl;
   const PR = site().CicluzProviders;
   const u = ctl.unidade(e.unidade);
+  const clinicas = R.avisoDasClinicas(PR, ctl.clinicas(), e.prestador);
   return (
     <>
       <Quadro titulo="Clínica">
@@ -91,6 +93,7 @@ export function EtapaClinica({ ctl, e }: { ctl: ControleExames; e: EstadoExames 
             ))}
           </select>
         </Campo>
+        <Nota visivel={!!clinicas}>{clinicas}</Nota>
         <Nota visivel={!!R.avisoDoPrestador(PR, e.prestador)}>{R.avisoDoPrestador(PR, e.prestador)}</Nota>
         <Campo rotulo="Endereço de atendimento *" iconeDe="Endereço">
           <select value={e.unidade} onChange={(ev) => ctl.mudar({ unidade: ev.currentTarget.value })}>

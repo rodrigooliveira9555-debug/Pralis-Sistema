@@ -8,7 +8,7 @@ import { exigirEditar } from "./colaboradores.service.ts";
 import { postoDaPessoa } from "./vaga.repository.ts";
 import { conferirMaximo, conferirQuemRecebe } from "./uniformes-cargo.service.ts";
 import { itensDaDevolucao } from "./uniformes-devolucao.service.ts";
-import { nomesDosCargos } from "./postos.service.ts";
+import { cargosCadastrados, nomesDosCargos } from "./postos.service.ts";
 import * as repo from "./uniformes.repository.ts";
 
 // Uniformes no servidor (DP bloco 07a, 0041). Ler é de quem vê pessoas (os checklists e a ficha mostram o que a pessoa tem); gravar é
@@ -402,16 +402,17 @@ export async function gravarCargos(perfil: PerfilSessao, corpo: unknown): Promis
   exigirEditar(perfil);
   const envio = U.cargosSchema.parse(corpo);
   const empresaId = perfil.empresa.id;
-  const cadastrados = await nomesDosCargos(empresaId);
+  const [cadastrados, proprios] = await Promise.all([nomesDosCargos(empresaId), cargosCadastrados(empresaId)]);
+  const nomeDoCargo = (chave: string) => cadastrados.get(chave) ?? U.nomeDaChaveDeUniforme(chave, proprios);
   await banco.transaction(async (tx) => {
     await repo.travar(tx, empresaId);
     const t = await repo.tudo(tx, empresaId);
     for (const c of envio.cargos) {
       const antes = t.cargos.find((x) => x.cargoChave === c.cargoChave) ?? null;
       // Cargo que saiu do cadastro mas já tinha vínculo continua editável ("cargo preservado").
-      if (!antes && !cadastrados.has(c.cargoChave)) throw naoEncontrado("Cargo");
+      if (!antes && !nomeDoCargo(c.cargoChave)) throw naoEncontrado("Cargo " + c.cargoNome);
       if ((antes?.versao ?? null) !== c.versao) throw mudouAntes("o vínculo de uniformes do cargo " + c.cargoNome);
-      const nome = cadastrados.get(c.cargoChave) ?? antes?.cargoNome ?? c.cargoNome;
+      const nome = nomeDoCargo(c.cargoChave) ?? antes?.cargoNome ?? c.cargoNome;
       const ok = antes
         ? await repo.atualizarCargo(tx, empresaId, c.cargoChave, antes.versao, nome, perfil.usuarioId, c.itens)
         : await repo.inserirCargo(tx, empresaId, c.cargoChave, nome, perfil.usuarioId, c.itens);
