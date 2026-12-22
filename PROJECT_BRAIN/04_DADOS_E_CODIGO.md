@@ -713,8 +713,8 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
   `servidor/telas-site/src/telas/vendas-pdv/`, no mesmo bundle. Só lê `/api/vendas-pdv*` (fetch com o cookie da sessão; nada novo no
   aparelho: os grupos de vendas e os horários dos caixas continuam lidos de onde já estavam, `financialGroups` / `cicluz-financial-hierarchy-v1`
   e `CicluzHorarioFuncionamento`); mesmos cartão, endereço `#/entradas-vendas/api/vendas-pdv-relatorio`, view `vendas-pdv-view`, textos e HTML.
-  Pontes mantidas com a mesma interface, publicadas ao carregar o bundle: `window.CicluzVendasPdvPopup` (extrato-tnp/detalhe.js;
-  Comandas e Cartões Stone importam o Popup.tsx), `window.CicluzVendasPdvDados` (`dados.ts`: groups.js lê `estado.opcoes.pdvs` e chama
+  Pontes mantidas com a mesma interface, publicadas ao carregar o bundle: `window.CicluzVendasPdvPopup` (Comandas;
+  Cartões Stone e Open Finance importam o Popup.tsx), `window.CicluzVendasPdvDados` (`dados.ts`: groups.js lê `estado.opcoes.pdvs` e chama
   `carregarOpcoes()`) e `window.CicluzVendasPdv` (`cards`/`abrir` do menu). Dinheiro: só formata o que vem da API; o ticket médio
   (total ÷ quantidade) e a soma das barras por tipo são as contas da tela antiga, idênticas, em `regras.ts` com teste.
   **Saiu:** `dist/vendas-pdv/{dados,filtros,popup,tela}.js` (o `vendas-pdv.css` fica). Teste: `tests/vendas-pdv-telas.mjs` e
