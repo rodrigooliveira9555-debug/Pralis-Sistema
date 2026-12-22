@@ -252,7 +252,8 @@ nas três larguras e nos dois temas os números abaixo se repetem, só a largura
   - ícone 36 → **~8**; ícone 40 → **~9**;
   - **MOLDURA ÚNICA** (Rodrigo, 22/12/2026: "todas as molduras no mesmo padrão"; supera o canto do quadro que crescia para abraçar os cartões):
     ícone de 36 a 12 da borda → **20** (canto contínuo: ~22), igual em **todas** as molduras do formulário: os 4 cantos de cada quadro, o cartão
-    de etapas e a barra de baixo;
+    de etapas (a moldura do cabeçalho de cima), os **campos** (o botão de 36 a 3 da borda: 18 + 3 ≈ 21), as folhas que sobem e o quadro das opções.
+    **Só a barra de baixo fica de fora:** pílula, a 12 da borda (Rodrigo, 22/12/2026);
   - o **cartão de escolha** (Pessoa física / jurídica) também é moldura e se arredonda a partir do **próprio ícone**: ícone de 40 a 13 → **22** (contínuo: ~25).
     Nenhuma moldura fica quadrada (Rodrigo, 22/12/2026; supera o cartão de ~5, concêntrico com o quadro de fora);
   - Revisão = quadro de fora na moldura, quadro de dentro a 7 → moldura − 7 → **13** (contínuo: ~15), com o fio de 4 e o Editar à direita na largura do Salvar.
