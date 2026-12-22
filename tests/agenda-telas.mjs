@@ -127,20 +127,33 @@ async function limparAgenda(p) {
   await q.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAgenda.abrir(''); });
   ok((await q.locator('#agenda-view .compras-vazio').textContent()).includes('A Agenda está sendo levada para o servidor'), 'Antes da transferência, quem não é administrador vê o aviso de espera');
   ok(await q.locator('.agenda-nova-entrada').count() === 0, 'E não consegue criar nada');
+
+  // A tela nova também diz para esperar (quem abre o endereço direto).
+  await q.goto(api.url + '/novo/agenda-transferencia', { waitUntil: 'load' });
+  await q.getByText('A Agenda está sendo levada para o servidor.').waitFor();
+  ok(await q.locator('.levar-numero').count() === 0 && await q.getByRole('button', { name: 'Levar a Agenda para o servidor' }).count() === 0, 'Na tela nova, quem não é administrador não vê a prévia nem leva');
   await q.close();
 
-  // O administrador: prévia e confirmação. As pessoas de teste da lista provisória ficam de fora (P-46, 24/11/2026).
+  // O administrador: a Agenda mostra o botão, que abre a tela nova (React, 22/12/2026) com a prévia e a confirmação.
+  // As pessoas de teste da lista provisória ficam de fora (P-46, 24/11/2026).
   const p = await abrirPagina(1280, 900);
   await p.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAgenda.abrir(''); });
-  await p.locator('.agenda-transferencia-numero').first().waitFor();
-  const numeros = await p.locator('.agenda-transferencia-numero').allTextContents();
+  await p.locator('#agenda-view').getByRole('button', { name: 'Levar a Agenda para o servidor' }).click();
+  await p.waitForURL(/\/novo\/agenda-transferencia\?volta=/);
+  await p.locator('.levar-numero').first().waitFor();
+  const numeros = await p.locator('.levar-numero').allTextContents();
   ok(numeros.includes('2Listas') && numeros.includes('2Compromissos'), 'Prévia com as contagens: ' + numeros.join(' | '));
-  ok((await p.locator('#agenda-view').textContent()).includes('As pessoas de teste (José · Compras, Rodrigo · Gerência, Ana · Estoque) aparecem 2 vez(es)'), 'Prévia avisa que as pessoas de teste ficam de fora');
-  ok(await p.locator('#agenda-view select').count() === 1, 'Só se escolhe o gestor dos sem criador (não há ligação de pessoas de teste)');
+  ok((await p.locator('main').textContent()).includes('As pessoas de teste (José · Compras, Rodrigo · Gerência, Ana · Estoque) aparecem 2 vez(es)'), 'Prévia avisa que as pessoas de teste ficam de fora');
+  ok(await p.locator('main select').count() === 1, 'Só se escolhe o gestor dos sem criador (não há ligação de pessoas de teste)');
+  ok(await p.locator('main select').inputValue() === await p.evaluate(() => fetch('/api/sessao').then((r) => r.json()).then((j) => j.data.perfil.usuarioId)), 'O gestor começa como quem está levando');
   await p.getByRole('button', { name: 'Levar a Agenda para o servidor' }).click();
-  ok((await dialogo(p).textContent()).includes('2 compromisso(s) e 2 lista(s)'), 'Confirmação diz o que vai');
-  await confirmar(p);
-  await p.waitForFunction(() => CicluzAgendaDados.situacao === 'servidor' && !document.querySelector('dialog[open]'));
+  ok((await p.locator('main').textContent()).includes('2 compromisso(s) e 2 lista(s)'), 'Confirmação diz o que vai');
+  await p.getByRole('button', { name: 'Levar', exact: true }).click();
+  await p.getByText('A Agenda está no servidor.').waitFor();
+  await p.getByRole('link', { name: 'Abrir a Agenda' }).click();
+  await p.waitForFunction(() => window.CicluzAgendaDados && CicluzAgendaDados.situacao === 'servidor', null, { timeout: 60000 });
+  await p.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAgenda.abrir(''); });
+  await p.locator('.agenda-automatica').first().waitFor();
   ok(await p.locator('.agenda-automatica').count() === 7, 'Depois de levar, a Agenda abre normalmente');
   const d = await dados(p);
   const antigo = d.itens.find((i) => i.id === 'ag-antigo-1');
@@ -1469,18 +1482,23 @@ for (const largura of [320, 390, 1024, 1900]) {
   }
   await p.close();
 }
-// A tela de transferência também cabe no celular (o administrador pode levar a Agenda pelo iPad).
+// A tela de transferência (React) também cabe no celular, no claro e no escuro (o administrador pode levar a Agenda pelo iPad).
+// Depois de levar, ela mostra a prévia de novo com o aviso "já está no servidor": é o que se mede aqui.
 {
   const p = await abrirPagina(320);
-  await p.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAgenda.abrir(''); });
-  const largura = await p.evaluate(async () => {
-    const caixa = document.createElement('div');
-    document.querySelector('#agenda-view .compras-content').append(caixa);
-    window.CicluzAgendaTransferencia.render(caixa, { aoConcluir: () => {} });
-    await new Promise((r) => setTimeout(r, 1500));
-    return document.documentElement.scrollWidth - innerWidth;
-  });
-  ok(largura <= 0, 'Tela de transferência sem rolagem lateral em 320 px (' + largura + 'px)');
+  ok(await p.evaluate(() => !('CicluzAgendaTransferencia' in window) && !('transferir' in CicluzAgendaDados)), 'A tela antiga de transferência saiu do site');
+  for (const tema of ['luz', 'sombra']) {
+    await p.evaluate((t) => localStorage.setItem('cicluz-tema', t), tema);
+    for (const largura of [320, 390, 1024]) {
+      await p.setViewportSize({ width: largura, height: 844 });
+      await p.goto(api.url + '/novo/agenda-transferencia', { waitUntil: 'load' });
+      await p.locator('.levar-numero').first().waitFor();
+      const lateral = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      const fonte = await p.evaluate(() => Math.min(...[...document.querySelectorAll('select')].map((i) => parseFloat(getComputedStyle(i).fontSize))));
+      ok(lateral <= 0 && fonte >= 16, `Transferência sem rolagem lateral e campos de 16 px: ${largura}px ${tema} (${lateral}, ${fonte})`);
+    }
+  }
+  ok((await p.locator('main').textContent()).includes('A Agenda já está no servidor.'), 'Depois de levar, a prévia avisa que já está no servidor');
   await p.close();
 }
 
