@@ -54,6 +54,19 @@ rodapé) e a seta de voltar no cabeçalho.
   produtos, a lista mostra os primeiros 200 do filtro e pede a busca para os outros.
 - **Substitui:** as tabelas com abas e os diálogos do `compras/telas-cadastro.js` (apagado).
 - **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/catalogo-preco-base-navegador.mjs`).
+## Configurações › Empresa › Horários Empresa: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 20)
+- **Tela:** `/novo/horarios-empresa` (`telas/src/paginas/HorariosEmpresa.tsx`), no roxo de Configurações. A lista: um dia por linha
+  (segunda a domingo e feriado) com "Manhã: … · Tarde: … · Funcionamento: …" e **Editar** em cada dia; **Editar Horários** no topo abre a
+  semana na segunda. A grade de colunas recolhíveis do site antigo virou o resumo do dia na linha (cabe em 320 px).
+- **A semana** vira a própria tela (Cancelar/Salvar no topo): os dias do esboço (S T Q Q S S D F) em botões redondos de 44 px, com o ponto no
+  dia que tem horário; um grupo por turno com Abre e Fecha (`input type="time"`); "Copiar para outros dias" com os dias para marcar e o
+  botão Copiar. Os textos e as recusas são os de antes.
+- **Dados:** o quadro continua em `cicluz-compras-v1` › `horariosEmpresa` (o Caixa, os Horários dos Caixas, o Organograma, os Feriados e o
+  PDV leem dali); o servidor grava (`PUT /api/horarios-empresa`). As regras são uma só (`servidor/shared/src/horarios-empresa.ts`); o site
+  antigo usa a cópia gerada `dist/acessos/horarios-empresa-dominio.js`.
+- **Substitui:** `acessos/horarios-empresa.js` (apagado) e o CSS só dela (a grade `.grade-horarios-empresa`, `.hr-dias-copia`, `.hr-copiar`,
+  `.hr-linha`); `.hr-dias`, `.hr-dia` e `.hr-dia-nome` ficam, porque as etapas do Fechamento do Caixa usam.
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/horarios-empresa-navegador.mjs`).
 ## Configurações › Diversos › Perfis Comportamentais: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 19)
 - **Tela:** `/novo/perfis-comportamentais` (`telas/src/paginas/PerfisComportamentais.tsx`), no roxo de Configurações. A lista: O seu
   questionário, a explicação, Os seis traços (a forma de cada um na cor dele, as características e a contagem; **Editar** só para quem muda)

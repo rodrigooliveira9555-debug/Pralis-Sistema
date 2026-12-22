@@ -279,6 +279,12 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
     migration):** `/novo/perfis-comportamentais`. Servidor e regras já existiam (`/api/perfis`, `servidor/shared/src/agenda/regras.ts`); a
     tela usa as mesmas. O botão da Agenda abre o questionário na tela nova. **Saiu:** `dist/acessos/perfis.js`, o CSS só dela e
     `tests/perfis-telas.mjs` (trocado por `tests/perfis-navegador.mjs`; a parte 5k do `agenda-telas.mjs` grava o perfil pela API).
+  - **Entrega 20, Configurações › Empresa › Horários Empresa (21/12/2026; ramo `feat/migracao-typescript-horarios-empresa-20261221`, sem
+    migration):** `/novo/horarios-empresa`. As regras foram para `servidor/shared/src/horarios-empresa.ts` (a cópia do site antigo é gerada
+    por `servidor/scripts/gerar-regras-horarios-empresa.mjs`); o servidor grava a semana no documento do Compras (`GET`/`PUT
+    /api/horarios-empresa`; lê e grava quem já lia e gravava esse documento). **Saiu:** `dist/acessos/horarios-empresa.js` e o CSS só dela.
+  - **Ficou para depois, Salário Mínimo Vigente:** o Contrato (Compras) cadastra o mínimo no meio do preenchimento (`CicluzSalarioMinimo.novo`);
+    levar a tela para o React agora faria a pessoa sair do contrato no meio. Vai junto com a migração dos Contratos (Compras, por último).
 - ~~**Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.~~ **Feito em 17/12/2026 (P-97, entrega 8.3):** a moldura das telas novas mostra o aviso "Hoje nesta tela" e o ícone de agendar (`GET /api/agenda/tela`; regra no topo do `DESIGN_SYSTEM.md`).
 
 ## Riscos conhecidos
