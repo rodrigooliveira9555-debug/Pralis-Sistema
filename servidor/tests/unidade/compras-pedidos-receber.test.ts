@@ -79,7 +79,7 @@ describe("Pedidos a Receber: gravar no documento", () => {
     expect(r.valor.status).toBe("recebido_parcial");
     // p2 não tinha estado no documento (modo servidor): começa do zero.
     expect(d.produtos).toEqual([{ id: "p1", saldo: 12 }, { id: "p2", saldo: 2, vendas3m: 0, compras3m: 0, lucro3m: 0 }]);
-    expect(d.movimentos.slice(1).map((m) => [m["produtoId"], m["tipo"], m["entrada"], m["saldoAnterior"], m["saldoPosterior"], m["conferente"], m["pedidoId"], m["unidadeRecebida"] ?? ""])).toEqual([
+    expect((d.movimentos as Record<string, unknown>[]).slice(1).map((m) => [m["produtoId"], m["tipo"], m["entrada"], m["saldoAnterior"], m["saldoPosterior"], m["conferente"], m["pedidoId"], m["unidadeRecebida"] ?? ""])).toEqual([
       ["p1", "recebimento_compra", 9, 3, 12, "Pessoa de Teste", "ped", "CX"],
       ["p2", "recebimento_compra", 2, 0, 2, "Pessoa de Teste", "ped", ""]
     ]);

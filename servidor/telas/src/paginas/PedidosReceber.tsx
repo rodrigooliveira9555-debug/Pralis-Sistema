@@ -10,9 +10,13 @@ import { Secao, Select } from "./produto/Partes";
 // no extrato (MER - Grupo Mercadorias). Quem grava é o servidor (os dados continuam no documento do Compras). Era
 // dist/compras/telas-recebimento.js, com os mesmos campos e textos.
 type Aba = "caminho" | "recebidos" | "cancelados";
-type Carga = { situacao: "carregando" } | { situacao: "erro"; mensagem: string } | { situacao: "pronta"; d: PR.PedidosReceberResposta };
+type Carga =
+  | { situacao: "carregando" }
+  | { situacao: "erro"; mensagem: string }
+  | { situacao: "pronta"; d: PR.PedidosReceberResposta };
 type Linha = { recebido: string; devolvido: string; motivo: string; unidade: string };
-type Modo = null | { tipo: "detalhe"; id: string } | { tipo: "conferir"; id: string; linhas: Record<string, Linha>; obs: string };
+type Modo =
+  null | { tipo: "detalhe"; id: string } | { tipo: "conferir"; id: string; linhas: Record<string, Linha>; obs: string };
 
 const mensagemDe = (erro: unknown) =>
   erro instanceof ErroApi || erro instanceof Error ? erro.message : "Não foi possível falar com o servidor.";
@@ -111,7 +115,9 @@ export function PedidosReceber() {
       id: p.id,
       obs: "",
       linhas: Object.fromEntries(
-        p.itens.filter((i) => i.pendente > 0).map((i) => [i.id, { recebido: "", devolvido: "", motivo: "", unidade: i.unidade }]),
+        p.itens
+          .filter((i) => i.pendente > 0)
+          .map((i) => [i.id, { recebido: "", devolvido: "", motivo: "", unidade: i.unidade }]),
       ),
     });
   }
@@ -129,7 +135,9 @@ export function PedidosReceber() {
               recebido: noEstoque(i, l, l.recebido),
               devolvido: noEstoque(i, l, l.devolvido),
               motivo: l.motivo,
-              ...(l.unidade && l.unidade !== i.unidade ? { unidade: l.unidade, quantidadeNaUnidade: lerNumero(l.recebido) ?? 0 } : {}),
+              ...(l.unidade && l.unidade !== i.unidade
+                ? { unidade: l.unidade, quantidadeNaUnidade: lerNumero(l.recebido) ?? 0 }
+                : {}),
             },
           ];
         }),
@@ -140,7 +148,10 @@ export function PedidosReceber() {
           metodo: "POST",
           corpo: { entrada, observacao: m.obs },
         }),
-      (r) => ((r as { status: string }).status === "recebido" ? "Pedido recebido. Estoque atualizado." : "Recebimento parcial registrado."),
+      (r) =>
+        (r as { status: string }).status === "recebido"
+          ? "Pedido recebido. Estoque atualizado."
+          : "Recebimento parcial registrado.",
     );
   }
 
@@ -180,7 +191,12 @@ export function PedidosReceber() {
 
   const lista = (grupos[aba] ?? []).filter((p) => !fornecedor || p.fornecedorId === fornecedor);
   return (
-    <Tela origem="mercadorias" titulo="MER - Pedidos a Receber" subtitulo="O que foi comprado e o recebimento" acoes={acoes}>
+    <Tela
+      origem="mercadorias"
+      titulo="MER - Pedidos a Receber"
+      subtitulo="O que foi comprado e o recebimento"
+      acoes={acoes}
+    >
       {aviso ? (
         <p
           className={aviso.tipo === "erro" ? "aviso aviso-erro" : "aviso aviso-ok"}
@@ -251,7 +267,9 @@ export function PedidosReceber() {
                     <td className="numero">{moeda(i.custo)}</td>
                     <td className="numero">{numero(i.pedida)}</td>
                     <td className="numero">{numero(i.recebida)}</td>
-                    {pedido.itens.some((x) => x.devolvida > 0) ? <td className="numero">{numero(i.devolvida)}</td> : null}
+                    {pedido.itens.some((x) => x.devolvida > 0) ? (
+                      <td className="numero">{numero(i.devolvida)}</td>
+                    ) : null}
                     <td className="numero">{numero(i.pendente)}</td>
                   </tr>
                 ))}
@@ -274,7 +292,9 @@ export function PedidosReceber() {
             <div className="item-acoes">
               {confirmando ? (
                 <>
-                  <span className="texto-suave">O pedido sai de &quot;A caminho&quot;. O que já foi recebido continua no estoque.</span>
+                  <span className="texto-suave">
+                    O pedido sai de &quot;A caminho&quot;. O que já foi recebido continua no estoque.
+                  </span>
                   <button type="button" className="botao" onClick={() => setConfirmando(false)}>
                     Manter
                   </button>
@@ -284,7 +304,10 @@ export function PedidosReceber() {
                     disabled={ocupado}
                     onClick={() =>
                       void executar(
-                        () => chamarApi(`/compras/pedidos-receber/${encodeURIComponent(pedido.id)}/cancelar`, { metodo: "POST" }),
+                        () =>
+                          chamarApi(`/compras/pedidos-receber/${encodeURIComponent(pedido.id)}/cancelar`, {
+                            metodo: "POST",
+                          }),
                         () => "Pedido cancelado.",
                       )
                     }
@@ -303,7 +326,10 @@ export function PedidosReceber() {
       ) : modo?.tipo === "conferir" && pedido ? (
         <Conferir p={pedido} m={modo} mudar={(x) => setModo({ ...modo, ...x })} />
       ) : (
-        <Secao titulo="Pedidos" sub="O que já foi comprado e vai chegar, e o que já chegou. O recebimento é feito aqui.">
+        <Secao
+          titulo="Pedidos"
+          sub="O que já foi comprado e vai chegar, e o que já chegou. O recebimento é feito aqui."
+        >
           <EscolhaUnica
             rotulo="Mostrar"
             valor={aba}
@@ -327,7 +353,9 @@ export function PedidosReceber() {
           </Campo>
           {!lista.length ? (
             <p className="texto-suave">
-              {aba === "caminho" ? "Nada a caminho. O que for comprado na cotação aparece aqui para receber." : "Nada por aqui."}
+              {aba === "caminho"
+                ? "Nada a caminho. O que for comprado na cotação aparece aqui para receber."
+                : "Nada por aqui."}
             </p>
           ) : (
             <ul className="lista" aria-label="Pedidos a receber">
@@ -388,7 +416,15 @@ function Conferir({
           onClick={() =>
             mudar({
               linhas: Object.fromEntries(
-                pendentes.map((i) => [i.id, { ...m.linhas[i.id]!, unidade: i.unidade, recebido: numero(i.pendente).replace(/\./g, ""), devolvido: "" }]),
+                pendentes.map((i) => [
+                  i.id,
+                  {
+                    ...m.linhas[i.id]!,
+                    unidade: i.unidade,
+                    recebido: numero(i.pendente).replace(/\./g, ""),
+                    devolvido: "",
+                  },
+                ]),
               ),
             })
           }
@@ -399,7 +435,11 @@ function Conferir({
           type="button"
           className="botao"
           onClick={() =>
-            mudar({ linhas: Object.fromEntries(pendentes.map((i) => [i.id, { recebido: "", devolvido: "", motivo: "", unidade: i.unidade }])) })
+            mudar({
+              linhas: Object.fromEntries(
+                pendentes.map((i) => [i.id, { recebido: "", devolvido: "", motivo: "", unidade: i.unidade }]),
+              ),
+            })
           }
         >
           Zerar
@@ -443,7 +483,9 @@ function Conferir({
                           valor={l.unidade}
                           opcoes={[
                             [i.unidade, i.unidade + " (do estoque)"],
-                            ...i.unidades.map((u) => [u.unidade, `${u.unidade} = ${numero(u.fator)} ${i.unidade}`] as [string, string]),
+                            ...i.unidades.map(
+                              (u) => [u.unidade, `${u.unidade} = ${numero(u.fator)} ${i.unidade}`] as [string, string],
+                            ),
                           ]}
                           aoMudar={(v) => linha(i.id, { unidade: v })}
                         />
@@ -503,7 +545,9 @@ function Conferir({
       </Campo>
       <p className="item-acoes" role="status">
         <span className="etiqueta etiqueta-ok">+{numero(+entra.toFixed(3))} no estoque</span>
-        <span className={devolve ? "etiqueta etiqueta-alerta" : "etiqueta"}>{numero(+devolve.toFixed(3))} devolvido</span>
+        <span className={devolve ? "etiqueta etiqueta-alerta" : "etiqueta"}>
+          {numero(+devolve.toFixed(3))} devolvido
+        </span>
       </p>
       <p className="texto-suave">Item com devolução fecha. O que entra vai para o estoque com registro no extrato.</p>
     </Secao>
