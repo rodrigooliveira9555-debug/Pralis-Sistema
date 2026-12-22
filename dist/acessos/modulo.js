@@ -196,6 +196,9 @@
 
   // Dados no Servidor: tela nova em React (/novo/dados-servidor, migração entrega 17, 21/12/2026); era acessos/dados.js.
   telas.dados = () => U.abrirTelaNova('/novo/dados-servidor');
+  // Minha Senha e Senha de Outra Pessoa: telas novas em React (migração entrega 18, 21/12/2026); era acessos/senhas.js.
+  telas.senhas = () => U.abrirTelaNova('/novo/minha-senha');
+  telas['senha-outra'] = () => U.abrirTelaNova('/novo/senha-outra-pessoa');
   window.CicluzAcessos = {
     COR, COR_TEXTO, ICONE,
     cards: (setor) => (CARDS[setor] || []).map(([id, t, d]) => [t, d, 'acessos:' + id]),

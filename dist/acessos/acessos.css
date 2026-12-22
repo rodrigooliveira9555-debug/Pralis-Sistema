@@ -72,8 +72,6 @@ body.dark-theme .acessos-alerta { color: #f8b4b4; }
 
 .acessos-view .compras-vazio > .btn { justify-self: center; width: auto; padding-inline: 20px; }
 
-.acessos-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
-
 /* Diálogo: "Salvando…" neutro, separado do erro vermelho. */
 .acessos-salvando { margin: 0; font: 500 12px/16px var(--ui-font); color: var(--muted, #73737a); }
 .acessos-salvando:empty { display: none; }
@@ -92,12 +90,6 @@ body.dark-theme .acessos-ver-senha { color: #d8c8fb; }
 @media (pointer: coarse) {
   :is(.acessos-view, .acessos-dialog) .compras-chip { min-height: 44px; }
 }
-
-/* Senhas */
-.acessos-senha { display: grid; gap: 12px; }
-.acessos-ok { margin: 0; color: #15803d; font: 500 13px/18px var(--ui-font); }
-.acessos-ok:empty, .acessos-senha .profiles-error:empty { display: none; }
-body.dark-theme .acessos-ok { color: #a7e8bd; }
 
 @media (max-width: 760px) {
   .acessos-postos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
