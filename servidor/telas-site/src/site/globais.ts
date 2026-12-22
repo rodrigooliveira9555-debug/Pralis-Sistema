@@ -449,7 +449,7 @@ type Janela = Window & {
   };
   /**
    * Popup só de leitura de Vendas dos PDVs (src/telas/vendas-pdv/Popup.tsx, antes dist/vendas-pdv/popup.js): montar desenha o corpo; Esc,
-   * o fundo e Fechar fecham. Publicado por este bundle para a tela em JavaScript extrato-tnp/detalhe.js (as React importam direto).
+   * o fundo e Fechar fecham. Publicado por este bundle (o Sistema comandas o chama por aqui; as outras React importam direto).
    */
   CicluzVendasPdvPopup?: { abrir(o: OpcoesDoPopup): () => void };
   /** VND - API Cartões TNP / HORA / LI (src/telas/cartao-api): o menu de Entradas › API lê os cartões e abre pela fonte (index.html). */
@@ -462,29 +462,6 @@ type Janela = Window & {
   CicluzFeriados?: { feriadoEm?(iso: string): unknown };
   /** Horários Empresa (dist/acessos/horarios-empresa-dominio.js): o quadro normalizado. */
   CicluzHorariosEmpresaDominio?: { normalizar(doc: unknown): unknown };
-  /** A faixa do caixa num dia (dist/caixa/abertura-regras.js), a mesma regra da Abertura de Caixa. */
-  CicluzCaixaAberturaRegras?: {
-    faixaDoPosto?(o: {
-      horario: unknown;
-      doc: unknown;
-      letra: string;
-      data: Date;
-      feriado: boolean;
-    }): { abre: string; fecha: string } | null;
-  };
-  /** A primeira venda do PDV (dist/caixa/primeira-venda-regras.js), a mesma regra da Abertura de Caixa. */
-  CicluzCaixaPrimeiraVendaRegras?: {
-    min(hhmm: string): number;
-    seg(hhmmss: string): number;
-    hhmmss(segundos: number): string;
-    horaDeInstante(iso: string): string;
-    apartirDe(piso: number | null): string;
-    janelaDoTurno(o: { abre: string; fecha: string; primeira: string }): {
-      inicio: string;
-      fim: string;
-      daPrimeiraVenda: boolean;
-    };
-  };
   /**
    * VND - Horário de Funcionamento (src/telas/horario-funcionamento, antes dist/compras/horario-funcionamento.js): os horários deste
    * aparelho e o cadastro; lida por caixa/dados.js, groups.js, compras/modulo.js, compras/horarios-dos-caixas.js e Vendas dos PDVs.
