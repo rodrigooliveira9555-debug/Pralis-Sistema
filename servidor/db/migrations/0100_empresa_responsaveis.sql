@@ -2,6 +2,7 @@
 -- WhatsApp, e-mail, nascimento, endereço, estado civil, profissão e a representação legal) saem do documento cicluz-compras-v1 › empresas e
 -- vêm para esta tabela, cifrados campo a campo (CLAUDE.md 7.5; P-107). A chave é a mesma DADOS_PESSOAIS_CHAVE do DP e dos Clientes. As
 -- empresas continuam no documento (os contratos, a Produção e os locais leem dali). Só acrescenta: não muda nem apaga nenhum dado.
+-- Assinante que sai da ficha não é apagado: removido_em marca a linha (CLAUDE.md 7.7).
 -- Desfazer: db/rollback/0100_empresa_responsaveis.sql.
 CREATE TABLE "empresa_responsaveis" (
 	"empresa_id" uuid NOT NULL,
@@ -16,6 +17,7 @@ CREATE TABLE "empresa_responsaveis" (
 	"email_cifrado" text,
 	"pessoais_cifrado" text,
 	"original_cifrado" text,
+	"removido_em" timestamp with time zone,
 	"criado_por" text NOT NULL,
 	"atualizado_por" text NOT NULL,
 	"criado_em" timestamp with time zone DEFAULT now() NOT NULL,

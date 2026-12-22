@@ -368,8 +368,8 @@ export function DadosEmpresa() {
         <>
           {d.semChave ? (
             <p className="aviso" role="note">
-              O servidor está sem a chave dos dados pessoais: os dados dos assinantes estão guardados, mas não aparecem e nada
-              pode ser gravado. Avise o administrador.
+              O servidor está sem a chave dos dados pessoais: os dados dos assinantes estão guardados, mas não aparecem
+              e nada pode ser gravado. Avise o administrador.
             </p>
           ) : null}
           {d.copiaPendente ? (

@@ -385,10 +385,16 @@
   /** Botões do documento: Imprimir / Assinatura Física, Enviar / Assinatura Digital e Visualizar contrato. lerFornecedor() devolve o cadastro lido do formulário (do fornecedor ou, com papel 'cliente', do cliente). */
   function botoesDocumento({ lerFornecedor, cores, aviso, papel = 'fornecedor' }) {
     const linha = el('div', 'compras-form-rodape compras-largo compras-doc-acoes');
+    // Quem assina pela empresa vem do servidor só agora (empresa-api.js); se não vier, o documento não sai com o CPF em branco: avisa.
+    const servidor = window.CicluzEmpresaServidor; if (servidor) void servidor.preparar();
+    const quando = (fazer) => async () => {
+      if (servidor) { await servidor.preparar(); if (servidor.erro()) { aviso.textContent = servidor.erro(); return; } }
+      const f = lerFornecedor(); if (!incompleto(f, aviso, papel)) fazer(f);
+    };
     linha.append(
-      U.botaoTitulo('Imprimir / Assinatura Física', 'Imprimir o contrato para assinar à mão', () => { const f = lerFornecedor(); if (!incompleto(f, aviso, papel)) imprimirContrato(f, papel); }, ICO.imprimir),
-      U.botaoTitulo('Enviar / Assinatura Digital', 'Enviar o contrato para assinatura digital', () => { const f = lerFornecedor(); if (!incompleto(f, aviso, papel)) assinaturaDigital(cores); }, U.ICONES.send),
-      U.botaoTitulo('Visualizar contrato', 'Ver o documento do contrato', () => { const f = lerFornecedor(); if (!incompleto(f, aviso, papel)) visualizarContrato(f, cores, papel); }, ICO.olho),
+      U.botaoTitulo('Imprimir / Assinatura Física', 'Imprimir o contrato para assinar à mão', quando((f) => imprimirContrato(f, papel)), ICO.imprimir),
+      U.botaoTitulo('Enviar / Assinatura Digital', 'Enviar o contrato para assinatura digital', quando(() => assinaturaDigital(cores)), U.ICONES.send),
+      U.botaoTitulo('Visualizar contrato', 'Ver o documento do contrato', quando((f) => visualizarContrato(f, cores, papel)), ICO.olho),
     );
     return linha;
   }
@@ -707,6 +713,7 @@
     ];
     pintarBlocosContrato = () => blocosDoContrato.forEach((b) => mostrar(b, temAtivo()));
     pintarBlocosContrato();
+    if (window.CicluzEmpresaServidor) void window.CicluzEmpresaServidor.preparar().then(() => pintarPartes());
     return {
       nos: [...(temExterno ? [] : [quadroTem]), ...blocosDoContrato], ler: lerContrato, bloco: blocoContrato,
       datas: () => [vencData.d.input, inicio.d.input, fim.d.input, ...datasExtras],
