@@ -59,7 +59,7 @@ function CorpoDaConferencia({ t, campos, aoRecusar }: { t: Transferencia; campos
         titulo="Lacre"
         linhas={
           <LinhaCampo rotulo="Lacre conferido" obrigatorio>
-            <CampoTexto campo={campos.lacre} placeholder="Número do lacre" />
+            <CampoTexto campo={campos.lacre} placeholder="Número do lacre" comoDigitado />
           </LinhaCampo>
         }
       >
@@ -179,7 +179,7 @@ function recusar(t: Transferencia, previa: { especie: number; moedas: number; la
               />
               <LinhaDinheiro rotulo="Moedas contadas (R$)" campo={campos.moedas} valor={reais(previa.moedas)} />
               <LinhaCampo rotulo="Lacre informado">
-                <CampoTexto campo={campos.lacre} valor={previa.lacre} />
+                <CampoTexto campo={campos.lacre} valor={previa.lacre} comoDigitado />
               </LinhaCampo>
             </>
           }
