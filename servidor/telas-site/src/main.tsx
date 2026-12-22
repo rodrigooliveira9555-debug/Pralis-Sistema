@@ -30,6 +30,9 @@ import { montarClientesServidor } from "./telas/clientes/servidor.ts";
 import { montarClientes } from "./telas/clientes/index.tsx";
 import { ligarPilulaDeRolagem } from "./site/pilulaRolagem.ts";
 import { ligarMenuAberto } from "./site/menuAberto.ts";
+// DP/Acessos (início)
+import { montarPessoasComAcesso } from "./telas/acessos/pessoas/index.tsx";
+// DP/Acessos (fim)
 
 // Entrada do bundle dist/dp/react/telas-dp.js: monta as telas do DP já migradas para React, na ordem em que as views existiam
 // no site (o <script> fica no lugar dos arquivos antigos em dist/index.html). Tela nova migrada: acrescente aqui.
@@ -107,3 +110,7 @@ montarClientes();
 ligarPilulaDeRolagem();
 // Bloco aberto do menu principal à vista, a 12 da barra de baixo (Rodrigo, 18/12/2026; src/site/menuAberto.ts).
 ligarMenuAberto();
+// DP/Acessos (início): Configurações › Usuários › Pessoas com Acesso (22/12/2026), no lugar de dist/acessos/usuarios.js. Publica
+// window.CicluzAcessosPessoas; o dist/acessos/modulo.js (carregado depois deste bundle) abre a tela por ele.
+montarPessoasComAcesso();
+// DP/Acessos (fim)
