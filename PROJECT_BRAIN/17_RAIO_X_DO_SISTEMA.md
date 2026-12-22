@@ -404,7 +404,7 @@ O `if/else` de `openSection` trata estes alvos, mas nenhum cartão do `menuTree`
 | `documents` | `showDocuments()` | `dist/documents.js` | Chamada por dentro de `contracts.js` |
 | `doc-receive` | `showDocReceive()` | `dist/documents-ext.js` | Sem chamador encontrado |
 | `contracts` | `showContracts()` | `dist/contracts.js` | Sem chamador encontrado |
-| `prestadores` | `showPrestadores()` | `dist/prestadores.js` | Chave `cicluz-prestadores-v1` é sincronizada; sem cartão |
+| `prestadores` | `showPrestadores()` | `servidor/telas-site/src/telas/prestadores/` (React) | Chave `cicluz-prestadores-v1` é sincronizada; sem cartão |
 | `gp-config` | `showGpConfig()` | `dist/gp-common.js` | Chamada por dentro de `exam-aso.js` |
 | `payment-refs` | `showPaymentRefs()` | `dist/payment-refs.js` | Sem chamador encontrado |
 | ~~`overtime`~~ | — | — | **Apagada em 16/12/2026** (decisão do Marco; P-35, P-98 item 5) |
@@ -1620,7 +1620,7 @@ Regras ADMISSIONAL: pessoa CANDIDATO não demo, Simples OK, sem outro admissiona
 
 Objeto exame: `{id, personId, personName, company:{name, cnpj, authorizer, authorizerPhone}, snapshot:{birthDate, cpf, rg, sector, jobName, admissionDate}, change:{sector, jobName, cbo}, whatsapp, type, complementary, complementaryList[], unit, date, time, scheduleStatus, referrer:{name,date}, result, createdAt, updatedAt, preparedAt?, aso?:{origin, file:{id,name,type,size}, issuedAt, receivedAt, doctor, crm, aptidao, nextPeriodicAt, recordedAt, recordedBy, checkedAt, checkedBy}}`. **Atenção LGPD**: CPF, RG e nascimento copiados no exame. Arquivo do ASO no IndexedDB `cicluz-documentos/arquivos`. `companies[]` = `{name, cnpj, authorizers[]}` (por nome). **Servidor: não.**
 
-**DES - Prestadores de Serviços** (`prestadores.js`, sem cartão): Nome do prestador* (≤80; sem duplicidade nome+tipo), Tipo de serviço* (Medicina do Trabalho, Segurança do Trabalho, Contabilidade, Outro), Situação, Telefone, Celular (`CicluzPhoneBR`), Site, Horário de atendimento, Observações e condições (≤300), **Endereços de atendimento*** (Unidade, Endereço completo, Cidade — UF, Situação; ≥1). Nada é apagado (desativa). Chave **`cicluz-prestadores-v1`** `{version, seeded, providers:[{id, name, service, phone, mobile, site, hours, notes, active, history, addresses:[{id, label, street, city, legacyKey, active}]}]}`; seed de 1 clínica. **Servidor: SIM.**
+**DES - Prestadores de Serviços** (`servidor/telas-site/src/telas/prestadores/`, React desde 22/12/2026; sem cartão): Nome do prestador* (≤80; sem duplicidade nome+tipo), Tipo de serviço* (Medicina do Trabalho, Segurança do Trabalho, Contabilidade, Outro), Situação, Telefone, Celular (`CicluzPhoneBR`), Site, Horário de atendimento, Observações e condições (≤300), **Endereços de atendimento*** (Unidade, Endereço completo, Cidade — UF, Situação; ≥1). Nada é apagado (desativa). Chave **`cicluz-prestadores-v1`** `{version, seeded, providers:[{id, name, service, phone, mobile, site, hours, notes, active, history, addresses:[{id, label, street, city, legacyKey, active}]}]}`; seed de 1 clínica. **Servidor: SIM.**
 
 ### 3.11 Uniformes — `uniforms*.js`, `uniform-types.js`, `uniform-purchases.js` (chave `cicluz-uniformes-v1`)
 - **Atualização 07/12/2026 (DP bloco 07a):** tudo abaixo que diz "aparelho" foi ao servidor (`/api/dp/uniformes`, migration 0041; ver PROJECT_BRAIN/04). Saíram o Excluir, as revisões no registro, o painel legado de referência e `uniforms-stock.js`.

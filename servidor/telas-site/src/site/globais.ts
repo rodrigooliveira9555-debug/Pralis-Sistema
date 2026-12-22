@@ -530,7 +530,7 @@ type Janela = Window & {
   showQuickLink?: (o?: { aba?: "uniforme" | "epi" | "risco" | "exame"; busca?: string; voltar?: () => void }) => void;
   /** DES - Tipos de Exame. */
   showExamTypes?: () => void;
-  /** DES - Prestadores de Serviços (dist/prestadores.js): as clínicas; sem cartão no menu, abre de DES - Tipos de Exame. */
+  /** DES - Prestadores de Serviços (src/telas/prestadores): as clínicas; sem cartão no menu, abre de DES - Tipos de Exame. */
   showPrestadores?: () => void;
   showExamsReport?: () => void;
   showJobProfiles?: () => void;

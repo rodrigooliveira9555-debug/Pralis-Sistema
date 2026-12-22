@@ -1,4 +1,4 @@
-// O exame como as telas do site guardam (dist/dp/admissao-api.js, exameDoServidor) e o cadastro de prestadores (dist/prestadores.js).
+// O exame como as telas do site guardam (dist/dp/admissao-api.js, exameDoServidor) e o cadastro de prestadores (src/telas/prestadores).
 // Os nomes em inglês vêm do site; não traduza, senão deixam de bater com o arquivo de origem.
 
 export type GuiaDeExame = {
@@ -30,10 +30,19 @@ export type ExameGravado = GuiaDeExame & {
   dueAt?: string;
 };
 
-export type Endereco = { id: string; label: string; street: string; city: string; active?: boolean };
+export type Endereco = {
+  id: string;
+  label: string;
+  street: string;
+  city: string;
+  /** A chave das unidades antes do cadastro de prestadores (CENTRO, BENFICA), que os exames antigos guardam. */
+  legacyKey?: string;
+  active?: boolean;
+};
 export type Prestador = {
   id: string;
   name: string;
+  service?: string;
   active?: boolean;
   phone?: string;
   mobile?: string;
@@ -41,9 +50,13 @@ export type Prestador = {
   hours?: string;
   notes?: string;
   addresses: Endereco[];
+  createdAt?: string;
+  updatedAt?: string;
+  /** Como era antes de cada mudança. */
+  history?: { at: string; before: object }[];
 };
 export type Prestadores = {
-  list(o: { service: string }): Prestador[];
+  list(o?: { service?: string; activeOnly?: boolean }): Prestador[];
   byId(id: string): Prestador | null;
   resolve(chave: string): { provider: Prestador; address: Endereco } | null;
 };

@@ -210,6 +210,9 @@ const ESTADOS = [
   ].map((e) => ({ view: 'job-profiles-view', abrir: 'showJobProfiles', pronto: '#job-profiles-view .profiles-controls', ...e })),
   // Horários e Escalas: o atalho (a lista vem do Organograma), o lançamento e a escala individual. O modelo escolhido, a visão (semana, mês ou
   // ano) e a data ficam de uma abertura para a outra (como no antigo), por isso a ordem importa.
+  // DES - Prestadores de Serviços (22/12/2026, antes dist/prestadores.js): cadastro, o que falta, dois endereços, a janela de edição e desativar.
+  ...[{ nome: 'prestadores' }, { nome: 'prestadores-erro', clicar: ['Salvar prestador'] }, { nome: 'prestadores-enderecos', clicar: ['Adicionar endereço'] }, { nome: 'prestadores-cancelado', clicar: ['Cancelar'] },
+    { nome: 'prestadores-editar', clicar: ['Editar prestador AcessaMed+ Trabalho'], janela: true }, { nome: 'prestadores-desativar', clicar: ['Desativar prestador AcessaMed+ Trabalho'], janela: true }].map((e) => ({ view: 'prestadores-view', abrir: 'showPrestadores', pronto: '#prestadores-view tbody', ...e })),
   { nome: 'horarios-atalho', view: 'jornada-shifts-view', abrir: 'showJornada', args: ['shifts'], pronto: '#jornada-shifts-view .compras-lista' },
   ...[
     { nome: 'horarios-lancamento' },
