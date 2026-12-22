@@ -54,7 +54,7 @@ async function empresa() {
   await produto("far-c", "Farinha marca C 1 kg", null, { unidade: "KG" }, 3);
   return { cookie, conta };
 }
-const etapa = { id: "e1", automatica: null, processoId: "proc-misturar", processoAntigo: null, alvoComponenteId: null, localId: null, instrucao: "", faixaDe: null, faixaAte: null, gargalo: false, capacidadeMin: null, capacidadeMax: null, capacidadeUnidade: null, tempoMin: 0, acompanhamento: "com", minutosPresos: null, nivelMinimo: null, cargoKey: null, cargoNome: null, cargosAlternativos: [], itens: [], bens: [], apoio: [] };
+const etapa = { id: "e1", automatica: null, processoId: "proc-misturar", processoAntigo: null, alvoComponenteId: null, localId: null, instrucao: "", faixaDe: null, faixaAte: null, gargalo: false, capacidadeMin: null, capacidadeMax: null, capacidadeUnidade: null, cargoKey: null, cargoNome: null, cargosAlternativos: [], subetapas: [] };
 const ficha = (estrutura: unknown[]) => ({ produtoId: "p-pizza", nome: "Do zero", padrao: true, ativa: true, rende: 10, producaoDe: null, producaoAte: null, pesoFinalKg: null, pesoUnitarioG: null, porcaoG: null, estrutura, etapas: [etapa] });
 
 describe("P-97 entrega 1: nome comum e a compra recente mais barata", () => {

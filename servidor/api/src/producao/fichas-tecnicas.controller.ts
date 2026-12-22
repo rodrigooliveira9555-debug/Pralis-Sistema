@@ -12,7 +12,8 @@ import {
   editarFichaTecnica,
   excluirFichaTecnica,
   obterFichaTecnica,
-  obterFichasTecnicas
+  obterFichasTecnicas,
+  temposDoProduto
 } from "./fichas-tecnicas.service.ts";
 
 const idParams = z.object({ id: z.string().trim().min(1).max(80) });
@@ -35,6 +36,20 @@ export async function registrarRotasFichasTecnicas(app: FastifyInstance) {
     const { id } = idParams.parse(request.params);
     const { quantidade } = z.object({ quantidade: z.coerce.number().positive().max(1_000_000).optional() }).parse(request.query);
     return ok(await contasDaFichaTecnica(perfilDaRequisicao(request), id, quantidade));
+  });
+  // RN10: o tempo de produção da ficha padrão do produto para cada quantidade (o Como se pede calcula o horário limite com ele).
+  app.get("/api/producao/fichas-tecnicas/produto/:id/tempos", async (request) => {
+    const { id } = idParams.parse(request.params);
+    const { quantidades } = z
+      .object({
+        quantidades: z
+          .string()
+          .max(200)
+          .transform((t) => [...new Set(t.split(",").map((x) => Number(x.trim())))])
+          .pipe(z.array(z.number().positive().max(1_000_000)).min(1).max(10))
+      })
+      .parse(request.query);
+    return ok(await temposDoProduto(perfilDaRequisicao(request), id, quantidades));
   });
   app.post("/api/producao/fichas-tecnicas/:id/duplicar", async (request, reply) => {
     const { id } = idParams.parse(request.params);

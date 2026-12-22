@@ -26,6 +26,8 @@ type Tarefa = {
   quemFaz: string[];
   numero: number;
   instrucao: string;
+  /** Demanda de 21/12, entrega 5: o passo a passo de cada sub-etapa, com o tempo deste pedido. */
+  passos: string[];
   tempo: number;
   tempoEquipe: number;
   bens: string[];
@@ -277,6 +279,15 @@ function Cartao(props: {
         </small>
         <small className="texto-suave">{detalhes.join(" · ")}</small>
         {t.instrucao ? <small>{t.instrucao}</small> : null}
+        {t.passos?.length ? (
+          <ol className="lista-simples" aria-label={`Passo a passo: ${rotulo}`}>
+            {t.passos.map((x) => (
+              <li key={x} className="passo-a-passo">
+                {x}
+              </li>
+            ))}
+          </ol>
+        ) : null}
         {t.pendencias.length ? (
           <small className="texto-erro">
             Baixa de estoque pendente — {t.pendencias.join("; ")}. Confira a unidade do ingrediente na ficha.

@@ -610,6 +610,27 @@
       "when": 1797421572618,
       "tag": "0088_lancamentos_credor",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1797862240233,
+      "tag": "0089_tempo_tres_modos",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1797870598853,
+      "tag": "0090_trava_codigo_barras",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1797871843949,
+      "tag": "0091_subetapas",
+      "breakpoints": true
     }
   ]
 }
