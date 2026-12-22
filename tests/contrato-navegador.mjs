@@ -153,12 +153,12 @@ try {
   const imprimir = () => botao('Imprimir o contrato para assinar à mão').catch(() => botao('Imprimir / Assinatura Física'));
   // Só na etapa nova: o CPF de quem assina pela empresa que não pôde ser aberto (chave errada; conexão caída) segura o documento, com aviso.
   if (!REF) {
-    const semAbrir = async (motivo) => {
-      await p.evaluate((erro) => {
+    const semAbrir = async (motivo, ocultos = false) => {
+      await p.evaluate(([erro, oculto]) => {
         window.guardado = [window.CicluzEmpresaServidor, window.CicluzEmpresa.todas];
-        window.CicluzEmpresaServidor = { preparar: async () => null, atualizar: async () => null, todas: () => null, erro: () => erro };
+        window.CicluzEmpresaServidor = { preparar: async () => null, atualizar: async () => null, todas: () => (oculto ? [] : null), erro: () => erro, ocultos: () => oculto };
         const abertas = window.CicluzEmpresa.todas().map((e) => ({ ...e, responsaveis: e.responsaveis.map(({ id, cargo, nome }) => ({ id, cargo, nome })) })); window.CicluzEmpresa.todas = () => abertas;
-      }, motivo);
+      }, [motivo, ocultos]);
       await imprimir(); await botao('Visualizar contrato');
       const r = [await p.evaluate(() => window.papeis.length), (await dlg().locator('.profiles-error:visible').allTextContents()).join(' ')];
       await p.evaluate(() => { [window.CicluzEmpresaServidor, window.CicluzEmpresa.todas] = window.guardado; });
@@ -168,6 +168,8 @@ try {
     ok(chave[0] === 0 && chave[1].includes('A chave dos dados pessoais não confere.'), 'CPF de quem assina que não abre (chave): não imprime nem mostra; avisa');
     const conexao = await semAbrir('');
     ok(conexao[0] === 0 && conexao[1].includes('não sai com o CPF em branco'), 'CPF de quem assina que não chega (conexão): não imprime nem mostra; avisa');
+    const oculto = await semAbrir('', true);
+    ok(oculto[0] === 0 && oculto[1].includes('estão ocultos para você'), 'CPF de quem assina oculto para quem está logado: não imprime nem mostra; avisa');
   }
   await imprimir();
   await p.waitForFunction(() => window.papeis.length === 1);

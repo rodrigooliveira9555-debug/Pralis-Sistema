@@ -134,6 +134,20 @@ await botao('Visualizar contrato').click();
 ok(await p.getByRole('alert').count() === 1, 'Contrato incompleto: diz o que falta e não abre (' + (await texto(p.getByRole('alert'))).slice(0, 90) + ')');
 ok(await bloco('9 · Assinaturas e documento').count() === 1, 'Os nove blocos do contrato');
 await botao('Cancelar').click();
+// Quem cadastra sem poder ver os dados pessoais: o assinante da empresa vem só com o nome, e o contrato não sai com o CPF em branco.
+await p.route('**/api/fornecedores/apoio', async (r) => {
+  const resposta = await r.fetch(); const corpo = await resposta.json();
+  corpo.data.assinantesOcultos = true; corpo.data.empresas.forEach((e) => { e.responsaveis = [{ id: 'r1', cargo: 'proprietario', nome: 'Assinante Teste', cpf: '' }]; });
+  await r.fulfill({ response: resposta, json: corpo });
+});
+await p.goto(api.url + '/novo/fornecedores', { waitUntil: 'load' });
+await botao('Abrir Moinho Teste').click();
+await botao('Editar Quem assina pela empresa').click();
+await p.getByRole('switch', { name: 'Terá contrato?' }).click();
+await p.getByRole('button', { name: /Etapa 6: Contrato/ }).click();
+await botao('Visualizar contrato').click();
+ok((await texto(p.getByRole('alert'))).includes('quem assina pela empresa estão ocultos para você'), 'Assinante da empresa oculto: o contrato não abre e avisa');
+await p.unroute('**/api/fornecedores/apoio');
 
 /* ---------- 5) Pessoa física de serviço, com funções e segundo prestador ---------- */
 await p.goto(api.url + '/novo/fornecedores-servico', { waitUntil: 'load' });

@@ -452,6 +452,8 @@ export type ApoioFornecedor = {
   produtos: { id: string; nome: string; ativo: boolean; grupoId: string; subgrupoId: string }[];
   bens: { id: string; nome: string; baixado: boolean; grupoId: string; subgrupoId: string }[];
   empresas: (ContextoDoContrato["empresas"][number] & { vinculo?: string })[];
+  /** Quem abriu não pode ver os dados pessoais: os assinantes das empresas vêm só com o nome, e o contrato não pode sair. */
+  assinantesOcultos: boolean;
   hierarquia: unknown;
   salario: { valorCentavos: number; inicio: string; alerta: string } | null;
 };

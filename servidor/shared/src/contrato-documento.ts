@@ -69,6 +69,11 @@ export function qualificacaoDe(r: Obj | null | undefined): string {
     .join(", ");
 }
 
+/** A empresa do contrato (ou a primeira, que é a que a etapa escolhe) tem assinante com nome e sem CPF. Quem chama sabe se o CPF está oculto ou não abriu. */
+export function assinanteSemCpf(empresas: ContextoDoContrato["empresas"], empresaId: Txt): boolean {
+  const empresa = empresas.find((e) => e.id === empresaId) ?? empresas[0];
+  return (empresa?.responsaveis ?? []).some((r) => Boolean(String(r["nome"] ?? "").trim()) && !r["cpf"]);
+}
 /**
  * As duas partes do contrato, só com o que está cadastrado: a sua empresa (Configurações › Empresa) e o fornecedor ou o cliente.
  * papel 'fornecedor': a empresa contrata o fornecedor. papel 'cliente': o cliente (pessoa jurídica ou física) contrata a empresa.

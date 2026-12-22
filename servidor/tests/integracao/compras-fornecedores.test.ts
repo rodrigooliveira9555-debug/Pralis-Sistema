@@ -187,6 +187,10 @@ describe("Fornecedores: cadastro", () => {
     const apoio = await chamar(cookie, "GET", "/fornecedores/apoio");
     expect(apoio.statusCode, apoio.body).toBe(200);
     expect(apoio.json().data.funcoes).toHaveLength(18);
+    // Quem não pode ver os dados pessoais fica sabendo que os assinantes vieram só com o nome (o contrato não sai).
+    expect(apoio.json().data.assinantesOcultos).toBe(false);
+    const semLiberacao = await pessoaComCargo(cookie, ["compras_visualizar", "compras_solicitar"]);
+    expect((await chamar(semLiberacao, "GET", "/fornecedores/apoio")).json().data.assinantesOcultos).toBe(true);
     const com = (await chamar(cookie, "POST", "/funcoes-prestador", { nome: "Jardineiro" })).json().data;
     expect(com).toHaveLength(19);
     // Nome repetido não duplica; em uso não sai, fica inativa.

@@ -68,7 +68,7 @@ quem juntar os PRs decide se alguma delas sobe para lá.
 - **Mesmo texto:** 14 casos fictícios comparados palavra por palavra com o código antigo, incluindo o papel impresso
   (`documento.test.ts`), e o cadastro preenchido no navegador, comparando o papel e o que fica gravado (`tests/contrato-navegador.mjs`).
 - **CPF ou RG que não abre:** o cadastro do cliente não abre em branco (o servidor recusa com aviso), e os dados de quem assina pela empresa são
-  conferidos antes de imprimir, enviar ou visualizar. Novo: também avisa e para quando a conexão cai ou falta acesso; antes, nesse caso, o
+  conferidos antes de imprimir, enviar ou visualizar. Novo: também avisa e para quando a conexão cai ou quando quem está logado não pode ver esses dados; antes, nesses casos, o
   contrato saía sem o CPF do assinante da empresa.
 - **Observações:** no cadastro de cliente o site continua passando as iniciais para maiúscula ("Porta Lateral"), como hoje; no `/novo` o texto
   fica como foi digitado.

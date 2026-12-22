@@ -1,4 +1,4 @@
-import { Fornecedores as F, type Fornecedores } from "@cicluz/shared";
+import { ContratoDocumento, Fornecedores as F, type Fornecedores } from "@cicluz/shared";
 import { EtapaDoContrato } from "./EtapaDoContrato";
 import { gravarModelo } from "./TiposContrato";
 
@@ -20,7 +20,10 @@ export const EtapaContrato = (p: {
     conferirAntes={() =>
       p.ocultos
         ? "Os dados pessoais deste fornecedor estão ocultos para você. O contrato só é gerado por quem tem acesso a eles, liberado pelo administrador."
-        : ""
+        : p.apoio.assinantesOcultos &&
+            ContratoDocumento.assinanteSemCpf(p.apoio.empresas, p.f.contrato.contratanteEmpresaId)
+          ? "Os dados pessoais de quem assina pela empresa estão ocultos para você. O contrato só é gerado por quem tem acesso a eles, liberado pelo administrador."
+          : ""
     }
     aoMudar={p.aoMudar}
     gravarModelo={gravarModelo}

@@ -19,7 +19,7 @@ import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { cadastrosDosProdutos, lerDocumento } from "../compras/estoque.service.ts";
 import { chavesDadosPessoais } from "../cripto/chaves.ts";
 import { conflito, ErroDominio, proibido } from "../erros.ts";
-import { empresasParaContrato } from "../empresa/empresa.service.ts";
+import { empresasParaContrato, podeVerDadosPessoais } from "../empresa/empresa.service.ts";
 import { documento } from "../fichas/producao-produto.repository.ts";
 import { CHAVE_COMPRAS, gravarNoCompras, lerComprasTravado } from "../producao/compras-documento.ts";
 import { obterSalarioMinimo } from "../salario-minimo/salario-minimo.service.ts";
@@ -150,6 +150,7 @@ export async function apoioDoCadastro(perfil: PerfilSessao): Promise<F.ApoioForn
       .map((b) => ({ id: b.id, nome: b.nome, baixado: b.situacao === "baixado", grupoId: t((b.dados as Doc)?.["grupoId"]), subgrupoId: t((b.dados as Doc)?.["subgrupoId"]) }))
       .sort(nome),
     empresas,
+    assinantesOcultos: !podeVerDadosPessoais(perfil),
     hierarquia,
     salario: salario.vigente ? { valorCentavos: salario.vigente.valorCentavos, inicio: salario.vigente.inicio, alerta: salario.alerta } : null
   };

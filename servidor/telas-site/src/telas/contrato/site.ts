@@ -60,6 +60,7 @@ type Janela = Window & {
     atualizar(): Promise<unknown>;
     todas(): Obj[] | null;
     erro(): string;
+    ocultos?(): boolean;
   };
   CicluzProducaoDados?: { patrimonio?: { dados: { bens?: Obj[] } } };
   CicluzSalarioMinimo?: {

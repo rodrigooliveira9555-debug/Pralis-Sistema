@@ -28,14 +28,15 @@ async function assinanteSemAbrir(empresaId: string | undefined): Promise<string>
   if (!sv) return "";
   await sv.preparar();
   if (!sv.erro() && !sv.todas()) await sv.atualizar(); // a primeira leitura pode ter caído
-  if (sv.erro() || sv.todas()) return sv.erro();
+  if (sv.erro()) return sv.erro();
+  const ocultos = sv.ocultos?.() ?? false;
+  if (sv.todas() && !ocultos) return "";
   // Sem a lista do servidor vale a do documento, que só tem id, cargo e nome de cada assinante.
-  const empresas = site().CicluzEmpresa?.todas?.() ?? [];
-  const empresa = empresas.find((e) => e["id"] === empresaId) ?? empresas[0];
-  const assinantes = (empresa?.["responsaveis"] ?? []) as { nome?: string; cpf?: string }[];
-  return assinantes.some((r) => r.nome?.trim() && !r.cpf)
-    ? "Os dados de quem assina pela empresa não puderam ser lidos agora, e o contrato não sai com o CPF em branco. Confira a conexão e tente de novo; se continuar, peça ao administrador o acesso aos dados pessoais."
-    : "";
+  const empresas = (site().CicluzEmpresa?.todas?.() ?? []) as unknown as Parameters<typeof CD.assinanteSemCpf>[0];
+  if (!CD.assinanteSemCpf(empresas, empresaId)) return "";
+  return ocultos
+    ? "Os dados pessoais de quem assina pela empresa estão ocultos para você. O contrato só é gerado por quem tem acesso a eles, liberado pelo administrador."
+    : "Os dados de quem assina pela empresa não puderam ser lidos agora, e o contrato não sai com o CPF em branco. Confira a conexão e tente de novo.";
 }
 
 /** Tudo o que a etapa usa dos outros cadastros, lido na hora (o vínculo é por id). */
