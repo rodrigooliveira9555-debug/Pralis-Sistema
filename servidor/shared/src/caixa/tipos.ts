@@ -215,6 +215,27 @@ export type Fechado = Aberto & {
   operadorId?: string;
   operadorColaboradorId?: string;
   quebraAceita?: { por: string; em: string; despesaId: string };
+  codigo?: string;
+  grupo?: string;
+  subgrupo?: string;
+  fechadoPor: string;
+  supervisor?: string | undefined;
+  lacreFechamento: string;
+  lacreReservado: string;
+  observacao: string;
+  retornoId: string | null;
+  anexos: { folha: number; creare: number; comprovantes: number };
+  contagem: { especie: number; moedas: number; total: number; correcoes: unknown[] };
+  folha: { campos: Record<string, string>; correcao: string };
+  maquininha: Record<string, string>;
+  maquininhas?: { rotulo?: string | undefined; desde: string; motivo: string; valores: Record<string, string> }[];
+  pdvForma: Record<string, number>;
+  paradas: { [campo: string]: unknown }[];
+  canceladas: number;
+  pelaPrimeiraVenda?: boolean;
+  saidas?: Saida[];
+  periodoFolha?: string;
+  desta_sessao?: boolean;
 };
 
 export type CaixaFicticio = Aberto & {

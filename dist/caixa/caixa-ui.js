@@ -6,7 +6,6 @@
   'use strict';
   const U = window.CicluzComprasUI;
   const C = window.CicluzCaixa;
-  const telas = {};
 
   /* ---------- Telas, diálogos e "Ver como" ---------- */
 
@@ -137,14 +136,6 @@
     d.classList.add('caixa-dialog');
     return d;
   }
-  const registrar = (nome, abrir) => { telas[nome] = abrir; };
-  // "vendas@<id do grupo>" abre a tela daquele grupo de vendas (cartões do Criar / Lançar de Entradas).
-  function abrir(nome) {
-    const [chave, arg] = String(nome).split('@');
-    const t = telas[chave];
-    if (t) return t(arg);
-    console.warn('Caixa: tela não encontrada', nome);
-  }
 
   /**
    * Bloco que recolhe (Washington, 30/11/2026): a setinha padrão do sistema (a "^" da barra de baixo, 20 px) na ponta direita do cabeçalho do bloco,
@@ -180,20 +171,6 @@
   }
 
   /**
-   * Comparativo Folha × PDV × Maquininha (P-66, Washington, 30/11/2026: organizar melhor a tela). Uma linha compara a Folha e a Maquininha com o PDV; o PDV é a referência.
-   * maq: undefined = forma sem maquininha; null = maquininha sem leitura; número = centavos. Sem tolerância: qualquer diferença aparece. Devolve a linha com os problemas em texto.
-   */
-  function compararLinha({ rotulo, folha, pdv, maq }) {
-    const moeda = C.moeda;
-    const problemas = [];
-    let maior = 0;
-    if (folha === null) problemas.push('Sem valor na folha');
-    else if (folha !== pdv) { problemas.push('Folha ' + moeda(Math.abs(folha - pdv)) + (folha > pdv ? ' a mais' : ' a menos') + ' que o PDV'); maior = Math.max(maior, Math.abs(folha - pdv)); }
-    if (maq === null) problemas.push('Maquininha sem leitura');
-    else if (maq !== undefined && maq !== pdv) { problemas.push('Maquininha ' + moeda(Math.abs(maq - pdv)) + (maq > pdv ? ' a mais' : ' a menos') + ' que o PDV'); maior = Math.max(maior, Math.abs(maq - pdv)); }
-    return { rotulo, folha, pdv, maq, problemas, maior };
-  }
-  /**
    * A grade do comparativo: cabeçalho e linhas na MESMA grade (colunas alinhadas, números e títulos à direita); a linha que diverge ganha a marca vermelha à esquerda e a situação diz o que
    * difere, uma frase por linha. No celular cada linha vira um cartão: campo em cima, três valores com o nome de cada um e a situação embaixo. comMaquininha:false tira a coluna.
    */
@@ -221,5 +198,6 @@
     return grade;
   }
 
-  Object.assign(C, { compararLinha, comparativo, criarTela, dialogo, seletorPerfil, faixaDemo, registrar, abrir, recolhivel });
+  // registrar, abrir e compararLinha vêm do bundle (servidor/telas-site/src/telas/caixa/ponte.ts).
+  Object.assign(C, { comparativo, criarTela, dialogo, seletorPerfil, faixaDemo, recolhivel });
 })();

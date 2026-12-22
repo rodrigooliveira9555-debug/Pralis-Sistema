@@ -1,3 +1,4 @@
+import { compararLinha } from "@cicluz/shared/caixa/comparativo.ts";
 import { criarMotor } from "@cicluz/shared/caixa/motor.ts";
 import * as Rp from "@cicluz/shared/caixa/primeira-venda-regras.ts";
 import * as S from "@cicluz/shared/caixa/sementes.ts";
@@ -22,7 +23,19 @@ const CARDS: [string, string, string, string][] = [
 ];
 const hojeIso = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
 
-export function publicarMotorDoCaixa() {
+/** Cada tela se registra com um nome; "vendas@<id do grupo>" abre a tela daquele grupo de vendas (cartões do Criar / Lançar). */
+const telas: Record<string, (arg?: string) => void> = {};
+export const registrar = (nome: string, abrirTela: (arg?: string) => void) => {
+  telas[nome] = abrirTela;
+};
+export function abrir(nome: string) {
+  const [chave, arg] = String(nome).split("@");
+  const t = telas[chave!];
+  if (t) return t(arg);
+  console.warn("Caixa: tela não encontrada", nome);
+}
+
+function montarCaixa() {
   const motor = criarMotor({
     pdvs: Site.pdvs,
     hora: () => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
@@ -32,8 +45,6 @@ export function publicarMotorDoCaixa() {
     usuarioLogado: Site.usuarioLogado,
     ehAdministrador: Site.ehAdministrador,
   });
-  const C: Record<string, unknown> = {};
-
   /**
    * Lê a primeira venda do PDV no dia: { hora: 'HH:MM:SS' ou '', fonte: 'api' | 'demo' } (rota estreita /api/vendas-pdv/primeira, só o
    * instante). Demonstração: com a API fora do ar, a primeira das vendas sem caixa fictícias, 50 min antes de agora (a tela diz).
@@ -70,7 +81,8 @@ export function publicarMotorDoCaixa() {
   }
 
   const voltar = () => voltarAoMenu(0, "Lançamentos");
-  Object.assign(C, motor, {
+  return {
+    ...motor,
     pdvs: Site.pdvs,
     nomePdv: Site.nomePdv,
     maquininhas: Site.maquininhas,
@@ -93,9 +105,23 @@ export function publicarMotorDoCaixa() {
     voltar,
     voltarLancamentos: voltar,
     // Abertura, Turno e Fechamento são etapas do grupo de vendas (Criar / Lançar): o Voltar delas traz de volta para a tela do grupo.
-    voltarVendas: () => (C["abrir"] as (nome: string) => void)("vendas"),
-  });
-  siteDoCaixa().CicluzCaixa = C;
+    voltarVendas: () => abrir("vendas"),
+    registrar,
+    abrir,
+    compararLinha,
+  };
+}
+export type Caixa = ReturnType<typeof montarCaixa>;
+let atual: Caixa | null = null;
+/** O Caixa deste site (o mesmo objeto de window.CicluzCaixa), para as telas em React. */
+export function caixa(): Caixa {
+  if (!atual) throw new Error("O motor do Caixa ainda não foi publicado.");
+  return atual;
+}
+
+export function publicarMotorDoCaixa() {
+  atual = montarCaixa();
+  siteDoCaixa().CicluzCaixa = atual;
   // Os dados do Caixa com os nomes de antes (dist/caixa/dados.js): a leitura do site e as sementes fictícias, sempre uma cópia nova.
   siteDoCaixa().CicluzCaixaDados = {
     pdvs: Site.pdvs,

@@ -32,6 +32,7 @@ import { montarClientes } from "./telas/clientes/index.tsx";
 import { montarExtratoTnp } from "./telas/extrato-tnp/index.tsx";
 import { publicarRegrasDoCaixa } from "./telas/caixa/ponte-regras.ts";
 import { publicarMotorDoCaixa } from "./telas/caixa/ponte.ts";
+import { montarFechamentosDeCaixa } from "./telas/caixa/fechamentos/index.tsx";
 // fim Caixa/Vendas
 import { ligarPilulaDeRolagem } from "./site/pilulaRolagem.ts";
 import { ligarMenuAberto } from "./site/menuAberto.ts";
@@ -118,6 +119,8 @@ publicarRegrasDoCaixa();
 // O motor do Caixa (servidor/shared/src/caixa/motor.ts), no lugar de dist/caixa/dados.js, modulo.js e inicio-vendas.js: publica
 // window.CicluzCaixa e window.CicluzCaixaDados com as mesmas chaves; as telas do Caixa em JavaScript acrescentam nele as delas.
 publicarMotorDoCaixa();
+// VND - Fechamentos de Caixa (Entradas › Relatórios), no lugar de dist/caixa/fechamentos*.js; a tela nasce na primeira abertura.
+montarFechamentosDeCaixa();
 // fim Caixa/Vendas
 // Pílula de rolagem (Rodrigo, 18/12/2026): a chave de pé no canto de toda tela que rola, React ou JavaScript (src/site/pilulaRolagem.ts).
 ligarPilulaDeRolagem();

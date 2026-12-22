@@ -47,7 +47,27 @@ type JanelaDoCaixa = Window & {
   CicluzHorarioFuncionamento?: { itens(): { id: string; nome: string; ativo?: boolean; faixas?: unknown[] }[] };
   CicluzProducaoServico?: { nomeDaMaquina(patrimonioId: string): string };
   CicluzComprasDados?: { dados?: { horariosEmpresa?: unknown } };
-  CicluzComprasUI?: { svg?(desenho: string): string };
+  CicluzComprasUI?: {
+    svg?(desenho: string): string;
+    avisar?(texto: string): void;
+    campoData?(o: { valor: string; rotulo: string }): {
+      caixa: HTMLElement;
+      painel: HTMLElement;
+      input: HTMLInputElement;
+      valor(): string;
+    };
+    dialogo?(o: {
+      titulo: string;
+      subtitulo?: string;
+      rotuloSalvar?: string;
+      largo?: boolean;
+      padrao?: boolean;
+      classe?: string;
+      montar(form: HTMLFormElement): object;
+      salvar?(): string | null | undefined | void;
+      aoFechar?(): void;
+    }): HTMLElement;
+  };
   CicluzCaixa?: Record<string, unknown>;
   CicluzCaixaDados?: Record<string, unknown>;
 };
@@ -58,6 +78,15 @@ export const siteDoCaixa = () => window as JanelaDoCaixa;
 declare const financialGroups: HierarquiaDoCaixa | undefined;
 declare const telaIcone: Record<string, string> | undefined;
 declare const menuBack: ((nivel: number, grupo: string) => () => void) | undefined;
+declare const setViewOriginColor: ((view: HTMLElement, cor: string) => void) | undefined;
+declare const addShortcuts: ((viewId: string, voltar: () => void) => void) | undefined;
+declare const normalizeHeaderActions: ((view: HTMLElement) => void) | undefined;
+/** As funções do site que montam o cabeçalho de uma tela (cor da origem, atalhos e botões). */
+export const molduraDoSite = () => ({
+  setViewOriginColor: typeof setViewOriginColor === "function" ? setViewOriginColor : undefined,
+  addShortcuts: typeof addShortcuts === "function" ? addShortcuts : undefined,
+  normalizeHeaderActions: typeof normalizeHeaderActions === "function" ? normalizeHeaderActions : undefined,
+});
 /** As hierarquias financeiras deste aparelho (só leitura): as do motor dos cadastros; sem ele, as gravadas no aparelho. */
 export function hierarquiaDoCaixa(): HierarquiaDoCaixa {
   try {

@@ -26,7 +26,7 @@ import type { Estado, Filtro } from "./tipos.ts";
 /** "Mais filtros" aberto ou fechado continua assim entre uma abertura e outra (e entre as empresas). */
 let maisAberto = false;
 
-function Chips<T extends string>({
+export function Chips<T extends string>({
   opcoes: lista,
   valor,
   rotulo,
