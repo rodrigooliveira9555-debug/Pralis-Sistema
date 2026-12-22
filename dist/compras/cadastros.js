@@ -22,26 +22,6 @@
     if (d.length <= 10) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
     return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
   }
-  const dataBR = (iso) => (iso ? window.CicluzDateFields.display(iso) : '');
-  const nomeDe = (lista, id) => (lista.find(([x]) => x === id) || [])[1] || '';
-  /** Linhas [rótulo, valor] do contrato, só as preenchidas. */
-  function linhasContrato(c) {
-    const sm = c.salarioMinimo;
-    const rec = c.recorrencia === 'personalizado' ? 'Personalizado — ' + (D.resumoRecorrenciaPersonalizada(c.recorrenciaPersonalizada) || 'a configurar')
-      : c.recorrencia === 'compra-mensal' ? 'Compra Mensal' + (D.resumoTermino(c.terminoMensal) ? ', ' + D.resumoTermino(c.terminoMensal) : '') : nomeDe(D.RECORRENCIAS_CLIENTE, c.recorrencia);
-    const dinheiro = c.formaPagamento === 'dinheiro';
-    return [
-      ['Cliente mensal', c.clienteMensal ? 'Sim — período do dia 1 ao último dia do mês' : ''],
-      ['Tipo de contrato', c.modeloNome ? c.modeloNome + (c.modeloVersao ? ' (versão ' + c.modeloVersao + ')' : '') : ''],
-      ['Forma de pagamento', nomeDe(D.FORMAS_PAGAMENTO_CONTRATO, c.formaPagamento)],
-      c.clienteMensal ? ['Vencimento', 'Todo dia ' + D.CLIENTE_MENSAL.vencimentoDia] : dinheiro ? ['Dia de pagamento', 'Toda sexta-feira'] : ['Vencimento', dataBR(c.vencimentoData) || (Number.isInteger(c.vencimentoDia) ? 'Todo dia ' + c.vencimentoDia : '')],
-      ['Recorrência', rec],
-      ['Valor', Number.isInteger(c.valorCentavos) ? D.resumoValorRecorrencia(c.valorCentavos, c.recorrencia).replace(/\.$/, '') : ''],
-      ['Referência do salário mínimo', sm && sm.ativo && typeof sm.percentual === 'number' && !Number.isNaN(sm.percentual) ? String(sm.percentual).replace('.', ',') + '% do salário mínimo' : ''],
-      ['Vigência', [dataBR(c.inicio), dataBR(c.fim)].filter(Boolean).join(' a ')],
-      ['Reajuste', c.reajuste ? nomeDe(D.REAJUSTES_CONTRATO, c.reajuste) + (c.reajuste === 'percentual' && typeof c.reajustePercentual === 'number' && !Number.isNaN(c.reajustePercentual) ? ' de ' + String(c.reajustePercentual).replace('.', ',') + '%' : '') : ''],
-    ].filter(([, v]) => v);
-  }
 
   /**
    * Data de aniversário: dia e mês, sem ano, num campo só (pedido do Rodrigo, 17/11/2026; substitui os dois seletores de
@@ -138,5 +118,5 @@
     return { no, valor, input };
   }
 
-  window.CicluzComprasCadastros = { mascaraTelefone, mascaraDocumento, seletoresAniversario, linhasContrato };
+  window.CicluzComprasCadastros = { mascaraTelefone, mascaraDocumento, seletoresAniversario };
 })();
