@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "despesas-colaboradores",
   nome: "DES - Despesas Colaboradores",
-  rota: "#/saidas-despesas/lancamentos-colaboradores/despesas-colaboradores",
+  rota: "#/saidas-despesas/lancamentos/despesas-colaboradores",
   vistas: [{ id: "despesas-colaboradores" }],
   serve:
     "Mostra as despesas de cada colaborador, mês a mês: hora extra, vale, adiantamento e tudo o que foi lançado em DES - Despesas com ele como credor. Daqui também sai a despesa nova, com o colaborador já escolhido.",

@@ -121,7 +121,7 @@
 
   const porNome = (a, b) => a.nome.localeCompare(b.nome, 'pt-BR');
 
-  /** Colaboradores do DP (Cadastros Geral Colaboradores): os ativos, pelo id do cadastro. */
+  /** Colaboradores do DP (Gestão de Pessoas › Colaboradores): os ativos, pelo id do cadastro. */
   function pessoasDP() {
     try { return window.CicluzPeople.selectable().filter((p) => p.active).map((p) => ({ id: p.id, nome: p.name, detalhe: p.jobName })).sort(porNome); } catch (e) { return []; }
   }

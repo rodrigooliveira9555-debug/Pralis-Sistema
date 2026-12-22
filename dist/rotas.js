@@ -24,7 +24,45 @@
   };
   const montarEndereco = (rota) => '#/' + rota.map(encodeURIComponent).join('/');
 
-  const api = { slug, slugMenu, lerEndereco, montarEndereco };
+  /*
+   * Telas que mudaram de lugar no menu (21/12/2026, menu Gestão de Pessoas). O endereço antigo continua valendo para link mandado,
+   * favorito e tarefa da Agenda: é trocado pelo novo na hora de abrir. O servidor faz a mesma troca nos endereços gravados na Agenda
+   * (servidor/shared/src/telas-mudadas.ts; um teste confere que as duas listas são iguais).
+   * Chave: menu/seção antigos. Valor: cartão → menu/seção novos; "" é a própria seção.
+   */
+  const GP = 'gestao-de-pessoas/';
+  const MUDOU = {
+    'saidas-despesas/lancamentos-colaboradores': {
+      '': GP + 'lancamentos', exams: GP + 'lancamentos', uniforms: GP + 'lancamentos', occurrences: GP + 'lancamentos', trial: GP + 'lancamentos',
+      ponto: GP + 'ponto-eletronico', admission: GP + 'processos', dismissal: GP + 'processos', capacitacao: GP + 'processos',
+      'despesas-colaboradores': 'saidas-despesas/lancamentos', 'folha-importacao': 'saidas-despesas/lancamentos',
+    },
+    'saidas-despesas/cadastros-geral-colaboradores': {
+      '': GP + 'cadastros', simple: GP + 'colaboradores', form: GP + 'colaboradores', 'config-area': GP + 'cadastros', jobs: GP + 'cadastros',
+      'salary-update': GP + 'cadastros', 'plano-cargos': GP + 'cadastros', 'job-profiles': GP + 'cadastros',
+      'compras-organograma-multifuncional': GP + 'cadastros', 'jornada-shifts': GP + 'cadastros', 'occurrence-catalog': GP + 'cadastros',
+      'uniform-types': GP + 'cadastros', pgr: GP + 'cadastros',
+    },
+    'saidas-despesas/relatorios': {
+      'vz-rel-des-uniformes': GP + 'relatorios', 'vz-rel-des-ocorrencias': GP + 'relatorios', 'exams-report': GP + 'relatorios',
+      collaborators: GP + 'relatorios', 'quadro-lotacao': GP + 'relatorios', 'mapa-loja': GP + 'relatorios',
+    },
+    'saidas-despesas/pastas-documentos': {
+      'vz-doc-des-contratos-colaboradores': GP + 'pastas-e-documentacoes', 'vz-doc-des-documentos-colaboradores': GP + 'pastas-e-documentacoes',
+    },
+  };
+  const rotaAtual = (rota) => {
+    if (rota[0] === 'avaliacoes') return ['gestao-de-pessoas', ...rota];
+    const lista = MUDOU[rota.slice(0, 2).join('/')];
+    const novo = lista && lista[rota[2] || ''];
+    return novo ? [...novo.split('/'), ...rota.slice(2)] : rota;
+  };
+  const enderecoAtual = (endereco) => {
+    const rota = lerEndereco(endereco);
+    return rota ? montarEndereco(rotaAtual(rota)) : endereco;
+  };
+
+  const api = { slug, slugMenu, lerEndereco, montarEndereco, enderecoAtual, MUDOU };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof document === 'undefined') return;
 
@@ -109,7 +147,10 @@
     return null;
   }
 
-  async function reabrir(caminho) {
+  async function reabrir(pedido) {
+    const caminho = rotaAtual(pedido);
+    // Endereço antigo: o da barra vira o novo, sem deixar o velho no histórico.
+    if (caminho !== pedido) history.replaceState({ rota: caminho }, '', montarEndereco(caminho));
     reabrindo = true;
     const feito = [];
     try {
@@ -165,7 +206,7 @@
   else aoMontar();
 
   function abrirPorCodigo(destino) {
-    const caminho = Array.isArray(destino) ? destino : lerEndereco(destino) || [];
+    const caminho = rotaAtual(Array.isArray(destino) ? destino : lerEndereco(destino) || []);
     if (caminho.join('/') !== rota.join('/')) history.pushState({ rota: caminho }, '', montarEndereco(caminho));
     return reabrir(caminho);
   }

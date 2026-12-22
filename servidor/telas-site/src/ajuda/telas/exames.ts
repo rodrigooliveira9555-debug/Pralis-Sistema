@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "exames",
   nome: "DES - Exames Ocupacionais",
-  rota: "#/saidas-despesas/lancamentos-colaboradores/exams",
+  rota: "#/gestao-de-pessoas/lancamentos/exams",
   vistas: [{ id: "exams-view" }],
   serve:
     "Aqui o DP prepara a guia de encaminhamento do exame ocupacional (admissional, periódico, retorno ao trabalho, mudança de riscos ocupacionais e demissional), acompanha o agendamento e registra o ASO e o resultado. Também define, por cargo, de quantos em quantos meses é o exame periódico e quais exames complementares a guia já traz marcados.",

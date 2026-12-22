@@ -117,8 +117,8 @@ try {
   ok(await s.evaluate(() => !window.CicluzPonto && !window.CicluzPontoConferencia), 'o ponto antigo (ponto.js, ponto-conferencia.js) não carrega mais');
   await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); });
 
-  // O cartão em Lançamentos Colaboradores abre a tela nova.
-  await s.evaluate(() => menuBack(2, 'Lançamentos Colaboradores')());
+  // O cartão em Gestão de Pessoas › Ponto Eletrônico abre a tela nova.
+  await s.evaluate(() => menuBack(MENU_PESSOAS, 'Ponto Eletrônico')());
   await s.getByText('DES - Ponto Eletrônico Importação', { exact: true }).first().click();
   const tela = s.locator('#ponto-eletronico');
   await tela.getByText('Ana Ponto Teste').first().waitFor();

@@ -50,8 +50,8 @@ montarExames();
 // DES - Ocorrências (16/12/2026): no lugar de dist/occurrences.js; publica window.showOccurrences e window.CicluzOccurrences.
 montarOcorrencias();
 montarPeriodo();
-montarChecklist(ADMISSAO, "Lançamentos Colaboradores", "showAdmission");
-montarChecklist(DESLIGAMENTO, "Lançamentos Colaboradores", "showDismissal");
+montarChecklist(ADMISSAO, "Processos", "showAdmission");
+montarChecklist(DESLIGAMENTO, "Processos", "showDismissal");
 // O Cadastro Colaborador vinha logo depois deste bundle (dist/collaborators.js): a view dele continua sendo a última daqui.
 montarColaboradores();
 // O Quadro de Lotação cria a tela na primeira abertura (moldura de dist/compras/ui.js, que carrega depois).
@@ -66,7 +66,7 @@ montarCapacitacao();
 montarPonto();
 // Avaliações › Avaliação do setor (bloco 14c): tela nova, no lugar de "Vínculos do setor" do dist/avaliacoes.js.
 montarAvaliacaoSetor();
-// DES - Plano de Cargos (DP 3.8): tela nova em Cadastros Geral Colaboradores, ao lado da Atualização Salários.
+// DES - Plano de Cargos (DP 3.8): tela nova em Gestão de Pessoas › Cadastros, ao lado da Atualização Salários.
 montarPlanoCargos();
 // Topo das listas do DES - Simples Colaborador e do DES - Completo Colaborador (telas do site, dist/people.js): etapas da admissão e
 // resumo, em React (10/12/2026). A lista pede o topo na primeira vez que abre (window.CicluzDPTopo).

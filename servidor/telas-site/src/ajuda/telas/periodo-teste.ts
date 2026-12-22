@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "periodo-teste",
   nome: "DES - Período de Teste",
-  rota: "#/saidas-despesas/lancamentos-colaboradores/trial",
+  rota: "#/gestao-de-pessoas/lancamentos/trial",
   vistas: [{ id: "trial-view" }],
   serve:
     "Acompanha o período de teste do candidato, entre o Exame Admissional APTO e o Cadastro Completo. O DP registra o início e o fim e, ao final, decide se o candidato segue ou não. Também mostra os prazos do contrato de experiência e avisa quando uma etapa está perto do fim.",

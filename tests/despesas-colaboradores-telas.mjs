@@ -73,7 +73,7 @@ try {
   {
     const { ctx, s } = await abrirPagina(1024);
     // O cartão abre a tela (não a tela vazia "em definição").
-    await s.evaluate(() => menuBack(2, 'Lançamentos Colaboradores')());
+    await s.evaluate(() => menuBack(2, 'Lançamentos')());
     const cartao = s.locator('#sector-content .section-card', { hasText: 'DES - Despesas Colaboradores' });
     ok((await cartao.count()) === 1, 'um cartão só das Despesas Colaboradores');
     await cartao.click();
