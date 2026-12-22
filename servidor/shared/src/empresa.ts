@@ -158,6 +158,8 @@ export type EmpresasResposta = {
   podeVerDadosPessoais: boolean;
   /** A cópia dos dados pessoais para o servidor ficou para depois (sem a chave): os dados continuam no documento, como antes. */
   copiaPendente: boolean;
+  /** Há dados pessoais cifrados, mas o servidor está sem a chave: não dá para abrir nem gravar. */
+  semChave: boolean;
 };
 
 const cheio = (v: unknown) => String(v ?? "").trim();
@@ -392,6 +394,25 @@ export const validarEmpresaEtapas = (x: EmpresaCadastro): string[] => [
 ];
 export const validarEmpresa = (x: EmpresaCadastro) =>
   validarEmpresaEtapas(x).find(Boolean) || "";
+/**
+ * As mesmas etapas para quem NÃO vê os dados pessoais: de cada assinante, só o cargo e o nome. O que falta nos dados que a pessoa não
+ * enxerga não a impede de gravar o resto (quem tem a liberação completa depois).
+ */
+export const validarEmpresaSemPessoais = (x: EmpresaCadastro): string[] => {
+  const usa = x.vinculo === "matriz" || !x.responsaveisDaMatriz;
+  const k = usa
+    ? x.responsaveis.findIndex((r) => !cheio(r.nome) || !nomeDoCargo(r.cargo))
+    : -1;
+  return [
+    validarDadosDaEmpresa(x),
+    k < 0
+      ? ""
+      : cheio(x.responsaveis[k]!.nome)
+        ? `Selecione o cargo do responsável ${k + 1}.`
+        : `Informe o nome do responsável ${k + 1}.`,
+    "",
+  ];
+};
 /** Duas empresas com o mesmo CNPJ não entram. */
 export const cnpjRepetido = (
   lista: readonly { id: string; cnpj: string }[],

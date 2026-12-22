@@ -62,6 +62,9 @@ import { registrarRotasClientes } from "./clientes/clientes.controller.ts";
 import { registrarRotasProdutoSaneante } from "./produtos/saneante.controller.ts";
 import { env, origensWebPermitidas } from "./env.ts";
 import { ErroDominio, proibido } from "./erros.ts";
+import { CHAVE_ERRADA } from "./cripto/conferencia.ts";
+import { ErroCifra } from "./cripto/dados-pessoais.ts";
+import { paraLog } from "./log-erro.ts";
 import { registrarRotasSaude } from "./saude/saude.controller.ts";
 import { registrarRotasUsuarios } from "./usuarios/usuarios.controller.ts";
 import { registrarRotasVendasPdv } from "./vendas-pdv/vendas-pdv.controller.ts";
@@ -115,6 +118,11 @@ export async function buildApp(): Promise<FastifyInstance> {
         )
       );
     }
+    // Dado cifrado que não abre: a chave do servidor não é a que gravou. Aviso claro, sem dizer qual dado nem mandar "Erro interno".
+    if (error instanceof ErroCifra) {
+      request.log.error({ erro: error.message }, "dado cifrado que não abre");
+      return reply.status(503).send(problema(503, CHAVE_ERRADA, "DADOS_PESSOAIS_CHAVE_ERRADA"));
+    }
     if (error instanceof ErroDominio) {
       return reply.status(error.status).send(problema(error.status, error.message, error.code, error.details));
     }
@@ -132,7 +140,7 @@ export async function buildApp(): Promise<FastifyInstance> {
     if (codigoBanco === "40P01" || codigoBanco === "40001") {
       return reply.status(503).send(problema(503, "Servidor ocupado; tente de novo", "TRY_AGAIN"));
     }
-    request.log.error(error);
+    request.log.error(paraLog(error));
     return reply.status(500).send(problema(500, "Erro interno", "INTERNAL_ERROR"));
   });
 

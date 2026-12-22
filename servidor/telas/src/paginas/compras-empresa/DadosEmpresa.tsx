@@ -176,16 +176,21 @@ export function DadosEmpresa() {
     );
   }
 
+  // Quem não vê os dados pessoais não é barrado pelo que falta neles.
+  const conferir = (x: Empresa.EmpresaCadastro) =>
+    carga.situacao === "pronta" && !carga.d.podeVerDadosPessoais
+      ? E.validarEmpresaSemPessoais(x)
+      : E.validarEmpresaEtapas(x);
   function avancar() {
     if (!ficha) return;
-    const falta = E.validarEmpresaEtapas(ficha.x)[ficha.etapa];
+    const falta = conferir(ficha.x)[ficha.etapa];
     if (falta) return setAviso({ tipo: "erro", texto: falta });
     ir(ficha.etapa + 1);
   }
   async function salvar() {
     if (!ficha) return;
     if (!ficha.editando) return setModo(null); // nada foi alterado: só fecha a ficha
-    const etapas = E.validarEmpresaEtapas(ficha.x);
+    const etapas = conferir(ficha.x);
     const k = etapas.findIndex(Boolean);
     if (k >= 0) {
       mudarFicha({ etapa: k });
@@ -197,14 +202,13 @@ export function DadosEmpresa() {
     }
     setOcupado(true);
     setAviso(null);
-    const { id, atualizadoEm: _a, ...corpo } = ficha.x;
-    void _a;
+    const { id, atualizadoEm: lidoEm, ...corpo } = ficha.x;
     try {
       const nova = await chamarApi<Empresa.EmpresasResposta>(
         ficha.original ? "/empresas/" + encodeURIComponent(id) : "/empresas",
         {
           metodo: ficha.original ? "PUT" : "POST",
-          corpo,
+          corpo: { ...corpo, ...(ficha.original ? { lidoEm: lidoEm ?? "" } : {}) },
         },
       );
       setCarga({ situacao: "pronta", d: nova });
@@ -362,6 +366,12 @@ export function DadosEmpresa() {
         </Secao>
       ) : (
         <>
+          {d.semChave ? (
+            <p className="aviso" role="note">
+              O servidor está sem a chave dos dados pessoais: os dados dos assinantes estão guardados, mas não aparecem e nada
+              pode ser gravado. Avise o administrador.
+            </p>
+          ) : null}
           {d.copiaPendente ? (
             <p className="aviso" role="note">
               Os dados pessoais dos assinantes ainda não foram para o servidor (falta a chave dos dados pessoais no
