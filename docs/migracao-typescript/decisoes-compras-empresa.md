@@ -57,3 +57,17 @@ não parar para perguntar: cada escolha abaixo segue o que o código e os docume
   liberação dos dados pessoais de fornecedores ou de clientes. Está certo?
 - **P-nova (histórico):** as versões antigas do documento do Compras, que ainda têm os dados pessoais abertos, podem ser limpas (como a P-71
   item 6 prevê para os clientes)?
+
+## Pastas de Contratos (PR 3, sem migration)
+- **As três pastas** (DES e MER - Contratos Fornecedores, VND - Contratos Clientes) são telas React só de leitura. O servidor monta o documento
+  na hora, a partir dos cadastros (`servidor/shared/src/contrato-documento.ts`); um teste confere que ele é igual ao do site antigo.
+- **Quem vê:** as de fornecedor, quem lê o Compras; a de clientes, quem vê clientes. O documento do cliente só abre com a liberação dos dados
+  pessoais (como já era). A lista não leva dado pessoal além do nome.
+- **Mudança para quem não tem a liberação dos dados pessoais:** no contrato de fornecedor, quem assina pela **nossa empresa** aparece só com
+  nome e cargo, sem CPF, RG e endereço. É efeito da cifra do PR 2.
+- **Dívida:** a montagem do documento continua também em `dist/compras/contratos.js`, porque a etapa Contrato dos cadastros (fornecedor e
+  cliente) ainda é do site antigo e imprime dali. Sai com ela.
+
+### Pergunta para o Rodrigo
+- **P-nova (contrato sem dados pessoais):** quem não tem a liberação pode imprimir o contrato de fornecedor com o assinante da empresa só com
+  nome e cargo, ou o documento não deve abrir, como já é no de clientes?

@@ -56,6 +56,7 @@ import { registrarRotasFeriados } from "./feriados/feriados.controller.ts";
 // Compras/Empresa (migração para React, 22/12/2026)
 import { registrarRotasSalarioMinimo } from "./salario-minimo/salario-minimo.controller.ts";
 import { registrarRotasEmpresa } from "./empresa/empresa.controller.ts";
+import { registrarRotasContratos } from "./contratos/contratos.controller.ts";
 // fim Compras/Empresa
 import { registrarRotasProdutos } from "./produtos/produtos.controller.ts";
 import { registrarRotasClientes } from "./clientes/clientes.controller.ts";
@@ -199,6 +200,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   // Compras/Empresa (migração para React, 22/12/2026)
   await registrarRotasSalarioMinimo(app);
   await registrarRotasEmpresa(app);
+  await registrarRotasContratos(app);
   // fim Compras/Empresa
   await registrarRotasFichas(app);
   await registrarRotasEstoqueCascata(app);

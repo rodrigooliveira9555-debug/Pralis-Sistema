@@ -95,4 +95,5 @@ export * from "./salario-minimo-envio.ts";
 export * as Empresa from "./empresa.ts";
 export * from "./empresa-envio.ts";
 export * as Paises from "./paises.ts";
+export * as ContratoDocumento from "./contrato-documento.ts";
 // fim Compras/Empresa

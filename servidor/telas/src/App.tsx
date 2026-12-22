@@ -26,6 +26,11 @@ import { Feriados } from "./paginas/Feriados";
 import { SalarioMinimo } from "./paginas/compras-empresa/SalarioMinimo";
 import { DadosEmpresa } from "./paginas/compras-empresa/DadosEmpresa";
 import { EstruturaEmpresa } from "./paginas/compras-empresa/EstruturaEmpresa";
+import {
+  ContratosClientes,
+  ContratosFornecedoresDes,
+  ContratosFornecedoresMer,
+} from "./paginas/compras-empresa/PastaContratos";
 // fim Compras/Empresa
 import { LeituraIa } from "./paginas/LeituraIa";
 import { CatalogoElementos } from "./paginas/CatalogoElementos";
@@ -85,6 +90,9 @@ const ROTAS: Record<string, ComponentType> = {
   "salario-minimo": SalarioMinimo,
   "dados-empresa": DadosEmpresa,
   "estrutura-empresa": EstruturaEmpresa,
+  "contratos-fornecedores-des": ContratosFornecedoresDes,
+  "contratos-fornecedores-mer": ContratosFornecedoresMer,
+  "contratos-clientes": ContratosClientes,
   // fim Compras/Empresa
 };
 

@@ -73,3 +73,17 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Documento do contrato: a lista numerada e o texto corrido, com as quebras de linha de quem escreveu. */
+.compras-contrato-itens {
+  margin: 0;
+  padding-left: 22px;
+}
+.compras-contrato-itens li {
+  overflow-wrap: anywhere;
+}
+.compras-contrato-texto {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

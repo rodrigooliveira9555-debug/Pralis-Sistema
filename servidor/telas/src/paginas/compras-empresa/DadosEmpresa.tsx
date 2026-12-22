@@ -8,6 +8,7 @@ import { Secao } from "../produto/Partes";
 import { abrirComPais, BlocoAssinante, CamposEndereco } from "./BlocoAssinante";
 import { CampoMascara, dataBR, digitosDe, mascaraCnpj } from "./campos";
 import { consultarCnpj, FALHA } from "./consultas";
+import { Revisao } from "./Revisao";
 import "../../tema/compras.css";
 
 // Configurações › Empresa › Dados da Empresa (pedido do Rodrigo, 17/11/2026; migração para React, 22/12/2026). Um cadastro só, o da própria
@@ -590,20 +591,6 @@ function FichaEmpresa(p: {
         />
       )}
     </>
-  );
-}
-
-function Revisao({ linhas }: { linhas: [string, string][] }) {
-  const cheias = linhas.filter(([, v]) => v);
-  return (
-    <dl className="compras-revisao">
-      {cheias.map(([rotulo, valor]) => (
-        <div key={rotulo} className="compras-revisao-linha">
-          <dt>{rotulo}</dt>
-          <dd>{valor}</dd>
-        </div>
-      ))}
-    </dl>
   );
 }
 

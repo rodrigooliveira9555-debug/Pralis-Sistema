@@ -161,6 +161,12 @@ export async function listarEmpresas(perfil: PerfilSessao): Promise<E.EmpresasRe
   return montar(perfil, doc, linhas, chaves, pendente);
 }
 
+/** As empresas para o documento do contrato (Pastas de contratos): só leitura, sem copiar nada. Os dados pessoais seguem a mesma liberação. */
+export async function empresasParaContrato(perfil: PerfilSessao): Promise<E.EmpresaCadastro[]> {
+  const doc = await lerDocumento(perfil.empresa.id);
+  return (await montar(perfil, doc, await listarAssinantes(banco, perfil.empresa.id), chavesOuNada(), false)).empresas;
+}
+
 /* ---------- Gravação ---------- */
 /** O registro aberto que vai para o documento (os assinantes só com id, cargo e nome). */
 const registroAberto = (x: E.EmpresaCadastro, assinantes: E.Responsavel[]) => ({

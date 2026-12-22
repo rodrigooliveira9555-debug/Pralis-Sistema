@@ -105,18 +105,8 @@ try {
   ok(!(await at.s.locator('dialog[open]').count()), 'Editar: sem a permissão, avisa e não abre o cadastro');
   await at.ctx.close();
 
-  // 2b) Pasta VND - Contratos Clientes lê do servidor; sem a permissão o contrato não abre.
-  servidor.set('cl-a', { ...servidor.get('cl-a'), contrato: { tem: true, temDocumento: true, contratadaEmpresaId: 'emp-doc-1' } });
-  const ct = await abrirComo({ usuarioId: 'u-at', nome: 'Atendente', papel: 'usuario', permissoes: ['clientes_visualizar', 'clientes_cadastrar'], empresa: { id: 'e1', nome: 'Empresa Teste' } });
-  await ct.s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); window.CicluzContratos.abrirPastaContratos('vnd-contratos-clientes'); });
-  await ct.s.getByText('Dados ocultos').first().waitFor();
-  ok(await ct.s.getByText('Ana Teste').first().isVisible() && !(await ct.s.getByText('Alfa', { exact: true }).count()), 'pasta de contratos: vem do servidor, só quem tem contrato gerado');
-  await ct.s.getByText('Ana Teste').first().click();
-  await ct.s.getByText(/O contrato só é aberto por quem tem acesso aos dados pessoais/).first().waitFor();
-  ok(!(await ct.s.locator('dialog[open]').count()), 'pasta de contratos: sem a permissão, avisa e não abre o documento');
-  // Dados da Empresa virou tela React (22/12/2026): quem confere os contratos de cliente antes de excluir é o servidor
-  // (servidor/tests/integracao/compras-dados-empresa.test.ts e tests/dados-empresa-navegador.mjs).
-  await ct.ctx.close();
+  // 2b) A pasta VND - Contratos Clientes e os Dados da Empresa viraram telas React (22/12/2026): tests/pastas-contratos-navegador.mjs,
+  // tests/dados-empresa-navegador.mjs e os testes de integração do servidor.
 
   // 3) Sem conexão: aviso no lugar da lista (nunca uma lista vazia que levaria a cadastrar de novo).
   falharLista = true;
