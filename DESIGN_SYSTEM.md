@@ -54,6 +54,17 @@ rodapé) e a seta de voltar no cabeçalho.
   produtos, a lista mostra os primeiros 200 do filtro e pede a busca para os outros.
 - **Substitui:** as tabelas com abas e os diálogos do `compras/telas-cadastro.js` (apagado).
 - **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/catalogo-preco-base-navegador.mjs`).
+## Configurações › Diversos › Perfis Comportamentais: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 19)
+- **Tela:** `/novo/perfis-comportamentais` (`telas/src/paginas/PerfisComportamentais.tsx`), no roxo de Configurações. A lista: O seu
+  questionário, a explicação, Os seis traços (a forma de cada um na cor dele, as características e a contagem; **Editar** só para quem muda)
+  e Perfil das pessoas (ou O seu perfil), com a forma dos traços fortes (nível 4 ou 5) e **Abrir**.
+- **Editar um traço, abrir uma pessoa e o questionário** viram a própria tela (título e subtítulo de antes; Cancelar/Salvar no topo), não
+  diálogo. Nível de 0 a 5 e as frases de 1 a 5 são botões redondos de 44 px (`role="radio"`); as características ligam e desligam
+  (`aria-pressed`); tudo quebra para a linha de baixo no celular (`.perfis-escala`, `.perfis-marcar`).
+- **Agenda:** "Meu perfil comportamental: responder o questionário" abre a tela nova já no questionário (`?questionario=1`).
+- **Substitui:** `acessos/perfis.js` (apagado) e o CSS só dela (`.perfis-traco-cab`, `.perfis-formas`, `.perfis-frase`, a forma na linha e
+  no título); `.perfil-forma` e `.perfis-linha-chips` ficam, porque a Agenda usa.
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral (`tests/perfis-navegador.mjs`).
 ## Configurações › Senhas: as telas são React (21/12/2026, migração da tela em JavaScript, entrega 18)
 - **Telas:** `/novo/minha-senha` (Minha Senha) e `/novo/senha-outra-pessoa` (Senha de Outra Pessoa), `telas/src/paginas/Senhas.tsx`, no roxo de
   Configurações. O nome da pessoa no menu continua levando à Minha Senha.

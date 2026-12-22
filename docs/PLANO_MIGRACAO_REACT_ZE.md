@@ -275,6 +275,10 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
     (`/novo/minha-senha`) e Senha de Outra Pessoa (`/novo/senha-outra-pessoa`). O servidor já gravava (better-auth e
     `/api/usuarios/:id/senha`); as conferências da tela foram para `servidor/shared/src/senhas.ts`. A tela nova não manda para a entrada
     quando a senha atual está errada (o 401 da troca não é de sessão). **Saiu:** `dist/acessos/senhas.js` e o CSS só dela.
+  - **Entrega 19, Configurações › Diversos › Perfis Comportamentais (21/12/2026; ramo `feat/migracao-typescript-perfis-20261221`, sem
+    migration):** `/novo/perfis-comportamentais`. Servidor e regras já existiam (`/api/perfis`, `servidor/shared/src/agenda/regras.ts`); a
+    tela usa as mesmas. O botão da Agenda abre o questionário na tela nova. **Saiu:** `dist/acessos/perfis.js`, o CSS só dela e
+    `tests/perfis-telas.mjs` (trocado por `tests/perfis-navegador.mjs`; a parte 5k do `agenda-telas.mjs` grava o perfil pela API).
 - ~~**Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.~~ **Feito em 17/12/2026 (P-97, entrega 8.3):** a moldura das telas novas mostra o aviso "Hoje nesta tela" e o ícone de agendar (`GET /api/agenda/tela`; regra no topo do `DESIGN_SYSTEM.md`).
 
 ## Riscos conhecidos

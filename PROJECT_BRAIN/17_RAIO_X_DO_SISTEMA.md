@@ -366,6 +366,7 @@ Cartões vêm de `CicluzAcessos.cards(setor)` em `dist/acessos/modulo.js`; alvo 
 | Senhas | Minha Senha | Trocar a sua senha | `acessos:senhas` | React `/novo/minha-senha` (`telas/src/paginas/Senhas.tsx`; entrega 18, 21/12/2026) | Real, servidor (better-auth) |
 | Senhas | Senha de Outra Pessoa | Quando alguém esqueceu a senha | `acessos:senha-outra` | React `/novo/senha-outra-pessoa` (`telas/src/paginas/Senhas.tsx`; entrega 18) | Real, servidor (só administrador) |
 | Diversos | Salário Mínimo Vigente | Valor e início da vigência; base dos contratos | `acessos:salario-minimo` | `dist/acessos/salario-minimo.js` | Real, sincronizado (`cicluz-compras-v1` → `salariosMinimos`) |
+| Diversos | Perfis Comportamentais | Os seis traços, as características e o perfil de cada pessoa | `acessos:perfis` | React `/novo/perfis-comportamentais` (`telas/src/paginas/PerfisComportamentais.tsx`; entrega 19, 21/12/2026; era `dist/acessos/perfis.js`) | Real, servidor (`/api/perfis`; muda o administrador ou quem gerencia pessoas) |
 | Design System | Formulário linha por linha (padrão da Transferência) | O padrão Apple: grupo com título, linhas de 52 px, data, hora, dias, anexo e a máscara ao passar o mouse | `acessos:ds-padrao` | `dist/acessos/design-system.js` | Só leitura (documentação viva; "nada é gravado") |
 | Design System | Letras | A fonte do sistema, os pesos e o jeito de escrever | `acessos:ds-letras` | idem | Só leitura |
 | Design System | Tamanho das Letras | O tamanho de cada tipo de texto, do título à nota | `acessos:ds-tamanhos` | idem | Só leitura |
