@@ -131,6 +131,7 @@ export const TELAS_DO_MENU: Record<string, TelaDoMenu> = {
   "estoque-mercadorias": {
     endereco: "#/saidas-mercadorias/estoques/compras-estoque",
     titulo: "MER - Grupo Mercadorias",
+  },
   // Desenvolvimento do Sistema: o Quadro de Tarefas e o Processo de Desenvolvimento (protótipo, frente 2, entrega 25) e os dois
   // documentos de leitura (entrega 24).
   "quadro-tarefas": { endereco: DEV + "equipe-de-desenvolvedores/desenvolvimento-quadro", titulo: "Quadro de Tarefas" },
