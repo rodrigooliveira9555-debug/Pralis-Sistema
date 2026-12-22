@@ -161,6 +161,8 @@ export type CicluzUniformStore = {
   failed?(): boolean;
   /** A cópia em memória da última leitura de /api/dp/uniformes (dist/dp/uniformes-api.js, estadoDoServidor). */
   get(): DadosUniformes;
+  /** Põe em memória o que o servidor devolveu numa gravação e avisa as telas (cicluz-uniformes-atualizados). */
+  aplicar(estado: DadosUniformes): void;
   /** Cargos para o vínculo (os do cadastro e os que só existem no vínculo). */
   jobs(): { key: string; name: string; full: string; cbo: string }[];
   /** Abre a janela "Configurar" da peça no Controle de estoque (dist/uniforms.js, configureStock). */
@@ -187,7 +189,10 @@ export type DadosUniformes = {
       }
     | undefined
   >;
-  references: Record<string, { jobName?: string; items: { uniformId: string; quantity: number }[] } | undefined>;
+  references: Record<
+    string,
+    { jobName?: string; versao?: number | null; items: { uniformId: string; quantity: number }[] } | undefined
+  >;
 };
 /** Peça de uniforme do cadastro DES - Tipos de Uniforme (dist/uniforms-data.js). */
 export type PecaUniforme = {
@@ -271,6 +276,17 @@ type Janela = Window & {
   CicluzPeople?: CicluzPeople;
   CicluzDocuments?: CicluzDocuments;
   CicluzUniformStore?: CicluzUniformStore;
+  /** Só o que o React usa de dist/dp/uniformes-api.js: o uniforme de vários cargos, tudo ou nada. */
+  CicluzUniformesApi?: {
+    gravarCargos(
+      cargos: {
+        key: string;
+        jobName: string;
+        items: { uniformId: string; quantity: number }[];
+        versao: number | null | undefined;
+      }[],
+    ): Promise<{ estado?: DadosUniformes; erro?: string; status?: number }>;
+  };
   CicluzUniformUI?: CicluzUniformUI;
   CicluzUniformData?: { readonly uniforms: PecaUniforme[] };
   /** Saldo de cada peça com a pessoa (dist/dp/uniformes-saldo-regras.js). */
@@ -278,9 +294,8 @@ type Janela = Window & {
   CicluzPaymentRefs?: {
     current(setor: string, tipo: string): { valueCents: number; from: string; source: string } | null | undefined;
   };
-  CicluzExams?: { linkDialog(pessoaId: string): void; complementares(): string[] };
+  CicluzExams?: { linkDialog(pessoaId: string): void };
   CicluzExamesCargo?: {
-    mostrar(): void;
     carregar(): Promise<void>;
     sugestao(chave: string | undefined, postoId?: string): string[];
     aviso(): number | null;
@@ -523,7 +538,16 @@ type Janela = Window & {
   CicluzAgendaRotina?: { integracaoDoColaborador(d: { colaboradorId: string; nome: string; inicio: string }): void };
   /** Agenda (dist/agenda/telas.js): abrir(listaId) abre a Agenda numa lista (ex.: "lista-rotina-do-setor"). */
   CicluzAgenda?: { abrir(listaId?: string): void };
+  /** DES - Emissão da Guia; { personId, type } abre a guia nova e { editId } a edição. */
   showExams?: Abrir;
+  /** DES - Resultado de Exames; { examId } abre o registro do resultado e { personId } o exame da pessoa. */
+  showExamsResult?: Abrir;
+  /** DES - Vinculação Rápida (src/telas/vinculacao): abre na aba e no cargo pedidos; voltar: a tela de onde veio. */
+  showQuickLink?: (o?: { aba?: "uniforme" | "epi" | "risco" | "exame"; busca?: string; voltar?: () => void }) => void;
+  /** DES - Tipos de Exame. */
+  showExamTypes?: () => void;
+  /** DES - Prestadores de Serviços (dist/prestadores.js): as clínicas; sem cartão no menu, abre de DES - Tipos de Exame. */
+  showPrestadores?: () => void;
   showExamsReport?: () => void;
   showJobProfiles?: () => void;
   showTrial?: Abrir;

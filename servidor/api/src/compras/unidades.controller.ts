@@ -6,7 +6,7 @@ import { criarUnidadeMedida, editarUnidadeMedida, excluirUnidadeMedida, obterUni
 
 const idParams = z.object({ id: z.string().trim().min(1).max(80) });
 
-// Unidades de Medida (0092). A tela nova (/novo/unidades-medida), o cadastro do produto, a peça do patrimônio e o Compras do site antigo
+// Unidades de Medida (0094). A tela nova (/novo/unidades-medida), o cadastro do produto, a peça do patrimônio e o Compras do site antigo
 // leem daqui. Login e empresa: o gancho geral das rotas /api (exigirAutenticacao); a permissão de gravar, no serviço.
 export async function registrarRotasUnidadesMedida(app: FastifyInstance) {
   app.get("/api/compras/unidades", async (request) => ok(await obterUnidadesMedida(perfilDaRequisicao(request))));

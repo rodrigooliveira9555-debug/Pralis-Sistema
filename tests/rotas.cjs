@@ -8,7 +8,9 @@ assert.equal(rotas.slugMenu('Saídas · Retiradas / Investimentos'),'saidas-reti
 assert.equal(rotas.slugMenu('Resultados · Relatórios'),'resultados-relatorios');
 assert.equal(rotas.slugMenu('Configurações'),'configuracoes');
 assert.equal(rotas.slugMenu('Agenda/Atividades'),'agenda');
-assert.equal(rotas.slugMenu('Avaliações'),'avaliacoes');
+assert.equal(rotas.slugMenu('Gestão de Pessoas'),'gestao-de-pessoas');
+assert.equal(rotas.enderecoAtual('#/saidas-despesas/lancamentos-colaboradores/trial'),'#/gestao-de-pessoas/processos/trial','endereço antigo abre a mesma tela');
+assert.equal(rotas.enderecoAtual('#/saidas-despesas/lancamentos/ti-despesas'),'#/saidas-despesas/lancamentos/ti-despesas','o que não mudou fica igual');
 assert.equal(rotas.slug('Lançamentos Produção'),'lancamentos-producao');
 assert.equal(rotas.slug('Gestão de Pessoas (revisar)'),'gestao-de-pessoas-revisar');
 assert.equal(rotas.slug('caixa:abertura'),'caixa-abertura');
@@ -20,6 +22,6 @@ assert.equal(rotas.lerEndereco('#cadastro-completo/abc'),null,'link de cadastro 
 assert.equal(rotas.lerEndereco(''),null);
 assert.equal(rotas.montarEndereco(['configuracoes','usuarios','acessos-usuarios']),'#/configuracoes/usuarios/acessos-usuarios');
 // Os 7 setores do menu precisam de endereços diferentes.
-const setores=['Entradas · Vendas / Faturamento','Transferências · Contas / Locais','Saídas · Despesas / Custos','Saídas · Mercadorias / CMV','Saídas · Retiradas / Investimentos','Resultados · Relatórios','Configurações','Agenda/Atividades','Entrevistas','Avaliações','Visão geral'];
+const setores=['Entradas · Vendas / Faturamento','Transferências · Contas / Locais','Saídas · Despesas / Custos','Saídas · Mercadorias / CMV','Saídas · Retiradas / Investimentos','Resultados · Relatórios','Configurações','Agenda/Atividades','Entrevistas','Gestão de Pessoas','Visão geral'];
 assert.equal(new Set(setores.map(rotas.slugMenu)).size,setores.length);
-console.log('21 route address checks passed');
+console.log('23 route address checks passed');

@@ -62,7 +62,7 @@ const TELAS = [
   { nome: 'Tipos de Ocorrência', abrir: 'showOccurrenceCatalog', view: '#occurrence-catalog-view', grupos: { 'Parâmetros: Aviso de ausência': 3, 'Parâmetros: Reincidência de ocorrências': 4 } },
   { nome: 'Tipos de Uniforme', abrir: 'showUniformTypes', view: '#uniform-types-view', grupos: { 'Parâmetros: Uniformes': 2 } },
   { nome: 'Ponto', abrir: 'showPontoEletronico', view: '#ponto-eletronico', grupos: { 'Parâmetros: Ponto': 2 } },
-  { nome: 'Exames', abrir: 'showExams', view: '#exams-view', grupos: { 'Parâmetros: Exames ocupacionais': 1 } },
+  { nome: 'Exames', abrir: 'showExamsResult', view: '#exams-result-view', grupos: { 'Parâmetros: Exames ocupacionais': 1 } },
   { nome: 'Período de Teste', abrir: 'showTrial', view: '#trial-view', grupos: { 'Parâmetros: Contrato de experiência': 1 } },
 ];
 
@@ -85,8 +85,8 @@ try {
   await s.waitForFunction(() => typeof menuBack === 'function' && window.CicluzParametrosDp && window.CicluzParametrosDpRegras && window.showPontoEletronico);
   await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); });
 
-  // A tela antiga saiu: nem o cartão em Cadastros Geral Colaboradores, nem a função que ele chamava.
-  await s.evaluate(() => menuBack(2, 'Cadastros Geral Colaboradores')());
+  // A tela antiga saiu: nem o cartão em Gestão de Pessoas › Cadastros, nem a função que ele chamava.
+  await s.evaluate(() => menuBack(MENU_PESSOAS, 'Cadastros')());
   await s.locator('#sector-content .section-card').first().waitFor();
   ok((await s.locator('#sector-content .section-card', { hasText: 'Parâmetros do DP' }).count()) === 0, 'sem o cartão DES - Parâmetros do DP no menu');
   ok(await s.evaluate(() => window.showParametrosDp === undefined && !document.getElementById('parametros-dp')), 'sem a tela antiga e sem showParametrosDp');

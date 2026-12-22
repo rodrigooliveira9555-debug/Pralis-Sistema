@@ -1,5 +1,5 @@
 // Uniformes no servidor (DP bloco 07a): DES - Uniformes Entrega (-) Recebimento (+), Estoque › DES - Uniformes, DES - Uniformes Compras e
-// o vínculo cargo × peça de DES - Tipos de Uniforme leem e gravam em /api/dp/uniformes (dist/dp/uniformes-api.js). A API é FINGIDA, com
+// o vínculo cargo × peça (DES - Vinculação Rápida) leem e gravam em /api/dp/uniformes (dist/dp/uniformes-api.js). A API é FINGIDA, com
 // o contrato de servidor/shared/src/dp/uniformes.ts (regras e banco em servidor/tests/integracao/dp-uniformes.test.ts). Confere: o que
 // estava no navegador (cicluz-uniformes-v1) vai uma vez ao servidor e a chave local some; não há mais "Simulação local" nem Excluir
 // (só Cancelar); lançamento, cancelamento, peça (com custo), vínculo do cargo e compra mandam o corpo certo; saldo insuficiente não sai
@@ -173,15 +173,12 @@ try {
   const peca = ultimo('/pecas/');
   ok(peca?.caminho.endsWith('/pecas/uni-05') && peca.corpo.custoCentavos === 1250 && peca.corpo.estoqueInicial === 10 && peca.corpo.vendaCentavos === 3990 && peca.corpo.versao === 1, 'a peça grava custo, estoque inicial e venda com a versão');
 
-  // 7. Vínculo cargo × peça: só o cargo que mudou, com a versão
-  await s.evaluate(() => window.showUniformTypes());
-  const tipos = s.locator('#uniform-types-view');
-  await tipos.getByRole('button', { name: /Informar a quantidade de peças de cada uniforme por cargo/ }).first().click();
-  const mat = s.locator('dialog[open]').last();
-  const celula = mat.getByLabel(/LOJA\/ATENDIMENTO - BONÉ UC — FAXINEIRO: quantidade de peças/i);
-  await celula.fill('2');
-  await mat.locator('button[type=submit]').first().click();
-  await s.waitForFunction(() => ![...document.querySelectorAll('dialog[open]')].some((d) => d.classList.contains('matriz-uniformes-janela') || d.querySelector('.matriz-uniformes')));
+  // 7. Vínculo cargo × peça (DES - Vinculação Rápida): só o cargo que mudou, com a versão, mesmo sem o PGR e os exames no ar
+  await s.evaluate(() => window.showQuickLink());
+  const rapida = s.locator('#quick-link-view');
+  await rapida.getByLabel(/LOJA\/ATENDIMENTO - BONÉ UC — FAXINEIRO: quantidade/i).fill('2');
+  await rapida.getByRole('button', { name: 'Salvar', exact: true }).last().click();
+  await rapida.getByText('Salvo: Uniforme e EPI.').waitFor();
   const cg = ultimo('/cargos');
   const c0 = cg?.corpo.cargos;
   ok(c0?.length === 1 && c0[0].cargoChave === 'ref:0' && c0[0].versao === 1, 'o vínculo manda só o cargo que mudou, com a versão');

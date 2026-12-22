@@ -11,6 +11,7 @@ import * as documentos from "./documentos.ts";
 import * as dp from "./dp.ts";
 import * as dpAvaliacaoSetor from "./dp-avaliacao-setor.ts";
 import * as dpPlanoCargos from "./dp-plano-cargos.ts";
+import * as dpTiposExame from "./dp-tipos-exame.ts";
 import * as estoqueCascata from "./estoque-cascata.ts";
 import * as estrutura from "./estrutura.ts";
 import * as fichas from "./fichas.ts";
@@ -44,6 +45,7 @@ export * from "./documentos.ts";
 export * from "./dp.ts";
 export * from "./dp-avaliacao-setor.ts";
 export * from "./dp-plano-cargos.ts";
+export * from "./dp-tipos-exame.ts";
 export * from "./estoque-cascata.ts";
 export * from "./estrutura.ts";
 export * from "./fichas.ts";
@@ -64,5 +66,38 @@ export * from "./whatsapp.ts";
 export * from "./compras-empresa.ts";
 // fim Compras/Empresa
 
-export const schema = { ...acessos, ...acessosPorTela, ...agenda, ...auditoria, ...autenticacao, ...cadastro, ...clientes, ...compras, ...conplus, ...convites, ...documentos, ...dp, ...dpAvaliacaoSetor, ...dpPlanoCargos, ...estoqueCascata, ...estrutura, ...fichas, ...financeiro, ...lancamentos, ...ocorrencias, ...patrimonio, ...perfis, ...pgr, ...ponto, ...producaoPedidos, ...produtos, ...projecoes, ...uniformes, ...whatsapp, ...comprasEmpresa };
+export const schema = {
+  ...acessos,
+  ...acessosPorTela,
+  ...agenda,
+  ...auditoria,
+  ...autenticacao,
+  ...cadastro,
+  ...clientes,
+  ...compras,
+  ...conplus,
+  ...convites,
+  ...documentos,
+  ...dp,
+  ...dpAvaliacaoSetor,
+  ...dpPlanoCargos,
+  ...dpTiposExame,
+  ...estoqueCascata,
+  ...estrutura,
+  ...fichas,
+  ...financeiro,
+  ...lancamentos,
+  ...ocorrencias,
+  ...patrimonio,
+  ...perfis,
+  ...pgr,
+  ...ponto,
+  ...producaoPedidos,
+  ...produtos,
+  ...projecoes,
+  ...uniformes,
+  ...whatsapp,
+  // Compras/Empresa (migração para React, 22/12/2026)
+  ...comprasEmpresa,
+};
 export type Schema = typeof schema;

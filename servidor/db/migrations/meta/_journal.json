@@ -635,14 +635,21 @@
     {
       "idx": 90,
       "version": "7",
-      "when": 1797886304385,
-      "tag": "0092_compras_unidades_medida",
+      "when": 1797906775785,
+      "tag": "0093_dp_tipos_exame",
       "breakpoints": true
     },
     {
       "idx": 91,
       "version": "7",
-      "when": 1797946963027,
+      "when": 1797948635746,
+      "tag": "0094_compras_unidades_medida",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1797950129339,
       "tag": "0100_empresa_responsaveis",
       "breakpoints": true
     }

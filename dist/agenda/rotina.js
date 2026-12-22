@@ -32,7 +32,7 @@
   const TELA_PEDIDO_COMPRA = { endereco: '#/saidas-mercadorias/lancamentos/compras-solicitacao', titulo: 'MER - Pedido de Compra' };
   const TELA_PEDIDO_PRODUCAO = { endereco: '#/saidas-mercadorias/lancamentos-producao/producao-pedidos', titulo: 'MER - Pedidos de Produção' };
   const TELA_MAPA_PRODUCAO = { endereco: '#/saidas-mercadorias/lancamentos-producao/producao-mapa', titulo: 'MER - Mapa de Produção' };
-  const TELA_PERIODO_TESTE = { endereco: '#/saidas-despesas/lancamentos-colaboradores/trial', titulo: 'DES - Período de Teste' };
+  const TELA_PERIODO_TESTE = { endereco: '#/gestao-de-pessoas/processos/trial', titulo: 'DES - Período de Teste' };
   const SUBTAREFAS_INTEGRACAO = ['Conferir documentos', 'Entregar uniforme', 'Treinamento/integração'];
 
   const perfil = () => (window.CicluzSessao && window.CicluzSessao.perfil) || null;
@@ -622,7 +622,7 @@
    * A sigla e a cor de cada menu são as da origem (VND, CNT, DES, MER, RET; cor de `menuColor` do index.html); Resultados e
    * Configurações levam RES e CFG; Desenvolvimento do Sistema leva DEV. Sem "Ativo/Inativo": tela do menu não tem situação.
    */
-  const SIGLAS_MENU = ['VND', 'CNT', 'DES', 'MER', 'RET', 'RES', 'CFG', 'DEV']; /* DEV: Desenvolvimento do Sistema, menu criado depois de Configurações (sigla provisória, a confirmar com o Rodrigo) */
+  const SIGLAS_MENU = ['VND', 'CNT', 'DES', 'MER', 'RET', 'RES', 'CFG', 'DEV', 'DES']; /* DEV: Desenvolvimento do Sistema, menu criado depois de Configurações (sigla provisória, a confirmar com o Rodrigo). O último é Gestão de Pessoas, com a sigla que as telas do DP já usam. */
   function arvoreDoMenu() {
     const menus = new Map();
     telasDoMenu().forEach((t) => {
