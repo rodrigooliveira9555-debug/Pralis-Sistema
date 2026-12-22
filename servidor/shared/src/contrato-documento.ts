@@ -15,7 +15,7 @@ import { formatarNomeSistema } from "./nome-sistema.ts";
 // contrato, valor e pagamento, vigência e vencimento, reajuste, o que está incluso, o que não está, condições de rescisão e, por fim, as
 // camadas opcionais (cláusulas do tipo de contrato, informações adicionais, observações). Só entra o que está preenchido; os blocos são
 // numerados na ordem em que aparecem. Nada jurídico é acrescentado pelo sistema. Eram partesDoContrato e secoesContrato de
-// dist/compras/contratos.js, com os mesmos textos; a etapa Contrato do cadastro (ainda no site antigo) continua lá até ir para React.
+// dist/compras/contratos.js, com os mesmos textos; a etapa Contrato dos cadastros é EtapaDoContrato.tsx.
 
 type Txt = string | null | undefined;
 type Obj = Record<string, unknown>;

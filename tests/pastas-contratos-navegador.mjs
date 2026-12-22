@@ -1,6 +1,6 @@
 // Pastas Documentos › DES/MER - Contratos Fornecedores e VND - Contratos Clientes (telas novas em React, migração 22/12/2026) no navegador,
 // com a API de verdade e dados fictícios: a lista com o estado; o contrato incompleto avisa; o documento é IGUAL, seção por seção, ao que o
-// site antigo ainda monta no cadastro (contratos.js › secoesContrato); imprimir; o cartão do site abre a tela nova; o caminho antigo saiu;
+// site antigo ainda monta no cadastro (ver documento.test.ts); imprimir; o cartão do site abre a tela nova; o caminho antigo saiu;
 // larguras 320/390/1024 claro e escuro.
 // Rodar: node tests/pastas-contratos-navegador.mjs (precisa do Postgres de teste)
 import assert from 'node:assert/strict';
@@ -70,18 +70,10 @@ await p.getByRole('button', { name: 'Imprimir / Assinatura Física' }).click();
 const papel = await p.evaluate(() => window.__papel);
 ok(papel.includes('Local e data:') && papel.includes('Contratante: Padaria Teste Ltda') && papel.includes('Entrega diária'), 'Imprimir: o papel com o conteúdo e as linhas de assinatura');
 
-/* 3) Igual ao documento do site antigo; o caminho antigo saiu; o cartão */
+/* 3) O caminho antigo saiu; o cartão. (O texto igual ao do site antigo: servidor/telas-site/src/telas/contrato/documento.test.ts.) */
 await p.goto(api.url + '/index.html', { waitUntil: 'load' });
-await p.waitForFunction(() => window.CicluzContratos && window.CicluzEmpresaServidor && window.CicluzEmpresa && window.CicluzComprasDados?.dados?.fornecedores?.length, null, { timeout: 60000 });
-await p.evaluate(() => window.CicluzEmpresaServidor.atualizar());
-for (const [id, pasta] of [['f1', 'mer-fornecedores'], ['f3', 'des-fornecedores']]) {
-  const antigo = await p.evaluate((x) => window.CicluzContratos.secoesContrato(window.CicluzComprasDados.dados.fornecedores.find((f) => f.id === x), 'fornecedor').map(([t, l]) => [t, Array.isArray(l) ? l.map(([k, v]) => [k, String(v)]) : l]), id);
-  const novo = (await (await contexto.request.get(api.url + '/api/contratos/' + pasta + '/' + id)).json()).data.secoes;
-  const plano = (x) => JSON.parse(JSON.stringify(x).replace(/\u00a0/g, ' '));
-  assert.deepEqual(plano(novo), plano(antigo));
-  ok(novo.length >= 11, 'O documento de ' + id + ' é igual ao do site antigo, seção por seção (' + novo.length + ' seções)');
-}
-ok(await p.evaluate(() => !('abrirPastaContratos' in window.CicluzContratos)), 'A pasta antiga saiu do site');
+await p.waitForFunction(() => window.CicluzComprasUI && window.CicluzEmpresaServidor && window.CicluzEmpresa && window.CicluzComprasDados?.dados?.fornecedores?.length, null, { timeout: 60000 });
+ok(await p.evaluate(() => !window.CicluzContratos && !window.CicluzComprasRecorrencia), 'A pasta e a etapa de contrato antigas saíram do site');
 await p.evaluate(() => { const s = document.getElementById('sector-content'); const c = document.createElement('div'); c.className = 'section-card'; c.dataset.target = 'vz-doc-mer-contratos-fornecedores'; s.append(c); c.click(); });
 await p.waitForURL(/\/novo\/contratos-fornecedores-mer\?volta=/, { timeout: 30000 });
 ok(true, 'O cartão da pasta abre a tela nova, com o Voltar');

@@ -158,7 +158,7 @@ await p.unroute('**/api/dp/avaliacao-setor**');
 
 /* 7) O caminho antigo saiu */
 await p.goto(api.url + '/index.html', { waitUntil: 'load' });
-await p.waitForFunction(() => window.CicluzCompras && window.CicluzContratos, null, { timeout: 60000 });
+await p.waitForFunction(() => window.CicluzCompras && window.CicluzComprasDados, null, { timeout: 60000 });
 ok(await p.evaluate(() => !window.CicluzComprasServico && !window.CicluzComprasCotacao) && (await contexto.request.get(api.url + '/rodada.html')).status() === 404, 'O serviço, a tela e a página antigos saíram');
 
 /* 8) Larguras e temas */

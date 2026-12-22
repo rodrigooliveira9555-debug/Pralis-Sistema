@@ -1,7 +1,7 @@
 /*
  * Dados da Empresa — porta do site antigo para o servidor (migração para React, 22/12/2026). A tela é React (/novo/dados-empresa). Os dados
  * pessoais de quem assina pela empresa (CPF, RG, contatos, endereço) saíram do documento do Compras e ficam cifrados no servidor (migration
- * 0100); o documento guarda de cada assinante só id, cargo e nome. Os contratos do site antigo (compras/contratos.js) e a Produção pedem a
+ * 0100); o documento guarda de cada assinante só id, cargo e nome. A etapa Contrato do cadastro de cliente (React) e a Produção pedem a
  * lista das empresas por CicluzEmpresa.todas() (acessos/empresa-pecas.js), que usa a lista daqui quando ela já chegou: os assinantes vêm
  * completos para quem pode ver os dados pessoais (o administrador e quem ele liberou) e só com o nome para os outros.
  * Só é pedida quando um contrato precisa dela (22/12/2026, revisão): abrir o site não traz CPF de ninguém para o aparelho. Depois disso, é

@@ -508,7 +508,7 @@ body .btn.acao-com-circulo[hidden]{display:none}
 
 /* Estrutura organizacional (06/11/2026): inactive nodes stay visible, dimmed, with their history. */
 .location-node.is-inactive>.location-row{opacity:.6}.location-inactive-pill{margin-left:6px;background:var(--layout-line,#e5e5ea);color:var(--muted,#73737a)}
-/* Número do passo na legenda do bloco (contratos.js). */legend:has(>.regra-numero){display:flex;align-items:center;gap:8px}.regra-numero{display:inline-grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--menu-accent);color:#fff;font:700 12px/1 var(--ui-font)}
+/* número do passo na legenda do bloco (etapa Contrato). */legend:has(>.regra-numero){display:flex;align-items:center;gap:8px}.regra-numero{display:inline-grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--menu-accent);color:#fff;font:700 12px/1 var(--ui-font)}
 /* LISTA DE ESCOLHA COMPACTA (19/11/2026, Rodrigo). Toda lista em que se marca um item (árvore do contrato, árvore de áreas/setores,
    peças de uniforme) repete o desenho da lista de origem, só que proporcionalmente menor (cerca de 85%): linha de 44 px no lugar de 52,
    subnível de 36 no lugar de 40, ícone de 26 no lugar de 30, caixa de marcar de 20, nome em 13 px e detalhe em 10 px. As medidas moram
