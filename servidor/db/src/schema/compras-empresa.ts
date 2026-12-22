@@ -1,0 +1,46 @@
+import { sql } from "drizzle-orm";
+import { check, index, integer, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { empresas } from "./cadastro.ts";
+
+// Configurações › Empresa › Dados da Empresa (migração para React, 22/12/2026; migration 0100). As empresas cadastradas (Matriz, filiais,
+// mesmo grupo…) continuam no documento do Compras (cicluz-compras-v1 › empresas): os contratos, a Produção e os locais leem o id, o nome e o
+// CNPJ dali. Os DADOS PESSOAIS de quem assina pela empresa saem do documento e vêm para esta tabela, cifrados campo a campo (CLAUDE.md 7.5;
+// api/src/cripto/dados-pessoais.ts, AES-256-GCM com o contexto "empresa_responsaveis.<coluna>"):
+//   cpf_cifrado (+ cpf_hash para busca exata), whatsapp_cifrado, email_cifrado e pessoais_cifrado (bloco JSON: nascimento, RG, órgão,
+//   gênero, nacionalidade, estado civil, profissão, endereço e a representação legal, com os dados de quem representa).
+// Abertos, como nos Clientes (P-71, 14): o cargo e o nome. O documento guarda só { id, cargo, nome } de cada assinante.
+// original_cifrado: o assinante como estava no documento na cópia (nada se perde); só na primeira cópia.
+export const empresaResponsaveis = pgTable(
+  "empresa_responsaveis",
+  {
+    empresaId: uuid("empresa_id")
+      .notNull()
+      .references(() => empresas.id),
+    /** O id da empresa cadastrada no documento (ex.: "emp-matriz"). */
+    unidadeId: text("unidade_id").notNull(),
+    id: text("id").notNull(),
+    ordem: integer("ordem").notNull().default(0),
+    cargo: text("cargo").notNull().default(""),
+    nome: text("nome").notNull().default(""),
+    cpfCifrado: text("cpf_cifrado"),
+    cpfHash: text("cpf_hash"),
+    whatsappCifrado: text("whatsapp_cifrado"),
+    emailCifrado: text("email_cifrado"),
+    pessoaisCifrado: text("pessoais_cifrado"),
+    originalCifrado: text("original_cifrado"),
+    criadoPor: text("criado_por").notNull(),
+    atualizadoPor: text("atualizado_por").notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    primaryKey({ columns: [t.empresaId, t.unidadeId, t.id] }),
+    index("empresa_responsaveis_cpf_hash_idx").on(t.empresaId, t.cpfHash),
+    check("empresa_responsaveis_unidade_check", sql`length(${t.unidadeId}) between 1 and 80`),
+    check("empresa_responsaveis_id_check", sql`length(${t.id}) between 1 and 80`),
+    check("empresa_responsaveis_ordem_check", sql`${t.ordem} between 0 and 999`),
+    check("empresa_responsaveis_cargo_check", sql`${t.cargo} in ('', 'proprietario', 'socio-proprietario', 'diretor-nao-socio', 'procurador')`),
+    check("empresa_responsaveis_nome_check", sql`char_length(${t.nome}) <= 160`),
+    check("empresa_responsaveis_cpf_hash_check", sql`(${t.cpfCifrado} is null) = (${t.cpfHash} is null)`)
+  ]
+);

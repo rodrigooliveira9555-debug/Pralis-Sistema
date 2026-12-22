@@ -638,6 +638,13 @@
       "when": 1797886304385,
       "tag": "0092_compras_unidades_medida",
       "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1797946963027,
+      "tag": "0100_empresa_responsaveis",
+      "breakpoints": true
     }
   ]
 }

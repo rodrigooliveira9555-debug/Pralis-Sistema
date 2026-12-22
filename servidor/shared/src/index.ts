@@ -90,4 +90,6 @@ export * from "./feriados-envio.ts";
 // Compras/Empresa (migração para React, 22/12/2026)
 export * as SalarioMinimo from "./salario-minimo.ts";
 export * from "./salario-minimo-envio.ts";
+export * as Empresa from "./empresa.ts";
+export * from "./empresa-envio.ts";
 // fim Compras/Empresa
