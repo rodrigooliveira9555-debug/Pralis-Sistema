@@ -89,3 +89,39 @@ não parar para perguntar: cada escolha abaixo segue o que o código e os docume
 ### Perguntas para o Rodrigo
 - **P-nova (o que o fornecedor vê):** a página mostra o preço de referência e a lista do que a padaria compra. Agora que o link funciona de
   verdade, fora da empresa, isso continua?
+
+## Dados da Empresa — o que a revisão mudou (22/12/2026)
+- **Assinante removido não some:** a linha cifrada fica guardada na tabela com a data em que saiu (`removido_em`).
+- **Chave conferida antes da cópia:** sem a chave, ou com uma chave diferente da que cifrou, a tela avisa e não grava (503). Nada é copiado.
+- **O contrato só pede a empresa ao servidor quando vai usá-la**, e não a cada abertura do site.
+
+## Fornecedores (PR 5, migration 0102)
+- **P-104 / P-107 (o Zé mandou não perguntar):** saíram do documento do Compras e foram para `fornecedores_pessoais`, cifrados: CPF, razão
+  social (no MEI ela traz o CPF), WhatsApp, e-mail, aniversário, contatos do vendedor e do financeiro, quem assina, nome e contato dos
+  prestadores, endereço da pessoa física e documentos anexados. O CPF tem hash para busca. A chave é a mesma `DADOS_PESSOAIS_CHAVE`. O
+  cadastro não tem dados de conta bancária.
+- **Abertos no documento:** o nome de uso, a categoria, a situação, o CNPJ, o endereço da empresa, os vínculos, as funções e o contrato (valor,
+  datas e cláusulas), porque são da empresa ou porque Cotação, Pedido, Patrimônios e Produção leem dali. **De pessoa física, o nome também fica
+  aberto.** Um documento de 11 dígitos é sempre tratado como CPF.
+- **A cópia:** igual à da empresa. Na primeira leitura de quem grava no Compras, tudo vai para a tabela com o original inteiro cifrado, na mesma
+  transação. As versões antigas do documento (`documentos_historico`) continuam abertas, como nos Clientes.
+- **Quem vê:** o administrador e quem tem `fornecedores_dados_pessoais`. Quem grava no Compras sem essa liberação edita só a parte aberta;
+  o resto fica como estava.
+- **WhatsApp da cotação e do pedido:** o servidor entrega o número a quem decide ou envia a compra, para o envio não parar. Na compra de
+  uniformes, só a quem pode ver os contatos.
+- **Contrato de fornecedor na pasta:** agora só abre para quem tem a liberação, como já era no de clientes. Isto responde à pergunta do PR 3.
+- **Excluir:** fornecedor em uso (pedido, cotação, produto, patrimônio, contrato ou Agenda) não sai: fica inativo. Sem uso, sai da lista e a
+  linha cifrada fica guardada.
+- **Cadastro pelo link:** o que a pessoa preenche chega cifrado e exige a chave (503 sem ela). Aprovar cria o fornecedor direto no servidor. Os
+  links já enviados continuam valendo: `cadastro-fornecedor.html` leva à página nova.
+- **Prazo do contrato em dias úteis:** os feriados são lidos no servidor.
+- **Quem assina em branco não impede de avançar**, como antes. O que falta é dito na hora de gerar o documento.
+- **Preferência do aparelho:** o último prazo escolhido para o link continua guardado só no aparelho, com a mesma chave de antes. Não é dado de
+  cadastro.
+- **Ficou no site antigo, para o VND - Clientes:** `contratos.js`, `recorrencia.js`, `convite-link.js` e quatro peças de `cadastros.js`. São da
+  área de Clientes e saem quando aquele cadastro virar `/novo`.
+
+### Perguntas para o Rodrigo
+- **P-nova (contatos do fornecedor):** o WhatsApp e o e-mail do vendedor agora só aparecem para quem tem a liberação dos dados pessoais. Alguém
+  mais precisa ver, além de quem envia a cotação e o pedido?
+- **P-nova (histórico):** a pergunta dos assinantes da empresa vale também aqui: podemos limpar as versões antigas do documento?

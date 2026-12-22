@@ -152,8 +152,6 @@
   /** Endereço completo (29/11/2026, Rodrigo: "todos os endereços" — empresa, cliente, fornecedor, assinante e representante): CEP, rua, número,
    *  complemento, bairro, cidade e UF. Devolve o que falta (nomes para a mensagem); [] quando está completo. */
   const faltaNoEndereco = (e) => { const x = e || {}; return [['cep', 'CEP'], ['logradouro', 'rua'], ['numero', 'número'], ['complemento', 'complemento'], ['bairro', 'bairro'], ['cidade', 'cidade'], ['uf', 'UF']].filter(([k]) => !String(x[k] || '').trim()).map(([, n]) => n); };
-  /** Algum campo do endereço preenchido: o endereço passa a ser conferido por inteiro. */
-  const temEndereco = (e) => ['cep', 'logradouro', 'numero', 'complemento', 'bairro', 'cidade', 'uf'].some((k) => String((e || {})[k] || '').trim());
   /** Só pode receber cotação quem está ativo e tem WhatsApp com DDD (≥ 10 dígitos). */
   function motivoNaoConvidavel(f) {
     if (!f) return 'Fornecedor não encontrado';
@@ -403,6 +401,6 @@
     FUNCOES_PRESTADOR_INICIAIS, idFuncaoPrestador, migrarPrestadoresFornecedor,
     migrarContratoFinanceiro,
     aniversarioPartes, aniversarioRuim, aniversarioTexto, MESES_ABREVIADOS,
-    moeda, numero, dataCurta, dataLonga, lerNumero, faltaNoEndereco, temEndereco,
+    moeda, numero, dataCurta, dataLonga, lerNumero, faltaNoEndereco,
   };
 });
