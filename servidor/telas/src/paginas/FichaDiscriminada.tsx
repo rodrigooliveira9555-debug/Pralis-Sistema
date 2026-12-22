@@ -251,6 +251,11 @@ export function FichaDiscriminada({
                 <td />
               </tr>
               <tr>
+                <td colSpan={6}>Embalagem e limpeza (sub-etapas)</td>
+                <td className="numero">{moeda(contas.custo.materiais)}</td>
+                <td />
+              </tr>
+              <tr>
                 <td colSpan={6}>Custo total (rende {escreverNumero(contas.quantidade)})</td>
                 <td className="numero">{moeda(contas.custo.total)}</td>
                 <td />
@@ -301,13 +306,32 @@ export function FichaDiscriminada({
             // Demanda de 21/12, entregas 3 e 4: cada sub-etapa com os itens, o tempo pelo modo, o nível, o acompanhamento e as tarefas.
             const modo = (m: FT.ModoTempo) =>
               m === "fixo" ? "fixo" : m === "por_unidade" ? "por unidade" : "por ciclo";
-            const nomeDoItem = (i: FT.ItemSubetapa) =>
-              i.bemId ? nomeBem(i.bemId) : i.produtoId ? (produto(i.produtoId)?.descricao ?? "produto") : "";
+            // P-99, pergunta 2: a embalagem e a limpeza com a quantidade e o custo (ou "conta na estrutura").
+            const nomeDoItem = (i: FT.ItemSubetapa, subetapaId: string) => {
+              if (i.bemId) return nomeBem(i.bemId);
+              if (!i.produtoId) return "";
+              const m = contas?.custo.itensDeMaterial.find(
+                (x) => x.subetapaId === subetapaId && x.produtoId === i.produtoId,
+              );
+              return [
+                produto(i.produtoId)?.descricao ?? "produto",
+                i.quantidade != null ? ` ${escreverNumero(i.quantidade)} ${i.unidade ?? ""}` : "",
+                m?.naEstrutura ? " (conta na estrutura)" : m?.valor != null ? ` (${moeda(m.valor)})` : "",
+              ].join("");
+            };
             const subetapas = FT.naOrdemDoDesenho(e.subetapas)
               .filter((s) => s.tipo !== "ingredientes" || s.tempoMin > 0 || s.tarefas.length)
               .map((s) =>
                 [
-                  `${FT.NOMES_TIPO_SUBETAPA[s.tipo]}${s.itens.some((i) => i.bemId || i.produtoId) ? ": " + s.itens.map(nomeDoItem).filter(Boolean).join(", ") : ""}`,
+                  `${FT.NOMES_TIPO_SUBETAPA[s.tipo]}${
+                    s.itens.some((i) => i.bemId || i.produtoId)
+                      ? ": " +
+                        s.itens
+                          .map((i) => nomeDoItem(i, s.id))
+                          .filter(Boolean)
+                          .join(", ")
+                      : ""
+                  }`,
                   s.tempoMin ? `${escreverNumero(s.tempoMin)} min ${modo(s.tempoModo)}` : "",
                   s.nivel ? FT.NOMES_NIVEL[s.nivel] : "",
                   acomp(s),

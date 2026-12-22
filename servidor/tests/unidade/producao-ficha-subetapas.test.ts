@@ -242,6 +242,7 @@ describe("sub-etapas: custo", () => {
         ingredientes: 0,
         maoDeObra: 9,
         energia: 3.5,
+        materiais: 0,
         total: 12.5,
       },
     ]);
