@@ -7,7 +7,10 @@ import { Secao } from "./produto/Partes";
 
 // Configurações › Usuários › Dados no Servidor (migração para React, entrega 17, 21/12/2026). Só o administrador: cada assunto gravado
 // pelo site vira tabelas no banco; aqui aparece se está em dia ou o que corrigir. Era dist/acessos/dados.js, com os mesmos textos.
-type Carga = { situacao: "carregando" } | { situacao: "erro"; mensagem: string } | { situacao: "pronta"; linhas: Projecoes.LinhaDaTela[] };
+type Carga =
+  | { situacao: "carregando" }
+  | { situacao: "erro"; mensagem: string }
+  | { situacao: "pronta"; linhas: Projecoes.LinhaDaTela[] };
 
 const ETIQUETA: Record<Projecoes.LinhaDaTela["situacao"], [string, string]> = {
   em_dia: ["etiqueta etiqueta-ok", "Em dia"],
@@ -26,7 +29,10 @@ export function DadosServidor() {
       const d = await chamarApi<Projecoes.ProjecoesResposta>("/projecoes");
       setCarga({ situacao: "pronta", linhas: Projecoes.linhasDaTela(d.assuntos) });
     } catch (e) {
-      setCarga({ situacao: "erro", mensagem: e instanceof ErroApi || e instanceof Error ? e.message : "Não foi possível falar com o servidor." });
+      setCarga({
+        situacao: "erro",
+        mensagem: e instanceof ErroApi || e instanceof Error ? e.message : "Não foi possível falar com o servidor.",
+      });
     }
   }, []);
   useEffect(() => {

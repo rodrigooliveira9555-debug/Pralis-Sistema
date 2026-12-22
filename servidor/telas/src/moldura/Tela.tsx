@@ -24,7 +24,17 @@ type Props = {
 /** O ícone de Configurações do site (dist/acessos/modulo.js): a pessoa e o cadeado, em traço. */
 function IconeConfiguracoes() {
   return (
-    <svg className="tela-selo-icone" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      className="tela-selo-icone"
+      viewBox="0 0 24 24"
+      width="20"
+      height="20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <circle cx="9" cy="8" r="3.5" />
       <path d="M2.5 20v-1a6.5 6.5 0 0 1 9.4-5.8" />
       <rect x="13" y="13" width="8" height="7" rx="1.5" />
