@@ -1,6 +1,6 @@
 /*
  * Unidades de Medida (migração para React, entrega 11, 21/12/2026): a ÚNICA porta entre o Compras do site antigo e /api/compras/unidades
- * (tabela compras_unidades_medida, 0092). Mesmo padrão de producao/patrimonio-tipos-api.js.
+ * (tabela compras_unidades_medida, 0094). Mesmo padrão de producao/patrimonio-tipos-api.js.
  *
  * - A tela é a nova (React, /novo/unidades-medida). Aqui é só leitura: CicluzComprasDados.unidades() devolve as siglas ativas daqui.
  * - Cópia no aparelho em cicluz-unidades-medida-v1 (localStorage, NÃO sincronizado): { em, empresaId, unidades }.

@@ -117,8 +117,8 @@ try {
   ok(await s.evaluate(() => !window.CicluzPonto && !window.CicluzPontoConferencia), 'o ponto antigo (ponto.js, ponto-conferencia.js) não carrega mais');
   await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); });
 
-  // O cartão em Lançamentos Colaboradores abre a tela nova.
-  await s.evaluate(() => menuBack(2, 'Lançamentos Colaboradores')());
+  // O cartão em Gestão de Pessoas › Ponto Eletrônico abre a tela nova.
+  await s.evaluate(() => menuBack(MENU_PESSOAS, 'Ponto Eletrônico')());
   await s.getByText('DES - Ponto Eletrônico Importação', { exact: true }).first().click();
   const tela = s.locator('#ponto-eletronico');
   await tela.getByText('Ana Ponto Teste').first().waitFor();
@@ -197,7 +197,7 @@ try {
   await tela.getByLabel('Arquivo AFD do relógio').setInputFiles({ name: 'AFD-REP.txt', mimeType: 'text/plain', buffer: afd });
   await tela.getByText('Arquivo importado.').waitFor();
   const imp1 = pedidos.findLast((p) => p.metodo === 'POST' && p.caminho === '/api/dp/ponto/importacoes');
-  ok(imp1 && imp1.corpo.nome === 'AFD-REP.txt' && imp1.corpo.conteudo.includes('com ç e ã') && imp1.corpo.relogioId === relogios[0].id, 'POST do AFD com o texto lido em ISO-8859-1 e o relógio escolhido');
+  ok(imp1 && imp1.corpo.nome === 'AFD-REP.txt' && imp1.corpo.conteudo.includes('com ç e ã') && imp1.corpo.relogioId === relogios[0].id, 'POST do AFD com o texto lido em ISO-8859-1 e o relógio escolhido (recebido: ' + JSON.stringify(imp1?.corpo) + '; relógio: ' + relogios[0]?.id + ')');
   await tela.getByText(/Linha 4/).waitFor();
   ok(/Linha 4:\s*Data e hora inválidas\./.test(await tela.innerText()), 'mostra as linhas com erro (número e motivo, sem CPF)');
   ok(/Relógio/.test(await tela.getByRole('table').last().innerText()), 'a importação aparece na lista com a origem Relógio');

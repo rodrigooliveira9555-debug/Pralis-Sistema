@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { useLoja } from "../../site/loja.ts";
 import { BotaoRedondo } from "../../componentes/BotaoRedondo.tsx";
 import { GuiaEmEtapas } from "../../componentes/GuiaEmEtapas.tsx";
+import { tiposDeExame } from "../tipos-exame/controle.ts";
 import type { ControleExames } from "./controle.ts";
 import { EtapaPessoa } from "./EtapaPessoa.tsx";
 import { EtapaRevisao } from "./EtapaRevisao.tsx";
@@ -21,6 +22,8 @@ const ICO = {
 
 export function Formulario({ ctl }: { ctl: ControleExames }) {
   const e = useLoja(ctl.loja);
+  // As opções, o preparo e a clínica de cada exame vêm de DES - Tipos de Exame.
+  useLoja(tiposDeExame.loja);
   const g = ctl.rascunho();
   const desligado = e.salvando || undefined;
   return (

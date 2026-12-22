@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { cargosVigentes, site } from "../../site/globais.ts";
-import type { EstadoExames, ControleExames } from "./controle.ts";
+import { useLoja } from "../../site/loja.ts";
+import { tiposDeExame } from "../tipos-exame/controle.ts";
+import type { ControleExames } from "./controle.ts";
+import type { EstadoExames } from "./estado.ts";
 import { Campo, CampoEmBarra, Data, mostrar, Nota, Quadro } from "./pecas.tsx";
 import * as R from "./regras.ts";
 
@@ -43,7 +46,8 @@ export function EtapaPessoa({ ctl, e }: { ctl: ControleExames; e: EstadoExames }
   const dadosAbertos = verDados || ERRO_DOS_DADOS.test(e.erro);
   const pessoas = P.get().people;
   const pessoa = P.byId(e.pessoa);
-  const opcoes = R.opcoesComplementares();
+  const { carga } = useLoja(tiposDeExame.loja);
+  const opcoes = tiposDeExame.complementares();
   const marcados = new Set(e.marcados);
   const telefone = (ev: { currentTarget: HTMLInputElement }) => {
     ev.currentTarget.value = PH.mask(ev.currentTarget.value);
@@ -140,6 +144,14 @@ export function EtapaPessoa({ ctl, e }: { ctl: ControleExames; e: EstadoExames }
           aoMudar={(v) => ctl.mudar({ complementar: v })}
         />
         <div className="compras-largo exam-complementary" style={mostrar(e.complementar === "SIM")}>
+          {carga === "falha" && !opcoes.length ? (
+            <p className="people-alert">
+              A lista de exames não carregou.{" "}
+              <button className="btn ghost" type="button" onClick={() => void tiposDeExame.carregar()}>
+                Tentar de novo
+              </button>
+            </p>
+          ) : null}
           <div className="exam-comp-list" key={e.pintura} role="group" aria-label="Quais exames complementares?">
             {[...opcoes, ...e.marcados.filter((o) => !opcoes.includes(o))].map((o) => (
               <label key={o} className="exam-comp-item">
@@ -162,12 +174,18 @@ export function EtapaPessoa({ ctl, e }: { ctl: ControleExames; e: EstadoExames }
               placeholder="Nova opção (ex.: Raio-X de tórax)"
               data-texto-livre=""
             />
-            <button className="btn secondary" type="button" disabled={e.salvando} onClick={ctl.acrescentarOpcao}>
+            <button
+              className="btn secondary"
+              type="button"
+              disabled={e.salvando}
+              onClick={() => void ctl.acrescentarOpcao()}
+            >
               Adicionar opção
             </button>
           </div>
           <p className="profiles-note">
-            A indicação dos exames complementares segue o PCMSO e a orientação profissional.
+            A indicação dos exames complementares segue o PCMSO e a orientação profissional. A opção nova entra em DES -
+            Tipos de Exame.
           </p>
         </div>
       </Quadro>

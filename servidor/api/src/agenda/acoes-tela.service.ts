@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { agendaTelasIcone } from "@cicluz/db/schema";
-import { ACAO_GERAL, type PerfilSessao } from "@cicluz/shared";
+import { ACAO_GERAL, enderecoAtualDaTela, type PerfilSessao } from "@cicluz/shared";
 import { banco } from "../banco/conexao.ts";
 import { proibido } from "../erros.ts";
 import * as repo from "./compromissos.repository.ts";
@@ -36,7 +36,7 @@ export async function acaoFeita(perfil: PerfilSessao, acao: string, n: number, m
   const saida: ResultadoAcao[] = [];
   for (const c of await repo.abertosComAcao(banco, empresaId, acao)) {
     if (c.data && c.data > hoje) continue;
-    if (acao === ACAO_GERAL && c.vinculoTela !== tela) continue;
+    if (acao === ACAO_GERAL && enderecoAtualDaTela(c.vinculoTela ?? "") !== enderecoAtualDaTela(tela ?? "")) continue;
     if (!(await respostaDe(banco, perfil, c)).acesso.ver) continue;
     const ocorrencia = ocorrenciaDe(c);
     for (const s of subtarefasDe(c)) {
@@ -66,10 +66,17 @@ export async function acaoFeita(perfil: PerfilSessao, acao: string, n: number, m
 
 /* ---------- Telas em que o ícone de agendar aparece ---------- */
 
-/** As exceções gravadas (tela → mostrar). Sem linha, vale o padrão que a tela conhece. */
+/**
+ * As exceções gravadas (tela → mostrar). Sem linha, vale o padrão que a tela conhece. Tela que mudou de lugar no menu: a escolha
+ * gravada no endereço antigo vale no novo, até alguém escolher de novo.
+ */
 export async function telasIcone(perfil: PerfilSessao) {
   const linhas = await banco.select().from(agendaTelasIcone).where(eq(agendaTelasIcone.empresaId, perfil.empresa.id));
-  return Object.fromEntries(linhas.map((l) => [l.tela, l.mostrar]));
+  const mudadas = linhas.filter((l) => enderecoAtualDaTela(l.tela) !== l.tela);
+  const saida: Record<string, boolean> = {};
+  for (const l of mudadas) saida[enderecoAtualDaTela(l.tela)] = l.mostrar;
+  for (const l of linhas) if (!mudadas.includes(l)) saida[l.tela] = l.mostrar;
+  return saida;
 }
 
 export async function definirTelaIcone(perfil: PerfilSessao, tela: string, mostrar: boolean) {

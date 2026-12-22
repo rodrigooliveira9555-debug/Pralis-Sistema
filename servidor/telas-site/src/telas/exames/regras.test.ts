@@ -95,6 +95,50 @@ describe("exames: mensagem do agendamento", () => {
     expect(m.startsWith("Olá, Ana!\n\nSeu Exame Demissional foi agendado.")).toBe(true);
     expect(m).toContain("Empresa: Comercial tudinupao LTDA");
   });
+  it("o preparo de cada exame vai antes do pedido para comparecer, nas duas mensagens", () => {
+    const preparos = [
+      { exame: "Glicemia", preparo: "Preparo fictício A" },
+      { exame: "Audiometria", preparo: "Preparo fictício B" },
+    ];
+    for (const type of ["PERIÓDICO", "DEMISSIONAL"])
+      expect(R.mensagem(guia({ type }), u, "Ana", "", preparos)).toContain(
+        "\n\nPreparo para o exame:\nGlicemia: Preparo fictício A\nAudiometria: Preparo fictício B\n\nPor favor, compareça",
+      );
+    expect(R.mensagem(guia(), u, "Ana", "")).not.toContain("Preparo");
+  });
+});
+
+describe("exames: guia e resultado, cada exame na sua tela", () => {
+  const x = (id: string, scheduleStatus: string, result: string, createdAt = "") => ({
+    id,
+    personId: "c1",
+    scheduleStatus,
+    result,
+    createdAt,
+  });
+  it("sem resultado fica nas duas; com resultado, só no Resultado; cancelado, só na guia", () => {
+    const em = (a: string, r: string) => [R.naGuia(x("1", a, r)), R.noResultado(x("1", a, r))];
+    expect(em("Agendado", R.AGUARDANDO)).toEqual([true, true]);
+    expect(em("Realizado", "APTO")).toEqual([false, true]);
+    expect(em("Cancelado", R.AGUARDANDO)).toEqual([true, false]);
+  });
+  it("o exame da pessoa é o que espera resultado; sem ele, o último lançado", () => {
+    const antigo = x("1", "Agendado", R.AGUARDANDO, "2026-01-01");
+    const feito = x("2", "Realizado", "APTO", "2026-02-01");
+    const novo = x("3", "Realizado", "NÃO APTO", "2026-03-01");
+    expect(R.exameDaPessoa([feito, antigo, novo], "c1")?.id).toBe("1");
+    expect(R.exameDaPessoa([feito, novo], "c1")?.id).toBe("3");
+    expect(R.exameDaPessoa([feito], "c2")).toBeUndefined();
+  });
+  it("aviso das clínicas: calado quando é a escolhida; diz quando é outra ou mais de uma", () => {
+    const uma = [{ prestadorId: "pr1", exames: ["Audiometria"] }];
+    expect(R.avisoDasClinicas(PR, [], "pr1")).toBe("");
+    expect(R.avisoDasClinicas(PR, uma, "pr1")).toBe("");
+    expect(R.avisoDasClinicas(PR, uma, "outra")).toContain("Audiometria em AcessaMed+ Trabalho.");
+    expect(R.avisoDasClinicas(PR, [...uma, { prestadorId: "x", exames: ["Glicemia"] }], "pr1")).toContain(
+      "Glicemia em clínica não encontrada",
+    );
+  });
 });
 
 describe("exames: conferência da guia", () => {

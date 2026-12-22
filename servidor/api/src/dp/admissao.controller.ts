@@ -24,6 +24,8 @@ export async function registrarRotasDpAdmissao(app: FastifyInstance) {
   app.get("/api/dp/exames", async (request) => ok(await exames.listar(perfilDaRequisicao(request))));
   // Bloco 06: exames por cargo (periodicidade e sugestão de complementares), na seção de DES - Exames Ocupacionais.
   app.get("/api/dp/exames-cargo", async (request) => ok(await examesCargo.listar(perfilDaRequisicao(request))));
+  // DES - Vinculação Rápida: os exames de vários cargos de uma vez, tudo ou nada.
+  app.put("/api/dp/exames-cargo", async (request) => ok(await examesCargo.gravarLote(perfilDaRequisicao(request), request.body)));
   app.put("/api/dp/exames-cargo/:chave", async (request) =>
     ok(await examesCargo.gravar(perfilDaRequisicao(request), chaveCargo.parse(request.params).chave, request.body))
   );
