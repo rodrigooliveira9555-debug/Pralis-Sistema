@@ -20,7 +20,7 @@ export function montarPeriodo() {
     viewId: "trial-view",
     titulo: "DES - Período de Teste",
     tituloCurto: "Período de Teste",
-    grupo: "Lançamentos Colaboradores",
+    grupo: "Processos",
   });
 
   // O formulário existe só na janela (soJanela do site): escondido na página, com o quadro "Dados do período de teste". No padrão

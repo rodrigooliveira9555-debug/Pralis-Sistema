@@ -91,15 +91,15 @@ try {
   };
 
   // 1. Exames: resumo, filtro pelo resumo e linha do tempo
-  await abrir('showExams');
-  const ex = s.locator('#exams-view');
+  await abrir('showExamsResult');
+  const ex = s.locator('#exams-result-view');
   await ex.getByText('Exames vencidos', { exact: true }).first().waitFor();
   const linha = (tela, titulo) => tela.locator('.compras-linha', { has: s.getByText(titulo, { exact: true }) }).first();
   ok((await linha(ex, 'Exames vencidos').innerText()).includes('Bruno Teste'), 'exames: o resumo mostra quem está vencido');
   ok(/A vencer em até 30 dias/.test(await ex.innerText()) && (await linha(ex, 'A vencer em até 30 dias').innerText()).includes('Ana Teste'), 'exames: a vencer usa o aviso do DP (30 dias)');
   await ex.getByRole('button', { name: 'Ver os exames vencidos' }).click();
   const porPessoa = ex.getByRole('group', { name: 'Vencimento por colaborador' });
-  await s.waitForFunction(() => document.querySelector('#exams-view [aria-label="Situação do vencimento"]')?.value === 'vencido');
+  await s.waitForFunction(() => document.querySelector('#exams-result-view [aria-label="Situação do vencimento"]')?.value === 'vencido');
   const nomes = await porPessoa.innerText();
   ok(nomes.includes('Bruno Teste') && !nomes.includes('Ana Teste') && !nomes.includes('Caio Teste'), '"Ver" do resumo filtra o vencimento por colaborador');
   const tempo = ex.getByRole('button', { name: 'Linha do tempo de Bruno Teste' });
@@ -110,8 +110,8 @@ try {
   await tempo.press('Enter');
   ok((await tempo.getAttribute('aria-expanded')) === 'false', 'fecha pelo teclado (Enter)');
 
-  // Histórico com filtros (aba Exames; o "Ver" levou à aba Vencimentos)
-  await ex.getByRole('tab', { name: 'Exames' }).click();
+  // Histórico com filtros (aba Resultados; o "Ver" levou à aba Vencimentos)
+  await ex.getByRole('tab', { name: 'Resultados' }).click();
   await buscar(ex, 'Buscar exame pelo colaborador', 'Caio');
   await ex.getByText(/Mostrando 1 de 3 exame/).first().waitFor();
   ok(true, 'o histórico filtra pela busca e conta "Mostrando 1 de 3"');
@@ -172,20 +172,19 @@ try {
   const hist = await un.locator('#uniforms-panel-launch .exames-lista > .compras-linha').allInnerTexts();
   ok(hist.length === 1 && hist[0].includes('Ana Teste'), 'entrega: "Ver" filtra o histórico pelos termos pendentes');
 
-  // 5. Tipos: resumo, uniforme por cargo e o total do quadro
+  // 5. Tipos: resumo, uniforme por cargo e o Editar, que abre DES - Vinculação Rápida no cargo
   await abrir('showUniformTypes');
   const ti = s.locator('#uniform-types-view');
   await ti.getByText('Cargos sem uniforme', { exact: true }).first().waitFor();
   const kits = ti.getByRole('group', { name: 'Uniforme por cargo' });
   ok(/Faxineiro\s+CAMISA ×2/i.test(await kits.innerText()), 'tipos: o cargo aparece com as peças e a quantidade');
   await ti.getByRole('button', { name: 'Editar o uniforme de Faxineiro' }).click();
-  const mat = s.locator('dialog[open]').last();
-  await mat.getByText('Peças por cargo').first().waitFor();
-  ok(true, 'tipos: o quadro abre com a linha "Peças por cargo"');
-  await mat.getByRole('button', { name: /Cancelar|Fechar/ }).first().click();
+  const rapida = s.locator('#quick-link-view');
+  await rapida.locator('tbody th', { hasText: /Faxineiro/i }).first().waitFor();
+  ok(/2 peças/i.test(await rapida.locator('tbody tr', { hasText: /Faxineiro/i }).first().innerText()), 'tipos: Editar abre a Vinculação Rápida no cargo, com o total de peças');
 
   // 6. Larguras e temas
-  const telas = [['showExams', '#exams-view'], ['showExamsReport', '#exams-report-view'], ['showUniforms', '#uniforms-view'], ['showUniformTypes', '#uniform-types-view']];
+  const telas = [['showExams', '#exams-view'], ['showExamsResult', '#exams-result-view'], ['showExamsReport', '#exams-report-view'], ['showUniforms', '#uniforms-view'], ['showUniformTypes', '#uniform-types-view']];
   for (const escuro of [false, true]) {
     await s.evaluate((e) => document.body.classList.toggle('dark-theme', e), escuro);
     for (const largura of [390, 768, 1024, 1440]) {

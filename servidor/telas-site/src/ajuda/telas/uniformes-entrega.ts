@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "uniformes-entrega",
   nome: "DES - Uniformes Entrega (-) Recebimento (+)",
-  rota: "#/saidas-despesas/lancamentos-colaboradores/uniforms",
+  rota: "#/gestao-de-pessoas/lancamentos/uniforms",
   vistas: [{ id: "uniforms-view", titulo: "DES - Uniformes Entrega (-) Recebimento (+)" }],
   serve:
     "Registra cada movimento de uniforme com o colaborador: entrega, venda, devolução e descarte. Mostra no boneco quantas peças o cargo prevê e quantas a pessoa já tem, e guarda a data em que ela assinou o termo de responsabilidade da entrega.",

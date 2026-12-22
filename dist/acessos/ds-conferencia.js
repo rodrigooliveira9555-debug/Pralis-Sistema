@@ -75,7 +75,10 @@
   const chamar = (n, ...a) => () => { if (typeof window[n] !== 'function') throw new Error('tela indisponível: ' + n); window[n](...a); };
   /* Telas e janelas conferidas. abrir() mostra a tela; janela:true toca no botão do título para abrir a janela de cadastro. */
   const ROTEIRO = [
-    ['DES - Exames Ocupacionais', chamar('showExams'), true],
+    ['DES - Emissão da Guia', chamar('showExams'), true],
+    ['DES - Resultado de Exames', chamar('showExamsResult'), false],
+    ['DES - Tipos de Exame', chamar('showExamTypes'), false],
+    ['DES - Vinculação Rápida', chamar('showQuickLink'), false],
     ['DES - Uniformes Entrega (-) Recebimento (+)', chamar('showUniforms'), true],
     ['DES - Ocorrências', chamar('showOccurrences'), true],
     ['DES - Período de Teste', chamar('showTrial'), true],

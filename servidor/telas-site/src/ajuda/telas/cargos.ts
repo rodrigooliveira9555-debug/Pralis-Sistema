@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "cargos",
   nome: "DES - Cargos C/Salários",
-  rota: "#/saidas-despesas/cadastros-geral-colaboradores/jobs",
+  rota: "#/gestao-de-pessoas/cadastros/jobs",
   vistas: [{ id: "jobs-view" }, { id: "job-edit" }],
   serve:
     "É a lista de todos os cargos da padaria (Padeiro, Atendente, Caixa…), com categoria, CBO, setor e o salário que vale hoje. O DP usa esta tela para cadastrar um cargo novo, corrigir os dados de um cargo ou tirar de uso o que não existe mais.",

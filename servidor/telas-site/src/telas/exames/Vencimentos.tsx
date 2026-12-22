@@ -7,7 +7,7 @@ import * as R from "./regras.ts";
 import type { ExameGravado } from "./tipos.ts";
 import * as V from "./vencimento.ts";
 
-// Topo e fim de DES - Exames Ocupacionais (pedido do Marco, 10/12/2026: telas do DP "mais ricas, profissionais, fáceis de usar"): o
+// Topo e aba Vencimentos de DES - Resultado de Exames (pedido do Marco, 10/12/2026: telas do DP "mais ricas, profissionais, fáceis de usar"): o
 // resumo do vencimento em números e a seção "Vencimento por colaborador", com a linha do tempo dos exames de cada pessoa. Mesmas
 // peças do Quadro de Lotação e do PGR (seção com contagem, linha de 52 px, âmbar para o que pede atenção). Só lê: os números saem dos
 // exames que o site já tem (dueAt vem do servidor) e da antecedência do aviso nos Parâmetros da tela (o servidor a devolve em /api/dp/exames-cargo).
@@ -16,7 +16,7 @@ export type Filtro = { situacao: string; busca: string };
 const plural = (n: number, um: string, varios: string) => n + " " + (n === 1 ? um : varios);
 
 /**
- * "Para fazer agora" (topo da aba Exames, 15/12/2026): só o que pede ação — vencidos, a vencer no prazo do aviso, ASO para conferir e
+ * "Para fazer agora" (topo da aba Resultados, 15/12/2026): só o que pede ação — vencidos, a vencer no prazo do aviso, ASO para conferir e
  * quem está sem vencimento. Quem está em dia fica na aba Vencimentos (filtro Situação).
  */
 export function ResumoExames({
@@ -96,7 +96,7 @@ export function ResumoExames({
         <LinhaLista
           icone="lista"
           titulo="Sem vencimento definido"
-          texto="Sem ASO com o próximo periódico e sem periodicidade do cargo em Exames por cargo."
+          texto="Sem ASO com o próximo periódico e sem periodicidade do cargo em DES - Tipos de Exame, na aba Por cargo."
           direita={
             <>
               <Numero valor={r.sem} />

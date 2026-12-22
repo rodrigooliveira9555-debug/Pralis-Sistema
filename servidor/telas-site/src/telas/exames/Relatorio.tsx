@@ -9,7 +9,7 @@ import * as V from "./vencimento.ts";
 // Relatório DES - Exames Ocupacionais (antes dist/exam-report.js): exames pendentes, agendamentos próximos e exames realizados, lidos
 // dos registros existentes (sem duplicar dados). Um quadro aberto por vez; o escolhido continua aberto na próxima visita, como antes.
 // Desde 10/12/2026 (telas do DP mais ricas) também os vencidos e os a vencer, por pessoa (mesma conta do lançamento, vencimento.ts),
-// e o atalho para o lançamento.
+// e os atalhos para a guia e para o resultado.
 
 type Venc = "venc" | "avencer";
 export type EstadoRelatorio = { versao: number; aberto: R.Grupo | Venc | null };
@@ -37,7 +37,7 @@ export function Relatorio({ P, loja }: { P: CicluzPeople; loja: Loja<EstadoRelat
     {
       chave: "avencer",
       nome: "A vencer em até " + aviso + (aviso === 1 ? " dia" : " dias"),
-      descricao: "Vence dentro do prazo do aviso de exames (Parâmetros de DES - Exames Ocupacionais).",
+      descricao: "Vence dentro do prazo do aviso de exames (Parâmetros de DES - Resultado de Exames).",
       situacao: "a_vencer",
     },
   ];
@@ -47,7 +47,10 @@ export function Relatorio({ P, loja }: { P: CicluzPeople; loja: Loja<EstadoRelat
     <>
       <div className="actions exames-atalho">
         <button className="btn secondary" type="button" onClick={() => w.showExams?.()}>
-          Abrir o lançamento de exames
+          Emissão da Guia
+        </button>
+        <button className="btn secondary" type="button" onClick={() => w.showExamsResult?.()}>
+          Resultado de Exames
         </button>
       </div>
       <div className="exams-alerts">

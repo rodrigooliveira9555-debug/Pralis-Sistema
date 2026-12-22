@@ -52,7 +52,7 @@ export const TIPOS: readonly [string, ConfigDoTipo][] = [
   ],
   [
     "RETORNO DE AFASTAMENTO",
-    { hint: "Registre o dia da volta ao trabalho; o exame de retorno é lançado em DES - Exames Ocupacionais." },
+    { hint: "Registre o dia da volta ao trabalho; o exame de retorno é lançado em DES - Emissão da Guia." },
   ],
   [
     "LICENÇA",
@@ -177,7 +177,7 @@ export function errosPorEtapa(c: Conferencia): ErroDaEtapa[] {
   if (c.pedeCategoria && !c.linhaEscolhida)
     erro(
       ETAPA.categoria,
-      "Selecione a categoria e a subcategoria cadastradas para este tipo (Cadastros Geral Colaboradores → DES - Tipos de Ocorrência).",
+      "Selecione a categoria e a subcategoria cadastradas para este tipo (Gestão de Pessoas › Cadastros → DES - Tipos de Ocorrência).",
     );
   if (c.linhaInvalida)
     erro(

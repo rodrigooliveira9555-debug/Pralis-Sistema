@@ -119,7 +119,7 @@ async function carregar(): Promise<Dados> {
     .map((f) => ({ id: txt(f["id"]), nome: txt(f["nome"]), ativo: f["situacao"] == null || f["situacao"] === "ativo" }))
     .filter((f) => f.id)
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-  // As unidades de medida ativas (Unidades de Medida, tabela da 0092: as mesmas que o cadastro do produto oferece).
+  // As unidades de medida ativas (Unidades de Medida, tabela da 0094: as mesmas que o cadastro do produto oferece).
   const unidades = siglasAtivas(medidas.unidades);
   const despesas = obj(ler("cicluz-financial-hierarchy-v1"))["despesas"];
   const gruposDespesa = (Array.isArray(despesas) ? (despesas as unknown[]) : []).map(obj).map((g) => ({

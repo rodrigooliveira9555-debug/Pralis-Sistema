@@ -17,7 +17,7 @@ import { documento } from "../fichas/producao-produto.repository.ts";
 import { copiaFeita, marcarCopia } from "../producao/locais.repository.ts";
 import { atualizarUnidade, dadosDosProdutos, excluirUnidade, inserirUnidade, listarUnidades, obterUnidade, type LinhaUnidade } from "./unidades.repository.ts";
 
-// Unidades de Medida (migração para React, entrega 11, 21/12/2026; 0092). A empresa é sempre a da sessão.
+// Unidades de Medida (migração para React, entrega 11, 21/12/2026; 0094). A empresa é sempre a da sessão.
 // - Ver: toda conta da empresa (a lista de siglas aparece no cadastro do produto e na peça do patrimônio, como o documento antigo aparecia).
 // - Gravar: quem mantém o cadastro de produtos (PERMISSAO_EDITAR_PRODUTOS; o administrador tem todas).
 const TELA_NO_MENU = "#/saidas-mercadorias/cadastros-geral/compras-unidades";
