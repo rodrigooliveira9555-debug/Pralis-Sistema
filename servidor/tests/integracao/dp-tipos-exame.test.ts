@@ -35,7 +35,7 @@ beforeAll(async () => {
     ["Audiometria", "Hemograma"],
     a.usuarioId
   ]);
-  const l = await criarConta("usuario", empresaId);
+  const l = await criarConta("usuario", a.empresaNome);
   const { rows } = await pool.query<{ id: string }>(`INSERT INTO cargos_acesso (empresa_id, nome) VALUES ($1, 'Leitor de pessoas (teste)') RETURNING id`, [
     empresaId
   ]);
