@@ -16,7 +16,11 @@ export class ErroApi extends Error {
 type Metodo = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 // Mesmo domínio do site: a API está em /api e o cookie de sessão vai sozinho.
-export async function chamarApi<T>(caminho: string, opcoes: { metodo?: Metodo; corpo?: unknown } = {}): Promise<T> {
+// `ficarNoErro401`: o 401 não é de sessão (ex.: a senha atual errada na troca de senha); a tela mostra o erro em vez de ir à entrada.
+export async function chamarApi<T>(
+  caminho: string,
+  opcoes: { metodo?: Metodo; corpo?: unknown; ficarNoErro401?: boolean } = {},
+): Promise<T> {
   let resposta: Response;
   try {
     resposta = await fetch(`/api${caminho}`, {
@@ -36,7 +40,7 @@ export async function chamarApi<T>(caminho: string, opcoes: { metodo?: Metodo; c
     throw new ErroApi("O servidor não respondeu como esperado.", resposta.status, "RESPOSTA_INVALIDA");
   }
   if (!resposta.ok) {
-    if (resposta.status === 401) irParaEntrada();
+    if (resposta.status === 401 && !opcoes.ficarNoErro401) irParaEntrada();
     throw new ErroApi(
       json?.title ?? "O servidor não respondeu como esperado.",
       resposta.status,

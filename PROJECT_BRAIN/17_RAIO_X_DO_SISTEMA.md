@@ -283,10 +283,10 @@ registradas, mas sem cartão (órfãs). Abertura/Turno/Fechamento são abertas p
 | Sub-área | Cartão | Descrição | Alvo / função | Arquivo | Tipo |
 | --- | --- | --- | --- | --- | --- |
 | Lançamentos | MER - Mercadorias | (vazia) | `vz-lan-mer-mercadorias` → `CicluzLancamentos.abrir('mercadorias')` | `dist/lancamentos/lancamentos.js` | Real, servidor |
-| Lançamentos | MER - Agenda de Pedidos | Pedidos de compra que se repetem | `compras:agendamento` | `dist/compras/telas-pedido.js` (+ `recorrencia.js`) | Real, sincronizado (`cicluz-compras-v1`) |
-| Lançamentos | MER - Pedido de Compra | Fazer o pedido e enviar aos fornecedores | `compras:solicitacao` | `dist/compras/telas-pedido.js` (+ `restritos-pgr.js`: aviso âmbar de componente restrito no PGR, também no pedido urgente; não bloqueia) | Real, sincronizado |
+| Lançamentos | MER - Agenda de Pedidos | Pedidos de compra que se repetem | `compras:agendamento` | React `/novo/agenda-pedidos` (`telas/src/paginas/AgendaPedidos.tsx`; entrega 14, 21/12/2026) | Real, no documento do Compras (`cicluz-compras-v1`), gravado pelo servidor; o agendador é do servidor (P-103) |
+| Lançamentos | MER - Pedido de Compra | Fazer o pedido e enviar aos fornecedores | `compras:solicitacao` | React `/novo/pedido-compra` (`telas/src/paginas/PedidoCompra.tsx`; entrega 15, parte 1, 21/12/2026; aviso âmbar de componente restrito no PGR, que não bloqueia) | Real, no documento do Compras, gravado pelo servidor (`/api/compras/pedidos-compra`; P-104) |
 | Lançamentos | MER - Cotação por Fornecedor | Produtos em cotação e decisões | `compras:cotacao` | `dist/compras/telas-cotacao.js` (link do fornecedor: `dist/rodada.html?t=<token>`) | Real, sincronizado |
-| Lançamentos | MER - Pedidos a Receber | O que foi comprado e o recebimento | `compras:pedidos` | `dist/compras/telas-recebimento.js` | Real, sincronizado |
+| Lançamentos | MER - Pedidos a Receber | O que foi comprado e o recebimento | `compras:pedidos` | React `/novo/pedidos-receber` (`telas/src/paginas/PedidosReceber.tsx`; entrega 16, 21/12/2026) | Real, no servidor (documento do Compras) |
 | Lançamentos Produção | MER - Agenda de Produção | Produtos, janela de demanda e repetição | `producao:agendamento` | `dist/producao/telas-pedidos.js` | Real, sincronizado (`cicluz-producao-v1`) |
 | Lançamentos Produção | MER - Pedidos de Produção | A loja pede; pedido extra pelo celular | `producao:pedidos` | `dist/producao/telas-pedidos.js` | Real, sincronizado |
 | Lançamentos Produção | MER - Mapa de Produção | Por horário, processo, setor ou produto | `producao:mapa` | `dist/producao/telas-mapa.js` | Real, sincronizado |
@@ -297,14 +297,14 @@ registradas, mas sem cartão (órfãs). Abertura/Turno/Fechamento são abertas p
 | Cadastros Geral | MER - Grupos de Mercadorias | (vazia) | `ti-mercadorias` | `servidor/telas-site/src/telas/grupos/` (React) | Real, sincronizado |
 | Cadastros Geral | MER - Fornecedores | Quem vende para a loja | `compras:fornecedores` → `abrirFornecedores('mer')` | `dist/compras/cadastros.js` | Real, sincronizado |
 | Cadastros Geral | MER - Produtos | Cadastro, como se compra e estoque mínimo | `compras:produtos` → `CicluzComprasProdutos.abrir()` | `dist/compras/telas-produto-*.js`, `produtos-api.js` | Real; migrando para servidor (`produtos-api.js`: "modo servidor" só depois que o catálogo inteiro sobe; resumo local `cicluz-produtos-resumo-v1`) |
-| Cadastros Geral | Unidades de Medida | Siglas de embalagem, medida de compra e conversões | `compras:unidades` | `dist/compras/telas-produto-extras.js` | Real, sincronizado (`cicluz-compras-v1`) |
-| Cadastros Geral | MER - Catálogo e Preço-Base | Quem vende o quê, histórico de compras e preço-base | `compras:cadastro` | `dist/compras/telas-cadastro.js` | Real, sincronizado |
+| Cadastros Geral | Unidades de Medida | Siglas de embalagem, medida de compra e conversões | `compras:unidades` | React `/novo/unidades-medida` (`telas/src/paginas/UnidadesMedida.tsx`; entrega 11, 21/12/2026) | Real, tabela `compras_unidades_medida` (0092) |
+| Cadastros Geral | MER - Catálogo e Preço-Base | Quem vende o quê, histórico de compras e preço-base | `compras:cadastro` | React `/novo/catalogo-preco-base` (`telas/src/paginas/CatalogoPrecoBase.tsx`; entrega 12, 21/12/2026) | Real, no documento `cicluz-compras-v1`, gravado pelo servidor |
 | Cadastros Geral Produção | MER - Produtos da Produção | Como se pede: utensílio, fornada, mínimo e máximo | `producao:produtos` | `dist/producao/telas-produtos.js` | Real, sincronizado (`cicluz-producao-v1`) |
 | Cadastros Geral Produção | MER - Ficha Técnica de Produtos | Etapas, ingredientes, equipamentos e tempos | `producao:fichas` | `dist/producao/telas-fichas.js` | Real, sincronizado |
 | Cadastros Geral Produção | MER - Parâmetros de Custo | Horas por mês, encargos, preço do kWh e do gás | `producao:custos` | `dist/producao/telas-custos.js` | Real, sincronizado |
 | Cadastros Geral Produção | MER - Ingredientes Ficha Técnica / Tabela TACO | Ingredientes ligados à tabela de nutrição pelo código | `producao:ingredientes` | `dist/producao/telas-ingredientes.js` (+ `taco.js`, `taco-dados.js`) | Real, sincronizado (`cicluz-taco-v1`) |
-| Estoques | MER - Grupo Mercadorias | (vazia) | `compras:estoque` | `dist/compras/telas-recebimento.js` | Real, sincronizado |
-| Estoques | MER - Contagem de Estoque | Contagem cega, recontagem e aprovação | `compras:conferencias` | `dist/compras/telas-conferencia.js` | Real, sincronizado |
+| Estoques | MER - Grupo Mercadorias | Saldo por produto e extrato do estoque | `compras:estoque` | React `/novo/estoque-mercadorias` (`telas/src/paginas/EstoqueMercadorias.tsx`; entrega 13, 21/12/2026) | Real, no documento `cicluz-compras-v1`, lido pelo servidor |
+| Estoques | MER - Contagem de Estoque | Contagem cega, recontagem e aprovação | `compras:conferencias` | React `/novo/contagem-estoque` (`telas/src/paginas/ContagemEstoque.tsx`; entrega 13, 21/12/2026) | Real, no documento `cicluz-compras-v1`, gravado pelo servidor |
 | Pastas Documentos | MER - Imagens Notas Mercadorias Lançadas / MER - Contratos Fornecedores / MER - Documentos Fornecedores | (vazia) | `vz-doc-…` | — | Vazio (3 cartões) |
 | API | (nenhum) | — | — | — | Vazio |
 
@@ -362,10 +362,15 @@ Cartões vêm de `CicluzAcessos.cards(setor)` em `dist/acessos/modulo.js`; alvo 
 | Empresa | Estrutura de Dados da Empresa | Em definição | `acessos:empresa-estrutura` | `dist/acessos/empresa.js` (linhas 567–575) | **Em construção** ("Em definição… Nada é gravado aqui") |
 | Permissões | Acesso por Tela | O menu inteiro, com sete permissões por tela (esboço) | `acessos:telas` | `dist/acessos/telas.js` (+ `telas-dados.js`) | **Esboço**: "SEM backend: nada é gravado e nenhum acesso muda". Lê a lista de telas de `window.CicluzMenu` |
 | Usuários | Pessoas com Acesso | Criar contas, postos do caixa e cargos | `acessos:usuarios` | `dist/acessos/usuarios.js` | Real, servidor (contas só existem no servidor) |
-| Usuários | Dados no Servidor | Situação de cada assunto gravado | `acessos:dados` | `dist/acessos/dados.js` | Real, servidor (só administrador) |
-| Senhas | Minha Senha | Trocar a sua senha | `acessos:senhas` | `dist/acessos/senhas.js` | Real, servidor (better-auth) |
-| Senhas | Senha de Outra Pessoa | Quando alguém esqueceu a senha | `acessos:senha-outra` | `dist/acessos/senhas.js` | Real, servidor (só administrador) |
+| Usuários | Dados no Servidor | Situação de cada assunto gravado | `acessos:dados` | React `/novo/dados-servidor` (`telas/src/paginas/DadosServidor.tsx`; entrega 17, 21/12/2026) | Real, servidor (só administrador, conferido também no servidor) |
+| Senhas | Minha Senha | Trocar a sua senha | `acessos:senhas` | React `/novo/minha-senha` (`telas/src/paginas/Senhas.tsx`; entrega 18, 21/12/2026) | Real, servidor (better-auth) |
+| Senhas | Senha de Outra Pessoa | Quando alguém esqueceu a senha | `acessos:senha-outra` | React `/novo/senha-outra-pessoa` (`telas/src/paginas/Senhas.tsx`; entrega 18) | Real, servidor (só administrador) |
 | Diversos | Salário Mínimo Vigente | Valor e início da vigência; base dos contratos | `acessos:salario-minimo` | `dist/acessos/salario-minimo.js` | Real, sincronizado (`cicluz-compras-v1` → `salariosMinimos`) |
+| Diversos | Perfis Comportamentais | Os seis traços, as características e o perfil de cada pessoa | `acessos:perfis` | React `/novo/perfis-comportamentais` (`telas/src/paginas/PerfisComportamentais.tsx`; entrega 19, 21/12/2026; era `dist/acessos/perfis.js`) | Real, servidor (`/api/perfis`; muda o administrador ou quem gerencia pessoas) |
+| Diversos | Leitura por IA | Provedor, modelo, chave e custo da leitura dos relatórios por foto (ainda desligada) | `acessos:ia-leitura` | React `/novo/leitura-ia` (`telas/src/paginas/LeituraIa.tsx`; entrega 22, 21/12/2026; era `dist/acessos/ia-leitura.js`) | Esboço travado (P-66): nada é guardado |
+| Design System | Catálogo de Elementos HTML | Todos os elementos HTML, com estados, em claro e escuro | `acessos:ds-referencia` | React `/novo/catalogo-elementos` (`telas/src/paginas/CatalogoElementos.tsx`; entrega 23, 21/12/2026; era `dist/acessos/ds-referencia.js`) | Só leitura: a página `acessos/design-system-referencia.html` num quadro |
+| Empresa | Horários Empresa | Manhã, tarde e funcionamento, de segunda a domingo e feriado | `acessos:horarios` | React `/novo/horarios-empresa` (`telas/src/paginas/HorariosEmpresa.tsx`; entrega 20, 21/12/2026; era `dist/acessos/horarios-empresa.js`) | Real, servidor (`/api/horarios-empresa` grava em `cicluz-compras-v1` › `horariosEmpresa`; regras em `shared/src/horarios-empresa.ts`, cópia gerada `dist/acessos/horarios-empresa-dominio.js`) |
+| Empresa | Feriados | Datas de feriado da empresa, para a escala e a abertura do caixa | `acessos:feriados` | React `/novo/feriados` (`telas/src/paginas/Feriados.tsx`; entrega 21, 21/12/2026; era `dist/acessos/feriados.js`, que virou `feriados-aparelho.js` só com as migrações do aparelho) | Real, servidor (`/api/feriados` grava em `cicluz-compras-v1` › `feriadosEmpresa`; regras em `shared/src/feriados.ts`, cópia gerada `dist/acessos/feriados-dominio.js`) |
 | Design System | Formulário linha por linha (padrão da Transferência) | O padrão Apple: grupo com título, linhas de 52 px, data, hora, dias, anexo e a máscara ao passar o mouse | `acessos:ds-padrao` | `dist/acessos/design-system.js` | Só leitura (documentação viva; "nada é gravado") |
 | Design System | Letras | A fonte do sistema, os pesos e o jeito de escrever | `acessos:ds-letras` | idem | Só leitura |
 | Design System | Tamanho das Letras | O tamanho de cada tipo de texto, do título à nota | `acessos:ds-tamanhos` | idem | Só leitura |
@@ -1829,16 +1834,14 @@ Campos: Empresa (leitura, da sessão), WhatsApp oficial da Gestão de Pessoas (o
 | `dist/compras/recorrencia.js` | Campo "Tipo de recorrência" + painel "Recorrência personalizada" do contrato (`window.CicluzComprasRecorrencia`). Só descreve. |
 | `dist/compras/telas-produto-lista.js` | Lista MER - Produtos. `window.CicluzComprasProdutos`. |
 | `dist/compras/telas-produto-form.js` | Formulário do produto em etapas. `window.CicluzProdutoForm`. |
-| `dist/compras/telas-produto-extras.js` | Leitor de código de barras, foto, histórico de nomes, **Unidades de Medida**. |
+| `dist/compras/telas-produto-extras.js` | Foto do produto (as Unidades de Medida saíram: tela nova, entrega 11). |
 | `dist/compras/telas-produto-importacao.js` + `produto-importacao.js` | Importar do app de produtos (Backup XLSX) e Revincular grupo/local (só administrador). |
 | `dist/compras/produto-regras.js` | Regras puras do produto: descrição, "como se compra", preço de venda, promoções, múltiplos de embalagem, balança, duplicidade, pendências. `window.CicluzProdutoRegras`. |
 | `dist/compras/produto-fiscal.js` | Fiscal puxado pelo grupo (tabelas **fictícias** `TABELAS_EXEMPLO`). `window.CicluzProdutoFiscal`. |
 | `dist/compras/produtos-api.js` | Única porta para a API de produtos do servidor; resumo local `cicluz-produtos-resumo-v1`. `window.CicluzProdutos`. |
-| `dist/compras/telas-pedido.js` | MER - Agenda de Pedidos e MER - Pedido de Compra (+ campo de repetição compartilhado). |
+| ~~`dist/compras/telas-pedido.js`~~ | Apagado na entrega 15 (21/12/2026): a MER - Agenda de Pedidos (entrega 14) e o MER - Pedido de Compra (entrega 15) são React, e o agendador é do servidor (roda ao abrir as duas telas). |
 | `dist/compras/telas-cotacao.js` | MER - Cotação por Fornecedor, Pedido urgente, convites. |
-| `dist/compras/telas-recebimento.js` | MER - Pedidos a Receber (recebimento) e tela de estoque ("MER - Grupo Mercadorias") + Extrato. |
-| `dist/compras/telas-conferencia.js` | MER - Contagem de Estoque (conferência cega). |
-| `dist/compras/telas-cadastro.js` | MER - Catálogo e Preço-Base (catálogo fornecedor–produto, histórico, preço-base). |
+| ~~`dist/compras/telas-recebimento.js`~~ | Apagado na entrega 16 (21/12/2026): a MER - Pedidos a Receber é React (`/novo/pedidos-receber`), o estoque e a Contagem de Estoque desde a entrega 13. |
 | `dist/compras/convite-link.js` | "Enviar link de cadastro" (simulação; usado por VND - Clientes, RET - Patrimônios, colaborador). |
 | `dist/compras/campo-data.js` | Campo de data com calendário (`U.campoData`), ISO por dentro, DD/MM/AA na tela. |
 | `dist/contracts.js` | **Não é deste módulo**: é o *DES - Contrato de Trabalho* (colaborador), chave `cicluz-contratos-v1`. Citado aqui só para não confundir com contratos de fornecedor/cliente. |
@@ -1912,7 +1915,7 @@ Produto (MER - Produtos, servidor)  ──grupoId/subgrupoId──► Grupo MER 
 Vínculo fornecedor×produto (catalogo, status aprovado)  ◄── Fornecedor (ativo + WhatsApp com DDD)
    ▼
 MER - Agenda de Pedidos (agendas: grupo, produtos, repetição, responsável, prazo, margem)
-   ▼  na data/hora (processarAgendas, ao abrir MER - Pedido de Compra)
+   ▼  na data/hora (o agendador do servidor, ao abrir MER - Agenda de Pedidos ou MER - Pedido de Compra; entregas 14 e 15)
 ocorrencia "aguardando_conferencia" + solicitacao "rascunho" (sem quantidade) + tarefa na Agenda do responsável
    ▼  responsável põe quantidades → "Enviar aos fornecedores"
 rodada (Cotação nº N, "aberta", preço-base CONGELADO por item, expira em prazoHoras)
@@ -1936,8 +1939,8 @@ Encerrar a rodada (manual ou prazo): preço-base SÓ DESCE (ou nasce com a menor
 1. **Produto liberado**: só produto `status: 'ativo'` e `liberadoCompra: true` entra na agenda, no pedido, no pedido urgente e no preço-base. Produto novo nasce liberado; inativar desliga a liberação.
 2. **Vínculo**: fornecedores "convidáveis" de um produto = vínculos `catalogo` com `status: 'aprovado'` + fornecedor `situacao: 'ativo'` + WhatsApp com ≥ 10 dígitos (`D.motivoNaoConvidavel`: "Fornecedor inativo" / "WhatsApp válido (com DDD)"). Produto sem fornecedor no catálogo: no pedido aparece um seletor para escolher um; ao enviar, esse vínculo **nasce aprovado** no catálogo.
 3. **Agendamento** (`SV.salvarAgenda`): não tem quantidade. Primeira data não pode estar no passado. Editar **divide a série**: a antiga termina no dia anterior a "Mudanças valem a partir de" e nasce uma nova com `serieAnteriorId`. "Excluir todas as futuras" → `status: 'encerrada'` (pedidos já gerados continuam). Cada data pode ser movida (`excecoes[previsto] = { data, hora }`) ou excluída (`{ cancelada: true }`) se ainda não virou pedido. "Gerar o pedido agora (simulação)" força a data.
-4. **Agendador** (`SV.processarAgendas`, roda ao abrir MER - Pedido de Compra; no S1 roda a cada 60 s no servidor): para cada data vencida ainda não processada cria `solicitacao` (`origem: 'agendamento'`, `status: 'rascunho'`, `itens: []`) e `ocorrencia` (`situacao: 'aguardando_conferencia'`); avisa `CicluzAgendaRotina.tarefaDoPedidoDeCompra` (tarefa na Agenda do responsável, P-46). Nunca envia cotação nem mexe em estoque.
-5. **Pedido de compra** (`SV.enviarSolicitacao`): quantidade vazia = produto fora do pedido; ao menos um com quantidade > 0; produto precisa estar na agenda; **teto do estoque máximo**: saldo + quantidade pedida (somada por produto) não pode passar de `estoqueMax` (produto sem máximo não tem teto) — mensagem "Quantidade pedida passa do estoque máximo configurado…". Abre a rodada com `prazoHoras`, `margemPct`, janela de recebimento da agenda, `teto: null`. Cada fornecedor recebe só os produtos dele. Conclui a tarefa da Agenda (`pedidoDeCompraFeito`).
+4. **Agendador** (no servidor desde a entrega 14: `servidor/api/src/compras/agenda-pedidos.service.ts`; roda ao abrir MER - Agenda de Pedidos ou MER - Pedido de Compra; no S1 roda a cada 60 s no servidor; antes era `SV.processarAgendas`, no aparelho): para cada data vencida ainda não processada cria `solicitacao` (`origem: 'agendamento'`, `status: 'rascunho'`, `itens: []`) e `ocorrencia` (`situacao: 'aguardando_conferencia'`); avisa `CicluzAgendaRotina.tarefaDoPedidoDeCompra` (tarefa na Agenda do responsável, P-46). Nunca envia cotação nem mexe em estoque.
+5. **Pedido de compra** (no servidor desde a entrega 15: `POST /api/compras/pedidos-compra/:id/enviar`, regras em `servidor/shared/src/compras/pedido-compra.ts`; antes `SV.enviarSolicitacao`): quantidade vazia = produto fora do pedido; ao menos um com quantidade > 0; produto precisa estar na agenda; **teto do estoque máximo**: saldo + quantidade pedida (somada por produto) não pode passar de `estoqueMax` (produto sem máximo não tem teto) — mensagem "Quantidade pedida passa do estoque máximo configurado…". Abre a rodada com `prazoHoras`, `margemPct`, janela de recebimento da agenda, `teto: null`. Cada fornecedor recebe só os produtos dele. Conclui a tarefa da Agenda (no servidor, `concluirPorVinculo`). O link do fornecedor (`token`) é gerado no servidor, imprevisível.
 6. **Pedido urgente** (`SV.pedidoUrgente`, atalho em MER - Cotação por Fornecedor): um fornecedor só, fora da agenda; itens sem repetir produto; mesmo teto de estoque máximo; prazo fixo de 24 h; margem escolhida (10/20/30/40%, padrão 10%); `origem: 'rapida'`. Botão "Preencher com o que está no mínimo" sugere `estoqueMax − saldo` para quem está ≤ mínimo (`D.sugestaoReposicao`).
 7. **Resposta do fornecedor** (`fornecedor.js` + `SV.responderConvite`): por item "Disponibilidade" (Tenho / Não tenho / Não trabalho mais), "Valor unitário (R$) *", "Quantidade que entrego" (mostra a faixa aceita pela margem); condições opcionais Frete (R$), Data de entrega, Pagamento, Observação. "Salvar sem enviar" grava `rascunho`; "Enviar resposta" exige valor > 0 em todo item disponível e dispara a avaliação. Não reenvia depois de enviada. Link de convite revogado ou rodada fechada → "Esta cotação já foi encerrada."
 8. **Compra automática** (`D.avaliarItem`), em ordem:
@@ -2081,9 +2084,9 @@ Regras: sem repetição exige data de início; anual exige data; mensal sem dias
 
 **Ao salvar**: duplicidade no novo (mesmo código de barras ou mesmo nome bloqueia; nomes ≥ 55% parecidos avisam; "Cadastrar mesmo assim"). Textos descritivos em maiúsculas. Mudou grupo/local à mão → `vinculoManual` (Revincular não desfaz). Grava na API (cria ou edita com `versao`). Troca de nome registra `historicoNomes` no documento do Compras.
 
-### 4.4 Unidades de Medida — `telas-produto-extras.js`
-- Campos: Situação da unidade (interruptor), **Sigla \*** (até 6, A–Z 0–9 "/", maiúsculas), **Nome \*** (≤ 40). Sigla única. Gravado em `cicluz-compras-v1.unidades` `{ id, sigla, nome, ativa }`.
-- Unidade **em uso** (embalagem, medida de compra, medida base ou conversão de algum produto): sigla travada e não pode ser excluída (só desativar). Sem uso: exclusão definitiva com confirmação.
+### 4.4 Unidades de Medida — React `/novo/unidades-medida` (entrega 11, 21/12/2026)
+- Campos: Situação da unidade (interruptor), **Sigla \*** (até 6, A–Z 0–9 "/", maiúsculas), **Nome \*** (≤ 40). Sigla única por empresa. Gravado na tabela `compras_unidades_medida` (0092; o banco confere sigla e nome); a primeira leitura copiou `cicluz-compras-v1.unidades` com o mesmo id (o documento ficou como estava). API `/api/compras/unidades`; o site antigo lê por `compras/unidades-api.js`.
+- Unidade **em uso** (embalagem, medida de compra, unidade individual, conversão, unidade de estoque, unidade de venda ou nível da compra de algum produto, da tabela ou do documento): sigla travada e não pode ser excluída (só desativar). Sem uso: exclusão definitiva com o segundo toque. Gravar: quem edita produtos (P-100).
 - Ligação com o produto é **pela SIGLA (texto)**, não pelo id.
 
 ### 4.5 MER - Fornecedores / DES - Fornecedores — `cadastros.js`
@@ -2129,7 +2132,8 @@ Etapa 6 — Contrato (ver §4.13) + bloco "Ficha do fornecedor": Imprimir ficha,
 
 Validação ao salvar: `D.validarFornecedorEtapas` (uma mensagem por etapa; leva à etapa com problema). Exigência vale ao salvar — fornecedor antigo incompleto continua sendo usado.
 
-### 4.6 MER - Catálogo e Preço-Base — `telas-cadastro.js`
+### 4.6 MER - Catálogo e Preço-Base — React `/novo/catalogo-preco-base` (entrega 12, 21/12/2026)
+**Desde a entrega 12:** a tela é React; as regras abaixo estão em `servidor/shared/src/compras/catalogo-preco-base.ts` e quem grava é o servidor (`/api/compras/catalogo`, `/api/compras/precos-base/:id`, `/api/compras/historico-compras`), **no mesmo documento e formato** (a cotação do site antigo ainda usa essas listas; P-101). Preço na API em centavos. Gravar: quem edita produtos; ver: quem vê compras.
 Abas:
 1. **Catálogo fornecedor–produto**: filtros Situação (Pendente/Aprovado/Rejeitado), Fornecedor, Origem (Compras/Fornecedor), busca. Colunas Fornecedor, Produto, Origem, Status, Preço ofertado. "Vincular produto": **Fornecedor \*** (ativos), **Produto \*** (ativos), Preço ofertado (opcional) — "Este vínculo já existe." se houver não rejeitado. Vínculo criado por Compras nasce **aprovado**; só a sugestão do fornecedor (`origem: 'fornecedor'`, `pendente`) pede Aprovar/Rejeitar. Não há como desfazer vínculo aprovado (comentário do código).
    Registro: `catalogo[] { id 'v-…', fornecedorId, produtoId, origem: compras|fornecedor, status: pendente|aprovado|rejeitado, precoOfertado, criadoEm, observacao? }`.
@@ -2153,7 +2157,7 @@ Formulário "Novo agendamento"/"Editar agendamento":
 | Produtos do agendamento | tabela com marcação; filtros Buscar, Área / setor da loja, Local de estoque, Local de venda, "Só os marcados", "Marcar os listados" | ≥ 1, ≤ 500 | `produtoIds`; só ativos e liberados; mostra 300 por vez |
 Registro: `agendas[] { id 'ag-…', status ativa|encerrada, excecoes{}, criadaEm, serieAnteriorId?, grupoId, subgrupoId, produtoIds[], inicio, hora, regra, termino, responsavelId, prazoHoras, recebimentoInicio, recebimentoFim, margemPct }`.
 
-### 4.8 MER - Pedido de Compra — `telas-pedido.js`
+### 4.8 MER - Pedido de Compra — React `/novo/pedido-compra` (entrega 15, parte 1, 21/12/2026; era `telas-pedido.js`)
 - Seções "Para enviar" (ocorrências aguardando) e "Agendados".
 - "Fazer o pedido": cabeçalho com Pedido de / Resposta em / Variação aceita / Recebemos das; tabela Produto (estoque e máx.), Quantidade (vazio = fora), Vai para (fornecedores convidáveis ou seletor "Escolha o fornecedor", com os indisponíveis desabilitados e o motivo). Botão "Enviar aos fornecedores" → mostra os convites.
 - Registros: `ocorrencias[] { id 'oc-…', agendaId, previsto, data, hora, situacao aguardando_conferencia|enviada|cancelada, solicitacaoId, criadaEm }`; `solicitacoes[] { id 'sol-…', origem agendamento|rapida, agendaId?, grupoId, status rascunho|em_cotacao|comprada|parcialmente_comprada|encerrada|cancelada, itens[{ produtoId, quantidade }], observacao?, criadaEm, responsavelId }`.
@@ -2166,14 +2170,16 @@ Registro: `agendas[] { id 'ag-…', status ativa|encerrada, excecoes{}, criadaEm
 - Registros: `rodadas[] { id 'rod-…', numero, solicitacaoId, status aberta|fechada|cancelada, criadaEm, expiraEm, prazoHoras, margemPct, teto, recebimentoInicio, recebimentoFim, itens[{ produtoId, quantidade, referencia }], motivoFechamento manual|prazo, fechadaEm }`; `convites[] { id 'cv-…', rodadaId, fornecedorId, token 'tk-…', status aberto|aguardando_comprador|encerrado|revogado, whatsapp: 'enviado', itens[produtoIds], resposta{ itens{[produtoId]: { indisponivel, motivo sem_estoque|nao_trabalha, valor, quantidade }}, frete, entrega, pagamento, observacao, enviadaEm }, rascunho, estados{[produtoId]: { situacao, motivo, modo }}, contrapropostas{[produtoId]: { valor, status pendente|aceita, em }}, criadoEm }`.
 - Motivos exibidos (`D.MOTIVOS`): Sem resposta, Fornecedor não tem, Custo não calculado, Sem preço-base, Acima da base, Barrado pelo teto, Fora da margem, Já comprado de outro.
 
-### 4.10 MER - Pedidos a Receber e Estoque — `telas-recebimento.js`
+### 4.10 MER - Pedidos a Receber — React `/novo/pedidos-receber` (entrega 16, 21/12/2026; era `telas-recebimento.js`); o estoque — React `/novo/estoque-mercadorias` (entrega 13)
+- Quem grava é o servidor (`/api/compras/pedidos-receber…`, `api/src/compras/pedidos-receber.service.ts`; regras em `servidor/shared/src/compras/pedidos-receber.ts`), no documento do Compras, no formato abaixo (P-105). Receber e cancelar: quem grava no Compras; ver: quem vê compras. O conferente do movimento e o `quem` do evento são o nome de quem gravou.
 - Abas A caminho (confirmado + recebido_parcial) / Recebidos / Cancelados; filtro Fornecedor. Detalhe com trilha Comprado → Recebido parcialmente → Recebido, tabela Produto/Custo/Pedido/Recebido/(Devolvido)/Falta e Histórico de eventos.
 - "Conferir recebimento": por item Falta, Recebido, Devolvido, Motivo da devolução; "Observação da conferência". Botão "Confirmar recebimento".
 - `pedidos[] { id 'ped-…', numero, tipo 'rodada', origem, rodadaId, fornecedorId, status confirmado|recebido_parcial|recebido|cancelado, itens[{ id 'pi-…', produtoId, solicitada, pedida, recebida, devolvida, pendente, custo, modo, devolucoes[{ quantidade, motivo, em }] }], eventos[{ em, status, quem, obs }], criadoEm }`. Situações: Comprado, Recebido parcialmente, Recebido, Cancelado.
-- **Tela "MER - Grupo Mercadorias" (Estoques)**: indicadores Produtos na lista / No mínimo / Dá para completar até o máximo / Sem mínimo e máximo; filtros Produto ou grupo, Grupo, Área, Local de estoque, Local de venda (por **nome**). Colunas Produto (+grupo), Onde fica (área › setor), Saldo, Mín./máx., Situação (No mínimo = saldo ≤ mín.; No máximo = saldo ≥ máx.; Sem faixa; Regular), botão Extrato.
+- **Tela "MER - Grupo Mercadorias" (Estoques)**, React desde a entrega 13 (`EstoqueMercadorias.tsx`; `GET /api/compras/estoque` e `/api/compras/estoque/extrato`, só leitura; regras em `servidor/shared/src/compras/contagem-estoque.ts`): indicadores Produtos na lista / No mínimo / Dá para completar até o máximo / Sem mínimo e máximo; filtros Produto ou grupo, Grupo, Área, Local de estoque, Local de venda (por **nome**). Colunas Produto (+grupo), Onde fica (área › setor), Saldo, Mín./máx., Situação (No mínimo = saldo ≤ mín.; No máximo = saldo ≥ máx.; Sem faixa; Regular), botão Extrato.
 - **Extrato auditável de estoque**: filtros Produto, De, Até. Colunas Quando, Produto / origem, Conferente (+ "aprovou"), Quantidade (±), Saldo anterior, Saldo posterior. `movimentos[] { id 'mov-…', em, produtoId, tipo, entrada (±), saldoAnterior, saldoPosterior, conferente, pedidoId? | conferenciaId? + aprovadorId + motivo | ordemNumero / ordemProducaoId | producaoPedidoId / producaoPedidoNumero }`. Tipos: `recebimento_compra`, `ajuste_conferencia`, e da Produção (`dist/producao/servico.js`, que grava no MESMO documento via `CicluzComprasDados.transacao`): `consumo_producao`, `entrada_producao`, `saida_abastecimento`, `sobra_retorno` (conferente "Produção", 4 casas).
 
-### 4.11 MER - Contagem de Estoque — `telas-conferencia.js` + `servico.js`
+### 4.11 MER - Contagem de Estoque — React `/novo/contagem-estoque` (entrega 13, 21/12/2026)
+- Tela `telas/src/paginas/ContagemEstoque.tsx`; quem grava é o servidor (`/api/compras/conferencias…`, `api/src/compras/estoque.service.ts`), no documento do Compras, no formato abaixo (P-102). A contagem é cega também no servidor: enquanto se conta, a resposta não leva `saldoSistema`. O agendador roda quando alguém que pode gravar abre a tela. Os textos e as regras abaixo são os de antes (`telas-conferencia.js`, apagado).
 - "Agendar conferência": O que contar → Grupo (árvore; vazio = todos), Área, Setor / local de estoque (árvore, **gravam o nome**), Local de venda (texto), chips Mais vendidos / Mais comprados / Mais lucro; Quem conta → **Quem conta \***; Quando → **Primeira conferência em \*** (não no passado), **Hora \*** (padrão 07:00), Repetir/Terminar (mesmo campo da agenda); Orientação para quem conta. Recorte sem produto ativo → "Nenhum produto ativo neste recorte."
 - Agendador (`processarConferencias`, ao abrir a tela) cria a conferência e **congela `saldoSistema`** de cada produto do recorte.
 - Ciclo: `agendada → recontagem → concluida → aprovada | recusada`.
@@ -3241,10 +3247,10 @@ Menu (`index.html`): `['Configurações', ['Empresa','Permissões','Usuários','
 - Gravação: `POST /api/usuarios` ou `PATCH /api/usuarios/:id` (só o que mudou). Auditoria em `usuarios_auditoria`.
 - **Não há tela para criar/editar cargos de acesso** no site (rotas `POST/PATCH /api/cargos-acesso`, `POST /api/cargos-acesso/sugeridos` e exceções `GET/PUT /api/usuarios/:id/acessos` existem só na API).
 
-### 3.4 Usuários → Dados no Servidor (`dados.js`) — só administrador
-- Lê `GET /api/projecoes`; mostra por assunto (Financeiro, Contas, Cargos, Salários por vigência, Ficha de cargos, Áreas/setores/locais, Organograma, Ícones e cores próprios): "Sem dados ainda" / "Em dia" / "Precisa de correção" + mensagem.
+### 3.4 Usuários → Dados no Servidor — React `/novo/dados-servidor` (entrega 17, 21/12/2026; era `dados.js`) — só administrador
+- Lê `GET /api/projecoes` (desde a entrega 17 o servidor responde 403 a quem não é administrador; nomes e regra das linhas em `servidor/shared/src/projecoes.ts`); mostra por assunto (Financeiro, Contas, Cargos, Salários por vigência, Ficha de cargos, Áreas/setores/locais, Organograma, Ícones e cores próprios): "Sem dados ainda" / "Em dia" / "Precisa de correção" + mensagem.
 
-### 3.5 Senhas (`senhas.js`) — **API**
+### 3.5 Senhas — React `/novo/minha-senha` e `/novo/senha-outra-pessoa` (entrega 18, 21/12/2026; era `senhas.js`; conferências em `servidor/shared/src/senhas.ts`) — **API**
 - **Minha Senha**: Senha atual, Nova senha (≥ mínimo), Repita a nova senha → `POST /api/auth/change-password` com `revokeOtherSessions: true` (os outros aparelhos saem). Limite de 10 tentativas/15 min por sessão.
 - **Senha de Outra Pessoa** (só administrador): Pessoa (seletor), Nova senha → `POST /api/usuarios/:id/senha`; a pessoa sai de todos os aparelhos.
 

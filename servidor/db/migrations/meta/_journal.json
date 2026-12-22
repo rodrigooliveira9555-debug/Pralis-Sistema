@@ -631,6 +631,13 @@
       "when": 1797871843949,
       "tag": "0091_subetapas",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1797886304385,
+      "tag": "0092_compras_unidades_medida",
+      "breakpoints": true
     }
   ]
 }

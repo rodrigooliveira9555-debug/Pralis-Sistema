@@ -14,7 +14,8 @@
   ];
   /* Coleções acrescentadas depois: dado antigo sem elas continua válido (recebe lista vazia ou a carga inicial). */
   const COLECOES_NOVAS = ['unidades', 'historicoNomes', 'clientes', 'modelosContrato'];
-  const UNIDADES_INICIAIS = [['UN', 'Unidade'], ['KG', 'Quilo'], ['CX', 'Caixa'], ['FD', 'Fardo'], ['PC', 'Peça'], ['SC', 'Saco'], ['MI', 'Milheiro'], ['LT', 'Litro'], ['DZ', 'Dúzia'], ['G', 'Grama'], ['ML', 'Mililitro']];
+  // Unidades de Medida: desde a entrega 11 da migração (21/12/2026) moram na tabela do servidor (compras/unidades-api.js); as iniciais
+  // (UN, KG, CX...) nascem lá, na primeira leitura. A lista "unidades" deste documento fica como estava, só para leitura sem internet.
 
   const novoId = (prefixo) => prefixo + '-' + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
   const agoraIso = () => new Date().toISOString();
@@ -187,7 +188,6 @@
 
   function completar(d) {
     for (const c of COLECOES_NOVAS) if (!Array.isArray(d[c])) d[c] = [];
-    if (!d.unidades.length) d.unidades = UNIDADES_INICIAIS.map(([sigla, nome]) => ({ id: 'un-' + sigla.toLowerCase(), sigla, nome, ativa: true }));
     d.produtos = servidor() ? produtosDoServidor(d.produtos) : d.produtos.map(normalizarProduto);
     // Fornecedor: o texto livre antigo de "categoria" vira o campo ramo (uma vez por documento, marca em d.migracoes).
     // Só em memória: vai para o armazenamento na próxima gravação, para abrir a tela não criar versão no banco.
@@ -424,7 +424,11 @@
 
   /** Locais de venda do produto (o S1 tem dois). */
   const locaisDeVenda = (p) => [p.localVenda1, p.localVenda2].filter(Boolean);
-  const unidades = () => dados.unidades.filter((u) => u.ativa !== false).map((u) => u.sigla);
+  /** Siglas ativas das Unidades de Medida: as do servidor (porta compras/unidades-api.js); sem cópia no aparelho, as do documento antigo. */
+  const unidades = () => {
+    const doServidor = window.CicluzUnidadesApi && window.CicluzUnidadesApi.siglas();
+    return doServidor || dados.unidades.filter((u) => u.ativa !== false).map((u) => u.sigla);
+  };
 
   window.CicluzComprasDados = {
     normalizarProduto, locaisDeVenda, unidades,

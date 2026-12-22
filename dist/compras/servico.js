@@ -3,7 +3,7 @@
  * Telas chamam estas funções; cada uma valida, grava numa transação e devolve
  * { ok: true, ... } ou { erro: 'mensagem' }.
  *
- * Fluxo: agenda → (na data) ocorrência + solicitação → envio abre a cotação (rodada) com um
+ * Fluxo: agenda → (na data, no servidor) ocorrência + solicitação → envio abre a cotação (rodada) com um
  * convite por fornecedor → resposta do fornecedor → compra automática ou decisão do comprador
  * → pedido "Comprado" → recebimento (entrada de estoque). O outro movimento é o ajuste de conferência aprovada.
  */
@@ -13,104 +13,12 @@
   const S = window.CicluzComprasDados;
   const erro = (m) => ({ erro: m });
   const agora = () => new Date();
-  const dataHora = (iso, hora) => new Date(iso + 'T' + (hora || '00:00') + ':00');
   const proximoNumero = (lista) => lista.reduce((m, x) => Math.max(m, x.numero || 0), 0) + 1;
 
-  /* =================== Agendamento de pedidos =================== */
-
-  function validarAgenda(a) {
-    if (!a.grupoId) return 'Escolha o grupo.';
-    if (!a.produtoIds || !a.produtoIds.length) return 'Marque ao menos um produto na lista.';
-    if (a.produtoIds.length > 500) return 'No máximo 500 produtos por agendamento.';
-    if (!a.inicio || !a.hora) return 'Informe a data e a hora do primeiro pedido.';
-    if (!a.responsavelId) return 'Escolha o responsável por executar.';
-    if (!(a.prazoHoras >= 1 && a.prazoHoras <= 720)) return 'O tempo de resposta deve ficar entre 1 e 720 horas.';
-    if (Boolean(a.recebimentoInicio) !== Boolean(a.recebimentoFim)) return 'Preencha os dois horários de recebimento ou nenhum.';
-    if (a.recebimentoInicio && a.recebimentoFim <= a.recebimentoInicio) return 'O fim do recebimento deve ser depois do início.';
-    if (a.termino && a.termino.tipo === 'data' && a.termino.data && a.termino.data < a.inicio) return 'O término não pode ser antes do início.';
-    for (const id of a.produtoIds) {
-      const p = S.produto(id);
-      if (!p || !p.liberadoCompra || p.status !== 'ativo') return 'Produto não liberado para compra: ' + (p ? p.descricao : id);
-    }
-    return '';
-  }
-
-  function salvarAgenda(entrada, existente, aPartirDe) {
-    const a = { ...entrada };
-    const msg = validarAgenda(a);
-    if (msg) return erro(msg);
-    if (!existente && a.inicio < S.hojeIso()) return erro('A data do primeiro pedido não pode estar no passado.');
-    const r = S.transacao((d) => {
-      if (!existente) {
-        d.agendas.push({ id: S.novoId('ag'), status: 'ativa', excecoes: {}, criadaEm: S.agoraIso(), ...a });
-        return;
-      }
-      // Edição divide a série: a antiga termina antes de "a partir de", a nova começa nela (como no S1).
-      const antiga = d.agendas.find((x) => x.id === existente.id);
-      const corte = aPartirDe || S.hojeIso();
-      if (corte <= antiga.inicio) { Object.assign(antiga, a); return; }
-      antiga.termino = { tipo: 'data', data: D.isoData(D.somarDias(D.lerData(corte), -1)) };
-      d.agendas.push({ id: S.novoId('ag'), status: 'ativa', excecoes: {}, criadaEm: S.agoraIso(), serieAnteriorId: antiga.id, ...a, inicio: corte });
-    });
-    return r ? { ok: true } : erro('Não foi possível salvar neste navegador.');
-  }
-
-  /** "Excluir todas as futuras": encerra a série. */
-  function encerrarAgenda(id) {
-    return S.transacao((d) => { d.agendas.find((x) => x.id === id).status = 'encerrada'; }) ? { ok: true } : erro('Não foi possível salvar.');
-  }
-  function cancelarData(agendaId, previsto) {
-    if (S.dados.ocorrencias.some((o) => o.agendaId === agendaId && o.previsto === previsto && o.situacao !== 'cancelada')) return erro('Esta data já virou pedido e não pode ser cancelada.');
-    return S.transacao((d) => { const a = d.agendas.find((x) => x.id === agendaId); a.excecoes[previsto] = { cancelada: true }; }) ? { ok: true } : erro('Não foi possível salvar.');
-  }
-  function moverData(agendaId, previsto, data, hora) {
-    if (!data || !hora) return erro('Informe a nova data e a nova hora.');
-    if (S.dados.ocorrencias.some((o) => o.agendaId === agendaId && o.previsto === previsto)) return erro('Esta data já virou pedido.');
-    return S.transacao((d) => { const a = d.agendas.find((x) => x.id === agendaId); a.excecoes[previsto] = { data, hora }; }) ? { ok: true } : erro('Não foi possível salvar.');
-  }
-
-  /** Datas futuras ainda não processadas da agenda. */
-  function proximasDatas(agenda, limite = 6) {
-    const feitas = new Set(S.dados.ocorrencias.filter((o) => o.agendaId === agenda.id).map((o) => o.previsto));
-    return D.ocorrencias(agenda, { limite: limite + feitas.size + 2 }).filter((o) => !feitas.has(o.previsto) && dataHora(o.data, o.hora) > agora()).slice(0, limite);
-  }
-
-  /**
-   * Agendador (no S1 roda a cada 60 s no servidor): quando chega a data, cria a ocorrência
-   * "aguardando conferência" e uma solicitação sem quantidade, e avisa o responsável.
-   * Nunca envia cotação nem mexe em estoque. `forcar` gera uma data específica agora (simulação).
-   */
-  function processarAgendas(forcar) {
-    let criadas = 0;
-    const novas = [];
-    const ok = S.transacao((d) => {
-      for (const a of d.agendas.filter((x) => x.status === 'ativa')) {
-        const feitas = new Set(d.ocorrencias.filter((o) => o.agendaId === a.id).map((o) => o.previsto));
-        const vencidas = D.ocorrencias(a, { ate: S.hojeIso(), limite: 400 }).filter((o) => dataHora(o.data, o.hora) <= agora());
-        if (forcar && forcar.agendaId === a.id) vencidas.push(...D.ocorrencias(a, { limite: 400 }).filter((o) => o.previsto === forcar.previsto));
-        for (const o of vencidas) {
-          if (feitas.has(o.previsto)) continue;
-          feitas.add(o.previsto);
-          const solicitacaoId = S.novoId('sol');
-          d.solicitacoes.push({ id: solicitacaoId, origem: 'agendamento', agendaId: a.id, grupoId: a.grupoId, status: 'rascunho', itens: [], criadaEm: S.agoraIso(), responsavelId: a.responsavelId });
-          const oc = { id: S.novoId('oc'), agendaId: a.id, previsto: o.previsto, data: o.data, hora: o.hora, situacao: 'aguardando_conferencia', solicitacaoId, criadaEm: S.agoraIso() };
-          d.ocorrencias.push(oc);
-          novas.push({ ocorrenciaId: oc.id, grupo: S.nomeGrupo(a.grupoId), data: o.data, hora: o.hora, responsavelId: a.responsavelId });
-          criadas++;
-        }
-      }
-    });
-    // Chegou na hora: vira tarefa na Agenda do responsável, que leva à tela do pedido (P-46).
-    if (ok && window.CicluzAgendaRotina) novas.forEach((n) => window.CicluzAgendaRotina.tarefaDoPedidoDeCompra(n));
-    return ok ? criadas : 0;
-  }
-
-  /* =================== Solicitação de compra → cotação =================== */
-
-  /** Fornecedores que podem receber o produto: aprovados no catálogo, ativos e com WhatsApp. */
-  function fornecedoresConvidaveis(produtoId) {
-    return S.fornecedoresDoProduto(produtoId).filter(D.podeConvidar);
-  }
+  /* =================== Pedido urgente → cotação =================== */
+  /* MER - Pedido de Compra (o pedido agendado: pôr as quantidades e enviar aos fornecedores) saiu para a tela nova /novo/pedido-compra
+   * (React; migração, entrega 15, parte 1, 21/12/2026; regras em servidor/shared/src/compras/pedido-compra.ts). Aqui fica o pedido urgente,
+   * que a MER - Cotação por Fornecedor e a Avaliação do setor usam. */
 
   /** Recusa o pedido que faria o saldo passar do estoque máximo (S1: ESTOQUE_MAXIMO_ULTRAPASSADO). */
   function erroDeTeto(itens) {
@@ -129,50 +37,6 @@
     const p = S.produto(i.produtoId);
     const ok = i.compraEm && p && i.compraEm !== p.unidade && D.formasDePedir(p).some((f) => f.unidade === i.compraEm);
     return { produtoId: i.produtoId, quantidade: Number(i.quantidade), ...(ok ? { compraEm: i.compraEm } : {}) };
-  }
-
-  /**
-   * Envia aos fornecedores. itens: [{ produtoId, quantidade, fornecedorId?, compraEm? }]
-   * fornecedorId é usado quando o produto não tem fornecedor no catálogo (vínculo nasce aprovado).
-   */
-  function enviarSolicitacao(ocorrenciaId, itens) {
-    const oc = S.dados.ocorrencias.find((o) => o.id === ocorrenciaId);
-    if (!oc || oc.situacao !== 'aguardando_conferencia') return erro('Este pedido não está mais esperando envio.');
-    const agenda = S.dados.agendas.find((a) => a.id === oc.agendaId);
-    const validos = itens.filter((i) => Number(i.quantidade) > 0);
-    if (!validos.length) return erro('Ponha a quantidade de ao menos um produto.');
-    const teto = erroDeTeto(validos);
-    if (teto) return teto;
-    const semFornecedor = [];
-    const porFornecedor = new Map();
-    for (const i of validos) {
-      if (!agenda.produtoIds.includes(i.produtoId)) return erro('Produto fora do agendamento.');
-      let fs = fornecedoresConvidaveis(i.produtoId).map((f) => f.id);
-      if (!fs.length && i.fornecedorId) {
-        if (!D.podeConvidar(S.fornecedor(i.fornecedorId))) return erro('Fornecedor escolhido não pode ser convidado: ' + D.motivoNaoConvidavel(S.fornecedor(i.fornecedorId)));
-        fs = [i.fornecedorId];
-      }
-      if (!fs.length) { semFornecedor.push(S.produto(i.produtoId).descricao); continue; }
-      fs.forEach((f) => { if (!porFornecedor.has(f)) porFornecedor.set(f, []); porFornecedor.get(f).push(i.produtoId); });
-    }
-    if (semFornecedor.length) return erro('Escolha o fornecedor de: ' + semFornecedor.join(', '));
-    let rodadaId = null;
-    const ok = S.transacao((d) => {
-      const sol = d.solicitacoes.find((s) => s.id === oc.solicitacaoId);
-      sol.itens = validos.map(itemDaSolicitacao);
-      // Vínculo escolhido na hora entra no catálogo como aprovado.
-      validos.filter((i) => i.fornecedorId).forEach((i) => {
-        const v = d.catalogo.find((x) => x.fornecedorId === i.fornecedorId && x.produtoId === i.produtoId);
-        if (v) v.status = 'aprovado';
-        else d.catalogo.push({ id: S.novoId('v'), fornecedorId: i.fornecedorId, produtoId: i.produtoId, origem: 'compras', status: 'aprovado', precoOfertado: null, criadoEm: S.agoraIso() });
-      });
-      rodadaId = abrirRodada(d, sol, porFornecedor, { prazoHoras: agenda.prazoHoras, margemPct: agenda.margemPct, recebimentoInicio: agenda.recebimentoInicio, recebimentoFim: agenda.recebimentoFim, teto: null });
-      oc.situacao = 'enviada';
-      d.ocorrencias.find((o) => o.id === oc.id).situacao = 'enviada';
-    });
-    // O pedido foi feito: a tarefa da Agenda é concluída (P-46).
-    if (ok && window.CicluzAgendaRotina) window.CicluzAgendaRotina.pedidoDeCompraFeito(ocorrenciaId);
-    return ok ? { ok: true, rodadaId } : erro('Não foi possível enviar neste navegador.');
   }
 
   function abrirRodada(d, sol, porFornecedor, cfg) {
@@ -483,240 +347,16 @@
     return { situacao: 'aguardando', motivo: 'sem_resposta' };
   }
 
-  /* =================== Pedidos a receber =================== */
+  /* Pedidos a receber (receber e cancelar o pedido comprado; o recebimento é a entrada de estoque da compra): saiu para o servidor,
+   * /api/compras/pedidos-receber (tela nova /novo/pedidos-receber, migração entrega 16, 21/12/2026; regras em
+   * servidor/shared/src/compras/pedidos-receber.ts). */
 
-  function receberPedido(pedidoId, entrada, observacao) {
-    const p = S.dados.pedidos.find((x) => x.id === pedidoId);
-    if (!p) return erro('Pedido não encontrado.');
-    const r = D.aplicarRecebimento(p.status, p.itens, entrada);
-    if (r.erro) return r;
-    const ok = S.transacao((d) => {
-      const ped = d.pedidos.find((x) => x.id === pedidoId);
-      for (const novo of r.itens) {
-        if (novo.entrou > 0) {
-          const prod = d.produtos.find((x) => x.id === novo.produtoId);
-          const antes = Number(prod.saldo) || 0;
-          prod.saldo = +(antes + novo.entrou).toFixed(3);
-          // Recebimento conferido é a entrada de estoque da compra.
-          // Recebido em outra unidade (P-43): o extrato guarda também como chegou (ex.: 2 CX), além do que entrou no estoque.
-          const comoChegou = entrada[novo.id] && entrada[novo.id].unidade ? { unidadeRecebida: entrada[novo.id].unidade, quantidadeRecebida: entrada[novo.id].quantidadeNaUnidade } : {};
-          d.movimentos.push({ id: S.novoId('mov'), em: S.agoraIso(), produtoId: prod.id, pedidoId: ped.id, tipo: 'recebimento_compra', entrada: novo.entrou, saldoAnterior: antes, saldoPosterior: prod.saldo, conferente: 'Ana · Estoque', ...comoChegou });
-        }
-        const item = ped.itens.find((i) => i.id === novo.id);
-        Object.assign(item, { recebida: novo.recebida, devolvida: novo.devolvida, pendente: novo.pendente });
-        if (novo.devolveu > 0) (item.devolucoes = item.devolucoes || []).push({ quantidade: novo.devolveu, motivo: novo.motivo, em: S.agoraIso() });
-      }
-      ped.status = r.status;
-      ped.eventos.push({ em: S.agoraIso(), status: r.status, quem: 'Ana · Estoque', obs: observacao || '' });
-    });
-    return ok ? { ok: true, status: r.status } : erro('Não foi possível salvar.');
-  }
-  function cancelarPedido(pedidoId) {
-    const p = S.dados.pedidos.find((x) => x.id === pedidoId);
-    if (!p || p.status === 'recebido' || p.status === 'cancelado') return erro('Este pedido não pode ser cancelado.');
-    return S.transacao((d) => { const x = d.pedidos.find((y) => y.id === pedidoId); x.status = 'cancelado'; x.eventos.push({ em: S.agoraIso(), status: 'cancelado', quem: 'José · Compras', obs: '' }); }) ? { ok: true } : erro('Não foi possível salvar.');
-  }
+  /* As conferências de estoque (agendar, contar às cegas, recontar, aprovar e o ajuste do saldo) saíram para o servidor, /api/compras/conferencias
+   * (tela nova /novo/contagem-estoque, migração entrega 13, 21/12/2026). O mesmoLocal saiu com a Agenda de Pedidos (entrega 14): a regra
+   * mora em servidor/shared/src/compras/contagem-estoque.ts. */
 
-  /* =================== Conferências de estoque =================== */
-
-  /** Nome de local igual, sem olhar maiúsculas, minúsculas e acentos (o setor do produto é gravado em maiúsculas; a árvore, não). */
-  const semAcento = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLocaleUpperCase('pt-BR');
-  const mesmoLocal = (a, b) => semAcento(a) === semAcento(b);
-  function produtosDoRecorte(f) {
-    const b = S.bolinhas();
-    return S.dados.produtos.filter((p) => p.status === 'ativo'
-      && (!f.grupoId || p.grupoId === f.grupoId) && (!f.subgrupoId || p.subgrupoId === f.subgrupoId)
-      && (!f.area || mesmoLocal(p.areaEstoque, f.area)) && (!f.setor || mesmoLocal(p.setorEstoque, f.setor)) && (!f.localVenda || S.locaisDeVenda(p).some((l) => mesmoLocal(l, f.localVenda)))
-      && (!f.ranking || !f.ranking.length || f.ranking.some((k) => b[k].has(p.id))));
-  }
-  function salvarAgendaConferencia(entrada, existente) {
-    if (!entrada.responsavelId) return erro('Escolha quem conta.');
-    if (!entrada.inicio || !entrada.hora) return erro('Informe a data e a hora da primeira conferência.');
-    if (!existente && entrada.inicio < S.hojeIso()) return erro('A primeira conferência não pode estar no passado.');
-    if (!produtosDoRecorte(entrada.filtro).length) return erro('Nenhum produto ativo neste recorte.');
-    return S.transacao((d) => {
-      if (existente) Object.assign(d.conferenciaAgendas.find((x) => x.id === existente.id), entrada);
-      else d.conferenciaAgendas.push({ id: S.novoId('ca'), status: 'ativa', excecoes: {}, criadaEm: S.agoraIso(), ...entrada });
-    }) ? { ok: true } : erro('Não foi possível salvar.');
-  }
-  function encerrarAgendaConferencia(id) {
-    return S.transacao((d) => { d.conferenciaAgendas.find((x) => x.id === id).status = 'encerrada'; }) ? { ok: true } : erro('Não foi possível salvar.');
-  }
-  /** Agendador das conferências: congela o saldo do sistema no momento em que a contagem nasce. */
-  function processarConferencias(forcar) {
-    let criadas = 0;
-    S.transacao((d) => {
-      for (const a of d.conferenciaAgendas.filter((x) => x.status === 'ativa')) {
-        const feitas = new Set(d.conferencias.filter((c) => c.agendaId === a.id).map((c) => c.previsto));
-        const vencidas = D.ocorrencias(a, { ate: S.hojeIso(), limite: 400 }).filter((o) => dataHora(o.data, o.hora) <= agora());
-        if (forcar && forcar.agendaId === a.id) vencidas.push(...D.ocorrencias(a, { limite: 400 }).filter((o) => o.previsto === forcar.previsto));
-        for (const o of vencidas) {
-          if (feitas.has(o.previsto)) continue;
-          feitas.add(o.previsto);
-          d.conferencias.push({ id: S.novoId('cf'), agendaId: a.id, previsto: o.previsto, data: o.data, hora: o.hora, status: 'agendada', responsavelId: a.responsavelId, itens: produtosDoRecorte(a.filtro).map((p) => ({ produtoId: p.id, saldoSistema: p.saldo, contado: null })) });
-          criadas++;
-        }
-      }
-    });
-    return criadas;
-  }
-  function proximasConferencias(agenda, limite = 6) {
-    const feitas = new Set(S.dados.conferencias.filter((c) => c.agendaId === agenda.id).map((c) => c.previsto));
-    return D.ocorrencias(agenda, { limite: limite + feitas.size + 2 }).filter((o) => !feitas.has(o.previsto) && dataHora(o.data, o.hora) > agora()).slice(0, limite);
-  }
-  /*
-   * Conferência com controle (decisão do Zé, 04/11/2026, só no S2 por enquanto; S1 pendente):
-   * A) contagem cega: quem conta não vê o saldo do sistema;
-   * B) o que continuar diferente depois da recontagem exige motivo;
-   * C) o que não bater na 1ª contagem volta para recontagem cega antes de concluir;
-   * D) cada número digitado fica no histórico do item (quando e quem);
-   * E) concluída, outra pessoa aprova; só então o estoque é ajustado (movimento no extrato).
-   *    Recusada, o estoque não muda. Status: agendada → recontagem → concluida → aprovada | recusada.
-   */
-  const q3 = (n) => Math.round(Number(n) * 1000) / 1000;
-  const valorFinal = (i) => (i.recontado != null ? i.recontado : i.contado);
-  const diverge = (contado, sistema) => contado != null && q3(contado) !== q3(sistema);
-  /** Custo de uma unidade de estoque: o custo é o da embalagem de compra (S1 divide pela Qt. embalagem). */
-  const custoUnitario = (p) => (p ? (Number(p.custo) || 0) / (Number(p.qtdEmbalagem) || 1) : 0);
-  /** Diferença (contado − sistema) de cada item e o valor em centavos inteiros (falta negativa, sobra positiva). */
-  function resumoConferencia(c) {
-    let faltas = 0, sobras = 0;
-    const itens = c.itens.map((i) => {
-      const final = valorFinal(i);
-      const diferenca = final == null ? null : q3(final - i.saldoSistema);
-      const centavos = diferenca ? Math.round(diferenca * custoUnitario(S.produto(i.produtoId)) * 100) : 0;
-      if (centavos < 0) faltas += centavos; else sobras += centavos;
-      return { ...i, final, diferenca, centavos };
-    });
-    return { itens, divergentes: itens.filter((i) => i.diferenca), faltas: faltas / 100, sobras: sobras / 100, liquido: (faltas + sobras) / 100 };
-  }
-  function lerContagem(v) {
-    if (v == null || v === '') return { vazio: true };
-    const n = typeof v === 'number' ? v : D.lerNumero(v);
-    if (n == null || !Number.isFinite(n) || n < 0) return { invalido: true };
-    return { n: q3(n) };
-  }
-  /**
-   * Grava a contagem (etapa "contagem") ou a recontagem (etapa "recontagem").
-   * valores: { produtoId: número }; motivos: { produtoId: texto } (só na recontagem).
-   * Concluir a contagem manda para recontagem o que não bateu; concluir a recontagem fecha a conferência.
-   */
-  function salvarContagem(conferenciaId, valores, concluir, motivos = {}) {
-    const c = S.dados.conferencias.find((x) => x.id === conferenciaId);
-    if (!c || (c.status !== 'agendada' && c.status !== 'recontagem')) return erro('Esta conferência já foi fechada.');
-    const etapa = c.status === 'agendada' ? 'contagem' : 'recontagem';
-    const campo = etapa === 'contagem' ? 'contado' : 'recontado';
-    const abertos = c.itens.filter((i) => etapa === 'contagem' || i.recontar);
-    const novos = {};
-    for (const i of abertos) {
-      const r = lerContagem(valores[i.produtoId]);
-      if (r.invalido) return erro('Quantidade inválida em ' + (S.produto(i.produtoId)?.descricao || 'um produto') + '.');
-      if (!r.vazio) novos[i.produtoId] = r.n;
-    }
-    const valorDe = (i) => (i.produtoId in novos ? novos[i.produtoId] : i[campo]);
-    if (concluir) {
-      const faltam = abertos.filter((i) => valorDe(i) == null).length;
-      if (faltam) return erro(etapa === 'contagem' ? 'Conte todos os produtos para concluir (faltam ' + faltam + ').' : 'Reconte todos os produtos da lista para concluir (faltam ' + faltam + ').');
-      if (etapa === 'recontagem') {
-        const semMotivo = abertos.filter((i) => diverge(valorDe(i), i.saldoSistema) && !String(motivos[i.produtoId] ?? i.motivo ?? '').trim());
-        if (semMotivo.length) return erro('A recontagem continua diferente do sistema. Explique o motivo de: ' + semMotivo.map((i) => S.produto(i.produtoId)?.descricao || 'produto').join(', ') + '.');
-      }
-    }
-    let resultado = 'salva';
-    const ok = S.transacao((d) => {
-      const x = d.conferencias.find((y) => y.id === conferenciaId);
-      const em = S.agoraIso();
-      x.itens.forEach((i) => {
-        if (etapa === 'recontagem' && !i.recontar) return;
-        if (i.produtoId in novos && novos[i.produtoId] !== i[campo]) {
-          i[campo] = novos[i.produtoId];
-          (i.historico ||= []).push({ valor: novos[i.produtoId], etapa, em, por: x.responsavelId });
-        }
-        if (etapa === 'recontagem' && motivos[i.produtoId] != null) i.motivo = String(motivos[i.produtoId]).trim().slice(0, 200);
-      });
-      if (!concluir) return;
-      if (etapa === 'contagem') {
-        const divergentes = x.itens.filter((i) => diverge(i.contado, i.saldoSistema));
-        x.contagemConcluidaEm = em;
-        if (divergentes.length) {
-          divergentes.forEach((i) => { i.recontar = true; });
-          x.status = 'recontagem';
-          resultado = 'recontagem';
-          return;
-        }
-      }
-      x.itens.forEach((i) => { if (!diverge(valorFinal(i), i.saldoSistema)) delete i.motivo; });
-      x.status = 'concluida';
-      x.concluidaEm = em;
-      resultado = 'concluida';
-    });
-    return ok ? { ok: true, resultado, recontar: resultado === 'recontagem' ? S.dados.conferencias.find((y) => y.id === conferenciaId).itens.filter((i) => i.recontar).length : 0 } : erro('Não foi possível salvar.');
-  }
-  function validarAprovador(c, aprovadorId) {
-    if (!c || c.status !== 'concluida') return 'Só a conferência concluída e ainda não aprovada pode ser decidida.';
-    if (!aprovadorId) return 'Escolha quem aprova.';
-    if (aprovadorId === c.responsavelId) return 'Quem contou não pode aprovar a própria conferência.';
-    return null;
-  }
-  /** Aprova a conferência e ajusta o estoque pela diferença (contado − saldo congelado), com movimento no extrato. */
-  function aprovarConferencia(conferenciaId, aprovadorId) {
-    const c = S.dados.conferencias.find((x) => x.id === conferenciaId);
-    const msg = validarAprovador(c, aprovadorId);
-    if (msg) return erro(msg);
-    const resumo = resumoConferencia(c);
-    let ajustados = 0;
-    const ok = S.transacao((d) => {
-      const x = d.conferencias.find((y) => y.id === conferenciaId);
-      const em = S.agoraIso();
-      for (const i of x.itens) {
-        const dif = q3(valorFinal(i) - i.saldoSistema);
-        if (!dif) continue;
-        const prod = d.produtos.find((p) => p.id === i.produtoId);
-        if (!prod) continue;
-        const antes = Number(prod.saldo) || 0;
-        // A diferença vale sobre o saldo atual: o que entrou ou saiu depois da contagem continua contado.
-        prod.saldo = q3(antes + dif);
-        d.movimentos.push({ id: S.novoId('mov'), em, produtoId: prod.id, conferenciaId: x.id, tipo: 'ajuste_conferencia', entrada: dif, saldoAnterior: antes, saldoPosterior: prod.saldo, conferente: S.responsavel(x.responsavelId), aprovadorId, motivo: i.motivo || '' });
-        ajustados++;
-      }
-      Object.assign(x, { status: 'aprovada', aprovadorId, decididaEm: em, resultado: { faltas: resumo.faltas, sobras: resumo.sobras, liquido: resumo.liquido } });
-    });
-    return ok ? { ok: true, ajustados } : erro('Não foi possível salvar.');
-  }
-  /** Recusa a conferência concluída: o estoque não muda e o motivo fica registrado. */
-  function recusarConferencia(conferenciaId, aprovadorId, motivo) {
-    const c = S.dados.conferencias.find((x) => x.id === conferenciaId);
-    const msg = validarAprovador(c, aprovadorId);
-    if (msg) return erro(msg);
-    const texto = String(motivo || '').trim();
-    if (!texto) return erro('Explique por que a conferência foi recusada.');
-    return S.transacao((d) => {
-      Object.assign(d.conferencias.find((y) => y.id === conferenciaId), { status: 'recusada', aprovadorId, decididaEm: S.agoraIso(), motivoRecusa: texto.slice(0, 300) });
-    }) ? { ok: true } : erro('Não foi possível salvar.');
-  }
-
-  /* =================== Cadastro de compras =================== */
-
-  function vincular(fornecedorId, produtoId, precoTexto) {
-    if (!fornecedorId || !produtoId) return erro('Escolha o fornecedor e o produto.');
-    if (S.dados.catalogo.some((v) => v.fornecedorId === fornecedorId && v.produtoId === produtoId && v.status !== 'rejeitado')) return erro('Este vínculo já existe.');
-    return S.transacao((d) => d.catalogo.push({ id: S.novoId('v'), fornecedorId, produtoId, origem: 'compras', status: 'aprovado', precoOfertado: D.lerNumero(precoTexto), criadoEm: S.agoraIso() }) && undefined) ? { ok: true } : erro('Não foi possível salvar.');
-  }
-  function decidirVinculo(id, status) {
-    const v = S.dados.catalogo.find((x) => x.id === id);
-    if (!v || v.origem !== 'fornecedor' || v.status !== 'pendente') return erro('Só a sugestão pendente do fornecedor pode ser decidida.');
-    return S.transacao((d) => { d.catalogo.find((x) => x.id === id).status = status; }) ? { ok: true } : erro('Não foi possível salvar.');
-  }
-  /** Define o preço-base (referência) do produto. A versão anterior fica no histórico. */
-  function definirPrecoBase(produtoId, valorTexto) {
-    const p = S.produto(produtoId);
-    if (!p) return erro('Escolha o produto.');
-    const valor = D.lerNumero(valorTexto);
-    if (!(valor > 0)) return erro('Informe um valor maior que zero.');
-    if (Math.round(valor * 100) !== Math.round(valor * 1e6) / 1e4) return erro('Use no máximo 2 casas decimais.');
-    if (S.referencia(produtoId) === valor) return erro('O valor é igual ao preço-base atual.');
-    return S.transacao((d) => S.definirReferencia(d, produtoId, valor, 'manual')) ? { ok: true } : erro('Não foi possível salvar.');
-  }
+  /* Cadastro de compras (vincular, decidir a sugestão do fornecedor e o preço-base manual): saiu para o servidor, /api/compras/catalogo
+   * e /api/compras/precos-base (tela nova /novo/catalogo-preco-base, migração entrega 12, 21/12/2026). */
 
   // Ações programadas da Agenda (P-53): o ato que deu certo conta para a tarefa ligada à tela que espera por ele.
   const contar = (acao, fn, quando = () => true) => (...a) => {
@@ -725,19 +365,12 @@
   };
 
   window.CicluzComprasServico = {
-    salvarAgenda: contar('compras:agendar', salvarAgenda), encerrarAgenda, cancelarData, moverData, proximasDatas, processarAgendas,
-    fornecedoresConvidaveis, enviarSolicitacao: contar('compras:enviar-pedido', enviarSolicitacao), pedidoUrgente: contar('compras:pedido-urgente', pedidoUrgente),
+    pedidoUrgente: contar('compras:pedido-urgente', pedidoUrgente),
     conviteDoToken, responderConvite, aceitarContraproposta,
     pedidosDoConvite, registrarSeparacao, produtosParaFornecedor, marcarProdutosQueVende,
     aceitarOferta: contar('compras:aceitar-oferta', aceitarOferta), contrapropor,
     // Só o encerramento feito pela pessoa (o automático, por prazo, não conta).
     encerrarRodada: contar('compras:encerrar-cotacao', encerrarRodada, (id, motivo = 'manual') => motivo === 'manual'),
     fecharVencidas, encerrarSolicitacao, estadoOferta,
-    receberPedido: contar('compras:receber', receberPedido), cancelarPedido,
-    produtosDoRecorte, mesmoLocal, salvarAgendaConferencia: contar('compras:agendar-contagem', salvarAgendaConferencia),
-    encerrarAgendaConferencia, processarConferencias, proximasConferencias,
-    salvarContagem: contar('compras:concluir-contagem', salvarContagem, (id, valores, concluir) => Boolean(concluir)),
-    resumoConferencia, aprovarConferencia: contar('compras:aprovar-contagem', aprovarConferencia), recusarConferencia, custoUnitario,
-    vincular: contar('compras:vincular', vincular), decidirVinculo, definirPrecoBase: contar('compras:preco-base', definirPrecoBase),
   };
 })();

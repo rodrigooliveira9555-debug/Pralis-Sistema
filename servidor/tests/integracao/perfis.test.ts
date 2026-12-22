@@ -44,6 +44,8 @@ describe("perfis comportamentais (0019)", () => {
 
     const p = await pedir(gestor.cookie, "PUT", `/api/perfis/pessoas/${resp.usuarioId}`, { niveis: { execucao: 5, criatividade: 2 }, caracteristicaIds: ["car-foco"] });
     expect(p.statusCode, p.body).toBe(200);
+    // O primeiro perfil gravado por quem gerencia pessoas já sai com a origem "gestor" (antes só a regravação marcava).
+    expect((p.json().data as { pessoas: Array<{ usuarioId: string; origem: string }> }).pessoas.find((x) => x.usuarioId === resp.usuarioId)?.origem).toBe("gestor");
     expect((await pedir(gestor.cookie, "PUT", `/api/perfis/pessoas/${resp.usuarioId}`, { niveis: { execucao: 9 } })).statusCode).toBe(400);
     expect((await pedir(gestor.cookie, "PUT", `/api/perfis/pessoas/${resp.usuarioId}`, { caracteristicaIds: ["car-inexistente"] })).statusCode).toBe(400);
     expect((await pedir(resp.cookie, "PUT", `/api/perfis/pessoas/${resp.usuarioId}`, { niveis: { execucao: 1 } })).statusCode).toBe(403);

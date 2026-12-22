@@ -77,13 +77,61 @@ export const TELAS_DO_MENU: Record<string, TelaDoMenu> = {
   },
   "estoque-cascata": { endereco: MER_LAN + "producao-estoque-cascata", titulo: "MER - Estoque em Cascata" },
   "relatorio-producao": { endereco: "#/saidas-mercadorias/relatorios/producao-relatorios", titulo: "MER - Produção" },
+  "unidades-medida": {
+    endereco: "#/saidas-mercadorias/cadastros-geral/compras-unidades",
+    titulo: "Unidades de Medida",
+  },
   "tipos-patrimonio": {
     endereco: "#/saidas-retiradas/cadastros-geral/asset-tipos",
     titulo: "RET - Tipos de Patrimônio",
   },
   patrimonios: { endereco: "#/saidas-retiradas/cadastros-geral/asset", titulo: "RET - Patrimônios" },
+  "catalogo-preco-base": {
+    endereco: "#/saidas-mercadorias/cadastros-geral/compras-cadastro",
+    titulo: "MER - Catálogo e Preço-Base",
+    acoes: { "compras:preco-base": "Editar preço-base", "compras:vincular": "Ligar fornecedor a produto" },
+  },
+  "agenda-pedidos": {
+    endereco: "#/saidas-mercadorias/lancamentos/compras-agendamento",
+    titulo: "MER - Agenda de Pedidos",
+    acoes: { "compras:agendar": "Lançar/criar agendamento de pedido" },
+  },
+  "pedido-compra": {
+    endereco: "#/saidas-mercadorias/lancamentos/compras-solicitacao",
+    titulo: "MER - Pedido de Compra",
+    acoes: { "compras:enviar-pedido": "Lançar/criar pedido de compra" },
+  },
+  "pedidos-receber": {
+    endereco: "#/saidas-mercadorias/lancamentos/compras-pedidos",
+    titulo: "MER - Pedidos a Receber",
+    acoes: { "compras:receber": "Conferir pedido recebido" },
+  },
+  "dados-servidor": { endereco: "#/configuracoes/usuarios/acessos-dados", titulo: "Dados no Servidor" },
+  "minha-senha": { endereco: "#/configuracoes/senhas/acessos-senhas", titulo: "Minha Senha" },
+  "senha-outra-pessoa": { endereco: "#/configuracoes/senhas/acessos-senha-outra", titulo: "Senha de Outra Pessoa" },
+  "perfis-comportamentais": { endereco: "#/configuracoes/diversos/acessos-perfis", titulo: "Perfis Comportamentais" },
+  "horarios-empresa": { endereco: "#/configuracoes/empresa/acessos-horarios", titulo: "Horários Empresa" },
+  feriados: { endereco: "#/configuracoes/empresa/acessos-feriados", titulo: "Feriados" },
+  "leitura-ia": { endereco: "#/configuracoes/diversos/acessos-ia-leitura", titulo: "Leitura por IA" },
+  "catalogo-elementos": {
+    endereco:
+      "#/desenvolvimento-do-sistema/arquitetura-de-design-design-system/acessos-ds-grupo-componentes/acessos-ds-referencia",
+    titulo: "Catálogo de Elementos HTML",
+  },
+  "contagem-estoque": {
+    endereco: "#/saidas-mercadorias/estoques/compras-conferencias",
+    titulo: "MER - Contagem de Estoque",
+    acoes: {
+      "compras:concluir-contagem": "Concluir contagem de estoque",
+      "compras:aprovar-contagem": "Aprovar contagem de estoque",
+      "compras:agendar-contagem": "Lançar/criar agendamento de contagem",
+    },
+  },
+  "estoque-mercadorias": {
+    endereco: "#/saidas-mercadorias/estoques/compras-estoque",
+    titulo: "MER - Grupo Mercadorias",
+  },
 };
-
 /** O rótulo da ação de uma atividade (a ação geral de qualquer tela: "Salvar algo nesta tela"). */
 export function rotuloDaAcao(tela: TelaDoMenu, acao: string): string {
   return acao === "tela:salvar" ? "Salvar algo nesta tela" : (tela.acoes?.[acao] ?? acao);

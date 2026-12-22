@@ -144,6 +144,12 @@ textarea:focus-visible {
   text-align: center;
 }
 
+/* Configurações não tem sigla: o selo é o ícone (entrega 17). */
+.tela-selo-icone {
+  display: block;
+  margin: 0 auto;
+}
+
 .tela-identidade {
   min-width: 0;
 }
@@ -2674,4 +2680,214 @@ button.conplus-apontamento:hover {
 .tela-padrao .tela-conteudo > .botoes:last-child {
   justify-content: flex-end;
   margin-top: 24px;
+}
+
+/* ---------- MER - Pedido de Compra (migração para React, entrega 15, parte 1; 21/12/2026) ---------- */
+/* Os dados do pedido numa linha que quebra; a quantidade, a referência de compra e o fornecedor na célula, em campos de 16px. */
+.pedido-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 12px;
+  color: var(--texto-suave);
+  font-size: 13px;
+}
+
+.pedido-meta b {
+  color: var(--texto);
+}
+
+.pedido-quantidade {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pedido-quantidade input {
+  width: 110px;
+}
+
+.pedido-quantidade input,
+.pedido-quantidade select,
+.pedido-fornecedor select {
+  min-height: var(--campo-altura);
+  padding: 0 10px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: 16px var(--ui-font);
+}
+
+.pedido-fornecedor {
+  display: grid;
+  gap: 4px;
+  min-width: 180px;
+}
+
+.pedido-fornecedor select {
+  width: 100%;
+}
+
+.pedido-restrito p {
+  margin: 0 0 4px;
+}
+
+/* ---------- MER - Pedidos a Receber (migração para React, entrega 16; 21/12/2026) ---------- */
+/* Os campos da conferência na célula da tabela, em 16px (a tabela rola dentro do quadro no celular). */
+.recebimento-campo input,
+.recebimento-campo select {
+  min-height: var(--campo-altura);
+  padding: 0 10px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: 16px var(--ui-font);
+}
+
+.recebimento-campo input {
+  width: 100px;
+}
+
+.recebimento-motivo input {
+  width: 180px;
+}
+
+/* Perfis Comportamentais (migração entrega 19, 21/12/2026): a forma de cada traço na cor dele; os números do nível e das frases e as
+   características para marcar, em botões que quebram para a linha de baixo na tela estreita. Os Horários Empresa (entrega 20) usam os mesmos
+   botões para os dias (S T Q Q S S D F); o ponto marca o dia com horário. */
+.perfil-forma {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+}
+
+.perfil-forma svg {
+  width: 100%;
+  height: 100%;
+}
+
+.perfil-forma-lista {
+  width: 30px;
+  height: 30px;
+}
+
+.perfil-forma-titulo {
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+
+.perfis-formas {
+  display: flex;
+  gap: 4px;
+}
+
+.perfis-formas .perfil-forma {
+  width: 18px;
+  height: 18px;
+}
+
+.perfis-traco-cab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+
+.perfis-traco-cab .perfil-forma {
+  width: 28px;
+  height: 28px;
+}
+
+.perfis-escala,
+.perfis-marcar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.perfis-escala > button,
+.perfis-marcar > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: 14px var(--ui-font);
+  cursor: pointer;
+}
+
+.perfis-escala > button[aria-checked="true"],
+.perfis-marcar > button[aria-pressed="true"] {
+  border-color: var(--cor-origem);
+  background: var(--cor-origem);
+  color: #fff;
+  font-weight: 600;
+}
+
+.perfis-escala > button:disabled,
+.perfis-marcar > button:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.perfis-marcar .perfil-forma {
+  width: 14px;
+  height: 14px;
+}
+
+.perfis-frase .rotulo {
+  white-space: normal;
+}
+
+.perfis-escala > button.horarios-dia-tem {
+  position: relative;
+}
+
+.perfis-escala > button.horarios-dia-tem::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cor-origem);
+  box-shadow: 0 0 0 2px var(--superficie);
+}
+
+/* Feriados (migração entrega 21, 21/12/2026): o cabeçalho de cada ano com a contagem e o botão de abrir e fechar à direita. */
+.feriados-ano {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.feriados-ano > .texto-suave {
+  margin-left: auto;
+  font-weight: 400;
+}
+
+/* Catálogo de Elementos HTML (entrega 23): o quadro com a página de referência ocupa a altura que sobra da tela. */
+.ds-referencia-quadro {
+  display: block;
+  width: 100%;
+  height: calc(100dvh - 230px);
+  min-height: 480px;
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  background: var(--superficie);
 }

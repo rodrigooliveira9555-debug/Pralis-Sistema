@@ -2,10 +2,12 @@ import {
   cnpjValido,
   formatarNomeSistema,
   PatrimonioDominio as PD,
+  siglasAtivas,
   type BemResposta,
   type FichaQueUsaBem,
   type ResumoPatrimonio,
   type TiposPatrimonioResposta,
+  type UnidadesMedidaResposta,
 } from "@cicluz/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { chamarApi, ErroApi } from "../../api/cliente";
@@ -96,11 +98,12 @@ function formatarComoOSite(b: Bem): Bem {
 
 async function carregar(): Promise<Dados> {
   const chaves = ["cicluz-location-tree-v1", "cicluz-compras-v1", "cicluz-financial-hierarchy-v1"].join(",");
-  const [resumo, tipos, { documentos }, colab] = await Promise.all([
+  const [resumo, tipos, { documentos }, colab, medidas] = await Promise.all([
     chamarApi<ResumoPatrimonio>("/patrimonio/resumo"),
     chamarApi<TiposPatrimonioResposta>("/patrimonio/tipos"),
     chamarApi<{ documentos: { chave: string; valor: string }[] }>(`/documentos?chaves=${encodeURIComponent(chaves)}`),
     chamarApi<{ colaboradores: Obj[] }>("/dp/colaboradores").catch(() => null),
+    chamarApi<UnidadesMedidaResposta>("/compras/unidades"),
   ]);
   const ler = (k: string): unknown => {
     const doc = documentos.find((x) => x.chave === k);
@@ -116,13 +119,8 @@ async function carregar(): Promise<Dados> {
     .map((f) => ({ id: txt(f["id"]), nome: txt(f["nome"]), ativo: f["situacao"] == null || f["situacao"] === "ativo" }))
     .filter((f) => f.id)
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-  // As unidades de medida do Compras (as mesmas que o site oferece na peça).
-  const cadastradas = (Array.isArray(compras["unidades"]) ? (compras["unidades"] as unknown[]) : [])
-    .filter((u) => typeof u === "string" || obj(u)["ativa"] !== false)
-    .map((u) => (typeof u === "string" ? u : txt(obj(u)["sigla"])))
-    .filter(Boolean);
-  // Sem lista no documento, as iniciais do Compras (dist/compras/dados.js › UNIDADES_INICIAIS).
-  const unidades = cadastradas.length ? cadastradas : ["UN", "KG", "CX", "FD", "PC", "SC", "MI", "LT", "DZ", "G", "ML"];
+  // As unidades de medida ativas (Unidades de Medida, tabela da 0092: as mesmas que o cadastro do produto oferece).
+  const unidades = siglasAtivas(medidas.unidades);
   const despesas = obj(ler("cicluz-financial-hierarchy-v1"))["despesas"];
   const gruposDespesa = (Array.isArray(despesas) ? (despesas as unknown[]) : []).map(obj).map((g) => ({
     id: txt(g["id"]),
