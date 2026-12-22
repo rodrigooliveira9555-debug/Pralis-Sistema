@@ -25,14 +25,14 @@ Cada PR está em cima do anterior. Quando o anterior entra na `main`, a base do 
 | 4 | #373 | 13 | MER - Contagem de Estoque e MER - Grupo Mercadorias | nenhuma |
 | 5 | #374 | 14 | MER - Agenda de Pedidos | nenhuma |
 | 6 | #375 | 15 (parte 1) | MER - Pedido de Compra | nenhuma |
-| 7 | PR16 | 16 | MER - Pedidos a Receber | nenhuma |
-| 8 | PR17 | 17 | Configurações › Dados no Servidor | nenhuma |
-| 9 | PR18 | 18 | Configurações › Minha Senha e Senha de Outra Pessoa | nenhuma |
-| 10 | PR19 | 19 | Configurações › Perfis Comportamentais | nenhuma |
-| 11 | PR20 | 20 | Configurações › Horários Empresa | nenhuma |
-| 12 | PR21 | 21 | Configurações › Feriados | nenhuma |
-| 13 | PR22 | 22 | Configurações › Leitura por IA | nenhuma |
-| 14 | PR23 | 23 | Design System › Catálogo de Elementos HTML (este PR traz este relatório) | nenhuma |
+| 7 | #377 | 16 | MER - Pedidos a Receber | nenhuma |
+| 8 | #378 | 17 | Configurações › Dados no Servidor | nenhuma |
+| 9 | #379 | 18 | Configurações › Minha Senha e Senha de Outra Pessoa | nenhuma |
+| 10 | #380 | 19 | Configurações › Perfis Comportamentais | nenhuma |
+| 11 | #381 | 20 | Configurações › Horários Empresa | nenhuma |
+| 12 | #382 | 21 | Configurações › Feriados | nenhuma |
+| 13 | #383 | 22 | Configurações › Leitura por IA | nenhuma |
+| 14 | #384 | 23 | Design System › Catálogo de Elementos HTML (este PR traz este relatório) | nenhuma |
 
 O #368 e o #369 estavam sendo publicados por outra pessoa: os ramos deles não foram tocados.
 
@@ -47,7 +47,7 @@ O #368 e o #369 estavam sendo publicados por outra pessoa: os ramos deles não f
 - **16, Pedidos a Receber:** receber e cancelar no servidor, e quem conferiu passa a ser quem gravou. P-105.
 - **17, Dados no Servidor:** o servidor também confere que é o administrador. P-106.
 - **18, Senhas:** as conferências da tela foram para o `shared`; quem grava continua sendo o better-auth.
-- **19, Perfis Comportamentais:** usa o servidor e as regras que já existiam. O botão da Agenda abre o questionário na tela nova.
+- **19, Perfis Comportamentais:** usa o servidor e as regras que já existiam. O botão da Agenda abre o questionário na tela nova. Erro antigo corrigido: o primeiro perfil gravado por quem gerencia pessoas agora já sai com a origem "gestor".
 - **20, Horários Empresa:** as regras foram para o `shared`, e a cópia do site antigo é gerada delas. O servidor grava no documento do Compras.
 - **21, Feriados:** as regras foram para o `shared`, e o servidor grava no documento do Compras. As duas migrações que rodam uma vez em cada
   aparelho (a carga de 2026 a 2030 e a separação dos feriados do DES) foram mantidas no site antigo, sem tela, para nada se perder.
