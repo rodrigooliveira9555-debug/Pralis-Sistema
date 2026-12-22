@@ -9,7 +9,7 @@ import { Perfil } from "./Perfil.tsx";
 import { Quadro } from "./Quadro.tsx";
 import * as R from "./regras.ts";
 
-// Monta Cadastros Geral Colaboradores › DES - Ficha de Cargos (antes dist/job-profiles.js): o quadro por área, a ficha de cada cargo e
+// Monta Gestão de Pessoas › Cadastros › DES - Ficha de Cargos (antes dist/job-profiles.js): o quadro por área, a ficha de cada cargo e
 // a Matriz de Exigências, e publica window.CicluzJobCards, que as outras telas leem (Escalas, Contratos, Horas extras, Avaliações e
 // o Caixa, que acha o gerente pelo líder direto). daVaga e abrirVaga são da ficha da vaga (Colaboradores e Quadro de Lotação).
 
@@ -32,7 +32,7 @@ export function montarFichasDeCargos() {
     viewId: "job-profiles-view",
     titulo: "DES - Ficha de Cargos",
     tituloCurto: "Ficha de Cargos",
-    grupo: "Cadastros Geral Colaboradores",
+    grupo: "Cadastros",
     voltar: () => voltar(),
     classePainel: "panel",
     classeCorpo: "content profiles-content",

@@ -11,8 +11,13 @@ export async function componentesDaEmpresa(executor: Executor, empresaId: string
   return executor.select().from(dpComponentesQuimicos).where(eq(dpComponentesQuimicos.empresaId, empresaId)).orderBy(asc(dpComponentesQuimicos.nome));
 }
 
-export async function riscosDaEmpresa(empresaId: string) {
-  return banco.select().from(dpCargoRiscos).where(eq(dpCargoRiscos.empresaId, empresaId)).orderBy(asc(dpCargoRiscos.criadoEm));
+/** Um lote de riscos por vez na empresa: dois aparelhos não criam o mesmo risco juntos nem travam um ao outro. */
+export async function travarRiscos(tx: TransacaoBanco, empresaId: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"pgr-riscos:" + empresaId}))`);
+}
+
+export async function riscosDaEmpresa(executor: Executor, empresaId: string) {
+  return executor.select().from(dpCargoRiscos).where(eq(dpCargoRiscos.empresaId, empresaId)).orderBy(asc(dpCargoRiscos.criadoEm));
 }
 
 // Em que produtos de limpeza cada componente aparece (composição do saneante, MER - Produtos), com o nome do produto.

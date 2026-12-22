@@ -157,7 +157,7 @@ export const PARAMETROS_DP = [
     chave: "aviso_periodico_dias",
     grupo: "exames",
     rotulo: "Aviso do exame periódico",
-    ajuda: "Quantos dias antes do vencimento o exame periódico aparece como a vencer em DES - Exames Ocupacionais.",
+    ajuda: "Quantos dias antes do vencimento o exame periódico aparece como a vencer em DES - Resultado de Exames.",
     unidade: "dias",
     padrao: 30,
     minimo: 1,
@@ -212,7 +212,7 @@ export const TELA_DO_GRUPO: Record<GrupoParametroDp, string> = {
   aviso: "DES - Tipos de Ocorrência",
   reincidencia: "DES - Tipos de Ocorrência",
   uniforme: "DES - Tipos de Uniforme",
-  exames: "DES - Exames Ocupacionais",
+  exames: "DES - Resultado de Exames",
   experiencia: "DES - Período de Teste"
 };
 

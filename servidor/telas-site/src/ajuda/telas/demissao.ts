@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "demissao",
   nome: "DES - Demissão / Desligamento",
-  rota: "#/saidas-despesas/lancamentos-colaboradores/dismissal",
+  rota: "#/gestao-de-pessoas/processos/dismissal",
   vistas: [{ id: "dismissal-view" }],
   serve:
     "Único lugar para iniciar, concluir e cancelar o desligamento de um colaborador. Traz também o checklist da demissão: exame demissional, uniformes, crachá, chave e EPI, patrimônio, lançamentos e dados da rescisão, com responsável e prazo.",
@@ -12,7 +12,7 @@ export const AJUDA: AjudaDaTela = {
     "Toque na pessoa na lista Desligamentos em aberto, ou vá à aba Por pessoa e escolha no campo Colaborador.",
     "Com a pessoa escolhida, Situação mostra o exame demissional e as peças de uniforme que ela ainda tem a devolver, por peça.",
     "Toque em “Iniciar desligamento” e confirme; a pessoa continua ativa enquanto o desligamento está em andamento.",
-    "Toque em “Exame Demissional” para lançar o exame na tela de Exames Ocupacionais.",
+    "Toque em “Exame Demissional” para lançar o exame em DES - Emissão da Guia.",
     "Em Crachá, chave e EPI, toque em “Lançar item a devolver” para cada item da empresa que a pessoa tem fora do DES - Uniformes; na devolução, toque no item e marque Devolvido, com a data, ou Não devolvido, com o motivo.",
     "Toque em cada item do checklist para definir Responsável pela pendência, Prazo e Observação; em Patrimônio devolvido, Lançamentos conferidos e Dados da rescisão ao contador, marque também Feito, com a data, ou Não aplicável.",
     "Toque em “Concluir desligamento”, informe a Data do desligamento e as Observações e confirme em “Concluir Desligamento”.",

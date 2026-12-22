@@ -9,9 +9,13 @@ import {
   type EtapaFicha,
   type FichaTecnica,
   type ItemEstrutura,
-  type ProdutoDaFicha
+  type ProdutoDaFicha,
+  unidadeDaReceita,
 } from "./ficha-tecnica-regras.ts";
-import { NOMES_NIVEL_PROFISSIONAL, type NivelProfissional } from "./quem-executa.ts";
+import {
+  NOMES_NIVEL_PROFISSIONAL,
+  type NivelProfissional,
+} from "./quem-executa.ts";
 import type { OrigemDoCusto } from "./ficha-tecnica-marcas.ts";
 
 /*
@@ -34,34 +38,61 @@ const arred = (n: number, casas = 3) => {
 const centavos = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
 /* ---------- Unidades ---------- */
-const FATOR: Record<string, [string, number]> = { G: ["KG", 0.001], KG: ["KG", 1], ML: ["LT", 0.001], LT: ["LT", 1], L: ["LT", 1] };
+const FATOR: Record<string, [string, number]> = {
+  G: ["KG", 0.001],
+  KG: ["KG", 1],
+  ML: ["LT", 0.001],
+  LT: ["LT", 1],
+  L: ["LT", 1],
+};
 const base = (qtd: number, un: string): [number, string] => {
   const f = FATOR[un];
   return f ? [qtd * f[1], f[0]] : [qtd, un];
 };
 /** O que a conta precisa do produto para converter (o conteúdo de uma unidade e a transformação do receituário). */
-export type ProdutoParaConverter = Pick<ProdutoDaFicha, "unidade" | "quantidadeIndividual" | "unidadeIndividual" | "pesoDrenado"> & { transformacao?: { quantidade: number; unidade: string } | null };
+export type ProdutoParaConverter = Pick<
+  ProdutoDaFicha,
+  "unidade" | "quantidadeIndividual" | "unidadeIndividual" | "pesoDrenado"
+> & { transformacao?: { quantidade: number; unidade: string } | null };
 /**
  * Quantidade da ficha na unidade do estoque do produto (ex.: 60 KG de farinha em saco de 25 KG = 2,4), a mesma conta do site antigo
  * (dominio.js › converter): a mesma unidade; kg↔g e l↔ml; ou o conteúdo de uma unidade do produto (quantidade individual ou a
  * transformação do receituário). Sem caminho de conversão, null.
  */
-export function naUnidadeDoEstoque(qtd: number, unidade: string, p: ProdutoParaConverter | null | undefined): number | null {
+export function naUnidadeDoEstoque(
+  qtd: number,
+  unidade: string,
+  p: ProdutoParaConverter | null | undefined,
+): number | null {
   const r = naUnidadeBruta(qtd, unidade, p);
   // P-96 (recomendação, chamada de 11/12/2026): com peso drenado, a ficha pesa o que se aproveita (milho sem o líquido). Cada embalagem
   // rende o drenado, não o conteúdo: a quantidade do estoque cresce na razão conteúdo ÷ drenado (lata de 200 g que rende 130 g:
   // 130 g na ficha = 1 lata). Só vale para a ficha em peso ou volume (g, kg, ml, l); sem conteúdo ou com drenado inválido, fica como era.
   const drenado = Number(p?.pesoDrenado);
   const u = String(unidade || "").toUpperCase();
-  if (r == null || !p || !(drenado > 0) || !(Number(p.quantidadeIndividual) > 0)) return r;
-  const [conteudo, b] = base(Number(p.quantidadeIndividual), String(p.unidadeIndividual || "").toUpperCase());
+  if (
+    r == null ||
+    !p ||
+    !(drenado > 0) ||
+    !(Number(p.quantidadeIndividual) > 0)
+  )
+    return r;
+  const [conteudo, b] = base(
+    Number(p.quantidadeIndividual),
+    String(p.unidadeIndividual || "").toUpperCase(),
+  );
   const [, bFicha] = base(1, u);
   // O drenado é digitado em g (ou ml): vai para a mesma base do conteúdo (kg ou l).
   const [drenadoBase] = base(drenado, b === "LT" ? "ML" : "G");
-  if (b !== bFicha || (b !== "KG" && b !== "LT") || !(drenadoBase < conteudo)) return r;
+  if (b !== bFicha || (b !== "KG" && b !== "LT") || !(drenadoBase < conteudo))
+    return r;
   return arred((r * conteudo) / drenadoBase, 4);
 }
-function naUnidadeBruta(qtd: number, unidade: string, p: ProdutoParaConverter | null | undefined): number | null {
+function naUnidadeBruta(
+  qtd: number,
+  unidade: string,
+  p: ProdutoParaConverter | null | undefined,
+): number | null {
   if (!p || !(qtd >= 0)) return null;
   const uP = String(p.unidade || "").toUpperCase();
   const u = String(unidade || "").toUpperCase();
@@ -70,8 +101,20 @@ function naUnidadeBruta(qtd: number, unidade: string, p: ProdutoParaConverter | 
   const fp = FATOR[uP];
   if (fp && fp[0] === b) return arred(q / fp[1], 4);
   const conteudos: [number, string][] = [];
-  if (Number(p.quantidadeIndividual) > 0 && p.unidadeIndividual) conteudos.push(base(Number(p.quantidadeIndividual), String(p.unidadeIndividual).toUpperCase()));
-  if (p.transformacao && Number(p.transformacao.quantidade) > 0) conteudos.push(base(Number(p.transformacao.quantidade), String(p.transformacao.unidade || "").toUpperCase()));
+  if (Number(p.quantidadeIndividual) > 0 && p.unidadeIndividual)
+    conteudos.push(
+      base(
+        Number(p.quantidadeIndividual),
+        String(p.unidadeIndividual).toUpperCase(),
+      ),
+    );
+  if (p.transformacao && Number(p.transformacao.quantidade) > 0)
+    conteudos.push(
+      base(
+        Number(p.transformacao.quantidade),
+        String(p.transformacao.unidade || "").toUpperCase(),
+      ),
+    );
   const c = conteudos.find(([v, x]) => x === b && v > 0);
   return c ? arred(q / c[0], 4) : null;
 }
@@ -79,31 +122,78 @@ function naUnidadeBruta(qtd: number, unidade: string, p: ProdutoParaConverter | 
 export const UNIDADES_DA_LINHA = ["KG", "G", "LT", "ML", "UN"] as const;
 /**
  * Demanda de 21/12/2026, entrega 1 (Rodrigo, G2 13:00–17:31: "não existe litro de farinha"; Zé, 21/12: "fixa, sem escolher"): a unidade da
- * linha da estrutura é a unidade do estoque no cadastro do produto (UN, KG ou LT), sem escolha. Sem unidade no cadastro: null (a linha
- * escolhe entre todas, como antes, até o cadastro ser completado).
+ * linha da estrutura é a da receita (ficha-tecnica-regras.ts › unidadeDaReceita): KG ou LT do que vem dentro da embalagem; UN só sem
+ * conteúdo no cadastro (o ovo). Corrigida em 22/12: antes era a unidade do estoque, e o sal em pacote de 1 KG pedia UN.
  */
-export function unidadeDoCadastro(p: Pick<ProdutoParaConverter, "unidade"> | null | undefined): string | null {
-  const u = String(p?.unidade ?? "").trim().toUpperCase();
-  // O estoque é em UN, KG ou LT ("L" do cadastro antigo é o litro).
-  return u === "L" ? "LT" : u === "UN" || u === "KG" || u === "LT" ? u : null;
+export const unidadeDoCadastro = unidadeDaReceita;
+/** A unidade que a linha toma ao escolher o item: a da receita; sem ela, a que a linha já tinha. */
+export const unidadeParaLinha = (
+  atual: string,
+  p: ProdutoParaConverter | null | undefined,
+): string => unidadeDaReceita(p) ?? (String(atual || "").toUpperCase() || "KG");
+/** Quantidade de uma unidade em outra do mesmo produto: kg↔g, l↔ml, ou passando pela unidade do estoque (UN de 1 KG = 1 KG). null = não dá. */
+function emOutraUnidade(
+  qtd: number,
+  de: string,
+  para: string,
+  p: ProdutoParaConverter | null | undefined,
+): number | null {
+  const [q, b] = base(qtd, String(de || "").toUpperCase());
+  const alvo = String(para || "").toUpperCase();
+  if (b === alvo) return arred(q, 4);
+  const noEstoque = naUnidadeBruta(qtd, de, p);
+  if (noEstoque == null || !p) return null;
+  const est = String(p.unidade || "").toUpperCase();
+  const [qe, be] = base(noEstoque, est);
+  if (be === alvo) return arred(qe, 4);
+  if (est !== "UN") return null;
+  const conteudos: [number, string][] = [];
+  if (Number(p.quantidadeIndividual) > 0 && p.unidadeIndividual)
+    conteudos.push(
+      base(
+        Number(p.quantidadeIndividual),
+        String(p.unidadeIndividual).toUpperCase(),
+      ),
+    );
+  if (p.transformacao && Number(p.transformacao.quantidade) > 0)
+    conteudos.push(
+      base(
+        Number(p.transformacao.quantidade),
+        String(p.transformacao.unidade || "").toUpperCase(),
+      ),
+    );
+  const c = conteudos.find(([v, x]) => x === alvo && v > 0);
+  return c ? arred(noEstoque * c[0], 4) : null;
 }
-/** A unidade que a linha toma ao escolher o item: a do cadastro; sem ela, a que a linha já tinha. */
-export const unidadeParaLinha = (atual: string, p: Pick<ProdutoParaConverter, "unidade"> | null | undefined): string =>
-  unidadeDoCadastro(p) ?? (String(atual || "").toUpperCase() || "KG");
 /**
- * A linha salva antes com outra unidade (ex.: 15 G de fermento, cadastrado em KG) passa para a unidade do cadastro com a quantidade
- * convertida pela mesma conta do custo e da baixa (0,015 KG). null = não converte (o cadastro não sabe o peso): a pessoa digita de novo.
+ * A linha salva antes com outra unidade (ex.: 15 G de fermento; ou 0,2 UN de sal em pacote de 1 KG) passa para a unidade da receita com a
+ * quantidade convertida pela mesma conta do custo e da baixa (0,015 KG; 0,2 KG). null = não converte (o cadastro não sabe o peso): a pessoa
+ * digita de novo.
  */
-export function naUnidadeDoCadastro(x: Pick<ItemEstrutura, "quantidade" | "unidade">, p: ProdutoParaConverter | null | undefined): { quantidade: number; unidade: string } | null {
-  const u = unidadeDoCadastro(p);
+export function naUnidadeDoCadastro(
+  x: Pick<ItemEstrutura, "quantidade" | "unidade">,
+  p: ProdutoParaConverter | null | undefined,
+): { quantidade: number; unidade: string } | null {
+  const u = unidadeDaReceita(p);
   if (!u) return null;
-  if (String(x.unidade || "").toUpperCase() === u) return { quantidade: x.quantidade, unidade: u };
-  const q = naUnidadeBruta(x.quantidade, x.unidade, p);
+  if (String(x.unidade || "").toUpperCase() === u)
+    return { quantidade: x.quantidade, unidade: u };
+  const q = emOutraUnidade(x.quantidade, x.unidade, u, p);
   return q == null ? null : { quantidade: q, unidade: u };
 }
 /* ---------- Plano: ciclos e tempos ---------- */
-export type CicloDoBem = { tipo?: string; unidade?: string; maximo?: number | null };
-export type BemDaConta = { id: string; nome: string; energia?: string | null; consumoHora?: number | null; ciclos?: CicloDoBem[] };
+export type CicloDoBem = {
+  tipo?: string;
+  unidade?: string;
+  maximo?: number | null;
+};
+export type BemDaConta = {
+  id: string;
+  nome: string;
+  energia?: string | null;
+  consumoHora?: number | null;
+  ciclos?: CicloDoBem[];
+};
 export type EtapaDoPlano = {
   etapa: EtapaFicha;
   /** Itens da estrutura que contam nesta etapa (cada item conta uma vez: na 1ª etapa que o marca; sem marca, na automática). */
@@ -116,49 +206,117 @@ export type EtapaDoPlano = {
   /** Cada uso de tempo: um por sub-etapa (o nível dela dá o custo da mão de obra; os bens dela, a energia). */
   usos: ReturnType<typeof usosDaEtapa>["usos"];
 };
-export type Plano = { quantidade: number; etapas: EtapaDoPlano[]; producaoMin: number; pessoaMin: number; apoioMin: number; porAcompanhamento: Record<"com" | "sem" | "parcial", number> };
+export type Plano = {
+  quantidade: number;
+  etapas: EtapaDoPlano[];
+  producaoMin: number;
+  pessoaMin: number;
+  apoioMin: number;
+  porAcompanhamento: Record<"com" | "sem" | "parcial", number>;
+};
 
-const naFaixa = (de: number | null, ate: number | null, q: number) => (de == null || q >= de - 1e-9) && (ate == null || q <= ate + 1e-9);
+const naFaixa = (de: number | null, ate: number | null, q: number) =>
+  (de == null || q >= de - 1e-9) && (ate == null || q <= ate + 1e-9);
 /** Capacidade de um ciclo da etapa: a da própria etapa (para este produto); sem ela, o 1º ciclo em peso ou unidade do equipamento principal. */
-function capacidade(e: EtapaFicha, bem: (id: string) => BemDaConta | null | undefined): { max: number; unidade: string } | null {
-  if (e.capacidadeMax != null && e.capacidadeMax > 0 && e.capacidadeUnidade && e.capacidadeUnidade !== "UTS") return { max: e.capacidadeMax, unidade: e.capacidadeUnidade };
+function capacidade(
+  e: EtapaFicha,
+  bem: (id: string) => BemDaConta | null | undefined,
+): { max: number; unidade: string } | null {
+  if (
+    e.capacidadeMax != null &&
+    e.capacidadeMax > 0 &&
+    e.capacidadeUnidade &&
+    e.capacidadeUnidade !== "UTS"
+  )
+    return { max: e.capacidadeMax, unidade: e.capacidadeUnidade };
   const bens = bensDaEtapa(e);
   const principal = bens.find((b) => b.principal) ?? bens[0];
   const b = principal ? bem(principal.bemId) : null;
-  const c = (b?.ciclos ?? []).find((x) => x.tipo === "discreto" && ["KG", "G", "UN"].includes(String(x.unidade)) && Number(x.maximo) > 0);
+  const c = (b?.ciclos ?? []).find(
+    (x) =>
+      x.tipo === "discreto" &&
+      ["KG", "G", "UN"].includes(String(x.unidade)) &&
+      Number(x.maximo) > 0,
+  );
   if (!c) return null;
-  return c.unidade === "G" ? { max: Number(c.maximo) / 1000, unidade: "KG" } : { max: Number(c.maximo), unidade: String(c.unidade) };
+  return c.unidade === "G"
+    ? { max: Number(c.maximo) / 1000, unidade: "KG" }
+    : { max: Number(c.maximo), unidade: String(c.unidade) };
 }
 
 /** O plano da ficha para uma quantidade (em unidades de pedido): só informa os ciclos, não arredonda o pedido (regra existente). */
-export function planoDaFichaTecnica(f: Ficha, quantidade: number, ctx: { produto: (id: string) => ProdutoDaFicha | null | undefined; bem: (id: string) => BemDaConta | null | undefined }): Plano {
+export function planoDaFichaTecnica(
+  f: Ficha,
+  quantidade: number,
+  ctx: {
+    produto: (id: string) => ProdutoDaFicha | null | undefined;
+    bem: (id: string) => BemDaConta | null | undefined;
+  },
+): Plano {
   const escala = f.rende > 0 ? quantidade / f.rende : 1;
   const dono = donosDaEstrutura(f.etapas);
   const etapas = f.etapas
     .filter((e) => naFaixa(e.faixaDe, e.faixaAte, quantidade))
     .map((e): EtapaDoPlano => {
-      const itens = f.estrutura.filter((x) => dono.get(x.id) === e.id).map((x) => ({ ...x, quantidadeEscalada: arred(x.quantidade * escala, 4) }));
+      const itens = f.estrutura
+        .filter((x) => dono.get(x.id) === e.id)
+        .map((x) => ({
+          ...x,
+          quantidadeEscalada: arred(x.quantidade * escala, 4),
+        }));
       const cap = capacidade(e, ctx.bem);
       let carga = 0;
       if (cap?.unidade === "UN") carga = quantidade;
       else if (cap) {
         // Peso (KG) ou volume (LT) dos itens da etapa (o que não converte não pesa).
-        for (const x of itensDaEtapa(e).map((id) => f.estrutura.find((y) => y.id === id)).filter((y): y is ItemEstrutura => Boolean(y))) {
-          const g = cap.unidade === "KG" ? gramasDoItem({ quantidade: x.quantidade * escala, unidade: x.unidade }, ctx.produto(x.produtoId)) : null;
+        for (const x of itensDaEtapa(e)
+          .map((id) => f.estrutura.find((y) => y.id === id))
+          .filter((y): y is ItemEstrutura => Boolean(y))) {
+          const g =
+            cap.unidade === "KG"
+              ? gramasDoItem(
+                  { quantidade: x.quantidade * escala, unidade: x.unidade },
+                  ctx.produto(x.produtoId),
+                )
+              : null;
           if (g != null) carga += g / 1000;
-          else if (cap.unidade === "LT" && FATOR[x.unidade.toUpperCase()]?.[0] === "LT") carga += x.quantidade * escala * FATOR[x.unidade.toUpperCase()]![1];
+          else if (
+            cap.unidade === "LT" &&
+            FATOR[x.unidade.toUpperCase()]?.[0] === "LT"
+          )
+            carga += x.quantidade * escala * FATOR[x.unidade.toUpperCase()]![1];
         }
       }
-      const ciclos = cap && carga > 0 ? Math.max(1, Math.ceil(carga / cap.max - 1e-9)) : 1;
+      const ciclos =
+        cap && carga > 0 ? Math.max(1, Math.ceil(carga / cap.max - 1e-9)) : 1;
       // Demanda de 21/12, entrega 4: um uso por sub-etapa, cada tempo pelo modo dele (fixo, por unidade da quantidade, por ciclo); as que
       // rodam juntas contam pelo maior. As tarefas (o 5S de antes) entram no tempo de produção, como no desenho.
       const t = usosDaEtapa(e, ciclos, quantidade);
       const producaoMin = arred(t.producaoMin, 2);
-      const apoioMin = arred(t.usos.reduce((s, u) => s + (u.tarefas.length ? u.minutos : 0), 0), 2);
-      const usos = t.usos.map((u) => ({ ...u, minutos: arred(u.minutos, 2), presaMin: arred(u.presaMin, 2) }));
-      return { etapa: e, itens, ciclos, producaoMin, apoioMin, usos, pessoaMin: arred(t.presaMin, 2) };
+      const apoioMin = arred(
+        t.usos.reduce((s, u) => s + (u.tarefas.length ? u.minutos : 0), 0),
+        2,
+      );
+      const usos = t.usos.map((u) => ({
+        ...u,
+        minutos: arred(u.minutos, 2),
+        presaMin: arred(u.presaMin, 2),
+      }));
+      return {
+        etapa: e,
+        itens,
+        ciclos,
+        producaoMin,
+        apoioMin,
+        usos,
+        pessoaMin: arred(t.presaMin, 2),
+      };
     });
-  const soma = (fn: (x: EtapaDoPlano) => number) => arred(etapas.reduce((s, x) => s + fn(x), 0), 2);
+  const soma = (fn: (x: EtapaDoPlano) => number) =>
+    arred(
+      etapas.reduce((s, x) => s + fn(x), 0),
+      2,
+    );
   return {
     quantidade,
     etapas,
@@ -167,16 +325,39 @@ export function planoDaFichaTecnica(f: Ficha, quantidade: number, ctx: { produto
     apoioMin: soma((x) => x.apoioMin),
     // Entrega 4: pelo acompanhamento de cada uso (equipamento ou a etapa).
     porAcompanhamento: {
-      com: soma((x) => x.usos.reduce((s, u) => s + (u.acompanhamento === "com" ? u.minutos : 0), 0)),
-      parcial: soma((x) => x.usos.reduce((s, u) => s + (u.acompanhamento === "parcial" ? u.minutos : 0), 0)),
-      sem: soma((x) => x.usos.reduce((s, u) => s + (u.acompanhamento === "sem" ? u.minutos : 0), 0))
-    }
+      com: soma((x) =>
+        x.usos.reduce(
+          (s, u) => s + (u.acompanhamento === "com" ? u.minutos : 0),
+          0,
+        ),
+      ),
+      parcial: soma((x) =>
+        x.usos.reduce(
+          (s, u) => s + (u.acompanhamento === "parcial" ? u.minutos : 0),
+          0,
+        ),
+      ),
+      sem: soma((x) =>
+        x.usos.reduce(
+          (s, u) => s + (u.acompanhamento === "sem" ? u.minutos : 0),
+          0,
+        ),
+      ),
+    },
   };
 }
 
 /* ---------- Custo e valor de venda ---------- */
 export type ContextoContas = {
-  produto: (id: string) => (ProdutoDaFicha & { custoUnitario?: number | null; transformacao?: { quantidade: number; unidade: string } | null }) | null | undefined;
+  produto: (
+    id: string,
+  ) =>
+    | (ProdutoDaFicha & {
+        custoUnitario?: number | null;
+        transformacao?: { quantidade: number; unidade: string } | null;
+      })
+    | null
+    | undefined;
   bem: (id: string) => BemDaConta | null | undefined;
   /** A ficha padrão (ativa) de um produto base, para o custo e a nutrição subirem. */
   fichaPadrao: (produtoId: string) => Ficha | null | undefined;
@@ -189,15 +370,36 @@ export type ContextoContas = {
   precoEnergia: (tipo: string) => number | null;
 };
 export type Custo = {
-  quantidade: number; ingredientes: number; maoDeObra: number; energia: number; total: number; unitario: number; faltas: string[];
+  quantidade: number;
+  ingredientes: number;
+  maoDeObra: number;
+  energia: number;
+  total: number;
+  unitario: number;
+  faltas: string[];
   /** A ficha discriminada (chamada de 13/12/2026): o valor de cada linha da estrutura na quantidade (null = sem custo ou sem conversão). */
   itens: { itemId: string; valor: number | null }[];
   /** P-97, entrega 5: o custo e os tempos de cada etapa (o resumo da ficha abre por etapa). */
-  etapas: { etapaId: string; ciclos: number; producaoMin: number; pessoaMin: number; apoioMin: number; ingredientes: number; maoDeObra: number; energia: number; total: number }[];
+  etapas: {
+    etapaId: string;
+    ciclos: number;
+    producaoMin: number;
+    pessoaMin: number;
+    apoioMin: number;
+    ingredientes: number;
+    maoDeObra: number;
+    energia: number;
+    total: number;
+  }[];
 };
 
 /** Custo da ficha para a quantidade (padrão: o que ela rende). `pilha` evita voltar a uma ficha já em conta (a base em ciclo não salva). */
-export function custoDaFichaTecnica(f: Ficha, ctx: ContextoContas, quantidade: number = f.rende, pilha: Set<string> = new Set()): Custo {
+export function custoDaFichaTecnica(
+  f: Ficha,
+  ctx: ContextoContas,
+  quantidade: number = f.rende,
+  pilha: Set<string> = new Set(),
+): Custo {
   const plano = planoDaFichaTecnica(f, quantidade, ctx);
   const faltas = new Set<string>();
   let ingredientes = 0;
@@ -219,7 +421,8 @@ export function custoDaFichaTecnica(f: Ficha, ctx: ContextoContas, quantidade: n
           cb.faltas.forEach((m) => faltas.add(m));
           unitario = cb.total / fb.rende;
         } else faltas.add("ficha técnica de " + (p.nome || "produto base"));
-      } else if (p && Number(p.custoUnitario) > 0) unitario = Number(p.custoUnitario);
+      } else if (p && Number(p.custoUnitario) > 0)
+        unitario = Number(p.custoUnitario);
       if (q == null || unitario == null) {
         faltas.add("custo ou conversão de " + (p?.nome ?? "ingrediente"));
         porItem.set(x.id, null);
@@ -237,21 +440,31 @@ export function custoDaFichaTecnica(f: Ficha, ctx: ContextoContas, quantidade: n
         faltas.add(
           u.nivel
             ? `salário de um cargo com o nível ${NOMES_NIVEL_PROFISSIONAL[u.nivel].toLocaleLowerCase("pt-BR")} ou horas por mês`
-            : "nível profissional da sub-etapa"
+            : "nível profissional da sub-etapa",
         );
       else maoDeObra += u.presaMin * m;
     }
     // A energia de cada bem da sub-etapa pelos minutos dela (o forno assando, sem acompanhamento: só energia).
-    const consumos = et.usos.flatMap((u) => u.bemIds.map((bemId) => ({ bemId, minutos: u.minutos })));
+    const consumos = et.usos.flatMap((u) =>
+      u.bemIds.map((bemId) => ({ bemId, minutos: u.minutos })),
+    );
     for (const c of consumos) {
       const bem = ctx.bem(c.bemId);
-      if (!bem?.energia || bem.energia === "nenhuma" || bem.energia === "solar" || !(c.minutos > 0)) continue;
+      if (
+        !bem?.energia ||
+        bem.energia === "nenhuma" ||
+        bem.energia === "solar" ||
+        !(c.minutos > 0)
+      )
+        continue;
       const preco = ctx.precoEnergia(bem.energia);
-      if (preco == null) faltas.add(bem.energia === "gas" ? "preço do gás" : "preço do kWh");
+      if (preco == null)
+        faltas.add(bem.energia === "gas" ? "preço do gás" : "preço do kWh");
       else energia += (c.minutos / 60) * (Number(bem.consumoHora) || 0) * preco;
     }
     // A parte da etapa é a diferença dos acumulados já arredondados: assim a soma das etapas fecha no centavo com o total da ficha.
-    const parte = (depois: number, antes: number) => centavos(centavos(depois) - centavos(antes));
+    const parte = (depois: number, antes: number) =>
+      centavos(centavos(depois) - centavos(antes));
     porEtapa.push({
       etapaId: et.etapa.id,
       ciclos: et.ciclos,
@@ -261,37 +474,80 @@ export function custoDaFichaTecnica(f: Ficha, ctx: ContextoContas, quantidade: n
       ingredientes: parte(ingredientes, acumulado.ingredientes),
       maoDeObra: parte(maoDeObra, acumulado.maoDeObra),
       energia: parte(energia, acumulado.energia),
-      total: parte(ingredientes + maoDeObra + energia, acumulado.ingredientes + acumulado.maoDeObra + acumulado.energia)
+      total: parte(
+        ingredientes + maoDeObra + energia,
+        acumulado.ingredientes + acumulado.maoDeObra + acumulado.energia,
+      ),
     });
   }
   const total = centavos(ingredientes + maoDeObra + energia);
-  return { quantidade, ingredientes: centavos(ingredientes), maoDeObra: centavos(maoDeObra), energia: centavos(energia), total, unitario: quantidade > 0 ? centavos(total / quantidade) : 0, faltas: [...faltas], etapas: porEtapa, itens: f.estrutura.map((x) => { const v = porItem.get(x.id); return { itemId: x.id, valor: v == null ? null : centavos(v) }; }) };
+  return {
+    quantidade,
+    ingredientes: centavos(ingredientes),
+    maoDeObra: centavos(maoDeObra),
+    energia: centavos(energia),
+    total,
+    unitario: quantidade > 0 ? centavos(total / quantidade) : 0,
+    faltas: [...faltas],
+    etapas: porEtapa,
+    itens: f.estrutura.map((x) => {
+      const v = porItem.get(x.id);
+      return { itemId: x.id, valor: v == null ? null : centavos(v) };
+    }),
+  };
 }
 
 /** Gramas de uma unidade de pedido: o peso final ÷ o que rende; sem o peso final, o peso por unidade. */
-export function gramasDaUnidade(f: Pick<Ficha, "pesoFinalKg" | "rende" | "pesoUnitarioG">): number | null {
-  if (f.pesoFinalKg != null && f.pesoFinalKg > 0 && f.rende > 0) return (f.pesoFinalKg * 1000) / f.rende;
-  return f.pesoUnitarioG != null && f.pesoUnitarioG > 0 ? f.pesoUnitarioG : null;
+export function gramasDaUnidade(
+  f: Pick<Ficha, "pesoFinalKg" | "rende" | "pesoUnitarioG">,
+): number | null {
+  if (f.pesoFinalKg != null && f.pesoFinalKg > 0 && f.rende > 0)
+    return (f.pesoFinalKg * 1000) / f.rende;
+  return f.pesoUnitarioG != null && f.pesoUnitarioG > 0
+    ? f.pesoUnitarioG
+    : null;
 }
 /** Por quilo (regra de 3 pela gramatura). */
-export const porQuilo = (valorUnidade: number, gramas: number | null) => (gramas && gramas > 0 ? centavos((valorUnidade * 1000) / gramas) : null);
+export const porQuilo = (valorUnidade: number, gramas: number | null) =>
+  gramas && gramas > 0 ? centavos((valorUnidade * 1000) / gramas) : null;
 
 /** Valor de venda sugerido = custo por unidade × (1 + margem do produto, ou a do grupo), para cima no passo da loja. null sem margem nenhuma. */
-export function valorDeVenda(custoUnitario: number, margemProduto: number | null, margemGrupo: number | null, passoCentavos: number): number | null {
-  if (!(custoUnitario > 0) || (margemProduto == null && margemGrupo == null)) return null;
-  return calcularPrecoVenda({ auto: true, custo: custoUnitario, quantidadeCaixa: 1, margem: margemProduto, margemGrupo: margemGrupo ?? 0, passoCentavos });
+export function valorDeVenda(
+  custoUnitario: number,
+  margemProduto: number | null,
+  margemGrupo: number | null,
+  passoCentavos: number,
+): number | null {
+  if (!(custoUnitario > 0) || (margemProduto == null && margemGrupo == null))
+    return null;
+  return calcularPrecoVenda({
+    auto: true,
+    custo: custoUnitario,
+    quantidadeCaixa: 1,
+    margem: margemProduto,
+    margemGrupo: margemGrupo ?? 0,
+    passoCentavos,
+  });
 }
 
 /* ---------- Nutrição (estimativa, só consulta) ---------- */
-export type Nutricao = { por100g: Record<string, number> | null; totalG: number; faltas: string[] };
+export type Nutricao = {
+  por100g: Record<string, number> | null;
+  totalG: number;
+  faltas: string[];
+};
 /**
  * Por 100 g do produto pronto: soma dos valores (por 100 g) de cada item pelo peso dele, sem a embalagem; a base entra pela nutrição da
  * ficha padrão dela. Divide pelo peso final (já com a perda de cocção) ou, sem ele, pela soma dos itens. valoresDe(id) = valores por 100 g.
  */
 export function nutricaoDaFichaTecnica(
   f: Ficha,
-  ctx: { produto: ContextoContas["produto"]; fichaPadrao: ContextoContas["fichaPadrao"]; valoresDe: (produtoId: string) => Record<string, number | null> | null },
-  pilha: Set<string> = new Set()
+  ctx: {
+    produto: ContextoContas["produto"];
+    fichaPadrao: ContextoContas["fichaPadrao"];
+    valoresDe: (produtoId: string) => Record<string, number | null> | null;
+  },
+  pilha: Set<string> = new Set(),
 ): Nutricao {
   const soma: Record<string, number> = {};
   const faltas = new Set<string>();
@@ -317,10 +573,21 @@ export function nutricaoDaFichaTecnica(
       faltas.add(p?.nome ?? "item");
       continue;
     }
-    for (const [k, v] of Object.entries(valores)) if (typeof v === "number" && Number.isFinite(v)) soma[k] = (soma[k] ?? 0) + (v * g) / 100;
+    for (const [k, v] of Object.entries(valores))
+      if (typeof v === "number" && Number.isFinite(v))
+        soma[k] = (soma[k] ?? 0) + (v * g) / 100;
   }
-  const finalG = f.pesoFinalKg != null && f.pesoFinalKg > 0 ? f.pesoFinalKg * 1000 : totalG;
-  const por100g = finalG > 0 && Object.keys(soma).length ? Object.fromEntries(Object.entries(soma).map(([k, v]) => [k, arred((v * 100) / finalG, 2)])) : null;
+  const finalG =
+    f.pesoFinalKg != null && f.pesoFinalKg > 0 ? f.pesoFinalKg * 1000 : totalG;
+  const por100g =
+    finalG > 0 && Object.keys(soma).length
+      ? Object.fromEntries(
+          Object.entries(soma).map(([k, v]) => [
+            k,
+            arred((v * 100) / finalG, 2),
+          ]),
+        )
+      : null;
   return { por100g, totalG: arred(totalG, 1), faltas: [...faltas] };
 }
 
@@ -341,30 +608,64 @@ export type ContasDaFicha = {
   valorVenda: number | null;
   valorVendaQuilo: number | null;
   gramasUnidade: number | null;
-  tempos: { producaoMin: number; pessoaMin: number; apoioMin: number; porAcompanhamento: Plano["porAcompanhamento"]; ciclos: { etapaId: string; ciclos: number }[] };
-  nutricao: { por100g: Record<string, number> | null; porPorcao: Record<string, number> | null; porcaoG: number | null; faltas: string[] };
+  tempos: {
+    producaoMin: number;
+    pessoaMin: number;
+    apoioMin: number;
+    porAcompanhamento: Plano["porAcompanhamento"];
+    ciclos: { etapaId: string; ciclos: number }[];
+  };
+  nutricao: {
+    por100g: Record<string, number> | null;
+    porPorcao: Record<string, number> | null;
+    porcaoG: number | null;
+    faltas: string[];
+  };
   /** A capacidade gravada na etapa é diferente do ciclo atual do equipamento (o Patrimônio mudou depois: A6). */
   avisos: string[];
   /**
    * P-97, entrega 1: a marca que valeu em cada linha com nome comum e de onde veio o custo (compra recente, compra antiga, cadastro). O preço
    * por quilo (litro, unidade) e a data só vêm quando o custo saiu de compra ou do cadastro da marca escolhida.
    */
-  marcas: { itemId: string; produtoId: string; origem: OrigemDoCusto; precoBase: number | null; unidadeBase: string | null; compraEm: string | null }[];
+  marcas: {
+    itemId: string;
+    produtoId: string;
+    origem: OrigemDoCusto;
+    precoBase: number | null;
+    unidadeBase: string | null;
+    compraEm: string | null;
+  }[];
 };
 
 /** Avisos da capacidade (A6): a etapa guarda a capacidade deste produto; se o ciclo do equipamento principal mudou, a pessoa confere. */
-export function avisosDeCapacidade(f: Ficha, bem: (id: string) => BemDaConta | null | undefined): string[] {
+export function avisosDeCapacidade(
+  f: Ficha,
+  bem: (id: string) => BemDaConta | null | undefined,
+): string[] {
   const avisos: string[] = [];
   f.etapas.forEach((e, i) => {
-    if (e.capacidadeMax == null || !e.capacidadeUnidade || e.capacidadeUnidade === "UTS") return;
+    if (
+      e.capacidadeMax == null ||
+      !e.capacidadeUnidade ||
+      e.capacidadeUnidade === "UTS"
+    )
+      return;
     const bens = bensDaEtapa(e);
     const principal = bens.find((b) => b.principal) ?? bens[0];
     const b = principal ? bem(principal.bemId) : null;
-    const c = (b?.ciclos ?? []).find((x) => x.tipo === "discreto" && Number(x.maximo) > 0 && (x.unidade === e.capacidadeUnidade || (x.unidade === "G" && e.capacidadeUnidade === "KG")));
+    const c = (b?.ciclos ?? []).find(
+      (x) =>
+        x.tipo === "discreto" &&
+        Number(x.maximo) > 0 &&
+        (x.unidade === e.capacidadeUnidade ||
+          (x.unidade === "G" && e.capacidadeUnidade === "KG")),
+    );
     if (!b || !c) return;
     const max = c.unidade === "G" ? Number(c.maximo) / 1000 : Number(c.maximo);
     if (Math.abs(max - e.capacidadeMax) > 1e-9)
-      avisos.push(`${i + 1}ª etapa: a capacidade gravada (${e.capacidadeMax} ${e.capacidadeUnidade.toLowerCase()}) é diferente do ciclo de ${b.nome} (${max} ${e.capacidadeUnidade.toLowerCase()}). Confira: o equipamento mudou no Patrimônio?`);
+      avisos.push(
+        `${i + 1}ª etapa: a capacidade gravada (${e.capacidadeMax} ${e.capacidadeUnidade.toLowerCase()}) é diferente do ciclo de ${b.nome} (${max} ${e.capacidadeUnidade.toLowerCase()}). Confira: o equipamento mudou no Patrimônio?`,
+      );
   });
   return avisos;
 }

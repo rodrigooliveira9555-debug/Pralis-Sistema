@@ -2,8 +2,8 @@ import type { ErroDaEtapa } from "../../site/etapas.ts";
 import { dataBR, dobrar } from "../../site/formato.ts";
 import type { GuiaDeExame, Prestadores, Unidade } from "./tipos.ts";
 
-// Regras da tela DES - Exames Ocupacionais (antes dist/exams.js e dist/exam-report.js), sem DOM: os textos, as máscaras, a mensagem
-// do agendamento e as conferências da guia, com o mesmo resultado da tela antiga.
+// Regras de DES - Emissão da Guia, DES - Resultado de Exames e do relatório (antes dist/exams.js e dist/exam-report.js), sem DOM: os
+// textos, as máscaras, a mensagem do agendamento e as conferências da guia.
 
 /** Tipos para novos exames. "MUDANÇA DE FUNÇÃO" continua sendo o valor guardado, mostrado como Mudança de riscos ocupacionais. */
 export const TIPOS = ["ADMISSIONAL", "PERIÓDICO", "RETORNO AO TRABALHO", "MUDANÇA DE FUNÇÃO", "DEMISSIONAL"];
@@ -14,7 +14,20 @@ export const tipoBonito = (t: string) => {
   return r.charAt(0) + r.slice(1).toLocaleLowerCase("pt-BR");
 };
 export const AGENDAS = ["Pendente", "Agendado", "Realizado", "Cancelado"];
-export const RESULTADOS = ["Aguardando resultado", "APTO", "NÃO APTO"];
+/** Sem resultado ainda. */
+export const AGUARDANDO = "Aguardando resultado";
+export const RESULTADOS = [AGUARDANDO, "APTO", "NÃO APTO"];
+type DaLista = { scheduleStatus: string; result: string };
+/** DES - Emissão da Guia: as guias sem resultado e as canceladas. DES - Resultado de Exames: tudo o que não foi cancelado. */
+export const naGuia = (x: DaLista) => x.result === AGUARDANDO || x.scheduleStatus === "Cancelado";
+export const noResultado = (x: DaLista) => x.scheduleStatus !== "Cancelado";
+/** O exame da pessoa que espera resultado ou, sem ele, o lançado por último. */
+export function exameDaPessoa<T extends DaLista & { personId: string; createdAt?: string }>(l: T[], pessoa: string) {
+  const dela = l
+    .filter((x) => x.personId === pessoa)
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  return dela.find((x) => x.result === AGUARDANDO) ?? dela[0];
+}
 export const PILL_DO_RESULTADO: Record<string, string> = {
   "Aguardando resultado": "p-yellow",
   APTO: "p-green",
@@ -33,39 +46,6 @@ export const EMPRESAS = [
   { name: "Comercial tudinupao LTDA", cnpj: "08351168000153" },
   { name: "Comercial Lisboa Alimentos LTDA", cnpj: "34055795000157" },
 ];
-
-/** Lista configurável de exames complementares (neste aparelho), com a lista padrão quando vazia. */
-export const CHAVE_COMPLEMENTARES = "cicluz-exames-complementares-v1";
-const COMPLEMENTARES_PADRAO = [
-  "Audiometria",
-  "Acuidade visual",
-  "Espirometria",
-  "Eletrocardiograma",
-  "Eletroencefalograma",
-  "Hemograma",
-  "Glicemia",
-  "Outros",
-];
-export function opcoesComplementares(): string[] {
-  try {
-    const l: unknown = JSON.parse(localStorage.getItem(CHAVE_COMPLEMENTARES) ?? "null");
-    if (Array.isArray(l) && l.length) return l as string[];
-  } catch {
-    /* lista padrão */
-  }
-  return COMPLEMENTARES_PADRAO.slice();
-}
-/** Acrescenta uma opção (sem repetir, sem olhar maiúsculas); devolve false se não deu para guardar. */
-export function acrescentarComplementar(v: string) {
-  const atual = opcoesComplementares();
-  if (atual.some((o) => o.toLocaleLowerCase("pt-BR") === v.toLocaleLowerCase("pt-BR"))) return;
-  atual.push(v);
-  try {
-    localStorage.setItem(CHAVE_COMPLEMENTARES, JSON.stringify(atual));
-  } catch {
-    /* fica só nesta vez */
-  }
-}
 
 // ---------- Máscaras ----------
 export const soCnpj = (v: string | null | undefined) =>
@@ -172,17 +152,43 @@ export function enderecoEscolhido(PR: Prestadores | undefined, opcoes: Opcao[], 
 export function avisoDoPrestador(PR: Prestadores | undefined, prestador: string) {
   if (!PR) return "Cadastro de prestadores indisponível.";
   if (!PR.list({ service: "Medicina do Trabalho" }).length)
-    return "Nenhum prestador de Medicina do Trabalho ativo. O cadastro de prestadores saiu do menu (18/11/2026): fale com quem administra o sistema para incluir um.";
+    return "Nenhuma clínica de Medicina do Trabalho ativa. Cadastre em DES - Tipos de Exame, no botão Clínicas.";
   const p = prestador ? PR.byId(prestador) : null;
   return p && !p.addresses.some((a) => a.active !== false) ? "Este prestador não tem endereço ativo." : "";
 }
 
+/** As clínicas do cadastro para os exames da guia, quando são mais de uma ou não são a escolhida; "" = nada a dizer. */
+export function avisoDasClinicas(
+  PR: Prestadores | undefined,
+  clinicas: { prestadorId: string; exames: string[] }[],
+  escolhido: string,
+) {
+  if (!clinicas.length || (clinicas.length === 1 && (!escolhido || clinicas[0]!.prestadorId === escolhido))) return "";
+  return (
+    "Clínica de cada exame em DES - Tipos de Exame: " +
+    clinicas
+      .map((c) => c.exames.join(", ") + " em " + (PR?.byId(c.prestadorId)?.name || "clínica não encontrada"))
+      .join("; ") +
+    "."
+  );
+}
+
 // ---------- Mensagem do agendamento ----------
+export type Preparo = { exame: string; preparo: string };
 /** Texto do agendamento para o colaborador (sem CPF/RG); null enquanto faltam tipo, unidade, dia ou hora. */
-export function mensagem(e: GuiaDeExame, u: Unidade | null, nome: string, whatsappOficial: string): string | null {
+export function mensagem(
+  e: GuiaDeExame,
+  u: Unidade | null,
+  nome: string,
+  whatsappOficial: string,
+  preparos: Preparo[] = [],
+): string | null {
   if (!e.type || !e.unit || !e.date || !horaValida(e.time) || !u) return null;
   const aso = whatsappOficial
     ? "\n\nApós o exame, envie o ASO para o WhatsApp da Gestão de Pessoas: " + whatsappOficial + "."
+    : "";
+  const preparo = preparos.length
+    ? "\n\nPreparo para o exame:\n" + preparos.map((p) => p.exame + ": " + p.preparo).join("\n")
     : "";
   if (e.type === "DEMISSIONAL")
     return (
@@ -204,6 +210,7 @@ export function mensagem(e: GuiaDeExame, u: Unidade | null, nome: string, whatsa
       u.city +
       "\nLocalização (Google Maps): " +
       linkDoMapa(u) +
+      preparo +
       "\n\nPor favor, compareça na data e no horário informados." +
       aso
     );
@@ -224,6 +231,7 @@ export function mensagem(e: GuiaDeExame, u: Unidade | null, nome: string, whatsa
     u.city +
     "\nComo chegar (Google Maps): " +
     linkDoMapa(u) +
+    preparo +
     "\n\nPor favor, compareça na data e horário informados." +
     aso
   );
@@ -251,7 +259,7 @@ export function dicaDosSetores(cargo: string, setores: string[]) {
   if (!cargo) return "Escolha o novo cargo para ver os setores vinculados a ele.";
   return setores.length
     ? "Setores vinculados a este cargo na Ficha de Cargos: " + setores.join(", ") + "."
-    : "Nenhum setor vinculado a este cargo na Ficha de Cargos. Vincule em Cadastros Geral Colaboradores → DES - Ficha de Cargos ou informe o setor.";
+    : "Nenhum setor vinculado a este cargo na Ficha de Cargos. Vincule em Gestão de Pessoas › Cadastros → DES - Ficha de Cargos ou informe o setor.";
 }
 
 // ---------- Conferência da guia ----------

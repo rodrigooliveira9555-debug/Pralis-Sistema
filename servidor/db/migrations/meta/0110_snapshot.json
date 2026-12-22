@@ -1,5 +1,5 @@
 {
-  "id": "bbf9d190-ccb8-4dd3-8888-e757604f1606",
+  "id": "ace39edc-0c37-4621-9bee-3dd06dbaddd2",
   "prevId": "0a7b674e-4f52-433c-b1c7-e0df82387e97",
   "version": "7",
   "dialect": "postgresql",
@@ -9606,6 +9606,150 @@
         "dp_carreiras_observacao_check": {
           "name": "dp_carreiras_observacao_check",
           "value": "\"dp_carreiras\".\"observacao\" IS NULL OR length(\"dp_carreiras\".\"observacao\") <= 500"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.dp_tipos_exame": {
+      "name": "dp_tipos_exame",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nome_chave": {
+          "name": "nome_chave",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "grupo": {
+          "name": "grupo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "codigo_esocial": {
+          "name": "codigo_esocial",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "preparatorio": {
+          "name": "preparatorio",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "prestador_id": {
+          "name": "prestador_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ativo": {
+          "name": "ativo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "versao": {
+          "name": "versao",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "atualizado_por": {
+          "name": "atualizado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "atualizado_em": {
+          "name": "atualizado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "dp_tipos_exame_empresa_id_empresas_id_fk": {
+          "name": "dp_tipos_exame_empresa_id_empresas_id_fk",
+          "tableFrom": "dp_tipos_exame",
+          "tableTo": "empresas",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "dp_tipos_exame_pk": {
+          "name": "dp_tipos_exame_pk",
+          "columns": [
+            "empresa_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "dp_tipos_exame_nome_uq": {
+          "name": "dp_tipos_exame_nome_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "empresa_id",
+            "nome_chave"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "dp_tipos_exame_nome_check": {
+          "name": "dp_tipos_exame_nome_check",
+          "value": "length(trim(\"dp_tipos_exame\".\"nome\")) BETWEEN 2 AND 80"
+        },
+        "dp_tipos_exame_grupo_check": {
+          "name": "dp_tipos_exame_grupo_check",
+          "value": "\"dp_tipos_exame\".\"grupo\" IN ('clinico','complementar')"
+        },
+        "dp_tipos_exame_esocial_check": {
+          "name": "dp_tipos_exame_esocial_check",
+          "value": "\"dp_tipos_exame\".\"codigo_esocial\" IS NULL OR \"dp_tipos_exame\".\"codigo_esocial\" ~ '^[0-9]{4}$'"
+        },
+        "dp_tipos_exame_preparatorio_check": {
+          "name": "dp_tipos_exame_preparatorio_check",
+          "value": "\"dp_tipos_exame\".\"preparatorio\" IS NULL OR length(\"dp_tipos_exame\".\"preparatorio\") <= 1000"
         }
       },
       "isRLSEnabled": false

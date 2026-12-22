@@ -1,5 +1,14 @@
-import { processoDaEtapa, type ProcessoCatalogo } from "../patrimonio-dominio.ts";
-import { NIVEIS_PROFISSIONAIS, NOMES_NIVEL_PROFISSIONAL, quemPodeExecutar, type CargoParaEtapa, type NivelProfissional } from "./quem-executa.ts";
+import {
+  processoDaEtapa,
+  type ProcessoCatalogo,
+} from "../patrimonio-dominio.ts";
+import {
+  NIVEIS_PROFISSIONAIS,
+  NOMES_NIVEL_PROFISSIONAL,
+  quemPodeExecutar,
+  type CargoParaEtapa,
+  type NivelProfissional,
+} from "./quem-executa.ts";
 import type { MarcaEscolhida } from "./ficha-tecnica-marcas.ts";
 
 /*
@@ -17,22 +26,29 @@ export const COMPONENTE_RECHEIO = "comp-recheio";
 export const COMPONENTE_COBERTURA = "comp-cobertura";
 export const COMPONENTE_EMBALAGEM = "comp-embalagem";
 /** Carga inicial dos componentes (a mesma da migration 0072), na ordem da tela. */
-export const COMPONENTES_INICIAIS: readonly (readonly [id: string, nome: string])[] = [
+export const COMPONENTES_INICIAIS: readonly (readonly [
+  id: string,
+  nome: string,
+])[] = [
   [COMPONENTE_INGREDIENTE, "Ingrediente"],
   [COMPONENTE_MASSA, "Massa"],
   [COMPONENTE_RECHEIO, "Recheio"],
   [COMPONENTE_COBERTURA, "Cobertura"],
-  [COMPONENTE_EMBALAGEM, "Embalagem"]
+  [COMPONENTE_EMBALAGEM, "Embalagem"],
 ];
 /** PDF 2.1: massa, recheio e cobertura são sempre um produto base (com ficha própria). */
-export const COMPONENTES_SO_BASE: readonly string[] = [COMPONENTE_MASSA, COMPONENTE_RECHEIO, COMPONENTE_COBERTURA];
+export const COMPONENTES_SO_BASE: readonly string[] = [
+  COMPONENTE_MASSA,
+  COMPONENTE_RECHEIO,
+  COMPONENTE_COBERTURA,
+];
 
 export const ACOMPANHAMENTOS_ETAPA = ["com", "sem", "parcial"] as const;
 export type AcompanhamentoEtapa = (typeof ACOMPANHAMENTOS_ETAPA)[number];
 export const NOMES_ACOMPANHAMENTO: Record<AcompanhamentoEtapa, string> = {
   com: "Com acompanhamento (a pessoa fica a etapa toda)",
   sem: "Sem acompanhamento (o equipamento trabalha sozinho)",
-  parcial: "Parcial (a pessoa atua no início ou no fim)"
+  parcial: "Parcial (a pessoa atua no início ou no fim)",
 };
 /** Os 5 níveis de hoje (a troca para 3 espera a pergunta 7 do plano). */
 // Fonte única com o nível do cargo (Bloco E): a escala e os nomes moram em quem-executa.ts.
@@ -46,22 +62,40 @@ export const NOMES_NIVEL = NOMES_NIVEL_PROFISSIONAL;
  * Elas substituem o 5S (os sensos saíram: Organização virou Organizar, Higiene virou Higienizar), os bens e os ingredientes da etapa e o
  * tempo da própria etapa. O tempo da máquina trabalhando sozinha (o forno assando) é uma sub-etapa Patrimônio "sem acompanhamento".
  */
-export const TIPOS_SUBETAPA = ["patrimonio", "embalagem", "limpeza", "ingredientes"] as const;
+export const TIPOS_SUBETAPA = [
+  "patrimonio",
+  "embalagem",
+  "limpeza",
+  "ingredientes",
+] as const;
 export type TipoSubetapa = (typeof TIPOS_SUBETAPA)[number];
 export const NOMES_TIPO_SUBETAPA: Record<TipoSubetapa, string> = {
   patrimonio: "Patrimônio",
   embalagem: "Embalagem",
   limpeza: "Material de limpeza",
-  ingredientes: "Ingredientes"
+  ingredientes: "Ingredientes",
 };
-export const TAREFAS_SUBETAPA = ["organizar", "higienizar", "deslocar", "conferir"] as const;
+export const TAREFAS_SUBETAPA = [
+  "organizar",
+  "higienizar",
+  "deslocar",
+  "conferir",
+] as const;
 export type TarefaSubetapa = (typeof TAREFAS_SUBETAPA)[number];
-export const NOMES_TAREFA: Record<TarefaSubetapa, string> = { organizar: "Organizar", higienizar: "Higienizar", deslocar: "Deslocar", conferir: "Conferir" };
+export const NOMES_TAREFA: Record<TarefaSubetapa, string> = {
+  organizar: "Organizar",
+  higienizar: "Higienizar",
+  deslocar: "Deslocar",
+  conferir: "Conferir",
+};
 export const UNIDADES_CAPACIDADE = ["KG", "LT", "UN", "UTS"] as const;
 export const AUTOMATICAS = ["pre_pesagem", "separar_bases"] as const;
 export type Automatica = (typeof AUTOMATICAS)[number];
 /** O processo do catálogo (ids fixos da carga inicial, Bloco A) de cada etapa automática. */
-export const PROCESSO_DA_AUTOMATICA: Record<Automatica, string> = { pre_pesagem: "proc-pre-pesar", separar_bases: "proc-separar-bases" };
+export const PROCESSO_DA_AUTOMATICA: Record<Automatica, string> = {
+  pre_pesagem: "proc-pre-pesar",
+  separar_bases: "proc-separar-bases",
+};
 
 /* ---------- Tipos ---------- */
 export type ItemEstrutura = {
@@ -83,13 +117,26 @@ export type ItemEstrutura = {
  */
 export const MODOS_TEMPO = ["fixo", "por_unidade", "por_ciclo"] as const;
 export type ModoTempo = (typeof MODOS_TEMPO)[number];
-export const NOMES_MODO_TEMPO: Record<ModoTempo, { titulo: string; detalhe: string }> = {
+export const NOMES_MODO_TEMPO: Record<
+  ModoTempo,
+  { titulo: string; detalhe: string }
+> = {
   fixo: { titulo: "Fixo", detalhe: "Independente da quantidade pedida" },
-  por_unidade: { titulo: "Por unidade", detalhe: "Multiplica pela quantidade pedida" },
-  por_ciclo: { titulo: "Por ciclo", detalhe: "A cada tantas unidades (de X até Y)" }
+  por_unidade: {
+    titulo: "Por unidade",
+    detalhe: "Multiplica pela quantidade pedida",
+  },
+  por_ciclo: {
+    titulo: "Por ciclo",
+    detalhe: "A cada tantas unidades (de X até Y)",
+  },
 };
 /** Quantas vezes o tempo conta: fixo 1; por unidade a quantidade pedida; por ciclo os ciclos (no mínimo 1). */
-export function vezesDoTempo(modo: ModoTempo | null | undefined, ciclos: number, quantidade: number): number {
+export function vezesDoTempo(
+  modo: ModoTempo | null | undefined,
+  ciclos: number,
+  quantidade: number,
+): number {
   if (modo === "fixo") return 1;
   if (modo === "por_unidade") return Math.max(0, Number(quantidade) || 0);
   return Math.max(1, ciclos);
@@ -124,27 +171,63 @@ export type Subetapa = {
   itens: ItemSubetapa[];
 };
 export const subetapaVazia = (id: string, tipo: TipoSubetapa): Subetapa => ({
-  id, tipo, nivel: null, tarefas: [], tempoMin: 0, tempoModo: "fixo", acompanhamento: "com", minutosPresos: null, juntoAnterior: false, observacao: null, itens: []
+  id,
+  tipo,
+  nivel: null,
+  tarefas: [],
+  tempoMin: 0,
+  tempoModo: "fixo",
+  acompanhamento: "com",
+  minutosPresos: null,
+  juntoAnterior: false,
+  observacao: null,
+  itens: [],
 });
-export const itemVazio = (): ItemSubetapa => ({ bemId: null, produtoId: null, estruturaId: null, quantidade: null, unidade: null, principal: false });
+export const itemVazio = (): ItemSubetapa => ({
+  bemId: null,
+  produtoId: null,
+  estruturaId: null,
+  quantidade: null,
+  unidade: null,
+  principal: false,
+});
 /** As sub-etapas na ordem do desenho (Patrimônio, Embalagem, Limpeza, Ingredientes); dentro do tipo, a ordem em que foram postas. */
-export const naOrdemDoDesenho = <S extends Pick<Subetapa, "tipo">>(lista: readonly S[]): S[] =>
+export const naOrdemDoDesenho = <S extends Pick<Subetapa, "tipo">>(
+  lista: readonly S[],
+): S[] =>
   lista
     .map((s, i) => [s, i] as const)
-    .sort((a, b) => TIPOS_SUBETAPA.indexOf(a[0].tipo) - TIPOS_SUBETAPA.indexOf(b[0].tipo) || a[1] - b[1])
+    .sort(
+      (a, b) =>
+        TIPOS_SUBETAPA.indexOf(a[0].tipo) - TIPOS_SUBETAPA.indexOf(b[0].tipo) ||
+        a[1] - b[1],
+    )
     .map(([s]) => s);
 /** Os ingredientes (linhas da estrutura) que a etapa marca, pelas sub-etapas Ingredientes. */
 export const itensDaEtapa = (e: Pick<EtapaFicha, "subetapas">): string[] => [
-  ...new Set(e.subetapas.filter((s) => s.tipo === "ingredientes").flatMap((s) => s.itens.map((i) => i.estruturaId).filter((x): x is string => Boolean(x))))
+  ...new Set(
+    e.subetapas
+      .filter((s) => s.tipo === "ingredientes")
+      .flatMap((s) =>
+        s.itens
+          .map((i) => i.estruturaId)
+          .filter((x): x is string => Boolean(x)),
+      ),
+  ),
 ];
 /** Os bens do Patrimônio da etapa (das sub-etapas Patrimônio, sem repetir), com o principal. */
-export function bensDaEtapa(e: Pick<EtapaFicha, "subetapas">): { bemId: string; principal: boolean }[] {
+export function bensDaEtapa(
+  e: Pick<EtapaFicha, "subetapas">,
+): { bemId: string; principal: boolean }[] {
   const m = new Map<string, boolean>();
-  for (const s of e.subetapas) for (const i of s.itens) if (i.bemId) m.set(i.bemId, Boolean(m.get(i.bemId)) || i.principal);
+  for (const s of e.subetapas)
+    for (const i of s.itens)
+      if (i.bemId) m.set(i.bemId, Boolean(m.get(i.bemId)) || i.principal);
   return [...m].map(([bemId, principal]) => ({ bemId, principal }));
 }
 /** Demanda de 21/12, entrega 3: algum tempo da etapa conta por ciclo? Só então a capacidade por ciclo (de X até Y) muda a conta. */
-export const temTempoPorCiclo = (e: Pick<EtapaFicha, "subetapas">): boolean => e.subetapas.some((s) => s.tempoModo === "por_ciclo" && s.tempoMin > 0);
+export const temTempoPorCiclo = (e: Pick<EtapaFicha, "subetapas">): boolean =>
+  e.subetapas.some((s) => s.tempoModo === "por_ciclo" && s.tempoMin > 0);
 export type CargoDaEtapa = { cargoKey: string; cargoNome: string };
 export type EtapaFicha = {
   id: string;
@@ -185,7 +268,12 @@ export type FichaTecnica = {
   etapas: EtapaFicha[];
   versao: number;
 };
-export type Componente = { id: string; nome: string; ordem: number; ativo: boolean };
+export type Componente = {
+  id: string;
+  nome: string;
+  ordem: number;
+  ativo: boolean;
+};
 export type FichasTecnicasResposta = {
   fichas: FichaTecnica[];
   componentes: Componente[];
@@ -195,7 +283,14 @@ export type FichasTecnicasResposta = {
   /** P-97, entrega 1: a marca de cada nome comum usado nas fichas (a da compra recente mais barata), por id do ingrediente. */
   marcas: Record<string, MarcaEscolhida>;
   /** Os nomes comuns (ingredientes) para a estrutura: nome (o da TACO), marcas e se está ativo. */
-  ingredientes: { id: string; nome: string; ativo: boolean; produtoIds: string[]; tacoCodigo: number | null; tbcaCodigo: string | null }[];
+  ingredientes: {
+    id: string;
+    nome: string;
+    ativo: boolean;
+    produtoIds: string[];
+    tacoCodigo: number | null;
+    tbcaCodigo: string | null;
+  }[];
 };
 /** O que a tela manda para criar ou editar (o esquema Zod do mesmo formato fica em ficha-tecnica-esquemas.ts). */
 export type FichaTecnicaEntrada = Omit<FichaTecnica, "id" | "versao">;
@@ -203,29 +298,130 @@ export type ComponenteEntrada = { nome: string; ativo: boolean };
 
 /* ---------- Etapas automáticas (PDF 4.2) ---------- */
 /** O que a regra precisa saber de cada produto da estrutura. */
-export type ProdutoDaFicha = { id: string; nome: string; base: boolean; unidade?: string | null; quantidadeIndividual?: number | null; unidadeIndividual?: string | null; /** P-92: peso de cada unidade (g) do ingrediente vendido por unidade (ovo = 50). */ pesoUnidadeG?: number | null; /** P-96: peso drenado de cada embalagem (G ou ML), menor que o conteúdo. */ pesoDrenado?: number | null; /** P-96: densidade (g por ml) do líquido; vazio = 1 (como a água). */ densidade?: number | null };
+export type ProdutoDaFicha = {
+  id: string;
+  nome: string;
+  base: boolean;
+  unidade?: string | null;
+  quantidadeIndividual?: number | null;
+  unidadeIndividual?: string | null;
+  /** P-92: peso de cada unidade (g) do ingrediente vendido por unidade (ovo = 50). */ pesoUnidadeG?:
+    number | null;
+  /** P-96: peso drenado de cada embalagem (G ou ML), menor que o conteúdo. */ pesoDrenado?:
+    number | null;
+  /** P-96: densidade (g por ml) do líquido; vazio = 1 (como a água). */ densidade?:
+    number | null;
+  /** Base: quanto vem em cada unidade guardada (massa em UN de 1,5 KG). */ transformacao?: {
+    quantidade: number;
+    unidade: string;
+  } | null;
+};
+
+/**
+ * A unidade da linha da estrutura (demanda de 21/12/2026, entrega 1; Zé: "fixa, sem escolher"; corrigida em 22/12: o sal comprado em
+ * pacote de 1 KG pedia UN). A receita pesa ou mede o que vem dentro da embalagem:
+ * - estoque em KG ou LT ("L" do cadastro antigo é o litro): essa;
+ * - estoque em UN com o conteúdo no cadastro (quantidade individual ou a transformação do receituário): KG se o conteúdo é peso (G ou KG),
+ *   LT se é volume (ML ou LT). Ex.: sal em pacote de 1 KG = KG; KitKat de 41,5 G = KG; leite em caixa de 1 L = LT;
+ * - estoque em UN sem conteúdo (o ovo): UN;
+ * - sem unidade no cadastro: null (a linha escolhe, até o cadastro ser completado).
+ */
+export function unidadeDaReceita(
+  p:
+    | Pick<
+        ProdutoDaFicha,
+        | "unidade"
+        | "quantidadeIndividual"
+        | "unidadeIndividual"
+        | "transformacao"
+      >
+    | null
+    | undefined,
+): string | null {
+  const est = String(p?.unidade ?? "")
+    .trim()
+    .toUpperCase();
+  if (est === "KG" || est === "LT") return est;
+  if (est === "L") return "LT";
+  if (est !== "UN") return null;
+  const conteudos = [
+    Number(p?.quantidadeIndividual) > 0 ? p?.unidadeIndividual : null,
+    p?.transformacao && Number(p.transformacao.quantidade) > 0
+      ? p.transformacao.unidade
+      : null,
+  ].map((u) =>
+    String(u ?? "")
+      .trim()
+      .toUpperCase(),
+  );
+  for (const u of conteudos) {
+    if (u === "KG" || u === "G") return "KG";
+    if (u === "LT" || u === "L" || u === "ML") return "LT";
+  }
+  return "UN";
+}
 
 /** Insumos (comprados, sem a embalagem) e bases (produtos base) da estrutura. */
-export function itensPorTipo(estrutura: readonly ItemEstrutura[], produto: (id: string) => ProdutoDaFicha | null | undefined) {
+export function itensPorTipo(
+  estrutura: readonly ItemEstrutura[],
+  produto: (id: string) => ProdutoDaFicha | null | undefined,
+) {
   const bases = estrutura.filter((x) => produto(x.produtoId)?.base);
-  const insumos = estrutura.filter((x) => !produto(x.produtoId)?.base && x.componenteId !== COMPONENTE_EMBALAGEM);
+  const insumos = estrutura.filter(
+    (x) =>
+      !produto(x.produtoId)?.base && x.componenteId !== COMPONENTE_EMBALAGEM,
+  );
   return { insumos, bases };
 }
 
 export function etapaVazia(id: string): EtapaFicha {
   return {
-    id, automatica: null, processoId: null, processoAntigo: null, alvoComponenteId: null, localId: null, instrucao: "", faixaDe: null, faixaAte: null,
-    gargalo: false, capacidadeMin: null, capacidadeMax: null, capacidadeUnidade: null, cargoKey: null, cargoNome: null, cargosAlternativos: [], subetapas: []
+    id,
+    automatica: null,
+    processoId: null,
+    processoAntigo: null,
+    alvoComponenteId: null,
+    localId: null,
+    instrucao: "",
+    faixaDe: null,
+    faixaAte: null,
+    gargalo: false,
+    capacidadeMin: null,
+    capacidadeMax: null,
+    capacidadeUnidade: null,
+    cargoKey: null,
+    cargoNome: null,
+    cargosAlternativos: [],
+    subetapas: [],
   };
 }
 /** A etapa com estes ingredientes marcados: troca os itens da 1ª sub-etapa Ingredientes (cria uma, se não houver; tira, se ficar vazia e sem tempo). */
-export function comIngredientes(e: EtapaFicha, estruturaIds: readonly string[], novoId: () => string): EtapaFicha {
-  const itens = estruturaIds.map((estruturaId) => ({ ...itemVazio(), estruturaId }));
+export function comIngredientes(
+  e: EtapaFicha,
+  estruturaIds: readonly string[],
+  novoId: () => string,
+): EtapaFicha {
+  const itens = estruturaIds.map((estruturaId) => ({
+    ...itemVazio(),
+    estruturaId,
+  }));
   const i = e.subetapas.findIndex((s) => s.tipo === "ingredientes");
-  if (i < 0) return itens.length ? { ...e, subetapas: [...e.subetapas, { ...subetapaVazia(novoId(), "ingredientes"), itens }] } : e;
+  if (i < 0)
+    return itens.length
+      ? {
+          ...e,
+          subetapas: [
+            ...e.subetapas,
+            { ...subetapaVazia(novoId(), "ingredientes"), itens },
+          ],
+        }
+      : e;
   const s = e.subetapas[i]!;
-  const vazia = !itens.length && !(s.tempoMin > 0) && !s.tarefas.length && !s.observacao;
-  const subetapas = vazia ? e.subetapas.filter((_, k) => k !== i) : e.subetapas.map((x, k) => (k === i ? { ...x, itens } : x));
+  const vazia =
+    !itens.length && !(s.tempoMin > 0) && !s.tarefas.length && !s.observacao;
+  const subetapas = vazia
+    ? e.subetapas.filter((_, k) => k !== i)
+    : e.subetapas.map((x, k) => (k === i ? { ...x, itens } : x));
   return { ...e, subetapas };
 }
 
@@ -240,11 +436,14 @@ export function sincronizarAutomaticas(
   etapas: readonly EtapaFicha[],
   estrutura: readonly ItemEstrutura[],
   produto: (id: string) => ProdutoDaFicha | null | undefined,
-  novoId: (tipo: Automatica) => string
+  novoId: (tipo: Automatica) => string,
 ): EtapaFicha[] {
   const { insumos, bases } = itensPorTipo(estrutura, produto);
   let manuais = etapas.filter((e) => !e.automatica);
-  const auto = (tipo: Automatica, itens: readonly ItemEstrutura[]): EtapaFicha[] => {
+  const auto = (
+    tipo: Automatica,
+    itens: readonly ItemEstrutura[],
+  ): EtapaFicha[] => {
     if (!itens.length) return [];
     let antes = etapas.find((e) => e.automatica === tipo);
     if (!antes && manuais[0]?.processoId === PROCESSO_DA_AUTOMATICA[tipo]) {
@@ -252,10 +451,26 @@ export function sincronizarAutomaticas(
       manuais = manuais.slice(1);
     }
     const base = antes ?? etapaVazia(novoId(tipo));
-    const etapa = { ...base, automatica: tipo, processoId: PROCESSO_DA_AUTOMATICA[tipo], processoAntigo: null, alvoComponenteId: null };
-    return [comIngredientes(etapa, itens.map((x) => x.id), () => etapa.id + "-ing")];
+    const etapa = {
+      ...base,
+      automatica: tipo,
+      processoId: PROCESSO_DA_AUTOMATICA[tipo],
+      processoAntigo: null,
+      alvoComponenteId: null,
+    };
+    return [
+      comIngredientes(
+        etapa,
+        itens.map((x) => x.id),
+        () => etapa.id + "-ing",
+      ),
+    ];
   };
-  return [...auto("pre_pesagem", insumos), ...auto("separar_bases", bases), ...manuais];
+  return [
+    ...auto("pre_pesagem", insumos),
+    ...auto("separar_bases", bases),
+    ...manuais,
+  ];
 }
 
 /* ---------- Peso, perda e ciclos ---------- */
@@ -264,7 +479,10 @@ const arred = (n: number, casas = 3) => {
   return Math.round((n + Number.EPSILON) * f) / f;
 };
 /** Gramas de uma linha da estrutura: KG/G direto; LT/ML não pesam (null); UN pelo peso da unidade do produto (G ou KG). */
-export function gramasDoItem(x: Pick<ItemEstrutura, "quantidade" | "unidade">, p?: ProdutoDaFicha | null): number | null {
+export function gramasDoItem(
+  x: Pick<ItemEstrutura, "quantidade" | "unidade">,
+  p?: ProdutoDaFicha | null,
+): number | null {
   const u = String(x.unidade || "").toUpperCase();
   if (u === "KG") return x.quantidade * 1000;
   if (u === "G") return x.quantidade;
@@ -275,17 +493,22 @@ export function gramasDoItem(x: Pick<ItemEstrutura, "quantidade" | "unidade">, p
   if (u === "UN" && p && Number(p.quantidadeIndividual) > 0) {
     const ui = String(p.unidadeIndividual || "").toUpperCase();
     if (ui === "G") return x.quantidade * Number(p.quantidadeIndividual);
-    if (ui === "KG") return x.quantidade * Number(p.quantidadeIndividual) * 1000;
+    if (ui === "KG")
+      return x.quantidade * Number(p.quantidadeIndividual) * 1000;
   }
   // P-92: o ingrediente por unidade sem peso no conteúdo (ovo, 360 UN na caixa) usa o peso de cada unidade do cadastro.
-  if (u === "UN" && p && Number(p.pesoUnidadeG) > 0) return x.quantidade * Number(p.pesoUnidadeG);
+  if (u === "UN" && p && Number(p.pesoUnidadeG) > 0)
+    return x.quantidade * Number(p.pesoUnidadeG);
   return null;
 }
 /**
  * PDF 8.1: peso bruto = soma da estrutura antes do processo, em kg, sem a embalagem. faltam = os itens que não dá para pesar (litro, unidade
  * sem peso): o peso sai parcial e diz o que falta.
  */
-export function pesoBruto(estrutura: readonly ItemEstrutura[], produto: (id: string) => ProdutoDaFicha | null | undefined) {
+export function pesoBruto(
+  estrutura: readonly ItemEstrutura[],
+  produto: (id: string) => ProdutoDaFicha | null | undefined,
+) {
   let g = 0;
   const faltam: string[] = [];
   for (const x of estrutura) {
@@ -298,8 +521,12 @@ export function pesoBruto(estrutura: readonly ItemEstrutura[], produto: (id: str
   return { kg: arred(g / 1000), faltam };
 }
 /** Perda de cocção = bruto − final (PDF 8.1; a ficha antiga fazia final − bruto). pct sobre o bruto. */
-export function perdaDeCoccao(brutoKg: number | null | undefined, finalKg: number | null | undefined) {
-  if (!(Number(brutoKg) > 0) || finalKg == null || !(Number(finalKg) >= 0)) return null;
+export function perdaDeCoccao(
+  brutoKg: number | null | undefined,
+  finalKg: number | null | undefined,
+) {
+  if (!(Number(brutoKg) > 0) || finalKg == null || !(Number(finalKg) >= 0))
+    return null;
   const b = Number(brutoKg);
   const kg = arred(b - Number(finalKg));
   return { kg, pct: arred(kg / b, 4) };
@@ -309,7 +536,11 @@ export function perdaDeCoccao(brutoKg: number | null | undefined, finalKg: numbe
  * Base dentro de base sem ciclo (PDF 2.2): a estrutura de `produtoId` não pode chegar nele mesmo, direto ou por outras fichas. estruturaDe(id)
  * = os produtos das fichas do produto id (todas as fichas dele: qualquer uma pode virar a padrão). Devolve o caminho do ciclo ou null.
  */
-export function cicloDeBases(produtoId: string, produtosDaEstrutura: readonly string[], estruturaDe: (id: string) => readonly string[]): string[] | null {
+export function cicloDeBases(
+  produtoId: string,
+  produtosDaEstrutura: readonly string[],
+  estruturaDe: (id: string) => readonly string[],
+): string[] | null {
   const visitados = new Set<string>();
   const busca = (id: string, caminho: string[]): string[] | null => {
     if (id === produtoId) return [...caminho, id];
@@ -343,28 +574,50 @@ export type ContextoFicha = {
   antes?: FichaTecnica | null;
   estruturaDe: (produtoId: string) => readonly string[];
   /** P-97, entrega 1: o nome comum (ingrediente) e as marcas dele; null = não existe. Sem a função, a linha com ingrediente não é conferida. */
-  ingrediente?: (id: string) => { nome: string; ativo: boolean; produtoIds: readonly string[] } | null | undefined;
+  ingrediente?: (
+    id: string,
+  ) =>
+    | { nome: string; ativo: boolean; produtoIds: readonly string[] }
+    | null
+    | undefined;
 };
-const positivo = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v > 0;
-const naoNegativo = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v >= 0;
+const positivo = (v: unknown) =>
+  typeof v === "number" && Number.isFinite(v) && v > 0;
+const naoNegativo = (v: unknown) =>
+  typeof v === "number" && Number.isFinite(v) && v >= 0;
 
 /** Primeira coisa errada da ficha, em português, ou "" (PDF 12 e as regras que a ficha antiga já tinha). */
-export function validarFichaTecnica(f: FichaTecnicaEntrada, ctx: ContextoFicha): string {
+export function validarFichaTecnica(
+  f: FichaTecnicaEntrada,
+  ctx: ContextoFicha,
+): string {
   const prod = ctx.produto(f.produtoId);
   if (!prod) return "Escolha o produto da ficha.";
-  if (!ctx.fabricado(f.produtoId)) return "Ficha técnica é de produto de fabricação própria.";
+  if (!ctx.fabricado(f.produtoId))
+    return "Ficha técnica é de produto de fabricação própria.";
   if (!f.nome.trim()) return 'Dê um nome à ficha (ex.: "Do zero", "Com kit").';
   if (!positivo(f.rende)) return "Informe quantas unidades a ficha rende.";
-  if (f.producaoDe != null && !naoNegativo(f.producaoDe)) return "A produção mínima não pode ser negativa.";
-  if (f.producaoAte != null && !naoNegativo(f.producaoAte)) return "A produção máxima não pode ser negativa.";
-  if (f.producaoDe != null && f.producaoAte != null && f.producaoDe > f.producaoAte) return 'A produção "de" não pode ser maior que "até".';
-  if (f.pesoFinalKg != null && !naoNegativo(f.pesoFinalKg)) return "O peso final não pode ser negativo.";
-  if (f.pesoUnitarioG != null && !positivo(f.pesoUnitarioG)) return "O peso por unidade deve ser maior que zero (ou deixe em branco).";
-  if (f.porcaoG != null && !positivo(f.porcaoG)) return "A porção da tabela nutricional deve ser maior que zero (ou deixe em branco).";
+  if (f.producaoDe != null && !naoNegativo(f.producaoDe))
+    return "A produção mínima não pode ser negativa.";
+  if (f.producaoAte != null && !naoNegativo(f.producaoAte))
+    return "A produção máxima não pode ser negativa.";
+  if (
+    f.producaoDe != null &&
+    f.producaoAte != null &&
+    f.producaoDe > f.producaoAte
+  )
+    return 'A produção "de" não pode ser maior que "até".';
+  if (f.pesoFinalKg != null && !naoNegativo(f.pesoFinalKg))
+    return "O peso final não pode ser negativo.";
+  if (f.pesoUnitarioG != null && !positivo(f.pesoUnitarioG))
+    return "O peso por unidade deve ser maior que zero (ou deixe em branco).";
+  if (f.porcaoG != null && !positivo(f.porcaoG))
+    return "A porção da tabela nutricional deve ser maior que zero (ou deixe em branco).";
   if (f.padrao && !f.ativa) return "A ficha padrão precisa estar ativa.";
 
   // Estrutura (PDF 2 e 12: ficha sem ingrediente não salva).
-  if (!f.estrutura.length) return "A ficha precisa de ao menos um ingrediente na estrutura.";
+  if (!f.estrutura.length)
+    return "A ficha precisa de ao menos um ingrediente na estrutura.";
   const ids = new Set<string>();
   for (const [i, x] of f.estrutura.entries()) {
     const n = "Estrutura, linha " + (i + 1) + ": ";
@@ -374,30 +627,56 @@ export function validarFichaTecnica(f: FichaTecnicaEntrada, ctx: ContextoFicha):
     if (!c) return n + "escolha o componente.";
     const p = ctx.produto(x.produtoId);
     if (!p) return n + "escolha o item (insumo ou produto base).";
-    if (x.produtoId === f.produtoId) return n + "o produto não pode entrar na própria ficha.";
-    if (COMPONENTES_SO_BASE.includes(x.componenteId) && !p.base) return n + c.nome.toLowerCase() + " é sempre um produto base (com ficha própria).";
+    if (x.produtoId === f.produtoId)
+      return n + "o produto não pode entrar na própria ficha.";
+    if (COMPONENTES_SO_BASE.includes(x.componenteId) && !p.base)
+      return (
+        n +
+        c.nome.toLowerCase() +
+        " é sempre um produto base (com ficha própria)."
+      );
     if (x.ingredienteId && ctx.ingrediente) {
       const ing = ctx.ingrediente(x.ingredienteId);
       if (!ing) return n + "o ingrediente (nome comum) não existe mais.";
-      if (p.base) return n + "produto base entra pelo próprio produto, não pelo nome comum.";
+      if (p.base)
+        return (
+          n + "produto base entra pelo próprio produto, não pelo nome comum."
+        );
       // A marca de referência é uma das marcas do nome comum; a que já estava gravada na linha continua (a marca pode ter saído dele).
       const antes = ctx.antes?.estrutura.find((y) => y.id === x.id);
-      const jaEstava = antes && antes.ingredienteId === x.ingredienteId && antes.produtoId === x.produtoId;
-      if (!jaEstava && !ing.produtoIds.includes(x.produtoId)) return n + `a marca escolhida não está no nome comum "${ing.nome}".`;
+      const jaEstava =
+        antes &&
+        antes.ingredienteId === x.ingredienteId &&
+        antes.produtoId === x.produtoId;
+      if (!jaEstava && !ing.produtoIds.includes(x.produtoId))
+        return n + `a marca escolhida não está no nome comum "${ing.nome}".`;
     }
-    if (!positivo(x.quantidade)) return n + "a quantidade deve ser maior que zero.";
-    // Demanda de 21/12, entrega 1 (Zé, 21/12: "fixa, sem escolher"): a unidade da linha é a do estoque no cadastro do produto. A linha que
+    if (!positivo(x.quantidade))
+      return n + "a quantidade deve ser maior que zero.";
+    // Demanda de 21/12, entrega 1 (Zé, 21/12: "fixa, sem escolher"): a unidade da linha é a da receita (unidadeDaReceita). A linha que
     // já estava gravada com outra unidade (antes da regra) continua até alguém mexer nela.
-    const unidadeP = String(p.unidade ?? "").trim().toUpperCase();
-    const doCadastro = unidadeP === "L" ? "LT" : unidadeP;
-    if (["UN", "KG", "LT"].includes(doCadastro) && String(x.unidade || "").toUpperCase() !== doCadastro) {
+    const doCadastro = unidadeDaReceita(p);
+    if (doCadastro && String(x.unidade || "").toUpperCase() !== doCadastro) {
       const antes = ctx.antes?.estrutura.find((y) => y.id === x.id);
-      const jaEstava = antes && antes.produtoId === x.produtoId && String(antes.unidade).toUpperCase() === String(x.unidade).toUpperCase();
-      if (!jaEstava) return n + `a unidade vem do cadastro do produto (${doCadastro}).`;
+      const jaEstava =
+        antes &&
+        antes.produtoId === x.produtoId &&
+        String(antes.unidade).toUpperCase() === String(x.unidade).toUpperCase();
+      if (!jaEstava)
+        return n + `a unidade vem do cadastro do produto (${doCadastro}).`;
     }
   }
-  const ciclo = cicloDeBases(f.produtoId, f.estrutura.map((x) => x.produtoId), ctx.estruturaDe);
-  if (ciclo) return "Base dentro de si mesma: " + ciclo.map((id) => ctx.produto(id)?.nome ?? id).join(" › ") + ". Tire o item que fecha o ciclo.";
+  const ciclo = cicloDeBases(
+    f.produtoId,
+    f.estrutura.map((x) => x.produtoId),
+    ctx.estruturaDe,
+  );
+  if (ciclo)
+    return (
+      "Base dentro de si mesma: " +
+      ciclo.map((id) => ctx.produto(id)?.nome ?? id).join(" › ") +
+      ". Tire o item que fecha o ciclo."
+    );
 
   // Etapas (PDF 4, 5 e 12).
   if (!f.etapas.length) return "A ficha precisa de ao menos uma etapa.";
@@ -407,78 +686,160 @@ export function validarFichaTecnica(f: FichaTecnicaEntrada, ctx: ContextoFicha):
     const n = "Etapa " + (i + 1) + ": ";
     if (idsEtapa.has(e.id)) return n + "etapa repetida.";
     idsEtapa.add(e.id);
-    if (!e.automatica && !e.processoId && !e.processoAntigo) return n + "escolha o processo.";
-    if (e.processoId && !ctx.catalogo.some((p) => p.id === e.processoId)) return n + "o processo não está no catálogo.";
-    if (e.alvoComponenteId && !ctx.componentes.some((k) => k.id === e.alvoComponenteId)) return n + "o componente da etapa não existe.";
-    if (e.localId && !ctx.localExiste(e.localId)) return n + "o local não existe mais.";
-    if (e.faixaDe != null && !naoNegativo(e.faixaDe)) return n + 'a faixa "de" não pode ser negativa.';
-    if (e.faixaAte != null && !naoNegativo(e.faixaAte)) return n + 'a faixa "até" não pode ser negativa.';
-    if (e.faixaDe != null && e.faixaAte != null && e.faixaDe > e.faixaAte) return n + 'a faixa "de" não pode ser maior que "até".';
-    if (e.capacidadeMin != null && !naoNegativo(e.capacidadeMin)) return n + "a capacidade mínima não pode ser negativa.";
-    if (e.capacidadeMax != null && !positivo(e.capacidadeMax)) return n + "a capacidade máxima deve ser maior que zero.";
-    if (e.capacidadeMin != null && e.capacidadeMax != null && e.capacidadeMin > e.capacidadeMax) return n + "a capacidade mínima passa da máxima.";
-    if ((e.capacidadeMin != null || e.capacidadeMax != null) && !e.capacidadeUnidade) return n + "diga em que a capacidade é medida.";
+    if (!e.automatica && !e.processoId && !e.processoAntigo)
+      return n + "escolha o processo.";
+    if (e.processoId && !ctx.catalogo.some((p) => p.id === e.processoId))
+      return n + "o processo não está no catálogo.";
+    if (
+      e.alvoComponenteId &&
+      !ctx.componentes.some((k) => k.id === e.alvoComponenteId)
+    )
+      return n + "o componente da etapa não existe.";
+    if (e.localId && !ctx.localExiste(e.localId))
+      return n + "o local não existe mais.";
+    if (e.faixaDe != null && !naoNegativo(e.faixaDe))
+      return n + 'a faixa "de" não pode ser negativa.';
+    if (e.faixaAte != null && !naoNegativo(e.faixaAte))
+      return n + 'a faixa "até" não pode ser negativa.';
+    if (e.faixaDe != null && e.faixaAte != null && e.faixaDe > e.faixaAte)
+      return n + 'a faixa "de" não pode ser maior que "até".';
+    if (e.capacidadeMin != null && !naoNegativo(e.capacidadeMin))
+      return n + "a capacidade mínima não pode ser negativa.";
+    if (e.capacidadeMax != null && !positivo(e.capacidadeMax))
+      return n + "a capacidade máxima deve ser maior que zero.";
+    if (
+      e.capacidadeMin != null &&
+      e.capacidadeMax != null &&
+      e.capacidadeMin > e.capacidadeMax
+    )
+      return n + "a capacidade mínima passa da máxima.";
+    if (
+      (e.capacidadeMin != null || e.capacidadeMax != null) &&
+      !e.capacidadeUnidade
+    )
+      return n + "diga em que a capacidade é medida.";
     if (e.gargalo) gargalos++;
     // Demanda de 21/12, entrega 4: as sub-etapas (desenho do Rodrigo, folha 1).
     const msg = validarSubetapas(e, n, ids, ctx);
     if (msg) return msg;
   }
-  if (gargalos > 1) return "Marque um só equipamento principal (gargalo) na ficha.";
+  if (gargalos > 1)
+    return "Marque um só equipamento principal (gargalo) na ficha.";
   return "";
 }
 
 /** As sub-etapas de uma etapa: a 1ª coisa errada (com "Etapa N, sub-etapa M (tipo): ") ou "". estruturaIds = as linhas da estrutura. */
-function validarSubetapas(e: EtapaFicha, n: string, estruturaIds: ReadonlySet<string>, ctx: ContextoFicha): string {
+function validarSubetapas(
+  e: EtapaFicha,
+  n: string,
+  estruturaIds: ReadonlySet<string>,
+  ctx: ContextoFicha,
+): string {
   const idsSub = new Set<string>();
   const etapaAntes = ctx.antes?.etapas.find((x) => x.id === e.id);
-  const bensAntes = new Set(etapaAntes && etapaAntes.processoId === e.processoId ? bensDaEtapa(etapaAntes).map((b) => b.bemId) : []);
+  const bensAntes = new Set(
+    etapaAntes && etapaAntes.processoId === e.processoId
+      ? bensDaEtapa(etapaAntes).map((b) => b.bemId)
+      : [],
+  );
   const ingredientes = new Set<string>();
   let principais = 0;
   for (const [k, s] of e.subetapas.entries()) {
     const q = `${n}sub-etapa ${k + 1} (${NOMES_TIPO_SUBETAPA[s.tipo] ?? s.tipo}): `;
     if (idsSub.has(s.id)) return q + "repetida.";
     idsSub.add(s.id);
-    if (!TIPOS_SUBETAPA.includes(s.tipo)) return q + "escolha Patrimônio, Embalagem, Material de limpeza ou Ingredientes.";
-    if (s.nivel != null && !NIVEIS_ETAPA.includes(s.nivel)) return q + "escolha o nível profissional.";
-    if (new Set(s.tarefas).size !== s.tarefas.length || s.tarefas.some((t) => !TAREFAS_SUBETAPA.includes(t))) return q + "escolha as tarefas (organizar, higienizar, deslocar, conferir).";
+    if (!TIPOS_SUBETAPA.includes(s.tipo))
+      return (
+        q +
+        "escolha Patrimônio, Embalagem, Material de limpeza ou Ingredientes."
+      );
+    if (s.nivel != null && !NIVEIS_ETAPA.includes(s.nivel))
+      return q + "escolha o nível profissional.";
+    if (
+      new Set(s.tarefas).size !== s.tarefas.length ||
+      s.tarefas.some((t) => !TAREFAS_SUBETAPA.includes(t))
+    )
+      return (
+        q + "escolha as tarefas (organizar, higienizar, deslocar, conferir)."
+      );
     if (!naoNegativo(s.tempoMin)) return q + "o tempo não pode ser negativo.";
-    if (!MODOS_TEMPO.includes(s.tempoModo)) return q + "diga se o tempo é fixo, por unidade ou por ciclo.";
-    if (!ACOMPANHAMENTOS_ETAPA.includes(s.acompanhamento)) return q + "escolha o acompanhamento.";
+    if (!MODOS_TEMPO.includes(s.tempoModo))
+      return q + "diga se o tempo é fixo, por unidade ou por ciclo.";
+    if (!ACOMPANHAMENTOS_ETAPA.includes(s.acompanhamento))
+      return q + "escolha o acompanhamento.";
     if (s.acompanhamento === "parcial") {
-      if (s.minutosPresos == null || !naoNegativo(s.minutosPresos)) return q + "no acompanhamento parcial, informe quanto tempo a pessoa fica presa.";
-      if (s.minutosPresos > s.tempoMin) return q + "o tempo preso não pode passar do tempo da sub-etapa.";
+      if (s.minutosPresos == null || !naoNegativo(s.minutosPresos))
+        return (
+          q +
+          "no acompanhamento parcial, informe quanto tempo a pessoa fica presa."
+        );
+      if (s.minutosPresos > s.tempoMin)
+        return q + "o tempo preso não pode passar do tempo da sub-etapa.";
     }
-    if (s.observacao != null && s.observacao.length > 500) return q + "a observação tem no máximo 500 caracteres.";
+    if (s.observacao != null && s.observacao.length > 500)
+      return q + "a observação tem no máximo 500 caracteres.";
     const chaves = new Set<string>();
     for (const it of s.itens) {
-      const quantos = [it.bemId, it.produtoId, it.estruturaId].filter(Boolean).length;
-      if (quantos !== 1) return q + "cada item é um bem, um produto ou um ingrediente.";
-      if (it.quantidade != null && !positivo(it.quantidade)) return q + "a quantidade deve ser maior que zero (ou deixe em branco).";
-      if (it.principal && !it.bemId) return q + "só um equipamento pode ser o principal.";
+      const quantos = [it.bemId, it.produtoId, it.estruturaId].filter(
+        Boolean,
+      ).length;
+      if (quantos !== 1)
+        return q + "cada item é um bem, um produto ou um ingrediente.";
+      if (it.quantidade != null && !positivo(it.quantidade))
+        return q + "a quantidade deve ser maior que zero (ou deixe em branco).";
+      if (it.principal && !it.bemId)
+        return q + "só um equipamento pode ser o principal.";
       if (it.principal) principais++;
       const chave = it.bemId ?? it.produtoId ?? it.estruturaId ?? "";
       if (chaves.has(chave)) return q + "item repetido.";
       chaves.add(chave);
       if (s.tipo === "patrimonio") {
-        if (!it.bemId) return q + "no Patrimônio, escolha equipamentos, utensílios ou mobiliário.";
-        if (!ctx.bemExiste(it.bemId)) return q + "um dos itens não existe mais no Patrimônio.";
+        if (!it.bemId)
+          return (
+            q + "no Patrimônio, escolha equipamentos, utensílios ou mobiliário."
+          );
+        if (!ctx.bemExiste(it.bemId))
+          return q + "um dos itens não existe mais no Patrimônio.";
         // PDF 12: o equipamento que faz o trabalho da etapa (sub-etapa sem tarefa: o forno assando) faz o processo dela; nas tarefas
         // (organizar, higienizar…) entra qualquer bem. O que já estava gravado com o mesmo processo continua.
         const processos = ctx.processosDoBem(it.bemId);
         const doTrabalho = !s.tarefas.length || it.principal;
-        if (doTrabalho && e.processoId && processos.length && !processos.includes(e.processoId) && !bensAntes.has(it.bemId)) {
-          const nome = ctx.catalogo.find((p) => p.id === e.processoId)?.nome ?? "";
-          return q + "o equipamento escolhido não faz " + nome.toLowerCase() + " (Patrimônio › Quais processos este equipamento faz?).";
+        if (
+          doTrabalho &&
+          e.processoId &&
+          processos.length &&
+          !processos.includes(e.processoId) &&
+          !bensAntes.has(it.bemId)
+        ) {
+          const nome =
+            ctx.catalogo.find((p) => p.id === e.processoId)?.nome ?? "";
+          return (
+            q +
+            "o equipamento escolhido não faz " +
+            nome.toLowerCase() +
+            " (Patrimônio › Quais processos este equipamento faz?)."
+          );
         }
       } else if (s.tipo === "ingredientes") {
-        if (!it.estruturaId) return q + "escolha os ingredientes da estrutura da ficha.";
-        if (!estruturaIds.has(it.estruturaId)) return q + "um dos ingredientes não está na estrutura.";
-        if (ingredientes.has(it.estruturaId)) return q + "ingrediente repetido na etapa.";
+        if (!it.estruturaId)
+          return q + "escolha os ingredientes da estrutura da ficha.";
+        if (!estruturaIds.has(it.estruturaId))
+          return q + "um dos ingredientes não está na estrutura.";
+        if (ingredientes.has(it.estruturaId))
+          return q + "ingrediente repetido na etapa.";
         ingredientes.add(it.estruturaId);
       } else {
-        if (!it.produtoId) return q + "escolha os produtos (" + (s.tipo === "embalagem" ? "embalagens" : "material de limpeza") + ").";
-        if (!ctx.produto(it.produtoId)) return q + "um dos produtos não existe mais.";
-        if (it.quantidade != null && !it.unidade) return q + "diga a unidade da quantidade.";
+        if (!it.produtoId)
+          return (
+            q +
+            "escolha os produtos (" +
+            (s.tipo === "embalagem" ? "embalagens" : "material de limpeza") +
+            ")."
+          );
+        if (!ctx.produto(it.produtoId))
+          return q + "um dos produtos não existe mais.";
+        if (it.quantidade != null && !it.unidade)
+          return q + "diga a unidade da quantidade.";
       }
     }
   }
@@ -488,26 +849,68 @@ function validarSubetapas(e: EtapaFicha, n: string, estruturaIds: ReadonlySet<st
 
 /* ---------- Cópia das fichas antigas (cicluz-producao-v1 › fichas) ---------- */
 type RecursoAntigo = {
-  patrimonioId?: unknown; tempoMin?: unknown; acompanhamento?: unknown; cargoKey?: unknown; cargoNome?: unknown; cargosAlternativos?: unknown;
-  nivel?: unknown; faixaDe?: unknown; faixaAte?: unknown; principal?: unknown;
+  patrimonioId?: unknown;
+  tempoMin?: unknown;
+  acompanhamento?: unknown;
+  cargoKey?: unknown;
+  cargoNome?: unknown;
+  cargosAlternativos?: unknown;
+  nivel?: unknown;
+  faixaDe?: unknown;
+  faixaAte?: unknown;
+  principal?: unknown;
 };
-type EtapaAntiga = { id?: unknown; processo?: unknown; parte?: unknown; faixaDe?: unknown; faixaAte?: unknown; localId?: unknown; instrucao?: unknown; ingredientes?: unknown; recursos?: unknown };
+type EtapaAntiga = {
+  id?: unknown;
+  processo?: unknown;
+  parte?: unknown;
+  faixaDe?: unknown;
+  faixaAte?: unknown;
+  localId?: unknown;
+  instrucao?: unknown;
+  ingredientes?: unknown;
+  recursos?: unknown;
+};
 export type FichaAntiga = {
-  id?: unknown; produtoId?: unknown; nome?: unknown; padrao?: unknown; ativa?: unknown; quantidadeBase?: unknown; producaoDe?: unknown; producaoAte?: unknown;
-  rendimentoLiquido?: unknown; pesoUnitarioG?: unknown; porcaoG?: unknown; massaBaseId?: unknown; etapas?: unknown;
+  id?: unknown;
+  produtoId?: unknown;
+  nome?: unknown;
+  padrao?: unknown;
+  ativa?: unknown;
+  quantidadeBase?: unknown;
+  producaoDe?: unknown;
+  producaoAte?: unknown;
+  rendimentoLiquido?: unknown;
+  pesoUnitarioG?: unknown;
+  porcaoG?: unknown;
+  massaBaseId?: unknown;
+  etapas?: unknown;
 };
 const txt = (v: unknown) => (typeof v === "string" ? v.trim() : "");
-const num = (v: unknown): number | null => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
-const PARTE_PARA_COMPONENTE: Record<string, string> = { massa: COMPONENTE_MASSA, recheio: COMPONENTE_RECHEIO, cobertura: COMPONENTE_COBERTURA, ingrediente: COMPONENTE_INGREDIENTE };
+const num = (v: unknown): number | null =>
+  v === null || v === undefined || v === "" || !Number.isFinite(Number(v))
+    ? null
+    : Number(v);
+const PARTE_PARA_COMPONENTE: Record<string, string> = {
+  massa: COMPONENTE_MASSA,
+  recheio: COMPONENTE_RECHEIO,
+  cobertura: COMPONENTE_COBERTURA,
+  ingrediente: COMPONENTE_INGREDIENTE,
+};
 /** Acompanhamento de antes (0 a 1) → com/sem/parcial; no parcial, minutos presos = tempo × percentual (o tempo da equipe fica igual). */
-export function acompanhamentoDeAntes(valor: unknown, tempoMin: number): { acompanhamento: AcompanhamentoEtapa; minutosPresos: number | null } {
+export function acompanhamentoDeAntes(
+  valor: unknown,
+  tempoMin: number,
+): { acompanhamento: AcompanhamentoEtapa; minutosPresos: number | null } {
   const v = num(valor) ?? 1;
   if (v >= 1) return { acompanhamento: "com", minutosPresos: null };
   if (v <= 0) return { acompanhamento: "sem", minutosPresos: null };
   return { acompanhamento: "parcial", minutosPresos: arred(tempoMin * v, 2) };
 }
-const maior = (a: number | null, b: number | null) => (a == null ? b : b == null ? a : Math.max(a, b));
-const menor = (a: number | null, b: number | null) => (a == null ? b : b == null ? a : Math.min(a, b));
+const maior = (a: number | null, b: number | null) =>
+  a == null ? b : b == null ? a : Math.max(a, b);
+const menor = (a: number | null, b: number | null) =>
+  a == null ? b : b == null ? a : Math.min(a, b);
 
 export type ContextoCopia = {
   catalogo: readonly ProcessoCatalogo[];
@@ -525,16 +928,27 @@ export type ContextoCopia = {
  *  - a massa base fora dos ingredientes entra na estrutura com o peso que o motor antigo usava (rende × peso por unidade), se houver peso.
  * Devolve null se a ficha não tem o mínimo (produto que existe, rende > 0). As automáticas são postas depois, pelo servidor.
  */
-export function fichaDeAntes(a: FichaAntiga, ctx: ContextoCopia): Omit<FichaTecnica, "versao"> | null {
+export function fichaDeAntes(
+  a: FichaAntiga,
+  ctx: ContextoCopia,
+): Omit<FichaTecnica, "versao"> | null {
   const id = txt(a.id);
   const produtoId = txt(a.produtoId);
   const rende = num(a.quantidadeBase);
-  if (!id || !produtoId || !ctx.produtoExiste(produtoId) || !(rende != null && rende > 0)) return null;
+  if (
+    !id ||
+    !produtoId ||
+    !ctx.produtoExiste(produtoId) ||
+    !(rende != null && rende > 0)
+  )
+    return null;
   const massaBaseId = txt(a.massaBaseId);
   const pesoUnitarioG = num(a.pesoUnitarioG);
   const estrutura: ItemEstrutura[] = [];
   const etapas: EtapaFicha[] = [];
-  const etapasAntigas = Array.isArray(a.etapas) ? (a.etapas as EtapaAntiga[]) : [];
+  const etapasAntigas = Array.isArray(a.etapas)
+    ? (a.etapas as EtapaAntiga[])
+    : [];
   let gargaloUsado = false;
   const reservar = ctx.reservarId ?? ((x: string) => x);
   etapasAntigas.forEach((e, i) => {
@@ -542,24 +956,63 @@ export function fichaDeAntes(a: FichaAntiga, ctx: ContextoCopia): Omit<FichaTecn
     const proc = processoDaEtapa(txt(e.processo), ctx.catalogo);
     const noCatalogo = ctx.catalogo.some((p) => p.id === proc);
     const itens: string[] = [];
-    (Array.isArray(e.ingredientes) ? (e.ingredientes as { produtoId?: unknown; quantidade?: unknown; unidade?: unknown }[]) : []).forEach((x, k) => {
+    (Array.isArray(e.ingredientes)
+      ? (e.ingredientes as {
+          produtoId?: unknown;
+          quantidade?: unknown;
+          unidade?: unknown;
+        }[])
+      : []
+    ).forEach((x, k) => {
       const pid = txt(x.produtoId);
       const q = num(x.quantidade);
-      if (!pid || !ctx.produtoExiste(pid) || pid === produtoId || !(q != null && q > 0)) return;
-      const linha = { id: reservar(idEtapa + "-i" + (k + 1)), componenteId: pid === massaBaseId ? COMPONENTE_MASSA : COMPONENTE_INGREDIENTE, produtoId: pid, quantidade: q, unidade: (txt(x.unidade) || "KG").slice(0, 10) };
+      if (
+        !pid ||
+        !ctx.produtoExiste(pid) ||
+        pid === produtoId ||
+        !(q != null && q > 0)
+      )
+        return;
+      const linha = {
+        id: reservar(idEtapa + "-i" + (k + 1)),
+        componenteId:
+          pid === massaBaseId ? COMPONENTE_MASSA : COMPONENTE_INGREDIENTE,
+        produtoId: pid,
+        quantidade: q,
+        unidade: (txt(x.unidade) || "KG").slice(0, 10),
+      };
       estrutura.push(linha);
       itens.push(linha.id);
     });
-    const recursos = Array.isArray(e.recursos) ? (e.recursos as RecursoAntigo[]) : [];
-    const linhas: (RecursoAntigo | null)[] = recursos.length ? recursos : [null];
+    const recursos = Array.isArray(e.recursos)
+      ? (e.recursos as RecursoAntigo[])
+      : [];
+    const linhas: (RecursoAntigo | null)[] = recursos.length
+      ? recursos
+      : [null];
     linhas.forEach((r, k) => {
       const tempoMin = Math.max(0, num(r?.tempoMin) ?? 0);
       const bem = txt(r?.patrimonioId);
       const nivel = txt(r?.nivel);
-      const gargalo = Boolean(r?.principal) && Boolean(bem) && ctx.bemExiste(bem) && !gargaloUsado;
+      const gargalo =
+        Boolean(r?.principal) &&
+        Boolean(bem) &&
+        ctx.bemExiste(bem) &&
+        !gargaloUsado;
       if (gargalo) gargaloUsado = true;
       const alternativos = Array.isArray(r?.cargosAlternativos)
-        ? (r!.cargosAlternativos as { cargoKey?: unknown; cargoNome?: unknown }[]).map((c) => ({ cargoKey: txt(c.cargoKey), cargoNome: txt(c.cargoNome) })).filter((c) => c.cargoKey || c.cargoNome).slice(0, 10)
+        ? (
+            r!.cargosAlternativos as {
+              cargoKey?: unknown;
+              cargoNome?: unknown;
+            }[]
+          )
+            .map((c) => ({
+              cargoKey: txt(c.cargoKey),
+              cargoNome: txt(c.cargoNome),
+            }))
+            .filter((c) => c.cargoKey || c.cargoNome)
+            .slice(0, 10)
         : [];
       const de = maior(num(e.faixaDe), num(r?.faixaDe));
       const ate = menor(num(e.faixaAte), num(r?.faixaAte));
@@ -571,19 +1024,30 @@ export function fichaDeAntes(a: FichaAntiga, ctx: ContextoCopia): Omit<FichaTecn
       if (tempoMin > 0 || comBem)
         subetapas.push({
           ...subetapaVazia(reservar(idDaEtapa + "-p"), "patrimonio"),
-          nivel: (NIVEIS_ETAPA as readonly string[]).includes(nivel) ? (nivel as NivelEtapa) : null,
+          nivel: (NIVEIS_ETAPA as readonly string[]).includes(nivel)
+            ? (nivel as NivelEtapa)
+            : null,
           tempoMin,
           tempoModo: "por_ciclo",
           ...acompanhamentoDeAntes(r?.acompanhamento, tempoMin),
-          itens: comBem ? [{ ...itemVazio(), bemId: bem, principal: true }] : []
+          itens: comBem
+            ? [{ ...itemVazio(), bemId: bem, principal: true }]
+            : [],
         });
-      if (k === 0 && itens.length) subetapas.push({ ...subetapaVazia(reservar(idDaEtapa + "-ing"), "ingredientes"), itens: itens.map((estruturaId) => ({ ...itemVazio(), estruturaId })) });
+      if (k === 0 && itens.length)
+        subetapas.push({
+          ...subetapaVazia(reservar(idDaEtapa + "-ing"), "ingredientes"),
+          itens: itens.map((estruturaId) => ({ ...itemVazio(), estruturaId })),
+        });
       etapas.push({
         ...etapaVazia(idDaEtapa),
         processoId: noCatalogo ? proc : null,
         processoAntigo: noCatalogo ? null : txt(e.processo) || "sem-processo",
         alvoComponenteId: PARTE_PARA_COMPONENTE[txt(e.parte)] ?? null,
-        localId: txt(e.localId) && ctx.localExiste(txt(e.localId)) ? txt(e.localId) : null,
+        localId:
+          txt(e.localId) && ctx.localExiste(txt(e.localId))
+            ? txt(e.localId)
+            : null,
         instrucao: k === 0 ? txt(e.instrucao).slice(0, 500) : "",
         // Faixa da etapa cruzada com a da linha; se ficar invertida (nunca valia junto), a linha fica sem faixa própria.
         faixaDe: de != null && ate != null && de > ate ? num(e.faixaDe) : de,
@@ -592,12 +1056,25 @@ export function fichaDeAntes(a: FichaAntiga, ctx: ContextoCopia): Omit<FichaTecn
         cargoKey: txt(r?.cargoKey) || null,
         cargoNome: txt(r?.cargoNome) || null,
         cargosAlternativos: alternativos,
-        subetapas
+        subetapas,
       });
     });
   });
-  if (massaBaseId && ctx.produtoExiste(massaBaseId) && massaBaseId !== produtoId && !estrutura.some((x) => x.produtoId === massaBaseId) && pesoUnitarioG != null && pesoUnitarioG > 0) {
-    estrutura.push({ id: reservar(id + "-massa"), componenteId: COMPONENTE_MASSA, produtoId: massaBaseId, quantidade: arred((rende * pesoUnitarioG) / 1000, 4), unidade: "KG" });
+  if (
+    massaBaseId &&
+    ctx.produtoExiste(massaBaseId) &&
+    massaBaseId !== produtoId &&
+    !estrutura.some((x) => x.produtoId === massaBaseId) &&
+    pesoUnitarioG != null &&
+    pesoUnitarioG > 0
+  ) {
+    estrutura.push({
+      id: reservar(id + "-massa"),
+      componenteId: COMPONENTE_MASSA,
+      produtoId: massaBaseId,
+      quantidade: arred((rende * pesoUnitarioG) / 1000, 4),
+      unidade: "KG",
+    });
   }
   const pesoFinal = num(a.rendimentoLiquido);
   const porcao = num(a.porcaoG);
@@ -611,10 +1088,11 @@ export function fichaDeAntes(a: FichaAntiga, ctx: ContextoCopia): Omit<FichaTecn
     producaoDe: num(a.producaoDe),
     producaoAte: num(a.producaoAte),
     pesoFinalKg: pesoFinal != null && pesoFinal >= 0 ? pesoFinal : null,
-    pesoUnitarioG: pesoUnitarioG != null && pesoUnitarioG > 0 ? pesoUnitarioG : null,
+    pesoUnitarioG:
+      pesoUnitarioG != null && pesoUnitarioG > 0 ? pesoUnitarioG : null,
     porcaoG: porcao != null && porcao > 0 ? porcao : null,
     estrutura,
-    etapas
+    etapas,
   };
 }
 
@@ -623,40 +1101,85 @@ export function fichaDeAntes(a: FichaAntiga, ctx: ContextoCopia): Omit<FichaTecn
  * A ficha com a marca escolhida em cada linha que tem nome comum (a da compra recente mais barata, escolhida no servidor): o resto das
  * contas (conversão, peso, custo, baixa do estoque) segue lendo produtoId. Sem marca escolhida, fica a marca de referência da linha.
  */
-export function comMarcas<F extends Pick<FichaTecnica, "estrutura">>(f: F, marcaDe: (x: ItemEstrutura) => string | null | undefined): F {
+export function comMarcas<F extends Pick<FichaTecnica, "estrutura">>(
+  f: F,
+  marcaDe: (x: ItemEstrutura) => string | null | undefined,
+): F {
   return {
     ...f,
     estrutura: f.estrutura.map((x) => {
       const marca = x.ingredienteId ? marcaDe(x) : null;
       return marca && marca !== x.produtoId ? { ...x, produtoId: marca } : x;
-    })
+    }),
   };
 }
 /**
  * A marca de cada linha pela escolha do nome comum: veio de compra, vale a da compra. Sem compra (custo do cadastro), a linha fica com a
  * marca dela se essa marca tem custo no cadastro ("como hoje"); senão, a do cadastro escolhida. Sem custo nenhum, a da linha.
  */
-export function marcaDaLinha(marcas: Readonly<Record<string, Pick<MarcaEscolhida, "produtoId" | "origem" | "marcasComCadastro">>> | null | undefined) {
+export function marcaDaLinha(
+  marcas:
+    | Readonly<
+        Record<
+          string,
+          Pick<MarcaEscolhida, "produtoId" | "origem" | "marcasComCadastro">
+        >
+      >
+    | null
+    | undefined,
+) {
   return (x: ItemEstrutura): string | null => {
     const m = x.ingredienteId ? marcas?.[x.ingredienteId] : undefined;
     if (!m || !m.produtoId || m.origem === "sem_custo") return null;
-    if (m.origem === "compra_recente" || m.origem === "compra_antiga") return m.produtoId;
-    return m.marcasComCadastro.includes(x.produtoId) ? x.produtoId : m.produtoId;
+    if (m.origem === "compra_recente" || m.origem === "compra_antiga")
+      return m.produtoId;
+    return m.marcasComCadastro.includes(x.produtoId)
+      ? x.produtoId
+      : m.produtoId;
   };
 }
 
 /* ---------- A ficha no formato do motor da Produção do site (planoDaFicha, cronograma, custo, nutrição, ordens) ---------- */
 export type FichaDoMotor = {
-  id: string; produtoId: string; nome: string; padrao: boolean; ativa: boolean; quantidadeBase: number; producaoDe: number | null; producaoAte: number | null;
-  rendimentoBruto: number | null; rendimentoLiquido: number | null; pesoUnitarioG: number | null; porcaoG: number | null; massaBaseId: string;
+  id: string;
+  produtoId: string;
+  nome: string;
+  padrao: boolean;
+  ativa: boolean;
+  quantidadeBase: number;
+  producaoDe: number | null;
+  producaoAte: number | null;
+  rendimentoBruto: number | null;
+  rendimentoLiquido: number | null;
+  pesoUnitarioG: number | null;
+  porcaoG: number | null;
+  massaBaseId: string;
   etapas: {
-    id: string; processo: string; parte: string; faixaDe: number | null; faixaAte: number | null; localId: string; instrucao: string; automatica: Automatica | null;
-    ingredientes: { produtoId: string; quantidade: number; unidade: string; componenteId: string }[];
+    id: string;
+    processo: string;
+    parte: string;
+    faixaDe: number | null;
+    faixaAte: number | null;
+    localId: string;
+    instrucao: string;
+    automatica: Automatica | null;
+    ingredientes: {
+      produtoId: string;
+      quantidade: number;
+      unidade: string;
+      componenteId: string;
+    }[];
     recursos: {
-      patrimonioId: string; tempoMin: number; acompanhamento: number; nivel: string;
+      patrimonioId: string;
+      tempoMin: number;
+      acompanhamento: number;
+      nivel: string;
       /** Bloco E2: quem pode fazer (cargos ligados ao produto com nível ≥ o mínimo da etapa); o cronograma escolhe a pessoa entre eles. */
       cargosAptos: { cargoId: string; cargoNome: string }[];
-      principal: boolean; faixaDe: null; faixaAte: null; apoio?: string;
+      principal: boolean;
+      faixaDe: null;
+      faixaAte: null;
+      apoio?: string;
       /** C15: a capacidade de um ciclo gravada na etapa (para este produto); o motor só usa a do equipamento sem ela. */
       capacidade?: { valor: number; unidade: string } | null;
       /** P-97, entrega 4: false = o tempo não repete pelos ciclos (fixo, conta uma vez); true ou ausente = repete pelos ciclos. */
@@ -670,15 +1193,27 @@ export type FichaDoMotor = {
     }[];
   }[];
 };
-const PARTE_DO_COMPONENTE: Record<string, string> = { [COMPONENTE_MASSA]: "massa", [COMPONENTE_RECHEIO]: "recheio", [COMPONENTE_COBERTURA]: "cobertura", [COMPONENTE_INGREDIENTE]: "ingrediente" };
+const PARTE_DO_COMPONENTE: Record<string, string> = {
+  [COMPONENTE_MASSA]: "massa",
+  [COMPONENTE_RECHEIO]: "recheio",
+  [COMPONENTE_COBERTURA]: "cobertura",
+  [COMPONENTE_INGREDIENTE]: "ingrediente",
+};
 /** Fração do tempo em que a pessoa fica presa (o "acompanhamento" do motor): com = 1, sem = 0, parcial = minutos presos ÷ tempo. */
-export function fracaoPresa(e: { acompanhamento?: AcompanhamentoEtapa | null; minutosPresos?: number | null; tempoMin?: number | null }): number {
+export function fracaoPresa(e: {
+  acompanhamento?: AcompanhamentoEtapa | null;
+  minutosPresos?: number | null;
+  tempoMin?: number | null;
+}): number {
   if (e.acompanhamento === "com") return 1;
   if (e.acompanhamento === "sem" || !e.acompanhamento) return 0;
-  return Number(e.tempoMin) > 0 && e.minutosPresos != null ? Math.min(1, e.minutosPresos / Number(e.tempoMin)) : 0;
+  return Number(e.tempoMin) > 0 && e.minutosPresos != null
+    ? Math.min(1, e.minutosPresos / Number(e.tempoMin))
+    : 0;
 }
 /** O nome das tarefas da sub-etapa ("Organizar · Higienizar"), ou "" sem tarefa. */
-export const nomeDasTarefas = (s: Pick<Subetapa, "tarefas">) => s.tarefas.map((t) => NOMES_TAREFA[t]).join(" · ");
+export const nomeDasTarefas = (s: Pick<Subetapa, "tarefas">) =>
+  s.tarefas.map((t) => NOMES_TAREFA[t]).join(" · ");
 
 /* ---------- Demanda de 21/12, entrega 5: o passo a passo escrito pelo sistema (G4 2:08–15:03; desenho, bloco 1.6) ---------- */
 /** Minutos (com segundos) por extenso curto: "5 min 15 s", "1 h 30 min", "45 s", "2 h". */
@@ -687,55 +1222,136 @@ export function duracaoPorExtenso(minutos: number): string {
   const h = Math.floor(total / 3600);
   const m = Math.floor((total % 3600) / 60);
   const s = total % 60;
-  const partes = [h ? `${h} h` : "", m ? `${m} min` : "", s ? `${s} s` : ""].filter(Boolean);
+  const partes = [
+    h ? `${h} h` : "",
+    m ? `${m} min` : "",
+    s ? `${s} s` : "",
+  ].filter(Boolean);
   return partes.length ? partes.join(" ") : "0 min";
 }
-const juntarComE = (lista: string[]) => (lista.length > 1 ? `${lista.slice(0, -1).join(", ")} e ${lista[lista.length - 1]}` : (lista[0] ?? ""));
-const IMPERATIVO: Record<TarefaSubetapa, string> = { organizar: "organize", higienizar: "higienize", deslocar: "desloque", conferir: "confira" };
-const QUEM: Record<NivelEtapa, string> = { ajudante: "o ajudante", iniciante: "o profissional iniciante", intermediario: "o profissional intermediário", avancado: "o profissional avançado", especialista: "o especialista" };
-const O_QUE_SEPARAR: Record<TipoSubetapa, string> = { patrimonio: "", embalagem: " as embalagens", limpeza: " o material de limpeza", ingredientes: " os ingredientes" };
-const POR_MODO: Record<ModoTempo, string> = { fixo: "", por_unidade: " por unidade", por_ciclo: " por ciclo" };
+const juntarComE = (lista: string[]) =>
+  lista.length > 1
+    ? `${lista.slice(0, -1).join(", ")} e ${lista[lista.length - 1]}`
+    : (lista[0] ?? "");
+const IMPERATIVO: Record<TarefaSubetapa, string> = {
+  organizar: "organize",
+  higienizar: "higienize",
+  deslocar: "desloque",
+  conferir: "confira",
+};
+const QUEM: Record<NivelEtapa, string> = {
+  ajudante: "o ajudante",
+  iniciante: "o profissional iniciante",
+  intermediario: "o profissional intermediário",
+  avancado: "o profissional avançado",
+  especialista: "o especialista",
+};
+const O_QUE_SEPARAR: Record<TipoSubetapa, string> = {
+  patrimonio: "",
+  embalagem: " as embalagens",
+  limpeza: " o material de limpeza",
+  ingredientes: " os ingredientes",
+};
+const POR_MODO: Record<ModoTempo, string> = {
+  fixo: "",
+  por_unidade: " por unidade",
+  por_ciclo: " por ciclo",
+};
 const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-export type NomesDoPasso = { bem: (id: string) => string; produto: (id: string) => string; linha: (estruturaId: string) => string };
+export type NomesDoPasso = {
+  bem: (id: string) => string;
+  produto: (id: string) => string;
+  linha: (estruturaId: string) => string;
+};
 /**
  * O passo a passo de uma sub-etapa, montado das escolhas (sem IA), no jeito do exemplo do Rodrigo: "Na etapa de pré-pesagem, o ajudante
  * deverá separar: balança, colher e faca. Organize e higienize. Vocês têm 5 min." A máquina que trabalha sozinha (sem acompanhamento, sem
  * tarefa) vira "o equipamento forno turbo trabalha sozinho: 18 min por ciclo". O tempo do pedido (pedido de 2: 10 min) é o Mapa que acrescenta.
  */
-export function passoAPasso(nomeDaEtapa: string, s: Subetapa, nomes: NomesDoPasso): string {
+export function passoAPasso(
+  nomeDaEtapa: string,
+  s: Subetapa,
+  nomes: NomesDoPasso,
+): string {
   const etapa = `Na etapa de ${nomeDaEtapa.toLocaleLowerCase("pt-BR")}, `;
   const quem = s.nivel ? QUEM[s.nivel] : "quem faz";
   const itens = s.itens
-    .map((i) => (i.bemId ? nomes.bem(i.bemId) : i.produtoId ? nomes.produto(i.produtoId) : i.estruturaId ? nomes.linha(i.estruturaId) : ""))
+    .map((i) =>
+      i.bemId
+        ? nomes.bem(i.bemId)
+        : i.produtoId
+          ? nomes.produto(i.produtoId)
+          : i.estruturaId
+            ? nomes.linha(i.estruturaId)
+            : "",
+    )
     .filter(Boolean)
     .map((n) => n.toLocaleLowerCase("pt-BR"));
-  const tempo = s.tempoMin > 0 ? duracaoPorExtenso(s.tempoMin) + POR_MODO[s.tempoModo] : "";
+  const tempo =
+    s.tempoMin > 0 ? duracaoPorExtenso(s.tempoMin) + POR_MODO[s.tempoModo] : "";
   const frases: string[] = [];
-  const maquina = s.acompanhamento === "sem" && !s.tarefas.length && s.itens.some((i) => i.bemId);
+  const maquina =
+    s.acompanhamento === "sem" &&
+    !s.tarefas.length &&
+    s.itens.some((i) => i.bemId);
   if (maquina) {
-    const bens = s.itens.filter((i) => i.bemId).map((i) => nomes.bem(i.bemId!).toLocaleLowerCase("pt-BR"));
-    frases.push(`${etapa}${bens.length > 1 ? `os equipamentos ${juntarComE(bens)} trabalham sozinhos` : `o equipamento ${bens[0]} trabalha sozinho`}${tempo ? `: ${tempo}` : ""}.`);
+    const bens = s.itens
+      .filter((i) => i.bemId)
+      .map((i) => nomes.bem(i.bemId!).toLocaleLowerCase("pt-BR"));
+    frases.push(
+      `${etapa}${bens.length > 1 ? `os equipamentos ${juntarComE(bens)} trabalham sozinhos` : `o equipamento ${bens[0]} trabalha sozinho`}${tempo ? `: ${tempo}` : ""}.`,
+    );
   } else {
-    if (itens.length) frases.push(`${etapa}${quem} deverá separar${O_QUE_SEPARAR[s.tipo]}: ${juntarComE(itens)}.`);
+    if (itens.length)
+      frases.push(
+        `${etapa}${quem} deverá separar${O_QUE_SEPARAR[s.tipo]}: ${juntarComE(itens)}.`,
+      );
     const tarefas = s.tarefas.map((t) => IMPERATIVO[t]);
-    if (tarefas.length) frases.push(itens.length ? `${maiuscula(juntarComE(tarefas))}.` : `${etapa}${quem} deverá ${juntarComE(s.tarefas.map((t) => NOMES_TAREFA[t].toLocaleLowerCase("pt-BR")))}.`);
-    if (!itens.length && !tarefas.length) frases.push(`${etapa}${quem} faz o trabalho da etapa.`);
+    if (tarefas.length)
+      frases.push(
+        itens.length
+          ? `${maiuscula(juntarComE(tarefas))}.`
+          : `${etapa}${quem} deverá ${juntarComE(s.tarefas.map((t) => NOMES_TAREFA[t].toLocaleLowerCase("pt-BR")))}.`,
+      );
+    if (!itens.length && !tarefas.length)
+      frases.push(`${etapa}${quem} faz o trabalho da etapa.`);
     if (tempo) frases.push(`Vocês têm ${tempo}.`);
-    if (s.acompanhamento === "parcial" && s.minutosPresos != null) frases.push(`Fique junto ${duracaoPorExtenso(s.minutosPresos)}; o resto o equipamento faz sozinho.`);
+    if (s.acompanhamento === "parcial" && s.minutosPresos != null)
+      frases.push(
+        `Fique junto ${duracaoPorExtenso(s.minutosPresos)}; o resto o equipamento faz sozinho.`,
+      );
   }
-  if (s.observacao) frases.push(maiuscula(/[.!?]$/.test(s.observacao) ? s.observacao : s.observacao + "."));
+  if (s.observacao)
+    frases.push(
+      maiuscula(
+        /[.!?]$/.test(s.observacao) ? s.observacao : s.observacao + ".",
+      ),
+    );
   return frases.join(" ");
 }
 /** O nome da etapa no passo a passo: o do processo (catálogo) ou o da automática. */
-export const nomeDaEtapaNoPasso = (e: Pick<EtapaFicha, "automatica" | "processoId" | "processoAntigo">, nomeDoProcesso: (id: string) => string) =>
-  e.automatica === "pre_pesagem" ? "pré-pesagem" : e.automatica === "separar_bases" ? "separar as bases" : e.processoId ? nomeDoProcesso(e.processoId) : (e.processoAntigo ?? "produção");
+export const nomeDaEtapaNoPasso = (
+  e: Pick<EtapaFicha, "automatica" | "processoId" | "processoAntigo">,
+  nomeDoProcesso: (id: string) => string,
+) =>
+  e.automatica === "pre_pesagem"
+    ? "pré-pesagem"
+    : e.automatica === "separar_bases"
+      ? "separar as bases"
+      : e.processoId
+        ? nomeDoProcesso(e.processoId)
+        : (e.processoAntigo ?? "produção");
 /**
  * Demanda de 21/12, entrega 4: os usos de tempo da etapa para tantos ciclos e tanta quantidade pedida: um por sub-etapa, na ordem do
  * desenho. Cada tempo conta pelo modo dele (vezesDoTempo: fixo 1, por unidade a quantidade, por ciclo os ciclos). Os que rodam "junto com o
  * anterior" formam grupo: a etapa conta o maior de cada grupo e soma os grupos. A pessoa fica presa em cada uso pela fração do acompanhamento
  * dele (soma), no nível da sub-etapa. bemIds = os bens da sub-etapa (a energia deles conta pelos minutos dela).
  */
-export function usosDaEtapa(e: Pick<EtapaFicha, "subetapas">, ciclos: number, quantidade: number) {
+export function usosDaEtapa(
+  e: Pick<EtapaFicha, "subetapas">,
+  ciclos: number,
+  quantidade: number,
+) {
   const usos = naOrdemDoDesenho(e.subetapas).map((s) => {
     const minutos = s.tempoMin * vezesDoTempo(s.tempoModo, ciclos, quantidade);
     return {
@@ -743,11 +1359,13 @@ export function usosDaEtapa(e: Pick<EtapaFicha, "subetapas">, ciclos: number, qu
       tipo: s.tipo,
       nivel: s.nivel,
       tarefas: s.tarefas,
-      bemIds: s.itens.map((i) => i.bemId).filter((x): x is string => Boolean(x)),
+      bemIds: s.itens
+        .map((i) => i.bemId)
+        .filter((x): x is string => Boolean(x)),
       juntoAnterior: s.juntoAnterior,
       acompanhamento: s.acompanhamento,
       minutos,
-      presaMin: minutos * fracaoPresa(s)
+      presaMin: minutos * fracaoPresa(s),
     };
   });
   let producaoMin = 0;
@@ -760,26 +1378,45 @@ export function usosDaEtapa(e: Pick<EtapaFicha, "subetapas">, ciclos: number, qu
     }
   });
   producaoMin += grupo;
-  return { usos, producaoMin, presaMin: usos.reduce((s, u) => s + u.presaMin, 0) };
+  return {
+    usos,
+    producaoMin,
+    presaMin: usos.reduce((s, u) => s + u.presaMin, 0),
+  };
 }
 /**
  * Dono de cada linha da estrutura (cada uma conta uma vez no estoque, no custo e no peso da etapa): a 1ª etapa não automática que a marca
  * numa sub-etapa Ingredientes; sem marca, a automática.
  */
-export function donosDaEstrutura(etapas: readonly EtapaFicha[]): Map<string, string> {
+export function donosDaEstrutura(
+  etapas: readonly EtapaFicha[],
+): Map<string, string> {
   const dono = new Map<string, string>();
-  for (const e of etapas.filter((x) => !x.automatica)) for (const it of itensDaEtapa(e)) if (!dono.has(it)) dono.set(it, e.id);
-  for (const e of etapas.filter((x) => x.automatica)) for (const it of itensDaEtapa(e)) if (!dono.has(it)) dono.set(it, e.id);
+  for (const e of etapas.filter((x) => !x.automatica))
+    for (const it of itensDaEtapa(e)) if (!dono.has(it)) dono.set(it, e.id);
+  for (const e of etapas.filter((x) => x.automatica))
+    for (const it of itensDaEtapa(e)) if (!dono.has(it)) dono.set(it, e.id);
   return dono;
 }
 /** C15: a capacidade de um ciclo gravada na etapa, no formato do motor (só peso e unidade repetem o processo lá). */
 const capacidadeDoMotor = (e: EtapaFicha) =>
-  e.capacidadeMax != null && e.capacidadeMax > 0 && (e.capacidadeUnidade === "KG" || e.capacidadeUnidade === "UN") ? { valor: e.capacidadeMax, unidade: e.capacidadeUnidade } : null;
+  e.capacidadeMax != null &&
+  e.capacidadeMax > 0 &&
+  (e.capacidadeUnidade === "KG" || e.capacidadeUnidade === "UN")
+    ? { valor: e.capacidadeMax, unidade: e.capacidadeUnidade }
+    : null;
 /**
  * O modo do tempo no formato do motor (demanda de 21/12, entrega 3): por ciclo leva a capacidade e repete pelos ciclos; fixo conta uma vez
  * (porCiclo false, como o "independente"); por unidade multiplica pela quantidade pedida.
  */
-const modoNoMotor = (modo: ModoTempo, e: EtapaFicha): { capacidade: { valor: number; unidade: string } | null; porCiclo: boolean; porUnidade?: boolean } =>
+const modoNoMotor = (
+  modo: ModoTempo,
+  e: EtapaFicha,
+): {
+  capacidade: { valor: number; unidade: string } | null;
+  porCiclo: boolean;
+  porUnidade?: boolean;
+} =>
   modo === "fixo"
     ? { capacidade: null, porCiclo: false }
     : modo === "por_unidade"
@@ -798,30 +1435,58 @@ export function fichaParaMotor(
     marcaDe?: (x: ItemEstrutura) => string | null | undefined;
     /** Demanda de 21/12, entrega 5: com os nomes, cada recurso leva o passo a passo da sub-etapa (o Mapa mostra a quem executa). */
     passos?: { nomes: NomesDoPasso; nomeDoProcesso: (id: string) => string };
-  } = {}
+  } = {},
 ): FichaDoMotor {
   // P-97, entrega 1: o motor (ordens, baixa do estoque) usa a marca escolhida pela compra; a ordem guarda a que valia quando foi criada.
   const f = extras.marcaDe ? comMarcas(ficha, extras.marcaDe) : ficha;
   const dono = donosDaEstrutura(f.etapas);
   const massa = f.estrutura.find((x) => x.componenteId === COMPONENTE_MASSA);
   return {
-    id: f.id, produtoId: f.produtoId, nome: f.nome, padrao: f.padrao, ativa: f.ativa, quantidadeBase: f.rende, producaoDe: f.producaoDe, producaoAte: f.producaoAte,
-    rendimentoBruto: extras.pesoBrutoKg ?? null, rendimentoLiquido: f.pesoFinalKg, pesoUnitarioG: f.pesoUnitarioG, porcaoG: f.porcaoG, massaBaseId: massa ? massa.produtoId : "",
+    id: f.id,
+    produtoId: f.produtoId,
+    nome: f.nome,
+    padrao: f.padrao,
+    ativa: f.ativa,
+    quantidadeBase: f.rende,
+    producaoDe: f.producaoDe,
+    producaoAte: f.producaoAte,
+    rendimentoBruto: extras.pesoBrutoKg ?? null,
+    rendimentoLiquido: f.pesoFinalKg,
+    pesoUnitarioG: f.pesoUnitarioG,
+    porcaoG: f.porcaoG,
+    massaBaseId: massa ? massa.produtoId : "",
     etapas: f.etapas.map((e) => {
-      const principalDaEtapa = bensDaEtapa(e).find((b) => b.principal)?.bemId ?? null;
+      const principalDaEtapa =
+        bensDaEtapa(e).find((b) => b.principal)?.bemId ?? null;
       // E2: sem cargo fixo; quem faz sai do nível da sub-etapa e dos cargos ligados ao produto (o custo também sai do nível: E3, pergunta 8).
       // O cargo antigo gravado na etapa não vai para o motor.
       const pessoa = (nivel: NivelEtapa | null) => ({
         nivel: nivel ?? "",
-        cargosAptos: quemPodeExecutar(extras.cargosLigados ?? [], nivel).aptos.map((c) => ({ cargoId: c.id, cargoNome: c.nome }))
+        cargosAptos: quemPodeExecutar(
+          extras.cargosLigados ?? [],
+          nivel,
+        ).aptos.map((c) => ({ cargoId: c.id, cargoNome: c.nome })),
       });
       const subetapas = naOrdemDoDesenho(e.subetapas);
       return {
         id: e.id,
         processo: e.processoId ?? e.processoAntigo ?? "",
-        parte: e.alvoComponenteId ? (PARTE_DO_COMPONENTE[e.alvoComponenteId] ?? "") : "",
-        faixaDe: e.faixaDe, faixaAte: e.faixaAte, localId: e.localId ?? "", instrucao: e.instrucao, automatica: e.automatica,
-        ingredientes: f.estrutura.filter((x) => dono.get(x.id) === e.id).map((x) => ({ produtoId: x.produtoId, quantidade: x.quantidade, unidade: x.unidade, componenteId: x.componenteId })),
+        parte: e.alvoComponenteId
+          ? (PARTE_DO_COMPONENTE[e.alvoComponenteId] ?? "")
+          : "",
+        faixaDe: e.faixaDe,
+        faixaAte: e.faixaAte,
+        localId: e.localId ?? "",
+        instrucao: e.instrucao,
+        automatica: e.automatica,
+        ingredientes: f.estrutura
+          .filter((x) => dono.get(x.id) === e.id)
+          .map((x) => ({
+            produtoId: x.produtoId,
+            quantidade: x.quantidade,
+            unidade: x.unidade,
+            componenteId: x.componenteId,
+          })),
         // Sem sub-etapa, a etapa ainda entra no motor (um recurso de 0 min), para aparecer no cronograma e nas ordens.
         recursos: subetapas.length
           ? subetapas.map((s, i) => {
@@ -829,15 +1494,44 @@ export function fichaParaMotor(
               const bem = bens.find((x) => x.principal) ?? bens[0] ?? null;
               const nome = nomeDasTarefas(s);
               return {
-                patrimonioId: bem?.bemId ?? "", tempoMin: s.tempoMin, acompanhamento: fracaoPresa(s), ...pessoa(s.nivel),
-                principal: e.gargalo && Boolean(bem?.bemId) && bem?.bemId === principalDaEtapa,
-                faixaDe: null, faixaAte: null, ...modoNoMotor(s.tempoModo, e), junto: i > 0 && s.juntoAnterior,
+                patrimonioId: bem?.bemId ?? "",
+                tempoMin: s.tempoMin,
+                acompanhamento: fracaoPresa(s),
+                ...pessoa(s.nivel),
+                principal:
+                  e.gargalo &&
+                  Boolean(bem?.bemId) &&
+                  bem?.bemId === principalDaEtapa,
+                faixaDe: null,
+                faixaAte: null,
+                ...modoNoMotor(s.tempoModo, e),
+                junto: i > 0 && s.juntoAnterior,
                 ...(nome ? { apoio: nome } : {}),
-                ...(extras.passos ? { passo: passoAPasso(nomeDaEtapaNoPasso(e, extras.passos.nomeDoProcesso), s, extras.passos.nomes) } : {})
+                ...(extras.passos
+                  ? {
+                      passo: passoAPasso(
+                        nomeDaEtapaNoPasso(e, extras.passos.nomeDoProcesso),
+                        s,
+                        extras.passos.nomes,
+                      ),
+                    }
+                  : {}),
               };
             })
-          : [{ patrimonioId: "", tempoMin: 0, acompanhamento: 0, ...pessoa(null), principal: e.gargalo, faixaDe: null, faixaAte: null, capacidade: null, porCiclo: false }]
+          : [
+              {
+                patrimonioId: "",
+                tempoMin: 0,
+                acompanhamento: 0,
+                ...pessoa(null),
+                principal: e.gargalo,
+                faixaDe: null,
+                faixaAte: null,
+                capacidade: null,
+                porCiclo: false,
+              },
+            ],
       };
-    })
+    }),
   };
 }

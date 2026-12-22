@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { comprasUnidadesMedida, produtos } from "@cicluz/db/schema";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
-// Unidades de Medida (0092): o acesso ao banco das unidades e os dados dos produtos (onde as siglas são usadas).
+// Unidades de Medida (0094): o acesso ao banco das unidades e os dados dos produtos (onde as siglas são usadas).
 type Executor = typeof banco | TransacaoBanco;
 export type LinhaUnidade = typeof comprasUnidadesMedida.$inferSelect;
 type DadosUnidade = { sigla: string; nome: string; ativa: boolean };

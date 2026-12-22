@@ -296,3 +296,36 @@ describe("exames da vaga", () => {
     expect(rows.map((x) => x.acao)).toEqual(["criou", "desativou"]);
   });
 });
+
+describe("exames de vários cargos de uma vez (DES - Vinculação Rápida)", () => {
+  const lote = (cargos: unknown[], cookie = admin) => pedir(cookie, "PUT", "/api/dp/exames-cargo", { cargos });
+  const doCargo = async (chave: string) => (await pedir(admin, "GET", "/api/dp/exames-cargo")).corpo.data.cargos.find((c) => c.cargoChave === chave);
+  const exames = ["Exame Lote Fictício"];
+
+  it("grava todos numa vez só, mantendo a periodicidade e a observação enviadas", async () => {
+    const [a, b] = [await doCargo("ref:0"), await doCargo("ref:2")];
+    const r = await lote([
+      { cargoChave: "ref:0", ...config({ complementares: exames, versao: a?.versao ?? null }) },
+      { cargoChave: "ref:2", ...config({ periodicidadeMeses: null, observacao: "", complementares: exames, versao: b?.versao ?? null }) }
+    ]);
+    expect(r.status).toBe(200);
+    expect(await doCargo("ref:0")).toMatchObject({ complementares: exames, periodicidadeMeses: 12, observacao: "PCMSO fictício", versao: (a?.versao ?? 0) + 1 });
+    expect(await doCargo("ref:2")).toMatchObject({ complementares: exames, periodicidadeMeses: null });
+  });
+
+  it("um cargo com a versão antiga, ou que não existe, desfaz todos", async () => {
+    const [a, b] = [await doCargo("ref:0"), await doCargo("ref:2")];
+    const vazio = { cargoChave: "ref:0", ...config({ complementares: [], versao: a!.versao }) };
+    expect(codigo(await lote([vazio, { cargoChave: "ref:2", ...config({ versao: 99 }) }]))).toEqual([409, "EXAMES_CARGO_VERSAO"]);
+    expect(codigo(await lote([vazio, { cargoChave: "ref:999", ...config() }]))).toEqual([404, "EXAMES_CARGO_NAO_ENCONTRADO"]);
+    expect([await doCargo("ref:0"), await doCargo("ref:2")]).toEqual([a, b]);
+  });
+
+  it("vazio ou cargo repetido é recusado; quem só vê não grava", async () => {
+    const c = { cargoChave: "ref:3", ...config() };
+    expect((await lote([])).status).toBe(400);
+    expect((await lote([c, c])).status).toBe(400);
+    expect((await lote([c], leitor)).status).toBe(403);
+    expect(await doCargo("ref:3")).toBeUndefined();
+  });
+});
