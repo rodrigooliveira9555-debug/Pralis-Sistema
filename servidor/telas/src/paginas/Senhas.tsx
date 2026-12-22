@@ -65,7 +65,10 @@ type Aviso = { tipo: "erro" | "ok"; texto: string } | null;
 function Mensagem({ aviso }: { aviso: Aviso }) {
   if (!aviso) return null;
   return (
-    <p className={aviso.tipo === "erro" ? "aviso aviso-erro" : "aviso aviso-ok"} role={aviso.tipo === "erro" ? "alert" : "status"}>
+    <p
+      className={aviso.tipo === "erro" ? "aviso aviso-erro" : "aviso aviso-ok"}
+      role={aviso.tipo === "erro" ? "alert" : "status"}
+    >
       {aviso.texto}
     </p>
   );
@@ -77,7 +80,11 @@ export function MinhaSenha() {
   const [erro, setErro] = useState<Senhas.ErroDoCampo<"atual" | "nova" | "repetir">>(null);
   const [aviso, setAviso] = useState<Aviso>(null);
   const [ocupado, setOcupado] = useState(false);
-  const refs = { atual: useRef<HTMLInputElement>(null), nova: useRef<HTMLInputElement>(null), repetir: useRef<HTMLInputElement>(null) };
+  const refs = {
+    atual: useRef<HTMLInputElement>(null),
+    nova: useRef<HTMLInputElement>(null),
+    repetir: useRef<HTMLInputElement>(null),
+  };
   const mudar = (campo: keyof typeof d) => (v: string) => setD({ ...d, [campo]: v });
 
   async function enviar(e: FormEvent) {
@@ -96,7 +103,10 @@ export function MinhaSenha() {
       setD({ atual: "", nova: "", repetir: "" });
       setAviso({ tipo: "ok", texto: "Senha trocada. Os outros aparelhos precisam entrar de novo." });
     } catch (falha) {
-      setAviso({ tipo: "erro", texto: falha instanceof ErroApi ? Senhas.mensagemDaTroca(falha.status, falha.message) : mensagemDe(falha) });
+      setAviso({
+        tipo: "erro",
+        texto: falha instanceof ErroApi ? Senhas.mensagemDaTroca(falha.status, falha.message) : mensagemDe(falha),
+      });
     } finally {
       setOcupado(false);
     }
@@ -105,10 +115,34 @@ export function MinhaSenha() {
   return (
     <Tela origem="configuracoes" titulo="Minha Senha" subtitulo="Trocar a sua senha">
       <form noValidate onSubmit={(e) => void enviar(e)}>
-        <Secao titulo="Trocar a senha" sub={"Pelo menos " + minimo + " caracteres. Ao trocar, os outros aparelhos saem da conta."}>
-          <CampoSenha rotulo="Senha atual" autoComplete="current-password" valor={d.atual} aoMudar={mudar("atual")} entrada={refs.atual} aviso={erro?.campo === "atual" ? erro.mensagem : undefined} />
-          <CampoSenha rotulo="Nova senha" autoComplete="new-password" valor={d.nova} aoMudar={mudar("nova")} entrada={refs.nova} aviso={erro?.campo === "nova" ? erro.mensagem : undefined} />
-          <CampoSenha rotulo="Repita a nova senha" autoComplete="new-password" valor={d.repetir} aoMudar={mudar("repetir")} entrada={refs.repetir} aviso={erro?.campo === "repetir" ? erro.mensagem : undefined} />
+        <Secao
+          titulo="Trocar a senha"
+          sub={"Pelo menos " + minimo + " caracteres. Ao trocar, os outros aparelhos saem da conta."}
+        >
+          <CampoSenha
+            rotulo="Senha atual"
+            autoComplete="current-password"
+            valor={d.atual}
+            aoMudar={mudar("atual")}
+            entrada={refs.atual}
+            aviso={erro?.campo === "atual" ? erro.mensagem : undefined}
+          />
+          <CampoSenha
+            rotulo="Nova senha"
+            autoComplete="new-password"
+            valor={d.nova}
+            aoMudar={mudar("nova")}
+            entrada={refs.nova}
+            aviso={erro?.campo === "nova" ? erro.mensagem : undefined}
+          />
+          <CampoSenha
+            rotulo="Repita a nova senha"
+            autoComplete="new-password"
+            valor={d.repetir}
+            aoMudar={mudar("repetir")}
+            entrada={refs.repetir}
+            aviso={erro?.campo === "repetir" ? erro.mensagem : undefined}
+          />
           <Mensagem aviso={aviso} />
           <div className="item-acoes">
             <button type="submit" className="botao botao-cheio" disabled={ocupado}>
@@ -121,7 +155,10 @@ export function MinhaSenha() {
   );
 }
 
-type Carga = { situacao: "carregando" } | { situacao: "erro"; mensagem: string } | { situacao: "pronta"; usuarios: UsuarioResposta[] };
+type Carga =
+  | { situacao: "carregando" }
+  | { situacao: "erro"; mensagem: string }
+  | { situacao: "pronta"; usuarios: UsuarioResposta[] };
 
 export function SenhaOutraPessoa() {
   const perfil = useSessao();
@@ -138,7 +175,10 @@ export function SenhaOutraPessoa() {
   const ler = useCallback(async () => {
     setCarga({ situacao: "carregando" });
     try {
-      setCarga({ situacao: "pronta", usuarios: (await chamarApi<{ usuarios: UsuarioResposta[] }>("/usuarios")).usuarios });
+      setCarga({
+        situacao: "pronta",
+        usuarios: (await chamarApi<{ usuarios: UsuarioResposta[] }>("/usuarios")).usuarios,
+      });
     } catch (e) {
       setCarga({ situacao: "erro", mensagem: mensagemDe(e) });
     }
@@ -163,7 +203,10 @@ export function SenhaOutraPessoa() {
     try {
       await chamarApi(`/usuarios/${encodeURIComponent(pessoaId)}/senha`, { metodo: "POST", corpo: { senha: nova } });
       setNova("");
-      setAviso({ tipo: "ok", texto: "Senha de " + (u?.nome ?? "a pessoa") + " definida. A pessoa sai de todos os aparelhos." });
+      setAviso({
+        tipo: "ok",
+        texto: "Senha de " + (u?.nome ?? "a pessoa") + " definida. A pessoa sai de todos os aparelhos.",
+      });
     } catch (falha) {
       setAviso({ tipo: "erro", texto: mensagemDe(falha) });
     } finally {
@@ -175,7 +218,9 @@ export function SenhaOutraPessoa() {
     <Tela origem="configuracoes" titulo="Senha de Outra Pessoa" subtitulo="Quando alguém esqueceu a senha">
       {!admin ? (
         <Secao titulo="Só o administrador">
-          <p className="texto-suave">Definir a senha de outra pessoa é ato do administrador. Peça a ele, ou troque a sua em Minha Senha.</p>
+          <p className="texto-suave">
+            Definir a senha de outra pessoa é ato do administrador. Peça a ele, ou troque a sua em Minha Senha.
+          </p>
         </Secao>
       ) : carga.situacao === "carregando" ? (
         <p className="texto-suave" role="status">
@@ -197,10 +242,21 @@ export function SenhaOutraPessoa() {
             sub="Use quando alguém esqueceu a senha. A sua própria senha se troca em Minha Senha, que pede a senha atual."
           >
             <Campo rotulo="Pessoa" aviso={erro?.campo === "pessoa" ? erro.mensagem : undefined}>
-              {(a) => <Select extra={a} valor={pessoaId} vazio="Escolha a pessoa" opcoes={opcoes} aoMudar={setPessoaId} />}
+              {(a) => (
+                <Select extra={a} valor={pessoaId} vazio="Escolha a pessoa" opcoes={opcoes} aoMudar={setPessoaId} />
+              )}
             </Campo>
-            <CampoSenha rotulo="Nova senha" autoComplete="new-password" valor={nova} aoMudar={setNova} entrada={refNova} aviso={erro?.campo === "nova" ? erro.mensagem : undefined} />
-            <p className="texto-suave">A pessoa sai de todos os aparelhos e entra com esta senha. Depois ela troca em Minha Senha.</p>
+            <CampoSenha
+              rotulo="Nova senha"
+              autoComplete="new-password"
+              valor={nova}
+              aoMudar={setNova}
+              entrada={refNova}
+              aviso={erro?.campo === "nova" ? erro.mensagem : undefined}
+            />
+            <p className="texto-suave">
+              A pessoa sai de todos os aparelhos e entra com esta senha. Depois ela troca em Minha Senha.
+            </p>
             <Mensagem aviso={aviso} />
             <div className="item-acoes">
               <button type="submit" className="botao botao-cheio" disabled={ocupado}>
