@@ -87,6 +87,7 @@ export function CampoTexto({
   campo,
   aoDigitar,
   aoConfirmar,
+  comoDigitado = false,
   ...resto
 }: DaLinha & {
   valor?: string;
@@ -95,6 +96,8 @@ export function CampoTexto({
   maxLength?: number;
   aoDigitar?: (texto: string) => void;
   aoConfirmar?: (texto: string) => void;
+  /** Fica como foi digitado: o site não põe em "Nome Próprio" ao sair do campo (lacre: SNG-014 não vira Sng-014). */
+  comoDigitado?: boolean;
 }) {
   const proprio = useRef<HTMLInputElement>(null);
   const ref = campo ?? proprio;
@@ -103,7 +106,7 @@ export function CampoTexto({
   useLayoutEffect(() => {
     const i = ref.current;
     if (!i) return;
-    valorInicial(valor)(i);
+    valorInicial(valor, comoDigitado)(i);
     const digitar = () => funcoes.current.aoDigitar?.(i.value);
     const confirmar = () => funcoes.current.aoConfirmar?.(i.value);
     i.addEventListener("input", digitar);

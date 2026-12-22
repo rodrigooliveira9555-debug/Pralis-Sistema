@@ -147,6 +147,12 @@ export const TELAS_DO_MENU: Record<string, TelaDoMenu> = {
     endereco: DEV + "arquitetura-de-design-design-system/acessos-ds-grupo-componentes/desenvolvimento-designsystem",
     titulo: "Padrão do Cadastro de Cliente",
   },
+  // Transferências/Lançamentos. A rota "lancamentos" serve três cartões (DES, MER e RET) e por isso não entra aqui.
+  "grupos-contas": { endereco: "#/transferencias-contas/cadastros-geral/ti-contas", titulo: "CNT - Grupos de Contas" },
+  transferencias: {
+    endereco: "#/transferencias-contas/lancamentos/vz-lan-cnt-transfere-ncias",
+    titulo: "CNT - Transferências",
+  },
   // Compras/Empresa (migração para React, 22/12/2026)
   "salario-minimo": { endereco: "#/configuracoes/diversos/acessos-salario-minimo", titulo: "Salário Mínimo Vigente" },
   // fim Compras/Empresa
