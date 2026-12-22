@@ -11,7 +11,7 @@ type ComTelas = Window & {
   showMapaLoja?: () => void;
   showCollaborators?: () => void;
   showConfig?: (tipo: string, origem: string) => void;
-  showJornada?: (tela: string) => void;
+  showJornada?: (tela: string, opcoes?: { personId?: string }) => void;
   CicluzCompras?: { abrir(tela: string): void };
 };
 const w = () => window as ComTelas;
@@ -26,6 +26,8 @@ export const abrirMapaLoja = (): Abrir => se(w().showMapaLoja, () => w().showMap
 export const abrirColaboradores = (): Abrir => se(w().showCollaborators, () => w().showCollaborators!());
 export const abrirHorarioEscala = (): Abrir => se(w().showJornada, () => w().showJornada!("shifts"));
 export const abrirLancamentoHorario = (): Abrir => se(w().showJornada, () => w().showJornada!("links"));
+export const abrirEscalaIndividual = (personId: string): Abrir =>
+  se(w().showJornada, () => w().showJornada!("calendar", { personId }));
 export const abrirOrganograma = (): Abrir =>
   se(w().CicluzCompras?.abrir, () => w().CicluzCompras!.abrir("organograma-multifuncional"));
 /** DES - Área / Setor abre no #sector-view (o cartão do menu mostra a view antes de chamar showConfig). */

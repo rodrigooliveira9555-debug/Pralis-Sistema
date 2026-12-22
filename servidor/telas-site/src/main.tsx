@@ -10,6 +10,7 @@ import { montarExames } from "./telas/exames/index.tsx";
 import { montarTiposExame } from "./telas/tipos-exame/index.tsx";
 import { montarVinculacao } from "./telas/vinculacao/index.tsx";
 import { montarOcorrencias } from "./telas/ocorrencias/index.tsx";
+import { montarHorarios } from "./telas/horarios/index.tsx";
 import { montarFichasDeCargos } from "./telas/fichas/index.tsx";
 import { montarAreaSetor } from "./telas/area/index.tsx";
 import { montarCargos } from "./telas/cargos/index.tsx";
@@ -60,6 +61,8 @@ montarChecklist(ADMISSAO, "Processos", "showAdmission");
 montarChecklist(DESLIGAMENTO, "Processos", "showDismissal");
 // O Cadastro Colaborador vinha logo depois deste bundle (dist/collaborators.js): a view dele continua sendo a última daqui.
 montarColaboradores();
+// Horários e Escalas (22/12/2026): no lugar de dist/schedules.js; publica window.showJornada e window.CicluzJornada.
+montarHorarios();
 // O Quadro de Lotação cria a tela na primeira abertura (moldura de dist/compras/ui.js, que carrega depois).
 montarLotacao();
 // DES - Mapa da Loja (bloco 11, PROVISÓRIO: presença simulada até o ponto): tela nova, ao lado do Quadro de Lotação.

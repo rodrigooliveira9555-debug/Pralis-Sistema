@@ -1,8 +1,9 @@
 import type { GrupoParametroDp } from "@cicluz/shared/dp/parametros-definicoes.ts";
 import type { ExamesDoCargo, Prestadores } from "../telas/exames/tipos.ts";
-import type { Ficha, Jornada, Unidade } from "../telas/fichas/tipos.ts";
+import type { Ficha, Unidade } from "../telas/fichas/tipos.ts";
 import type { EstadoCatalogo } from "../telas/ocorrencias-painel/regras.ts";
 import type { PonteHorario } from "../telas/horario-funcionamento/ponte.ts";
+import type { PonteJornada } from "../telas/horarios/ponte.ts";
 
 /** window.CicluzJobCards: a ficha de cada cargo, lida pelas outras telas (Escalas, Contratos, Horas extras, Avaliações, Caixa). */
 export type FichasDeCargo = {
@@ -41,6 +42,8 @@ export type Pessoa = {
   jobKey?: string;
   /** O posto (vaga) de hoje, como people.js traz do servidor (doServidor). */
   postoId?: string;
+  /** Áreas e setores marcados no cadastro da pessoa. */
+  orgUnitIds?: string[];
   simple?: { status?: string };
   activatedAt?: string;
   complete?: { token?: string; status?: string };
@@ -58,6 +61,8 @@ export type Pessoa = {
     notes?: string;
   };
 };
+/** Pessoa para escolher numa lista (P.selectable). */
+export type PessoaSelecionavel = { id: string; name: string; jobName?: string; active: boolean };
 export type Periodo = {
   start: string;
   end: string;
@@ -106,6 +111,8 @@ export type CicluzPeople = {
   excluirExame(e: object): Promise<string | null>;
   generateLink(id: string): string | null;
   byId(id: string): Pessoa | undefined;
+  /** Quem já foi admitido, para as listas de escolha (active: ainda trabalha aqui). */
+  selectable(): PessoaSelecionavel[];
   stages(p: Pessoa): Etapa[];
   podeVerSaude(): boolean;
   inDismissal(p: Pessoa | undefined): boolean;
@@ -315,7 +322,8 @@ type Janela = Window & {
   CicluzTransferencias?: { pecas: object };
   CicluzJobCards?: FichasDeCargo;
   CicluzOrg?: {
-    namesOf(ids: string[], nivel: number): string[];
+    byId(id: string): { id: string; parentId?: string | null } | null | undefined;
+    namesOf(ids: string[], nivel?: number): string[];
     flat(): Unidade[];
     areas(): Unidade[];
   };
@@ -354,12 +362,11 @@ type Janela = Window & {
   };
   CicluzAvaliacoes?: { evaluationsOf(o: { personId: string }): Avaliacao[] };
   CicluzContracts?: { versionsOf(pessoaId: string): { number: number; at: string; modelName?: string }[] };
-  /** Seção "Jornada" da ficha, um nó pronto do site. */
-  CicluzJornada?: {
-    section(p: Pessoa): HTMLElement;
-    get(): { jornadas: Jornada[] };
-    jornadaText(j: Jornada): string;
-  };
+  /** Horários e Escalas (src/telas/horarios): a ponte e as três telas (shifts, links e calendar). */
+  CicluzJornada?: PonteJornada;
+  showJornada?: (tela: string, opcoes?: { personId?: string }) => void;
+  /** Organograma Multifuncional (dist/compras): a lista de Horário / Escala, um nó pronto do site. */
+  CicluzOrganogramaMultifuncional?: { listaDeHorarios?(aoMudar: () => void): HTMLElement };
   /** O bloco de foto ou anexo de documento (dist/doc-capture.js). */
   CicluzDocCapture?: {
     markup(titulo: string, ajuda: string, opcoes?: { tipos?: string[]; frenteVerso?: boolean }): string;
