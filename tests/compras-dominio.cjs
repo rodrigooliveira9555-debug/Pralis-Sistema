@@ -67,22 +67,8 @@ ok(() => assert.equal(d.situacaoEstoque(10, 5, 20), 'regular'));
 ok(() => assert.equal(d.sugestaoReposicao({ saldo: 3, estoqueMin: 5, estoqueMax: 20 }), 17));
 ok(() => assert.equal(d.sugestaoReposicao({ saldo: 8, estoqueMin: 5, estoqueMax: 20 }), 0));
 
-// Recebimento
-const itens = [{ id: 'i1', pedida: 10, recebida: 0, devolvida: 0, pendente: 10 }, { id: 'i2', pedida: 4, recebida: 0, devolvida: 0, pendente: 4 }];
-ok(() => assert.match(d.aplicarRecebimento('cancelado', itens, {}).erro, /Só é possível/));
-ok(() => assert.match(d.aplicarRecebimento('confirmado', itens, { i1: { recebido: 11 } }).erro, /passa do que falta/));
-ok(() => assert.match(d.aplicarRecebimento('confirmado', itens, { i1: { devolvido: 1 } }).erro, /motivo/));
-ok(() => assert.match(d.aplicarRecebimento('confirmado', itens, {}).erro, /ao menos uma/));
-ok(() => {
-  const r = d.aplicarRecebimento('confirmado', itens, { i1: { recebido: 6 } });
-  assert.equal(r.status, 'recebido_parcial');
-  assert.equal(r.itens[0].pendente, 4);
-});
-ok(() => {
-  const r = d.aplicarRecebimento('confirmado', itens, { i1: { recebido: 9, devolvido: 1, motivo: 'Avariado' }, i2: { recebido: 4 } });
-  assert.equal(r.status, 'recebido');
-  assert.equal(r.itens[0].pendente, 0);
-});
+// Recebimento: as regras saíram para servidor/shared/src/compras/pedidos-receber.ts (migração entrega 16), testadas em
+// servidor/tests/unidade/compras-pedidos-receber.test.ts.
 
 // Separação: faixa da margem
 ok(() => assert.deepEqual(d.limitesDaMargem(5, 10), { minimo: 4.5, maximo: 5.5 }));
@@ -524,49 +510,6 @@ ok(() => {
   assert.match(d.validarContratoFinanceiro({ tem: true, formaPagamento: 'cheque' }), /Forma de pagamento/);
 });
 
-// Salário mínimo vigente e conversão percentual × valor (18/11/2026)
-ok(() => {
-  const lista = [{ id: 'a', valorCentavos: 100000, inicio: '2026-01-01' }, { id: 'b', valorCentavos: 120000, inicio: '2027-01-01' }, { id: 'c', valorCentavos: 90000, inicio: '2025-01-01' }];
-  assert.equal(d.salarioMinimoVigente(lista, '2026-11-18').id, 'a');
-  assert.equal(d.salarioMinimoVigente(lista, '2027-01-01').id, 'b'); // vale a partir do próprio dia de início
-  assert.equal(d.salarioMinimoVigente(lista, '2025-06-01').id, 'c');
-  assert.equal(d.salarioMinimoVigente(lista, '2024-12-31'), null);
-  assert.equal(d.salarioMinimoVigente([], '2026-11-18'), null);
-  assert.equal(d.salarioMinimoVigente([{ id: 'x', valorCentavos: 0, inicio: '2026-01-01' }, { id: 'y', valorCentavos: 100, inicio: 'ontem' }], '2026-11-18'), null);
-  // percentual → valor (centavos, arredondado ao centavo)
-  assert.equal(d.valorDoPercentualDoMinimo(100000, 50), 50000);
-  assert.equal(d.valorDoPercentualDoMinimo(100000, 150), 150000);
-  assert.equal(d.valorDoPercentualDoMinimo(151800, 33.33), 50595); // 505,9494 → 505,95
-  assert.equal(d.valorDoPercentualDoMinimo(100001, 50), 50001); // 500,005 → 500,01
-  assert.equal(d.valorDoPercentualDoMinimo(null, 50), null);
-  assert.equal(d.valorDoPercentualDoMinimo(100000, 0), null);
-  assert.equal(d.valorDoPercentualDoMinimo(100000, NaN), null);
-  // valor → percentual (duas casas)
-  assert.equal(d.percentualDoValorSobreMinimo(50000, 100000), 50);
-  assert.equal(d.percentualDoValorSobreMinimo(50595, 151800), 33.33);
-  assert.equal(d.percentualDoValorSobreMinimo(151800, 151800), 100);
-  assert.equal(d.percentualDoValorSobreMinimo(0, 100000), null);
-  assert.equal(d.percentualDoValorSobreMinimo(50000, 0), null);
-  // cadastro do valor
-  assert.equal(d.validarSalarioMinimo({ id: 'n', valorCentavos: 100000, inicio: '2026-06-01' }, lista), '');
-  assert.match(d.validarSalarioMinimo({ id: 'n', valorCentavos: 0, inicio: '2026-06-01' }, lista), /valor/);
-  assert.match(d.validarSalarioMinimo({ id: 'n', valorCentavos: 100000, inicio: '2026-02-30' }, lista), /início/);
-  assert.match(d.validarSalarioMinimo({ id: 'n', valorCentavos: 100000, inicio: '2026-01-01' }, lista), /Já existe/);
-  assert.equal(d.validarSalarioMinimo({ id: 'a', valorCentavos: 110000, inicio: '2026-01-01' }, lista), ''); // editar o próprio
-  // ano de referência e fim da vigência (19/11/2026)
-  assert.equal(d.validarSalarioMinimo({ id: 'n', valorCentavos: 100000, inicio: '2026-06-01', ano: 2026, fim: '2026-12-31' }, lista), '');
-  assert.match(d.validarSalarioMinimo({ id: 'n', valorCentavos: 100000, inicio: '2026-06-01', ano: 26 }, lista), /ano de referência/);
-  assert.match(d.validarSalarioMinimo({ id: 'n', valorCentavos: 100000, inicio: '2026-06-01', ano: 2026, fim: '2026-05-31' }, lista), /antes do início/);
-  assert.match(d.validarSalarioMinimo({ id: 'n', valorCentavos: 100000, inicio: '2026-06-01', ano: 2030 }, [{ id: 'z', valorCentavos: 1, inicio: '2030-01-01', ano: 2030 }]), /Já existe um valor para o ano/);
-  // alerta: só depois do fim previsto e sem valor mais novo; o vigente continua sendo o anterior
-  const comFim = [{ id: 'p', valorCentavos: 100000, inicio: '2025-01-01', fim: '2025-12-31', ano: 2025 }];
-  assert.equal(d.alertaSalarioMinimo(comFim, '2025-12-31'), '');
-  assert.match(d.alertaSalarioMinimo(comFim, '2026-01-01'), /terminou em 31\/12\/2025/);
-  assert.equal(d.salarioMinimoVigente(comFim, '2026-03-01').id, 'p');
-  assert.equal(d.alertaSalarioMinimo([...comFim, { id: 'q', valorCentavos: 110000, inicio: '2026-01-01', ano: 2026 }], '2026-03-01'), '');
-  assert.equal(d.alertaSalarioMinimo([{ id: 's', valorCentavos: 100000, inicio: '2025-01-01' }], '2030-01-01'), ''); // sem fim informado, sem alerta
-});
-
 // P-43 (Zé, 30/11/2026): receber em caixa, estoque em unidade — "1 CX = 12 unidades individuais".
 ok(() => {
   const prod = { unidade: 'UN', conversoes: [{ unidade: 'CX', quantidade: 1, unidadesIndividuais: 12 }, { unidade: 'FD', quantidade: 2, unidadesIndividuais: 30 }] };
@@ -580,22 +523,19 @@ ok(() => {
 ok(() => {
   const ovos = { unidade: 'UN', embalagem: 'CX', qtdEmbalagem: 360, medidaCompra: 'UN', conversoes: [] };
   assert.equal(d.fatorDaUnidade(ovos, 'CX'), 360);
-  assert.deepEqual(d.unidadesDeRecebimento(ovos), ['CX']);
   const farinha = { unidade: 'KG', embalagem: 'SC', qtdEmbalagem: 25, medidaCompra: 'KG', conversoes: [{ unidade: 'FD', quantidade: 1, unidadesIndividuais: 50 }] };
   assert.equal(d.fatorDaUnidade(farinha, 'SC'), 25);
-  assert.deepEqual(d.unidadesDeRecebimento(farinha), ['SC', 'FD']);
   // Dentro da embalagem vem outra coisa que não a unidade do estoque: sem conta (não inventa).
   assert.equal(d.fatorDaUnidade({ unidade: 'KG', embalagem: 'CX', qtdEmbalagem: 12, medidaCompra: 'UN' }, 'CX'), null);
-  assert.deepEqual(d.unidadesDeRecebimento({ unidade: 'UN', embalagem: 'UN', qtdEmbalagem: 1, medidaCompra: 'UN' }), []);
 });
-// 09/12/2026 (Zé): "Como se compra" encadeado — cada referência de compra marcada é uma unidade de recebimento, com o seu fator.
+// 09/12/2026 (Zé): "Como se compra" encadeado — cada referência de compra marcada tem o seu fator (as unidades de recebimento estão em
+// servidor/tests/unidade/compras-pedidos-receber.test.ts).
 ok(() => {
   const leite = {
     unidade: 'KG', embalagem: 'PLT', qtdEmbalagem: 80, medidaCompra: 'KG', conversoes: [],
     compraNiveis: [{ unidade: 'UN/PLT', quantidade: 1 }, { unidade: 'UN/CX', quantidade: 5 }, { unidade: 'UN/PCT', quantidade: 40 }, { unidade: 'KG', quantidade: 0.4 }],
     compraReferencias: ['UN/PLT', 'UN/PCT'], compraPrincipal: 'UN/PLT',
   };
-  assert.deepEqual(d.unidadesDeRecebimento(leite), ['UN/PLT', 'UN/PCT']);
   assert.equal(d.fatorDaUnidade(leite, 'UN/PLT'), 80);
   assert.equal(d.fatorDaUnidade(leite, 'UN/PCT'), 0.4);
   assert.equal(d.fatorDaUnidade(leite, 'PLT'), 80); // a embalagem curta de antes (gravada em "embalagem") também vale

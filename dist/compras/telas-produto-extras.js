@@ -1,14 +1,12 @@
 /*
- * Produtos — peças de apoio do cadastro (S1: ProdutoScanner, ProdutoFoto, ProdutoFotoAmpliada,
- * pages/produtos/[id]/historico.vue) e o cadastro de Unidades de medida (S1: /unidades_medida).
+ * Produtos — peças de apoio do cadastro (S1: ProdutoScanner, ProdutoFoto, ProdutoFotoAmpliada, pages/produtos/[id]/historico.vue).
+ * O cadastro de Unidades de Medida (S1: /unidades_medida) saiu daqui: é a tela nova /novo/unidades-medida (migração, entrega 11, 21/12/2026).
  * O S2 não tem servidor: a foto é reduzida e guardada no navegador; o leitor usa a câmera do aparelho.
  */
 (function () {
   'use strict';
-  const S = window.CicluzComprasDados;
   const U = window.CicluzComprasUI;
-  const M = window.CicluzCompras;
-  const { el, botao, campo, entrada } = U;
+  const { el, entrada } = U;
 
   /* ---------- Foto ---------- */
   const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp'];
@@ -99,87 +97,5 @@
     });
   }
 
-  /* ---------- Cadastro de Unidades de medida ---------- */
-  let telaU = null;
-  function abrirUnidades() {
-    if (!telaU) {
-      telaU = U.criarTela({ id: 'compras-unidades', titulo: 'Unidades de Medida', caminho: 'Saídas · Mercadorias / Cadastros Geral / Unidades de Medida', icone: 'lista', voltar: () => menuBack(3, 'Cadastros Geral')() });
-      U.atalho(telaU, 'Nova unidade', 'M12 5v14M5 12h14', () => editarUnidade(), { criar: true });
-    }
-    telaU.ativar();
-    U.topoDoCartao(telaU.view); // mesmo cabeçalho do cadastro (Design System)
-    renderUnidades();
-  }
-  function emUso(sigla) {
-    return S.dados.produtos.some((p) => [p.embalagem, p.medidaCompra, p.unidadeIndividual].includes(sigla) || (p.conversoes || []).some((c) => c.unidade === sigla));
-  }
-  function renderUnidades() {
-    const lista = S.dados.unidades.slice().sort((a, b) => (a.ativa === b.ativa ? a.sigla.localeCompare(b.sigla) : a.ativa === false ? 1 : -1));
-    // Lista no padrão das outras (18/11/2026, Rodrigo): tocar na linha edita; a seta à direita revela Editar e Excluir.
-    const linhas = el('div', 'compras-lista');
-    if (!lista.length) linhas.append(U.vazio('Nenhuma unidade cadastrada.', 'Use o "+" para cadastrar.'));
-    lista.forEach((u) => {
-      const uso = emUso(u.sigla);
-      linhas.append(U.linhaLista({
-        icone: 'lista', titulo: u.sigla, detalhe: u.nome + (uso ? ' · em uso em produtos' : ''), estado: u.ativa === false ? 'Inativa' : 'Ativa',
-        acoes: { rotulo: u.sigla + ' - ' + u.nome, lista: linhas, aoEditar: () => editarUnidade(u), aoExcluir: () => excluirUnidade(u) },
-      }));
-      if (u.ativa === false) linhas.lastElementChild.classList.add('inativo');
-    });
-    // Mesmo cabeçalho de lista dos outros cadastros: botão de cadastrar à esquerda e a quantidade na ponta.
-    const ativas = lista.filter((u) => u.ativa !== false).length;
-    const sec = U.secao('Unidades', undefined, U.pontaDaLista(ativas, ativas + (ativas === 1 ? ' unidade ativa' : ' unidades ativas')));
-    sec.querySelector('.compras-secao-cab h3').replaceChildren(U.botaoTitulo('Nova Unidade', 'Cadastrar unidade', () => editarUnidade()));
-    sec.append(linhas);
-    U.secaoComFaixa(sec); // cartão claro e a tabela em quadro próprio; a explicação vai para o ⓘ (Design System)
-    telaU.body.replaceChildren(U.infoDaLista(sec, 'Siglas usadas no "como se compra" (embalagem e medida de compra), na medida base e nas conversões do produto.', 'unidades'));
-  }
-  /** Unidade em uso em produto não é excluída (o produto ficaria sem a sigla): a saída é desativar. */
-  function excluirUnidade(u) {
-    if (emUso(u.sigla)) {
-      U.dialogo({ titulo: 'Unidade não pode ser excluída', montar: (form) => { form.append(el('p', null, '"' + u.sigla + ' - ' + u.nome + '" está em uso em produtos. Para tirar de uso, edite e deixe a unidade inativa.')); } });
-      return;
-    }
-    U.confirmar('Excluir unidade?', '"' + u.sigla + ' - ' + u.nome + '" não está em uso e será excluída. Não dá para desfazer.', 'Excluir', () => {
-      const ok = S.transacao((d) => { d.unidades = d.unidades.filter((o) => o.id !== u.id); });
-      if (!ok) return 'Não foi possível excluir neste navegador.';
-      U.avisar('Unidade excluída.');
-      renderUnidades();
-    });
-  }
-  function editarUnidade(u) {
-    U.dialogo({
-      titulo: u ? 'Editar unidade' : 'Cadastro unidade', classe: 'compras-form-padrao',
-      montar: (form) => {
-        const sigla = entrada('text', u?.sigla || '', { maxLength: 6, required: true });
-        sigla.addEventListener('input', () => { sigla.value = sigla.value.toUpperCase().replace(/[^A-Z0-9/]/g, ''); });
-        if (u && emUso(u.sigla)) sigla.readOnly = true;
-        const nome = entrada('text', u?.nome || '', { maxLength: 40, required: true });
-        // Mesmo desenho dos outros cadastros: um quadro com o nome na moldura; a Situação (interruptor) abre o quadro.
-        const situacao = U.quadroSituacao('Situação da unidade', u ? u.ativa !== false : true, { feminino: true, dica: 'Unidade inativa sai das listas de escolha. Nada é apagado.' });
-        situacao.classList.add('compras-largo');
-        const quadro = el('fieldset', 'compras-fieldset compras-largo');
-        quadro.append(el('legend', null, 'Dados da unidade'), situacao, campo('Sigla *', sigla, u && emUso(u.sigla) ? 'Sigla em uso em produtos: não pode ser trocada.' : 'Até 6 letras, ex.: CX, SACO, PCT.'), campo('Nome *', nome));
-        form.append(quadro);
-        U.rotuloNoCampo(form); U.topoDoCartao(form); // padrão do cadastro (Design System): nome dentro do quadro e cabeçalho de ponta a ponta
-        return { sigla, nome, c: { get checked() { return situacao.ativo; } } };
-      },
-      salvar: (x) => {
-        const sigla = x.sigla.value.trim().toUpperCase();
-        const nome = x.nome.value.trim();
-        if (!sigla || !nome) return 'Informe a sigla e o nome.';
-        if (S.dados.unidades.some((o) => o.id !== u?.id && o.sigla === sigla)) return 'Já existe uma unidade com esta sigla.';
-        const ok = S.transacao((d) => {
-          if (u) Object.assign(d.unidades.find((o) => o.id === u.id), { sigla, nome, ativa: x.c.checked });
-          else d.unidades.push({ id: S.novoId('un'), sigla, nome, ativa: x.c.checked });
-        });
-        if (!ok) return 'Não foi possível salvar neste navegador.';
-        U.avisar('Unidade salva.');
-        renderUnidades();
-      },
-    });
-  }
-
-  M.registrar('unidades', abrirUnidades);
   window.CicluzProdutoExtras = { campoFoto };
 })();

@@ -2,6 +2,7 @@ import { AgendaProducaoRegras as A, ProducaoDominio as D, type RegraDoResumo } f
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { chamarApi, ErroApi } from "../api/cliente";
 import { Campo, EscolhaUnica, EscolhaVarias } from "../componentes/Campos";
+import { CamposRepeticao } from "../componentes/Repeticao";
 import { unidadesDoCompras, type Unidade } from "../componentes/unidades";
 import { Tela } from "../moldura/Tela";
 import { Secao, Select } from "./produto/Partes";
@@ -470,33 +471,6 @@ function Formulario(props: {
   pediveis: RegraDoResumo[];
 }) {
   const { r, mudar, d } = props;
-  const p = r.regra.personalizada ?? {
-    frequencia: "semanal" as const,
-    intervalo: 1,
-    diasSemana: [new Date(r.inicio + "T12:00:00").getDay()],
-    diasMes: [],
-    meses: [],
-  };
-  const mudarPersonalizada = (x: Partial<typeof p>) =>
-    mudar({ regra: { tipo: "personalizada", personalizada: { ...p, ...x } } });
-  const marcas =
-    p.frequencia === "semanal"
-      ? A.DIAS_SEMANA.map((t, i) => ({ valor: String(i), titulo: t }))
-      : p.frequencia === "mensal"
-        ? Array.from({ length: 31 }, (_, i) => ({ valor: String(i + 1), titulo: String(i + 1) }))
-        : p.frequencia === "anual"
-          ? A.MESES.map((t, i) => ({ valor: String(i), titulo: t }))
-          : [];
-  const marcados = (
-    p.frequencia === "semanal"
-      ? p.diasSemana
-      : p.frequencia === "mensal"
-        ? p.diasMes
-        : p.frequencia === "anual"
-          ? p.meses
-          : []
-  ).map(String);
-  const chaveMarcas = p.frequencia === "semanal" ? "diasSemana" : p.frequencia === "mensal" ? "diasMes" : "meses";
   return (
     <>
       <Secao titulo={r.id ? "Editar agendamento" : "Novo agendamento"} sub="Quando a loja pede">
@@ -531,111 +505,7 @@ function Formulario(props: {
         <Campo rotulo="Hora do pedido">
           {(a) => <input {...a} type="time" value={r.hora} onChange={(e) => mudar({ hora: e.target.value })} />}
         </Campo>
-        <Campo rotulo="Repetir" dica={r.regra.tipo === "personalizada" ? A.resumoRegra(r.regra, r.inicio) : undefined}>
-          {(a) => (
-            <Select
-              id={a.id}
-              valor={r.regra.tipo}
-              opcoes={A.REPETICOES}
-              aoMudar={(v) =>
-                mudar({
-                  regra:
-                    v === "personalizada"
-                      ? { tipo: "personalizada", personalizada: p }
-                      : { tipo: v as A.RegraRepeticao["tipo"] },
-                })
-              }
-            />
-          )}
-        </Campo>
-        {r.regra.tipo === "personalizada" ? (
-          <>
-            <Campo rotulo="Frequência">
-              {(a) => (
-                <Select
-                  id={a.id}
-                  valor={p.frequencia}
-                  opcoes={A.FREQUENCIAS}
-                  aoMudar={(v) => mudarPersonalizada({ frequencia: v as typeof p.frequencia })}
-                />
-              )}
-            </Campo>
-            <Campo rotulo="A cada">
-              {(a) => (
-                <input
-                  {...a}
-                  inputMode="numeric"
-                  value={String(p.intervalo)}
-                  onChange={(e) =>
-                    mudarPersonalizada({
-                      intervalo: Math.min(99, Math.max(1, Number(e.target.value.replace(/\D/g, "")) || 1)),
-                    })
-                  }
-                />
-              )}
-            </Campo>
-            {marcas.length ? (
-              <EscolhaVarias
-                rotulo={
-                  p.frequencia === "semanal" ? "Dias da semana" : p.frequencia === "mensal" ? "Dias do mês" : "Meses"
-                }
-                opcoes={marcas}
-                marcados={marcados}
-                aoMudar={(v) => mudarPersonalizada({ [chaveMarcas]: v.map(Number) })}
-              />
-            ) : null}
-          </>
-        ) : null}
-        <Campo rotulo="Terminar repetição">
-          {(a) => (
-            <Select
-              id={a.id}
-              valor={r.termino.tipo}
-              opcoes={A.TERMINOS}
-              aoMudar={(v) =>
-                mudar({
-                  termino:
-                    v === "data"
-                      ? { tipo: "data", data: r.termino.data ?? r.inicio }
-                      : v === "vezes"
-                        ? { tipo: "vezes", vezes: r.termino.vezes ?? 4 }
-                        : { tipo: "nunca" },
-                })
-              }
-            />
-          )}
-        </Campo>
-        {r.termino.tipo === "data" ? (
-          <Campo rotulo="Termina em">
-            {(a) => (
-              <input
-                {...a}
-                type="date"
-                min={r.inicio}
-                value={r.termino.data ?? ""}
-                onChange={(e) => mudar({ termino: { tipo: "data", data: e.target.value } })}
-              />
-            )}
-          </Campo>
-        ) : r.termino.tipo === "vezes" ? (
-          <Campo rotulo="Quantidade de vezes">
-            {(a) => (
-              <input
-                {...a}
-                inputMode="numeric"
-                value={String(r.termino.vezes ?? 1)}
-                onChange={(e) =>
-                  mudar({
-                    termino: {
-                      tipo: "vezes",
-                      vezes: Math.min(999, Math.max(1, Number(e.target.value.replace(/\D/g, "")) || 1)),
-                    },
-                  })
-                }
-              />
-            )}
-          </Campo>
-        ) : null}
+        <CamposRepeticao inicio={r.inicio} regra={r.regra} termino={r.termino} mudar={mudar} />
       </Secao>
       <Secao titulo="Para quando" sub="A janela de demanda: quando os produtos precisam estar na loja.">
         <Campo rotulo="Janela de">

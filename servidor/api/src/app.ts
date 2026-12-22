@@ -45,6 +45,17 @@ import { registrarRotasIngredientes } from "./producao/ingredientes.controller.t
 import { registrarRotasFichasTecnicas } from "./producao/fichas-tecnicas.controller.ts";
 import { registrarRotasPatrimonio } from "./patrimonio/patrimonio.controller.ts";
 import { registrarRotasTiposPatrimonio } from "./patrimonio/tipos.controller.ts";
+import { registrarRotasUnidadesMedida } from "./compras/unidades.controller.ts";
+import { registrarRotasCatalogoCompras } from "./compras/catalogo.controller.ts";
+import { registrarRotasEstoqueCompras } from "./compras/estoque.controller.ts";
+import { registrarRotasAgendaPedidos } from "./compras/agenda-pedidos.controller.ts";
+import { registrarRotasPedidoCompra } from "./compras/pedido-compra.controller.ts";
+import { registrarRotasPedidosReceber } from "./compras/pedidos-receber.controller.ts";
+import { registrarRotasHorariosEmpresa } from "./horarios-empresa/horarios-empresa.controller.ts";
+import { registrarRotasFeriados } from "./feriados/feriados.controller.ts";
+// Compras/Empresa (migração para React, 22/12/2026)
+import { registrarRotasSalarioMinimo } from "./salario-minimo/salario-minimo.controller.ts";
+// fim Compras/Empresa
 import { registrarRotasProdutos } from "./produtos/produtos.controller.ts";
 import { registrarRotasClientes } from "./clientes/clientes.controller.ts";
 import { registrarRotasProdutoSaneante } from "./produtos/saneante.controller.ts";
@@ -176,6 +187,17 @@ export async function buildApp(): Promise<FastifyInstance> {
   await registrarRotasProdutoSaneante(app);
   await registrarRotasPatrimonio(app);
   await registrarRotasTiposPatrimonio(app);
+  await registrarRotasUnidadesMedida(app);
+  await registrarRotasCatalogoCompras(app);
+  await registrarRotasEstoqueCompras(app);
+  await registrarRotasAgendaPedidos(app);
+  await registrarRotasPedidoCompra(app);
+  await registrarRotasPedidosReceber(app);
+  await registrarRotasHorariosEmpresa(app);
+  await registrarRotasFeriados(app);
+  // Compras/Empresa (migração para React, 22/12/2026)
+  await registrarRotasSalarioMinimo(app);
+  // fim Compras/Empresa
   await registrarRotasFichas(app);
   await registrarRotasEstoqueCascata(app);
   await registrarRotasParametrosCusto(app);

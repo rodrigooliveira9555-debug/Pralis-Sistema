@@ -1,85 +1,121 @@
 /*
- * Configurações → Empresa → Horários Empresa — regras puras (27/11/2026, pedido do Washington, a partir do esboço dele).
- * Sem DOM e sem armazenamento; testado em tests/horarios-empresa-dominio.cjs.
- * O quadro é: DIAS (Segunda a Domingo e Feriado) × TURNOS (Manhã, Tarde e Funcionamento); cada célula é uma faixa { abre, fecha } em HH:MM.
- * Guardado em cicluz-compras-v1.horariosEmpresa = { version: 1, dias: { '1': { m, t, f }, … 'feriado': { m, t, f } }, atualizadoEm }:
- * coleção nova e opcional (sem migração). Faixa vazia = sem horário nesse turno; só abrir ou só fechar preenchido não vale.
- * Fechar antes de abrir quer dizer "no dia seguinte" (mesma leitura do VND - Horário de Funcionamento). Nenhuma outra regra foi
- * inventada: o sistema NÃO confere se Manhã e Tarde cabem no Funcionamento, nem calcula um turno a partir dos outros (PROJECT_BRAIN/11, P-55).
+ * ARQUIVO GERADO — não edite. Fonte: servidor/shared/src/horarios-empresa.ts
+ * Gerar de novo: node servidor/scripts/gerar-regras-horarios-empresa.mjs
+ * Horários Empresa: o quadro dos dias × turnos (normalizar, validar, copiar, texto), escrito uma vez; usado pelo Caixa, Horários dos Caixas, Organograma e Feriados.
  */
-(function (root, factory) {
-  const api = factory();
-  if (typeof module === 'object' && module.exports) module.exports = api;
-  else root.CicluzHorariosEmpresaDominio = api;
-}(typeof self !== 'undefined' ? self : this, function () {
+(function (root) {
   'use strict';
-  /** [chave, letra do esboço, nome]. A chave é o dia da semana do JavaScript (0 = domingo) ou "feriado" (a mesma do VND - Horário de Funcionamento). */
-  const DIAS = [['1', 'S', 'Segunda-feira'], ['2', 'T', 'Terça-feira'], ['3', 'Q', 'Quarta-feira'], ['4', 'Q', 'Quinta-feira'], ['5', 'S', 'Sexta-feira'], ['6', 'S', 'Sábado'], ['0', 'D', 'Domingo'], ['feriado', 'F', 'Feriado']];
-  /** [chave, letra do esboço, nome]. */
-  const TURNOS = [['m', 'M', 'Manhã'], ['t', 'T', 'Tarde'], ['f', 'F', 'Funcionamento']];
-  const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+"use strict";
+var regras = (() => {
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-  const faixaVazia = () => ({ abre: '', fecha: '' });
-  const diaVazio = () => ({ m: faixaVazia(), t: faixaVazia(), f: faixaVazia() });
-  const nomeDoDia = (k) => (DIAS.find((d) => d[0] === k) || [])[2] || '';
-  const nomeDoTurno = (k) => (TURNOS.find((t) => t[0] === k) || [])[2] || '';
-
-  /** Quadro vazio, com os oito dias e os três turnos. */
+  // servidor/shared/src/horarios-empresa.ts
+  var horarios_empresa_exports = {};
+  __export(horarios_empresa_exports, {
+    DIAS: () => DIAS,
+    HORA: () => HORA,
+    TURNOS: () => TURNOS,
+    copiar: () => copiar,
+    diasComHorario: () => diasComHorario,
+    faixaPreenchida: () => faixaPreenchida,
+    nomeDoDia: () => nomeDoDia,
+    nomeDoTurno: () => nomeDoTurno,
+    normalizar: () => normalizar,
+    paraSalvar: () => paraSalvar,
+    problemaDaFaixa: () => problemaDaFaixa,
+    temHorario: () => temHorario,
+    texto: () => texto,
+    validar: () => validar,
+    vazio: () => vazio
+  });
+  var DIAS = [
+    ["1", "S", "Segunda-feira"],
+    ["2", "T", "Terça-feira"],
+    ["3", "Q", "Quarta-feira"],
+    ["4", "Q", "Quinta-feira"],
+    ["5", "S", "Sexta-feira"],
+    ["6", "S", "Sábado"],
+    ["0", "D", "Domingo"],
+    ["feriado", "F", "Feriado"]
+  ];
+  var TURNOS = [
+    ["m", "M", "Manhã"],
+    ["t", "T", "Tarde"],
+    ["f", "F", "Funcionamento"]
+  ];
+  var HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+  var faixaVazia = () => ({ abre: "", fecha: "" });
+  var diaVazio = () => ({ m: faixaVazia(), t: faixaVazia(), f: faixaVazia() });
+  var nomeDoDia = (k) => DIAS.find((d) => d[0] === k)?.[2] ?? "";
+  var nomeDoTurno = (k) => TURNOS.find((t) => t[0] === k)?.[2] ?? "";
   function vazio() {
     const dias = {};
-    DIAS.forEach(([k]) => { dias[k] = diaVazio(); });
+    DIAS.forEach(([k]) => {
+      dias[k] = diaVazio();
+    });
     return { version: 1, dias };
   }
-
-  /** Aceita qualquer coisa que esteja guardada (ou nada) e devolve o quadro inteiro: o que falta vira vazio e hora fora do formato vira vazia. */
+  var objeto = (v) => v && typeof v === "object" ? v : {};
   function normalizar(doc) {
     const saida = vazio();
-    const dias = doc && typeof doc === 'object' && doc.dias && typeof doc.dias === 'object' ? doc.dias : {};
-    DIAS.forEach(([k]) => TURNOS.forEach(([t]) => {
-      const f = dias[k] && dias[k][t] ? dias[k][t] : {};
-      const lim = (v) => { const s = String(v == null ? '' : v).trim(); return HORA.test(s) ? s : ''; };
-      saida.dias[k][t] = { abre: lim(f.abre), fecha: lim(f.fecha) };
-    }));
-    if (doc && typeof doc.atualizadoEm === 'string') saida.atualizadoEm = doc.atualizadoEm;
+    const d = objeto(doc);
+    const dias = objeto(d["dias"]);
+    const lim = (v) => {
+      const s = String(v == null ? "" : v).trim();
+      return HORA.test(s) ? s : "";
+    };
+    DIAS.forEach(
+      ([k]) => TURNOS.forEach(([t]) => {
+        const f = objeto(objeto(dias[k])[t]);
+        saida.dias[k][t] = { abre: lim(f["abre"]), fecha: lim(f["fecha"]) };
+      })
+    );
+    if (typeof d["atualizadoEm"] === "string") saida.atualizadoEm = d["atualizadoEm"];
     return saida;
   }
-
-  const faixaPreenchida = (f) => Boolean(f && (f.abre || f.fecha));
-  const temHorario = (dia) => TURNOS.some(([t]) => faixaPreenchida(dia && dia[t]));
-  /** Quantos dos oito dias têm ao menos um turno preenchido. */
-  const diasComHorario = (doc) => DIAS.filter(([k]) => temHorario(normalizar(doc).dias[k])).length;
-
-  /** Texto da faixa: "06:00 às 14:00", com "(dia seguinte)" quando fecha antes de abrir; "—" sem horário. */
+  var faixaPreenchida = (f) => Boolean(f && (f.abre || f.fecha));
+  var temHorario = (dia) => TURNOS.some(([t]) => faixaPreenchida(dia?.[t]));
+  var diasComHorario = (doc) => DIAS.filter(([k]) => temHorario(normalizar(doc).dias[k])).length;
   function texto(f) {
-    if (!f || !f.abre || !f.fecha) return '—';
-    return f.abre + ' às ' + f.fecha + (f.fecha < f.abre ? ' (dia seguinte)' : '');
+    if (!f || !f.abre || !f.fecha) return "—";
+    return f.abre + " às " + f.fecha + (f.fecha < f.abre ? " (dia seguinte)" : "");
   }
-
-  /** '' quando a faixa vale; senão o motivo: 'incompleta', 'formato' ou 'igual'. */
   function problemaDaFaixa(f) {
-    if (!faixaPreenchida(f)) return '';
-    if (!f.abre || !f.fecha) return 'incompleta';
-    if (!HORA.test(f.abre) || !HORA.test(f.fecha)) return 'formato';
-    if (f.abre === f.fecha) return 'igual';
-    return '';
+    if (!f || !faixaPreenchida(f)) return "";
+    if (!f.abre || !f.fecha) return "incompleta";
+    if (!HORA.test(f.abre) || !HORA.test(f.fecha)) return "formato";
+    if (f.abre === f.fecha) return "igual";
+    return "";
   }
-
-  /** Mensagem em português simples do primeiro problema do quadro, ou ''. */
   function validar(doc) {
-    const d = doc && doc.dias ? doc.dias : {};
+    const d = objeto(objeto(doc)["dias"]);
     for (const [k] of DIAS) {
       for (const [t] of TURNOS) {
-        const p = problemaDaFaixa(d[k] && d[k][t]);
-        const onde = nomeDoDia(k) + ', ' + nomeDoTurno(t);
-        if (p === 'incompleta') return onde + ': informe a hora de abrir e a de fechar (ou deixe as duas vazias).';
-        if (p === 'formato') return onde + ': use horas de 00:00 a 23:59.';
-        if (p === 'igual') return onde + ': a hora de abrir e a de fechar não podem ser iguais.';
+        const p = problemaDaFaixa(objeto(d[k])[t]);
+        const onde = nomeDoDia(k) + ", " + nomeDoTurno(t);
+        if (p === "incompleta") return onde + ": informe a hora de abrir e a de fechar (ou deixe as duas vazias).";
+        if (p === "formato") return onde + ": use horas de 00:00 a 23:59.";
+        if (p === "igual") return onde + ": a hora de abrir e a de fechar não podem ser iguais.";
       }
     }
-    return '';
+    return "";
   }
-
-  /** Copia os três turnos de um dia para outros dias (o esboço: do dia escolhido para os demais). Devolve um quadro novo; não muda o original. */
   function copiar(doc, de, para) {
     const saida = normalizar(doc);
     const origem = saida.dias[de];
@@ -90,12 +126,12 @@
     });
     return saida;
   }
-
-  /** O que vai para o armazenamento (só os campos conhecidos). */
   function paraSalvar(doc, agoraIso) {
     const n = normalizar(doc);
-    return { version: 1, dias: n.dias, atualizadoEm: agoraIso || n.atualizadoEm || '' };
+    return { version: 1, dias: n.dias, atualizadoEm: agoraIso || n.atualizadoEm || "" };
   }
-
-  return { DIAS, TURNOS, HORA, vazio, normalizar, faixaPreenchida, temHorario, diasComHorario, texto, problemaDaFaixa, validar, copiar, paraSalvar, nomeDoDia, nomeDoTurno };
-}));
+  return __toCommonJS(horarios_empresa_exports);
+})();
+  if (typeof module !== 'undefined' && module.exports) module.exports = regras;
+  root.CicluzHorariosEmpresaDominio = regras;
+})(typeof window !== 'undefined' ? window : globalThis);

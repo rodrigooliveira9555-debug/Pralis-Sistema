@@ -41,9 +41,11 @@ async function situacaoDe(empresaId: string, assuntos: string[]) {
 }
 
 export async function registrarRotasConsultas(app: FastifyInstance) {
-  // Situação das tabelas de cada assunto (ok / falha com a mensagem de onde corrigir na tela).
+  // Situação das tabelas de cada assunto (ok / falha com a mensagem de onde corrigir na tela). Só o administrador acompanha: a tela
+  // (Configurações › Dados no Servidor) sempre foi só dele; desde a migração para React (entrega 17) o servidor também confere.
   app.get("/api/projecoes", async (request) => {
     const perfil = perfilDaRequisicao(request);
+    if (perfil.papel !== "administrador") throw proibido("A situação dos dados no servidor é acompanhada pelo administrador.", "ADMIN_ONLY");
     const assuntos = await listarSituacoes(perfil.empresa.id);
     // A mensagem de falha de "salarios" pode citar o valor que não foi lido: só para quem vê salário.
     return ok({ assuntos: veSalario(perfil) ? assuntos : assuntos.map((a) => (a.assunto === "salarios" ? { ...a, mensagem: null } : a)) });
