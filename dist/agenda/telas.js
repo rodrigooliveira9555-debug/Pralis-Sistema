@@ -160,8 +160,12 @@
     if (crumb && tela.view.classList.contains('show')) crumb.textContent = caminho();
     const rolagem = body.scrollTop;
     body.replaceChildren();
-    if (A.situacao === 'nao-transferida' || (A.situacao === 'carregando' && !A.dados.listas.length)) {
-      if (window.CicluzAgendaTransferencia) window.CicluzAgendaTransferencia.render(body, { aoConcluir: render });
+    if (A.situacao === 'carregando' && !A.dados.listas.length) { body.append(U.vazio('Carregando a Agenda…', '')); return; }
+    // Antes da transferência: levar a Agenda é a tela nova /novo/agenda-transferencia (React, 22/12/2026), só do administrador.
+    if (A.situacao === 'nao-transferida') {
+      const perfil = window.CicluzSessao && window.CicluzSessao.perfil;
+      if (!perfil || perfil.papel !== 'administrador') { body.append(U.vazio('A Agenda está sendo levada para o servidor.', 'Volte em alguns minutos. Nada do que já existe se perde.')); return; }
+      body.append(U.vazio('A Agenda ainda não está no servidor.', 'Veja a prévia e leve a Agenda. A Agenda antiga não é apagada.'), botao('Levar a Agenda para o servidor', () => U.abrirTelaNova('/novo/agenda-transferencia'), 'btn'));
       return;
     }
     if (A.situacao === 'fora-expediente') {
