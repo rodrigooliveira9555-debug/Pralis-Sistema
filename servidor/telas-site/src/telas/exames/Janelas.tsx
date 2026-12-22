@@ -4,13 +4,14 @@ import { dataBR } from "../../site/formato.ts";
 import { useLoja } from "../../site/loja.ts";
 import { BotaoRedondo } from "../../componentes/BotaoRedondo.tsx";
 import { Janela } from "../../componentes/Janela.tsx";
+import { tiposDeExame } from "../tipos-exame/controle.ts";
 import { acoesDoExame } from "./Acoes.ts";
 import type { ControleExames } from "./controle.ts";
 import { Previa } from "./Previa.tsx";
 import * as R from "./regras.ts";
 import type { ExameGravado } from "./tipos.ts";
 
-// Janelas do histórico de exames (dialog do site, como no antigo dist/exams.js): o exame (o que fazer com ele e a guia), o registro do
+// Janelas dos exames, das duas telas (dialog do site, como no antigo dist/exams.js): o exame (o que fazer com ele e a guia), o registro do
 // resultado, a exclusão (ou o aviso de que o APTO não sai) e o link do Cadastro Completo.
 
 const ICO = {
@@ -23,6 +24,8 @@ const ICO = {
 
 export function JanelaDoExame({ ctl }: { ctl: ControleExames }) {
   const { janela } = useLoja(ctl.loja);
+  // O preparo dos exames vem do cadastro: quando ele chega, a guia e a mensagem se refazem.
+  useLoja(tiposDeExame.loja);
   if (!janela) return null;
   const fechar = ctl.fecharJanela;
   switch (janela.tipo) {
@@ -41,7 +44,7 @@ export function JanelaDoExame({ ctl }: { ctl: ControleExames }) {
           </p>
           {/* O que se faz com o exame, por extenso (antes, ícones em cada linha da tabela). */}
           <div className="exames-acoes" role="group" aria-label={"O que fazer com o exame de " + x.personName}>
-            {acoesDoExame(ctl, x).map((a) => (
+            {acoesDoExame(ctl, x, janela.tela).map((a) => (
               <button
                 key={a.rotulo}
                 type="button"
@@ -57,6 +60,7 @@ export function JanelaDoExame({ ctl }: { ctl: ControleExames }) {
             u={ctl.unidade(x.unit)}
             nome={ctl.P.byId(x.personId)?.name || ""}
             assinatura={ctl.assinaturaDe(x.id)}
+            preparos={ctl.preparos(x)}
           />
           {m ? <pre className="exams-message-text">{m}</pre> : null}
         </Janela>

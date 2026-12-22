@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { boolean, check, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { empresas } from "./cadastro.ts";
 
-// Unidades de Medida (Saídas · Mercadorias › Cadastros Geral; migração para React, entrega 11, 21/12/2026; migration 0092). Saem do documento
+// Unidades de Medida (Saídas · Mercadorias › Cadastros Geral; migração para React, entrega 11, 21/12/2026; migration 0094). Saem do documento
 // cicluz-compras-v1 › unidades (que fica como estava), com o mesmo id. O produto guarda a SIGLA da unidade (embalagem, medida de compra,
 // medida base, conversões), então a sigla é única na empresa e tem o formato da tela antiga (maiúsculas, A–Z, 0–9 e "/", até 6).
 export const comprasUnidadesMedida = pgTable(

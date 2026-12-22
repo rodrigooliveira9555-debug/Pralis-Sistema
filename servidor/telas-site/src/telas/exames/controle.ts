@@ -1,52 +1,18 @@
-import { createRef } from "react";
 import { flushSync } from "react-dom";
+import { clinicasDaGuia, preparosDaGuia } from "@cicluz/shared/dp/tipos-exame.ts";
 import { criarLoja } from "../../site/loja.ts";
-import { dataBR, dobrar, hoje, lerData } from "../../site/formato.ts";
+import { dataBR, hoje, lerData } from "../../site/formato.ts";
 import { site, type CicluzPeople, type CicluzUniformUI, type Pessoa } from "../../site/globais.ts";
+import { tiposDeExame } from "../tipos-exame/controle.ts";
+import { criarEmpresa } from "./empresa.ts";
+import { criarCampos, INICIAL, type CampoDeTexto, type EstadoExames, type JanelaExame } from "./estado.ts";
 import * as R from "./regras.ts";
+import { criarResultado } from "./resultado.ts";
 import type { ExameGravado, GuiaDeExame } from "./tipos.ts";
 
-// Controle de DES - Exames Ocupacionais: o estado das duas raízes React da tela (o corpo e o <form> da guia, que o site leva para a
-// janela de edição) e os passos que o antigo dist/exams.js fazia. Os campos de texto não são controlados (regra da ilha: o site mexe
-// neles); o controle guarda as refs e escreve/lê o valor por elas.
-
-export type JanelaExame =
-  | null
-  | { tipo: "detalhes" | "resultado" | "excluir" | "proibido"; x: ExameGravado }
-  | { tipo: "link"; p: Pessoa; link: string }
-  | { tipo: "cargo"; chave: string; nome: string };
-
-export type EstadoExames = {
-  /** Sobe a cada leitura das pessoas do site (P.load): o histórico se refaz. */
-  versao: number;
-  /** Sobe a cada mudança na guia (input/change do formulário): a pré-visualização e a mensagem se refazem. */
-  guia: number;
-  titulo: string;
-  editando: string | null;
-  pessoa: string;
-  tipo: string;
-  complementar: string;
-  marcados: string[];
-  /** Sobe a cada vez que o antigo refazia a lista de complementares (os quadradinhos são novos). */
-  pintura: number;
-  empresa: string;
-  notaEmpresa: string;
-  prestador: string;
-  unidade: string;
-  /** Chave do exame sendo editado: o prestador e o endereço dele aparecem mesmo inativos. */
-  chaveOriginal: string;
-  novoCargo: string;
-  agenda: string;
-  /** O bloco "Se trocar de função e setor" (refeito nos mesmos momentos do antigo, paintType). */
-  mudanca: boolean;
-  erro: string;
-  aviso: string;
-  salvando: boolean;
-  menuEnvio: boolean;
-  janela: JanelaExame;
-  /** A etapa da guia à vista (R.ETAPAS). */
-  passo: number;
-};
+// Controle de DES - Emissão da Guia e DES - Resultado de Exames: o estado das raízes React (as duas telas e o <form> da guia, que o
+// site leva para a janela de edição) e os passos que o antigo dist/exams.js fazia. O estado e os campos estão em estado.ts, a empresa
+// da guia em empresa.ts e o que vem depois da guia em resultado.ts. O preparo e a clínica de cada exame vêm de DES - Tipos de Exame.
 
 export type ControleExames = ReturnType<typeof criarControle>;
 type Canal = "email" | "whatsapp" | "sms";
@@ -58,53 +24,9 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
   const w = site();
   const PH = w.CicluzPhoneBR!,
     F = w.CicluzFieldRules!;
-  const loja = criarLoja<EstadoExames>({
-    versao: 0,
-    guia: 0,
-    titulo: "Novo encaminhamento",
-    editando: null,
-    pessoa: "",
-    tipo: "",
-    complementar: "",
-    marcados: [],
-    pintura: 0,
-    empresa: "",
-    notaEmpresa: "",
-    prestador: "",
-    unidade: "",
-    chaveOriginal: "",
-    novoCargo: "",
-    agenda: "Pendente",
-    mudanca: false,
-    erro: "",
-    aviso: "",
-    salvando: false,
-    menuEnvio: false,
-    janela: null,
-    passo: 0,
-  });
-  const entrada = () => createRef<HTMLInputElement>();
-  const campos = {
-    cnpj: entrada(),
-    autorizador: entrada(),
-    telefoneAutorizador: entrada(),
-    whatsapp: entrada(),
-    cpf: entrada(),
-    rg: entrada(),
-    cargo: entrada(),
-    setor: entrada(),
-    novoSetor: entrada(),
-    cbo: entrada(),
-    hora: entrada(),
-    encaminhador: entrada(),
-    novaOpcao: entrada(),
-    nascimento: entrada(),
-    admissao: entrada(),
-    dia: entrada(),
-    encaminhamento: entrada(),
-    assinatura: createRef<HTMLCanvasElement>(),
-  };
-  type Texto = Exclude<keyof typeof campos, "assinatura">;
+  const loja = criarLoja<EstadoExames>(INICIAL);
+  const campos = criarCampos();
+  type Texto = CampoDeTexto;
   const ler = (c: Texto) => campos[c].current?.value ?? "";
   const escrever = (c: Texto, v: string) => {
     if (campos[c].current) campos[c].current.value = v;
@@ -128,8 +50,11 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
   const exames = () => P.get().exams as unknown as ExameGravado[];
   const unidade = (chave: string | null | undefined) => R.unidadeDe(w.CicluzProviders, chave);
   const whatsappOficial = () => w.CicluzGP?.officialWhatsapp?.() || "";
+  /** O que fazer antes de cada exame da guia (DES - Tipos de Exame). */
+  const preparos = (e: GuiaDeExame) =>
+    preparosDaGuia(tiposDeExame.loja.ler().tipos, R.tipoBonito(e.type), e.complementaryList || []);
   const mensagem = (e: GuiaDeExame) =>
-    R.mensagem(e, unidade(e.unit), e.personName || P.byId(e.personId)?.name || "", whatsappOficial());
+    R.mensagem(e, unidade(e.unit), e.personName || P.byId(e.personId)?.name || "", whatsappOficial(), preparos(e));
 
   /** A guia como está no formulário (currentDraft do antigo). */
   function rascunho(): GuiaDeExame {
@@ -178,46 +103,7 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
     c?.getContext("2d")?.clearRect(0, 0, c.width, c.height);
     assinatura.suja = false;
   }
-  const cnpjDaEmpresa = (nome: string) =>
-    R.EMPRESAS.find((c) => c.name === nome)?.cnpj || P.get().companies.find((x) => x.name === nome)?.cnpj || "";
-  function escolherEmpresa(nome: string) {
-    mudar({ empresa: nome });
-    const d = cnpjDaEmpresa(nome);
-    escrever("cnpj", d ? R.mascaraCnpj(d) : "");
-    repintarGuia();
-  }
-  /** Quem autorizou: um nome já usado na empresa traz o telefone. */
-  function digitouAutorizador() {
-    const c = P.get().companies.find((x) => dobrar(x.name) === dobrar(loja.ler().empresa));
-    const a = c?.authorizers?.find((x) => dobrar(x.name) === dobrar(ler("autorizador")));
-    if (a?.phone) escrever("telefoneAutorizador", PH.mask(a.phone));
-  }
-  /** Empresa pela sessão: o login informa o nome (sem CNPJ); se bater com uma empresa da lista, já vem escolhida. */
-  function empresaDaSessao() {
-    let n = "";
-    try {
-      n = JSON.parse(sessionStorage.getItem("cicluz-sync-aba") || "null")?.perfil?.empresa?.nome || "";
-    } catch {
-      /* sem sessão */
-    }
-    const achada = n ? R.EMPRESAS.find((c) => dobrar(c.name) === dobrar(n)) : undefined;
-    if (achada) {
-      escolherEmpresa(achada.name);
-      mudar({
-        notaEmpresa:
-          "Empresa preenchida pela sessão (" +
-          achada.name +
-          "). Altere somente se o colaborador for de outra empresa do grupo.",
-      });
-    } else
-      mudar({
-        notaEmpresa: n
-          ? 'A empresa da sessão ("' +
-            n +
-            '") não está cadastrada nesta tela: selecione a empresa e o CNPJ será preenchido.'
-          : "A sessão não informa a empresa: selecione a empresa e o CNPJ será preenchido.",
-      });
-  }
+  const empresa = criarEmpresa({ P, loja, mudar, ler, escrever, repintarGuia });
   /** Prestador e endereço do exame (fillProviders do antigo): o prestador da chave, ou o que já estava escolhido. */
   function preencherPrestador(chave: string) {
     const PR = w.CicluzProviders;
@@ -231,6 +117,18 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
     mudar({ prestador: id, chaveOriginal: "", unidade: "" });
     repintarGuia();
   };
+  /** As clínicas cadastradas para os exames desta guia. */
+  const clinicas = () => {
+    const e = rascunho();
+    return clinicasDaGuia(tiposDeExame.loja.ler().tipos, R.tipoBonito(e.type), e.complementaryList);
+  };
+  /** Ao chegar na etapa da clínica: sem prestador escolhido e com uma clínica só no cadastro dos exames, ela já vem. */
+  function sugerirClinica() {
+    const [unica, outra] = clinicas();
+    if (loja.ler().prestador || !unica || outra) return;
+    if (R.opcoesDePrestador(w.CicluzProviders, "").some((o) => o.valor === unica.prestadorId))
+      escolherPrestador(unica.prestadorId);
+  }
 
   function escolherPessoa(id: string) {
     mudar({ pessoa: id });
@@ -246,8 +144,10 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
     if (!loja.ler().tipo && p.status === "CANDIDATO") mudar({ tipo: "ADMISSIONAL" });
     // Guia nova sem complementares escolhidos: vem a sugestão da vaga da pessoa ou do cargo dela (exames por cargo e da vaga).
     const e = loja.ler();
-    const sug = !e.editando && !e.marcados.length ? w.CicluzExamesCargo?.sugestao(p.jobKey, p.postoId) : null;
-    if (sug && sug.length) mudar({ complementar: "SIM", marcados: sug, pintura: e.pintura + 1 });
+    const daVez = !e.editando && !e.marcados.length ? w.CicluzExamesCargo?.sugestao(p.jobKey, p.postoId) : null;
+    // Exame desativado em DES - Tipos de Exame não entra em guia nova.
+    const sug = daVez?.filter((n) => !tiposDeExame.desativado(n));
+    if (sug?.length) mudar({ complementar: "SIM", marcados: sug, pintura: e.pintura + 1 });
     pintarTipo();
     repintarGuia();
   }
@@ -255,13 +155,16 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
     const m = loja.ler().marcados.filter((o) => o !== opcao);
     mudar({ marcados: ligado ? [...m, opcao] : m });
   };
-  function acrescentarOpcao() {
+  /** "Adicionar opção": o exame novo entra no cadastro de DES - Tipos de Exame, só com o nome, e já fica marcado na guia. */
+  async function acrescentarOpcao() {
     const v = ler("novaOpcao").trim();
     if (!v) return;
-    R.acrescentarComplementar(v);
+    const r = await tiposDeExame.acrescentar(v);
+    if ("erro" in r) return mudar({ erro: r.erro });
     const e = loja.ler();
-    mudar({ marcados: [...e.marcados.filter((o) => o !== v), v], pintura: e.pintura + 1 });
+    mudar({ erro: "", marcados: [...e.marcados.filter((o) => o !== r.nome), r.nome], pintura: e.pintura + 1 });
     escrever("novaOpcao", "");
+    repintarGuia();
   }
 
   // ---------- Abrir, limpar, editar ----------
@@ -305,7 +208,7 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
       passo: R.ETAPA.pessoa,
     });
     preencherPrestador("");
-    empresaDaSessao();
+    empresa.empresaDaSessao();
     pintarTipo();
     repintarGuia();
   }
@@ -366,7 +269,7 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
     // Editando, a guia abre na revisão (como o Novo cliente): tudo à vista, e o anel leva a qualquer etapa.
     mudar({
       erro: "",
-      aviso: "Editando o encaminhamento. O resultado é registrado em Registrar resultado, ao tocar no exame da lista.",
+      aviso: "Editando o encaminhamento. O resultado é registrado em DES - Resultado de Exames.",
       passo: R.ETAPA.revisao,
     });
     repintarGuia();
@@ -390,7 +293,7 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
         .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0];
       if (ultimo) {
         mudar({ empresa: ultimo.company.name });
-        const d = cnpjDaEmpresa(ultimo.company.name) || ultimo.company.cnpj;
+        const d = empresa.cnpjDaEmpresa(ultimo.company.name) || ultimo.company.cnpj;
         escrever("cnpj", d ? R.mascaraCnpj(d) : "");
         escrever("autorizador", ultimo.company.authorizer || "");
         escrever("telefoneAutorizador", ultimo.company.authorizerPhone ? PH.mask(ultimo.company.authorizerPhone) : "");
@@ -414,20 +317,6 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
   }
 
   // ---------- Gravar e enviar ----------
-  function guardarEmpresa(c: GuiaDeExame["company"]) {
-    if (!c.name) return;
-    P.transact((d) => {
-      let x = d.companies.find((y) => dobrar(y.name) === dobrar(c.name));
-      if (!x) {
-        x = { name: c.name, cnpj: "", authorizers: [] };
-        d.companies.push(x);
-      }
-      if (c.cnpj) x.cnpj = c.cnpj;
-      x.authorizers ??= [];
-      if (c.authorizer && !x.authorizers.some((a) => dobrar(a.name) === dobrar(c.authorizer)))
-        x.authorizers.push({ name: c.authorizer, phone: c.authorizerPhone });
-    });
-  }
   /** Abre o aplicativo com a mensagem pronta (nada é enviado sozinho) e marca a guia como preparada. */
   function enviarPor(e: ExameGravado, canal: Canal, p?: Pessoa) {
     const m = mensagem(e);
@@ -475,7 +364,10 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
   /** Etapa liberada no anel: editando, todas; na guia nova, quando as anteriores não têm erro. */
   const podeIr = (i: number) =>
     !!loja.ler().editando || i <= loja.ler().passo || conferir().erros.every((x) => x.etapa >= i);
-  const irPara = (i: number) => mudar({ passo: Math.max(0, Math.min(R.ETAPAS.length - 1, i)), erro: "" });
+  const irPara = (i: number) => {
+    if (i === R.ETAPA.clinica) sugerirClinica();
+    mudar({ passo: Math.max(0, Math.min(R.ETAPAS.length - 1, i)), erro: "" });
+  };
   /** Avançar: confere só a etapa de agora; com erro, fica nela e diz o que falta. Devolve se avançou. */
   function avancar() {
     const st = loja.ler();
@@ -498,12 +390,12 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
     if (etapa >= 0 || !p) return mudar({ erro: R.errosDaEtapa(erros, Math.max(etapa, 0)), passo: Math.max(etapa, 0) });
     if (!proprio && e.scheduleStatus === "Pendente" && e.date && R.horaValida(e.time)) e.scheduleStatus = "Agendado";
     // O exame grava no servidor (o id e a versão vêm de lá); a lista de empresas e autorizadores continua neste aparelho.
-    const exame = { ...(proprio || {}), ...e, result: proprio?.result || "Aguardando resultado" };
+    const exame = { ...(proprio || {}), ...e, result: proprio?.result || R.AGUARDANDO };
     mudar({ salvando: true, aviso: "Gravando no servidor…" });
     void P.salvarExame(exame).then((r) => {
       mudar({ salvando: false, aviso: "" });
       if (r.erro || !r.id) return mudar({ erro: r.erro || "" });
-      guardarEmpresa(e.company);
+      empresa.guardarEmpresa(e.company);
       const u = unidade(e.unit);
       const tipo = R.tipoBonito(e.type).toLowerCase();
       P.anotar(
@@ -526,7 +418,9 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
         p.name +
         " · " +
         e.scheduleStatus +
-        ". Quando o resultado chegar, toque no exame da lista e use Registrar resultado.";
+        (exame.result === R.AGUARDANDO
+          ? ". Quando o resultado chegar, registre em DES - Resultado de Exames."
+          : ". O resultado já registrado continua em DES - Resultado de Exames.");
       if (canal) {
         if (mensagem(salvo)) {
           enviarPor(salvo, canal, p);
@@ -542,90 +436,16 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
     });
   }
 
-  // ---------- Janelas do histórico ----------
-  /** Registrar Resultado: devolve o erro, ou null depois de gravar. */
-  function gravarResultado(x: ExameGravado, agenda: string, resultado: string) {
-    if (resultado !== "Aguardando resultado" && agenda !== "Realizado")
-      return "Para registrar APTO ou NÃO APTO, o status do agendamento deve ser Realizado.";
-    const p = P.byId(x.personId);
-    if (
-      x.type === "ADMISSIONAL" &&
-      x.result === "APTO" &&
-      resultado !== "APTO" &&
-      (p?.trial || p?.complete?.token || p?.status === "ATIVO")
-    )
-      return (
-        "Este APTO já liberou as próximas etapas de " + x.personName + "; não é possível alterá-lo nesta demonstração."
-      );
-    const atual = exames().find((y) => y.id === x.id) || x;
-    const mudou = atual.result !== resultado || atual.scheduleStatus !== agenda;
-    return P.salvarExame({ ...atual, scheduleStatus: agenda, result: resultado }).then((r) => {
-      if (r.erro) return r.erro;
-      const pp = P.byId(x.personId);
-      const admApto = x.type === "ADMISSIONAL" && resultado === "APTO";
-      if (mudou)
-        P.anotar(
-          x.personId,
-          "Resultado do exame " +
-            R.tipoBonito(x.type).toLowerCase() +
-            ": " +
-            resultado +
-            " (" +
-            agenda +
-            ")." +
-            (admApto
-              ? pp && P.isFlow2(pp)
-                ? " Período de Teste liberado."
-                : " Cadastro Completo liberado."
-              : x.type === "ADMISSIONAL" && resultado === "NÃO APTO"
-                ? " Fluxo de admissão não avança automaticamente."
-                : ""),
-        );
-      mudar({
-        aviso:
-          "Resultado registrado: " +
-          x.personName +
-          " · " +
-          resultado +
-          "." +
-          (admApto
-            ? pp && P.isFlow2(pp)
-              ? " Use Dar Continuidade para seguir ao Período de Teste."
-              : " Use Gerar Link para liberar o Cadastro Completo."
-            : x.type === "DEMISSIONAL" && P.inDismissal(pp)
-              ? " O desligamento não é concluído automaticamente: conclua em DES - Demissão / Desligamento quando o DP decidir."
-              : ""),
-      });
-      return null;
-    });
-  }
-  /** Excluir: o APTO que já liberou as próximas etapas fica (janela de aviso); os outros pedem confirmação. */
-  function pedirExclusao(x: ExameGravado) {
-    const p = P.byId(x.personId);
-    const preso =
-      x.type === "ADMISSIONAL" && x.result === "APTO" && (p?.trial || p?.complete?.token || p?.status === "ATIVO");
-    mudar({ janela: { tipo: preso ? "proibido" : "excluir", x } });
-  }
-  const excluir = (x: ExameGravado) =>
-    P.excluirExame(exames().find((y) => y.id === x.id) || x).then((e) => {
-      if (e) return e;
-      P.anotar(x.personId, "Exame " + R.tipoBonito(x.type).toLowerCase() + " excluído do histórico.");
+  const resultado = criarResultado({
+    P,
+    mudar,
+    repintar,
+    exames,
+    aoExcluir(x) {
       assinaturas.delete(x.id);
-      mudar({ aviso: "Exame excluído." });
-      return null;
-    });
-  function depoisDeExcluir(x: ExameGravado) {
-    if (loja.ler().editando === x.id) resetar();
-    repintar();
-  }
-  /** Link do Cadastro Completo (CicluzExams.linkDialog, também usado pelo Período de Teste e pelo Cadastro Colaborador). */
-  function janelaDoLink(pessoaId: string) {
-    const link = P.generateLink(pessoaId);
-    if (!link) return;
-    repintar();
-    const p = P.byId(pessoaId);
-    if (p) mudar({ janela: { tipo: "link", p, link } });
-  }
+      if (loja.ler().editando === x.id) resetar();
+    },
+  });
 
   return {
     P,
@@ -640,12 +460,14 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
     rascunho,
     imagemDaAssinatura,
     mensagem,
+    preparos,
+    clinicas,
     unidade,
     exames,
     pintarTipo,
     limparAssinatura,
-    escolherEmpresa,
-    digitouAutorizador,
+    escolherEmpresa: empresa.escolherEmpresa,
+    digitouAutorizador: empresa.digitouAutorizador,
     escolherPrestador,
     escolherPessoa,
     marcar,
@@ -661,11 +483,7 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
     enviar,
     enviarPor,
     salvar,
-    gravarResultado,
-    pedirExclusao,
-    excluir,
-    depoisDeExcluir,
-    janelaDoLink,
+    ...resultado,
     assinaturaDe: (id: string) => assinaturas.get(id) || null,
     abrirJanela: (janela: JanelaExame) => mudar({ janela }),
     fecharJanela: () => mudar({ janela: null }),

@@ -42,7 +42,7 @@
     const box = el('div', 'uniforms-reference-box boneco-painel');
     if (!op.vinculo) {
       box.append(el('p', 'profiles-note', op.cargoNome
-        ? 'Nenhuma peça vinculada ao cargo ' + op.cargoNome + '. Vincule em Cadastros Geral Colaboradores → DES - Tipos de Uniforme (Vínculo Tipo de Uniforme / Cargo). Sem vínculo, a entrega não tem máximo.'
+        ? 'Nenhuma peça vinculada ao cargo ' + op.cargoNome + '. Vincule em Gestão de Pessoas › Cadastros → DES - Vinculação Rápida. Sem vínculo, a entrega não tem máximo.'
         : 'Cargo do colaborador não encontrado no cadastro de Cargos; sem uniforme previsto.'));
       return box;
     }

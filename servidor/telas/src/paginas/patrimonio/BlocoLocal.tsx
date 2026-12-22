@@ -145,8 +145,8 @@ export function BlocoLocal(ctx: Ctx) {
           rotulo="Local do patrimônio (Área › Setor › Subsetor)"
           dica={
             d.nos.length
-              ? "Da árvore de DES - Cadastros Geral Colaboradores."
-              : "Cadastre a árvore em Saídas · Despesas → Cadastros Geral Colaboradores."
+              ? "Da árvore de Gestão de Pessoas › Cadastros › DES - Área / Setor."
+              : "Cadastre a árvore em Gestão de Pessoas › Cadastros › DES - Área / Setor."
           }
         >
           {() => (

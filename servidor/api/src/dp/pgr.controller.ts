@@ -14,6 +14,8 @@ export async function registrarRotasDpPgr(app: FastifyInstance) {
     ok(await servico.gravarComponente(perfilDaRequisicao(request), idParams.parse(request.params).id, request.body))
   );
   app.post("/api/dp/pgr/riscos", async (request) => ok(await servico.gravarRisco(perfilDaRequisicao(request), null, request.body)));
+  // DES - Vinculação Rápida: os riscos de vários cargos de uma vez (gravar e tirar), tudo ou nada.
+  app.put("/api/dp/pgr/riscos", async (request) => ok(await servico.gravarRiscos(perfilDaRequisicao(request), request.body)));
   app.put("/api/dp/pgr/riscos/:id", async (request) =>
     ok(await servico.gravarRisco(perfilDaRequisicao(request), idParams.parse(request.params).id, request.body))
   );
