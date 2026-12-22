@@ -1,5 +1,6 @@
 // Datas na tela em DD/MM/AA (regra do sistema; o site antigo faz o mesmo em dist/date-fields.js). Guardadas em AAAA-MM-DD.
-// O ano de dois dígitos é sempre 20AA (o sistema começou em 2026; nenhuma data do sistema é do século passado).
+// Ano de dois dígitos (DESIGN_SYSTEM.md, a mesma regra do site): 00 a 49 é 2000 a 2049 e 50 a 99 é 1950 a 1999; a data que já existe
+// fica com o século dela (referencia).
 
 /** Máscara enquanto se digita: só números, as barras entram sozinhas ("221226" → "22/12/26"). */
 export function mascaraData(texto: string): string {
@@ -7,13 +8,15 @@ export function mascaraData(texto: string): string {
   return [n.slice(0, 2), n.slice(2, 4), n.slice(4, 6)].filter(Boolean).join("/");
 }
 
-/** "22/12/26" → "2026-12-22"; data que não existe (31/02, 00/01) → null. */
-export function isoDeDDMMAA(texto: string): string | null {
+/** "22/12/26" → "2026-12-22"; data que não existe (31/02, 00/01) → null. referencia: a data que já estava no campo. */
+export function isoDeDDMMAA(texto: string, referencia = ""): string | null {
   const m = /^(\d{2})\/(\d{2})\/(\d{2})$/.exec(texto.trim());
   if (!m) return null;
   const dia = Number(m[1]);
   const mes = Number(m[2]);
-  const ano = 2000 + Number(m[3]);
+  const curto = Number(m[3]);
+  const antes = Number(/^(\d{4})-/.exec(referencia)?.[1] ?? 0);
+  const ano = antes && antes % 100 === curto ? antes : (curto < 50 ? 2000 : 1900) + curto;
   const d = new Date(ano, mes - 1, dia);
   if (d.getFullYear() !== ano || d.getMonth() !== mes - 1 || d.getDate() !== dia) return null;
   return `${ano}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;

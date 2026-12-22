@@ -3133,7 +3133,8 @@ Gravado em `producao.parametros = {horasMes, encargosPct, precoKwh, precoGasKg, 
 
 ### 2.2 Onde os dados moram
 - **Servidor é a fonte** desde a transferência: `agenda/dados.js` é "a ÚNICA porta da tela para a API". Lê `GET /api/agenda` ao abrir, ao voltar para a aba e a cada 30 s (`If-None-Match` → 304), com cabeçalho `X-Cicluz-Automatico: 1` (não conta como "mexeu").
-- Sem internet: mostra `cicluz-agenda-cache-v1` (só do mesmo usuário; apagado no "Sair" e quando fora do expediente) e **não grava**.
+- Sem internet, com o site já aberto: a porta mostra `cicluz-agenda-cache-v1` em React, só para consulta e com a hora da cópia
+  (`servidor/telas-site/src/telas/agenda-copia`; só do mesmo usuário; apagado no "Sair" e quando fora do expediente) e **não grava**.
 - Documento antigo `cicluz-agenda-v1`: não é mais lido; a cópia do aparelho vai **uma vez** para `POST /api/agenda/transferencia/aparelho` e marca `cicluz-agenda-transferida-v1`. Nada é apagado. (Continua na lista `CHAVES_SINCRONIZADAS` do servidor.)
 - Preferências do aparelho (não sincronizam): `cicluz-agenda-alertas-mostrados` (alertas já exibidos, 7 dias), `cicluz-agenda-calendario-ocultas` (listas ocultas no calendário), `cicluz-agenda-mapa` (estrutura/agrupamento do mapa mental), `cicluz-agenda-escala-enviada-v1` (marca do último envio de escalas).
 - Situações da tela: carregando, cache, servidor, sem-internet, nao-transferida, fora-expediente, erro. Só grava em `servidor`.

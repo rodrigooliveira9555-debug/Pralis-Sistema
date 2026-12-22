@@ -23,21 +23,24 @@ Rodrigo.
    - O redondo da linha abre o calendário e o relógio do próprio aparelho. A folha de baixo do site (com as roletas) ainda não está em
      React.
    - O que se digita segue a regra do site: DD/MM/AA e HH:MM, com aviso da data ou da hora que não existe.
-   - **Pergunta P-nova para o Rodrigo:** "Nas telas novas, o calendário e o relógio podem ser os do aparelho (iPhone/Android), ou precisam
-     ser a folha de baixo com roletas, como no site?"
-6. **Ano de dois dígitos.** DD/MM/AA vira sempre 20AA: o sistema começou em 2026, e nenhuma data dele é do século passado.
-   - **Pergunta P-nova para o Rodrigo:** "Alguma data do sistema pode ser antes de 2000 (ex.: nascimento de colaborador)? Se sim, a data
-     de nascimento precisa de quatro dígitos no ano."
-   - Até a resposta, o campo de nascimento das telas novas continua como hoje em cada tela.
+   - **Regra que vale:** a do site e do DESIGN_SYSTEM.md, a folha de baixo com a grade e a roleta. **Falta fazer** nas telas de `/novo/`: é
+     uma peça nova (folha, grade do mês, roleta de colunas e a escolha guardada entre as duas), que troca o calendário e o relógio do
+     aparelho em todas as telas de uma vez. Entrega própria; até lá, fica o do aparelho.
+6. **Ano de dois dígitos.** A regra do site (DESIGN_SYSTEM.md e `date-fields.js`): 00 a 49 é 2000 a 2049, 50 a 99 é 1950 a 1999, e a data que
+   já existe fica com o século dela.
 
 ## Agenda em React
 7. **Onde mora.** `/novo/agenda` (Listas, Calendário, Kanban, Mapa mental, Mensagens e Desempenho) e `/novo/agenda-configuracoes`. Outra
    tela abre direto num ponto pelo endereço: `?item=<id>`, `?lista=<id>`, `?aba=mensagens` ou `?novo=1&tela=…&titulo=…&data=…&hora=…&notas=…`.
 8. **A porta do site.** `window.CicluzAgenda` continua com `abrir`, `editar` e `novo` (o DP usa `abrir("lista-rotina-do-setor")`) e
    só monta o endereço. A volta tira o `#/agenda/…`: senão, voltar repetiria o clique do menu e abriria a Agenda de novo.
-9. **Sem internet.** A Agenda antiga mostrava a última cópia guardada no aparelho. A nova é uma página do servidor: sem internet, ela não
-   abre. A cópia do aparelho continua servindo aos alertas do site.
-   - **Pergunta P-nova para o Rodrigo:** "Vocês consultam a Agenda sem internet? Se sim, guardamos uma cópia para ver nas telas novas."
+9. **Sem internet.** A Agenda nova é uma página do servidor: sem internet, ela não abre. Com o site já aberto, a porta mostra no lugar a última
+   cópia deste aparelho (`servidor/telas-site/src/telas/agenda-copia`, React), só para consulta, com "Sem conexão: cópia de DD/MM/AA às HH:MM".
+   - A cópia é a que `dist/agenda/dados.js` já guardava (`cicluz-agenda-cache-v1`), no mesmo formato: só de quem entrou, apagada no "Sair" e
+     fora do expediente. A de outra pessoa não aparece.
+   - Filtra pelas listas automáticas e pelas listas da pessoa. Calendário, Kanban, mapa mental e Mensagens não entram na consulta.
+   - A Agenda nova já aberta quando a conexão cai continua mostrando o que leu, com a hora, e não grava.
+   - **Limite, igual ao de antes:** sem conexão, o próprio site não abre do zero; ele precisa já estar aberto.
 10. **Editor aberto e novidade do servidor.** O editor mostra o compromisso sempre atual (a nota registrada aparece na hora), mas salva com
     a versão de quando abriu: se outra pessoa mudou nesse meio tempo, o servidor avisa em vez de gravar por cima.
 11. **Telas do menu.** A escolha da tela no compromisso usa `telasDoSite.ts`, gerado do menu do site. Quando o menu mudar, rodar

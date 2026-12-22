@@ -17,6 +17,12 @@ describe("datas DD/MM/AA das peças do Design System", () => {
     expect(isoDeDDMMAA("00/01/27")).toBeNull();
     expect(isoDeDDMMAA("22/12")).toBeNull();
   });
+  it("o século segue a regra do site: 00 a 49 é 20AA, 50 a 99 é 19AA, e a data que já existe fica com o dela", () => {
+    expect(isoDeDDMMAA("01/02/49")).toBe("2049-02-01");
+    expect(isoDeDDMMAA("01/02/50")).toBe("1950-02-01");
+    expect(isoDeDDMMAA("01/03/48", "1948-02-01")).toBe("1948-03-01");
+    expect(isoDeDDMMAA("01/03/47", "1948-02-01")).toBe("2047-03-01");
+  });
   it("volta para DD/MM/AA", () => {
     expect(ddmmaaDeIso("2026-12-05")).toBe("05/12/26");
     expect(ddmmaaDeIso("")).toBe("");

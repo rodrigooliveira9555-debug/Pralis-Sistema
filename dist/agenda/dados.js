@@ -43,6 +43,8 @@
   let etag = '';
   let pessoasLista = [];
   let ultimaResposta = null;
+  /** Quando o que está na tela foi lido do servidor (data ISO); '' = nada lido. */
+  let copiadaEm = '';
   /** Pedidos ao servidor em andamento (leitura ou gravação). */
   let emAndamento = 0;
   /** Sobe a cada gravação que termina: leitura que começou antes dela é descartada (não volta a versão velha). */
@@ -120,13 +122,13 @@
   function gravarCache() {
     const p = perfil();
     if (!p || !ultimaResposta) return;
-    try { localStorage.setItem(CHAVE_CACHE, JSON.stringify({ usuarioId: p.usuarioId, salvoEm: new Date().toISOString(), resposta: ultimaResposta, pessoas: pessoasLista })); }
+    try { localStorage.setItem(CHAVE_CACHE, JSON.stringify({ usuarioId: p.usuarioId, salvoEm: copiadaEm, resposta: ultimaResposta, pessoas: pessoasLista })); }
     catch (e) { /* aparelho cheio: segue só na memória */ }
   }
 
   function usarCache(motivo) {
     const c = lerCache();
-    if (c) { aplicarResposta(c.resposta); pessoasLista = c.pessoas || []; }
+    if (c) { aplicarResposta(c.resposta); pessoasLista = c.pessoas || []; copiadaEm = c.salvoEm || ''; }
     situacao = motivo;
     avisar(true);
   }
@@ -168,6 +170,7 @@
     if (!r || !r.estado) return usarCache('erro');
     etag = resp.headers.get('ETag') || '';
     aplicarResposta(r);
+    copiadaEm = new Date().toISOString();
     situacao = r.estado.noServidor ? 'servidor' : 'nao-transferida';
     if (r.estado.noServidor) {
       // Pessoa que a tela ainda não conhece (conta criada depois de a página abrir): busca as contas de novo.
@@ -184,6 +187,7 @@
   function bloquear(motivo) {
     motivoBloqueio = motivo || 'Fora do seu expediente.';
     dados = { listas: [], colunas: [], itens: [], relacoes: [] };
+    copiadaEm = '';
     try { localStorage.removeItem(CHAVE_CACHE); } catch (e) { /* sem acesso ao armazenamento */ }
     situacao = 'fora-expediente';
     avisar(true);
@@ -214,7 +218,7 @@
   // Ao abrir, ao voltar para a aba e a cada 30 s.
   (function iniciar() {
     const c = lerCache();
-    if (c) { aplicarResposta(c.resposta); pessoasLista = c.pessoas || []; situacao = 'cache'; }
+    if (c) { aplicarResposta(c.resposta); pessoasLista = c.pessoas || []; copiadaEm = c.salvoEm || ''; situacao = 'cache'; }
     if (!window.CicluzSessao) return;
     // As contas da empresa servem também ao Compras e à Produção (responsável): carregam ao abrir.
     if (conectado()) carregarPessoas().then(() => document.dispatchEvent(new Event('cicluz-pessoas-carregadas')));
@@ -369,6 +373,8 @@
     /** carregando | cache | servidor | sem-internet | nao-transferida | fora-expediente | erro */
     get situacao() { return situacao; },
     get motivoBloqueio() { return motivoBloqueio; },
+    /** Quando a cópia foi lida do servidor (data ISO). */
+    get copiadaEm() { return copiadaEm; },
     /** Pedidos ao servidor em andamento (os testes esperam chegar a zero). */
     get emAndamento() { return emAndamento; },
     atualizar, pessoas, usuarioAtual, acesso, visiveis, lista, item, concluir, adiar,

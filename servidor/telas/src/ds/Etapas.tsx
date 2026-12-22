@@ -24,9 +24,12 @@ export function CampoData({
   const id = useId();
   const [texto, setTexto] = useState(() => ddmmaaDeIso(valor));
   const calendario = useRef<HTMLInputElement | null>(null);
+  // A última data certa do campo: quem a altera digitando fica com o século dela.
+  const referencia = useRef(valor);
   useEffect(() => {
+    if (valor) referencia.current = valor;
     // O valor mudou por fora (ex.: o calendário): o texto acompanha.
-    if (isoDeDDMMAA(texto) !== valor && (valor || texto.length === 8)) setTexto(ddmmaaDeIso(valor));
+    if (isoDeDDMMAA(texto, valor) !== valor && (valor || texto.length === 8)) setTexto(ddmmaaDeIso(valor));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [valor]);
   const errada = texto.length === 8 && !isoDeDDMMAA(texto);
@@ -61,7 +64,7 @@ export function CampoData({
           onChange={(e) => {
             const t = mascaraData(e.target.value);
             setTexto(t);
-            aoMudar(isoDeDDMMAA(t) ?? "");
+            aoMudar(isoDeDDMMAA(t, referencia.current) ?? "");
           }}
         />
         <input

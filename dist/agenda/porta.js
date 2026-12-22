@@ -5,7 +5,14 @@
  */
 (function () {
   'use strict';
-  function ir(caminho, consulta = {}) {
+  /** Sem conexão, a página da Agenda não abre: mostra a última cópia deste aparelho, só para consulta (React, telas-site/src/telas/agenda-copia). */
+  async function ir(caminho, consulta = {}) {
+    const D = window.CicluzAgendaDados;
+    if (D && window.CicluzAgendaCopia && (!navigator.onLine || D.situacao === 'sem-internet')) {
+      // Pergunta de novo: a conexão pode ter voltado agora. Rede presa não segura a tela mais de 3 s.
+      await Promise.race([D.atualizar(), new Promise((r) => { setTimeout(r, 3000); })]);
+      if (D.situacao !== 'servidor') return window.CicluzAgendaCopia.abrir(consulta.lista || '');
+    }
     const q = new URLSearchParams();
     Object.entries(consulta).forEach(([k, v]) => { if (v) q.set(k, v); });
     // O item do menu "Agenda" grava #/agenda/…: a volta não pode repetir esse clique (abriria a Agenda de novo).

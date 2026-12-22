@@ -284,7 +284,10 @@ function Conteudo() {
         </div>
         {a.situacao === "sem-internet" || a.situacao === "erro" ? (
           <p className="aviso" role="status">
-            {a.motivo + " A Agenda mostra o que já tinha lido e não grava até voltar."}
+            {a.motivo +
+              (a.lidaEm
+                ? " A Agenda mostra o que leu às " + E.horaAgora(a.lidaEm) + " e não grava até voltar."
+                : " A Agenda não grava até voltar.")}
           </p>
         ) : null}
         <Alertas aoAbrir={abrir} aoAvisar={avisar} />

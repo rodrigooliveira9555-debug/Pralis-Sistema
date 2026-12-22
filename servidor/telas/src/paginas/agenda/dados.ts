@@ -258,6 +258,8 @@ export type Mudanca = Partial<
 export function useAgenda() {
   const [situacao, setSituacao] = useState<Situacao>("carregando");
   const [motivo, setMotivo] = useState("");
+  /** Quando o que está na tela foi lido do servidor. */
+  const [lidaEm, setLidaEm] = useState<Date | null>(null);
   const [resposta, setResposta] = useState<AgendaResposta | null>(null);
   const [pessoas, setPessoas] = useState<PessoaAgendaResposta[]>([]);
   // Uma leitura que começou antes de uma gravação não pode apagar o que a gravação trouxe.
@@ -275,6 +277,7 @@ export function useAgenda() {
       const r = await chamarApi<AgendaResposta>("/agenda");
       if (antes !== gravacoes.current) return;
       setResposta(r);
+      setLidaEm(new Date());
       setSituacao(r.estado.noServidor ? "servidor" : "nao-transferida");
     } catch (e) {
       falhou(e);
@@ -403,6 +406,7 @@ export function useAgenda() {
   return {
     situacao,
     motivo,
+    lidaEm,
     carregar,
     itens,
     listas,
