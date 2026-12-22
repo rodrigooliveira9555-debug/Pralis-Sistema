@@ -244,6 +244,18 @@ nas três larguras e nos dois temas os números abaixo se repetem, só a largura
     no **formulário em etapas**, no cartão de etapas. Um só por tela. Nas telas do DP que têm ajuda, o "?" fica na faixa.
 - **Letra:** Montserrat; texto de dentro **14 / 400**; nome da linha da lista e do menu **14 / 500**; título de quadro (legend) **14 / 700**.
 - **Medidas:** múltiplos de 36 ou de 18 (60 = 36 + 2 × 12 de respiro); **cantos concêntricos** (regra 9 do CLAUDE.md).
+- **Canto Apple concêntrico (Rodrigo, 22/12/2026, PRÉVIA só no Modelo de Preenchimento; classe `canto-apple` no diálogo):**
+  o canto dos **ícones quadrados** é o dos ícones de app da Apple, **22,4 % do tamanho**, e **todo quadro é concêntrico a partir do ícone**,
+  de dentro para fora: canto do quadro = canto do que está dentro + o espaço até ele. Onde o navegador entende o canto contínuo
+  (`corner-shape`), a forma é a da Apple (`--ui-canto`) e os cantos crescem pela `--ui-canto-escala`; sem suporte (Safari do iPad), o
+  arredondado comum com os mesmos 22,4 %.
+  - ícone 36 → **~8**; ícone 40 → **~9**;
+  - quadro com linhas = ícone de 36 a 12 da borda → **20**;
+  - cartão de escolha (Pessoa física / jurídica) = ícone de 40 a 13 → **22**;
+  - quadro dos cartões = cartão a 17 → **39** nos dois cantos de baixo (os de cima seguem o 20 das linhas);
+  - Revisão = quadro de fora **20**, quadro de dentro a 7 → **13**, com o fio de 4 e o Editar à direita na largura do Salvar.
+  - Contas em `compras.css` (tokens `--canto-icone`, `--canto-quadro`, `--canto-cartao`, `--canto-cartoes`). **Pendente: o Rodrigo decide se vale
+    para o sistema todo** (hoje os outros ícones seguem 26 % e os quadros 30).
 - **Menu (Cadastros Geral):** quadro **colado no cabeçalho** (0) e a **6** das laterais, com a **cor do cabeçalho descendo** em volta dele e **sem barra de rolagem** à direita (Rodrigo, 17/12/2026; antes a 12 do cabeçalho e das laterais), canto **30**, fio fino de 1 (`--layout-line`); linhas de
   **60**; ícone quadrado **36** (desenho 18) e o nome a **12** dele; a setinha na ponta direita. **Todo submenu** do menu
   principal (Criar / Lançar, Relatórios, Cadastros Geral…, Estoque, Pastas Documentos, API, Configurações, Desenvolvimento) usa este desenho.
