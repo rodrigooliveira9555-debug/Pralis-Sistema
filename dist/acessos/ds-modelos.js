@@ -750,7 +750,16 @@
           levarPilula(barra, linha);
           return linha;
         };
-        const qSoData = P.quadro('Data', P.data('Data').no, soHoje(), dataComPilula('Data', [['hoje', 'Hoje'], ['ontem', 'Ontem'], ['anteontem', 'Anteontem'], ['outros', 'Lançar', U.ICONES.lancar]]));
+        // 2b) Data - Hora (Rodrigo, 22/12/2026), logo abaixo do "só hoje": a pílula Hoje - Agora põe a data e a hora do momento (DD/MM/AA - HH:MM);
+        // tocar de novo tira. Sem calendário nem roleta, como o "só hoje".
+        const hojeAgora = () => {
+          const vazio = 'DD/MM/AA - HH:MM'; const linha = P.leitura('Data - Hora', vazio);
+          const agora = () => { const d = new Date(); return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' }).format(d) + ' - ' + new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(d); };
+          const barra = P.barra('Data - Hora', [['agora', 'Hoje - Agora']], '', (v) => { linha.valor.textContent = v ? agora() : vazio; }, undefined, true);
+          levarPilula(barra, linha);
+          return linha;
+        };
+        const qSoData = P.quadro('Data', P.data('Data').no, soHoje(), hojeAgora(), dataComPilula('Data', [['hoje', 'Hoje'], ['ontem', 'Ontem'], ['anteontem', 'Anteontem'], ['outros', 'Lançar', U.ICONES.lancar]]));
 
         // Agendar (Rodrigo, 20/12/2026): um bloco só, um embaixo do outro: a data, os horários e a Repetição (a mesma peça, dentro do bloco).
         // Data: a pílula fixa e cinza Anteontem · Ontem · Hoje · Amanhã · Depois de amanhã (tocar marca, tocar de novo desmarca); outro dia pelo calendário da linha.

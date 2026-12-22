@@ -1934,6 +1934,7 @@
     ontem: '<path d="M5 12h14M5 12l6 6M5 12l6-6"/>', amanha: '<path d="M19 12H5M19 12l-6 6M19 12l-6-6"/>',
     // Todos os itens / Selecionar itens (Rodrigo, 21/12/2026, par 1): a lista com todos marcados e a lista com os itens soltos para escolher.
     todos: '<path d="m3.5 5.5 1.5 1.5 2.5-2.5M3.5 11.5l1.5 1.5 2.5-2.5M3.5 17.5l1.5 1.5 2.5-2.5M11 6h9M11 12h9M11 18h9"/>', alguns: '<rect x="3" y="4" width="6" height="6" rx="1"/><rect x="3" y="14" width="6" height="6" rx="1"/><path d="M13 5h8M13 9h5M13 15h8M13 19h5"/>',
+    agora: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', // Hoje - Agora (Rodrigo, 22/12/2026): o relógio
     anteontem: '<path d="M3 7h18M6 10 3 7l3-3M3 17h18M6 20l-3-3 3-3"/>', depois: '<path d="M21 7H3M18 10l3-3-3-3M21 17H3M18 20l3-3-3-3"/>',
     fisica: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0"/>', juridica: '<path d="M4 21V5l8-2v18M12 9h8v12M8 8v.01M8 12v.01M8 16v.01M16 13v.01M16 17v.01"/>', ...SELOS_GENERO }; // pessoa física e jurídica: os desenhos dos cartões de cadastro
   const seloDaOpcao = (valor) => (SELOS_GENERO[valor] ? { html: '<svg class="selo-genero" viewBox="0 0 24 24" aria-hidden="true">' + SELOS_GENERO[valor] + '</svg>' } : BANDEIRAS_UF[valor] ? { html: '<svg class="bandeira-uf" viewBox="0 0 24 24" aria-hidden="true">' + BANDEIRAS_UF[valor] + '<rect x=".5" y=".5" width="23" height="23" rx="5.7" fill="none" stroke="#000" stroke-opacity=".18"/></svg>' } : null);
