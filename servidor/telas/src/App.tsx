@@ -35,6 +35,7 @@ import { MapaProducao } from "./paginas/MapaProducao";
 import { UnidadesMedida } from "./paginas/UnidadesMedida";
 import { ArquiteturaSoftware, PadraoCadastroCliente } from "./paginas/DocumentosDesenvolvimento";
 import { ProcessoDesenvolvimento, QuadroTarefas } from "./paginas/quadro-tarefas/QuadroTarefas";
+import { AgendaDesempenho } from "./paginas/AgendaDesempenho";
 import { ProvedorSessao } from "./sessao/sessao";
 
 // Tabela de rotas: "" é /novo/. Cada tela nova entra aqui com o seu endereço.
@@ -76,6 +77,8 @@ const ROTAS: Record<string, ComponentType> = {
   "padrao-cadastro-cliente": PadraoCadastroCliente,
   "quadro-tarefas": QuadroTarefas,
   "processo-desenvolvimento": ProcessoDesenvolvimento,
+  // Agenda · Atividades: a aba Desempenho (sem endereço no menu: a Agenda não tem aviso nem ícone de agendar).
+  "agenda-desempenho": AgendaDesempenho,
 };
 
 export function App() {
