@@ -9,13 +9,24 @@ import { Secao } from "./produto/Partes";
 // decisão de provedor, contrato e custo. Hoje a leitura da folha e dos relatórios das maquininhas é simulada no Caixa. Era
 // dist/acessos/ia-leitura.js, com os mesmos textos.
 function Travado({ rotulo, texto }: { rotulo: string; texto: string }) {
-  return <Campo rotulo={rotulo}>{(a) => <input {...a} type="text" placeholder={texto} autoComplete="off" readOnly disabled value="" />}</Campo>;
+  return (
+    <Campo rotulo={rotulo}>
+      {(a) => <input {...a} type="text" placeholder={texto} autoComplete="off" readOnly disabled value="" />}
+    </Campo>
+  );
 }
 
 export function LeituraIa() {
   return (
-    <Tela origem="configuracoes" titulo="Leitura por IA" subtitulo="Provedor, modelo, chave e custo da leitura dos relatórios por foto (ainda desligada)">
-      <Secao titulo="Situação" sub="Os campos abaixo estão prontos, mas travados: falta definir o provedor, a chave e o custo. Quando isso estiver decidido, é só preenchê-los aqui.">
+    <Tela
+      origem="configuracoes"
+      titulo="Leitura por IA"
+      subtitulo="Provedor, modelo, chave e custo da leitura dos relatórios por foto (ainda desligada)"
+    >
+      <Secao
+        titulo="Situação"
+        sub="Os campos abaixo estão prontos, mas travados: falta definir o provedor, a chave e o custo. Quando isso estiver decidido, é só preenchê-los aqui."
+      >
         <ul className="lista" aria-label="Situação">
           <li className="item">
             <div className="item-principal">
@@ -27,7 +38,10 @@ export function LeituraIa() {
           </li>
         </ul>
       </Secao>
-      <Secao titulo="Provedor" sub="A chave não é guardada neste aparelho. Ela fica no servidor, e a tela só mostra se está cadastrada, nunca o valor.">
+      <Secao
+        titulo="Provedor"
+        sub="A chave não é guardada neste aparelho. Ela fica no servidor, e a tela só mostra se está cadastrada, nunca o valor."
+      >
         <Travado rotulo="Provedor" texto="A definir" />
         <Travado rotulo="Modelo" texto="A definir" />
         <Travado rotulo="Chave de acesso" texto="Guardada só no servidor" />
@@ -36,7 +50,10 @@ export function LeituraIa() {
         <Travado rotulo="Limite de custo por mês (R$)" texto="A definir" />
         <Travado rotulo="Aviso ao chegar em (%)" texto="A definir" />
       </Secao>
-      <Secao titulo="Onde a IA lê" sub="Hoje essas duas leituras são simuladas no Caixa. Com a IA ligada, elas leem a foto ao anexar e os valores lidos continuam travados.">
+      <Secao
+        titulo="Onde a IA lê"
+        sub="Hoje essas duas leituras são simuladas no Caixa. Com a IA ligada, elas leem a foto ao anexar e os valores lidos continuam travados."
+      >
         <ul className="lista" aria-label="Onde a IA lê">
           <li className="item">
             <div className="item-principal">
