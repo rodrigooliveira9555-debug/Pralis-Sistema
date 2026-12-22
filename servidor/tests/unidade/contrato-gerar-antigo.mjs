@@ -1,7 +1,7 @@
 // Gera contrato-antigo.json: o contrato que o site ANTIGO (dist/compras/contratos.js) monta e manda imprimir, para cada caso fictício.
 // O código antigo sai do git (GABARITO_REF, padrão b6656e43 = main de 22/12/2026), então dá para gerar de novo mesmo depois de ele ser apagado.
 // Uso: node servidor/tests/unidade/contrato-gerar-antigo.mjs
-/* global console, URL, window, document, localStorage, sessionStorage */
+/* global console, process, URL, window, document, localStorage, sessionStorage */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import { abrirNavegador } from "../../../tests/navegador.mjs";
