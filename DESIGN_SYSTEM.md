@@ -1,5 +1,13 @@
 # CICLUZ — referência de interface
 
+## "Editar" da Revisão do tamanho do Salvar e do Cancelar, à direita do bloco (Zé, 21/12/2026)
+**Regra:** na Revisão dos cadastros em etapas, o botão "Editar" de cada bloco tem a **mesma medida do Salvar e do Cancelar** (`--acao-largura`, 126 × 36 de partida), o texto centrado ao lado do círculo do lápis, e fica **à direita do bloco**.
+**Quem decidiu:** Zé, com os prints do Modelo de preenchimento (Design System › Modelos de Tela).
+**Substitui:** o "Editar" encostado à esquerda e na largura do próprio texto (Rodrigo, 28/11 e 11/12/2026), só para este botão. Os outros botões de dentro do quadro (Adicionar, Foto, Excluir item) continuam como estão.
+- Onde: `dist/compras/ui.js` (`botaoEditarBloco`: o texto no `span.acao-texto`, como no rodapé) e `dist/compras/compras.css` (o `.compras-revisao-rodape` entra na família dos botões do rodapé; regra "Editar da Revisão").
+- Vale em toda Revisão que usa `U.quadroComEditar`. Na VND - Clientes (React, que escreve o texto sem o `span`), a mesma regra põe o lápis no círculo e o texto no fim.
+- Conferido em 320, 390 e 1024 px, claro e escuro: 126 × 36, dentro do bloco, sem rolagem para o lado.
+
 ## Ficha Técnica: as sub-etapas da etapa no desenho do Rodrigo (Zé, 21/12/2026; demanda de 21/12, entrega 4, P-99)
 **Regra:** cada etapa da MER - Ficha Técnica mostra as **sub-etapas em cartões** (`.bloco.subetapa`), na ordem da folha 1 do Rodrigo:
 1 Patrimônio, 2 Embalagem, 3 Material de limpeza, 4 Ingredientes. Elas entram pelos botões **"+ Patrimônio", "+ Embalagem", "+ Material de
@@ -1079,7 +1087,6 @@ Pedido do Marco, para o Rodrigo acompanhar as vendas do CREARE ao vivo (o Rodrig
 - **Acesso**: permissão nova **vendas_pdv_visualizar** (Relatórios › "Ver as vendas dos PDVs (CREARE)"); só o administrador até ser entregue por cargo.
 
 **Campo de data com calendário (regra nova, 24/11/2026; em 25/11/2026 o Washington confirmou este desenho como o MODELO DE DATA do Design System, e ele está no Manual de Design, em Campos de Preenchimento).** Até aqui a data era só o campo com máscara DD/MM/AA (`date-fields.js`), sem calendário. Agora existe a peça **`U.campoData`** (`compras/campo-data.js`), **no mesmo desenho do campo de hora**: o campo com a máscara DD/MM/AA e o **botão redondo do calendário** (32 px, cor do menu); tocar no campo ou no botão abre o **painel flutuante** com o mês (‹ novembro de 2026 ›), a linha D S T Q Q S S e os dias em células de cantos de 8 px; o escolhido fica **cheio na cor do menu**, o dia de hoje tem **contorno** na cor do menu, e os botões **Limpar** (esvazia o campo) e **Hoje** ficam embaixo. **Tocar no título** troca a grade pela escolha de **Mês e Ano** (12 anos por vez, com ‹ ›) para ir longe; escolher o mês volta aos dias (25/11/2026, Washington). Escolher o dia fecha o painel e devolve o foco ao campo; Esc fecha; digitar continua valendo. O valor é ISO (AAAA-MM-DD). **Onde já vale:** Início e Fim de VND - Vendas dos PDVs, as datas do Extrato TNP e **as datas das telas de Lançamentos de Saídas** (Data do lançamento, Data do documento fiscal, Vencimento e Data do pagamento, em Despesa, Mercadoria e Retirada; 25/11/2026, Washington). **Onde ainda não vale:** os outros campos de data do sistema continuam só com a máscara do `date-fields.js` (cerca de 20 arquivos usam `<input type=date>`: Acessos, Agenda, Caixa, Compras, Produção e o filtro do cabeçalho); trocá-los pela peça é o próximo passo, **ainda não feito**, e não muda o dado guardado.
-
 
 ## Saídas › Lançamentos: Despesa, Mercadoria e Retirada no padrão do site (24/11/2026)
 Pedido do Washington. O principal cria a saída num **modal único** ("+ NOVO → Saídas", com os botões Despesa, Mercadoria e Retirada). No CICLUZ **cada categoria tem a sua tela, separada, sem os botões de troca**: os cartões **DES - Despesas**, **MER - Mercadorias** e **RET - Retiradas** de Saídas › Lançamentos abrem **direto o formulário** da categoria (sem lista no meio, pedido do Washington): a **janela de edição** da cor da origem (a mesma de Fornecedores e Clientes: cabeçalho colorido com título e caminho, quadros com o título na borda, campos com o rótulo na borda, Cancelar · Salvar). **Datas dessas telas** (Data do lançamento, Data do documento fiscal, Vencimento e Data do pagamento): a peça única `U.campoData` (`compras/campo-data.js`), descrita na regra "Campo de data com calendário" mais acima, na cor da origem (vermelho, verde ou azul). Ver e editar lançamentos já gravados fica para a lista/relatório (a função `CicluzLancamentos.editar` já abre um). **É tela do site** (`dist/lancamentos/lancamentos.js`), não do app novo: o app novo tem outro visual e menu lateral, e o pedido foi seguir o padrão do projeto (supera a decisão de 03/11 só para estas três; o app novo fica com Entradas, consulta).
@@ -2518,17 +2525,14 @@ Contêiner do aplicativo fixo no viewport; documento sem rolagem, conteúdo inte
 
 Regra265: ao entrar, retornar ou selecionar novamente uma aba pelo menu, título e ícone começam abertos; mudança de destino na view compartilhada também reabre. Não preservar recolhimento entre visitas.
 
-
 ## Piloto Gestão de Pessoas — círculos maciços e área móvel
 Somente nesta aba: inferior com círculos cinza --navigation-ink e símbolos brancos; superior com círculos brancos e símbolos na cor do menu. Marca colorida animada preservada; recolher continua sem círculo. Até600px usar toda a área disponível do navegador, sem margens externas/reserva inferior da main; respeitar safe-area, faixas fixas e centro com rolagem vertical. Busca16px no celular.
 
 ## Gestão de Pessoas — cabeçalho inferior personalizável
 Contorno superior cinza de1px segue a reta central e as duas curvas ascendentes; usa o mesmo token da borda inferior. Marca animada32×32px, sem círculo, alinhada com botões32px. A/Z reutiliza createAlphabetizeButton e alterna ordem alfabética/restauração. Três pontos são o penúltimo controle, antes da seta de ocultar/restaurar cabeçalho; painel mostra todos os controles opcionais, clique alterna visibilidade e check, escolha salva neste navegador. Marca, três pontos e seta final permanecem disponíveis. Busca com contorno no espectro exato do menu e luz via CicluzBeam compartilhado, no botão e campo aberto. Cabeçalhos fixos e conteúdo rolável mantidos.
 
-
 ## Menu de botões —294
 Gestão de Pessoas: seta lateral única (direita para contrair, esquerda para expandir). Checks sempre desenhados à direita em quadrado30×30px, mesmo diâmetro dos símbolos à esquerda; inativos com opacidade35%, ativos100%. Moldura branca sem sombra, borda1px --layout-line e recuo14px para o quadro interno cinza, igual ao conteúdo externo. Três pontos ficam brancos somente com menu aberto; segundo clique oculta integralmente o quadro e sua interação, preservando modo expandido/compacto. Substitui checks invisíveis e respiro8px anteriores.
-
 
 ## Refinamento295 — menu dos botões inferiores
 Gestão de Pessoas: faixa superior cinza --navigation-ink com ícone de três pontos branco e título “Botões do cabeçalho inferior”, seta lateral única preservada. Rótulos “Organizar por + vendido / − vendido”, “Organizar por + comprado / − comprado”, “Organizar por + lucro / − lucro” e novo roxo#7c3aed “+RES / −RES” para resultado. Não assumir zero onde indicador não existe. Salvar tem apenas a palavra na descrição, símbolo check separado à esquerda e check de seleção à direita. Normalizador de botões de formulário não deve reescrever controles do cabeçalho inferior. Busca inicia o grupo de ações à direita; marca permanece isolada à esquerda. Compacto mantém coluna limpa, ocultar remove completamente.
@@ -2540,7 +2544,6 @@ Gestão de Pessoas: faixa superior cinza --navigation-ink com ícone de três po
 - Menu de datas302: janela preenchida com a cor do cabeçalho ativo via --menu-accent/--panel-color. Rótulos/mensagens brancos; campos de datas brancos e texto neutro. Três botões circulares com contorno e símbolos brancos vazados, fundo transparente mostrando a cor da janela. Substitui o branco/cinza anterior somente nessa janela. Preservar posição, recuos e dimensões.
 
 - Correção303: no celular, ocultar totalmente o cabeçalho de Gestão de Pessoas também torna branco o preenchimento superior; restaurar devolve a cor do cabeçalho. O afastamento das informações e a safe-area permanecem. Substitui a regra301 de manter a cor mesmo oculto. No calendário, três círculos brancos maciços com símbolos na cor do cabeçalho, reproduzindo o vazado dos identificadores superiores; substitui o contorno transparente302, mantendo32px e espaçamento.
-
 
 Ordem dos cards salva pelo usuário (`menu-order.js`): card novo, ainda sem posição salva, entra logo depois do card que o precede na ordem natural, em vez de ir para o fim da lista (05/11/2026).
 
@@ -2734,7 +2737,6 @@ Na Nova Transferência, data, hora, dias e anexos começam **sempre na mesma alt
 
 ### Calendário: tocar no mês e ano abre os três quadros (26/11/2026, Rodrigo)
 Tocar no título "mês de ano" mostra **dias, mês e ano ao mesmo tempo**; escolher um mês ou um ano atualiza os dias sem fechar; escolher um dia fecha. Se passar da altura da tela, o painel rola por dentro. (Substitui "só mês e ano".)
-
 
 ---
 
