@@ -153,6 +153,7 @@ export function Nova({ atualizar, aoCriar }: { atualizar: () => void; aoCriar: (
     <LinhaCampo rotulo={rotulo} obrigatorio={obrigatorio}>
       <CampoTexto
         valor={form[chave]}
+        comoDigitado={["lacre", "lacreFechamento", "bolsas"].includes(chave)}
         {...(placeholder ? { placeholder } : {})}
         aoDigitar={(v) => {
           form[chave] = v;
