@@ -172,19 +172,47 @@ describe("produtos no servidor", () => {
     expect(await recalcularOrigem(admin.empresaId)).toEqual({ fabricados: 0, comprados: 0 });
   });
 
-  it("alertas de dado fora da regra: nome com número (que veio de antes) e código de barras repetido", async () => {
+  it("alerta de nome com número (que veio de antes)", async () => {
     const { cookie } = await empresaPronta();
     // Nome novo com número é recusado desde 08/12/2026 (produtos-secao9.test.ts); o "a" simula o nome antigo, vindo do app.
     const a = (await app.inject({ method: "POST", url: "/api/produtos", headers: comSessao(cookie), payload: { ...novo, nome: "PÃO", descricao: "PÃO 50G", codigoBarras: "7890000000001" } })).json().data;
     const { pool } = await import("../../api/src/banco/conexao.ts");
     await pool.query("update produtos set nome = 'PÃO 50G', versao = versao + 1 where id = $1", [a.id]);
-    const b = (await app.inject({ method: "POST", url: "/api/produtos", headers: comSessao(cookie), payload: { ...novo, codigoBarras: "7890000000001" } })).json().data;
     const c = (await app.inject({ method: "POST", url: "/api/produtos", headers: comSessao(cookie), payload: novo })).json().data;
-    // "a" de novo: quando foi criado, o "b" com o mesmo código ainda não existia.
     const a2 = (await app.inject({ method: "GET", url: `/api/produtos/item/${a.id}`, headers: comSessao(cookie) })).json().data;
-    expect([a2.nomeComNumero, a2.barrasRepetido]).toEqual([true, true]);
-    expect([b.nomeComNumero, b.barrasRepetido]).toEqual([false, true]);
+    expect([a2.nomeComNumero, a2.barrasRepetido]).toEqual([true, false]);
     expect([c.nomeComNumero, c.barrasRepetido]).toEqual([false, false]);
+  });
+
+  it("P-72 resposta 6: o código de barras não se repete (cadastro, edição, importação e o índice do banco, 0090)", async () => {
+    const { cookie, admin } = await empresaPronta();
+    const criar = (extra: Record<string, unknown>) => app.inject({ method: "POST", url: "/api/produtos", headers: comSessao(cookie), payload: { ...novo, ...extra } });
+    const a = (await criar({ codigoBarras: "7890000000001" })).json().data;
+    // Cadastro com o código de outro: 409, com o nome e o código interno do dono.
+    const repetido = await criar({ nome: "PÃO DOCE", descricao: "PÃO DOCE", codigoBarras: "7890000000001" });
+    expect(repetido.statusCode).toBe(409);
+    expect(repetido.json()).toMatchObject({ code: "CODIGO_BARRAS_EM_USO" });
+    expect(repetido.json().title).toBe(`O código de barras 7890000000001 já é do produto PÃO DE SAL (código ${a.codigoInterno}).`);
+    // Sem código de barras, o produto recebe o código interno; o código interno de outro também é recusado.
+    const b = (await criar({ nome: "PÃO DOCE", descricao: "PÃO DOCE" })).json().data;
+    expect(b.codigoBarras).toBe(b.codigoInterno);
+    expect((await criar({ nome: "BROA", descricao: "BROA", codigoBarras: b.codigoInterno })).statusCode).toBe(409);
+    // Edição: trocar para o código de outro é recusado; manter o próprio (ou trocar para um livre) passa.
+    const editar = (p: { id: string; versao: number } & Record<string, unknown>, codigoBarras: string) =>
+      app.inject({ method: "PUT", url: `/api/produtos/item/${p.id}`, headers: comSessao(cookie), payload: { ...novo, nome: p["nome"], descricao: p["descricao"], codigoBarras, versao: p.versao } });
+    expect((await editar(b, "7890000000001")).json()).toMatchObject({ code: "CODIGO_BARRAS_EM_USO" });
+    expect((await editar(b, b.codigoInterno)).statusCode).toBe(200);
+    // Importação do app: o mesmo código em dois produtos do lote, ou o código de um produto do S2 que não é este: 409, nada gravado.
+    const dobrado = await importar(cookie, [importado("13001", { codigoBarras: "7890000000099" }), importado("13002", { codigoBarras: "7890000000099" })]);
+    expect(dobrado.statusCode).toBe(409);
+    expect(dobrado.json().title).toMatch(/está em dois produtos do app: PRODUTO 13001 e PRODUTO 13002/);
+    expect((await importar(cookie, [importado("13001", { codigoBarras: "7890000000001" })])).json()).toMatchObject({ code: "CODIGO_BARRAS_EM_USO" });
+    expect((await listar(cookie, "?status=todos")).json().data.total).toBe(2);
+    // O índice do banco (0090) segura quem grava por fora da regra do serviço; vazio e nulo podem repetir.
+    const { pool } = await import("../../api/src/banco/conexao.ts");
+    await expect(pool.query("update produtos set codigo_barras = '7890000000001' where empresa_id = $1 and id = $2", [admin.empresaId, b.id])).rejects.toMatchObject({ code: "23505", constraint: "produtos_barras_unico" });
+    await pool.query("update produtos set codigo_barras = null where empresa_id = $1", [admin.empresaId]);
+    await pool.query("update produtos set codigo_barras = '' where empresa_id = $1", [admin.empresaId]);
   });
 
   it("dinheiro com mais de 2 casas é recusado, sem arredondar calado", async () => {

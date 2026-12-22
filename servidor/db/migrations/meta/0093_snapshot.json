@@ -1,6 +1,6 @@
 {
   "id": "795e2678-3e3a-4cba-95cf-a86b5f9670b5",
-  "prevId": "b0930c10-aa0c-47ff-abb9-c81d60cb3ae0",
+  "prevId": "26fe4965-8f45-4688-bfe7-c1a08107f756",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -9487,150 +9487,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.dp_tipos_exame": {
-      "name": "dp_tipos_exame",
-      "schema": "",
-      "columns": {
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "nome": {
-          "name": "nome",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "nome_chave": {
-          "name": "nome_chave",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "grupo": {
-          "name": "grupo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "codigo_esocial": {
-          "name": "codigo_esocial",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "preparatorio": {
-          "name": "preparatorio",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "prestador_id": {
-          "name": "prestador_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ativo": {
-          "name": "ativo",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "versao": {
-          "name": "versao",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "atualizado_por": {
-          "name": "atualizado_por",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "criado_em": {
-          "name": "criado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "atualizado_em": {
-          "name": "atualizado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "dp_tipos_exame_empresa_id_empresas_id_fk": {
-          "name": "dp_tipos_exame_empresa_id_empresas_id_fk",
-          "tableFrom": "dp_tipos_exame",
-          "tableTo": "empresas",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "dp_tipos_exame_pk": {
-          "name": "dp_tipos_exame_pk",
-          "columns": [
-            "empresa_id",
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {
-        "dp_tipos_exame_nome_uq": {
-          "name": "dp_tipos_exame_nome_uq",
-          "nullsNotDistinct": false,
-          "columns": [
-            "empresa_id",
-            "nome_chave"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "dp_tipos_exame_nome_check": {
-          "name": "dp_tipos_exame_nome_check",
-          "value": "length(trim(\"dp_tipos_exame\".\"nome\")) BETWEEN 2 AND 80"
-        },
-        "dp_tipos_exame_grupo_check": {
-          "name": "dp_tipos_exame_grupo_check",
-          "value": "\"dp_tipos_exame\".\"grupo\" IN ('clinico','complementar')"
-        },
-        "dp_tipos_exame_esocial_check": {
-          "name": "dp_tipos_exame_esocial_check",
-          "value": "\"dp_tipos_exame\".\"codigo_esocial\" IS NULL OR \"dp_tipos_exame\".\"codigo_esocial\" ~ '^[0-9]{4}$'"
-        },
-        "dp_tipos_exame_preparatorio_check": {
-          "name": "dp_tipos_exame_preparatorio_check",
-          "value": "\"dp_tipos_exame\".\"preparatorio\" IS NULL OR length(\"dp_tipos_exame\".\"preparatorio\") <= 1000"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.produtos_estoque_niveis": {
       "name": "produtos_estoque_niveis",
       "schema": "",
@@ -12176,7 +12032,7 @@
         },
         "tempo_min": {
           "name": "tempo_min",
-          "type": "numeric(10, 2)",
+          "type": "numeric(12, 4)",
           "primaryKey": false,
           "notNull": true
         },
@@ -12382,7 +12238,7 @@
         },
         "tempo_min": {
           "name": "tempo_min",
-          "type": "numeric(10, 2)",
+          "type": "numeric(12, 4)",
           "primaryKey": false,
           "notNull": false
         },
@@ -12400,7 +12256,7 @@
         },
         "minutos_presos": {
           "name": "minutos_presos",
-          "type": "numeric(10, 2)",
+          "type": "numeric(12, 4)",
           "primaryKey": false,
           "notNull": false
         },
@@ -12512,7 +12368,7 @@
         },
         "producao_ficha_etapa_bens_tempo_check": {
           "name": "producao_ficha_etapa_bens_tempo_check",
-          "value": "(\"producao_ficha_etapa_bens\".\"tempo_min\" is null and \"producao_ficha_etapa_bens\".\"tempo_modo\" is null and \"producao_ficha_etapa_bens\".\"acompanhamento\" is null and \"producao_ficha_etapa_bens\".\"minutos_presos\" is null) or (\"producao_ficha_etapa_bens\".\"tempo_min\" >= 0 and \"producao_ficha_etapa_bens\".\"tempo_modo\" in ('por_ciclo', 'independente') and \"producao_ficha_etapa_bens\".\"acompanhamento\" in ('com', 'sem', 'parcial'))"
+          "value": "(\"producao_ficha_etapa_bens\".\"tempo_min\" is null and \"producao_ficha_etapa_bens\".\"tempo_modo\" is null and \"producao_ficha_etapa_bens\".\"acompanhamento\" is null and \"producao_ficha_etapa_bens\".\"minutos_presos\" is null) or (\"producao_ficha_etapa_bens\".\"tempo_min\" >= 0 and \"producao_ficha_etapa_bens\".\"tempo_modo\" in ('fixo', 'por_unidade', 'por_ciclo') and \"producao_ficha_etapa_bens\".\"acompanhamento\" in ('com', 'sem', 'parcial'))"
         },
         "producao_ficha_etapa_bens_presos_check": {
           "name": "producao_ficha_etapa_bens_presos_check",
@@ -12695,10 +12551,17 @@
         },
         "tempo_min": {
           "name": "tempo_min",
-          "type": "numeric(10, 2)",
+          "type": "numeric(12, 4)",
           "primaryKey": false,
           "notNull": true,
           "default": "'0'"
+        },
+        "tempo_modo": {
+          "name": "tempo_modo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'por_ciclo'"
         },
         "acompanhamento": {
           "name": "acompanhamento",
@@ -12708,7 +12571,7 @@
         },
         "minutos_presos": {
           "name": "minutos_presos",
-          "type": "numeric(10, 2)",
+          "type": "numeric(12, 4)",
           "primaryKey": false,
           "notNull": false
         },
@@ -12906,6 +12769,10 @@
           "name": "producao_ficha_etapas_tempo_check",
           "value": "\"producao_ficha_etapas\".\"tempo_min\" >= 0"
         },
+        "producao_ficha_etapas_modo_check": {
+          "name": "producao_ficha_etapas_modo_check",
+          "value": "\"producao_ficha_etapas\".\"tempo_modo\" in ('fixo', 'por_unidade', 'por_ciclo')"
+        },
         "producao_ficha_etapas_acompanhamento_check": {
           "name": "producao_ficha_etapas_acompanhamento_check",
           "value": "\"producao_ficha_etapas\".\"acompanhamento\" in ('com', 'sem', 'parcial')"
@@ -12921,6 +12788,393 @@
         "producao_ficha_etapas_cargos_check": {
           "name": "producao_ficha_etapas_cargos_check",
           "value": "jsonb_typeof(\"producao_ficha_etapas\".\"cargos_alternativos\") = 'array'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.producao_ficha_subetapa_itens": {
+      "name": "producao_ficha_subetapa_itens",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subetapa_id": {
+          "name": "subetapa_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ordem": {
+          "name": "ordem",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bem_id": {
+          "name": "bem_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "produto_id": {
+          "name": "produto_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "estrutura_id": {
+          "name": "estrutura_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "quantidade": {
+          "name": "quantidade",
+          "type": "numeric(12, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "unidade": {
+          "name": "unidade",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "principal": {
+          "name": "principal",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        }
+      },
+      "indexes": {
+        "producao_ficha_subetapa_itens_bem_idx": {
+          "name": "producao_ficha_subetapa_itens_bem_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "bem_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "producao_ficha_subetapa_itens_produto_idx": {
+          "name": "producao_ficha_subetapa_itens_produto_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "produto_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "producao_ficha_subetapa_itens_subetapa_fk": {
+          "name": "producao_ficha_subetapa_itens_subetapa_fk",
+          "tableFrom": "producao_ficha_subetapa_itens",
+          "tableTo": "producao_ficha_subetapas",
+          "columnsFrom": [
+            "empresa_id",
+            "subetapa_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "producao_ficha_subetapa_itens_bem_fk": {
+          "name": "producao_ficha_subetapa_itens_bem_fk",
+          "tableFrom": "producao_ficha_subetapa_itens",
+          "tableTo": "patrimonio_bens",
+          "columnsFrom": [
+            "empresa_id",
+            "bem_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "producao_ficha_subetapa_itens_produto_fk": {
+          "name": "producao_ficha_subetapa_itens_produto_fk",
+          "tableFrom": "producao_ficha_subetapa_itens",
+          "tableTo": "produtos",
+          "columnsFrom": [
+            "empresa_id",
+            "produto_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "producao_ficha_subetapa_itens_estrutura_fk": {
+          "name": "producao_ficha_subetapa_itens_estrutura_fk",
+          "tableFrom": "producao_ficha_subetapa_itens",
+          "tableTo": "producao_ficha_estrutura",
+          "columnsFrom": [
+            "empresa_id",
+            "estrutura_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "producao_ficha_subetapa_itens_pk": {
+          "name": "producao_ficha_subetapa_itens_pk",
+          "columns": [
+            "empresa_id",
+            "subetapa_id",
+            "ordem"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "producao_ficha_subetapa_itens_um_check": {
+          "name": "producao_ficha_subetapa_itens_um_check",
+          "value": "num_nonnulls(\"producao_ficha_subetapa_itens\".\"bem_id\", \"producao_ficha_subetapa_itens\".\"produto_id\", \"producao_ficha_subetapa_itens\".\"estrutura_id\") = 1"
+        },
+        "producao_ficha_subetapa_itens_ordem_check": {
+          "name": "producao_ficha_subetapa_itens_ordem_check",
+          "value": "\"producao_ficha_subetapa_itens\".\"ordem\" >= 0"
+        },
+        "producao_ficha_subetapa_itens_quantidade_check": {
+          "name": "producao_ficha_subetapa_itens_quantidade_check",
+          "value": "\"producao_ficha_subetapa_itens\".\"quantidade\" is null or \"producao_ficha_subetapa_itens\".\"quantidade\" > 0"
+        },
+        "producao_ficha_subetapa_itens_principal_check": {
+          "name": "producao_ficha_subetapa_itens_principal_check",
+          "value": "not \"producao_ficha_subetapa_itens\".\"principal\" or \"producao_ficha_subetapa_itens\".\"bem_id\" is not null"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.producao_ficha_subetapas": {
+      "name": "producao_ficha_subetapas",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "etapa_id": {
+          "name": "etapa_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ordem": {
+          "name": "ordem",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nivel": {
+          "name": "nivel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tarefas": {
+          "name": "tarefas",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::text[]"
+        },
+        "tempo_min": {
+          "name": "tempo_min",
+          "type": "numeric(12, 4)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "tempo_modo": {
+          "name": "tempo_modo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'fixo'"
+        },
+        "acompanhamento": {
+          "name": "acompanhamento",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'com'"
+        },
+        "minutos_presos": {
+          "name": "minutos_presos",
+          "type": "numeric(12, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "junto_anterior": {
+          "name": "junto_anterior",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "observacao": {
+          "name": "observacao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "origem": {
+          "name": "origem",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "producao_ficha_subetapas_etapa_idx": {
+          "name": "producao_ficha_subetapas_etapa_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "etapa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "producao_ficha_subetapas_etapa_fk": {
+          "name": "producao_ficha_subetapas_etapa_fk",
+          "tableFrom": "producao_ficha_subetapas",
+          "tableTo": "producao_ficha_etapas",
+          "columnsFrom": [
+            "empresa_id",
+            "etapa_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "producao_ficha_subetapas_pk": {
+          "name": "producao_ficha_subetapas_pk",
+          "columns": [
+            "empresa_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "producao_ficha_subetapas_ordem_check": {
+          "name": "producao_ficha_subetapas_ordem_check",
+          "value": "\"producao_ficha_subetapas\".\"ordem\" >= 0"
+        },
+        "producao_ficha_subetapas_tipo_check": {
+          "name": "producao_ficha_subetapas_tipo_check",
+          "value": "\"producao_ficha_subetapas\".\"tipo\" in ('patrimonio', 'embalagem', 'limpeza', 'ingredientes')"
+        },
+        "producao_ficha_subetapas_nivel_check": {
+          "name": "producao_ficha_subetapas_nivel_check",
+          "value": "\"producao_ficha_subetapas\".\"nivel\" is null or \"producao_ficha_subetapas\".\"nivel\" in ('ajudante', 'iniciante', 'intermediario', 'avancado', 'especialista')"
+        },
+        "producao_ficha_subetapas_tarefas_check": {
+          "name": "producao_ficha_subetapas_tarefas_check",
+          "value": "\"producao_ficha_subetapas\".\"tarefas\" <@ ARRAY['organizar', 'higienizar', 'deslocar', 'conferir']::text[]"
+        },
+        "producao_ficha_subetapas_tempo_check": {
+          "name": "producao_ficha_subetapas_tempo_check",
+          "value": "\"producao_ficha_subetapas\".\"tempo_min\" >= 0"
+        },
+        "producao_ficha_subetapas_modo_check": {
+          "name": "producao_ficha_subetapas_modo_check",
+          "value": "\"producao_ficha_subetapas\".\"tempo_modo\" in ('fixo', 'por_unidade', 'por_ciclo')"
+        },
+        "producao_ficha_subetapas_acompanhamento_check": {
+          "name": "producao_ficha_subetapas_acompanhamento_check",
+          "value": "\"producao_ficha_subetapas\".\"acompanhamento\" in ('com', 'sem', 'parcial')"
+        },
+        "producao_ficha_subetapas_presos_check": {
+          "name": "producao_ficha_subetapas_presos_check",
+          "value": "\"producao_ficha_subetapas\".\"minutos_presos\" is null or (\"producao_ficha_subetapas\".\"acompanhamento\" = 'parcial' and \"producao_ficha_subetapas\".\"minutos_presos\" >= 0 and \"producao_ficha_subetapas\".\"minutos_presos\" <= \"producao_ficha_subetapas\".\"tempo_min\")"
+        },
+        "producao_ficha_subetapas_observacao_check": {
+          "name": "producao_ficha_subetapas_observacao_check",
+          "value": "\"producao_ficha_subetapas\".\"observacao\" is null or length(\"producao_ficha_subetapas\".\"observacao\") <= 500"
+        },
+        "producao_ficha_subetapas_origem_check": {
+          "name": "producao_ficha_subetapas_origem_check",
+          "value": "\"producao_ficha_subetapas\".\"origem\" is null or \"producao_ficha_subetapas\".\"origem\" in ('bem', 'etapa', '5s', 'itens')"
         }
       },
       "isRLSEnabled": false
@@ -20697,8 +20951,8 @@
           "method": "btree",
           "with": {}
         },
-        "produtos_barras_idx": {
-          "name": "produtos_barras_idx",
+        "produtos_barras_unico": {
+          "name": "produtos_barras_unico",
           "columns": [
             {
               "expression": "empresa_id",
@@ -20713,7 +20967,8 @@
               "nulls": "last"
             }
           ],
-          "isUnique": false,
+          "isUnique": true,
+          "where": "\"produtos\".\"codigo_barras\" is not null and \"produtos\".\"codigo_barras\" <> ''",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -22385,6 +22640,150 @@
         "whatsapp_mensagens_erro_check": {
           "name": "whatsapp_mensagens_erro_check",
           "value": "\"whatsapp_mensagens\".\"erro\" IS NULL OR length(\"whatsapp_mensagens\".\"erro\") <= 500"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.dp_tipos_exame": {
+      "name": "dp_tipos_exame",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nome_chave": {
+          "name": "nome_chave",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "grupo": {
+          "name": "grupo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "codigo_esocial": {
+          "name": "codigo_esocial",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "preparatorio": {
+          "name": "preparatorio",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "prestador_id": {
+          "name": "prestador_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ativo": {
+          "name": "ativo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "versao": {
+          "name": "versao",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "atualizado_por": {
+          "name": "atualizado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "atualizado_em": {
+          "name": "atualizado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "dp_tipos_exame_empresa_id_empresas_id_fk": {
+          "name": "dp_tipos_exame_empresa_id_empresas_id_fk",
+          "tableFrom": "dp_tipos_exame",
+          "tableTo": "empresas",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "dp_tipos_exame_pk": {
+          "name": "dp_tipos_exame_pk",
+          "columns": [
+            "empresa_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "dp_tipos_exame_nome_uq": {
+          "name": "dp_tipos_exame_nome_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "empresa_id",
+            "nome_chave"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "dp_tipos_exame_nome_check": {
+          "name": "dp_tipos_exame_nome_check",
+          "value": "length(trim(\"dp_tipos_exame\".\"nome\")) BETWEEN 2 AND 80"
+        },
+        "dp_tipos_exame_grupo_check": {
+          "name": "dp_tipos_exame_grupo_check",
+          "value": "\"dp_tipos_exame\".\"grupo\" IN ('clinico','complementar')"
+        },
+        "dp_tipos_exame_esocial_check": {
+          "name": "dp_tipos_exame_esocial_check",
+          "value": "\"dp_tipos_exame\".\"codigo_esocial\" IS NULL OR \"dp_tipos_exame\".\"codigo_esocial\" ~ '^[0-9]{4}$'"
+        },
+        "dp_tipos_exame_preparatorio_check": {
+          "name": "dp_tipos_exame_preparatorio_check",
+          "value": "\"dp_tipos_exame\".\"preparatorio\" IS NULL OR length(\"dp_tipos_exame\".\"preparatorio\") <= 1000"
         }
       },
       "isRLSEnabled": false

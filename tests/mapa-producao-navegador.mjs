@@ -45,9 +45,12 @@ await chamar('POST', '/producao/fichas-tecnicas', {
   produtoId: pao.id, nome: 'Do zero', padrao: true, ativa: true, rende: 30, producaoDe: null, producaoAte: null, pesoFinalKg: null, pesoUnitarioG: 50, porcaoG: null,
   estrutura: [{ id: 'x1', componenteId: 'comp-ingrediente', produtoId: farinha.id, quantidade: 1.5, unidade: 'KG' }],
   etapas: [{ id: 'e1', automatica: null, processoId: 'proc-assar', processoAntigo: null, alvoComponenteId: null, localId: null, instrucao: 'Assar', faixaDe: null, faixaAte: null,
-    gargalo: true, capacidadeMin: null, capacidadeMax: null, capacidadeUnidade: null, tempoMin: 0, acompanhamento: 'com', minutosPresos: null, nivelMinimo: 'intermediario',
-    cargoKey: null, cargoNome: null, cargosAlternativos: [], itens: ['x1'], apoio: [],
-    bens: [{ bemId: 'bem-forno', papel: 'equipamento', principal: true, tempoMin: 25, tempoModo: 'por_ciclo', acompanhamento: 'parcial', minutosPresos: 5 }] }],
+    gargalo: true, capacidadeMin: null, capacidadeMax: null, capacidadeUnidade: null, cargoKey: null, cargoNome: null, cargosAlternativos: [],
+    // Demanda de 21/12, entrega 4: o forno (25 min por ciclo, parcial com 5 presos) e os ingredientes são sub-etapas.
+    subetapas: [
+      { id: 'sub-forno', tipo: 'patrimonio', nivel: 'intermediario', tarefas: [], tempoMin: 25, tempoModo: 'por_ciclo', acompanhamento: 'parcial', minutosPresos: 5, juntoAnterior: false, observacao: null, itens: [{ bemId: 'bem-forno', produtoId: null, estruturaId: null, quantidade: null, unidade: null, principal: true }] },
+      { id: 'sub-ing', tipo: 'ingredientes', nivel: null, tarefas: [], tempoMin: 0, tempoModo: 'fixo', acompanhamento: 'com', minutosPresos: null, juntoAnterior: false, observacao: null, itens: [{ bemId: null, produtoId: null, estruturaId: 'x1', quantidade: null, unidade: null, principal: false }] }
+    ] }],
 });
 // O Compras: a farinha tem 10 kg no saldo.
 const docCompras = async () => { const r = await chamar('GET', '/documentos'); return (Array.isArray(r) ? r : r.documentos).find((d) => d.chave === 'cicluz-compras-v1'); };
@@ -68,6 +71,11 @@ ok((await p.locator('main li.item').count()) === etapas.length, `O Mapa mostra a
 ok((await p.locator('details summary', { hasText: 'Cronograma estimado' }).count()) === 1, 'O Mapa mostra o cronograma estimado');
 ok((await p.getByRole('button', { name: 'Concluir PÃO DE SAL TESTE 2ª etapa' }).count()) === 0, 'A etapa seguinte só começa depois da anterior');
 ok((await p.locator('main').textContent()).includes('FORNO TURBO'), 'O cartão mostra o equipamento da etapa');
+// Demanda de 21/12, entrega 5: o passo a passo de cada sub-etapa, com o tempo deste pedido (o "pedido de 2: 10 minutos" do Rodrigo).
+{
+  const passos = (await p.getByRole('list', { name: 'Passo a passo: PÃO DE SAL TESTE 2ª etapa' }).innerText()).replace(/\s+/g, ' ');
+  ok(passos.includes('Na etapa de assar, o profissional intermediário deverá separar: forno turbo. Vocês têm 25 min por ciclo. Fique junto 5 min; o resto o equipamento faz sozinho. Neste pedido (') && passos.includes('Na etapa de assar, quem faz deverá separar os ingredientes: farinha'), 'O Mapa mostra o passo a passo de cada sub-etapa, com o tempo deste pedido: ' + passos);
+}
 
 /* ---------- 2) Iniciar e concluir; a ordem pronta baixa a farinha no servidor ---------- */
 for (const e of etapas) {
@@ -118,6 +126,21 @@ await aviso.waitFor({ timeout: 30000 });
 ok((await aviso.textContent()).includes('Limpar a masseira'), 'A tarefa nova aparece no aviso desta tela');
 await p.setViewportSize({ width: 320, height: 700 });
 ok((await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, 'Com o aviso aberto em 320 px, sem rolagem para o lado');
+// Achado do teste de 17/12: o aviso podia cobrir o último botão da tela. Com ele aberto, o conteúdo ganha folga no fim: rolando até o
+// fim, o último botão do conteúdo fica acima do aviso.
+for (const [largura, altura] of [[320, 700], [390, 600], [1024, 700]]) {
+  await p.setViewportSize({ width: largura, height: altura });
+  const livre = await p.evaluate(async () => {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    document.getElementById('conteudo').scrollTop = 1e6;
+    await new Promise((r) => setTimeout(r, 100));
+    const botoes = [...document.querySelectorAll('#conteudo button')].filter((b) => b.offsetParent);
+    const ultimo = botoes[botoes.length - 1].getBoundingClientRect();
+    const aviso = document.querySelector('.aviso-agenda').getBoundingClientRect();
+    return { sobra: aviso.top - ultimo.bottom, cruza: ultimo.right > aviso.left };
+  });
+  ok(livre.sobra >= 0 || !livre.cruza, `Rolando até o fim em ${largura}px, o último botão da tela fica fora do aviso (${JSON.stringify(livre)})`);
+}
 await p.setViewportSize({ width: 1024, height: 900 });
 /* ---------- 4) O cartão do site abre a tela nova; o Mapa antigo saiu ---------- */
 await p.goto(api.url + '/index.html', { waitUntil: 'load' });

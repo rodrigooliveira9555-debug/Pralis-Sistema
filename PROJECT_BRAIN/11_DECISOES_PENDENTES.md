@@ -799,7 +799,13 @@ Ficam aqui o que foi **adotado sem o Rodrigo confirmar** e o que **depende dele*
 - O rascunho da Ficha fica só na aba do navegador (sessionStorage) até salvar. Não é dado do sistema.
 
 **Feito só em parte, ou não feito (não estava registrado):**
-- **RN10/RN11:** o horário limite por leitura reversa espera o tempo de processo da Etapa 5. Até lá o horário é manual, com o aviso.
+- ~~**RN10/RN11:** o horário limite por leitura reversa espera o tempo de processo da Etapa 5. Até lá o horário é manual, com o aviso.~~
+  **FEITO em 21/12/2026** (ramo `feat/pendencias-nome-base-horario-20261221`): o Como se pede mostra, abaixo do horário limite, "Pela
+  ficha técnica, 630 un levam 2 h 10 min: pedir até 05:50" (fim da janela − tempo de produção da ficha padrão do produto) e o botão
+  "Usar 05:50". No pedido direto a conta sai para o pedido mínimo e para o máximo; no estoque de horário, para a quantidade fixa diária
+  (sem ela, o máximo). Sem ficha, sem tempo nas etapas ou sem janela, o horário continua digitado, com o aviso de RN11.
+  **Pergunta para o Rodrigo:** o horário limite deve sair **sozinho** (sem o botão) e por qual quantidade: o pedido máximo (garante
+  qualquer pedido) ou o mínimo? Até ele responder, é sugestão e quem cadastra escolhe.
 - **RN14:** consumo por janela, sobra projetada e histórico do mesmo dia da semana. Depende da operação do estoque de horário (P-74).
 - **Resposta 9:** automático, semiautomático e manual estão gravados na Ficha, mas a Produção ainda não usa. A reposição continua como sugestão que qualquer responsável aprova.
 - **RI04:** o aviso aparece dentro da Ficha, quando alguém a abre. Ninguém é avisado na hora em que o Patrimônio muda.
@@ -1254,6 +1260,9 @@ Perguntas da seção 3 de `docs/ficha-produto/estrutura-e-processos.md` (fonte �
   nível e de qual nível é o tempo cadastrado. Sem esse número, nada altera o tempo.
 - **6. Nome do produto base com a marca da empresa: sim** ("Arroz Pralis 200 g" = nome + marca + gramatura da ficha). Substitui, só na
   base, o "nome final sem a marca" de 09/12 (referência de venda, PR #276); comprado e fabricado final continuam sem a marca.
+  **Código feito em 21/12/2026** (`montarNomeDaBase`, servidor/shared/src/produto/regras.ts): a marca do campo Marca do cadastro (a da
+  empresa já vem sugerida no fabricado) entra entre o nome e a gramatura; a que já está no nome não se repete. As bases gravadas antes
+  mudam de nome quando alguém mexe no nome ou na gramatura do cadastro.
 - **Continuam abertas (Rodrigo):** 2 (minutos presos no acompanhamento parcial), 4 (embalagem na estrutura), 5 (quando a ficha é
   "básica"; prazo padrão e o que acontece ao vencer), 7 (de 5 para 3 níveis), 8 (salário do custo de mão de obra sem cargo na etapa),
   9 (Receber e Higienizar fora do catálogo de 19 processos).
@@ -1614,3 +1623,21 @@ Fonte: transcrição do Rodrigo sobre o DP, comparada com a main. Decidido, em e
 **Perguntas ao Rodrigo:** teste de 3 dias (paga como freelance ou é o começo da experiência? quem assina? contabilidade e jurídico
 liberaram?); o PGR real da Julimara; os exames de cada função (PCMSO); a clínica (nome, endereço, e-mail, agenda online); a lista de
 custos de uniforme da Bianca; o e-mail da analista da ConPlus.
+
+## P-99 — Ficha técnica: Como se pede, unidade, tempo em 3 modos e sub-etapas (gravações e desenhos do Rodrigo, 21/12/2026)
+Demanda em `docs/ficha-produto/demanda-20261221/` (README com as 10 perguntas; plano da entrega 4 em `entrega4-plano.md`).
+**Respondidas pelo Zé em 21/12/2026:**
+- **3.** A sub-etapa Ingredientes só marca em qual etapa entra cada linha da estrutura; a quantidade fica só na estrutura.
+- **5.** Pelo desenho: cada sub-etapa entra pelo "+" (sem a pergunta Sim/Não e sem "início e final"). Quem precisa higienizar no fim
+  adiciona outra sub-etapa com a tarefa Higienizar.
+- **7.** As fichas já salvas são convertidas: Organização → Organizar, Higiene → Higienizar, bens → sub-etapa Patrimônio; Utilização,
+  Padronização e Disciplina ficam guardadas como texto. Nada se apaga.
+- **8.** A unidade da linha da estrutura é escolhida entre as que o cadastro do produto converte (entrega 1).
+- **9.** Tempo em hora:minuto:segundo ("1:30" = 1 h 30 min; "0:05:15" = 5 min 15 s).
+- **10.** O tempo da máquina trabalhando sozinha (forno, câmara) fica na sub-etapa Patrimônio, com "Sem acompanhamento" (conta energia,
+  não mão de obra); o bloco separado do processo sai.
+**Com o Rodrigo:** 1 (rendimento = pedido mínimo?), 2 (embalagem e material de limpeza no custo, com quantidade e modo?), 4 (os sensos
+saem da ficha, confirmado pelo desenho; mais de uma tarefa com um tempo só?).
+**Entrega 4 feita (21/12/2026):** as sub-etapas no lugar do 5S, migration 0091 com a conversão das fichas salvas. Até a resposta 2,
+a embalagem e o material de limpeza entram como itens, sem quantidade na tela e fora do custo. Até a resposta 4, a sub-etapa aceita mais
+de uma tarefa, com um tempo só.

@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type * as Conexao from "../../api/src/banco/conexao.ts";
 import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
+import { comSubetapas } from "./etapa-antiga.ts";
 import { criarFabricado } from "./fabricado.ts";
 
 // P-97, entrega 7: os relatórios da produção no servidor (por produto, por dia, por profissional e as estimativas), com o tempo gasto das
@@ -48,12 +49,12 @@ async function cozinha() {
   const f = await chamar("POST", "/producao/fichas-tecnicas", {
     produtoId: pao.id, nome: "Do zero", padrao: true, ativa: true, rende: 30, producaoDe: null, producaoAte: null, pesoFinalKg: null, pesoUnitarioG: 50, porcaoG: null,
     estrutura: [{ id: "x1", componenteId: "comp-ingrediente", produtoId: "far", quantidade: 1.5, unidade: "KG" }],
-    etapas: [{
+    etapas: [comSubetapas({
       id: "e1", automatica: null, processoId: "proc-assar", processoAntigo: null, alvoComponenteId: null, localId: null, instrucao: "Assar", faixaDe: null, faixaAte: null,
       gargalo: true, capacidadeMin: null, capacidadeMax: null, capacidadeUnidade: null, tempoMin: 0, acompanhamento: "com", minutosPresos: null, nivelMinimo: "intermediario",
       cargoKey: null, cargoNome: null, cargosAlternativos: [], itens: ["x1"], apoio: [],
       bens: [{ bemId: "bem-forno", papel: "equipamento", principal: true, tempoMin: 25, tempoModo: "por_ciclo", acompanhamento: "parcial", minutosPresos: 5 }]
-    }]
+    })]
   });
   expect(f.statusCode, f.body).toBe(201);
   return { chamar, admin, pao: pao.id as string };
