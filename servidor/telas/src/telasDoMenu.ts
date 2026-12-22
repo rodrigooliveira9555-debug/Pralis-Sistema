@@ -113,7 +113,10 @@ export const TELAS_DO_MENU: Record<string, TelaDoMenu> = {
   "horarios-empresa": { endereco: "#/configuracoes/empresa/acessos-horarios", titulo: "Horários Empresa" },
   feriados: { endereco: "#/configuracoes/empresa/acessos-feriados", titulo: "Feriados" },
   "leitura-ia": { endereco: "#/configuracoes/diversos/acessos-ia-leitura", titulo: "Leitura por IA" },
-  "catalogo-elementos": { endereco: "#/desenvolvimento-do-sistema/componentes-de-tela/acessos-ds-referencia", titulo: "Catálogo de Elementos HTML" },
+  "catalogo-elementos": {
+    endereco: "#/desenvolvimento-do-sistema/componentes-de-tela/acessos-ds-referencia",
+    titulo: "Catálogo de Elementos HTML",
+  },
   "contagem-estoque": {
     endereco: "#/saidas-mercadorias/estoques/compras-conferencias",
     titulo: "MER - Contagem de Estoque",

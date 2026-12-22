@@ -37,10 +37,14 @@ export function CatalogoElementos() {
   }, []);
 
   return (
-    <Tela origem="configuracoes" titulo="Catálogo de Elementos HTML" subtitulo="Todos os elementos HTML, com estados, em claro e escuro">
+    <Tela
+      origem="configuracoes"
+      titulo="Catálogo de Elementos HTML"
+      subtitulo="Todos os elementos HTML, com estados, em claro e escuro"
+    >
       <p className="texto-suave">
-        Todos os elementos HTML do sistema, com estados e nos temas claro e escuro. Só leitura: nada é gravado aqui. A regra escrita de cada
-        assunto está nos outros tópicos do Design System.
+        Todos os elementos HTML do sistema, com estados e nos temas claro e escuro. Só leitura: nada é gravado aqui. A
+        regra escrita de cada assunto está nos outros tópicos do Design System.
       </p>
       {carga.situacao === "carregando" ? (
         <p className="texto-suave" role="status">
