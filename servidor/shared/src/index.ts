@@ -93,3 +93,7 @@ export * as Calculadora from "./calculadora.ts";
 export * as AgendaExibicao from "./agenda/exibicao.ts";
 export * as AcoesDeTela from "./agenda/acoes-de-tela.ts";
 export * as AgendaMapa from "./agenda/mapa-layout.ts";
+// Compras/Empresa (migração para React, 22/12/2026)
+export * as SalarioMinimo from "./salario-minimo.ts";
+export * from "./salario-minimo-envio.ts";
+// fim Compras/Empresa
