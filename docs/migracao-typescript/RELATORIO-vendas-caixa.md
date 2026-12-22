@@ -8,13 +8,13 @@ Não sobrou tela em JavaScript antigo nesta área. O que era JavaScript em `dist
 de estilo (`caixa.css`, `extrato-tnp.css`), que as telas novas usam.
 
 ## Os PRs, na ordem de juntar
-Cada um contém o anterior, e todos contêm o #389. **Junte o #389 primeiro.**
+O **#408** contém os outros dois e já está em cima da `main` com o #389: **basta juntar ele**, e os #393 e #395 fecham sozinhos.
 
 | Ordem | PR | O que leva | Migration |
 | ----- | -- | ---------- | --------- |
 | 1 | #393 | CNT - API Open Finance TNP / HORA / LI | nenhuma |
 | 2 | #395 | As 5 regras puras do Caixa | nenhuma |
-| 3 | #PR_CAIXA | O Caixa inteiro: motor, grupo de vendas, Abertura, Turno, Fechamento, Fechamentos de Caixa, Gerência, Tesouraria e a rotina do horário dos caixas (um commit por parte) | nenhuma |
+| 3 | #408 | O Caixa inteiro: motor, grupo de vendas, Abertura, Turno, Fechamento, Fechamentos de Caixa, Gerência, Tesouraria e a rotina do horário dos caixas (um commit por parte) | nenhuma |
 
 Se der conflito em `dist/dp/react/telas-dp.js`, não resolva à mão: gere de novo com `npm run gerar:telas-dp` (em `servidor/`) e rode
 `node scripts/atualizar-versoes.cjs`.
@@ -24,7 +24,21 @@ Nenhuma. O intervalo 0130 a 0139 ficou livre. O Open Finance só lê a API, e o 
 para levar ao servidor.
 
 ## Testes
-TESTES_AQUI
+Nas telas do Caixa e do Open Finance, o teste de navegador foi escrito primeiro contra a tela antiga e depois rodado na nova.
+
+| Teste | Resultado |
+| ----- | --------- |
+| `tests/caixa-telas.mjs` (novo) | 151 verificações; HTML igual ao antigo nos 78 estados |
+| `tests/extrato-tnp-telas.mjs` (novo) | 80 verificações; HTML igual em 13 de 14 estados (a diferença é a lupa da busca) |
+| `caixa-motor.test.ts` (novo) | o motor novo repete os 45 passos do antigo |
+| `caixa-regras.test.ts` e `caixa-horarios.test.ts` | 31 e 8 casos, os mesmos dos testes antigos |
+| Vendas dos PDVs, Cartões, Comandas | 125, 136 e 83 verificações |
+| Horário de Funcionamento | 146 verificações |
+| Vitest do `telas-site` | 374 |
+
+**Não confirmado:** `tests/grupos-telas.mjs` não terminou neste computador, porque o navegador caiu por falta de memória (na versão antiga
+também não terminou). O CI do GitHub precisa confirmar. Cartões, Comandas, Clientes, menu rápido e ajuda rodaram antes da junção com a
+`main`; os outros da tabela, depois.
 
 ## O que ficou com o Rodrigo
 - **Já eram React, feitas por ele, e não foram refeitas:** Vendas Geral (PDVs), Cartões Stone, Comandas, Horário de Funcionamento e
