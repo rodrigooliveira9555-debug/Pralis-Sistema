@@ -36,8 +36,9 @@ function atender(metodo, url, corpo) {
   if (recurso === 'exames-cargo') return [200, { ok: true, data: { hoje: HOJE, avisoDias: 30, cargos: [] } }];
   if (recurso === 'exames' && metodo === 'PUT') {
     if (recusar) return [409, { title: 'Outro aparelho mudou este exame agora.', status: 409 }];
-    gravados.push({ id, corpo });
     const i = exames.findIndex((x) => x.id === id);
+    if (corpo.versao !== exames[i].versao) return [409, { title: 'Outro aparelho mudou este exame agora.', status: 409 }];
+    gravados.push({ id, corpo });
     exames[i] = { ...exames[i], ...corpo, versao: exames[i].versao + 1 };
     return [200, { ok: true, data: { id } }];
   }
@@ -149,10 +150,19 @@ try {
   await retrato('aso-conferir');
   await salvar('Concluir conferência', false);
   ok((await erro()) === 'Marque a conferência para concluir.' && gravados.length === 1, 'sem marcar, não conclui');
+  // Outro aparelho muda o exame com a janela aberta, e esta tela relê a lista: concluir não pode valer para o que ninguém viu aqui.
+  exames[0] = { ...exames[0], versao: 3 };
+  await p.evaluate(() => window.CicluzPeople.sincronizar());
+  await p.waitForFunction(() => window.CicluzPeople.get().exams.some((x) => x.id === 'ex1' && x.versao === 3));
+  await J.getByRole('checkbox').check();
+  await salvar('Concluir conferência', false);
+  await p.waitForFunction(() => /Outro aparelho/.test(document.querySelector('dialog[open] [role=alert]').textContent));
+  ok(gravados.length === 1, 'exame mudado em outro aparelho com a janela aberta: o servidor recusa e nada é gravado');
+  await abrir('c1', 'Conferir ASO');
   await J.getByRole('checkbox').check();
   await salvar('Concluir conferência');
   const dois = gravados[1].corpo;
-  ok(dois.resultado === 'apto' && dois.dados.aso.conferidoEm && dois.dados.aso.conferidoPor === SESSAO_LOCAL.perfil.nome && dois.versao === 2, 'conferido, o resultado do ASO passa a valer');
+  ok(dois.resultado === 'apto' && dois.dados.aso.conferidoEm && dois.dados.aso.conferidoPor === SESSAO_LOCAL.perfil.nome && dois.versao === 3, 'conferido, o resultado do ASO passa a valer');
   ok((await historico('c1')).includes('ASO recebido por WhatsApp e conferido — exame admissional: APTO (conforme o ASO). Período de Teste liberado.'), 'o histórico diz que o Período de Teste foi liberado');
 
   // ---------- Receber e conferir de uma vez, com médico e próximo periódico ----------

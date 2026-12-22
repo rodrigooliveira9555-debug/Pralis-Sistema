@@ -45,7 +45,8 @@ function anotacaoDoConferido(P: CicluzPeople, x: ExameGravado, aso: Aso) {
 }
 
 export function criarAso(P: CicluzPeople, exames: () => ExameGravado[]) {
-  /** O exame como está agora (a janela pode ter ficado aberta enquanto a lista se refez). */
+  /** O exame como está agora, para abrir a janela. Quem grava usa o que a janela abriu: se outro aparelho mudou o exame nesse meio
+   * tempo, a versão antiga faz o servidor recusar, em vez de gravar por cima do que ninguém viu. */
   const deAgora = (x: ExameGravado) => exames().find((e) => e.id === x.id) || x;
   async function gravar(x: ExameGravado, aso: Aso) {
     const r = await P.salvarExame({
@@ -66,8 +67,7 @@ export function criarAso(P: CicluzPeople, exames: () => ExameGravado[]) {
   return {
     deAgora,
     /** Receber (ou atualizar o recebimento): devolve o erro, ou null depois de gravar. */
-    async receberAso(exame: ExameGravado, digitado: AsoDigitado): Promise<string | null> {
-      const x = deAgora(exame);
+    async receberAso(x: ExameGravado, digitado: AsoDigitado): Promise<string | null> {
       const { arquivo, conferido, ...campos } = digitado;
       const erros = [
         errosDoAso(digitado, !!x.aso?.file),
@@ -91,8 +91,7 @@ export function criarAso(P: CicluzPeople, exames: () => ExameGravado[]) {
       });
     },
     /** Conferir o ASO já recebido: daqui em diante o resultado dele vale. */
-    conferirAso(exame: ExameGravado, marcado: boolean): string | null | Promise<string | null> {
-      const x = deAgora(exame);
+    conferirAso(x: ExameGravado, marcado: boolean): string | null | Promise<string | null> {
       if (!x.aso) return null;
       if (!marcado) return "Marque a conferência para concluir.";
       const preso = avisoAptoPreso(P, x, x.aso.aptidao);

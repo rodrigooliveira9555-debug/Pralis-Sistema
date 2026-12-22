@@ -91,6 +91,7 @@ export function salvar(rascunho: Rascunho, enderecos: EnderecoNovo[], editando: 
       active: a.active !== false,
     }));
     const p = editando ? d.providers.find((x) => x.id === editando) : undefined;
+    if (editando && !p) throw new Error("sumiu"); // a sincronização tirou o prestador: não cria outro no lugar
     if (p) {
       (p.history ??= []).push({
         at: agora(),

@@ -107,6 +107,15 @@ try {
     await p.keyboard.press('Escape');
     await p.waitForSelector('dialog[open]', { state: 'detached' });
     ok((await campo(p, 'Site').inputValue()) === '' && (await documento(p)).providers[1].site === 'www.clinicateste.com.br', 'fechar com Esc descarta e devolve o formulário vazio à tela');
+    // A sincronização tira o prestador do documento com a janela aberta: salvar não pode criar outro no lugar.
+    await botao(p, 'Editar prestador Clínica Teste').click();
+    const inteiro = await p.evaluate((k) => { const s = localStorage.getItem(k), d = JSON.parse(s); d.providers.length = 1; localStorage.setItem(k, JSON.stringify(d)); return s; }, KEY);
+    await botao(p, 'Salvar alterações').click();
+    ok((await erro(p)) === 'Não foi possível salvar neste navegador.' && (await documento(p)).providers.length === 1, 'prestador que sumiu durante a edição: avisa e não cria outro');
+    await p.evaluate(([k, s]) => { localStorage.setItem(k, s); window.CicluzProviders.list(); }, [KEY, inteiro]);
+    await p.keyboard.press('Escape');
+    await p.waitForSelector('dialog[open]', { state: 'detached' });
+    await p.evaluate(() => window.showPrestadores());
     await botao(p, 'Editar prestador Clínica Teste').click();
     await campo(p, 'Telefone').fill('');
     await botao(p, 'Adicionar endereço').click();
