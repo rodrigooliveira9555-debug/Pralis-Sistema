@@ -25,6 +25,8 @@ type Props = {
   /** O que a tela põe embaixo do resumo (ex.: o total com juros do lançamento). */
   extra?: ReactNode;
   depois?: ReactNode;
+  /** Muda (sobe) quando o Salvar pede o "=": o teclado volta à vista (a conta não muda). */
+  pedirTeclado?: number;
 };
 
 const SVG = (d: string) => (
@@ -49,8 +51,11 @@ const CALCULADORA =
   "M7.5 3h9A2.5 2.5 0 0 1 19 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 5 18.5v-13A2.5 2.5 0 0 1 7.5 3M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01";
 const APAGAR = "M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1ZM12.5 9.5l5 5M17.5 9.5l-5 5";
 
-export function Calculadora({ rotulo, estado, aoMudar, travado, extra, depois }: Props) {
+export function Calculadora({ rotulo, estado, aoMudar, travado, extra, depois, pedirTeclado }: Props) {
   const [aberto, setAberto] = useState(false);
+  useEffect(() => {
+    if (pedirTeclado && !travado) setAberto(true);
+  }, [pedirTeclado, travado]);
   const [aviso, setAviso] = useState("");
   const cartao = useRef<HTMLDivElement | null>(null);
   const idPainel = useId();

@@ -199,6 +199,7 @@ export function Lancamentos() {
   const [anexos, setAnexos] = useState(0);
   const [confirmarSerie, setConfirmarSerie] = useState(false);
   const [rodada, setRodada] = useState(0);
+  const [pedirTeclado, setPedirTeclado] = useState(0);
 
   useEffect(() => {
     let ativo = true;
@@ -303,6 +304,7 @@ export function Lancamentos() {
     if ("erro" in r) {
       setAviso({ tipo: "erro", texto: r.erro });
       setLinhaComErro(r.linhaComErro ?? null);
+      if (r.erro === "Clique em = para fechar o valor.") setPedirTeclado((n) => n + 1);
       return;
     }
     setOcupado(true);
@@ -682,6 +684,7 @@ export function Lancamentos() {
       ) : null}
       <Calculadora
         key={"valor-" + rodada}
+        pedirTeclado={pedirTeclado}
         rotulo={"Valor da " + C.singular.toLowerCase() + " *"}
         estado={f.valor}
         travado={dis}

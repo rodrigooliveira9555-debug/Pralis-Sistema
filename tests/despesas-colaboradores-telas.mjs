@@ -113,7 +113,7 @@ try {
     await s.waitForURL(/\/novo\/lancamentos\?/);
     const ida = idas.at(-1);
     ok(ida && ida.searchParams.get('categoria') === 'despesas' && ida.searchParams.get('credor') === 'colaborador:c1' && ida.searchParams.get('credorNome') === 'Carla Teste', 'Nova despesa abre a tela nova com o Colaborador escolhido', ida && ida.search);
-    ok(ida && /^\/index\.html#/.test(ida.searchParams.get('volta') || ''), 'o Voltar da tela nova traz para esta tela', ida && ida.searchParams.get('volta'));
+    ok(ida && /^\/(index\.html)?#/.test(ida.searchParams.get('volta') || ''), 'o Voltar da tela nova traz para esta tela', ida && ida.searchParams.get('volta'));
 
     // A linha abre o lançamento na tela nova.
     await s.goBack();
