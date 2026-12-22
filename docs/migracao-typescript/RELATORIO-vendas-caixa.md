@@ -36,9 +36,9 @@ Nas telas do Caixa e do Open Finance, o teste de navegador foi escrito primeiro 
 | Horário de Funcionamento | 146 verificações |
 | Vitest do `telas-site` | 374 |
 
-**Não confirmado:** `tests/grupos-telas.mjs` não terminou neste computador, porque o navegador caiu por falta de memória (na versão antiga
-também não terminou). O CI do GitHub precisa confirmar. Cartões, Comandas, Clientes, menu rápido e ajuda rodaram antes da junção com a
-`main`; os outros da tabela, depois.
+Também verdes: Grupos (`grupos-telas.mjs`, 248), Clientes, menu rápido (63) e a ajuda das telas. Tudo rodou sobre a `main` atual.
+
+**CI do GitHub:** não rodou. O GitHub recusou iniciar os testes por cobrança ou limite de gasto da conta, o que atinge todos os PRs do repositório. Os testes acima rodaram neste computador; os que precisam da API com banco (`test:telas-api` e a integração do servidor) não foram rodados nesta frente, que não mexe no servidor nem no banco.
 
 ## O que ficou com o Rodrigo
 - **Já eram React, feitas por ele, e não foram refeitas:** Vendas Geral (PDVs), Cartões Stone, Comandas, Horário de Funcionamento e
