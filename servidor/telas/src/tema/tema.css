@@ -4229,3 +4229,40 @@ button.conplus-apontamento:hover {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
+
+/* ---------- Agenda › Levar a Agenda para o servidor (migração para React, 22/12/2026): era o .agenda-transferencia-* do agenda.css ---------- */
+.levar-numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.levar-numero {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--linha-fio);
+  border-radius: var(--canto);
+  background: var(--superficie);
+}
+
+.levar-numero b {
+  font: 700 var(--titulo) / 20px var(--ui-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.levar-numero small {
+  color: var(--texto-suave);
+  font-size: 12px;
+}
+
+.levar-pendencias {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
