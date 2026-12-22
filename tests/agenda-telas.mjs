@@ -1340,36 +1340,15 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   await p.close();
 }
 
-/* ---------- 5k) Perfis comportamentais (0019, P-67): configuração fora da Agenda e "quem combina" na atividade ---------- */
+/* ---------- 5k) Perfis comportamentais (0019, P-67): o perfil vem do servidor e a atividade mostra "quem combina" ---------- */
+// A tela dos Perfis é React desde a entrega 19 (tests/perfis-navegador.mjs); aqui o perfil é gravado pela mesma API que ela usa.
 {
   const p = await abrirPagina(1024);
   await limparAgenda(p);
-  const janela = () => p.locator('dialog[open]').last();
-  const salvarJanela = async () => { await janela().locator('.people-save-control').click(); await p.waitForTimeout(300); };
-  await p.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAcessos.abrir('perfis'); return null; });
-  // Em 1 de ~6 rodadas completas a tela não apareceu no primeiro toque (causa não achada; com pouca memória). Abre de novo uma
-  // vez e deixa o motivo no registro do teste, para investigar se voltar a acontecer.
-  await p.waitForFunction(() => window.CicluzPerfis && window.CicluzPerfis.dados(), null, { timeout: 15000 }).catch(async () => {
-    console.log('AVISO perfis: abriu de novo', await p.evaluate(() => JSON.stringify({ perfis: typeof window.CicluzPerfis, acessos: typeof window.CicluzAcessos, tela: Boolean(document.querySelector('#acessos-perfis')) })), JSON.stringify(erros));
-    await p.evaluate(() => { window.CicluzPerfis.abrir(); return null; });
-    await p.waitForFunction(() => window.CicluzPerfis && window.CicluzPerfis.dados(), null, { timeout: 20000 });
-  });
-  const linhaExec = p.locator('#acessos-perfis .compras-linha', { hasText: 'Execução' }).first();
-  await linhaExec.waitFor({ timeout: 15000 });
-  ok(await p.locator('#acessos-perfis .compras-linha .perfil-forma svg').count() >= 6, 'A tela mostra os seis traços com a forma de cada um');
-  await linhaExec.click();
-  await janela().getByRole('button', { name: 'Adicionar característica' }).click();
-  await janela().getByLabel('Característica 1', { exact: true }).fill('Foco no resultado');
-  await salvarJanela();
-  await p.waitForFunction(() => (CicluzPerfis.dados() || { caracteristicas: [] }).caracteristicas.some((c) => c.nome === 'Foco no resultado'), null, { timeout: 15000 });
-  ok(true, 'Característica cadastrada no traço Execução');
-  await p.locator('#acessos-perfis .compras-linha', { hasText: RESP_UM.nome }).first().click();
-  await janela().getByRole('group', { name: 'Nível em Execução' }).getByRole('button', { name: '5', exact: true }).click();
-  await janela().getByRole('button', { name: 'Foco no resultado' }).click();
-  await salvarJanela();
-  await p.waitForFunction((id) => ((CicluzPerfis.dados() || { pessoas: [] }).pessoas.find((x) => x.usuarioId === id) || { niveis: {} }).niveis.execucao === 5, RESP_UM.id, { timeout: 15000 });
-  ok(true, 'Perfil do Responsável Um salvo (Execução 5, Foco no resultado)');
-
+  const put = (caminho, data) => p.request.put(api.url + '/api/perfis' + caminho, { data, headers: { origin: api.url } });
+  const r1 = await put('/caracteristicas', { caracteristicas: [{ id: 'car-foco', traco: 'execucao', nome: 'Foco no resultado' }] });
+  const r2 = await put('/pessoas/' + encodeURIComponent(RESP_UM.id), { niveis: { execucao: 5 }, caracteristicaIds: ['car-foco'] });
+  ok(r1.ok() && r2.ok(), 'Característica e perfil do Responsável Um gravados (Execução 5, Foco no resultado)');
   // Na Agenda: a atividade pede Execução; quem combina aparece com a nota e vira executor com "Usar".
   const criado = await p.evaluate((r) => CicluzAgendaDados.salvarItem('', { titulo: 'Organizar o estoque', listaId: 'lista-diretor-operacoes', pessoas: [{ id: r, ver: true }], subtarefas: [{ titulo: 'Contar' }] }), RESP_UM.id);
   ok(!criado.erro, 'Compromisso criado' + (criado.erro ? ': ' + criado.erro : ''));
