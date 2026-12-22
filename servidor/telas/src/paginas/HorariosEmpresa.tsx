@@ -10,7 +10,10 @@ import { Secao } from "./produto/Partes";
 // (S T Q Q S S D F), um grupo por turno com Abre e Fecha, e "Copiar este dia para". Salvar grava a semana inteira; Cancelar descarta. Regras:
 // servidor/shared/src/horarios-empresa.ts; o quadro continua no documento do Compras (o Caixa e o PDV leem dali). Era
 // dist/acessos/horarios-empresa.js, com os mesmos textos.
-type Carga = { situacao: "carregando" } | { situacao: "erro"; mensagem: string } | { situacao: "pronta"; d: H.HorariosEmpresaResposta };
+type Carga =
+  | { situacao: "carregando" }
+  | { situacao: "erro"; mensagem: string }
+  | { situacao: "pronta"; d: H.HorariosEmpresaResposta };
 type Edicao = { quadro: H.Quadro; dia: string; destinos: string[]; copiado: string };
 
 const mensagemDe = (erro: unknown) =>
@@ -43,14 +46,22 @@ export function HorariosEmpresa() {
   };
   const mudarHora = (t: "m" | "t" | "f", campo: "abre" | "fecha", v: string) => {
     if (!ed) return;
-    const dias = { ...ed.quadro.dias, [ed.dia]: { ...ed.quadro.dias[ed.dia]!, [t]: { ...ed.quadro.dias[ed.dia]![t], [campo]: v } } };
+    const dias = {
+      ...ed.quadro.dias,
+      [ed.dia]: { ...ed.quadro.dias[ed.dia]!, [t]: { ...ed.quadro.dias[ed.dia]![t], [campo]: v } },
+    };
     setEd({ ...ed, quadro: { ...ed.quadro, dias }, copiado: "" });
   };
   const copiar = () => {
     if (!ed) return;
     if (!ed.destinos.length) return setEd({ ...ed, copiado: "Toque nos dias que vão receber o horário." });
     const nomes = ed.destinos.map((k) => H.nomeDoDia(k)).join(", ");
-    setEd({ ...ed, quadro: H.copiar(ed.quadro, ed.dia, ed.destinos), destinos: [], copiado: "Copiado para: " + nomes + "." });
+    setEd({
+      ...ed,
+      quadro: H.copiar(ed.quadro, ed.dia, ed.destinos),
+      destinos: [],
+      copiado: "Copiado para: " + nomes + ".",
+    });
   };
 
   async function salvar() {
@@ -60,7 +71,10 @@ export function HorariosEmpresa() {
     setOcupado(true);
     setAviso(null);
     try {
-      const novo = await chamarApi<H.HorariosEmpresaResposta>("/horarios-empresa", { metodo: "PUT", corpo: { dias: ed.quadro.dias } });
+      const novo = await chamarApi<H.HorariosEmpresaResposta>("/horarios-empresa", {
+        metodo: "PUT",
+        corpo: { dias: ed.quadro.dias },
+      });
       setCarga({ situacao: "pronta", d: novo });
       setEd(null);
       setAviso({ tipo: "ok", texto: "Horários salvos." });
@@ -102,7 +116,10 @@ export function HorariosEmpresa() {
       acoes={acoes}
     >
       {aviso ? (
-        <p className={aviso.tipo === "erro" ? "aviso aviso-erro" : "aviso aviso-ok"} role={aviso.tipo === "erro" ? "alert" : "status"}>
+        <p
+          className={aviso.tipo === "erro" ? "aviso aviso-erro" : "aviso aviso-ok"}
+          role={aviso.tipo === "erro" ? "alert" : "status"}
+        >
           {aviso.texto}
         </p>
       ) : null}
@@ -147,17 +164,32 @@ export function HorariosEmpresa() {
             <Secao key={t} titulo={nome}>
               <Campo rotulo="Abre">
                 {(a) => (
-                  <input {...a} type="time" aria-label={nome + ": abre"} value={ed.quadro.dias[ed.dia]![t].abre} onChange={(e) => mudarHora(t, "abre", e.target.value)} />
+                  <input
+                    {...a}
+                    type="time"
+                    aria-label={nome + ": abre"}
+                    value={ed.quadro.dias[ed.dia]![t].abre}
+                    onChange={(e) => mudarHora(t, "abre", e.target.value)}
+                  />
                 )}
               </Campo>
               <Campo rotulo="Fecha">
                 {(a) => (
-                  <input {...a} type="time" aria-label={nome + ": fecha"} value={ed.quadro.dias[ed.dia]![t].fecha} onChange={(e) => mudarHora(t, "fecha", e.target.value)} />
+                  <input
+                    {...a}
+                    type="time"
+                    aria-label={nome + ": fecha"}
+                    value={ed.quadro.dias[ed.dia]![t].fecha}
+                    onChange={(e) => mudarHora(t, "fecha", e.target.value)}
+                  />
                 )}
               </Campo>
             </Secao>
           ))}
-          <Secao titulo="Copiar para outros dias" sub={"Copia Manhã, Tarde e Funcionamento de " + H.nomeDoDia(ed.dia) + " para os dias marcados."}>
+          <Secao
+            titulo="Copiar para outros dias"
+            sub={"Copia Manhã, Tarde e Funcionamento de " + H.nomeDoDia(ed.dia) + " para os dias marcados."}
+          >
             <div className="perfis-marcar" role="group" aria-label="Dias que vão receber o horário">
               {H.DIAS.filter(([k]) => k !== ed.dia).map(([k, letra, nome]) => {
                 const on = ed.destinos.includes(k);
@@ -168,7 +200,13 @@ export function HorariosEmpresa() {
                     aria-pressed={on}
                     aria-label={nome}
                     title={nome}
-                    onClick={() => setEd({ ...ed, destinos: on ? ed.destinos.filter((x) => x !== k) : [...ed.destinos, k], copiado: "" })}
+                    onClick={() =>
+                      setEd({
+                        ...ed,
+                        destinos: on ? ed.destinos.filter((x) => x !== k) : [...ed.destinos, k],
+                        copiado: "",
+                      })
+                    }
                   >
                     {letra}
                   </button>
@@ -187,20 +225,24 @@ export function HorariosEmpresa() {
             </div>
           </Secao>
           <p className="texto-suave">
-            Cada dia tem Manhã, Tarde e Funcionamento. Deixe as duas horas de um turno vazias quando não houver. Fechar antes de abrir quer dizer
-            que fecha no dia seguinte. Salvar guarda a semana inteira.
+            Cada dia tem Manhã, Tarde e Funcionamento. Deixe as duas horas de um turno vazias quando não houver. Fechar
+            antes de abrir quer dizer que fecha no dia seguinte. Salvar guarda a semana inteira.
           </p>
         </>
       ) : (
         <>
           <p className="texto-suave">
             Manhã, Tarde e Funcionamento de cada dia, de segunda a domingo, e o horário de feriado.
-            {d.podeEditar ? " Toque em um dia para editar; o botão Editar Horários abre a semana inteira." : " Quem muda é quem grava os cadastros de compras."}
+            {d.podeEditar
+              ? " Toque em um dia para editar; o botão Editar Horários abre a semana inteira."
+              : " Quem muda é quem grava os cadastros de compras."}
           </p>
           {com === 0 ? (
             <p className="texto-suave">
               Nenhum horário definido.
-              {d.podeEditar ? ' Toque em "Editar Horários" e escolha, dia a dia, a hora de abrir e a de fechar de cada turno.' : ""}
+              {d.podeEditar
+                ? ' Toque em "Editar Horários" e escolha, dia a dia, a hora de abrir e a de fechar de cada turno.'
+                : ""}
             </p>
           ) : null}
           <Secao titulo="Horários da semana" sub={com + " de " + H.DIAS.length + " dias com horário"}>
