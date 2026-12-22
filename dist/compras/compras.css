@@ -3062,11 +3062,11 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
    sem suporte (Safari do iPad, por enquanto), o arredondado comum com os mesmos 22,4 %. Cada quadro = canto de dentro + o espaço até ele:
      MOLDURA (uma só, Rodrigo 22/12/2026: "todas as molduras no mesmo padrão") = ícone de 36 a 12 da borda → 20 (contínuo: ~22):
        os quadros (os 4 cantos), o cartão de etapas e a barra de baixo;
-     o que fica DENTRO da moldura segue por dentro: cartão de escolha a 17 → moldura − 17 (~5);
+     cartão de escolha: também moldura, a partir do PRÓPRIO ícone (Rodrigo, 22/12/2026: "tem quadro quadrado?"): ícone de 40 a 13 → 22 (contínuo: ~25);
      Revisão: quadro de fora = moldura, o de dentro a 7 → moldura − 7. */
 body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) { --canto-icone: .224; --canto-forma: round; }
 @supports (corner-shape: squircle) { body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) { --canto-icone: calc(.224 * var(--ui-canto-escala, 1.6)); --canto-forma: var(--ui-canto, squircle); } }
-body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) { --canto-quadro: calc(36px * var(--canto-icone) + 12px); --canto-cartao: max(0px, calc(var(--canto-quadro) - 17px)); }
+body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) { --canto-quadro: calc(36px * var(--canto-icone) + 12px); --canto-cartao: calc(40px * var(--canto-icone) + 13px); }
 body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-linha-icone { border-radius: calc(100% * var(--canto-icone)); corner-shape: var(--canto-forma); }
 body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-cartao-escolha { border-radius: var(--canto-cartao); corner-shape: var(--canto-forma); }
 body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) :is(.stepper-anel, .compras-fieldset:not(.revisao-duplo), .people-bottom-header) { --linha-canto: calc(var(--canto-quadro) - 1px); border-radius: var(--canto-quadro); corner-shape: var(--canto-forma); }
