@@ -347,39 +347,9 @@
     return { situacao: 'aguardando', motivo: 'sem_resposta' };
   }
 
-  /* =================== Pedidos a receber =================== */
-
-  function receberPedido(pedidoId, entrada, observacao) {
-    const p = S.dados.pedidos.find((x) => x.id === pedidoId);
-    if (!p) return erro('Pedido não encontrado.');
-    const r = D.aplicarRecebimento(p.status, p.itens, entrada);
-    if (r.erro) return r;
-    const ok = S.transacao((d) => {
-      const ped = d.pedidos.find((x) => x.id === pedidoId);
-      for (const novo of r.itens) {
-        if (novo.entrou > 0) {
-          const prod = d.produtos.find((x) => x.id === novo.produtoId);
-          const antes = Number(prod.saldo) || 0;
-          prod.saldo = +(antes + novo.entrou).toFixed(3);
-          // Recebimento conferido é a entrada de estoque da compra.
-          // Recebido em outra unidade (P-43): o extrato guarda também como chegou (ex.: 2 CX), além do que entrou no estoque.
-          const comoChegou = entrada[novo.id] && entrada[novo.id].unidade ? { unidadeRecebida: entrada[novo.id].unidade, quantidadeRecebida: entrada[novo.id].quantidadeNaUnidade } : {};
-          d.movimentos.push({ id: S.novoId('mov'), em: S.agoraIso(), produtoId: prod.id, pedidoId: ped.id, tipo: 'recebimento_compra', entrada: novo.entrou, saldoAnterior: antes, saldoPosterior: prod.saldo, conferente: 'Ana · Estoque', ...comoChegou });
-        }
-        const item = ped.itens.find((i) => i.id === novo.id);
-        Object.assign(item, { recebida: novo.recebida, devolvida: novo.devolvida, pendente: novo.pendente });
-        if (novo.devolveu > 0) (item.devolucoes = item.devolucoes || []).push({ quantidade: novo.devolveu, motivo: novo.motivo, em: S.agoraIso() });
-      }
-      ped.status = r.status;
-      ped.eventos.push({ em: S.agoraIso(), status: r.status, quem: 'Ana · Estoque', obs: observacao || '' });
-    });
-    return ok ? { ok: true, status: r.status } : erro('Não foi possível salvar.');
-  }
-  function cancelarPedido(pedidoId) {
-    const p = S.dados.pedidos.find((x) => x.id === pedidoId);
-    if (!p || p.status === 'recebido' || p.status === 'cancelado') return erro('Este pedido não pode ser cancelado.');
-    return S.transacao((d) => { const x = d.pedidos.find((y) => y.id === pedidoId); x.status = 'cancelado'; x.eventos.push({ em: S.agoraIso(), status: 'cancelado', quem: 'José · Compras', obs: '' }); }) ? { ok: true } : erro('Não foi possível salvar.');
-  }
+  /* Pedidos a receber (receber e cancelar o pedido comprado; o recebimento é a entrada de estoque da compra): saiu para o servidor,
+   * /api/compras/pedidos-receber (tela nova /novo/pedidos-receber, migração entrega 16, 21/12/2026; regras em
+   * servidor/shared/src/compras/pedidos-receber.ts). */
 
   /* As conferências de estoque (agendar, contar às cegas, recontar, aprovar e o ajuste do saldo) saíram para o servidor, /api/compras/conferencias
    * (tela nova /novo/contagem-estoque, migração entrega 13, 21/12/2026). O mesmoLocal saiu com a Agenda de Pedidos (entrega 14): a regra
@@ -402,6 +372,5 @@
     // Só o encerramento feito pela pessoa (o automático, por prazo, não conta).
     encerrarRodada: contar('compras:encerrar-cotacao', encerrarRodada, (id, motivo = 'manual') => motivo === 'manual'),
     fecharVencidas, encerrarSolicitacao, estadoOferta,
-    receberPedido: contar('compras:receber', receberPedido), cancelarPedido,
   };
 })();
