@@ -36,27 +36,27 @@ export function acoesDoExame(ctl: ControleExames, x: ExameGravado, tela: TelaDeE
 function doResultado(ctl: ControleExames, x: ExameGravado, fora: (f: () => void) => () => void): AcaoDoExame[] {
   const { P } = ctl;
   const w = site();
-  const F = w.CicluzExamFlow;
   const p = P.byId(x.personId);
-  const repintar = () => ctl.repintar();
   const acoes: AcaoDoExame[] = [
     { rotulo: "Registrar resultado", destaque: true, fazer: () => ctl.abrirJanela({ tipo: "resultado", x }) },
   ];
-  if (F) {
-    if (!x.aso || !x.aso.checkedAt)
-      acoes.push({
-        rotulo: x.aso ? "Atualizar recebimento do ASO" : "Receber ASO",
-        destaque: true,
-        fazer: fora(() => F.openAso(x, repintar)),
-      });
-    if (x.aso && !x.aso.checkedAt)
-      acoes.push({ rotulo: "Conferir ASO", destaque: true, fazer: fora(() => F.conferAso(x, repintar)) });
-    if (x.aso?.file)
-      acoes.push({
-        rotulo: "Ver arquivo do ASO",
-        fazer: () => w.CicluzGP?.viewFile("ASO — " + x.personName, x.aso!.file),
-      });
-  }
+  if (!x.aso?.checkedAt)
+    acoes.push({
+      rotulo: x.aso ? "Atualizar recebimento do ASO" : "Receber ASO",
+      destaque: true,
+      fazer: () => ctl.abrirJanela({ tipo: "receber-aso", x: ctl.deAgora(x) }),
+    });
+  if (x.aso && !x.aso.checkedAt)
+    acoes.push({
+      rotulo: "Conferir ASO",
+      destaque: true,
+      fazer: () => ctl.abrirJanela({ tipo: "conferir-aso", x: ctl.deAgora(x) }),
+    });
+  if (x.aso?.file)
+    acoes.push({
+      rotulo: "Ver arquivo do ASO",
+      fazer: () => w.CicluzGP?.viewFile("ASO — " + x.personName, x.aso!.file),
+    });
   // O APTO entrega o candidato ao Período de Teste; o link do Cadastro Completo só depois de o DP aprovar o período.
   if (x.type === "ADMISSIONAL" && x.result === "APTO" && p && p.status === "CANDIDATO") {
     if (P.trialReady(p) && !p.trial?.decision)

@@ -19,13 +19,30 @@ export type GuiaDeExame = {
   scheduleStatus: string;
   referrer: { name: string; date: string };
 };
+/** Arquivo guardado no IndexedDB de Documentações. */
+export type ArquivoGuardado = { id: string; name: string; type: string; size: number };
+/** O ASO recebido: o que consta no documento, quem lançou e quem conferiu (checkedAt null: aguardando conferência). */
+export type Aso = {
+  origin: string;
+  file: ArquivoGuardado | null;
+  issuedAt: string;
+  receivedAt: string;
+  doctor: string;
+  crm: string;
+  aptidao: string;
+  nextPeriodicAt: string;
+  recordedAt: string;
+  recordedBy: string;
+  checkedAt: string | null;
+  checkedBy: string;
+};
 /** Exame gravado: a guia mais o resultado, o ASO e as datas. */
 export type ExameGravado = GuiaDeExame & {
   id: string;
   result: string;
   createdAt?: string;
   preparedAt?: string;
-  aso?: { file?: unknown; checkedAt?: string | null };
+  aso?: Aso;
   /** Quando vence o periódico (o servidor grava: data do ASO ou APTO + periodicidade do cargo). */
   dueAt?: string;
 };

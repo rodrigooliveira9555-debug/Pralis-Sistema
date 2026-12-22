@@ -115,7 +115,7 @@ Organização do Rodrigo (vídeo de 06/11/2026); detalhes no `DESIGN_SYSTEM.md`,
 - ✅ **DES - Vinculação Rápida** (22/12/2026, P-98 item 4; Gestão de Pessoas › Cadastros, `showQuickLink()`,
   `servidor/telas-site/src/telas/vinculacao/`): cargo × uniforme, EPI, risco e exame numa tabela, com um Salvar. Substitui a matriz de Tipos de Uniforme.
 - ✅ **Exames** (desde 21/12/2026: Emissão da Guia, Resultado de Exames e Tipos de Exame) e **Período de Teste** (Lançamentos Colaboradores) — as telas de sempre do site (Exames: React dentro do site
-  desde 09/12/2026, `servidor/telas-site/src/telas/exames/` + `exam-aso.js`; Período: React desde 08/12/2026) gravando no servidor desde 06/12/2026 (DP 05a): os 5 tipos de exame, ASO e resultado, período e decisão do DP; ativar só com
+  desde 09/12/2026, `servidor/telas-site/src/telas/exames/`, com o ASO desde 22/12/2026; Período: React desde 08/12/2026) gravando no servidor desde 06/12/2026 (DP 05a): os 5 tipos de exame, ASO e resultado, período e decisão do DP; ativar só com
   APTO + período aprovado + Completo (a API confere). Nada de exame guardado no aparelho; o arquivo do ASO ainda fica nele (05d).
   Desde o DP 06 (06/12/2026): **Exames por cargo** (periodicidade + sugestão de complementares), hoje aba de DES - Tipos de Exame, e o vencimento
   do exame vem do servidor.

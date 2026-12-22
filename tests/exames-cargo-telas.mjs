@@ -1,8 +1,8 @@
 // Exames por cargo e vencimento do exame (DP bloco 06) em DES - Tipos de Exame, aba Por cargo, e na guia.
 // A API é FINGIDA, com o contrato de servidor/api/src/dp/admissao.controller.ts (regras e banco em
 // servidor/tests/integracao/dp-exames-cargo.test.ts). Confere: a seção lista os cargos com a periodicidade e a sugestão; editar grava
-// com a versão e recusa periodicidade fora de 1–60; a guia nova traz marcada a sugestão do cargo da pessoa; o alerta "Exames periódicos
-// a programar" segue o vencimento do servidor e a antecedência dos Parâmetros; a Configuração GP não guarda mais a antecedência;
+// com a versão e recusa periodicidade fora de 1–60; a guia nova traz marcada a sugestão do cargo da pessoa; o Vencimento por
+// colaborador segue o vencimento do servidor e a antecedência dos Parâmetros; a Configuração GP não guarda mais a antecedência;
 // 4 larguras e sem erro de JavaScript. Dados fictícios.
 // Uso: node tests/exames-cargo-telas.mjs
 import { abrirNavegador } from './navegador.mjs';
@@ -82,13 +82,17 @@ try {
   await s.waitForFunction(() => window.CicluzExamesCargo.aviso() === 30);
   const [c0, c1] = await s.evaluate(() => ['ref:0', 'ref:1'].map((k) => jobsCurrent().find((e) => e.id === k).j.nome)); // eslint-disable-line no-undef
 
-  // Vencimento do servidor e antecedência dos Parâmetros no alerta.
+  // Vencimento do servidor e antecedência dos Parâmetros em DES - Resultado de Exames.
   ok(await s.evaluate(() => window.CicluzPeople.byId('c1') && window.CicluzPeople.get().exams.find((e) => e.id === 'ex1').dueAt !== ''), 'o vencimento (venceEm) vem do servidor');
-  const per = await s.evaluate(() => window.CicluzExamFlow.alerts().find(([n]) => n === 'Exames periódicos a programar')[1]);
-  const txt = (nome) => (per.find((x) => x.name === nome) || {}).text || '';
-  ok(per.length === 2, 'periódicos a programar: Ana (a vencer) e Bruno (vencido), Caio em dia fica fora: ' + JSON.stringify(per));
-  ok(txt('Ana Teste') === 'vence em ' + br(diaMais(10)), 'Ana: ' + txt('Ana Teste'));
-  ok(txt('Bruno Teste') === 'vence em ' + br(diaMais(-5)) + ' (vencido)', 'Bruno: ' + txt('Bruno Teste'));
+  await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); window.showExamsResult(); });
+  const vencimentos = s.locator('#exams-result-view .exames-vencimentos .compras-lista');
+  await s.locator('#exams-result-view').getByRole('tab', { name: 'Vencimentos' }).click();
+  await vencimentos.waitFor();
+  const txt = async (nome) => (await vencimentos.locator(':scope > *', { hasText: nome }).first().innerText()).replace(/\s+/g, ' ');
+  const [ana, bruno, caio] = [await txt('Ana Teste'), await txt('Bruno Teste'), await txt('Caio Teste')];
+  ok(ana.includes('vence ' + br(diaMais(10))) && ana.includes('A vencer'), 'Ana, a vencer: ' + ana);
+  ok(bruno.includes('vence ' + br(diaMais(-5))) && bruno.includes('Vencido'), 'Bruno, vencido: ' + bruno);
+  ok(caio.includes('Em dia'), 'Caio, em dia: ' + caio);
   ok(await s.evaluate(() => !('periodicLeadDays' in window.CicluzGP.settings())), 'a Configuração GP não guarda mais a antecedência do periódico');
 
   // A aba Por cargo de DES - Tipos de Exame (até 21/12/2026 ficava na tela de Exames).

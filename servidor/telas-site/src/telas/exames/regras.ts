@@ -1,3 +1,4 @@
+import { andamentoDoExame } from "./andamento.ts";
 import type { ErroDaEtapa } from "../../site/etapas.ts";
 import { dataBR, dobrar } from "../../site/formato.ts";
 import type { GuiaDeExame, Prestadores, Unidade } from "./tipos.ts";
@@ -32,12 +33,6 @@ export const PILL_DO_RESULTADO: Record<string, string> = {
   "Aguardando resultado": "p-yellow",
   APTO: "p-green",
   "NÃO APTO": "p-red",
-};
-export const PILL_DA_AGENDA: Record<string, string> = {
-  Pendente: "p-yellow",
-  Agendado: "p-yellow",
-  Realizado: "p-green",
-  Cancelado: "p-red",
 };
 export const COMPLEMENTAR = ["SIM", "NÃO", "NÃO SABE"];
 
@@ -334,25 +329,17 @@ export const fraseDoHistorico = (n: number) =>
   n ? n + " exame(s), do agendamento mais recente ao mais antigo." : "Nenhum exame registrado.";
 
 // ---------- Relatório ----------
-type ExameDoRelatorio = { scheduleStatus: string; date?: string; result: string };
+type ExameDoRelatorio = Parameters<typeof andamentoDoExame>[0];
 export type Grupo = "pend" | "next" | "done";
 export const GRUPOS: { chave: Grupo; nome: string; descricao: string }[] = [
   { chave: "pend", nome: "Exames pendentes", descricao: "Ainda sem data e hora de agendamento." },
   { chave: "next", nome: "Agendamentos próximos", descricao: "Agendados para hoje ou para os próximos dias." },
   { chave: "done", nome: "Exames realizados", descricao: "Marcados como realizados ou com resultado registrado." },
 ];
-/** Os exames de cada quadro do relatório (os cancelados ficam de fora). statusOf: o andamento do exame (CicluzExamFlow). */
-export function exames<T extends ExameDoRelatorio>(
-  grupo: Grupo,
-  todos: T[],
-  hoje: string,
-  statusOf: ((x: T) => [string, string]) | null,
-): T[] {
+/** Os exames de cada quadro do relatório (os cancelados ficam de fora). */
+export function exames<T extends ExameDoRelatorio>(grupo: Grupo, todos: T[], hoje: string): T[] {
   const vivos = todos.filter((e) => e.scheduleStatus !== "Cancelado");
-  if (grupo === "pend")
-    return vivos.filter((e) =>
-      statusOf ? statusOf(e)[0] === "Pendente de agendamento" : e.scheduleStatus === "Pendente" || !e.date,
-    );
+  if (grupo === "pend") return vivos.filter((e) => andamentoDoExame(e, hoje)[0] === "Pendente de agendamento");
   if (grupo === "next")
     return vivos
       .filter((e) => e.scheduleStatus === "Agendado" && e.date && e.date >= hoje)

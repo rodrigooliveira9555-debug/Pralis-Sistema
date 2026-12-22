@@ -1,5 +1,5 @@
 import type { GrupoParametroDp } from "@cicluz/shared/dp/parametros-definicoes.ts";
-import type { ExamesDoCargo, Prestadores } from "../telas/exames/tipos.ts";
+import type { ArquivoGuardado, ExamesDoCargo, Prestadores } from "../telas/exames/tipos.ts";
 import type { Ficha, Unidade } from "../telas/fichas/tipos.ts";
 import type { EstadoCatalogo } from "../telas/ocorrencias-painel/regras.ts";
 import type { PonteHorario } from "../telas/horario-funcionamento/ponte.ts";
@@ -344,15 +344,11 @@ type Janela = Window & {
     erro?(): boolean;
     podeEditar?(): boolean;
   };
-  CicluzExamFlow?: {
-    historyRows(pessoaId: string): LinhaDeExame[];
-    /** Andamento do exame: [texto, classe da pill]. */
-    statusOf(x: object): [string, string];
-    openAso(x: object, depois: () => void): void;
-    conferAso(x: object, depois: () => void): void;
-    markPrepared(id: string): boolean;
-  };
   CicluzGP?: {
+    /** Quem está usando (a sessão). */
+    userName(): string;
+    /** Guarda o arquivo no IndexedDB de Documentações (JPG, PNG, WEBP ou PDF, até 10 MB). */
+    storeFile(arquivo: File): Promise<{ error?: string; meta?: ArquivoGuardado }>;
     viewFile(titulo: string, arquivo: unknown): void;
     officialWhatsapp?(): string;
     mailLink(para: string, assunto: string, texto: string): string;

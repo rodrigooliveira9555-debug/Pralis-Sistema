@@ -5,6 +5,17 @@ import type { ExameGravado } from "./tipos.ts";
 
 // O que se faz com o exame depois da guia (DES - Resultado de Exames): registrar o resultado, excluir e o link do Cadastro Completo.
 
+/** O APTO do admissional que já abriu o Período de Teste, o Cadastro Completo ou a ativação: não muda nem sai. */
+function jaLiberou(P: CicluzPeople, x: ExameGravado) {
+  const p = P.byId(x.personId);
+  return x.type === "ADMISSIONAL" && x.result === "APTO" && !!(p?.trial || p?.complete?.token || p?.status === "ATIVO");
+}
+/** O aviso quando a mudança tiraria esse APTO, ou "". */
+export const avisoAptoPreso = (P: CicluzPeople, x: ExameGravado, resultado: string) =>
+  resultado !== "APTO" && jaLiberou(P, x)
+    ? "Este APTO já liberou as próximas etapas de " + x.personName + "; não é possível alterá-lo nesta demonstração."
+    : "";
+
 export function criarResultado(o: {
   P: CicluzPeople;
   mudar: (parcial: Partial<EstadoExames>) => void;
@@ -18,16 +29,8 @@ export function criarResultado(o: {
   function gravarResultado(x: ExameGravado, agenda: string, resultado: string) {
     if (resultado !== R.AGUARDANDO && agenda !== "Realizado")
       return "Para registrar APTO ou NÃO APTO, o status do agendamento deve ser Realizado.";
-    const p = P.byId(x.personId);
-    if (
-      x.type === "ADMISSIONAL" &&
-      x.result === "APTO" &&
-      resultado !== "APTO" &&
-      (p?.trial || p?.complete?.token || p?.status === "ATIVO")
-    )
-      return (
-        "Este APTO já liberou as próximas etapas de " + x.personName + "; não é possível alterá-lo nesta demonstração."
-      );
+    const preso = avisoAptoPreso(P, x, resultado);
+    if (preso) return preso;
     const atual = exames().find((y) => y.id === x.id) || x;
     const mudou = atual.result !== resultado || atual.scheduleStatus !== agenda;
     return P.salvarExame({ ...atual, scheduleStatus: agenda, result: resultado }).then((r) => {
@@ -74,10 +77,7 @@ export function criarResultado(o: {
     gravarResultado,
     /** Excluir: o APTO que já liberou as próximas etapas fica (janela de aviso); os outros pedem confirmação. */
     pedirExclusao(x: ExameGravado) {
-      const p = P.byId(x.personId);
-      const preso =
-        x.type === "ADMISSIONAL" && x.result === "APTO" && (p?.trial || p?.complete?.token || p?.status === "ATIVO");
-      mudar({ janela: { tipo: preso ? "proibido" : "excluir", x } });
+      mudar({ janela: { tipo: jaLiberou(P, x) ? "proibido" : "excluir", x } });
     },
     excluir: (x: ExameGravado) =>
       P.excluirExame(exames().find((y) => y.id === x.id) || x).then((e) => {

@@ -2,8 +2,7 @@ import { situacaoVencimento } from "@cicluz/shared/dp/exames-vencimento.ts";
 import { dobrar } from "../../site/formato.ts";
 
 // Vencimento do exame por pessoa (pedido do Marco, 10/12/2026: "mais rica, profissional"): o resumo e a seção "Vencimento por
-// colaborador" de DES - Resultado de Exames e os quadros de vencimento do relatório. A conta é a mesma dos alertas do ASO
-// (dist/exam-aso.js, "Exames periódicos a programar"): vale o último exame com vencimento (dueAt, gravado pelo servidor) de cada pessoa
+// colaborador" de DES - Resultado de Exames e os quadros de vencimento do relatório. Vale o último exame com vencimento (dueAt, gravado pelo servidor) de cada pessoa
 // ativa ou em admissão; um periódico lançado depois dele já resolve. A antecedência é o parâmetro do DP do aviso de exames (Parâmetros da tela de Exames).
 
 export type Situacao = "vencido" | "a_vencer" | "lancado" | "sem" | "em_dia";
@@ -48,7 +47,7 @@ export type Vencimento<E extends ExameDaPessoa = ExameDaPessoa> = {
   base: E | null;
 };
 
-/** Quem entra na conta: as pessoas ativas e as em admissão (como os alertas do ASO). */
+/** Quem entra na conta: as pessoas ativas e as em admissão. */
 const naConta = (p: PessoaDoExame) => p.status === "ATIVO" || p.status === "CANDIDATO";
 
 export function vencimentoPorPessoa<E extends ExameDaPessoa>(
@@ -110,7 +109,7 @@ export function filtrarVencimentos<E extends ExameDaPessoa>(
   );
 }
 
-/** Filtro do histórico: colaborador, tipo e andamento (o texto do selo, de CicluzExamFlow.statusOf). */
+/** Filtro do histórico: colaborador, tipo e andamento (o texto do selo, andamento.ts). */
 export function filtrarHistorico<E extends ExameDaPessoa & { personName: string }>(
   exames: E[],
   f: { busca: string; tipo: string; andamento: string },

@@ -2,7 +2,7 @@
  * Admissão no servidor (DP bloco 05a, 06/12/2026). As telas DES - Exames Ocupacionais, DES - Período de Teste e Colaboradores
  * Cadastrados continuam as mesmas; o que mudou é onde gravam: exame e período de teste moram no servidor (GET/POST/PUT/DELETE
  * /api/dp/exames, PUT /api/dp/colaboradores/:id/periodo-teste e POST .../decisao) e a ativação só passa com as etapas cumpridas.
- * Aqui só a conversão entre o formato das telas (exams.js, exam-aso.js, trial.js) e o da API (servidor/shared/src/dp/admissao.ts)
+ * Aqui só a conversão entre o formato das telas (exames e período de teste) e o da API (servidor/shared/src/dp/admissao.ts)
  * e as chamadas. Nada de exame fica guardado no aparelho (tem CPF, RG e a aptidão). O arquivo do ASO segue no aparelho até o 05d.
  */
 (function () {

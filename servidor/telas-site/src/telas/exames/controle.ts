@@ -4,6 +4,7 @@ import { criarLoja } from "../../site/loja.ts";
 import { dataBR, hoje, lerData } from "../../site/formato.ts";
 import { site, type CicluzPeople, type CicluzUniformUI, type Pessoa } from "../../site/globais.ts";
 import { tiposDeExame } from "../tipos-exame/controle.ts";
+import { criarAso } from "./aso.ts";
 import { criarEmpresa } from "./empresa.ts";
 import { criarCampos, INICIAL, type CampoDeTexto, type EstadoExames, type JanelaExame } from "./estado.ts";
 import * as R from "./regras.ts";
@@ -327,7 +328,7 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
     if (canal === "email") U.openExternal(G.mailLink((p || P.byId(e.personId))?.email || "", "Exame ocupacional", m));
     else if (canal === "sms") U.openExternal(G.smsLink(para, m));
     else U.openExternal("https://wa.me/" + para + "?text=" + encodeURIComponent(m));
-    if (e.id && w.CicluzExamFlow?.markPrepared(e.id)) repintar();
+    if (e.id) aso.marcarPreparada(e.id);
   }
   function enviar(canal: Canal) {
     mudar({ menuEnvio: false });
@@ -436,6 +437,7 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
     });
   }
 
+  const aso = criarAso(P, exames);
   const resultado = criarResultado({
     P,
     mudar,
@@ -484,6 +486,7 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
     enviarPor,
     salvar,
     ...resultado,
+    ...aso,
     assinaturaDe: (id: string) => assinaturas.get(id) || null,
     abrirJanela: (janela: JanelaExame) => mudar({ janela }),
     fecharJanela: () => mudar({ janela: null }),

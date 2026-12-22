@@ -78,8 +78,10 @@ arquivo dela; tela nova, arquivo novo (o registro junta sozinho). Regra completa
   `@cicluz/shared/dp/mapa-loja.ts`. A presença é simulada no servidor até o ponto (bloco 10).
 - DES - Emissão da Guia (`showExams`), DES - Resultado de Exames (`showExamsResult`) e o relatório (`showExamsReport`), em `src/telas/exames/`,
   e DES - Tipos de Exame (`showExamTypes`, com a aba Por cargo), em `src/telas/tipos-exame/`; continuam publicados `CicluzExams` (link do
-  Cadastro Completo) e `CicluzExamesCargo` (sugestão e antecedência, lidas por `exam-aso.js`). Saíram `dist/exams.js`,
-  `dist/exam-report.js` e `dist/dp/exames-cargo.js`; `exam-aso.js` (ASO e alertas) continua do site.
+  Cadastro Completo) e `CicluzExamesCargo` (sugestão e antecedência, lidas pela guia e pelo relatório). Saíram `dist/exams.js`,
+  `dist/exam-report.js`, `dist/dp/exames-cargo.js` e, em 22/12/2026, `dist/exam-aso.js` (o ASO: `aso.ts`, `andamento.ts`, `JanelasAso.tsx`).
+- DES - Prestadores de Serviços (`showPrestadores`), em `src/telas/prestadores/`; publica `CicluzProviders` (`list`, `byId`, `resolve`).
+  Saiu `dist/prestadores.js`.
 - DES - Ficha de Cargos (`showJobProfiles`), em `src/telas/fichas/`: quadro por área, ficha do cargo, Matriz de Exigências e
   Ranking, e `window.CicluzJobCards` (lido por Escalas, Contratos, Horas extras, Avaliações e Caixa). As janelas usam a janela padrão
   do site (`CicluzComprasUI.dialogo`) com o corpo em React (`componentes/JanelaDoSite.tsx`). Saiu `dist/job-profiles.js`. A ficha pode

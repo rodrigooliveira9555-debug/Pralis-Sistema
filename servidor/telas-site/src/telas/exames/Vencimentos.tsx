@@ -3,6 +3,7 @@ import { site } from "../../site/globais.ts";
 import { dataBR } from "../../site/formato.ts";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
 import { LinhaLista, Numero } from "../../componentes/LinhaLista.tsx";
+import { andamentoDoExame } from "./andamento.ts";
 import * as R from "./regras.ts";
 import type { ExameGravado } from "./tipos.ts";
 import * as V from "./vencimento.ts";
@@ -257,7 +258,6 @@ function Pessoa({
 
 function LinhaDoTempo({ v, todos }: { v: V.Vencimento<ExameGravado>; todos: ExameGravado[] }) {
   const w = site();
-  const F = w.CicluzExamFlow;
   const exames = V.linhaDoTempo(todos, v.id);
   const pedeAcao = v.situacao === "vencido" || v.situacao === "a_vencer";
   return (
@@ -265,7 +265,7 @@ function LinhaDoTempo({ v, todos }: { v: V.Vencimento<ExameGravado>; todos: Exam
       {exames.length ? (
         <ol className="exames-tempo-lista" aria-label={"Exames de " + v.nome + ", do mais antigo ao mais novo"}>
           {exames.map((x) => {
-            const [andamento, cor] = F ? F.statusOf(x) : [x.scheduleStatus, R.PILL_DA_AGENDA[x.scheduleStatus] || ""];
+            const [andamento, cor] = andamentoDoExame(x);
             const cancelado = x.scheduleStatus === "Cancelado";
             return (
               <li

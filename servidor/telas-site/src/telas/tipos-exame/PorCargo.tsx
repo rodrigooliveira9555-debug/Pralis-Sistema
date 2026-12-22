@@ -13,7 +13,7 @@ import { tiposDeExame } from "./controle.ts";
 
 // Exames por cargo (antes dist/dp/exames-cargo.js), aba Por cargo de DES - Tipos de Exame: de quantos em quantos meses é o periódico de
 // cada cargo e a SUGESTÃO de complementares que a guia nova traz marcada (o PCMSO e o médico decidem; o DP muda o que quiser). Mora no
-// servidor: GET /api/dp/exames-cargo e PUT /api/dp/exames-cargo/:chave. A guia (sugestao) e os alertas do ASO (aviso, exam-aso.js)
+// servidor: GET /api/dp/exames-cargo e PUT /api/dp/exames-cargo/:chave. A guia (sugestao) e os vencimentos (aviso)
 // leem daqui por window.CicluzExamesCargo.
 
 // postos: as vagas com exame próprio (ficha da vaga, 0071), que substituem o do cargo na sugestão da guia.

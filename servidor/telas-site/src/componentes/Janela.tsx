@@ -14,6 +14,7 @@ export function Janela({
   titulo,
   salvar,
   rotuloSalvar = "Salvar",
+  porExtenso,
   aoFechar,
   depois,
   children,
@@ -21,6 +22,8 @@ export function Janela({
   titulo: string;
   salvar?: () => Resultado;
   rotuloSalvar?: string;
+  /** Botões com o nome escrito (CicluzGP.modal do site), em vez dos redondos. */
+  porExtenso?: boolean;
   aoFechar: () => void;
   depois?: () => void;
   children: ReactNode;
@@ -70,14 +73,14 @@ export function Janela({
   };
   const botao = (rotulo: string, tipo: "button" | "submit", icone: keyof typeof ICONE) => (
     <button
-      className="round-action"
+      className={!porExtenso ? "round-action" : tipo === "submit" ? "btn" : "btn secondary"}
       type={tipo}
-      aria-label={rotulo}
-      data-tip={rotulo}
+      aria-label={porExtenso ? undefined : rotulo}
+      data-tip={porExtenso ? undefined : rotulo}
       disabled={tipo === "submit" && gravando}
       onClick={tipo === "button" ? () => ref.current?.close() : undefined}
     >
-      <Svg d={ICONE[icone]} />
+      {porExtenso ? rotulo : <Svg d={ICONE[icone]} />}
     </button>
   );
 

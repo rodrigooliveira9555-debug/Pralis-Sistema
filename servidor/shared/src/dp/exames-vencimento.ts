@@ -1,5 +1,4 @@
-// Vencimento do exame ocupacional (DP bloco 06), sem zod: o site usa a cópia gerada (dist/dp/exames-vencimento-regras.js,
-// gerar-regras-dp.mjs). O sistema não decide prazo legal: a periodicidade vem do cargo (o DP cadastra conforme o PCMSO) ou da data que o
+// Vencimento do exame ocupacional (DP bloco 06), sem zod: as telas em React leem daqui. O sistema não decide prazo legal: a periodicidade vem do cargo (o DP cadastra conforme o PCMSO) ou da data que o
 // médico escreveu no ASO. Sem nenhuma das duas, não há vencimento e não há alerta.
 
 export type ExameParaVencer = {
