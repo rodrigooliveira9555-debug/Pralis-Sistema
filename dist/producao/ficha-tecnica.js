@@ -64,6 +64,7 @@ var fichaTecnica = (() => {
     itensDaEtapa: () => itensDaEtapa,
     itensPorTipo: () => itensPorTipo,
     marcaDaLinha: () => marcaDaLinha,
+    mesmoRendimento: () => mesmoRendimento,
     naOrdemDoDesenho: () => naOrdemDoDesenho,
     nomeDaEtapaNoPasso: () => nomeDaEtapaNoPasso,
     nomeDasTarefas: () => nomeDasTarefas,
@@ -301,7 +302,10 @@ var fichaTecnica = (() => {
         if (i.bemId) m.set(i.bemId, Boolean(m.get(i.bemId)) || i.principal);
     return [...m].map(([bemId, principal]) => ({ bemId, principal }));
   }
-  var temTempoPorCiclo = (e) => e.subetapas.some((s) => s.tempoModo === "por_ciclo" && s.tempoMin > 0);
+  var temTempoPorCiclo = (e) => e.subetapas.some(
+    (s) => s.tempoModo === "por_ciclo" && (s.tempoMin > 0 || s.itens.some((i) => i.produtoId && Number(i.quantidade) > 0))
+  );
+  var mesmoRendimento = (a, b) => Math.abs(a - b) < 5e-4;
   function unidadeDaReceita(p) {
     const est = String(p?.unidade ?? "").trim().toUpperCase();
     if (est === "KG" || est === "LT") return est;
@@ -465,6 +469,8 @@ var fichaTecnica = (() => {
       return "Ficha técnica é de produto de fabricação própria.";
     if (!f.nome.trim()) return 'Dê um nome à ficha (ex.: "Do zero", "Com kit").';
     if (!positivo(f.rende)) return "Informe quantas unidades a ficha rende.";
+    if (ctx.rendimento && !mesmoRendimento(f.rende, ctx.rendimento.quantidade) && !(ctx.antes && mesmoRendimento(f.rende, ctx.antes.rende)))
+      return `O rendimento da ficha é o pedido mínimo do Como se pede (${ctx.rendimento.quantidade.toLocaleString("pt-BR", { maximumFractionDigits: 3 })} ${ctx.rendimento.unidade}).`;
     if (f.producaoDe != null && !naoNegativo(f.producaoDe))
       return "A produção mínima não pode ser negativa.";
     if (f.producaoAte != null && !naoNegativo(f.producaoAte))

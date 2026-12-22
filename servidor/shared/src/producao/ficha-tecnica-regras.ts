@@ -142,8 +142,8 @@ export function vezesDoTempo(
   return Math.max(1, ciclos);
 }
 /**
- * Um item da sub-etapa: um bem do Patrimônio (Patrimônio), um produto (Embalagem e Material de limpeza; a quantidade espera a pergunta 2 do
- * Rodrigo) ou uma linha da estrutura (Ingredientes: só marca, pergunta 3). principal = o equipamento que dá a capacidade do ciclo da etapa.
+ * Um item da sub-etapa: um bem do Patrimônio (Patrimônio), um produto (Embalagem e Material de limpeza; com a quantidade, entra no custo:
+ * P-99, pergunta 2) ou uma linha da estrutura (Ingredientes: só marca, pergunta 3). principal = o equipamento que dá a capacidade do ciclo da etapa.
  */
 export type ItemSubetapa = {
   bemId: string | null;
@@ -225,9 +225,17 @@ export function bensDaEtapa(
       if (i.bemId) m.set(i.bemId, Boolean(m.get(i.bemId)) || i.principal);
   return [...m].map(([bemId, principal]) => ({ bemId, principal }));
 }
-/** Demanda de 21/12, entrega 3: algum tempo da etapa conta por ciclo? Só então a capacidade por ciclo (de X até Y) muda a conta. */
+/**
+ * Demanda de 21/12, entrega 3: algum tempo da etapa conta por ciclo? Só então a capacidade por ciclo (de X até Y) muda a conta. Desde 22/12
+ * (P-99, pergunta 2) a quantidade da embalagem e do material de limpeza também segue o modo da sub-etapa.
+ */
 export const temTempoPorCiclo = (e: Pick<EtapaFicha, "subetapas">): boolean =>
-  e.subetapas.some((s) => s.tempoModo === "por_ciclo" && s.tempoMin > 0);
+  e.subetapas.some(
+    (s) =>
+      s.tempoModo === "por_ciclo" &&
+      (s.tempoMin > 0 ||
+        s.itens.some((i) => i.produtoId && Number(i.quantidade) > 0)),
+  );
 export type CargoDaEtapa = { cargoKey: string; cargoNome: string };
 export type EtapaFicha = {
   id: string;
@@ -274,6 +282,12 @@ export type Componente = {
   ordem: number;
   ativo: boolean;
 };
+/**
+ * P-99, pergunta 1 (Zé, 22/12/2026): o rendimento da ficha é o pedido mínimo do Como se pede. A quantidade já está na unidade em que o
+ * rendimento conta (contas › rendimentoDoPedido); a unidade é só para mostrar.
+ */
+export type RendimentoDoPedido = { quantidade: number; unidade: string };
+export const mesmoRendimento = (a: number, b: number) => Math.abs(a - b) < 5e-4;
 export type FichasTecnicasResposta = {
   fichas: FichaTecnica[];
   componentes: Componente[];
@@ -282,6 +296,8 @@ export type FichasTecnicasResposta = {
   cargosPorProduto: Record<string, CargoParaEtapa[]>;
   /** P-97, entrega 1: a marca de cada nome comum usado nas fichas (a da compra recente mais barata), por id do ingrediente. */
   marcas: Record<string, MarcaEscolhida>;
+  /** P-99, pergunta 1: o rendimento de cada produto com pedido mínimo; sem o produto aqui, o rendimento é digitado. */
+  rendimentos: Record<string, RendimentoDoPedido>;
   /** Os nomes comuns (ingredientes) para a estrutura: nome (o da TACO), marcas e se está ativo. */
   ingredientes: {
     id: string;
@@ -573,6 +589,8 @@ export type ContextoFicha = {
   /** A ficha como está gravada (na edição): o equipamento que já estava na etapa com o mesmo processo continua valendo. */
   antes?: FichaTecnica | null;
   estruturaDe: (produtoId: string) => readonly string[];
+  /** P-99, pergunta 1: o pedido mínimo do Como se pede (null ou ausente = produto sem mínimo: o rendimento é digitado). */
+  rendimento?: RendimentoDoPedido | null;
   /** P-97, entrega 1: o nome comum (ingrediente) e as marcas dele; null = não existe. Sem a função, a linha com ingrediente não é conferida. */
   ingrediente?: (
     id: string,
@@ -597,6 +615,13 @@ export function validarFichaTecnica(
     return "Ficha técnica é de produto de fabricação própria.";
   if (!f.nome.trim()) return 'Dê um nome à ficha (ex.: "Do zero", "Com kit").';
   if (!positivo(f.rende)) return "Informe quantas unidades a ficha rende.";
+  // P-99, pergunta 1: a ficha nova, ou com o rendimento mudado, rende o pedido mínimo. A que já estava gravada com outro continua.
+  if (
+    ctx.rendimento &&
+    !mesmoRendimento(f.rende, ctx.rendimento.quantidade) &&
+    !(ctx.antes && mesmoRendimento(f.rende, ctx.antes.rende))
+  )
+    return `O rendimento da ficha é o pedido mínimo do Como se pede (${ctx.rendimento.quantidade.toLocaleString("pt-BR", { maximumFractionDigits: 3 })} ${ctx.rendimento.unidade}).`;
   if (f.producaoDe != null && !naoNegativo(f.producaoDe))
     return "A produção mínima não pode ser negativa.";
   if (f.producaoAte != null && !naoNegativo(f.producaoAte))
