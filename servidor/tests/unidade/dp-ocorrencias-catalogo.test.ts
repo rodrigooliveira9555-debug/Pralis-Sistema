@@ -112,7 +112,7 @@ describe("avisos (só avisam)", () => {
     expect(C.avisoRetorno({ ...at("x", "2026-12-01", 30), tipo: "afastamento" })).toMatch(/Afastamento de 30 dias/);
     expect(C.avisoRetorno({ ...at("x", "2026-12-01", 29), tipo: "afastamento" })).toBeNull();
     expect(C.avisoRetorno({ id: "x", tipo: "retorno_afastamento", data: "2026-12-01", dias: null, situacao: "pendente" })).toMatch(
-      /DES - Exames Ocupacionais/
+      /DES - Emissão da Guia/
     );
     expect(C.avisoRetorno({ ...at("x", "2026-12-01", 30), tipo: "ferias" })).toBeNull();
   });

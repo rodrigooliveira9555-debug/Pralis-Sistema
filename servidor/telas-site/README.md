@@ -76,9 +76,9 @@ arquivo dela; tela nova, arquivo novo (o registro junta sozinho). Regra completa
   `dist/dp/lotacao-regras.js`.
 - DES - Mapa da Loja (`showMapaLoja`, tela nova do bloco 11, PROVISÓRIA), em `src/telas/mapa/`, na mesma moldura; regras de
   `@cicluz/shared/dp/mapa-loja.ts`. A presença é simulada no servidor até o ponto (bloco 10).
-- DES - Exames Ocupacionais (`showExams`) e o relatório (`showExamsReport`), em `src/telas/exames/`: a guia (raiz própria no `<form>`,
-  como o Período), o histórico, os Exames por cargo e as janelas; continuam publicados `CicluzExams` (link do Cadastro Completo e opções
-  de complementares) e `CicluzExamesCargo` (sugestão e antecedência, lidas por `exam-aso.js`). Saíram `dist/exams.js`,
+- DES - Emissão da Guia (`showExams`), DES - Resultado de Exames (`showExamsResult`) e o relatório (`showExamsReport`), em `src/telas/exames/`,
+  e DES - Tipos de Exame (`showExamTypes`, com a aba Por cargo), em `src/telas/tipos-exame/`; continuam publicados `CicluzExams` (link do
+  Cadastro Completo) e `CicluzExamesCargo` (sugestão e antecedência, lidas por `exam-aso.js`). Saíram `dist/exams.js`,
   `dist/exam-report.js` e `dist/dp/exames-cargo.js`; `exam-aso.js` (ASO e alertas) continua do site.
 - DES - Ficha de Cargos (`showJobProfiles`), em `src/telas/fichas/`: quadro por área, ficha do cargo, Matriz de Exigências e
   Ranking, e `window.CicluzJobCards` (lido por Escalas, Contratos, Horas extras, Avaliações e Caixa). As janelas usam a janela padrão

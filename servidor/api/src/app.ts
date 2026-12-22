@@ -25,6 +25,7 @@ import { registrarRotasDpAdmissao } from "./dp/admissao.controller.ts";
 import { registrarRotasDpColaboradores } from "./dp/colaboradores.controller.ts";
 import { registrarRotasDpOcorrencias } from "./dp/ocorrencias.controller.ts";
 import { registrarRotasDpPgr } from "./dp/pgr.controller.ts";
+import { registrarRotasTiposExame } from "./dp/tipos-exame.controller.ts";
 import { registrarRotasDpPonto } from "./dp/ponto.controller.ts";
 import { registrarRotasDpRotinaSetor } from "./dp/rotina-setor.controller.ts";
 import { registrarRotasDpSetorEtapas } from "./dp/setor-etapas.controller.ts";
@@ -52,6 +53,9 @@ import { registrarRotasPedidoCompra } from "./compras/pedido-compra.controller.t
 import { registrarRotasPedidosReceber } from "./compras/pedidos-receber.controller.ts";
 import { registrarRotasHorariosEmpresa } from "./horarios-empresa/horarios-empresa.controller.ts";
 import { registrarRotasFeriados } from "./feriados/feriados.controller.ts";
+// Compras/Empresa (migração para React, 22/12/2026)
+import { registrarRotasSalarioMinimo } from "./salario-minimo/salario-minimo.controller.ts";
+// fim Compras/Empresa
 import { registrarRotasProdutos } from "./produtos/produtos.controller.ts";
 import { registrarRotasClientes } from "./clientes/clientes.controller.ts";
 import { registrarRotasProdutoSaneante } from "./produtos/saneante.controller.ts";
@@ -191,6 +195,9 @@ export async function buildApp(): Promise<FastifyInstance> {
   await registrarRotasPedidosReceber(app);
   await registrarRotasHorariosEmpresa(app);
   await registrarRotasFeriados(app);
+  // Compras/Empresa (migração para React, 22/12/2026)
+  await registrarRotasSalarioMinimo(app);
+  // fim Compras/Empresa
   await registrarRotasFichas(app);
   await registrarRotasEstoqueCascata(app);
   await registrarRotasParametrosCusto(app);
@@ -213,6 +220,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await registrarRotasDpSetorEtapas(app);
   await registrarRotasDpRotinaSetor(app);
   await registrarRotasDpPgr(app);
+  await registrarRotasTiposExame(app);
   await registrarRotasDpTreinamentos(app);
   await registrarRotasDpPonto(app);
   await registrarRotasDpAvaliacaoSetor(app);

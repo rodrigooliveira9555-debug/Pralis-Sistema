@@ -1,4 +1,4 @@
-// Exames por cargo e vencimento do exame (DP bloco 06) em DES - Exames Ocupacionais (dist/dp/exames-cargo.js, exams.js, exam-aso.js).
+// Exames por cargo e vencimento do exame (DP bloco 06) em DES - Tipos de Exame, aba Por cargo, e na guia.
 // A API é FINGIDA, com o contrato de servidor/api/src/dp/admissao.controller.ts (regras e banco em
 // servidor/tests/integracao/dp-exames-cargo.test.ts). Confere: a seção lista os cargos com a periodicidade e a sugestão; editar grava
 // com a versão e recusa periodicidade fora de 1–60; a guia nova traz marcada a sugestão do cargo da pessoa; o alerta "Exames periódicos
@@ -7,6 +7,7 @@
 // Uso: node tests/exames-cargo-telas.mjs
 import { abrirNavegador } from './navegador.mjs';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
+import { fingirTiposDeExame } from './tipos-exame-fingido.mjs';
 
 // Dia local, como o site (U.today()); em UTC, depois das 21h de Brasília o teste já estaria no dia seguinte.
 const HOJE = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -69,6 +70,7 @@ try {
   s.on('pageerror', (e) => erros.push(e.message));
   await s.route('https://fonts.googleapis.com/**', (r) => r.abort());
   await s.route('https://fonts.gstatic.com/**', (r) => r.abort());
+  await fingirTiposDeExame().ligar(s);
   await s.route('**/api/dp/postos', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data: { lugares: [], postos: [], situacao: { assunto: 'locais', situacao: 'ok', mensagem: null } } }) }));
   await s.route(/\/api\/dp\/(colaboradores|exames)/, async (r) => {
     const req = r.request();
@@ -89,13 +91,12 @@ try {
   ok(txt('Bruno Teste') === 'vence em ' + br(diaMais(-5)) + ' (vencido)', 'Bruno: ' + txt('Bruno Teste'));
   ok(await s.evaluate(() => !('periodicLeadDays' in window.CicluzGP.settings())), 'a Configuração GP não guarda mais a antecedência do periódico');
 
-  // A seção dentro de DES - Exames Ocupacionais.
-  await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); window.showExams(); });
-  const secao = s.locator('#exams-view section.exams-cargo');
-  // Desde 15/12/2026 a tela é em abas: Exames por cargo fica na aba Por cargo.
-  await s.locator('#exams-view').getByRole('tab', { name: 'Por cargo' }).click();
+  // A aba Por cargo de DES - Tipos de Exame (até 21/12/2026 ficava na tela de Exames).
+  await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); window.showExamTypes(); });
+  const secao = s.locator('#exam-types-view section.exams-cargo');
+  await s.locator('#exam-types-view').getByRole('tab', { name: 'Por cargo' }).click();
   await secao.locator('h3', { hasText: 'Exames por cargo' }).waitFor();
-  await s.waitForFunction(() => !document.querySelector('#exams-view section.exams-cargo [role=status]').textContent);
+  await s.waitForFunction(() => !document.querySelector('#exam-types-view section.exams-cargo [role=status]').textContent);
   const linha0 = await secao.locator('tbody tr', { hasText: c0 }).first().innerText();
   ok(/12 meses/.test(linha0) && /Audiometria, Hemograma/.test(linha0) && /PCMSO 2026/.test(linha0), 'o cargo configurado mostra periodicidade, sugestão e observação: ' + linha0.replace(/\s+/g, ' '));
   ok(/Sem periódico definido/.test(await secao.locator('tbody tr', { hasText: c1 }).first().innerText()), 'cargo sem configuração: "Sem periódico definido"');

@@ -330,7 +330,7 @@ for (const largura of [320, 390]) {
   await campo('Nome da ficha').waitFor({ timeout: 30000 });
   const linha = p.locator('[aria-label^="Linha "][aria-label$=" da estrutura"]').last();
   const texto = await linha.innerText();
-  ok(texto.includes('Esta linha foi salva em ML; o cadastro do produto é em LT.') && (await linha.getByLabel('Unidade', { exact: true }).inputValue()) === 'ML', 'A linha salva em ML de um produto que agora é em litro mostra o aviso e guarda o ML (nada se perde)');
+  ok(texto.includes('Esta linha foi salva em ML; a receita deste produto é em LT.') && (await linha.getByLabel('Unidade', { exact: true }).inputValue()) === 'ML', 'A linha salva em ML de um produto que agora é em litro mostra o aviso e guarda o ML (nada se perde)');
   await linha.getByRole('button', { name: 'Passar para LT (0,5 LT)' }).click();
   // A tela redesenha depois do toque: espera a unidade chegar, até 3 s.
   for (let i = 0; i < 30 && (await linha.getByLabel('Unidade', { exact: true }).inputValue()) !== 'LT'; i++) await p.waitForTimeout(100);
@@ -338,6 +338,23 @@ for (const largura of [320, 390]) {
   // O servidor recusa a linha nova fora da unidade do cadastro.
   const r = await contexto.request.fetch(api.url + '/api/producao/fichas-tecnicas/' + encodeURIComponent(padrao.id), { method: 'PUT', data: { ...resto, versao: padrao.versao + 1, estrutura: [...padrao.estrutura, { id: 'x-farinha-g', componenteId: 'comp-ingrediente', produtoId: P.farinha, quantidade: 100, unidade: 'G' }] }, headers: { origin: api.url } });
   ok(r.status() === 400 && /a unidade vem do cadastro do produto \(KG\)/.test(await r.text()), 'O servidor recusa a linha nova com outra unidade (farinha em G)');
+}
+/* ---------- 5e) 22/12: comprado em UN sem o peso no cadastro (o fermento do pão de sal): a tela manda completar o cadastro, não trocar por UN ---------- */
+{
+  const fer = await produto('Fermento pacote teste');
+  const padrao = (await pedir('GET', '/producao/fichas-tecnicas')).fichas.find((x) => x.produtoId === P.pizza && x.padrao);
+  const { id: _id, ...resto } = padrao;
+  await pedir('PUT', '/producao/fichas-tecnicas/' + encodeURIComponent(padrao.id), { ...resto, estrutura: [...padrao.estrutura, { id: 'x-fermento-kg', componenteId: 'comp-ingrediente', produtoId: fer.id, quantidade: 0.1, unidade: 'KG' }] });
+  const p0 = await pedir('GET', '/produtos/item/' + encodeURIComponent(fer.id));
+  const campos = ['nome', 'descricao', 'marca', 'codigoBarras', 'tipo', 'status', 'liberadoCompra', 'grupoId', 'subgrupoId', 'localId', 'custo', 'margem', 'precoVenda', 'calculoAutomatico'];
+  await pedir('PUT', '/produtos/item/' + encodeURIComponent(fer.id), { ...Object.fromEntries(campos.map((k) => [k, p0[k]])), dados: { ...p0.dados, unidade: 'UN' }, versao: p0.versao });
+  await p.goto(api.url + '/novo/fichas/' + encodeURIComponent(P.pizza), { waitUntil: 'load' });
+  await lista().getByRole('button', { name: 'Abrir a ficha técnica ' + padrao.nome }).click();
+  await campo('Nome da ficha').waitFor({ timeout: 30000 });
+  const linha = p.locator('[aria-label^="Linha "][aria-label$=" da estrutura"]').last();
+  const texto = await linha.innerText();
+  ok(texto.includes('não diz quanto vem em cada unidade') && texto.includes('Preencha a Gramatura') && (await linha.getByLabel('Unidade', { exact: true }).inputValue()) === 'KG' && (await linha.getByLabel('Quantidade', { exact: true }).inputValue()) === '0,1', 'Sem o peso no cadastro, a linha guarda 0,1 KG e o aviso manda completar o cadastro do produto');
+  ok((await linha.getByRole('button', { name: 'Contar por UN e redigitar' }).count()) === 1, 'Quem conta por unidade ainda pode passar para UN');
 }
 /* ---------- 6) Larguras e temas: sem rolagem para o lado ---------- */
 // A API aceita 300 consultas por minuto (app.ts). Com as conferências das entregas de 21/12 juntas, esta parte passava do limite (429 nas contas da
