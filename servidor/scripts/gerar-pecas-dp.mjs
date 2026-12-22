@@ -7,6 +7,10 @@
 //   dist/dp/ocorrencias-escala-tela.js   (window.CicluzOcorrenciasEscalaTela)
 //   dist/dp/parametros-dp.js             (window.CicluzParametrosDp)
 //   dist/dp/setor-etapas.js              (window.CicluzSetorEtapas)
+//   dist/dp/uniformes-api.js             (window.CicluzUniformesApi)
+//   dist/dp/uniformes-boneco-desenho.js  (window.CicluzUniformBonecoDesenho)
+//   dist/dp/uniformes-devolucao-tela.js  (window.CicluzUniformDevolucaoTela)
+//   dist/dp/uniformes-epi-tela.js        (window.CicluzUniformEpiTela)
 //   node servidor/scripts/gerar-pecas-dp.mjs            → grava os arquivos
 //   node servidor/scripts/gerar-pecas-dp.mjs --conferir → sai com erro se algum estiver diferente da fonte
 // O teste "peças do DP iguais à fonte" (servidor/tests/unidade/dp-pecas.test.ts) roda o --conferir.
@@ -47,6 +51,26 @@ export const ALVOS = [
     nome: "setor-etapas",
     global: "CicluzSetorEtapas",
     descricao: "Etapas do ciclo do produto: a janela do lugar na Estrutura e o resumo da linha (bloco 14a; só sugere)."
+  },
+  {
+    nome: "uniformes-api",
+    global: "CicluzUniformesApi",
+    descricao: "Uniformes: conversão entre as telas e /api/dp/uniformes e a transferência única do aparelho (bloco 07a)."
+  },
+  {
+    nome: "uniformes-boneco-desenho",
+    global: "CicluzUniformBonecoDesenho",
+    descricao: "Uniformes: o desenho do boneco (Lis e o homem), as peças que o cargo veste e as áreas de toque (bloco 07b)."
+  },
+  {
+    nome: "uniformes-devolucao-tela",
+    global: "CicluzUniformDevolucaoTela",
+    descricao: "Uniformes: os campos da devolução por peça (estado, destino, motivo, contestação) e as linhas do comprovante (bloco 07c)."
+  },
+  {
+    nome: "uniformes-epi-tela",
+    global: "CicluzUniformEpiTela",
+    descricao: "Uniformes: os campos do CA na peça EPI, a célula do estoque, os avisos da entrega e a linha do comprovante (bloco 07d)."
   }
 ];
 
