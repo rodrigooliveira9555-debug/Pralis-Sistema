@@ -874,7 +874,7 @@
             ['Endereço', 2, [['CEP', cep.value], ['Rua / logradouro', rua.value], ['Número', numero.value], ['Cidade', cidade.value], ['UF', uf.value]]],
             ['Contrato', 3, [['Cláusulas', contrato.itens.length ? contrato.itens.length + (contrato.itens.length === 1 ? ' cláusula' : ' cláusulas') : '']]],
           ];
-          etapa4.replaceChildren(...blocos.map(([titulo, k, linhas]) => { const fs0 = el('fieldset', 'compras-fieldset compras-revisao'); fs0.append(el('legend', null, titulo), U.listaDaRevisao(linhas.filter(([, v]) => v))); return U.quadroComEditar(fs0, titulo, () => ir(k)); }));
+          etapa4.replaceChildren(...blocos.map(([titulo, k, linhas]) => { const fs0 = el('fieldset', 'compras-fieldset compras-revisao revisao-duplo'); fs0.append(el('legend', null, titulo), U.listaDaRevisao(linhas.filter(([, v]) => v))); return U.quadroComEditar(fs0, titulo, () => ir(k)); /* revisao-duplo: prévia do desenho do menu (quadro de fora 20, de dentro 13), Rodrigo 22/12/2026 */ }));
         };
         const voltar = botao('Voltar', () => ir(atual - 1), 'btn secondary footer-cancel-accent form-back-action');
         voltar.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>');

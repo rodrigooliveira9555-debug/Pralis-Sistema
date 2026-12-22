@@ -3043,3 +3043,15 @@ body :is(#sector-view, .view, dialog, .dialog) .compras-etapa > p.profiles-error
 .compras-lista-item-icone:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5) { color: var(--menu-accent, #7c3aed); }
 
 .identificador-usados { display: flex; gap: 6px; } .identificador-usados > .account-icon-dot { flex: none; } /* os ícones mais usados numa linha que rola, como as cores */
+
+/* PRÉVIA no Modelo de Preenchimento (Rodrigo, 22/12/2026): a Revisão no desenho do quadro do menu (Desenvolvimento do Sistema).
+   Quadro de fora: canto 20, borda 1, sem o fio. Quadro de dentro (a lista): a 7 do de fora (6 de respiro + 1 da borda), canto 20 − 7 = 13
+   (concêntrico, regra 9), borda 1 e o fio roxo de 4 à esquerda. O Editar fica à direita, na largura do Salvar (--acao-largura do formulário),
+   a 12 do lado e de baixo do quadro de fora. Só neste modelo, até o Rodrigo decidir se vale para as Revisões do sistema. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao.revisao-duplo { padding: 6px; border-radius: 20px; corner-shape: round; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao.revisao-duplo::after { box-shadow: none; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao.revisao-duplo > dl.profiles-info.compras-revisao-lista { overflow: hidden; border: 1px solid var(--layout-line, #dedee3); border-left: 4px solid var(--menu-accent, #7c3aed); border-radius: 13px; corner-shape: round; background: var(--theme-surface, #fff); }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao.revisao-duplo > dl.profiles-info.compras-revisao-lista > .compras-revisao-item { --linha-raio: 0; border-radius: 0; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao.revisao-duplo > .compras-revisao-rodape { display: flex; justify-content: flex-end; min-height: 0; margin: 0; padding: 12px 5px 5px; border-radius: 0; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao.revisao-duplo > .compras-revisao-rodape::before { content: none; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao.revisao-duplo > .compras-revisao-rodape > .compras-revisao-editar { --pilula-minimo: var(--acao-largura, 126px); margin: 0; } /* a regra da pílula com ícone soma o mínimo: a largura do Salvar */
