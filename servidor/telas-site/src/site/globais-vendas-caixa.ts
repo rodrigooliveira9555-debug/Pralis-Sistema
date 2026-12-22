@@ -17,3 +17,64 @@ export function abrirSecaoDeTransferencias(secao: string, cor: string) {
   if (typeof openSection === "function" && typeof sections !== "undefined" && sections[1])
     openSection(sections[1][0], secao, "tree", cor);
 }
+
+/* ---------- Caixa (src/telas/caixa): o que o motor e a ponte leem do site ---------- */
+
+/** Um subgrupo da hierarquia financeira (VND - Grupos de Vendas / VND - Computadores), só os campos que o Caixa lê. */
+export type NoDoCaixa = {
+  id: string;
+  name: string;
+  active?: boolean;
+  computerId?: string;
+  patrimonioId?: string;
+  horarioId?: string;
+  aCegas?: boolean;
+  children?: NoDoCaixa[];
+};
+/** Uma operadora de cartão (VND - Tipos de Operadoras Cartões) com as máquinas cadastradas. */
+export type OperadoraDoCaixa = {
+  id: string;
+  name: string;
+  active?: boolean;
+  maquinas?: { id: string; apelido?: string; modelo?: string; serie?: string; ativa?: boolean }[];
+};
+export type HierarquiaDoCaixa = { computadores?: NoDoCaixa[]; vendas?: NoDoCaixa[]; operadoras?: OperadoraDoCaixa[] };
+
+type JanelaDoCaixa = Window & {
+  CicluzSessao?: { posto?: { pdv?: unknown; turno?: unknown } | null; perfil?: { papel?: string } };
+  CicluzFeriados?: { feriadoEm?(iso: string): unknown };
+  CicluzFeriadosDominio?: { isoDe(d: Date): string };
+  CicluzHorarioFuncionamento?: { itens(): { id: string; nome: string; ativo?: boolean; faixas?: unknown[] }[] };
+  CicluzProducaoServico?: { nomeDaMaquina(patrimonioId: string): string };
+  CicluzComprasDados?: { dados?: { horariosEmpresa?: unknown } };
+  CicluzComprasUI?: { svg?(desenho: string): string };
+  CicluzCaixa?: Record<string, unknown>;
+  CicluzCaixaDados?: Record<string, unknown>;
+};
+export const siteDoCaixa = () => window as JanelaDoCaixa;
+
+// financialGroups: as hierarquias financeiras carregadas pelo motor dos cadastros (src/telas/grupos), e telaIcone, menuBack: do script do
+// dist/index.html (escopo global, fora do window). Lidos na hora de usar.
+declare const financialGroups: HierarquiaDoCaixa | undefined;
+declare const telaIcone: Record<string, string> | undefined;
+declare const menuBack: ((nivel: number, grupo: string) => () => void) | undefined;
+/** As hierarquias financeiras deste aparelho (só leitura): as do motor dos cadastros; sem ele, as gravadas no aparelho. */
+export function hierarquiaDoCaixa(): HierarquiaDoCaixa {
+  try {
+    if (typeof financialGroups !== "undefined" && financialGroups) return financialGroups;
+  } catch {
+    /* fora do escopo */
+  }
+  try {
+    return JSON.parse(localStorage.getItem("cicluz-financial-hierarchy-v1") || "null") || {};
+  } catch {
+    return {};
+  }
+}
+/** O desenho do ícone de uma tela do menu (telaIcone do dist/index.html); sem o script do site, vazio. */
+export const desenhoDoIcone = (nome: string) =>
+  typeof telaIcone !== "undefined" && telaIcone ? telaIcone[nome] || "" : "";
+/** Volta ao menu de cartões (menuBack do dist/index.html). */
+export function voltarAoMenu(nivel: number, grupo: string) {
+  if (typeof menuBack === "function") menuBack(nivel, grupo)();
+}

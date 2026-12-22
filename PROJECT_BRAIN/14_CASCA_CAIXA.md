@@ -13,6 +13,11 @@
   (`src/telas/caixa/ponte-regras.ts`) publica as mesmas `window.CicluzCaixa*Regras`. As menções a `*-regras.js` e `.cjs` abaixo são da
   época; o andamento das outras partes está em `docs/migracao-typescript/RELATORIO-vendas-caixa.md`.
 
+- O motor (estado único, ações e contas de dinheiro) saiu de `dist/caixa/modulo.js`, `dados.js` e `inicio-vendas.js` para
+  `servidor/shared/src/caixa/motor.ts` e `sementes.ts` (os dados fictícios). A leitura dos cadastros e da sessão fica em
+  `servidor/telas-site/src/telas/caixa/site.ts`, e `ponte.ts` publica o mesmo `window.CicluzCaixa`. Continua demonstração em memória:
+  nada é gravado. Prova: `servidor/tests/unidade/caixa-motor.test.ts` compara 45 passos com o que o motor antigo devolvia.
+
 ## Onde está
 
 - Menu do site (06/11/2026, depois que a main reorganizou os setores): **Entradas · Vendas /

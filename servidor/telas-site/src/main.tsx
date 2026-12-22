@@ -31,6 +31,7 @@ import { montarClientes } from "./telas/clientes/index.tsx";
 // Caixa/Vendas (migração para TypeScript, 22/12/2026)
 import { montarExtratoTnp } from "./telas/extrato-tnp/index.tsx";
 import { publicarRegrasDoCaixa } from "./telas/caixa/ponte-regras.ts";
+import { publicarMotorDoCaixa } from "./telas/caixa/ponte.ts";
 // fim Caixa/Vendas
 import { ligarPilulaDeRolagem } from "./site/pilulaRolagem.ts";
 import { ligarMenuAberto } from "./site/menuAberto.ts";
@@ -114,6 +115,9 @@ montarExtratoTnp();
 // As regras puras do Caixa (servidor/shared/src/caixa/), no lugar de dist/caixa/*-regras.js: as telas do Caixa em JavaScript leem
 // window.CicluzCaixa*Regras ao carregar (o bundle vem antes delas).
 publicarRegrasDoCaixa();
+// O motor do Caixa (servidor/shared/src/caixa/motor.ts), no lugar de dist/caixa/dados.js, modulo.js e inicio-vendas.js: publica
+// window.CicluzCaixa e window.CicluzCaixaDados com as mesmas chaves; as telas do Caixa em JavaScript acrescentam nele as delas.
+publicarMotorDoCaixa();
 // fim Caixa/Vendas
 // Pílula de rolagem (Rodrigo, 18/12/2026): a chave de pé no canto de toda tela que rola, React ou JavaScript (src/site/pilulaRolagem.ts).
 ligarPilulaDeRolagem();
