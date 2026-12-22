@@ -14,7 +14,7 @@ import { Campo, Interruptor } from "../componentes/Campos";
 import { Tela } from "../moldura/Tela";
 import { Secao } from "./produto/Partes";
 
-// Unidades de Medida (Saídas · Mercadorias › Cadastros Geral; migração para React, entrega 11, 21/12/2026; tabela da 0092). As siglas do
+// Unidades de Medida (Saídas · Mercadorias › Cadastros Geral; migração para React, entrega 11, 21/12/2026; tabela da 0094). As siglas do
 // "como se compra" (embalagem e medida de compra), da medida base e das conversões do produto. O produto guarda a sigla: em uso, a sigla
 // não se troca e a unidade não se exclui (a saída é inativar: some das escolhas novas e continua no produto que já a tem).
 type Carga =

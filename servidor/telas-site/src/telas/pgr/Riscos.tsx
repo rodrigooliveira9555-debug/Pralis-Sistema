@@ -12,7 +12,7 @@ import * as R from "./regras.ts";
 type Cargo = { chave: string; nome: string };
 type Filtros = Pick<EstadoPgr, "filtro" | "tipo" | "busca">;
 
-const NOTA = "Os exames do cargo (PCMSO) ficam em DES - Exames Ocupacionais, em Exames por cargo.";
+const NOTA = "Os exames do cargo (PCMSO) ficam em DES - Tipos de Exame, na aba Por cargo.";
 
 const plural = (n: number, um: string, varios: string) => n + " " + (n === 1 ? um : varios);
 

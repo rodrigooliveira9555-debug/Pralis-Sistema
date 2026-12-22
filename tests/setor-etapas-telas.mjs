@@ -55,7 +55,7 @@ try {
   await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); });
 
   const abrirEdicao = async () => {
-    await s.evaluate(() => { menuBack(2, 'Cadastros Geral Colaboradores')(); showConfig('area', 'Cadastros Geral Colaboradores'); });
+    await s.evaluate(() => { menuBack(MENU_PESSOAS, 'Cadastros')(); showConfig('area', 'Cadastros'); });
     const arvore = s.locator('#sector-content .location-tree');
     await arvore.getByRole('button', { name: 'Expandir ou recolher Loja' }).click();
     await arvore.getByRole('button', { name: 'Ações de Copa' }).click();
@@ -66,7 +66,7 @@ try {
   };
 
   // Cadastrar não tem a linha (o lugar ainda não existe no servidor).
-  await s.evaluate(() => { menuBack(2, 'Cadastros Geral Colaboradores')(); showConfig('area', 'Cadastros Geral Colaboradores'); });
+  await s.evaluate(() => { menuBack(MENU_PESSOAS, 'Cadastros')(); showConfig('area', 'Cadastros'); });
   await s.locator('#sector-content').getByRole('button', { name: 'Adicionar Setor em Loja' }).click();
   await s.locator('dialog[open]').getByRole('heading', { name: /Cadastrar Setor/ }).waitFor();
   ok((await s.locator('dialog[open]').getByText('Etapas do ciclo do produto').count()) === 0, 'cadastrar não mostra as etapas');

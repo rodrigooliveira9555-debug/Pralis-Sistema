@@ -4,11 +4,12 @@ import { pecasDoSite, site } from "../../site/globais.ts";
 import { hoje } from "../../site/formato.ts";
 import { criarControle } from "./controle.ts";
 import { PontoTela } from "./PontoTela.tsx";
+import { MENU_PESSOAS } from "../../site/vista.ts";
 
 // Monta o DES - Ponto Eletrônico Importação (DP bloco 10) e publica window.showPontoEletronico, chamado pelo cartão em Lançamentos
 // Colaboradores. Mesma moldura da tela antiga (dist/ponto.js, removida): CicluzComprasUI.criarTela, criada na primeira abertura.
 
-const GRUPO = "Lançamentos Colaboradores";
+const GRUPO = "Ponto Eletrônico";
 
 export function montarPonto() {
   const pecas = pecasDoSite();
@@ -24,9 +25,9 @@ export function montarPonto() {
       tela = U.criarTela({
         id: "ponto-eletronico",
         titulo: "DES - Ponto Eletrônico Importação",
-        caminho: "Saídas · Despesas / " + GRUPO + " / DES - Ponto Eletrônico Importação",
+        caminho: "Gestão de Pessoas / " + GRUPO + " / DES - Ponto Eletrônico Importação",
         icone: "cadastro",
-        voltar: () => pecas.menuBack(2, GRUPO)(),
+        voltar: () => pecas.menuBack(MENU_PESSOAS, GRUPO)(),
         cor: U.corOrigem("despesas", "#ef4444"),
         corTexto: "#a11c1c",
       });

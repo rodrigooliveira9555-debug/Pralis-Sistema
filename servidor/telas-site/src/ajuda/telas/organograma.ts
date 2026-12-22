@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "organograma",
   nome: "DES - Organograma Multifuncional",
-  rota: "#/saidas-despesas/cadastros-geral-colaboradores/compras-organograma-multifuncional",
+  rota: "#/gestao-de-pessoas/cadastros/compras-organograma-multifuncional",
   vistas: [{ id: "des-organograma-multifuncional" }],
   serve:
     "Mostra a loja num desenho de cima para baixo: as áreas, os setores e subsetores e, em cada setor, os cargos com o horário, as pessoas, o patrimônio e os produtos. Nada é cadastrado aqui: o DP só escolhe o que já existe nos outros cadastros e liga no lugar certo. A visão Barra mostra o horário de cada pessoa no dia escolhido.",
