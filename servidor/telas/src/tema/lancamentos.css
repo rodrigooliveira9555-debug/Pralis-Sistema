@@ -443,3 +443,56 @@ button.lancamento-itens-linha {
   font: 600 16px/20px var(--ui-font);
   text-align: center;
 }
+
+/* ---------- CNT - Grupos de Contas: o selo da conta e a escolha do ícone ---------- */
+.conta-selo {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--cor-origem);
+  color: #fff;
+  font: 700 11px/1 var(--ui-font);
+}
+
+.conta-selo img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.conta-selo-banco {
+  background: #fff;
+}
+
+.conta-previa {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  color: var(--tinta);
+  overflow-wrap: anywhere;
+}
+
+.conta-icones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Cantos concêntricos: raio do selo (10) + espaço (3) + borda (2). */
+.conta-icone {
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: 15px;
+  background: transparent;
+  line-height: 0;
+  cursor: pointer;
+}
+
+.conta-icone[aria-checked="true"] {
+  border-color: var(--cor-menu);
+}

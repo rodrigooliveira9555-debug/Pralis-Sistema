@@ -5,6 +5,7 @@
  *  - os cartões Saídas › Lançamentos (index.html, appLancamentos) e os atalhos do cabeçalho (people-header-pilot.js): CicluzLancamentos.abrir(cat);
  *  - a DES - Despesas Colaboradores (dp/despesas-colaboradores.js): abrir('despesas', { credor }) e editar('despesas', id).
  * A Nova Transferência (/novo/transferencias) sai pela mesma porta: CicluzTransferencias.abrir (transferencias/pecas.js) chama o irPara daqui.
+ * O CNT - Grupos de Contas (/novo/grupos-contas) também: showTiGroup('contas'), no index.html.
  * Antes de sair do site, deixa nesta aba as contas liberadas para quem entrou (Acesso por Tela › CNT - Grupos de Contas, que ainda mora só no
  * aparelho; CicluzHierarquia.contasLiberadas): a tela nova filtra a Conta por elas (docs/migracao-typescript/decisoes-cnt-lancamentos.md, D3).
  * A volta: do cartão do menu, a página de cartões do grupo (U.abrirTelaNova); de dentro de outra tela, a própria tela. O aviso do Salvar
@@ -29,7 +30,7 @@
   function irPara(caminho) {
     guardarContasLiberadas();
     const U = window.CicluzComprasUI;
-    if (/\/vz-lan-[^/]+$/.test(location.hash) && U && U.abrirTelaNova) return U.abrirTelaNova(caminho);
+    if (/\/(vz-lan-[^/]+|ti-contas)$/.test(location.hash) && U && U.abrirTelaNova) return U.abrirTelaNova(caminho);
     location.assign(caminho + (caminho.includes('?') ? '&' : '?') + 'volta=' + encodeURIComponent(location.pathname + location.search + location.hash));
   }
 

@@ -83,3 +83,19 @@ aqui, com a pergunta para o Rodrigo quando ela existe. Nada aqui foi escrito no 
   antigas ainda usam (Agenda, Caixa, DP, Organograma, Uniformes, Ocorrências, Documentos, Design System…). Saem quando elas virarem React.
 - Saíram também `dist/lancamentos/regras.js`, o gerador dela e `regras-site.ts`: a última tela antiga que usava essa cópia saiu.
 - Os anexos continuam só de tela (P-47); gravar áudio dentro do Anexar não veio (nada era guardado). O ícone de cada conta na escolha não veio.
+
+## D10. CNT - Grupos de Contas: a tela vira React; o servidor grava nos documentos e na tabela
+- A lista e o cadastro da conta moravam dentro do `dist/index.html`. Agora são `/novo/grupos-contas`, com o servidor em `/api/contas/cadastro`.
+- **Onde os dados ficam:** nos documentos de sempre (`cicluz-ti-groups-v1` e `cicluz-ti-account-details-v1`), e a tabela `contas` é refeita na
+  **mesma transação**. Vendas, Caixa e Acesso por Tela ainda leem os documentos no aparelho; por isso a fonte não mudou e não há migration.
+  Nada do aparelho se perde: não há formato novo nem cópia.
+- **As regras são as de antes:** nome formatado e único, referência documental, situação e identificador. Conta não se exclui, fica Inativa. Quem
+  edita também é quem editava: qualquer conta de acesso, menos a de posto do caixa. **Pergunta para o Rodrigo:** só o administrador deveria
+  mexer no cadastro de contas?
+- **Trocar o nome** de uma conta não muda o que já foi gravado com o nome antigo nem as contas liberadas no Acesso por Tela. Já era assim; a
+  tela nova agora avisa.
+- **A ordem:** A–Z ou "Minha ordem", com subir e descer no lugar de arrastar (funciona no toque e no teclado).
+- **O ícone:** os de finanças, dos bancos, da padaria e os já importados na Biblioteca. Importar um ícone novo continua na Biblioteca de
+  Ícones do site, que ainda é uma janela dos formulários antigos.
+- **Ao voltar para o site** depois de gravar aqui, ele mostra "Há dados novos salvos em outro aparelho" e o botão Atualizar, como nas outras telas
+  migradas que gravam em documento. A tela Transferência e os Lançamentos leem do servidor e não precisam disso.

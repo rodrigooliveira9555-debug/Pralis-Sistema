@@ -148,6 +148,7 @@ export const TELAS_DO_MENU: Record<string, TelaDoMenu> = {
     titulo: "Padrão do Cadastro de Cliente",
   },
   // Transferências/Lançamentos. A rota "lancamentos" serve três cartões (DES, MER e RET) e por isso não entra aqui.
+  "grupos-contas": { endereco: "#/transferencias-contas/cadastros-geral/ti-contas", titulo: "CNT - Grupos de Contas" },
   transferencias: {
     endereco: "#/transferencias-contas/lancamentos/vz-lan-cnt-transfere-ncias",
     titulo: "CNT - Transferências",

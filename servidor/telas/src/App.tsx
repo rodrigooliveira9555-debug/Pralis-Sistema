@@ -39,6 +39,7 @@ import { ProvedorSessao } from "./sessao/sessao";
 // Transferências/Lançamentos (migração para TypeScript, 22/12/2026): DES, MER e RET (e, depois, CNT).
 import { Lancamentos } from "./paginas/lancamentos/Lancamentos";
 import { Transferencias } from "./paginas/transferencias/Transferencias";
+import { GruposContas } from "./paginas/contas/GruposContas";
 
 // Tabela de rotas: "" é /novo/. Cada tela nova entra aqui com o seu endereço.
 const ROTAS: Record<string, ComponentType> = {
@@ -82,6 +83,7 @@ const ROTAS: Record<string, ComponentType> = {
   // Transferências/Lançamentos: DES - Despesas, MER - Mercadorias e RET - Retiradas (?categoria=despesas|mercadorias|retiradas).
   lancamentos: Lancamentos,
   transferencias: Transferencias,
+  "grupos-contas": GruposContas,
 };
 
 export function App() {

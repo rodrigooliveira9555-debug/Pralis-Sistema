@@ -90,3 +90,4 @@ export * from "./horarios-empresa-envio.ts";
 export * as Feriados from "./feriados.ts";
 export * from "./feriados-envio.ts";
 export * from "./transferencias.ts";
+export * from "./contas-cadastro.ts";
