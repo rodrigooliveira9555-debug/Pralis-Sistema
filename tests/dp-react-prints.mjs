@@ -23,8 +23,9 @@ function ordenarAtributos(html) {
 import { abrirNavegador } from './navegador.mjs';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
 
-const LARGURAS = [1440, 1024, 768, 390];
-const TEMAS = ['luz', 'sombra'];
+// SO_LARGURAS e SO_TEMAS (separados por vírgula) repartem a rodada em partes que correm ao mesmo tempo; sem eles, tudo.
+const LARGURAS = (process.env.SO_LARGURAS || '1440,1024,768,390').split(',').map(Number);
+const TEMAS = (process.env.SO_TEMAS || 'luz,sombra').split(',');
 const ALTURA = 3200;
 const LIMITE = 48;
 const HOJE = '2026-12-08';
@@ -69,6 +70,27 @@ const LOJA = 'location:' + ARVORE.find((a) => a.name === 'Operação de Loja').i
 const FICHAS = { areas: [{ id: 'profile:pa1', name: 'Área do teste' }], cards: {},
   roles: [{ id: 'rf1', areaId: LOJA, areaName: 'Operação de Loja', sourceId: 'ref:0', jobName: 'Faxineiro', cbo: '5143-20', mission: 'Manter a loja limpa e organizada', autonomy: 'Pede material ao gerente', required: ['q1', 'q2'] }],
   requirements: [{ id: 'q1', areaId: LOJA, group: 'individual', text: 'Limpar a área de vendas' }, { id: 'q2', areaId: LOJA, group: 'behavior', text: 'Capacidade de ouvir' }] };
+// Horários e Escalas (22/12/2026): os modelos (documento do servidor) e os vínculos do aparelho. Carla tem horário com outro já programado,
+// horários alternativos, dias lançados e histórico; Davi segue no cadastro antigo (horário e escala separados); Eva, num horário desativado.
+const JORNADA = (id, name, padrao, dias, extra = {}) => ({ id, name, type: 'Dias fixos da semana', active: true, notes: '', unitIds: [], createdAt: agora, history: [], padrao, dias,
+  modelo: { nome: name, sigla: 'T', escala: '5x2', dias: Object.keys(dias), entrada: padrao.start, saida: padrao.end, intervaloInicio: padrao.breakStart, intervaloMin: padrao.breakStart ? 60 : 0, porDia: {}, cargaSemanal: 40 }, ...extra });
+const H_MANHA = { start: '08:00', end: '17:00', breakStart: '12:00', breakEnd: '13:00' }, H_TARDE = { start: '13:00', end: '22:00', breakStart: '17:00', breakEnd: '18:00' }, H_NOITE = { start: '22:00', end: '06:00', breakStart: '', breakEnd: '' };
+const HORARIOS = { version: 1, jornadas: [
+  JORNADA('hr-m', 'Manhã Teste', H_MANHA, { 1: H_MANHA, 2: H_MANHA, 3: H_MANHA, 4: H_MANHA, 5: H_MANHA, 6: { start: '08:00', end: '12:00', breakStart: '', breakEnd: '' } }),
+  JORNADA('hr-t', 'Tarde da Loja', H_TARDE, { 0: H_TARDE, 2: H_TARDE, 3: H_TARDE, 4: H_TARDE, 5: H_TARDE, 6: H_TARDE }, { unitIds: [LOJA.slice(9)] }),
+  JORNADA('hr-n', 'Noite Teste', H_NOITE, { 1: H_NOITE, 2: H_NOITE, 3: H_NOITE }, { active: false }),
+], shifts: [{ id: 'tu-1', name: 'Turno antigo', start: '06:00', end: '14:00', breakStart: '10:00', breakEnd: '10:30', active: true }], scales: [{ id: 'es-1', name: 'Escala antiga', type: 'Dias fixos da semana', days: [1, 2, 3, 4, 5, 6], active: true }] };
+const VINCULO = (id, personId, kind, modelId, from, snapshot, brk = ['', '']) => ({ id, personId, kind, modelId, from, breakStart: brk[0], breakEnd: brk[1], snapshot, createdAt: from + 'T10:00:00.000Z' });
+const RETRATO = (id) => { const j = HORARIOS.jornadas.find((x) => x.id === id); return { name: j.name, type: j.type, padrao: j.padrao, dias: j.dias, unitIds: j.unitIds }; };
+const ESCALAS = { version: 1, shifts: [], scales: [], jornadas: [],
+  links: [VINCULO('vi-1', 'c3', 'jornada', 'hr-m', '2026-12-01', RETRATO('hr-m'), ['12:30', '13:30']), VINCULO('vi-2', 'c3', 'jornada', 'hr-t', '2026-12-21', RETRATO('hr-t')),
+    VINCULO('vi-3', 'c4', 'shift', 'tu-1', '2026-11-02', { name: 'Turno antigo', start: '06:00', end: '14:00', breakStart: '10:00', breakEnd: '10:30' }), VINCULO('vi-4', 'c4', 'scale', 'es-1', '2026-11-02', { name: 'Escala antiga', type: 'Dias fixos da semana', days: [1, 2, 3, 4, 5, 6] }),
+    VINCULO('vi-5', 'c5', 'jornada', 'hr-n', '2026-10-15', RETRATO('hr-n'))],
+  exceptions: [{ id: 'ex-1', personId: 'c4', date: '2026-11-20', kind: 'Folga', scaleId: 'es-1', note: 'Troca com a Carla', createdAt: agora }, { id: 'ex-2', personId: 'c4', date: '2026-11-21', kind: 'Troca de folga', scaleId: 'es-1', note: '', createdAt: agora, cancelledAt: agora }],
+  sets: [{ id: 'se-1', personId: 'c3', from: '2026-12-01', alt2: 'hr-t', alt3: '', sunday: 'tu-1', holiday: 'hr-t', createdAt: agora, by: 'Dora DP' }],
+  holidays: [{ id: 'fe-1', date: '2026-12-25', name: 'Natal', createdAt: agora }, { id: 'fe-2', date: '2026-12-08', name: 'Padroeira', createdAt: agora }, { id: 'fe-3', date: '2026-12-31', name: 'Cancelado', createdAt: agora, cancelledAt: agora }],
+  days: { c3: { '2026-12-07': { work: true, slot: 'alt2', note: 'Cobriu a tarde', at: agora, by: 'Dora DP' }, '2026-12-09': { work: false, slot: 'main', note: '', at: agora, by: 'Dora DP' } } },
+  dayLog: [{ id: 'lo-1', personId: 'c3', date: '2026-12-07', before: { work: true, slot: 'main', note: '', explicit: false }, after: { work: true, slot: 'alt2', note: 'Cobriu a tarde' }, at: agora, by: 'Dora DP' }, { id: 'lo-2', personId: 'c3', date: '2026-12-09', before: { work: true, slot: 'alt3', note: '', explicit: true }, after: { work: false, slot: 'main', note: '' }, at: '2026-12-08T11:00:00.000Z', by: '' }] };
 const EXAMES_CARGO = { cargos: [{ cargoChave: 'ref:0', periodicidadeMeses: 12, complementares: ['Audiometria', 'Hemograma'], observacao: 'Conforme o PCMSO', versao: 1 }], avisoDias: 30 };
 
 function api() {
@@ -99,7 +121,8 @@ function api() {
   return (metodo, url) => {
     const partes = url.pathname.split('/').filter(Boolean);
     if (metodo !== 'GET') return [404, { title: 'Só leitura nos prints.', status: 404, code: 'NOT_FOUND' }];
-    if (partes[2] === 'colaboradores') return [200, { ok: true, data: lista }];
+    // Só a lista: as rotas de uma pessoa (cadastro completo, treinamentos) respondem 404 e a ficha mostra o aviso.
+    if (partes[2] === 'colaboradores' && partes.length === 3) return [200, { ok: true, data: lista }];
     if (partes[2] === 'exames') return [200, { ok: true, data: { hoje: HOJE, exames } }];
     if (partes[2] === 'exames-cargo') return [200, { ok: true, data: EXAMES_CARGO }];
     if (partes[2] === 'checklist') return [200, { ok: true, data: { itens: itens.filter((i) => i.processo === url.searchParams.get('processo')), responsaveis } }];
@@ -140,7 +163,7 @@ const ESTADOS = [
     { nome: 'colab-ficha-candidato', pessoa: 'c6' },
     { nome: 'colab-acompanhamento', clicar: ['Acompanhamento da admissão'] },
     { nome: 'colab-acompanhamento-pessoa', clicar: ['Acompanhamento da admissão', 'Ver acompanhamento de Fábio Teste'] },
-  ].map((e) => ({ view: 'collaborators-view', abrir: 'showCollaborators', pronto: '#collaborators-view [role=status]', ...e })),
+  ].map((e) => ({ view: 'collaborators-view', abrir: 'showCollaborators', pronto: e.nome.startsWith('colab-ficha') ? '#collaborators-view .people-file-top' : '#collaborators-view [role=status]', ...e })),
   { nome: 'lotacao', view: 'quadro-lotacao', abrir: 'showQuadroLotacao', pronto: '#quadro-lotacao .compras-lista' },
   // Exames Ocupacionais: o histórico com os exames por cargo, a guia (nova, com a pessoa, editando, com o menu de envio) e as janelas.
   ...[
@@ -185,6 +208,32 @@ const ESTADOS = [
     { nome: 'fichas-matriz-ordenada', clicar: ['Matriz de Exigências', 'Ordenar cargos por exigência'] },
     { nome: 'fichas-matriz-area', clicar: ['Matriz de Exigências', 'Ordem por área', 'Operação de Loja'] },
   ].map((e) => ({ view: 'job-profiles-view', abrir: 'showJobProfiles', pronto: '#job-profiles-view .profiles-controls', ...e })),
+  // Horários e Escalas: o atalho (a lista vem do Organograma), o lançamento e a escala individual. O modelo escolhido, a visão (semana, mês ou
+  // ano) e a data ficam de uma abertura para a outra (como no antigo), por isso a ordem importa.
+  { nome: 'horarios-atalho', view: 'jornada-shifts-view', abrir: 'showJornada', args: ['shifts'], pronto: '#jornada-shifts-view .compras-lista' },
+  ...[
+    { nome: 'horarios-lancamento' },
+    { nome: 'horarios-lancamento-erro', clicar: ['Vincular aos selecionados'] },
+    { nome: 'horarios-lancamento-modelo', escolher: ['Horário / Escala', 'Manhã Teste · Seg a Sáb · 08:00 às 17:00 (muda em Sáb)'] },
+    { nome: 'horarios-lancamento-setor', escolher: ['Horário / Escala', 'Tarde da Loja · Dom, Ter a Sáb · 13:00 às 22:00'] },
+    { nome: 'horarios-lancamento-cancelado', clicar: ['Cancelar'] },
+    { nome: 'horarios-historico', clicar: ['Histórico de horário / escala de Carla Teste'], janela: true },
+    { nome: 'horarios-historico-antigo', clicar: ['Histórico de horário / escala de Davi Teste'], janela: true },
+    { nome: 'horarios-intervalo', clicar: ['Intervalo individual de Carla Teste'], janela: true },
+    { nome: 'horarios-excecao', clicar: ['Cancelar registro de Folga'], janela: true },
+  ].map((x) => ({ view: 'jornada-links-view', abrir: 'showJornada', args: ['links'], pronto: '#jornada-links-view .uniforms-table', ...x })),
+  ...[
+    { nome: 'horarios-escala-vazia', args: ['calendar'] },
+    { nome: 'horarios-escala-semana' },
+    { nome: 'horarios-escala-copiada', clicar: ['Copiar semana anterior'] },
+    { nome: 'horarios-escala-sem-vinculo', clicar: ['Anterior', 'Anterior', 'Salvar semana'] },
+    { nome: 'horarios-escala-log', clicar: ['Hoje', 'Histórico de alterações'], janela: true },
+    { nome: 'horarios-escala-feriado', clicar: ['Cancelar feriado Natal'], janela: true },
+    { nome: 'horarios-escala-feriado-erro', clicar: ['Cadastrar feriado'] },
+    { nome: 'horarios-escala-mes', clicar: ['Mensal'] },
+    { nome: 'horarios-escala-ano', clicar: ['Anual'] },
+    { nome: 'horarios-escala-antigo', args: ['calendar', { personId: 'c4' }], clicar: ['Semanal'] },
+  ].map((x) => ({ view: 'jornada-calendar-view', abrir: 'showJornada', args: ['calendar', { personId: 'c3' }], pronto: '#jornada-calendar-view h3.uniforms-heading', ...x })),
   // DES - Área / Setor: abre de dentro do menu Cadastros, no #sector-view do site (sem view própria). Ficam por
   // último: a árvore é a da prova (ids fixos) e nenhum estado grava.
   ...[
@@ -240,17 +289,18 @@ async function fotografar(pasta) {
         // Altura grande: o site rola por dentro do <main>, então a "página inteira" é a janela; 3200px cabe a tela toda em 390px.
         // Movimento reduzido: para o brilho animado da busca (marca-luz.js), que mudaria a cada print.
         const ctx = await navegador.newContext({ viewport: { width: largura, height: ALTURA }, deviceScaleFactor: 1, timezoneId: 'America/Sao_Paulo', locale: 'pt-BR', reducedMotion: 'reduce' });
-        await ctx.addInitScript(([s, t, p, o, f]) => {
+        await ctx.addInitScript(([s, t, p, o, f, h, e]) => {
           sessionStorage.setItem('cicluz-sync-aba', s); localStorage.setItem('cicluz-tema', t); localStorage.setItem('cicluz-prestadores-v1', p);
           // Só na primeira carga: a semente da Ficha de Cargos grava por cima, e cada contexto novo começa daqui.
           if (!localStorage.getItem('cicluz-org-seed-v1')) {
             localStorage.setItem('cicluz-location-tree-v1', o); localStorage.setItem('cicluz-org-seed-v1', JSON.stringify({ at: '2026-12-01T10:00:00Z', source: 'prints', added: 0 }));
             localStorage.setItem('cicluz-job-profiles-v1', f);
+            localStorage.setItem('cicluz-horario-novo-migrado-v1', '2026-11-28T10:00:00.000Z'); localStorage.setItem('cicluz-horarios-v1', h); localStorage.setItem('cicluz-jornadas-v1', e);
           }
-        }, [JSON.stringify(SESSAO_LOCAL), tema, JSON.stringify(PRESTADORES), JSON.stringify({ tree: ARVORE, history: [] }), JSON.stringify(FICHAS)]);
+        }, [JSON.stringify(SESSAO_LOCAL), tema, JSON.stringify(PRESTADORES), JSON.stringify({ tree: ARVORE, history: [] }), JSON.stringify(FICHAS), JSON.stringify(HORARIOS), JSON.stringify(ESCALAS)]);
         const s = await ctx.newPage();
         await s.clock.setFixedTime(new Date('2026-12-08T13:00:00-03:00'));
-        s.on('pageerror', (e) => erros.push(`${tema} ${largura}: ${e.message}`));
+        s.on('pageerror', (e) => erros.push(`${tema} ${largura}: ${e.stack || e.message}`));
         await s.route('https://fonts.googleapis.com/**', (r) => r.abort());
         await s.route('https://fonts.gstatic.com/**', (r) => r.abort());
         await s.route('**/api/dp/postos', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data: POSTOS }) }));
@@ -274,7 +324,7 @@ async function fotografar(pasta) {
             else window[abrir](pessoa ? { personId: pessoa } : undefined);
           }, e);
           await s.waitForFunction(({ view: v, pronto }) => document.getElementById(v)?.classList.contains('show') &&
-            (pronto ? !!document.querySelector(pronto)?.textContent : !document.querySelector('#' + v + ' [role=status]').textContent), e);
+            (pronto ? !!document.querySelector(pronto)?.textContent : !document.querySelector('#' + v + ' [role=status]').textContent), e).catch(async (x) => { throw new Error(e.nome + ' não abriu: ' + x.message + ' · erros: ' + erros.join(' | ') + ' · ' + (await s.evaluate((v) => [...document.querySelectorAll('.view.show')].map((n) => n.id).join() + ' ' + document.getElementById(v)?.innerText.slice(0, 200), e.view))); });
           // escolher: [rótulo do select, texto da opção], como o operador escolhe (change que sobe).
           if (e.escolher) await s.evaluate(({ v, escolher: [rotulo, texto] }) => {
             const sel = document.querySelector('#' + v + ' select[aria-label="' + rotulo + '"]');
