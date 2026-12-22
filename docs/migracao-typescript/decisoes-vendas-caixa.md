@@ -31,3 +31,29 @@ quem juntar os PRs decide se alguma delas sobe para lá.
 - **A ponte `window.CicluzVendasPdvPopup` fica:** o Open Finance era quem a usava pelo JS; agora importa o `Popup.tsx`. A ponte continua
   porque a tela das Comandas (React, do Rodrigo) ainda a chama por `site().CicluzVendasPdvPopup`. Trocar isso é mexer na tela dele: fica
   anotado, não feito.
+
+## Caixa
+- **Continua demonstração.** O Caixa não gravava nada (nem no aparelho, nem no servidor) e continua assim: "dados fictícios, nada é
+  gravado". Por isso não há tabela nem migration: não existe dado para levar, e a regra de gravação ainda não foi decidida (P-66).
+- **Onde ficam as contas:** todas em `servidor/shared/src/caixa/` (motor, regras, sementes fictícias, comparativo), em centavos. As telas,
+  em `servidor/telas-site/src/telas/caixa/`, só desenham e chamam o motor.
+- **Fórmulas de dinheiro:** nenhuma mudou. O motor novo repetiu 45 passos iguais aos do antigo (`caixa-motor.test.ts`), com todas as recusas
+  do fechamento na mesma ordem. O que o antigo devolvia está guardado em `caixa-motor-antigo.json`.
+- **Três leitores de dinheiro diferentes** (o `centavos` do Caixa, o `lerValor` do Open Finance e o `centavos` dos totais da API) ficaram
+  separados, porque aceitam textos diferentes. Juntar mudaria o resultado em alguns casos.
+- **Peças da Transferência:** as telas do Caixa liam as peças de `dist/transferencias/transferencias.js`, que o PR #359 do Rodrigo muda.
+  Agora usam as de `componentes/JanelaDoSite.tsx`, que já tinham o mesmo HTML. Se o #359 mudar o desenho dessas linhas, o Caixa não
+  acompanha sozinho: precisa mudar lá também.
+- **Gerência e Tesouraria** (**Para o Rodrigo**): foram migradas, mas continuam sem cartão no menu, como desde 24/11/2026. Consequência que já
+  existia: "Fechou certo" exige o retorno recebido na Tesouraria, e ninguém chega à Tesouraria pelo menu. O DESIGN_SYSTEM diz "Decisão
+  pendente: apagar esse código ou religar em outro lugar".
+
+## Horário dos caixas PDV
+- A rotina que dá horário a cada caixa (1M, 1T…) grava no aparelho. Foi portada com as **mesmas chaves e a mesma ordem** (copia, confere a
+  cópia e só então tira do lugar antigo), sem mudar o formato do que está guardado.
+- Continua no aparelho, e não numa tabela: ela só preenche VND - Horário de Funcionamento e VND - Grupos de Vendas, que o Rodrigo migrou
+  mantendo os dados no aparelho. Levar só a rotina deixaria dois lugares para o mesmo dado.
+
+## Clientes
+- A lista e o cadastro já eram React, com os dados no servidor (P-71). O que resta com "cliente" em JavaScript é o contrato em blocos, em
+  `dist/compras/dominio.js` e `contratos.js`, dividido com o Fornecedor: é da frente Compras.

@@ -30,6 +30,7 @@ import { montarClientesServidor } from "./telas/clientes/servidor.ts";
 import { montarClientes } from "./telas/clientes/index.tsx";
 // Caixa/Vendas (migração para TypeScript, 22/12/2026)
 import { montarExtratoTnp } from "./telas/extrato-tnp/index.tsx";
+import { ligarHorariosDosCaixas } from "./telas/horario-funcionamento/caixas.ts";
 import { publicarRegrasDoCaixa } from "./telas/caixa/ponte-regras.ts";
 import { publicarMotorDoCaixa } from "./telas/caixa/ponte.ts";
 import { montarFechamentosDeCaixa } from "./telas/caixa/fechamentos/index.tsx";
@@ -129,6 +130,9 @@ montarFechamentosDeCaixa();
 montarGrupoDeVendas();
 montarAberturaDeCaixa();
 montarFechamentoDeCaixa();
+// O horário de cada caixa PDV (1M, 1T…), criado uma vez por aparelho a partir de Horários Empresa: no lugar de
+// dist/compras/horarios-dos-caixas.js, com as mesmas chaves.
+ligarHorariosDosCaixas();
 // fim Caixa/Vendas
 // Pílula de rolagem (Rodrigo, 18/12/2026): a chave de pé no canto de toda tela que rola, React ou JavaScript (src/site/pilulaRolagem.ts).
 ligarPilulaDeRolagem();
