@@ -427,7 +427,7 @@ type Janela = Window & {
   };
   /**
    * Popup só de leitura de Vendas dos PDVs (src/telas/vendas-pdv/Popup.tsx, antes dist/vendas-pdv/popup.js): montar desenha o corpo; Esc,
-   * o fundo e Fechar fecham. Publicado por este bundle para a tela em JavaScript extrato-tnp/detalhe.js (as React importam direto).
+   * o fundo e Fechar fecham. Publicado por este bundle (o Sistema comandas o chama por aqui; as outras React importam direto).
    */
   CicluzVendasPdvPopup?: { abrir(o: OpcoesDoPopup): () => void };
   /** VND - API Cartões TNP / HORA / LI (src/telas/cartao-api): o menu de Entradas › API lê os cartões e abre pela fonte (index.html). */

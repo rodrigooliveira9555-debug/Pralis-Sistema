@@ -103,6 +103,11 @@ arquivo dela; tela nova, arquivo novo (o registro junta sozinho). Regra completa
   de `CicluzComprasUI.criarTela` com as classes de Vendas dos PDVs; só lê `/api/cartoes*` (`lerDaApi`), datas pelo `U.campoData`, detalhe no
   popup das Vendas dos PDVs. Reaproveita as peças de `src/telas/vendas-pdv/` (seção, vazio, nota, número, linha de campo, blocos do detalhe).
   Saíram `dist/cartao-api/{dados,filtros,paineis,detalhe,tela}.js`; o `cartao-api.css` fica.
+- CNT - API Open Finance TNP / HORA / LI (`CicluzExtratoTnp`, Transferências › API, fora do DP; Caixa/Vendas, 22/12/2026), em
+  `src/telas/extrato-tnp/`: uma tela por empresa na moldura de `CicluzComprasUI.criarTela`; só lê `/api/extrato-tnp*` (`lerDaApi`), datas pelo
+  `U.campoData`, detalhe no popup das Vendas dos PDVs. Regras portadas iguais em `regras.ts` (com `regras.test.ts`, que inclui o antigo
+  `tests/extrato-tnp-dados.cjs`). Saíram `dist/extrato-tnp/{dados,filtros,paineis,detalhe,tela}.js`; o `extrato-tnp.css` fica. Prova:
+  `tests/extrato-tnp-telas.mjs` (o mesmo teste passa na antiga e na nova; o HTML de 13 dos 14 estados saiu igual).
 - VND - Horário de Funcionamento (`CicluzHorarioFuncionamento`, Entradas › Cadastros Geral, fora do DP), em `src/telas/horario-funcionamento/`,
   na moldura de `CicluzComprasUI.criarTela`, com a janela padrão (`U.dialogo`) de corpo em React e a hora pelo `U.campoHora`. **Grava no
   aparelho** (`cicluz-horarios-funcionamento-v2`, mesmo JSON, mesma conversão da v1, em `dados.ts`) e publica a ponte com a mesma interface ao

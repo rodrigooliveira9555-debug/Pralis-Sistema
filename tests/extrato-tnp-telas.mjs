@@ -108,13 +108,13 @@ const erros = [];
 const pasta = process.env.PRINTS_EXTRATO;
 if (pasta) fs.mkdirSync(pasta, { recursive: true });
 let n = 0;
-// O HTML de cada estado, para comparar a tela antiga com a nova. Os ids do popup e as datas do calendário (que dependem da montagem) são
-// normalizados; o resto tem de sair igual.
+// O HTML de cada estado, para comparar a tela antiga com a nova. O calendário (peça pronta do site) fica de fora e o id do popup é
+// normalizado; o resto tem de sair igual.
 const normalizar = (h) => h.replace(/vendas-pdv-popup-titulo-\d+/g, 'vendas-pdv-popup-titulo-N').replace(/ (data-exemplo-visto|data-cicluz-[a-z-]+)="[^"]*"/g, '');
 async function guardar(nome, local) {
   if (!pasta) return;
   n += 1;
-  fs.writeFileSync(`${pasta}/${String(n).padStart(2, '0')}-${nome}.html`, normalizar(await local.evaluate((x) => x.innerHTML)));
+  fs.writeFileSync(`${pasta}/${String(n).padStart(2, '0')}-${nome}.html`, normalizar(await local.evaluate((x) => { const c = x.cloneNode(true); c.querySelectorAll('.compras-data-painel').forEach((p) => p.remove()); return c.innerHTML; })));
 }
 
 async function prepararPagina(ctx) {

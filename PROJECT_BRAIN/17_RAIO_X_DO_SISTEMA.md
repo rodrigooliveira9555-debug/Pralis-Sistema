@@ -2837,7 +2837,8 @@ riscados com motivo); **Venda no caixa** (Comanda × Venda nº `vendaCreareId` �
 ---
 
 ### 3.13 Open Finance · Caixa TNP (Resultados › API)
-**Arquivos:** `dist/extrato-tnp/dados.js`, `filtros.js`, `paineis.js`, `detalhe.js`, `tela.js`. Servidor
+**Arquivos:** React + TypeScript em `servidor/telas-site/src/telas/extrato-tnp/` desde 22/12/2026 (antes `dist/extrato-tnp/*.js`; o
+`extrato-tnp.css` fica). Servidor
 `servidor/api/src/extrato-tnp/*`, contrato `servidor/shared/src/extrato-tnp.ts`.
 **Leitura** do coletor Pluggy da TNP (`GET /api/v1/extrato`), token no servidor; S2 não guarda. **Acesso:**
 `extrato_bancario_visualizar` e empresa = `TNP_EXTRATO_EMPRESA_ID`; 30 pedidos/min. Banco lido 1×/dia pela Pluggy ("o

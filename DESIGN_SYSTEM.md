@@ -643,7 +643,7 @@ fica pendente e roda logo depois (antes era descartado); uma leitura que chega d
 com o mesmo HTML, os mesmos textos e o mesmo visual de antes: moldura `CicluzComprasUI.criarTela`, data e hora pelos campos do site
 (`U.campoData`, `U.campoHora`), tabela do Compras já dentro da moldura `shell-table-scroll`. O **popup só de leitura** também é React
 (`Popup.tsx`) e continua publicado como `window.CicluzVendasPdvPopup` (mesma interface: `abrir({ titulo, subtitulo, cor, corTexto, montar })`
-devolve a função que fecha), usado por extrato-tnp (pela ponte) e importado direto pela Comandas e pelos Cartões Stone. O CSS segue em `dist/vendas-pdv/vendas-pdv.css`, sem mudança;
+devolve a função que fecha), usado pela Comandas (pela ponte) e importado direto pelos Cartões Stone e pelo Open Finance. O CSS segue em `dist/vendas-pdv/vendas-pdv.css`, sem mudança;
 nenhum estilo novo. Conferido em 320/390/1024, claro e escuro, sem rolagem lateral; HTML igual ao da tela antiga (só a ordem de atributos)
 e prints iguais (só a hora "Atualizado às" e o logo animado da barra de baixo mudam) (`tests/vendas-pdv-telas.mjs`).
 Duas mudanças de comportamento, de propósito: "Mais filtros (n)" conta na hora (antes só ao abrir/fechar) e um pedido feito no meio de
@@ -1176,7 +1176,7 @@ Pedido do Washington (figura do "+ NOVO → Transferência" do principal; **refe
 ## Open Finance por empresa: TNP, HORA e Lisboa (26/11/2026, VERSÃO VIGENTE)
 
 - Resultados › API tem um cartão por empresa: "Open Finance · Caixa TNP", "Open Finance · Bradesco HORA" e
-  "Open Finance · Padaria Lisboa". Os três abrem a MESMA tela (dist/extrato-tnp), com a fonte da empresa (FONTES em
+  "Open Finance · Padaria Lisboa". Os três abrem a MESMA tela (servidor/telas-site/src/telas/extrato-tnp, antes dist/extrato-tnp), com a fonte da empresa (FONTES em
   tela.js); cada uma tem a sua tela (id próprio), e trocar de empresa zera conta, filtros e dados (o período fica).
 - A API recebe `fonte=tnp|hora|lisboa` (sem fonte = TNP, como sempre). Cada fonte tem endereço, token e empresa
   próprios no servidor (TNP_/HORA_/LISBOA_EXTRATO_*); empresa diferente recebe 403. Sem configuração, a tela diz
