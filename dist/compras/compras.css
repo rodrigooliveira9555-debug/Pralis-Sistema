@@ -2822,7 +2822,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
    o branco abre a 24 do primeiro texto (o mês ou os títulos da roleta), 12 do mês às letras da semana e 12 das letras aos dias. A data digitada subiu para a tarja. */
 .compras-folha-caixa.compras-data-painel > .compras-data-topo:not(#nao-existe):not(#nao-existe-2) { margin-top: 6px; margin-bottom: -1px; }
 .compras-folha-caixa.compras-data-painel > .compras-data-rolagem:not(#nao-existe):not(#nao-existe-2) { margin-top: -6px; }
-.compras-folha-caixa:is(.compras-data-painel, .compras-hora-painel) .compras-hora-cabecalho:not(#nao-existe):not(#nao-existe-2) { margin-top: 12px; margin-bottom: 5px; } /* roleta (data e hora): títulos a 24 do branco e a roleta a 12 deles */
+.compras-folha-caixa:is(.compras-data-painel, .compras-hora-painel) .compras-hora-cabecalho:not(#nao-existe):not(#nao-existe-2) { margin-top: 0; margin-bottom: 6px; } /* roleta (data e hora): títulos de 16 a 12 do cabeçalho verde (Rodrigo, 22/12/2026; era 24) e a roleta a 12 deles */
 /* Chave em pílula 84 × 24 e o Fixo / Solto (Rodrigo, 19/12/2026): ligada, a bolinha fica à ESQUERDA e o texto à direita; desligada, a bolinha
    vai para a DIREITA e o texto para a esquerda, deslizando (0,2 s; sem movimento para quem pediu menos animação no aparelho). */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .account-status-switch:not([aria-checked=true]) > span:not(#nao-existe) { transform: translateX(60px); }
