@@ -1,7 +1,7 @@
-// Documentos do menu Desenvolvimento do Sistema. Desde 22/12/2026 (migração, frente 2, entrega 24) os dois documentos são telas React
-// (/novo/arquitetura-software e /novo/padrao-cadastro-cliente) e o texto mora em servidor/telas/src/paginas/documentos/, conferido
-// pelo Vitest das telas (documentos.test.ts). Aqui fica o que é do site antigo: os cartões do menu levam às telas novas e a tela de
-// leitura antiga saiu (arquivos, index e o desenho dentro do menu).
+// Menu Desenvolvimento do Sistema. Desde 22/12/2026 (migração, frente 2) as quatro telas dele são React: os dois documentos (entrega 24,
+// /novo/arquitetura-software e /novo/padrao-cadastro-cliente, texto em servidor/telas/src/paginas/documentos/, conferido pelo Vitest
+// das telas) e o protótipo do Quadro de Tarefas (entrega 25, /novo/quadro-tarefas e /novo/processo-desenvolvimento). Aqui fica o que é
+// do site antigo: os cartões do menu levam às telas novas e o caminho antigo saiu (arquivos, index, quadro dentro do menu, vercel.json).
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -17,6 +17,8 @@ const index = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 ok(!index.includes('documentacao/'), 'index: não carrega mais nada de documentacao/');
 const menu = fs.readFileSync(path.join(dist, 'desenvolvimento-menu.js'), 'utf8');
 ok(!/desenharDoc|documentacao-view|CicluzDocs/.test(menu), 'menu: sem a tela de leitura antiga');
+ok(!fs.existsSync(path.join(dist, 'prototipo-quadro')) && !/iframe|prototipo-quadro|quadro-tarefas-view/.test(menu), 'o protótipo antigo (dist/prototipo-quadro e o quadro dentro do menu) saiu');
+ok(!fs.readFileSync(path.join(__dirname, '..', 'vercel.json'), 'utf8').includes('prototipo-quadro'), 'vercel.json: sem a exceção de quadro (SAMEORIGIN) do protótipo');
 
 // Roda o menu com uma página mínima (só o que ele usa) para ler os cartões e o que o toque faz.
 const fake = () => { const e = { className: '', id: '', innerHTML: '', style: { cssText: '', setProperty() {} }, classList: { add() {}, remove() {}, contains: () => false }, append() {}, prepend() {}, querySelector: () => fake(), addEventListener() {}, setAttribute() {}, getBoundingClientRect: () => ({ top: 0 }) }; return e; };
@@ -32,9 +34,8 @@ ok(JSON.stringify(cartoes('Equipe de Desenvolvedores')) === JSON.stringify(['Qua
 ok(JSON.stringify(cartoes('Arquitetura de Software / Stack Tecnológica')) === JSON.stringify(['Padrão Técnico de Arquitetura de Software|desenvolvimento:arquiteturaSoftware']), 'menu: Arquitetura de Software tem só o documento único');
 ok(JSON.stringify(cartoes('Arquitetura de Design / Design System')) === '[]' && JSON.stringify(cartoes('Componentes de Tela')) === JSON.stringify(['Padrão do Cadastro de Cliente|desenvolvimento:designsystem']), 'menu: o documento do Design System mora em Componentes de Tela (Rodrigo, 17/12/2026)');
 ok(JSON.stringify(Object.keys(pagina.menuTree[7])) === JSON.stringify(['Equipe de Desenvolvedores', 'Arquitetura de Software / Stack Tecnológica', 'Arquitetura de Design / Design System']), 'menu: menuTree com os três grupos');
-D.abrir('arquiteturaSoftware');
-D.abrir('designsystem');
-ok(JSON.stringify(abertas) === JSON.stringify(['/novo/arquitetura-software', '/novo/padrao-cadastro-cliente']), 'os cartões dos documentos abrem as telas novas: ' + abertas.join(', '));
+for (const id of ['quadro', 'processo', 'arquiteturaSoftware', 'designsystem']) D.abrir(id);
+ok(JSON.stringify(abertas) === JSON.stringify(['/novo/quadro-tarefas', '/novo/processo-desenvolvimento', '/novo/arquitetura-software', '/novo/padrao-cadastro-cliente']), 'os quatro cartões abrem as telas novas: ' + abertas.join(', '));
 
 ok(index.includes("['Desenvolvimento do Sistema',['Equipe de Desenvolvedores','Arquitetura de Software / Stack Tecnológica','Arquitetura de Design / Design System']]"), 'index: o menu Desenvolvimento do Sistema tem os 3 tópicos');
 const agendaMenu = fs.readFileSync(path.join(dist, 'agenda-menu.js'), 'utf8');

@@ -1,55 +1,25 @@
 /* Desenvolvimento do Sistema (Washington, 03/12/2026, como "Desenvolvimento e Migração"; nome atual e lugar depois de Configurações: Rodrigo, 11/12/2026): menu no padrão do sistema (menu → grupo → cartões → tela).
    Três grupos (Rodrigo, 11/12/2026):
-   - Equipe de Desenvolvedores: Quadro de Tarefas e Processo de Desenvolvimento, o protótipo visual (dist/prototipo-quadro/), sem salvar nada,
-     numa moldura que ocupa a altura livre da janela (a rolagem é a do próprio quadro; a moldura desconta a barra de baixo do sistema);
+   - Equipe de Desenvolvedores: Quadro de Tarefas e Processo de Desenvolvimento (o protótipo visual, sem salvar nada);
    - Arquitetura de Software / Stack Tecnológica: o documento único, que juntou a antiga Documentação Técnica (Arquitetura Técnica e
      Quadro de Tarefas – Migração de Saldos) e os Padrões de Desenvolvimento;
    - Arquitetura de Design / Design System: o documento do padrão do cadastro de cliente e os cartões do Design System (acessos/modulo.js).
-   Os dois documentos são telas React desde 22/12/2026 (migração, frente 2, entrega 24): /novo/arquitetura-software e
-   /novo/padrao-cadastro-cliente, com o texto em servidor/telas/src/paginas/documentos/. O Voltar de lá volta aos cartões do grupo. */
+   Todas as telas deste menu são React desde 22/12/2026 (migração, frente 2): os documentos (entrega 24, /novo/arquitetura-software e
+   /novo/padrao-cadastro-cliente) e o protótipo (entrega 25, /novo/quadro-tarefas e /novo/processo-desenvolvimento). Aqui ficam só os
+   cartões; o Voltar de lá volta aos cartões do grupo. */
 (()=>{
-const MENU='Desenvolvimento do Sistema',GRUPO_QUADRO='Equipe de Desenvolvedores',GRUPO_SOFT='Arquitetura de Software / Stack Tecnológica',GRUPO_DESIGN='Arquitetura de Design / Design System',COR='#7c3aed';
-/* Versão da moldura: o navegador que guardou a resposta antiga (com X-Frame-Options DENY) a reaproveita depois de revalidar, porque o 304 não repete os cabeçalhos. Mudar este valor muda a URL e força a resposta nova. */
-const VERSAO='20261207';
+const GRUPO_QUADRO='Equipe de Desenvolvedores',GRUPO_SOFT='Arquitetura de Software / Stack Tecnológica',GRUPO_DESIGN='Arquitetura de Design / Design System';
 /* páginas de cartões dos três grupos (sem isto o sistema trata como "em definição") */
 try{menuTree[7]={[GRUPO_QUADRO]:[],[GRUPO_SOFT]:[],[GRUPO_DESIGN]:[]}}catch(e){}
 const TELAS={
- quadro:{grupo:GRUPO_QUADRO,nome:'Quadro de Tarefas',desc:'Menus, grupos e telas em seis fases',painel:'quadro',icone:'<path d="M9 6h11M9 12h11M9 18h11M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/>'},
- processo:{grupo:GRUPO_QUADRO,nome:'Processo de Desenvolvimento',desc:'Dashboard: percentual de conclusão por fase e geral',painel:'dev',icone:'<path d="M12 14l4-4"/><path d="M3.5 18a9 9 0 1 1 17 0"/>'},
+ quadro:{grupo:GRUPO_QUADRO,nome:'Quadro de Tarefas',desc:'Menus, grupos e telas em seis fases',nova:'/novo/quadro-tarefas',icone:'<path d="M9 6h11M9 12h11M9 18h11M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/>'},
+ processo:{grupo:GRUPO_QUADRO,nome:'Processo de Desenvolvimento',desc:'Dashboard: percentual de conclusão por fase e geral',nova:'/novo/processo-desenvolvimento',icone:'<path d="M12 14l4-4"/><path d="M3.5 18a9 9 0 1 1 17 0"/>'},
  arquiteturaSoftware:{grupo:GRUPO_SOFT,nome:'Padrão Técnico de Arquitetura de Software',desc:'Arquitetura, stack, regras de código, segurança, processo de trabalho e o plano de migração de saldos',nova:'/novo/arquitetura-software',icone:'<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>'},
  designsystem:{grupo:'Componentes de Tela',nome:'Padrão do Cadastro de Cliente',desc:'Padrão do cadastro de cliente: cores, letras, quadros, espaços, datas, escolhas e botões',nova:'/novo/padrao-cadastro-cliente',icone:'<path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.4-4-7.8-9-7.8z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>'}
 };
-const main=document.querySelector('main');if(!main)return;
-const painel='<div class="panel"><div class="head"><div><h2></h2><p></p></div></div><div class="content"></div></div>';
-const v=document.createElement('section');v.className='view';v.id='quadro-tarefas-view';v.innerHTML=painel;
-main.append(v);
-/* Voltar e Fechar no cabeçalho, como nas outras telas: voltam aos cartões do grupo da tela aberta */
-const paraOGrupo=(g=GRUPO_QUADRO)=>{if(typeof openSection==='function')openSection(MENU,g,'tree',COR)};
-let voltar=()=>paraOGrupo();
-if(typeof addShortcuts==='function')addShortcuts(v.id,()=>voltar());
-if(typeof normalizeHeaderActions==='function')normalizeHeaderActions(v);
-const frame=document.createElement('iframe');frame.className='quadro-moldura';frame.style.cssText='display:block;width:100%;border:0';v.querySelector('.content').append(frame);
-function ajustar(){const topo=frame.getBoundingClientRect().top;frame.style.height=Math.max(480,window.innerHeight-topo-90)+'px'}
-window.addEventListener('resize',()=>{if(v.classList.contains('show'))ajustar()});
 window.CicluzDesenvolvimento={
  icone:(id)=>TELAS[id]?TELAS[id].icone:'',
  cards:(secao)=>Object.entries(TELAS).filter(([,t])=>t.grupo===secao).map(([id,t])=>[t.nome,t.desc,'desenvolvimento:'+id]),
- abrir:(id)=>{
-  const t=TELAS[id];if(!t)return;
-  /* documento: tela React (o Voltar de lá volta aos cartões do grupo) */
-  if(t.nova){window.CicluzComprasUI.abrirTelaNova(t.nova);return}
-  const vista=v;
-  const grupo=t.grupo,caminho=[grupo];
-  voltar=()=>paraOGrupo(grupo);
-  document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));vista.classList.add('show');
-  const painelEl=vista.querySelector('.panel');painelEl.style.setProperty('--panel-color',COR);painelEl.style.setProperty('--panel-text','#5520ad');
-  const cab=vista.querySelector('.head');let marca=cab.querySelector('.sector-icon');if(!marca){marca=document.createElement('span');marca.className='sector-icon';cab.prepend(marca)}marca.innerHTML='<svg viewBox="0 0 24 24">'+t.icone+'</svg>';
-  vista.querySelector('h2').textContent=t.nome;vista.querySelector('p').textContent=[MENU,...caminho].join(' · ');
-  const c=document.getElementById('crumb');if(c)c.textContent=[MENU,...caminho,t.nome].join(' / ');
-  const ti=document.getElementById('title');if(ti)ti.textContent=t.nome;
-  frame.title=t.nome+' (protótipo visual)';
-  frame.src='prototipo-quadro/index.html?embutido=1&painel='+t.painel+'&tema='+(document.body.classList.contains('dark-theme')?'escuro':'claro')+'&v='+VERSAO;
-  ajustar();
- }
+ abrir:(id)=>{const t=TELAS[id];if(t)window.CicluzComprasUI.abrirTelaNova(t.nova)}
 };
 })();
