@@ -102,6 +102,8 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
   const [f, setF] = useState<Rascunho | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  // P-99, pergunta 1: o que o botão "Ajustar a receita" fez (de quanto para quanto e as linhas que o arredondamento mudou).
+  const [ajuste, setAjuste] = useState<{ de: number; para: number; arredondadas: string[] } | null>(null);
 
   useEffect(() => {
     let ativo = true;
@@ -128,6 +130,8 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
                 produtoId,
                 !r.fichas.some((x) => x.produtoId === produtoId && x.ativa),
                 fp?.comoSePede?.processoIds ?? [],
+                // P-99, pergunta 1: a ficha nova já rende o pedido mínimo do Como se pede.
+                r.rendimentos[produtoId]?.quantidade ?? 0,
               ),
         );
         setCarga({
@@ -230,6 +234,25 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
   const componentes = d.r.componentes;
   const bruto = FT.pesoBruto(f.estrutura, produtoDaFicha);
   const perda = FT.perdaDeCoccao(bruto.kg, f.pesoFinalKg);
+  const rendimento = d.r.rendimentos[produtoId] ?? null;
+
+  /** O Como se pede mudou na janela: o mínimo novo vem do servidor. A ficha nova ainda sem estrutura já rende ele; a outra mostra o aviso. */
+  async function relerRendimento() {
+    try {
+      const { rendimentos } = await chamarApi<FichasTecnicasResposta>("/producao/fichas-tecnicas");
+      setCarga((x) => (x.situacao === "pronta" ? { ...x, d: { ...x.d, r: { ...x.d.r, rendimentos } } } : x));
+      const novo = rendimentos[produtoId]?.quantidade;
+      if (novo) setF((x) => (x && !x.id && (!(x.rende > 0) || !x.estrutura.length) ? { ...x, rende: novo } : x));
+    } catch (e) {
+      setAviso(mensagemDe(e));
+    }
+  }
+  function ajustarReceita() {
+    if (!f || !rendimento) return;
+    const { ficha, arredondadas } = FT.ajustarRendimento(f, rendimento.quantidade);
+    setAjuste({ de: f.rende, para: rendimento.quantidade, arredondadas });
+    setF(ficha);
+  }
 
   async function salvar() {
     if (!f) return;
@@ -353,7 +376,10 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
         inicial={d.fichaDoProduto ? { ficha: d.fichaDoProduto, produto: d.produto } : null}
         titulo="2. Como se pede"
         sub="Como o produto fica pronto e como é pedido. Vem do cadastro do produto (a ficha não repete)."
-        aoMudar={(comoSePede) => setCarga((x) => (x.situacao === "pronta" ? { ...x, d: { ...x.d, comoSePede } } : x))}
+        aoMudar={(comoSePede) => {
+          setCarga((x) => (x.situacao === "pronta" ? { ...x, d: { ...x.d, comoSePede } } : x));
+          void relerRendimento();
+        }}
       />
 
       <Estrutura
@@ -428,12 +454,25 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
       </Secao>
 
       <Secao titulo="5. Rendimento" sub="Só no final, depois da estrutura e das etapas.">
-        <CampoNumero
-          rotulo="Quantas unidades de pedido a ficha rende"
-          valor={f.rende || null}
-          aoMudar={(v) => mudar({ rende: v ?? 0 })}
-          dica="A estrutura acima é para esta quantidade; o pedido maior ou menor escala."
+        <RendimentoDaFicha
+          rende={f.rende}
+          rendimento={rendimento}
+          podeEditar={podeEditar}
+          aoMudar={(rende) => mudar({ rende })}
+          aoAjustar={ajustarReceita}
         />
+        {ajuste && rendimento && FT.mesmoRendimento(f.rende, ajuste.para) ? (
+          <p className="aviso" role="status">
+            Receita ajustada de {escreverNumero(ajuste.de)} para {escreverNumero(ajuste.para)}: as quantidades da
+            estrutura e o peso final. Confira e salve.
+            {ajuste.arredondadas.length
+              ? ` Quantidade muito pequena, arredondada: ${f.estrutura
+                  .filter((x) => ajuste.arredondadas.includes(x.id))
+                  .map(nomeDaLinha)
+                  .join(", ")}.`
+              : ""}
+          </p>
+        ) : null}
         <dl className="revisao">
           <div>
             <dt>Peso bruto (soma da estrutura, sem a embalagem)</dt>
@@ -497,7 +536,7 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
  * A ficha nova: as etapas começam pelos processos do Como se pede, na ordem (a pré-pesagem e o separar as bases são automáticos: a regra
  * os põe quando há insumo ou base na estrutura, e por isso não entram duas vezes).
  */
-function vazia(produtoId: string, primeira: boolean, processoIds: string[] = []): Rascunho {
+function vazia(produtoId: string, primeira: boolean, processoIds: string[] = [], rende = 0): Rascunho {
   const automaticos: string[] = Object.values(FT.PROCESSO_DA_AUTOMATICA);
   return {
     id: null,
@@ -506,7 +545,7 @@ function vazia(produtoId: string, primeira: boolean, processoIds: string[] = [])
     nome: "Do zero",
     padrao: primeira,
     ativa: true,
-    rende: 0,
+    rende,
     producaoDe: null,
     producaoAte: null,
     pesoFinalKg: null,
@@ -517,6 +556,61 @@ function vazia(produtoId: string, primeira: boolean, processoIds: string[] = [])
       .filter((p) => !automaticos.includes(p))
       .map((p) => ({ ...FT.etapaVazia(novoId("eta")), processoId: p })),
   };
+}
+
+/* ---------- 5. Rendimento ---------- */
+/**
+ * P-99, pergunta 1 (Zé, 22/12/2026): o rendimento é o pedido mínimo do Como se pede, só para ler. A ficha salva com outro não muda sozinha: o
+ * aviso e o botão que passa a receita para o mínimo. Produto sem mínimo: a pessoa digita.
+ */
+function RendimentoDaFicha(props: {
+  rende: number;
+  rendimento: FT.RendimentoDoPedido | null;
+  podeEditar: boolean;
+  aoMudar: (rende: number) => void;
+  aoAjustar: () => void;
+}) {
+  const { rende, rendimento: r } = props;
+  const rotulo = "Quantas unidades de pedido a ficha rende";
+  if (!r)
+    return (
+      <CampoNumero
+        rotulo={rotulo}
+        valor={rende || null}
+        aoMudar={(v) => props.aoMudar(v ?? 0)}
+        dica="A estrutura acima é para esta quantidade; o pedido maior ou menor escala."
+      />
+    );
+  const minimo = `${escreverNumero(r.quantidade)} ${r.unidade}`;
+  const diferente = !FT.mesmoRendimento(rende, r.quantidade);
+  return (
+    <>
+      <Campo
+        rotulo={rotulo}
+        dica={`Vem do pedido mínimo do Como se pede (${minimo}). A estrutura acima é para esta quantidade.`}
+        aviso={
+          diferente
+            ? `A receita está para ${escreverNumero(rende)}, mas o pedido mínimo do Como se pede é ${minimo}.`
+            : undefined
+        }
+      >
+        {(p) => <input {...p} readOnly value={escreverNumero(rende)} />}
+      </Campo>
+      {diferente && props.podeEditar ? (
+        <>
+          <p className="texto-suave">
+            Ajustar muda as quantidades da estrutura e o peso final na mesma proporção. Os tempos e as sub-etapas ficam
+            iguais. Nada é gravado antes de salvar.
+          </p>
+          <div className="botoes">
+            <button type="button" className="botao" onClick={props.aoAjustar}>
+              Ajustar a receita para {minimo}
+            </button>
+          </div>
+        </>
+      ) : null}
+    </>
+  );
 }
 
 /* ---------- 3. Estrutura ---------- */
@@ -1118,7 +1212,11 @@ function CartaoSubetapa(props: {
           mudar({ tempoMin: v ?? 0, minutosPresos: s.minutosPresos != null ? Math.min(s.minutosPresos, v ?? 0) : null })
         }
       />
-      <ModoDoTempo rotulo={`${numero} · O tempo é`} valor={s.tempoModo} aoEscolher={(m) => mudar({ tempoModo: m })} />
+      <ModoDoTempo
+        rotulo={`${numero} · ${s.tipo === "embalagem" || s.tipo === "limpeza" ? "O tempo e a quantidade são" : "O tempo é"}`}
+        valor={s.tempoModo}
+        aoEscolher={(m) => mudar({ tempoModo: m })}
+      />
       <EscolhaUnica
         rotulo={`${numero} · Acompanhamento`}
         opcoes={[
@@ -1261,7 +1359,22 @@ function ItensDaSubetapa(props: {
     );
   }
   if (s.tipo === "patrimonio") return <BensDaSubetapa {...props} />;
-  return <ProdutosDaSubetapa numero={numero} s={s} produtos={d.produtos} aoMudar={(x) => props.aoMudar(x)} />;
+  // P-99, pergunta 2: a embalagem que já é linha da estrutura (e entra numa etapa) conta só lá.
+  const dono = FT.donosDaEstrutura(props.f.etapas);
+  const linhas = props.f.estrutura.filter((x) => dono.has(x.id));
+  return (
+    <ProdutosDaSubetapa
+      numero={numero}
+      s={s}
+      produtos={d.produtos}
+      naEstrutura={(id) =>
+        FT.embalagemNaEstrutura(linhas, id, (ing, p) =>
+          Boolean(d.r.ingredientes.find((i) => i.id === ing)?.produtoIds.includes(p)),
+        )
+      }
+      aoMudar={(x) => props.aoMudar(x)}
+    />
+  );
 }
 
 /**
@@ -1355,11 +1468,22 @@ function BensDaSubetapa(props: {
   );
 }
 
-/** Embalagem e Material de limpeza: os produtos do cadastro (comprados), pela busca. A quantidade espera a pergunta 2 do Rodrigo. */
+/** Quantas vezes a quantidade do item conta (o modo do tempo da sub-etapa: P-99, pergunta 2). */
+const VEZES_DO_MATERIAL: Record<FT.ModoTempo, string> = {
+  fixo: "Fixo: conta uma vez, em qualquer quantidade pedida.",
+  por_unidade: "Por unidade: multiplica pela quantidade pedida.",
+  por_ciclo: "Por ciclo: multiplica pelos ciclos da etapa.",
+};
+/**
+ * Embalagem e Material de limpeza: os produtos do cadastro (comprados), pela busca, cada um com a quantidade e a unidade. Entram no custo
+ * (P-99, pergunta 2; Zé, 22/12/2026) e não na nutrição nem no peso.
+ */
 function ProdutosDaSubetapa(props: {
   numero: string;
   s: FT.Subetapa;
   produtos: ProdutoResposta[];
+  /** Já é linha da estrutura como Embalagem: conta só lá. */
+  naEstrutura: (produtoId: string) => boolean;
   aoMudar: (s: FT.Subetapa) => void;
 }) {
   const { s, numero } = props;
@@ -1378,10 +1502,23 @@ function ProdutosDaSubetapa(props: {
         )
         .slice(0, 8)
     : [];
+  const paraConverter = (id: string): FT.ProdutoParaConverter => {
+    const dd = props.produtos.find((x) => x.id === id)?.dados ?? {};
+    const texto = (k: string) => (typeof dd[k] === "string" ? dd[k] : null);
+    const qi = Number(dd["quantidadeIndividual"]);
+    return {
+      unidade: texto("unidade"),
+      quantidadeIndividual: qi > 0 ? qi : null,
+      unidadeIndividual: texto("unidadeIndividual"),
+    };
+  };
   const adicionar = (id: string) => {
-    props.aoMudar({ ...s, itens: [...s.itens, { ...FT.itemVazio(), produtoId: id }] });
+    const unidade = FT.unidadePadraoDoMaterial(s.tipo, paraConverter(id));
+    props.aoMudar({ ...s, itens: [...s.itens, { ...FT.itemVazio(), produtoId: id, unidade }] });
     setBusca("");
   };
+  const mudarItem = (id: string, parte: Partial<FT.ItemSubetapa>) =>
+    props.aoMudar({ ...s, itens: s.itens.map((i) => (i.produtoId === id ? { ...i, ...parte } : i)) });
   return (
     <div
       className="campo"
@@ -1392,9 +1529,45 @@ function ProdutosDaSubetapa(props: {
         <ul className="lista-simples">
           {marcados.map((id) => {
             const p = props.produtos.find((x) => x.id === id);
+            const item = s.itens.find((i) => i.produtoId === id)!;
+            const conv = paraConverter(id);
+            const unidade = item.unidade ?? FT.unidadePadraoDoMaterial(s.tipo, conv);
+            const unidades = [...new Set([unidade, ...FT.unidadesDoMaterial(conv)])];
             return (
-              <li key={id}>
-                {p ? nome(p) : "produto"}{" "}
+              <li key={id} aria-label={`${numero} · ${p ? nome(p) : "produto"}`}>
+                <strong>{p ? nome(p) : "produto"}</strong>
+                {props.naEstrutura(id) ? (
+                  <p className="aviso" role="note">
+                    Já está na estrutura como Embalagem: o custo conta só lá.
+                  </p>
+                ) : (
+                  <>
+                    <CampoNumero
+                      rotulo="Quantidade"
+                      valor={item.quantidade}
+                      aoMudar={(quantidade) => mudarItem(id, { quantidade, unidade })}
+                      dica={
+                        item.quantidade == null
+                          ? "Sem a quantidade, o custo deste item fica faltando."
+                          : VEZES_DO_MATERIAL[s.tempoModo]
+                      }
+                    />
+                    <Campo rotulo="Unidade">
+                      {(q) =>
+                        unidades.length > 1 ? (
+                          <Select
+                            id={q.id}
+                            valor={unidade}
+                            opcoes={unidades}
+                            aoMudar={(v) => mudarItem(id, { unidade: v })}
+                          />
+                        ) : (
+                          <input {...q} readOnly value={unidade} />
+                        )
+                      }
+                    </Campo>
+                  </>
+                )}
                 <button
                   type="button"
                   className="botao"
@@ -1543,7 +1716,8 @@ function ResumoDaFicha(props: {
               <dt>Custo para {escreverNumero(c.quantidade)} unidades</dt>
               <dd>
                 {moeda(c.custo.total)} (ingredientes {moeda(c.custo.ingredientes)} · mão de obra{" "}
-                {moeda(c.custo.maoDeObra)} · energia {moeda(c.custo.energia)})
+                {moeda(c.custo.maoDeObra)} · energia {moeda(c.custo.energia)} · embalagem e limpeza{" "}
+                {moeda(c.custo.materiais)})
               </dd>
             </div>
             <div>
@@ -1605,6 +1779,9 @@ function ResumoDaFicha(props: {
                       Energia
                     </th>
                     <th scope="col" className="numero">
+                      Embalagem e limpeza
+                    </th>
+                    <th scope="col" className="numero">
                       Total
                     </th>
                   </tr>
@@ -1624,6 +1801,7 @@ function ResumoDaFicha(props: {
                         <td className="numero">{moeda(x.ingredientes)}</td>
                         <td className="numero">{moeda(x.maoDeObra)}</td>
                         <td className="numero">{moeda(x.energia)}</td>
+                        <td className="numero">{moeda(x.materiais)}</td>
                         <td className="numero">{moeda(x.total)}</td>
                       </tr>
                     );

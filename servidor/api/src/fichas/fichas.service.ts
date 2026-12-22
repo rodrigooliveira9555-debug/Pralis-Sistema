@@ -16,7 +16,7 @@ import { ErroDominio } from "../erros.ts";
 import { listarBens } from "../patrimonio/patrimonio.repository.ts";
 import { obterProduto } from "../produtos/produtos.repository.ts";
 import { montarOpcoes } from "./como-se-pede.service.ts";
-import { listarFabricados, obterRegra, processosDoProduto, regrasDaEmpresa, type LinhaRegra } from "./fichas.repository.ts";
+import { listarFabricados, obterRegra, processosDoProduto, regraComABase, regrasDaEmpresa, type LinhaRegra } from "./fichas.repository.ts";
 import { extrasDaEmpresa } from "./producao-produto.service.ts";
 import { estoquesDosProdutos, nomesDeLocais } from "./producao-produto.repository.ts";
 
@@ -109,10 +109,7 @@ export async function resumo(perfil: PerfilSessao): Promise<RegraDoResumo[]> {
   const paraFicha = bens.map((x) => ({ id: x.bem.id, dados: (x.bem.dados ?? {}) as Record<string, unknown> }));
   const regraDe = new Map(regras.map((x) => [x.produto.id, x.regra]));
   return regras.map(({ produto, regra: propria }): RegraDoResumo => {
-    // Montado com a base feita na hora: mínimo, múltiplos e unidade são os da base AGORA (antes ficava a cópia do dia em que a ficha
-    // do montado foi salva, e a base podia ter mudado).
-    const base = !propria.equipamentoId && propria.baseDoEstoque === false && propria.baseProdutoId ? regraDe.get(propria.baseProdutoId) : undefined;
-    const regra = base ? { ...propria, minimo: base.minimo, multiplo: base.multiplo, unidade: base.unidade } : propria;
+    const regra = regraComABase(propria, regraDe);
     const doPadrao = utensilios.find((u) => u.produtoId === produto.id && u.utensilioId === regra.utensilioPadraoId);
     const equipamento = paraFicha.find((b) => b.id === regra.equipamentoId);
     return {

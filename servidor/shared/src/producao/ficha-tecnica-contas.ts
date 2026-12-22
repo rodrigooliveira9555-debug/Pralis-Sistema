@@ -5,11 +5,15 @@ import {
   donosDaEstrutura,
   gramasDoItem,
   itensDaEtapa,
+  naOrdemDoDesenho,
   usosDaEtapa,
+  vezesDoTempo,
   type EtapaFicha,
   type FichaTecnica,
   type ItemEstrutura,
   type ProdutoDaFicha,
+  type RendimentoDoPedido,
+  type TipoSubetapa,
   unidadeDaReceita,
 } from "./ficha-tecnica-regras.ts";
 import {
@@ -26,7 +30,8 @@ import type { OrigemDoCusto } from "./ficha-tecnica-marcas.ts";
  *  - C1 ingredientes = Σ quantidade na unidade do estoque × custo da unidade; o item que é produto base custa o que a ficha padrão dele diz
  *    (custo total ÷ rende), descendo quantos níveis houver. C2 mão de obra = Σ minutos da pessoa × custo do minuto do NÍVEL
  *    mínimo da etapa (Bloco E3, pergunta 8: o maior salário vigente entre os cargos daquele nível; quem-executa.ts › salarioDoNivel). C3 energia =
- *    Σ tempo de produção ÷ 60 × consumo por hora × preço. C4 total = C1 + C2 + C3. Valor de venda = custo por unidade × (1 + margem), margem
+ *    Σ tempo de produção ÷ 60 × consumo por hora × preço. C5 embalagem e limpeza das sub-etapas (P-99, pergunta 2; Zé, 22/12/2026) = Σ
+ *    quantidade × vezes do modo da sub-etapa, na unidade do estoque × custo da unidade. C4 total = C1 + C2 + C3 + C5. Valor de venda = custo por unidade × (1 + margem), margem
  *    do produto ou a do grupo, arredondado para cima no passo da loja (calcularPrecoVenda). Por quilo = por unidade × 1000 ÷ gramas da unidade.
  *  - Nutrição: Σ gramas × valores por 100 g dos itens (sem a embalagem; a base pela ficha dela), por 100 g do produto pronto e por porção.
  */
@@ -181,6 +186,98 @@ export function naUnidadeDoCadastro(
   const q = emOutraUnidade(x.quantidade, x.unidade, u, p);
   return q == null ? null : { quantidade: q, unidade: u };
 }
+/* ---------- P-99, pergunta 1 (Zé, 22/12/2026): o rendimento da ficha é o pedido mínimo do Como se pede ---------- */
+/**
+ * O rendimento que o pedido mínimo dá. O mínimo está sempre em un ou kg do produto (a assadeira entra pelo que cabe nela), e o rendimento
+ * conta na mesma unidade do pedido: no produto final, é o próprio mínimo. O produto base é usado e baixado na unidade do ESTOQUE (o custo dele
+ * nas outras fichas é custo ÷ rende): o mínimo passa para ela pela conversão de sempre. null = sem mínimo ou sem conversão: digitado.
+ */
+export function rendimentoDoPedido(
+  regra: { minimo: number | null; unidade: string } | null | undefined,
+  p:
+    | (ProdutoParaConverter & { base: boolean; soBase?: boolean })
+    | null
+    | undefined,
+): RendimentoDoPedido | null {
+  const minimo = Number(regra?.minimo);
+  if (!regra || !p || !(minimo > 0)) return null;
+  const direto = { quantidade: arred(minimo), unidade: regra.unidade };
+  const est = String(p.unidade || "").toUpperCase();
+  if (!p.base || !est || est === regra.unidade.toUpperCase()) return direto;
+  // O produto final que também serve de base é pedido numa unidade e usado em outra: não dá para saber qual vale, a pessoa digita.
+  if (!p.soBase) return null;
+  const q = naUnidadeBruta(minimo, regra.unidade, p);
+  return q != null && arred(q) > 0
+    ? { quantidade: arred(q), unidade: est.toLowerCase() }
+    : null;
+}
+/**
+ * A receita passada para outro rendimento: as quantidades da estrutura e o peso final na mesma proporção (o custo dos ingredientes por unidade
+ * não muda). Não mudam: o que é por unidade (peso cru, porção), as faixas de quantidade, a capacidade do ciclo, os tempos e a quantidade da
+ * embalagem e da limpeza das sub-etapas (seguem o modo). arredondadas = as linhas em que as 4 casas da quantidade pesam mais de 1%.
+ */
+export function ajustarRendimento<
+  F extends Pick<Ficha, "rende" | "pesoFinalKg" | "estrutura">,
+>(f: F, rende: number): { ficha: F; arredondadas: string[] } {
+  if (!(f.rende > 0) || !(rende > 0)) return { ficha: f, arredondadas: [] };
+  const fator = rende / f.rende;
+  const arredondadas: string[] = [];
+  const estrutura = f.estrutura.map((x) => {
+    if (!(x.quantidade > 0)) return x;
+    const exata = x.quantidade * fator;
+    const quantidade = Math.max(0.0001, arred(exata, 4));
+    if (Math.abs(quantidade - exata) / exata > 0.01) arredondadas.push(x.id);
+    return { ...x, quantidade };
+  });
+  const pesoFinalKg =
+    f.pesoFinalKg == null ? null : arred(f.pesoFinalKg * fator);
+  return { ficha: { ...f, rende, pesoFinalKg, estrutura }, arredondadas };
+}
+/* ---------- P-99, pergunta 2 (Zé, 22/12/2026): embalagem e material de limpeza das sub-etapas ---------- */
+/** As unidades em que a pessoa diz a quantidade: a do estoque e as que convertem para ela; sem unidade no cadastro, todas. */
+export function unidadesDoMaterial(
+  p: ProdutoParaConverter | null | undefined,
+): string[] {
+  const u = String(p?.unidade || "").toUpperCase();
+  const est = u === "L" ? "LT" : u;
+  if (!est) return [...UNIDADES_DA_LINHA];
+  return [
+    ...new Set([
+      est,
+      ...UNIDADES_DA_LINHA.filter((x) => naUnidadeBruta(1000, x, p) != null),
+    ]),
+  ];
+}
+/** A unidade que o item toma ao entrar: a embalagem, a do estoque (1 saco); a limpeza, ML ou G quando o produto é medido (10 ML de álcool). */
+export function unidadePadraoDoMaterial(
+  tipo: TipoSubetapa,
+  p: ProdutoParaConverter | null | undefined,
+): string {
+  if (!p?.unidade) return "UN";
+  const lista = unidadesDoMaterial(p);
+  if (tipo === "limpeza")
+    return ["ML", "G"].find((u) => lista.includes(u)) ?? lista[0]!;
+  return lista[0]!;
+}
+/**
+ * O produto já está entre estas linhas da estrutura como Embalagem (pela marca ou pelo nome comum)? Então ele conta só lá. As linhas são as que
+ * entram na conta: a que nenhuma etapa marca não tem custo na estrutura e não tira o da sub-etapa.
+ */
+export const embalagemNaEstrutura = (
+  linhas: readonly Pick<
+    ItemEstrutura,
+    "componenteId" | "produtoId" | "ingredienteId"
+  >[],
+  produtoId: string,
+  doIngrediente: (ingredienteId: string, produtoId: string) => boolean = () =>
+    false,
+): boolean =>
+  linhas.some(
+    (x) =>
+      x.componenteId === COMPONENTE_EMBALAGEM &&
+      (x.produtoId === produtoId ||
+        Boolean(x.ingredienteId && doIngrediente(x.ingredienteId, produtoId))),
+  );
 /* ---------- Plano: ciclos e tempos ---------- */
 export type CicloDoBem = {
   tipo?: string;
@@ -368,17 +465,28 @@ export type ContextoContas = {
   custoMinuto: (nivel: NivelProfissional) => number | null;
   /** Preço da energia por tipo (kWh, kg de gás); null = falta o preço. */
   precoEnergia: (tipo: string) => number | null;
+  /** O produto é uma das marcas do nome comum? (a embalagem da estrutura pelo nome comum não conta de novo na sub-etapa) */
+  doIngrediente?: (ingredienteId: string, produtoId: string) => boolean;
 };
 export type Custo = {
   quantidade: number;
   ingredientes: number;
   maoDeObra: number;
   energia: number;
+  /** P-99, pergunta 2: a embalagem e o material de limpeza das sub-etapas. */
+  materiais: number;
   total: number;
   unitario: number;
   faltas: string[];
   /** A ficha discriminada (chamada de 13/12/2026): o valor de cada linha da estrutura na quantidade (null = sem custo ou sem conversão). */
   itens: { itemId: string; valor: number | null }[];
+  /** Cada item de embalagem e limpeza das sub-etapas: o valor (null = falta quantidade ou custo) ou naEstrutura (conta só lá). */
+  itensDeMaterial: {
+    subetapaId: string;
+    produtoId: string;
+    valor: number | null;
+    naEstrutura: boolean;
+  }[];
   /** P-97, entrega 5: o custo e os tempos de cada etapa (o resumo da ficha abre por etapa). */
   etapas: {
     etapaId: string;
@@ -389,6 +497,7 @@ export type Custo = {
     ingredientes: number;
     maoDeObra: number;
     energia: number;
+    materiais: number;
     total: number;
   }[];
 };
@@ -405,24 +514,34 @@ export function custoDaFichaTecnica(
   let ingredientes = 0;
   let maoDeObra = 0;
   let energia = 0;
+  let materiais = 0;
+  const itensDeMaterial: Custo["itensDeMaterial"] = [];
+  const naEstrutura = plano.etapas.flatMap((x) => x.itens);
   const porItem = new Map<string, number | null>();
   const proximo = new Set([...pilha, f.produtoId]);
   const porEtapa: Custo["etapas"] = [];
+  // O custo de uma unidade do estoque: a base pela ficha padrão dela; o comprado pelo custo (a compra ou o cadastro). Um lugar só, para os
+  // ingredientes e para a embalagem e a limpeza.
+  const custoDaUnidade = (produtoId: string): number | null => {
+    const p = ctx.produto(produtoId);
+    if (p?.base) {
+      const fb = pilha.has(produtoId) ? null : ctx.fichaPadrao(produtoId);
+      if (fb && fb.rende > 0) {
+        const cb = custoDaFichaTecnica(fb, ctx, fb.rende, proximo);
+        cb.faltas.forEach((m) => faltas.add(m));
+        return cb.total / fb.rende;
+      }
+      faltas.add("ficha técnica de " + (p.nome || "produto base"));
+      return null;
+    }
+    return p && Number(p.custoUnitario) > 0 ? Number(p.custoUnitario) : null;
+  };
   for (const et of plano.etapas) {
-    const acumulado = { ingredientes, maoDeObra, energia };
+    const acumulado = { ingredientes, maoDeObra, energia, materiais };
     for (const x of et.itens) {
       const p = ctx.produto(x.produtoId);
       const q = naUnidadeDoEstoque(x.quantidadeEscalada, x.unidade, p);
-      let unitario: number | null = null;
-      if (p?.base) {
-        const fb = pilha.has(x.produtoId) ? null : ctx.fichaPadrao(x.produtoId);
-        if (fb && fb.rende > 0) {
-          const cb = custoDaFichaTecnica(fb, ctx, fb.rende, proximo);
-          cb.faltas.forEach((m) => faltas.add(m));
-          unitario = cb.total / fb.rende;
-        } else faltas.add("ficha técnica de " + (p.nome || "produto base"));
-      } else if (p && Number(p.custoUnitario) > 0)
-        unitario = Number(p.custoUnitario);
+      const unitario = custoDaUnidade(x.produtoId);
       if (q == null || unitario == null) {
         faltas.add("custo ou conversão de " + (p?.nome ?? "ingrediente"));
         porItem.set(x.id, null);
@@ -462,6 +581,40 @@ export function custoDaFichaTecnica(
         faltas.add(bem.energia === "gas" ? "preço do gás" : "preço do kWh");
       else energia += (c.minutos / 60) * (Number(bem.consumoHora) || 0) * preco;
     }
+    // P-99, pergunta 2: a embalagem e a limpeza, pela quantidade no modo da sub-etapa (fixo 1 vez, por unidade, por ciclo).
+    for (const s of naOrdemDoDesenho(et.etapa.subetapas)) {
+      if (s.tipo !== "embalagem" && s.tipo !== "limpeza") continue;
+      const vezes = vezesDoTempo(s.tempoModo, et.ciclos, quantidade);
+      for (const i of s.itens) {
+        if (!i.produtoId) continue;
+        const item = { subetapaId: s.id, produtoId: i.produtoId };
+        if (embalagemNaEstrutura(naEstrutura, i.produtoId, ctx.doIngrediente)) {
+          itensDeMaterial.push({ ...item, valor: null, naEstrutura: true });
+          continue;
+        }
+        const p = ctx.produto(i.produtoId);
+        const nome = p?.nome ?? "produto da sub-etapa";
+        let valor: number | null = null;
+        if (!(Number(i.quantidade) > 0)) faltas.add("quantidade de " + nome);
+        else {
+          const q = naUnidadeDoEstoque(
+            arred(Number(i.quantidade) * vezes, 4),
+            i.unidade ?? "",
+            p,
+          );
+          const unitario = custoDaUnidade(i.produtoId);
+          if (q == null || unitario == null)
+            faltas.add("custo ou conversão de " + nome);
+          else valor = q * unitario;
+        }
+        materiais += valor ?? 0;
+        itensDeMaterial.push({
+          ...item,
+          valor: valor == null ? null : centavos(valor),
+          naEstrutura: false,
+        });
+      }
+    }
     // A parte da etapa é a diferença dos acumulados já arredondados: assim a soma das etapas fecha no centavo com o total da ficha.
     const parte = (depois: number, antes: number) =>
       centavos(centavos(depois) - centavos(antes));
@@ -474,22 +627,28 @@ export function custoDaFichaTecnica(
       ingredientes: parte(ingredientes, acumulado.ingredientes),
       maoDeObra: parte(maoDeObra, acumulado.maoDeObra),
       energia: parte(energia, acumulado.energia),
+      materiais: parte(materiais, acumulado.materiais),
       total: parte(
-        ingredientes + maoDeObra + energia,
-        acumulado.ingredientes + acumulado.maoDeObra + acumulado.energia,
+        ingredientes + maoDeObra + energia + materiais,
+        acumulado.ingredientes +
+          acumulado.maoDeObra +
+          acumulado.energia +
+          acumulado.materiais,
       ),
     });
   }
-  const total = centavos(ingredientes + maoDeObra + energia);
+  const total = centavos(ingredientes + maoDeObra + energia + materiais);
   return {
     quantidade,
     ingredientes: centavos(ingredientes),
     maoDeObra: centavos(maoDeObra),
     energia: centavos(energia),
+    materiais: centavos(materiais),
     total,
     unitario: quantidade > 0 ? centavos(total / quantidade) : 0,
     faltas: [...faltas],
     etapas: porEtapa,
+    itensDeMaterial,
     itens: f.estrutura.map((x) => {
       const v = porItem.get(x.id);
       return { itemId: x.id, valor: v == null ? null : centavos(v) };

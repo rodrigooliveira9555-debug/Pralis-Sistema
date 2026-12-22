@@ -129,6 +129,9 @@ As etapas que abrem e fecham, sem "o negócio gigante": **já está no ar** (ent
 
 Regra de negócio é do Rodrigo; técnica é do Zé.
 
+**As perguntas 1, 2 e 4 foram respondidas em 22/12/2026** (registro na P-99 de `PROJECT_BRAIN/11_DECISOES_PENDENTES.md`): o rendimento é o
+pedido mínimo do Como se pede; a embalagem e a limpeza das sub-etapas entram no custo; o tempo de fazer duas vezes depende da tarefa.
+
 1. **Rendimento = pedido mínimo?** (Rodrigo) A ficha passa a render sempre o pedido mínimo do Como se pede (ex.: 1 assadeira = 24) e escala dali? Ou o rendimento continua livre e a ficha só mostra "este pedido = 1,5 receita"? A fala dele ("a receita vai se ajustar completamente para a forma que se pede") aponta para a primeira.
 2. **Embalagem e material de limpeza entram no custo?** (Rodrigo) Se entram, é com quantidade (ex.: 1 saco por pedido, 10 mL de álcool) e com o mesmo modo do tempo (fixo, por unidade, por ciclo)? Hoje a embalagem é uma linha da estrutura (entra no custo, não na nutrição). Para não haver dois lugares, ela **sairia da estrutura** e iria para a sub-etapa Embalagem.
 3. **A sub-etapa Ingredientes só marca as linhas da estrutura?** (Zé) A proposta é que a quantidade continue sendo digitada uma vez, na estrutura; a sub-etapa diz em que etapa cada ingrediente entra, como o "x.2" de hoje.

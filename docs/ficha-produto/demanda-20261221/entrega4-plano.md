@@ -17,7 +17,7 @@ Não publicado: espera a autorização do Rodrigo, e a entrega 3 (PR #361) entra
 | 9. Segundos | Hora:minuto:segundo (já na entrega 3) | Zé, 21/12 |
 | 10. Tempo da máquina sozinha | **Na sub-etapa Patrimônio:** escolhe o forno, o tempo e "Sem acompanhamento" (conta energia, não mão de obra). O bloco separado do processo sai | Zé, 21/12 |
 
-**Ainda com o Rodrigo**, e que não trava a parte A:
+**Estavam com o Rodrigo e foram respondidas em 22/12/2026** (P-99 de `PROJECT_BRAIN/11_DECISOES_PENDENTES.md`); não travavam a parte A:
 - **1.** Rendimento igual ao pedido mínimo.
 - **2.** Embalagem e limpeza no custo. A tabela já guarda a quantidade; a conta do custo espera a resposta (parte C).
 - **4.** Mais de uma tarefa com um tempo só. A tabela aceita várias tarefas; a tela começa com várias, como na gravação (G2 20:51).

@@ -268,6 +268,8 @@ export async function idsEmUso(empresaId: string, executor: Executor = banco): P
 /* ---------- O que a regra precisa saber (produtos, bens, processos dos bens, locais) ---------- */
 export type ProdutoParaFicha = FT.ProdutoDaFicha & {
   fabricado: boolean;
+  /** Produto base (papel "base"): só entra em outros produtos, na unidade do estoque. */
+  soBase: boolean;
   ativo: boolean;
   /** Custo da unidade de estoque (custo ÷ quantidade da embalagem de compra, a conta do site); null = sem custo. */
   custoUnitario: number | null;
@@ -291,6 +293,7 @@ export async function produtosParaFicha(empresaId: string, executor: Executor = 
           nome: p.descricao,
           base: serveDeBase(p),
           fabricado: p.origem === "fabricado",
+          soBase: p.papel === "base",
           ativo: p.status === "ativo",
           unidade: typeof d.unidade === "string" ? d.unidade : null,
           quantidadeIndividual: Number(d.quantidadeIndividual) > 0 ? Number(d.quantidadeIndividual) : null,
