@@ -22,6 +22,9 @@ import { MinhaSenha, SenhaOutraPessoa } from "./paginas/Senhas";
 import { PerfisComportamentais } from "./paginas/PerfisComportamentais";
 import { HorariosEmpresa } from "./paginas/HorariosEmpresa";
 import { Feriados } from "./paginas/Feriados";
+// Compras/Empresa (migração para React, 22/12/2026)
+import { SalarioMinimo } from "./paginas/compras-empresa/SalarioMinimo";
+// fim Compras/Empresa
 import { LeituraIa } from "./paginas/LeituraIa";
 import { CatalogoElementos } from "./paginas/CatalogoElementos";
 import { EstoqueMercadorias } from "./paginas/EstoqueMercadorias";
@@ -76,6 +79,9 @@ const ROTAS: Record<string, ComponentType> = {
   "padrao-cadastro-cliente": PadraoCadastroCliente,
   "quadro-tarefas": QuadroTarefas,
   "processo-desenvolvimento": ProcessoDesenvolvimento,
+  // Compras/Empresa (migração para React, 22/12/2026)
+  "salario-minimo": SalarioMinimo,
+  // fim Compras/Empresa
 };
 
 export function App() {

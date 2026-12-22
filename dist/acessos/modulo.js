@@ -209,6 +209,9 @@
   telas['ia-leitura'] = () => U.abrirTelaNova('/novo/leitura-ia');
   // Catálogo de Elementos HTML (migração entrega 23, 21/12/2026): a tela é React.
   telas['ds-referencia'] = () => U.abrirTelaNova('/novo/catalogo-elementos');
+  // Compras/Empresa (migração para React, 22/12/2026): Salário Mínimo Vigente é React (/novo/salario-minimo); era acessos/salario-minimo.js.
+  telas['salario-minimo'] = () => U.abrirTelaNova('/novo/salario-minimo');
+  // fim Compras/Empresa
   window.CicluzAcessos = {
     COR, COR_TEXTO, ICONE,
     cards: (setor) => (CARDS[setor] || []).map(([id, t, d]) => [t, d, 'acessos:' + id]),
