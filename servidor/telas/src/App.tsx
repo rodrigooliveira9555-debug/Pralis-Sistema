@@ -20,6 +20,7 @@ import { Abastecimento } from "./paginas/Abastecimento";
 import { RelatorioProducao } from "./paginas/RelatorioProducao";
 import { MapaProducao } from "./paginas/MapaProducao";
 import { ArquiteturaSoftware, PadraoCadastroCliente } from "./paginas/DocumentosDesenvolvimento";
+import { ProcessoDesenvolvimento, QuadroTarefas } from "./paginas/quadro-tarefas/QuadroTarefas";
 import { ProvedorSessao } from "./sessao/sessao";
 
 // Tabela de rotas: "" é /novo/. Cada tela nova entra aqui com o seu endereço.
@@ -44,6 +45,8 @@ const ROTAS: Record<string, ComponentType> = {
   "mapa-producao": MapaProducao,
   "arquitetura-software": ArquiteturaSoftware,
   "padrao-cadastro-cliente": PadraoCadastroCliente,
+  "quadro-tarefas": QuadroTarefas,
+  "processo-desenvolvimento": ProcessoDesenvolvimento,
 };
 
 export function App() {

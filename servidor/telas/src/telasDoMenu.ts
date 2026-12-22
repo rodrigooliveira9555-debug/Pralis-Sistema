@@ -83,7 +83,13 @@ export const TELAS_DO_MENU: Record<string, TelaDoMenu> = {
     titulo: "RET - Tipos de Patrimônio",
   },
   patrimonios: { endereco: "#/saidas-retiradas/cadastros-geral/asset", titulo: "RET - Patrimônios" },
-  // Desenvolvimento do Sistema: os dois documentos de leitura (frente 2, entrega 24).
+  // Desenvolvimento do Sistema: o Quadro de Tarefas e o Processo de Desenvolvimento (protótipo, frente 2, entrega 25) e os dois
+  // documentos de leitura (entrega 24).
+  "quadro-tarefas": { endereco: DEV + "equipe-de-desenvolvedores/desenvolvimento-quadro", titulo: "Quadro de Tarefas" },
+  "processo-desenvolvimento": {
+    endereco: DEV + "equipe-de-desenvolvedores/desenvolvimento-processo",
+    titulo: "Processo de Desenvolvimento",
+  },
   "arquitetura-software": {
     endereco: DEV + "arquitetura-de-software-stack-tecnologica/desenvolvimento-arquiteturasoftware",
     titulo: "Padrão Técnico de Arquitetura de Software",
