@@ -3123,6 +3123,26 @@ button.conplus-apontamento:hover {
 }
 
 .qt svg {
+
+/* ---------- Peças do Design System (parte 1, 22/12/2026): as dos Modelos de Tela do site (ds-modelos.js), com as medidas medidas nas telas
+   em uso. O cinza único #808080, as linhas a 30% e as pílulas claras, como o menu e os Modelos (DESIGN_SYSTEM, padrão de cores aprovado). */
+:root {
+  --ds-cinza: #808080;
+  --ds-linha: rgb(128 128 128 / 30%);
+  --ds-pilula: color-mix(in srgb, #808080 18%, #fff);
+  --ds-tinta-clara: color-mix(in srgb, var(--cor-menu) 30%, #fff);
+  --ds-escolhido: color-mix(in srgb, var(--cor-menu) 9%, #fff);
+}
+
+:root[data-tema="sombra"] {
+  --ds-pilula: color-mix(in srgb, #808080 22%, var(--superficie));
+  --ds-tinta-clara: color-mix(in srgb, var(--cor-menu) 35%, var(--superficie));
+  --ds-escolhido: color-mix(in srgb, var(--cor-menu) 14%, var(--superficie));
+}
+
+.ds-quadro svg,
+.ds-etapas svg,
+.ds-fim svg {
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
@@ -4026,4 +4046,493 @@ button.conplus-apontamento:hover {
   .qt-tabela tr.qt-tela-linha {
     padding-inline: 8px 10px;
   }
+
+/* Quadro: o título 14/700 a 33 acima, a caixa de canto 30 e a faixa de 5 na cor do menu (sombra por dentro, que acompanha o canto). */
+.ds-quadro {
+  position: relative;
+  min-width: 0;
+  margin: 44px 0 12px;
+  padding: 0;
+  border: 1px solid var(--ds-linha);
+  border-radius: 30px;
+  background: var(--superficie);
+  color: var(--ds-cinza);
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.ds-quadro::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: 30px;
+  box-shadow: inset 5px 0 0 0 var(--cor-menu);
+  pointer-events: none;
+}
+
+.ds-quadro > legend {
+  position: absolute;
+  top: -33px;
+  left: 0;
+  padding: 0;
+  color: var(--ds-cinza);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+/* Linha de 60: ícone de 18 (a 16 da borda), o nome, o valor e, na ponta, o redondo; a linha fina entre as linhas. */
+.ds-linha {
+  position: relative;
+  display: grid;
+  grid-template-columns: 34px auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  min-height: 60px;
+  padding-right: 11px;
+}
+
+.ds-linha + .ds-linha::before,
+.ds-cartoes + .ds-linha::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 16px;
+  border-top: 1px solid var(--ds-linha);
+}
+
+.ds-linha-icone {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  margin-left: 16px;
+  color: var(--cor-menu);
+}
+
+.ds-rotulo {
+  color: var(--ds-cinza);
+  font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.ds-linha-valor {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+}
+
+.ds-entrada {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--texto);
+  font: 400 16px/20px var(--ui-font);
+}
+
+.ds-entrada::placeholder {
+  color: var(--ds-cinza);
+  opacity: 0.8;
+}
+
+.ds-entrada[aria-invalid="true"] {
+  color: var(--erro);
+}
+
+.ds-calendario-escondido {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ds-aviso-campo {
+  margin: -6px 0 0;
+  padding: 0 16px 10px 62px;
+  color: var(--erro);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* Redondo cinza de 36. */
+.ds-redondo {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, #808080 18%, transparent);
+  color: var(--ds-cinza);
+  cursor: pointer;
+}
+
+.ds-redondo:hover {
+  background: color-mix(in srgb, var(--cor-menu) 22%, transparent);
+  color: var(--cor-menu);
+}
+
+/* Chave Sim/Não de 84 × 24: a bolinha de 24 à esquerda (check na cor do menu, ligada) e o texto de 12. */
+.ds-chave {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 84px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: var(--ds-pilula);
+  color: var(--ds-cinza);
+  cursor: pointer;
+}
+
+.ds-chave[aria-checked="true"] {
+  background: var(--ds-tinta-clara);
+}
+
+.ds-chave-bola {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ds-cinza);
+  color: #fff;
+}
+
+.ds-chave[aria-checked="true"] .ds-chave-bola {
+  background: var(--cor-menu);
+}
+
+.ds-chave-texto {
+  flex: 1;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* Barra de escolha de 24: fundo claro, a marca na cor do menu desliza para a escolhida, texto branco nela. */
+.ds-linha-barra {
+  grid-template-columns: 34px minmax(0, 1fr);
+  padding: 0 0 12px;
+  row-gap: 0;
+}
+
+.ds-linha-barra > .ds-rotulo {
+  align-self: center;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+}
+
+.ds-linha-barra > .ds-barra {
+  grid-column: 1 / -1;
+  margin: 0 12px;
+}
+
+.ds-barra {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--ds-pilula);
+}
+
+.ds-barra-marca {
+  position: absolute;
+  top: 0;
+  left: var(--marca-x, 0);
+  width: var(--marca-w, 0);
+  height: 24px;
+  border-radius: 12px;
+  background: var(--cor-menu);
+}
+
+.ds-barra[data-animar] .ds-barra-marca {
+  transition:
+    left 0.22s ease,
+    width 0.22s ease;
+}
+
+.ds-barra-opcao {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ds-cinza);
+  font: 400 14px/24px var(--ui-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ds-barra-opcao[aria-checked="true"] {
+  color: #fff;
+}
+
+/* Cartões de escolha de 68: ícone de 40 na cor do menu, título e explicação, marca redonda de 24. */
+.ds-cartoes {
+  display: grid;
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+
+.ds-cartao-escolha {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 12px;
+  min-height: 68px;
+  padding: 12px;
+  border: 1px solid var(--ds-linha);
+  border-radius: 12px;
+  background: var(--superficie);
+  color: var(--ds-cinza);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ds-cartao-escolha[aria-checked="true"] {
+  border-color: var(--cor-menu);
+  background: var(--ds-escolhido);
+}
+
+.ds-cartao-icone {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 26%;
+  background: var(--cor-menu);
+  color: #fff;
+}
+
+.ds-cartao-texto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ds-cartao-texto strong {
+  color: var(--ds-cinza);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.ds-cartao-texto small {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.ds-cartao-marca {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--ds-linha);
+  border-radius: 50%;
+  color: transparent;
+}
+
+.ds-cartao-escolha[aria-checked="true"] .ds-cartao-marca {
+  border-color: var(--cor-menu);
+  background: var(--cor-menu);
+  color: #fff;
+}
+
+.ds-nota {
+  margin: 4px 0;
+  color: var(--ds-cinza);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+/* Botões do fim: pílulas de 36 × 162; o principal na cor do menu. */
+.ds-fim {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.ds-fim-voltar,
+.ds-fim-avancar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 162px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--ds-pilula);
+  border-radius: 999px;
+  background: var(--ds-pilula);
+  color: var(--ds-cinza);
+  font: 400 14px/21px var(--ui-font);
+  cursor: pointer;
+}
+
+.ds-fim-avancar {
+  border-color: var(--cor-menu);
+  background: var(--cor-menu);
+  color: #fff;
+}
+
+/* Cartão de etapas com o anel: colado na faixa do cabeçalho (a faixa na cor do menu passa por trás da metade de cima), canto 30. */
+.ds-etapas-wrap {
+  z-index: 4;
+  margin: calc(-1 * var(--recuo)) calc(-1 * var(--recuo)) 0;
+  padding: 0 12px 10px;
+  background: linear-gradient(var(--cor-menu) 0 46px, transparent 46px);
+}
+
+.ds-etapas-fixo {
+  position: sticky;
+  top: 0;
+}
+
+.ds-etapas {
+  display: grid;
+  gap: 12px;
+  padding: 11px;
+  border: 1px solid var(--ds-linha);
+  border-radius: 30px;
+  background: var(--superficie);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 10%);
+  color: var(--ds-cinza);
+}
+
+.ds-etapas-topo,
+.ds-etapas-meio,
+.ds-etapas-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ds-etapas-selo,
+.ds-etapas-fixar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  padding: 0 10px 0 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ds-tinta-clara);
+  color: var(--ds-cinza);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.ds-etapas-fixar {
+  min-width: 84px;
+  cursor: pointer;
+}
+
+.ds-etapas-selo-bola {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--cor-menu);
+  color: #fff;
+}
+
+.ds-etapas-texto {
+  display: grid;
+  min-width: 0;
+}
+
+.ds-etapas-texto small {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.ds-etapas-texto strong {
+  color: var(--texto);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.ds-etapas-anel {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: conic-gradient(var(--cor-menu) 0 var(--andamento), var(--ds-pilula) var(--andamento) 100%);
+}
+
+.ds-etapas-anel span {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--superficie);
+  font-size: 12px;
+  line-height: 12px;
+}
+
+.ds-etapas-rodape {
+  padding-top: 10px;
+  border-top: 1px solid var(--ds-linha);
+}
+
+.ds-etapas-passos {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--ds-pilula);
+  list-style: none;
+}
+
+.ds-etapas-num {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ds-cinza);
+  font-size: 12px;
+  line-height: 12px;
+  cursor: pointer;
+}
+
+.ds-etapas-num.atual {
+  background: var(--cor-menu);
+  box-shadow: 0 0 0 2px var(--superficie);
+  color: #fff;
+}
+
+.ds-etapas-fim {
+  font-size: 12px;
+  line-height: 16px;
 }
