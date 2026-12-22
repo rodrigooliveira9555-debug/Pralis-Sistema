@@ -179,7 +179,7 @@ await parte(2, 'TACO ou TBCA', 'O nome comum se liga à TACO ou à TBCA (mais co
 
 /* ======================= Entregas 3, 4 e 5: a ficha técnica montada na tela ======================= */
 const NOME_FICHA = 'Pão de sal 50 g (apresentação)';
-await parte(3, 'A ficha técnica montada na tela: 5S em cada etapa (UOHPD)', 'O 5S é a primeira coisa de cada etapa: o senso (U, O, H, P, D), onde (ambiente, equipamentos, utensílios) e o tempo; e um 5S final.', async () => {
+await parte(3, 'A ficha técnica montada na tela: sub-etapas em cada etapa', 'Desde 21/12 (desenho do Rodrigo), cada etapa tem sub-etapas pelo "+": Patrimônio, Embalagem, Material de limpeza e Ingredientes, cada uma com o nível, os itens, a tarefa (organizar, higienizar, deslocar, conferir), o tempo e o acompanhamento. Elas substituíram o 5S e o tempo por equipamento de 15/12.', async () => {
   await p.goto(api.url + '/novo/fichas/' + encodeURIComponent(pao.id), { waitUntil: 'load' });
   await p.getByRole('button', { name: 'Nova ficha técnica' }).click();
   await campo('Nome da ficha').waitFor({ timeout: 30000 });
@@ -206,54 +206,64 @@ await parte(3, 'A ficha técnica montada na tela: 5S em cada etapa (UOHPD)', 'O 
   await p.locator('[aria-label^="Etapa 3"]').getByRole('button', { name: 'Subir', exact: true }).click();
   const e2 = p.locator('[aria-label^="Etapa 2"]');
   conferido((await e2.getByLabel('Processo', { exact: true }).inputValue()) === 'proc-misturar', '"Subir" troca a ordem: Misturar vem antes de Assar');
-  for (const nomeIng of [NOME_FARINHA.split(' ')[0], 'Água', 'Sal', 'Fermento']) await e2.getByRole('group', { name: 'Ingredientes desta etapa' }).getByLabel(new RegExp(nomeIng)).first().check();
-  await e2.getByRole('group', { name: 'Equipamentos (os que fazem o processo, no Patrimônio)' }).getByLabel(/MASSEIRA 25 KG/).check();
-  await e2.getByLabel('Nível profissional mínimo', { exact: true }).selectOption('intermediario');
-  const cincoS = e2.getByRole('group', { name: '2.1 5S da etapa' });
-  await cincoS.getByRole('button', { name: 'Adicionar 5S' }).click();
-  await cincoS.getByLabel('Tempo do 5S (min)', { exact: true }).fill('5');
-  const sensos = await texto(cincoS.getByRole('radiogroup', { name: '5S 1: senso' }));
-  conferido(['Utilização', 'Organização', 'Higiene', 'Padronização', 'Disciplina'].every((s) => sensos.includes(s)), 'O 5S tem os cinco sensos UOHPD', sensos);
-  conferido(/Ambiente/.test(await texto(cincoS.getByRole('radiogroup', { name: 'Onde' }))) && /Equipamentos/.test(await texto(cincoS.getByRole('radiogroup', { name: 'Onde' }))), 'O 5S diz onde: ambiente, equipamentos, utensílios ou ingredientes');
-  await foto('2.1 · 5S da etapa: o senso (UOHPD), onde é feito e o tempo. É o primeiro bloco da etapa.', cincoS);
+  // 2.1 Patrimônio: a masseira (que mistura) no nível intermediário.
+  await e2.getByRole('button', { name: 'Adicionar Patrimônio na etapa 2' }).click();
+  const masseira = e2.locator('[aria-label="Sub-etapa 2.1: Patrimônio"]');
+  await masseira.getByRole('group', { name: /^2\.1 · MAC/ }).getByLabel(/MASSEIRA 25 KG/).check();
+  await masseira.getByRole('radiogroup', { name: '2.1 · Nível profissional' }).getByRole('radio', { name: 'Profissional intermediário' }).check();
+  // Os ingredientes da etapa (só marca as linhas da estrutura) e uma tarefa: organizar a bancada, 5 min fixos.
+  await e2.getByRole('button', { name: 'Adicionar Ingredientes na etapa 2' }).click();
+  const ings = e2.locator('[aria-label="Sub-etapa 2.2: Ingredientes"]');
+  for (const nomeIng of [NOME_FARINHA.split(' ')[0], 'Água', 'Sal', 'Fermento']) await ings.getByRole('group', { name: '2.2 · Ingredientes' }).getByLabel(new RegExp(nomeIng)).first().check();
+  await e2.getByRole('button', { name: 'Adicionar Patrimônio na etapa 2' }).click();
+  const organizar = e2.locator('[aria-label="Sub-etapa 2.2: Patrimônio"]');
+  await organizar.getByRole('group', { name: '2.2 · Tarefa' }).getByLabel(/^Organizar/).check();
+  await organizar.getByLabel('2.2 · Tempo', { exact: true }).fill('5');
+  await organizar.getByRole('radiogroup', { name: '2.2 · O tempo é' }).getByRole('radio', { name: /^Fixo/ }).check();
+  await organizar.getByRole('radiogroup', { name: '2.2 · Nível profissional' }).getByRole('radio', { name: 'Ajudante' }).check();
+  const tarefas = await texto(organizar.getByRole('group', { name: '2.2 · Tarefa' }));
+  conferido(['Organizar', 'Higienizar', 'Deslocar', 'Conferir'].every((x) => tarefas.includes(x)), 'A sub-etapa tem as quatro tarefas do desenho (organizar, higienizar, deslocar, conferir)', tarefas);
+  await foto('2.2 · Uma sub-etapa Patrimônio com a tarefa Organizar: nível (botões), itens, tarefa, tempo (5 min fixos) e acompanhamento.', organizar);
   // Etapa 3: assar no forno (a que veio do Como se pede).
   const e3 = p.locator('[aria-label^="Etapa 3"]');
-  await e3.getByRole('group', { name: 'Equipamentos (os que fazem o processo, no Patrimônio)' }).getByLabel(/FORNO TURBO/).check().catch(() => null);
-  await e3.getByLabel('Nível profissional mínimo', { exact: true }).selectOption('intermediario');
-  await p.getByRole('button', { name: '5S final (higienizar os utensílios usados)' }).click();
+  await e3.getByRole('button', { name: 'Adicionar Patrimônio na etapa 3' }).click();
+  const forno = e3.locator('[aria-label="Sub-etapa 3.1: Patrimônio"]');
+  await forno.getByRole('group', { name: /^3\.1 · MAC/ }).getByLabel(/FORNO TURBO/).check();
+  await forno.getByRole('radiogroup', { name: '3.1 · Nível profissional' }).getByRole('radio', { name: 'Profissional intermediário' }).check();
+  await p.getByRole('button', { name: 'Higienizar no fim (os bens usados)' }).click();
   conferido((await p.locator('summary.etapa-ficha-cabecalho').count()) === 3, 'A ficha fica com 3 etapas: pré-pesagem, misturar e assar');
-  const final = await e3.getByRole('group', { name: '3.1 5S da etapa' }).getByLabel('O que fazer (opcional)', { exact: true }).last().inputValue().catch(() => '');
-  conferido(final.startsWith('5S final'), 'O botão "5S final" entra na última etapa, para higienizar os utensílios usados', final);
-  await foto('O 5S final entra na última etapa (Assar): higienizar os utensílios usados.', e3.getByRole('group', { name: '3.1 5S da etapa' }));
+  const fim = e3.locator('[aria-label="Sub-etapa 3.2: Patrimônio"]');
+  conferido(await fim.getByRole('group', { name: '3.2 · Tarefa' }).getByLabel(/^Higienizar/).isChecked(), '"Higienizar no fim" entra na última etapa: uma sub-etapa com Higienizar e os bens que a ficha usa');
+  await foto('Higienizar no fim: na última etapa (Assar), a sub-etapa Higienizar com os bens usados.', fim);
 });
 
-await parte(4, 'Tempo e acompanhamento por equipamento', 'Cada equipamento ou utensílio é um bloco com o tempo (por ciclo ou independente) e o acompanhamento: com, sem ou parcial (em % ou minutos).', async () => {
+await parte(4, 'Tempo e acompanhamento por sub-etapa', 'O tempo de cada sub-etapa é fixo, por unidade ou por ciclo (com segundos); o acompanhamento é Parcial (em % ou minutos), Total ou Sem (o equipamento trabalha sozinho).', async () => {
   const e2 = p.locator('[aria-label^="Etapa 2"]');
-  const masseira = e2.locator('[aria-label="MASSEIRA 25 KG na etapa 2"]');
+  const masseira = e2.locator('[aria-label="Sub-etapa 2.1: Patrimônio"]');
   await masseira.waitFor({ timeout: 15000 });
   let t = '';
-  for (let i = 0; i < 30 && t !== '12'; i++) { t = await masseira.getByLabel('Tempo do equipamento (min)', { exact: true }).inputValue(); if (t !== '12') await esperar(100); }
-  conferido(t === '12', 'O tempo vem do ciclo do equipamento (masseira: 12 min por ciclo) e fica no próprio equipamento');
-  await masseira.getByRole('radio', { name: 'Parcial', exact: true }).check();
-  const presos = await masseira.getByLabel('Minutos em que a pessoa fica presa', { exact: true }).inputValue();
+  for (let i = 0; i < 30 && t !== '12'; i++) { t = await masseira.getByLabel('2.1 · Tempo', { exact: true }).inputValue(); if (t !== '12') await esperar(100); }
+  conferido(t === '12', 'O tempo vem do ciclo do equipamento (masseira: 12 min por ciclo) e fica na sub-etapa');
+  await masseira.getByRole('radio', { name: /^Parcial/ }).check();
+  const presos = await masseira.getByLabel('2.1 · Minutos em que a pessoa fica presa', { exact: true }).inputValue();
   conferido(presos === '6', 'No parcial, a barra começa em 50% e mostra os minutos equivalentes (6 de 12)');
-  await masseira.getByLabel('Minutos em que a pessoa fica presa', { exact: true }).fill('4');
-  conferido((await masseira.getByText('Parte do tempo em que a pessoa fica presa: 33%').count()) === 1, 'Digitar os minutos (4 de 12) atualiza a porcentagem (33%)');
-  await foto('O bloco da masseira na etapa 2: tempo por ciclo, e o acompanhamento parcial em % (barra) ou em minutos (4 de 12 = 33%).', masseira);
+  await masseira.getByLabel('2.1 · Minutos em que a pessoa fica presa', { exact: true }).fill('4');
+  conferido((await masseira.getByText('Parte do tempo em que a pessoa fica presa: 33%', { exact: false }).count()) === 1, 'Digitar os minutos (4 de 12) atualiza a porcentagem (33%)');
+  await foto('A sub-etapa da masseira na etapa 2: tempo por ciclo, e o acompanhamento parcial em % (barra) ou em minutos (4 de 12 = 33%).', masseira);
   const e3 = p.locator('[aria-label^="Etapa 3"]');
-  const forno = e3.locator('[aria-label="FORNO TURBO na etapa 3"]');
-  await forno.getByRole('radio', { name: /^Sem acompanhamento/ }).check().catch(() => null);
-  conferido((await forno.count()) === 1, 'O forno tem o próprio bloco, com o tempo e o acompanhamento dele');
-  await foto('O bloco do forno na etapa 3: 18 min por ciclo (fornada), sem acompanhamento.', forno);
+  const forno = e3.locator('[aria-label="Sub-etapa 3.1: Patrimônio"]');
+  await forno.getByRole('radio', { name: /^Sem acompanhamento/ }).check();
+  conferido(await forno.getByRole('radio', { name: /^Sem acompanhamento/ }).isChecked(), 'O forno assando é uma sub-etapa Patrimônio "Sem acompanhamento": conta energia, não mão de obra (pergunta 10)');
+  await foto('A sub-etapa do forno na etapa 3: 18 min por ciclo (fornada), sem acompanhamento.', forno);
 });
 
-await parte(5, 'O layout da ficha', 'Etapas numeradas que abrem e fecham (x.1 5S, x.2 ingredientes, x.3 equipamentos), o resumo de custos no alto que abre por etapa, ícones e máscara de tempo.', async () => {
+await parte(5, 'O layout da ficha', 'Etapas numeradas que abrem e fecham, com as sub-etapas na ordem do desenho (Patrimônio, Embalagem, Material de limpeza, Ingredientes), o resumo de custos no alto que abre por etapa, ícones e máscara de tempo.', async () => {
   const e2 = p.locator('[aria-label^="Etapa 2"]');
   const cab = await texto(e2.locator('summary.etapa-ficha-cabecalho'));
-  conferido(cab.includes('Misturar') && cab.includes('ingrediente') && cab.includes('equipamento') && cab.includes('5S'), 'O cabeçalho da etapa resume ingredientes, equipamentos, tempo e 5S', cab);
-  conferido((await e2.getByRole('group', { name: '2.2 Ingredientes da etapa' }).count()) === 1 && (await e2.getByRole('group', { name: '2.3 Equipamentos e utensílios' }).count()) === 1, 'A etapa 2 tem 2.1 5S, 2.2 ingredientes e 2.3 equipamentos e utensílios');
+  conferido(cab.includes('Misturar') && cab.includes('ingrediente') && cab.includes('Patrimônio'), 'O cabeçalho da etapa resume ingredientes, itens do Patrimônio e o tempo', cab);
+  conferido((await e2.locator('[aria-label^="Sub-etapa 2."]').count()) === 3, 'A etapa 2 tem 3 sub-etapas: a masseira, organizar (Patrimônio) e os ingredientes');
   await e2.scrollIntoViewIfNeeded();
-  await foto('A etapa 2 aberta (o começo): 2.1 5S, 2.2 ingredientes, 2.3 equipamentos e utensílios.', e2, { corte: 1100 });
+  await foto('A etapa 2 aberta (o começo): as sub-etapas em cartões, na ordem do desenho.', e2, { corte: 1100 });
   await e2.locator('summary.etapa-ficha-cabecalho').click();
   const e3 = p.locator('[aria-label^="Etapa 3"]');
   await e3.locator('summary.etapa-ficha-cabecalho').click();

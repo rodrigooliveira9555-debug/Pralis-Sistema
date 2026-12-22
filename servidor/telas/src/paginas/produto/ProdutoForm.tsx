@@ -74,7 +74,12 @@ const niveisDoBase = (p: ProdutoResposta | null): Promise<NivelCascata[]> =>
     ? chamarApi<NivelCascata[]>(`/estoque-cascata/produto/${encodeURIComponent(p.id)}`)
     : Promise.resolve([]);
 
-export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
+/**
+ * Demanda de 21/12/2026, entrega 2 (Rodrigo, G2 9:32–11:41): o mesmo cadastro abre numa janela por cima da Ficha e da Ficha Técnica, só na
+ * etapa Como se pede, sem a moldura da tela; ao salvar (o produto inteiro, pela mesma rota), avisa quem abriu e a pessoa continua onde estava.
+ */
+export type ProdutoNaJanela = { aoSalvar: () => void; aoFechar: () => void };
+export function ProdutoForm({ produtoId, naJanela }: { produtoId: string | null; naJanela?: ProdutoNaJanela }) {
   const [carga, setCarga] = useState<Carga>({ situacao: "carregando" });
   const [op, setOp] = useState<Opcoes | null>(null);
   const [produto, setProduto] = useState<ProdutoResposta | null>(null);
@@ -83,6 +88,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
   const [r, setR] = useState<Rascunho | null>(null);
   // ?etapa=N: abre direto numa etapa (ex.: a Ficha abre o Como se pede).
   const [etapa, setEtapa] = useState(() => {
+    if (naJanela) return ETAPA.pedido;
     const n = Number(new URLSearchParams(window.location.search).get("etapa"));
     return Number.isInteger(n) && n > 0 && n < ETAPAS.length ? n : 0;
   });
@@ -180,6 +186,16 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
   const ingrediente = useIngrediente(produto?.id ?? null);
 
   if (carga.situacao !== "pronta" || !op || !r) {
+    if (naJanela)
+      return carga.situacao === "erro" ? (
+        <p className="aviso aviso-erro" role="alert">
+          {carga.mensagem}
+        </p>
+      ) : (
+        <p className="texto-suave" role="status">
+          Carregando…
+        </p>
+      );
     return (
       <Tela origem="mercadorias" titulo={titulo}>
         {carga.situacao === "erro" ? (
@@ -272,17 +288,23 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
     setErros(lista);
     const primeiro = lista[0];
     if (primeiro) {
+      // Na janela só há o Como se pede: o que falta em outra etapa é dito com o nome dela (corrige-se no cadastro do produto).
+      if (naJanela && primeiro.etapa !== ETAPA.pedido) {
+        setErroServidor(`No cadastro do produto, etapa ${rotuloDe(primeiro.etapa)}: ${primeiro.mensagem}`);
+        return;
+      }
       setErroServidor(primeiro.mensagem);
       ir(primeiro.etapa);
       return;
     }
-    // Duplicidade na criação (S1): EAN igual ou nome igual, e os parecidos, com "cadastrar mesmo assim".
-    if (novo && !mesmoAssim) {
+    // Duplicidade na criação (S1): nome igual e os parecidos, com "cadastrar mesmo assim". O código de barras igual não tem "mesmo
+    // assim" desde 21/12/2026 (P-72, resposta 6: a trava; o servidor também recusa).
+    if (novo) {
       const dup = ProdutoRegras.checarDuplicidade(
         { nomeCatalogo: rasc.nome, codigoBarras: ean },
         op!.catalogo.map((x) => ({ ...x, nomeCatalogo: x.nome })),
       );
-      if (dup.bloqueia || dup.parecidos.length) {
+      if (dup.porBarras || (!mesmoAssim && (dup.bloqueia || dup.parecidos.length))) {
         setErroServidor("duplicidade");
         return;
       }
@@ -318,6 +340,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
             : "") +
           (ag?.falhas.length ? " A Agenda não aceitou: " + ag.falhas[0] : ""),
       );
+      if (naJanela && !avisoSaneante && !avisoIngrediente) naJanela.aoSalvar();
       if (novo)
         window.history.replaceState(
           null,
@@ -1355,6 +1378,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
   const pedido = (
     <EtapaComoSePede
       op={op.ficha}
+      produtoId={produto?.id ?? null}
       papel={rasc.papel}
       r={rasc.pedido}
       mudar={(patch) => {
@@ -1402,6 +1426,25 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
     />
   );
   const conteudo = [geral, producao, pedido, loja, promocao, fiscalEtapa, revisao][etapaAtual];
+  if (naJanela)
+    return (
+      <div className="produto-na-janela">
+        {erroServidor ? (
+          <p className="aviso aviso-erro" role="alert">
+            {erroServidor}
+          </p>
+        ) : null}
+        {pedido}
+        <div className="botoes">
+          <button type="button" className="botao" onClick={naJanela.aoFechar}>
+            Cancelar
+          </button>
+          <button type="button" className="botao botao-cheio" disabled={salvando} onClick={() => void salvar()}>
+            {salvando ? "Salvando…" : "Salvar o Como se pede"}
+          </button>
+        </div>
+      </div>
+    );
   const prazo = classe.fabricado && produto ? avisoDoPrazo(produto.prazoFicha, produto.situacaoFicha, hojeIso()) : null;
   const ultima = posicao === visiveis.length - 1;
   return (
@@ -1515,17 +1558,23 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
               </ul>
             </>
           ) : null}
-          <button
-            type="button"
-            className="botao botao-cheio"
-            onClick={() => {
-              setForcar(true);
-              setErroServidor("");
-              void salvar(true);
-            }}
-          >
-            Cadastrar mesmo assim
-          </button>
+          {dup.porBarras ? (
+            <p>
+              <strong>O código de barras não se repete:</strong> troque o código de barras para cadastrar.
+            </p>
+          ) : (
+            <button
+              type="button"
+              className="botao botao-cheio"
+              onClick={() => {
+                setForcar(true);
+                setErroServidor("");
+                void salvar(true);
+              }}
+            >
+              Cadastrar mesmo assim
+            </button>
+          )}
         </div>
       ) : erroServidor ? (
         <p className="aviso aviso-erro" role="alert">

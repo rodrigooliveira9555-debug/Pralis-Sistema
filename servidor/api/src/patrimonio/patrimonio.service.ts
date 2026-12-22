@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { cnpjValido, faltasDoEquipamento, PatrimonioDominio } from "@cicluz/shared";
+import { cnpjValido, faltasDoEquipamento, FichaTecnica as FT, PatrimonioDominio } from "@cicluz/shared";
 import type {
   BemBaixa,
   BemCriacao,
@@ -147,7 +147,8 @@ async function fichasTecnicas(empresaId: string, tx?: TransacaoBanco): Promise<F
     nome: f.nome,
     produtoId: f.produtoId,
     processos: f.etapas.map((e) => e.processoId ?? e.processoAntigo ?? "").filter(Boolean),
-    bens: f.etapas.flatMap((e) => e.bens.map((b) => b.bemId))
+    // Demanda de 21/12, entrega 4: os bens das sub-etapas Patrimônio.
+    bens: f.etapas.flatMap((e) => FT.bensDaEtapa(e).map((b) => b.bemId))
   }));
 }/** "Do zero (Pão francês)": o nome da ficha técnica com o produto dela. */
 async function comNomes(empresaId: string, fichas: FichaTecnica[], tx?: TransacaoBanco): Promise<FichaQueUsaBem[]> {

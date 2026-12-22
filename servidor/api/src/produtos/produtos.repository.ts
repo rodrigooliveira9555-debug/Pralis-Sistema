@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, ne, or, sql, type SQL } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { documentos, empresas, finGrupos, locais, patrimonioBens, produtos, produtosCodigo, produtosLocaisVenda } from "@cicluz/db/schema";
 import type { FiltroProdutos, GrupoParaCasar, LocalParaCasar } from "@cicluz/shared";
@@ -112,6 +112,16 @@ export async function obterProduto(empresaId: string, id: string, executor: Exec
     .select(colunasComAlerta)
     .from(produtos)
     .where(and(eq(produtos.empresaId, empresaId), eq(produtos.id, id)))
+    .limit(1);
+  return linha ?? null;
+}
+
+/** P-72, resposta 6: o produto (outro que não `ignorarId`) que já tem este código de barras. */
+export async function donoDoCodigoBarras(tx: TransacaoBanco, empresaId: string, codigoBarras: string, ignorarId: string | null) {
+  const [linha] = await tx
+    .select({ id: produtos.id, nome: produtos.nome, codigoInterno: produtos.codigoInterno })
+    .from(produtos)
+    .where(and(eq(produtos.empresaId, empresaId), eq(produtos.codigoBarras, codigoBarras), ...(ignorarId ? [ne(produtos.id, ignorarId)] : [])))
     .limit(1);
   return linha ?? null;
 }

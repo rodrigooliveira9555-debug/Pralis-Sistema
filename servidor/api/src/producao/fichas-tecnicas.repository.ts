@@ -4,11 +4,9 @@ import {
   patrimonioBens,
   producaoComponentes,
   producaoFichaEstrutura,
-  producaoFichaEtapaApoio,
-  producaoFichaEtapaApoioBens,
-  producaoFichaEtapaBens,
-  producaoFichaEtapaItens,
   producaoFichaEtapas,
+  producaoFichaSubetapaItens,
+  producaoFichaSubetapas,
   producaoFichasTecnicas,
   producaoLocais,
   produtos
@@ -57,14 +55,12 @@ export async function listarFichas(empresaId: string, executor: Executor = banco
   if (ids && !ids.length) return [];
   const daEmpresa = <T extends { empresaId: unknown }>(t: T) => eq(t.empresaId as never, empresaId);
   const fichaFiltro = ids ? and(daEmpresa(producaoFichasTecnicas), inArray(producaoFichasTecnicas.id, ids)) : daEmpresa(producaoFichasTecnicas);
-  const [fichas, estrutura, etapas, itens, bens, apoio, apoioBens] = await Promise.all([
+  const [fichas, estrutura, etapas, subetapas, subItens] = await Promise.all([
     executor.select().from(producaoFichasTecnicas).where(fichaFiltro).orderBy(asc(producaoFichasTecnicas.nome)),
     executor.select().from(producaoFichaEstrutura).where(daEmpresa(producaoFichaEstrutura)).orderBy(asc(producaoFichaEstrutura.ordem)),
     executor.select().from(producaoFichaEtapas).where(daEmpresa(producaoFichaEtapas)).orderBy(asc(producaoFichaEtapas.ordem)),
-    executor.select().from(producaoFichaEtapaItens).where(daEmpresa(producaoFichaEtapaItens)),
-    executor.select().from(producaoFichaEtapaBens).where(daEmpresa(producaoFichaEtapaBens)).orderBy(asc(producaoFichaEtapaBens.ordem)),
-    executor.select().from(producaoFichaEtapaApoio).where(daEmpresa(producaoFichaEtapaApoio)).orderBy(asc(producaoFichaEtapaApoio.ordem)),
-    executor.select().from(producaoFichaEtapaApoioBens).where(daEmpresa(producaoFichaEtapaApoioBens))
+    executor.select().from(producaoFichaSubetapas).where(daEmpresa(producaoFichaSubetapas)).orderBy(asc(producaoFichaSubetapas.ordem)),
+    executor.select().from(producaoFichaSubetapaItens).where(daEmpresa(producaoFichaSubetapaItens)).orderBy(asc(producaoFichaSubetapaItens.ordem))
   ]);
   const agrupar = <T, K>(lista: T[], chave: (x: T) => K) => {
     const m = new Map<K, T[]>();
@@ -73,10 +69,8 @@ export async function listarFichas(empresaId: string, executor: Executor = banco
   };
   const estruturaPor = agrupar(estrutura, (x) => x.fichaId);
   const etapasPor = agrupar(etapas, (x) => x.fichaId);
-  const itensPor = agrupar(itens, (x) => x.etapaId);
-  const bensPor = agrupar(bens, (x) => x.etapaId);
-  const apoioPor = agrupar(apoio, (x) => x.etapaId);
-  const bensDoApoio = agrupar(apoioBens, (x) => x.apoioId);
+  const subetapasPor = agrupar(subetapas, (x) => x.etapaId);
+  const itensDaSub = agrupar(subItens, (x) => x.subetapaId);
   return fichas.map((f) => ({
     id: f.id,
     produtoId: f.produtoId,
@@ -106,33 +100,34 @@ export async function listarFichas(empresaId: string, executor: Executor = banco
         capacidadeMin: num(e.capacidadeMin),
         capacidadeMax: num(e.capacidadeMax),
         capacidadeUnidade: (e.capacidadeUnidade as EtapaFicha["capacidadeUnidade"]) ?? null,
-        tempoMin: Number(e.tempoMin),
-        acompanhamento: e.acompanhamento as EtapaFicha["acompanhamento"],
-        minutosPresos: num(e.minutosPresos),
-        nivelMinimo: (e.nivelMinimo as EtapaFicha["nivelMinimo"]) ?? null,
         cargoKey: e.cargoKey,
         cargoNome: e.cargoNome,
         cargosAlternativos: Array.isArray(e.cargosAlternativos) ? (e.cargosAlternativos as EtapaFicha["cargosAlternativos"]) : [],
-        itens: (itensPor.get(e.id) ?? []).map((x) => x.estruturaId),
-        bens: (bensPor.get(e.id) ?? []).map((b) => ({
-          bemId: b.bemId,
-          papel: b.papel as "equipamento" | "utensilio",
-          principal: b.principal,
-          tempoMin: num(b.tempoMin),
-          tempoModo: (b.tempoModo as FT.ModoTempoBem | null) ?? null,
-          acompanhamento: (b.acompanhamento as EtapaFicha["acompanhamento"] | null) ?? null,
-          minutosPresos: num(b.minutosPresos),
-          juntoAnterior: b.juntoAnterior
-        })),
-        apoio: (apoioPor.get(e.id) ?? []).map((a) => ({
-          id: a.id,
-          senso: a.senso as FT.Senso5S,
-          tipo: a.tipo ?? null,
-          escopo: a.escopo as FT.EscopoApoio,
-          tempoMin: Number(a.tempoMin),
-          tempoModo: a.tempoModo as FT.ModoTempo5S,
-          bemIds: (bensDoApoio.get(a.id) ?? []).map((b) => b.bemId)
-        }))
+        // Demanda de 21/12, entrega 4 (0091): as sub-etapas, na ordem do desenho (Patrimônio, Embalagem, Limpeza, Ingredientes).
+        subetapas: FT.naOrdemDoDesenho(
+          (subetapasPor.get(e.id) ?? []).map(
+            (s): FT.Subetapa => ({
+              id: s.id,
+              tipo: s.tipo as FT.TipoSubetapa,
+              nivel: (s.nivel as FT.Subetapa["nivel"]) ?? null,
+              tarefas: (s.tarefas ?? []) as FT.TarefaSubetapa[],
+              tempoMin: Number(s.tempoMin),
+              tempoModo: s.tempoModo as FT.ModoTempo,
+              acompanhamento: s.acompanhamento as FT.Subetapa["acompanhamento"],
+              minutosPresos: num(s.minutosPresos),
+              juntoAnterior: s.juntoAnterior,
+              observacao: s.observacao ?? null,
+              itens: (itensDaSub.get(s.id) ?? []).map((i) => ({
+                bemId: i.bemId,
+                produtoId: i.produtoId,
+                estruturaId: i.estruturaId,
+                quantidade: num(i.quantidade),
+                unidade: i.unidade,
+                principal: i.principal
+              }))
+            })
+          )
+        )
       })
     )
   }));
@@ -183,39 +178,44 @@ async function trocarListas(tx: Executor, empresaId: string, f: Pick<FichaTecnic
       capacidadeMin: txt(e.capacidadeMin),
       capacidadeMax: txt(e.capacidadeMax),
       capacidadeUnidade: e.capacidadeUnidade,
-      tempoMin: String(e.tempoMin),
-      acompanhamento: e.acompanhamento,
-      minutosPresos: txt(e.minutosPresos),
-      nivelMinimo: e.nivelMinimo,
+      // Demanda de 21/12, entrega 4: o tempo, o acompanhamento e o nível moram nas sub-etapas; as colunas de antes ficam no padrão.
+      tempoMin: "0",
+      tempoModo: "fixo",
+      acompanhamento: "com",
+      minutosPresos: null,
+      nivelMinimo: null,
       cargoKey: e.cargoKey,
       cargoNome: e.cargoNome,
       cargosAlternativos: e.cargosAlternativos
     }))
   );
-  const itens = f.etapas.flatMap((e) => e.itens.map((estruturaId) => ({ empresaId, etapaId: e.id, estruturaId })));
-  if (itens.length) await tx.insert(producaoFichaEtapaItens).values(itens);
-  // P-97, entrega 4: o tempo de cada bem (sem tempo, nada de modo nem acompanhamento: o banco confere).
-  const bens = f.etapas.flatMap((e) =>
-    e.bens.map((b, ordem) => {
-      const comTempo = b.tempoMin != null && b.acompanhamento != null;
-      return {
-        empresaId, etapaId: e.id, bemId: b.bemId, papel: b.papel, principal: b.principal, ordem,
-        tempoMin: comTempo ? String(b.tempoMin) : null,
-        tempoModo: comTempo ? (b.tempoModo ?? "por_ciclo") : null,
-        acompanhamento: comTempo ? b.acompanhamento : null,
-        minutosPresos: comTempo && b.acompanhamento === "parcial" ? txt(b.minutosPresos) : null,
-        juntoAnterior: ordem > 0 && Boolean(b.juntoAnterior)
-      };
-    })
+  const subetapas = f.etapas.flatMap((e) =>
+    FT.naOrdemDoDesenho(e.subetapas).map((s, ordem) => ({
+      empresaId,
+      id: s.id,
+      etapaId: e.id,
+      ordem,
+      tipo: s.tipo,
+      nivel: s.nivel,
+      tarefas: s.tarefas,
+      tempoMin: String(s.tempoMin),
+      tempoModo: s.tempoModo,
+      acompanhamento: s.acompanhamento,
+      minutosPresos: s.acompanhamento === "parcial" ? txt(s.minutosPresos) : null,
+      juntoAnterior: ordem > 0 && s.juntoAnterior,
+      observacao: s.observacao
+    }))
   );
-  if (bens.length) await tx.insert(producaoFichaEtapaBens).values(bens);
-  const apoio = f.etapas.flatMap((e) =>
-    e.apoio.map((a, ordem) => ({ empresaId, id: a.id, etapaId: e.id, ordem, senso: a.senso, tipo: a.tipo ?? null, escopo: a.escopo, tempoMin: String(a.tempoMin), tempoModo: a.tempoModo }))
+  if (subetapas.length) await tx.insert(producaoFichaSubetapas).values(subetapas);
+  const itens = f.etapas.flatMap((e) =>
+    e.subetapas.flatMap((s) =>
+      s.itens.map((i, ordem) => ({
+        empresaId, subetapaId: s.id, ordem, bemId: i.bemId, produtoId: i.produtoId, estruturaId: i.estruturaId,
+        quantidade: txt(i.quantidade), unidade: i.unidade, principal: i.principal
+      }))
+    )
   );
-  if (apoio.length) await tx.insert(producaoFichaEtapaApoio).values(apoio);
-  // P-97, entrega 3: quais bens cada 5S trata (sai em cascata com o 5S).
-  const apoioBens = f.etapas.flatMap((e) => e.apoio.flatMap((a) => a.bemIds.map((bemId) => ({ empresaId, apoioId: a.id, bemId }))));
-  if (apoioBens.length) await tx.insert(producaoFichaEtapaApoioBens).values(apoioBens);
+  if (itens.length) await tx.insert(producaoFichaSubetapaItens).values(itens);
 }
 
 /** A ficha padrão do produto é esta: as outras deixam de ser (antes de marcar esta, por causa do índice único). */
@@ -254,13 +254,13 @@ export async function excluirFicha(empresaId: string, id: string, executor: Exec
     .returning({ id: producaoFichasTecnicas.id });
   return r.length > 0;
 }
-/** Ids de todas as linhas filhas (estrutura, etapas, apoio) que já existem na empresa, para a ficha nova não repetir id de outra. */
+/** Ids de todas as linhas filhas (estrutura, etapas, sub-etapas) que já existem na empresa, para a ficha nova não repetir id de outra. */
 export async function idsEmUso(empresaId: string, executor: Executor = banco): Promise<Set<string>> {
   const [a, b, c, d] = await Promise.all([
     executor.select({ id: producaoFichasTecnicas.id }).from(producaoFichasTecnicas).where(eq(producaoFichasTecnicas.empresaId, empresaId)),
     executor.select({ id: producaoFichaEstrutura.id }).from(producaoFichaEstrutura).where(eq(producaoFichaEstrutura.empresaId, empresaId)),
     executor.select({ id: producaoFichaEtapas.id }).from(producaoFichaEtapas).where(eq(producaoFichaEtapas.empresaId, empresaId)),
-    executor.select({ id: producaoFichaEtapaApoio.id }).from(producaoFichaEtapaApoio).where(eq(producaoFichaEtapaApoio.empresaId, empresaId))
+    executor.select({ id: producaoFichaSubetapas.id }).from(producaoFichaSubetapas).where(eq(producaoFichaSubetapas.empresaId, empresaId))
   ]);
   return new Set([...a, ...b, ...c, ...d].map((x) => x.id));
 }

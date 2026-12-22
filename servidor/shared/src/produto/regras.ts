@@ -35,6 +35,19 @@ export function montarNomeFinal(nome: unknown, quantidade: unknown, medida: unkn
   return [maiusculo(nome), q.trim()].filter(Boolean).join(" ");
 }
 
+/**
+ * P-85, resposta 6 (Zé, 10/12/2026): o nome do produto BASE de fabricação própria leva a marca da empresa: nome + marca + gramatura da
+ * ficha ("ARROZ PRALIS 200 G"). Só na base; o comprado e o fabricado final continuam sem a marca (montarNomeFinal). Sem marca, fica o
+ * nome de sempre; a marca que já está no nome não se repete.
+ */
+export function montarNomeDaBase(nome: unknown, marca: unknown, quantidade: unknown, medida: unknown): string {
+  const n = maiusculo(nome);
+  const m = maiusculo(marca);
+  const palavras = (t: string) => ` ${t.replace(/\s+/g, " ")} `;
+  const comMarca = m && !palavras(n).includes(palavras(m)) ? `${n} ${m}` : n;
+  return montarNomeFinal(comMarca, quantidade, medida);
+}
+
 /** Validação de quantidade da transformação: "DENTRO DA EMB (descricao) TEM [precisao] [qtd] [unidade]". */
 export function montarValidacaoQtd(descricao: unknown, precisao: unknown, qtd: unknown, unidade: unknown): string {
   const desc = String(descricao ?? "");
@@ -107,8 +120,9 @@ const MAX_SUGESTOES = 5;
 
 export type ProdutoParaDuplicidade = { id?: unknown; nomeCatalogo?: unknown; descricao?: unknown; codigoBarras?: unknown };
 /**
- * Checagem do S1 na criação (produtos.service.ts: recusarDuplicados): EAN igual ou nome do catálogo igual (sem diferenciar
- * maiúsculas) pedem confirmação ("cadastrar mesmo assim"). Os parecidos (semelhança ≥ 55, até 5) só informam e nunca decidem sozinhos.
+ * Checagem do S1 na criação (produtos.service.ts: recusarDuplicados): nome do catálogo igual (sem diferenciar maiúsculas) pede
+ * confirmação ("cadastrar mesmo assim"); EAN igual (`porBarras`) não tem "mesmo assim" desde 21/12/2026 (P-72, resposta 6: a trava; o
+ * servidor recusa com CODIGO_BARRAS_EM_USO). Os parecidos (semelhança ≥ 55, até 5) só informam e nunca decidem sozinhos.
  */
 export function checarDuplicidade<P extends ProdutoParaDuplicidade>(novo: ProdutoParaDuplicidade, produtos: readonly P[], ignorarId?: unknown) {
   const outros = produtos.filter((p) => p.id !== ignorarId);

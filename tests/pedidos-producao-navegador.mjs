@@ -46,9 +46,12 @@ const fichaTecnica = (produtoId) => chamar('POST', '/producao/fichas-tecnicas', 
   produtoId, nome: 'Do zero', padrao: true, ativa: true, rende: 30, producaoDe: null, producaoAte: null, pesoFinalKg: null, pesoUnitarioG: 50, porcaoG: null,
   estrutura: [{ id: 'x1', componenteId: 'comp-ingrediente', produtoId: farinha.id, quantidade: 1.5, unidade: 'KG' }],
   etapas: [{ id: 'e1', automatica: null, processoId: 'proc-assar', processoAntigo: null, alvoComponenteId: null, localId: null, instrucao: 'Assar', faixaDe: null, faixaAte: null,
-    gargalo: true, capacidadeMin: null, capacidadeMax: null, capacidadeUnidade: null, tempoMin: 0, acompanhamento: 'com', minutosPresos: null, nivelMinimo: null,
-    cargoKey: null, cargoNome: null, cargosAlternativos: [], itens: ['x1'], apoio: [],
-    bens: [{ bemId: 'bem-forno', papel: 'equipamento', principal: true, tempoMin: 25, tempoModo: 'por_ciclo', acompanhamento: 'parcial', minutosPresos: 5 }] }],
+    gargalo: true, capacidadeMin: null, capacidadeMax: null, capacidadeUnidade: null, cargoKey: null, cargoNome: null, cargosAlternativos: [],
+    // Demanda de 21/12, entrega 4: o forno (25 min por ciclo, parcial com 5 presos) e os ingredientes são sub-etapas.
+    subetapas: [
+      { id: 'sub-forno', tipo: 'patrimonio', nivel: null, tarefas: [], tempoMin: 25, tempoModo: 'por_ciclo', acompanhamento: 'parcial', minutosPresos: 5, juntoAnterior: false, observacao: null, itens: [{ bemId: 'bem-forno', produtoId: null, estruturaId: null, quantidade: null, unidade: null, principal: true }] },
+      { id: 'sub-ing', tipo: 'ingredientes', nivel: null, tarefas: [], tempoMin: 0, tempoModo: 'fixo', acompanhamento: 'com', minutosPresos: null, juntoAnterior: false, observacao: null, itens: [{ bemId: null, produtoId: null, estruturaId: 'x1', quantidade: null, unidade: null, principal: false }] }
+    ] }],
 });
 const pao = await fabricado('PÃO DE SAL TESTE', {});
 await fichaTecnica(pao.id);

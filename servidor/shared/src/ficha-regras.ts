@@ -61,6 +61,27 @@ export function horarioLimite(janelaFim: string, tempoTotalMin: number | null): 
   return { hora: `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`, diaAnterior };
 }
 
+const duracao = (min: number) => {
+  const t = Math.ceil(min);
+  return t < 60 ? `${t} min` : `${Math.floor(t / 60)} h${t % 60 ? ` ${String(t % 60).padStart(2, "0")} min` : ""}`;
+};
+/**
+ * RN10 na tela do Como se pede: a sugestão do horário limite pela ficha técnica, para uma quantidade. Ex.: "Pela ficha técnica, 630 un
+ * levam 2 h 10 min: pedir até 05:50." Sem janela ou sem tempo, null (o campo fica manual, com o aviso de RN11).
+ */
+export function sugestaoDeHorarioLimite(
+  janelaFim: string,
+  tempoTotalMin: number | null,
+  quantidade: number,
+  unidade: string,
+): { hora: string; texto: string } | null {
+  const h = horarioLimite(janelaFim, tempoTotalMin);
+  if (!h || tempoTotalMin == null) return null;
+  const q = numero(Math.round(quantidade * 1000) / 1000);
+  const quando = h.diaAnterior ? `${h.hora} do dia anterior` : h.hora;
+  return { hora: h.hora, texto: `Pela ficha técnica, ${q} ${unidade} levam ${duracao(tempoTotalMin)}: pedir até ${quando}.` };
+}
+
 /* ---------- Equipamento e utensílios (Bloco B), a partir do Patrimônio ---------- */
 type CicloDoBem = { tipo?: unknown; unidade?: unknown; utensilioId?: unknown; maximo?: unknown };
 type Equivalencia = { utensilioId?: unknown; quantidade?: unknown };
