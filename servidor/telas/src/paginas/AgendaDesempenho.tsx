@@ -22,26 +22,6 @@ const ICONES: Record<D.Parte, string> = {
   "em-aberto": "M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9",
 };
 
-/** O calendário do menu Agenda · Atividades (dist/agenda-menu.js), no lugar da sigla. */
-function IconeAgenda() {
-  return (
-    <svg
-      className="tela-selo-icone"
-      viewBox="0 0 24 24"
-      width="20"
-      height="20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="3" y="5" width="18" height="16" rx="2" />
-      <path d="M7 3v4M17 3v4M3 11h18M7 15h3M14 15h3" />
-    </svg>
-  );
-}
-
 function Cartao({ p }: { p: DesempenhoPessoa }) {
   const pct = D.percentualNoPrazo(p);
   const partes = D.partes(p);
@@ -131,7 +111,7 @@ export function AgendaDesempenho() {
   }, [ler, periodo.de, periodo.ate]);
 
   return (
-    <Tela origem="agenda" selo={<IconeAgenda />} titulo="Desempenho" subtitulo="Agenda · Atividades">
+    <Tela origem="agenda" titulo="Desempenho" subtitulo="Agenda · Atividades">
       <section className="bloco" aria-label={admin ? "Desempenho da equipe" : "O seu desempenho"}>
         <h2 className="secao-titulo">{admin ? "Desempenho da equipe" : "O seu desempenho"}</h2>
         <div className="perfis-escala" role="radiogroup" aria-label="Período">
