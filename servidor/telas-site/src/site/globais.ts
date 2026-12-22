@@ -365,8 +365,8 @@ type Janela = Window & {
   /** Horários e Escalas (src/telas/horarios): a ponte e as três telas (shifts, links e calendar). */
   CicluzJornada?: PonteJornada;
   showJornada?: (tela: string, opcoes?: { personId?: string }) => void;
-  /** Organograma Multifuncional (dist/compras): a lista de Horário / Escala, um nó pronto do site. */
-  CicluzOrganogramaMultifuncional?: { listaDeHorarios?(aoMudar: () => void): HTMLElement };
+  /** Organograma Multifuncional (dist/compras): a lista de Horário / Escala, pronta, num fragmento. */
+  CicluzOrganogramaMultifuncional?: { listaDeHorarios?(aoMudar: () => void): DocumentFragment };
   /** O bloco de foto ou anexo de documento (dist/doc-capture.js). */
   CicluzDocCapture?: {
     markup(titulo: string, ajuda: string, opcoes?: { tipos?: string[]; frenteVerso?: boolean }): string;

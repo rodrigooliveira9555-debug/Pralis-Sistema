@@ -24,12 +24,16 @@ export function HorariosDoColaborador({
   const d = emMemoria();
   // Os que valem no período à vista, de quando a tela foi desenhada.
   const [atual] = useState(() => E.alternativosNoDia(d, p.id, dia));
-  const [escolhas, setEscolhas] = useState<Record<Opcional, string>>(() => ({
-    alt2: atual?.alt2 || "",
-    alt3: atual?.alt3 || "",
-    sunday: atual?.sunday || "",
-    holiday: atual?.holiday || "",
-  }));
+  const [escolhas, setEscolhas] = useState<Record<Opcional, string>>(() => {
+    // Cadastro que não existe mais não fica escolhido às escondidas: vale "Não usar".
+    const valida = (id: string | undefined) => (id && nomeDoCadastro(d, id) ? id : "");
+    return {
+      alt2: valida(atual?.alt2),
+      alt3: valida(atual?.alt3),
+      sunday: valida(atual?.sunday),
+      holiday: valida(atual?.holiday),
+    };
+  });
   const data = useCampoData(hoje());
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState(recado);
@@ -89,6 +93,8 @@ export function HorariosDoColaborador({
   );
 }
 
+const nomeDoCadastro = (d: Dados, id: string | undefined) => (E.jornadaPorId(d, id) || E.turnoPorId(d, id))?.name;
+
 /** Os cadastros ativos e o que já estava escolhido, mesmo inativo ou antigo. */
 function opcoes(d: Dados, atual: string | undefined) {
   return [
@@ -104,7 +110,7 @@ function Historico({ d, p }: { d: Dados; p: Pessoa }) {
     .filter((s) => s.personId === p.id)
     .sort((a, b) => b.from.localeCompare(a.from) || b.createdAt.localeCompare(a.createdAt));
   if (!lista.length) return null;
-  const nome = (id: string | undefined) => (id && (E.jornadaPorId(d, id) || E.turnoPorId(d, id))?.name) || "—";
+  const nome = (id: string | undefined) => nomeDoCadastro(d, id) || "—";
   return (
     <>
       <h4>Histórico dos horários</h4>

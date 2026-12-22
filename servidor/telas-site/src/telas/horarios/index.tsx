@@ -115,7 +115,8 @@ function Cadastro({ loja, desenhar }: { loja: Loja<EstadoDoLancamento>; desenhar
 function ListaDoOrganograma({ desenhar }: { desenhar: () => void }) {
   const caixa = useRef<HTMLDivElement>(null);
   useNosDoSite(
-    () => [site().CicluzOrganogramaMultifuncional?.listaDeHorarios?.(desenhar)],
+    // O fragmento se esvazia ao entrar na página: quem precisa sair depois são os filhos dele.
+    () => [...(site().CicluzOrganogramaMultifuncional?.listaDeHorarios?.(desenhar).children ?? [])] as HTMLElement[],
     (nos) => caixa.current?.append(...nos),
   );
   return (

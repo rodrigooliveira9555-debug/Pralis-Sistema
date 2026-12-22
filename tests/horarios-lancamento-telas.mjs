@@ -220,6 +220,15 @@ try {
   const final = { pessoas: await doc(p, KEY), modelos: await doc(p, MODELOS) };
   ok(final.pessoas.extra === 'campo que a tela não conhece' && final.pessoas.links.length === 7 && JSON.stringify(final.modelos) === JSON.stringify(DOC_MODELOS), 'os vínculos ficam no documento do aparelho e os modelos não mudam');
   if (process.argv[2]) fs.writeFileSync(process.argv[2], JSON.stringify(final, null, 1).replace(/"id": "[^"]{20,}"/g, '"id": "novo"'));
+  // ---------- Cadastro: a lista do organograma dentro da tela, aberta mais de uma vez e redesenhada ao mudar a situação ----------
+  const H = p.locator('#jornada-shifts-view'), linhas = H.locator('.compras-lista .account-list-state');
+  await abrir(p, 'shifts');
+  ok((await linhas.count()) === 3, 'DES - Horário / Escala lista os três horários');
+  await abrir(p, 'links'); await abrir(p, 'scales');
+  ok((await linhas.count()) === 3 && (await H.locator('.compras-secao').count()) > 0, 'a lista continua lá na segunda abertura (e pela chave antiga)');
+  await H.locator('[aria-label="Reativar Desativado"]').dispatchEvent('click'); // fica na gaveta recolhida da linha
+  await p.waitForFunction(() => JSON.parse(localStorage.getItem('cicluz-horarios-v1')).jornadas.find((j) => j.id === 'hr-x').active);
+  ok((await linhas.allTextContents()).join() === 'Ativo,Ativo,Ativo', 'reativar um horário redesenha a lista');
   await p.context().close();
 
   // ---------- Documento ilegível: avisa e não grava por cima ----------
