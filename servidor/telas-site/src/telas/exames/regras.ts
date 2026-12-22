@@ -251,7 +251,7 @@ export function dicaDosSetores(cargo: string, setores: string[]) {
   if (!cargo) return "Escolha o novo cargo para ver os setores vinculados a ele.";
   return setores.length
     ? "Setores vinculados a este cargo na Ficha de Cargos: " + setores.join(", ") + "."
-    : "Nenhum setor vinculado a este cargo na Ficha de Cargos. Vincule em Cadastros Geral Colaboradores → DES - Ficha de Cargos ou informe o setor.";
+    : "Nenhum setor vinculado a este cargo na Ficha de Cargos. Vincule em Gestão de Pessoas › Cadastros → DES - Ficha de Cargos ou informe o setor.";
 }
 
 // ---------- Conferência da guia ----------

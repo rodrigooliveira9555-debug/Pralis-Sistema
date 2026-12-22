@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "admissao",
   nome: "DES - Admissão / Contratação",
-  rota: "#/saidas-despesas/lancamentos-colaboradores/admission",
+  rota: "#/gestao-de-pessoas/processos/admission",
   vistas: [{ id: "admission-view" }],
   serve:
     "Checklist da admissão de cada pessoa: mostra o que já foi feito e o que falta, do Cadastro Simples até o colaborador ativado. O DP define quem responde por cada pendência, o prazo e uma observação.",

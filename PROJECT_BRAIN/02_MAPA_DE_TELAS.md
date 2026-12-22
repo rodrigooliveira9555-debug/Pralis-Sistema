@@ -7,7 +7,7 @@ AGENDA / OUTROS.
 **Endereço de cada tela (06/11/2026, pedido do Marco):** toda tela aberta pelo menu tem endereço
 próprio, `#/<menu>/<item>/<cartão>/…`; Voltar/Avançar do navegador, F5 e link copiado reabrem a
 mesma tela. Ex.: `#/entradas-vendas/lancamentos/caixa-abertura`,
-`#/configuracoes/usuarios/acessos-usuarios`, `#/avaliacoes/avaliacao-individual`, `#/visao-geral`.
+`#/configuracoes/usuarios/acessos-usuarios`, `#/gestao-de-pessoas/avaliacoes/avaliacao-individual`, `#/visao-geral`.
 `dist/rotas.js` grava o caminho dos cliques (menu lateral → item → cartões) e, para reabrir, repete
 os mesmos cliques; as telas não sabem que existe rota. O menu vira slug do nome (`Saídas · Despesas
 / Custos` → `saidas-despesas`), o item idem, e o cartão é o `data-target` em slug (`caixa:abertura`
@@ -29,6 +29,10 @@ Texto fixo "reunirá os principais números".
 
 ## Transferências · Contas/Locais (CNT, laranja)
 - ⬜ Tesouraria · ⬜ Financeiro · ⬜ Diretor Geral
+
+## Gestão de Pessoas (menu próprio desde 21/12/2026, vermelho de DES)
+Cadastros · Colaboradores · Lançamentos · Ponto Eletrônico · Processos · Avaliações · Pastas e Documentações · Relatórios. Os cartões de cada
+seção estão em `menuTree[8]` (`dist/index.html`); a regra, no DESIGN_SYSTEM.md.
 
 ## Saídas · Despesas/Custos (DES, vermelho)
 - 🟨 **Gestão de Pessoas** — 8 cartões: Painel (4 indicadores + pendências), Colaboradores (3 nomes

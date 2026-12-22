@@ -49,7 +49,7 @@ try {
   await s.waitForFunction(() => typeof menuBack === 'function' && window.showQuadroLotacao && window.CicluzComprasUI);
 
   // O cartão em DES › Relatórios abre a tela no site.
-  await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); menuBack(2, 'Relatórios')(); });
+  await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); menuBack(MENU_PESSOAS, 'Relatórios')(); });
   const cartao = s.locator('#sector-content .section-card', { hasText: 'DES - Quadro de Lotação' });
   ok((await cartao.count()) === 1, 'cartão DES - Quadro de Lotação em DES › Relatórios');
   ok((await cartao.locator('svg circle').count()) === 1, 'cartão com o ícone próprio');

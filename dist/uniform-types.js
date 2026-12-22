@@ -1,4 +1,4 @@
-/* DES - Tipos de Uniforme (19/11/2026, Rodrigo): cadastro das peças de uniforme, em Cadastros Geral Colaboradores.
+/* DES - Tipos de Uniforme (19/11/2026, Rodrigo): cadastro das peças de uniforme, em Gestão de Pessoas › Cadastros.
    A lista nasce com as peças que já vinham no sistema (uniforms-data.js) e passa a ser guardada em cicluz-uniformes-tipos-v1 no
    primeiro salvamento. Os códigos (uni-01…) nunca mudam: lançamentos, compras, estoque e referência por cargo apontam para eles.
    Tipo não é apagado, só desativado: o inativo some das escolhas novas e continua aparecendo no histórico. */
@@ -6,7 +6,7 @@
 'use strict';
 const D=window.CicluzUniformData,U=window.CicluzUniformUI;if(!D||!U)return;
 const {el,button,fold,confirmDialog}=U;
-const ACCENT='var(--section-accent,#ef4444)',GRUPO='Cadastros Geral Colaboradores',TITULO='DES - Tipos de Uniforme',PATH=menuCrumb(2,GRUPO,TITULO);
+const ACCENT='var(--section-accent,#ef4444)',GRUPO='Cadastros',TITULO='DES - Tipos de Uniforme',PATH=menuCrumb(MENU_PESSOAS,GRUPO,TITULO);
 /* Ícone de cada peça (19/11/2026, Rodrigo): segue o que está escrito no nome — boné, touca, camisa, calça, avental ou calçado. Traço
    simples, no mesmo peso dos outros ícones de linha. Peça que não é nenhuma dessas usa a camisa. */
 const ICONES_PECA={
@@ -26,7 +26,7 @@ const view=el('section','view');view.id='uniform-types-view';view.style.setPrope
 const panel=el('div','panel form-demo uniforms-panel');panel.style.setProperty('--panel-color',ACCENT);panel.style.setProperty('--panel-text','var(--section-text,#9c1c1c)');
 const head=el('div','head'),heading=el('div');heading.append(el('h2',null,TITULO),el('p',null,PATH));head.append(heading);
 const body=el('div','content uniforms-content');panel.append(head,body);view.append(panel);document.querySelector('main').append(view);
-addShortcuts(view.id,()=>menuBack(2,GRUPO)());
+addShortcuts(view.id,()=>menuBack(MENU_PESSOAS,GRUPO)());
 body.append(el('p','profiles-note','Peças de uniforme usadas em Uniformes Entrega (-) Recebimento (+), no controle de estoque e na referência por cargo. O grupo junta as peças na hora de escolher.'));
 const aviso=el('p','profiles-error');aviso.setAttribute('role','alert');
 

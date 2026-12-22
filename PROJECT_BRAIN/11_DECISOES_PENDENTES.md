@@ -1599,7 +1599,11 @@ Fonte: transcrição do Rodrigo sobre o DP, comparada com a main. Decidido, em e
 1. **Parâmetros do DP nas telas onde valem (feito, entrega 1):** a tela e o cartão "DES - Parâmetros do DP" saíram. Aviso de ausência e
    reincidência → DES - Tipos de Ocorrência; tolerâncias → Ponto; descontos de uniforme → Tipos de Uniforme; aviso do periódico → Exames;
    aviso do fim da experiência → Período de Teste. Mesmo servidor, mesma vigência.
-2. **Admissão, Período de Teste e Demissão** saem de Lançamentos; Relatórios ganha "Processo admissional" e "Processo demissional".
+2. **Admissão, Período de Teste e Demissão (feito em 21/12/2026):** saíram de Lançamentos e ficam em **Gestão de Pessoas › Processos**. A
+   especificação de 21/12 (seção 1) supera a ideia de pôr os dois processos em Relatórios. O menu Gestão de Pessoas inteiro está no
+   DESIGN_SYSTEM.md. **DES - Contrato de Trabalho voltou ao menu** (Gestão de Pessoas › Lançamentos, aprovado pelo Marco em 21/12): tinha
+   saído em 18/11 (P-33), e sem o cartão não havia como registrar a experiência que o Período de Teste acompanha. Para confirmar com o
+   Rodrigo: o Período de Teste não está nos 7 passos da admissão da especificação, mas hoje é obrigatório no sistema.
 3. **Exames** em duas telas (Emissão da guia · Resultado) + cadastro **Tipos de exame** com clínica e preparatórios (tem migration).
 4. **DES - Vinculação Rápida:** uma tela com abas Cargo×Uniforme, Cargo×EPI, Cargo×Risco e Cargo×Exame, gravando nos dados de hoje.
 5. **Despesas Colaboradores (feito, PR #333):** o cartão lista as despesas de cada colaborador gravadas em DES - Despesas (credor

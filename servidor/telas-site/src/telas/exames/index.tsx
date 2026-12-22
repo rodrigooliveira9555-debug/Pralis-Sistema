@@ -25,7 +25,7 @@ export function montarExames() {
     viewId: "exams-view",
     titulo: "DES - Exames Ocupacionais",
     tituloCurto: "Exame Admissional",
-    grupo: "Lançamentos Colaboradores",
+    grupo: "Lançamentos",
   });
 
   // O formulário existe só na janela (soJanela do site): escondido na página, com o quadro "Guia de encaminhamento".

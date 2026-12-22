@@ -177,7 +177,7 @@
   const guardarOrdem = () => { try { if (Object.keys(ordem).length) localStorage.setItem(CHAVE_ORDEM, JSON.stringify(ordem)); else localStorage.removeItem(CHAVE_ORDEM); } catch (e) { /* só nesta visita */ } };
   /** Para onde vai o próximo toque da setinha de cada tópico ('abrir' ou 'fechar'). */
   const direcao = new Map();
-  const caminho = () => (typeof menuCrumb === 'function' ? menuCrumb(2, 'Cadastros Geral Colaboradores', 'DES - Organograma Multifuncional') : 'Saídas · Despesas / Cadastros Geral Colaboradores / DES - Organograma Multifuncional');
+  const caminho = () => (typeof menuCrumb === 'function' ? menuCrumb(MENU_PESSOAS, 'Cadastros', 'DES - Organograma Multifuncional') : 'Gestão de Pessoas / Cadastros / DES - Organograma Multifuncional');
   const ICONE_RELOGIO = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>';
   const ICONE_BEM = '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>';
   const ICONE_PRODUTO = '<path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/>';
@@ -192,7 +192,7 @@
 
   function abrir() {
     if (!tela) {
-      tela = U.criarTela({ id: 'des-organograma-multifuncional', titulo: 'DES - Organograma Multifuncional', caminho: caminho(), icone: 'cadastro', voltar: () => menuBack(2, 'Cadastros Geral Colaboradores')(), cor: cor(), corTexto: COR_TEXTO });
+      tela = U.criarTela({ id: 'des-organograma-multifuncional', titulo: 'DES - Organograma Multifuncional', caminho: caminho(), icone: 'cadastro', voltar: () => menuBack(MENU_PESSOAS, 'Cadastros')(), cor: cor(), corTexto: COR_TEXTO });
       U.atalho(tela, 'Nova área', 'M12 5v14M5 12h14', () => novoLugar(null), { criar: true });
     }
     tela.ativar();

@@ -1,5 +1,17 @@
 # CICLUZ — referência de interface
 
+## Menu Gestão de Pessoas (Marco, 21/12/2026; especificação "Cicluz S2 Gestão de Pessoas", seção 1)
+**Regra:** o DP tem menu próprio no quadro Gestão, depois de Resultados, com oito seções nesta ordem: **Cadastros, Colaboradores,
+Lançamentos, Ponto Eletrônico, Processos, Avaliações, Pastas e Documentações e Relatórios**. As telas não mudaram de desenho: seguem com a
+sigla DES e o vermelho de Despesas (`#ef4444`), que é também a cor do menu.
+**Substitui:** as seções Lançamentos Colaboradores e Cadastros Geral Colaboradores de Saídas · Despesas e o grupo Avaliações do quadro Agenda.
+- **Processos:** Admissão, Período de Teste, Demissão e Capacitação. **Lançamentos:** Ocorrências, Exames, Uniformes e Contrato de Trabalho.
+- **Dinheiro fica em Saídas · Despesas:** Despesas Colaboradores e a importação da folha em Lançamentos; Folha de Pagamento em Relatórios.
+  O estoque de uniformes segue em Estoque.
+- **Avaliações:** a lista é a do menu; a lista igual que havia dentro da tela saiu, e o Voltar leva a Gestão de Pessoas › Avaliações.
+- **Endereço antigo** (link, favorito, tarefa da Agenda) abre a mesma tela no lugar novo (`dist/rotas.js` e `shared/src/telas-mudadas.ts`).
+- Onde as seções abaixo dizem "Lançamentos Colaboradores" ou "Cadastros Geral Colaboradores", vale o lugar daqui.
+
 ## "Editar" da Revisão do tamanho do Salvar e do Cancelar, à direita do bloco (Zé, 21/12/2026)
 **Regra:** na Revisão dos cadastros em etapas, o botão "Editar" de cada bloco tem a **mesma medida do Salvar e do Cancelar** (`--acao-largura`, 126 × 36 de partida), o texto centrado ao lado do círculo do lápis, e fica **à direita do bloco**.
 **Quem decidiu:** Zé, com os prints do Modelo de preenchimento (Design System › Modelos de Tela).

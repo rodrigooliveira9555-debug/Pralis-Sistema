@@ -77,7 +77,7 @@ export function referenciaDePagamento(
         "). O cálculo e o status Pendente/Pago aguardam a confirmação da regra."
     : "Referência de pagamento do setor " +
         p.sector +
-        ": aguardando a tabela oficial (Cadastros Geral Colaboradores → DES - Referências de Pagamento).";
+        ": aguardando a tabela oficial (Gestão de Pessoas › Cadastros → DES - Referências de Pagamento).";
 }
 
 /**
