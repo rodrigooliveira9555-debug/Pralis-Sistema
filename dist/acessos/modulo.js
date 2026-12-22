@@ -203,6 +203,8 @@
   telas.perfis = () => U.abrirTelaNova('/novo/perfis-comportamentais');
   // Horários Empresa (migração entrega 20, 21/12/2026): a tela é React; o quadro continua no documento do Compras.
   telas.horarios = () => U.abrirTelaNova('/novo/horarios-empresa');
+  // Feriados (migração entrega 21, 21/12/2026): a tela é React; as migrações do aparelho ficaram em acessos/feriados-aparelho.js.
+  telas.feriados = () => U.abrirTelaNova('/novo/feriados');
   window.CicluzAcessos = {
     COR, COR_TEXTO, ICONE,
     cards: (setor) => (CARDS[setor] || []).map(([id, t, d]) => [t, d, 'acessos:' + id]),
