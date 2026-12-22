@@ -211,6 +211,8 @@
   telas['ds-referencia'] = () => U.abrirTelaNova('/novo/catalogo-elementos');
   // DP/Acessos (início): Pessoas com Acesso em React (servidor/telas-site/src/telas/acessos/pessoas, 22/12/2026); era acessos/usuarios.js.
   telas.usuarios = () => window.CicluzAcessosPessoas.abrir();
+  // Acesso por Tela em React (servidor/telas-site/src/telas/acessos/telas, 22/12/2026); era acessos/telas.js e acessos/telas-dados.js.
+  telas.telas = () => window.CicluzAcessosTelas.abrir();
   // DP/Acessos (fim)
   window.CicluzAcessos = {
     COR, COR_TEXTO, ICONE,

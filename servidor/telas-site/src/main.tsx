@@ -32,6 +32,7 @@ import { ligarPilulaDeRolagem } from "./site/pilulaRolagem.ts";
 import { ligarMenuAberto } from "./site/menuAberto.ts";
 // DP/Acessos (início)
 import { montarPessoasComAcesso } from "./telas/acessos/pessoas/index.tsx";
+import { montarAcessoPorTela } from "./telas/acessos/telas/index.tsx";
 // DP/Acessos (fim)
 
 // Entrada do bundle dist/dp/react/telas-dp.js: monta as telas do DP já migradas para React, na ordem em que as views existiam
@@ -113,4 +114,6 @@ ligarMenuAberto();
 // DP/Acessos (início): Configurações › Usuários › Pessoas com Acesso (22/12/2026), no lugar de dist/acessos/usuarios.js. Publica
 // window.CicluzAcessosPessoas; o dist/acessos/modulo.js (carregado depois deste bundle) abre a tela por ele.
 montarPessoasComAcesso();
+// Configurações › Permissões › Acesso por Tela (22/12/2026), no lugar de dist/acessos/telas.js e telas-dados.js: window.CicluzAcessosTelas.
+montarAcessoPorTela();
 // DP/Acessos (fim)

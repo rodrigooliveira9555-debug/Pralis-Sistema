@@ -70,5 +70,7 @@ type JanelaAcessos = {
   CicluzComprasUI?: UiAcessos;
   /** Publicado por este bundle: a tela Pessoas com Acesso (o modulo.js chama ao tocar no cartão). */
   CicluzAcessosPessoas?: { abrir(): void };
+  /** Publicado por este bundle: a tela Acesso por Tela. */
+  CicluzAcessosTelas?: { abrir(): void };
 };
 export const janela = () => window as unknown as JanelaAcessos;
