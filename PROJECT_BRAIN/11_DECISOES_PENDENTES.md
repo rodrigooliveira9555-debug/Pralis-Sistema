@@ -1735,3 +1735,17 @@ custos de uniforme da Bianca; o e-mail da analista da ConPlus.
 **Pergunta para o Rodrigo:**
 - "A situação dos dados no servidor deve continuar só para o administrador, ou outra pessoa (por exemplo, quem cuida do financeiro) também
   deve ver?"
+
+## P-107 — Dados pessoais da empresa e dos fornecedores no servidor: a criptografia campo a campo (aberta em 21/12/2026, relatório da migração)
+
+**O que o código fez:** nada mudou nesses dados. **Dados da Empresa** (CPF, RG e endereço dos responsáveis legais e dos representantes),
+**Salário Mínimo Vigente** e os **Fornecedores** (CPF, WhatsApp, e-mail e dados do responsável) continuam nas telas antigas e no documento do
+Compras, como estão hoje. A migração para React parou aqui porque a regra 7.5 do `CLAUDE.md` pede esses dados criptografados campo a campo
+no servidor, com a chave fora do banco e do código. Essa chave ainda não existe, e sem ela não dá para gravar do jeito certo. Os Contratos
+(Compras) usam os Dados da Empresa e cadastram o Salário Mínimo no meio do preenchimento, então essas telas vão juntas, na migração do Compras
+(a última, `CLAUDE.md` 7.8).
+
+**Perguntas para o Rodrigo:**
+- "Os CPF, RG e contatos dos responsáveis da empresa e dos fornecedores podem ir para o servidor, criptografados campo a campo?"
+- "Quem cria e guarda a chave: uma variável de ambiente no Coolify ou um cofre de chaves? Quem mais tem acesso a ela?"
+- "Busca por CPF (hash) é necessária nesses cadastros, ou basta abrir pela lista?"
