@@ -239,10 +239,10 @@ export function avisoInss(lista: readonly DaPessoa[], atual: DaPessoa): string |
 export const RETORNO_DIAS = 30;
 export function avisoRetorno(atual: DaPessoa): string | null {
   if (atual.tipo === "retorno_afastamento") {
-    return `Retorno de afastamento: se o afastamento foi de ${RETORNO_DIAS} dias ou mais, o exame de retorno é obrigatório no primeiro dia de volta ao trabalho (NR-7). Lance em DES - Exames Ocupacionais.`;
+    return `Retorno de afastamento: se o afastamento foi de ${RETORNO_DIAS} dias ou mais, o exame de retorno é obrigatório no primeiro dia de volta ao trabalho (NR-7). Lance em DES - Emissão da Guia.`;
   }
   if (!["falta_justificada", "afastamento"].includes(atual.tipo) || !atual.dias || atual.dias < RETORNO_DIAS) return null;
-  return `Afastamento de ${atual.dias} dias: o exame de retorno é obrigatório no primeiro dia de volta ao trabalho (NR-7). Lance em DES - Exames Ocupacionais.`;
+  return `Afastamento de ${atual.dias} dias: o exame de retorno é obrigatório no primeiro dia de volta ao trabalho (NR-7). Lance em DES - Emissão da Guia.`;
 }
 
 // 08d: falta ou medida em dia(s) em que a pessoa estava de férias, de licença ou afastada (qualquer dia em comum conta).

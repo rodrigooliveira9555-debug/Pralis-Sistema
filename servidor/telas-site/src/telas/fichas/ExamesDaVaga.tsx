@@ -4,11 +4,13 @@ import type { PostoDp } from "@cicluz/shared/dp/postos.ts";
 import { Janela } from "../../componentes/Janela.tsx";
 import { apagarExamesDaVaga, gravarExamesDaVaga, lerExamesDaVaga } from "../../api/vaga.ts";
 import { site } from "../../site/globais.ts";
+import { useLoja } from "../../site/loja.ts";
 import * as RE from "../exames/regras.ts";
+import { tiposDeExame } from "../tipos-exame/controle.ts";
 import { InfoComOrigem } from "./Origem.tsx";
 
 // Exames da vaga (ficha da vaga, 0071; P-81 D3/D5): a periodicidade do periódico e os complementares sugeridos na guia para quem está
-// neste posto. Os próprios da vaga substituem os do cargo (DES - Exames Ocupacionais › Exames por cargo); "Usar os do cargo" apaga os
+// neste posto. Os próprios da vaga substituem os do cargo (DES - Tipos de Exame › Por cargo); "Usar os do cargo" apaga os
 // da vaga. Mudar a periodicidade recalcula, no servidor, o vencimento dos exames APTO de quem está na vaga.
 
 type Estado =
@@ -34,6 +36,7 @@ export function ExamesDaVaga({ posto }: { posto: PostoDp }) {
   useEffect(() => {
     let vivo = true;
     setEstado({ tipo: "carregando" });
+    void tiposDeExame.garantir();
     void lerExamesDaVaga(posto.id).then((l) => {
       if (!vivo) return;
       setEstado(
@@ -64,7 +67,7 @@ export function ExamesDaVaga({ posto }: { posto: PostoDp }) {
       <h3 id={titulo}>Exames desta vaga</h3>
       <p className="profiles-note">
         O exame periódico e os complementares sugeridos na guia para quem está nesta vaga. Os próprios da vaga valem no
-        lugar dos do cargo (DES - Exames Ocupacionais › Exames por cargo).
+        lugar dos do cargo (DES - Tipos de Exame › Por cargo).
       </p>
       {estado.tipo === "carregando" ? (
         <p className="profiles-note" role="status">
@@ -168,7 +171,8 @@ function JanelaDosExames({
 }) {
   const base = d.propria ?? d.doCargo;
   const [marcados] = useState(() => new Set(base?.complementares || []));
-  const opcoes = (site().CicluzExams?.complementares() || []).filter((o) => o !== "Outros");
+  useLoja(tiposDeExame.loja);
+  const opcoes = tiposDeExame.complementares();
   for (const m of marcados) if (!opcoes.includes(m)) opcoes.push(m);
   const per = useRef<HTMLInputElement>(null);
   const obs = useRef<HTMLTextAreaElement>(null);

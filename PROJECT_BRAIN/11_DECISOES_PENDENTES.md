@@ -1604,8 +1604,14 @@ Fonte: transcrição do Rodrigo sobre o DP, comparada com a main. Decidido, em e
    DESIGN_SYSTEM.md. **DES - Contrato de Trabalho voltou ao menu** (Gestão de Pessoas › Lançamentos, aprovado pelo Marco em 21/12): tinha
    saído em 18/11 (P-33), e sem o cartão não havia como registrar a experiência que o Período de Teste acompanha. Para confirmar com o
    Rodrigo: o Período de Teste não está nos 7 passos da admissão da especificação, mas hoje é obrigatório no sistema.
-3. **Exames** em duas telas (Emissão da guia · Resultado) + cadastro **Tipos de exame** com clínica e preparatórios (tem migration).
-4. **DES - Vinculação Rápida:** uma tela com abas Cargo×Uniforme, Cargo×EPI, Cargo×Risco e Cargo×Exame, gravando nos dados de hoje.
+3. **Exames (feito em 21/12/2026):** Emissão da Guia · Resultado de Exames (Lançamentos) + cadastro **Tipos de Exame** (Cadastros) com código
+   do eSocial, preparatório, clínica e os exames por cargo (migration 0093, SQL aprovado pelo Marco). Supera a seção "Exames por cargo" dentro de
+   Exames (06/12). As **clínicas** abrem só de dentro de Tipos de Exame: o cartão de Prestadores segue fora do menu (P-33); para o Rodrigo
+   confirmar. O sistema não preenche código nem preparatório: faltam os da clínica e do PCMSO.
+4. **DES - Vinculação Rápida (feito em 22/12/2026):** Gestão de Pessoas › Cadastros, com as abas Cargo×Uniforme, Cargo×EPI, Cargo×Risco e
+   Cargo×Exame, gravando nos dados de hoje, sem tabela nova. A matriz saiu de Tipos de Uniforme. **Para confirmar com o Rodrigo:** o cargo que
+   ganha um risco pela tabela recebe as medidas e o EPI que o perigo já tem quando são iguais em todos os cargos; se não, ficam em branco para
+   completar no PGR. A especificação cita também **documento** por cargo: hoje não existe esse dado no sistema, então não entrou.
 5. **Despesas Colaboradores (feito, PR #333):** o cartão lista as despesas de cada colaborador gravadas em DES - Despesas (credor
    Colaborador, migration 0088, P-47); a hora extra entra como despesa com o valor digitado. Só quem tem acesso ao DP vê de quem é
    cada despesa (decisão do Marco). **Apagada em 16/12/2026 (decisão do Marco):** a tela de Horas Extras (`dist/overtime.js`, só no navegador e fora do menu desde

@@ -215,3 +215,18 @@ describe("uniformes × cargo (07b): bonequinho e trava do máximo", () => {
     expect(U.termoSchema.safeParse({ data: "2026-02-30", versao: 1 }).success).toBe(false);
   });
 });
+
+describe("chave do cargo cadastrado no uniforme", () => {
+  const cadastrados = [{ nome: "CHAPEIRO FICTÍCIO", cbo: "5135-05" }];
+  const chave = (nome: string, cbo: string) => "custom:" + JSON.stringify([nome, cbo]);
+
+  it("acha o cargo pelo nome sem acento nem maiúscula, com o mesmo CBO", () => {
+    expect(U.nomeDaChaveDeUniforme(chave("Chapeiro Ficticio", "5135-05"), cadastrados)).toBe("CHAPEIRO FICTÍCIO");
+    expect(U.nomeDaChaveDeUniforme(chave("Chapeiro Fictício", ""), cadastrados)).toBeNull();
+    expect(U.nomeDaChaveDeUniforme(chave("Outro", "5135-05"), cadastrados)).toBeNull();
+  });
+
+  it("chave de referência ou quebrada não é cargo cadastrado", () => {
+    for (const c of ["ref:0", "custom:", "custom:{", "custom:[1]"]) expect(U.nomeDaChaveDeUniforme(c, cadastrados)).toBeNull();
+  });
+});

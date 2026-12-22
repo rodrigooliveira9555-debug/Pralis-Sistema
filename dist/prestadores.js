@@ -30,7 +30,7 @@ const list=({service,activeOnly=true}={})=>{load();return data.providers.filter(
 const view=el('section','view');view.id='prestadores-view';view.style.setProperty('--menu-accent',ACCENT);
 const panel=el('div','panel form-demo uniforms-panel');panel.style.setProperty('--panel-color',ACCENT);panel.style.setProperty('--panel-text','var(--section-text,#9c1c1c)');
 const head=el('div','head'),heading=el('div');heading.append(el('h2',null,TITLE),el('p',null,menuCrumb(MENU_PESSOAS,GROUP,TITLE)));head.append(heading);
-const body=el('div','content uniforms-content');panel.append(head,body);view.append(panel);document.querySelector('main').append(view);addShortcuts(view.id,()=>menuBack(MENU_PESSOAS,GROUP)());
+const body=el('div','content uniforms-content');panel.append(head,body);view.append(panel);document.querySelector('main').append(view);addShortcuts(view.id,()=>window.showExamTypes?window.showExamTypes():menuBack(MENU_PESSOAS,GROUP)());
 body.append(el('div','form-note','Clínicas e outros prestadores usados pela Gestão de Pessoas. Cada prestador pode ter vários endereços; o agendamento de exames escolhe o prestador e depois o endereço. Nada é apagado: prestadores e endereços são desativados.'));
 const lbl=(name,node,cls)=>{const l=el('label',cls,name);node.setAttribute('aria-label',name.replace(/\s*\*$/,''));l.append(node);return l};
 const warn=el('p','people-alert');warn.hidden=true;warn.textContent='Não foi possível ler os prestadores salvos neste navegador. Nada será gravado para não sobrescrever os dados.';
