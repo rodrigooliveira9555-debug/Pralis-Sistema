@@ -1,0 +1,498 @@
+/* Lançamentos (DES, MER, RET) e Transferências (CNT) nas telas novas (migração para TypeScript, 22/12/2026). Arquivo próprio desta área,
+   importado pelas telas dela (não entra no tema.css). Os quadros são os section.bloco do padrão de referência (tema.css): aqui só o que
+   é desta área — o cartão do valor com a calculadora, a escolha em barra, a linha só de leitura, os anexos e a lista dos itens da nota.
+   Tokens do tema.css; sem !important; cantos concêntricos (CLAUDE.md 3.9). */
+
+/* ---------- O cartão do valor (o primeiro section.bloco: colado no cabeçalho) ---------- */
+.lancamento-valor-cartao {
+  display: grid;
+  gap: 8px;
+}
+
+.lancamento-valor-selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--cor-menu);
+  font: 600 12px/16px var(--ui-font);
+}
+
+.lancamento-valor-tela {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 0 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--tinta);
+  font: 700 26px/32px var(--ui-font);
+  text-align: left;
+  cursor: pointer;
+}
+
+.lancamento-valor-tela.vazio .lancamento-valor-numero {
+  color: var(--texto-suave);
+}
+
+.lancamento-valor-numero {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lancamento-valor-redondo,
+.lancamento-redondo {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--botao-cinza);
+  color: var(--tinta);
+  font: 700 18px/1 var(--ui-font);
+}
+
+.lancamento-redondo {
+  cursor: pointer;
+}
+
+.lancamento-valor-tela:hover .lancamento-valor-redondo,
+.lancamento-redondo:hover:not(:disabled) {
+  background: var(--cor-menu);
+  color: #fff;
+}
+
+.lancamento-redondo.perigo:hover:not(:disabled) {
+  background: var(--erro);
+}
+
+.lancamento-calc {
+  display: grid;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.lancamento-calc[hidden] {
+  display: none;
+}
+
+.lancamento-calc-tipos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lancamento-tipo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px 0 0;
+  border: 0;
+  border-radius: 18px;
+  background: var(--botao-cinza);
+  color: var(--tinta);
+  font: 600 14px/20px var(--ui-font);
+  cursor: pointer;
+}
+
+.lancamento-tipo-circulo {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--bola-cinza);
+  color: #fff;
+}
+
+.lancamento-tipo:hover:not(:disabled) .lancamento-tipo-circulo {
+  background: var(--cor-menu);
+}
+
+.lancamento-calc-legenda {
+  color: var(--texto-suave);
+  font-size: 12px;
+}
+
+.lancamento-teclado {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 72px));
+  gap: 6px;
+}
+
+.lancamento-tecla {
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--botao-cinza);
+  color: var(--tinta);
+  font: 600 18px/1 var(--ui-font);
+  cursor: pointer;
+}
+
+.lancamento-tecla:hover:not(:disabled),
+.lancamento-tecla.igual {
+  background: var(--cor-menu);
+  color: #fff;
+}
+
+.lancamento-calc-aviso {
+  color: var(--erro);
+  font-size: 12px;
+}
+
+.lancamento-valor-rodape {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--linha-fio);
+}
+
+.lancamento-valor-bolas {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lancamento-valor-bolas li {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--botao-cinza);
+  color: var(--texto-suave);
+}
+
+.lancamento-valor-bolas li.atual {
+  background: var(--cor-menu);
+  color: #fff;
+}
+
+.lancamento-valor-resumo {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.lancamento-valor-rodape .lancamento-valor-resumo {
+  flex: 1;
+  text-align: right;
+}
+
+.lancamento-aplicar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--alerta);
+  font-size: 12px;
+}
+
+/* ---------- Linha só de leitura, escolha em barra, avisos do bloco ---------- */
+.lancamento-leitura,
+.lancamento-barra-linha,
+.lancamento-anexar-linha,
+.lancamento-item-topo,
+.lancamento-dias {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  min-height: 60px;
+}
+
+.lancamento-leitura > .rotulo,
+.lancamento-barra-linha > .rotulo,
+.lancamento-anexar-linha > .rotulo,
+.lancamento-item-topo > .rotulo,
+.lancamento-dias > .rotulo {
+  color: var(--tinta);
+  font: 400 14px/20px var(--ui-font);
+}
+
+.lancamento-leitura-valor {
+  min-width: 0;
+  color: var(--tinta);
+  font: 600 14px/20px var(--ui-font);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.lancamento-barra-linha.sem-rotulo {
+  min-height: 0;
+}
+
+.lancamento-barra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 14px;
+  background: var(--botao-cinza);
+}
+
+.lancamento-barra-opcao {
+  min-height: 24px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--tinta);
+  font: 600 12px/24px var(--ui-font);
+  cursor: pointer;
+}
+
+.lancamento-barra-opcao:is([aria-checked="true"], [aria-pressed="true"]) {
+  background: var(--cor-menu);
+  color: #fff;
+}
+
+.lancamento-avisos {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+
+.lancamento-avisos-botao {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--botao-cinza);
+  color: var(--alerta);
+  font: 700 18px/1 var(--ui-font);
+  cursor: pointer;
+}
+
+.lancamento-avisos.grave .lancamento-avisos-botao {
+  background: var(--erro);
+  color: #fff;
+}
+
+.lancamento-avisos-textos p {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 12px;
+}
+
+/* ---------- Anexos (só de tela: nada é gravado ainda, P-47) ---------- */
+.lancamento-anexar-linha.com-barra > .rotulo {
+  flex: 1 1 100%;
+}
+
+.lancamento-arquivo {
+  max-width: 100%;
+  font-size: 12px;
+}
+
+.lancamento-anexo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+}
+
+.lancamento-anexo-img {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.lancamento-anexo-nome {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  color: var(--tinta);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.lancamento-anexo-nome small {
+  color: var(--texto-suave);
+  font-size: 12px;
+}
+
+/* ---------- Listas de itens (Despesa: um quadro por linha; Mercadoria: a lista compacta da nota) ---------- */
+.lancamento-lista-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.tela-conteudo > .lancamento-lista-acoes {
+  margin-top: 12px;
+}
+
+.lancamento-itens {
+  display: grid;
+}
+
+.lancamento-itens-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px 72px 72px 76px;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 1px solid var(--linha-fio);
+  background: transparent;
+  color: var(--tinta);
+  font: 400 12px/16px var(--ui-font);
+  text-align: left;
+}
+
+button.lancamento-itens-linha {
+  cursor: pointer;
+}
+
+.lancamento-itens-linha > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lancamento-itens-linha > span:not(:first-child) {
+  text-align: right;
+}
+
+.lancamento-itens-cab,
+.lancamento-itens-pe .lancamento-itens-linha {
+  color: var(--texto-suave);
+  font-weight: 600;
+}
+
+.lancamento-itens-linha.atual {
+  background: color-mix(in srgb, var(--cor-menu) 10%, transparent);
+}
+
+.lancamento-itens-linha.com-erro {
+  color: var(--erro);
+}
+
+.lancamento-itens-escolha .lancamento-itens-linha[aria-checked="true"] .lancamento-itens-marca {
+  background: var(--cor-menu);
+}
+
+.lancamento-itens-marca {
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--borda);
+  border-radius: 4px;
+}
+
+.lancamento-item-aberto {
+  display: grid;
+  padding-block: 4px;
+}
+
+.lancamento-item-aberto > * + * {
+  border-top: 1px solid var(--linha-fio);
+}
+
+.lancamento-dias .lancamento-barra-opcao {
+  min-width: 36px;
+}
+
+/* No celular estreito a lista da nota mostra só o produto, a quantidade e o total (o ajuste e o unitário ficam no item aberto). */
+@media (max-width: 420px) {
+  .lancamento-itens-linha {
+    grid-template-columns: minmax(0, 1fr) 32px 76px;
+  }
+
+  .lancamento-itens-linha > span:nth-child(3),
+  .lancamento-itens-linha > span:nth-child(4) {
+    display: none;
+  }
+
+  .lancamento-teclado {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Nova Transferência (CNT): a linha de lacre e os dias do tempo de aceite ---------- */
+.transferencia-lacre {
+  display: grid;
+}
+
+.transferencia-dias {
+  width: 64px;
+  min-height: 36px;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--tinta);
+  font: 600 16px/20px var(--ui-font);
+  text-align: center;
+}
+
+/* ---------- CNT - Grupos de Contas: o selo da conta e a escolha do ícone ---------- */
+.conta-selo {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--cor-origem);
+  color: #fff;
+  font: 700 11px/1 var(--ui-font);
+}
+
+.conta-selo img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.conta-selo-banco {
+  background: #fff;
+}
+
+.conta-previa {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  color: var(--tinta);
+  overflow-wrap: anywhere;
+}
+
+.conta-icones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Cantos concêntricos: raio do selo (10) + espaço (3) + borda (2). */
+.conta-icone {
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: 15px;
+  background: transparent;
+  line-height: 0;
+  cursor: pointer;
+}
+
+.conta-icone[aria-checked="true"] {
+  border-color: var(--cor-menu);
+}
