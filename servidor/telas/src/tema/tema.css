@@ -2730,3 +2730,99 @@ button.conplus-apontamento:hover {
 .recebimento-motivo input {
   width: 180px;
 }
+
+/* Perfis Comportamentais (migração entrega 19, 21/12/2026): a forma de cada traço na cor dele; os números do nível e das frases e as
+   características para marcar, em botões que quebram para a linha de baixo na tela estreita. */
+.perfil-forma {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+}
+
+.perfil-forma svg {
+  width: 100%;
+  height: 100%;
+}
+
+.perfil-forma-lista {
+  width: 30px;
+  height: 30px;
+}
+
+.perfil-forma-titulo {
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+
+.perfis-formas {
+  display: flex;
+  gap: 4px;
+}
+
+.perfis-formas .perfil-forma {
+  width: 18px;
+  height: 18px;
+}
+
+.perfis-traco-cab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+
+.perfis-traco-cab .perfil-forma {
+  width: 28px;
+  height: 28px;
+}
+
+.perfis-escala,
+.perfis-marcar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.perfis-escala > button,
+.perfis-marcar > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: 14px var(--ui-font);
+  cursor: pointer;
+}
+
+.perfis-escala > button[aria-checked="true"],
+.perfis-marcar > button[aria-pressed="true"] {
+  border-color: var(--cor-origem);
+  background: var(--cor-origem);
+  color: #fff;
+  font-weight: 600;
+}
+
+.perfis-escala > button:disabled,
+.perfis-marcar > button:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.perfis-marcar .perfil-forma {
+  width: 14px;
+  height: 14px;
+}
+
+.perfis-frase .rotulo {
+  white-space: normal;
+}
