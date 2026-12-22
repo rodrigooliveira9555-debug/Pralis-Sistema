@@ -89,6 +89,8 @@ export * as HorariosEmpresa from "./horarios-empresa.ts";
 export * from "./horarios-empresa-envio.ts";
 export * as Feriados from "./feriados.ts";
 export * from "./feriados-envio.ts";
+export * from "./transferencias.ts";
+export * from "./contas-cadastro.ts";
 // Compras/Empresa (migração para React, 22/12/2026)
 export * as SalarioMinimo from "./salario-minimo.ts";
 export * from "./salario-minimo-envio.ts";

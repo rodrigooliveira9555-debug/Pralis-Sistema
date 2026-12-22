@@ -40,7 +40,6 @@ const ROTA = {
   despesas: '#/saidas-despesas/cadastros-geral/ti-despesas',
   mercadorias: '#/saidas-mercadorias/cadastros-geral/ti-mercadorias',
   retiradas: '#/saidas-retiradas/cadastros-geral/ti-retiradas',
-  contas: '#/transferencias-contas/cadastros-geral/ti-contas',
 };
 
 /* ---------- Conjuntos fictícios ---------- */
@@ -696,9 +695,7 @@ try {
   igual(await linhaDe(s, 'Usa no patrimônio?').count(), 0, 'C8 fora do INVESTIMENTO não há a linha');
   await editor(s).locator('.actions button', { hasText: 'Cancelar' }).click();
 
-  /* ----- C9. CNT - Grupos de Contas (tela do index.html; daqui só o título) ----- */
-  await abrir(s, 'contas');
-  igual([await titulo(s), await caminho(s)], ["CNT - Grupos de Contas","Transferências / Cadastros Geral"], 'C9 contas: o título vem do groupConfig');
+  /* C9 (CNT - Grupos de Contas) saiu daqui: é a tela React /novo/grupos-contas (22/12/2026), conferida em tests/grupos-contas-navegador.mjs. */
 
   /* ================= D. Prova de dado ================= */
   const final = normalizar(await lerChave(s));
