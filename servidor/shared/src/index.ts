@@ -25,6 +25,7 @@ export * as ContagemEstoque from "./compras/contagem-estoque.ts";
 export * as AgendaPedidos from "./compras/agenda-pedidos.ts";
 export * as PedidoCompra from "./compras/pedido-compra.ts";
 export * as PedidosReceber from "./compras/pedidos-receber.ts";
+export * as Cotacao from "./compras/cotacao.ts"; // Compras/Empresa
 export * as PatrimonioDominio from "./patrimonio-dominio.ts";
 export * as Qr from "./qr.ts";
 export * as ScannerNucleo from "./scanner-nucleo.ts";

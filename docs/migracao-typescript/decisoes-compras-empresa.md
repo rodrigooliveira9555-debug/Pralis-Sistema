@@ -71,3 +71,21 @@ não parar para perguntar: cada escolha abaixo segue o que o código e os docume
 ### Pergunta para o Rodrigo
 - **P-nova (contrato sem dados pessoais):** quem não tem a liberação pode imprimir o contrato de fornecedor com o assinante da empresa só com
   nome e cargo, ou o documento não deve abrir, como já é no de clientes?
+
+## Cotação por Fornecedor, Pedido Urgente e página do fornecedor (PR 4, migration 0101)
+- **Resposta à P-104 (o Zé mandou decidir):** o fornecedor responde **pelo link, sem senha**. O link vale para responder até a cotação fechar e,
+  por mais 30 dias, para ver e ajustar o pedido comprado. Quem tem o link responde por ele, então ele vai só ao fornecedor certo.
+- **Segurança do link:** código ao acaso criado no servidor; vai depois do `#` do endereço e no cabeçalho da chamada, então não aparece em
+  registro nenhum. No banco fica só o resumo (`cotacao_links`). Há limite de chamadas por minuto. A página nunca mostra outro fornecedor nem
+  contato. Os links antigos, que só abriam no aparelho de quem enviou, são trocados por novos nas cotações abertas.
+- **As contas são as mesmas** (compra automática, margem, teto, referência que só desce), com os casos dos testes antigos.
+- **Envio:** o sistema não manda WhatsApp sozinho. "Enviar pelo WhatsApp" abre a conversa com a mensagem pronta e a pessoa envia.
+- **Mudanças pequenas de proteção:** o comprador só confirma a oferta que está vendo (se mudou, avisa); só se contrapropõe a quem respondeu; só
+  entra no urgente produto ativo e liberado; o urgente com os pendentes abre na unidade do estoque.
+- **Quem gravou:** quando o fornecedor responde, a versão do documento fica no nome da conta que registrou o link; quem respondeu aparece no
+  histórico do pedido.
+- **A lista "outros produtos que compramos"** mostra ao fornecedor os produtos liberados para compra, como na página antiga.
+
+### Perguntas para o Rodrigo
+- **P-nova (o que o fornecedor vê):** a página mostra o preço de referência e a lista do que a padaria compra. Agora que o link funciona de
+  verdade, fora da empresa, isso continua?

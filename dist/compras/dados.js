@@ -402,11 +402,6 @@
     const pb = dados.precosBase.find((p) => p.produtoId === produtoId && !p.ate);
     return pb ? pb.valor : null;
   };
-  function definirReferencia(d, produtoId, valor, origem) {
-    const hoje = hojeIso();
-    d.precosBase.filter((p) => p.produtoId === produtoId && !p.ate).forEach((p) => { p.ate = hoje; });
-    d.precosBase.push({ id: novoId('pb'), produtoId, valor: +Number(valor).toFixed(4), origem, desde: hoje, ate: null });
-  }
   /** Fornecedores aprovados no catálogo para o produto. */
   const fornecedoresDoProduto = (produtoId) =>
     dados.catalogo.filter((v) => v.produtoId === produtoId && v.status === 'aprovado').map((v) => fornecedor(v.fornecedorId)).filter(Boolean);
@@ -439,7 +434,7 @@
     get erroLeitura() { return erroLeitura; },
     transacao, novoId, agoraIso, hojeIso,
     gruposMercadoria, gruposRetirada, gruposPatrimonio, nomeGrupo, arvoreLocais, nosLocais, lugaresDoProduto, vinculo, transferirSePreciso, emModoServidor: servidor, locais,
-    fornecedor, produto, responsavel, referencia, definirReferencia, fornecedoresDoProduto, bolinhas,
+    fornecedor, produto, responsavel, referencia, fornecedoresDoProduto, bolinhas,
   };
 
   // Ao abrir com sessão real: atualiza o resumo de produtos e, se for o caso, faz a transferência (ver acima).

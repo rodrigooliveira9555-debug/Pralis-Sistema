@@ -35,65 +35,14 @@ ok(() => assert.equal(d.motivoNaoConvidavel({ situacao: 'inativo', whatsapp: '31
 ok(() => assert.equal(d.motivoNaoConvidavel({ situacao: 'ativo', whatsapp: '99998888' }), 'WhatsApp válido (com DDD)'));
 ok(() => assert.equal(d.podeConvidar({ situacao: 'ativo', whatsapp: '(31) 99999-8888' }), true));
 
-// Avaliação automática da resposta
-const base = { custo: 10, referencia: 10, pedida: 10, disponivel: 10, margemPct: 10, teto: null, gastoComprometido: 0 };
-ok(() => assert.equal(d.avaliarItem(base).situacao, 'comprado'));
-ok(() => assert.equal(d.avaliarItem({ ...base, custo: 10.01 }).motivo, 'acima_da_base'));
-ok(() => assert.equal(d.avaliarItem({ ...base, referencia: null }).situacao, 'com_aumento'));
-ok(() => assert.equal(d.avaliarItem({ ...base, disponivel: 11 }).situacao, 'comprado'));
-ok(() => assert.equal(d.avaliarItem({ ...base, disponivel: 12 }).motivo, 'fora_da_margem'));
-ok(() => assert.equal(d.avaliarItem({ ...base, teto: 99.99 }).motivo, 'barrado_pelo_teto'));
-ok(() => assert.equal(d.avaliarItem({ ...base, teto: 100 }).situacao, 'comprado'));
-ok(() => assert.equal(d.avaliarItem({ ...base, indisponivel: true }).motivo, 'indisponivel'));
-ok(() => assert.equal(d.avaliarItem({ ...base, jaComprado: true }).motivo, 'ja_comprado'));
-
-// Referência só desce
-ok(() => assert.equal(d.novaReferencia(10, [12, 9.5]), 9.5));
-ok(() => assert.equal(d.novaReferencia(10, [12, 11]), 10));
-ok(() => assert.equal(d.novaReferencia(null, [12, 11]), 11));
-ok(() => assert.equal(d.novaReferencia(10, []), 10));
-
-// Matriz
-ok(() => {
-  const m = d.contarMatriz([{ produtoId: 'p', estado: 'aguardando' }, { produtoId: 'p', estado: 'com_aumento' }, { produtoId: 'p', estado: 'comprado' }]);
-  assert.deepEqual(m.get('p'), { enviado: 3, cotado: 0, retornado: 0, com_aumento: 1, comprado: 1 });
-});
-
-// Estoque
-ok(() => assert.equal(d.situacaoEstoque(5, 5, 20), 'no_minimo'));
-ok(() => assert.equal(d.situacaoEstoque(20, 5, 20), 'no_maximo'));
-ok(() => assert.equal(d.situacaoEstoque(10, null, null), 'sem_faixa'));
-ok(() => assert.equal(d.situacaoEstoque(10, 5, 20), 'regular'));
-ok(() => assert.equal(d.sugestaoReposicao({ saldo: 3, estoqueMin: 5, estoqueMax: 20 }), 17));
-ok(() => assert.equal(d.sugestaoReposicao({ saldo: 8, estoqueMin: 5, estoqueMax: 20 }), 0));
-
-// Recebimento: as regras saíram para servidor/shared/src/compras/pedidos-receber.ts (migração entrega 16), testadas em
-// servidor/tests/unidade/compras-pedidos-receber.test.ts.
-
-// Separação: faixa da margem
-ok(() => assert.deepEqual(d.limitesDaMargem(5, 10), { minimo: 4.5, maximo: 5.5 }));
-ok(() => assert.deepEqual(d.limitesDaMargem(3, 30), { minimo: 2.1, maximo: 3.9 }));
-ok(() => assert.equal(d.quantidadeDentroDaMargem(5, 5.2, 10), true));
-ok(() => assert.equal(d.quantidadeDentroDaMargem(5, 5.6, 10), false));
-ok(() => assert.equal(d.quantidadeDentroDaMargem(5, 0, 10), false));
+// Cotação (compra automática, referência, matriz, margem), estoque e formas de pedir: as regras saíram para o servidor, testadas em
+// servidor/tests/unidade/compras-cotacao.test.ts, compras-pedido-compra.test.ts e compras-pedidos-receber.test.ts.
 
 // Leitura de números digitados
 ok(() => assert.equal(d.lerNumero('R$ 1.234,56'), 1234.56));
 ok(() => assert.equal(d.lerNumero('12,5'), 12.5));
 ok(() => assert.equal(d.lerNumero('12.5'), 12.5));
 ok(() => assert.equal(d.lerNumero(''), null));
-
-// Teto do estoque máximo (S1: pendenciasDeTeto): saldo + pedido não passa do máximo; sem máximo, sem teto.
-ok(() => assert.deepEqual(d.pendenciasDeTeto([{ produtoId: 'a', descricao: 'Farinha', quantidade: 5, saldo: 5, estoqueMax: 10 }]), []));
-ok(() => assert.equal(d.pendenciasDeTeto([{ produtoId: 'a', descricao: 'Farinha', quantidade: 6, saldo: 5, estoqueMax: 10 }]).length, 1));
-ok(() => assert.match(d.pendenciasDeTeto([{ produtoId: 'a', descricao: 'Farinha', quantidade: 6, saldo: 5, estoqueMax: 10 }])[0], /^Farinha: pedido de 6 com saldo 5 passa do máximo 10$/));
-ok(() => assert.deepEqual(d.pendenciasDeTeto([{ produtoId: 'a', quantidade: 999, saldo: 5, estoqueMax: null }]), []));
-ok(() => assert.deepEqual(d.pendenciasDeTeto([{ produtoId: 'a', quantidade: 999, saldo: 5, estoqueMax: '' }]), []));
-// Soma pelo conjunto: o mesmo produto duas vezes conta junto.
-ok(() => assert.equal(d.pendenciasDeTeto([
-  { produtoId: 'a', descricao: 'Farinha', quantidade: 3, saldo: 5, estoqueMax: 10 },
-  { produtoId: 'a', descricao: 'Farinha', quantidade: 3, saldo: 5, estoqueMax: 10 },
-]).length, 1));
 
 // Fornecedor: o texto livre antigo de "categoria" vira o ramo (migração) e validação do cadastro novo. Dados fictícios.
 const regras = require('../dist/field-validation.js');
@@ -508,49 +457,6 @@ ok(() => {
   assert.equal(d.validarContratoFinanceiro(null), '');
   assert.equal(d.validarContratoFinanceiro({ tem: false, valorCentavos: -9 }), '');
   assert.match(d.validarContratoFinanceiro({ tem: true, formaPagamento: 'cheque' }), /Forma de pagamento/);
-});
-
-// P-43 (Zé, 30/11/2026): receber em caixa, estoque em unidade — "1 CX = 12 unidades individuais".
-ok(() => {
-  const prod = { unidade: 'UN', conversoes: [{ unidade: 'CX', quantidade: 1, unidadesIndividuais: 12 }, { unidade: 'FD', quantidade: 2, unidadesIndividuais: 30 }] };
-  assert.equal(d.fatorDaUnidade(prod, 'UN'), 1);
-  assert.equal(d.fatorDaUnidade(prod, ''), 1);
-  assert.equal(d.fatorDaUnidade(prod, 'CX'), 12);
-  assert.equal(d.fatorDaUnidade(prod, 'FD'), 15);
-  assert.equal(d.fatorDaUnidade(prod, 'PCT'), null);
-});
-// 08/12/2026 (Zé): a embalagem do Como se compra já diz quanto vem nela (CX com 360 UN); as conversões de antes continuam valendo.
-ok(() => {
-  const ovos = { unidade: 'UN', embalagem: 'CX', qtdEmbalagem: 360, medidaCompra: 'UN', conversoes: [] };
-  assert.equal(d.fatorDaUnidade(ovos, 'CX'), 360);
-  const farinha = { unidade: 'KG', embalagem: 'SC', qtdEmbalagem: 25, medidaCompra: 'KG', conversoes: [{ unidade: 'FD', quantidade: 1, unidadesIndividuais: 50 }] };
-  assert.equal(d.fatorDaUnidade(farinha, 'SC'), 25);
-  // Dentro da embalagem vem outra coisa que não a unidade do estoque: sem conta (não inventa).
-  assert.equal(d.fatorDaUnidade({ unidade: 'KG', embalagem: 'CX', qtdEmbalagem: 12, medidaCompra: 'UN' }, 'CX'), null);
-});
-// 09/12/2026 (Zé): "Como se compra" encadeado — cada referência de compra marcada tem o seu fator (as unidades de recebimento estão em
-// servidor/tests/unidade/compras-pedidos-receber.test.ts).
-ok(() => {
-  const leite = {
-    unidade: 'KG', embalagem: 'PLT', qtdEmbalagem: 80, medidaCompra: 'KG', conversoes: [],
-    compraNiveis: [{ unidade: 'UN/PLT', quantidade: 1 }, { unidade: 'UN/CX', quantidade: 5 }, { unidade: 'UN/PCT', quantidade: 40 }, { unidade: 'KG', quantidade: 0.4 }],
-    compraReferencias: ['UN/PLT', 'UN/PCT'], compraPrincipal: 'UN/PLT',
-  };
-  assert.equal(d.fatorDaUnidade(leite, 'UN/PLT'), 80);
-  assert.equal(d.fatorDaUnidade(leite, 'UN/PCT'), 0.4);
-  assert.equal(d.fatorDaUnidade(leite, 'PLT'), 80); // a embalagem curta de antes (gravada em "embalagem") também vale
-  assert.equal(d.fatorDaUnidade(leite, 'UN/FD'), null);
-  // O pedido escolhe a referência (09/12/2026): as marcadas e a unidade de estoque; vem na principal; o texto mostra as duas.
-  assert.deepEqual(d.formasDePedir(leite), [{ unidade: 'UN/PLT', fator: 80 }, { unidade: 'UN/PCT', fator: 0.4 }, { unidade: 'KG', fator: 1 }]);
-  assert.equal(d.formaPadraoDePedir(leite), 'UN/PLT');
-  assert.equal(d.textoNaForma(leite, 160, 'UN/PLT'), '2 UN/PLT (160 KG)');
-  assert.equal(d.textoNaForma(leite, 160, 'KG'), '160 KG');
-  assert.equal(d.textoNaForma(leite, 160), '160 KG');
-  // Produto de antes (sem os níveis): a embalagem ainda é uma forma, mas o pedido continua vindo na unidade de estoque, como era.
-  const ovos = { unidade: 'UN', embalagem: 'CX', qtdEmbalagem: 360, medidaCompra: 'UN' };
-  assert.deepEqual(d.formasDePedir(ovos), [{ unidade: 'CX', fator: 360 }, { unidade: 'UN', fator: 1 }]);
-  assert.equal(d.formaPadraoDePedir(ovos), 'UN');
-  assert.deepEqual(d.formasDePedir({ unidade: 'UN', embalagem: 'UN', qtdEmbalagem: 1, medidaCompra: 'UN' }), [{ unidade: 'UN', fator: 1 }]);
 });
 
 console.log(checks + ' checks de regras de Compras passaram');

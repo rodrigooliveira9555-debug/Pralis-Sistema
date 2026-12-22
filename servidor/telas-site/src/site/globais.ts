@@ -528,13 +528,6 @@ type Janela = Window & {
   };
   /** Avaliações › Avaliação do setor (bloco 14c, src/telas/avaliacao-setor). */
   showAvaliacaoSetor?: () => void;
-  /** Pedido urgente de Compras (dist/compras/telas-cotacao.js), já preenchido; aoEnviar recebe a rodada depois de enviado. */
-  CicluzComprasCotacao?: {
-    pedidoUrgente(
-      itens: { produtoId: string; quantidade: string; compraEm?: string }[],
-      opcoes?: { observacao?: string; aoEnviar?: (rodadaId: string) => void },
-    ): void;
-  };
   CicluzAgendaRotina?: { integracaoDoColaborador(d: { colaboradorId: string; nome: string; inicio: string }): void };
   /** Agenda (dist/agenda/telas.js): abrir(listaId) abre a Agenda numa lista (ex.: "lista-rotina-do-setor"). */
   CicluzAgenda?: { abrir(listaId?: string): void };

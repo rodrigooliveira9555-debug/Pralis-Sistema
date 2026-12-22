@@ -149,6 +149,15 @@ export const TELAS_DO_MENU: Record<string, TelaDoMenu> = {
   },
   // Compras/Empresa (migração para React, 22/12/2026)
   "salario-minimo": { endereco: "#/configuracoes/diversos/acessos-salario-minimo", titulo: "Salário Mínimo Vigente" },
+  cotacao: {
+    endereco: "#/saidas-mercadorias/lancamentos/compras-cotacao",
+    titulo: "MER - Cotação por Fornecedor",
+    acoes: {
+      "compras:aceitar-oferta": "Aceitar oferta de fornecedor",
+      "compras:pedido-urgente": "Fazer pedido urgente",
+      "compras:encerrar-cotacao": "Encerrar cotação",
+    },
+  },
   "dados-empresa": { endereco: "#/configuracoes/empresa/acessos-empresa", titulo: "Dados da Empresa" },
   "estrutura-empresa": {
     endereco: "#/configuracoes/empresa/acessos-empresa-estrutura",

@@ -23,6 +23,8 @@ import { PerfisComportamentais } from "./paginas/PerfisComportamentais";
 import { HorariosEmpresa } from "./paginas/HorariosEmpresa";
 import { Feriados } from "./paginas/Feriados";
 // Compras/Empresa (migração para React, 22/12/2026)
+import { Cotacao } from "./paginas/compras-empresa/Cotacao";
+import { PaginaFornecedor } from "./paginas/compras-empresa/PaginaFornecedor";
 import { SalarioMinimo } from "./paginas/compras-empresa/SalarioMinimo";
 import { DadosEmpresa } from "./paginas/compras-empresa/DadosEmpresa";
 import { EstruturaEmpresa } from "./paginas/compras-empresa/EstruturaEmpresa";
@@ -93,7 +95,14 @@ const ROTAS: Record<string, ComponentType> = {
   "contratos-fornecedores-des": ContratosFornecedoresDes,
   "contratos-fornecedores-mer": ContratosFornecedoresMer,
   "contratos-clientes": ContratosClientes,
+  cotacao: Cotacao,
   // fim Compras/Empresa
+};
+
+/** Páginas abertas por link, SEM login (a autorização é o token do link): não passam pela sessão. Nada mais entra aqui. */
+const ROTAS_PUBLICAS: Record<string, ComponentType> = {
+  // Compras/Empresa: a página do fornecedor na cotação (P-104).
+  "cotacao-fornecedor": PaginaFornecedor,
 };
 
 export function App() {
@@ -105,6 +114,8 @@ export function App() {
     return () => window.removeEventListener("popstate", aoNavegar);
   }, []);
 
+  const Publica = ROTAS_PUBLICAS[rota];
+  if (Publica) return <Publica />;
   const Pagina = ROTAS[rota] ?? NaoEncontrada;
   return (
     <ProvedorSessao>

@@ -16,7 +16,6 @@ type Estado = { tipo: "carregando" } | { tipo: "falha"; erro: string } | { tipo:
 export function AvaliacaoSetorTela({ registrar }: { registrar: (abrir: () => void) => void }) {
   const [estado, setEstado] = useState<Estado>({ tipo: "carregando" });
   const [status, setStatus] = useState("");
-  const [aviso, setAviso] = useState("");
   const [vez, setVez] = useState(0);
   const [comoFunciona, setComoFunciona] = useState<boolean | null>(null);
 
@@ -27,7 +26,6 @@ export function AvaliacaoSetorTela({ registrar }: { registrar: (abrir: () => voi
   }, []);
   registrar(() => {
     setStatus("");
-    setAviso("");
     setVez((n) => n + 1);
     void carregar();
   });
@@ -55,9 +53,6 @@ export function AvaliacaoSetorTela({ registrar }: { registrar: (abrir: () => voi
   const aberto = comoFunciona ?? (d.podeEditar && d.pendencias.length === 0);
   return (
     <>
-      <p className="profiles-error" role="alert">
-        {aviso}
-      </p>
       <p className="profiles-note" role="status">
         {status}
       </p>
@@ -80,7 +75,6 @@ export function AvaliacaoSetorTela({ registrar }: { registrar: (abrir: () => voi
             setEstado({ tipo: "pronto", d: dados });
             setStatus(m);
           }}
-          aoAvisar={setAviso}
         />
       ) : null}
     </>

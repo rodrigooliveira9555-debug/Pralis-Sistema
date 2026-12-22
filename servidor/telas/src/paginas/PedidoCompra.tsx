@@ -3,12 +3,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { chamarApi, ErroApi } from "../api/cliente";
 import { Campo, lerNumero } from "../componentes/Campos";
 import { Tela } from "../moldura/Tela";
+import { ListaDeConvites } from "./compras-empresa/Convites";
 import { Secao, Select } from "./produto/Partes";
 
 // MER - Pedido de Compra (Saídas · Mercadorias › Lançamentos; migração para React, entrega 15, parte 1, 21/12/2026). Os pedidos que a
 // MER - Agenda de Pedidos criou esperam aqui: o responsável põe a quantidade de cada produto (na referência de compra escolhida) e envia
 // aos fornecedores; abre a cotação, com um link por fornecedor. Quem grava é o servidor (os dados continuam no documento do Compras).
-// Era dist/compras/telas-pedido.js, com os mesmos campos e textos. A cotação continua em MER - Cotação por Fornecedor (site antigo).
+// Era dist/compras/telas-pedido.js, com os mesmos campos e textos. A cotação continua em MER - Cotação por Fornecedor.
 type Pessoa = { id: string; nome: string };
 type Grupo = { id: string; nome: string; subgrupos: { id: string; nome: string }[] };
 type Restrito = { produtoId: string; componentes: { nome: string; motivo: string }[] };
@@ -40,22 +41,11 @@ const dataHora = (iso: string) => {
   return `${dd(d.getDate())}/${dd(d.getMonth() + 1)}/${String(d.getFullYear()).slice(2)} ${dd(d.getHours())}:${dd(d.getMinutes())}`;
 };
 const dobrar = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-// O link que o fornecedor recebe pelo WhatsApp (a página dele ainda é a do site antigo).
-const linkFornecedor = (token: string) => `${location.origin}/rodada.html?t=${encodeURIComponent(token)}`;
-// Aberta daqui, a página do fornecedor passa pela entrada para trazer a cotação nova ao aparelho.
-const abrirComoFornecedor = (token: string) =>
-  `/entrar.html?voltar=${encodeURIComponent(`/rodada.html?t=${encodeURIComponent(token)}`)}`;
 const NOMES_BOLINHA: Record<CE.Ranking, string> = {
   vende: "Mais vende",
   compra: "Mais compramos",
   lucro: "Mais lucro",
 };
-const SITUACAO_CONVITE: Record<PC.ConviteEnviado["situacao"], { texto: string; classe: string }> = {
-  respondeu: { texto: "Respondeu", classe: "etiqueta etiqueta-ok" },
-  cotando: { texto: "Cotando", classe: "etiqueta" },
-  enviado: { texto: "WhatsApp enviado (simulado)", classe: "etiqueta" },
-};
-
 async function carregar(): Promise<Dados> {
   const [r, { pessoas }, { documentos }, restritos] = await Promise.all([
     chamarApi<PC.PedidoCompraResposta>("/compras/pedidos-compra"),
@@ -116,7 +106,6 @@ export function PedidoCompra() {
   const [modo, setModo] = useState<Modo>(null);
   const [aviso, setAviso] = useState<{ tipo: "erro" | "ok"; texto: string } | null>(null);
   const [ocupado, setOcupado] = useState(false);
-  const [copiado, setCopiado] = useState<string | null>(null);
 
   const recarregar = useCallback(async () => {
     try {
@@ -200,7 +189,6 @@ export function PedidoCompra() {
       className="botao botao-cheio"
       onClick={() => {
         setModo(null);
-        setCopiado(null);
       }}
     >
       Concluir
@@ -243,47 +231,7 @@ export function PedidoCompra() {
           titulo="Enviado aos fornecedores"
           sub={`Cotação nº ${modo.e.numero} · prazo até ${dataHora(modo.e.expiraEm)}`}
         >
-          <ul className="lista" aria-label="Fornecedores da cotação">
-            {modo.e.convites.map((c) => (
-              <li key={c.id} className="item item-coluna">
-                <div className="item-principal">
-                  <strong>{c.nome}</strong>
-                  <small>
-                    {c.itens} item(ns) · {c.whatsapp || "sem WhatsApp"}
-                  </small>
-                </div>
-                <div className="item-acoes">
-                  <span className={SITUACAO_CONVITE[c.situacao].classe}>{SITUACAO_CONVITE[c.situacao].texto}</span>
-                  <button
-                    type="button"
-                    className="botao"
-                    aria-label={`Copiar o link de ${c.nome}`}
-                    onClick={() =>
-                      void navigator.clipboard?.writeText(linkFornecedor(c.token)).then(
-                        () => setCopiado(c.id),
-                        () => setCopiado(null),
-                      )
-                    }
-                  >
-                    {copiado === c.id ? "Link copiado" : "Copiar link"}
-                  </button>
-                  <a
-                    className="botao botao-cheio"
-                    href={abrirComoFornecedor(c.token)}
-                    target="_blank"
-                    rel="noopener"
-                    aria-label={`Abrir como fornecedor: ${c.nome}`}
-                  >
-                    Abrir como fornecedor
-                  </a>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <p className="texto-suave">
-            No sistema real o fornecedor recebe o link pelo WhatsApp. Aqui, &quot;Abrir como fornecedor&quot; mostra a
-            página que ele vê: responda lá e a cotação volta para MER - Cotação por Fornecedor.
-          </p>
+          <ListaDeConvites numero={modo.e.numero} convites={modo.e.convites} />
         </Secao>
       ) : (
         <>

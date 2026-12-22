@@ -57,6 +57,7 @@ import { registrarRotasFeriados } from "./feriados/feriados.controller.ts";
 import { registrarRotasSalarioMinimo } from "./salario-minimo/salario-minimo.controller.ts";
 import { registrarRotasEmpresa } from "./empresa/empresa.controller.ts";
 import { registrarRotasContratos } from "./contratos/contratos.controller.ts";
+import { registrarRotasCotacao, ROTAS_PUBLICAS_COTACAO } from "./compras/cotacao.controller.ts";
 // fim Compras/Empresa
 import { registrarRotasProdutos } from "./produtos/produtos.controller.ts";
 import { registrarRotasClientes } from "./clientes/clientes.controller.ts";
@@ -76,9 +77,10 @@ import { esquecerPermissoes } from "./agenda/contas-por-permissao.ts";
 // Rotas que cuidam da própria autenticação. Todo o resto de /api exige sessão ANTES do handler
 // (default-deny, como no Sistema Pralis): rota nova sem cuidado nasce protegida, nunca pública.
 // /api/publico/*: a página do link de cadastro do fornecedor (P-29), sem login; o token do link é a autorização.
+// /api/publico/cotacao: a página do fornecedor na cotação (P-104), sem login; idem, o token do link.
 // O webhook da Evolution (WhatsApp, TESTE) é servidor falando com servidor: sem sessão e sem Origin; a autorização é o segredo do
 // cabeçalho Authorization (whatsapp.webhook.ts). É a única rota de escrita fora da checagem de Origin.
-const rotasComAutenticacaoPropria = new Set<string>(["/health", "/api/auth/*", ...ROTAS_PUBLICAS_CONVITES, ROTA_WEBHOOK_WHATSAPP]);
+const rotasComAutenticacaoPropria = new Set<string>(["/health", "/api/auth/*", ...ROTAS_PUBLICAS_CONVITES, ...ROTAS_PUBLICAS_COTACAO, ROTA_WEBHOOK_WHATSAPP]);
 const rotasSemOrigem = new Set<string>([ROTA_WEBHOOK_WHATSAPP]);
 
 const pastaSite = fileURLToPath(new URL("../../../dist", import.meta.url));
@@ -93,7 +95,7 @@ export async function buildApp(): Promise<FastifyInstance> {
         : {
             // Credenciais nunca vão para o log.
             redact: {
-              paths: ["req.headers.cookie", "req.headers.authorization", 'req.headers["x-convite-token"]', 'res.headers["set-cookie"]'],
+              paths: ["req.headers.cookie", "req.headers.authorization", 'req.headers["x-convite-token"]', 'req.headers["x-cotacao-token"]', 'res.headers["set-cookie"]'],
               censor: "[redigido]"
             }
           },
@@ -201,6 +203,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await registrarRotasSalarioMinimo(app);
   await registrarRotasEmpresa(app);
   await registrarRotasContratos(app);
+  await registrarRotasCotacao(app);
   // fim Compras/Empresa
   await registrarRotasFichas(app);
   await registrarRotasEstoqueCascata(app);

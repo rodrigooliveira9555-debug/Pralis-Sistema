@@ -23,7 +23,7 @@ async function abrirPagina(largura) {
   await pagina.route('https://fonts.googleapis.com/**', (r) => r.abort());
   await pagina.route('https://fonts.gstatic.com/**', (r) => r.abort());
   await pagina.goto(url, { waitUntil: 'load' });
-  await pagina.waitForFunction(() => window.CicluzCompras && window.CicluzComprasCotacao);
+  await pagina.waitForFunction(() => window.CicluzCompras && window.CicluzComprasDados);
   // Contas fictícias da empresa (sem servidor não há Pessoas com Acesso; as pessoas de teste saíram, P-46).
   await pagina.evaluate(() => { CicluzAgendaDados.pessoas = () => [{ id: 'conta-jose', nome: 'José (teste)' }, { id: 'conta-rodrigo', nome: 'Rodrigo (teste)' }, { id: 'conta-ana', nome: 'Ana (teste)' }]; });
   await pagina.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); });
@@ -49,12 +49,6 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   ok(cad.join('|') === 'MER - Grupos de Mercadorias|MER - Fornecedores|MER - Produtos|Unidades de Medida|MER - Catálogo e Preço-Base', 'Cadastros Geral com o Catálogo e Preço-Base: ' + cad.join('|'));
   ok((await cardsDe('Estoques')).join('|') === 'MER - Grupo Mercadorias|MER - Contagem de Estoque', 'Estoques com o estoque e a contagem');
   ok(await p.locator('#sector-content .card-inherited-icon.revisar').count() === 0, 'Nenhuma exclamação de revisar nas linhas de Mercadorias');
-  for (const [sub, titulo, id] of [['Lançamentos', 'MER - Cotação por Fornecedor', 'cotacao']]) {
-    await p.evaluate((x) => menuBack(3, x)(), sub);
-    await p.locator('#sector-content .section-card', { hasText: titulo }).click();
-    ok(await p.locator('#compras-' + id + '.show').count() === 1 && (await p.locator('#compras-' + id + ' .head h2').first().textContent()).trim() === titulo, sub + ' → ' + titulo + ' abre a tela com o mesmo nome');
-    ok((await p.locator('#compras-' + id + ' .head p').first().textContent()).includes('Saídas · Mercadorias / ' + await p.evaluate((x) => window.rotuloMenu(x), sub) + ' / ' + titulo), 'Caminho de ' + titulo + ' mostra ' + sub + ' com o nome do menu (Lançamentos aparece como Criar / Lançar)');
-  }
   const agendaBotao = await p.evaluate(() => [...document.querySelectorAll('.nav button')].map((b) => b.textContent.trim()).filter((t) => t.includes('Agenda de Pedidos')));
   ok(agendaBotao.length === 0, 'O agendamento saiu do menu Agenda (um caminho só, pelos Lançamentos): ' + agendaBotao.join());
 
@@ -69,7 +63,7 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
     await p.unroute('**/novo/produtos**');
     ok(new URL(pedido.url()).searchParams.get('volta').startsWith('/'), 'Cartão MER - Produtos abre a lista na tela nova (/novo/produtos), com a volta para o site');
   }
-  for (const [tela, titulo] of [['fornecedores', 'Cadastro fornecedor'], ['cotacao', 'Pedido urgente']]) {
+  for (const [tela, titulo] of [['fornecedores', 'Cadastro fornecedor']]) {
     await p.evaluate((n) => CicluzCompras.abrir(n), tela);
     await p.locator('.view.show .people-add-control').click();
     ok(await p.locator('dialog.compras-dialog[open]', { hasText: titulo }).count() === 1, '"+" abre ' + titulo);
@@ -87,14 +81,9 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   // MER - Contagem de Estoque e MER - Grupo Mercadorias (o estoque e o extrato) são telas novas (React, /novo/contagem-estoque e
   // /novo/estoque-mercadorias, migração entrega 13): os cartões levam para lá; as telas são testadas em tests/contagem-estoque-navegador.mjs.
   // MER - Agenda de Pedidos também (React, /novo/agenda-pedidos, migração entrega 14): testada em tests/agenda-pedidos-navegador.mjs.
-  for (const [tela, destino] of [['conferencias', '/novo/contagem-estoque'], ['estoque', '/novo/estoque-mercadorias'], ['solicitacao', '/novo/pedido-compra'], ['pedidos', '/novo/pedidos-receber'], ['agendamento', '/novo/agenda-pedidos']]) {
+  for (const [tela, destino] of [['cotacao', '/novo/cotacao'], ['conferencias', '/novo/contagem-estoque'], ['estoque', '/novo/estoque-mercadorias'], ['solicitacao', '/novo/pedido-compra'], ['pedidos', '/novo/pedidos-receber'], ['agendamento', '/novo/agenda-pedidos']]) {
     const ida = await p.evaluate((n) => { const U = CicluzComprasUI; const original = U.abrirTelaNova; let d = ''; U.abrirTelaNova = (c) => { d = c; }; try { CicluzCompras.abrir(n); } finally { U.abrirTelaNova = original; } return d; }, tela);
     ok(ida === destino, 'O cartão ' + tela + ' abre a tela nova (' + ida + ')');
-  }
-  for (const [tela, rotulo] of [['cotacao', 'Pedido urgente']]) {
-    await p.evaluate((n) => CicluzCompras.abrir(n), tela);
-    // Design System (11/12/2026, roteiro do VND - Clientes): o botão de criar fica no cartão claro sob o cabeçalho, além do + do menu rápido.
-    ok(await p.locator('#compras-' + tela + ' .secao-faixa .compras-titulo-botao', { hasText: rotulo }).count() === 1, 'Botão de criar no cartão da lista em ' + tela);
   }
   // Cadastro novo de fornecedor (15/11/2026): categoria da lista, CNPJ (sem tipo de pessoa) com dígito
   // verificador e WhatsApp obrigatórios; nascimento só para pessoa física. Dados fictícios.
@@ -280,73 +269,8 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   // (MER - Catálogo e Preço-Base e o estoque com o Extrato completo são telas novas: React, testadas em tests/catalogo-preco-base-navegador.mjs
   // e tests/contagem-estoque-navegador.mjs.)
   // (MER - Pedidos a Receber também: tela nova desde a entrega 16, tests/pedidos-receber-navegador.mjs.)
-  // MER - Agenda de Pedidos é tela nova (React, /novo/agenda-pedidos, migração entrega 14, 21/12/2026): agendar, as datas e o "Gerar o
-  // pedido agora" moram no servidor (tests/agenda-pedidos-navegador.mjs). Aqui o pedido gerado entra no documento como o servidor grava
-  // (agenda + solicitação em rascunho + ocorrência esperando envio), para seguir o fluxo do Pedido de Compra. Sem servidor, o agendador não roda.
-  await p.evaluate(() => {
-    const S = CicluzComprasDados; const hoje = S.hojeIso(); const agora = S.agoraIso();
-    S.transacao((d) => {
-      d.agendas.push({ id: 'ag-teste-1', status: 'ativa', excecoes: {}, criadaEm: agora, grupoId: 'g3', subgrupoId: '', produtoIds: ['p-coca2l', 'p-guarana2l'], inicio: hoje, hora: '08:00', regra: { tipo: 'nunca' }, termino: { tipo: 'nunca' }, responsavelId: 'conta-jose', prazoHoras: 24, recebimentoInicio: '', recebimentoFim: '', margemPct: 10 });
-      d.solicitacoes.push({ id: 'sol-teste-1', origem: 'agendamento', agendaId: 'ag-teste-1', grupoId: 'g3', status: 'rascunho', itens: [], criadaEm: agora, responsavelId: 'conta-jose' });
-      d.ocorrencias.push({ id: 'oc-teste-1', agendaId: 'ag-teste-1', previsto: hoje, data: hoje, hora: '08:00', situacao: 'aguardando_conferencia', solicitacaoId: 'sol-teste-1', criadaEm: agora });
-    });
-  });
-  // MER - Pedido de Compra também é tela nova (React, /novo/pedido-compra, migração entrega 15, 21/12/2026): pôr as quantidades e enviar
-  // mora no servidor (tests/pedido-compra-navegador.mjs). Aqui o envio entra no documento como o servidor grava (servidor/shared/src/
-  // compras/pedido-compra.ts › enviarNoDocumento): a cola em UN e o guaraná em fardo (2 FD = 12 UN), a rodada com a referência congelada
-  // e um convite por fornecedor do catálogo, para seguir o fluxo da cotação, do fornecedor e do recebimento no site antigo.
-  await p.evaluate(() => {
-    const S = CicluzComprasDados; const D = CicluzComprasDominio; const agora = S.agoraIso();
-    S.transacao((d) => {
-      const itens = [{ produtoId: 'p-coca2l', quantidade: 24 }, { produtoId: 'p-guarana2l', quantidade: 12, compraEm: 'FD' }];
-      const sol = d.solicitacoes.find((s) => s.id === 'sol-teste-1');
-      sol.itens = itens; sol.status = 'em_cotacao';
-      d.ocorrencias.find((o) => o.id === 'oc-teste-1').situacao = 'enviada';
-      const numero = d.rodadas.reduce((m, r) => Math.max(m, r.numero || 0), 0) + 1;
-      d.rodadas.push({ id: 'rod-teste-1', numero, solicitacaoId: sol.id, status: 'aberta', criadaEm: agora, expiraEm: new Date(Date.now() + 24 * 3600000).toISOString(), prazoHoras: 24, margemPct: 10, teto: null, recebimentoInicio: '', recebimentoFim: '', itens: itens.map((i) => ({ ...i, referencia: S.referencia(i.produtoId) })) });
-      const porFornecedor = new Map();
-      itens.forEach((i) => S.fornecedoresDoProduto(i.produtoId).filter(D.podeConvidar).forEach((f) => porFornecedor.set(f.id, [...(porFornecedor.get(f.id) || []), i.produtoId])));
-      [...porFornecedor].forEach(([fornecedorId, ids], n) => d.convites.push({ id: 'cv-teste-' + n, rodadaId: 'rod-teste-1', fornecedorId, token: 'tk-teste-' + n, status: 'aberto', whatsapp: 'enviado', itens: ids, resposta: null, rascunho: null, estados: {}, contrapropostas: {}, criadoEm: agora }));
-    });
-  });
-  ok(await p.evaluate(() => CicluzComprasDados.dados.convites.filter((c) => c.rodadaId === 'rod-teste-1').length) === 2, 'Convites enviados a 2 fornecedores');
-  const tokens = await p.evaluate(() => CicluzComprasDados.dados.convites.map((c) => ({ f: c.fornecedorId, t: c.token })));
-  // Fornecedor responde na página pública (outra aba, mesmo navegador)
-  const forn = await p.context().newPage();
-  forn.on('pageerror', (e) => erros.push('fornecedor: ' + e.message));
-  await forn.goto(url + 'rodada.html?t=' + tokens.find((x) => x.f === 'f-ambev').t);
-  ok(await forn.getByText(/Pedimos 2 FD \(12 UN\)/).count() === 1 && await forn.getByText(/Pedimos 24 UN ·/).count() === 1, 'O fornecedor vê a referência pedida: "Pedimos 2 FD (12 UN)"');
-  ok(await p.evaluate(() => JSON.stringify(CicluzComprasDados.dados.rodadas.at(-1).itens.map((i) => [i.quantidade, i.compraEm || '']))) === '[[24,""],[12,"FD"]]', 'A rodada guarda a quantidade em unidade de estoque e a referência em que foi pedida');
-  const valores = forn.locator('.rodada-item');
-  await valores.nth(0).getByLabel('Valor unitário (R$) *').fill('8,00');
-  await valores.nth(1).getByLabel('Valor unitário (R$) *').fill('7,50');
-  await forn.getByRole('button', { name: 'Enviar resposta' }).click();
-  ok(await forn.getByText('Comprado: pode entregar').count() === 1, 'Coca dentro da referência foi comprada automaticamente');
-  ok(await forn.getByText('Aguardando o comprador').count() === 1, 'Guaraná acima da base ficou para o comprador');
-
-  // Separação: ajustar a quantidade comprada ao estoque, dentro da faixa (24 ± 10% → 21,6 a 26,4)
-  const separacao = forn.locator('.rodada-separacao');
-  ok(await separacao.getByText('Compramos estes produtos de você').count() === 1, 'Seu pedido aparece depois de comprado');
-  const campo = separacao.getByLabel('Quantidade que vou entregar');
-  await campo.fill('30');
-  ok(await separacao.getByRole('button', { name: 'Salvar ajuste' }).isDisabled(), 'Quantidade fora da faixa bloqueia o ajuste');
-  await campo.fill('25');
-  await separacao.getByRole('button', { name: 'Salvar ajuste' }).click();
-  ok(await forn.getByText('Ajuste salvo. O comprador vê a quantidade nova no pedido.').count() === 1, 'Ajuste salvo');
-  // O ajuste é gravado na aba do fornecedor; a do comprador recebe pelo aviso do armazenamento: espera chegar (sem corrida).
-  ok(await p.waitForFunction(() => CicluzComprasDados.dados.pedidos[0].eventos.some((e) => e.obs.includes('Fornecedor ajustou ao estoque dele')), null, { timeout: 8000 }).then(() => true, () => false), 'Ajuste registrado no histórico do pedido');
-
-  // Produtos que também vendo: vínculo nasce aprovado
-  await forn.getByRole('button', { name: 'Ver lista' }).click();
-  const vendo = forn.locator('.rodada-vendo');
-  ok(await vendo.getByText('Já é seu').count() === 4, 'Produtos liberados que já são do fornecedor aparecem marcados (Água não está liberada)');
-  await vendo.getByLabel('Buscar produto').fill('farinha');
-  await vendo.locator('label', { hasText: 'Farinha de Trigo' }).locator('input').check();
-  await vendo.getByRole('button', { name: 'Salvar 1 produto(s)' }).click();
-  ok(await forn.getByText('1 produto(s) a mais.').count() === 1, 'Produto a mais salvo');
-  // Gravado na aba do fornecedor; a do comprador recebe pelo aviso do armazenamento: espera chegar (a CI é mais lenta; antes conferia na hora).
-  ok(await p.waitForFunction(() => CicluzComprasDados.dados.catalogo.some((v) => v.fornecedorId === 'f-ambev' && v.produtoId === 'p-farinha' && v.status === 'aprovado' && v.origem === 'fornecedor'), null, { timeout: 8000 }).then(() => true, () => false), 'Vínculo do fornecedor nasce aprovado');
-  await forn.close();
+  // O fluxo do pedido (agenda, pedido, cotação, página do fornecedor e recebimento) é todo de telas novas, com o servidor:
+  // tests/agenda-pedidos-navegador.mjs, pedido-compra-navegador.mjs, cotacao-navegador.mjs e pedidos-receber-navegador.mjs.
 
   // Cartão de etapas com anel (modelo B, Rodrigo 11/12/2026): PILOTO só no cadastro de cliente; o fornecedor segue nas barrinhas.
   await p.evaluate(() => CicluzComprasClientes.abrir());
@@ -358,14 +282,6 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   await dcli.evaluate((d) => d.close());
 
 
-  // Comprador decide na cotação
-  await p.evaluate(() => CicluzCompras.abrir('cotacao'));
-  await p.locator('#compras-cotacao tbody tr', { hasText: 'Guaraná' }).click();
-  await clicarTexto(p, 'dialog.compras-dialog[open] button', 'Aceitar');
-  await salvarJanela(p.locator('dialog.compras-dialog[open]').last());
-  const pedidos = await p.evaluate(() => CicluzComprasDados.dados.pedidos.map((x) => x.itens.length));
-  ok(pedidos.length === 1 && pedidos[0] === 2, 'Pedido "Comprado" com 2 itens');
-
   // O recebimento (Recebi tudo, em caixa, a devolução) é a MER - Pedidos a Receber, tela nova desde a entrega 16 (React, /novo/pedidos-receber;
   // tests/pedidos-receber-navegador.mjs): o pedido "Comprado" acima é o que ela recebe.
   await p.close();
@@ -376,7 +292,7 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
 // novas (React, /novo/...): as larguras delas são conferidas em tests/produtos-servidor-navegador.mjs, tests/unidades-medida-navegador.mjs,
 // tests/catalogo-preco-base-navegador.mjs, tests/contagem-estoque-navegador.mjs, tests/agenda-pedidos-navegador.mjs,
 // tests/pedido-compra-navegador.mjs e tests/pedidos-receber-navegador.mjs.
-const telas = ['cotacao', 'fornecedores'];
+const telas = ['fornecedores'];
 let combinacoes = 0;
 for (const largura of [320, 390, 1024]) {
   const p = await abrirPagina(largura);

@@ -87,3 +87,75 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Cotação: a linha do produto que espera o comprador. */
+.compras-decidir > td {
+  background: color-mix(in srgb, var(--alerta) 12%, transparent);
+}
+
+/* Pedido Urgente: os campos de cada item lado a lado; no celular, um embaixo do outro. */
+.compras-item-urgente {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 10px;
+  align-items: start;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--linha-fio);
+}
+.compras-item-urgente > .botao {
+  justify-self: start;
+}
+
+/* A página do fornecedor (sem login): só o cabeçalho com a empresa e o conteúdo, na cor de Mercadorias. */
+.pagina-fornecedor {
+  --cor-origem: #15803d;
+  --cor-origem-texto: #15803d;
+  min-height: 100dvh;
+}
+:root[data-tema="sombra"] .pagina-fornecedor {
+  --cor-origem-texto: rgb(74, 222, 128);
+}
+.pagina-fornecedor-topo {
+  padding: 16px max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left));
+  background: #15803d;
+  color: #fff;
+}
+.pagina-fornecedor-topo h1 {
+  margin: 0;
+  font-size: var(--titulo);
+  overflow-wrap: anywhere;
+}
+.pagina-fornecedor-topo p {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+.pagina-fornecedor > main {
+  display: grid;
+  gap: 16px;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 16px 16px max(24px, env(safe-area-inset-bottom));
+}
+.pagina-fornecedor-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.pagina-fornecedor-vende {
+  display: grid;
+  max-height: 320px;
+  overflow: auto;
+}
+.pagina-fornecedor-vende label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 42px;
+}
+.pagina-fornecedor-vende input {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--cor-origem);
+}

@@ -96,13 +96,8 @@ try {
   // Menu Avaliações: a tela nova no lugar de "Vínculos do setor".
   const menu = await s.evaluate(() => { menuBack(MENU_PESSOAS, 'Avaliações')(); return [...document.querySelectorAll('#sector-content .section-card b')].map((b) => b.textContent.trim()); });
   ok(menu.includes('Avaliação do setor') && !menu.some((t) => /Vínculos do setor/.test(t)), 'menu: "Avaliação do setor" entra, "Vínculos do setor" sai');
-  ok((await s.evaluate(() => typeof window.CicluzComprasCotacao?.pedidoUrgente)) === 'function', 'o pedido urgente de Compras está no site');
-  // Espia o pedido urgente: guarda o que a tela manda e "envia" ao fornecedor.
-  await s.evaluate(() => {
-    window.__pedidoReal = window.CicluzComprasCotacao.pedidoUrgente;
-    window.__urgente = [];
-    window.CicluzComprasCotacao.pedidoUrgente = (itens, opcoes) => { window.__urgente.push({ itens, observacao: opcoes?.observacao }); opcoes?.aoEnviar?.('rod-9'); };
-  });
+  // O insumo abre o Pedido Urgente na tela nova (/novo/cotacao): guarda o endereço pedido, sem sair da página.
+  await s.evaluate(() => { window.__idas = []; window.CicluzComprasUI.abrirTelaNova = (c) => window.__idas.push(c); });
 
   await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); window.showAvaliacaoSetor(); });
   const tela = s.locator('#avaliacao-setor-view');
@@ -154,12 +149,10 @@ try {
   ok(pedidos.at(-1).caminho.endsWith('/confirmar') && pedidos.at(-1).corpo.prazo === '2099-12-20' && pedidos.at(-1).corpo.solicitacaoRef === null, 'confirmar manda o prazo em AAAA-MM-DD');
   ok(/Manutenção até 20\/12\/2099/.test(await tela.getByRole('row', { name: /^\d\d\/\d\d\/\d{4} Copa Máquina de café/ }).innerText()), 'em andamento: manutenção até o prazo');
 
-  // Insumo: pedido urgente preenchido; confirma com a rodada.
+  // Insumo: o Pedido Urgente abre na tela nova com a pendência; ela preenche, cria a cotação e confirma (tests/cotacao-navegador.mjs).
   await tela.getByRole('button', { name: 'Fazer o pedido urgente de Açúcar' }).click();
-  await tela.getByText('Pedido urgente de Açúcar enviado e pendência confirmada.').waitFor();
-  const urg = await s.evaluate(() => window.__urgente);
-  ok(urg.length === 1 && urg[0].itens[0].produtoId === 'p-acucar' && urg[0].itens[0].quantidade === '2,5' && /Copa/.test(urg[0].observacao), 'pedido urgente com o produto, a quantidade e o setor: ' + JSON.stringify(urg));
-  ok(pedidos.at(-1).corpo.solicitacaoRef === 'rod-9', 'a pendência confirma com a rodada enviada');
+  const idas = await s.evaluate(() => window.__idas);
+  ok(idas.length === 1 && /^\/novo\/cotacao\?pendencia=.+/.test(idas[0]), 'insumo: abre o pedido urgente na tela nova, com a pendência: ' + idas[0]);
 
   // Descartar: pede motivo.
   await tela.getByRole('button', { name: 'Descartar Amolador' }).click();
@@ -209,28 +202,6 @@ try {
   await s.evaluate(() => window.showAvaliacaoSetor());
   await tela.getByRole('combobox', { name: 'Setor' }).waitFor();
   ok((await tela.getByText('Pendências para confirmar').count()) === 0, 'quem só vê não tem as pendências');
-
-  // O pedido urgente de verdade (dist/compras/telas-cotacao.js), sem a tela de Cotação aberta: a observação vem preenchida e, ao
-  // enviar, aoEnviar recebe a rodada uma vez. Só o serviço de Compras é espiado (não há fornecedor no site de teste).
-  await s.evaluate(() => {
-    window.__sv = [];
-    window.__enviou = [];
-    window.CicluzComprasServico.pedidoUrgente = (a) => {
-      window.__sv.push(a);
-      window.CicluzComprasDados.dados.rodadas.push({ id: 'rod-real', numero: 99, status: 'aberta', expiraEm: new Date(Date.now() + 864e5).toISOString() });
-      return { ok: true, rodadaId: 'rod-real' };
-    };
-    window.__pedidoReal([{ produtoId: 'p-teste', quantidade: '2,5' }], { observacao: 'Avaliação do setor Copa', aoEnviar: (id) => window.__enviou.push(id) });
-  });
-  const real0 = s.locator('dialog[open]').last();
-  await real0.getByRole('heading', { name: 'Pedido urgente' }).waitFor();
-  ok((await real0.locator('textarea').last().inputValue()) === 'Avaliação do setor Copa', 'pedido urgente real: observação já preenchida');
-  await real0.getByRole('button', { name: 'Enviar ao fornecedor' }).filter({ visible: true }).first().click();
-  await s.waitForFunction(() => window.__enviou.length > 0);
-  const real = await s.evaluate(() => ({ enviou: window.__enviou, sv: window.__sv.map((x) => ({ obs: x.observacao, itens: x.itens.length })) }));
-  ok(JSON.stringify(real.enviou) === '["rod-real"]' && real.sv[0].obs === 'Avaliação do setor Copa' && real.sv[0].itens === 1, 'pedido urgente real: enviar chama aoEnviar uma vez com a rodada: ' + JSON.stringify(real));
-  await s.waitForTimeout(300);
-  await s.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
 
   // Avaliação em Equipe › Produto: os produtos ativos do cadastro (antes, só os vinculados ao setor).
   await s.evaluate(() => window.showAvaliacoes('equipe'));

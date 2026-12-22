@@ -61,6 +61,8 @@
     if (nome === 'agendamento') return U.abrirTelaNova('/novo/agenda-pedidos');
     // MER - Pedido de Compra: tela nova em React (migração, entrega 15, parte 1, 21/12/2026).
     if (nome === 'solicitacao') return U.abrirTelaNova('/novo/pedido-compra');
+    // MER - Cotação por Fornecedor e Pedido Urgente: tela nova em React (/novo/cotacao; 22/12/2026); a página do fornecedor é /novo/cotacao-fornecedor.
+    if (nome === 'cotacao') return U.abrirTelaNova('/novo/cotacao');
     // MER - Pedidos a Receber: tela nova em React (migração, entrega 16, 21/12/2026).
     if (nome === 'pedidos') return U.abrirTelaNova('/novo/pedidos-receber');
     const t = telas[nome];

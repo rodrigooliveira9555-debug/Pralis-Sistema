@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import { ACAO_GERAL, AgendaPedidos as AP, COMPRAS_GRAVAR, ContagemEstoque as CE, PedidoCompra as PC, type ChavePermissao, type PerfilSessao } from "@cicluz/shared";
 import { acaoFeita } from "../agenda/acoes-tela.service.ts";
 import { concluirPorVinculo } from "../agenda/rotina.service.ts";
@@ -8,6 +7,7 @@ import { ErroDominio } from "../erros.ts";
 import { agoraDaLoja } from "../producao/agendas.service.ts";
 import { gravarNoCompras, novoIdMovimento } from "../producao/compras-documento.ts";
 import { rodarAgendador } from "./agenda-pedidos.service.ts";
+import { novoToken, registrarLinks } from "./cotacao.service.ts";
 import { cadastrosDosProdutos, lerDocumento } from "./estoque.service.ts";
 
 // MER - Pedido de Compra (Saídas · Mercadorias › Lançamentos), migração para React, entrega 15, parte 1 (21/12/2026; sem migration). Os
@@ -124,21 +124,23 @@ export async function enviarPedido(perfil: PerfilSessao, ocorrenciaId: string, i
   const produtos = await produtosDoPedido(empresaId, await lerDocumento(empresaId));
   let enviado: { rodadaId: string; numero: number } | undefined;
   let docNovo: Doc | undefined;
-  await banco.transaction((tx) =>
-    gravarNoCompras(tx, perfil, (doc) => {
+  await banco.transaction(async (tx) => {
+    await gravarNoCompras(tx, perfil, (doc) => {
       const r = PC.enviarNoDocumento(doc, ocorrenciaId, itens, (id) => produtos.get(id), {
         agoraIso: instante.toISOString(),
         agoraMs: instante.getTime(),
         novoId: novoIdMovimento,
         // O link do fornecedor: imprevisível (antes era um id comum, gerado no aparelho).
-        novoToken: () => "tk-" + randomBytes(18).toString("base64url")
+        novoToken
       });
       if (!r.ok) throw invalido(r.erro);
       enviado = r.valor;
       docNovo = r.doc;
       return { doc: r.doc, entraram: 1 };
-    })
-  );
+    });
+    // O link de cada fornecedor abre a página pública dele (0101).
+    await registrarLinks(tx, perfil, docNovo!);
+  });
   const { rodadaId, numero } = enviado!;
   // O pedido foi feito: a tarefa da Agenda é concluída (P-46). Sem a tarefa (ou sem poder vê-la), segue.
   await concluirPorVinculo(perfil, "compras:oc:" + ocorrenciaId).catch(() => undefined);

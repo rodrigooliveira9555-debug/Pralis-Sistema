@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { check, index, integer, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { usuarioAutenticacao } from "./autenticacao.ts";
 import { empresas } from "./cadastro.ts";
 
 // Configurações › Empresa › Dados da Empresa (migração para React, 22/12/2026; migration 0100). As empresas cadastradas (Matriz, filiais,
@@ -43,4 +44,26 @@ export const empresaResponsaveis = pgTable(
     check("empresa_responsaveis_nome_check", sql`char_length(${t.nome}) <= 160`),
     check("empresa_responsaveis_cpf_hash_check", sql`(${t.cpfCifrado} is null) = (${t.cpfHash} is null)`)
   ]
+);
+
+// O link do fornecedor na cotação (migração para React, 22/12/2026; migration 0101; P-104). A página pública abre pelo token, sem login: aqui
+// fica só o resumo (sha-256) dele, para achar de qual empresa e de qual convite é sem varrer os documentos. A cotação em si continua no
+// documento do Compras. criado_por: quem enviou a cotação (é em nome dessa conta que o documento é gravado quando o fornecedor responde; quem
+// respondeu fica no próprio pedido).
+export const cotacaoLinks = pgTable(
+  "cotacao_links",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    empresaId: uuid("empresa_id")
+      .notNull()
+      .references(() => empresas.id),
+    conviteId: text("convite_id").notNull(),
+    rodadaId: text("rodada_id").notNull(),
+    criadoPor: text("criado_por")
+      .notNull()
+      .references(() => usuarioAutenticacao.id),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    expiraEm: timestamp("expira_em", { withTimezone: true }).notNull()
+  },
+  (t) => [index("cotacao_links_convite_idx").on(t.empresaId, t.conviteId), check("cotacao_links_hash_check", sql`${t.tokenHash} ~ '^[0-9a-f]{64}$'`)]
 );

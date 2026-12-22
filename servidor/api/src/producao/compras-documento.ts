@@ -15,7 +15,8 @@ export const novoIdMovimento = (prefixo: string) =>
 /** Aplica `mudar` ao documento do Compras e grava, se algo entrou. Sem o documento (Compras nunca aberto), recusa: nada é gravado. */
 export async function gravarNoCompras(
   tx: TransacaoBanco,
-  perfil: PerfilSessao,
+  // Só a empresa e a conta: a página pública do fornecedor grava em nome de quem enviou a cotação (sem sessão).
+  perfil: Pick<PerfilSessao, "usuarioId"> & { empresa: { id: string } },
   mudar: (doc: Record<string, unknown>) => { doc: Record<string, unknown>; entraram: number }
 ): Promise<void> {
   const empresaId = perfil.empresa.id;
