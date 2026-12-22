@@ -206,4 +206,15 @@ describe("compra encadeada", () => {
     );
     expect(R.montarNomeFinal("TALENTO", 85, "G")).toBe("TALENTO 85 G");
   });
+
+  it("produto base de fabricação própria leva a marca da empresa no nome (P-85, resposta 6)", () => {
+    expect(R.montarNomeDaBase("Arroz", "Pralis", 200, "G")).toBe("ARROZ PRALIS 200 G");
+    expect(R.montarNomeDaBase("massa de pizza", "PRALÍS", 1, "KG")).toBe("MASSA DE PIZZA PRALÍS 1 KG");
+    // A marca que já está no nome não se repete; sem marca ou sem gramatura, fica o que houver.
+    expect(R.montarNomeDaBase("RECHEIO PRALIS DE COCO", "Pralis", 0.5, "KG")).toBe("RECHEIO PRALIS DE COCO 0,5 KG");
+    expect(R.montarNomeDaBase("Arroz", "", 200, "G")).toBe("ARROZ 200 G");
+    expect(R.montarNomeDaBase("Arroz", "Pralis", 0, "G")).toBe("ARROZ PRALIS");
+    // "PRALISMIX" não conta como a marca PRALIS (palavra inteira).
+    expect(R.montarNomeDaBase("MASSA PRALISMIX", "Pralis", 1, "KG")).toBe("MASSA PRALISMIX PRALIS 1 KG");
+  });
 });

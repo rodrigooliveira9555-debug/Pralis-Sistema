@@ -111,6 +111,7 @@ var regras = (() => {
     passoDaRegra: () => passoDaRegra,
     regraDaLoja: () => regraDaLoja,
     rotuloDaSituacao: () => rotuloDaSituacao,
+    sugestaoDeHorarioLimite: () => sugestaoDeHorarioLimite,
     textoCiclos: () => textoCiclos,
     utensiliosPorCiclo: () => utensiliosPorCiclo
   });
@@ -148,6 +149,17 @@ var regras = (() => {
     const diaAnterior = total < 0;
     total = (total % 1440 + 1440) % 1440;
     return { hora: `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`, diaAnterior };
+  }
+  var duracao = (min) => {
+    const t = Math.ceil(min);
+    return t < 60 ? `${t} min` : `${Math.floor(t / 60)} h${t % 60 ? ` ${String(t % 60).padStart(2, "0")} min` : ""}`;
+  };
+  function sugestaoDeHorarioLimite(janelaFim, tempoTotalMin, quantidade, unidade) {
+    const h = horarioLimite(janelaFim, tempoTotalMin);
+    if (!h || tempoTotalMin == null) return null;
+    const q = numero(Math.round(quantidade * 1e3) / 1e3);
+    const quando = h.diaAnterior ? `${h.hora} do dia anterior` : h.hora;
+    return { hora: h.hora, texto: `Pela ficha técnica, ${q} ${unidade} levam ${duracao(tempoTotalMin)}: pedir até ${quando}.` };
   }
   var lista = (v) => Array.isArray(v) ? v : [];
   function modoDoEquipamento(bem) {
@@ -470,8 +482,8 @@ var regras = (() => {
       const kg = arred(ingredientes.reduce((s, x) => s + emKg(x.quantidade, x.unidade), 0));
       const recursos = (e.recursos || []).filter((r) => naFaixa(r, qtd)).map((r) => {
         const bem = r.patrimonioId ? patrimonio(r.patrimonioId) ?? null : null;
-        const n = r.porCiclo === false ? 1 : lotes(r.capacidade || capacidadeDoBem(bem, ctx), { kg, quantidade: qtd });
-        const tempo2 = arred(numero2(r.tempoMin) * n, 2);
+        const n = r.porUnidade || r.porCiclo === false ? 1 : lotes(r.capacidade || capacidadeDoBem(bem, ctx), { kg, quantidade: qtd });
+        const tempo2 = arred(numero2(r.tempoMin) * (r.porUnidade ? Math.max(0, qtd) : n), 2);
         return { ...r, bem, lotes: n, tempo: tempo2, tempoEquipe: tempoEfetivo(tempo2, r.acompanhamento) };
       });
       let grupo = 0;

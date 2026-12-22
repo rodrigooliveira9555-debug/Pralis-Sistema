@@ -211,8 +211,13 @@ function idsDaFicha(f: FichaTecnicaEntrada, fichaId: string, usadosPorOutras: Se
     ...e,
     id: livre(e.id, "eta"),
     instrucao: e.instrucao.trim(),
-    itens: e.itens.map((i) => trocaEstrutura.get(i) ?? i),
-    apoio: e.apoio.map((a) => ({ ...a, tipo: a.tipo?.trim() || null, id: livre(a.id, "apo") }))
+    // Demanda de 21/12, entrega 4: cada sub-etapa com id próprio; os ingredientes dela seguem a linha da estrutura (que pode ter trocado de id).
+    subetapas: e.subetapas.map((s) => ({
+      ...s,
+      id: livre(s.id, "sub"),
+      observacao: s.observacao?.trim() || null,
+      itens: s.itens.map((i) => (i.estruturaId ? { ...i, estruturaId: trocaEstrutura.get(i.estruturaId) ?? i.estruturaId } : i))
+    }))
   }));
   return { estrutura, etapas };
 }
@@ -226,7 +231,7 @@ async function preparar(perfil: PerfilSessao, entrada: FichaTecnicaEntrada, fich
     for (const x of antes.estrutura) usados.delete(x.id);
     for (const e of antes.etapas) {
       usados.delete(e.id);
-      for (const a of e.apoio) usados.delete(a.id);
+      for (const s of e.subetapas) usados.delete(s.id);
     }
   }
   const listas = idsDaFicha(entrada, fichaId, usados);
@@ -309,7 +314,14 @@ export async function duplicarFichaTecnica(perfil: PerfilSessao, id: string): Pr
   const f = await obterFicha(perfil.empresa.id, id);
   if (!f) throw naoEncontrada();
   const nome = (f.nome.slice(0, 51) + " (cópia)").trim();
-  return criarFichaTecnica(perfil, { ...f, nome, padrao: false, ativa: true });
+  // Demanda de 21/12, entrega 1: a cópia nasce com a unidade do cadastro em cada linha (a quantidade convertida pela conta do custo); a
+  // linha que não converte fica como estava e a regra diz qual é.
+  const produtos = await produtosParaFicha(perfil.empresa.id);
+  const estrutura = f.estrutura.map((x) => {
+    const c = FT.naUnidadeDoCadastro(x, produtos.get(x.produtoId));
+    return c ? { ...x, ...c } : x;
+  });
+  return criarFichaTecnica(perfil, { ...f, nome, padrao: false, ativa: true, estrutura });
 }
 
 /** Esta passa a ser a padrão do produto (e fica ativa). */
@@ -431,6 +443,24 @@ async function prepararContas(perfil: PerfilSessao) {
   };
   const ctx: FT.ContextoContas = { produto: escolha.produto, bem: (x) => bens.get(x), fichaPadrao, custoMinuto, precoEnergia };
   return { fichasGravadas, fichas, escolha, ctx, produtos, bens, passo, arvore, ingredientes, tabela, itensTbca };
+}
+
+/**
+ * RN10 / E1.34 (horário limite por leitura reversa): o tempo de produção da ficha padrão do produto para cada quantidade pedida (a mesma
+ * conta da Ficha Técnica). Sem ficha ativa, ou sem tempo nas etapas, o tempo é null e o horário limite continua manual (RN11).
+ */
+export async function temposDoProduto(perfil: PerfilSessao, produtoId: string, quantidades: number[]): Promise<FT.TemposDoProduto> {
+  const { ctx } = await prepararContas(perfil);
+  const f = ctx.fichaPadrao(produtoId);
+  if (!f) return { fichaId: null, fichaNome: null, tempos: quantidades.map((quantidade) => ({ quantidade, producaoMin: null })) };
+  return {
+    fichaId: f.id,
+    fichaNome: f.nome,
+    tempos: quantidades.map((quantidade) => {
+      const min = FT.planoDaFichaTecnica(f, quantidade, ctx).producaoMin;
+      return { quantidade, producaoMin: min > 0 ? min : null };
+    })
+  };
 }
 
 /**

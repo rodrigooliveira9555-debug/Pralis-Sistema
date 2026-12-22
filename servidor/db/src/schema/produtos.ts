@@ -71,7 +71,11 @@ export const produtos = pgTable(
     uniqueIndex("produtos_codigo_interno_uq").on(t.empresaId, t.codigoInterno),
     uniqueIndex("produtos_app_id_uq").on(t.empresaId, t.appId).where(sql`${t.appId} is not null`),
     index("produtos_busca_idx").on(t.empresaId, t.status, t.nome),
-    index("produtos_barras_idx").on(t.empresaId, t.codigoBarras),
+    // P-72, resposta 6 (migration 0090, aprovada pelo Zé em 21/12/2026): o código de barras não se repete na empresa. Em 21/12 não havia
+    // nenhum repetido; o servidor recusa antes (CODIGO_BARRAS_EM_USO) e o índice garante quando dois gravam ao mesmo tempo.
+    uniqueIndex("produtos_barras_unico")
+      .on(t.empresaId, t.codigoBarras)
+      .where(sql`${t.codigoBarras} is not null and ${t.codigoBarras} <> ''`),
     index("produtos_grupo_idx").on(t.empresaId, t.grupoId, t.subgrupoId)
   ]
 );

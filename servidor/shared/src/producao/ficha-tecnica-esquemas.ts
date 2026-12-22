@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ACOMPANHAMENTOS_ETAPA, AUTOMATICAS, ESCOPOS_APOIO, MODOS_TEMPO_5S, MODOS_TEMPO_BEM, NIVEIS_ETAPA, SENSOS_5S, UNIDADES_CAPACIDADE, type ComponenteEntrada, type FichaTecnicaEntrada } from "./ficha-tecnica-regras.ts";
+import { ACOMPANHAMENTOS_ETAPA, AUTOMATICAS, MODOS_TEMPO, NIVEIS_ETAPA, TAREFAS_SUBETAPA, TIPOS_SUBETAPA, UNIDADES_CAPACIDADE, type ComponenteEntrada, type FichaTecnicaEntrada } from "./ficha-tecnica-regras.ts";
 
 // Ficha Técnica (Bloco C): os esquemas Zod da entrada (o servidor confere com eles; a tela usa os mesmos tipos). Ficam fora das regras
 // (ficha-tecnica-regras.ts) porque as regras também vão para o site (dist/producao/ficha-tecnica.js), sem o Zod.
@@ -38,43 +38,38 @@ export const etapaFichaSchema = z.object({
   capacidadeMin: numeroOuNulo,
   capacidadeMax: numeroOuNulo,
   capacidadeUnidade: z.enum(UNIDADES_CAPACIDADE).nullable(),
-  tempoMin: z.number().finite(),
-  acompanhamento: z.enum(ACOMPANHAMENTOS_ETAPA),
-  minutosPresos: numeroOuNulo,
-  nivelMinimo: z.enum(NIVEIS_ETAPA).nullable(),
   cargoKey: z.string().max(80).nullable(),
   cargoNome: z.string().max(120).nullable(),
   cargosAlternativos: z.array(z.object({ cargoKey: z.string().max(80), cargoNome: z.string().max(120) })).max(10),
-  itens: z.array(idLivre).max(300),
-  // P-97, entrega 4: o tempo e o acompanhamento de cada bem (ausentes = sem tempo próprio).
-  bens: z
-    .array(
-      z.object({
-        bemId: idLivre,
-        papel: z.enum(["equipamento", "utensilio"]),
-        principal: z.boolean(),
-        tempoMin: z.number().finite().nullable().optional().transform((v) => v ?? null),
-        tempoModo: z.enum(MODOS_TEMPO_BEM).nullable().optional().transform((v) => v ?? null),
-        acompanhamento: z.enum(ACOMPANHAMENTOS_ETAPA).nullable().optional().transform((v) => v ?? null),
-        minutosPresos: z.number().finite().nullable().optional().transform((v) => v ?? null),
-        juntoAnterior: z.boolean().optional().transform((v) => v ?? false)
-      })
-    )
-    .max(30),
-  // P-97, entrega 3: o 5S da etapa (senso, onde, quais bens, tempo fixo ou por ciclo e descrição opcional).
-  apoio: z
+  // Demanda de 21/12, entrega 4: as sub-etapas (desenho do Rodrigo, folha 1).
+  subetapas: z
     .array(
       z.object({
         id: idLivre,
-        senso: z.enum(SENSOS_5S),
-        tipo: z.string().trim().max(80).nullable().optional().transform((v) => (v ? v : null)),
-        escopo: z.enum(ESCOPOS_APOIO),
+        tipo: z.enum(TIPOS_SUBETAPA),
+        nivel: z.enum(NIVEIS_ETAPA).nullable(),
+        tarefas: z.array(z.enum(TAREFAS_SUBETAPA)).max(4),
         tempoMin: z.number().finite(),
-        tempoModo: z.enum(MODOS_TEMPO_5S),
-        bemIds: z.array(idLivre).max(30)
+        tempoModo: z.enum(MODOS_TEMPO),
+        acompanhamento: z.enum(ACOMPANHAMENTOS_ETAPA),
+        minutosPresos: numeroOuNulo,
+        juntoAnterior: z.boolean(),
+        observacao: z.string().trim().max(500).nullable().transform((v) => (v ? v : null)),
+        itens: z
+          .array(
+            z.object({
+              bemId: idLivre.nullable(),
+              produtoId: idLivre.nullable(),
+              estruturaId: idLivre.nullable(),
+              quantidade: numeroOuNulo,
+              unidade: z.string().trim().max(10).nullable().transform((v) => (v ? v : null)),
+              principal: z.boolean()
+            })
+          )
+          .max(60)
       })
     )
-    .max(20)
+    .max(30)
 });
 export const fichaTecnicaEntradaSchema = z.object({
   produtoId: idLivre,

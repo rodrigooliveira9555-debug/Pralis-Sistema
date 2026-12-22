@@ -18,6 +18,7 @@ import {
   motivoSemPedido,
   opcoesDeMinimo,
   passoDaRegra,
+  sugestaoDeHorarioLimite,
   textoCiclos,
   utensiliosPorCiclo
 } from "@cicluz/shared";
@@ -96,6 +97,18 @@ describe("Como se pede (Bloco B: no cadastro do produto)", () => {
     expect(horarioLimite("09:00", 150)).toEqual({ hora: "06:30", diaAnterior: false });
     expect(horarioLimite("01:00", 120)).toEqual({ hora: "23:00", diaAnterior: true });
     expect(horarioLimite("09:00", null)).toBeNull();
+  });
+
+  it("RN10 no Como se pede: a sugestão diz a quantidade, o tempo da ficha e o horário (minuto quebrado arredonda para cima)", () => {
+    expect(sugestaoDeHorarioLimite("08:00", 130, 630, "un")).toEqual({
+      hora: "05:50",
+      texto: "Pela ficha técnica, 630 un levam 2 h 10 min: pedir até 05:50."
+    });
+    expect(sugestaoDeHorarioLimite("09:00", 44.5, 2.5, "kg")?.texto).toBe("Pela ficha técnica, 2,5 kg levam 45 min: pedir até 08:15.");
+    expect(sugestaoDeHorarioLimite("01:00", 120, 30, "un")?.texto).toBe("Pela ficha técnica, 30 un levam 2 h: pedir até 23:00 do dia anterior.");
+    // Sem janela ou sem tempo: nada a sugerir (o campo fica manual, com o aviso de RN11).
+    expect(sugestaoDeHorarioLimite("", 130, 630, "un")).toBeNull();
+    expect(sugestaoDeHorarioLimite("08:00", null, 630, "un")).toBeNull();
   });
 });
 
