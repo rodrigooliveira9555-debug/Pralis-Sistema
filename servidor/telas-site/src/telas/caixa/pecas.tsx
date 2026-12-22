@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactElement, type ReactNode, type RefObject } from "react";
 import type { LinhaComparada } from "@cicluz/shared/caixa/comparativo.ts";
 import { moeda, PERFIS } from "@cicluz/shared/caixa/motor.ts";
 import { Linha, LinhaDe, Quadro, Secao as SecaoDoGrupo } from "../../componentes/JanelaDoSite.tsx";
@@ -303,6 +303,117 @@ export function Comparativo({ linhas, comMaquininha = true }: { linhas: LinhaCom
           </span>
         </div>
       ))}
+    </div>
+  );
+}
+
+const recolhidos = new Set<string>();
+const vistos = new Set<string>();
+/**
+ * Seção que recolhe (Washington, 30/11/2026): a setinha na ponta direita do cabeçalho, ou o próprio cabeçalho, alterna. Nasce RECOLHIDA
+ * quando o caixa abre (aberta = nasce aberta). O estado vive na sessão, por chave com o id do caixa: a tela que se redesenha não reabre o
+ * bloco e um caixa novo recomeça. O nome lido pela seta leva o contador junto, como em dist/caixa/caixa-ui.js.
+ */
+export function SecaoRecolhivel({
+  titulo,
+  contador,
+  acoes,
+  chave: base,
+  aberta = false,
+  children,
+}: {
+  titulo: string;
+  contador?: number;
+  acoes?: ReactNode;
+  chave: string;
+  aberta?: boolean;
+  children?: ReactNode;
+}) {
+  const [, redesenhar] = useState(0);
+  const chave = (caixa().estado.abertura?.caixaId ?? "") + "|" + base;
+  if (!vistos.has(chave)) {
+    vistos.add(chave);
+    if (!aberta) recolhidos.add(chave);
+  }
+  const fechado = recolhidos.has(chave);
+  const rotulo = (fechado ? "Expandir " : "Recolher ") + titulo + (contador ?? "");
+  const alternar = () => {
+    if (!recolhidos.delete(chave)) recolhidos.add(chave);
+    redesenhar((n) => n + 1);
+  };
+  return (
+    <section className={"compras-secao caixa-recolhivel" + (fechado ? " caixa-recolhida" : "")}>
+      <div
+        className="compras-secao-cab caixa-cab-recolhe"
+        onClick={(e) => {
+          if (!(e.target as HTMLElement).closest("button, a, input, select")) alternar();
+        }}
+      >
+        <h3>
+          {titulo}
+          {contador !== undefined ? (
+            <span className={"compras-conta" + (contador ? " ativa" : "")}>{String(contador)}</span>
+          ) : null}
+        </h3>
+        {acoes}
+        <button
+          className="caixa-seta"
+          type="button"
+          aria-expanded={!fechado}
+          aria-label={rotulo}
+          title={rotulo}
+          onClick={alternar}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m5 9 7 7 7-7" />
+          </svg>
+        </button>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Quadro grande do valor principal, no topo da janela: o campo com a máscara de dinheiro do site, aplicada na hora de digitar. */
+export function QuadroValor({
+  rotulo,
+  nome,
+  campo,
+  inicial = "",
+}: {
+  rotulo: string;
+  nome: string;
+  campo: RefObject<HTMLInputElement | null>;
+  inicial?: string;
+}) {
+  useLayoutEffect(() => {
+    const i = campo.current;
+    if (!i) return;
+    if (inicial) i.value = inicial;
+    const mascarar = () => {
+      const R = (window as Window & { CicluzFieldRules?: { moneyMask(t: string): string } }).CicluzFieldRules;
+      if (!R) return;
+      i.value = R.moneyMask(i.value);
+      i.setSelectionRange(i.value.length, i.value.length);
+    };
+    i.addEventListener("input", mascarar);
+    return () => i.removeEventListener("input", mascarar);
+    // O campo nasce com o valor; a janela é desenhada uma vez.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <div className="transferencia-valor-cab">
+      <span className="transferencia-valor-rotulo">{rotulo}</span>
+      <input
+        ref={campo}
+        type="text"
+        inputMode="decimal"
+        placeholder="R$ 0,00"
+        autoComplete="off"
+        className="transferencia-calc-tela"
+        aria-label={nome}
+      />
+      <p className="transferencia-calc-resumo" role="status" />
     </div>
   );
 }

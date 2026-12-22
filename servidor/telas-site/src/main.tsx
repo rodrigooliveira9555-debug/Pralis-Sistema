@@ -36,6 +36,7 @@ import { publicarMotorDoCaixa } from "./telas/caixa/ponte.ts";
 import { montarFechamentosDeCaixa } from "./telas/caixa/fechamentos/index.tsx";
 import { montarGrupoDeVendas } from "./telas/caixa/grupo/index.tsx";
 import { montarAberturaDeCaixa } from "./telas/caixa/abertura/index.tsx";
+import { montarTurnoDoCaixa } from "./telas/caixa/turno/index.tsx";
 import { montarFechamentoDeCaixa } from "./telas/caixa/fechamento/index.tsx";
 // fim Caixa/Vendas
 import { ligarPilulaDeRolagem } from "./site/pilulaRolagem.ts";
@@ -125,10 +126,11 @@ publicarRegrasDoCaixa();
 publicarMotorDoCaixa();
 // VND - Fechamentos de Caixa (Entradas › Relatórios), no lugar de dist/caixa/fechamentos*.js; a tela nasce na primeira abertura.
 montarFechamentosDeCaixa();
-// Os grupos de vendas do Criar / Lançar (window.CicluzCaixa.cardsDeVendas e abrir("vendas@id")), a Abertura e o Fechamento de Caixa, no
-// lugar de dist/caixa/vendas.js, abertura.js e fechamento*.js.
+// Os grupos de vendas do Criar / Lançar (window.CicluzCaixa.cardsDeVendas e abrir("vendas@id")), a Abertura, o Turno e o Fechamento de
+// Caixa, no lugar de dist/caixa/vendas.js, abertura.js, turno*.js e fechamento*.js.
 montarGrupoDeVendas();
 montarAberturaDeCaixa();
+montarTurnoDoCaixa();
 montarFechamentoDeCaixa();
 // O horário de cada caixa PDV (1M, 1T…), criado uma vez por aparelho a partir de Horários Empresa: no lugar de
 // dist/compras/horarios-dos-caixas.js, com as mesmas chaves.
