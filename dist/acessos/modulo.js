@@ -199,6 +199,8 @@
   // Minha Senha e Senha de Outra Pessoa: telas novas em React (migração entrega 18, 21/12/2026); era acessos/senhas.js.
   telas.senhas = () => U.abrirTelaNova('/novo/minha-senha');
   telas['senha-outra'] = () => U.abrirTelaNova('/novo/senha-outra-pessoa');
+  // Perfis Comportamentais (migração entrega 19, 21/12/2026): a tela é React; o questionário abre direto com ?questionario=1.
+  telas.perfis = () => U.abrirTelaNova('/novo/perfis-comportamentais');
   window.CicluzAcessos = {
     COR, COR_TEXTO, ICONE,
     cards: (setor) => (CARDS[setor] || []).map(([id, t, d]) => [t, d, 'acessos:' + id]),

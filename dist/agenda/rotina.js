@@ -94,11 +94,11 @@
     if (m.bloqueadaAgora) sua.append(U.situacao('Agora você está fora do expediente: a Agenda abre de novo no horário.', 'atencao'));
     sua.append(U.nota(ehAdmin() ? 'Você é administrador: mude a sua regra na lista abaixo.' : 'Quem muda estas regras é o administrador.'));
     // Perfil comportamental (0022): a própria pessoa responde o questionário (a tela dos perfis fica em Configurações › Diversos).
-    if (window.CicluzPerfis) {
+    {
       const meuPerfil = el('button', 'transferencia-linha transferencia-linha-acao');
       meuPerfil.type = 'button';
       meuPerfil.append(el('span', 'transferencia-linha-rotulo', 'Meu perfil comportamental: responder o questionário'));
-      meuPerfil.onclick = () => window.CicluzPerfis.questionario();
+      meuPerfil.onclick = () => U.abrirTelaNova('/novo/perfis-comportamentais?questionario=1');
       sua.append(P.quadro(meuPerfil));
     }
     corpo.append(sua);
