@@ -83,3 +83,5 @@ export * as RelatorioProducao from "./producao/relatorio-producao.ts";
 export * as ExecucaoOrdem from "./producao/execucao-ordem.ts";
 export * as Projecoes from "./projecoes.ts";
 export * as Senhas from "./senhas.ts";
+export * as HorariosEmpresa from "./horarios-empresa.ts";
+export * from "./horarios-empresa-envio.ts";
