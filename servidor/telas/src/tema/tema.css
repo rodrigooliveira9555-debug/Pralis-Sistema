@@ -2732,7 +2732,8 @@ button.conplus-apontamento:hover {
 }
 
 /* Perfis Comportamentais (migração entrega 19, 21/12/2026): a forma de cada traço na cor dele; os números do nível e das frases e as
-   características para marcar, em botões que quebram para a linha de baixo na tela estreita. */
+   características para marcar, em botões que quebram para a linha de baixo na tela estreita. Os Horários Empresa (entrega 20) usam os mesmos
+   botões para os dias (S T Q Q S S D F); o ponto marca o dia com horário. */
 .perfil-forma {
   flex: none;
   display: inline-grid;
@@ -2825,4 +2826,20 @@ button.conplus-apontamento:hover {
 
 .perfis-frase .rotulo {
   white-space: normal;
+}
+
+.perfis-escala > button.horarios-dia-tem {
+  position: relative;
+}
+
+.perfis-escala > button.horarios-dia-tem::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cor-origem);
+  box-shadow: 0 0 0 2px var(--superficie);
 }

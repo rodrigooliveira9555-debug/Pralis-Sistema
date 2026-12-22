@@ -110,6 +110,7 @@ export const TELAS_DO_MENU: Record<string, TelaDoMenu> = {
   "minha-senha": { endereco: "#/configuracoes/senhas/acessos-senhas", titulo: "Minha Senha" },
   "senha-outra-pessoa": { endereco: "#/configuracoes/senhas/acessos-senha-outra", titulo: "Senha de Outra Pessoa" },
   "perfis-comportamentais": { endereco: "#/configuracoes/diversos/acessos-perfis", titulo: "Perfis Comportamentais" },
+  "horarios-empresa": { endereco: "#/configuracoes/empresa/acessos-horarios", titulo: "Horários Empresa" },
   "contagem-estoque": {
     endereco: "#/saidas-mercadorias/estoques/compras-conferencias",
     titulo: "MER - Contagem de Estoque",
