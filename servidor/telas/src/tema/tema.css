@@ -2891,3 +2891,1139 @@ button.conplus-apontamento:hover {
   border-radius: 14px;
   background: var(--superficie);
 }
+/* Desenvolvimento do Sistema: documentos de leitura (frente 2, entrega 24; eram dist/documentacao/documentacao.css). O desenho do cartão
+   no lugar da sigla, o texto em até 760px e o destaque na cor do menu. A rolagem lateral da tabela e do código fica dentro da caixa de
+   cada uma, nunca na página. */
+.tela-selo-desenho {
+  display: block;
+  margin: 0 auto;
+}
+
+.doc {
+  max-width: 760px;
+  min-width: 0;
+  color: var(--texto);
+  font: 400 14px/22px var(--ui-font);
+  overflow-wrap: anywhere;
+}
+
+.doc .doc-titulo {
+  margin: 0 0 6px;
+  font: 600 18px/26px var(--ui-font);
+}
+
+.doc .doc-fonte {
+  margin: 0 0 4px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--cor-menu);
+  border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--cor-menu) 8%, transparent);
+  color: var(--texto-suave);
+  font: 400 12px/18px var(--ui-font);
+}
+
+.doc h2 {
+  margin: 28px 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--linha-fio);
+  font: 600 16px/22px var(--ui-font);
+}
+
+.doc h3 {
+  margin: 20px 0 6px;
+  font: 600 14px/20px var(--ui-font);
+}
+
+.doc p {
+  margin: 8px 0;
+}
+
+.doc .doc-rotulo {
+  margin: 16px 0 4px;
+  font-weight: 600;
+}
+
+.doc ul,
+.doc ol {
+  margin: 6px 0 10px;
+  padding-left: 22px;
+}
+
+.doc li {
+  margin: 4px 0;
+}
+
+.doc li::marker {
+  color: var(--cor-menu);
+}
+
+.doc-tabela {
+  margin: 10px 0;
+  overflow-x: auto;
+}
+
+.doc table {
+  width: 100%;
+  min-width: 320px;
+  border-collapse: collapse;
+  overflow-wrap: normal;
+}
+
+.doc th,
+.doc td {
+  padding: 8px 12px;
+  border: 1px solid var(--linha-fio);
+  text-align: left;
+  vertical-align: top;
+}
+
+.doc th {
+  background: color-mix(in srgb, var(--cor-menu) 10%, transparent);
+  font-weight: 600;
+}
+
+.doc-codigo {
+  min-width: 0;
+  margin: 12px 0;
+}
+
+.doc-codigo figcaption {
+  margin: 0 0 4px;
+  color: var(--texto-suave);
+  font: 600 12px/18px var(--ui-font);
+}
+
+.doc-codigo pre {
+  max-width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border: 1px solid var(--linha-fio);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--cor-menu) 5%, transparent);
+  font:
+    400 12px/18px ui-monospace,
+    monospace;
+  overflow-wrap: normal;
+  white-space: pre;
+  tab-size: 2;
+}
+
+/* Desenvolvimento do Sistema › Quadro de Tarefas e Processo de Desenvolvimento (protótipo visual; frente 2, entrega 25; era
+   dist/prototipo-quadro/quadro.css). Cores do tema das telas novas; o roxo é a cor do menu (no escuro, o tom claro para ler). Acima de
+   960 px o quadro é uma tabela; abaixo, cada tela vira um cartão, sem rolagem lateral. */
+.qt {
+  --qt-roxo: var(--cor-menu);
+  --qt-roxo-fundo: color-mix(in srgb, var(--cor-menu) 12%, var(--superficie));
+  --qt-faixa: color-mix(in srgb, var(--cor-menu) 9%, transparent);
+  --qt-ok-fundo: color-mix(in srgb, var(--sucesso) 14%, var(--superficie));
+  --qt-atencao-fundo: color-mix(in srgb, var(--alerta) 14%, var(--superficie));
+  --qt-erro-fundo: color-mix(in srgb, var(--erro) 14%, var(--superficie));
+  --qt-neutro-fundo: color-mix(in srgb, var(--texto-suave) 12%, var(--superficie));
+  --qt-borda: var(--linha-fio);
+  --qt-borda-forte: var(--borda);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+:root[data-tema="sombra"] .qt {
+  --qt-roxo: rgb(177, 151, 252);
+}
+
+.qt button,
+.qt select,
+.qt input {
+  color: inherit;
+  font: inherit;
+}
+
+.qt button {
+  cursor: pointer;
+}
+
+.qt-aviso-prototipo {
+  padding: 10px 12px;
+  border: 1px dashed var(--qt-borda-forte);
+  border-radius: var(--canto);
+  color: var(--texto-suave);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.qt-aviso-prototipo strong {
+  color: var(--texto);
+}
+
+.qt-aviso-simula {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.qt-quadro {
+  min-width: 0;
+  overflow: clip;
+  border: 1px solid var(--qt-borda);
+  border-radius: var(--canto);
+  background: var(--superficie);
+}
+
+.qt-quadro-titulo {
+  margin: 0;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--qt-borda);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.qt-quadro-nota {
+  margin: 0;
+  padding: 10px 14px;
+  border-top: 1px solid var(--qt-borda);
+  color: var(--texto-suave);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.qt-fases-texto {
+  margin: 0;
+  padding: 10px 14px;
+  color: var(--texto-suave);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.qt-suave,
+.qt-vazio {
+  color: var(--texto-suave);
+}
+
+.qt-vazio {
+  padding: 20px 14px;
+  text-align: center;
+}
+
+/* Marca redonda com check = check manual */
+.qt-marca {
+  display: grid;
+  flex: 0 0 22px;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--qt-borda-forte);
+  border-radius: 50%;
+  color: transparent;
+}
+
+.qt svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.qt-marca svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.4;
+}
+
+.qt-fase-cel {
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  min-height: 30px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.qt-fase-cel[data-estado="feito"] .qt-marca {
+  border-color: var(--sucesso);
+  background: var(--sucesso);
+  color: var(--texto-vazado);
+}
+
+.qt-fase-cel:disabled {
+  cursor: not-allowed;
+}
+
+.qt-fase-cel:disabled .qt-marca {
+  opacity: 0.4;
+}
+
+/* Check da máquina: computador (✓ verde, ✗ vermelho, contorno tracejado se ainda não rodou) */
+.qt-duplo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.qt-auto-marca {
+  display: grid;
+  flex: 0 0 26px;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1.5px solid var(--qt-borda-forte);
+  border-radius: 8px;
+  background: transparent;
+  color: transparent;
+}
+
+.qt-auto-marca .qt-ico-pc {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.7;
+}
+
+.qt-auto-marca[data-auto="ok"] {
+  border-color: var(--sucesso);
+  background: var(--sucesso);
+  color: var(--texto-vazado);
+}
+
+.qt-auto-marca[data-auto="falha"] {
+  border-color: var(--erro);
+  background: var(--erro);
+  color: var(--texto-vazado);
+}
+
+.qt-auto-marca[data-auto="pend"] {
+  border-style: dashed;
+  color: var(--navegacao-tinta);
+}
+
+.qt-leg-duplo {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 3px;
+  color: var(--navegacao-tinta);
+}
+
+.qt-leg-duplo svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 1.9;
+}
+
+/* Prazo: pílula com o calendário; a data escolhida aparece DD/MM/AA */
+.qt-prazo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--qt-borda-forte);
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.qt-prazo svg {
+  width: 14px;
+  height: 14px;
+}
+
+.qt-prazo input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.qt-prazo.indefinido {
+  border-style: dashed;
+  color: var(--texto-suave);
+}
+
+.qt-prazo.vencido {
+  border-color: var(--erro);
+  background: var(--qt-erro-fundo);
+  color: var(--erro);
+}
+
+/* Situação: a cor sempre acompanhada de texto */
+.qt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 15px;
+  white-space: nowrap;
+}
+
+.qt-chip.ok {
+  background: var(--qt-ok-fundo);
+  color: var(--sucesso);
+}
+
+.qt-chip.atencao {
+  background: var(--qt-atencao-fundo);
+  color: var(--alerta);
+}
+
+.qt-chip.erro {
+  background: var(--qt-erro-fundo);
+  color: var(--erro);
+}
+
+.qt-chip.neutro {
+  background: var(--qt-neutro-fundo);
+  color: var(--texto-suave);
+}
+
+.qt-barra {
+  min-width: 60px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--qt-neutro-fundo);
+}
+
+.qt-barra > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--qt-roxo);
+}
+
+.qt-barra.cheia > i {
+  background: var(--sucesso);
+}
+
+.qt-geral {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+
+.qt-geral-topo {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.qt-geral-topo b {
+  flex: none;
+  white-space: nowrap;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 32px;
+}
+
+.qt-geral-topo span,
+.qt-fase small,
+.qt-fase span {
+  color: var(--texto-suave);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.qt-fases {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.qt-fase {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--qt-borda);
+  border-radius: 10px;
+}
+
+.qt-fase b {
+  font-size: 14px;
+  line-height: 18px;
+}
+
+/* Filtros, botões e campos das janelas (16 px: o iPhone não amplia) */
+.qt-filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  padding: 12px 14px;
+}
+
+.qt-filtros label,
+.qt-campos label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  color: var(--texto-suave);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.qt-filtros select,
+.qt-campos select,
+.qt-campos input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  height: var(--campo-altura);
+  padding: 0 12px;
+  border: 1px solid var(--qt-borda-forte);
+  border-radius: 8px;
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 16px;
+}
+
+.qt-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 14px 0;
+}
+
+.qt-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--qt-borda-forte);
+  border-radius: 999px;
+  background: var(--superficie);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.qt-btn.qt-primario {
+  border-color: var(--cor-origem);
+  background: var(--cor-origem);
+  color: #fff;
+}
+
+/* Responsável com lápis */
+.qt-resp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin-inline: -8px;
+  padding: 0 8px;
+  border: 1px dashed transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--texto-suave);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.qt-resp:hover {
+  border-color: var(--qt-borda-forte);
+}
+
+.qt-resp svg {
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+}
+
+/* Ícones de menu, grupo e tela (os do menu lateral do sistema) */
+.qt-ico-menu,
+.qt-ico-tela {
+  display: grid;
+  place-items: center;
+  border-radius: 26%;
+  color: #fff;
+}
+
+.qt-ico-menu {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+}
+
+.qt-ico-menu svg,
+.qt-ico-grupo svg {
+  width: 20px;
+  height: 20px;
+}
+
+.qt-ico-grupo {
+  display: grid;
+  flex: 0 0 24px;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+}
+
+.qt-ico-tela {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 11px;
+}
+
+.qt-ico-tela svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ---------- Quadro: tabela (acima de 960 px) ---------- */
+.qt-tabela {
+  width: 100%;
+  border-top: 1px solid var(--qt-borda);
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.qt-tabela th,
+.qt-tabela td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--qt-borda);
+  background: var(--superficie);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.qt-tabela th {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  background: var(--qt-neutro-fundo);
+  color: var(--texto-suave);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 14px;
+}
+
+.qt-tabela td {
+  height: 52px;
+}
+
+.qt-tabela .qt-c-resp {
+  width: 132px;
+  color: var(--texto-suave);
+  font-size: 12px;
+}
+
+.qt-tabela .qt-c-prazo {
+  width: 112px;
+}
+
+.qt-tabela .qt-c-fase {
+  width: 84px;
+  padding-inline: 4px;
+  border-left: 1px solid var(--qt-borda-forte);
+  text-align: center;
+}
+
+.qt-tabela .qt-c-prazo + .qt-c-fase {
+  border-left-width: 2px;
+}
+
+.qt-tabela .qt-c-fase:nth-child(odd) {
+  background-image: linear-gradient(var(--qt-faixa), var(--qt-faixa));
+}
+
+.qt-tabela .qt-c-menu b {
+  display: block;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.qt-tabela .qt-c-menu .qt-chip {
+  margin-top: 2px;
+}
+
+.qt-cel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.qt-cel-texto {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.qt-tabela .qt-grupo-linha td {
+  height: auto;
+  padding: 0;
+  background: var(--qt-neutro-fundo);
+}
+
+.qt-tabela tr.qt-grupo-item td {
+  height: auto;
+  padding: 0;
+}
+
+.qt-tabela tr.qt-tela-linha td {
+  height: 48px;
+  background-color: var(--fundo);
+}
+
+.qt-tabela tr.qt-tela-linha .qt-c-menu {
+  padding-left: 26px;
+  border-left: 3px solid var(--qt-borda-forte);
+}
+
+.qt-tabela tr.qt-tela-linha .qt-c-menu b {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+}
+
+.qt-tabela tr.qt-destaque td {
+  background-color: var(--qt-roxo-fundo);
+}
+
+/* Cabeçalho de menu e de grupo: ícone, nome com responsável, conclusão e a seta à direita */
+.qt-gcab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 14px;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.qt-gcab-grupo {
+  min-height: 52px;
+  padding-left: 22px;
+}
+
+.qt-gcab-texto {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.qt-gcab-texto b {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.qt-gcab-grupo .qt-gcab-texto b {
+  font-size: 13px;
+}
+
+.qt-gcab-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+  color: var(--texto-suave);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.qt-gcab .qt-resp {
+  min-height: 28px;
+  margin-inline: 0;
+  border-color: var(--qt-borda-forte);
+}
+
+.qt-gcab-status {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.qt-gcab-prog {
+  display: flex;
+  flex: 0 0 130px;
+  align-items: center;
+  gap: 8px;
+}
+
+.qt-gcab-prog .qt-barra {
+  flex: 1;
+  min-width: 40px;
+  background: var(--qt-borda-forte);
+}
+
+.qt-gcab-prog span {
+  min-width: 32px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  text-align: right;
+}
+
+.qt-gseta,
+.qt-gseta-vazio {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+}
+
+.qt-gseta {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+
+.qt-seta {
+  width: 18px;
+  height: 18px;
+  color: var(--texto-suave);
+  transition: transform 0.15s;
+}
+
+.qt-gseta[aria-expanded="true"] .qt-seta {
+  transform: rotate(180deg);
+}
+
+/* Verificação da máquina */
+.qt-verif-itens,
+.qt-verif-obs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qt-verif-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--texto);
+}
+
+.qt-verif-r {
+  flex: 0 0 18px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.qt-verif-r[data-r="ok"] {
+  color: var(--sucesso);
+}
+
+.qt-verif-r[data-r="falha"] {
+  color: var(--erro);
+}
+
+.qt-verif-obs li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.qt-verif-obs .qt-chip {
+  white-space: normal;
+}
+
+/* Aviso da ação: acima da barra de baixo */
+.qt-acao-aviso {
+  position: fixed;
+  z-index: 30;
+  right: 14px;
+  bottom: calc(var(--folga-fim) + 6px);
+  left: 14px;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 12px 14px;
+  border: 1px solid var(--sucesso);
+  border-radius: var(--canto);
+  background: var(--qt-ok-fundo);
+  box-shadow: 0 4px 14px #0003;
+  color: var(--texto);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+/* Janelas */
+.qt-dlg {
+  width: calc(100% - 32px);
+  max-width: 440px;
+  padding: 0;
+  border: 1px solid var(--qt-borda);
+  border-radius: var(--canto);
+  background: var(--superficie);
+  color: var(--texto);
+}
+
+.qt-dlg::backdrop {
+  background: #0008;
+}
+
+.qt-dlg-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.qt-dlg-titulo {
+  margin: 0;
+  padding: 14px;
+  border-bottom: 1px solid var(--qt-borda);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.qt-campos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+
+.qt-dlg-info,
+.qt-dlg-erro {
+  margin: 0;
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.qt-dlg-info {
+  color: var(--texto-suave);
+}
+
+.qt-dlg-erro {
+  color: var(--erro);
+  font-weight: 600;
+}
+
+.qt-escolhas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qt-campos .qt-escolha,
+.qt-campos .qt-marca-item {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--texto);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.qt-campos .qt-escolha {
+  padding: 10px 12px;
+  border: 1px solid var(--qt-borda-forte);
+  border-radius: 10px;
+}
+
+.qt-escolha input,
+.qt-marca-item input {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  accent-color: var(--qt-roxo);
+}
+
+.qt-escolha:has(input:checked) {
+  border-color: var(--qt-roxo);
+  background: var(--qt-roxo-fundo);
+}
+
+.qt-dlg-acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--qt-borda);
+}
+
+.qt-marcas-area {
+  max-height: 34vh;
+  overflow: auto;
+  border: 1px solid var(--qt-borda);
+  border-radius: 10px;
+}
+
+.qt-marcas {
+  display: flex;
+  flex-direction: column;
+}
+
+.qt-campos .qt-marca-item {
+  padding: 8px 12px;
+  border-top: 1px solid var(--qt-borda);
+}
+
+.qt-marcas > :first-child > .qt-marca-item:first-child,
+.qt-marcas > .qt-marca-item:first-child {
+  border-top: 0;
+}
+
+.qt-campos .qt-marca-tela {
+  padding-left: 34px;
+  color: var(--texto-suave);
+  font-size: 12px;
+}
+
+/* ---------- Telas estreitas: cada tela vira um cartão, sem rolagem lateral ---------- */
+@media (max-width: 960px) {
+  .qt-filtros,
+  .qt-fases {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .qt-tabela,
+  .qt-tabela tbody,
+  .qt-tabela tr,
+  .qt-tabela td {
+    display: block;
+  }
+
+  .qt-tabela {
+    table-layout: auto;
+  }
+
+  .qt-tabela thead {
+    display: none;
+  }
+
+  .qt-tabela td {
+    height: auto;
+  }
+
+  .qt-gcab {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 6px 10px;
+    padding: 10px 14px;
+  }
+
+  .qt-gcab > .qt-ico-menu,
+  .qt-gcab > .qt-ico-grupo {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .qt-gcab-texto {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .qt-gcab > .qt-gseta,
+  .qt-gcab > .qt-gseta-vazio {
+    grid-row: 1;
+    grid-column: 3;
+  }
+
+  .qt-gcab-status {
+    flex-wrap: wrap;
+    grid-row: 2;
+    grid-column: 2 / -1;
+    gap: 6px 8px;
+  }
+
+  .qt-gcab-prog {
+    flex: 1 1 130px;
+  }
+
+  .qt-tabela tr.qt-tela-linha {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0 6px;
+    padding: 10px 14px 14px 11px;
+    border-bottom: 1px solid var(--qt-borda);
+    border-left: 3px solid var(--qt-borda-forte);
+    background: var(--fundo);
+  }
+
+  .qt-tabela tr.qt-tela-linha.qt-destaque {
+    background: var(--qt-roxo-fundo);
+  }
+
+  .qt-tabela tr.qt-tela-linha td {
+    height: auto;
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+  }
+
+  .qt-tabela tr.qt-tela-linha .qt-c-menu {
+    grid-column: 1 / -1;
+    padding: 0 0 8px;
+    border-left: 0;
+  }
+
+  .qt-tabela tr.qt-tela-linha .qt-c-resp {
+    grid-column: 1 / span 3;
+    align-self: center;
+    width: auto;
+  }
+
+  .qt-tabela tr.qt-tela-linha .qt-c-prazo {
+    grid-column: 4 / span 3;
+    align-self: center;
+    justify-self: end;
+    width: auto;
+  }
+
+  .qt-tabela tr.qt-tela-linha td.qt-c-fase {
+    grid-column: span 2;
+    width: auto;
+    margin-top: 8px;
+    padding: 6px 2px 8px;
+    border: 1px solid var(--qt-borda);
+    border-radius: 8px;
+  }
+
+  .qt-tabela tr.qt-tela-linha td.qt-c-fase::before {
+    content: attr(data-rotulo);
+    display: block;
+    margin-bottom: 4px;
+    color: var(--texto-suave);
+    font-size: 10px;
+    line-height: 12px;
+    text-align: center;
+  }
+}
+
+@media (max-width: 420px) {
+  .qt-filtros {
+    grid-template-columns: 1fr;
+  }
+
+  .qt-gcab {
+    gap: 6px 8px;
+    padding-inline: 10px;
+  }
+
+  .qt-gcab-grupo {
+    padding-left: 14px;
+  }
+
+  .qt-tabela tr.qt-tela-linha {
+    padding-inline: 8px 10px;
+  }
+}

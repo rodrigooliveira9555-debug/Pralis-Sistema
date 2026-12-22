@@ -6,6 +6,7 @@ export type TelaDoMenu = { endereco: string; titulo: string; acoes?: Record<stri
 
 const MER_CAD = "#/saidas-mercadorias/cadastros-geral-producao/";
 const MER_LAN = "#/saidas-mercadorias/lancamentos-producao/";
+const DEV = "#/desenvolvimento-do-sistema/";
 
 export const TELAS_DO_MENU: Record<string, TelaDoMenu> = {
   produtos: {
@@ -130,6 +131,20 @@ export const TELAS_DO_MENU: Record<string, TelaDoMenu> = {
   "estoque-mercadorias": {
     endereco: "#/saidas-mercadorias/estoques/compras-estoque",
     titulo: "MER - Grupo Mercadorias",
+  // Desenvolvimento do Sistema: o Quadro de Tarefas e o Processo de Desenvolvimento (protótipo, frente 2, entrega 25) e os dois
+  // documentos de leitura (entrega 24).
+  "quadro-tarefas": { endereco: DEV + "equipe-de-desenvolvedores/desenvolvimento-quadro", titulo: "Quadro de Tarefas" },
+  "processo-desenvolvimento": {
+    endereco: DEV + "equipe-de-desenvolvedores/desenvolvimento-processo",
+    titulo: "Processo de Desenvolvimento",
+  },
+  "arquitetura-software": {
+    endereco: DEV + "arquitetura-de-software-stack-tecnologica/desenvolvimento-arquiteturasoftware",
+    titulo: "Padrão Técnico de Arquitetura de Software",
+  },
+  "padrao-cadastro-cliente": {
+    endereco: DEV + "arquitetura-de-design-design-system/acessos-ds-grupo-componentes/desenvolvimento-designsystem",
+    titulo: "Padrão do Cadastro de Cliente",
   },
 };
 /** O rótulo da ação de uma atividade (a ação geral de qualquer tela: "Salvar algo nesta tela"). */
