@@ -36,6 +36,8 @@ import { UnidadesMedida } from "./paginas/UnidadesMedida";
 import { ArquiteturaSoftware, PadraoCadastroCliente } from "./paginas/DocumentosDesenvolvimento";
 import { ProcessoDesenvolvimento, QuadroTarefas } from "./paginas/quadro-tarefas/QuadroTarefas";
 import { PecasDesignSystem } from "./paginas/PecasDesignSystem";
+import { Agenda } from "./paginas/agenda/Agenda";
+import { Configuracoes as ConfiguracoesAgenda } from "./paginas/agenda/Configuracoes";
 import { ProvedorSessao } from "./sessao/sessao";
 
 // Tabela de rotas: "" é /novo/. Cada tela nova entra aqui com o seu endereço.
@@ -78,6 +80,8 @@ const ROTAS: Record<string, ComponentType> = {
   "quadro-tarefas": QuadroTarefas,
   "processo-desenvolvimento": ProcessoDesenvolvimento,
   "pecas-design-system": PecasDesignSystem,
+  agenda: Agenda,
+  "agenda-configuracoes": ConfiguracoesAgenda,
 };
 
 export function App() {

@@ -11,7 +11,7 @@ describe("exibição da agenda", () => {
   it("arquivo gerado dist/agenda/dominio.js igual à fonte", () => {
     const script = fileURLToPath(new URL("../../scripts/gerar-dominio-agenda.mjs", import.meta.url));
     expect(() => execFileSync(process.execPath, [script, "--conferir"], { stdio: "pipe" })).not.toThrow();
-  });
+  }, 30000); // abre outro Node e compila: com a máquina cheia passa dos 5 s do Vitest
 
   it("listas automáticas e contagens", () => {
     const itens = [
