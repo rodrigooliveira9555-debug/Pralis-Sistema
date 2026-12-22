@@ -270,7 +270,11 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
   - **Entrega 17, Configurações › Dados no Servidor (21/12/2026; ramo `feat/migracao-typescript-dados-servidor-20261221`, sem migration):**
     tela `/novo/dados-servidor`, a primeira de Configurações em React (o roxo e o ícone no selo). Os dados já estavam no servidor
     (`GET /api/projecoes`), que agora também confere que é o administrador (antes, só a tela conferia). Regras e nomes dos assuntos em
-    `servidor/shared/src/projecoes.ts`. **Saiu:** `dist/acessos/dados.js` (com a tag no `index.html`). P-106.- ~~**Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.~~ **Feito em 17/12/2026 (P-97, entrega 8.3):** a moldura das telas novas mostra o aviso "Hoje nesta tela" e o ícone de agendar (`GET /api/agenda/tela`; regra no topo do `DESIGN_SYSTEM.md`).
+    `servidor/shared/src/projecoes.ts`. **Saiu:** `dist/acessos/dados.js` (com a tag no `index.html`). P-106.
+  - **Entrega 18, Configurações › Senhas (21/12/2026; ramo `feat/migracao-typescript-senhas-20261221`, sem migration):** Minha Senha
+    (`/novo/minha-senha`) e Senha de Outra Pessoa (`/novo/senha-outra-pessoa`). O servidor já gravava (better-auth e
+    `/api/usuarios/:id/senha`); as conferências da tela foram para `servidor/shared/src/senhas.ts`. A tela nova não manda para a entrada
+    quando a senha atual está errada (o 401 da troca não é de sessão). **Saiu:** `dist/acessos/senhas.js` e o CSS só dela.- ~~**Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.~~ **Feito em 17/12/2026 (P-97, entrega 8.3):** a moldura das telas novas mostra o aviso "Hoje nesta tela" e o ícone de agendar (`GET /api/agenda/tela`; regra no topo do `DESIGN_SYSTEM.md`).
 
 ## Riscos conhecidos
 - **Mesma coleção lida pela tela antiga e pela nova:** enquanto uma coleção não for para a tabela, a tela antiga que a usa continua lendo o documento. Cada entrega lista quem mais lê aquela coleção e liga todos à tabela.

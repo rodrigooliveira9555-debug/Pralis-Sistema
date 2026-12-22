@@ -54,7 +54,16 @@ rodapé) e a seta de voltar no cabeçalho.
   produtos, a lista mostra os primeiros 200 do filtro e pede a busca para os outros.
 - **Substitui:** as tabelas com abas e os diálogos do `compras/telas-cadastro.js` (apagado).
 - **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/catalogo-preco-base-navegador.mjs`).
-## Configurações nas telas React: o roxo e o ícone no selo (21/12/2026, migração entrega 17)
+## Configurações › Senhas: as telas são React (21/12/2026, migração da tela em JavaScript, entrega 18)
+- **Telas:** `/novo/minha-senha` (Minha Senha) e `/novo/senha-outra-pessoa` (Senha de Outra Pessoa), `telas/src/paginas/Senhas.tsx`, no roxo de
+  Configurações. O nome da pessoa no menu continua levando à Minha Senha.
+- **Minha Senha:** "Trocar a senha" com Senha atual, Nova senha e Repita a nova senha, cada uma com **Mostrar/Ocultar** ao lado
+  (`.campo-com-botao`); a nota "Pelo menos N caracteres. Ao trocar, os outros aparelhos saem da conta." (N vem do servidor). O aviso de cada
+  conferência fica no próprio campo, com o foco nele; a senha atual errada mostra o aviso e a pessoa continua na tela.
+- **Senha de Outra Pessoa:** só o administrador (os outros veem "Só o administrador"); Pessoa (as contas da empresa, menos a própria, "nome ·
+  e-mail", "(sem acesso)") e Nova senha, com as notas de antes.
+- **Substitui:** `acessos/senhas.js` (apagado) e o CSS `.acessos-senha`, `.acessos-ok` e `.acessos-acoes`, que só ela usava.
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/senhas-navegador.mjs`).## Configurações nas telas React: o roxo e o ícone no selo (21/12/2026, migração entrega 17)
 - **Cor:** a origem `configuracoes` das telas novas (`telas/src/tema/cores.ts`) é o roxo de Configurações do site, #7c3aed (o mesmo par de
   `dist/acessos/modulo.js`), no cabeçalho, na barra de baixo e nos botões cheios; no tema Sombra o texto e o foco usam o tom claro.
 - **Selo:** Configurações não tem sigla no site, então o selo do cabeçalho é o ícone de Configurações (a pessoa e o cadeado, em traço),

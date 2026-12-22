@@ -363,8 +363,8 @@ Cartões vêm de `CicluzAcessos.cards(setor)` em `dist/acessos/modulo.js`; alvo 
 | Permissões | Acesso por Tela | O menu inteiro, com sete permissões por tela (esboço) | `acessos:telas` | `dist/acessos/telas.js` (+ `telas-dados.js`) | **Esboço**: "SEM backend: nada é gravado e nenhum acesso muda". Lê a lista de telas de `window.CicluzMenu` |
 | Usuários | Pessoas com Acesso | Criar contas, postos do caixa e cargos | `acessos:usuarios` | `dist/acessos/usuarios.js` | Real, servidor (contas só existem no servidor) |
 | Usuários | Dados no Servidor | Situação de cada assunto gravado | `acessos:dados` | React `/novo/dados-servidor` (`telas/src/paginas/DadosServidor.tsx`; entrega 17, 21/12/2026) | Real, servidor (só administrador, conferido também no servidor) |
-| Senhas | Minha Senha | Trocar a sua senha | `acessos:senhas` | `dist/acessos/senhas.js` | Real, servidor (better-auth) |
-| Senhas | Senha de Outra Pessoa | Quando alguém esqueceu a senha | `acessos:senha-outra` | `dist/acessos/senhas.js` | Real, servidor (só administrador) |
+| Senhas | Minha Senha | Trocar a sua senha | `acessos:senhas` | React `/novo/minha-senha` (`telas/src/paginas/Senhas.tsx`; entrega 18, 21/12/2026) | Real, servidor (better-auth) |
+| Senhas | Senha de Outra Pessoa | Quando alguém esqueceu a senha | `acessos:senha-outra` | React `/novo/senha-outra-pessoa` (`telas/src/paginas/Senhas.tsx`; entrega 18) | Real, servidor (só administrador) |
 | Diversos | Salário Mínimo Vigente | Valor e início da vigência; base dos contratos | `acessos:salario-minimo` | `dist/acessos/salario-minimo.js` | Real, sincronizado (`cicluz-compras-v1` → `salariosMinimos`) |
 | Design System | Formulário linha por linha (padrão da Transferência) | O padrão Apple: grupo com título, linhas de 52 px, data, hora, dias, anexo e a máscara ao passar o mouse | `acessos:ds-padrao` | `dist/acessos/design-system.js` | Só leitura (documentação viva; "nada é gravado") |
 | Design System | Letras | A fonte do sistema, os pesos e o jeito de escrever | `acessos:ds-letras` | idem | Só leitura |
@@ -3245,7 +3245,7 @@ Menu (`index.html`): `['Configurações', ['Empresa','Permissões','Usuários','
 ### 3.4 Usuários → Dados no Servidor — React `/novo/dados-servidor` (entrega 17, 21/12/2026; era `dados.js`) — só administrador
 - Lê `GET /api/projecoes` (desde a entrega 17 o servidor responde 403 a quem não é administrador; nomes e regra das linhas em `servidor/shared/src/projecoes.ts`); mostra por assunto (Financeiro, Contas, Cargos, Salários por vigência, Ficha de cargos, Áreas/setores/locais, Organograma, Ícones e cores próprios): "Sem dados ainda" / "Em dia" / "Precisa de correção" + mensagem.
 
-### 3.5 Senhas (`senhas.js`) — **API**
+### 3.5 Senhas — React `/novo/minha-senha` e `/novo/senha-outra-pessoa` (entrega 18, 21/12/2026; era `senhas.js`; conferências em `servidor/shared/src/senhas.ts`) — **API**
 - **Minha Senha**: Senha atual, Nova senha (≥ mínimo), Repita a nova senha → `POST /api/auth/change-password` com `revokeOtherSessions: true` (os outros aparelhos saem). Limite de 10 tentativas/15 min por sessão.
 - **Senha de Outra Pessoa** (só administrador): Pessoa (seletor), Nova senha → `POST /api/usuarios/:id/senha`; a pessoa sai de todos os aparelhos.
 
