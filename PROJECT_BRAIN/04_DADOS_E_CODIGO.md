@@ -761,6 +761,9 @@ P-98 item 4. **Sem migration:** grava em `uniforme_cargos`, `dp_cargo_riscos` e 
   [{id, versao}]}, até 500 de cada; `PUT /api/dp/exames-cargo` {cargos: [{cargoChave, …}]}, até 300. **Tudo ou nada**: uma versão velha (409)
   ou um item que sumiu (404) desfaz o lote. Uniforme e EPI usam a rota que já existia, `PUT /api/dp/uniformes/cargos`.
 - As três gravações são independentes: se uma falha, as outras ficam salvas, a tela diz qual falhou e guarda a mudança dela.
+- Risco novo que o cargo já tem dá 409 `DP_PGR_RISCO_REPETIDO` (Salvar repetido ou dois aparelhos), com uma trava por empresa no lote.
+- **Correção junto:** cargo cadastrado (fora da lista de referência) sem kit recebia 404 ao gravar o uniforme: o servidor não reconhecia a chave
+  `custom:[nome,cbo]`. Agora confere com `cicluz-cargos-v1` (`nomeDaChaveDeUniforme`).
 - **Correção junto:** o PGR lia `cicluz-uniformes-tipos-v1` como lista solta, mas o documento salvo é `{version, tipos}`; por isso nenhum EPI
   aparecia para escolher no risco. `episDoCadastro` lê os dois formatos.
 - Testes: `servidor/telas-site/src/telas/vinculacao/regras.test.ts`, `tests/vinculacao-telas.mjs`, `servidor/tests/{unidade,integracao}/dp-pgr.test.ts`

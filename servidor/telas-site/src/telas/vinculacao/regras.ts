@@ -120,9 +120,7 @@ export function envioDasPecas(
 }
 
 // ---------- Risco ----------
-/** O mesmo perigo em cargos diferentes: tipo, nome sem acento nem maiúscula e componente químico. */
-export const colunaDoRisco = (r: Pick<P.Risco, "tipo" | "perigo" | "componenteId">) =>
-  [r.tipo, r.componenteId ?? "", P.chaveDoNome(r.perigo)].join("|");
+export const colunaDoRisco = P.chaveDoPerigo;
 
 export function gradeDosRiscos(linhas: Linha[], d: P.PgrResposta): Grade {
   const componentes = new Map(d.componentes.map((c) => [c.id, c]));

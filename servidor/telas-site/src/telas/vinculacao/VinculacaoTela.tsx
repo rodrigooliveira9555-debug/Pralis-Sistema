@@ -80,7 +80,7 @@ export function VinculacaoTela({ ctl }: { ctl: ControleVinculacao }) {
       ))}
       {e.base ? (
         <div className="actions vinculacao-acoes">
-          <span className="profiles-note">
+          <span className="profiles-note" role="status">
             {total ? mudancasEmTexto(total) + ", falta salvar." : "Nada por salvar."}
           </span>
           <button
@@ -198,18 +198,25 @@ function PainelDaMatriz({ ctl, e, linhas }: { ctl: ControleVinculacao; e: Estado
           </label>
         ) : null}
       </div>
-      {linhas.length && linhas.length < g.linhas.length ? (
-        <div className="vinculacao-filtro">
-          <span className="profiles-note">
-            Mostrando {linhas.length} de {g.linhas.length} cargos
-            {e.busca.trim() ? " com “" + e.busca.trim() + "”" : ""}
-            {e.area ? " em " + e.area : ""}.
-          </span>
+      <div className="vinculacao-filtro">
+        <span className="profiles-note" role="status">
+          {linhas.length < g.linhas.length
+            ? "Mostrando " +
+              linhas.length +
+              " de " +
+              g.linhas.length +
+              " cargos" +
+              (e.busca.trim() ? " com “" + e.busca.trim() + "”" : "") +
+              (e.area ? " em " + e.area : "") +
+              "."
+            : ""}
+        </span>
+        {linhas.length && linhas.length < g.linhas.length ? (
           <button className="btn ghost" type="button" onClick={limpar}>
             Ver todos
           </button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
       {linhas.length ? (
         <Matriz
           aba={aba}
@@ -217,7 +224,7 @@ function PainelDaMatriz({ ctl, e, linhas }: { ctl: ControleVinculacao; e: Estado
           linhas={linhas}
           colunas={colunas}
           mudancas={e.mudancas[aba]}
-          desligado={!edita || e.salvando}
+          desligado={!edita || e.salvando || e.carga === "lendo"}
           mudar={mudar}
           aoAbrirColuna={(coluna) => ctl.mudar({ janela: { tipo: "coluna", coluna } })}
         />

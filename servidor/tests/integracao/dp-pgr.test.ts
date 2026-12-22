@@ -216,6 +216,18 @@ describe("PGR: vários riscos de uma vez (DES - Vinculação Rápida)", () => {
     expect(await piso()).toEqual(antes);
   });
 
+  it("salvar de novo o que já entrou não cria o risco outra vez, nem repetido no mesmo lote", async () => {
+    const antes = await piso();
+    const igual = { ...novo("ref:0"), perigo: "PISO  molhado fictício" };
+    expect(codigo(await lote({ gravar: [novo("ref:1"), igual], excluir: [] }))).toEqual([409, "DP_PGR_RISCO_REPETIDO"]);
+    expect(codigo(await lote({ gravar: [novo("ref:1"), novo("ref:1")], excluir: [] }))).toEqual([409, "DP_PGR_RISCO_REPETIDO"]);
+    const [a, b] = await Promise.all([lote({ gravar: [novo("ref:1")], excluir: [] }), lote({ gravar: [novo("ref:1")], excluir: [] })]);
+    expect([a.status, b.status].sort()).toEqual([200, 409]);
+    const criado = (await piso()).find((r) => r.cargoChave === "ref:1")!;
+    await lote({ gravar: [], excluir: [{ id: criado.id, versao: criado.versao }] });
+    expect(await piso()).toEqual(antes);
+  });
+
   it("vazio ou com o mesmo risco duas vezes é recusado; quem só vê e a outra empresa não gravam", async () => {
     const [a] = await piso();
     const fora = { id: a!.id, versao: a!.versao };

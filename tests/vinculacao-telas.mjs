@@ -43,6 +43,7 @@ function atender(metodo, caminho, corpo) {
     for (const c of corpo.cargos) uni.cargos = [...uni.cargos.filter((x) => x.cargoChave !== c.cargoChave), { ...c, versao: (c.versao || 0) + 1 }];
     return certo({ hoje: HOJE, podeEditar: true, ...uni });
   }
+  if (caminho === '/api/dp/pgr' && metodo === 'GET' && cfg.foraPgr) return erro(503, 'FORA', 'O PGR não respondeu.');
   if (caminho === '/api/dp/pgr' && metodo === 'GET') return certo({ ...pgr, podeEditar: cfg.edita });
   if (caminho === '/api/dp/pgr/riscos' && metodo === 'PUT') {
     if (cfg.conflitoRisco) {
@@ -50,10 +51,13 @@ function atender(metodo, caminho, corpo) {
       pgr.riscos.find((r) => r.id === 'r2').versao++;
       return erro(409, 'DP_PGR_VERSAO', 'Outro aparelho mudou este risco agora.');
     }
+    if (corpo.gravar.some((r) => !r.id && pgr.riscos.some((x) => x.cargoChave === r.cargoChave && x.perigo === r.perigo))) return erro(409, 'DP_PGR_RISCO_REPETIDO', 'O cargo já tem o risco.');
     for (const x of corpo.excluir) pgr.riscos = pgr.riscos.filter((r) => r.id !== x.id);
     for (const { id, versao, ...r } of corpo.gravar) {
       pgr.riscos = id ? pgr.riscos.map((x) => (x.id === id ? { ...r, id, versao: versao + 1 } : x)) : [...pgr.riscos, { ...r, id: 'r' + ++n, versao: 1 }];
     }
+    // A resposta se perde no caminho, mas o servidor gravou.
+    if (cfg.perdeResposta) { cfg.perdeResposta = false; return erro(502, 'FORA', 'O servidor não respondeu.'); }
     return certo({ ...pgr, podeEditar: true });
   }
   if (caminho === '/api/dp/exames-cargo') {
@@ -213,6 +217,14 @@ try {
   await salvar.click();
   await tela.getByText('Salvo: Riscos.').waitFor();
   ok(ultimo('/api/dp/pgr/riscos').gravar[0].versao === 3, 'salvar de novo usa a versão relida');
+  const calor2 = cel('Físico: Calor do forno', c2, ': nível');
+  await calor2.selectOption('baixo');
+  cfg.perdeResposta = true;
+  await salvar.click();
+  await tela.getByText('Riscos: O servidor não respondeu.').waitFor();
+  await salvar.click();
+  await tela.getByText(/já tem o risco/).waitFor();
+  ok(pgr.riscos.filter((r) => r.cargoChave === 'ref:2').length === 1 && await salvar.isDisabled(), 'a resposta se perdeu: salvar de novo não repete o risco e a tela fica certa');
   cfg.foraExames = true;
   await boneDe(c2).waitFor({ state: 'detached' }).catch(() => {});
   await aba('Cargo × Uniforme').click();
@@ -232,6 +244,38 @@ try {
   await jan.getByRole('button', { name: 'Descartar' }).first().click();
   await tela.getByText('Mudanças descartadas.').waitFor();
   ok(!(await cel('Glicemia', c2, '').isChecked()), 'Cancelar volta ao que estava gravado');
+
+  // Um dos três lugares fora do ar: a aba dele avisa, as outras funcionam e Salvar não trava.
+  cfg.foraPgr = true;
+  await abrir('showQuickLink', { aba: 'risco' });
+  await tela.getByText('O PGR não respondeu.').waitFor();
+  await aba('Cargo × Exame').click();
+  await cel('Glicemia', c2, '').check();
+  await salvar.click();
+  await tela.getByText('Salvo: Exames.').waitFor();
+  ok(await salvar.isDisabled(), 'com o PGR fora do ar, os exames gravam e a tela não fica presa em Salvando');
+  cfg.foraPgr = false;
+  await abrir('showQuickLink', { aba: 'risco' });
+  await calor2.waitFor();
+
+  // Teclado: o foco se vê na célula e não para atrás do cabeçalho; tela baixa (zoom) mostra as linhas.
+  await aba('Cargo × Exame').click();
+  const foco = await tela.locator('tbody').evaluate(async (corpo) => {
+    const caixa = corpo.closest('.shell-table-scroll'), linhas = corpo.rows;
+    caixa.scrollTop = 400;
+    const alvo = linhas[9].cells[1].querySelector('input');
+    alvo.focus();
+    alvo.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    for (let i = 0; i < 6; i++) document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    const r = document.activeElement.getBoundingClientRect(), topo = corpo.previousElementSibling.rows[1].getBoundingClientRect().bottom;
+    return { livre: r.top >= topo - 2, linha: document.activeElement.closest('tr').sectionRowIndex };
+  });
+  ok(foco.livre && foco.linha === 2, 'a seta para cima não deixa o foco atrás do cabeçalho preso');
+  await s.keyboard.press('ArrowRight');
+  ok(await s.evaluate(() => getComputedStyle(document.activeElement.closest('td')).outlineWidth) === '3px', 'a célula com foco tem o anel à vista');
+  await s.setViewportSize({ width: 640, height: 400 });
+  ok(await tela.locator('.shell-table-scroll:visible').evaluate((c) => c.clientHeight >= c.scrollHeight - 20), 'tela baixa ou zoom: a tabela aparece inteira');
+  await s.setViewportSize({ width: 1280, height: 900 });
 
   // 9. Larguras e temas, nas quatro abas.
   const sobra = () => s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

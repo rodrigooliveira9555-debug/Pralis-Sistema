@@ -23,6 +23,10 @@ export function montarVinculacao() {
     voltar: () => (voltar ?? pecas.menuBack(MENU_PESSOAS, GRUPO))(),
   });
   flushSync(() => createRoot(vista.corpo).render(<VinculacaoTela ctl={ctl} />));
+  // As mudanças por salvar ficam só na memória: fechar ou recarregar a página pergunta antes.
+  window.addEventListener("beforeunload", (ev) => {
+    if (ctl.total()) ev.preventDefault();
+  });
   site().showQuickLink = (o = {}) => {
     voltar = o.voltar;
     vista.mostrar();

@@ -52,7 +52,7 @@ export async function listar(perfil: PerfilSessao): Promise<P.PgrResposta> {
     nomesDosCargos(empresaId),
     documentoDeTipos(banco, empresaId),
     repo.componentesDaEmpresa(banco, empresaId),
-    repo.riscosDaEmpresa(empresaId),
+    repo.riscosDaEmpresa(banco, empresaId),
     repo.usosDosComponentes(empresaId)
   ]);
   const cargos = [...nomes].map(([chave, nome]) => ({ chave, nome })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
@@ -110,7 +110,7 @@ export async function gravarComponente(perfil: PerfilSessao, id: string | null, 
 const auditavel = (l: repo.LinhaComponente) => ({ nome: l.nome, cas: l.cas, restrito: l.restrito, motivo: l.motivo, ativo: l.ativo });
 
 // ---------- Riscos ----------
-type Referencias = { cargos: { has(chave: string): boolean }; epis: Set<string> };
+type Referencias = { cargos: Map<string, string>; epis: Set<string> };
 /** Os cargos e as peças de EPI de hoje: lidos uma vez por gravação, mesmo com muitos riscos. */
 async function referencias(tx: TransacaoBanco, empresaId: string): Promise<Referencias> {
   return {
@@ -191,14 +191,25 @@ export async function excluirRisco(perfil: PerfilSessao, id: string, versao: num
 }
 
 // DES - Vinculação Rápida (22/12/2026): os riscos de vários cargos numa transação só, com as mesmas conferências e a mesma auditoria
-// de cada risco. Um que não possa ser gravado desfaz tudo, e a tela continua com o que foi marcado.
+// de cada risco. Um que não possa ser gravado desfaz tudo, e a tela continua com o que foi marcado. Risco novo que o cargo já tem dá 409:
+// é o Salvar repetido (a resposta do primeiro se perdeu) ou outro aparelho que marcou a mesma célula.
 export async function gravarRiscos(perfil: PerfilSessao, corpo: unknown) {
   exigirEditar(perfil);
   const envio = P.riscosLoteSchema.parse(corpo);
   await banco.transaction(async (tx) => {
+    await repo.travarRiscos(tx, perfil.empresa.id);
     const ref = await referencias(tx, perfil.empresa.id);
     for (const r of envio.excluir) await excluirUmRisco(tx, perfil, r.id, r.versao);
-    for (const { id, ...r } of envio.gravar) await gravarUmRisco(tx, perfil, ref, id, r);
+    const chave = (r: { cargoChave: string; tipo: string; perigo: string; componenteId: string | null }) =>
+      JSON.stringify([r.cargoChave, P.chaveDoPerigo({ ...r, tipo: r.tipo as P.TipoDeRisco })]);
+    const existentes = new Set((await repo.riscosDaEmpresa(tx, perfil.empresa.id)).map(chave));
+    for (const { id, ...r } of envio.gravar) {
+      if (!id && existentes.has(chave(r))) {
+        throw conflito(`O cargo ${ref.cargos.get(r.cargoChave) ?? ""} já tem o risco ${r.perigo}.`, "DP_PGR_RISCO_REPETIDO");
+      }
+      existentes.add(chave(r));
+      await gravarUmRisco(tx, perfil, ref, id, r);
+    }
   });
   return listar(perfil);
 }

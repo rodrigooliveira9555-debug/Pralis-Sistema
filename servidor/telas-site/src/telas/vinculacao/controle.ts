@@ -17,6 +17,9 @@ type Fonte = "pecas" | "pgr" | "exames";
 const FONTE: Record<R.Aba, Fonte> = { uniforme: "pecas", epi: "pecas", risco: "pgr", exame: "exames" };
 const NOME: Record<Fonte, string> = { pecas: "Uniforme e EPI", pgr: "Riscos", exames: "Exames" };
 const SEM_LEITURA = "Não foi possível ler os uniformes do servidor.";
+const MAXIMO_DE_RISCOS = 500;
+const EM_BRANCO =
+  "As medidas ou o EPI deste perigo mudam de um cargo para outro: neste cargo vão em branco. Complete em DES - PGR / Riscos.";
 const SEM_EXAMES = "Os exames por cargo são de quem edita colaboradores. Peça a permissão ao administrador.";
 
 type Base = {
@@ -147,9 +150,12 @@ export function criarControle() {
     };
   }
 
+  let leitura = 0;
   async function carregar() {
+    const esta = ++leitura;
     mudar({ carga: "lendo", erro: "" });
-    aplicar(await ler());
+    const base = await ler();
+    if (esta === leitura) aplicar(base);
   }
 
   type Feito = { base?: Partial<Base>; erro?: string; mudou?: boolean };
@@ -163,7 +169,14 @@ export function criarControle() {
       return { base: dasPecas() };
     }
     if (f === "pgr") {
-      const r = await gravarRiscos(R.envioDosRiscos(b.pgr!, e.mudancas.risco));
+      const envio = R.envioDosRiscos(b.pgr!, e.mudancas.risco);
+      const muitos = Math.max(envio.gravar.length, envio.excluir.length);
+      if (muitos > MAXIMO_DE_RISCOS)
+        return {
+          erro:
+            "são " + muitos + " de uma vez e o limite é " + MAXIMO_DE_RISCOS + ". Desfaça uma parte e salve de novo.",
+        };
+      const r = await gravarRiscos(envio);
       return r.dados ? { base: { pgr: r.dados } } : { erro: r.erro, mudou: !!r.mudou };
     }
     const envio = R.envioDosExames(e.grades.exame, b.exames, e.mudancas.exame);
@@ -179,7 +192,7 @@ export function criarControle() {
   /** Um Salvar para as quatro abas. confirmado: a pessoa já viu a lista dos riscos que saem do cargo. */
   async function salvar(confirmado = false) {
     const e = loja.ler();
-    if (e.salvando || !e.base) return;
+    if (e.salvando || e.carga === "lendo" || !e.base) return;
     const fontes = (["pecas", "pgr", "exames"] as const).filter((f) =>
       R.ABAS.some(([a]) => FONTE[a] === f && R.quantas(e.mudancas[a])),
     );
@@ -193,7 +206,11 @@ export function criarControle() {
     const erros: string[] = [];
     let reler = false;
     for (const f of fontes) {
-      const r = await gravarFonte(f, e, base);
+      // Dado que não foi lido não é gravado: a mudança espera a próxima leitura.
+      const semLer = base.erros[f];
+      const r: Feito = semLer
+        ? { erro: semLer }
+        : await gravarFonte(f, e, base).catch(() => ({ erro: "não foi possível gravar. Tente de novo." }));
       if (r.base) {
         base = { ...base, ...r.base };
         for (const [a] of R.ABAS) if (FONTE[a] === f) mudancas[a] = R.VAZIO;
@@ -205,9 +222,14 @@ export function criarControle() {
     }
     // Outro aparelho gravou antes: relê e mantém o que foi marcado, para conferir e salvar de novo.
     if (reler) {
-      const nova = await ler();
-      if (!Object.keys(nova.erros).length) base = nova;
-      erros.push("Os dados foram relidos: confira as células marcadas e salve de novo.");
+      const nova = await ler().catch(() => null);
+      const leu = !!nova && !Object.keys(nova.erros).length;
+      if (leu) base = nova;
+      erros.push(
+        leu
+          ? "Os dados foram relidos: confira as células marcadas e, se ainda faltar alguma, salve de novo."
+          : "Não foi possível reler os dados: saia da tela e abra de novo antes de salvar.",
+      );
     }
     aplicar(base, {
       mudancas,
@@ -241,7 +263,9 @@ export function criarControle() {
     celula(linha: string, coluna: string, valor: string) {
       const e = loja.ler();
       const nova = R.mudarCelula(e.grades[e.aba], e.mudancas[e.aba], linha, coluna, valor);
-      mudar({ mudancas: { ...e.mudancas, [e.aba]: nova }, status: "", erro: "" });
+      const criaRisco = e.aba === "risco" && valor && !R.valorDe(e.grades.risco.valores, linha, coluna);
+      const emBranco = criaRisco && e.base?.pgr && R.modeloDoRisco(e.base.pgr, coluna)?.igual === false;
+      mudar({ mudancas: { ...e.mudancas, [e.aba]: nova }, status: emBranco ? EM_BRANCO : "", erro: "" });
     },
     /** Aplica nos cargos que estão à mostra; só marca na tela, falta salvar. */
     coluna(c: R.Coluna, valor: string) {

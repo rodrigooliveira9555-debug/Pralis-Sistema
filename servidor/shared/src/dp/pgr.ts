@@ -33,6 +33,9 @@ export const rotuloDoTipo = (t: string) => rotulo(TIPOS_DE_RISCO, t);
 export const rotuloDoNivel = (n: string) => rotulo(NIVEIS, n);
 export const ordemDoNivel = (n: string) => NIVEIS.findIndex((x) => x[0] === n);
 
+/** O mesmo perigo em cargos diferentes: tipo, componente químico e nome sem acento nem maiúscula (coluna de DES - Vinculação Rápida). */
+export const chaveDoPerigo = (r: Pick<Risco, "tipo" | "perigo" | "componenteId">) => [r.tipo, r.componenteId ?? "", chaveDoNome(r.perigo)].join("|");
+
 // Nome comparável: sem acento, minúsculo e com um espaço só ("Hipoclorito  de SÓDIO" = "hipoclorito de sodio").
 export const chaveDoNome = (nome: string) =>
   String(nome || "")
