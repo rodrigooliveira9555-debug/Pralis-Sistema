@@ -7,18 +7,24 @@ let n = 0;
 const ajuda = { agoraIso: "2026-12-21T12:00:00.000Z", agoraMs: Date.parse("2026-12-21T12:00:00.000Z"), novoId: (p: string) => p + "-" + ++n, novoToken: () => "tk-teste-" + ++n };
 const refri = { id: "refri", descricao: "REFRIGERANTE COLA 2 LT", unidade: "UN", embalagem: "FD", qtdEmbalagem: 6, medidaCompra: "UN", saldo: 18, estoqueMax: 40 };
 const agua = { id: "agua", descricao: "ÁGUA MINERAL", unidade: "UN", saldo: 5, estoqueMax: null };
-const farinha = {
-  id: "far",
-  descricao: "FARINHA",
+// O "Como se compra" encadeado (09/12/2026, Zé), o mesmo exemplo de tests/compras-dominio.cjs.
+const leite = {
+  id: "leite",
+  descricao: "LEITE EM PÓ",
   unidade: "KG",
+  embalagem: "PLT",
+  qtdEmbalagem: 80,
+  medidaCompra: "KG",
   saldo: 0,
   estoqueMax: null,
   compraNiveis: [
-    { unidade: "UN", quantidade: 1 },
-    { unidade: "SC", quantidade: 25 }
+    { unidade: "UN/PLT", quantidade: 1 },
+    { unidade: "UN/CX", quantidade: 5 },
+    { unidade: "UN/PCT", quantidade: 40 },
+    { unidade: "KG", quantidade: 0.4 }
   ],
-  compraReferencias: ["UN/SC"],
-  compraPrincipal: "UN/SC"
+  compraReferencias: ["UN/PLT", "UN/PCT"],
+  compraPrincipal: "UN/PLT"
 };
 const produtos = new Map<string, PC.CadastroDoPedido>([refri, agua].map((p) => [p.id, p as PC.CadastroDoPedido]));
 const doc = () => ({
@@ -56,11 +62,12 @@ describe("Pedido de Compra: formas de pedir", () => {
     expect(PC.formasDePedir(agua)).toEqual([{ unidade: "UN", fator: 1 }]);
   });
   it("Como se compra encadeado: a referência marcada é a padrão; a conversão de antes ainda vale", () => {
-    expect(PC.formasDePedir(farinha)).toEqual([
-      { unidade: "UN/SC", fator: 25 },
+    expect(PC.formasDePedir(leite)).toEqual([
+      { unidade: "UN/PLT", fator: 80 },
+      { unidade: "UN/PCT", fator: 0.4 },
       { unidade: "KG", fator: 1 }
     ]);
-    expect(PC.formaPadraoDePedir(farinha)).toBe("UN/SC");
+    expect(PC.formaPadraoDePedir(leite)).toBe("UN/PLT");
     expect(PC.fatorDaUnidade({ unidade: "UN", conversoes: [{ unidade: "CX", quantidade: 2, unidadesIndividuais: 24 }] }, "CX")).toBe(12);
     expect(PC.fatorDaUnidade({ unidade: "UN" }, "CX")).toBeNull();
   });

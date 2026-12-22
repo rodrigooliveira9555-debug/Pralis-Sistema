@@ -1,7 +1,7 @@
 // MER - Agenda de Pedidos (tela nova em React, migração entrega 14, 21/12/2026) no navegador, com a API de verdade (Playwright + Chromium +
 // Postgres limpo, dados fictícios): o cartão abre a tela nova; agendar (grupo na árvore, produtos marcados, repetição, responsável);
-// mudar e excluir só uma data; gerar o pedido agora (a ocorrência e a tarefa na Agenda do responsável); o site antigo (MER - Pedido de
-// Compra) vê o pedido gerado e roda o agendador do servidor ao abrir; editar e excluir todas as futuras; o caminho antigo saiu; larguras
+// mudar e excluir só uma data; gerar o pedido agora (a ocorrência e a tarefa na Agenda do responsável); o MER - Pedido de Compra (tela nova
+// desde a entrega 15) mostra o pedido gerado para enviar; editar e excluir todas as futuras; o caminho antigo saiu; larguras
 // 320/390/1024 claro e escuro.
 // Rodar: npm run test:telas-api  (ou node tests/agenda-pedidos-navegador.mjs; precisa do Postgres de teste)
 import assert from 'node:assert/strict';
