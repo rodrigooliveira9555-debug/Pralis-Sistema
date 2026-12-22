@@ -205,6 +205,8 @@
   telas.horarios = () => U.abrirTelaNova('/novo/horarios-empresa');
   // Feriados (migração entrega 21, 21/12/2026): a tela é React; as migrações do aparelho ficaram em acessos/feriados-aparelho.js.
   telas.feriados = () => U.abrirTelaNova('/novo/feriados');
+  // Leitura por IA (migração entrega 22, 21/12/2026): a tela é React, ainda travada (P-66).
+  telas['ia-leitura'] = () => U.abrirTelaNova('/novo/leitura-ia');
   window.CicluzAcessos = {
     COR, COR_TEXTO, ICONE,
     cards: (setor) => (CARDS[setor] || []).map(([id, t, d]) => [t, d, 'acessos:' + id]),
