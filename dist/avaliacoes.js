@@ -10,7 +10,7 @@
 'use strict';
 const P=window.CicluzPeople,U=window.CicluzUniformUI,DB=window.CicluzDateBR;if(!P||!U||!DB)return;
 const {el,button,iconButton,svg,ICON,fold,newId,money,moneyInput,cents,dateBR,today,confirmDialog}=U;
-const KEY='cicluz-avaliacoes-v1',ACCENT='var(--section-accent,#ef4444)',TITLE='Avaliações',CLIPBOARD='M9 4h6v3H9zM7 5H5v16h14V5h-2M9 14l2 2 4-4';
+const KEY='cicluz-avaliacoes-v1',ACCENT='var(--section-accent,#ef4444)',TITLE='Avaliações';
 
 /* ---------- Critérios (textos do Rodrigo) ---------- */
 const APRESENTACAO=['Touca/Boné','Camisa','Avental','Crachá','Calça','Sapato'];
@@ -66,30 +66,21 @@ const pctText=p=>p==null?'—':String(p).replace('.',',')+'%';
 /* ---------- Tela ---------- */
 const view=el('section','view');view.id='avaliacoes-view';view.style.setProperty('--menu-accent',ACCENT);
 const panel=el('div','panel form-demo uniforms-panel');panel.style.setProperty('--panel-color',ACCENT);panel.style.setProperty('--panel-text','var(--section-text,#9c1c1c)');
-const head=el('div','head'),heading=el('div'),h2=el('h2',null,TITLE),crumbP=el('p',null,'Gestão de Pessoas · '+TITLE);heading.append(h2,crumbP);head.append(heading);
+const head=el('div','head'),heading=el('div'),h2=el('h2',null,TITLE),crumbP=el('p',null,'Gestão de Pessoas / '+TITLE);heading.append(h2,crumbP);head.append(heading);
 const body=el('div','content uniforms-content');panel.append(head,body);view.append(panel);document.querySelector('main').append(view);
 const stack=[];let current=null;
 const goHome=()=>{const o=document.querySelector('.overview-item');if(o)o.click();else document.querySelectorAll('.view').forEach(v=>v.classList.toggle('show',v===view))};
-addShortcuts(view.id,()=>{if(stack.length>1){stack.pop();const prev=stack[stack.length-1];stack.pop();go(prev.fn,prev.arg)}else goHome()});
+/* A lista das avaliações é o próprio menu: Gestão de Pessoas › Avaliações (21/12/2026; antes havia outra lista igual aqui dentro). */
+const aoMenu=()=>{stack.length=0;menuBack(MENU_PESSOAS,TITLE)()};
+addShortcuts(view.id,()=>{if(stack.length>1){stack.pop();const prev=stack[stack.length-1];stack.pop();go(prev.fn,prev.arg)}else aoMenu()});
 function go(fn,arg){stack.push({fn,arg});current={fn,arg};body.replaceChildren();if(loadError)body.append(el('p','people-alert','Não foi possível ler as avaliações salvas neste navegador. Nada será gravado para não sobrescrever os dados.'));fn(arg);normalizeHeaderActions?.(view)}
 const lbl=(name,node,cls)=>{const l=el('label',cls,name);node.setAttribute('aria-label',name.replace(/\s*\*$/,''));l.append(node);return l};
 const msgs=()=>{const error=el('p','uniforms-wide profiles-error'),status=el('p','uniforms-wide profiles-note');error.setAttribute('role','alert');status.setAttribute('role','status');return {error,status}};
 const select=(options,placeholder,value)=>{const s=el('select');s.add(new Option(placeholder,''));for(const [v,n] of options)s.add(new Option(n,v));s.value=value||'';return s};
 function table(heads){const t=el('table','uniforms-table'),hr=el('tr');for(const h of heads)hr.append(el('th',null,h));const th=el('thead');th.append(hr);const tb=el('tbody');t.append(th,tb);const w=el('div','uniforms-table-wrap');w.append(t);return {w,tb}}
 const navBar=(...btns)=>{const d=el('div','people-banner-tools');d.append(...btns);return d};
-const back=()=>button('Voltar',()=>{stack.pop();const prev=stack.pop();if(prev)go(prev.fn,prev.arg);else goHome()});
-const homeBtn=()=>button('Início das Avaliações',()=>{stack.length=0;go(homeScreen)});
-
-/* --- Início: card Avaliações que abre os submenus numerados (mesmo padrão de Documentações) --- */
-function homeScreen(){
- body.append(el('div','form-note','Esboço funcional para o Rodrigo refinar: as avaliações usam os cadastros que já existem (Área/Setor, Cargos, Colaboradores, Compras e Patrimônio). Aqui só se marca o que está conforme ou não; nenhuma premiação é calculada.'));
- const card=el('button','avaliacoes-head');card.type='button';card.style.setProperty('--card-color',ACCENT);card.setAttribute('aria-expanded','true');
- const badge=el('span','avaliacoes-head-icon');badge.innerHTML=svg(CLIPBOARD);const ttl=el('span','avaliacoes-head-title');ttl.append(el('b',null,'Avaliações'),el('small',null,'Individual, em equipe e geral'));card.append(badge,ttl);
- const sub=el('div','docs-subcards');sub.setAttribute('role','group');sub.setAttribute('aria-label','Avaliações');sub.style.setProperty('--card-color',ACCENT);
- const items=[['individual','Avaliação Individual',()=>go(individualPick)],['equipe','Avaliação em Equipe',()=>go(teamPick)],['geral','Avaliação Geral',()=>go(generalScreen)],['setor','Avaliação do setor',()=>window.showAvaliacaoSetor?.()],['salvas','Avaliações salvas',()=>go(savedScreen)]];
- items.forEach(([k,name,fn],n)=>{const b=button('',fn,'docs-sub-card');b.dataset.mode=k;b.append(el('span','docs-nav-index',String(n+1)),el('span','docs-sub-name',name),el('span','card-arrow','›'));sub.append(b)});
- card.onclick=()=>{const open=card.getAttribute('aria-expanded')==='true';card.setAttribute('aria-expanded',String(!open));sub.hidden=open};
- body.append(card,sub)}
+const back=()=>button('Voltar',()=>{stack.pop();const prev=stack.pop();if(prev)go(prev.fn,prev.arg);else aoMenu()});
+const homeBtn=()=>button('Início das Avaliações',aoMenu);
 
 /* --- Seleção de colaborador (individual e serviço) --- */
 function personPicker(onPick,title){const sSel=select(sectors().map(s=>[s.id,s.areaName+' › '+s.name]),'Selecione o setor'),pSel=select([],'Selecione o colaborador'),info=el('p','profiles-note'),{error}=msgs();
@@ -186,7 +177,7 @@ function detailScreen(id){load();const e=data.evaluations.find(x=>x.id===id);if(
  if(e.mode==='geral'){body.append(el('p',null,'Empresa: '+(e.company||'—')+' · Período: '+dateBR(e.from)+' a '+dateBR(e.to)),el('p',null,'Referência: '+money(e.refCents)+' · Realizado: '+money(e.realCents)),el('p','avaliacoes-good','Variação: '+String(e.diffPct).replace('.',',')+'%'))}else feedback(e,body);
  body.append(navBar(back()))}
 
-function show(key){document.querySelectorAll('.view').forEach(v=>v.classList.remove('show'));view.classList.add('show');const c=document.getElementById('crumb');if(c)c.textContent='Gestão de Pessoas · '+TITLE;const t=document.getElementById('title');if(t)t.textContent=TITLE;P.load();load();stack.length=0;go(homeScreen);const direct={individual:individualPick,equipe:teamPick,geral:generalScreen,salvas:savedScreen}[key];if(direct)go(direct)}
+function show(key){const abrir={individual:individualPick,equipe:teamPick,geral:generalScreen,salvas:savedScreen}[key];if(!abrir)return aoMenu();document.querySelectorAll('.view').forEach(v=>v.classList.remove('show'));view.classList.add('show');const c=document.getElementById('crumb');if(c)c.textContent='Gestão de Pessoas / '+TITLE;const t=document.getElementById('title');if(t)t.textContent=TITLE;P.load();load();stack.length=0;go(abrir)}
 /* Entrevistas: a aba de Entrevista saiu do fluxo de admissão em 04/11/2026 (Cadastro Simples começa o fluxo). O ícone só reserva o lugar. */
 {const v=el('section','view');v.id='entrevistas-view';v.style.setProperty('--menu-accent',ACCENT);const pn=el('div','panel form-demo uniforms-panel');pn.style.setProperty('--panel-color',ACCENT);pn.style.setProperty('--panel-text','var(--section-text,#9c1c1c)');
  const hd=el('div','head'),hh=el('div');hh.append(el('h2',null,'Entrevistas'),el('p',null,'Gestão de Pessoas · Entrevistas'));hd.append(hh);const bd=el('div','content uniforms-content');

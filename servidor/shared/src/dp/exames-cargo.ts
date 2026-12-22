@@ -3,7 +3,7 @@ export { examesQueValem } from "./exames-vencimento.ts";
 
 // Exames por cargo (DP bloco 06, migration 0040). Decisões do Marco (06/12/2026): o cargo guarda de quantos em quantos meses é o
 // periódico e uma SUGESTÃO de exames complementares, que a guia já traz marcada e o DP pode mudar (o PCMSO e o médico decidem); a
-// configuração fica numa seção de DES - Exames Ocupacionais; a antecedência do aviso é o parâmetro do DP aviso_periodico_dias.
+// configuração fica na aba Por cargo de DES - Tipos de Exame; a antecedência do aviso é o parâmetro do DP aviso_periodico_dias.
 
 export * from "./exames-vencimento.ts";
 
@@ -21,6 +21,16 @@ export const gravacaoSchema = z
     "Exame sugerido repetido."
   );
 export type Gravacao = z.infer<typeof gravacaoSchema>;
+
+/** DES - Vinculação Rápida (22/12/2026): os exames de vários cargos numa gravação só, tudo ou nada. */
+export const loteSchema = z.object({
+  cargos: z
+    .array(gravacaoSchema.and(z.object({ cargoChave: z.string().trim().min(1).max(120) })))
+    .min(1, "Nada para gravar.")
+    .max(300, "No máximo 300 cargos por vez.")
+    .refine((l) => new Set(l.map((c) => c.cargoChave)).size === l.length, "Cargo repetido.")
+});
+export type LoteEnvio = z.input<typeof loteSchema>;
 
 export type ExamesDoCargo = {
   cargoChave: string;

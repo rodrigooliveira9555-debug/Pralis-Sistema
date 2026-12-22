@@ -40,6 +40,19 @@ export type RiscoEnvio = z.infer<typeof riscoSchema>;
 
 export const exclusaoSchema = z.object({ versao: z.coerce.number().int().min(1) });
 
+/** DES - Vinculação Rápida (22/12/2026): os riscos de vários cargos numa gravação só, tudo ou nada. */
+export const riscosLoteSchema = z
+  .object({
+    gravar: z.array(riscoSchema.and(z.object({ id: z.uuid().nullable() }))).max(500, "No máximo 500 riscos por vez."),
+    excluir: z.array(z.object({ id: z.uuid(), versao: z.number().int().min(1) })).max(500, "No máximo 500 riscos por vez.")
+  })
+  .refine((v) => v.gravar.length + v.excluir.length > 0, "Nada para gravar.")
+  .refine((v) => {
+    const ids = [...v.gravar.flatMap((r) => (r.id ? [r.id] : [])), ...v.excluir.map((r) => r.id)];
+    return new Set(ids).size === ids.length;
+  }, "Risco repetido.");
+export type RiscosLoteEnvio = z.input<typeof riscosLoteSchema>;
+
 export const saneanteSchema = z.object({
   saneante: z.boolean(),
   registroAnvisa: textoOpcional(40, "Nº de regularização com mais de 40 letras."),

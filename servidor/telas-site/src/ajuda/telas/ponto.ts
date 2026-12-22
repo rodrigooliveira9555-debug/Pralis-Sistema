@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "ponto",
   nome: "DES - Ponto Eletrônico Importação",
-  rota: "#/saidas-despesas/lancamentos-colaboradores/ponto",
+  rota: "#/gestao-de-pessoas/ponto-eletronico/ponto",
   vistas: [{ id: "ponto-eletronico" }],
   serve:
     "Aqui o DP traz as batidas do relógio de ponto e confere, dia a dia, o que estava previsto para cada pessoa com o que ela realmente bateu. A tela mostra quem ficou fora da tolerância, quem não marcou e as pendências do dia.",

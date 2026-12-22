@@ -10,7 +10,8 @@ import {
   type Conclusao,
   type JsonValue,
   type PerfilSessao,
-  type SubtarefaResposta
+  type SubtarefaResposta,
+  enderecoAtualDaTela
 } from "@cicluz/shared";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { conflito, ErroDominio, proibido } from "../erros.ts";
@@ -193,7 +194,7 @@ function resposta(c: LinhaCompromisso, participantes: LinhaParticipante[], notas
     colunaId: c.colunaId ?? "", ordem: Number(c.ordem),
     concluida: c.concluida, concluidaEm: c.concluidaEm ? c.concluidaEm.toISOString() : "",
     origemId: c.origemId ?? "", ocorrencia: c.ocorrencia ?? "",
-    vinculoTela: c.vinculoTela ?? "", vinculoTitulo: c.vinculoTitulo ?? "", vinculoRef: c.vinculoRef ?? "",
+    vinculoTela: enderecoAtualDaTela(c.vinculoTela ?? ""), vinculoTitulo: c.vinculoTitulo ?? "", vinculoRef: c.vinculoRef ?? "",
     areaId: c.areaId ?? "", rotinaArea: c.rotinaArea, rotinaModeloId: c.rotinaModeloId ?? "", rotinaPessoas, rotinaCargoIds: c.rotinaCargoIds ?? [], horaForaTipo: c.horaForaTipo,
     interacaoFora: c.interacaoFora, interacaoForaMinutos: c.interacaoForaMinutos,
     criadoEm: c.criadoEm.toISOString(), atualizadoEm: c.atualizadoEm.toISOString(),
@@ -326,7 +327,7 @@ function formularioDe(c: LinhaCompromisso, pessoas: Pessoa[]): Formulario {
     alerta: c.alertaMinutos, prioridade: c.prioridade as Formulario["prioridade"], sinalizado: c.sinalizado, etiquetas: c.etiquetas,
     subtarefas: atividadesDe(c).map((s) => ({ id: s.id, titulo: s.titulo, concluida: s.concluida, executorId: s.executorId, supervisorIds: s.supervisorIds, prazoDias: s.prazoDias, prazoHora: s.prazoHora, horaForaTipo: s.horaForaTipo as never, terceiroTipo: s.terceiroTipo as never, terceiroId: s.terceiroId, perfilTracos: s.perfilTracos as never, perfilCaracteristicas: s.perfilCaracteristicas, interacaoFora: s.interacaoFora as never, interacaoForaMinutos: s.interacaoForaMinutos, acoes: s.acoes.map(({ id, acao, quantidade, grupo }) => ({ id, acao, quantidade, grupo })), subatividades: subtarefasDe(c).find((y) => y.id === s.id)!.subatividades?.map(({ id, titulo, concluida, executorId, prazoDias, prazoHora, horaForaTipo, interacaoFora, interacaoForaMinutos }) => ({ id, titulo, concluida, executorId: executorId ?? "", prazoDias: prazoDias ?? null, prazoHora: prazoHora ?? "", horaForaTipo: (horaForaTipo ?? "") as never, interacaoFora: (interacaoFora ?? "") as never, interacaoForaMinutos: interacaoForaMinutos ?? null })) ?? [] })),
     pessoas, avaliacaoTipo: c.avaliacaoTipo as Formulario["avaliacaoTipo"], colunaId: c.colunaId ?? "",
-    vinculoTela: c.vinculoTela ?? "", vinculoTitulo: c.vinculoTitulo ?? "", areaId: c.areaId ?? "", rotinaArea: c.rotinaArea, rotinaCargoIds: c.rotinaCargoIds ?? [],
+    vinculoTela: enderecoAtualDaTela(c.vinculoTela ?? ""), vinculoTitulo: c.vinculoTitulo ?? "", areaId: c.areaId ?? "", rotinaArea: c.rotinaArea, rotinaCargoIds: c.rotinaCargoIds ?? [],
     horaForaTipo: c.horaForaTipo as never, interacaoFora: c.interacaoFora as never, interacaoForaMinutos: c.interacaoForaMinutos
   };
 }
