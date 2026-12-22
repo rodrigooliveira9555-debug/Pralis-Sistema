@@ -250,11 +250,12 @@ nas três larguras e nos dois temas os números abaixo se repetem, só a largura
   (`corner-shape`), a forma é a da Apple (`--ui-canto`) e os cantos crescem pela `--ui-canto-escala`; sem suporte (Safari do iPad), o
   arredondado comum com os mesmos 22,4 %.
   - ícone 36 → **~8**; ícone 40 → **~9**;
-  - quadro com linhas = ícone de 36 a 12 da borda → **20**;
-  - cartão de escolha (Pessoa física / jurídica) = ícone de 40 a 13 → **22**;
-  - quadro dos cartões = cartão a 17 → **39** nos dois cantos de baixo (os de cima seguem o 20 das linhas);
-  - Revisão = quadro de fora **20**, quadro de dentro a 7 → **13**, com o fio de 4 e o Editar à direita na largura do Salvar.
-  - Contas em `compras.css` (tokens `--canto-icone`, `--canto-quadro`, `--canto-cartao`, `--canto-cartoes`). **Quando o Rodrigo der os cantos por definidos, a regra vale para TODOS os cantos dos
+  - **MOLDURA ÚNICA** (Rodrigo, 22/12/2026: "todas as molduras no mesmo padrão"; supera o canto do quadro que crescia para abraçar os cartões):
+    ícone de 36 a 12 da borda → **20** (canto contínuo: ~22), igual em **todas** as molduras do formulário: os 4 cantos de cada quadro, o cartão
+    de etapas e a barra de baixo;
+  - o que fica **dentro** da moldura segue por dentro: cartão de escolha (Pessoa física / jurídica), a 17 → moldura − 17 → **~3** (contínuo: ~5);
+  - Revisão = quadro de fora na moldura, quadro de dentro a 7 → moldura − 7 → **13** (contínuo: ~15), com o fio de 4 e o Editar à direita na largura do Salvar.
+  - Contas em `compras.css` (tokens `--canto-icone`, `--canto-quadro`, `--canto-cartao`). **Quando o Rodrigo der os cantos por definidos, a regra vale para TODOS os cantos dos
     quadros de TODOS os formulários** (quadros, linhas da ponta, cartões, ícones, Revisão), na mesma entrega (Rodrigo, 22/12/2026). Até lá, só neste
     modelo: os outros ícones seguem 26 % e os quadros 30.
 - **Menu (Cadastros Geral):** quadro **colado no cabeçalho** (0) e a **6** das laterais, com a **cor do cabeçalho descendo** em volta dele e **sem barra de rolagem** à direita (Rodrigo, 17/12/2026; antes a 12 do cabeçalho e das laterais), canto **30**, fio fino de 1 (`--layout-line`); linhas de

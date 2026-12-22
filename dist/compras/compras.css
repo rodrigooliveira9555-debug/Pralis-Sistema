@@ -3060,17 +3060,15 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
    (regra 9), de dentro para fora. Ícone quadrado: canto de 22,4 % do tamanho (o dos ícones de app da Apple). Onde o navegador entende o canto
    contínuo (corner-shape), a forma é a da Apple (--ui-canto) e o canto cresce pela --ui-canto-escala (1,6), como nos outros cantos contínuos;
    sem suporte (Safari do iPad, por enquanto), o arredondado comum com os mesmos 22,4 %. Cada quadro = canto de dentro + o espaço até ele:
-     quadro com linhas    = ícone de 36 (o círculo das pontas das linhas) + 12          → 20 (contínuo: ~25)
-     cartão de escolha    = ícone de 40 + 13                                            → 22 (contínuo: ~27)
-     quadro dos cartões   = cartão + 17, nos dois cantos de baixo, onde os cartões ficam → 39 (contínuo: ~44)
-     Revisão              = quadro de fora 20 e o de dentro, a 7, com 13 (contínuo: ~25 e ~18). */
+     MOLDURA (uma só, Rodrigo 22/12/2026: "todas as molduras no mesmo padrão") = ícone de 36 a 12 da borda → 20 (contínuo: ~22):
+       os quadros (os 4 cantos), o cartão de etapas e a barra de baixo;
+     o que fica DENTRO da moldura segue por dentro: cartão de escolha a 17 → moldura − 17 (~5);
+     Revisão: quadro de fora = moldura, o de dentro a 7 → moldura − 7. */
 body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) { --canto-icone: .224; --canto-forma: round; }
 @supports (corner-shape: squircle) { body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) { --canto-icone: calc(.224 * var(--ui-canto-escala, 1.6)); --canto-forma: var(--ui-canto, squircle); } }
-body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) { --canto-quadro: calc(36px * var(--canto-icone) + 12px); --canto-cartao: calc(40px * var(--canto-icone) + 13px); --canto-cartoes: calc(var(--canto-cartao) + 17px); }
+body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) { --canto-quadro: calc(36px * var(--canto-icone) + 12px); --canto-cartao: max(0px, calc(var(--canto-quadro) - 17px)); }
 body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-linha-icone { border-radius: calc(100% * var(--canto-icone)); corner-shape: var(--canto-forma); }
 body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-cartao-escolha { border-radius: var(--canto-cartao); corner-shape: var(--canto-forma); }
-body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) :is(.stepper-anel, .compras-fieldset:not(.revisao-duplo)) { --linha-canto: calc(var(--canto-quadro) - 1px); border-radius: var(--canto-quadro); corner-shape: var(--canto-forma); }
+body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) :is(.stepper-anel, .compras-fieldset:not(.revisao-duplo), .people-bottom-header) { --linha-canto: calc(var(--canto-quadro) - 1px); border-radius: var(--canto-quadro); corner-shape: var(--canto-forma); }
 body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-fieldset:not(.revisao-duplo) > * { corner-shape: var(--canto-forma); }
-body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-fieldset:has(> :last-child .compras-cartao-escolha) { border-bottom-left-radius: var(--canto-cartoes); border-bottom-right-radius: var(--canto-cartoes); }
-body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-fieldset:has(> :last-child .compras-cartao-escolha) > :last-child { border-bottom-left-radius: calc(var(--canto-cartoes) - 1px); border-bottom-right-radius: calc(var(--canto-cartoes) - 1px); }
 body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-fieldset::after { border-radius: inherit; corner-shape: var(--canto-forma); }
