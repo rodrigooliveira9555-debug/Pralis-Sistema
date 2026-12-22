@@ -73,6 +73,7 @@ var fichaTecnica = (() => {
     sincronizarAutomaticas: () => sincronizarAutomaticas,
     subetapaVazia: () => subetapaVazia,
     temTempoPorCiclo: () => temTempoPorCiclo,
+    unidadeDaReceita: () => unidadeDaReceita,
     usosDaEtapa: () => usosDaEtapa,
     validarFichaTecnica: () => validarFichaTecnica,
     vezesDoTempo: () => vezesDoTempo
@@ -202,7 +203,11 @@ var fichaTecnica = (() => {
     [COMPONENTE_COBERTURA, "Cobertura"],
     [COMPONENTE_EMBALAGEM, "Embalagem"]
   ];
-  var COMPONENTES_SO_BASE = [COMPONENTE_MASSA, COMPONENTE_RECHEIO, COMPONENTE_COBERTURA];
+  var COMPONENTES_SO_BASE = [
+    COMPONENTE_MASSA,
+    COMPONENTE_RECHEIO,
+    COMPONENTE_COBERTURA
+  ];
   var ACOMPANHAMENTOS_ETAPA = ["com", "sem", "parcial"];
   var NOMES_ACOMPANHAMENTO = {
     com: "Com acompanhamento (a pessoa fica a etapa toda)",
@@ -211,23 +216,47 @@ var fichaTecnica = (() => {
   };
   var NIVEIS_ETAPA = NIVEIS_PROFISSIONAIS;
   var NOMES_NIVEL = NOMES_NIVEL_PROFISSIONAL;
-  var TIPOS_SUBETAPA = ["patrimonio", "embalagem", "limpeza", "ingredientes"];
+  var TIPOS_SUBETAPA = [
+    "patrimonio",
+    "embalagem",
+    "limpeza",
+    "ingredientes"
+  ];
   var NOMES_TIPO_SUBETAPA = {
     patrimonio: "Patrimônio",
     embalagem: "Embalagem",
     limpeza: "Material de limpeza",
     ingredientes: "Ingredientes"
   };
-  var TAREFAS_SUBETAPA = ["organizar", "higienizar", "deslocar", "conferir"];
-  var NOMES_TAREFA = { organizar: "Organizar", higienizar: "Higienizar", deslocar: "Deslocar", conferir: "Conferir" };
+  var TAREFAS_SUBETAPA = [
+    "organizar",
+    "higienizar",
+    "deslocar",
+    "conferir"
+  ];
+  var NOMES_TAREFA = {
+    organizar: "Organizar",
+    higienizar: "Higienizar",
+    deslocar: "Deslocar",
+    conferir: "Conferir"
+  };
   var UNIDADES_CAPACIDADE = ["KG", "LT", "UN", "UTS"];
   var AUTOMATICAS = ["pre_pesagem", "separar_bases"];
-  var PROCESSO_DA_AUTOMATICA = { pre_pesagem: "proc-pre-pesar", separar_bases: "proc-separar-bases" };
+  var PROCESSO_DA_AUTOMATICA = {
+    pre_pesagem: "proc-pre-pesar",
+    separar_bases: "proc-separar-bases"
+  };
   var MODOS_TEMPO = ["fixo", "por_unidade", "por_ciclo"];
   var NOMES_MODO_TEMPO = {
     fixo: { titulo: "Fixo", detalhe: "Independente da quantidade pedida" },
-    por_unidade: { titulo: "Por unidade", detalhe: "Multiplica pela quantidade pedida" },
-    por_ciclo: { titulo: "Por ciclo", detalhe: "A cada tantas unidades (de X até Y)" }
+    por_unidade: {
+      titulo: "Por unidade",
+      detalhe: "Multiplica pela quantidade pedida"
+    },
+    por_ciclo: {
+      titulo: "Por ciclo",
+      detalhe: "A cada tantas unidades (de X até Y)"
+    }
   };
   function vezesDoTempo(modo, ciclos, quantidade) {
     if (modo === "fixo") return 1;
@@ -247,20 +276,54 @@ var fichaTecnica = (() => {
     observacao: null,
     itens: []
   });
-  var itemVazio = () => ({ bemId: null, produtoId: null, estruturaId: null, quantidade: null, unidade: null, principal: false });
-  var naOrdemDoDesenho = (lista) => lista.map((s, i) => [s, i]).sort((a, b) => TIPOS_SUBETAPA.indexOf(a[0].tipo) - TIPOS_SUBETAPA.indexOf(b[0].tipo) || a[1] - b[1]).map(([s]) => s);
+  var itemVazio = () => ({
+    bemId: null,
+    produtoId: null,
+    estruturaId: null,
+    quantidade: null,
+    unidade: null,
+    principal: false
+  });
+  var naOrdemDoDesenho = (lista) => lista.map((s, i) => [s, i]).sort(
+    (a, b) => TIPOS_SUBETAPA.indexOf(a[0].tipo) - TIPOS_SUBETAPA.indexOf(b[0].tipo) || a[1] - b[1]
+  ).map(([s]) => s);
   var itensDaEtapa = (e) => [
-    ...new Set(e.subetapas.filter((s) => s.tipo === "ingredientes").flatMap((s) => s.itens.map((i) => i.estruturaId).filter((x) => Boolean(x))))
+    ...new Set(
+      e.subetapas.filter((s) => s.tipo === "ingredientes").flatMap(
+        (s) => s.itens.map((i) => i.estruturaId).filter((x) => Boolean(x))
+      )
+    )
   ];
   function bensDaEtapa(e) {
     const m = /* @__PURE__ */ new Map();
-    for (const s of e.subetapas) for (const i of s.itens) if (i.bemId) m.set(i.bemId, Boolean(m.get(i.bemId)) || i.principal);
+    for (const s of e.subetapas)
+      for (const i of s.itens)
+        if (i.bemId) m.set(i.bemId, Boolean(m.get(i.bemId)) || i.principal);
     return [...m].map(([bemId, principal]) => ({ bemId, principal }));
   }
   var temTempoPorCiclo = (e) => e.subetapas.some((s) => s.tempoModo === "por_ciclo" && s.tempoMin > 0);
+  function unidadeDaReceita(p) {
+    const est = String(p?.unidade ?? "").trim().toUpperCase();
+    if (est === "KG" || est === "LT") return est;
+    if (est === "L") return "LT";
+    if (est !== "UN") return null;
+    const conteudos = [
+      Number(p?.quantidadeIndividual) > 0 ? p?.unidadeIndividual : null,
+      p?.transformacao && Number(p.transformacao.quantidade) > 0 ? p.transformacao.unidade : null
+    ].map(
+      (u) => String(u ?? "").trim().toUpperCase()
+    );
+    for (const u of conteudos) {
+      if (u === "KG" || u === "G") return "KG";
+      if (u === "LT" || u === "L" || u === "ML") return "LT";
+    }
+    return "UN";
+  }
   function itensPorTipo(estrutura, produto) {
     const bases = estrutura.filter((x) => produto(x.produtoId)?.base);
-    const insumos = estrutura.filter((x) => !produto(x.produtoId)?.base && x.componenteId !== COMPONENTE_EMBALAGEM);
+    const insumos = estrutura.filter(
+      (x) => !produto(x.produtoId)?.base && x.componenteId !== COMPONENTE_EMBALAGEM
+    );
     return { insumos, bases };
   }
   function etapaVazia(id) {
@@ -285,9 +348,19 @@ var fichaTecnica = (() => {
     };
   }
   function comIngredientes(e, estruturaIds, novoId) {
-    const itens = estruturaIds.map((estruturaId) => ({ ...itemVazio(), estruturaId }));
+    const itens = estruturaIds.map((estruturaId) => ({
+      ...itemVazio(),
+      estruturaId
+    }));
     const i = e.subetapas.findIndex((s2) => s2.tipo === "ingredientes");
-    if (i < 0) return itens.length ? { ...e, subetapas: [...e.subetapas, { ...subetapaVazia(novoId(), "ingredientes"), itens }] } : e;
+    if (i < 0)
+      return itens.length ? {
+        ...e,
+        subetapas: [
+          ...e.subetapas,
+          { ...subetapaVazia(novoId(), "ingredientes"), itens }
+        ]
+      } : e;
     const s = e.subetapas[i];
     const vazia = !itens.length && !(s.tempoMin > 0) && !s.tarefas.length && !s.observacao;
     const subetapas = vazia ? e.subetapas.filter((_, k) => k !== i) : e.subetapas.map((x, k) => k === i ? { ...x, itens } : x);
@@ -304,10 +377,26 @@ var fichaTecnica = (() => {
         manuais = manuais.slice(1);
       }
       const base = antes ?? etapaVazia(novoId(tipo));
-      const etapa = { ...base, automatica: tipo, processoId: PROCESSO_DA_AUTOMATICA[tipo], processoAntigo: null, alvoComponenteId: null };
-      return [comIngredientes(etapa, itens.map((x) => x.id), () => etapa.id + "-ing")];
+      const etapa = {
+        ...base,
+        automatica: tipo,
+        processoId: PROCESSO_DA_AUTOMATICA[tipo],
+        processoAntigo: null,
+        alvoComponenteId: null
+      };
+      return [
+        comIngredientes(
+          etapa,
+          itens.map((x) => x.id),
+          () => etapa.id + "-ing"
+        )
+      ];
     };
-    return [...auto("pre_pesagem", insumos), ...auto("separar_bases", bases), ...manuais];
+    return [
+      ...auto("pre_pesagem", insumos),
+      ...auto("separar_bases", bases),
+      ...manuais
+    ];
   }
   var arred = (n, casas = 3) => {
     const f = 10 ** casas;
@@ -323,9 +412,11 @@ var fichaTecnica = (() => {
     if (u === "UN" && p && Number(p.quantidadeIndividual) > 0) {
       const ui = String(p.unidadeIndividual || "").toUpperCase();
       if (ui === "G") return x.quantidade * Number(p.quantidadeIndividual);
-      if (ui === "KG") return x.quantidade * Number(p.quantidadeIndividual) * 1e3;
+      if (ui === "KG")
+        return x.quantidade * Number(p.quantidadeIndividual) * 1e3;
     }
-    if (u === "UN" && p && Number(p.pesoUnidadeG) > 0) return x.quantidade * Number(p.pesoUnidadeG);
+    if (u === "UN" && p && Number(p.pesoUnidadeG) > 0)
+      return x.quantidade * Number(p.pesoUnidadeG);
     return null;
   }
   function pesoBruto(estrutura, produto) {
@@ -341,7 +432,8 @@ var fichaTecnica = (() => {
     return { kg: arred(g / 1e3), faltam };
   }
   function perdaDeCoccao(brutoKg, finalKg) {
-    if (!(Number(brutoKg) > 0) || finalKg == null || !(Number(finalKg) >= 0)) return null;
+    if (!(Number(brutoKg) > 0) || finalKg == null || !(Number(finalKg) >= 0))
+      return null;
     const b = Number(brutoKg);
     const kg = arred(b - Number(finalKg));
     return { kg, pct: arred(kg / b, 4) };
@@ -369,17 +461,25 @@ var fichaTecnica = (() => {
   function validarFichaTecnica(f, ctx) {
     const prod = ctx.produto(f.produtoId);
     if (!prod) return "Escolha o produto da ficha.";
-    if (!ctx.fabricado(f.produtoId)) return "Ficha técnica é de produto de fabricação própria.";
+    if (!ctx.fabricado(f.produtoId))
+      return "Ficha técnica é de produto de fabricação própria.";
     if (!f.nome.trim()) return 'Dê um nome à ficha (ex.: "Do zero", "Com kit").';
     if (!positivo(f.rende)) return "Informe quantas unidades a ficha rende.";
-    if (f.producaoDe != null && !naoNegativo(f.producaoDe)) return "A produção mínima não pode ser negativa.";
-    if (f.producaoAte != null && !naoNegativo(f.producaoAte)) return "A produção máxima não pode ser negativa.";
-    if (f.producaoDe != null && f.producaoAte != null && f.producaoDe > f.producaoAte) return 'A produção "de" não pode ser maior que "até".';
-    if (f.pesoFinalKg != null && !naoNegativo(f.pesoFinalKg)) return "O peso final não pode ser negativo.";
-    if (f.pesoUnitarioG != null && !positivo(f.pesoUnitarioG)) return "O peso por unidade deve ser maior que zero (ou deixe em branco).";
-    if (f.porcaoG != null && !positivo(f.porcaoG)) return "A porção da tabela nutricional deve ser maior que zero (ou deixe em branco).";
+    if (f.producaoDe != null && !naoNegativo(f.producaoDe))
+      return "A produção mínima não pode ser negativa.";
+    if (f.producaoAte != null && !naoNegativo(f.producaoAte))
+      return "A produção máxima não pode ser negativa.";
+    if (f.producaoDe != null && f.producaoAte != null && f.producaoDe > f.producaoAte)
+      return 'A produção "de" não pode ser maior que "até".';
+    if (f.pesoFinalKg != null && !naoNegativo(f.pesoFinalKg))
+      return "O peso final não pode ser negativo.";
+    if (f.pesoUnitarioG != null && !positivo(f.pesoUnitarioG))
+      return "O peso por unidade deve ser maior que zero (ou deixe em branco).";
+    if (f.porcaoG != null && !positivo(f.porcaoG))
+      return "A porção da tabela nutricional deve ser maior que zero (ou deixe em branco).";
     if (f.padrao && !f.ativa) return "A ficha padrão precisa estar ativa.";
-    if (!f.estrutura.length) return "A ficha precisa de ao menos um ingrediente na estrutura.";
+    if (!f.estrutura.length)
+      return "A ficha precisa de ao menos um ingrediente na estrutura.";
     const ids = /* @__PURE__ */ new Set();
     for (const [i, x] of f.estrutura.entries()) {
       const n = "Estrutura, linha " + (i + 1) + ": ";
@@ -389,27 +489,37 @@ var fichaTecnica = (() => {
       if (!c) return n + "escolha o componente.";
       const p = ctx.produto(x.produtoId);
       if (!p) return n + "escolha o item (insumo ou produto base).";
-      if (x.produtoId === f.produtoId) return n + "o produto não pode entrar na própria ficha.";
-      if (COMPONENTES_SO_BASE.includes(x.componenteId) && !p.base) return n + c.nome.toLowerCase() + " é sempre um produto base (com ficha própria).";
+      if (x.produtoId === f.produtoId)
+        return n + "o produto não pode entrar na própria ficha.";
+      if (COMPONENTES_SO_BASE.includes(x.componenteId) && !p.base)
+        return n + c.nome.toLowerCase() + " é sempre um produto base (com ficha própria).";
       if (x.ingredienteId && ctx.ingrediente) {
         const ing = ctx.ingrediente(x.ingredienteId);
         if (!ing) return n + "o ingrediente (nome comum) não existe mais.";
-        if (p.base) return n + "produto base entra pelo próprio produto, não pelo nome comum.";
+        if (p.base)
+          return n + "produto base entra pelo próprio produto, não pelo nome comum.";
         const antes = ctx.antes?.estrutura.find((y) => y.id === x.id);
         const jaEstava = antes && antes.ingredienteId === x.ingredienteId && antes.produtoId === x.produtoId;
-        if (!jaEstava && !ing.produtoIds.includes(x.produtoId)) return n + `a marca escolhida não está no nome comum "${ing.nome}".`;
+        if (!jaEstava && !ing.produtoIds.includes(x.produtoId))
+          return n + `a marca escolhida não está no nome comum "${ing.nome}".`;
       }
-      if (!positivo(x.quantidade)) return n + "a quantidade deve ser maior que zero.";
-      const unidadeP = String(p.unidade ?? "").trim().toUpperCase();
-      const doCadastro = unidadeP === "L" ? "LT" : unidadeP;
-      if (["UN", "KG", "LT"].includes(doCadastro) && String(x.unidade || "").toUpperCase() !== doCadastro) {
+      if (!positivo(x.quantidade))
+        return n + "a quantidade deve ser maior que zero.";
+      const doCadastro = unidadeDaReceita(p);
+      if (doCadastro && String(x.unidade || "").toUpperCase() !== doCadastro) {
         const antes = ctx.antes?.estrutura.find((y) => y.id === x.id);
         const jaEstava = antes && antes.produtoId === x.produtoId && String(antes.unidade).toUpperCase() === String(x.unidade).toUpperCase();
-        if (!jaEstava) return n + `a unidade vem do cadastro do produto (${doCadastro}).`;
+        if (!jaEstava)
+          return n + `a unidade vem do cadastro do produto (${doCadastro}).`;
       }
     }
-    const ciclo = cicloDeBases(f.produtoId, f.estrutura.map((x) => x.produtoId), ctx.estruturaDe);
-    if (ciclo) return "Base dentro de si mesma: " + ciclo.map((id) => ctx.produto(id)?.nome ?? id).join(" › ") + ". Tire o item que fecha o ciclo.";
+    const ciclo = cicloDeBases(
+      f.produtoId,
+      f.estrutura.map((x) => x.produtoId),
+      ctx.estruturaDe
+    );
+    if (ciclo)
+      return "Base dentro de si mesma: " + ciclo.map((id) => ctx.produto(id)?.nome ?? id).join(" › ") + ". Tire o item que fecha o ciclo.";
     if (!f.etapas.length) return "A ficha precisa de ao menos uma etapa.";
     const idsEtapa = /* @__PURE__ */ new Set();
     let gargalos = 0;
@@ -417,58 +527,87 @@ var fichaTecnica = (() => {
       const n = "Etapa " + (i + 1) + ": ";
       if (idsEtapa.has(e.id)) return n + "etapa repetida.";
       idsEtapa.add(e.id);
-      if (!e.automatica && !e.processoId && !e.processoAntigo) return n + "escolha o processo.";
-      if (e.processoId && !ctx.catalogo.some((p) => p.id === e.processoId)) return n + "o processo não está no catálogo.";
-      if (e.alvoComponenteId && !ctx.componentes.some((k) => k.id === e.alvoComponenteId)) return n + "o componente da etapa não existe.";
-      if (e.localId && !ctx.localExiste(e.localId)) return n + "o local não existe mais.";
-      if (e.faixaDe != null && !naoNegativo(e.faixaDe)) return n + 'a faixa "de" não pode ser negativa.';
-      if (e.faixaAte != null && !naoNegativo(e.faixaAte)) return n + 'a faixa "até" não pode ser negativa.';
-      if (e.faixaDe != null && e.faixaAte != null && e.faixaDe > e.faixaAte) return n + 'a faixa "de" não pode ser maior que "até".';
-      if (e.capacidadeMin != null && !naoNegativo(e.capacidadeMin)) return n + "a capacidade mínima não pode ser negativa.";
-      if (e.capacidadeMax != null && !positivo(e.capacidadeMax)) return n + "a capacidade máxima deve ser maior que zero.";
-      if (e.capacidadeMin != null && e.capacidadeMax != null && e.capacidadeMin > e.capacidadeMax) return n + "a capacidade mínima passa da máxima.";
-      if ((e.capacidadeMin != null || e.capacidadeMax != null) && !e.capacidadeUnidade) return n + "diga em que a capacidade é medida.";
+      if (!e.automatica && !e.processoId && !e.processoAntigo)
+        return n + "escolha o processo.";
+      if (e.processoId && !ctx.catalogo.some((p) => p.id === e.processoId))
+        return n + "o processo não está no catálogo.";
+      if (e.alvoComponenteId && !ctx.componentes.some((k) => k.id === e.alvoComponenteId))
+        return n + "o componente da etapa não existe.";
+      if (e.localId && !ctx.localExiste(e.localId))
+        return n + "o local não existe mais.";
+      if (e.faixaDe != null && !naoNegativo(e.faixaDe))
+        return n + 'a faixa "de" não pode ser negativa.';
+      if (e.faixaAte != null && !naoNegativo(e.faixaAte))
+        return n + 'a faixa "até" não pode ser negativa.';
+      if (e.faixaDe != null && e.faixaAte != null && e.faixaDe > e.faixaAte)
+        return n + 'a faixa "de" não pode ser maior que "até".';
+      if (e.capacidadeMin != null && !naoNegativo(e.capacidadeMin))
+        return n + "a capacidade mínima não pode ser negativa.";
+      if (e.capacidadeMax != null && !positivo(e.capacidadeMax))
+        return n + "a capacidade máxima deve ser maior que zero.";
+      if (e.capacidadeMin != null && e.capacidadeMax != null && e.capacidadeMin > e.capacidadeMax)
+        return n + "a capacidade mínima passa da máxima.";
+      if ((e.capacidadeMin != null || e.capacidadeMax != null) && !e.capacidadeUnidade)
+        return n + "diga em que a capacidade é medida.";
       if (e.gargalo) gargalos++;
       const msg = validarSubetapas(e, n, ids, ctx);
       if (msg) return msg;
     }
-    if (gargalos > 1) return "Marque um só equipamento principal (gargalo) na ficha.";
+    if (gargalos > 1)
+      return "Marque um só equipamento principal (gargalo) na ficha.";
     return "";
   }
   function validarSubetapas(e, n, estruturaIds, ctx) {
     const idsSub = /* @__PURE__ */ new Set();
     const etapaAntes = ctx.antes?.etapas.find((x) => x.id === e.id);
-    const bensAntes = new Set(etapaAntes && etapaAntes.processoId === e.processoId ? bensDaEtapa(etapaAntes).map((b) => b.bemId) : []);
+    const bensAntes = new Set(
+      etapaAntes && etapaAntes.processoId === e.processoId ? bensDaEtapa(etapaAntes).map((b) => b.bemId) : []
+    );
     const ingredientes = /* @__PURE__ */ new Set();
     let principais = 0;
     for (const [k, s] of e.subetapas.entries()) {
       const q = `${n}sub-etapa ${k + 1} (${NOMES_TIPO_SUBETAPA[s.tipo] ?? s.tipo}): `;
       if (idsSub.has(s.id)) return q + "repetida.";
       idsSub.add(s.id);
-      if (!TIPOS_SUBETAPA.includes(s.tipo)) return q + "escolha Patrimônio, Embalagem, Material de limpeza ou Ingredientes.";
-      if (s.nivel != null && !NIVEIS_ETAPA.includes(s.nivel)) return q + "escolha o nível profissional.";
-      if (new Set(s.tarefas).size !== s.tarefas.length || s.tarefas.some((t) => !TAREFAS_SUBETAPA.includes(t))) return q + "escolha as tarefas (organizar, higienizar, deslocar, conferir).";
+      if (!TIPOS_SUBETAPA.includes(s.tipo))
+        return q + "escolha Patrimônio, Embalagem, Material de limpeza ou Ingredientes.";
+      if (s.nivel != null && !NIVEIS_ETAPA.includes(s.nivel))
+        return q + "escolha o nível profissional.";
+      if (new Set(s.tarefas).size !== s.tarefas.length || s.tarefas.some((t) => !TAREFAS_SUBETAPA.includes(t)))
+        return q + "escolha as tarefas (organizar, higienizar, deslocar, conferir).";
       if (!naoNegativo(s.tempoMin)) return q + "o tempo não pode ser negativo.";
-      if (!MODOS_TEMPO.includes(s.tempoModo)) return q + "diga se o tempo é fixo, por unidade ou por ciclo.";
-      if (!ACOMPANHAMENTOS_ETAPA.includes(s.acompanhamento)) return q + "escolha o acompanhamento.";
+      if (!MODOS_TEMPO.includes(s.tempoModo))
+        return q + "diga se o tempo é fixo, por unidade ou por ciclo.";
+      if (!ACOMPANHAMENTOS_ETAPA.includes(s.acompanhamento))
+        return q + "escolha o acompanhamento.";
       if (s.acompanhamento === "parcial") {
-        if (s.minutosPresos == null || !naoNegativo(s.minutosPresos)) return q + "no acompanhamento parcial, informe quanto tempo a pessoa fica presa.";
-        if (s.minutosPresos > s.tempoMin) return q + "o tempo preso não pode passar do tempo da sub-etapa.";
+        if (s.minutosPresos == null || !naoNegativo(s.minutosPresos))
+          return q + "no acompanhamento parcial, informe quanto tempo a pessoa fica presa.";
+        if (s.minutosPresos > s.tempoMin)
+          return q + "o tempo preso não pode passar do tempo da sub-etapa.";
       }
-      if (s.observacao != null && s.observacao.length > 500) return q + "a observação tem no máximo 500 caracteres.";
+      if (s.observacao != null && s.observacao.length > 500)
+        return q + "a observação tem no máximo 500 caracteres.";
       const chaves = /* @__PURE__ */ new Set();
       for (const it of s.itens) {
-        const quantos = [it.bemId, it.produtoId, it.estruturaId].filter(Boolean).length;
-        if (quantos !== 1) return q + "cada item é um bem, um produto ou um ingrediente.";
-        if (it.quantidade != null && !positivo(it.quantidade)) return q + "a quantidade deve ser maior que zero (ou deixe em branco).";
-        if (it.principal && !it.bemId) return q + "só um equipamento pode ser o principal.";
+        const quantos = [it.bemId, it.produtoId, it.estruturaId].filter(
+          Boolean
+        ).length;
+        if (quantos !== 1)
+          return q + "cada item é um bem, um produto ou um ingrediente.";
+        if (it.quantidade != null && !positivo(it.quantidade))
+          return q + "a quantidade deve ser maior que zero (ou deixe em branco).";
+        if (it.principal && !it.bemId)
+          return q + "só um equipamento pode ser o principal.";
         if (it.principal) principais++;
         const chave = it.bemId ?? it.produtoId ?? it.estruturaId ?? "";
         if (chaves.has(chave)) return q + "item repetido.";
         chaves.add(chave);
         if (s.tipo === "patrimonio") {
-          if (!it.bemId) return q + "no Patrimônio, escolha equipamentos, utensílios ou mobiliário.";
-          if (!ctx.bemExiste(it.bemId)) return q + "um dos itens não existe mais no Patrimônio.";
+          if (!it.bemId)
+            return q + "no Patrimônio, escolha equipamentos, utensílios ou mobiliário.";
+          if (!ctx.bemExiste(it.bemId))
+            return q + "um dos itens não existe mais no Patrimônio.";
           const processos = ctx.processosDoBem(it.bemId);
           const doTrabalho = !s.tarefas.length || it.principal;
           if (doTrabalho && e.processoId && processos.length && !processos.includes(e.processoId) && !bensAntes.has(it.bemId)) {
@@ -476,14 +615,20 @@ var fichaTecnica = (() => {
             return q + "o equipamento escolhido não faz " + nome.toLowerCase() + " (Patrimônio › Quais processos este equipamento faz?).";
           }
         } else if (s.tipo === "ingredientes") {
-          if (!it.estruturaId) return q + "escolha os ingredientes da estrutura da ficha.";
-          if (!estruturaIds.has(it.estruturaId)) return q + "um dos ingredientes não está na estrutura.";
-          if (ingredientes.has(it.estruturaId)) return q + "ingrediente repetido na etapa.";
+          if (!it.estruturaId)
+            return q + "escolha os ingredientes da estrutura da ficha.";
+          if (!estruturaIds.has(it.estruturaId))
+            return q + "um dos ingredientes não está na estrutura.";
+          if (ingredientes.has(it.estruturaId))
+            return q + "ingrediente repetido na etapa.";
           ingredientes.add(it.estruturaId);
         } else {
-          if (!it.produtoId) return q + "escolha os produtos (" + (s.tipo === "embalagem" ? "embalagens" : "material de limpeza") + ").";
-          if (!ctx.produto(it.produtoId)) return q + "um dos produtos não existe mais.";
-          if (it.quantidade != null && !it.unidade) return q + "diga a unidade da quantidade.";
+          if (!it.produtoId)
+            return q + "escolha os produtos (" + (s.tipo === "embalagem" ? "embalagens" : "material de limpeza") + ").";
+          if (!ctx.produto(it.produtoId))
+            return q + "um dos produtos não existe mais.";
+          if (it.quantidade != null && !it.unidade)
+            return q + "diga a unidade da quantidade.";
         }
       }
     }
@@ -492,7 +637,12 @@ var fichaTecnica = (() => {
   }
   var txt2 = (v) => typeof v === "string" ? v.trim() : "";
   var num = (v) => v === null || v === void 0 || v === "" || !Number.isFinite(Number(v)) ? null : Number(v);
-  var PARTE_PARA_COMPONENTE = { massa: COMPONENTE_MASSA, recheio: COMPONENTE_RECHEIO, cobertura: COMPONENTE_COBERTURA, ingrediente: COMPONENTE_INGREDIENTE };
+  var PARTE_PARA_COMPONENTE = {
+    massa: COMPONENTE_MASSA,
+    recheio: COMPONENTE_RECHEIO,
+    cobertura: COMPONENTE_COBERTURA,
+    ingrediente: COMPONENTE_INGREDIENTE
+  };
   function acompanhamentoDeAntes(valor, tempoMin) {
     const v = num(valor) ?? 1;
     if (v >= 1) return { acompanhamento: "com", minutosPresos: null };
@@ -505,7 +655,8 @@ var fichaTecnica = (() => {
     const id = txt2(a.id);
     const produtoId = txt2(a.produtoId);
     const rende = num(a.quantidadeBase);
-    if (!id || !produtoId || !ctx.produtoExiste(produtoId) || !(rende != null && rende > 0)) return null;
+    if (!id || !produtoId || !ctx.produtoExiste(produtoId) || !(rende != null && rende > 0))
+      return null;
     const massaBaseId = txt2(a.massaBaseId);
     const pesoUnitarioG = num(a.pesoUnitarioG);
     const estrutura = [];
@@ -521,8 +672,15 @@ var fichaTecnica = (() => {
       (Array.isArray(e.ingredientes) ? e.ingredientes : []).forEach((x, k) => {
         const pid = txt2(x.produtoId);
         const q = num(x.quantidade);
-        if (!pid || !ctx.produtoExiste(pid) || pid === produtoId || !(q != null && q > 0)) return;
-        const linha = { id: reservar(idEtapa + "-i" + (k + 1)), componenteId: pid === massaBaseId ? COMPONENTE_MASSA : COMPONENTE_INGREDIENTE, produtoId: pid, quantidade: q, unidade: (txt2(x.unidade) || "KG").slice(0, 10) };
+        if (!pid || !ctx.produtoExiste(pid) || pid === produtoId || !(q != null && q > 0))
+          return;
+        const linha = {
+          id: reservar(idEtapa + "-i" + (k + 1)),
+          componenteId: pid === massaBaseId ? COMPONENTE_MASSA : COMPONENTE_INGREDIENTE,
+          produtoId: pid,
+          quantidade: q,
+          unidade: (txt2(x.unidade) || "KG").slice(0, 10)
+        };
         estrutura.push(linha);
         itens.push(linha.id);
       });
@@ -534,7 +692,10 @@ var fichaTecnica = (() => {
         const nivel = txt2(r?.nivel);
         const gargalo = Boolean(r?.principal) && Boolean(bem) && ctx.bemExiste(bem) && !gargaloUsado;
         if (gargalo) gargaloUsado = true;
-        const alternativos = Array.isArray(r?.cargosAlternativos) ? r.cargosAlternativos.map((c) => ({ cargoKey: txt2(c.cargoKey), cargoNome: txt2(c.cargoNome) })).filter((c) => c.cargoKey || c.cargoNome).slice(0, 10) : [];
+        const alternativos = Array.isArray(r?.cargosAlternativos) ? r.cargosAlternativos.map((c) => ({
+          cargoKey: txt2(c.cargoKey),
+          cargoNome: txt2(c.cargoNome)
+        })).filter((c) => c.cargoKey || c.cargoNome).slice(0, 10) : [];
         const de = maior(num(e.faixaDe), num(r?.faixaDe));
         const ate = menor(num(e.faixaAte), num(r?.faixaAte));
         const idDaEtapa = k === 0 ? idEtapa : reservar(idEtapa + "-" + (k + 1));
@@ -549,7 +710,11 @@ var fichaTecnica = (() => {
             ...acompanhamentoDeAntes(r?.acompanhamento, tempoMin),
             itens: comBem ? [{ ...itemVazio(), bemId: bem, principal: true }] : []
           });
-        if (k === 0 && itens.length) subetapas.push({ ...subetapaVazia(reservar(idDaEtapa + "-ing"), "ingredientes"), itens: itens.map((estruturaId) => ({ ...itemVazio(), estruturaId })) });
+        if (k === 0 && itens.length)
+          subetapas.push({
+            ...subetapaVazia(reservar(idDaEtapa + "-ing"), "ingredientes"),
+            itens: itens.map((estruturaId) => ({ ...itemVazio(), estruturaId }))
+          });
         etapas.push({
           ...etapaVazia(idDaEtapa),
           processoId: noCatalogo ? proc : null,
@@ -569,7 +734,13 @@ var fichaTecnica = (() => {
       });
     });
     if (massaBaseId && ctx.produtoExiste(massaBaseId) && massaBaseId !== produtoId && !estrutura.some((x) => x.produtoId === massaBaseId) && pesoUnitarioG != null && pesoUnitarioG > 0) {
-      estrutura.push({ id: reservar(id + "-massa"), componenteId: COMPONENTE_MASSA, produtoId: massaBaseId, quantidade: arred(rende * pesoUnitarioG / 1e3, 4), unidade: "KG" });
+      estrutura.push({
+        id: reservar(id + "-massa"),
+        componenteId: COMPONENTE_MASSA,
+        produtoId: massaBaseId,
+        quantidade: arred(rende * pesoUnitarioG / 1e3, 4),
+        unidade: "KG"
+      });
     }
     const pesoFinal = num(a.rendimentoLiquido);
     const porcao = num(a.porcaoG);
@@ -602,11 +773,17 @@ var fichaTecnica = (() => {
     return (x) => {
       const m = x.ingredienteId ? marcas?.[x.ingredienteId] : void 0;
       if (!m || !m.produtoId || m.origem === "sem_custo") return null;
-      if (m.origem === "compra_recente" || m.origem === "compra_antiga") return m.produtoId;
+      if (m.origem === "compra_recente" || m.origem === "compra_antiga")
+        return m.produtoId;
       return m.marcasComCadastro.includes(x.produtoId) ? x.produtoId : m.produtoId;
     };
   }
-  var PARTE_DO_COMPONENTE = { [COMPONENTE_MASSA]: "massa", [COMPONENTE_RECHEIO]: "recheio", [COMPONENTE_COBERTURA]: "cobertura", [COMPONENTE_INGREDIENTE]: "ingrediente" };
+  var PARTE_DO_COMPONENTE = {
+    [COMPONENTE_MASSA]: "massa",
+    [COMPONENTE_RECHEIO]: "recheio",
+    [COMPONENTE_COBERTURA]: "cobertura",
+    [COMPONENTE_INGREDIENTE]: "ingrediente"
+  };
   function fracaoPresa(e) {
     if (e.acompanhamento === "com") return 1;
     if (e.acompanhamento === "sem" || !e.acompanhamento) return 0;
@@ -618,34 +795,77 @@ var fichaTecnica = (() => {
     const h = Math.floor(total / 3600);
     const m = Math.floor(total % 3600 / 60);
     const s = total % 60;
-    const partes = [h ? `${h} h` : "", m ? `${m} min` : "", s ? `${s} s` : ""].filter(Boolean);
+    const partes = [
+      h ? `${h} h` : "",
+      m ? `${m} min` : "",
+      s ? `${s} s` : ""
+    ].filter(Boolean);
     return partes.length ? partes.join(" ") : "0 min";
   }
   var juntarComE = (lista) => lista.length > 1 ? `${lista.slice(0, -1).join(", ")} e ${lista[lista.length - 1]}` : lista[0] ?? "";
-  var IMPERATIVO = { organizar: "organize", higienizar: "higienize", deslocar: "desloque", conferir: "confira" };
-  var QUEM = { ajudante: "o ajudante", iniciante: "o profissional iniciante", intermediario: "o profissional intermediário", avancado: "o profissional avançado", especialista: "o especialista" };
-  var O_QUE_SEPARAR = { patrimonio: "", embalagem: " as embalagens", limpeza: " o material de limpeza", ingredientes: " os ingredientes" };
-  var POR_MODO = { fixo: "", por_unidade: " por unidade", por_ciclo: " por ciclo" };
+  var IMPERATIVO = {
+    organizar: "organize",
+    higienizar: "higienize",
+    deslocar: "desloque",
+    conferir: "confira"
+  };
+  var QUEM = {
+    ajudante: "o ajudante",
+    iniciante: "o profissional iniciante",
+    intermediario: "o profissional intermediário",
+    avancado: "o profissional avançado",
+    especialista: "o especialista"
+  };
+  var O_QUE_SEPARAR = {
+    patrimonio: "",
+    embalagem: " as embalagens",
+    limpeza: " o material de limpeza",
+    ingredientes: " os ingredientes"
+  };
+  var POR_MODO = {
+    fixo: "",
+    por_unidade: " por unidade",
+    por_ciclo: " por ciclo"
+  };
   var maiuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   function passoAPasso(nomeDaEtapa, s, nomes) {
     const etapa = `Na etapa de ${nomeDaEtapa.toLocaleLowerCase("pt-BR")}, `;
     const quem = s.nivel ? QUEM[s.nivel] : "quem faz";
-    const itens = s.itens.map((i) => i.bemId ? nomes.bem(i.bemId) : i.produtoId ? nomes.produto(i.produtoId) : i.estruturaId ? nomes.linha(i.estruturaId) : "").filter(Boolean).map((n) => n.toLocaleLowerCase("pt-BR"));
+    const itens = s.itens.map(
+      (i) => i.bemId ? nomes.bem(i.bemId) : i.produtoId ? nomes.produto(i.produtoId) : i.estruturaId ? nomes.linha(i.estruturaId) : ""
+    ).filter(Boolean).map((n) => n.toLocaleLowerCase("pt-BR"));
     const tempo = s.tempoMin > 0 ? duracaoPorExtenso(s.tempoMin) + POR_MODO[s.tempoModo] : "";
     const frases = [];
     const maquina = s.acompanhamento === "sem" && !s.tarefas.length && s.itens.some((i) => i.bemId);
     if (maquina) {
       const bens = s.itens.filter((i) => i.bemId).map((i) => nomes.bem(i.bemId).toLocaleLowerCase("pt-BR"));
-      frases.push(`${etapa}${bens.length > 1 ? `os equipamentos ${juntarComE(bens)} trabalham sozinhos` : `o equipamento ${bens[0]} trabalha sozinho`}${tempo ? `: ${tempo}` : ""}.`);
+      frases.push(
+        `${etapa}${bens.length > 1 ? `os equipamentos ${juntarComE(bens)} trabalham sozinhos` : `o equipamento ${bens[0]} trabalha sozinho`}${tempo ? `: ${tempo}` : ""}.`
+      );
     } else {
-      if (itens.length) frases.push(`${etapa}${quem} deverá separar${O_QUE_SEPARAR[s.tipo]}: ${juntarComE(itens)}.`);
+      if (itens.length)
+        frases.push(
+          `${etapa}${quem} deverá separar${O_QUE_SEPARAR[s.tipo]}: ${juntarComE(itens)}.`
+        );
       const tarefas = s.tarefas.map((t) => IMPERATIVO[t]);
-      if (tarefas.length) frases.push(itens.length ? `${maiuscula(juntarComE(tarefas))}.` : `${etapa}${quem} deverá ${juntarComE(s.tarefas.map((t) => NOMES_TAREFA[t].toLocaleLowerCase("pt-BR")))}.`);
-      if (!itens.length && !tarefas.length) frases.push(`${etapa}${quem} faz o trabalho da etapa.`);
+      if (tarefas.length)
+        frases.push(
+          itens.length ? `${maiuscula(juntarComE(tarefas))}.` : `${etapa}${quem} deverá ${juntarComE(s.tarefas.map((t) => NOMES_TAREFA[t].toLocaleLowerCase("pt-BR")))}.`
+        );
+      if (!itens.length && !tarefas.length)
+        frases.push(`${etapa}${quem} faz o trabalho da etapa.`);
       if (tempo) frases.push(`Vocês têm ${tempo}.`);
-      if (s.acompanhamento === "parcial" && s.minutosPresos != null) frases.push(`Fique junto ${duracaoPorExtenso(s.minutosPresos)}; o resto o equipamento faz sozinho.`);
+      if (s.acompanhamento === "parcial" && s.minutosPresos != null)
+        frases.push(
+          `Fique junto ${duracaoPorExtenso(s.minutosPresos)}; o resto o equipamento faz sozinho.`
+        );
     }
-    if (s.observacao) frases.push(maiuscula(/[.!?]$/.test(s.observacao) ? s.observacao : s.observacao + "."));
+    if (s.observacao)
+      frases.push(
+        maiuscula(
+          /[.!?]$/.test(s.observacao) ? s.observacao : s.observacao + "."
+        )
+      );
     return frases.join(" ");
   }
   var nomeDaEtapaNoPasso = (e, nomeDoProcesso) => e.automatica === "pre_pesagem" ? "pré-pesagem" : e.automatica === "separar_bases" ? "separar as bases" : e.processoId ? nomeDoProcesso(e.processoId) : e.processoAntigo ?? "produção";
@@ -674,12 +894,18 @@ var fichaTecnica = (() => {
       }
     });
     producaoMin += grupo;
-    return { usos, producaoMin, presaMin: usos.reduce((s, u) => s + u.presaMin, 0) };
+    return {
+      usos,
+      producaoMin,
+      presaMin: usos.reduce((s, u) => s + u.presaMin, 0)
+    };
   }
   function donosDaEstrutura(etapas) {
     const dono = /* @__PURE__ */ new Map();
-    for (const e of etapas.filter((x) => !x.automatica)) for (const it of itensDaEtapa(e)) if (!dono.has(it)) dono.set(it, e.id);
-    for (const e of etapas.filter((x) => x.automatica)) for (const it of itensDaEtapa(e)) if (!dono.has(it)) dono.set(it, e.id);
+    for (const e of etapas.filter((x) => !x.automatica))
+      for (const it of itensDaEtapa(e)) if (!dono.has(it)) dono.set(it, e.id);
+    for (const e of etapas.filter((x) => x.automatica))
+      for (const it of itensDaEtapa(e)) if (!dono.has(it)) dono.set(it, e.id);
     return dono;
   }
   var capacidadeDoMotor = (e) => e.capacidadeMax != null && e.capacidadeMax > 0 && (e.capacidadeUnidade === "KG" || e.capacidadeUnidade === "UN") ? { valor: e.capacidadeMax, unidade: e.capacidadeUnidade } : null;
@@ -706,7 +932,10 @@ var fichaTecnica = (() => {
         const principalDaEtapa = bensDaEtapa(e).find((b) => b.principal)?.bemId ?? null;
         const pessoa = (nivel) => ({
           nivel: nivel ?? "",
-          cargosAptos: quemPodeExecutar(extras.cargosLigados ?? [], nivel).aptos.map((c) => ({ cargoId: c.id, cargoNome: c.nome }))
+          cargosAptos: quemPodeExecutar(
+            extras.cargosLigados ?? [],
+            nivel
+          ).aptos.map((c) => ({ cargoId: c.id, cargoNome: c.nome }))
         });
         const subetapas = naOrdemDoDesenho(e.subetapas);
         return {
@@ -718,7 +947,12 @@ var fichaTecnica = (() => {
           localId: e.localId ?? "",
           instrucao: e.instrucao,
           automatica: e.automatica,
-          ingredientes: f.estrutura.filter((x) => dono.get(x.id) === e.id).map((x) => ({ produtoId: x.produtoId, quantidade: x.quantidade, unidade: x.unidade, componenteId: x.componenteId })),
+          ingredientes: f.estrutura.filter((x) => dono.get(x.id) === e.id).map((x) => ({
+            produtoId: x.produtoId,
+            quantidade: x.quantidade,
+            unidade: x.unidade,
+            componenteId: x.componenteId
+          })),
           // Sem sub-etapa, a etapa ainda entra no motor (um recurso de 0 min), para aparecer no cronograma e nas ordens.
           recursos: subetapas.length ? subetapas.map((s, i) => {
             const bens = s.itens.filter((x) => x.bemId);
@@ -735,9 +969,27 @@ var fichaTecnica = (() => {
               ...modoNoMotor(s.tempoModo, e),
               junto: i > 0 && s.juntoAnterior,
               ...nome ? { apoio: nome } : {},
-              ...extras.passos ? { passo: passoAPasso(nomeDaEtapaNoPasso(e, extras.passos.nomeDoProcesso), s, extras.passos.nomes) } : {}
+              ...extras.passos ? {
+                passo: passoAPasso(
+                  nomeDaEtapaNoPasso(e, extras.passos.nomeDoProcesso),
+                  s,
+                  extras.passos.nomes
+                )
+              } : {}
             };
-          }) : [{ patrimonioId: "", tempoMin: 0, acompanhamento: 0, ...pessoa(null), principal: e.gargalo, faixaDe: null, faixaAte: null, capacidade: null, porCiclo: false }]
+          }) : [
+            {
+              patrimonioId: "",
+              tempoMin: 0,
+              acompanhamento: 0,
+              ...pessoa(null),
+              principal: e.gargalo,
+              faixaDe: null,
+              faixaAte: null,
+              capacidade: null,
+              porCiclo: false
+            }
+          ]
         };
       })
     };

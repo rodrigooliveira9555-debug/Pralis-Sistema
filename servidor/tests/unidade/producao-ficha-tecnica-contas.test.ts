@@ -157,22 +157,33 @@ describe("peso drenado no custo (P-96, recomendação)", () => {
     expect(FT.naUnidadeDoEstoque(130, "G", { ...milhoKg, pesoDrenado: 250 })).toBe(0.13);
   });
 });
-describe("unidade da linha fixa pelo cadastro do produto (demanda de 21/12/2026, entrega 1; Zé: \"fixa, sem escolher\")", () => {
-  it("é a unidade do estoque no cadastro (UN, KG ou LT); sem ela, null", () => {
-    const sacoDeFarinha = { unidade: "UN", quantidadeIndividual: 5, unidadeIndividual: "KG" };
-    expect(FT.unidadeDoCadastro(sacoDeFarinha)).toBe("UN");
-    expect(FT.unidadeDoCadastro({ unidade: "kg" })).toBe("KG");
-    expect(FT.unidadeDoCadastro({ unidade: "L" })).toBe("LT");
-    expect(FT.unidadeDoCadastro({ unidade: "LT" })).toBe("LT");
+describe("unidade da linha fixa pela receita (demanda de 21/12/2026, entrega 1; Zé: \"fixa, sem escolher\"; corrigida em 22/12)", () => {
+  it("é o que vem dentro da embalagem: KG ou LT; UN só sem conteúdo no cadastro; sem unidade, null", () => {
+    // O caso que o Zé achou no ar em 22/12: sal, farinha e fermento comprados em pacote (UN com 1 KG dentro) pediam UN.
+    const salEmPacote = { unidade: "UN", quantidadeIndividual: 1, unidadeIndividual: "KG" };
+    expect(FT.unidadeDoCadastro(salEmPacote)).toBe("KG");
+    expect(FT.unidadeDoCadastro({ unidade: "UN", quantidadeIndividual: 41.5, unidadeIndividual: "G" })).toBe("KG");
+    expect(FT.unidadeDoCadastro({ unidade: "UN", quantidadeIndividual: 1, unidadeIndividual: "LT" })).toBe("LT");
+    expect(FT.unidadeDoCadastro({ unidade: "UN", quantidadeIndividual: 395, unidadeIndividual: "ML" })).toBe("LT");
+    // A base guardada em UN com a transformação do receituário (massa em UN de 1,5 KG): KG.
+    expect(FT.unidadeDoCadastro({ unidade: "UN", transformacao: { quantidade: 1.5, unidade: "KG" } })).toBe("KG");
+    // O ovo só em unidade (ou cartela de 30 UN): UN.
+    expect([FT.unidadeDoCadastro({ unidade: "UN" }), FT.unidadeDoCadastro({ unidade: "UN", quantidadeIndividual: 30, unidadeIndividual: "UN" })]).toEqual(["UN", "UN"]);
+    expect([FT.unidadeDoCadastro({ unidade: "kg" }), FT.unidadeDoCadastro({ unidade: "L" }), FT.unidadeDoCadastro({ unidade: "LT" })]).toEqual(["KG", "LT", "LT"]);
     expect([FT.unidadeDoCadastro({}), FT.unidadeDoCadastro(null), FT.unidadeDoCadastro({ unidade: "CX" })]).toEqual([null, null, null]);
-    // Ao escolher o item, a linha toma a do cadastro; sem ela, fica a que tinha.
-    expect([FT.unidadeParaLinha("G", { unidade: "KG" }), FT.unidadeParaLinha("LT", { unidade: "UN" }), FT.unidadeParaLinha("g", {})]).toEqual(["KG", "UN", "G"]);
+    // Ao escolher o item, a linha toma a da receita; sem ela, fica a que tinha.
+    expect([FT.unidadeParaLinha("G", { unidade: "KG" }), FT.unidadeParaLinha("LT", salEmPacote), FT.unidadeParaLinha("KG", { unidade: "UN" }), FT.unidadeParaLinha("g", {})]).toEqual(["KG", "KG", "UN", "G"]);
   });
-  it("a linha salva antes com outra unidade passa para a do cadastro com a quantidade convertida pela conta do custo", () => {
+  it("a linha salva antes com outra unidade passa para a da receita com a quantidade convertida pela conta do custo", () => {
     expect(FT.naUnidadeDoCadastro({ quantidade: 15, unidade: "G" }, { unidade: "KG" })).toEqual({ quantidade: 0.015, unidade: "KG" });
-    expect(FT.naUnidadeDoCadastro({ quantidade: 10, unidade: "KG" }, { unidade: "UN", quantidadeIndividual: 5, unidadeIndividual: "KG" })).toEqual({ quantidade: 2, unidade: "UN" });
     expect(FT.naUnidadeDoCadastro({ quantidade: 600, unidade: "ML" }, { unidade: "LT" })).toEqual({ quantidade: 0.6, unidade: "LT" });
     expect(FT.naUnidadeDoCadastro({ quantidade: 2, unidade: "KG" }, { unidade: "KG" })).toEqual({ quantidade: 2, unidade: "KG" });
+    // Pacote de 1 KG: a linha em KG já está certa; em G vira KG; a que alguém passou para UN volta (0,2 UN = 0,2 KG).
+    const salEmPacote = { unidade: "UN", quantidadeIndividual: 1, unidadeIndividual: "KG" };
+    expect(FT.naUnidadeDoCadastro({ quantidade: 0.2, unidade: "KG" }, salEmPacote)).toEqual({ quantidade: 0.2, unidade: "KG" });
+    expect(FT.naUnidadeDoCadastro({ quantidade: 200, unidade: "G" }, salEmPacote)).toEqual({ quantidade: 0.2, unidade: "KG" });
+    expect(FT.naUnidadeDoCadastro({ quantidade: 0.2, unidade: "UN" }, salEmPacote)).toEqual({ quantidade: 0.2, unidade: "KG" });
+    expect(FT.naUnidadeDoCadastro({ quantidade: 2, unidade: "UN" }, { unidade: "UN", quantidadeIndividual: 5, unidadeIndividual: "KG" })).toEqual({ quantidade: 10, unidade: "KG" });
     // Não converte (o ovo só em unidade, sem o peso no cadastro): a pessoa digita de novo.
     expect(FT.naUnidadeDoCadastro({ quantidade: 0.1, unidade: "KG" }, { unidade: "UN" })).toBeNull();
     expect(FT.naUnidadeDoCadastro({ quantidade: 1, unidade: "KG" }, {})).toBeNull();

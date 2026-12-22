@@ -330,7 +330,7 @@ for (const largura of [320, 390]) {
   await campo('Nome da ficha').waitFor({ timeout: 30000 });
   const linha = p.locator('[aria-label^="Linha "][aria-label$=" da estrutura"]').last();
   const texto = await linha.innerText();
-  ok(texto.includes('Esta linha foi salva em ML; o cadastro do produto é em LT.') && (await linha.getByLabel('Unidade', { exact: true }).inputValue()) === 'ML', 'A linha salva em ML de um produto que agora é em litro mostra o aviso e guarda o ML (nada se perde)');
+  ok(texto.includes('Esta linha foi salva em ML; a receita deste produto é em LT.') && (await linha.getByLabel('Unidade', { exact: true }).inputValue()) === 'ML', 'A linha salva em ML de um produto que agora é em litro mostra o aviso e guarda o ML (nada se perde)');
   await linha.getByRole('button', { name: 'Passar para LT (0,5 LT)' }).click();
   // A tela redesenha depois do toque: espera a unidade chegar, até 3 s.
   for (let i = 0; i < 30 && (await linha.getByLabel('Unidade', { exact: true }).inputValue()) !== 'LT'; i++) await p.waitForTimeout(100);
