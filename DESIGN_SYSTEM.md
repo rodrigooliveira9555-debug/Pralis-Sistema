@@ -54,6 +54,11 @@ rodapé) e a seta de voltar no cabeçalho.
   produtos, a lista mostra os primeiros 200 do filtro e pede a busca para os outros.
 - **Substitui:** as tabelas com abas e os diálogos do `compras/telas-cadastro.js` (apagado).
 - **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/catalogo-preco-base-navegador.mjs`).
+## Configurações › Diversos › Leitura por IA: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 22)
+- **Tela:** `/novo/leitura-ia` (`telas/src/paginas/LeituraIa.tsx`), no roxo de Configurações, com os textos de antes: Situação (etiqueta
+  "Desligada"), Provedor (Provedor, Modelo, Chave de acesso), Custo (limite por mês e aviso em %) e Onde a IA lê (as etapas 1 e 2 do
+  Fechamento). Os cinco campos continuam travados e vazios até a decisão do P-66; nada é guardado, e a chave nunca vai para o aparelho.
+- **Substitui:** `acessos/ia-leitura.js` (apagado). **Conferido:** 320, 390 e 1024, claro e escuro (`tests/leitura-ia-navegador.mjs`).
 ## Configurações › Empresa › Feriados: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 21)
 - **Tela:** `/novo/feriados` (`telas/src/paginas/Feriados.tsx`), no roxo de Configurações. Uma seção por ano, do mais antigo para o mais
   novo, com "N feriados em AAAA" e **Expandir/Recolher** à direita (o ano de hoje começa aberto); cada feriado com o nome, a data DD/MM/AA e o

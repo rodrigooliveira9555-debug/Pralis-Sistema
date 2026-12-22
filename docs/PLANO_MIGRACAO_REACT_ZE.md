@@ -290,6 +290,9 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
     `servidor/scripts/gerar-regras-feriados.mjs`); o servidor grava no documento do Compras (`GET/POST /api/feriados`, `PUT /api/feriados/:id`,
     `POST /api/feriados/:id/cancelar`). **Saiu:** a tela de `dist/acessos/feriados.js`; o arquivo virou `feriados-aparelho.js`, só com
     `feriadoEm`/`ativos` (lidos pelo Caixa e pelos Cadastros) e as duas migrações de uma vez por aparelho, que não podem se perder.
+  - **Entrega 22, Configurações › Diversos › Leitura por IA (21/12/2026; ramo `feat/migracao-typescript-leitura-ia-20261221`, sem migration,
+    sem servidor):** `/novo/leitura-ia`, o esboço travado de antes (P-66 continua aberta: provedor, chave e custo). **Saiu:**
+    `dist/acessos/ia-leitura.js`.
 - ~~**Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.~~ **Feito em 17/12/2026 (P-97, entrega 8.3):** a moldura das telas novas mostra o aviso "Hoje nesta tela" e o ícone de agendar (`GET /api/agenda/tela`; regra no topo do `DESIGN_SYSTEM.md`).
 
 ## Riscos conhecidos
