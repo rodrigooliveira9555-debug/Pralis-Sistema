@@ -1,5 +1,26 @@
 # CICLUZ — referência de interface
 
+## Ficha Técnica: as sub-etapas da etapa no desenho do Rodrigo (Zé, 21/12/2026; demanda de 21/12, entrega 4, P-99)
+**Regra:** cada etapa da MER - Ficha Técnica mostra as **sub-etapas em cartões** (`.bloco.subetapa`), na ordem da folha 1 do Rodrigo:
+1 Patrimônio, 2 Embalagem, 3 Material de limpeza, 4 Ingredientes. Elas entram pelos botões **"+ Patrimônio", "+ Embalagem", "+ Material de
+limpeza", "+ Ingredientes"**, sem a pergunta Sim/Não (pergunta 5, Zé).
+- **O cartão** (`CartaoSubetapa` em `FichaTecnicaForm.tsx`) tem o título "2.1 · Patrimônio" e os blocos do desenho, nesta ordem:
+  1. nível profissional: os 5 níveis, lado a lado (`EscolhaUnica`);
+  2. itens: os bens do Patrimônio por categoria, com "faz este processo" nos que fazem o da etapa; os produtos comprados pela busca
+     (Embalagem e Limpeza); as linhas da estrutura (Ingredientes);
+  3. tarefa: Organizar, Higienizar, Deslocar, Conferir (`EscolhaVarias`);
+  4. tempo: o campo de minutos, com segundos, e os 3 modos;
+  5. acompanhamento: Parcial (com a barra de % e os minutos), Total, Sem acompanhamento;
+  6. a observação.
+- **Os rótulos começam pelo número** da sub-etapa ("2.1 · Tempo"), para cada campo ter nome próprio na tela e no leitor de tela.
+- **Saíram** (o caminho antigo, no mesmo PR):
+  - o bloco "x.1 5S da etapa" (sensos e "onde");
+  - "x.2 Ingredientes da etapa";
+  - "x.3 Equipamentos e utensílios", com o tempo por equipamento;
+  - o nível profissional da etapa;
+  - o botão "5S final", que virou **"Higienizar no fim (os bens usados)"**.
+- **Conferido:** 320, 390 e 1024, claro e escuro, com as sub-etapas abertas (`tests/ficha-tecnica-navegador.mjs`).
+
 ## Telas novas com a moldura do site e a Ficha Técnica no padrão da Nova Mercadoria (Zé, 18/12/2026)
 **Regra:** as telas novas (`servidor/telas`, React) usam a **moldura do site**. Quem pediu foi o Zé, para o Rodrigo: "o visual é importante
 pro Rodrigo". O formulário que liga `<Tela padrao>` fica **igual à Nova Mercadoria** ("Lançamentos no padrão de referência", abaixo).
@@ -62,6 +83,9 @@ Mesmo molde dos Exames e Ocorrências (Marco: "trabalhar por etapa"; "muita info
   curta (título, lista, dia e hora) com a tela já ligada; atividades, pessoas e repetição se editam depois na Agenda.
 - **Aviso:** cartão flutuante acima do rodapé, à direita (largura até 340 px), com até 3 tarefas abertas de hoje ou atrasadas, o
   "Feito", o progresso das ações ("… N de Q · conclui sozinha ao chegar") e "+ N na Agenda"; o × fecha para estas tarefas na aba.
+  **Desde 21/12/2026** (achado do teste de 17/12): o cartão tem altura máxima `--aviso-agenda-max` (min(260px, 40vh); o resto rola
+  dentro dele) e, com ele aberto, o fim do conteúdo ganha essa altura de folga (`.area:has(.aviso-agenda)`): rolando até o fim, nenhum
+  botão da tela fica embaixo do aviso.
 - **Substitui:** a pendência "falta nas telas React o aviso roxo e o ícone de agendar" (`docs/PLANO_MIGRACAO_REACT_ZE.md`).
 - **Conferido:** `tests/mapa-producao-navegador.mjs` (aviso, Feito, agendar e 320 px com o aviso aberto).
 

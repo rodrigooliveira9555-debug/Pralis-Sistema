@@ -10,6 +10,8 @@
   --recuo: 14px;
   /* Folga do fim do conteúdo: a barra de baixo (60) e a margem dela (14) em cima e embaixo. */
   --folga-fim: calc(60px + 2 * 14px);
+  /* Altura máxima do aviso "Hoje nesta tela" (o resto rola dentro dele); é também a folga que o conteúdo ganha com ele aberto. */
+  --aviso-agenda-max: min(260px, 40vh);
   --campo-altura: 42px;
   --titulo: 16px;
   --subtitulo: 11px;
@@ -2221,6 +2223,20 @@ button.conplus-apontamento:hover {
   gap: 4px;
 }
 
+/* Demanda de 21/12, entrega 5: o passo a passo escrito pelo sistema (a caixa "Descrição" do desenho do Rodrigo, bloco 1.6), na ficha e no
+   Mapa. Texto de leitura, na superfície com a faixa na cor do menu, como uma fala para quem executa. */
+.passo-a-passo {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  border-left: 4px solid var(--cor-origem);
+  border-radius: 10px;
+  background: var(--fundo);
+  color: var(--texto);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
 /* Campo de tempo com o relógio à esquerda (máscara de horário: 90 ou 1:30). */
 .campo-com-icone {
   display: flex;
@@ -2296,11 +2312,19 @@ button.conplus-apontamento:hover {
   right: 14px;
   bottom: calc(var(--folga-fim) + 6px);
   width: min(340px, calc(100vw - 28px));
+  max-height: var(--aviso-agenda-max);
+  overflow-y: auto;
   padding: 8px;
   border: 1px solid var(--borda);
   border-radius: 14px;
   background: var(--fundo);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+}
+
+/* Com o aviso aberto, o fim do conteúdo ganha a altura máxima do cartão: rolando até o fim, nenhum botão fica embaixo dele (achado do
+   teste de 17/12/2026). Sem o aviso, a folga é a de sempre. */
+.area:has(.aviso-agenda) .tela-conteudo {
+  padding-bottom: calc(var(--folga-fim) + var(--aviso-agenda-max) + 12px);
 }
 
 .aviso-agenda-cab {

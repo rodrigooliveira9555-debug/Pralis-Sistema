@@ -4,7 +4,6 @@ import {
   type FichaResposta,
   type FichasTecnicasResposta,
   type ItemDasFichas,
-  type OpcoesFicha,
   type ProdutoResposta,
 } from "@cicluz/shared";
 import { useEffect, useMemo, useState } from "react";
@@ -13,6 +12,7 @@ import { Campo, escreverNumero } from "../componentes/Campos";
 import { Tela } from "../moldura/Tela";
 import { irPara, LISTA_FABRICADOS } from "../navegacao";
 import { FichaDiscriminada, useApoioDaFicha } from "./FichaDiscriminada";
+import { BlocoComoSePede } from "./produto/BlocoComoSePede";
 import { hojeIso } from "./produto/ComoSePede";
 
 // Ficha do Produto (Bloco B, plano docs/ficha-produto/estrutura-e-processos.md, 10/12/2026): a Ficha NÃO cria nem grava o produto (B1).
@@ -116,36 +116,31 @@ function EscolherProduto() {
 type Dados = {
   ficha: FichaResposta;
   produto: ProdutoResposta;
-  op: OpcoesFicha | null;
-  setor: string;
   tecnicas: FichasTecnicasResposta | null;
 };
 
 /** /novo/fichas/<id>: só leitura. O que muda, muda no cadastro do produto (um caminho só). */
 function VerFicha({ produtoId }: { produtoId: string }) {
   const [carga, setCarga] = useState<Carga<Dados>>({ situacao: "carregando" });
+  // Demanda de 21/12, entrega 2: salvar o Como se pede na janela relê a ficha (a situação e o prazo podem mudar).
+  const [recarga, setRecarga] = useState(0);
   useEffect(() => {
     let ativo = true;
     const id = encodeURIComponent(produtoId);
     Promise.all([
       chamarApi<FichaResposta>(`/fichas/item/${id}`),
       chamarApi<ProdutoResposta>(`/produtos/item/${id}`),
-      chamarApi<OpcoesFicha>("/fichas/opcoes").catch(() => null),
-      chamarApi<{ documentos: { chave: string; valor: string }[] }>("/documentos?chaves=cicluz-location-tree-v1").catch(
-        () => ({ documentos: [] }),
-      ),
       chamarApi<FichasTecnicasResposta>("/producao/fichas-tecnicas").catch(() => null),
     ])
-      .then(([ficha, produto, op, docs, tecnicas]) => {
+      .then(([ficha, produto, tecnicas]) => {
         if (!ativo) return;
-        const setor = produto.setorResponsavelId ? nomeDoNo(docs.documentos[0]?.valor, produto.setorResponsavelId) : "";
-        setCarga({ situacao: "pronta", dados: { ficha, produto, op, setor, tecnicas } });
+        setCarga({ situacao: "pronta", dados: { ficha, produto, tecnicas } });
       })
       .catch((e: unknown) => ativo && setCarga({ situacao: "erro", mensagem: mensagemDe(e) }));
     return () => {
       ativo = false;
     };
-  }, [produtoId]);
+  }, [produtoId, recarga]);
 
   if (carga.situacao !== "pronta") {
     return (
@@ -162,33 +157,15 @@ function VerFicha({ produtoId }: { produtoId: string }) {
       </Tela>
     );
   }
-  const { ficha, produto: p, op, setor, tecnicas } = carga.dados;
-  const c = ficha.comoSePede;
+  const { ficha, produto: p, tecnicas } = carga.dados;
   const d = p.dados;
   const editar = (etapa: number) =>
     `/novo/produtos/${encodeURIComponent(p.id)}?etapa=${etapa}&volta=${encodeURIComponent(aqui())}`;
   const prazo = avisoDoPrazo(ficha.produto.prazoFicha, ficha.produto.situacaoFicha, hojeIso());
-  const eq = c ? op?.equipamentos.find((e) => e.id === c.equipamentoId) : undefined;
-  // Os processos do produto (vários; Zé, 11/12/2026), na ordem da produção.
-  const processo = c
-    ? (c.processoIds?.length ? c.processoIds : c.processoId ? [c.processoId] : [])
-        .map((p) => op?.tiposProcesso.find((t) => t.id === p)?.nome ?? "")
-        .filter(Boolean)
-        .join(" → ")
-    : undefined;
-  const base = c?.baseProdutoId ? op?.bases.find((b) => b.id === c.baseProdutoId) : undefined;
-  const utensilio = (id: string) =>
-    eq?.utensilios.find((u) => u.id === id)?.nome ?? "utensílio que saiu do equipamento";
   const peso =
     Number(d["quantidadeIndividual"]) > 0
       ? `${num(d["quantidadeIndividual"])} ${String(d["unidadeIndividual"] ?? "")}`
       : "Sem peso na descrição";
-  const modelo = {
-    estoque: "Pede ao estoque",
-    direto: "Pede direto à produção",
-    estoque_horario: "Estoque por horário",
-  } as const;
-  const modo = { automatico: "automático", semiautomatico: "semiautomático", manual: "manual" } as const;
 
   return (
     <Tela
@@ -229,86 +206,13 @@ function VerFicha({ produtoId }: { produtoId: string }) {
 
       <FichasTecnicas produtoId={p.id} tecnicas={tecnicas} />
 
-      <section className="bloco" aria-label="Como se pede">
-        <div className="promocao-topo">
-          <h2 className="secao-titulo">Como se pede</h2>
-          <a className="botao" href={editar(2)}>
-            Editar
-          </a>
-        </div>
-        {!c ? (
-          <p className="aviso" role="note">
-            Falta o Como se pede: sem ele o produto não pode ser pedido à produção. Preencha no cadastro do produto
-            (etapa Como se pede).
-          </p>
-        ) : (
-          <dl className="revisao">
-            <Linha
-              rotulo="Como fica pronto"
-              valor={[processo, c.montagem ? "Só montagem" : eq?.nome].filter(Boolean).join(" · ")}
-            />
-            {c.montagem ? (
-              <Linha
-                rotulo="A base"
-                valor={c.baseDoEstoque ? "Vem do estoque (pedido de 1 em 1)" : `Feita na hora: ${base?.nome ?? "base"}`}
-              />
-            ) : null}
-            {c.utensilios.length ? (
-              <Linha
-                rotulo="Utensílios"
-                valor={c.utensilios
-                  .map((u) => `${utensilio(u.utensilioId)}: ${num(u.quantidade)} ${u.unidade}`)
-                  .join(" · ")}
-              />
-            ) : null}
-            {c.capacidadeHora != null ? (
-              <Linha rotulo="Capacidade por hora" valor={`${num(c.capacidadeHora)} ${c.unidade}`} />
-            ) : null}
-            <Linha
-              rotulo="Pedido mínimo"
-              valor={
-                c.minimo != null
-                  ? `${num(c.minimo)} ${c.unidade}${c.multiplo ? ", em múltiplos" : ""}`
-                  : "Herda da base"
-              }
-            />
-            <Linha rotulo="Pedido máximo" valor={c.maximo != null ? `${num(c.maximo)} ${c.unidade}` : "Sem máximo"} />
-            {p.papelProducao === "final" ? (
-              <>
-                <Linha rotulo="Setor responsável" valor={setor || "Sem setor"} />
-                <Linha
-                  rotulo="Modelo de pedido"
-                  valor={c.modelo ? modelo[c.modelo] + (c.modoEstoque ? ` (${modo[c.modoEstoque]})` : "") : ""}
-                />
-                {c.modelo === "estoque" ? (
-                  <Linha
-                    rotulo="Estoque mínimo e máximo"
-                    valor={[d["estoqueMin"], d["estoqueMax"]]
-                      .map((v) => (v == null || v === "" ? "—" : num(v)))
-                      .join(" a ")}
-                  />
-                ) : null}
-                {c.modelo === "estoque" ? (
-                  // P-92: o 2º bloco, como a loja pede ao estoque.
-                  <Linha
-                    rotulo="A loja pede ao estoque"
-                    valor={
-                      `de ${num(c.pedidoLoja ?? 1)} em ${num(c.pedidoLoja ?? 1)}` +
-                      (c.diasLoja?.length
-                        ? ` · ${c.diasLoja.map((x) => ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][x]).join(", ")}`
-                        : "") +
-                      (c.horarioLoja ? ` às ${c.horarioLoja}` : "")
-                    }
-                  />
-                ) : null}
-                {c.modelo === "estoque_horario" ? (
-                  <Linha rotulo="Estoques de horário" valor={String(c.estoquesHorario.length)} />
-                ) : null}
-              </>
-            ) : null}
-          </dl>
-        )}
-      </section>
+      {/* Demanda de 21/12, entrega 2: o mesmo bloco da Ficha Técnica; o Editar abre o cadastro numa janela, sem sair daqui. */}
+      <BlocoComoSePede
+        produtoId={p.id}
+        inicial={{ ficha, produto: p }}
+        titulo="Como se pede"
+        aoMudar={() => setRecarga((x) => x + 1)}
+      />
     </Tela>
   );
 }
@@ -320,25 +224,6 @@ function Linha({ rotulo, valor }: { rotulo: string; valor: string }) {
       <dd>{valor || "—"}</dd>
     </div>
   );
-}
-
-/** O nome do setor na árvore de áreas e setores (cicluz-location-tree-v1). */
-function nomeDoNo(valor: string | undefined, id: string): string {
-  type No = { id?: unknown; name?: unknown; children?: unknown };
-  try {
-    const raiz = valor ? (JSON.parse(valor) as unknown) : null;
-    const pilha: No[] = [
-      ...(Array.isArray(raiz) ? raiz : (((raiz as { tree?: unknown } | null)?.tree as No[] | undefined) ?? [])),
-    ];
-    while (pilha.length) {
-      const n = pilha.pop()!;
-      if (n.id === id) return String(n.name ?? "");
-      if (Array.isArray(n.children)) pilha.push(...(n.children as No[]));
-    }
-  } catch {
-    // árvore ilegível: sem o nome
-  }
-  return "";
 }
 
 /**

@@ -2,6 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { produtos } from "@cicluz/db/schema";
 import {
   ExecucaoOrdem as X,
+  FichaTecnica as FT,
   PatrimonioDominio,
   PERMISSAO_LANCAR_PEDIDOS_PRODUCAO,
   PERMISSAO_VER_PEDIDOS_PRODUCAO,
@@ -151,7 +152,7 @@ async function lancarPendentes(perfil: PerfilSessao, ordens: ComVersao<OrdemProd
 
 /* ---------- O painel da tela MER - Mapa de Produção (React) ---------- */
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
-type Recurso = { patrimonioId?: string; lotes?: number; nivel?: string; cargosAptos?: { cargoNome?: string }[]; cargoNome?: string; cargoKey?: string };
+type Recurso = { patrimonioId?: string; lotes?: number; nivel?: string; cargosAptos?: { cargoNome?: string }[]; cargoNome?: string; cargoKey?: string; tempo?: number; passo?: string };
 const nomeNivel = (n: unknown) => (n ? ((QuemExecuta.NOMES_NIVEL_PROFISSIONAL as Record<string, string>)[String(n)] ?? "") : "");
 /** Quem faz a etapa (Bloco E2): o nível mínimo e os cargos que podem fazer; sem nenhum, avisa. A ordem antiga mostra o cargo dela. */
 function quemFaz(recursos: Recurso[]): string[] {
@@ -217,6 +218,10 @@ export async function mapaDoDia(perfil: PerfilSessao, diaPedido?: string) {
         quemFaz: quemFaz(recursos),
         numero: e.numero,
         instrucao: e.instrucao ?? "",
+        // Demanda de 21/12, entrega 5: o passo a passo de cada sub-etapa, com o tempo deste pedido (o "pedido de 2: 10 minutos" do Rodrigo).
+        passos: recursos
+          .filter((r) => r.passo)
+          .map((r) => r.passo! + (Number(r.tempo) > 0 ? ` Neste pedido (${D.arred(o.quantidade).toLocaleString("pt-BR")} ${unidade(o.produtoId)}): ${FT.duracaoPorExtenso(Number(r.tempo))}.` : "")),
         tempo: e.tempo ?? 0,
         tempoEquipe: e.tempoEquipe ?? 0,
         bens: [...new Set(recursos.filter((r) => r.patrimonioId).map((r) => nomeBem(r.patrimonioId!) + ((r.lotes ?? 0) > 1 ? " — " + r.lotes + " processos" : "")))],
