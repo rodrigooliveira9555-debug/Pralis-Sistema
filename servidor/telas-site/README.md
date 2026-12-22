@@ -48,6 +48,18 @@ npm run formatar --workspace @cicluz/telas-site   # prettier
 
 Depois de gerar, rode `node scripts/atualizar-versoes.cjs` na raiz para atualizar o `?v=` no `dist/index.html`.
 
+## Peças do DP em TypeScript (`src/pontes/`)
+
+As peças pequenas que o site carrega por `<script>` antes das telas antigas (ex.: `dist/dp/uniformes-api.js`, `window.CicluzUniformesApi`)
+têm a fonte em `src/pontes/<nome>.ts`; o arquivo do site é **gerado** (esbuild, IIFE) e commitado, como os `dist/dp/*-regras.js`. Caminho,
+global publicado e ordem de carga no `dist/index.html` não mudam: as telas em JavaScript leem o global ao carregar. Tudo o que as peças leem
+do `window` está tipado em `src/pontes/globais-pontes.ts` (só tipos). Não entram no bundle das telas React (`main.tsx`).
+
+```
+npm run gerar:pecas-dp                       # gera dist/dp/<peça>.js (rode depois de mudar a fonte)
+node scripts/gerar-pecas-dp.mjs --conferir   # falha se o arquivo commitado divergir da fonte (teste: tests/unidade/dp-pecas.test.ts)
+```
+
 ## Migrar uma tela do site para cá
 
 1. Tire os prints da tela atual **antes** (na main): `node tests/dp-react-prints.mjs <pasta-antes>` (acrescente os estados da tela lá).

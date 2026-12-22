@@ -27,6 +27,7 @@
     "dev:telas": "npm run dev --workspace @cicluz/telas",
     "build:telas": "npm run build --workspace @cicluz/telas",
     "test:telas": "npm run test --workspace @cicluz/telas && npm run test --workspace @cicluz/telas-site",
+    "gerar:pecas-dp": "node scripts/gerar-pecas-dp.mjs",
     "gerar:telas-dp": "node scripts/gerar-telas-dp.mjs"
   },
   "devDependencies": {
