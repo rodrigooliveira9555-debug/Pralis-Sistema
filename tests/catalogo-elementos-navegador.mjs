@@ -25,13 +25,15 @@ const temaDoQuadro = async () => {
   return dentro().locator('html').getAttribute('data-theme');
 };
 
-const GRUPO = '#/desenvolvimento-do-sistema/componentes-de-tela';
-await p.goto(api.url + '/index.html' + GRUPO + '/acessos-ds-referencia', { waitUntil: 'load' });
+// O cartão mora em Desenvolvimento do Sistema › Arquitetura de Design / Design System › Componentes de Tela; o Voltar leva ao Design System.
+const GRUPO = '#/desenvolvimento-do-sistema/arquitetura-de-design-design-system';
+await p.goto(api.url + '/index.html' + GRUPO + '/acessos-ds-grupo-componentes/acessos-ds-referencia', { waitUntil: 'load' });
 await p.waitForURL(/\/novo\/catalogo-elementos\?volta=/, { timeout: 60000 });
-ok(new URL(p.url()).searchParams.get('volta') === '/index.html' + GRUPO, 'O cartão Catálogo de Elementos HTML abre a tela nova e o Voltar aponta para os Componentes de Tela');
+ok(new URL(p.url()).searchParams.get('volta') === '/index.html' + GRUPO, 'O cartão Catálogo de Elementos HTML abre a tela nova e o Voltar aponta para o Design System');
 await quadro.waitFor({ timeout: 30000 });
 ok(await quadro.getAttribute('title') === 'Design System Referência: catálogo visual dos elementos HTML', 'O quadro com o nome de antes');
 ok(await temaDoQuadro() === 'light', 'O quadro mostra a página de referência (srcdoc) e, no tema claro, abre claro');
+await p.getByRole('button', { name: 'Mais opções' }).click();
 await p.getByRole('button', { name: 'Ativar tema escuro (Sombra)', exact: true }).click();
 await p.waitForFunction(() => document.querySelector('iframe.ds-referencia-quadro')?.dataset.tema === 'dark', null, { timeout: 15000 });
 ok(await temaDoQuadro() === 'dark', 'Trocar o tema no cabeçalho recarrega o quadro escuro');

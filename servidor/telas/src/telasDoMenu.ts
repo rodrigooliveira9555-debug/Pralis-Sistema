@@ -114,7 +114,8 @@ export const TELAS_DO_MENU: Record<string, TelaDoMenu> = {
   feriados: { endereco: "#/configuracoes/empresa/acessos-feriados", titulo: "Feriados" },
   "leitura-ia": { endereco: "#/configuracoes/diversos/acessos-ia-leitura", titulo: "Leitura por IA" },
   "catalogo-elementos": {
-    endereco: "#/desenvolvimento-do-sistema/componentes-de-tela/acessos-ds-referencia",
+    endereco:
+      "#/desenvolvimento-do-sistema/arquitetura-de-design-design-system/acessos-ds-grupo-componentes/acessos-ds-referencia",
     titulo: "Catálogo de Elementos HTML",
   },
   "contagem-estoque": {
