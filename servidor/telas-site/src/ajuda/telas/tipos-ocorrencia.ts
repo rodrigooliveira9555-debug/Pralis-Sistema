@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "tipos-ocorrencia",
   nome: "DES - Tipos de Ocorrência",
-  rota: "#/saidas-despesas/cadastros-geral-colaboradores/occurrence-catalog",
+  rota: "#/gestao-de-pessoas/cadastros/occurrence-catalog",
   vistas: [{ id: "occurrence-catalog-view" }],
   serve:
     "Aqui o DP monta a lista do que pode ser lançado em Ocorrências: cada linha liga um tipo de ocorrência a um grupo, uma categoria, uma subcategoria, um nível e um documento. É essa lista que aparece depois na hora de lançar. Também fica aqui a escada por reincidência, que sugere a próxima medida.",

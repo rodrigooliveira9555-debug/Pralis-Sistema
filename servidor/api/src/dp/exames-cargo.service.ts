@@ -18,6 +18,7 @@ import { nomesDosCargos } from "./postos.service.ts";
 const CTX_EXAME = "colaboradores.exame";
 const mudouAntes = () =>
   conflito("Outro aparelho mudou os exames deste cargo agora. Feche e abra de novo antes de gravar.", "EXAMES_CARGO_VERSAO");
+const semCargo = () => new ErroDominio("Cargo não encontrado. Recarregue a lista de cargos.", 404, "EXAMES_CARGO_NAO_ENCONTRADO");
 
 export const resposta = (l: repo.LinhaExamesCargo): X.ExamesDoCargo => ({
   cargoChave: l.cargoChave,
@@ -59,41 +60,53 @@ export async function vencimentoDoExame(
   return X.venceEm(base, config?.periodicidadeMeses ?? null);
 }
 
+async function gravarUm(tx: TransacaoBanco, perfil: PerfilSessao, cargoChave: string, envio: X.Gravacao) {
+  const empresaId = perfil.empresa.id;
+  const antes = await repo.doCargo(tx, empresaId, cargoChave, true);
+  if ((antes?.versao ?? null) !== envio.versao) throw mudouAntes();
+  const campos = {
+    periodicidadeMeses: envio.periodicidadeMeses,
+    complementares: envio.complementares,
+    observacao: envio.observacao || null,
+    atualizadoPor: perfil.usuarioId
+  };
+  const ok = antes ? !!(await repo.atualizar(tx, empresaId, cargoChave, antes.versao, campos)) : await repo.inserir(tx, empresaId, cargoChave, campos);
+  if (!ok) throw mudouAntes();
+  if ((antes?.periodicidadeMeses ?? null) !== envio.periodicidadeMeses) {
+    const chaves = chavesDadosPessoais();
+    for (const e of await repo.aptosDoCargo(tx, empresaId, cargoChave)) {
+      const dados = JSON.parse(decifrar(chaves, e.dadosCifrados, CTX_EXAME)) as A.DadosExame;
+      const novo = X.venceEm({ tipo: e.tipo, resultado: e.resultado, data: e.data, proximoPeriodico: proximoDoAso(dados) }, envio.periodicidadeMeses);
+      if (novo !== e.venceEm) await repo.gravarVencimento(tx, empresaId, e.id, novo);
+    }
+  }
+  await registrarAuditoria(tx, {
+    empresaId,
+    atorId: perfil.usuarioId,
+    entidade: "cargo_exames",
+    entidadeId: cargoChave,
+    acao: antes ? "alterou" : "criou",
+    antes: antes ? { periodicidadeMeses: antes.periodicidadeMeses, complementares: antes.complementares } : null,
+    depois: { periodicidadeMeses: envio.periodicidadeMeses, complementares: envio.complementares }
+  });
+}
+
 export async function gravar(perfil: PerfilSessao, cargoChave: string, corpo: unknown): Promise<X.ExamesCargoResposta> {
   exigirEditar(perfil);
   const envio = X.gravacaoSchema.parse(corpo);
-  const empresaId = perfil.empresa.id;
-  if (!(await nomesDosCargos(empresaId)).has(cargoChave)) {
-    throw new ErroDominio("Cargo não encontrado. Recarregue a lista de cargos.", 404, "EXAMES_CARGO_NAO_ENCONTRADO");
-  }
-  const chaves = chavesDadosPessoais();
+  if (!(await nomesDosCargos(perfil.empresa.id)).has(cargoChave)) throw semCargo();
+  await banco.transaction((tx) => gravarUm(tx, perfil, cargoChave, envio));
+  return listar(perfil);
+}
+
+// DES - Vinculação Rápida (22/12/2026): os exames de vários cargos numa transação só. Um cargo que outro aparelho mudou desfaz tudo.
+export async function gravarLote(perfil: PerfilSessao, corpo: unknown): Promise<X.ExamesCargoResposta> {
+  exigirEditar(perfil);
+  const envio = X.loteSchema.parse(corpo);
+  const cadastrados = await nomesDosCargos(perfil.empresa.id);
+  if (envio.cargos.some((c) => !cadastrados.has(c.cargoChave))) throw semCargo();
   await banco.transaction(async (tx) => {
-    const antes = await repo.doCargo(tx, empresaId, cargoChave, true);
-    if ((antes?.versao ?? null) !== envio.versao) throw mudouAntes();
-    const campos = {
-      periodicidadeMeses: envio.periodicidadeMeses,
-      complementares: envio.complementares,
-      observacao: envio.observacao || null,
-      atualizadoPor: perfil.usuarioId
-    };
-    const ok = antes ? !!(await repo.atualizar(tx, empresaId, cargoChave, antes.versao, campos)) : await repo.inserir(tx, empresaId, cargoChave, campos);
-    if (!ok) throw mudouAntes();
-    if ((antes?.periodicidadeMeses ?? null) !== envio.periodicidadeMeses) {
-      for (const e of await repo.aptosDoCargo(tx, empresaId, cargoChave)) {
-        const dados = JSON.parse(decifrar(chaves, e.dadosCifrados, CTX_EXAME)) as A.DadosExame;
-        const novo = X.venceEm({ tipo: e.tipo, resultado: e.resultado, data: e.data, proximoPeriodico: proximoDoAso(dados) }, envio.periodicidadeMeses);
-        if (novo !== e.venceEm) await repo.gravarVencimento(tx, empresaId, e.id, novo);
-      }
-    }
-    await registrarAuditoria(tx, {
-      empresaId,
-      atorId: perfil.usuarioId,
-      entidade: "cargo_exames",
-      entidadeId: cargoChave,
-      acao: antes ? "alterou" : "criou",
-      antes: antes ? { periodicidadeMeses: antes.periodicidadeMeses, complementares: antes.complementares } : null,
-      depois: { periodicidadeMeses: envio.periodicidadeMeses, complementares: envio.complementares }
-    });
+    for (const { cargoChave, ...c } of envio.cargos) await gravarUm(tx, perfil, cargoChave, c);
   });
   return listar(perfil);
 }

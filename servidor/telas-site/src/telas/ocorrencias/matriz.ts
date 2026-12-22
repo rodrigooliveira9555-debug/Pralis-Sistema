@@ -51,7 +51,7 @@ export function notaDaCategoria(tipo: string, categoria: string, linha: string) 
   if (c && !subcategoriasDe(tipo, c, linha).length)
     return "Esta categoria não tem subcategorias ativas para este tipo: corrija em DES - Tipos de Ocorrência.";
   if (linhas.some((r) => !r.catId || (!r.subId && r.subcategory)))
-    return "Há cadastro incompleto para este tipo: corrija em Cadastros Geral Colaboradores → DES - Tipos de Ocorrência.";
+    return "Há cadastro incompleto para este tipo: corrija em Gestão de Pessoas › Cadastros → DES - Tipos de Ocorrência.";
   return "";
 }
 

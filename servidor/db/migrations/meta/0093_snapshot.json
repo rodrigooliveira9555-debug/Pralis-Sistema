@@ -1,5 +1,5 @@
 {
-  "id": "0a7b674e-4f52-433c-b1c7-e0df82387e97",
+  "id": "795e2678-3e3a-4cba-95cf-a86b5f9670b5",
   "prevId": "26fe4965-8f45-4688-bfe7-c1a08107f756",
   "version": "7",
   "dialect": "postgresql",
@@ -22644,8 +22644,8 @@
       },
       "isRLSEnabled": false
     },
-    "public.compras_unidades_medida": {
-      "name": "compras_unidades_medida",
+    "public.dp_tipos_exame": {
+      "name": "dp_tipos_exame",
       "schema": "",
       "columns": {
         "empresa_id": {
@@ -22656,15 +22656,10 @@
         },
         "id": {
           "name": "id",
-          "type": "text",
+          "type": "uuid",
           "primaryKey": false,
-          "notNull": true
-        },
-        "sigla": {
-          "name": "sigla",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "default": "gen_random_uuid()"
         },
         "nome": {
           "name": "nome",
@@ -22672,24 +22667,55 @@
           "primaryKey": false,
           "notNull": true
         },
-        "ativa": {
-          "name": "ativa",
+        "nome_chave": {
+          "name": "nome_chave",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "grupo": {
+          "name": "grupo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "codigo_esocial": {
+          "name": "codigo_esocial",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "preparatorio": {
+          "name": "preparatorio",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "prestador_id": {
+          "name": "prestador_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ativo": {
+          "name": "ativo",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
           "default": true
         },
-        "criado_por": {
-          "name": "criado_por",
-          "type": "text",
+        "versao": {
+          "name": "versao",
+          "type": "integer",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true,
+          "default": 1
         },
         "atualizado_por": {
           "name": "atualizado_por",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "criado_em": {
           "name": "criado_em",
@@ -22706,33 +22732,11 @@
           "default": "now()"
         }
       },
-      "indexes": {
-        "compras_unidades_medida_sigla_uq": {
-          "name": "compras_unidades_medida_sigla_uq",
-          "columns": [
-            {
-              "expression": "empresa_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "sigla",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
-        "compras_unidades_medida_empresa_id_empresas_id_fk": {
-          "name": "compras_unidades_medida_empresa_id_empresas_id_fk",
-          "tableFrom": "compras_unidades_medida",
+        "dp_tipos_exame_empresa_id_empresas_id_fk": {
+          "name": "dp_tipos_exame_empresa_id_empresas_id_fk",
+          "tableFrom": "dp_tipos_exame",
           "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
@@ -22745,24 +22749,41 @@
         }
       },
       "compositePrimaryKeys": {
-        "compras_unidades_medida_empresa_id_id_pk": {
-          "name": "compras_unidades_medida_empresa_id_id_pk",
+        "dp_tipos_exame_pk": {
+          "name": "dp_tipos_exame_pk",
           "columns": [
             "empresa_id",
             "id"
           ]
         }
       },
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "dp_tipos_exame_nome_uq": {
+          "name": "dp_tipos_exame_nome_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "empresa_id",
+            "nome_chave"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
-        "compras_unidades_medida_sigla_check": {
-          "name": "compras_unidades_medida_sigla_check",
-          "value": "\"compras_unidades_medida\".\"sigla\" ~ '^[A-Z0-9/]{1,6}$'"
+        "dp_tipos_exame_nome_check": {
+          "name": "dp_tipos_exame_nome_check",
+          "value": "length(trim(\"dp_tipos_exame\".\"nome\")) BETWEEN 2 AND 80"
         },
-        "compras_unidades_medida_nome_check": {
-          "name": "compras_unidades_medida_nome_check",
-          "value": "char_length(btrim(\"compras_unidades_medida\".\"nome\")) between 1 and 40"
+        "dp_tipos_exame_grupo_check": {
+          "name": "dp_tipos_exame_grupo_check",
+          "value": "\"dp_tipos_exame\".\"grupo\" IN ('clinico','complementar')"
+        },
+        "dp_tipos_exame_esocial_check": {
+          "name": "dp_tipos_exame_esocial_check",
+          "value": "\"dp_tipos_exame\".\"codigo_esocial\" IS NULL OR \"dp_tipos_exame\".\"codigo_esocial\" ~ '^[0-9]{4}$'"
+        },
+        "dp_tipos_exame_preparatorio_check": {
+          "name": "dp_tipos_exame_preparatorio_check",
+          "value": "\"dp_tipos_exame\".\"preparatorio\" IS NULL OR length(\"dp_tipos_exame\".\"preparatorio\") <= 1000"
         }
       },
       "isRLSEnabled": false

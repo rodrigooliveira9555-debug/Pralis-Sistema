@@ -277,10 +277,10 @@ var regras = (() => {
   var RETORNO_DIAS = 30;
   function avisoRetorno(atual) {
     if (atual.tipo === "retorno_afastamento") {
-      return `Retorno de afastamento: se o afastamento foi de ${RETORNO_DIAS} dias ou mais, o exame de retorno é obrigatório no primeiro dia de volta ao trabalho (NR-7). Lance em DES - Exames Ocupacionais.`;
+      return `Retorno de afastamento: se o afastamento foi de ${RETORNO_DIAS} dias ou mais, o exame de retorno é obrigatório no primeiro dia de volta ao trabalho (NR-7). Lance em DES - Emissão da Guia.`;
     }
     if (!["falta_justificada", "afastamento"].includes(atual.tipo) || !atual.dias || atual.dias < RETORNO_DIAS) return null;
-    return `Afastamento de ${atual.dias} dias: o exame de retorno é obrigatório no primeiro dia de volta ao trabalho (NR-7). Lance em DES - Exames Ocupacionais.`;
+    return `Afastamento de ${atual.dias} dias: o exame de retorno é obrigatório no primeiro dia de volta ao trabalho (NR-7). Lance em DES - Emissão da Guia.`;
   }
   var AUSENCIA_LANCADA = { ferias: "férias lançadas", licenca: "licença lançada", afastamento: "afastamento lançado" };
   function avisoAusenciaDeDireito(lista, atual) {
