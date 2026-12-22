@@ -91,12 +91,13 @@ export type PgrResposta = {
 };
 export type UsoDoComponente = { componenteId: string; produtoId: string; produto: string };
 
-// Peças de categoria EPI do cadastro DES - Tipos de Uniforme (documento cicluz-uniformes-tipos-v1: [{ id, name, category }]), por nome.
-// Sem o documento ou ilegível, nenhuma: o catálogo base de peças não tem EPI.
+// Peças de categoria EPI do cadastro DES - Tipos de Uniforme (documento cicluz-uniformes-tipos-v1, que a tela grava como
+// { version: 1, tipos: [{ id, name, category }] }), por nome. Sem o documento ou ilegível, nenhuma: o catálogo base não tem EPI.
 export function episDoCadastro(bruto: string | null): { id: string; nome: string }[] {
   if (!bruto) return [];
   try {
-    const lista: unknown = JSON.parse(bruto);
+    const lido = JSON.parse(bruto) as { tipos?: unknown } | null;
+    const lista: unknown = Array.isArray(lido) ? lido : lido?.tipos;
     if (!Array.isArray(lista)) return [];
     return lista
       .filter((x): x is { id: string; name: string; category: unknown } => !!x && typeof x.id === "string" && typeof x.name === "string")

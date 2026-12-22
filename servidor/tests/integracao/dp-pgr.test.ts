@@ -29,7 +29,7 @@ async function importar(cookie: string) {
     payload: {
       itens: [
         { chave: "cicluz-cargos-referencia-v1", valor: "{}" },
-        { chave: "cicluz-uniformes-tipos-v1", valor: JSON.stringify(tipos) }
+        { chave: "cicluz-uniformes-tipos-v1", valor: JSON.stringify({ version: 1, tipos }) }
       ]
     }
   });
@@ -188,6 +188,42 @@ describe("PGR: riscos por cargo", () => {
     const d = await pedir(editor, "DELETE", `/api/dp/pgr/riscos/${id}?versao=2`);
     expect(d.corpo.data.riscos.some((k) => k.id === id)).toBe(false);
     expect(await auditoria("dp_cargo_riscos", id)).toEqual(["criou", "alterou", "desativou"]);
+  });
+});
+
+describe("PGR: vários riscos de uma vez (DES - Vinculação Rápida)", () => {
+  const lote = (corpo: unknown, cookie = editor) => pedir(cookie, "PUT", "/api/dp/pgr/riscos", corpo);
+  const piso = async () => (await pedir(editor, "GET", "/api/dp/pgr")).corpo.data.riscos.filter((r) => r.perigo === "Piso molhado fictício");
+  const novo = (cargoChave: string) => ({ ...risco({ cargoChave, tipo: "acidente", perigo: "Piso molhado fictício" }), id: null });
+
+  it("cria em vários cargos, muda o nível e tira, com auditoria de cada um", async () => {
+    const r = await lote({ gravar: [novo("ref:0"), novo("ref:1")], excluir: [] });
+    expect(r.status).toBe(200);
+    const criados = r.corpo.data.riscos.filter((x) => x.perigo === "Piso molhado fictício");
+    expect(criados.map((x) => x.cargoChave).sort()).toEqual(["ref:0", "ref:1"]);
+    const [a, b] = [criados.find((x) => x.cargoChave === "ref:0")!, criados.find((x) => x.cargoChave === "ref:1")!];
+    const s = await lote({ gravar: [{ ...novo("ref:0"), id: a.id, nivel: "alto", versao: a.versao }], excluir: [{ id: b.id, versao: b.versao }] });
+    expect(s.status).toBe(200);
+    expect(await piso()).toMatchObject([{ id: a.id, nivel: "alto", versao: 2 }]);
+    expect(await auditoria("dp_cargo_riscos", a.id)).toEqual(["criou", "alterou"]);
+    expect(await auditoria("dp_cargo_riscos", b.id)).toEqual(["criou", "desativou"]);
+  });
+
+  it("um que não pode desfaz todos: versão antiga, cargo que não existe", async () => {
+    const antes = await piso();
+    expect(codigo(await lote({ gravar: [novo("ref:1")], excluir: [{ id: antes[0]!.id, versao: 99 }] }))).toEqual([409, "DP_PGR_VERSAO"]);
+    expect(codigo(await lote({ gravar: [novo("ref:1"), novo("ref:999")], excluir: [] }))).toEqual([404, "DP_PGR_CARGO_NAO_ENCONTRADO"]);
+    expect(await piso()).toEqual(antes);
+  });
+
+  it("vazio ou com o mesmo risco duas vezes é recusado; quem só vê e a outra empresa não gravam", async () => {
+    const [a] = await piso();
+    const fora = { id: a!.id, versao: a!.versao };
+    expect((await lote({ gravar: [], excluir: [] })).status).toBe(400);
+    expect((await lote({ gravar: [], excluir: [fora, fora] })).status).toBe(400);
+    expect(codigo(await lote({ gravar: [], excluir: [fora] }, leitor))).toEqual([403, "DP_PGR_SEM_ACESSO"]);
+    expect(codigo(await lote({ gravar: [], excluir: [fora] }, outra.cookie))).toEqual([404, "DP_PGR_NAO_ENCONTRADO"]);
+    expect(await piso()).toHaveLength(1);
   });
 });
 
