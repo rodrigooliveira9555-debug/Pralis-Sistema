@@ -1,0 +1,7634 @@
+[
+ {
+  "nome": "estado: inicial",
+  "valor": {
+   "perfil": "operador",
+   "status": "fechado",
+   "abertura": null,
+   "turno": null,
+   "fechamento": null,
+   "contas": [
+    {
+     "id": "cofre",
+     "nome": "Cofre Principal",
+     "tipo": "cofre",
+     "inicial": 10000000
+    },
+    {
+     "id": "troco",
+     "nome": "Cofre Troco",
+     "tipo": "cofre",
+     "inicial": 500000
+    },
+    {
+     "id": "cx-1m",
+     "nome": "Caixa 1M",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-1",
+     "turno": "Manhã",
+     "inicial": 0
+    },
+    {
+     "id": "cx-1t",
+     "nome": "Caixa 1T",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-1",
+     "turno": "Tarde",
+     "inicial": 0
+    },
+    {
+     "id": "cx-2m",
+     "nome": "Caixa 2M",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-2",
+     "turno": "Manhã",
+     "inicial": 0
+    },
+    {
+     "id": "cx-2t",
+     "nome": "Caixa 2T",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-2",
+     "turno": "Tarde",
+     "inicial": 0
+    },
+    {
+     "id": "cx-3m",
+     "nome": "Caixa 3M",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-3",
+     "turno": "Manhã",
+     "inicial": 0
+    },
+    {
+     "id": "cx-3t",
+     "nome": "Caixa 3T",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-3",
+     "turno": "Tarde",
+     "inicial": 0
+    },
+    {
+     "id": "cx-4m",
+     "nome": "Caixa 4M",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-4",
+     "turno": "Manhã",
+     "inicial": 0
+    },
+    {
+     "id": "cx-4t",
+     "nome": "Caixa 4T",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-4",
+     "turno": "Tarde",
+     "inicial": 0
+    }
+   ],
+   "transferencias": [
+    {
+     "id": "tr-001",
+     "data": "22/12/2026",
+     "tipo": "malote",
+     "origem": "cofre",
+     "destino": "cx-1m",
+     "valor": 35000,
+     "especie": 30000,
+     "moedas": 5000,
+     "valorRecebido": null,
+     "lacre": "001",
+     "lacreFechamento": "FCH-001",
+     "bolsas": [
+      "SNG-014",
+      "SNG-015"
+     ],
+     "situacao": "pendente",
+     "caixaId": null,
+     "criadoPor": "Carla (Tesoureiro)",
+     "criadoEm": "07:30",
+     "observacao": ""
+    },
+    {
+     "id": "tr-090",
+     "data": "04/11/2026",
+     "tipo": "retorno_final",
+     "origem": "cx-2t",
+     "destino": "cofre",
+     "valor": 41200,
+     "especie": 41200,
+     "moedas": 0,
+     "valorRecebido": null,
+     "lacre": "FCH-090",
+     "situacao": "pendente",
+     "caixaId": "cx-90",
+     "criadoPor": "Bruna Costa",
+     "criadoEm": "21:58",
+     "observacao": ""
+    },
+    {
+     "id": "tr-091",
+     "data": "04/11/2026",
+     "tipo": "retorno_final",
+     "origem": "cx-3m",
+     "destino": "cofre",
+     "valor": 38400,
+     "especie": 38400,
+     "moedas": 0,
+     "valorRecebido": null,
+     "lacre": "FCH-091",
+     "situacao": "pendente",
+     "caixaId": "cx-91",
+     "criadoPor": "Carlos Henrique",
+     "criadoEm": "13:55",
+     "observacao": ""
+    },
+    {
+     "id": "tr-092",
+     "data": "03/11/2026",
+     "tipo": "retorno_final",
+     "origem": "cx-1t",
+     "destino": "cofre",
+     "valor": 35300,
+     "especie": 35300,
+     "moedas": 0,
+     "valorRecebido": 35300,
+     "lacre": "FCH-088",
+     "situacao": "recebida",
+     "caixaId": "cx-92",
+     "criadoPor": "Ana Paula",
+     "criadoEm": "22:01",
+     "observacao": ""
+    }
+   ],
+   "lacres": [
+    {
+     "numero": "001",
+     "tipo": "abertura",
+     "transferenciaId": "tr-001",
+     "situacao": "disponivel"
+    },
+    {
+     "numero": "FCH-001",
+     "tipo": "fechamento",
+     "transferenciaId": "tr-001",
+     "situacao": "reservado"
+    },
+    {
+     "numero": "SNG-014",
+     "tipo": "sangria",
+     "transferenciaId": "tr-001",
+     "situacao": "disponivel"
+    },
+    {
+     "numero": "SNG-015",
+     "tipo": "sangria",
+     "transferenciaId": "tr-001",
+     "situacao": "disponivel"
+    },
+    {
+     "numero": "FCH-090",
+     "tipo": "fechamento",
+     "transferenciaId": "tr-090",
+     "situacao": "usado"
+    },
+    {
+     "numero": "FCH-091",
+     "tipo": "fechamento",
+     "transferenciaId": "tr-091",
+     "situacao": "usado"
+    },
+    {
+     "numero": "FCH-088",
+     "tipo": "fechamento",
+     "transferenciaId": "tr-092",
+     "situacao": "usado"
+    }
+   ],
+   "lancamentos": [
+    {
+     "contaId": "cx-2t",
+     "tipo": "fechamento",
+     "valor": 41200,
+     "ref": "cx-90"
+    },
+    {
+     "contaId": "cx-3m",
+     "tipo": "fechamento",
+     "valor": 38400,
+     "ref": "cx-91"
+    },
+    {
+     "contaId": "cx-1t",
+     "tipo": "fechamento",
+     "valor": 35300,
+     "ref": "cx-92"
+    }
+   ],
+   "fechamentos": [
+    {
+     "id": "cx-90",
+     "data": "04/11/2026",
+     "pdv": "TNP-PC-CXPDV-2",
+     "turno": "Tarde",
+     "contaId": "cx-2t",
+     "operador": "Bruna Costa",
+     "supervisor": "Patrícia Souza",
+     "abertura": "14:00",
+     "fechamento": "21:58",
+     "fechadoPor": "Bruna Costa",
+     "entradas": 612350,
+     "transfEntrada": 35000,
+     "transfSaida": 0,
+     "esperado": 41200,
+     "contado": 41200,
+     "diferenca": 0,
+     "lacreFechamento": "FCH-090",
+     "lacreReservado": "FCH-090",
+     "observacao": "",
+     "retornoId": "tr-090",
+     "conferencias": [],
+     "anexos": {
+      "folha": 1,
+      "creare": 1,
+      "comprovantes": 1
+     },
+     "contagem": {
+      "especie": 41000,
+      "moedas": 200,
+      "total": 41200,
+      "correcoes": []
+     },
+     "pdvForma": {
+      "Crédito": 210000,
+      "Débito": 135050,
+      "Dinheiro": 180100,
+      "Pix": 65000,
+      "Voucher": 22200
+     },
+     "folha": {
+      "campos": {
+       "trocoInicial": "350,00",
+       "saldoInicial": "0,00",
+       "clientes": "412",
+       "credito": "2.100,00",
+       "debito": "1.350,50",
+       "dinheiro": "1.801,00",
+       "pix": "650,00",
+       "voucher": "222,00",
+       "total": "6.123,50",
+       "despesas": "0,00",
+       "sangria": "0,00",
+       "saldoFinal": "412,00"
+      },
+      "correcao": ""
+     },
+     "maquininha": {
+      "credito": "2.100,00",
+      "debito": "1.350,50",
+      "pix": "650,00",
+      "voucher": "222,00"
+     },
+     "paradas": [],
+     "canceladas": 0
+    },
+    {
+     "id": "cx-91",
+     "data": "04/11/2026",
+     "pdv": "TNP-PC-CXPDV-3",
+     "turno": "Manhã",
+     "contaId": "cx-3m",
+     "operador": "Carlos Henrique",
+     "supervisor": "Marcos Lima",
+     "abertura": "06:00",
+     "fechamento": "13:55",
+     "fechadoPor": "Carlos Henrique",
+     "entradas": 488900,
+     "transfEntrada": 35000,
+     "transfSaida": 0,
+     "esperado": 38900,
+     "contado": 38400,
+     "diferenca": -500,
+     "lacreFechamento": "FCH-091",
+     "lacreReservado": "FCH-091",
+     "observacao": "Faltou uma nota de R$ 5,00 no troco do início da manhã.",
+     "retornoId": "tr-091",
+     "conferencias": [],
+     "anexos": {
+      "folha": 1,
+      "creare": 1,
+      "comprovantes": 1
+     },
+     "contagem": {
+      "especie": 38000,
+      "moedas": 400,
+      "total": 38400,
+      "correcoes": []
+     },
+     "pdvForma": {
+      "Crédito": 150000,
+      "Débito": 120000,
+      "Dinheiro": 130900,
+      "Pix": 60000,
+      "Voucher": 28000
+     },
+     "folha": {
+      "campos": {
+       "trocoInicial": "350,00",
+       "saldoInicial": "0,00",
+       "clientes": "377",
+       "credito": "1.500,00",
+       "debito": "1.200,00",
+       "dinheiro": "1.304,00",
+       "pix": "600,00",
+       "voucher": "280,00",
+       "total": "4.884,00",
+       "despesas": "0,00",
+       "sangria": "0,00",
+       "saldoFinal": "389,00"
+      },
+      "correcao": ""
+     },
+     "maquininha": {
+      "credito": "1.500,00",
+      "debito": "1.200,00",
+      "pix": "600,00",
+      "voucher": "280,00"
+     },
+     "canceladas": 1,
+     "paradas": [
+      {
+       "desde": "09:10",
+       "ate": "09:42",
+       "motivos": [
+        "Falta de energia na loja"
+       ],
+       "outro": ""
+      }
+     ]
+    },
+    {
+     "id": "cx-92",
+     "data": "03/11/2026",
+     "pdv": "TNP-PC-CXPDV-1",
+     "turno": "Tarde",
+     "contaId": "cx-1t",
+     "operador": "Ana Paula",
+     "supervisor": "Marcos Lima",
+     "abertura": "14:02",
+     "fechamento": "22:01",
+     "fechadoPor": "Ana Paula",
+     "entradas": 530120,
+     "transfEntrada": 35000,
+     "transfSaida": 20000,
+     "esperado": 35000,
+     "contado": 35300,
+     "diferenca": 300,
+     "lacreFechamento": "FCH-088",
+     "lacreReservado": "FCH-088",
+     "observacao": "Sobra de R$ 3,00: cliente deixou o troco.",
+     "retornoId": "tr-092",
+     "conferencias": [
+      {
+       "resultado": "conferido",
+       "observacao": "",
+       "por": "Carla (Tesoureiro)",
+       "em": "04/11 08:10"
+      }
+     ],
+     "anexos": {
+      "folha": 1,
+      "creare": 1,
+      "comprovantes": 1
+     },
+     "contagem": {
+      "especie": 35000,
+      "moedas": 300,
+      "total": 35300,
+      "correcoes": []
+     },
+     "pdvForma": {
+      "Crédito": 160000,
+      "Débito": 100000,
+      "Dinheiro": 150120,
+      "Pix": 90000,
+      "Voucher": 30000
+     },
+     "folha": {
+      "campos": {
+       "trocoInicial": "350,00",
+       "saldoInicial": "0,00",
+       "clientes": "441",
+       "credito": "1.600,00",
+       "debito": "1.000,00",
+       "dinheiro": "1.501,20",
+       "pix": "900,00",
+       "voucher": "300,00",
+       "total": "5.301,20",
+       "despesas": "0,00",
+       "sangria": "200,00",
+       "saldoFinal": "353,00"
+      },
+      "correcao": ""
+     },
+     "maquininha": {
+      "credito": "1.600,00",
+      "debito": "1.000,00",
+      "pix": "900,00",
+      "voucher": "300,00"
+     },
+     "paradas": [],
+     "canceladas": 0
+    }
+   ],
+   "caixasFicticios": [
+    {
+     "id": "ab-2",
+     "pdv": "TNP-PC-CXPDV-2",
+     "turno": "Manhã",
+     "contaId": "cx-2m",
+     "operador": "Bruna Costa",
+     "abertura": "06:02",
+     "entradas": 214300,
+     "transfEntrada": 35000,
+     "transfSaida": 0,
+     "saldo": 93000,
+     "situacao": "aberto",
+     "ficticio": true
+    },
+    {
+     "id": "ab-3",
+     "pdv": "TNP-PC-CXPDV-3",
+     "turno": "Manhã",
+     "contaId": "cx-3m",
+     "operador": "Carlos Henrique",
+     "abertura": "06:00",
+     "entradas": 188700,
+     "transfEntrada": 35000,
+     "transfSaida": 20000,
+     "saldo": 73000,
+     "situacao": "aberto",
+     "ficticio": true
+    }
+   ],
+   "mensagens": [],
+   "notificacoes": [],
+   "quebras": [],
+   "despesasColaborador": [],
+   "alertasComandas": []
+  }
+ },
+ {
+  "nome": "moeda",
+  "valor": [
+   "R$ 1.234,56",
+   "-R$ 5,00",
+   "R$ 0,00"
+  ]
+ },
+ {
+  "nome": "centavos",
+  "valor": [
+   123456,
+   1250,
+   null,
+   null,
+   null,
+   1000
+  ]
+ },
+ {
+  "nome": "somarMin",
+  "valor": [
+   "06:19",
+   "23:20",
+   "00:20"
+  ]
+ },
+ {
+  "nome": "saldos iniciais",
+  "valor": [
+   [
+    "cofre",
+    10000300
+   ],
+   [
+    "troco",
+    500000
+   ],
+   [
+    "cx-1m",
+    0
+   ],
+   [
+    "cx-1t",
+    0
+   ],
+   [
+    "cx-2m",
+    0
+   ],
+   [
+    "cx-2t",
+    0
+   ],
+   [
+    "cx-3m",
+    0
+   ],
+   [
+    "cx-3t",
+    0
+   ],
+   [
+    "cx-4m",
+    0
+   ],
+   [
+    "cx-4t",
+    0
+   ]
+  ]
+ },
+ {
+  "nome": "malotes",
+  "valor": [
+   {
+    "id": "tr-001",
+    "lacre": "001",
+    "pdv": "TNP-PC-CXPDV-1",
+    "turno": "Manhã",
+    "destino": "Caixa 1M",
+    "origem": "Cofre Principal",
+    "especie": 30000,
+    "moedas": 5000,
+    "valor": 35000,
+    "lacresRetorno": [
+     "SNG-014",
+     "SNG-015"
+    ],
+    "lacreFechamento": "FCH-001",
+    "criadoPor": "Carla (Tesoureiro)",
+    "criadoEm": "07:30",
+    "situacao": "disponivel",
+    "caixa": ""
+   }
+  ]
+ },
+ {
+  "nome": "malotePorLacre",
+  "valor": [
+   {
+    "id": "tr-001",
+    "lacre": "001",
+    "pdv": "TNP-PC-CXPDV-1",
+    "turno": "Manhã",
+    "destino": "Caixa 1M",
+    "origem": "Cofre Principal",
+    "especie": 30000,
+    "moedas": 5000,
+    "valor": 35000,
+    "lacresRetorno": [
+     "SNG-014",
+     "SNG-015"
+    ],
+    "lacreFechamento": "FCH-001",
+    "criadoPor": "Carla (Tesoureiro)",
+    "criadoEm": "07:30",
+    "situacao": "disponivel",
+    "caixa": ""
+   },
+   null
+  ]
+ },
+ {
+  "nome": "lacreExiste",
+  "valor": [
+   true,
+   false
+  ]
+ },
+ {
+  "nome": "sem caixa",
+  "valor": [
+   [],
+   [],
+   [],
+   null,
+   null,
+   false,
+   true,
+   ""
+  ]
+ },
+ {
+  "nome": "sem lacre sem caixa",
+  "valor": "O Caixa 1M não tem caixa aberto. Sem caixa aberto o dinheiro vai pelo malote com lacre."
+ },
+ {
+  "nome": "caixas antes",
+  "valor": [
+   {
+    "id": "ab-3",
+    "pdv": "TNP-PC-CXPDV-3",
+    "turno": "Manhã",
+    "contaId": "cx-3m",
+    "operador": "Carlos Henrique",
+    "abertura": "06:00",
+    "entradas": 188700,
+    "transfEntrada": 35000,
+    "transfSaida": 20000,
+    "saldo": 73000,
+    "situacao": "aberto",
+    "ficticio": true,
+    "data": "22/12/2026",
+    "fechamento": ""
+   },
+   {
+    "id": "ab-2",
+    "pdv": "TNP-PC-CXPDV-2",
+    "turno": "Manhã",
+    "contaId": "cx-2m",
+    "operador": "Bruna Costa",
+    "abertura": "06:02",
+    "entradas": 214300,
+    "transfEntrada": 35000,
+    "transfSaida": 0,
+    "saldo": 93000,
+    "situacao": "aberto",
+    "ficticio": true,
+    "data": "22/12/2026",
+    "fechamento": ""
+   },
+   {
+    "id": "cx-90",
+    "data": "04/11/2026",
+    "pdv": "TNP-PC-CXPDV-2",
+    "turno": "Tarde",
+    "contaId": "cx-2t",
+    "operador": "Bruna Costa",
+    "supervisor": "Patrícia Souza",
+    "abertura": "14:00",
+    "fechamento": "21:58",
+    "fechadoPor": "Bruna Costa",
+    "entradas": 612350,
+    "transfEntrada": 35000,
+    "transfSaida": 0,
+    "esperado": 41200,
+    "contado": 41200,
+    "diferenca": 0,
+    "lacreFechamento": "FCH-090",
+    "lacreReservado": "FCH-090",
+    "observacao": "",
+    "retornoId": "tr-090",
+    "conferencias": [],
+    "anexos": {
+     "folha": 1,
+     "creare": 1,
+     "comprovantes": 1
+    },
+    "contagem": {
+     "especie": 41000,
+     "moedas": 200,
+     "total": 41200,
+     "correcoes": []
+    },
+    "pdvForma": {
+     "Crédito": 210000,
+     "Débito": 135050,
+     "Dinheiro": 180100,
+     "Pix": 65000,
+     "Voucher": 22200
+    },
+    "folha": {
+     "campos": {
+      "trocoInicial": "350,00",
+      "saldoInicial": "0,00",
+      "clientes": "412",
+      "credito": "2.100,00",
+      "debito": "1.350,50",
+      "dinheiro": "1.801,00",
+      "pix": "650,00",
+      "voucher": "222,00",
+      "total": "6.123,50",
+      "despesas": "0,00",
+      "sangria": "0,00",
+      "saldoFinal": "412,00"
+     },
+     "correcao": ""
+    },
+    "maquininha": {
+     "credito": "2.100,00",
+     "debito": "1.350,50",
+     "pix": "650,00",
+     "voucher": "222,00"
+    },
+    "paradas": [],
+    "canceladas": 0,
+    "situacao": "fechado",
+    "saldo": 0
+   },
+   {
+    "id": "cx-91",
+    "data": "04/11/2026",
+    "pdv": "TNP-PC-CXPDV-3",
+    "turno": "Manhã",
+    "contaId": "cx-3m",
+    "operador": "Carlos Henrique",
+    "supervisor": "Marcos Lima",
+    "abertura": "06:00",
+    "fechamento": "13:55",
+    "fechadoPor": "Carlos Henrique",
+    "entradas": 488900,
+    "transfEntrada": 35000,
+    "transfSaida": 0,
+    "esperado": 38900,
+    "contado": 38400,
+    "diferenca": -500,
+    "lacreFechamento": "FCH-091",
+    "lacreReservado": "FCH-091",
+    "observacao": "Faltou uma nota de R$ 5,00 no troco do início da manhã.",
+    "retornoId": "tr-091",
+    "conferencias": [],
+    "anexos": {
+     "folha": 1,
+     "creare": 1,
+     "comprovantes": 1
+    },
+    "contagem": {
+     "especie": 38000,
+     "moedas": 400,
+     "total": 38400,
+     "correcoes": []
+    },
+    "pdvForma": {
+     "Crédito": 150000,
+     "Débito": 120000,
+     "Dinheiro": 130900,
+     "Pix": 60000,
+     "Voucher": 28000
+    },
+    "folha": {
+     "campos": {
+      "trocoInicial": "350,00",
+      "saldoInicial": "0,00",
+      "clientes": "377",
+      "credito": "1.500,00",
+      "debito": "1.200,00",
+      "dinheiro": "1.304,00",
+      "pix": "600,00",
+      "voucher": "280,00",
+      "total": "4.884,00",
+      "despesas": "0,00",
+      "sangria": "0,00",
+      "saldoFinal": "389,00"
+     },
+     "correcao": ""
+    },
+    "maquininha": {
+     "credito": "1.500,00",
+     "debito": "1.200,00",
+     "pix": "600,00",
+     "voucher": "280,00"
+    },
+    "canceladas": 1,
+    "paradas": [
+     {
+      "desde": "09:10",
+      "ate": "09:42",
+      "motivos": [
+       "Falta de energia na loja"
+      ],
+      "outro": ""
+     }
+    ],
+    "situacao": "fechado",
+    "saldo": 0
+   },
+   {
+    "id": "cx-92",
+    "data": "03/11/2026",
+    "pdv": "TNP-PC-CXPDV-1",
+    "turno": "Tarde",
+    "contaId": "cx-1t",
+    "operador": "Ana Paula",
+    "supervisor": "Marcos Lima",
+    "abertura": "14:02",
+    "fechamento": "22:01",
+    "fechadoPor": "Ana Paula",
+    "entradas": 530120,
+    "transfEntrada": 35000,
+    "transfSaida": 20000,
+    "esperado": 35000,
+    "contado": 35300,
+    "diferenca": 300,
+    "lacreFechamento": "FCH-088",
+    "lacreReservado": "FCH-088",
+    "observacao": "Sobra de R$ 3,00: cliente deixou o troco.",
+    "retornoId": "tr-092",
+    "conferencias": [
+     {
+      "resultado": "conferido",
+      "observacao": "",
+      "por": "Carla (Tesoureiro)",
+      "em": "04/11 08:10"
+     }
+    ],
+    "anexos": {
+     "folha": 1,
+     "creare": 1,
+     "comprovantes": 1
+    },
+    "contagem": {
+     "especie": 35000,
+     "moedas": 300,
+     "total": 35300,
+     "correcoes": []
+    },
+    "pdvForma": {
+     "Crédito": 160000,
+     "Débito": 100000,
+     "Dinheiro": 150120,
+     "Pix": 90000,
+     "Voucher": 30000
+    },
+    "folha": {
+     "campos": {
+      "trocoInicial": "350,00",
+      "saldoInicial": "0,00",
+      "clientes": "441",
+      "credito": "1.600,00",
+      "debito": "1.000,00",
+      "dinheiro": "1.501,20",
+      "pix": "900,00",
+      "voucher": "300,00",
+      "total": "5.301,20",
+      "despesas": "0,00",
+      "sangria": "200,00",
+      "saldoFinal": "353,00"
+     },
+     "correcao": ""
+    },
+    "maquininha": {
+     "credito": "1.600,00",
+     "debito": "1.000,00",
+     "pix": "900,00",
+     "voucher": "300,00"
+    },
+    "paradas": [],
+    "canceladas": 0,
+    "situacao": "fechado",
+    "saldo": 0
+   }
+  ]
+ },
+ {
+  "nome": "pode",
+  "valor": [
+   [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   [
+    true,
+    true,
+    false,
+    false,
+    true
+   ],
+   [
+    false,
+    false,
+    true,
+    true,
+    false
+   ],
+   [
+    false,
+    false,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "nome": "estado: aberto",
+  "valor": {
+   "perfil": "operador",
+   "status": "aberto",
+   "abertura": {
+    "maloteId": "tr-001",
+    "contaId": "cx-1m",
+    "pdv": "TNP-PC-CXPDV-1",
+    "turno": "Manhã",
+    "responsavel": "Operador Teste",
+    "valorInicial": 34000,
+    "divergencia": -1000,
+    "abertoEm": "06:13:48",
+    "lacreFechamento": "FCH-001",
+    "maquininhaId": "op-1/maq-1",
+    "maquininha": "Stone · Balcão",
+    "codigo": "CX-20261222-1M-001",
+    "grupoId": "g-1",
+    "grupoNome": "CAIXA PDV",
+    "subgrupoNome": "1M",
+    "usuarioId": "u-1",
+    "colaboradorId": "col-1",
+    "supervisor": "Supervisor Teste",
+    "pelaPrimeiraVenda": true,
+    "aCegas": true,
+    "caixaId": "cx-004-v"
+   },
+   "turno": {
+    "pdvLigado": true,
+    "parada": null,
+    "paradas": [],
+    "vendas": [
+     {
+      "id": "P-901",
+      "hora": "06:13",
+      "valor": 1410,
+      "itens": [
+       [
+        "Pão francês",
+        12,
+        80
+       ],
+       [
+        "Café coado",
+        1,
+        450
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        1410
+       ]
+      ],
+      "descricao": "12× Pão francês, 1× Café coado"
+     },
+     {
+      "id": "V-101",
+      "hora": "06:19",
+      "valor": 1250,
+      "itens": [
+       [
+        "Pão francês",
+        10,
+        80
+       ],
+       [
+        "Café coado",
+        1,
+        450
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        1250
+       ]
+      ],
+      "descricao": "10× Pão francês, 1× Café coado"
+     },
+     {
+      "id": "V-102",
+      "hora": "06:27",
+      "valor": 2300,
+      "itens": [
+       [
+        "Bolo de cenoura (fatia)",
+        2,
+        750
+       ],
+       [
+        "Suco de laranja",
+        1,
+        800
+       ]
+      ],
+      "formas": [
+       [
+        "Pix",
+        2300
+       ]
+      ],
+      "descricao": "2× Bolo de cenoura (fatia), 1× Suco de laranja"
+     },
+     {
+      "id": "P-902",
+      "hora": "06:28",
+      "valor": 1400,
+      "itens": [
+       [
+        "Pão de queijo",
+        4,
+        350
+       ]
+      ],
+      "formas": [
+       [
+        "Pix",
+        1400
+       ]
+      ],
+      "descricao": "4× Pão de queijo"
+     },
+     {
+      "id": "V-103",
+      "hora": "06:35",
+      "valor": 2100,
+      "itens": [
+       [
+        "Pão de queijo",
+        6,
+        350
+       ]
+      ],
+      "formas": [
+       [
+        "Débito",
+        2100
+       ]
+      ],
+      "descricao": "6× Pão de queijo"
+     },
+     {
+      "id": "P-903",
+      "hora": "06:43",
+      "valor": 2750,
+      "itens": [
+       [
+        "Coxinha",
+        3,
+        650
+       ],
+       [
+        "Suco de laranja",
+        1,
+        800
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        2750
+       ]
+      ],
+      "descricao": "3× Coxinha, 1× Suco de laranja"
+     },
+     {
+      "id": "V-104",
+      "hora": "06:44",
+      "valor": 4130,
+      "itens": [
+       [
+        "Pão francês",
+        20,
+        80
+       ],
+       [
+        "Leite 1 L",
+        2,
+        620
+       ],
+       [
+        "Manteiga 200 g",
+        1,
+        1290
+       ]
+      ],
+      "formas": [
+       [
+        "Crédito",
+        4130
+       ]
+      ],
+      "descricao": "20× Pão francês, 2× Leite 1 L, 1× Manteiga 200 g"
+     },
+     {
+      "id": "V-105",
+      "hora": "06:53",
+      "valor": 1300,
+      "itens": [
+       [
+        "Coxinha",
+        2,
+        650
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        1300
+       ]
+      ],
+      "descricao": "2× Coxinha"
+     },
+     {
+      "id": "V-106",
+      "hora": "07:00",
+      "valor": 2490,
+      "itens": [
+       [
+        "Marmitex",
+        1,
+        2490
+       ]
+      ],
+      "formas": [
+       [
+        "Voucher",
+        2490
+       ]
+      ],
+      "descricao": "1× Marmitex"
+     },
+     {
+      "id": "V-107",
+      "hora": "07:08",
+      "valor": 3090,
+      "itens": [
+       [
+        "Torta de frango",
+        1,
+        1890
+       ],
+       [
+        "Refrigerante lata",
+        2,
+        600
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        2000
+       ],
+       [
+        "Pix",
+        1090
+       ]
+      ],
+      "descricao": "1× Torta de frango, 2× Refrigerante lata"
+     },
+     {
+      "id": "V-108",
+      "hora": "07:16",
+      "valor": 2090,
+      "itens": [
+       [
+        "Pão de forma",
+        1,
+        1190
+       ],
+       [
+        "Café coado",
+        2,
+        450
+       ]
+      ],
+      "formas": [
+       [
+        "Pix",
+        2090
+       ]
+      ],
+      "descricao": "1× Pão de forma, 2× Café coado"
+     },
+     {
+      "id": "V-109",
+      "hora": "07:24",
+      "valor": 4800,
+      "itens": [
+       [
+        "Bolo inteiro",
+        1,
+        4800
+       ]
+      ],
+      "formas": [
+       [
+        "Crédito",
+        4800
+       ]
+      ],
+      "descricao": "1× Bolo inteiro"
+     },
+     {
+      "id": "V-110",
+      "hora": "07:33",
+      "valor": 800,
+      "itens": [
+       [
+        "Pão francês",
+        5,
+        80
+       ],
+       [
+        "Água 500 ml",
+        1,
+        400
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        800
+       ]
+      ],
+      "descricao": "5× Pão francês, 1× Água 500 ml"
+     },
+     {
+      "id": "V-111",
+      "hora": "07:45",
+      "valor": 1650,
+      "itens": [
+       [
+        "Sonho",
+        3,
+        550
+       ]
+      ],
+      "formas": [
+       [
+        "Débito",
+        1650
+       ]
+      ],
+      "descricao": "3× Sonho"
+     },
+     {
+      "id": "V-112",
+      "hora": "07:58",
+      "valor": 2350,
+      "itens": [
+       [
+        "Café coado",
+        3,
+        450
+       ],
+       [
+        "Pão na chapa",
+        2,
+        500
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        2350
+       ]
+      ],
+      "descricao": "3× Café coado, 2× Pão na chapa"
+     }
+    ],
+    "semCaixa": [],
+    "saidas": [],
+    "comandas": [
+     {
+      "numero": 201,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 5,
+      "fim": 14
+     },
+     {
+      "numero": 202,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 20,
+      "fim": 27
+     },
+     {
+      "numero": 203,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 31,
+      "fim": 55
+     },
+     {
+      "numero": 204,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 60,
+      "fim": 68
+     },
+     {
+      "numero": 205,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 70,
+      "fim": 76
+     },
+     {
+      "numero": 206,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 88,
+      "fim": null
+     },
+     {
+      "numero": 207,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 112,
+      "fim": null
+     },
+     {
+      "numero": 301,
+      "pdv": "TNP-PC-CXPDV-2",
+      "inicio": 10,
+      "fim": 22
+     },
+     {
+      "numero": 302,
+      "pdv": "TNP-PC-CXPDV-2",
+      "inicio": 40,
+      "fim": 49
+     },
+     {
+      "numero": 303,
+      "pdv": "TNP-PC-CXPDV-2",
+      "inicio": 95,
+      "fim": null
+     },
+     {
+      "numero": 401,
+      "pdv": "TNP-PC-CXPDV-3",
+      "inicio": 15,
+      "fim": 21
+     },
+     {
+      "numero": 402,
+      "pdv": "TNP-PC-CXPDV-3",
+      "inicio": 50,
+      "fim": 80
+     }
+    ],
+    "canceladas": [
+     {
+      "min": 35,
+      "id": "CRE-000231",
+      "forma": "Dinheiro",
+      "autorizadoPor": "Marcos Lima",
+      "motivo": "Cliente desistiu",
+      "justificativa": "Cliente saiu sem pagar a venda no balcão.",
+      "itens": [
+       [
+        "Coxinha",
+        4,
+        650
+       ]
+      ],
+      "hora": "06:48",
+      "valor": 2600,
+      "descricao": "4× Coxinha"
+     },
+     {
+      "min": 88,
+      "id": "CRE-000236",
+      "forma": "Pix",
+      "autorizadoPor": "Patrícia Souza",
+      "motivo": "Produto lançado errado",
+      "justificativa": "Lançado pão de forma em vez de pão integral.",
+      "itens": [
+       [
+        "Pão de forma",
+        1,
+        1190
+       ]
+      ],
+      "hora": "07:41",
+      "valor": 1190,
+      "descricao": "1× Pão de forma"
+     }
+    ]
+   },
+   "fechamento": null,
+   "contas": [
+    {
+     "id": "cofre",
+     "nome": "Cofre Principal",
+     "tipo": "cofre",
+     "inicial": 10000000
+    },
+    {
+     "id": "troco",
+     "nome": "Cofre Troco",
+     "tipo": "cofre",
+     "inicial": 500000
+    },
+    {
+     "id": "cx-1m",
+     "nome": "Caixa 1M",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-1",
+     "turno": "Manhã",
+     "inicial": 0
+    },
+    {
+     "id": "cx-1t",
+     "nome": "Caixa 1T",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-1",
+     "turno": "Tarde",
+     "inicial": 0
+    },
+    {
+     "id": "cx-2m",
+     "nome": "Caixa 2M",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-2",
+     "turno": "Manhã",
+     "inicial": 0
+    },
+    {
+     "id": "cx-2t",
+     "nome": "Caixa 2T",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-2",
+     "turno": "Tarde",
+     "inicial": 0
+    },
+    {
+     "id": "cx-3m",
+     "nome": "Caixa 3M",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-3",
+     "turno": "Manhã",
+     "inicial": 0
+    },
+    {
+     "id": "cx-3t",
+     "nome": "Caixa 3T",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-3",
+     "turno": "Tarde",
+     "inicial": 0
+    },
+    {
+     "id": "cx-4m",
+     "nome": "Caixa 4M",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-4",
+     "turno": "Manhã",
+     "inicial": 0
+    },
+    {
+     "id": "cx-4t",
+     "nome": "Caixa 4T",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-4",
+     "turno": "Tarde",
+     "inicial": 0
+    }
+   ],
+   "transferencias": [
+    {
+     "id": "tr-001",
+     "data": "22/12/2026",
+     "tipo": "malote",
+     "origem": "cofre",
+     "destino": "cx-1m",
+     "valor": 35000,
+     "especie": 30000,
+     "moedas": 5000,
+     "valorRecebido": 34000,
+     "lacre": "001",
+     "lacreFechamento": "FCH-001",
+     "bolsas": [
+      "SNG-014",
+      "SNG-015"
+     ],
+     "situacao": "recebida",
+     "caixaId": "cx-004-v",
+     "criadoPor": "Carla (Tesoureiro)",
+     "criadoEm": "07:30",
+     "observacao": "",
+     "caixaRotulo": "TNP-PC-CXPDV-1 · Manhã"
+    },
+    {
+     "id": "tr-090",
+     "data": "04/11/2026",
+     "tipo": "retorno_final",
+     "origem": "cx-2t",
+     "destino": "cofre",
+     "valor": 41200,
+     "especie": 41200,
+     "moedas": 0,
+     "valorRecebido": null,
+     "lacre": "FCH-090",
+     "situacao": "pendente",
+     "caixaId": "cx-90",
+     "criadoPor": "Bruna Costa",
+     "criadoEm": "21:58",
+     "observacao": ""
+    },
+    {
+     "id": "tr-091",
+     "data": "04/11/2026",
+     "tipo": "retorno_final",
+     "origem": "cx-3m",
+     "destino": "cofre",
+     "valor": 38400,
+     "especie": 38400,
+     "moedas": 0,
+     "valorRecebido": null,
+     "lacre": "FCH-091",
+     "situacao": "pendente",
+     "caixaId": "cx-91",
+     "criadoPor": "Carlos Henrique",
+     "criadoEm": "13:55",
+     "observacao": ""
+    },
+    {
+     "id": "tr-092",
+     "data": "03/11/2026",
+     "tipo": "retorno_final",
+     "origem": "cx-1t",
+     "destino": "cofre",
+     "valor": 35300,
+     "especie": 35300,
+     "moedas": 0,
+     "valorRecebido": 35300,
+     "lacre": "FCH-088",
+     "situacao": "recebida",
+     "caixaId": "cx-92",
+     "criadoPor": "Ana Paula",
+     "criadoEm": "22:01",
+     "observacao": ""
+    },
+    {
+     "id": "tr-005",
+     "tipo": "sem_lacre",
+     "origem": "cofre",
+     "destino": "cx-1m",
+     "valor": 15000,
+     "especie": 10000,
+     "moedas": 5000,
+     "valorRecebido": null,
+     "lacre": "",
+     "situacao": "pendente",
+     "caixaId": "cx-004-v",
+     "criadoPor": "Patrícia Souza (Gerente)",
+     "criadoEm": "06:13:48",
+     "observacao": "Reforço de troco para o movimento."
+    }
+   ],
+   "lacres": [
+    {
+     "numero": "001",
+     "tipo": "abertura",
+     "transferenciaId": "tr-001",
+     "situacao": "usado"
+    },
+    {
+     "numero": "FCH-001",
+     "tipo": "fechamento",
+     "transferenciaId": "tr-001",
+     "situacao": "reservado"
+    },
+    {
+     "numero": "SNG-014",
+     "tipo": "sangria",
+     "transferenciaId": "tr-001",
+     "situacao": "disponivel"
+    },
+    {
+     "numero": "SNG-015",
+     "tipo": "sangria",
+     "transferenciaId": "tr-001",
+     "situacao": "disponivel"
+    },
+    {
+     "numero": "FCH-090",
+     "tipo": "fechamento",
+     "transferenciaId": "tr-090",
+     "situacao": "usado"
+    },
+    {
+     "numero": "FCH-091",
+     "tipo": "fechamento",
+     "transferenciaId": "tr-091",
+     "situacao": "usado"
+    },
+    {
+     "numero": "FCH-088",
+     "tipo": "fechamento",
+     "transferenciaId": "tr-092",
+     "situacao": "usado"
+    }
+   ],
+   "lancamentos": [
+    {
+     "contaId": "cx-2t",
+     "tipo": "fechamento",
+     "valor": 41200,
+     "ref": "cx-90"
+    },
+    {
+     "contaId": "cx-3m",
+     "tipo": "fechamento",
+     "valor": 38400,
+     "ref": "cx-91"
+    },
+    {
+     "contaId": "cx-1t",
+     "tipo": "fechamento",
+     "valor": 35300,
+     "ref": "cx-92"
+    }
+   ],
+   "fechamentos": [
+    {
+     "id": "cx-90",
+     "data": "04/11/2026",
+     "pdv": "TNP-PC-CXPDV-2",
+     "turno": "Tarde",
+     "contaId": "cx-2t",
+     "operador": "Bruna Costa",
+     "supervisor": "Patrícia Souza",
+     "abertura": "14:00",
+     "fechamento": "21:58",
+     "fechadoPor": "Bruna Costa",
+     "entradas": 612350,
+     "transfEntrada": 35000,
+     "transfSaida": 0,
+     "esperado": 41200,
+     "contado": 41200,
+     "diferenca": 0,
+     "lacreFechamento": "FCH-090",
+     "lacreReservado": "FCH-090",
+     "observacao": "",
+     "retornoId": "tr-090",
+     "conferencias": [],
+     "anexos": {
+      "folha": 1,
+      "creare": 1,
+      "comprovantes": 1
+     },
+     "contagem": {
+      "especie": 41000,
+      "moedas": 200,
+      "total": 41200,
+      "correcoes": []
+     },
+     "pdvForma": {
+      "Crédito": 210000,
+      "Débito": 135050,
+      "Dinheiro": 180100,
+      "Pix": 65000,
+      "Voucher": 22200
+     },
+     "folha": {
+      "campos": {
+       "trocoInicial": "350,00",
+       "saldoInicial": "0,00",
+       "clientes": "412",
+       "credito": "2.100,00",
+       "debito": "1.350,50",
+       "dinheiro": "1.801,00",
+       "pix": "650,00",
+       "voucher": "222,00",
+       "total": "6.123,50",
+       "despesas": "0,00",
+       "sangria": "0,00",
+       "saldoFinal": "412,00"
+      },
+      "correcao": ""
+     },
+     "maquininha": {
+      "credito": "2.100,00",
+      "debito": "1.350,50",
+      "pix": "650,00",
+      "voucher": "222,00"
+     },
+     "paradas": [],
+     "canceladas": 0
+    },
+    {
+     "id": "cx-91",
+     "data": "04/11/2026",
+     "pdv": "TNP-PC-CXPDV-3",
+     "turno": "Manhã",
+     "contaId": "cx-3m",
+     "operador": "Carlos Henrique",
+     "supervisor": "Marcos Lima",
+     "abertura": "06:00",
+     "fechamento": "13:55",
+     "fechadoPor": "Carlos Henrique",
+     "entradas": 488900,
+     "transfEntrada": 35000,
+     "transfSaida": 0,
+     "esperado": 38900,
+     "contado": 38400,
+     "diferenca": -500,
+     "lacreFechamento": "FCH-091",
+     "lacreReservado": "FCH-091",
+     "observacao": "Faltou uma nota de R$ 5,00 no troco do início da manhã.",
+     "retornoId": "tr-091",
+     "conferencias": [],
+     "anexos": {
+      "folha": 1,
+      "creare": 1,
+      "comprovantes": 1
+     },
+     "contagem": {
+      "especie": 38000,
+      "moedas": 400,
+      "total": 38400,
+      "correcoes": []
+     },
+     "pdvForma": {
+      "Crédito": 150000,
+      "Débito": 120000,
+      "Dinheiro": 130900,
+      "Pix": 60000,
+      "Voucher": 28000
+     },
+     "folha": {
+      "campos": {
+       "trocoInicial": "350,00",
+       "saldoInicial": "0,00",
+       "clientes": "377",
+       "credito": "1.500,00",
+       "debito": "1.200,00",
+       "dinheiro": "1.304,00",
+       "pix": "600,00",
+       "voucher": "280,00",
+       "total": "4.884,00",
+       "despesas": "0,00",
+       "sangria": "0,00",
+       "saldoFinal": "389,00"
+      },
+      "correcao": ""
+     },
+     "maquininha": {
+      "credito": "1.500,00",
+      "debito": "1.200,00",
+      "pix": "600,00",
+      "voucher": "280,00"
+     },
+     "canceladas": 1,
+     "paradas": [
+      {
+       "desde": "09:10",
+       "ate": "09:42",
+       "motivos": [
+        "Falta de energia na loja"
+       ],
+       "outro": ""
+      }
+     ]
+    },
+    {
+     "id": "cx-92",
+     "data": "03/11/2026",
+     "pdv": "TNP-PC-CXPDV-1",
+     "turno": "Tarde",
+     "contaId": "cx-1t",
+     "operador": "Ana Paula",
+     "supervisor": "Marcos Lima",
+     "abertura": "14:02",
+     "fechamento": "22:01",
+     "fechadoPor": "Ana Paula",
+     "entradas": 530120,
+     "transfEntrada": 35000,
+     "transfSaida": 20000,
+     "esperado": 35000,
+     "contado": 35300,
+     "diferenca": 300,
+     "lacreFechamento": "FCH-088",
+     "lacreReservado": "FCH-088",
+     "observacao": "Sobra de R$ 3,00: cliente deixou o troco.",
+     "retornoId": "tr-092",
+     "conferencias": [
+      {
+       "resultado": "conferido",
+       "observacao": "",
+       "por": "Carla (Tesoureiro)",
+       "em": "04/11 08:10"
+      }
+     ],
+     "anexos": {
+      "folha": 1,
+      "creare": 1,
+      "comprovantes": 1
+     },
+     "contagem": {
+      "especie": 35000,
+      "moedas": 300,
+      "total": 35300,
+      "correcoes": []
+     },
+     "pdvForma": {
+      "Crédito": 160000,
+      "Débito": 100000,
+      "Dinheiro": 150120,
+      "Pix": 90000,
+      "Voucher": 30000
+     },
+     "folha": {
+      "campos": {
+       "trocoInicial": "350,00",
+       "saldoInicial": "0,00",
+       "clientes": "441",
+       "credito": "1.600,00",
+       "debito": "1.000,00",
+       "dinheiro": "1.501,20",
+       "pix": "900,00",
+       "voucher": "300,00",
+       "total": "5.301,20",
+       "despesas": "0,00",
+       "sangria": "200,00",
+       "saldoFinal": "353,00"
+      },
+      "correcao": ""
+     },
+     "maquininha": {
+      "credito": "1.600,00",
+      "debito": "1.000,00",
+      "pix": "900,00",
+      "voucher": "300,00"
+     },
+     "paradas": [],
+     "canceladas": 0
+    }
+   ],
+   "caixasFicticios": [
+    {
+     "id": "ab-2",
+     "pdv": "TNP-PC-CXPDV-2",
+     "turno": "Manhã",
+     "contaId": "cx-2m",
+     "operador": "Bruna Costa",
+     "abertura": "06:02",
+     "entradas": 214300,
+     "transfEntrada": 35000,
+     "transfSaida": 0,
+     "saldo": 93000,
+     "situacao": "aberto",
+     "ficticio": true
+    },
+    {
+     "id": "ab-3",
+     "pdv": "TNP-PC-CXPDV-3",
+     "turno": "Manhã",
+     "contaId": "cx-3m",
+     "operador": "Carlos Henrique",
+     "abertura": "06:00",
+     "entradas": 188700,
+     "transfEntrada": 35000,
+     "transfSaida": 20000,
+     "saldo": 73000,
+     "situacao": "aberto",
+     "ficticio": true
+    }
+   ],
+   "mensagens": [
+    {
+     "id": "m1",
+     "texto": "Para a empresa",
+     "alvoTipo": "empresa",
+     "pdvs": [],
+     "entregas": [
+      {
+       "operador": "Operador Teste",
+       "pdv": "TNP-PC-CXPDV-1",
+       "situacao": "entregue"
+      }
+     ]
+    },
+    {
+     "id": "m2",
+     "texto": "Para o PDV 1",
+     "alvoTipo": "pdvs",
+     "pdvs": [
+      "TNP-PC-CXPDV-1"
+     ],
+     "entregas": [
+      {
+       "operador": "Operador Teste",
+       "pdv": "TNP-PC-CXPDV-1",
+       "situacao": "entregue"
+      }
+     ]
+    },
+    {
+     "id": "m3",
+     "texto": "Para o PDV 2",
+     "alvoTipo": "pdvs",
+     "pdvs": [
+      "TNP-PC-CXPDV-2"
+     ],
+     "entregas": []
+    },
+    {
+     "id": "m4",
+     "texto": "Encerrada",
+     "alvoTipo": "empresa",
+     "pdvs": [],
+     "entregas": [],
+     "encerrada": true
+    },
+    {
+     "id": "m5",
+     "texto": "Vencida",
+     "alvoTipo": "empresa",
+     "pdvs": [],
+     "entregas": [],
+     "validade": "2020-01-01T00:00:00Z"
+    }
+   ],
+   "notificacoes": [
+    {
+     "tipo": "quebra_caixa",
+     "titulo": "Divergência na abertura do caixa - Operador Teste",
+     "valor": -1000,
+     "para": "Tesouraria"
+    }
+   ],
+   "quebras": [],
+   "despesasColaborador": [],
+   "alertasComandas": []
+  }
+ },
+ {
+  "nome": "aberto: derivados",
+  "valor": [
+   {
+    "entradas": 33910,
+    "porForma": [
+     [
+      "Dinheiro",
+      11860,
+      7
+     ],
+     [
+      "Pix",
+      6880,
+      4
+     ],
+     [
+      "Débito",
+      3750,
+      2
+     ],
+     [
+      "Crédito",
+      8930,
+      2
+     ],
+     [
+      "Voucher",
+      2490,
+      1
+     ]
+    ],
+    "recebido": 0,
+    "sangrias": 0,
+    "saidasDinheiro": 0,
+    "saldo": 45860,
+    "saldoLivre": 45860,
+    "pendentes": [
+     {
+      "id": "tr-005",
+      "tipo": "sem_lacre",
+      "origem": "cofre",
+      "destino": "cx-1m",
+      "valor": 15000,
+      "especie": 10000,
+      "moedas": 5000,
+      "valorRecebido": null,
+      "lacre": "",
+      "situacao": "pendente",
+      "caixaId": "cx-004-v",
+      "criadoPor": "Patrícia Souza (Gerente)",
+      "criadoEm": "06:13:48",
+      "observacao": "Reforço de troco para o movimento."
+     }
+    ]
+   },
+   [
+    "SNG-014",
+    "SNG-015"
+   ],
+   [
+    "tr-005"
+   ],
+   true,
+   true,
+   11860
+  ]
+ },
+ {
+  "nome": "aberto: comandas",
+  "valor": {
+   "media": 12.333333333333334,
+   "desteCaixa": [
+    {
+     "numero": 203,
+     "pdv": "TNP-PC-CXPDV-1",
+     "inicio": 31,
+     "fim": 55
+    },
+    {
+     "numero": 206,
+     "pdv": "TNP-PC-CXPDV-1",
+     "inicio": 88,
+     "fim": null
+    }
+   ],
+   "todas": [
+    {
+     "numero": 203,
+     "pdv": "TNP-PC-CXPDV-1",
+     "inicio": 31,
+     "fim": 55
+    },
+    {
+     "numero": 206,
+     "pdv": "TNP-PC-CXPDV-1",
+     "inicio": 88,
+     "fim": null
+    },
+    {
+     "numero": 303,
+     "pdv": "TNP-PC-CXPDV-2",
+     "inicio": 95,
+     "fim": null
+    },
+    {
+     "numero": 402,
+     "pdv": "TNP-PC-CXPDV-3",
+     "inicio": 50,
+     "fim": 80
+    }
+   ],
+   "historico": [
+    {
+     "chave": "TNP-PC-CXPDV-1#203",
+     "numero": 203,
+     "pdv": "TNP-PC-CXPDV-1",
+     "minutos": 24,
+     "media": 12.333333333333334,
+     "texto": "Comanda 203 com mais de 12 minutos",
+     "em": "09:00:01"
+    },
+    {
+     "chave": "TNP-PC-CXPDV-1#206",
+     "numero": 206,
+     "pdv": "TNP-PC-CXPDV-1",
+     "minutos": 32,
+     "media": 12.333333333333334,
+     "texto": "Comanda 206 com mais de 12 minutos",
+     "em": "09:00:02"
+    },
+    {
+     "chave": "TNP-PC-CXPDV-2#303",
+     "numero": 303,
+     "pdv": "TNP-PC-CXPDV-2",
+     "minutos": 25,
+     "media": 12.333333333333334,
+     "texto": "Comanda 303 com mais de 12 minutos",
+     "em": "09:00:03"
+    },
+    {
+     "chave": "TNP-PC-CXPDV-3#402",
+     "numero": 402,
+     "pdv": "TNP-PC-CXPDV-3",
+     "minutos": 30,
+     "media": 12.333333333333334,
+     "texto": "Comanda 402 com mais de 12 minutos",
+     "em": "09:00:04"
+    }
+   ]
+  }
+ },
+ {
+  "nome": "aberto: comandas de novo (não repete)",
+  "valor": 4
+ },
+ {
+  "nome": "aberto: início das vendas",
+  "valor": [
+   "06:13",
+   {
+    "periodo": "06:15",
+    "inicio": "06:13:48",
+    "diff": 2,
+    "confere": true,
+    "antes": false,
+    "depois": false
+   },
+   {
+    "periodo": "06:20",
+    "inicio": "06:13:48",
+    "diff": 7,
+    "confere": false,
+    "antes": false,
+    "depois": true
+   },
+   null,
+   0,
+   0,
+   0,
+   null
+  ]
+ },
+ {
+  "nome": "horaDeAbertura",
+  "valor": "07:01:00"
+ },
+ {
+  "nome": "sangria",
+  "valor": [
+   [
+    {
+     "id": "tr-006",
+     "tipo": "sangria",
+     "origem": "cx-1m",
+     "destino": "cofre",
+     "valor": 5000,
+     "especie": 4000,
+     "moedas": 1000,
+     "valorRecebido": null,
+     "lacre": "SNG-014",
+     "situacao": "pendente",
+     "caixaId": "cx-004-v",
+     "criadoPor": "Operador Teste",
+     "criadoEm": "09:00:05",
+     "observacao": "Sangria do meio da manhã"
+    }
+   ],
+   [
+    "SNG-015"
+   ],
+   {
+    "entradas": 33910,
+    "porForma": [
+     [
+      "Dinheiro",
+      11860,
+      7
+     ],
+     [
+      "Pix",
+      6880,
+      4
+     ],
+     [
+      "Débito",
+      3750,
+      2
+     ],
+     [
+      "Crédito",
+      8930,
+      2
+     ],
+     [
+      "Voucher",
+      2490,
+      1
+     ]
+    ],
+    "recebido": 0,
+    "sangrias": 5000,
+    "saidasDinheiro": 0,
+    "saldo": 40860,
+    "saldoLivre": 40860,
+    "pendentes": [
+     {
+      "id": "tr-005",
+      "tipo": "sem_lacre",
+      "origem": "cofre",
+      "destino": "cx-1m",
+      "valor": 15000,
+      "especie": 10000,
+      "moedas": 5000,
+      "valorRecebido": null,
+      "lacre": "",
+      "situacao": "pendente",
+      "caixaId": "cx-004-v",
+      "criadoPor": "Patrícia Souza (Gerente)",
+      "criadoEm": "06:13:48",
+      "observacao": "Reforço de troco para o movimento."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "nome": "saídas",
+  "valor": [
+   "Escolha o tipo do lançamento.",
+   "Informe o valor, maior que zero.",
+   "Descreva o lançamento (de 3 a 120 letras).",
+   "Descreva o lançamento (de 3 a 120 letras).",
+   "Escolha com o que foi pago.",
+   "Valor acima do disponível no caixa.",
+   null,
+   null,
+   null
+  ]
+ },
+ {
+  "nome": "corrigir sem ser administrador",
+  "valor": [
+   "Só o administrador corrige ou cancela lançamento do turno.",
+   "Só o administrador corrige ou cancela lançamento do turno.",
+   false
+  ]
+ },
+ {
+  "nome": "corrigir",
+  "valor": [
+   "Lançamento não encontrado.",
+   "Confirme que o lançamento foi lançado errado.",
+   "Informe o valor, maior que zero.",
+   "Valor acima do disponível no caixa.",
+   null,
+   "Confirme que o lançamento foi lançado errado.",
+   null,
+   "Este lançamento já foi cancelado.",
+   "Este lançamento já foi cancelado.",
+   true
+  ]
+ },
+ {
+  "nome": "depois das saídas",
+  "valor": [
+   {
+    "entradas": 33910,
+    "porForma": [
+     [
+      "Dinheiro",
+      11860,
+      7
+     ],
+     [
+      "Pix",
+      6880,
+      4
+     ],
+     [
+      "Débito",
+      3750,
+      2
+     ],
+     [
+      "Crédito",
+      8930,
+      2
+     ],
+     [
+      "Voucher",
+      2490,
+      1
+     ]
+    ],
+    "recebido": 0,
+    "sangrias": 5000,
+    "saidasDinheiro": 1900,
+    "saldo": 38960,
+    "saldoLivre": 38960,
+    "pendentes": [
+     {
+      "id": "tr-005",
+      "tipo": "sem_lacre",
+      "origem": "cofre",
+      "destino": "cx-1m",
+      "valor": 15000,
+      "especie": 10000,
+      "moedas": 5000,
+      "valorRecebido": null,
+      "lacre": "",
+      "situacao": "pendente",
+      "caixaId": "cx-004-v",
+      "criadoPor": "Patrícia Souza (Gerente)",
+      "criadoEm": "06:13:48",
+      "observacao": "Reforço de troco para o movimento."
+     }
+    ]
+   },
+   [
+    {
+     "id": "sd-001",
+     "tipo": "mercadoria",
+     "valor": 1200,
+     "descricao": "Gás certo",
+     "forma": "dinheiro",
+     "hora": "09:00:06",
+     "por": "Operador Teste",
+     "correcoes": [
+      {
+       "de": {
+        "tipo": "despesa",
+        "valor": 1500,
+        "descricao": "Gás de cozinha",
+        "forma": "dinheiro"
+       },
+       "por": "Operador Teste",
+       "em": "09:00:09"
+      }
+     ]
+    },
+    {
+     "id": "sd-002",
+     "tipo": "mercadoria",
+     "valor": 2000,
+     "descricao": "Leite do vizinho",
+     "forma": "outra",
+     "hora": "09:00:07",
+     "por": "Operador Teste",
+     "cancelada": {
+      "por": "Operador Teste",
+      "em": "09:00:10"
+     }
+    },
+    {
+     "id": "sd-003",
+     "tipo": "retirada",
+     "valor": 700,
+     "descricao": "Troco do café",
+     "forma": "dinheiro",
+     "hora": "09:00:08",
+     "por": "Operador Teste"
+    }
+   ]
+  ]
+ },
+ {
+  "nome": "reforço recebido",
+  "valor": {
+   "entradas": 33910,
+   "porForma": [
+    [
+     "Dinheiro",
+     11860,
+     7
+    ],
+    [
+     "Pix",
+     6880,
+     4
+    ],
+    [
+     "Débito",
+     3750,
+     2
+    ],
+    [
+     "Crédito",
+     8930,
+     2
+    ],
+    [
+     "Voucher",
+     2490,
+     1
+    ]
+   ],
+   "recebido": 15000,
+   "sangrias": 5000,
+   "saidasDinheiro": 1900,
+   "saldo": 53960,
+   "saldoLivre": 53960,
+   "pendentes": []
+  }
+ },
+ {
+  "nome": "sem lacre com caixa",
+  "valor": null
+ },
+ {
+  "nome": "sem lacre recusado",
+  "valor": [
+   {
+    "entradas": 33910,
+    "porForma": [
+     [
+      "Dinheiro",
+      11860,
+      7
+     ],
+     [
+      "Pix",
+      6880,
+      4
+     ],
+     [
+      "Débito",
+      3750,
+      2
+     ],
+     [
+      "Crédito",
+      8930,
+      2
+     ],
+     [
+      "Voucher",
+      2490,
+      1
+     ]
+    ],
+    "recebido": 15000,
+    "sangrias": 5000,
+    "saidasDinheiro": 1900,
+    "saldo": 53960,
+    "saldoLivre": 53960,
+    "pendentes": []
+   },
+   []
+  ]
+ },
+ {
+  "nome": "quemOpera",
+  "valor": "Carla (Tesoureiro)"
+ },
+ {
+  "nome": "transferências",
+  "valor": [
+   "Conta de destino deve ser diferente da origem.",
+   "Informe o dinheiro físico ou as moedas.",
+   "Saldo insuficiente em Cofre Troco: não existe transferência sem fundo na origem.",
+   null
+  ]
+ },
+ {
+  "nome": "conferências",
+  "valor": [
+   {
+    "erro": "Transferência não está pendente de confirmação."
+   },
+   {
+    "erro": "Transferência não está pendente de confirmação."
+   },
+   {
+    "erro": "Transferência não está pendente de confirmação."
+   },
+   {},
+   {
+    "divergente": true,
+    "erro": "Conferência divergente: registre a recusa com o motivo."
+   },
+   {
+    "erro": "Informe o motivo da recusa."
+   },
+   {},
+   {
+    "erro": "Contagem acima do declarado: confirme a sobra para encerrar a divergência."
+   },
+   {},
+   {
+    "erro": "Registro não encontrado."
+   },
+   {},
+   {}
+  ]
+ },
+ {
+  "nome": "estado: depois das conferências",
+  "valor": {
+   "perfil": "tesoureiro",
+   "status": "aberto",
+   "abertura": {
+    "maloteId": "tr-001",
+    "contaId": "cx-1m",
+    "pdv": "TNP-PC-CXPDV-1",
+    "turno": "Manhã",
+    "responsavel": "Operador Teste",
+    "valorInicial": 34000,
+    "divergencia": -1000,
+    "abertoEm": "06:13:48",
+    "lacreFechamento": "FCH-001",
+    "maquininhaId": "op-1/maq-1",
+    "maquininha": "Stone · Balcão",
+    "codigo": "CX-20261222-1M-001",
+    "grupoId": "g-1",
+    "grupoNome": "CAIXA PDV",
+    "subgrupoNome": "1M",
+    "usuarioId": "u-1",
+    "colaboradorId": "col-1",
+    "supervisor": "Supervisor Teste",
+    "pelaPrimeiraVenda": true,
+    "aCegas": true,
+    "caixaId": "cx-004-v"
+   },
+   "turno": {
+    "pdvLigado": true,
+    "parada": null,
+    "paradas": [],
+    "vendas": [
+     {
+      "id": "P-901",
+      "hora": "06:13",
+      "valor": 1410,
+      "itens": [
+       [
+        "Pão francês",
+        12,
+        80
+       ],
+       [
+        "Café coado",
+        1,
+        450
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        1410
+       ]
+      ],
+      "descricao": "12× Pão francês, 1× Café coado"
+     },
+     {
+      "id": "V-101",
+      "hora": "06:19",
+      "valor": 1250,
+      "itens": [
+       [
+        "Pão francês",
+        10,
+        80
+       ],
+       [
+        "Café coado",
+        1,
+        450
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        1250
+       ]
+      ],
+      "descricao": "10× Pão francês, 1× Café coado"
+     },
+     {
+      "id": "V-102",
+      "hora": "06:27",
+      "valor": 2300,
+      "itens": [
+       [
+        "Bolo de cenoura (fatia)",
+        2,
+        750
+       ],
+       [
+        "Suco de laranja",
+        1,
+        800
+       ]
+      ],
+      "formas": [
+       [
+        "Pix",
+        2300
+       ]
+      ],
+      "descricao": "2× Bolo de cenoura (fatia), 1× Suco de laranja"
+     },
+     {
+      "id": "P-902",
+      "hora": "06:28",
+      "valor": 1400,
+      "itens": [
+       [
+        "Pão de queijo",
+        4,
+        350
+       ]
+      ],
+      "formas": [
+       [
+        "Pix",
+        1400
+       ]
+      ],
+      "descricao": "4× Pão de queijo"
+     },
+     {
+      "id": "V-103",
+      "hora": "06:35",
+      "valor": 2100,
+      "itens": [
+       [
+        "Pão de queijo",
+        6,
+        350
+       ]
+      ],
+      "formas": [
+       [
+        "Débito",
+        2100
+       ]
+      ],
+      "descricao": "6× Pão de queijo"
+     },
+     {
+      "id": "P-903",
+      "hora": "06:43",
+      "valor": 2750,
+      "itens": [
+       [
+        "Coxinha",
+        3,
+        650
+       ],
+       [
+        "Suco de laranja",
+        1,
+        800
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        2750
+       ]
+      ],
+      "descricao": "3× Coxinha, 1× Suco de laranja"
+     },
+     {
+      "id": "V-104",
+      "hora": "06:44",
+      "valor": 4130,
+      "itens": [
+       [
+        "Pão francês",
+        20,
+        80
+       ],
+       [
+        "Leite 1 L",
+        2,
+        620
+       ],
+       [
+        "Manteiga 200 g",
+        1,
+        1290
+       ]
+      ],
+      "formas": [
+       [
+        "Crédito",
+        4130
+       ]
+      ],
+      "descricao": "20× Pão francês, 2× Leite 1 L, 1× Manteiga 200 g"
+     },
+     {
+      "id": "V-105",
+      "hora": "06:53",
+      "valor": 1300,
+      "itens": [
+       [
+        "Coxinha",
+        2,
+        650
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        1300
+       ]
+      ],
+      "descricao": "2× Coxinha"
+     },
+     {
+      "id": "V-106",
+      "hora": "07:00",
+      "valor": 2490,
+      "itens": [
+       [
+        "Marmitex",
+        1,
+        2490
+       ]
+      ],
+      "formas": [
+       [
+        "Voucher",
+        2490
+       ]
+      ],
+      "descricao": "1× Marmitex"
+     },
+     {
+      "id": "V-107",
+      "hora": "07:08",
+      "valor": 3090,
+      "itens": [
+       [
+        "Torta de frango",
+        1,
+        1890
+       ],
+       [
+        "Refrigerante lata",
+        2,
+        600
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        2000
+       ],
+       [
+        "Pix",
+        1090
+       ]
+      ],
+      "descricao": "1× Torta de frango, 2× Refrigerante lata"
+     },
+     {
+      "id": "V-108",
+      "hora": "07:16",
+      "valor": 2090,
+      "itens": [
+       [
+        "Pão de forma",
+        1,
+        1190
+       ],
+       [
+        "Café coado",
+        2,
+        450
+       ]
+      ],
+      "formas": [
+       [
+        "Pix",
+        2090
+       ]
+      ],
+      "descricao": "1× Pão de forma, 2× Café coado"
+     },
+     {
+      "id": "V-109",
+      "hora": "07:24",
+      "valor": 4800,
+      "itens": [
+       [
+        "Bolo inteiro",
+        1,
+        4800
+       ]
+      ],
+      "formas": [
+       [
+        "Crédito",
+        4800
+       ]
+      ],
+      "descricao": "1× Bolo inteiro"
+     },
+     {
+      "id": "V-110",
+      "hora": "07:33",
+      "valor": 800,
+      "itens": [
+       [
+        "Pão francês",
+        5,
+        80
+       ],
+       [
+        "Água 500 ml",
+        1,
+        400
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        800
+       ]
+      ],
+      "descricao": "5× Pão francês, 1× Água 500 ml"
+     },
+     {
+      "id": "V-111",
+      "hora": "07:45",
+      "valor": 1650,
+      "itens": [
+       [
+        "Sonho",
+        3,
+        550
+       ]
+      ],
+      "formas": [
+       [
+        "Débito",
+        1650
+       ]
+      ],
+      "descricao": "3× Sonho"
+     },
+     {
+      "id": "V-112",
+      "hora": "07:58",
+      "valor": 2350,
+      "itens": [
+       [
+        "Café coado",
+        3,
+        450
+       ],
+       [
+        "Pão na chapa",
+        2,
+        500
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        2350
+       ]
+      ],
+      "descricao": "3× Café coado, 2× Pão na chapa"
+     }
+    ],
+    "semCaixa": [],
+    "saidas": [
+     {
+      "id": "sd-001",
+      "tipo": "mercadoria",
+      "valor": 1200,
+      "descricao": "Gás certo",
+      "forma": "dinheiro",
+      "hora": "09:00:06",
+      "por": "Operador Teste",
+      "correcoes": [
+       {
+        "de": {
+         "tipo": "despesa",
+         "valor": 1500,
+         "descricao": "Gás de cozinha",
+         "forma": "dinheiro"
+        },
+        "por": "Operador Teste",
+        "em": "09:00:09"
+       }
+      ]
+     },
+     {
+      "id": "sd-002",
+      "tipo": "mercadoria",
+      "valor": 2000,
+      "descricao": "Leite do vizinho",
+      "forma": "outra",
+      "hora": "09:00:07",
+      "por": "Operador Teste",
+      "cancelada": {
+       "por": "Operador Teste",
+       "em": "09:00:10"
+      }
+     },
+     {
+      "id": "sd-003",
+      "tipo": "retirada",
+      "valor": 700,
+      "descricao": "Troco do café",
+      "forma": "dinheiro",
+      "hora": "09:00:08",
+      "por": "Operador Teste"
+     }
+    ],
+    "comandas": [
+     {
+      "numero": 201,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 5,
+      "fim": 14
+     },
+     {
+      "numero": 202,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 20,
+      "fim": 27
+     },
+     {
+      "numero": 203,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 31,
+      "fim": 55
+     },
+     {
+      "numero": 204,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 60,
+      "fim": 68
+     },
+     {
+      "numero": 205,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 70,
+      "fim": 76
+     },
+     {
+      "numero": 206,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 88,
+      "fim": null
+     },
+     {
+      "numero": 207,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 112,
+      "fim": null
+     },
+     {
+      "numero": 301,
+      "pdv": "TNP-PC-CXPDV-2",
+      "inicio": 10,
+      "fim": 22
+     },
+     {
+      "numero": 302,
+      "pdv": "TNP-PC-CXPDV-2",
+      "inicio": 40,
+      "fim": 49
+     },
+     {
+      "numero": 303,
+      "pdv": "TNP-PC-CXPDV-2",
+      "inicio": 95,
+      "fim": null
+     },
+     {
+      "numero": 401,
+      "pdv": "TNP-PC-CXPDV-3",
+      "inicio": 15,
+      "fim": 21
+     },
+     {
+      "numero": 402,
+      "pdv": "TNP-PC-CXPDV-3",
+      "inicio": 50,
+      "fim": 80
+     }
+    ],
+    "canceladas": [
+     {
+      "min": 35,
+      "id": "CRE-000231",
+      "forma": "Dinheiro",
+      "autorizadoPor": "Marcos Lima",
+      "motivo": "Cliente desistiu",
+      "justificativa": "Cliente saiu sem pagar a venda no balcão.",
+      "itens": [
+       [
+        "Coxinha",
+        4,
+        650
+       ]
+      ],
+      "hora": "06:48",
+      "valor": 2600,
+      "descricao": "4× Coxinha"
+     },
+     {
+      "min": 88,
+      "id": "CRE-000236",
+      "forma": "Pix",
+      "autorizadoPor": "Patrícia Souza",
+      "motivo": "Produto lançado errado",
+      "justificativa": "Lançado pão de forma em vez de pão integral.",
+      "itens": [
+       [
+        "Pão de forma",
+        1,
+        1190
+       ]
+      ],
+      "hora": "07:41",
+      "valor": 1190,
+      "descricao": "1× Pão de forma"
+     }
+    ]
+   },
+   "fechamento": null,
+   "contas": [
+    {
+     "id": "cofre",
+     "nome": "Cofre Principal",
+     "tipo": "cofre",
+     "inicial": 10000000
+    },
+    {
+     "id": "troco",
+     "nome": "Cofre Troco",
+     "tipo": "cofre",
+     "inicial": 500000
+    },
+    {
+     "id": "cx-1m",
+     "nome": "Caixa 1M",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-1",
+     "turno": "Manhã",
+     "inicial": 0
+    },
+    {
+     "id": "cx-1t",
+     "nome": "Caixa 1T",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-1",
+     "turno": "Tarde",
+     "inicial": 0
+    },
+    {
+     "id": "cx-2m",
+     "nome": "Caixa 2M",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-2",
+     "turno": "Manhã",
+     "inicial": 0
+    },
+    {
+     "id": "cx-2t",
+     "nome": "Caixa 2T",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-2",
+     "turno": "Tarde",
+     "inicial": 0
+    },
+    {
+     "id": "cx-3m",
+     "nome": "Caixa 3M",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-3",
+     "turno": "Manhã",
+     "inicial": 0
+    },
+    {
+     "id": "cx-3t",
+     "nome": "Caixa 3T",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-3",
+     "turno": "Tarde",
+     "inicial": 0
+    },
+    {
+     "id": "cx-4m",
+     "nome": "Caixa 4M",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-4",
+     "turno": "Manhã",
+     "inicial": 0
+    },
+    {
+     "id": "cx-4t",
+     "nome": "Caixa 4T",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-4",
+     "turno": "Tarde",
+     "inicial": 0
+    }
+   ],
+   "transferencias": [
+    {
+     "id": "tr-001",
+     "data": "22/12/2026",
+     "tipo": "malote",
+     "origem": "cofre",
+     "destino": "cx-1m",
+     "valor": 35000,
+     "especie": 30000,
+     "moedas": 5000,
+     "valorRecebido": 34000,
+     "lacre": "001",
+     "lacreFechamento": "FCH-001",
+     "bolsas": [
+      "SNG-014",
+      "SNG-015"
+     ],
+     "situacao": "recebida",
+     "caixaId": "cx-004-v",
+     "criadoPor": "Carla (Tesoureiro)",
+     "criadoEm": "07:30",
+     "observacao": "",
+     "caixaRotulo": "TNP-PC-CXPDV-1 · Manhã"
+    },
+    {
+     "id": "tr-090",
+     "data": "04/11/2026",
+     "tipo": "retorno_final",
+     "origem": "cx-2t",
+     "destino": "cofre",
+     "valor": 41200,
+     "especie": 41200,
+     "moedas": 0,
+     "valorRecebido": 41200,
+     "lacre": "FCH-090",
+     "situacao": "recebida",
+     "caixaId": "cx-90",
+     "criadoPor": "Bruna Costa",
+     "criadoEm": "21:58",
+     "observacao": ""
+    },
+    {
+     "id": "tr-091",
+     "data": "04/11/2026",
+     "tipo": "retorno_final",
+     "origem": "cx-3m",
+     "destino": "cofre",
+     "valor": 38400,
+     "especie": 38400,
+     "moedas": 0,
+     "valorRecebido": 40000,
+     "lacre": "FCH-091",
+     "situacao": "divergente",
+     "caixaId": "cx-91",
+     "criadoPor": "Carlos Henrique",
+     "criadoEm": "13:55",
+     "observacao": "",
+     "recusas": [
+      {
+       "motivo": "Sobra confirmada",
+       "contado": 40000,
+       "especie": 40000,
+       "moedas": 0,
+       "lacre": "FCH-091",
+       "por": "Carla (Tesoureiro)",
+       "em": "09:00:16",
+       "encerrou": true
+      }
+     ]
+    },
+    {
+     "id": "tr-092",
+     "data": "03/11/2026",
+     "tipo": "retorno_final",
+     "origem": "cx-1t",
+     "destino": "cofre",
+     "valor": 35300,
+     "especie": 35300,
+     "moedas": 0,
+     "valorRecebido": 35300,
+     "lacre": "FCH-088",
+     "situacao": "recebida",
+     "caixaId": "cx-92",
+     "criadoPor": "Ana Paula",
+     "criadoEm": "22:01",
+     "observacao": ""
+    },
+    {
+     "id": "tr-005",
+     "tipo": "sem_lacre",
+     "origem": "cofre",
+     "destino": "cx-1m",
+     "valor": 15000,
+     "especie": 10000,
+     "moedas": 5000,
+     "valorRecebido": 15000,
+     "lacre": "",
+     "situacao": "recebida",
+     "caixaId": "cx-004-v",
+     "criadoPor": "Patrícia Souza (Gerente)",
+     "criadoEm": "06:13:48",
+     "observacao": "Reforço de troco para o movimento."
+    },
+    {
+     "id": "tr-006",
+     "tipo": "sangria",
+     "origem": "cx-1m",
+     "destino": "cofre",
+     "valor": 5000,
+     "especie": 4000,
+     "moedas": 1000,
+     "valorRecebido": 3500,
+     "lacre": "SNG-014",
+     "situacao": "divergente",
+     "caixaId": "cx-004-v",
+     "criadoPor": "Operador Teste",
+     "criadoEm": "09:00:05",
+     "observacao": "Sangria do meio da manhã",
+     "recusas": [
+      {
+       "motivo": "Lacre trocado",
+       "contado": 5000,
+       "especie": 4000,
+       "moedas": 1000,
+       "lacre": "SNG-015",
+       "por": "Carla (Tesoureiro)",
+       "em": "09:00:13",
+       "encerrou": false
+      },
+      {
+       "motivo": "Faltou dinheiro",
+       "contado": 3500,
+       "especie": 3000,
+       "moedas": 500,
+       "lacre": "SNG-014",
+       "por": "Carla (Tesoureiro)",
+       "em": "09:00:14",
+       "encerrou": true
+      }
+     ]
+    },
+    {
+     "id": "tr-007",
+     "tipo": "sem_lacre",
+     "origem": "cofre",
+     "destino": "cx-1m",
+     "valor": 2500,
+     "especie": 2000,
+     "moedas": 500,
+     "valorRecebido": null,
+     "lacre": "",
+     "situacao": "cancelada",
+     "caixaId": "cx-004-v",
+     "criadoPor": "Gerente",
+     "criadoEm": "09:00:11",
+     "observacao": "Mais troco"
+    },
+    {
+     "id": "tr-008",
+     "tipo": "comum",
+     "origem": "cofre",
+     "destino": "troco",
+     "valor": 102500,
+     "especie": 100000,
+     "moedas": 2500,
+     "valorRecebido": 102500,
+     "lacre": "",
+     "situacao": "recebida",
+     "caixaId": null,
+     "criadoPor": "Carla (Tesoureiro)",
+     "criadoEm": "09:00:12",
+     "observacao": "Troco da semana",
+     "recusas": []
+    }
+   ],
+   "lacres": [
+    {
+     "numero": "001",
+     "tipo": "abertura",
+     "transferenciaId": "tr-001",
+     "situacao": "usado"
+    },
+    {
+     "numero": "FCH-001",
+     "tipo": "fechamento",
+     "transferenciaId": "tr-001",
+     "situacao": "reservado"
+    },
+    {
+     "numero": "SNG-014",
+     "tipo": "sangria",
+     "transferenciaId": "tr-001",
+     "situacao": "conferida"
+    },
+    {
+     "numero": "SNG-015",
+     "tipo": "sangria",
+     "transferenciaId": "tr-001",
+     "situacao": "disponivel"
+    },
+    {
+     "numero": "FCH-090",
+     "tipo": "fechamento",
+     "transferenciaId": "tr-090",
+     "situacao": "usado"
+    },
+    {
+     "numero": "FCH-091",
+     "tipo": "fechamento",
+     "transferenciaId": "tr-091",
+     "situacao": "usado"
+    },
+    {
+     "numero": "FCH-088",
+     "tipo": "fechamento",
+     "transferenciaId": "tr-092",
+     "situacao": "usado"
+    }
+   ],
+   "lancamentos": [
+    {
+     "contaId": "cx-2t",
+     "tipo": "fechamento",
+     "valor": 41200,
+     "ref": "cx-90"
+    },
+    {
+     "contaId": "cx-3m",
+     "tipo": "fechamento",
+     "valor": 38400,
+     "ref": "cx-91"
+    },
+    {
+     "contaId": "cx-1t",
+     "tipo": "fechamento",
+     "valor": 35300,
+     "ref": "cx-92"
+    }
+   ],
+   "fechamentos": [
+    {
+     "id": "cx-90",
+     "data": "04/11/2026",
+     "pdv": "TNP-PC-CXPDV-2",
+     "turno": "Tarde",
+     "contaId": "cx-2t",
+     "operador": "Bruna Costa",
+     "supervisor": "Patrícia Souza",
+     "abertura": "14:00",
+     "fechamento": "21:58",
+     "fechadoPor": "Bruna Costa",
+     "entradas": 612350,
+     "transfEntrada": 35000,
+     "transfSaida": 0,
+     "esperado": 41200,
+     "contado": 41200,
+     "diferenca": 0,
+     "lacreFechamento": "FCH-090",
+     "lacreReservado": "FCH-090",
+     "observacao": "",
+     "retornoId": "tr-090",
+     "conferencias": [],
+     "anexos": {
+      "folha": 1,
+      "creare": 1,
+      "comprovantes": 1
+     },
+     "contagem": {
+      "especie": 41000,
+      "moedas": 200,
+      "total": 41200,
+      "correcoes": []
+     },
+     "pdvForma": {
+      "Crédito": 210000,
+      "Débito": 135050,
+      "Dinheiro": 180100,
+      "Pix": 65000,
+      "Voucher": 22200
+     },
+     "folha": {
+      "campos": {
+       "trocoInicial": "350,00",
+       "saldoInicial": "0,00",
+       "clientes": "412",
+       "credito": "2.100,00",
+       "debito": "1.350,50",
+       "dinheiro": "1.801,00",
+       "pix": "650,00",
+       "voucher": "222,00",
+       "total": "6.123,50",
+       "despesas": "0,00",
+       "sangria": "0,00",
+       "saldoFinal": "412,00"
+      },
+      "correcao": ""
+     },
+     "maquininha": {
+      "credito": "2.100,00",
+      "debito": "1.350,50",
+      "pix": "650,00",
+      "voucher": "222,00"
+     },
+     "paradas": [],
+     "canceladas": 0
+    },
+    {
+     "id": "cx-91",
+     "data": "04/11/2026",
+     "pdv": "TNP-PC-CXPDV-3",
+     "turno": "Manhã",
+     "contaId": "cx-3m",
+     "operador": "Carlos Henrique",
+     "supervisor": "Marcos Lima",
+     "abertura": "06:00",
+     "fechamento": "13:55",
+     "fechadoPor": "Carlos Henrique",
+     "entradas": 488900,
+     "transfEntrada": 35000,
+     "transfSaida": 0,
+     "esperado": 38900,
+     "contado": 38400,
+     "diferenca": -500,
+     "lacreFechamento": "FCH-091",
+     "lacreReservado": "FCH-091",
+     "observacao": "Faltou uma nota de R$ 5,00 no troco do início da manhã.",
+     "retornoId": "tr-091",
+     "conferencias": [],
+     "anexos": {
+      "folha": 1,
+      "creare": 1,
+      "comprovantes": 1
+     },
+     "contagem": {
+      "especie": 38000,
+      "moedas": 400,
+      "total": 38400,
+      "correcoes": []
+     },
+     "pdvForma": {
+      "Crédito": 150000,
+      "Débito": 120000,
+      "Dinheiro": 130900,
+      "Pix": 60000,
+      "Voucher": 28000
+     },
+     "folha": {
+      "campos": {
+       "trocoInicial": "350,00",
+       "saldoInicial": "0,00",
+       "clientes": "377",
+       "credito": "1.500,00",
+       "debito": "1.200,00",
+       "dinheiro": "1.304,00",
+       "pix": "600,00",
+       "voucher": "280,00",
+       "total": "4.884,00",
+       "despesas": "0,00",
+       "sangria": "0,00",
+       "saldoFinal": "389,00"
+      },
+      "correcao": ""
+     },
+     "maquininha": {
+      "credito": "1.500,00",
+      "debito": "1.200,00",
+      "pix": "600,00",
+      "voucher": "280,00"
+     },
+     "canceladas": 1,
+     "paradas": [
+      {
+       "desde": "09:10",
+       "ate": "09:42",
+       "motivos": [
+        "Falta de energia na loja"
+       ],
+       "outro": ""
+      }
+     ]
+    },
+    {
+     "id": "cx-92",
+     "data": "03/11/2026",
+     "pdv": "TNP-PC-CXPDV-1",
+     "turno": "Tarde",
+     "contaId": "cx-1t",
+     "operador": "Ana Paula",
+     "supervisor": "Marcos Lima",
+     "abertura": "14:02",
+     "fechamento": "22:01",
+     "fechadoPor": "Ana Paula",
+     "entradas": 530120,
+     "transfEntrada": 35000,
+     "transfSaida": 20000,
+     "esperado": 35000,
+     "contado": 35300,
+     "diferenca": 300,
+     "lacreFechamento": "FCH-088",
+     "lacreReservado": "FCH-088",
+     "observacao": "Sobra de R$ 3,00: cliente deixou o troco.",
+     "retornoId": "tr-092",
+     "conferencias": [
+      {
+       "resultado": "conferido",
+       "observacao": "",
+       "por": "Carla (Tesoureiro)",
+       "em": "04/11 08:10"
+      }
+     ],
+     "anexos": {
+      "folha": 1,
+      "creare": 1,
+      "comprovantes": 1
+     },
+     "contagem": {
+      "especie": 35000,
+      "moedas": 300,
+      "total": 35300,
+      "correcoes": []
+     },
+     "pdvForma": {
+      "Crédito": 160000,
+      "Débito": 100000,
+      "Dinheiro": 150120,
+      "Pix": 90000,
+      "Voucher": 30000
+     },
+     "folha": {
+      "campos": {
+       "trocoInicial": "350,00",
+       "saldoInicial": "0,00",
+       "clientes": "441",
+       "credito": "1.600,00",
+       "debito": "1.000,00",
+       "dinheiro": "1.501,20",
+       "pix": "900,00",
+       "voucher": "300,00",
+       "total": "5.301,20",
+       "despesas": "0,00",
+       "sangria": "200,00",
+       "saldoFinal": "353,00"
+      },
+      "correcao": ""
+     },
+     "maquininha": {
+      "credito": "1.600,00",
+      "debito": "1.000,00",
+      "pix": "900,00",
+      "voucher": "300,00"
+     },
+     "paradas": [],
+     "canceladas": 0
+    }
+   ],
+   "caixasFicticios": [
+    {
+     "id": "ab-2",
+     "pdv": "TNP-PC-CXPDV-2",
+     "turno": "Manhã",
+     "contaId": "cx-2m",
+     "operador": "Bruna Costa",
+     "abertura": "06:02",
+     "entradas": 214300,
+     "transfEntrada": 35000,
+     "transfSaida": 0,
+     "saldo": 93000,
+     "situacao": "aberto",
+     "ficticio": true
+    },
+    {
+     "id": "ab-3",
+     "pdv": "TNP-PC-CXPDV-3",
+     "turno": "Manhã",
+     "contaId": "cx-3m",
+     "operador": "Carlos Henrique",
+     "abertura": "06:00",
+     "entradas": 188700,
+     "transfEntrada": 35000,
+     "transfSaida": 20000,
+     "saldo": 73000,
+     "situacao": "aberto",
+     "ficticio": true
+    }
+   ],
+   "mensagens": [
+    {
+     "id": "m1",
+     "texto": "Para a empresa",
+     "alvoTipo": "empresa",
+     "pdvs": [],
+     "entregas": [
+      {
+       "operador": "Operador Teste",
+       "pdv": "TNP-PC-CXPDV-1",
+       "situacao": "entregue"
+      }
+     ]
+    },
+    {
+     "id": "m2",
+     "texto": "Para o PDV 1",
+     "alvoTipo": "pdvs",
+     "pdvs": [
+      "TNP-PC-CXPDV-1"
+     ],
+     "entregas": [
+      {
+       "operador": "Operador Teste",
+       "pdv": "TNP-PC-CXPDV-1",
+       "situacao": "entregue"
+      }
+     ]
+    },
+    {
+     "id": "m3",
+     "texto": "Para o PDV 2",
+     "alvoTipo": "pdvs",
+     "pdvs": [
+      "TNP-PC-CXPDV-2"
+     ],
+     "entregas": []
+    },
+    {
+     "id": "m4",
+     "texto": "Encerrada",
+     "alvoTipo": "empresa",
+     "pdvs": [],
+     "entregas": [],
+     "encerrada": true
+    },
+    {
+     "id": "m5",
+     "texto": "Vencida",
+     "alvoTipo": "empresa",
+     "pdvs": [],
+     "entregas": [],
+     "validade": "2020-01-01T00:00:00Z"
+    }
+   ],
+   "notificacoes": [
+    {
+     "tipo": "quebra_caixa",
+     "titulo": "Divergência na abertura do caixa - Operador Teste",
+     "valor": -1000,
+     "para": "Tesouraria"
+    },
+    {
+     "tipo": "transferencia_divergencia",
+     "titulo": "Conferência recusada - sangria SNG-014",
+     "valor": 0,
+     "para": "Tesouraria"
+    },
+    {
+     "tipo": "transferencia_divergencia",
+     "titulo": "Conferência recusada - sangria SNG-014",
+     "valor": -1500,
+     "para": "Tesouraria"
+    },
+    {
+     "tipo": "quebra_caixa",
+     "titulo": "Quebra na conferência - SNG-014",
+     "valor": -1500,
+     "para": "Tesouraria"
+    },
+    {
+     "tipo": "transferencia_divergencia",
+     "titulo": "Conferência recusada - retorno final FCH-091",
+     "valor": 1600,
+     "para": "Tesouraria"
+    }
+   ],
+   "quebras": [
+    {
+     "transferenciaId": "tr-006",
+     "valor": -1500,
+     "motivo": "Faltou dinheiro",
+     "por": "Carla (Tesoureiro)",
+     "em": "09:00:15"
+    }
+   ],
+   "despesasColaborador": [],
+   "alertasComandas": [
+    {
+     "chave": "TNP-PC-CXPDV-1#203",
+     "numero": 203,
+     "pdv": "TNP-PC-CXPDV-1",
+     "minutos": 24,
+     "media": 12.333333333333334,
+     "texto": "Comanda 203 com mais de 12 minutos",
+     "em": "09:00:01"
+    },
+    {
+     "chave": "TNP-PC-CXPDV-1#206",
+     "numero": 206,
+     "pdv": "TNP-PC-CXPDV-1",
+     "minutos": 32,
+     "media": 12.333333333333334,
+     "texto": "Comanda 206 com mais de 12 minutos",
+     "em": "09:00:02"
+    },
+    {
+     "chave": "TNP-PC-CXPDV-2#303",
+     "numero": 303,
+     "pdv": "TNP-PC-CXPDV-2",
+     "minutos": 25,
+     "media": 12.333333333333334,
+     "texto": "Comanda 303 com mais de 12 minutos",
+     "em": "09:00:03"
+    },
+    {
+     "chave": "TNP-PC-CXPDV-3#402",
+     "numero": 402,
+     "pdv": "TNP-PC-CXPDV-3",
+     "minutos": 30,
+     "media": 12.333333333333334,
+     "texto": "Comanda 402 com mais de 12 minutos",
+     "em": "09:00:04"
+    }
+   ]
+  }
+ },
+ {
+  "nome": "ajuste sem ser tesoureiro",
+  "valor": "Somente o Tesoureiro (ou o administrador) pode ajustar saldo de conta."
+ },
+ {
+  "nome": "ajustes",
+  "valor": [
+   "Informe o saldo desejado.",
+   "Informe uma justificativa com pelo menos 5 caracteres.",
+   "A conta já está com o saldo informado.",
+   null
+  ]
+ },
+ {
+  "nome": "saldos depois",
+  "valor": [
+   [
+    "cofre",
+    9967500
+   ],
+   [
+    "troco",
+    700000
+   ],
+   [
+    "cx-1m",
+    53960
+   ],
+   [
+    "cx-1t",
+    0
+   ],
+   [
+    "cx-2m",
+    0
+   ],
+   [
+    "cx-2t",
+    0
+   ],
+   [
+    "cx-3m",
+    0
+   ],
+   [
+    "cx-3t",
+    0
+   ],
+   [
+    "cx-4m",
+    0
+   ],
+   [
+    "cx-4t",
+    0
+   ]
+  ]
+ },
+ {
+  "nome": "caixas com o vivo",
+  "valor": [
+   [
+    {
+     "id": "ab-3",
+     "pdv": "TNP-PC-CXPDV-3",
+     "turno": "Manhã",
+     "contaId": "cx-3m",
+     "operador": "Carlos Henrique",
+     "abertura": "06:00",
+     "entradas": 188700,
+     "transfEntrada": 35000,
+     "transfSaida": 20000,
+     "saldo": 73000,
+     "situacao": "aberto",
+     "ficticio": true,
+     "data": "22/12/2026",
+     "fechamento": ""
+    },
+    {
+     "id": "ab-2",
+     "pdv": "TNP-PC-CXPDV-2",
+     "turno": "Manhã",
+     "contaId": "cx-2m",
+     "operador": "Bruna Costa",
+     "abertura": "06:02",
+     "entradas": 214300,
+     "transfEntrada": 35000,
+     "transfSaida": 0,
+     "saldo": 93000,
+     "situacao": "aberto",
+     "ficticio": true,
+     "data": "22/12/2026",
+     "fechamento": ""
+    },
+    {
+     "id": "cx-004-v",
+     "codigo": "CX-20261222-1M-001",
+     "data": "22/12/2026",
+     "pdv": "TNP-PC-CXPDV-1",
+     "turno": "Manhã",
+     "contaId": "cx-1m",
+     "operador": "Operador Teste",
+     "abertura": "06:13:48",
+     "fechamento": "",
+     "entradas": 33910,
+     "transfEntrada": 49000,
+     "transfSaida": 5000,
+     "saldo": 53960,
+     "situacao": "aberto",
+     "sessao": true
+    },
+    {
+     "id": "cx-90",
+     "data": "04/11/2026",
+     "pdv": "TNP-PC-CXPDV-2",
+     "turno": "Tarde",
+     "contaId": "cx-2t",
+     "operador": "Bruna Costa",
+     "supervisor": "Patrícia Souza",
+     "abertura": "14:00",
+     "fechamento": "21:58",
+     "fechadoPor": "Bruna Costa",
+     "entradas": 612350,
+     "transfEntrada": 35000,
+     "transfSaida": 0,
+     "esperado": 41200,
+     "contado": 41200,
+     "diferenca": 0,
+     "lacreFechamento": "FCH-090",
+     "lacreReservado": "FCH-090",
+     "observacao": "",
+     "retornoId": "tr-090",
+     "conferencias": [],
+     "anexos": {
+      "folha": 1,
+      "creare": 1,
+      "comprovantes": 1
+     },
+     "contagem": {
+      "especie": 41000,
+      "moedas": 200,
+      "total": 41200,
+      "correcoes": []
+     },
+     "pdvForma": {
+      "Crédito": 210000,
+      "Débito": 135050,
+      "Dinheiro": 180100,
+      "Pix": 65000,
+      "Voucher": 22200
+     },
+     "folha": {
+      "campos": {
+       "trocoInicial": "350,00",
+       "saldoInicial": "0,00",
+       "clientes": "412",
+       "credito": "2.100,00",
+       "debito": "1.350,50",
+       "dinheiro": "1.801,00",
+       "pix": "650,00",
+       "voucher": "222,00",
+       "total": "6.123,50",
+       "despesas": "0,00",
+       "sangria": "0,00",
+       "saldoFinal": "412,00"
+      },
+      "correcao": ""
+     },
+     "maquininha": {
+      "credito": "2.100,00",
+      "debito": "1.350,50",
+      "pix": "650,00",
+      "voucher": "222,00"
+     },
+     "paradas": [],
+     "canceladas": 0,
+     "situacao": "fechado",
+     "saldo": 0
+    },
+    {
+     "id": "cx-91",
+     "data": "04/11/2026",
+     "pdv": "TNP-PC-CXPDV-3",
+     "turno": "Manhã",
+     "contaId": "cx-3m",
+     "operador": "Carlos Henrique",
+     "supervisor": "Marcos Lima",
+     "abertura": "06:00",
+     "fechamento": "13:55",
+     "fechadoPor": "Carlos Henrique",
+     "entradas": 488900,
+     "transfEntrada": 35000,
+     "transfSaida": 0,
+     "esperado": 38900,
+     "contado": 38400,
+     "diferenca": -500,
+     "lacreFechamento": "FCH-091",
+     "lacreReservado": "FCH-091",
+     "observacao": "Faltou uma nota de R$ 5,00 no troco do início da manhã.",
+     "retornoId": "tr-091",
+     "conferencias": [],
+     "anexos": {
+      "folha": 1,
+      "creare": 1,
+      "comprovantes": 1
+     },
+     "contagem": {
+      "especie": 38000,
+      "moedas": 400,
+      "total": 38400,
+      "correcoes": []
+     },
+     "pdvForma": {
+      "Crédito": 150000,
+      "Débito": 120000,
+      "Dinheiro": 130900,
+      "Pix": 60000,
+      "Voucher": 28000
+     },
+     "folha": {
+      "campos": {
+       "trocoInicial": "350,00",
+       "saldoInicial": "0,00",
+       "clientes": "377",
+       "credito": "1.500,00",
+       "debito": "1.200,00",
+       "dinheiro": "1.304,00",
+       "pix": "600,00",
+       "voucher": "280,00",
+       "total": "4.884,00",
+       "despesas": "0,00",
+       "sangria": "0,00",
+       "saldoFinal": "389,00"
+      },
+      "correcao": ""
+     },
+     "maquininha": {
+      "credito": "1.500,00",
+      "debito": "1.200,00",
+      "pix": "600,00",
+      "voucher": "280,00"
+     },
+     "canceladas": 1,
+     "paradas": [
+      {
+       "desde": "09:10",
+       "ate": "09:42",
+       "motivos": [
+        "Falta de energia na loja"
+       ],
+       "outro": ""
+      }
+     ],
+     "situacao": "fechado",
+     "saldo": 0
+    },
+    {
+     "id": "cx-92",
+     "data": "03/11/2026",
+     "pdv": "TNP-PC-CXPDV-1",
+     "turno": "Tarde",
+     "contaId": "cx-1t",
+     "operador": "Ana Paula",
+     "supervisor": "Marcos Lima",
+     "abertura": "14:02",
+     "fechamento": "22:01",
+     "fechadoPor": "Ana Paula",
+     "entradas": 530120,
+     "transfEntrada": 35000,
+     "transfSaida": 20000,
+     "esperado": 35000,
+     "contado": 35300,
+     "diferenca": 300,
+     "lacreFechamento": "FCH-088",
+     "lacreReservado": "FCH-088",
+     "observacao": "Sobra de R$ 3,00: cliente deixou o troco.",
+     "retornoId": "tr-092",
+     "conferencias": [
+      {
+       "resultado": "conferido",
+       "observacao": "",
+       "por": "Carla (Tesoureiro)",
+       "em": "04/11 08:10"
+      }
+     ],
+     "anexos": {
+      "folha": 1,
+      "creare": 1,
+      "comprovantes": 1
+     },
+     "contagem": {
+      "especie": 35000,
+      "moedas": 300,
+      "total": 35300,
+      "correcoes": []
+     },
+     "pdvForma": {
+      "Crédito": 160000,
+      "Débito": 100000,
+      "Dinheiro": 150120,
+      "Pix": 90000,
+      "Voucher": 30000
+     },
+     "folha": {
+      "campos": {
+       "trocoInicial": "350,00",
+       "saldoInicial": "0,00",
+       "clientes": "441",
+       "credito": "1.600,00",
+       "debito": "1.000,00",
+       "dinheiro": "1.501,20",
+       "pix": "900,00",
+       "voucher": "300,00",
+       "total": "5.301,20",
+       "despesas": "0,00",
+       "sangria": "200,00",
+       "saldoFinal": "353,00"
+      },
+      "correcao": ""
+     },
+     "maquininha": {
+      "credito": "1.600,00",
+      "debito": "1.000,00",
+      "pix": "900,00",
+      "voucher": "300,00"
+     },
+     "paradas": [],
+     "canceladas": 0,
+     "situacao": "fechado",
+     "saldo": 0
+    }
+   ],
+   [
+    "ab-3",
+    "ab-2",
+    "cx-004-v"
+   ]
+  ]
+ },
+ {
+  "nome": "estado: em fechamento",
+  "valor": {
+   "perfil": "operador",
+   "status": "em_fechamento",
+   "abertura": {
+    "maloteId": "tr-001",
+    "contaId": "cx-1m",
+    "pdv": "TNP-PC-CXPDV-1",
+    "turno": "Manhã",
+    "responsavel": "Operador Teste",
+    "valorInicial": 34000,
+    "divergencia": -1000,
+    "abertoEm": "06:13:48",
+    "lacreFechamento": "FCH-001",
+    "maquininhaId": "op-1/maq-1",
+    "maquininha": "Stone · Balcão",
+    "codigo": "CX-20261222-1M-001",
+    "grupoId": "g-1",
+    "grupoNome": "CAIXA PDV",
+    "subgrupoNome": "1M",
+    "usuarioId": "u-1",
+    "colaboradorId": "col-1",
+    "supervisor": "Supervisor Teste",
+    "pelaPrimeiraVenda": true,
+    "aCegas": true,
+    "caixaId": "cx-004-v"
+   },
+   "turno": {
+    "pdvLigado": true,
+    "parada": null,
+    "paradas": [
+     {
+      "desde": "07:00",
+      "ate": "07:10",
+      "motivos": [
+       "Teste"
+      ],
+      "outro": ""
+     }
+    ],
+    "vendas": [
+     {
+      "id": "P-901",
+      "hora": "06:13",
+      "valor": 1410,
+      "itens": [
+       [
+        "Pão francês",
+        12,
+        80
+       ],
+       [
+        "Café coado",
+        1,
+        450
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        1410
+       ]
+      ],
+      "descricao": "12× Pão francês, 1× Café coado"
+     },
+     {
+      "id": "V-101",
+      "hora": "06:19",
+      "valor": 1250,
+      "itens": [
+       [
+        "Pão francês",
+        10,
+        80
+       ],
+       [
+        "Café coado",
+        1,
+        450
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        1250
+       ]
+      ],
+      "descricao": "10× Pão francês, 1× Café coado"
+     },
+     {
+      "id": "V-102",
+      "hora": "06:27",
+      "valor": 2300,
+      "itens": [
+       [
+        "Bolo de cenoura (fatia)",
+        2,
+        750
+       ],
+       [
+        "Suco de laranja",
+        1,
+        800
+       ]
+      ],
+      "formas": [
+       [
+        "Pix",
+        2300
+       ]
+      ],
+      "descricao": "2× Bolo de cenoura (fatia), 1× Suco de laranja"
+     },
+     {
+      "id": "P-902",
+      "hora": "06:28",
+      "valor": 1400,
+      "itens": [
+       [
+        "Pão de queijo",
+        4,
+        350
+       ]
+      ],
+      "formas": [
+       [
+        "Pix",
+        1400
+       ]
+      ],
+      "descricao": "4× Pão de queijo"
+     },
+     {
+      "id": "V-103",
+      "hora": "06:35",
+      "valor": 2100,
+      "itens": [
+       [
+        "Pão de queijo",
+        6,
+        350
+       ]
+      ],
+      "formas": [
+       [
+        "Débito",
+        2100
+       ]
+      ],
+      "descricao": "6× Pão de queijo"
+     },
+     {
+      "id": "P-903",
+      "hora": "06:43",
+      "valor": 2750,
+      "itens": [
+       [
+        "Coxinha",
+        3,
+        650
+       ],
+       [
+        "Suco de laranja",
+        1,
+        800
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        2750
+       ]
+      ],
+      "descricao": "3× Coxinha, 1× Suco de laranja"
+     },
+     {
+      "id": "V-104",
+      "hora": "06:44",
+      "valor": 4130,
+      "itens": [
+       [
+        "Pão francês",
+        20,
+        80
+       ],
+       [
+        "Leite 1 L",
+        2,
+        620
+       ],
+       [
+        "Manteiga 200 g",
+        1,
+        1290
+       ]
+      ],
+      "formas": [
+       [
+        "Crédito",
+        4130
+       ]
+      ],
+      "descricao": "20× Pão francês, 2× Leite 1 L, 1× Manteiga 200 g"
+     },
+     {
+      "id": "V-105",
+      "hora": "06:53",
+      "valor": 1300,
+      "itens": [
+       [
+        "Coxinha",
+        2,
+        650
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        1300
+       ]
+      ],
+      "descricao": "2× Coxinha"
+     },
+     {
+      "id": "V-106",
+      "hora": "07:00",
+      "valor": 2490,
+      "itens": [
+       [
+        "Marmitex",
+        1,
+        2490
+       ]
+      ],
+      "formas": [
+       [
+        "Voucher",
+        2490
+       ]
+      ],
+      "descricao": "1× Marmitex"
+     },
+     {
+      "id": "V-107",
+      "hora": "07:08",
+      "valor": 3090,
+      "itens": [
+       [
+        "Torta de frango",
+        1,
+        1890
+       ],
+       [
+        "Refrigerante lata",
+        2,
+        600
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        2000
+       ],
+       [
+        "Pix",
+        1090
+       ]
+      ],
+      "descricao": "1× Torta de frango, 2× Refrigerante lata"
+     },
+     {
+      "id": "V-108",
+      "hora": "07:16",
+      "valor": 2090,
+      "itens": [
+       [
+        "Pão de forma",
+        1,
+        1190
+       ],
+       [
+        "Café coado",
+        2,
+        450
+       ]
+      ],
+      "formas": [
+       [
+        "Pix",
+        2090
+       ]
+      ],
+      "descricao": "1× Pão de forma, 2× Café coado"
+     },
+     {
+      "id": "V-109",
+      "hora": "07:24",
+      "valor": 4800,
+      "itens": [
+       [
+        "Bolo inteiro",
+        1,
+        4800
+       ]
+      ],
+      "formas": [
+       [
+        "Crédito",
+        4800
+       ]
+      ],
+      "descricao": "1× Bolo inteiro"
+     },
+     {
+      "id": "V-110",
+      "hora": "07:33",
+      "valor": 800,
+      "itens": [
+       [
+        "Pão francês",
+        5,
+        80
+       ],
+       [
+        "Água 500 ml",
+        1,
+        400
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        800
+       ]
+      ],
+      "descricao": "5× Pão francês, 1× Água 500 ml"
+     },
+     {
+      "id": "V-111",
+      "hora": "07:45",
+      "valor": 1650,
+      "itens": [
+       [
+        "Sonho",
+        3,
+        550
+       ]
+      ],
+      "formas": [
+       [
+        "Débito",
+        1650
+       ]
+      ],
+      "descricao": "3× Sonho"
+     },
+     {
+      "id": "V-112",
+      "hora": "07:58",
+      "valor": 2350,
+      "itens": [
+       [
+        "Café coado",
+        3,
+        450
+       ],
+       [
+        "Pão na chapa",
+        2,
+        500
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        2350
+       ]
+      ],
+      "descricao": "3× Café coado, 2× Pão na chapa"
+     }
+    ],
+    "semCaixa": [],
+    "saidas": [
+     {
+      "id": "sd-001",
+      "tipo": "mercadoria",
+      "valor": 1200,
+      "descricao": "Gás certo",
+      "forma": "dinheiro",
+      "hora": "09:00:06",
+      "por": "Operador Teste",
+      "correcoes": [
+       {
+        "de": {
+         "tipo": "despesa",
+         "valor": 1500,
+         "descricao": "Gás de cozinha",
+         "forma": "dinheiro"
+        },
+        "por": "Operador Teste",
+        "em": "09:00:09"
+       }
+      ]
+     },
+     {
+      "id": "sd-002",
+      "tipo": "mercadoria",
+      "valor": 2000,
+      "descricao": "Leite do vizinho",
+      "forma": "outra",
+      "hora": "09:00:07",
+      "por": "Operador Teste",
+      "cancelada": {
+       "por": "Operador Teste",
+       "em": "09:00:10"
+      }
+     },
+     {
+      "id": "sd-003",
+      "tipo": "retirada",
+      "valor": 700,
+      "descricao": "Troco do café",
+      "forma": "dinheiro",
+      "hora": "09:00:08",
+      "por": "Operador Teste"
+     }
+    ],
+    "comandas": [
+     {
+      "numero": 201,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 5,
+      "fim": 14
+     },
+     {
+      "numero": 202,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 20,
+      "fim": 27
+     },
+     {
+      "numero": 203,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 31,
+      "fim": 55
+     },
+     {
+      "numero": 204,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 60,
+      "fim": 68
+     },
+     {
+      "numero": 205,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 70,
+      "fim": 76
+     },
+     {
+      "numero": 206,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 88,
+      "fim": null
+     },
+     {
+      "numero": 207,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 112,
+      "fim": null
+     },
+     {
+      "numero": 301,
+      "pdv": "TNP-PC-CXPDV-2",
+      "inicio": 10,
+      "fim": 22
+     },
+     {
+      "numero": 302,
+      "pdv": "TNP-PC-CXPDV-2",
+      "inicio": 40,
+      "fim": 49
+     },
+     {
+      "numero": 303,
+      "pdv": "TNP-PC-CXPDV-2",
+      "inicio": 95,
+      "fim": null
+     },
+     {
+      "numero": 401,
+      "pdv": "TNP-PC-CXPDV-3",
+      "inicio": 15,
+      "fim": 21
+     },
+     {
+      "numero": 402,
+      "pdv": "TNP-PC-CXPDV-3",
+      "inicio": 50,
+      "fim": 80
+     }
+    ],
+    "canceladas": [
+     {
+      "min": 35,
+      "id": "CRE-000231",
+      "forma": "Dinheiro",
+      "autorizadoPor": "Marcos Lima",
+      "motivo": "Cliente desistiu",
+      "justificativa": "Cliente saiu sem pagar a venda no balcão.",
+      "itens": [
+       [
+        "Coxinha",
+        4,
+        650
+       ]
+      ],
+      "hora": "06:48",
+      "valor": 2600,
+      "descricao": "4× Coxinha"
+     },
+     {
+      "min": 88,
+      "id": "CRE-000236",
+      "forma": "Pix",
+      "autorizadoPor": "Patrícia Souza",
+      "motivo": "Produto lançado errado",
+      "justificativa": "Lançado pão de forma em vez de pão integral.",
+      "itens": [
+       [
+        "Pão de forma",
+        1,
+        1190
+       ]
+      ],
+      "hora": "07:41",
+      "valor": 1190,
+      "descricao": "1× Pão de forma"
+     }
+    ]
+   },
+   "fechamento": {
+    "etapa": 1,
+    "gerente": "",
+    "gerenteOk": false,
+    "corte": "09:00:18",
+    "contagem": {
+     "especie": "",
+     "moedas": "",
+     "registrada": null
+    },
+    "folha": {
+     "anexo": null,
+     "campos": null,
+     "travados": true,
+     "correcao": "",
+     "periodoDe": ""
+    },
+    "relatorioGerado": false,
+    "maq": {
+     "itens": [
+      {
+       "id": "op-1/maq-1",
+       "rotulo": "Stone · Balcão",
+       "comprovante": null,
+       "valores": null
+      }
+     ]
+    },
+    "folhaFechamento": null,
+    "lacre": "",
+    "observacao": "",
+    "resultado": null
+   },
+   "contas": [
+    {
+     "id": "cofre",
+     "nome": "Cofre Principal",
+     "tipo": "cofre",
+     "inicial": 10000000
+    },
+    {
+     "id": "troco",
+     "nome": "Cofre Troco",
+     "tipo": "cofre",
+     "inicial": 500000
+    },
+    {
+     "id": "cx-1m",
+     "nome": "Caixa 1M",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-1",
+     "turno": "Manhã",
+     "inicial": 0
+    },
+    {
+     "id": "cx-1t",
+     "nome": "Caixa 1T",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-1",
+     "turno": "Tarde",
+     "inicial": 0
+    },
+    {
+     "id": "cx-2m",
+     "nome": "Caixa 2M",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-2",
+     "turno": "Manhã",
+     "inicial": 0
+    },
+    {
+     "id": "cx-2t",
+     "nome": "Caixa 2T",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-2",
+     "turno": "Tarde",
+     "inicial": 0
+    },
+    {
+     "id": "cx-3m",
+     "nome": "Caixa 3M",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-3",
+     "turno": "Manhã",
+     "inicial": 0
+    },
+    {
+     "id": "cx-3t",
+     "nome": "Caixa 3T",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-3",
+     "turno": "Tarde",
+     "inicial": 0
+    },
+    {
+     "id": "cx-4m",
+     "nome": "Caixa 4M",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-4",
+     "turno": "Manhã",
+     "inicial": 0
+    },
+    {
+     "id": "cx-4t",
+     "nome": "Caixa 4T",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-4",
+     "turno": "Tarde",
+     "inicial": 0
+    }
+   ],
+   "transferencias": [
+    {
+     "id": "tr-001",
+     "data": "22/12/2026",
+     "tipo": "malote",
+     "origem": "cofre",
+     "destino": "cx-1m",
+     "valor": 35000,
+     "especie": 30000,
+     "moedas": 5000,
+     "valorRecebido": 34000,
+     "lacre": "001",
+     "lacreFechamento": "FCH-001",
+     "bolsas": [
+      "SNG-014",
+      "SNG-015"
+     ],
+     "situacao": "recebida",
+     "caixaId": "cx-004-v",
+     "criadoPor": "Carla (Tesoureiro)",
+     "criadoEm": "07:30",
+     "observacao": "",
+     "caixaRotulo": "TNP-PC-CXPDV-1 · Manhã"
+    },
+    {
+     "id": "tr-090",
+     "data": "04/11/2026",
+     "tipo": "retorno_final",
+     "origem": "cx-2t",
+     "destino": "cofre",
+     "valor": 41200,
+     "especie": 41200,
+     "moedas": 0,
+     "valorRecebido": 41200,
+     "lacre": "FCH-090",
+     "situacao": "recebida",
+     "caixaId": "cx-90",
+     "criadoPor": "Bruna Costa",
+     "criadoEm": "21:58",
+     "observacao": ""
+    },
+    {
+     "id": "tr-091",
+     "data": "04/11/2026",
+     "tipo": "retorno_final",
+     "origem": "cx-3m",
+     "destino": "cofre",
+     "valor": 38400,
+     "especie": 38400,
+     "moedas": 0,
+     "valorRecebido": 40000,
+     "lacre": "FCH-091",
+     "situacao": "divergente",
+     "caixaId": "cx-91",
+     "criadoPor": "Carlos Henrique",
+     "criadoEm": "13:55",
+     "observacao": "",
+     "recusas": [
+      {
+       "motivo": "Sobra confirmada",
+       "contado": 40000,
+       "especie": 40000,
+       "moedas": 0,
+       "lacre": "FCH-091",
+       "por": "Carla (Tesoureiro)",
+       "em": "09:00:16",
+       "encerrou": true
+      }
+     ]
+    },
+    {
+     "id": "tr-092",
+     "data": "03/11/2026",
+     "tipo": "retorno_final",
+     "origem": "cx-1t",
+     "destino": "cofre",
+     "valor": 35300,
+     "especie": 35300,
+     "moedas": 0,
+     "valorRecebido": 35300,
+     "lacre": "FCH-088",
+     "situacao": "recebida",
+     "caixaId": "cx-92",
+     "criadoPor": "Ana Paula",
+     "criadoEm": "22:01",
+     "observacao": ""
+    },
+    {
+     "id": "tr-005",
+     "tipo": "sem_lacre",
+     "origem": "cofre",
+     "destino": "cx-1m",
+     "valor": 15000,
+     "especie": 10000,
+     "moedas": 5000,
+     "valorRecebido": 15000,
+     "lacre": "",
+     "situacao": "recebida",
+     "caixaId": "cx-004-v",
+     "criadoPor": "Patrícia Souza (Gerente)",
+     "criadoEm": "06:13:48",
+     "observacao": "Reforço de troco para o movimento."
+    },
+    {
+     "id": "tr-006",
+     "tipo": "sangria",
+     "origem": "cx-1m",
+     "destino": "cofre",
+     "valor": 5000,
+     "especie": 4000,
+     "moedas": 1000,
+     "valorRecebido": 3500,
+     "lacre": "SNG-014",
+     "situacao": "divergente",
+     "caixaId": "cx-004-v",
+     "criadoPor": "Operador Teste",
+     "criadoEm": "09:00:05",
+     "observacao": "Sangria do meio da manhã",
+     "recusas": [
+      {
+       "motivo": "Lacre trocado",
+       "contado": 5000,
+       "especie": 4000,
+       "moedas": 1000,
+       "lacre": "SNG-015",
+       "por": "Carla (Tesoureiro)",
+       "em": "09:00:13",
+       "encerrou": false
+      },
+      {
+       "motivo": "Faltou dinheiro",
+       "contado": 3500,
+       "especie": 3000,
+       "moedas": 500,
+       "lacre": "SNG-014",
+       "por": "Carla (Tesoureiro)",
+       "em": "09:00:14",
+       "encerrou": true
+      }
+     ]
+    },
+    {
+     "id": "tr-007",
+     "tipo": "sem_lacre",
+     "origem": "cofre",
+     "destino": "cx-1m",
+     "valor": 2500,
+     "especie": 2000,
+     "moedas": 500,
+     "valorRecebido": null,
+     "lacre": "",
+     "situacao": "cancelada",
+     "caixaId": "cx-004-v",
+     "criadoPor": "Gerente",
+     "criadoEm": "09:00:11",
+     "observacao": "Mais troco"
+    },
+    {
+     "id": "tr-008",
+     "tipo": "comum",
+     "origem": "cofre",
+     "destino": "troco",
+     "valor": 102500,
+     "especie": 100000,
+     "moedas": 2500,
+     "valorRecebido": 102500,
+     "lacre": "",
+     "situacao": "recebida",
+     "caixaId": null,
+     "criadoPor": "Carla (Tesoureiro)",
+     "criadoEm": "09:00:12",
+     "observacao": "Troco da semana",
+     "recusas": []
+    }
+   ],
+   "lacres": [
+    {
+     "numero": "001",
+     "tipo": "abertura",
+     "transferenciaId": "tr-001",
+     "situacao": "usado"
+    },
+    {
+     "numero": "FCH-001",
+     "tipo": "fechamento",
+     "transferenciaId": "tr-001",
+     "situacao": "reservado"
+    },
+    {
+     "numero": "SNG-014",
+     "tipo": "sangria",
+     "transferenciaId": "tr-001",
+     "situacao": "conferida"
+    },
+    {
+     "numero": "SNG-015",
+     "tipo": "sangria",
+     "transferenciaId": "tr-001",
+     "situacao": "disponivel"
+    },
+    {
+     "numero": "FCH-090",
+     "tipo": "fechamento",
+     "transferenciaId": "tr-090",
+     "situacao": "usado"
+    },
+    {
+     "numero": "FCH-091",
+     "tipo": "fechamento",
+     "transferenciaId": "tr-091",
+     "situacao": "usado"
+    },
+    {
+     "numero": "FCH-088",
+     "tipo": "fechamento",
+     "transferenciaId": "tr-092",
+     "situacao": "usado"
+    }
+   ],
+   "lancamentos": [
+    {
+     "contaId": "cx-2t",
+     "tipo": "fechamento",
+     "valor": 41200,
+     "ref": "cx-90"
+    },
+    {
+     "contaId": "cx-3m",
+     "tipo": "fechamento",
+     "valor": 38400,
+     "ref": "cx-91"
+    },
+    {
+     "contaId": "cx-1t",
+     "tipo": "fechamento",
+     "valor": 35300,
+     "ref": "cx-92"
+    },
+    {
+     "contaId": "troco",
+     "tipo": "ajuste",
+     "valor": 97500,
+     "ref": "ajuste-4",
+     "motivo": "Contagem do cofre de troco",
+     "por": "Carla (Tesoureiro)",
+     "em": "09:00:17",
+     "saldoAnterior": 602500,
+     "saldoPosterior": 700000
+    }
+   ],
+   "fechamentos": [
+    {
+     "id": "cx-90",
+     "data": "04/11/2026",
+     "pdv": "TNP-PC-CXPDV-2",
+     "turno": "Tarde",
+     "contaId": "cx-2t",
+     "operador": "Bruna Costa",
+     "supervisor": "Patrícia Souza",
+     "abertura": "14:00",
+     "fechamento": "21:58",
+     "fechadoPor": "Bruna Costa",
+     "entradas": 612350,
+     "transfEntrada": 35000,
+     "transfSaida": 0,
+     "esperado": 41200,
+     "contado": 41200,
+     "diferenca": 0,
+     "lacreFechamento": "FCH-090",
+     "lacreReservado": "FCH-090",
+     "observacao": "",
+     "retornoId": "tr-090",
+     "conferencias": [],
+     "anexos": {
+      "folha": 1,
+      "creare": 1,
+      "comprovantes": 1
+     },
+     "contagem": {
+      "especie": 41000,
+      "moedas": 200,
+      "total": 41200,
+      "correcoes": []
+     },
+     "pdvForma": {
+      "Crédito": 210000,
+      "Débito": 135050,
+      "Dinheiro": 180100,
+      "Pix": 65000,
+      "Voucher": 22200
+     },
+     "folha": {
+      "campos": {
+       "trocoInicial": "350,00",
+       "saldoInicial": "0,00",
+       "clientes": "412",
+       "credito": "2.100,00",
+       "debito": "1.350,50",
+       "dinheiro": "1.801,00",
+       "pix": "650,00",
+       "voucher": "222,00",
+       "total": "6.123,50",
+       "despesas": "0,00",
+       "sangria": "0,00",
+       "saldoFinal": "412,00"
+      },
+      "correcao": ""
+     },
+     "maquininha": {
+      "credito": "2.100,00",
+      "debito": "1.350,50",
+      "pix": "650,00",
+      "voucher": "222,00"
+     },
+     "paradas": [],
+     "canceladas": 0
+    },
+    {
+     "id": "cx-91",
+     "data": "04/11/2026",
+     "pdv": "TNP-PC-CXPDV-3",
+     "turno": "Manhã",
+     "contaId": "cx-3m",
+     "operador": "Carlos Henrique",
+     "supervisor": "Marcos Lima",
+     "abertura": "06:00",
+     "fechamento": "13:55",
+     "fechadoPor": "Carlos Henrique",
+     "entradas": 488900,
+     "transfEntrada": 35000,
+     "transfSaida": 0,
+     "esperado": 38900,
+     "contado": 38400,
+     "diferenca": -500,
+     "lacreFechamento": "FCH-091",
+     "lacreReservado": "FCH-091",
+     "observacao": "Faltou uma nota de R$ 5,00 no troco do início da manhã.",
+     "retornoId": "tr-091",
+     "conferencias": [],
+     "anexos": {
+      "folha": 1,
+      "creare": 1,
+      "comprovantes": 1
+     },
+     "contagem": {
+      "especie": 38000,
+      "moedas": 400,
+      "total": 38400,
+      "correcoes": []
+     },
+     "pdvForma": {
+      "Crédito": 150000,
+      "Débito": 120000,
+      "Dinheiro": 130900,
+      "Pix": 60000,
+      "Voucher": 28000
+     },
+     "folha": {
+      "campos": {
+       "trocoInicial": "350,00",
+       "saldoInicial": "0,00",
+       "clientes": "377",
+       "credito": "1.500,00",
+       "debito": "1.200,00",
+       "dinheiro": "1.304,00",
+       "pix": "600,00",
+       "voucher": "280,00",
+       "total": "4.884,00",
+       "despesas": "0,00",
+       "sangria": "0,00",
+       "saldoFinal": "389,00"
+      },
+      "correcao": ""
+     },
+     "maquininha": {
+      "credito": "1.500,00",
+      "debito": "1.200,00",
+      "pix": "600,00",
+      "voucher": "280,00"
+     },
+     "canceladas": 1,
+     "paradas": [
+      {
+       "desde": "09:10",
+       "ate": "09:42",
+       "motivos": [
+        "Falta de energia na loja"
+       ],
+       "outro": ""
+      }
+     ]
+    },
+    {
+     "id": "cx-92",
+     "data": "03/11/2026",
+     "pdv": "TNP-PC-CXPDV-1",
+     "turno": "Tarde",
+     "contaId": "cx-1t",
+     "operador": "Ana Paula",
+     "supervisor": "Marcos Lima",
+     "abertura": "14:02",
+     "fechamento": "22:01",
+     "fechadoPor": "Ana Paula",
+     "entradas": 530120,
+     "transfEntrada": 35000,
+     "transfSaida": 20000,
+     "esperado": 35000,
+     "contado": 35300,
+     "diferenca": 300,
+     "lacreFechamento": "FCH-088",
+     "lacreReservado": "FCH-088",
+     "observacao": "Sobra de R$ 3,00: cliente deixou o troco.",
+     "retornoId": "tr-092",
+     "conferencias": [
+      {
+       "resultado": "conferido",
+       "observacao": "",
+       "por": "Carla (Tesoureiro)",
+       "em": "04/11 08:10"
+      }
+     ],
+     "anexos": {
+      "folha": 1,
+      "creare": 1,
+      "comprovantes": 1
+     },
+     "contagem": {
+      "especie": 35000,
+      "moedas": 300,
+      "total": 35300,
+      "correcoes": []
+     },
+     "pdvForma": {
+      "Crédito": 160000,
+      "Débito": 100000,
+      "Dinheiro": 150120,
+      "Pix": 90000,
+      "Voucher": 30000
+     },
+     "folha": {
+      "campos": {
+       "trocoInicial": "350,00",
+       "saldoInicial": "0,00",
+       "clientes": "441",
+       "credito": "1.600,00",
+       "debito": "1.000,00",
+       "dinheiro": "1.501,20",
+       "pix": "900,00",
+       "voucher": "300,00",
+       "total": "5.301,20",
+       "despesas": "0,00",
+       "sangria": "200,00",
+       "saldoFinal": "353,00"
+      },
+      "correcao": ""
+     },
+     "maquininha": {
+      "credito": "1.600,00",
+      "debito": "1.000,00",
+      "pix": "900,00",
+      "voucher": "300,00"
+     },
+     "paradas": [],
+     "canceladas": 0
+    }
+   ],
+   "caixasFicticios": [
+    {
+     "id": "ab-2",
+     "pdv": "TNP-PC-CXPDV-2",
+     "turno": "Manhã",
+     "contaId": "cx-2m",
+     "operador": "Bruna Costa",
+     "abertura": "06:02",
+     "entradas": 214300,
+     "transfEntrada": 35000,
+     "transfSaida": 0,
+     "saldo": 93000,
+     "situacao": "aberto",
+     "ficticio": true
+    },
+    {
+     "id": "ab-3",
+     "pdv": "TNP-PC-CXPDV-3",
+     "turno": "Manhã",
+     "contaId": "cx-3m",
+     "operador": "Carlos Henrique",
+     "abertura": "06:00",
+     "entradas": 188700,
+     "transfEntrada": 35000,
+     "transfSaida": 20000,
+     "saldo": 73000,
+     "situacao": "aberto",
+     "ficticio": true
+    }
+   ],
+   "mensagens": [
+    {
+     "id": "m1",
+     "texto": "Para a empresa",
+     "alvoTipo": "empresa",
+     "pdvs": [],
+     "entregas": [
+      {
+       "operador": "Operador Teste",
+       "pdv": "TNP-PC-CXPDV-1",
+       "situacao": "entregue"
+      }
+     ]
+    },
+    {
+     "id": "m2",
+     "texto": "Para o PDV 1",
+     "alvoTipo": "pdvs",
+     "pdvs": [
+      "TNP-PC-CXPDV-1"
+     ],
+     "entregas": [
+      {
+       "operador": "Operador Teste",
+       "pdv": "TNP-PC-CXPDV-1",
+       "situacao": "entregue"
+      }
+     ]
+    },
+    {
+     "id": "m3",
+     "texto": "Para o PDV 2",
+     "alvoTipo": "pdvs",
+     "pdvs": [
+      "TNP-PC-CXPDV-2"
+     ],
+     "entregas": []
+    },
+    {
+     "id": "m4",
+     "texto": "Encerrada",
+     "alvoTipo": "empresa",
+     "pdvs": [],
+     "entregas": [],
+     "encerrada": true
+    },
+    {
+     "id": "m5",
+     "texto": "Vencida",
+     "alvoTipo": "empresa",
+     "pdvs": [],
+     "entregas": [],
+     "validade": "2020-01-01T00:00:00Z"
+    }
+   ],
+   "notificacoes": [
+    {
+     "tipo": "quebra_caixa",
+     "titulo": "Divergência na abertura do caixa - Operador Teste",
+     "valor": -1000,
+     "para": "Tesouraria"
+    },
+    {
+     "tipo": "transferencia_divergencia",
+     "titulo": "Conferência recusada - sangria SNG-014",
+     "valor": 0,
+     "para": "Tesouraria"
+    },
+    {
+     "tipo": "transferencia_divergencia",
+     "titulo": "Conferência recusada - sangria SNG-014",
+     "valor": -1500,
+     "para": "Tesouraria"
+    },
+    {
+     "tipo": "quebra_caixa",
+     "titulo": "Quebra na conferência - SNG-014",
+     "valor": -1500,
+     "para": "Tesouraria"
+    },
+    {
+     "tipo": "transferencia_divergencia",
+     "titulo": "Conferência recusada - retorno final FCH-091",
+     "valor": 1600,
+     "para": "Tesouraria"
+    }
+   ],
+   "quebras": [
+    {
+     "transferenciaId": "tr-006",
+     "valor": -1500,
+     "motivo": "Faltou dinheiro",
+     "por": "Carla (Tesoureiro)",
+     "em": "09:00:15"
+    }
+   ],
+   "despesasColaborador": [],
+   "alertasComandas": [
+    {
+     "chave": "TNP-PC-CXPDV-1#203",
+     "numero": 203,
+     "pdv": "TNP-PC-CXPDV-1",
+     "minutos": 24,
+     "media": 12.333333333333334,
+     "texto": "Comanda 203 com mais de 12 minutos",
+     "em": "09:00:01"
+    },
+    {
+     "chave": "TNP-PC-CXPDV-1#206",
+     "numero": 206,
+     "pdv": "TNP-PC-CXPDV-1",
+     "minutos": 32,
+     "media": 12.333333333333334,
+     "texto": "Comanda 206 com mais de 12 minutos",
+     "em": "09:00:02"
+    },
+    {
+     "chave": "TNP-PC-CXPDV-2#303",
+     "numero": 303,
+     "pdv": "TNP-PC-CXPDV-2",
+     "minutos": 25,
+     "media": 12.333333333333334,
+     "texto": "Comanda 303 com mais de 12 minutos",
+     "em": "09:00:03"
+    },
+    {
+     "chave": "TNP-PC-CXPDV-3#402",
+     "numero": 402,
+     "pdv": "TNP-PC-CXPDV-3",
+     "minutos": 30,
+     "media": 12.333333333333334,
+     "texto": "Comanda 402 com mais de 12 minutos",
+     "em": "09:00:04"
+    }
+   ]
+  }
+ },
+ {
+  "nome": "soma das maquininhas",
+  "valor": {
+   "credito": 13810,
+   "debito": 4200,
+   "pix": 500,
+   "voucher": 2490
+  }
+ },
+ {
+  "nome": "pode aceitar a quebra",
+  "valor": null
+ },
+ {
+  "nome": "fechar",
+  "valor": [
+   "Registre o retorno do computador do PDV antes de fechar o caixa.",
+   "O lacre informado não corresponde ao lacre de fechamento reservado no malote.",
+   "Anexe ao menos uma foto da folha de fechamento antes de fechar o caixa.",
+   "Gere o relatório completo de vendas antes de fechar o caixa.",
+   "Informe a contagem física (cédulas e moedas) em Vendas e gere o relatório antes de fechar o caixa.",
+   "Anexe o relatório de cada maquininha antes de fechar o caixa.",
+   "Observação obrigatória quando a contagem física do fechamento divergir.",
+   "Aceite a quebra na etapa Fechamento antes de fechar o caixa.",
+   "Aceite a quebra na etapa Fechamento antes de fechar o caixa.",
+   null
+  ]
+ },
+ {
+  "nome": "estado: fechado",
+  "valor": {
+   "perfil": "operador",
+   "status": "fechado",
+   "abertura": {
+    "maloteId": "tr-001",
+    "contaId": "cx-1m",
+    "pdv": "TNP-PC-CXPDV-1",
+    "turno": "Manhã",
+    "responsavel": "Operador Teste",
+    "valorInicial": 34000,
+    "divergencia": -1000,
+    "abertoEm": "06:13:48",
+    "lacreFechamento": "FCH-001",
+    "maquininhaId": "op-1/maq-1",
+    "maquininha": "Stone · Balcão",
+    "codigo": "CX-20261222-1M-001",
+    "grupoId": "g-1",
+    "grupoNome": "CAIXA PDV",
+    "subgrupoNome": "1M",
+    "usuarioId": "u-1",
+    "colaboradorId": "col-1",
+    "supervisor": "Supervisor Teste",
+    "pelaPrimeiraVenda": true,
+    "aCegas": true,
+    "caixaId": "cx-004-v"
+   },
+   "turno": {
+    "pdvLigado": true,
+    "parada": null,
+    "paradas": [
+     {
+      "desde": "07:00",
+      "ate": "07:10",
+      "motivos": [
+       "Teste"
+      ],
+      "outro": ""
+     }
+    ],
+    "vendas": [
+     {
+      "id": "P-901",
+      "hora": "06:13",
+      "valor": 1410,
+      "itens": [
+       [
+        "Pão francês",
+        12,
+        80
+       ],
+       [
+        "Café coado",
+        1,
+        450
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        1410
+       ]
+      ],
+      "descricao": "12× Pão francês, 1× Café coado"
+     },
+     {
+      "id": "V-101",
+      "hora": "06:19",
+      "valor": 1250,
+      "itens": [
+       [
+        "Pão francês",
+        10,
+        80
+       ],
+       [
+        "Café coado",
+        1,
+        450
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        1250
+       ]
+      ],
+      "descricao": "10× Pão francês, 1× Café coado"
+     },
+     {
+      "id": "V-102",
+      "hora": "06:27",
+      "valor": 2300,
+      "itens": [
+       [
+        "Bolo de cenoura (fatia)",
+        2,
+        750
+       ],
+       [
+        "Suco de laranja",
+        1,
+        800
+       ]
+      ],
+      "formas": [
+       [
+        "Pix",
+        2300
+       ]
+      ],
+      "descricao": "2× Bolo de cenoura (fatia), 1× Suco de laranja"
+     },
+     {
+      "id": "P-902",
+      "hora": "06:28",
+      "valor": 1400,
+      "itens": [
+       [
+        "Pão de queijo",
+        4,
+        350
+       ]
+      ],
+      "formas": [
+       [
+        "Pix",
+        1400
+       ]
+      ],
+      "descricao": "4× Pão de queijo"
+     },
+     {
+      "id": "V-103",
+      "hora": "06:35",
+      "valor": 2100,
+      "itens": [
+       [
+        "Pão de queijo",
+        6,
+        350
+       ]
+      ],
+      "formas": [
+       [
+        "Débito",
+        2100
+       ]
+      ],
+      "descricao": "6× Pão de queijo"
+     },
+     {
+      "id": "P-903",
+      "hora": "06:43",
+      "valor": 2750,
+      "itens": [
+       [
+        "Coxinha",
+        3,
+        650
+       ],
+       [
+        "Suco de laranja",
+        1,
+        800
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        2750
+       ]
+      ],
+      "descricao": "3× Coxinha, 1× Suco de laranja"
+     },
+     {
+      "id": "V-104",
+      "hora": "06:44",
+      "valor": 4130,
+      "itens": [
+       [
+        "Pão francês",
+        20,
+        80
+       ],
+       [
+        "Leite 1 L",
+        2,
+        620
+       ],
+       [
+        "Manteiga 200 g",
+        1,
+        1290
+       ]
+      ],
+      "formas": [
+       [
+        "Crédito",
+        4130
+       ]
+      ],
+      "descricao": "20× Pão francês, 2× Leite 1 L, 1× Manteiga 200 g"
+     },
+     {
+      "id": "V-105",
+      "hora": "06:53",
+      "valor": 1300,
+      "itens": [
+       [
+        "Coxinha",
+        2,
+        650
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        1300
+       ]
+      ],
+      "descricao": "2× Coxinha"
+     },
+     {
+      "id": "V-106",
+      "hora": "07:00",
+      "valor": 2490,
+      "itens": [
+       [
+        "Marmitex",
+        1,
+        2490
+       ]
+      ],
+      "formas": [
+       [
+        "Voucher",
+        2490
+       ]
+      ],
+      "descricao": "1× Marmitex"
+     },
+     {
+      "id": "V-107",
+      "hora": "07:08",
+      "valor": 3090,
+      "itens": [
+       [
+        "Torta de frango",
+        1,
+        1890
+       ],
+       [
+        "Refrigerante lata",
+        2,
+        600
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        2000
+       ],
+       [
+        "Pix",
+        1090
+       ]
+      ],
+      "descricao": "1× Torta de frango, 2× Refrigerante lata"
+     },
+     {
+      "id": "V-108",
+      "hora": "07:16",
+      "valor": 2090,
+      "itens": [
+       [
+        "Pão de forma",
+        1,
+        1190
+       ],
+       [
+        "Café coado",
+        2,
+        450
+       ]
+      ],
+      "formas": [
+       [
+        "Pix",
+        2090
+       ]
+      ],
+      "descricao": "1× Pão de forma, 2× Café coado"
+     },
+     {
+      "id": "V-109",
+      "hora": "07:24",
+      "valor": 4800,
+      "itens": [
+       [
+        "Bolo inteiro",
+        1,
+        4800
+       ]
+      ],
+      "formas": [
+       [
+        "Crédito",
+        4800
+       ]
+      ],
+      "descricao": "1× Bolo inteiro"
+     },
+     {
+      "id": "V-110",
+      "hora": "07:33",
+      "valor": 800,
+      "itens": [
+       [
+        "Pão francês",
+        5,
+        80
+       ],
+       [
+        "Água 500 ml",
+        1,
+        400
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        800
+       ]
+      ],
+      "descricao": "5× Pão francês, 1× Água 500 ml"
+     },
+     {
+      "id": "V-111",
+      "hora": "07:45",
+      "valor": 1650,
+      "itens": [
+       [
+        "Sonho",
+        3,
+        550
+       ]
+      ],
+      "formas": [
+       [
+        "Débito",
+        1650
+       ]
+      ],
+      "descricao": "3× Sonho"
+     },
+     {
+      "id": "V-112",
+      "hora": "07:58",
+      "valor": 2350,
+      "itens": [
+       [
+        "Café coado",
+        3,
+        450
+       ],
+       [
+        "Pão na chapa",
+        2,
+        500
+       ]
+      ],
+      "formas": [
+       [
+        "Dinheiro",
+        2350
+       ]
+      ],
+      "descricao": "3× Café coado, 2× Pão na chapa"
+     }
+    ],
+    "semCaixa": [],
+    "saidas": [
+     {
+      "id": "sd-001",
+      "tipo": "mercadoria",
+      "valor": 1200,
+      "descricao": "Gás certo",
+      "forma": "dinheiro",
+      "hora": "09:00:06",
+      "por": "Operador Teste",
+      "correcoes": [
+       {
+        "de": {
+         "tipo": "despesa",
+         "valor": 1500,
+         "descricao": "Gás de cozinha",
+         "forma": "dinheiro"
+        },
+        "por": "Operador Teste",
+        "em": "09:00:09"
+       }
+      ]
+     },
+     {
+      "id": "sd-002",
+      "tipo": "mercadoria",
+      "valor": 2000,
+      "descricao": "Leite do vizinho",
+      "forma": "outra",
+      "hora": "09:00:07",
+      "por": "Operador Teste",
+      "cancelada": {
+       "por": "Operador Teste",
+       "em": "09:00:10"
+      }
+     },
+     {
+      "id": "sd-003",
+      "tipo": "retirada",
+      "valor": 700,
+      "descricao": "Troco do café",
+      "forma": "dinheiro",
+      "hora": "09:00:08",
+      "por": "Operador Teste"
+     }
+    ],
+    "comandas": [
+     {
+      "numero": 201,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 5,
+      "fim": 14
+     },
+     {
+      "numero": 202,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 20,
+      "fim": 27
+     },
+     {
+      "numero": 203,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 31,
+      "fim": 55
+     },
+     {
+      "numero": 204,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 60,
+      "fim": 68
+     },
+     {
+      "numero": 205,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 70,
+      "fim": 76
+     },
+     {
+      "numero": 206,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 88,
+      "fim": null
+     },
+     {
+      "numero": 207,
+      "pdv": "TNP-PC-CXPDV-1",
+      "inicio": 112,
+      "fim": null
+     },
+     {
+      "numero": 301,
+      "pdv": "TNP-PC-CXPDV-2",
+      "inicio": 10,
+      "fim": 22
+     },
+     {
+      "numero": 302,
+      "pdv": "TNP-PC-CXPDV-2",
+      "inicio": 40,
+      "fim": 49
+     },
+     {
+      "numero": 303,
+      "pdv": "TNP-PC-CXPDV-2",
+      "inicio": 95,
+      "fim": null
+     },
+     {
+      "numero": 401,
+      "pdv": "TNP-PC-CXPDV-3",
+      "inicio": 15,
+      "fim": 21
+     },
+     {
+      "numero": 402,
+      "pdv": "TNP-PC-CXPDV-3",
+      "inicio": 50,
+      "fim": 80
+     }
+    ],
+    "canceladas": [
+     {
+      "min": 35,
+      "id": "CRE-000231",
+      "forma": "Dinheiro",
+      "autorizadoPor": "Marcos Lima",
+      "motivo": "Cliente desistiu",
+      "justificativa": "Cliente saiu sem pagar a venda no balcão.",
+      "itens": [
+       [
+        "Coxinha",
+        4,
+        650
+       ]
+      ],
+      "hora": "06:48",
+      "valor": 2600,
+      "descricao": "4× Coxinha"
+     },
+     {
+      "min": 88,
+      "id": "CRE-000236",
+      "forma": "Pix",
+      "autorizadoPor": "Patrícia Souza",
+      "motivo": "Produto lançado errado",
+      "justificativa": "Lançado pão de forma em vez de pão integral.",
+      "itens": [
+       [
+        "Pão de forma",
+        1,
+        1190
+       ]
+      ],
+      "hora": "07:41",
+      "valor": 1190,
+      "descricao": "1× Pão de forma"
+     }
+    ]
+   },
+   "fechamento": {
+    "etapa": 1,
+    "gerente": "Gerente Teste",
+    "gerenteOk": false,
+    "corte": "09:00:18",
+    "contagem": {
+     "especie": "",
+     "moedas": "",
+     "registrada": {
+      "especie": 52760,
+      "moedas": 200,
+      "total": 52960,
+      "esperado": 53960,
+      "diferenca": -1000,
+      "correcoes": [
+       {
+        "de": 1,
+        "para": 2
+       }
+      ]
+     }
+    },
+    "folha": {
+     "anexo": null,
+     "campos": {
+      "credito": "1,00"
+     },
+     "travados": true,
+     "correcao": "  ajuste  ",
+     "periodoDe": "06:13"
+    },
+    "relatorioGerado": true,
+    "maq": {
+     "itens": [
+      {
+       "id": "op-1/maq-1",
+       "rotulo": "Stone · Balcão",
+       "comprovante": {
+        "nome": "maq.jpg"
+       },
+       "valores": {
+        "credito": "128,10",
+        "debito": "42,00",
+        "pix": "1,234",
+        "voucher": "24,90"
+       }
+      },
+      {
+       "id": "op-1/maq-2",
+       "rotulo": "Stone · Reserva",
+       "comprovante": {
+        "nome": "maq2.jpg"
+       },
+       "valores": {
+        "credito": "10,00",
+        "debito": "",
+        "pix": "5,00",
+        "voucher": "0"
+       },
+       "desde": "08:00",
+       "motivo": "Bateria"
+      }
+     ]
+    },
+    "folhaFechamento": {
+     "nome": "folha.jpg"
+    },
+    "lacre": "FCH-001",
+    "observacao": "  Faltou R$ 10,00  ",
+    "resultado": {
+     "id": "cx-004-v",
+     "codigo": "CX-20261222-1M-001",
+     "grupo": "CAIXA PDV",
+     "subgrupo": "1M",
+     "data": "22/12/2026",
+     "pdv": "TNP-PC-CXPDV-1",
+     "turno": "Manhã",
+     "contaId": "cx-1m",
+     "operador": "Operador Teste",
+     "operadorId": "u-1",
+     "operadorColaboradorId": "col-1",
+     "supervisor": "Gerente Teste",
+     "supervisorId": "g-9",
+     "abertura": "06:13:48",
+     "fechamento": "09:00:20",
+     "fechadoPor": "Operador Teste",
+     "entradas": 33910,
+     "transfEntrada": 49000,
+     "transfSaida": 5000,
+     "esperado": 53960,
+     "contado": 52960,
+     "diferenca": -1000,
+     "lacreFechamento": "FCH-001",
+     "lacreReservado": "FCH-001",
+     "observacao": "Faltou R$ 10,00",
+     "retornoId": "tr-009",
+     "conferencias": [],
+     "anexos": {
+      "folha": 1,
+      "creare": 1,
+      "comprovantes": 1
+     },
+     "desta_sessao": true,
+     "contagem": {
+      "especie": 52760,
+      "moedas": 200,
+      "total": 52960,
+      "correcoes": [
+       {
+        "de": 1,
+        "para": 2
+       }
+      ]
+     },
+     "folha": {
+      "campos": {
+       "credito": "1,00"
+      },
+      "correcao": "ajuste"
+     },
+     "maquininha": {
+      "credito": "138,10",
+      "debito": "42,00",
+      "pix": "5,00",
+      "voucher": "24,90"
+     },
+     "maquininhas": [
+      {
+       "rotulo": "Stone · Balcão",
+       "desde": "",
+       "motivo": "",
+       "valores": {
+        "credito": "128,10",
+        "debito": "42,00",
+        "pix": "1,234",
+        "voucher": "24,90"
+       }
+      },
+      {
+       "rotulo": "Stone · Reserva",
+       "desde": "08:00",
+       "motivo": "Bateria",
+       "valores": {
+        "credito": "10,00",
+        "debito": "",
+        "pix": "5,00",
+        "voucher": "0"
+       }
+      }
+     ],
+     "pdvForma": {
+      "Crédito": 8930,
+      "Débito": 3750,
+      "Dinheiro": 11860,
+      "Pix": 6880,
+      "Voucher": 2490
+     },
+     "paradas": [
+      {
+       "desde": "07:00",
+       "ate": "07:10",
+       "motivos": [
+        "Teste"
+       ],
+       "outro": ""
+      }
+     ],
+     "canceladas": 2,
+     "pelaPrimeiraVenda": true,
+     "saidas": [
+      {
+       "id": "sd-001",
+       "tipo": "mercadoria",
+       "valor": 1200,
+       "descricao": "Gás certo",
+       "forma": "dinheiro",
+       "hora": "09:00:06",
+       "por": "Operador Teste",
+       "correcoes": [
+        {
+         "de": {
+          "tipo": "despesa",
+          "valor": 1500,
+          "descricao": "Gás de cozinha",
+          "forma": "dinheiro"
+         },
+         "por": "Operador Teste",
+         "em": "09:00:09"
+        }
+       ]
+      },
+      {
+       "id": "sd-002",
+       "tipo": "mercadoria",
+       "valor": 2000,
+       "descricao": "Leite do vizinho",
+       "forma": "outra",
+       "hora": "09:00:07",
+       "por": "Operador Teste",
+       "cancelada": {
+        "por": "Operador Teste",
+        "em": "09:00:10"
+       }
+      },
+      {
+       "id": "sd-003",
+       "tipo": "retirada",
+       "valor": 700,
+       "descricao": "Troco do café",
+       "forma": "dinheiro",
+       "hora": "09:00:08",
+       "por": "Operador Teste"
+      }
+     ],
+     "periodoFolha": "06:13",
+     "quebraAceita": {
+      "por": "Operador Teste",
+      "em": "09:30:00",
+      "despesaId": "dc-001"
+     }
+    },
+    "quebraAceita": {
+     "valor": 1000,
+     "em": "09:30:00"
+    },
+    "gerenteId": "g-9"
+   },
+   "contas": [
+    {
+     "id": "cofre",
+     "nome": "Cofre Principal",
+     "tipo": "cofre",
+     "inicial": 10000000
+    },
+    {
+     "id": "troco",
+     "nome": "Cofre Troco",
+     "tipo": "cofre",
+     "inicial": 500000
+    },
+    {
+     "id": "cx-1m",
+     "nome": "Caixa 1M",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-1",
+     "turno": "Manhã",
+     "inicial": 0
+    },
+    {
+     "id": "cx-1t",
+     "nome": "Caixa 1T",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-1",
+     "turno": "Tarde",
+     "inicial": 0
+    },
+    {
+     "id": "cx-2m",
+     "nome": "Caixa 2M",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-2",
+     "turno": "Manhã",
+     "inicial": 0
+    },
+    {
+     "id": "cx-2t",
+     "nome": "Caixa 2T",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-2",
+     "turno": "Tarde",
+     "inicial": 0
+    },
+    {
+     "id": "cx-3m",
+     "nome": "Caixa 3M",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-3",
+     "turno": "Manhã",
+     "inicial": 0
+    },
+    {
+     "id": "cx-3t",
+     "nome": "Caixa 3T",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-3",
+     "turno": "Tarde",
+     "inicial": 0
+    },
+    {
+     "id": "cx-4m",
+     "nome": "Caixa 4M",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-4",
+     "turno": "Manhã",
+     "inicial": 0
+    },
+    {
+     "id": "cx-4t",
+     "nome": "Caixa 4T",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-4",
+     "turno": "Tarde",
+     "inicial": 0
+    }
+   ],
+   "transferencias": [
+    {
+     "id": "tr-001",
+     "data": "22/12/2026",
+     "tipo": "malote",
+     "origem": "cofre",
+     "destino": "cx-1m",
+     "valor": 35000,
+     "especie": 30000,
+     "moedas": 5000,
+     "valorRecebido": 34000,
+     "lacre": "001",
+     "lacreFechamento": "FCH-001",
+     "bolsas": [
+      "SNG-014",
+      "SNG-015"
+     ],
+     "situacao": "recebida",
+     "caixaId": "cx-004-v",
+     "criadoPor": "Carla (Tesoureiro)",
+     "criadoEm": "07:30",
+     "observacao": "",
+     "caixaRotulo": "TNP-PC-CXPDV-1 · Manhã"
+    },
+    {
+     "id": "tr-090",
+     "data": "04/11/2026",
+     "tipo": "retorno_final",
+     "origem": "cx-2t",
+     "destino": "cofre",
+     "valor": 41200,
+     "especie": 41200,
+     "moedas": 0,
+     "valorRecebido": 41200,
+     "lacre": "FCH-090",
+     "situacao": "recebida",
+     "caixaId": "cx-90",
+     "criadoPor": "Bruna Costa",
+     "criadoEm": "21:58",
+     "observacao": ""
+    },
+    {
+     "id": "tr-091",
+     "data": "04/11/2026",
+     "tipo": "retorno_final",
+     "origem": "cx-3m",
+     "destino": "cofre",
+     "valor": 38400,
+     "especie": 38400,
+     "moedas": 0,
+     "valorRecebido": 40000,
+     "lacre": "FCH-091",
+     "situacao": "divergente",
+     "caixaId": "cx-91",
+     "criadoPor": "Carlos Henrique",
+     "criadoEm": "13:55",
+     "observacao": "",
+     "recusas": [
+      {
+       "motivo": "Sobra confirmada",
+       "contado": 40000,
+       "especie": 40000,
+       "moedas": 0,
+       "lacre": "FCH-091",
+       "por": "Carla (Tesoureiro)",
+       "em": "09:00:16",
+       "encerrou": true
+      }
+     ]
+    },
+    {
+     "id": "tr-092",
+     "data": "03/11/2026",
+     "tipo": "retorno_final",
+     "origem": "cx-1t",
+     "destino": "cofre",
+     "valor": 35300,
+     "especie": 35300,
+     "moedas": 0,
+     "valorRecebido": 35300,
+     "lacre": "FCH-088",
+     "situacao": "recebida",
+     "caixaId": "cx-92",
+     "criadoPor": "Ana Paula",
+     "criadoEm": "22:01",
+     "observacao": ""
+    },
+    {
+     "id": "tr-005",
+     "tipo": "sem_lacre",
+     "origem": "cofre",
+     "destino": "cx-1m",
+     "valor": 15000,
+     "especie": 10000,
+     "moedas": 5000,
+     "valorRecebido": 15000,
+     "lacre": "",
+     "situacao": "recebida",
+     "caixaId": "cx-004-v",
+     "criadoPor": "Patrícia Souza (Gerente)",
+     "criadoEm": "06:13:48",
+     "observacao": "Reforço de troco para o movimento."
+    },
+    {
+     "id": "tr-006",
+     "tipo": "sangria",
+     "origem": "cx-1m",
+     "destino": "cofre",
+     "valor": 5000,
+     "especie": 4000,
+     "moedas": 1000,
+     "valorRecebido": 3500,
+     "lacre": "SNG-014",
+     "situacao": "divergente",
+     "caixaId": "cx-004-v",
+     "criadoPor": "Operador Teste",
+     "criadoEm": "09:00:05",
+     "observacao": "Sangria do meio da manhã",
+     "recusas": [
+      {
+       "motivo": "Lacre trocado",
+       "contado": 5000,
+       "especie": 4000,
+       "moedas": 1000,
+       "lacre": "SNG-015",
+       "por": "Carla (Tesoureiro)",
+       "em": "09:00:13",
+       "encerrou": false
+      },
+      {
+       "motivo": "Faltou dinheiro",
+       "contado": 3500,
+       "especie": 3000,
+       "moedas": 500,
+       "lacre": "SNG-014",
+       "por": "Carla (Tesoureiro)",
+       "em": "09:00:14",
+       "encerrou": true
+      }
+     ]
+    },
+    {
+     "id": "tr-007",
+     "tipo": "sem_lacre",
+     "origem": "cofre",
+     "destino": "cx-1m",
+     "valor": 2500,
+     "especie": 2000,
+     "moedas": 500,
+     "valorRecebido": null,
+     "lacre": "",
+     "situacao": "cancelada",
+     "caixaId": "cx-004-v",
+     "criadoPor": "Gerente",
+     "criadoEm": "09:00:11",
+     "observacao": "Mais troco"
+    },
+    {
+     "id": "tr-008",
+     "tipo": "comum",
+     "origem": "cofre",
+     "destino": "troco",
+     "valor": 102500,
+     "especie": 100000,
+     "moedas": 2500,
+     "valorRecebido": 102500,
+     "lacre": "",
+     "situacao": "recebida",
+     "caixaId": null,
+     "criadoPor": "Carla (Tesoureiro)",
+     "criadoEm": "09:00:12",
+     "observacao": "Troco da semana",
+     "recusas": []
+    },
+    {
+     "id": "tr-009",
+     "tipo": "retorno_final",
+     "origem": "cx-1m",
+     "destino": "cofre",
+     "valor": 52960,
+     "especie": 52760,
+     "moedas": 200,
+     "valorRecebido": null,
+     "lacre": "FCH-001",
+     "situacao": "pendente",
+     "caixaId": "cx-004-v",
+     "criadoPor": "Operador Teste",
+     "criadoEm": "09:00:19",
+     "observacao": ""
+    }
+   ],
+   "lacres": [
+    {
+     "numero": "001",
+     "tipo": "abertura",
+     "transferenciaId": "tr-001",
+     "situacao": "usado"
+    },
+    {
+     "numero": "FCH-001",
+     "tipo": "fechamento",
+     "transferenciaId": "tr-001",
+     "situacao": "usado"
+    },
+    {
+     "numero": "SNG-014",
+     "tipo": "sangria",
+     "transferenciaId": "tr-001",
+     "situacao": "conferida"
+    },
+    {
+     "numero": "SNG-015",
+     "tipo": "sangria",
+     "transferenciaId": "tr-001",
+     "situacao": "disponivel"
+    },
+    {
+     "numero": "FCH-090",
+     "tipo": "fechamento",
+     "transferenciaId": "tr-090",
+     "situacao": "usado"
+    },
+    {
+     "numero": "FCH-091",
+     "tipo": "fechamento",
+     "transferenciaId": "tr-091",
+     "situacao": "usado"
+    },
+    {
+     "numero": "FCH-088",
+     "tipo": "fechamento",
+     "transferenciaId": "tr-092",
+     "situacao": "usado"
+    }
+   ],
+   "lancamentos": [
+    {
+     "contaId": "cx-2t",
+     "tipo": "fechamento",
+     "valor": 41200,
+     "ref": "cx-90"
+    },
+    {
+     "contaId": "cx-3m",
+     "tipo": "fechamento",
+     "valor": 38400,
+     "ref": "cx-91"
+    },
+    {
+     "contaId": "cx-1t",
+     "tipo": "fechamento",
+     "valor": 35300,
+     "ref": "cx-92"
+    },
+    {
+     "contaId": "troco",
+     "tipo": "ajuste",
+     "valor": 97500,
+     "ref": "ajuste-4",
+     "motivo": "Contagem do cofre de troco",
+     "por": "Carla (Tesoureiro)",
+     "em": "09:00:17",
+     "saldoAnterior": 602500,
+     "saldoPosterior": 700000
+    },
+    {
+     "contaId": "cx-1m",
+     "tipo": "vendas",
+     "valor": 11860,
+     "ref": "cx-004-v"
+    },
+    {
+     "contaId": "cx-1m",
+     "tipo": "saidas",
+     "valor": -1900,
+     "ref": "cx-004-v"
+    },
+    {
+     "contaId": "cx-1m",
+     "tipo": "fechamento",
+     "valor": -1000,
+     "ref": "cx-004-v"
+    }
+   ],
+   "fechamentos": [
+    {
+     "id": "cx-004-v",
+     "codigo": "CX-20261222-1M-001",
+     "grupo": "CAIXA PDV",
+     "subgrupo": "1M",
+     "data": "22/12/2026",
+     "pdv": "TNP-PC-CXPDV-1",
+     "turno": "Manhã",
+     "contaId": "cx-1m",
+     "operador": "Operador Teste",
+     "operadorId": "u-1",
+     "operadorColaboradorId": "col-1",
+     "supervisor": "Gerente Teste",
+     "supervisorId": "g-9",
+     "abertura": "06:13:48",
+     "fechamento": "09:00:20",
+     "fechadoPor": "Operador Teste",
+     "entradas": 33910,
+     "transfEntrada": 49000,
+     "transfSaida": 5000,
+     "esperado": 53960,
+     "contado": 52960,
+     "diferenca": -1000,
+     "lacreFechamento": "FCH-001",
+     "lacreReservado": "FCH-001",
+     "observacao": "Faltou R$ 10,00",
+     "retornoId": "tr-009",
+     "conferencias": [],
+     "anexos": {
+      "folha": 1,
+      "creare": 1,
+      "comprovantes": 1
+     },
+     "desta_sessao": true,
+     "contagem": {
+      "especie": 52760,
+      "moedas": 200,
+      "total": 52960,
+      "correcoes": [
+       {
+        "de": 1,
+        "para": 2
+       }
+      ]
+     },
+     "folha": {
+      "campos": {
+       "credito": "1,00"
+      },
+      "correcao": "ajuste"
+     },
+     "maquininha": {
+      "credito": "138,10",
+      "debito": "42,00",
+      "pix": "5,00",
+      "voucher": "24,90"
+     },
+     "maquininhas": [
+      {
+       "rotulo": "Stone · Balcão",
+       "desde": "",
+       "motivo": "",
+       "valores": {
+        "credito": "128,10",
+        "debito": "42,00",
+        "pix": "1,234",
+        "voucher": "24,90"
+       }
+      },
+      {
+       "rotulo": "Stone · Reserva",
+       "desde": "08:00",
+       "motivo": "Bateria",
+       "valores": {
+        "credito": "10,00",
+        "debito": "",
+        "pix": "5,00",
+        "voucher": "0"
+       }
+      }
+     ],
+     "pdvForma": {
+      "Crédito": 8930,
+      "Débito": 3750,
+      "Dinheiro": 11860,
+      "Pix": 6880,
+      "Voucher": 2490
+     },
+     "paradas": [
+      {
+       "desde": "07:00",
+       "ate": "07:10",
+       "motivos": [
+        "Teste"
+       ],
+       "outro": ""
+      }
+     ],
+     "canceladas": 2,
+     "pelaPrimeiraVenda": true,
+     "saidas": [
+      {
+       "id": "sd-001",
+       "tipo": "mercadoria",
+       "valor": 1200,
+       "descricao": "Gás certo",
+       "forma": "dinheiro",
+       "hora": "09:00:06",
+       "por": "Operador Teste",
+       "correcoes": [
+        {
+         "de": {
+          "tipo": "despesa",
+          "valor": 1500,
+          "descricao": "Gás de cozinha",
+          "forma": "dinheiro"
+         },
+         "por": "Operador Teste",
+         "em": "09:00:09"
+        }
+       ]
+      },
+      {
+       "id": "sd-002",
+       "tipo": "mercadoria",
+       "valor": 2000,
+       "descricao": "Leite do vizinho",
+       "forma": "outra",
+       "hora": "09:00:07",
+       "por": "Operador Teste",
+       "cancelada": {
+        "por": "Operador Teste",
+        "em": "09:00:10"
+       }
+      },
+      {
+       "id": "sd-003",
+       "tipo": "retirada",
+       "valor": 700,
+       "descricao": "Troco do café",
+       "forma": "dinheiro",
+       "hora": "09:00:08",
+       "por": "Operador Teste"
+      }
+     ],
+     "periodoFolha": "06:13",
+     "quebraAceita": {
+      "por": "Operador Teste",
+      "em": "09:30:00",
+      "despesaId": "dc-001"
+     }
+    },
+    {
+     "id": "cx-90",
+     "data": "04/11/2026",
+     "pdv": "TNP-PC-CXPDV-2",
+     "turno": "Tarde",
+     "contaId": "cx-2t",
+     "operador": "Bruna Costa",
+     "supervisor": "Patrícia Souza",
+     "abertura": "14:00",
+     "fechamento": "21:58",
+     "fechadoPor": "Bruna Costa",
+     "entradas": 612350,
+     "transfEntrada": 35000,
+     "transfSaida": 0,
+     "esperado": 41200,
+     "contado": 41200,
+     "diferenca": 0,
+     "lacreFechamento": "FCH-090",
+     "lacreReservado": "FCH-090",
+     "observacao": "",
+     "retornoId": "tr-090",
+     "conferencias": [],
+     "anexos": {
+      "folha": 1,
+      "creare": 1,
+      "comprovantes": 1
+     },
+     "contagem": {
+      "especie": 41000,
+      "moedas": 200,
+      "total": 41200,
+      "correcoes": []
+     },
+     "pdvForma": {
+      "Crédito": 210000,
+      "Débito": 135050,
+      "Dinheiro": 180100,
+      "Pix": 65000,
+      "Voucher": 22200
+     },
+     "folha": {
+      "campos": {
+       "trocoInicial": "350,00",
+       "saldoInicial": "0,00",
+       "clientes": "412",
+       "credito": "2.100,00",
+       "debito": "1.350,50",
+       "dinheiro": "1.801,00",
+       "pix": "650,00",
+       "voucher": "222,00",
+       "total": "6.123,50",
+       "despesas": "0,00",
+       "sangria": "0,00",
+       "saldoFinal": "412,00"
+      },
+      "correcao": ""
+     },
+     "maquininha": {
+      "credito": "2.100,00",
+      "debito": "1.350,50",
+      "pix": "650,00",
+      "voucher": "222,00"
+     },
+     "paradas": [],
+     "canceladas": 0
+    },
+    {
+     "id": "cx-91",
+     "data": "04/11/2026",
+     "pdv": "TNP-PC-CXPDV-3",
+     "turno": "Manhã",
+     "contaId": "cx-3m",
+     "operador": "Carlos Henrique",
+     "supervisor": "Marcos Lima",
+     "abertura": "06:00",
+     "fechamento": "13:55",
+     "fechadoPor": "Carlos Henrique",
+     "entradas": 488900,
+     "transfEntrada": 35000,
+     "transfSaida": 0,
+     "esperado": 38900,
+     "contado": 38400,
+     "diferenca": -500,
+     "lacreFechamento": "FCH-091",
+     "lacreReservado": "FCH-091",
+     "observacao": "Faltou uma nota de R$ 5,00 no troco do início da manhã.",
+     "retornoId": "tr-091",
+     "conferencias": [],
+     "anexos": {
+      "folha": 1,
+      "creare": 1,
+      "comprovantes": 1
+     },
+     "contagem": {
+      "especie": 38000,
+      "moedas": 400,
+      "total": 38400,
+      "correcoes": []
+     },
+     "pdvForma": {
+      "Crédito": 150000,
+      "Débito": 120000,
+      "Dinheiro": 130900,
+      "Pix": 60000,
+      "Voucher": 28000
+     },
+     "folha": {
+      "campos": {
+       "trocoInicial": "350,00",
+       "saldoInicial": "0,00",
+       "clientes": "377",
+       "credito": "1.500,00",
+       "debito": "1.200,00",
+       "dinheiro": "1.304,00",
+       "pix": "600,00",
+       "voucher": "280,00",
+       "total": "4.884,00",
+       "despesas": "0,00",
+       "sangria": "0,00",
+       "saldoFinal": "389,00"
+      },
+      "correcao": ""
+     },
+     "maquininha": {
+      "credito": "1.500,00",
+      "debito": "1.200,00",
+      "pix": "600,00",
+      "voucher": "280,00"
+     },
+     "canceladas": 1,
+     "paradas": [
+      {
+       "desde": "09:10",
+       "ate": "09:42",
+       "motivos": [
+        "Falta de energia na loja"
+       ],
+       "outro": ""
+      }
+     ]
+    },
+    {
+     "id": "cx-92",
+     "data": "03/11/2026",
+     "pdv": "TNP-PC-CXPDV-1",
+     "turno": "Tarde",
+     "contaId": "cx-1t",
+     "operador": "Ana Paula",
+     "supervisor": "Marcos Lima",
+     "abertura": "14:02",
+     "fechamento": "22:01",
+     "fechadoPor": "Ana Paula",
+     "entradas": 530120,
+     "transfEntrada": 35000,
+     "transfSaida": 20000,
+     "esperado": 35000,
+     "contado": 35300,
+     "diferenca": 300,
+     "lacreFechamento": "FCH-088",
+     "lacreReservado": "FCH-088",
+     "observacao": "Sobra de R$ 3,00: cliente deixou o troco.",
+     "retornoId": "tr-092",
+     "conferencias": [
+      {
+       "resultado": "conferido",
+       "observacao": "",
+       "por": "Carla (Tesoureiro)",
+       "em": "04/11 08:10"
+      }
+     ],
+     "anexos": {
+      "folha": 1,
+      "creare": 1,
+      "comprovantes": 1
+     },
+     "contagem": {
+      "especie": 35000,
+      "moedas": 300,
+      "total": 35300,
+      "correcoes": []
+     },
+     "pdvForma": {
+      "Crédito": 160000,
+      "Débito": 100000,
+      "Dinheiro": 150120,
+      "Pix": 90000,
+      "Voucher": 30000
+     },
+     "folha": {
+      "campos": {
+       "trocoInicial": "350,00",
+       "saldoInicial": "0,00",
+       "clientes": "441",
+       "credito": "1.600,00",
+       "debito": "1.000,00",
+       "dinheiro": "1.501,20",
+       "pix": "900,00",
+       "voucher": "300,00",
+       "total": "5.301,20",
+       "despesas": "0,00",
+       "sangria": "200,00",
+       "saldoFinal": "353,00"
+      },
+      "correcao": ""
+     },
+     "maquininha": {
+      "credito": "1.600,00",
+      "debito": "1.000,00",
+      "pix": "900,00",
+      "voucher": "300,00"
+     },
+     "paradas": [],
+     "canceladas": 0
+    }
+   ],
+   "caixasFicticios": [
+    {
+     "id": "ab-2",
+     "pdv": "TNP-PC-CXPDV-2",
+     "turno": "Manhã",
+     "contaId": "cx-2m",
+     "operador": "Bruna Costa",
+     "abertura": "06:02",
+     "entradas": 214300,
+     "transfEntrada": 35000,
+     "transfSaida": 0,
+     "saldo": 93000,
+     "situacao": "aberto",
+     "ficticio": true
+    },
+    {
+     "id": "ab-3",
+     "pdv": "TNP-PC-CXPDV-3",
+     "turno": "Manhã",
+     "contaId": "cx-3m",
+     "operador": "Carlos Henrique",
+     "abertura": "06:00",
+     "entradas": 188700,
+     "transfEntrada": 35000,
+     "transfSaida": 20000,
+     "saldo": 73000,
+     "situacao": "aberto",
+     "ficticio": true
+    }
+   ],
+   "mensagens": [
+    {
+     "id": "m1",
+     "texto": "Para a empresa",
+     "alvoTipo": "empresa",
+     "pdvs": [],
+     "entregas": [
+      {
+       "operador": "Operador Teste",
+       "pdv": "TNP-PC-CXPDV-1",
+       "situacao": "entregue"
+      }
+     ]
+    },
+    {
+     "id": "m2",
+     "texto": "Para o PDV 1",
+     "alvoTipo": "pdvs",
+     "pdvs": [
+      "TNP-PC-CXPDV-1"
+     ],
+     "entregas": [
+      {
+       "operador": "Operador Teste",
+       "pdv": "TNP-PC-CXPDV-1",
+       "situacao": "entregue"
+      }
+     ]
+    },
+    {
+     "id": "m3",
+     "texto": "Para o PDV 2",
+     "alvoTipo": "pdvs",
+     "pdvs": [
+      "TNP-PC-CXPDV-2"
+     ],
+     "entregas": []
+    },
+    {
+     "id": "m4",
+     "texto": "Encerrada",
+     "alvoTipo": "empresa",
+     "pdvs": [],
+     "entregas": [],
+     "encerrada": true
+    },
+    {
+     "id": "m5",
+     "texto": "Vencida",
+     "alvoTipo": "empresa",
+     "pdvs": [],
+     "entregas": [],
+     "validade": "2020-01-01T00:00:00Z"
+    }
+   ],
+   "notificacoes": [
+    {
+     "tipo": "quebra_caixa",
+     "titulo": "Divergência na abertura do caixa - Operador Teste",
+     "valor": -1000,
+     "para": "Tesouraria"
+    },
+    {
+     "tipo": "transferencia_divergencia",
+     "titulo": "Conferência recusada - sangria SNG-014",
+     "valor": 0,
+     "para": "Tesouraria"
+    },
+    {
+     "tipo": "transferencia_divergencia",
+     "titulo": "Conferência recusada - sangria SNG-014",
+     "valor": -1500,
+     "para": "Tesouraria"
+    },
+    {
+     "tipo": "quebra_caixa",
+     "titulo": "Quebra na conferência - SNG-014",
+     "valor": -1500,
+     "para": "Tesouraria"
+    },
+    {
+     "tipo": "transferencia_divergencia",
+     "titulo": "Conferência recusada - retorno final FCH-091",
+     "valor": 1600,
+     "para": "Tesouraria"
+    },
+    {
+     "tipo": "quebra_caixa",
+     "titulo": "Quebra de caixa - Operador Teste",
+     "valor": -1000,
+     "para": "Tesouraria"
+    }
+   ],
+   "quebras": [
+    {
+     "transferenciaId": "tr-006",
+     "valor": -1500,
+     "motivo": "Faltou dinheiro",
+     "por": "Carla (Tesoureiro)",
+     "em": "09:00:15"
+    }
+   ],
+   "despesasColaborador": [
+    {
+     "id": "dc-001",
+     "caixaId": "cx-004-v",
+     "tipo": "Quebra de caixa",
+     "colaborador": "Operador Teste",
+     "usuarioId": "u-1",
+     "colaboradorId": "col-1",
+     "valor": 1000,
+     "data": "22/12/2026",
+     "desconto": "fim do mês"
+    }
+   ],
+   "alertasComandas": [
+    {
+     "chave": "TNP-PC-CXPDV-1#203",
+     "numero": 203,
+     "pdv": "TNP-PC-CXPDV-1",
+     "minutos": 24,
+     "media": 12.333333333333334,
+     "texto": "Comanda 203 com mais de 12 minutos",
+     "em": "09:00:01"
+    },
+    {
+     "chave": "TNP-PC-CXPDV-1#206",
+     "numero": 206,
+     "pdv": "TNP-PC-CXPDV-1",
+     "minutos": 32,
+     "media": 12.333333333333334,
+     "texto": "Comanda 206 com mais de 12 minutos",
+     "em": "09:00:02"
+    },
+    {
+     "chave": "TNP-PC-CXPDV-2#303",
+     "numero": 303,
+     "pdv": "TNP-PC-CXPDV-2",
+     "minutos": 25,
+     "media": 12.333333333333334,
+     "texto": "Comanda 303 com mais de 12 minutos",
+     "em": "09:00:03"
+    },
+    {
+     "chave": "TNP-PC-CXPDV-3#402",
+     "numero": 402,
+     "pdv": "TNP-PC-CXPDV-3",
+     "minutos": 30,
+     "media": 12.333333333333334,
+     "texto": "Comanda 402 com mais de 12 minutos",
+     "em": "09:00:04"
+    }
+   ]
+  }
+ },
+ {
+  "nome": "fechados",
+  "valor": [
+   6,
+   [
+    [
+     "cx-004-v",
+     "com_quebra",
+     "Com quebra",
+     "negativo"
+    ],
+    [
+     "cx-90",
+     "fechado_sem_pendencias",
+     "Fechado sem pendências",
+     "info"
+    ],
+    [
+     "cx-91",
+     "com_quebra",
+     "Com quebra",
+     "negativo"
+    ],
+    [
+     "cx-92",
+     "conferido_tesouraria",
+     "Conferido pela Tesouraria",
+     "positivo"
+    ]
+   ]
+  ]
+ },
+ {
+  "nome": "aceitar a quebra",
+  "valor": [
+   "Fechamento não encontrado.",
+   "Este fechamento não teve quebra.",
+   null,
+   null,
+   null
+  ]
+ },
+ {
+  "nome": "fecharCaixa fechado",
+  "valor": "Inicie o fechamento e conclua os relatórios antes de fechar o caixa."
+ },
+ {
+  "nome": "saldos no fim",
+  "valor": [
+   [
+    "cofre",
+    9967500
+   ],
+   [
+    "troco",
+    700000
+   ],
+   [
+    "cx-1m",
+    0
+   ],
+   [
+    "cx-1t",
+    0
+   ],
+   [
+    "cx-2m",
+    0
+   ],
+   [
+    "cx-2t",
+    0
+   ],
+   [
+    "cx-3m",
+    0
+   ],
+   [
+    "cx-3t",
+    0
+   ],
+   [
+    "cx-4m",
+    0
+   ],
+   [
+    "cx-4t",
+    0
+   ]
+  ]
+ },
+ {
+  "nome": "reiniciar",
+  "valor": [
+   1,
+   true
+  ]
+ },
+ {
+  "nome": "estado: recomeçado",
+  "valor": {
+   "perfil": "operador",
+   "status": "fechado",
+   "abertura": null,
+   "turno": null,
+   "fechamento": null,
+   "contas": [
+    {
+     "id": "cofre",
+     "nome": "Cofre Principal",
+     "tipo": "cofre",
+     "inicial": 10000000
+    },
+    {
+     "id": "troco",
+     "nome": "Cofre Troco",
+     "tipo": "cofre",
+     "inicial": 500000
+    },
+    {
+     "id": "cx-1m",
+     "nome": "Caixa 1M",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-1",
+     "turno": "Manhã",
+     "inicial": 0
+    },
+    {
+     "id": "cx-1t",
+     "nome": "Caixa 1T",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-1",
+     "turno": "Tarde",
+     "inicial": 0
+    },
+    {
+     "id": "cx-2m",
+     "nome": "Caixa 2M",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-2",
+     "turno": "Manhã",
+     "inicial": 0
+    },
+    {
+     "id": "cx-2t",
+     "nome": "Caixa 2T",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-2",
+     "turno": "Tarde",
+     "inicial": 0
+    },
+    {
+     "id": "cx-3m",
+     "nome": "Caixa 3M",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-3",
+     "turno": "Manhã",
+     "inicial": 0
+    },
+    {
+     "id": "cx-3t",
+     "nome": "Caixa 3T",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-3",
+     "turno": "Tarde",
+     "inicial": 0
+    },
+    {
+     "id": "cx-4m",
+     "nome": "Caixa 4M",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-4",
+     "turno": "Manhã",
+     "inicial": 0
+    },
+    {
+     "id": "cx-4t",
+     "nome": "Caixa 4T",
+     "tipo": "caixa",
+     "pdv": "TNP-PC-CXPDV-4",
+     "turno": "Tarde",
+     "inicial": 0
+    }
+   ],
+   "transferencias": [
+    {
+     "id": "tr-001",
+     "data": "22/12/2026",
+     "tipo": "malote",
+     "origem": "cofre",
+     "destino": "cx-1m",
+     "valor": 35000,
+     "especie": 30000,
+     "moedas": 5000,
+     "valorRecebido": null,
+     "lacre": "001",
+     "lacreFechamento": "FCH-001",
+     "bolsas": [
+      "SNG-014",
+      "SNG-015"
+     ],
+     "situacao": "pendente",
+     "caixaId": null,
+     "criadoPor": "Carla (Tesoureiro)",
+     "criadoEm": "07:30",
+     "observacao": ""
+    },
+    {
+     "id": "tr-090",
+     "data": "04/11/2026",
+     "tipo": "retorno_final",
+     "origem": "cx-2t",
+     "destino": "cofre",
+     "valor": 41200,
+     "especie": 41200,
+     "moedas": 0,
+     "valorRecebido": null,
+     "lacre": "FCH-090",
+     "situacao": "pendente",
+     "caixaId": "cx-90",
+     "criadoPor": "Bruna Costa",
+     "criadoEm": "21:58",
+     "observacao": ""
+    },
+    {
+     "id": "tr-091",
+     "data": "04/11/2026",
+     "tipo": "retorno_final",
+     "origem": "cx-3m",
+     "destino": "cofre",
+     "valor": 38400,
+     "especie": 38400,
+     "moedas": 0,
+     "valorRecebido": null,
+     "lacre": "FCH-091",
+     "situacao": "pendente",
+     "caixaId": "cx-91",
+     "criadoPor": "Carlos Henrique",
+     "criadoEm": "13:55",
+     "observacao": ""
+    },
+    {
+     "id": "tr-092",
+     "data": "03/11/2026",
+     "tipo": "retorno_final",
+     "origem": "cx-1t",
+     "destino": "cofre",
+     "valor": 35300,
+     "especie": 35300,
+     "moedas": 0,
+     "valorRecebido": 35300,
+     "lacre": "FCH-088",
+     "situacao": "recebida",
+     "caixaId": "cx-92",
+     "criadoPor": "Ana Paula",
+     "criadoEm": "22:01",
+     "observacao": ""
+    }
+   ],
+   "lacres": [
+    {
+     "numero": "001",
+     "tipo": "abertura",
+     "transferenciaId": "tr-001",
+     "situacao": "disponivel"
+    },
+    {
+     "numero": "FCH-001",
+     "tipo": "fechamento",
+     "transferenciaId": "tr-001",
+     "situacao": "reservado"
+    },
+    {
+     "numero": "SNG-014",
+     "tipo": "sangria",
+     "transferenciaId": "tr-001",
+     "situacao": "disponivel"
+    },
+    {
+     "numero": "SNG-015",
+     "tipo": "sangria",
+     "transferenciaId": "tr-001",
+     "situacao": "disponivel"
+    },
+    {
+     "numero": "FCH-090",
+     "tipo": "fechamento",
+     "transferenciaId": "tr-090",
+     "situacao": "usado"
+    },
+    {
+     "numero": "FCH-091",
+     "tipo": "fechamento",
+     "transferenciaId": "tr-091",
+     "situacao": "usado"
+    },
+    {
+     "numero": "FCH-088",
+     "tipo": "fechamento",
+     "transferenciaId": "tr-092",
+     "situacao": "usado"
+    }
+   ],
+   "lancamentos": [
+    {
+     "contaId": "cx-2t",
+     "tipo": "fechamento",
+     "valor": 41200,
+     "ref": "cx-90"
+    },
+    {
+     "contaId": "cx-3m",
+     "tipo": "fechamento",
+     "valor": 38400,
+     "ref": "cx-91"
+    },
+    {
+     "contaId": "cx-1t",
+     "tipo": "fechamento",
+     "valor": 35300,
+     "ref": "cx-92"
+    }
+   ],
+   "fechamentos": [
+    {
+     "id": "cx-90",
+     "data": "04/11/2026",
+     "pdv": "TNP-PC-CXPDV-2",
+     "turno": "Tarde",
+     "contaId": "cx-2t",
+     "operador": "Bruna Costa",
+     "supervisor": "Patrícia Souza",
+     "abertura": "14:00",
+     "fechamento": "21:58",
+     "fechadoPor": "Bruna Costa",
+     "entradas": 612350,
+     "transfEntrada": 35000,
+     "transfSaida": 0,
+     "esperado": 41200,
+     "contado": 41200,
+     "diferenca": 0,
+     "lacreFechamento": "FCH-090",
+     "lacreReservado": "FCH-090",
+     "observacao": "",
+     "retornoId": "tr-090",
+     "conferencias": [],
+     "anexos": {
+      "folha": 1,
+      "creare": 1,
+      "comprovantes": 1
+     },
+     "contagem": {
+      "especie": 41000,
+      "moedas": 200,
+      "total": 41200,
+      "correcoes": []
+     },
+     "pdvForma": {
+      "Crédito": 210000,
+      "Débito": 135050,
+      "Dinheiro": 180100,
+      "Pix": 65000,
+      "Voucher": 22200
+     },
+     "folha": {
+      "campos": {
+       "trocoInicial": "350,00",
+       "saldoInicial": "0,00",
+       "clientes": "412",
+       "credito": "2.100,00",
+       "debito": "1.350,50",
+       "dinheiro": "1.801,00",
+       "pix": "650,00",
+       "voucher": "222,00",
+       "total": "6.123,50",
+       "despesas": "0,00",
+       "sangria": "0,00",
+       "saldoFinal": "412,00"
+      },
+      "correcao": ""
+     },
+     "maquininha": {
+      "credito": "2.100,00",
+      "debito": "1.350,50",
+      "pix": "650,00",
+      "voucher": "222,00"
+     },
+     "paradas": [],
+     "canceladas": 0
+    },
+    {
+     "id": "cx-91",
+     "data": "04/11/2026",
+     "pdv": "TNP-PC-CXPDV-3",
+     "turno": "Manhã",
+     "contaId": "cx-3m",
+     "operador": "Carlos Henrique",
+     "supervisor": "Marcos Lima",
+     "abertura": "06:00",
+     "fechamento": "13:55",
+     "fechadoPor": "Carlos Henrique",
+     "entradas": 488900,
+     "transfEntrada": 35000,
+     "transfSaida": 0,
+     "esperado": 38900,
+     "contado": 38400,
+     "diferenca": -500,
+     "lacreFechamento": "FCH-091",
+     "lacreReservado": "FCH-091",
+     "observacao": "Faltou uma nota de R$ 5,00 no troco do início da manhã.",
+     "retornoId": "tr-091",
+     "conferencias": [],
+     "anexos": {
+      "folha": 1,
+      "creare": 1,
+      "comprovantes": 1
+     },
+     "contagem": {
+      "especie": 38000,
+      "moedas": 400,
+      "total": 38400,
+      "correcoes": []
+     },
+     "pdvForma": {
+      "Crédito": 150000,
+      "Débito": 120000,
+      "Dinheiro": 130900,
+      "Pix": 60000,
+      "Voucher": 28000
+     },
+     "folha": {
+      "campos": {
+       "trocoInicial": "350,00",
+       "saldoInicial": "0,00",
+       "clientes": "377",
+       "credito": "1.500,00",
+       "debito": "1.200,00",
+       "dinheiro": "1.304,00",
+       "pix": "600,00",
+       "voucher": "280,00",
+       "total": "4.884,00",
+       "despesas": "0,00",
+       "sangria": "0,00",
+       "saldoFinal": "389,00"
+      },
+      "correcao": ""
+     },
+     "maquininha": {
+      "credito": "1.500,00",
+      "debito": "1.200,00",
+      "pix": "600,00",
+      "voucher": "280,00"
+     },
+     "canceladas": 1,
+     "paradas": [
+      {
+       "desde": "09:10",
+       "ate": "09:42",
+       "motivos": [
+        "Falta de energia na loja"
+       ],
+       "outro": ""
+      }
+     ]
+    },
+    {
+     "id": "cx-92",
+     "data": "03/11/2026",
+     "pdv": "TNP-PC-CXPDV-1",
+     "turno": "Tarde",
+     "contaId": "cx-1t",
+     "operador": "Ana Paula",
+     "supervisor": "Marcos Lima",
+     "abertura": "14:02",
+     "fechamento": "22:01",
+     "fechadoPor": "Ana Paula",
+     "entradas": 530120,
+     "transfEntrada": 35000,
+     "transfSaida": 20000,
+     "esperado": 35000,
+     "contado": 35300,
+     "diferenca": 300,
+     "lacreFechamento": "FCH-088",
+     "lacreReservado": "FCH-088",
+     "observacao": "Sobra de R$ 3,00: cliente deixou o troco.",
+     "retornoId": "tr-092",
+     "conferencias": [
+      {
+       "resultado": "conferido",
+       "observacao": "",
+       "por": "Carla (Tesoureiro)",
+       "em": "04/11 08:10"
+      }
+     ],
+     "anexos": {
+      "folha": 1,
+      "creare": 1,
+      "comprovantes": 1
+     },
+     "contagem": {
+      "especie": 35000,
+      "moedas": 300,
+      "total": 35300,
+      "correcoes": []
+     },
+     "pdvForma": {
+      "Crédito": 160000,
+      "Débito": 100000,
+      "Dinheiro": 150120,
+      "Pix": 90000,
+      "Voucher": 30000
+     },
+     "folha": {
+      "campos": {
+       "trocoInicial": "350,00",
+       "saldoInicial": "0,00",
+       "clientes": "441",
+       "credito": "1.600,00",
+       "debito": "1.000,00",
+       "dinheiro": "1.501,20",
+       "pix": "900,00",
+       "voucher": "300,00",
+       "total": "5.301,20",
+       "despesas": "0,00",
+       "sangria": "200,00",
+       "saldoFinal": "353,00"
+      },
+      "correcao": ""
+     },
+     "maquininha": {
+      "credito": "1.600,00",
+      "debito": "1.000,00",
+      "pix": "900,00",
+      "voucher": "300,00"
+     },
+     "paradas": [],
+     "canceladas": 0
+    }
+   ],
+   "caixasFicticios": [
+    {
+     "id": "ab-2",
+     "pdv": "TNP-PC-CXPDV-2",
+     "turno": "Manhã",
+     "contaId": "cx-2m",
+     "operador": "Bruna Costa",
+     "abertura": "06:02",
+     "entradas": 214300,
+     "transfEntrada": 35000,
+     "transfSaida": 0,
+     "saldo": 93000,
+     "situacao": "aberto",
+     "ficticio": true
+    },
+    {
+     "id": "ab-3",
+     "pdv": "TNP-PC-CXPDV-3",
+     "turno": "Manhã",
+     "contaId": "cx-3m",
+     "operador": "Carlos Henrique",
+     "abertura": "06:00",
+     "entradas": 188700,
+     "transfEntrada": 35000,
+     "transfSaida": 20000,
+     "saldo": 73000,
+     "situacao": "aberto",
+     "ficticio": true
+    }
+   ],
+   "mensagens": [],
+   "notificacoes": [],
+   "quebras": [],
+   "despesasColaborador": [],
+   "alertasComandas": []
+  }
+ }
+]

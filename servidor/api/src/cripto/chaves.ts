@@ -18,3 +18,8 @@ export function chavesDadosPessoais(): ChavesDadosPessoais {
   emCache = derivarChaves(lerChaveMestra(env.DADOS_PESSOAIS_CHAVE));
   return emCache;
 }
+
+/** Só para os testes: a chave é lida de novo da configuração. */
+export const esquecerChave = () => {
+  emCache = null;
+};

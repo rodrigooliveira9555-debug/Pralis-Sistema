@@ -666,15 +666,19 @@ function Estrutura(props: {
               );
             const diferente = String(x.unidade || "").toUpperCase() !== doCadastro;
             const convertida = diferente ? FT.naUnidadeDoCadastro(x, p) : null;
+            // Fermento em pacote sem o peso no cadastro (22/12): o certo é completar o cadastro, não trocar 0,1 KG por UN.
+            const faltaConteudo = diferente && !convertida && doCadastro === "UN";
             return (
               <>
                 <Campo
                   rotulo="Unidade"
                   dica={diferente ? undefined : origemDaUnidade(p, doCadastro)}
                   aviso={
-                    diferente
-                      ? `Esta linha foi salva em ${x.unidade}; a receita deste produto é em ${doCadastro}.`
-                      : undefined
+                    faltaConteudo
+                      ? `O cadastro deste produto não diz quanto vem em cada unidade, e o custo desta linha não entra na conta. Preencha a Gramatura no cadastro do produto e a linha continua em ${x.unidade}.`
+                      : diferente
+                        ? `Esta linha foi salva em ${x.unidade}; a receita deste produto é em ${doCadastro}.`
+                        : undefined
                   }
                 >
                   {(q) => <input {...q} readOnly value={diferente ? x.unidade : doCadastro} />}
@@ -688,7 +692,9 @@ function Estrutura(props: {
                     >
                       {convertida
                         ? `Passar para ${doCadastro} (${escreverNumero(convertida.quantidade)} ${doCadastro})`
-                        : `Passar para ${doCadastro} e digitar a quantidade de novo`}
+                        : faltaConteudo
+                          ? "Contar por UN e redigitar"
+                          : `Passar para ${doCadastro} e redigitar`}
                     </button>
                   </div>
                 ) : null}

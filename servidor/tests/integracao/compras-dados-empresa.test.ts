@@ -127,7 +127,7 @@ describe("Dados da Empresa: gravar e excluir", () => {
     expect(semMatriz.json().title).toMatch(/A Matriz só pode ser excluída depois das outras/);
   });
 
-  it("empresa em contrato de fornecedor não sai; tirar um assinante apaga os dados dele da tabela", async () => {
+  it("empresa em contrato de fornecedor não sai; tirar um assinante tira ele da ficha e guarda a linha cifrada, marcada", async () => {
     const { cookie } = await empresa({
       "cicluz-compras-v1": {
         empresas: [{ ...MATRIZ, responsaveis: [ASSINANTE, { ...ASSINANTE, id: "resp-2", nome: "Outra Pessoa Teste", cpf: "" }] }],
@@ -141,8 +141,9 @@ describe("Dados da Empresa: gravar e excluir", () => {
     const so1 = await chamar(cookie, "PUT", "/empresas/emp-matriz", { ...d.empresas[0], responsaveis: [d.empresas[0].responsaveis[0]] });
     expect(so1.statusCode, so1.body).toBe(200);
     const { pool } = await import("../../api/src/banco/conexao.ts");
-    const alvo = (await pool.query(`SELECT count(*)::int AS n FROM empresa_responsaveis WHERE unidade_id = 'emp-matriz' AND id = 'resp-2'`)).rows[0].n;
-    expect(alvo).toBe(0);
+    const alvo = (await pool.query(`SELECT count(*)::int AS n FROM empresa_responsaveis WHERE unidade_id = 'emp-matriz' AND id = 'resp-2' AND removido_em IS NOT NULL AND original_cifrado IS NOT NULL`)).rows[0].n;
+    expect(alvo).toBeGreaterThan(0);
+    expect(so1.json().data.empresas[0].responsaveis).toHaveLength(1);
   });
 });
 
@@ -171,5 +172,100 @@ describe("Dados da Empresa: quem vê os dados pessoais", () => {
     expect(d.podeEditar).toBe(false);
     expect(d.empresas[0].responsaveis[0].cpf).toBe("");
     expect((await chamar(cookie, "POST", "/empresas", { ...MATRIZ, cnpj: "11.444.777/0001-61" })).statusCode).toBe(403);
+  });
+});
+
+describe("Dados da Empresa: revisão do PR (nada se perde, chave conferida, quem não vê não estraga)", () => {
+  const tabela = async (sql: string) => {
+    const { pool } = await import("../../api/src/banco/conexao.ts");
+    return (await pool.query(sql)).rows as Record<string, unknown>[];
+  };
+  const comChave = async (chave: string | undefined, fazer: () => Promise<void>) => {
+    const { env } = await import("../../api/src/env.ts");
+    const { esquecerChave } = await import("../../api/src/cripto/chaves.ts");
+    const antes = env.DADOS_PESSOAIS_CHAVE;
+    (env as { DADOS_PESSOAIS_CHAVE?: string | undefined }).DADOS_PESSOAIS_CHAVE = chave;
+    esquecerChave();
+    try {
+      await fazer();
+    } finally {
+      (env as { DADOS_PESSOAIS_CHAVE?: string | undefined }).DADOS_PESSOAIS_CHAVE = antes;
+      esquecerChave();
+    }
+  };
+
+  it("ficha antiga sem CNPJ, ou ao lado da lista nova: sai do documento e fica guardada cifrada", async () => {
+    const antes = (await tabela("SELECT id FROM empresa_responsaveis WHERE unidade_id = 'ficha-antiga'")).length;
+    const semCnpj = await empresa({ "cicluz-compras-v1": { produtos: [], empresa: { razaoSocial: "Sem CNPJ Teste", responsavel: ASSINANTE } } });
+    expect((await chamar(semCnpj.cookie, "GET", "/empresas")).json().data.empresas).toEqual([]);
+    const doisJeitos = await empresa({ "cicluz-compras-v1": { produtos: [], empresa: { cnpj: MATRIZ.cnpj, responsavel: ASSINANTE }, empresas: [{ ...MATRIZ, responsaveis: [] }] } });
+    expect((await chamar(doisJeitos.cookie, "GET", "/empresas")).json().data.empresas).toHaveLength(1);
+    for (const c of [semCnpj.cookie, doisJeitos.cookie]) expect(JSON.stringify(await docCompras(c))).not.toContain("529.982");
+    const linhas = await tabela("SELECT original_cifrado, removido_em FROM empresa_responsaveis WHERE unidade_id = 'ficha-antiga'");
+    expect(linhas.length - antes).toBe(2);
+    const { decifrar } = await import("../../api/src/cripto/dados-pessoais.ts");
+    const { chavesDadosPessoais } = await import("../../api/src/cripto/chaves.ts");
+    const abertos = linhas.map((l) => decifrar(chavesDadosPessoais(), String(l["original_cifrado"]), "empresa_responsaveis.original"));
+    expect(abertos.some((x) => x.includes("Sem CNPJ Teste") && x.includes(CPF))).toBe(true);
+    expect(linhas.every((l) => l["removido_em"])).toBe(true);
+  });
+
+  it("dado antigo fora do limite não trava a cópia", async () => {
+    const nome = "Nome Muito Comprido ".repeat(12).trim();
+    const { cookie } = await empresa({ "cicluz-compras-v1": { produtos: [], empresas: [{ ...MATRIZ, id: "", responsaveis: [{ ...ASSINANTE, nome }, { ...ASSINANTE, nome: "Mesmo id Teste" }, { ...ASSINANTE, id: "x".repeat(120), nome: "Id longo Teste" }] }] } });
+    const r = await chamar(cookie, "GET", "/empresas");
+    expect(r.statusCode, r.body).toBe(200);
+    const resp = r.json().data.empresas[0].responsaveis as { id: string; nome: string; cpf: string }[];
+    expect(resp.map((x) => x.nome)).toEqual([nome, "Mesmo id Teste", "Id longo Teste"]);
+    expect(resp.every((x) => x.cpf === CPF)).toBe(true);
+    expect(new Set(resp.map((x) => x.id)).size).toBe(3);
+  });
+
+  it("sem a chave: avisa e não copia; com a chave trocada: 503 claro, e nada novo é cifrado com ela", async () => {
+    const copiada = await empresa({ "cicluz-compras-v1": { produtos: [], empresas: [{ ...MATRIZ, responsaveis: [ASSINANTE] }] } });
+    expect((await chamar(copiada.cookie, "GET", "/empresas")).statusCode).toBe(200);
+    const nova = await empresa({ "cicluz-compras-v1": { produtos: [], empresas: [{ ...MATRIZ, responsaveis: [ASSINANTE] }] } });
+    await comChave(undefined, async () => {
+      expect((await chamar(copiada.cookie, "GET", "/empresas")).json().data).toMatchObject({ semChave: true });
+      const d = (await chamar(nova.cookie, "GET", "/empresas")).json().data;
+      expect(d).toMatchObject({ copiaPendente: true, semChave: false });
+      expect(d.empresas[0].responsaveis[0].cpf).toBe(CPF); // continua no documento, como estava
+    });
+    await comChave(randomBytes(32).toString("base64"), async () => {
+      const lida = await chamar(copiada.cookie, "GET", "/empresas");
+      expect(lida.statusCode).toBe(503);
+      expect(lida.json().code).toBe("DADOS_PESSOAIS_CHAVE_ERRADA");
+      const g = await chamar(copiada.cookie, "POST", "/empresas", { ...MATRIZ, cnpj: "11.444.777/0001-61", vinculo: "filial", responsaveisDaMatriz: true });
+      expect(g.statusCode).toBe(503);
+    });
+    expect((await chamar(copiada.cookie, "GET", "/empresas")).json().data.empresas[0].responsaveis[0].cpf).toBe(CPF);
+  });
+
+  it("quem não vê os dados não troca o nome nem tira o assinante, mas põe um novo só com cargo e nome", async () => {
+    const adm = await empresa({ "cicluz-compras-v1": { produtos: [], empresas: [{ ...MATRIZ, responsaveis: [ASSINANTE] }] } });
+    await chamar(adm.cookie, "GET", "/empresas");
+    const cookie = await pessoaComCargo(adm.cookie, "Compras protegida", ["compras_solicitar"]);
+    const x = (await chamar(cookie, "GET", "/empresas")).json().data.empresas[0];
+    const nome = await chamar(cookie, "PUT", "/empresas/emp-matriz", { ...x, responsaveis: [{ ...x.responsaveis[0], nome: "Outro Nome Teste" }] });
+    expect(nome.statusCode).toBe(403);
+    expect((await chamar(cookie, "PUT", "/empresas/emp-matriz", { ...x, responsaveis: [] })).statusCode).toBe(403);
+    const maisUm = await chamar(cookie, "PUT", "/empresas/emp-matriz", { ...x, responsaveis: [x.responsaveis[0], { id: "resp-novo", cargo: "procurador", nome: "Pessoa Nova Teste" }] });
+    expect(maisUm.statusCode, maisUm.body).toBe(200);
+    const visto = (await chamar(adm.cookie, "GET", "/empresas")).json().data.empresas[0].responsaveis;
+    expect(visto.map((r: { nome: string; cpf: string }) => [r.nome, r.cpf])).toEqual([["Pessoa Assinante Teste", CPF], ["Pessoa Nova Teste", ""]]);
+  });
+
+  it("duas pessoas editando: a segunda é avisada; a resposta não fica em cache; uma empresa não vê a outra", async () => {
+    const { cookie } = await empresa({ "cicluz-compras-v1": { produtos: [], empresas: [{ ...MATRIZ, responsaveis: [ASSINANTE] }] } });
+    const lida = await chamar(cookie, "GET", "/empresas");
+    expect(lida.headers["cache-control"]).toBe("no-store");
+    const x = lida.json().data.empresas[0];
+    const um = await chamar(cookie, "PUT", "/empresas/emp-matriz", { ...x, nomeFantasia: "Primeira", lidoEm: x.atualizadoEm ?? "" });
+    expect(um.statusCode, um.body).toBe(200);
+    const dois = await chamar(cookie, "PUT", "/empresas/emp-matriz", { ...x, nomeFantasia: "Segunda", lidoEm: x.atualizadoEm ?? "" });
+    expect(dois.statusCode).toBe(409);
+    expect(dois.json().code).toBe("EMPRESA_MUDOU");
+    const outra = await empresa({ "cicluz-compras-v1": { produtos: [] } });
+    expect((await chamar(outra.cookie, "GET", "/empresas")).json().data.empresas).toEqual([]);
   });
 });
