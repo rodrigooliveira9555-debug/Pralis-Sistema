@@ -18,6 +18,7 @@ import { AgendaPedidos } from "./paginas/AgendaPedidos";
 import { PedidoCompra } from "./paginas/PedidoCompra";
 import { PedidosReceber } from "./paginas/PedidosReceber";
 import { DadosServidor } from "./paginas/DadosServidor";
+import { MinhaSenha, SenhaOutraPessoa } from "./paginas/Senhas";
 import { EstoqueMercadorias } from "./paginas/EstoqueMercadorias";
 import { Ingredientes } from "./paginas/Ingredientes";
 import { Patrimonios } from "./paginas/Patrimonios";
@@ -48,6 +49,8 @@ const ROTAS: Record<string, ComponentType> = {
   "pedido-compra": PedidoCompra,
   "pedidos-receber": PedidosReceber,
   "dados-servidor": DadosServidor,
+  "minha-senha": MinhaSenha,
+  "senha-outra-pessoa": SenhaOutraPessoa,
   "estoque-mercadorias": EstoqueMercadorias,
   ingredientes: Ingredientes,
   patrimonios: Patrimonios,

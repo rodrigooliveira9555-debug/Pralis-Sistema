@@ -107,6 +107,8 @@ export const TELAS_DO_MENU: Record<string, TelaDoMenu> = {
     acoes: { "compras:receber": "Conferir pedido recebido" },
   },
   "dados-servidor": { endereco: "#/configuracoes/usuarios/acessos-dados", titulo: "Dados no Servidor" },
+  "minha-senha": { endereco: "#/configuracoes/senhas/acessos-senhas", titulo: "Minha Senha" },
+  "senha-outra-pessoa": { endereco: "#/configuracoes/senhas/acessos-senha-outra", titulo: "Senha de Outra Pessoa" },
   "contagem-estoque": {
     endereco: "#/saidas-mercadorias/estoques/compras-conferencias",
     titulo: "MER - Contagem de Estoque",
