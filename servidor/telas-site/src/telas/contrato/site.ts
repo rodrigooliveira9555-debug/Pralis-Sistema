@@ -55,6 +55,12 @@ type Janela = Window & {
     agoraIso(): string;
   };
   CicluzEmpresa?: { todas?(): Obj[] };
+  CicluzEmpresaServidor?: {
+    preparar(): Promise<unknown>;
+    atualizar(): Promise<unknown>;
+    todas(): Obj[] | null;
+    erro(): string;
+  };
   CicluzProducaoDados?: { patrimonio?: { dados: { bens?: Obj[] } } };
   CicluzSalarioMinimo?: {
     vigente(): { valorCentavos: number; inicio: string } | null;

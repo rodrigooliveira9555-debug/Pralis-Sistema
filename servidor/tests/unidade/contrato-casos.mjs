@@ -1,5 +1,5 @@
 // Casos do contrato (dados FICTÍCIOS), usados para gerar o gabarito no site antigo (contrato-gerar-antigo.mjs) e para conferir a versão nova
-// (contrato-documento.test.ts). Cada caso é o registro inteiro, como o cadastro grava.
+// (telas-site/src/telas/contrato/documento.test.ts, que os lê do JSON). Cada caso é o registro inteiro, como o cadastro grava.
 const ENDERECO = { cep: '01001-000', logradouro: 'Rua Teste', numero: '10', complemento: 'Sala 1', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP' };
 const ASSINANTE = { cpf: '529.982.247-25', rg: '1.234', rgOrgao: 'SSP', nacionalidade: 'brasileira', estadoCivil: 'casado', profissao: 'Empresária', endereco: ENDERECO };
 

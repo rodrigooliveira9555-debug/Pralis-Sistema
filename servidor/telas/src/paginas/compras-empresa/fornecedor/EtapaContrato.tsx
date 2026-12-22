@@ -17,7 +17,7 @@ export const EtapaContrato = (p: {
     contrato={p.f.contrato}
     apoio={p.apoio}
     podeEditar={p.podeEditar}
-    bloqueio={
+    conferirAntes={() =>
       p.ocultos
         ? "Os dados pessoais deste fornecedor estão ocultos para você. O contrato só é gerado por quem tem acesso a eles, liberado pelo administrador."
         : ""

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { NoDaArvore } from "../../../../telas/src/paginas/compras-empresa/fornecedor/arvores.ts";
 import { Chave } from "../clientes/pecas.tsx";
@@ -18,6 +18,9 @@ export const reais = (centavos: number) =>
 /** Data ISO → DD/MM/AA. */
 export const dataBR = (iso: string | undefined | null) =>
   iso && iso.length === 10 ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : "";
+
+/** A caixa de atividades em volta (o joinha de cada linha); vazio fora dela. */
+const DasAtividades = createContext<"" | "cima" | "baixo">("");
 
 /* ---------- Campos ---------- */
 type Base = { rotulo: string; dica?: string | undefined; aviso?: string | undefined };
@@ -68,10 +71,16 @@ function Entrada(p: {
   valor: string;
   aoMudar: (v: string) => void;
   filtro?: (v: string) => string;
+  /** O "%" aparece enquanto se digita (U.mascaraPercentual). */
+  percentual?: boolean;
   aoEnter?: (() => void) | undefined;
   props?: React.InputHTMLAttributes<HTMLInputElement>;
 }) {
   const ref = useValor<HTMLInputElement>(p.valor, p.aoMudar, p.filtro ?? igual);
+  const { percentual } = p;
+  useLayoutEffect(() => {
+    if (percentual && ref.current) site().CicluzComprasUI?.mascaraPercentual(ref.current);
+  }, [percentual, ref]);
   return (
     <input
       {...p.props}
@@ -96,22 +105,30 @@ export const CampoTexto = (
     placeholder?: string;
     aoEnter?: (() => void) | undefined;
   },
-) => (
-  <Linha {...p}>
-    <Entrada {...p} props={{ maxLength: p.max ?? 160, placeholder: p.placeholder }} />
-  </Linha>
-);
+) => {
+  const campo = <Entrada {...p} props={{ maxLength: p.max ?? 160, placeholder: p.placeholder }} />;
+  // Dentro da caixa de atividades o campo é só a caixa de texto com o exemplo, sem ícone nem nome.
+  return useContext(DasAtividades) ? campo : <Linha {...p}>{campo}</Linha>;
+};
 export function CampoArea(p: {
   rotulo: string;
   valor: string;
   aoMudar: (v: string) => void;
   linhas?: number;
   max?: number;
+  /** O texto segue as regras de escrita do site (field-validation.js: iniciais em maiúscula), como as Observações sempre seguiram. */
+  padraoDoSite?: boolean;
 }) {
   const ref = useValor<HTMLTextAreaElement>(p.valor, p.aoMudar, igual);
   return (
     <Linha rotulo={p.rotulo} larga>
-      <textarea ref={ref} rows={p.linhas ?? 2} maxLength={p.max ?? 2000} aria-label={p.rotulo} data-texto-livre="1" />
+      <textarea
+        ref={ref}
+        rows={p.linhas ?? 2}
+        maxLength={p.max ?? 2000}
+        aria-label={p.rotulo}
+        {...(p.padraoDoSite ? {} : { "data-texto-livre": "1" })}
+      />
     </Linha>
   );
 }
@@ -125,22 +142,16 @@ export function CampoNumero(
   const filtro = p.inteiro
     ? (v: string) => v.replace(/\D/g, "").slice(0, 6)
     : (v: string) => v.replace(pct ? /[^\d,%]/g : /[^\d.,-]/g, "").slice(0, 20);
-  const caixa = useRef<HTMLSpanElement>(null);
-  useLayoutEffect(() => {
-    const x = caixa.current?.querySelector("input");
-    if (pct && x) site().CicluzComprasUI?.mascaraPercentual(x);
-  }, [pct]);
   return (
     <Linha {...p}>
-      <span ref={caixa} style={{ display: "contents" }}>
-        <Entrada
-          rotulo={nome}
-          valor={pct && p.valor ? p.valor.replace("%", "") + "%" : p.valor}
-          aoMudar={(v) => p.aoMudar(v.replace("%", ""))}
-          filtro={filtro}
-          props={{ inputMode: p.inteiro ? "numeric" : "decimal", placeholder: p.placeholder, maxLength: 20 }}
-        />
-      </span>
+      <Entrada
+        rotulo={nome}
+        valor={pct && p.valor ? p.valor.replace("%", "") + "%" : p.valor}
+        aoMudar={(v) => p.aoMudar(v.replace("%", ""))}
+        filtro={filtro}
+        props={{ inputMode: p.inteiro ? "numeric" : "decimal", placeholder: p.placeholder, maxLength: 20 }}
+        percentual={pct}
+      />
     </Linha>
   );
 }
@@ -224,7 +235,13 @@ export function CampoData(p: Base & { valor: string; aoMudar: (v: string) => voi
   );
 }
 export const Interruptor = (p: { rotulo: string; ligado: boolean; aoMudar: (v: boolean) => void }) => (
-  <Chave titulo={p.rotulo} ligado={p.ligado} textos={["Sim", "Não"]} largo aoTocar={() => p.aoMudar(!p.ligado)} />
+  <Chave
+    titulo={p.rotulo}
+    ligado={p.ligado}
+    textos={p.rotulo === "Obrigatório" ? ["Sim", "Não"] : undefined}
+    largo
+    aoTocar={() => p.aoMudar(!p.ligado)}
+  />
 );
 
 /* ---------- Blocos e textos ---------- */
@@ -271,12 +288,16 @@ export const Subtitulo = ({ children }: { children: ReactNode }) => (
 );
 export const Texto = ({ children }: { children: string }) => <p className="compras-contrato-texto">{children}</p>;
 export const Numerada = ({ itens }: { itens: readonly ReactNode[] }) => (
-  <ol className="compras-largo">
+  <>
     {itens.map((x, i) => (
-      <li key={i}>{x}</li>
+      <p key={i} className="profiles-note compras-clausula">
+        <b>{i + 1}. </b>
+        {x}
+      </p>
     ))}
-  </ol>
+  </>
 );
+export const Bloco = ({ children }: { children: ReactNode }) => <div className="compras-largo">{children}</div>;
 export const Conjunto = (p: { rotulo: string; comNome?: boolean; children: ReactNode }) => (
   <div className="compras-modelo-clausula compras-largo" role="group" aria-label={p.rotulo}>
     {p.comNome ? <span className="compras-rotulo">{p.rotulo}</span> : null}
@@ -291,11 +312,12 @@ const DESENHO: Record<string, string> = {
   imprimir:
     '<path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/>',
   ver: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>',
+  escolher: '<path d="m9 5 7 7-7 7"/>',
   editar: '<path d="m4 20 4-.8L19 8l-3-3L5 16zM14.5 6.5l3 3"/>',
 };
 const desenhoDe = (icone: string) => {
   const I = site().CicluzComprasUI?.ICONES ?? {};
-  return DESENHO[icone] ?? (icone === "enviar" ? I["send"] : I["contrato"]) ?? "";
+  return DESENHO[icone] ?? (icone === "enviar" ? I["send"] : I["contrato"]) ?? DESENHO["adicionar"]!;
 };
 export function Botao(p: {
   children: string;
@@ -304,7 +326,7 @@ export function Botao(p: {
   rotulo?: string | undefined;
   desabilitado?: boolean;
   ligado?: boolean;
-  icone?: "imprimir" | "enviar" | "ver" | "tipos" | "adicionar" | "editar" | undefined;
+  icone?: "imprimir" | "enviar" | "ver" | "tipos" | "adicionar" | "editar" | "escolher" | undefined;
 }) {
   const nome = p.rotulo ?? p.children;
   // Editar e excluir de uma linha são as bolinhas do site: editar na cor do cabeçalho, excluir em vermelho.
@@ -330,9 +352,11 @@ export function Botao(p: {
       ? "compras-chip" + (p.ligado ? " ativo" : "")
       : p.icone === "adicionar"
         ? "btn acao-com-circulo acao-do-quadro compras-adicionar-item"
-        : p.icone
-          ? "btn compras-titulo-botao acao-do-quadro"
-          : "btn secondary acao-do-quadro";
+        : p.icone === "escolher"
+          ? "btn acao-com-circulo acao-do-quadro compras-escolher-grupos"
+          : p.icone
+            ? "btn compras-titulo-botao acao-do-quadro"
+            : "btn secondary acao-do-quadro";
   return (
     <button
       type="button"
@@ -341,6 +365,7 @@ export function Botao(p: {
       aria-pressed={p.ligado}
       title={nome}
       disabled={p.desabilitado}
+      style={p.icone === "escolher" ? ({ "--botao-cor": corDe("despesa") } as React.CSSProperties) : undefined}
       onClick={p.aoTocar}
     >
       <span>{p.children}</span>
@@ -365,36 +390,39 @@ export const Lista = ({ rotulo, children }: { rotulo?: string; children: ReactNo
     {children}
   </ul>
 );
-export const Item = (p: { titulo: string; detalhe?: string; inativo?: boolean; children?: ReactNode }) => (
-  <li className="compras-atividade-item">
-    <span className="compras-atividade-texto">
-      {p.detalhe ? <b>{p.titulo}</b> : p.titulo}
-      {p.detalhe ? <small className="profiles-note"> {p.detalhe}</small> : null}
-    </span>
-    {p.children ? <span className="compras-atividade-acoes">{p.children}</span> : null}
-  </li>
-);
+export function Item(p: { titulo: string; detalhe?: string; inativo?: boolean; children?: ReactNode }) {
+  const mao = useContext(DasAtividades);
+  return (
+    <li className="compras-atividade-item">
+      {mao ? <Mao qual={mao} classe="compras-atividade-marca" /> : null}
+      <span className="compras-atividade-texto">
+        {p.detalhe ? <b>{p.titulo}</b> : p.titulo}
+        {p.detalhe ? <small className="profiles-note"> {p.detalhe}</small> : null}
+      </span>
+      {p.children ? <span className="compras-atividade-acoes">{p.children}</span> : null}
+    </li>
+  );
+}
 const MAO = {
   cima: '<path d="M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>',
   baixo:
     '<path d="M17 14V2M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/>',
 };
+const Mao = ({ qual, classe }: { qual: "cima" | "baixo"; classe: string }) => (
+  <span className={classe} aria-hidden="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: MAO[qual] }} />
+  </span>
+);
 export const CaixaDeAtividades = (p: { incluidas: boolean; rotulo: string; children: ReactNode }) => (
   <section
     className={"compras-atividades compras-largo " + (p.incluidas ? "incluidas" : "excluidas")}
     aria-label={p.rotulo}
   >
     <div className="compras-atividades-cab">
-      <span className="compras-atividades-icone">
-        <svg
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          dangerouslySetInnerHTML={{ __html: p.incluidas ? MAO.cima : MAO.baixo }}
-        />
-      </span>
+      <Mao qual={p.incluidas ? "cima" : "baixo"} classe="compras-atividades-icone" />
       <h4>Atividades e responsabilidades {p.incluidas ? "incluídas" : "não incluídas"} no contrato</h4>
     </div>
-    {p.children}
+    <DasAtividades value={p.incluidas ? "cima" : "baixo"}>{p.children}</DasAtividades>
   </section>
 );
 
@@ -481,6 +509,8 @@ export function Janela(p: {
   titulo: string;
   aoFechar: () => void;
   confirmar?: { rotulo: string; aoConfirmar: () => string | Promise<string> };
+  /** O nome do quadro que junta os campos soltos (o site põe todo campo de janela num quadro com nome). */
+  quadro?: string;
   children: ReactNode;
 }) {
   const [alvo, setAlvo] = useState<HTMLElement | null>(null);
@@ -520,7 +550,11 @@ export function Janela(p: {
   useEffect(() => {
     alvo?.dispatchEvent(new Event("change", { bubbles: true }));
   });
+  // O cursor começa no primeiro campo, como nas outras janelas do site.
+  useEffect(
+    () => alvo?.querySelector<HTMLElement>("input:not([readonly]), select, textarea")?.focus({ preventScroll: true }),
+    [alvo],
+  );
   if (!alvo) return null;
-  // Campo solto ganha o quadro do cadastro; quem já traz blocos (Secao) não precisa.
-  return createPortal(p.children, alvo);
+  return createPortal(p.quadro ? <Secao titulo={p.quadro}>{p.children}</Secao> : p.children, alvo);
 }

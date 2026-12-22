@@ -38,6 +38,7 @@ export function JanelaDeTipos(p: {
   const [editando, setEditando] = useState<{ m: Modelo; novo: boolean } | null>(null);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const emOrdem = [...p.modelos].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 
   async function gravar(m: Modelo, novo: boolean): Promise<string> {
     const falta = F.validarModelo(m, p.modelos);
@@ -61,7 +62,7 @@ export function JanelaDeTipos(p: {
         <Secao titulo="Tipos de contrato">
           {p.modelos.length ? (
             <Lista rotulo="Tipos de contrato">
-              {p.modelos.map((m) => (
+              {emOrdem.map((m) => (
                 <Item
                   key={m.id}
                   inativo={!m.ativo}

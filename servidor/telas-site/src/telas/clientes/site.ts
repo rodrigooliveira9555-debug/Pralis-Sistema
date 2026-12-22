@@ -13,7 +13,7 @@ export type Responsavel = Record<string, unknown> & {
   email?: string;
   endereco?: Record<string, string>;
 };
-/** A etapa Contrato em blocos (CicluzContratos.etapaContrato), a mesma do fornecedor. */
+/** O que a etapa Contrato (../contrato/etapa.tsx) entrega ao cadastro. */
 export type EtapaContrato = {
   nos: HTMLElement[];
   ler(): Record<string, unknown>;
@@ -111,18 +111,6 @@ export type Empresa = {
     r: Responsavel,
   ): Record<string, unknown> & { cargo?: string; endereco?: Record<string, string>; nascimento?: string };
 };
-export type Contratos = {
-  etapaContrato(o: {
-    contrato: Record<string, unknown>;
-    papel: "cliente";
-    lerRegistro(): Record<string, unknown>;
-    cores(): { cor: string; corTexto: string };
-    mensal(): boolean;
-    temExterno(): boolean;
-  }): EtapaContrato;
-  partesDoContrato(c: object, papel: "cliente"): { contratado: { nome?: string } };
-  enderecoTexto(e: unknown): string;
-};
 export type Stepper = {
   create(o: {
     layout: "anel";
@@ -171,7 +159,6 @@ type Janela = Window & {
     mascaraTelefone(v: string): string;
   };
   CicluzEmpresa?: Empresa;
-  CicluzContratos?: Contratos;
   CicluzStepper?: Stepper;
   CicluzConviteLink?: ConviteLink;
   CicluzConsultas?: Consultas;

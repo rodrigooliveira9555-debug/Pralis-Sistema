@@ -23,7 +23,8 @@ import {
   type Formatos,
   type Modelo,
 } from "./regras.ts";
-import { criarEtapaContrato } from "../contrato/etapa.tsx";
+import { enderecoTexto } from "@cicluz/shared/contrato-documento.ts";
+import { criarEtapaContrato, empresaContratada } from "../contrato/etapa.tsx";
 import { cores, w, type Barra, type EtapaContrato, type Responsavel } from "./site.ts";
 
 /*
@@ -58,13 +59,12 @@ const falha = { "nao-encontrado": "não encontrado", indisponivel: "consulta ind
 export function formatos(): Formatos {
   const D = w().CicluzComprasDominio!;
   const E = w().CicluzEmpresa;
-  const K = w().CicluzContratos;
   return {
     data: (iso) => w().CicluzDateFields!.display(iso),
     moeda: (v) => D.moeda(v),
     aniversario: (v) => D.aniversarioTexto(v),
-    contratada: (c) => (K ? K.partesDoContrato(c, "cliente").contratado.nome || "" : ""),
-    enderecoTexto: (e) => (K ? K.enderecoTexto(e) : ""),
+    contratada: (c) => empresaContratada(c),
+    enderecoTexto: (e) => enderecoTexto(e),
     CARGOS_EMPRESA: E?.CARGOS_EMPRESA || [],
     ESTADOS_CIVIS: E?.ESTADOS_CIVIS || [],
   };
@@ -380,7 +380,6 @@ export function Cadastro({
       lerRegistro: () => registro(),
       mensal: () => agora.current.tipo === "juridica" && agora.current.mensal,
       temContrato: () => (agora.current.tipo === "fisica" ? contratoPF() : comContrato()),
-      bloqueio: () => "",
     });
   const etapaCt = m.etapaCt;
 

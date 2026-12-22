@@ -12,6 +12,7 @@ const doAparelho = [
 let servidor = new Map();
 let podeVer = true;
 let falharLista = false;
+let chaveErrada = false;
 const pedidos = [];
 const PESSOAIS = ['cpf', 'whatsapp', 'email', 'aniversario', 'razaoSocial', 'nascimento', 'endereco'];
 function resposta(c) {
@@ -41,6 +42,7 @@ function atender(metodo, url, corpo) {
   const em = c.match(/^\/clientes\/empresa-em-contrato\/([^/]+)$/);
   if (em && metodo === 'GET') return [200, { contratos: [...servidor.values()].filter((x) => x.contrato && x.contrato.temDocumento && x.contrato.contratadaEmpresaId === em[1]).length }];
   const m = c.match(/^\/clientes\/item\/([^/]+)$/);
+  if (m && metodo === 'GET' && chaveErrada) return [503, { title: 'Os dados pessoais não puderam ser abertos: a chave do servidor não confere.', status: 503, code: 'DADOS_PESSOAIS_CHAVE_ERRADA' }];
   if (m && metodo === 'GET') return [200, resposta(servidor.get(m[1]))];
   if (m && metodo === 'PUT') { servidor.set(m[1], { ...servidor.get(m[1]), ...corpo.cliente }); return [200, resposta(servidor.get(m[1]))]; }
   return [404, { title: 'Rota não fingida.', status: 404, code: 'NOT_FOUND' }];
@@ -107,6 +109,16 @@ try {
 
   // 2b) A pasta VND - Contratos Clientes e os Dados da Empresa viraram telas React (22/12/2026): tests/pastas-contratos-navegador.mjs,
   // tests/dados-empresa-navegador.mjs e os testes de integração do servidor.
+
+  // 2c) O CPF gravado que não abre (chave do servidor trocada): o cadastro não abre com o dado em branco, então nenhum contrato sai dele.
+  podeVer = true; chaveErrada = true;
+  const ch = await abrirComo({ usuarioId: 'u-adm', nome: 'Adm Teste', papel: 'administrador', permissoes: [], empresa: { id: 'e1', nome: 'Empresa Teste' } });
+  await abrirClientes(ch.s);
+  await ch.s.getByText('Ana Teste').first().waitFor();
+  await ch.s.getByText('Ana Teste').first().dblclick();
+  await ch.s.getByText(/não puderam ser abertos/).first().waitFor();
+  ok(!(await ch.s.locator('dialog[open] input').count()), 'dado pessoal que não abre: avisa e não abre o cadastro (nem o contrato) em branco');
+  await ch.ctx.close(); chaveErrada = false; podeVer = false;
 
   // 3) Sem conexão: aviso no lugar da lista (nunca uma lista vazia que levaria a cadastrar de novo).
   falharLista = true;

@@ -94,6 +94,7 @@ export function ListaAtividades(p: {
           Adicionar
         </Botao>
         <Botao
+          icone="escolher"
           rotulo={"Escolher atividades " + qual + "s da lista de grupos de despesa"}
           aoTocar={() => {
             setErro("");
@@ -126,6 +127,7 @@ export function ListaAtividades(p: {
       {editando ? (
         <Janela
           titulo="Editar atividade"
+          quadro="Atividade"
           aoFechar={() => setEditando(null)}
           confirmar={{ rotulo: "Salvar", aoConfirmar: () => guardar(editando) }}
         >

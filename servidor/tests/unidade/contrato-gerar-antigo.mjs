@@ -38,6 +38,6 @@ try {
     }
     return r;
   }, [CASOS, EMPRESAS, PRODUTOS, BENS]);
-  fs.writeFileSync(new URL('./contrato-antigo.json', import.meta.url), JSON.stringify(saida, null, 1).replace(/\u00a0/g, ' ') + '\n');
+  fs.writeFileSync(new URL('./contrato-antigo.json', import.meta.url), JSON.stringify({ entradas: { casos: CASOS, empresas: EMPRESAS, hierarquia: HIERARQUIA, produtos: PRODUTOS, bens: BENS }, saidas: saida }, null, 1).replace(/\u00a0/g, ' ') + '\n');
   for (const [k, v] of Object.entries(saida)) console.log(k, '|', v.secoes.length, 'seções |', v.papel.length, 'letras no papel |', v.aviso);
 } finally { await navegador.close(); site.servidor.close(); }

@@ -30,6 +30,8 @@ export const CampoArea = (p: {
   aoMudar: (v: string) => void;
   linhas?: number;
   max?: number;
+  /** No site, o texto segue as regras de escrita dele (iniciais em maiúscula); no /novo fica como foi digitado. */
+  padraoDoSite?: boolean;
 }) => (
   <Campo rotulo={p.rotulo}>
     {(a) => (
@@ -54,7 +56,7 @@ export function Botao(p: {
   /** Botão que liga e desliga (os dias da semana). */
   ligado?: boolean;
   /** O desenho do botão no site antigo; aqui o botão é só texto. */
-  icone?: "imprimir" | "enviar" | "ver" | "tipos" | "adicionar" | "editar" | undefined;
+  icone?: "imprimir" | "enviar" | "ver" | "tipos" | "adicionar" | "editar" | "escolher" | undefined;
 }) {
   return (
     <button
@@ -92,6 +94,8 @@ export const Numerada = ({ itens }: { itens: readonly ReactNode[] }) => (
     ))}
   </ol>
 );
+/** Título e textos que andam juntos, numa linha só do quadro. */
+export const Bloco = ({ children }: { children: ReactNode }) => <>{children}</>;
 /** Um conjunto de campos que anda junto (uma cláusula, um campo adicional). */
 export const Conjunto = (p: { rotulo: string; comNome?: boolean; children: ReactNode }) => (
   <div className={p.comNome ? "campo" : "compras-clausula"} role="group" aria-label={p.rotulo}>
@@ -270,6 +274,8 @@ export function Janela(p: {
   titulo: string;
   aoFechar: () => void;
   confirmar?: { rotulo: string; aoConfirmar: () => string | Promise<string> };
+  /** O nome do quadro que junta os campos soltos da janela, no desenho do site; aqui os campos já vão direto na janela. */
+  quadro?: string;
   children: ReactNode;
 }) {
   const [erro, setErro] = useState("");

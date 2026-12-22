@@ -1,5 +1,6 @@
 import {
   Acoes,
+  Bloco,
   Botao,
   CampoArea,
   CampoData,
@@ -116,8 +117,8 @@ export function EtapaDoContrato(p: {
   /** Cliente mensal: a forma e o vencimento vêm das Informações de cobrança. */
   mensal?: boolean;
   podeEditar: boolean;
-  /** Os dados pessoais estão ocultos ou não puderam ser abertos: o documento não sai (nunca em branco) e a tela diz por quê. */
-  bloqueio: string;
+  /** Antes de cada documento: por que ele não pode sair (dado pessoal oculto ou que não abriu), ou vazio. Nunca sai com o CPF em branco. */
+  conferirAntes: () => string | Promise<string>;
   aoMudar: (contrato: Contrato) => void;
   gravarModelo: GravarModelo;
   aoMudarModelos: (modelos: Fornecedores.ModeloContrato[]) => void;
@@ -247,7 +248,9 @@ export function EtapaDoContrato(p: {
       : "Digite o percentual para calcular o valor, ou o valor para calcular o percentual.";
 
   /* ---------- 8 Tipo de contrato ---------- */
-  const modelos = apoio.modelos.filter((m) => m.ativo || m.id === c.modeloId);
+  const modelos = apoio.modelos
+    .filter((m) => m.ativo || m.id === c.modeloId)
+    .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
   const opcoesModelo = modelos.map((m) => [m.id, m.nome + (m.ativo ? "" : " (inativo)")] as const);
   if (c.modeloId && !modelos.some((m) => m.id === c.modeloId))
     opcoesModelo.push([c.modeloId, (c.modeloNome || "Tipo") + " (modelo removido)"]);
@@ -268,8 +271,9 @@ export function EtapaDoContrato(p: {
     mudar({ camposAdicionais: { ...c.camposAdicionais, [id]: v } });
 
   /* ---------- 9 Documento ---------- */
-  function documento(acao: "imprimir" | "ver" | "assinar") {
-    if (p.bloqueio) return setAviso(p.bloqueio);
+  async function documento(acao: "imprimir" | "ver" | "assinar") {
+    const bloqueio = await p.conferirAntes();
+    if (bloqueio) return setAviso(bloqueio);
     const faltas = Clientes.faltasDoContrato(inteiro as unknown as Clientes.ClienteRegra, papel);
     if (faltas.length)
       return setAviso(faltas.length === 1 && /Tem contrato/.test(faltas[0]!) ? faltas[0]! : CD.avisoDeFaltas(faltas));
@@ -381,7 +385,7 @@ export function EtapaDoContrato(p: {
                   (salario.alerta ? " Atenção: " + salario.alerta : "")
                 : "Ainda não há salário mínimo cadastrado. "}
               {salario ? null : (
-                <a href="/novo/salario-minimo" target="_blank" rel="noopener">
+                <a href="/novo/salario-minimo?novo=1" target="_blank" rel="noopener">
                   Cadastrar salário mínimo
                 </a>
               )}
@@ -422,6 +426,7 @@ export function EtapaDoContrato(p: {
         ) : null}
         <CampoArea
           rotulo="Observações do contrato"
+          padraoDoSite
           linhas={3}
           valor={c.observacoes ?? ""}
           aoMudar={(observacoes) => mudar({ observacoes })}
@@ -481,7 +486,7 @@ export function EtapaDoContrato(p: {
         />
         {notas ? <Nota aviso>{notas}</Nota> : null}
         {clausulas.length ? (
-          <>
+          <Bloco>
             <Subtitulo>Cláusulas do tipo de contrato (cópia da versão {c.modeloVersao || "—"})</Subtitulo>
             <Numerada
               itens={clausulas.map((x, i) => (
@@ -491,7 +496,7 @@ export function EtapaDoContrato(p: {
                 </span>
               ))}
             />
-          </>
+          </Bloco>
         ) : null}
         {extras.length ? <Subtitulo>Informações adicionais do contrato</Subtitulo> : null}
         {extras.map((d) => {
@@ -531,13 +536,13 @@ export function EtapaDoContrato(p: {
         />
         <Erro>{aviso}</Erro>
         <Acoes>
-          <Botao icone="imprimir" aoTocar={() => documento("imprimir")}>
+          <Botao icone="imprimir" aoTocar={() => void documento("imprimir")}>
             Imprimir / Assinatura Física
           </Botao>
-          <Botao icone="enviar" aoTocar={() => documento("assinar")}>
+          <Botao icone="enviar" aoTocar={() => void documento("assinar")}>
             Enviar / Assinatura Digital
           </Botao>
-          <Botao icone="ver" aoTocar={() => documento("ver")}>
+          <Botao icone="ver" aoTocar={() => void documento("ver")}>
             Visualizar contrato
           </Botao>
         </Acoes>

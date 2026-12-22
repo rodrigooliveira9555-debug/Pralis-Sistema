@@ -1,4 +1,4 @@
-import { Fornecedores as F, type Fornecedores } from "@cicluz/shared";
+import { ContratoDocumento as CD, Fornecedores as F, type Fornecedores } from "@cicluz/shared";
 import { useEffect, useReducer } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -12,6 +12,31 @@ import { site } from "./site.ts";
 // cadastro o mesmo que a etapa antiga entregava ({ nos, ler, pintar, datas }).
 type Contrato = Fornecedores.Contrato;
 const txt = (v: unknown) => String(v ?? "");
+
+/** O nome da sua empresa que o contrato do cliente contrata (a que está escolhida, ou nenhuma). */
+export const empresaContratada = (cliente: Record<string, unknown>) =>
+  CD.partesDoContrato(cliente, "cliente", {
+    empresas: (site().CicluzEmpresa?.todas?.() ?? []) as ApoioDoContrato["empresas"],
+  }).contratado.nome;
+
+/**
+ * Os dados de quem assina pela empresa (CPF, RG, endereço) vêm do servidor, cifrados lá. Se não vierem (a chave não abre, sem conexão, sem
+ * acesso), o documento não sai com o CPF em branco: devolve o aviso.
+ */
+async function assinanteSemAbrir(empresaId: string | undefined): Promise<string> {
+  const sv = site().CicluzEmpresaServidor;
+  if (!sv) return "";
+  await sv.preparar();
+  if (!sv.erro() && !sv.todas()) await sv.atualizar(); // a primeira leitura pode ter caído
+  if (sv.erro() || sv.todas()) return sv.erro();
+  // Sem a lista do servidor vale a do documento, que só tem id, cargo e nome de cada assinante.
+  const empresas = site().CicluzEmpresa?.todas?.() ?? [];
+  const empresa = empresas.find((e) => e["id"] === empresaId) ?? empresas[0];
+  const assinantes = (empresa?.["responsaveis"] ?? []) as { nome?: string; cpf?: string }[];
+  return assinantes.some((r) => r.nome?.trim() && !r.cpf)
+    ? "Os dados de quem assina pela empresa não puderam ser lidos agora, e o contrato não sai com o CPF em branco. Confira a conexão e tente de novo; se continuar, peça ao administrador o acesso aos dados pessoais."
+    : "";
+}
 
 /** Tudo o que a etapa usa dos outros cadastros, lido na hora (o vínculo é por id). */
 function lerApoio(): ApoioDoContrato {
@@ -109,8 +134,6 @@ export function criarEtapaContrato(o: {
   lerRegistro: () => Record<string, unknown>;
   mensal: () => boolean;
   temContrato: () => boolean;
-  /** Diz por que o documento não pode sair (dado pessoal oculto ou que não abriu); vazio = pode. */
-  bloqueio: () => string;
 }): EtapaContrato {
   const caixa = document.createElement("div");
   caixa.className = "compras-etapa-contrato";
@@ -132,6 +155,8 @@ export function criarEtapaContrato(o: {
       const SM = site().CicluzSalarioMinimo;
       const parar = SM?.ouvir(pintar);
       void SM?.atualizar();
+      // Os Dados da Empresa também: enquanto não chegam, a lista de empresas está vazia.
+      void site().CicluzEmpresaServidor?.preparar().then(pintar);
       return () => parar?.();
     }, []);
     // O nome dentro do quadro (U.rotuloNoCampo do formulário) acompanha os campos que aparecem e somem.
@@ -147,7 +172,7 @@ export function criarEtapaContrato(o: {
         apoio={lerApoio()}
         mensal={o.mensal()}
         podeEditar
-        bloqueio={o.bloqueio()}
+        conferirAntes={() => assinanteSemAbrir(atual.contrato.contratadaEmpresaId)}
         aoMudar={(c) => {
           atual.contrato = c;
           pintar();

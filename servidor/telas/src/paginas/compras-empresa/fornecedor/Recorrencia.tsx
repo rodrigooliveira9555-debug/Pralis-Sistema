@@ -105,6 +105,7 @@ function Personalizada(p: { atual: Config; aoFechar: () => void; aoSalvar: (c: C
   return (
     <Janela
       titulo="Recorrência personalizada"
+      quadro="Recorrência personalizada"
       aoFechar={p.aoFechar}
       confirmar={{
         rotulo: "Salvar recorrência",
