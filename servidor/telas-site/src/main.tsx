@@ -31,7 +31,6 @@ import { montarClientes } from "./telas/clientes/index.tsx";
 // Caixa/Vendas (migração para TypeScript, 22/12/2026)
 import { montarExtratoTnp } from "./telas/extrato-tnp/index.tsx";
 import { ligarHorariosDosCaixas } from "./telas/horario-funcionamento/caixas.ts";
-import { publicarRegrasDoCaixa } from "./telas/caixa/ponte-regras.ts";
 import { publicarMotorDoCaixa } from "./telas/caixa/ponte.ts";
 import { montarFechamentosDeCaixa } from "./telas/caixa/fechamentos/index.tsx";
 import { montarGrupoDeVendas } from "./telas/caixa/grupo/index.tsx";
@@ -120,11 +119,8 @@ montarClientes();
 // CNT - API Open Finance TNP / HORA / LI (Transferências › API): no lugar de dist/extrato-tnp/*.js (o extrato-tnp.css fica). Publica
 // window.CicluzExtratoTnp (cards e abrir), que o menu de Transferências › API chama; cada empresa nasce na primeira abertura (dist/compras/ui.js).
 montarExtratoTnp();
-// As regras puras do Caixa (servidor/shared/src/caixa/), no lugar de dist/caixa/*-regras.js: as telas do Caixa em JavaScript leem
-// window.CicluzCaixa*Regras ao carregar (o bundle vem antes delas).
-publicarRegrasDoCaixa();
-// O motor do Caixa (servidor/shared/src/caixa/motor.ts), no lugar de dist/caixa/dados.js, modulo.js e inicio-vendas.js: publica
-// window.CicluzCaixa e window.CicluzCaixaDados com as mesmas chaves; as telas do Caixa em JavaScript acrescentam nele as delas.
+// O Caixa (Entradas › Criar / Lançar e Relatórios): o motor em memória (servidor/shared/src/caixa/motor.ts) e, abaixo, as telas, no lugar
+// de dist/caixa/*.js (o caixa.css fica). Publica window.CicluzCaixa, que o menu do site chama.
 publicarMotorDoCaixa();
 // VND - Fechamentos de Caixa (Entradas › Relatórios), no lugar de dist/caixa/fechamentos*.js; a tela nasce na primeira abertura.
 montarFechamentosDeCaixa();

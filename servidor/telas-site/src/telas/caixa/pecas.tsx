@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactElement, type ReactNode, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import type { LinhaComparada } from "@cicluz/shared/caixa/comparativo.ts";
 import { moeda, PERFIS } from "@cicluz/shared/caixa/motor.ts";
 import { Linha, LinhaDe, Quadro, Secao as SecaoDoGrupo } from "../../componentes/JanelaDoSite.tsx";
@@ -371,49 +371,5 @@ export function SecaoRecolhivel({
       </div>
       {children}
     </section>
-  );
-}
-
-/** Quadro grande do valor principal, no topo da janela: o campo com a máscara de dinheiro do site, aplicada na hora de digitar. */
-export function QuadroValor({
-  rotulo,
-  nome,
-  campo,
-  inicial = "",
-}: {
-  rotulo: string;
-  nome: string;
-  campo: RefObject<HTMLInputElement | null>;
-  inicial?: string;
-}) {
-  useLayoutEffect(() => {
-    const i = campo.current;
-    if (!i) return;
-    if (inicial) i.value = inicial;
-    const mascarar = () => {
-      const R = (window as Window & { CicluzFieldRules?: { moneyMask(t: string): string } }).CicluzFieldRules;
-      if (!R) return;
-      i.value = R.moneyMask(i.value);
-      i.setSelectionRange(i.value.length, i.value.length);
-    };
-    i.addEventListener("input", mascarar);
-    return () => i.removeEventListener("input", mascarar);
-    // O campo nasce com o valor; a janela é desenhada uma vez.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  return (
-    <div className="transferencia-valor-cab">
-      <span className="transferencia-valor-rotulo">{rotulo}</span>
-      <input
-        ref={campo}
-        type="text"
-        inputMode="decimal"
-        placeholder="R$ 0,00"
-        autoComplete="off"
-        className="transferencia-calc-tela"
-        aria-label={nome}
-      />
-      <p className="transferencia-calc-resumo" role="status" />
-    </div>
   );
 }

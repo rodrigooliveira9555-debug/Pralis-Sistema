@@ -8,7 +8,8 @@ import { Chips } from "../../extrato-tnp/Filtros.tsx";
 import { Nota } from "../../vendas-pdv/VendasTela.tsx";
 import { caminhoDoGrupo } from "../grupo/posto.ts";
 import { avisar, criarTela, type TelaDoCaixa } from "../moldura.tsx";
-import { Acoes, LinhaDinheiro, LinhaSituacao, Pendencias, QuadroDeLeituras } from "../pecas-formulario.tsx";
+import { Acoes, LinhaSituacao, Pendencias, QuadroDeLeituras } from "../pecas-formulario.tsx";
+import { LinhaDinheiro } from "../dinheiro.tsx";
 import { Formulario, Leitura, LinhaCampo } from "../pecas.tsx";
 import { abrir, caixa, registrar } from "../ponte.ts";
 import {

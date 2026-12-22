@@ -103,7 +103,7 @@ async function prepararPagina(ctx, endereco = 'local.html') {
   });
   await s.goto(base + endereco);
   await s.waitForURL('**/index.html*');
-  await s.waitForFunction(() => window.CicluzCaixa && window.CicluzComprasUI && window.CicluzCaixaAberturaRegras && window.financialGroups);
+  await s.waitForFunction(() => window.CicluzCaixa && window.CicluzComprasUI && window.financialGroups);
   await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); });
   await semear(s);
   return s;
@@ -165,7 +165,7 @@ try {
   ok(JSON.stringify(await s.evaluate(() => window.CicluzCaixa.cards())) === JSON.stringify([['VND - Gerência de Caixas', 'Monitor, recebimento e mensagens', 'caixa:gerencia']])
     && JSON.stringify(await s.evaluate(() => window.CicluzCaixa.cards('tesouraria'))) === JSON.stringify([['CNT - Tesouraria', 'Transferências, lacres, conferência e saldo das contas', 'caixa:tesouraria']]), 'cards() de Lançamentos e da Tesouraria continuam respondendo');
   ok(/<svg[^>]*>.*<path d="/.test(await s.evaluate(() => window.CicluzCaixa.icone())), 'icone() devolve o desenho do computador');
-  ok(await s.evaluate(() => ['Abertura', 'PrimeiraVenda', 'TotaisPdv', 'Comandas', 'Gerente'].every((k) => typeof window['CicluzCaixa' + k + 'Regras'] === 'object')), 'as regras do Caixa estão publicadas para as telas');
+  ok(await s.evaluate(() => Object.keys(window).filter((k) => k.startsWith('CicluzCaixa')).join() === 'CicluzCaixa'), 'só window.CicluzCaixa é publicado (as telas em React importam as regras; não sobrou ponte do JavaScript antigo)');
 
   /* ---------- 2. Grupo de vendas ---------- */
   await s.evaluate(() => window.CicluzCaixa.abrir('vendas@g1'));

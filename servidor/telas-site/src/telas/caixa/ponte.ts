@@ -1,4 +1,3 @@
-import { compararLinha } from "@cicluz/shared/caixa/comparativo.ts";
 import { criarMotor } from "@cicluz/shared/caixa/motor.ts";
 import * as Rp from "@cicluz/shared/caixa/primeira-venda-regras.ts";
 import * as S from "@cicluz/shared/caixa/sementes.ts";
@@ -7,10 +6,9 @@ import { desenhoDoIcone, siteDoCaixa, voltarAoMenu } from "../../site/globais-ve
 import { lerDaApi } from "../vendas-pdv/api.ts";
 import * as Site from "./site.ts";
 
-// Caixa/Vendas — o motor do Caixa (servidor/shared/src/caixa/motor.ts) ligado ao site, publicado como window.CicluzCaixa com as MESMAS
-// chaves de antes, e window.CicluzCaixaDados (antes dist/caixa/modulo.js, dados.js e inicio-vendas.js, apagados na migração de
-// 22/12/2026). As telas do Caixa que ainda estão em JavaScript (dist/caixa/) leem e mudam o mesmo estado por aqui: o bundle carrega antes
-// delas. window.CicluzCaixa é um objeto comum: caixa-ui.js e vendas.js acrescentam nele as peças e as telas (Object.assign), como antes.
+// Caixa/Vendas — o motor do Caixa (servidor/shared/src/caixa/motor.ts) ligado ao site. As telas em React usam caixa(); window.CicluzCaixa
+// (o mesmo objeto) fica para o que é de fora: os cartões do menu (cards, cardsDeVendas e icone, no dist/index.html e em acessos/telas.js) e
+// abrir (o menu e o atalho FCH do menu rápido, em people-header-pilot.js). Antes: dist/caixa/modulo.js, dados.js e inicio-vendas.js.
 // Nada é gravado: o Caixa é demonstração em memória ("dados fictícios, nada é gravado").
 
 const ICONE = () => '<path d="' + desenhoDoIcone("computador") + '"/>';
@@ -108,7 +106,6 @@ function montarCaixa() {
     voltarVendas: () => abrir("vendas"),
     registrar,
     abrir,
-    compararLinha,
   };
 }
 export type Caixa = ReturnType<typeof montarCaixa>;
@@ -122,30 +119,4 @@ export function caixa(): Caixa {
 export function publicarMotorDoCaixa() {
   atual = montarCaixa();
   siteDoCaixa().CicluzCaixa = atual;
-  // Os dados do Caixa com os nomes de antes (dist/caixa/dados.js): a leitura do site e as sementes fictícias, sempre uma cópia nova.
-  siteDoCaixa().CicluzCaixaDados = {
-    pdvs: Site.pdvs,
-    nomePdv: Site.nomePdv,
-    maquininhas: Site.maquininhas,
-    gruposDeVendas: Site.gruposDeVendas,
-    nomeDoComputador: Site.nomeDoComputador,
-    nomeDoEquipamento: Site.nomeDoEquipamento,
-    horarioDoSubgrupo: Site.horarioDoSubgrupo,
-    feriadoDeHoje: Site.feriadoDeHoje,
-    usuarioLogado: Site.usuarioLogado,
-    usuarioSessao: Site.usuarioSessao,
-    postoDaSessao: Site.postoDaSessao,
-    horariosEmpresa: Site.horariosEmpresa,
-    comandas: (pdv: string) => S.comandas(pdv, Site.pdvs(), Site.nomePdv),
-    COMANDAS_AGORA: S.COMANDAS_AGORA,
-    contas: () => S.contas(Site.nomePdv),
-    transferencias: () => S.transferencias(new Date().toLocaleDateString("pt-BR")),
-    lacres: S.lacres,
-    lancamentos: S.lancamentos,
-    fechamentos: () => S.fechamentos(Site.nomePdv),
-    caixasFicticios: () => S.caixasFicticios(Site.nomePdv),
-    vendas: S.vendas,
-    vendasSemCaixa: S.vendasSemCaixa,
-    canceladas: S.canceladas,
-  };
 }

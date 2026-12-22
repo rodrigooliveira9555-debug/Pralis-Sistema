@@ -5,7 +5,8 @@ import { Chave, Linha, Quadro, Secao as SecaoDoGrupo, valorInicial } from "../..
 import { dobrar } from "../../extrato-tnp/regras.ts";
 import { Nota, Vazio } from "../../vendas-pdv/VendasTela.tsx";
 import { avisar, dialogo } from "../moldura.tsx";
-import { Alerta, Formulario, Grupo, Leitura, Leituras, LinhaCampo, QuadroValor, Situacao, Tabela } from "../pecas.tsx";
+import { Alerta, Formulario, Grupo, Leitura, Leituras, LinhaCampo, Situacao, Tabela } from "../pecas.tsx";
+import { QuadroValor } from "../dinheiro.tsx";
 import { abrir, caixa } from "../ponte.ts";
 import { confirmar } from "./site.ts";
 
@@ -156,7 +157,7 @@ export function novaSaida(tipo: string, atualizar: Atualizar, existente?: Saida)
       padrao: true,
       corpo: (
         <Formulario>
-          <QuadroValor rotulo="Valor *" nome="Valor" campo={total} inicial={existente ? moeda(existente.valor) : ""} />
+          <QuadroValor rotulo="Valor *" nome="Valor" campo={total} valor={existente ? moeda(existente.valor) : ""} />
           <Grupo
             titulo="Lançamento"
             linhas={

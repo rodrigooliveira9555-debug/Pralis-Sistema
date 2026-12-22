@@ -2,7 +2,8 @@ import { moeda, TOLERANCIA_FOLHA_MIN } from "@cicluz/shared/caixa/motor.ts";
 import type { Fechamento } from "@cicluz/shared/caixa/tipos.ts";
 import { Linha, Quadro, Secao, valorInicial } from "../../../componentes/JanelaDoSite.tsx";
 import { Nota } from "../../vendas-pdv/VendasTela.tsx";
-import { Acoes, Cadeado, LinhaDinheiro, QuadroDeLeituras } from "../pecas-formulario.tsx";
+import { Acoes, Cadeado, QuadroDeLeituras } from "../pecas-formulario.tsx";
+import { LinhaDinheiro } from "../dinheiro.tsx";
 import { Alerta, LinhaCampo, Situacao } from "../pecas.tsx";
 import { caixa } from "../ponte.ts";
 import { anexarFolha, CAMPOS_FOLHA, ctx, somaContada } from "./regras.ts";
@@ -157,7 +158,7 @@ function ValoresDaFolha({ f, pintar }: Etapa) {
               key={k + ctx.vezFolha}
               rotulo={rotulo + (compara ? "" : " (só exibido)")}
               valor={fo.campos![k] ?? ""}
-              exemplo=""
+              placeholder=""
               soLeitura={fo.travados}
               aoDigitar={(v) => {
                 fo.campos![k] = v;

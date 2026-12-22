@@ -80,7 +80,6 @@ type JanelaDoCaixa = Window & {
     }): HTMLElement;
   };
   CicluzCaixa?: Record<string, unknown>;
-  CicluzCaixaDados?: Record<string, unknown>;
 };
 export const siteDoCaixa = () => window as JanelaDoCaixa;
 

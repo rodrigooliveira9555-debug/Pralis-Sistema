@@ -5,7 +5,8 @@ import type { Fechamento, ItemDaMaquininha } from "@cicluz/shared/caixa/tipos.ts
 import { Quadro, Secao } from "../../../componentes/JanelaDoSite.tsx";
 import { Nota, Secao as SecaoDaTela } from "../../vendas-pdv/VendasTela.tsx";
 import { dialogo } from "../moldura.tsx";
-import { Acoes, Cadeado, LinhaDinheiro, LinhaHora, LinhaSituacao, QuadroDeLeituras } from "../pecas-formulario.tsx";
+import { Acoes, Cadeado, LinhaHora, LinhaSituacao, QuadroDeLeituras } from "../pecas-formulario.tsx";
+import { LinhaDinheiro } from "../dinheiro.tsx";
 import { Alerta, Comparativo, Formulario, Leitura, LinhaCampo, Situacao } from "../pecas.tsx";
 import { caixa } from "../ponte.ts";
 import { CAMPOS_FOLHA, FORMAS_CARTAO, lerRelatorios, pralis } from "./regras.ts";
