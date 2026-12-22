@@ -642,17 +642,19 @@ try {
   await linhaDe(dlg(s), 'Moedas contadas').locator('input').fill('000');
   await linhaDe(dlg(s), 'Lacre conferido').locator('input').fill('SNG-014');
   ok(limpo(await dlg(s).locator('output.transferencia-valor-total').innerText()) === 'R$ 50,00', 'o total contado soma na hora (o declarado não aparece)');
-  // Comportamento da tela antiga (22/12/2026): ao sair do campo, o site põe o lacre em "nome próprio" (SNG-014 vira Sng-014), e a conferência
-  // estrita compara o texto: a confirmação é recusada. O caminho que funciona é registrar a recusa encerrando a divergência.
+  // O lacre fica como foi digitado ao sair do campo (até 22/12/2026 o site o punha em "nome próprio", Sng-014, e a conferência estrita
+  // recusava todo lacre com letra). Com outro lacre, a confirmação é recusada e o caminho é a recusa.
   await s.keyboard.press('Tab');
-  ok((await linhaDe(dlg(s), 'Lacre conferido').locator('input').inputValue()) === 'Sng-014', 'o site muda o lacre digitado para Sng-014 ao sair do campo');
+  ok((await linhaDe(dlg(s), 'Lacre conferido').locator('input').inputValue()) === 'SNG-014', 'o lacre fica como foi digitado ao sair do campo (SNG-014)');
+  await linhaDe(dlg(s), 'Lacre conferido').locator('input').fill('SNG-999');
+  await s.keyboard.press('Tab');
   await salvarDialogo(s);
   await dlg(s).getByText('Conferência divergente: registre a recusa com o motivo.').waitFor();
   ok(true, 'a conferência estrita recusa (o lacre não bate letra por letra)');
   await guardar('dialogo-conferir-divergente', dlg(s));
   await dlg(s).getByRole('button', { name: 'Registrar recusa…' }).click();
   await dlg(s).getByText('Motivo da recusa').waitFor();
-  ok((await linhaDe(dlg(s), 'Dinheiro físico contado').locator('input').inputValue()) === 'R$ 50,00' && (await linhaDe(dlg(s), 'Lacre informado').locator('input').inputValue()) === 'Sng-014', 'a recusa já vem com o que foi contado');
+  ok((await linhaDe(dlg(s), 'Dinheiro físico contado').locator('input').inputValue()) === 'R$ 50,00' && (await linhaDe(dlg(s), 'Lacre informado').locator('input').inputValue()) === 'SNG-999', 'a recusa já vem com o que foi contado');
   await guardar('dialogo-recusa', dlg(s));
   await salvarDialogo(s);
   await dlg(s).getByText('Informe o motivo da recusa.').waitFor();
@@ -709,6 +711,15 @@ try {
   await dlg(s).waitFor({ state: 'detached', timeout: 5000 });
   ok(await s.evaluate(() => window.CicluzCaixa.estado.transferencias.some((x) => x.tipo === 'comum' && x.situacao === 'recebida') && window.CicluzCaixa.saldoConta('troco') === 520000), 'confirmada: o Cofre Troco recebe os R$ 100,00 (R$ 5.200,00)');
   await guardar('tesouraria-lista-final', tes);
+  // O lacre certo, com letras, confirma o recebimento (retorno final do caixa 2T: FCH-090, R$ 412,00).
+  await tes.locator('tr', { hasText: 'Caixa 2T → Cofre Principal' }).first().getByRole('button', { name: 'Conferir' }).click();
+  await dlg(s).waitFor();
+  await linhaDe(dlg(s), 'Dinheiro físico contado').locator('input').fill('41200');
+  await linhaDe(dlg(s), 'Lacre conferido').locator('input').fill('FCH-090');
+  await s.keyboard.press('Tab');
+  await salvarDialogo(s);
+  await dlg(s).waitFor({ state: 'detached', timeout: 5000 });
+  ok(await s.evaluate(() => { const t = window.CicluzCaixa.estado.transferencias.find((x) => x.id === 'tr-090'); return t.situacao === 'recebida' && t.valorRecebido === 41200; }), 'lacre certo com letras (FCH-090): o recebimento é confirmado');
 
   /* ---------- 10. Recomeçar ---------- */
   await s.evaluate(() => window.CicluzCaixa.reiniciar());
