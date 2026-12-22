@@ -293,6 +293,8 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
   - **Entrega 22, Configurações › Diversos › Leitura por IA (21/12/2026; ramo `feat/migracao-typescript-leitura-ia-20261221`, sem migration,
     sem servidor):** `/novo/leitura-ia`, o esboço travado de antes (P-66 continua aberta: provedor, chave e custo). **Saiu:**
     `dist/acessos/ia-leitura.js`.
+  - **Entrega 23, Design System › Catálogo de Elementos HTML (21/12/2026; ramo `feat/migracao-typescript-catalogo-elementos-20261221`, sem
+    migration, sem servidor):** `/novo/catalogo-elementos`, com a mesma página de referência num quadro. **Saiu:** `dist/acessos/ds-referencia.js`.
 - ~~**Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.~~ **Feito em 17/12/2026 (P-97, entrega 8.3):** a moldura das telas novas mostra o aviso "Hoje nesta tela" e o ícone de agendar (`GET /api/agenda/tela`; regra no topo do `DESIGN_SYSTEM.md`).
 
 ## Riscos conhecidos

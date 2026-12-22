@@ -54,6 +54,13 @@ rodapé) e a seta de voltar no cabeçalho.
   produtos, a lista mostra os primeiros 200 do filtro e pede a busca para os outros.
 - **Substitui:** as tabelas com abas e os diálogos do `compras/telas-cadastro.js` (apagado).
 - **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/catalogo-preco-base-navegador.mjs`).
+## Design System › Componentes de Tela › Catálogo de Elementos HTML: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 23)
+- **Tela:** `/novo/catalogo-elementos` (`telas/src/paginas/CatalogoElementos.tsx`), com a nota de antes e o quadro com a página
+  `acessos/design-system-referencia.html` (lida e entregue em `srcdoc`, pelo mesmo motivo de antes: os cabeçalhos de segurança bloqueiam quadro
+  com endereço). O tema vai no `data-tema` do quadro ("light"/"dark"); trocar o tema no cabeçalho recarrega o quadro no tema novo
+  (`salvarTema` avisa a tela com o evento `cicluz-tema`, sem observar o estilo).
+- **Substitui:** `acessos/ds-referencia.js` (apagado) e o `.ds-referencia-quadro` do `acessos.css` (foi para o `tema.css`).
+- **Conferido:** 320, 390 e 1024, claro e escuro (`tests/catalogo-elementos-navegador.mjs`).
 ## Configurações › Diversos › Leitura por IA: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 22)
 - **Tela:** `/novo/leitura-ia` (`telas/src/paginas/LeituraIa.tsx`), no roxo de Configurações, com os textos de antes: Situação (etiqueta
   "Desligada"), Provedor (Provedor, Modelo, Chave de acesso), Custo (limite por mês e aviso em %) e Onde a IA lê (as etapas 1 e 2 do
@@ -3095,7 +3102,7 @@ Novo **setor** no menu de Configurações, **logo abaixo de Design System (e nã
 - **Por que o quadro usa srcdoc:** o `vercel.json` publica com `X-Frame-Options: DENY` e `frame-ancestors 'none'`, que bloqueiam qualquer quadro com `src` (conferido com um servidor local com esses cabeçalhos). O texto da página é lido (`fetch`) e entregue ao quadro em `srcdoc`, que não passa por esse bloqueio; os cabeçalhos de segurança **não foram mexidos**.
 - **Links de âncora (corrigido em 27/11/2026):** dentro de um `srcdoc`, `href="#secao"` é resolvido contra o endereço da página que embute o quadro e o clique levava o quadro para `…/index.html#secao`, que o Vercel recusa ("A conexão foi recusada" ao clicar no menu do catálogo; rolar não dava erro). A página agora intercepta todo link de âncora e todo formulário sem tratamento e só rola até o alvo, sem navegar. Conferido com um servidor local com os cabeçalhos do `vercel.json`: a versão antiga navega para fora, a nova fica em `about:srcdoc`. **Regra para qualquer página nova mostrada em `srcdoc`:** nada de link ou formulário que dependa do endereço da página.
 - **Tema:** o tema do sistema vai no `data-tema` do quadro; a página lê isso ao abrir. Aberta sozinha, vale o último tema escolhido nela.
-- **Mudou o catálogo, mude o arquivo** `design-system-referencia.html` (o `?v=` no `ds-referencia.js` serve para o navegador buscar de novo).
+- **Mudou o catálogo, mude o arquivo** `design-system-referencia.html` (o `?v=` em `telas/src/paginas/CatalogoElementos.tsx`, que era o `ds-referencia.js`, serve para o navegador buscar de novo).
 
 ### 39. Abertura de Caixa refeita (27/11/2026, Washington — em localhost, aguardando aprovação)
 A Abertura (Entradas › Vendas / Faturamento › Lançamentos › VND - Vendas › Abertura de Caixa) deixou de ter o posto fixo e passou a seguir o roteiro do Washington. Mesmo padrão de linhas da Transferência. A tela é **progressiva**: cada passo só aparece depois do anterior.
