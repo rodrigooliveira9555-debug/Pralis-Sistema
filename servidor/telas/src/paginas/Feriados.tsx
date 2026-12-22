@@ -10,13 +10,15 @@ import { Secao } from "./produto/Partes";
 // Cancelar não apaga (o feriado só deixa de valer). Regras: servidor/shared/src/feriados.ts; a lista continua no documento do Compras (a
 // Abertura de Caixa e a Vendas dos PDVs leem dali). Era dist/acessos/feriados.js, com os mesmos textos.
 type Item = F.FeriadosResposta["feriados"][number];
-type Carga = { situacao: "carregando" } | { situacao: "erro"; mensagem: string } | { situacao: "pronta"; d: F.FeriadosResposta };
+type Carga =
+  { situacao: "carregando" } | { situacao: "erro"; mensagem: string } | { situacao: "pronta"; d: F.FeriadosResposta };
 type Modo = null | { tipo: "editar"; item: Item | null; date: string; name: string } | { tipo: "cancelar"; item: Item };
 
 const mensagemDe = (erro: unknown) =>
   erro instanceof ErroApi || erro instanceof Error ? erro.message : "Não foi possível falar com o servidor.";
 const dataBR = (iso: string) => (iso.length === 10 ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : iso);
-const diaDaSemana = (iso: string) => (F.dataValida(iso) ? H.nomeDoDia(String(new Date(iso + "T12:00:00").getDay())) : "");
+const diaDaSemana = (iso: string) =>
+  F.dataValida(iso) ? H.nomeDoDia(String(new Date(iso + "T12:00:00").getDay())) : "";
 
 export function Feriados() {
   const [carga, setCarga] = useState<Carga>({ situacao: "carregando" });
@@ -61,7 +63,9 @@ export function Feriados() {
     const falta = F.validar({ date: modo.date, name: modo.name }, d.feriados, modo.item?.id);
     if (falta) return setAviso({ tipo: "erro", texto: falta });
     const corpo = { date: modo.date, name: modo.name.trim() };
-    void (modo.item ? enviar("/feriados/" + encodeURIComponent(modo.item.id), "PUT", corpo, "Feriado salvo.") : enviar("/feriados", "POST", corpo, "Feriado salvo."));
+    void (modo.item
+      ? enviar("/feriados/" + encodeURIComponent(modo.item.id), "PUT", corpo, "Feriado salvo.")
+      : enviar("/feriados", "POST", corpo, "Feriado salvo."));
   }
 
   const voltar = () => {
@@ -87,7 +91,9 @@ export function Feriados() {
           type="button"
           className="botao botao-perigo"
           disabled={ocupado}
-          onClick={() => void enviar("/feriados/" + encodeURIComponent(modo.item.id) + "/cancelar", "POST", {}, "Feriado cancelado.")}
+          onClick={() =>
+            void enviar("/feriados/" + encodeURIComponent(modo.item.id) + "/cancelar", "POST", {}, "Feriado cancelado.")
+          }
         >
           {ocupado ? "Cancelando…" : "Cancelar feriado"}
         </button>
@@ -105,11 +111,26 @@ export function Feriados() {
       </button>
     ) : null;
 
-  const titulo = modo?.tipo === "editar" ? (modo.item ? "Editar feriado" : "Novo feriado") : modo?.tipo === "cancelar" ? "Cancelar feriado" : "Feriados";
+  const titulo =
+    modo?.tipo === "editar"
+      ? modo.item
+        ? "Editar feriado"
+        : "Novo feriado"
+      : modo?.tipo === "cancelar"
+        ? "Cancelar feriado"
+        : "Feriados";
   return (
-    <Tela origem="configuracoes" titulo={titulo} subtitulo="Datas de feriado da empresa, para a escala e a abertura do caixa" acoes={acoes}>
+    <Tela
+      origem="configuracoes"
+      titulo={titulo}
+      subtitulo="Datas de feriado da empresa, para a escala e a abertura do caixa"
+      acoes={acoes}
+    >
       {aviso ? (
-        <p className={aviso.tipo === "erro" ? "aviso aviso-erro" : "aviso aviso-ok"} role={aviso.tipo === "erro" ? "alert" : "status"}>
+        <p
+          className={aviso.tipo === "erro" ? "aviso aviso-erro" : "aviso aviso-ok"}
+          role={aviso.tipo === "erro" ? "alert" : "status"}
+        >
           {aviso.texto}
         </p>
       ) : null}
@@ -130,12 +151,25 @@ export function Feriados() {
         <>
           <Secao titulo="Feriado">
             <CampoData rotulo="Data do feriado *" valor={modo.date} aoMudar={(v) => setModo({ ...modo, date: v })} />
-            <CampoTexto rotulo="Nome do feriado *" valor={modo.name} max={60} placeholder="Ex.: Natal" aoMudar={(v) => setModo({ ...modo, name: v })} />
+            <CampoTexto
+              rotulo="Nome do feriado *"
+              valor={modo.name}
+              max={60}
+              placeholder="Ex.: Natal"
+              aoMudar={(v) => setModo({ ...modo, name: v })}
+            />
           </Secao>
-          <p className="texto-suave">O feriado vale para a empresa toda. Em Horários Empresa, a faixa "Feriado" é a que a Abertura de Caixa usa nesta data.</p>
+          <p className="texto-suave">
+            O feriado vale para a empresa toda. Em Horários Empresa, a faixa "Feriado" é a que a Abertura de Caixa usa
+            nesta data.
+          </p>
           {modo.item ? (
             <div className="item-acoes">
-              <button type="button" className="botao botao-perigo" onClick={() => setModo({ tipo: "cancelar", item: modo.item! })}>
+              <button
+                type="button"
+                className="botao botao-perigo"
+                onClick={() => setModo({ tipo: "cancelar", item: modo.item! })}
+              >
                 Cancelar este feriado
               </button>
             </div>
@@ -143,17 +177,22 @@ export function Feriados() {
         </>
       ) : modo?.tipo === "cancelar" ? (
         <Secao titulo={modo.item.name}>
-          <p className="texto-suave">{modo.item.name + " em " + dataBR(modo.item.date) + " deixa de valer. O registro não é apagado."}</p>
+          <p className="texto-suave">
+            {modo.item.name + " em " + dataBR(modo.item.date) + " deixa de valer. O registro não é apagado."}
+          </p>
         </Secao>
       ) : (
         <>
           <p className="texto-suave">
-            Datas que a empresa trata como feriado, digitadas aqui: a plataforma não traz lista de feriados. Valem para a empresa toda: a Abertura
-            de Caixa e a Vendas dos PDVs usam a faixa "Feriado" no dia. Os feriados do DES - Escala Individual são outra lista, só da escala.
+            Datas que a empresa trata como feriado, digitadas aqui: a plataforma não traz lista de feriados. Valem para
+            a empresa toda: a Abertura de Caixa e a Vendas dos PDVs usam a faixa "Feriado" no dia. Os feriados do DES -
+            Escala Individual são outra lista, só da escala.
           </p>
           {!anos.length ? (
             <Secao titulo="Feriados">
-              <p className="texto-suave">Nenhum feriado cadastrado. Cadastre a data e o nome de cada feriado da empresa.</p>
+              <p className="texto-suave">
+                Nenhum feriado cadastrado. Cadastre a data e o nome de cada feriado da empresa.
+              </p>
             </Secao>
           ) : (
             <p className="texto-suave">{F.contador(d.feriados.length)}</p>
