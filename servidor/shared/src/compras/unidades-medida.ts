@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 // Unidades de Medida (Saídas · Mercadorias › Cadastros Geral; migração para React, entrega 11, 21/12/2026; tabela compras_unidades_medida
-// da 0092). As siglas do "como se compra" (embalagem e medida de compra), da medida base e das conversões do produto: CX, KG, PCT...
+// da 0094). As siglas do "como se compra" (embalagem e medida de compra), da medida base e das conversões do produto: CX, KG, PCT...
 // Antes moravam no documento do Compras (cicluz-compras-v1 › unidades, { id, sigla, nome, ativa }) e as regras em
 // dist/compras/telas-produto-extras.js. O produto guarda a SIGLA (não o id): por isso a sigla em uso não se troca nem se exclui; a saída
 // é inativar (some das escolhas novas e continua no produto que já a tem).

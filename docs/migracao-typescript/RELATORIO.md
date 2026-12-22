@@ -20,7 +20,7 @@ Cada PR está em cima do anterior. Quando o anterior entra na `main`, a base do 
 | Ordem | PR | Entrega | Tela | Migration |
 | ----- | -- | ------- | ---- | --------- |
 | 1 | #369 | (publicação em andamento, fora desta migração) | | |
-| 2 | #370 | 11 | Unidades de Medida | **0092** (tabela própria, com volta) |
+| 2 | #370 | 11 | Unidades de Medida | **0094** (tabela própria, com volta) |
 | 3 | #372 | 12 | MER - Catálogo e Preço-Base | nenhuma |
 | 4 | #373 | 13 | MER - Contagem de Estoque e MER - Grupo Mercadorias | nenhuma |
 | 5 | #374 | 14 | MER - Agenda de Pedidos | nenhuma |
@@ -37,7 +37,7 @@ Cada PR está em cima do anterior. Quando o anterior entra na `main`, a base do 
 O #368 e o #369 estavam sendo publicados por outra pessoa: os ramos deles não foram tocados.
 
 ### O que cada entrega fez e o que ficou de fora
-- **11, Unidades de Medida:** tabela própria no servidor (migration 0092, com volta), a cópia única do documento antigo na primeira leitura,
+- **11, Unidades de Medida:** tabela própria no servidor (migration 0094, com volta), a cópia única do documento antigo na primeira leitura,
   e o site antigo lendo as siglas da API. A tela antiga foi apagada.
 - **12, Catálogo e Preço-Base:** o servidor grava no documento do Compras. A tela antiga foi apagada.
 - **13, Contagem de Estoque e Grupo Mercadorias:** o servidor grava o ajuste e o movimento no extrato. As telas antigas foram apagadas.
@@ -86,7 +86,7 @@ trava de versão impede que a cópia velha apague o que o servidor tem.
 
 ## Para publicar (só com a autorização do Rodrigo)
 1. Juntar os PRs **na ordem da tabela**, um de cada vez, esperando o CI ficar verde depois de cada um.
-2. A única migration é a **0092** (entrega 11). Ela roda sozinha na subida do servidor e tem volta.
+2. A única migration é a **0094** (entrega 11). Ela roda sozinha na subida do servidor e tem volta.
 3. Depois de juntar, o Redeploy no Coolify publica o servidor e as telas novas juntos. As telas novas precisam do servidor novo, porque as
    rotas `/api/...` delas são desta migração.
 4. Conferir no ambiente de teste, com dados fictícios, antes de produção.

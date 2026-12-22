@@ -1,5 +1,5 @@
 // Dado de saúde só para o perfil DP (DP bloco 02): quem edita pessoas mas NÃO tem a permissão "Ver atestados, CID e exames" não lê exame
-// nenhum (o site nem pede /api/dp/exames), e as telas dizem por quê em vez de mostrar listas vazias: DES - Exames Ocupacionais,
+// nenhum (o site nem pede /api/dp/exames), e as telas dizem por quê em vez de mostrar listas vazias: DES - Emissão da Guia, DES - Resultado de Exames,
 // DES - Período de Teste e o item do exame nos checklists da admissão e da demissão. A API é FINGIDA (contrato em
 // servidor/api/src/dp/admissao.controller.ts; regra e log de acesso em servidor/tests/integracao/dp-saude.test.ts). 4 larguras e sem erro
 // de JavaScript. Dados fictícios.
@@ -60,7 +60,10 @@ try {
   await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); window.showExams(); });
   const exames = s.locator('#exams-view');
   await exames.getByText('Seu acesso não inclui dado de saúde (exames e ASO).').first().waitFor();
-  ok(true, 'DES - Exames Ocupacionais explica a falta da permissão no lugar do histórico');
+  ok(true, 'DES - Emissão da Guia explica a falta da permissão no lugar da lista');
+  await s.evaluate(() => { window.showExamsResult(); });
+  await s.locator('#exams-result-view').getByText('Seu acesso não inclui dado de saúde (exames e ASO).').first().waitFor();
+  ok(true, 'DES - Resultado de Exames também explica');
 
   await s.evaluate(() => { window.showTrial(); });
   await s.locator('#trial-view, .view.show').getByText(/Sem esse acesso, quem tem exame APTO não aparece/).first().waitFor();

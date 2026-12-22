@@ -84,6 +84,19 @@ function CampoNumero(props: {
   );
 }
 
+/** De onde vem a unidade da linha (dica do campo): "Comprado em UN de 1 KG: a receita usa KG." ou "Vem do cadastro do produto." */
+function origemDaUnidade(p: FT.ProdutoParaConverter | null | undefined, unidade: string): string {
+  const est = String(p?.unidade ?? "").toUpperCase();
+  if (est === "UN" && unidade !== "UN") {
+    const qi = Number(p?.quantidadeIndividual),
+      ui = String(p?.unidadeIndividual ?? "").toUpperCase();
+    return qi > 0 && ui
+      ? `Comprado em UN de ${escreverNumero(qi)} ${ui}: a receita usa ${unidade}.`
+      : `A receita usa ${unidade}.`;
+  }
+  return "Vem do cadastro do produto.";
+}
+
 export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fichaId: string | null }) {
   const [carga, setCarga] = useState<Carga>({ situacao: "carregando" });
   const [f, setF] = useState<Rascunho | null>(null);
@@ -625,9 +638,10 @@ function Estrutura(props: {
             aoMudar={(v) => mudarLinha(x.id, { quantidade: v ?? 0 })}
           />
           {(() => {
-            // Demanda de 21/12, entrega 1 (Zé, 21/12: "fixa, sem escolher"): a unidade é a do estoque no cadastro do produto, só para
-            // ler. A linha salva antes com outra unidade mostra o aviso e passa para a do cadastro com a quantidade convertida (a mesma conta
-            // do custo); sem conversão, a pessoa digita a quantidade de novo. Cadastro sem unidade: escolhe, até completar o cadastro.
+            // Demanda de 21/12, entrega 1 (Zé, 21/12: "fixa, sem escolher"; corrigida em 22/12): a unidade é a da receita, só para ler:
+            // KG ou LT do que vem dentro da embalagem (sal em pacote de 1 KG = KG), UN só sem conteúdo no cadastro (o ovo). A linha salva
+            // antes com outra unidade mostra o aviso e passa para a da receita com a quantidade convertida (a mesma conta do custo); sem
+            // conversão, a pessoa digita a quantidade de novo. Cadastro sem unidade: escolhe, até completar o cadastro.
             const p = x.produtoId ? props.produto(x.produtoId) : null;
             const doCadastro = FT.unidadeDoCadastro(p);
             if (!doCadastro)
@@ -656,10 +670,10 @@ function Estrutura(props: {
               <>
                 <Campo
                   rotulo="Unidade"
-                  dica={diferente ? undefined : "Vem do cadastro do produto (a unidade do estoque)."}
+                  dica={diferente ? undefined : origemDaUnidade(p, doCadastro)}
                   aviso={
                     diferente
-                      ? `Esta linha foi salva em ${x.unidade}; o cadastro do produto é em ${doCadastro}.`
+                      ? `Esta linha foi salva em ${x.unidade}; a receita deste produto é em ${doCadastro}.`
                       : undefined
                   }
                 >
