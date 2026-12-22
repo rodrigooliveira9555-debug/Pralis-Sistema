@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { chamarApi } from "../../api/cliente";
 import { ICONE, Nota, Quadro } from "../../ds/Pecas";
 import { useSessao } from "../../sessao/sessao";
@@ -28,15 +28,19 @@ export function Transferencia({ aoAvisar }: { aoAvisar: (t: string) => void }) {
   const [erro, setErro] = useState("");
   const [gestor, setGestor] = useState("");
   const [confirmando, setConfirmando] = useState(false);
+  const lerPrevia = useCallback(async () => {
+    try {
+      const r = await chamarApi<Previa>("/agenda/transferencia");
+      const vale = (id: string) => r.pessoas.some((x) => x.id === id);
+      setP(r);
+      setGestor((g) => (vale(g) ? g : vale(perfil.usuarioId) ? perfil.usuarioId : (r.pessoas[0]?.id ?? "")));
+    } catch (e) {
+      setErro(mensagemDe(e));
+    }
+  }, [perfil.usuarioId]);
   useEffect(() => {
-    if (!administrador) return;
-    chamarApi<Previa>("/agenda/transferencia")
-      .then((r) => {
-        setP(r);
-        setGestor(r.pessoas.some((x) => x.id === perfil.usuarioId) ? perfil.usuarioId : (r.pessoas[0]?.id ?? ""));
-      })
-      .catch((e: unknown) => setErro(mensagemDe(e)));
-  }, [administrador, perfil.usuarioId]);
+    if (administrador) void lerPrevia();
+  }, [administrador, lerPrevia]);
 
   if (!administrador)
     return (
@@ -151,7 +155,11 @@ export function Transferencia({ aoAvisar }: { aoAvisar: (t: string) => void }) {
               documentoVersao: p.documento?.versao ?? null,
               gestorSemCriador: gestor,
             });
-            if (r.erro !== undefined) return r.erro;
+            if (r.erro !== undefined) {
+              // Recusou (ex.: a Agenda antiga mudou depois da prévia): mostra os números de agora antes de tentar de novo.
+              await lerPrevia();
+              return r.erro;
+            }
             aoAvisar("A Agenda está no servidor.");
             return "";
           }}

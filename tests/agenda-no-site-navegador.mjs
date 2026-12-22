@@ -84,6 +84,11 @@ const feito = 'Conferir a cotação ' + MARCA;
 await ed.getByLabel(/^Título/).fill(feito);
 await ed.getByRole('button', { name: 'Criar compromisso' }).click();
 await espera(async () => (await noServidor(feito))?.vinculoTela === COTACAO, 'O compromisso guarda a tela ligada');
+await p.locator('.ag-auto', { hasText: 'Todos' }).click();
+await p.getByRole('link', { name: 'Abrir a tela MER - Cotação por Fornecedor de ' + feito }).click();
+await p.waitForURL((u) => u.pathname.endsWith('index.html') || u.hash === COTACAO);
+await p.locator('.agenda-aviso-tela .agenda-aviso-linha', { hasText: feito }).waitFor();
+ok(new URL(p.url()).hash === COTACAO, 'Na Agenda nova, "Abrir a tela" volta ao site na tela ligada');
 await abrirSite();
 await p.evaluate((t) => { CicluzRotas.abrir(t); }, COTACAO);
 const linha = p.locator('.agenda-aviso-tela .agenda-aviso-linha', { hasText: feito });
@@ -137,6 +142,14 @@ await espera(async () => (await noServidor(integracao))?.subtarefas.length === 3
 await integrar();
 await p.waitForTimeout(1500);
 ok((await pedir('GET', '/agenda')).compromissos.filter((c) => c.titulo === integracao).length === 1, 'Repetir o pedido não cria outra tarefa');
+
+/* ---------- Cópia antiga que ainda está no aparelho ---------- */
+await p.evaluate(() => { localStorage.removeItem('cicluz-agenda-transferida-v1'); localStorage.setItem('cicluz-agenda-v1', JSON.stringify({ versao: 1, listas: [], colunas: [], itens: [], relacoes: [] })); });
+const enviada = p.waitForResponse((r) => r.url().endsWith('/api/agenda/transferencia/aparelho') && r.request().method() === 'POST');
+await abrirSite();
+ok((await enviada).ok(), 'A cópia antiga do aparelho vai para o servidor');
+await p.waitForFunction(() => localStorage.getItem('cicluz-agenda-transferida-v1'));
+ok(await p.evaluate(() => Boolean(localStorage.getItem('cicluz-agenda-v1'))), 'E não é apagada do aparelho');
 
 ok(erros.length === 0, 'nenhum erro de página: ' + erros.join(' | '));
 await navegador.close();

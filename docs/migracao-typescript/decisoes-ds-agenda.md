@@ -45,10 +45,10 @@ Rodrigo.
 12. **O que saiu do site.** `telas.js`, `calendario.js`, `kanban.js`, `mapa.js`, `mapa-mental.js`, `conversa.js` e `transferencia.js`;
     a parte de telas do `rotina.js`; as gravações do `dados.js` que só elas usavam; e o estilo delas no `agenda.css`. Nenhum dado
     guardado no aparelho mudou de formato nem foi apagado.
-13. **O #405 refaz uma parte desta entrega.** Ele passa só a aba Desempenho para `/novo/agenda-desempenho` e deixa o resto da Agenda
-    parado na P-108 (o menu do site e o cadastro do DP não são vistos de `/novo/`). Aqui as duas coisas têm saída:
+13. **O #405 e o #409 refazem uma parte desta entrega.** O #409 leva a Agenda para o servidor (aqui já é tela nova, dentro da Agenda). O #405
+    passa só a aba Desempenho para `/novo/agenda-desempenho`. Os dois deixam o resto da Agenda parado na P-108 (o menu do site e o cadastro do DP não são vistos de `/novo/`). Aqui as duas coisas têm saída:
     - o menu vem de `telasDoSite.ts`, gerado do próprio `index.html`;
     - as pessoas vêm das contas do servidor. O cadastro de colaboradores do DP só existe no aparelho e não é lido: nas Configurações, a
       conta ligada mostra "Escala do colaborador ligado", sem o nome dele (o site antigo mostrava o nome quando o cadastro estava no
       aparelho). Ligar e trocar continua em Pessoas com Acesso.
-    - **Sugestão ao publicar:** ficar com a Agenda inteira (#407) e fechar o #405 sem juntar. Quem decide é quem publica.
+    - **Sugestão ao publicar:** ficar com a Agenda inteira (#407) e fechar o #405 e o #409 sem juntar. Quem decide é quem publica.

@@ -51,7 +51,18 @@ const janela = (nome) => p.getByRole('dialog', { name: nome }).last();
 const estava = (await pedir('GET', '/agenda')).estado.noServidor;
 await abrir();
 if (!estava) {
+  // O servidor recusa quando a Agenda antiga mudou depois da prévia: o aviso fica na janela e a prévia é lida de novo.
+  let leituras = 0;
+  await p.route('**/api/agenda/transferencia', (r) => {
+    if (r.request().method() === 'GET') { leituras++; return r.continue(); }
+    return r.fulfill({ status: 409, contentType: 'application/problem+json', body: JSON.stringify({ type: 'about:blank', title: 'A Agenda antiga mudou depois da prévia. Veja a prévia de novo antes de confirmar.', status: 409, code: 'AGENDA_DOCUMENTO_MUDOU' }) });
+  });
   await p.getByRole('button', { name: 'Levar a Agenda para o servidor' }).click();
+  const antes = leituras;
+  await janela('Levar a Agenda para o servidor').getByRole('button', { name: 'Levar', exact: true }).click();
+  await janela('Levar a Agenda para o servidor').getByText('A Agenda antiga mudou depois da prévia').waitFor();
+  await espera(async () => leituras === antes + 1, 'Recusada, a tela diz o motivo e lê a prévia de novo');
+  await p.unroute('**/api/agenda/transferencia');
   await janela('Levar a Agenda para o servidor').getByRole('button', { name: 'Levar', exact: true }).click();
 }
 await p.getByRole('navigation', { name: 'Listas da Agenda' }).waitFor({ timeout: 30000 });

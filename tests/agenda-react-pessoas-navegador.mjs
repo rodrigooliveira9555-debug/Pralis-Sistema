@@ -25,21 +25,23 @@ const admin = await navegador.newContext();
 await api.entrar(admin, {});
 const doAdmin = pedirDe(admin);
 const inicio = await doAdmin('GET', '/agenda');
-if (!inicio.estado.noServidor) {
-  const previa = await doAdmin('GET', '/agenda/transferencia');
-  await doAdmin('POST', '/agenda/transferencia', { documentoVersao: previa.documento ? previa.documento.versao : null, gestorSemCriador: inicio.usuarioId });
-}
 const contas = {};
 for (const [k, nome] of [['gestora', 'Gestora de Teste'], ['resp', 'Responsável Um'], ['fora', 'Pessoa de Fora']]) {
   const c = { nome: nome + ' ' + MARCA, email: `agenda-${k}-${MARCA.toLowerCase()}@teste.local`, senha: 'senha-de-teste-' + k + MARCA };
   c.id = (await doAdmin('POST', '/usuarios', { nome: c.nome, email: c.email, senha: c.senha, papel: 'usuario' })).id;
   contas[k] = c;
 }
+if (!inicio.estado.noServidor) {
+  const q = await abrirComo(contas.fora, 'agenda', '.ag-vazio');
+  ok((await q.locator('.ag-vazio').first().textContent()).includes('A Agenda está sendo levada para o servidor') && await q.getByRole('button', { name: 'Levar a Agenda para o servidor' }).count() === 0, 'Antes da transferência, quem não é administrador só espera');
+  const previa = await doAdmin('GET', '/agenda/transferencia');
+  await doAdmin('POST', '/agenda/transferencia', { documentoVersao: previa.documento ? previa.documento.versao : null, gestorSemCriador: inicio.usuarioId });
+}
 const grupoId = 'lista-' + MARCA;
 await doAdmin('POST', '/agenda/grupos', { id: grupoId, nome: 'Equipe ' + MARCA, cor: '#2563eb', icone: 'lista', area: '' });
 await doAdmin('PUT', '/agenda/grupos/' + grupoId + '/membros', { usuarioIds: [inicio.usuarioId, ...Object.values(contas).map((c) => c.id)] });
 
-async function abrirComo(c, rota = 'agenda') {
+async function abrirComo(c, rota = 'agenda', esperado = '.ag-auto') {
   if (!c.ctx) {
     c.ctx = await navegador.newContext({ viewport: { width: 1280, height: 900 }, geolocation: { latitude: -21.7616, longitude: -43.3496 }, permissions: ['geolocation'] });
     await c.ctx.route('https://tile.openstreetmap.org/**', (r) => r.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
@@ -56,7 +58,7 @@ async function abrirComo(c, rota = 'agenda') {
   await c.p.goto(api.url + '/novo/' + rota, { waitUntil: 'load' });
   // Os alertas surgem sozinhos (a cada 30 s) e cobrem o canto da tela: ficam escondidos no teste.
   await c.p.addStyleTag({ content: '.ag-alertas { display: none; }' });
-  await c.p.locator('.ag-auto').first().waitFor();
+  await c.p.locator(esperado).first().waitFor();
   return c.p;
 }
 const { gestora, resp, fora } = contas;
