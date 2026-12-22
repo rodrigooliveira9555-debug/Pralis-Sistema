@@ -192,7 +192,7 @@ try {
     await s.evaluate(() => document.body.classList.add('dark-theme'));
     const sobra = await s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     ok(sobra <= 0, `${largura}px, tema escuro: tela sem rolagem para o lado (${sobra})`);
-    await s.screenshot({ path: `D:/DevCaches/tmp/avaliacao-setor-${largura}.png`, fullPage: true });
+    await s.screenshot({ path: `${process.env.PASTA_PRINTS || 'D:/DevCaches/tmp'}/avaliacao-setor-${largura}.png`, fullPage: true });
   }
   await s.evaluate(() => document.body.classList.remove('dark-theme'));
   await s.setViewportSize({ width: 1280, height: 900 });
