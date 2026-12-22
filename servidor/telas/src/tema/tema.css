@@ -649,28 +649,41 @@ textarea:focus-visible {
   gap: 8px;
 }
 
+/* Cartões de escolha (Campos.tsx › EscolhaUnica/EscolhaVarias) no desenho do Design System (ds-cartao-escolha): borda a 30%, canto 12, a
+   marca redonda de 24 à direita e o escolhido com a borda e 9% da cor do menu. O rádio/caixa do navegador fica por cima, invisível. */
 .cartao {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  min-height: var(--campo-altura);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
   padding: 10px 12px;
-  border: 1px solid var(--borda);
-  border-radius: 10px;
+  border: 1px solid var(--ds-linha);
+  border-radius: 12px;
+  background: var(--superficie);
+  color: var(--ds-cinza);
   cursor: pointer;
 }
 
 .cartao:has(input:checked) {
-  border-color: var(--cor-origem-texto);
-  box-shadow: inset 0 0 0 1px var(--cor-origem-texto);
+  border-color: var(--cor-menu);
+  background: var(--ds-escolhido);
 }
 
 .cartao input {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin: 2px 0 0;
-  accent-color: var(--cor-origem);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.cartao:has(input:focus-visible) {
+  outline: 2px solid var(--texto);
+  outline-offset: 2px;
 }
 
 .cartao-desabilitado {
@@ -685,12 +698,39 @@ textarea:focus-visible {
   font-size: 14px;
 }
 
+.cartao-texto strong {
+  font-weight: 400;
+}
+
 .cartao-texto small {
-  color: var(--texto-suave);
   font-size: 12px;
 }
 
-/* Interruptor sim/não */
+.cartao-marca {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--ds-linha);
+  border-radius: 50%;
+  color: transparent;
+}
+
+.cartao-marca svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.4;
+}
+
+.cartao:has(input:checked) .cartao-marca {
+  border-color: var(--cor-menu);
+  background: var(--cor-menu);
+  color: #fff;
+}
+
+/* Interruptor sim/não: a linha com o nome e a Chave do Design System (ds-chave). */
 .interruptor-linha {
   display: flex;
   flex-wrap: wrap;
@@ -699,38 +739,9 @@ textarea:focus-visible {
   gap: 8px 16px;
 }
 
-.interruptor {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: var(--campo-altura);
-  padding: 0 14px 0 6px;
-  border: 1px solid var(--borda);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--texto);
-  font: 600 14px var(--ui-font);
-  cursor: pointer;
-}
-
-.interruptor-bola {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--borda);
-}
-
-.interruptor[aria-checked="true"] {
-  border-color: var(--cor-origem);
-}
-
-.interruptor:disabled {
+.ds-chave:disabled {
   opacity: 0.55;
   cursor: default;
-}
-
-.interruptor[aria-checked="true"] .interruptor-bola {
-  background: var(--cor-origem);
 }
 
 /* Utensílios do produto */
@@ -2544,7 +2555,7 @@ button.conplus-apontamento:hover {
   background: color-mix(in srgb, var(--cor-menu) 6%, transparent);
 }
 
-/* Sim/não: a chave de 72 × 24 (corpo cinza; ligada, a cor do menu a 30%) com a bola de 24 e o ✕/✓. */
+/* Sim/não: a linha de 60 com a Chave do Design System. */
 .tela-padrao .interruptor-linha {
   min-height: 60px;
 }
@@ -2552,58 +2563,6 @@ button.conplus-apontamento:hover {
 .tela-padrao .interruptor-linha > .rotulo-forte {
   color: var(--tinta);
   font: 400 14px/20px var(--ui-font);
-}
-
-.tela-padrao .interruptor {
-  position: relative;
-  display: block;
-  width: 72px;
-  height: 24px;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 12px;
-  background: var(--botao-cinza);
-}
-
-.tela-padrao .interruptor[aria-checked="true"] {
-  background: color-mix(in srgb, var(--cor-menu) 30%, var(--superficie));
-}
-
-.tela-padrao .interruptor-bola {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  background: var(--bola-cinza);
-  box-shadow: 0 0 0 2px var(--superficie);
-}
-
-.tela-padrao .interruptor-bola::after {
-  content: "✕";
-  color: #fff;
-  font: 700 12px/1 var(--ui-font);
-}
-
-.tela-padrao .interruptor[aria-checked="true"] .interruptor-bola {
-  background: var(--cor-menu);
-}
-
-.tela-padrao .interruptor[aria-checked="true"] .interruptor-bola::after {
-  content: "✓";
-}
-
-.tela-padrao .interruptor-texto {
-  position: absolute;
-  top: 0;
-  left: 24px;
-  width: 48px;
-  color: var(--tinta);
-  font: 400 12px/24px var(--ui-font);
-  text-align: center;
 }
 
 /* Escolha curta: a barra cinza de canto 12; a escolhida cheia na cor do menu. */
@@ -2618,6 +2577,7 @@ button.conplus-apontamento:hover {
 
 .tela-padrao .cartao {
   position: relative;
+  display: flex;
   flex: 1 1 auto;
   align-items: center;
   justify-content: center;
@@ -2653,6 +2613,10 @@ button.conplus-apontamento:hover {
 .tela-padrao .cartao:has(input:focus-visible) {
   outline: 2px solid var(--texto);
   outline-offset: -2px;
+}
+
+.tela-padrao .cartao-marca {
+  display: none;
 }
 
 .tela-padrao .cartao-texto strong {
@@ -4046,7 +4010,8 @@ button.conplus-apontamento:hover {
 
 .ds-quadro svg,
 .ds-etapas svg,
-.ds-fim svg {
+.ds-fim svg,
+.ds-chave svg {
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;

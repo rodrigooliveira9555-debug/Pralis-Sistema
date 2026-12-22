@@ -129,16 +129,19 @@ export function Chave({
   ligada,
   aoMudar,
   textos = ["Sim", "Não"],
+  desabilitada,
 }: {
   rotulo: string;
   ligada: boolean;
   aoMudar: (v: boolean) => void;
   textos?: [string, string];
+  desabilitada?: boolean | undefined;
 }) {
   return (
     <button
       type="button"
       role="switch"
+      disabled={desabilitada}
       aria-checked={ligada}
       aria-label={rotulo}
       className="ds-chave"
