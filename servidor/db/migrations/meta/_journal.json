@@ -649,14 +649,14 @@
     {
       "idx": 92,
       "version": "7",
-      "when": 1797950129339,
+      "when": 1797958054856,
       "tag": "0100_empresa_responsaveis",
       "breakpoints": true
     },
     {
       "idx": 93,
       "version": "7",
-      "when": 1797953913423,
+      "when": 1797958539830,
       "tag": "0101_cotacao_links",
       "breakpoints": true
     }

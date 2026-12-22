@@ -1,6 +1,6 @@
 {
-  "id": "bc7cbedb-894e-4602-a758-e38d09fb68ff",
-  "prevId": "027b43d3-c20b-4260-a62a-efd751cb905f",
+  "id": "05c1f337-0f38-4a6f-8385-4d44eb589cc0",
+  "prevId": "5e9d278a-d54b-48c2-babf-05386e81803e",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -23097,6 +23097,12 @@
         "original_cifrado": {
           "name": "original_cifrado",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "removido_em": {
+          "name": "removido_em",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },

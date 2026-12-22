@@ -3,8 +3,9 @@ import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { tem } from "../auth/permissoes.ts";
 import { registrarAuditoria } from "../auditoria/auditoria.repository.ts";
 import { chavesDadosPessoais } from "../cripto/chaves.ts";
+import { conferirChaveDaEmpresa } from "../cripto/conferencia.ts";
 import { cifrar, decifrar, hashBusca, type ChavesDadosPessoais } from "../cripto/dados-pessoais.ts";
-import { ErroDominio, proibido } from "../erros.ts";
+import { conflito, ErroDominio, proibido } from "../erros.ts";
 import { contarContratosDaEmpresa } from "../clientes/clientes.repository.ts";
 import { lerDocumento } from "../compras/estoque.service.ts";
 import { travarDocumentos } from "../documentos/documentos.repository.ts";
@@ -66,7 +67,7 @@ function linhaDoAssinante(chaves: ChavesDadosPessoais, perfil: PerfilSessao, uni
     id: aberto.id,
     ordem,
     cargo: aberto.cargo,
-    nome: aberto.nome,
+    nome: aberto.nome.slice(0, 160), // o nome inteiro segue no documento
     cpfCifrado: cpf ? cifrar(chaves, cpf, CTX.cpf) : null,
     // O hash só sai de CPF com 11 dígitos; CPF guardado de outro jeito (dado antigo) fica cifrado, sem busca.
     cpfHash: cpf ? (cpfDigitos.length === 11 ? hashBusca(chaves, "cpf", cpfDigitos) : "sem-busca") : null,
@@ -85,31 +86,46 @@ function pessoaisDaLinha(chaves: ChavesDadosPessoais, l: LinhaAssinante): E.Dado
 }
 
 /* ---------- A cópia do documento para a tabela ---------- */
+const idBom = (v: unknown) => typeof v === "string" && v.length >= 1 && v.length <= 80;
 const precisaCopiar = (doc: Doc | null) =>
-  Boolean(doc && ((doc["empresa"] && !Array.isArray(doc["empresas"])) || E.empresasDoDocumento(doc).some((x) => (Array.isArray(x["responsaveis"]) ? x["responsaveis"] : x["responsavel"] ? [x["responsavel"]] : []).some(E.temDadoPessoal))));
+  Boolean(doc && (doc["empresa"] || E.empresasDoDocumento(doc).some((x) => (Array.isArray(x["responsaveis"]) ? x["responsaveis"] : x["responsavel"] ? [x["responsavel"]] : []).some(E.temDadoPessoal))));
 
 /** Copia os dados pessoais que ainda estão no documento; devolve quantos assinantes entraram na tabela. */
 async function copiarDoDocumento(tx: TransacaoBanco, perfil: PerfilSessao, chaves: ChavesDadosPessoais): Promise<number> {
+  // Com a chave errada, tudo seria cifrado com ela: antes da cópia, a chave tem de abrir o que a empresa já tem cifrado.
+  await conferirChaveDaEmpresa(tx, perfil.empresa.id, chaves);
   const paraGuardar: { unidadeId: string; ordem: number; r: E.Responsavel; original: unknown }[] = [];
+  let fichaAntiga: unknown = null;
   await gravarNoCompras(tx, perfil, (doc) => {
     if (!precisaCopiar(doc)) return { doc, entraram: 0 };
+    // A ficha única de antes sai do documento (pode ter CPF). Se não virar a Matriz da lista (já há lista, ou ela está sem CNPJ), fica
+    // guardada inteira, cifrada, numa linha já marcada como removida.
+    if (doc["empresa"] && (Array.isArray(doc["empresas"]) || !E.empresasDoDocumento(doc).length)) fichaAntiga = doc["empresa"];
     const empresas = E.empresasDoDocumento(doc).map((x) => {
       const { responsavel: _unico, ...resto } = x;
       void _unico;
       const brutos: unknown[] = Array.isArray(x["responsaveis"]) ? (x["responsaveis"] as unknown[]) : x["responsavel"] ? [x["responsavel"]] : [];
-      const unidadeId = String(x["id"] || "");
+      // Dado antigo fora do limite não trava a cópia: empresa ou assinante sem id, com id longo ou repetido ganha um id novo.
+      const unidadeId = idBom(x["id"]) ? String(x["id"]) : E.novoId("emp");
+      const vistos = new Set<string>();
       const responsaveis = brutos.map((bruto, ordem) => {
         const r = E.normalizarResponsavel(bruto);
+        if (!idBom(r.id) || vistos.has(r.id)) r.id = E.novoId("resp");
+        vistos.add(r.id);
         if (E.temDadoPessoal(bruto)) paraGuardar.push({ unidadeId, ordem, r, original: bruto });
         return E.separar(r).aberto;
       });
-      return { ...resto, responsaveis };
+      return { ...resto, id: unidadeId, responsaveis };
     });
     const { empresa: _antiga, ...semAntiga } = doc;
     void _antiga;
     const migracoes = (doc["migracoes"] && typeof doc["migracoes"] === "object" ? doc["migracoes"] : {}) as Doc;
     return { doc: { ...semAntiga, empresas, migracoes: { ...migracoes, empresaAssinantesServidor: new Date().toISOString() } }, entraram: 1 };
   });
+  if (fichaAntiga) {
+    const linha = linhaDoAssinante(chaves, perfil, "ficha-antiga", 0, E.responsavelVazio(E.novoId("ficha")));
+    await inserirSeNaoExiste(tx, { ...linha, originalCifrado: cifrar(chaves, JSON.stringify(fichaAntiga), CTX.original), removidoEm: new Date() });
+  }
   let entraram = 0;
   for (const g of paraGuardar) {
     const linha = { ...linhaDoAssinante(chaves, perfil, g.unidadeId, g.ordem, g.r), originalCifrado: cifrar(chaves, JSON.stringify(g.original), CTX.original) };
@@ -137,7 +153,7 @@ async function montar(perfil: PerfilSessao, doc: Doc | null, linhas: LinhaAssina
       return { ...x, responsaveis };
     })
   );
-  return { empresas, podeEditar: podeGravarDocumento(perfil, CHAVE_COMPRAS), podeVerDadosPessoais: ver, copiaPendente };
+  return { empresas, podeEditar: podeGravarDocumento(perfil, CHAVE_COMPRAS), podeVerDadosPessoais: ver, copiaPendente, semChave: linhas.length > 0 && !chaves };
 }
 
 export async function listarEmpresas(perfil: PerfilSessao): Promise<E.EmpresasResposta> {
@@ -164,7 +180,10 @@ export async function listarEmpresas(perfil: PerfilSessao): Promise<E.EmpresasRe
 /** As empresas para o documento do contrato (Pastas de contratos): só leitura, sem copiar nada. Os dados pessoais seguem a mesma liberação. */
 export async function empresasParaContrato(perfil: PerfilSessao): Promise<E.EmpresaCadastro[]> {
   const doc = await lerDocumento(perfil.empresa.id);
-  return (await montar(perfil, doc, await listarAssinantes(banco, perfil.empresa.id), chavesOuNada(), false)).empresas;
+  const linhas = await listarAssinantes(banco, perfil.empresa.id);
+  // Com dados cifrados e sem a chave, o contrato sairia com o CPF em branco: melhor o aviso claro (503).
+  const chaves = linhas.length && podeVerDadosPessoais(perfil) ? chavesDadosPessoais() : chavesOuNada();
+  return (await montar(perfil, doc, linhas, chaves, false)).empresas;
 }
 
 /* ---------- Gravação ---------- */
@@ -188,12 +207,15 @@ export async function salvarEmpresa(perfil: PerfilSessao, id: string | null, env
   const ver = podeVerDadosPessoais(perfil);
   try {
     await banco.transaction(async (tx) => {
+      await conferirChaveDaEmpresa(tx, perfil.empresa.id, chaves);
       await copiarDoDocumento(tx, perfil, chaves);
       const linhas = await listarAssinantes(tx, perfil.empresa.id);
       const doc = await lerDocumentoTx(tx, perfil);
       const gravadas = E.empresasDoDocumento(doc).map(E.empresaDe);
       const anterior = id ? gravadas.find((x) => x.id === id) : null;
       if (id && !anterior) throw new ErroDominio("Empresa não encontrada; atualize a tela.", 404, "EMPRESA_NAO_ENCONTRADA");
+      if (anterior && envio.lidoEm !== undefined && (anterior.atualizadoEm ?? "") !== envio.lidoEm)
+        throw conflito("Esta empresa foi alterada noutro aparelho enquanto você editava. Abra de novo e refaça a mudança.", "EMPRESA_MUDOU");
       // A primeira empresa é sempre a Matriz; as outras escolhem o vínculo (e não podem ser outra Matriz).
       const matriz = anterior ? anterior.vinculo === "matriz" : !gravadas.length;
       if (!matriz && envio.vinculo === "matriz") throw new ErroDominio("Selecione o tipo de vínculo.", 400, "EMPRESA_INVALIDA", { etapa: 0 });
@@ -205,8 +227,20 @@ export async function salvarEmpresa(perfil: PerfilSessao, id: string | null, env
         const l = guardadas.get(r.id);
         return E.juntar({ id: r.id, cargo: r.cargo, nome: r.nome }, l ? pessoaisDaLinha(chaves, l) : null);
       });
-      const novo: E.EmpresaCadastro = { ...envio, id: novoId, vinculo: matriz ? "matriz" : envio.vinculo, responsaveis };
-      const etapas = E.validarEmpresaEtapas(novo);
+      // Trocar o nome (ou tirar) um assinante com dados guardados poria o CPF de um no nome de outro, ou sumiria com dados que a pessoa não vê.
+      if (!ver) {
+        const usaMatriz = !matriz && envio.responsaveisDaMatriz;
+        const mexeu = [...guardadas.values()].some((l) => {
+          const r = usaMatriz ? undefined : envio.responsaveis.find((y) => y.id === l.id);
+          const antes = anterior?.responsaveis.find((y) => y.id === l.id)?.nome ?? l.nome;
+          return !r || r.nome.trim() !== antes.trim();
+        });
+        if (mexeu) throw new ErroDominio("Só quem o administrador liberou para os dados pessoais troca o nome ou tira quem assina pela empresa.", 403, "EMPRESA_ASSINANTE_PROTEGIDO", { etapa: 1 });
+      }
+      const { lidoEm: _lido, ...dados } = envio;
+      void _lido;
+      const novo: E.EmpresaCadastro = { ...dados, id: novoId, vinculo: matriz ? "matriz" : envio.vinculo, responsaveis };
+      const etapas = ver ? E.validarEmpresaEtapas(novo) : E.validarEmpresaSemPessoais(novo);
       const etapa = etapas.findIndex(Boolean);
       if (etapa >= 0) throw new ErroDominio(etapas[etapa]!, 400, "EMPRESA_INVALIDA", { etapa });
       if (E.cnpjRepetido(gravadas, novo)) throw new ErroDominio("Já existe uma empresa cadastrada com este CNPJ.", 400, "EMPRESA_INVALIDA", { etapa: 0 });
@@ -225,7 +259,7 @@ export async function salvarEmpresa(perfil: PerfilSessao, id: string | null, env
         return { doc: { ...resto, empresas: lista }, entraram: 1 };
       });
       for (const [ordem, r] of assinantes.entries()) await gravarAssinante(tx, linhaDoAssinante(chaves, perfil, novoId, ordem, r));
-      await tirarOutros(tx, perfil.empresa.id, novoId, assinantes.map((r) => r.id));
+      await tirarOutros(tx, perfil.empresa.id, novoId, assinantes.map((r) => r.id), perfil.usuarioId);
       // Quem mudou e o quê, sem dado pessoal: a empresa e o cargo e o nome dos assinantes.
       await registrarAuditoria(tx, {
         empresaId: perfil.empresa.id,
@@ -260,7 +294,7 @@ export async function excluirEmpresa(perfil: PerfilSessao, id: string): Promise<
         void _antiga;
         return { doc: { ...resto, empresas: E.empresasDoDocumento(d).filter((y) => y["id"] !== id) }, entraram: 1 };
       });
-      await tirarOutros(tx, perfil.empresa.id, id, []);
+      await tirarOutros(tx, perfil.empresa.id, id, [], perfil.usuarioId);
       await registrarAuditoria(tx, { empresaId: perfil.empresa.id, atorId: perfil.usuarioId, entidade: ENTIDADE, entidadeId: id, acao: "desativou", antes: registroAberto(x, x.responsaveis), motivo: "Empresa excluída em Dados da Empresa" });
     });
   } catch (e) {

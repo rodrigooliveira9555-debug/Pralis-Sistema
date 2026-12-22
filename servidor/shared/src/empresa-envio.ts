@@ -77,5 +77,7 @@ export const empresaEnvioSchema = z.object({
   endereco: enderecoSchema,
   responsaveisDaMatriz: z.boolean().default(false),
   responsaveis: z.array(responsavelEnvioSchema).max(20).default([]),
+  /** O "atualizadoEm" que a tela leu: se a empresa mudou depois disso noutro aparelho, o servidor recusa em vez de gravar por cima. */
+  lidoEm: z.string().max(40).optional(),
 });
 export type EmpresaEnvio = z.infer<typeof empresaEnvioSchema>;

@@ -29,6 +29,8 @@ export const empresaResponsaveis = pgTable(
     emailCifrado: text("email_cifrado"),
     pessoaisCifrado: text("pessoais_cifrado"),
     originalCifrado: text("original_cifrado"),
+    /** Saiu da ficha (ou a empresa foi excluída): a linha fica guardada, cifrada, e não aparece mais (CLAUDE.md 7.7: nada se apaga). */
+    removidoEm: timestamp("removido_em", { withTimezone: true }),
     criadoPor: text("criado_por").notNull(),
     atualizadoPor: text("atualizado_por").notNull(),
     criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
