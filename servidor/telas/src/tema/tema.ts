@@ -18,8 +18,12 @@ export function aplicarTema(tema: Tema): void {
   document.documentElement.style.colorScheme = tema === "sombra" ? "dark" : "light";
 }
 
+/** Avisa a tela aberta que o tema mudou (ex.: o quadro do Catálogo de Elementos HTML, que recarrega no tema novo). */
+export const EVENTO_TEMA = "cicluz-tema";
+
 export function salvarTema(tema: Tema): void {
   aplicarTema(tema);
+  window.dispatchEvent(new CustomEvent<Tema>(EVENTO_TEMA, { detail: tema }));
   try {
     localStorage.setItem(CHAVE_TEMA, tema);
   } catch {

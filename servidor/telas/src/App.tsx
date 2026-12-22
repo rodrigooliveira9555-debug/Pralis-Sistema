@@ -23,6 +23,7 @@ import { PerfisComportamentais } from "./paginas/PerfisComportamentais";
 import { HorariosEmpresa } from "./paginas/HorariosEmpresa";
 import { Feriados } from "./paginas/Feriados";
 import { LeituraIa } from "./paginas/LeituraIa";
+import { CatalogoElementos } from "./paginas/CatalogoElementos";
 import { EstoqueMercadorias } from "./paginas/EstoqueMercadorias";
 import { Ingredientes } from "./paginas/Ingredientes";
 import { Patrimonios } from "./paginas/Patrimonios";
@@ -59,6 +60,7 @@ const ROTAS: Record<string, ComponentType> = {
   "horarios-empresa": HorariosEmpresa,
   feriados: Feriados,
   "leitura-ia": LeituraIa,
+  "catalogo-elementos": CatalogoElementos,
   "estoque-mercadorias": EstoqueMercadorias,
   ingredientes: Ingredientes,
   patrimonios: Patrimonios,

@@ -2856,3 +2856,14 @@ button.conplus-apontamento:hover {
   margin-left: auto;
   font-weight: 400;
 }
+
+/* Catálogo de Elementos HTML (entrega 23): o quadro com a página de referência ocupa a altura que sobra da tela. */
+.ds-referencia-quadro {
+  display: block;
+  width: 100%;
+  height: calc(100dvh - 230px);
+  min-height: 480px;
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  background: var(--superficie);
+}
