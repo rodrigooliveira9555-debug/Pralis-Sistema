@@ -3048,33 +3048,34 @@ body :is(#sector-view, .view, dialog, .dialog) .compras-etapa > p.profiles-error
    Quadro de fora: canto 20, borda 1, sem o fio. Quadro de dentro (a lista): a 7 do de fora (6 de respiro + 1 da borda), canto 20 − 7 = 13
    (concêntrico, regra 9), borda 1 e o fio roxo de 4 à esquerda. O Editar fica à direita, na largura do Salvar (--acao-largura do formulário),
    a 12 do lado e de baixo do quadro de fora. Só neste modelo, até o Rodrigo decidir se vale para as Revisões do sistema. */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao.revisao-duplo { padding: 6px; border-radius: var(--canto-quadro, 20px); corner-shape: var(--canto-forma, round); }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao.revisao-duplo { padding: 5px; border-radius: var(--canto-quadro, 20px); corner-shape: var(--canto-forma, round); }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao.revisao-duplo::after { box-shadow: none; }
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao.revisao-duplo > dl.profiles-info.compras-revisao-lista { overflow: hidden; border: 1px solid var(--layout-line, #dedee3); border-left: 4px solid var(--menu-accent, #7c3aed); border-radius: calc(var(--canto-quadro, 20px) - 7px); corner-shape: var(--canto-forma, round); background: var(--theme-surface, #fff); }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao.revisao-duplo > dl.profiles-info.compras-revisao-lista { overflow: hidden; border: 1px solid var(--layout-line, #dedee3); border-left: 4px solid var(--menu-accent, #7c3aed); border-radius: calc(var(--canto-quadro, 20px) - 6px); corner-shape: var(--canto-forma, round); background: var(--theme-surface, #fff); }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao.revisao-duplo > dl.profiles-info.compras-revisao-lista > .compras-revisao-item { --linha-raio: 0; border-radius: 0; }
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao.revisao-duplo > .compras-revisao-rodape { display: flex; justify-content: flex-end; min-height: 0; margin: 0; padding: 12px 5px 5px; border-radius: 0; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao.revisao-duplo > .compras-revisao-rodape { display: flex; justify-content: flex-end; min-height: 0; margin: 0; padding: 12px 6px 6px; border-radius: 0; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao.revisao-duplo > .compras-revisao-rodape::before { content: none; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao.revisao-duplo > .compras-revisao-rodape > .compras-revisao-editar { --pilula-minimo: var(--acao-largura, 126px); margin: 0; } /* a regra da pílula com ícone soma o mínimo: a largura do Salvar */
 
-/* PRÉVIA só no Modelo de Preenchimento (Rodrigo, 22/12/2026): o canto dos ícones da Apple e, a partir do ícone, todos os quadros concêntricos
-   (regra 9), de dentro para fora. Ícone quadrado: canto de 22,4 % do tamanho (o dos ícones de app da Apple). Onde o navegador entende o canto
-   contínuo (corner-shape), a forma é a da Apple (--ui-canto) e o canto cresce pela --ui-canto-escala (1,6), como nos outros cantos contínuos;
-   sem suporte (Safari do iPad, por enquanto), o arredondado comum com os mesmos 22,4 %. Cada quadro = canto de dentro + o espaço até ele:
-     MOLDURA (uma só, Rodrigo 22/12/2026: "todas as molduras no mesmo padrão") = ícone de 36 a 12 da borda → 20 (contínuo: ~22):
-       os quadros (os 4 cantos), o cartão de etapas (a moldura do cabeçalho de cima), os campos (o botão de 36 a 3 da borda: 18 + 3 ≈ a moldura),
-       as folhas que sobem e o quadro das opções. Fica de fora só a barra de baixo: pílula, a 12 da borda (Rodrigo, 22/12/2026);
-     cartão de escolha: também moldura, a partir do PRÓPRIO ícone (Rodrigo, 22/12/2026: "tem quadro quadrado?"): ícone de 40 a 13 → 22 (contínuo: ~25);
-     Revisão: quadro de fora = moldura, o de dentro a 7 → moldura − 7. */
-body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) { --canto-icone: .224; --canto-forma: round; }
-@supports (corner-shape: squircle) { body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) { --canto-icone: calc(.224 * var(--ui-canto-escala, 1.6)); --canto-forma: var(--ui-canto, squircle); } }
-body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) { --canto-quadro: calc(36px * var(--canto-icone) + 12px); --canto-cartao: calc(40px * var(--canto-icone) + 13px); }
-body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-linha-icone { border-radius: calc(100% * var(--canto-icone)); corner-shape: var(--canto-forma); }
-body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-cartao-escolha { border-radius: var(--canto-cartao); corner-shape: var(--canto-forma); }
-body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) :is(.stepper-anel, .compras-fieldset:not(.revisao-duplo)) { --linha-canto: calc(var(--canto-quadro) - 1px); border-radius: var(--canto-quadro); corner-shape: var(--canto-forma); }
-body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-fieldset:not(.revisao-duplo) > * { corner-shape: var(--canto-forma); }
-body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-fieldset::after { border-radius: inherit; corner-shape: var(--canto-forma); }
-body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) { --ui-field-radius: var(--canto-quadro); } /* os campos leem o canto daqui */
-body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) :is(.compras-fieldset input:not([type=checkbox]):not([type=radio]):not([type=hidden]), .compras-fieldset select, .compras-fieldset textarea, .compras-escolha-itens) { corner-shape: var(--canto-forma); }
-body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-folha > .compras-folha-caixa:not(#nao-existe-2):not(#nao-existe-3) { border-radius: var(--canto-quadro); corner-shape: var(--canto-forma); }
-body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-folha > .compras-folha-caixa > .compras-folha-cab:not(#nao-existe-2):not(#nao-existe-3) { border-radius: var(--canto-quadro) var(--canto-quadro) 0 0; corner-shape: var(--canto-forma); }
+/* ESCADA DE CANTOS, base 8 (Rodrigo, 22/12/2026: "aplique o padrão de 8 em todos os cantos respeitando se é concêntrico"; supera o canto
+   contínuo de 22,4 % × escala). Só nesta tela (Modelo de Preenchimento) até o Rodrigo dar os cantos por definidos. Canto comum (redondo) em tudo.
+   Ícone 36 com canto 8 e cada camada a mais soma o espaço até ela (concêntrico, regra 9):
+     ícone 36 ............................................. 8
+     cartão / campo de escolha (ícone a 6) ................ 8 + 6  = 14
+     quadro, cartão de etapas, campos (ícone a 12) ......... 8 + 12 = 20   (os cartões ficam a 6 do quadro: 14 + 6 = 20)
+     folha que sobe (quadro a 12) .......................... 20 + 12 = 32
+     Revisão: quadro de fora 20, o de dentro a 6 ........... 14
+   Pílulas e círculos ficam como são; a barra de baixo segue pílula, a 12 da borda. */
+body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) { --canto-icone: 8px; --canto-cartao: 14px; --canto-quadro: 20px; --canto-folha: 32px; --canto-forma: round; --ui-field-radius: var(--canto-quadro); }
+body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-linha-icone { border-radius: var(--canto-icone); corner-shape: round; }
+body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) :is(.stepper-anel, .compras-fieldset:not(.revisao-duplo)) { --linha-canto: calc(var(--canto-quadro) - 1px); border-radius: var(--canto-quadro); corner-shape: round; }
+body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-fieldset:not(.revisao-duplo) > * { corner-shape: round; }
+body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-fieldset::after { border-radius: inherit; corner-shape: round; }
+body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) :is(.compras-fieldset input:not([type=checkbox]):not([type=radio]):not([type=hidden]), .compras-fieldset select, .compras-fieldset textarea, .compras-escolha-itens) { corner-shape: round; }
+body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-folha > .compras-folha-caixa:not(#nao-existe-2):not(#nao-existe-3) { border-radius: var(--canto-folha); corner-shape: round; }
+body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-folha > .compras-folha-caixa > .compras-folha-cab:not(#nao-existe-2):not(#nao-existe-3) { border-radius: var(--canto-folha) var(--canto-folha) 0 0; corner-shape: round; }
 body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-folha-caixa .compras-escolha-itens:not(#nao-existe-2):not(#nao-existe-3) { border-radius: var(--canto-quadro); }
+/* Cartões de escolha na escada: a 12 da borda do quadro (Rodrigo: "afastamento 12 dos cantos") e a 6 entre eles; o ícone de 36 a 6 por dentro da borda do cartão, nos 4 lados (o texto de 2 linhas, 38, dá a altura). */
+body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-cartoes { gap: 6px; margin: 8px 0 -1px -5px; } /* a linha tem 16 à esquerda (fio) e 12 embaixo + borda 1: assim fica 12 da borda nos 3 lados */
+body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-cartao-escolha { border-radius: var(--canto-cartao); corner-shape: round; min-height: 0; padding: 5px 11px 5px 6px; }
+body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-cartao-escolha[aria-checked="true"] { padding: 4px 10px 4px 5px; } /* a borda do marcado é 2: o ícone fica nos mesmos 6 da borda de fora */
+body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-cartao-escolha > .compras-linha-icone { flex: 0 0 36px; width: 36px; height: 36px; }
