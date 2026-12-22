@@ -153,9 +153,9 @@ async function fecharDialogos() {
     try {
       const SV = CicluzComprasServico;
       SV.fecharVencidas();
-      // A Contagem de Estoque, o estoque, a Agenda de Pedidos e o Pedido de Compra são telas novas (React): abrir o cartão sai da página.
-      // Os agendadores são do servidor (entregas 13 a 15).
-      ['cotacao', 'pedidos'].forEach((t) => CicluzCompras.abrir(t));
+      // A Contagem de Estoque, o estoque, a Agenda de Pedidos, o Pedido de Compra e os Pedidos a Receber são telas novas (React): abrir o
+      // cartão sai da página. Os agendadores são do servidor (entregas 13 a 16).
+      ['cotacao'].forEach((t) => CicluzCompras.abrir(t));
       const semMudanca = gravacoes;
       CicluzComprasDados.transacao((d) => { d.fornecedores[0].categoria = 'Teste de gravação'; });
       return { semMudanca, comMudanca: gravacoes - semMudanca };
