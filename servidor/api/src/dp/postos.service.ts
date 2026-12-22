@@ -12,28 +12,29 @@ const podeVer = (perfil: PerfilSessao) =>
   tem(perfil, "pessoas_editar") ||
   tem(perfil, "dp_parametros_editar");
 
-// Id → nome dos cargos cadastrados, lido do documento da tela ([{ id, nome, ... }]). Documento ilegível = sem nomes (o quadro mostra o id).
-function nomesDosCadastrados(valor: string | null) {
-  const nomes = new Map<string, string>();
-  if (!valor) return nomes;
+// Cargos cadastrados, lidos do documento da tela ([{ id, nome, cbo, ... }]). Documento ilegível = nenhum (o quadro mostra o id).
+function lerCadastrados(valor: string | null) {
+  const cargos: { id: string; nome: string; cbo: string }[] = [];
+  if (!valor) return cargos;
   try {
     const lista: unknown = JSON.parse(valor);
-    if (!Array.isArray(lista)) return nomes;
+    if (!Array.isArray(lista)) return cargos;
     for (const item of lista) {
       if (item && typeof item === "object" && "id" in item && "nome" in item && item.id && typeof item.nome === "string") {
-        nomes.set(String(item.id), item.nome.trim());
+        cargos.push({ id: String(item.id), nome: item.nome.trim(), cbo: "cbo" in item && item.cbo ? String(item.cbo) : "" });
       }
     }
   } catch {
-    return nomes;
+    return [];
   }
-  return nomes;
+  return cargos;
 }
+export const cargosCadastrados = async (empresaId: string) => lerCadastrados(await repo.documentoDeCargos(empresaId));
 
 // Chave → nome de todos os cargos da empresa (de referência e cadastrados), sem conferir permissão. Usado também pelos exames por cargo.
 export async function nomesDosCargos(empresaId: string) {
   const [referencia, documento] = await Promise.all([repo.cargosDeReferencia(empresaId), repo.documentoDeCargos(empresaId)]);
-  const nomes = nomesDosCadastrados(documento);
+  const nomes = new Map(lerCadastrados(documento).map((c) => [c.id, c.nome]));
   for (const cargo of referencia) nomes.set(cargo.chave, cargo.nome);
   return nomes;
 }

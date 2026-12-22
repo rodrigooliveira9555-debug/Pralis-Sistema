@@ -112,6 +112,8 @@ Organização do Rodrigo (vídeo de 06/11/2026); detalhes no `DESIGN_SYSTEM.md`,
   `/novo/quadro-lotacao` (apagada). Vagas previstas × colaboradores ativos por posto, tudo do servidor.
 - ✅ **Completo Colaborador C/Dependente** — tela do site (`#cadastro-completo`, 4 etapas, people.js + `dp/cadastro-completo.js`) gravando no
   servidor, cifrado, desde 04/12/2026 (DP 04b); sem pessoa escolhida, CPF já cadastrado oferece "Completar" (nunca duplica). Fotos ainda no aparelho.
+- ✅ **DES - Vinculação Rápida** (22/12/2026, P-98 item 4; Gestão de Pessoas › Cadastros, `showQuickLink()`,
+  `servidor/telas-site/src/telas/vinculacao/`): cargo × uniforme, EPI, risco e exame numa tabela, com um Salvar. Substitui a matriz de Tipos de Uniforme.
 - ✅ **Exames** (desde 21/12/2026: Emissão da Guia, Resultado de Exames e Tipos de Exame) e **Período de Teste** (Lançamentos Colaboradores) — as telas de sempre do site (Exames: React dentro do site
   desde 09/12/2026, `servidor/telas-site/src/telas/exames/` + `exam-aso.js`; Período: React desde 08/12/2026) gravando no servidor desde 06/12/2026 (DP 05a): os 5 tipos de exame, ASO e resultado, período e decisão do DP; ativar só com
   APTO + período aprovado + Completo (a API confere). Nada de exame guardado no aparelho; o arquivo do ASO ainda fica nele (05d).

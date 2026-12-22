@@ -172,17 +172,16 @@ try {
   const hist = await un.locator('#uniforms-panel-launch .exames-lista > .compras-linha').allInnerTexts();
   ok(hist.length === 1 && hist[0].includes('Ana Teste'), 'entrega: "Ver" filtra o histórico pelos termos pendentes');
 
-  // 5. Tipos: resumo, uniforme por cargo e o total do quadro
+  // 5. Tipos: resumo, uniforme por cargo e o Editar, que abre DES - Vinculação Rápida no cargo
   await abrir('showUniformTypes');
   const ti = s.locator('#uniform-types-view');
   await ti.getByText('Cargos sem uniforme', { exact: true }).first().waitFor();
   const kits = ti.getByRole('group', { name: 'Uniforme por cargo' });
   ok(/Faxineiro\s+CAMISA ×2/i.test(await kits.innerText()), 'tipos: o cargo aparece com as peças e a quantidade');
   await ti.getByRole('button', { name: 'Editar o uniforme de Faxineiro' }).click();
-  const mat = s.locator('dialog[open]').last();
-  await mat.getByText('Peças por cargo').first().waitFor();
-  ok(true, 'tipos: o quadro abre com a linha "Peças por cargo"');
-  await mat.getByRole('button', { name: /Cancelar|Fechar/ }).first().click();
+  const rapida = s.locator('#quick-link-view');
+  await rapida.locator('tbody th', { hasText: /Faxineiro/i }).first().waitFor();
+  ok(/2 peças/i.test(await rapida.locator('tbody tr', { hasText: /Faxineiro/i }).first().innerText()), 'tipos: Editar abre a Vinculação Rápida no cargo, com o total de peças');
 
   // 6. Larguras e temas
   const telas = [['showExams', '#exams-view'], ['showExamsResult', '#exams-result-view'], ['showExamsReport', '#exams-report-view'], ['showUniforms', '#uniforms-view'], ['showUniformTypes', '#uniform-types-view']];

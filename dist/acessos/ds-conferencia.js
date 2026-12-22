@@ -78,6 +78,7 @@
     ['DES - Emissão da Guia', chamar('showExams'), true],
     ['DES - Resultado de Exames', chamar('showExamsResult'), false],
     ['DES - Tipos de Exame', chamar('showExamTypes'), false],
+    ['DES - Vinculação Rápida', chamar('showQuickLink'), false],
     ['DES - Uniformes Entrega (-) Recebimento (+)', chamar('showUniforms'), true],
     ['DES - Ocorrências', chamar('showOccurrences'), true],
     ['DES - Período de Teste', chamar('showTrial'), true],

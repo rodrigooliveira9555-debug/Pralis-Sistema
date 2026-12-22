@@ -242,14 +242,14 @@ body.dark-theme .profiles-rotina .rotina-resumo { color: inherit; }
 /* Telas do DP mais ricas (10/12/2026, pedido do Marco): Exames Ocupacionais, Uniformes (estoque e entrega) e Tipos de Uniforme. As
    peças são as do Quadro de Lotação e do PGR (seção com contagem, linha de 52 px, âmbar para o que pede atenção, vazio centrado);
    aqui só os filtros em grade, a linha do tempo dos exames e o painel do colaborador em destaque. */
-:is(#exams-view, #exams-result-view, #exam-types-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) .exames-filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin: 0 0 8px; }
-:is(#exams-view, #exams-result-view, #exam-types-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) .exames-filtros label { min-width: 0; }
-:is(#exams-view, #exams-result-view, #exam-types-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) .exames-filtros :is(input, select) { width: 100%; min-width: 0; }
-:is(#exams-view, #exams-result-view, #exam-types-view, #exams-report-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) { justify-items: center; }
-:is(#exams-view, #exams-result-view, #exam-types-view, #exams-report-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) p { max-width: 62ch; }
-:is(#exams-view, #exams-result-view, #exam-types-view, #exams-report-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) .btn { margin-top: 8px; }
-:is(#exams-view, #exams-result-view, #exam-types-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) .compras-linha-direita .btn { min-height: var(--row-action-size, 32px); }
-:is(#exams-view, #exams-result-view, #exam-types-view, #occurrences-view, #uniforms-view, #uniform-types-view) :is(.profiles-error, .profiles-note):empty { margin: 0; padding: 0; min-height: 0; }
+:is(#exams-view, #exams-result-view, #exam-types-view, #quick-link-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) .exames-filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin: 0 0 8px; }
+:is(#exams-view, #exams-result-view, #exam-types-view, #quick-link-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) .exames-filtros label { min-width: 0; }
+:is(#exams-view, #exams-result-view, #exam-types-view, #quick-link-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) .exames-filtros :is(input, select) { width: 100%; min-width: 0; }
+:is(#exams-view, #exams-result-view, #exam-types-view, #quick-link-view, #exams-report-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) { justify-items: center; }
+:is(#exams-view, #exams-result-view, #exam-types-view, #quick-link-view, #exams-report-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) p { max-width: 62ch; }
+:is(#exams-view, #exams-result-view, #exam-types-view, #quick-link-view, #exams-report-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) .btn { margin-top: 8px; }
+:is(#exams-view, #exams-result-view, #exam-types-view, #quick-link-view, #occurrences-view, #trial-view, #uniforms-view, #uniform-types-view) .compras-linha-direita .btn { min-height: var(--row-action-size, 32px); }
+:is(#exams-view, #exams-result-view, #exam-types-view, #quick-link-view, #occurrences-view, #uniforms-view, #uniform-types-view) :is(.profiles-error, .profiles-note):empty { margin: 0; padding: 0; min-height: 0; }
 /* O título da seção recebe o foco quando o resumo leva até ela ("Ver"): sem contorno, porque o foco não veio do teclado. */
 #exams-result-view .exames-vencimentos:focus, #uniforms-view .dp-foco:focus { outline: none; }
 :is(#exams-report-view, #exam-types-view) .exames-atalho { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; justify-content: flex-start; }
@@ -277,10 +277,10 @@ body.dark-theme .profiles-rotina .rotina-resumo { color: inherit; }
 #exams-view .exames-revisao-linha > .compras-rotulo { grid-column: 1; }
 #exams-view .exames-revisao-texto { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
 #exams-view .exames-revisao-linha > .btn { grid-column: 2; grid-row: 1 / span 2; }
-:is(#exams-view, #exams-result-view, #exam-types-view, #occurrences-view, #trial-view, #uniforms-view) .exames-linha-pilulas { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-:is(#exams-view, #exams-result-view, #exam-types-view, #occurrences-view, #uniforms-view) .exames-mais-filtros { display: contents; }
-:is(#exams-view, #exams-result-view, #exam-types-view, #occurrences-view, #uniforms-view) .exames-mais-filtros[hidden] { display: none; }
-:is(#exams-view, #exams-result-view, #exam-types-view, #occurrences-view, #uniforms-view) .exames-filtros-botao { align-self: end; }
+:is(#exams-view, #exams-result-view, #exam-types-view, #quick-link-view, #occurrences-view, #trial-view, #uniforms-view) .exames-linha-pilulas { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+:is(#exams-view, #exams-result-view, #exam-types-view, #quick-link-view, #occurrences-view, #uniforms-view) .exames-mais-filtros { display: contents; }
+:is(#exams-view, #exams-result-view, #exam-types-view, #quick-link-view, #occurrences-view, #uniforms-view) .exames-mais-filtros[hidden] { display: none; }
+:is(#exams-view, #exams-result-view, #exam-types-view, #quick-link-view, #occurrences-view, #uniforms-view) .exames-filtros-botao { align-self: end; }
 .exames-acoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 8px; margin: 0 0 14px; }
 /* DES - Ocorrências por etapas (16/12/2026, Marco: "trabalhar por etapa"), no molde dos Exames (componentes/GuiaEmEtapas.tsx). Aqui só o
    que é desta tela: o lançamento escondido na página (ele só aparece na janela) e as linhas das peças do site (matriz, aviso, atestado)

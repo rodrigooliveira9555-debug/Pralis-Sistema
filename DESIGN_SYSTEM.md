@@ -863,12 +863,11 @@ no modelo do DES - PGR / Riscos e do Quadro de Lotação. Mesma moldura e mesmas
   escolhida. O histórico de todos ganhou **Buscar** (pessoa, cargo ou peça), **Tipo**, **Situação** e **Termo**; colunas, selos e
   ações iguais.
 - **DES - Tipos de Uniforme:** **Resumo** em cima da lista (Tipos ativos "x de y" · Cargos sem uniforme, em âmbar, com **Ver** · Peças
-  que nenhum cargo usa · Vínculos no quadro, só o número: o quadro abre pelo botão do cabeçalho, um botão por ato) e, embaixo da lista, **Uniforme por cargo**: um cargo por linha com
+  que nenhum cargo usa · Vínculos com cargo, só o número) e, embaixo da lista, **Uniforme por cargo**: um cargo por linha com
   as peças que usa, tamanhos juntos e somados como no bonequinho ("CAMISA (P, M) ×3 · BONÉ ×1"), a contagem à direita e **Editar**, que
-  abre o quadro já filtrado no cargo. No **quadro Tipo de Uniforme × Cargo**, a célula em foco ou sob o mouse realça a linha da peça e
-  a coluna do cargo (só fundo), e a última linha, presa embaixo, soma **Peças por cargo**.
+  abre DES - Vinculação Rápida já no cargo (desde 22/12/2026; antes, o quadro Tipo de Uniforme × Cargo).
 - **Código:** as partes novas são React em `servidor/telas-site/src/telas/uniformes/` dentro das telas de `dist/uniforms.js` e
-  `dist/uniform-types.js` (que publicam `CicluzUniformLancamento`, `CicluzUniformStore.configurarPeca` e `CicluzUniformTypes.abrirQuadro`
+  `dist/uniform-types.js` (que publicam `CicluzUniformLancamento` e `CicluzUniformStore.configurarPeca`
   e chamam `CicluzUniformesTelas` para redesenhar); saíram `renderStock` e `renderHistory` antigos (um caminho só). CSS em
   `dist/dp/dp.css` (`.exames-*`, `.uniformes-destaque*`, `.dp-filtros`) e no quadro (`.matriz-cruz`, `tfoot`) em `ui-foundation.css`.
 
@@ -1318,7 +1317,7 @@ moldura da tela antiga (`CicluzComprasUI.criarTela`, id `ponto-eletronico`) e as
 ## Relatório DES - Folha de Pagamento e Importação Contabilidade (19/11/2026)
 Pedido do Rodrigo. Duas telas novas, com as peças que já existem:
 - **DES - Folha de Pagamento** (Saídas · Despesas › Relatórios): tabela de colaboradores ativos (linhas) × reflexos da folha (colunas). As colunas são os **grupos de despesa de pessoal já cadastrados** (Folha Pag, Premiação, Benefícios, Diárias e H. Extras, Encargos Sociais, Vale Trans., 13º, Férias e Rescisões), cada uma com três subcolunas: **Projetado · Realizado · Diferença**, mais a coluna Total e a linha Total do Mês. Em cima, a barra do mês (‹ mês ›, botões redondos de 32 px) e o botão **Colunas**, que abre a mesma janela de escolha das árvores para ocultar/mostrar colunas (a escolha fica guardada neste aparelho, em `cicluz-folha-colunas-ocultas`).
-- A tabela mora no quadro `.matriz-uniformes` (mesmo do quadro Tipo de Uniforme × Cargo): só ela rola; a coluna do colaborador, as duas linhas de título e a linha de total ficam presas. Classes `.folha-*` em `ui-foundation.css`. Diferença diferente de zero sai em destaque na cor da origem.
+- A tabela mora no quadro `.matriz-uniformes` (mesmo de DES - Vinculação Rápida): só ela rola; a coluna do colaborador, as duas linhas de título e a linha de total ficam presas. Classes `.folha-*` em `ui-foundation.css`. Diferença diferente de zero sai em destaque na cor da origem.
 - **Projetado fica em branco ("—")**: os cálculos virão dos relatórios que ainda serão definidos pelo Rodrigo. Nenhuma fórmula foi inventada; a Diferença só aparece quando houver os dois valores.
 - **DES - Folha de Pagamento Importação Contabilidade** (Lançamentos Colaboradores): três passos numa tela só — 1. mês e arquivo (planilha CSV), 2. qual coluna do arquivo é o quê (o sistema sugere pelo nome), 3. conferência (linhas, colaboradores encontrados, linhas sem colaborador, total) — e a lista dos meses já importados, com excluir. O colaborador é achado pelo CPF e, sem CPF, pelo nome igual ao do cadastro; linha sem colaborador não entra e é avisada.
 - Dados: chave nova `cicluz-folha-custos-v1` (`meses['AAAA-MM'].valores[idDoColaborador][idDoGrupo] = centavos`). Chave nova e opcional: sem migração. Importar de novo o mesmo mês substitui o mês inteiro.
@@ -1375,7 +1374,21 @@ A barra do % tem a parte cheia (já com o colaborador) e a listrada (com esta en
 | Uniforme completo nesta entrega | pulinho e 8 folhinhas da Pralis saindo de trás dela | 0,8 s e 1,3 s |
 Com `prefers-reduced-motion`, nada se mexe: ficam só a mudança de cor, o foco e o aviso `aria-live`.
 
-## Quadro Tipo de Uniforme × Cargo ("batalha naval") (19/11/2026)
+## DES - Vinculação Rápida: a tabela cargo × item (22/12/2026)
+Pedido do Rodrigo (fala de 15/12: "aparece todos os cargos embaixo e em cima todos os EPIs… só vou marcando… depois é só salvar… tabela
+naval") e regra "Tabela rápida" da especificação de 21/12. **Supera** o quadro Tipo de Uniforme × Cargo, que saiu de DES - Tipos de Uniforme.
+- **Lugar:** Gestão de Pessoas › Cadastros. Uma tela, quatro abas: **Cargo × Uniforme · Cargo × EPI · Cargo × Risco · Cargo × Exame**.
+- **Tabela:** cargos nas linhas (com o total do cargo à direita), itens nas colunas, faixa do grupo por cima, nome da coluna na vertical.
+  Só a tabela rola; o cargo e as duas linhas de título ficam presos. Coluna de 48 px (78 px no risco), nome do cargo com 260 px (148 no celular).
+- **Célula:** quantidade de 0 a 3 (uniforme e EPI), nível (risco) ou marca redonda (exame). As setas andam entre as células. Mudou e falta
+  salvar: canto cheio na cor da tela, e a aba mostra quantas. **Âmbar:** o EPI que um risco do cargo pede no PGR e está sem quantidade.
+- **Vários de uma vez:** o nome da coluna é um botão; aplica um valor aos cargos **à mostra** (busca, área, grupo). Não grava.
+- **Um Salvar** para as quatro abas. Tirar risco pede confirmação com a lista. Sair e voltar mantém o que falta salvar; Cancelar descarta, com
+  confirmação. Outro aparelho gravou antes: relê, mantém o marcado e pede para conferir.
+- **Classes:** `.matriz-uniformes.matriz-por-cargo`, `.matriz-faixa`, `.matriz-coluna`, `.matriz-larga`, `.matriz-marca`, `.matriz-mudou`,
+  `.matriz-pede` em `ui-foundation.css`. **Para reusar:** cruzamento de cargos com itens usa esta tabela, como aba nova, não outra tela.
+
+## (Superada em 22/12/2026 por "DES - Vinculação Rápida") Quadro Tipo de Uniforme × Cargo ("batalha naval") (19/11/2026)
 Ideia do Rodrigo. **Supera**, no mesmo dia, o quadro "Vínculo com cargo" dentro da janela do tipo de uniforme (apagado) e a tela "DES - Uniformes por Cargo". O vínculo tem **um lugar só**: em DES - Tipos de Uniforme, o botão **Vínculo Tipo de Uniforme / Cargo**, ao lado de "Novo Tipo de Uniforme", abre uma janela com a tabela: **linhas = tipos de uniforme** (separados pelo grupo, com o ícone da peça), **colunas = cargos**, **célula = quantidade de peças** daquele uniforme para aquele cargo. Célula vazia = o cargo não usa a peça; a preenchida ganha a borda na cor da tela. Só números; zero não é aceito. **Ajustes pedidos pelo Rodrigo no mesmo dia:** os nomes dos **cargos ficam na vertical** (lidos de baixo para cima), com colunas de 48 px; a célula é um campo curto, sem moldura própria (a grade desenha o quadro), e a preenchida ganha o contorno na cor da tela; a **quantidade vai de 0 a 3** (vazio ou 0 = o cargo não usa a peça); a **faixa do grupo** tem o nome preso na mesma coluna das peças, em maiúsculas na cor da tela, com filete à esquerda e a contagem de peças; todas as linhas têm a mesma altura e a mesma borda. A tabela rola **por dentro do quadro** (para os lados e para baixo — a janela não rola para o lado); a **linha dos cargos e a coluna das peças ficam presas**. Em cima há o filtro por grupo de uniforme, a busca de cargo e a contagem de vínculos preenchidos. Cancelar · Salvar como em toda janela; nada é gravado antes do Salvar. A lista de tipos mostra quantos cargos cada peça tem. **Dados:** os mesmos de antes — `references[cargo].items = [{uniformId, quantity}]` em `cicluz-uniformes-v1`. Sem migração. **Padrão para reusar:** quando o cadastro é o cruzamento de duas listas com um número no meio, usa-se este quadro (classes `.matriz-uniformes`, `.matriz-tabela` em `ui-foundation.css`).
 
 ## Conferência automática do Design System (19/11/2026)
