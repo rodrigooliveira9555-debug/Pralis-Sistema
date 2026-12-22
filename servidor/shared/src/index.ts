@@ -82,3 +82,4 @@ export * as Abastecimento from "./producao/abastecimento.ts";
 export * as RelatorioProducao from "./producao/relatorio-producao.ts";
 export * as ExecucaoOrdem from "./producao/execucao-ordem.ts";
 export * as Projecoes from "./projecoes.ts";
+export * as Senhas from "./senhas.ts";
