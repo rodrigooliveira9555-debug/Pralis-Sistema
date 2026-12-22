@@ -285,6 +285,11 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
     /api/horarios-empresa`; lê e grava quem já lia e gravava esse documento). **Saiu:** `dist/acessos/horarios-empresa.js` e o CSS só dela.
   - **Ficou para depois, Salário Mínimo Vigente:** o Contrato (Compras) cadastra o mínimo no meio do preenchimento (`CicluzSalarioMinimo.novo`);
     levar a tela para o React agora faria a pessoa sair do contrato no meio. Vai junto com a migração dos Contratos (Compras, por último).
+  - **Entrega 21, Configurações › Empresa › Feriados (21/12/2026; ramo `feat/migracao-typescript-feriados-20261221`, sem migration):**
+    `/novo/feriados`. As regras foram para `servidor/shared/src/feriados.ts` (cópia do site antigo gerada por
+    `servidor/scripts/gerar-regras-feriados.mjs`); o servidor grava no documento do Compras (`GET/POST /api/feriados`, `PUT /api/feriados/:id`,
+    `POST /api/feriados/:id/cancelar`). **Saiu:** a tela de `dist/acessos/feriados.js`; o arquivo virou `feriados-aparelho.js`, só com
+    `feriadoEm`/`ativos` (lidos pelo Caixa e pelos Cadastros) e as duas migrações de uma vez por aparelho, que não podem se perder.
 - ~~**Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.~~ **Feito em 17/12/2026 (P-97, entrega 8.3):** a moldura das telas novas mostra o aviso "Hoje nesta tela" e o ícone de agendar (`GET /api/agenda/tela`; regra no topo do `DESIGN_SYSTEM.md`).
 
 ## Riscos conhecidos

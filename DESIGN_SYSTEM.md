@@ -54,6 +54,16 @@ rodapé) e a seta de voltar no cabeçalho.
   produtos, a lista mostra os primeiros 200 do filtro e pede a busca para os outros.
 - **Substitui:** as tabelas com abas e os diálogos do `compras/telas-cadastro.js` (apagado).
 - **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/catalogo-preco-base-navegador.mjs`).
+## Configurações › Empresa › Feriados: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 21)
+- **Tela:** `/novo/feriados` (`telas/src/paginas/Feriados.tsx`), no roxo de Configurações. Uma seção por ano, do mais antigo para o mais
+  novo, com "N feriados em AAAA" e **Expandir/Recolher** à direita (o ano de hoje começa aberto); cada feriado com o nome, a data DD/MM/AA e o
+  dia da semana, e **Editar**. **Novo Feriado** no topo.
+- **Novo e Editar** viram a própria tela (Cancelar/Salvar no topo): Data do feriado (controle de data do aparelho) e Nome do feriado, com as
+  recusas de antes. **Cancelar este feriado** pede a confirmação de antes ("… deixa de valer. O registro não é apagado.").
+- **Dados:** a lista continua em `cicluz-compras-v1` › `feriadosEmpresa` (a Abertura de Caixa, a Vendas dos PDVs e os Cadastros leem dali); o
+  servidor grava (`/api/feriados`). As migrações que rodam uma vez em cada aparelho (a carga de 2026 a 2030 e a separação dos feriados das
+  escalas do DES) ficaram no site antigo, sem tela, em `dist/acessos/feriados-aparelho.js`.
+- **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/feriados-navegador.mjs`).
 ## Configurações › Empresa › Horários Empresa: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 20)
 - **Tela:** `/novo/horarios-empresa` (`telas/src/paginas/HorariosEmpresa.tsx`), no roxo de Configurações. A lista: um dia por linha
   (segunda a domingo e feriado) com "Manhã: … · Tarde: … · Funcionamento: …" e **Editar** em cada dia; **Editar Horários** no topo abre a
