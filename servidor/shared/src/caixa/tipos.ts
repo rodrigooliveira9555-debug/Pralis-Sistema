@@ -4,6 +4,9 @@
  * aceita campos a mais.
  */
 
+import type { Gerentes } from "./gerente-regras.ts";
+import type { TotaisDaCasca } from "./totais-pdv-regras.ts";
+
 type Aberto = { [campo: string]: unknown };
 
 export type Conta = Aberto & {
@@ -156,6 +159,13 @@ export type ItemDaMaquininha = Aberto & {
   motivo?: string;
 };
 
+/** Uma correção da contagem: a primeira contagem fica no histórico. */
+export type CorrecaoDaContagem = {
+  de: number;
+  para: number;
+  justificativa: string;
+};
+
 export type Fechamento = Aberto & {
   etapa: number;
   gerente: string;
@@ -169,9 +179,10 @@ export type Fechamento = Aberto & {
       total: number;
       especie: number;
       moedas: number;
-      esperado?: number;
-      diferenca?: number;
-      correcoes: unknown[];
+      esperado: number;
+      diferenca: number;
+      correcoes: CorrecaoDaContagem[];
+      em?: string;
     };
   };
   folha: {
@@ -187,7 +198,13 @@ export type Fechamento = Aberto & {
   lacre: string;
   observacao: string;
   resultado: Fechado | null;
-  quebraAceita?: { valor: number; em: string };
+  quebraAceita?: { valor: number; em: string; por?: string };
+  /** Os totais do PDV lidos da API ao gerar o relatório (null na demonstração, com a API fora do ar). */
+  totaisApi?: { totais: TotaisDaCasca | null; fonte: string; em: string };
+  /** O que o organograma respondeu sobre o gerente responsável. */
+  gerenteBusca?: Gerentes;
+  gerenteMotivoOriginal?: string;
+  gerentePorAdministrador?: boolean;
 };
 
 /** Um caixa fechado (os de "ontem" e os desta sessão): o retrato que os Fechamentos de Caixa e a Tesouraria leem. */
@@ -225,10 +242,20 @@ export type Fechado = Aberto & {
   observacao: string;
   retornoId: string | null;
   anexos: { folha: number; creare: number; comprovantes: number };
-  contagem: { especie: number; moedas: number; total: number; correcoes: unknown[] };
+  contagem: {
+    especie: number;
+    moedas: number;
+    total: number;
+    correcoes: CorrecaoDaContagem[];
+  };
   folha: { campos: Record<string, string>; correcao: string };
   maquininha: Record<string, string>;
-  maquininhas?: { rotulo?: string | undefined; desde: string; motivo: string; valores: Record<string, string> }[];
+  maquininhas?: {
+    rotulo?: string | undefined;
+    desde: string;
+    motivo: string;
+    valores: Record<string, string>;
+  }[];
   pdvForma: Record<string, number>;
   paradas: { [campo: string]: unknown }[];
   canceladas: number;

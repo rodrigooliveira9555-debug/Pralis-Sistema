@@ -47,8 +47,19 @@ type JanelaDoCaixa = Window & {
   CicluzHorarioFuncionamento?: { itens(): { id: string; nome: string; ativo?: boolean; faixas?: unknown[] }[] };
   CicluzProducaoServico?: { nomeDaMaquina(patrimonioId: string): string };
   CicluzComprasDados?: { dados?: { horariosEmpresa?: unknown } };
+  CicluzFieldRules?: { moneyMask?(texto: string): string };
+  CicluzHorariosEmpresaDominio?: { nomeDoDia?(dia: string): string };
+  CicluzHierarquia?: { pessoas(): unknown[]; cargos(): { id: unknown; nome: string; nomeReduzido?: string }[] };
+  CicluzJobCards?: { liderDoCargo?(cargoId: string): unknown };
   CicluzComprasUI?: {
     svg?(desenho: string): string;
+    campoHora?(o: { valor: string; rotulo: string }): {
+      caixa: HTMLElement;
+      painel: HTMLElement;
+      input: HTMLInputElement;
+    };
+    /** Escolha em lista numa linha (compras/ui.js): o valor em .value; avisa com "change". */
+    escolhaNaLinha?(o: Record<string, unknown>): HTMLElement & { value: string };
     avisar?(texto: string): void;
     campoData?(o: { valor: string; rotulo: string }): {
       caixa: HTMLElement;

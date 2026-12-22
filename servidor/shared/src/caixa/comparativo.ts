@@ -13,12 +13,25 @@ export type LinhaComparada = {
   maior: number;
 };
 
-export function compararLinha({ rotulo, folha, pdv, maq }: Pick<LinhaComparada, "rotulo" | "folha" | "pdv"> & { maq?: number | null | undefined }): LinhaComparada {
+export function compararLinha({
+  rotulo,
+  folha,
+  pdv,
+  maq,
+}: Pick<LinhaComparada, "rotulo" | "folha" | "pdv"> & {
+  maq?: number | null | undefined;
+}): LinhaComparada {
   const problemas: string[] = [];
   let maior = 0;
   const comparar = (nome: string, valor: number) => {
     if (valor === pdv) return;
-    problemas.push(nome + " " + moeda(Math.abs(valor - pdv)) + (valor > pdv ? " a mais" : " a menos") + " que o PDV");
+    problemas.push(
+      nome +
+        " " +
+        moeda(Math.abs(valor - pdv)) +
+        (valor > pdv ? " a mais" : " a menos") +
+        " que o PDV",
+    );
     maior = Math.max(maior, Math.abs(valor - pdv));
   };
   if (folha === null) problemas.push("Sem valor na folha");
