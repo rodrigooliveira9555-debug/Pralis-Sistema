@@ -41,6 +41,8 @@ beforeAll(async () => {
   ]);
   await pool.query(`INSERT INTO cargos_acesso_permissoes (cargo_id, permissao) VALUES ($1, 'pessoas_visualizar')`, [rows[0]!.id]);
   await pool.query(`INSERT INTO usuarios_cargos_acesso (usuario_id, cargo_id) VALUES ($1, $2)`, [l.usuarioId, rows[0]!.id]);
+  // Sem esta marca a conta vale como conta de antes dos cargos de acesso, que edita pessoas (PROJECT_BRAIN/15, item 6).
+  await pool.query(`UPDATE perfis_usuarios SET acessos_configurados_em = now() WHERE usuario_id = $1`, [l.usuarioId]);
   leitor = (await entrar(app, l.email, l.senha)).cookie;
   const o = await criarConta("administrador");
   outraEmpresa = (await entrar(app, o.email, o.senha)).cookie;
@@ -138,6 +140,9 @@ describe("tipos de exame", () => {
     expect((await pedir(leitor, "GET", "/api/dp/tipos-exame")).status).toBe(403);
     expect((await pedir(leitor, "POST", "/api/dp/tipos-exame", envio())).status).toBe(403);
     expect((await app.inject({ method: "GET", url: "/api/dp/tipos-exame" })).statusCode).toBe(401);
-    expect(codigo(await mudar(await achar("Hemograma"), { preparatorio: "de fora" }, outraEmpresa))).toEqual([404, "TIPO_EXAME_NAO_ENCONTRADO"]);
+    // Um nome que só existe nesta empresa: com um da lista padrão, a outra responderia "repetido" antes de procurar o id.
+    const daqui = await achar("Raio-X de tórax");
+    expect(codigo(await mudar(daqui, { preparatorio: "de fora" }, outraEmpresa))).toEqual([404, "TIPO_EXAME_NAO_ENCONTRADO"]);
+    expect((await achar("Raio-X de tórax")).preparatorio).toBe("");
   });
 });
