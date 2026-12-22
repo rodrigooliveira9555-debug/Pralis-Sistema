@@ -10,7 +10,9 @@ import { fileURLToPath } from 'node:url';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { scripts } = JSON.parse(fs.readFileSync(path.join(raiz, 'package.json'), 'utf8'));
-const arquivos = [...new Set(['test:telas-api', 'test:telas'].flatMap((s) => scripts[s].match(/tests\/[\w.-]+\.mjs/g) ?? []))];
+// DP/Acessos (22/12/2026): também as listas próprias de cada frente (test:telas-<frente>), para as frentes não disputarem a mesma linha.
+const listas = ['test:telas-api', 'test:telas', ...Object.keys(scripts).filter((s) => s.startsWith('test:telas-') && s !== 'test:telas-api')];
+const arquivos = [...new Set(listas.flatMap((s) => scripts[s].match(/tests\/[\w.-]+\.mjs/g) ?? []))];
 const precisaApi = (f) => fs.readFileSync(path.join(raiz, f), 'utf8').includes('servidor-api.mjs');
 // Testes que hoje falham na main por bug JÁ CONHECIDO da tela, com o motivo. Quem corrige a tela tira a linha daqui no mesmo PR.
 const QUEBRADOS_NA_MAIN = {};
