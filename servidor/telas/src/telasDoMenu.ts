@@ -153,6 +153,9 @@ export const TELAS_DO_MENU: Record<string, TelaDoMenu> = {
     endereco: "#/transferencias-contas/lancamentos/vz-lan-cnt-transfere-ncias",
     titulo: "CNT - Transferências",
   },
+  // Compras/Empresa (migração para React, 22/12/2026)
+  "salario-minimo": { endereco: "#/configuracoes/diversos/acessos-salario-minimo", titulo: "Salário Mínimo Vigente" },
+  // fim Compras/Empresa
 };
 /** O rótulo da ação de uma atividade (a ação geral de qualquer tela: "Salvar algo nesta tela"). */
 export function rotuloDaAcao(tela: TelaDoMenu, acao: string): string {
