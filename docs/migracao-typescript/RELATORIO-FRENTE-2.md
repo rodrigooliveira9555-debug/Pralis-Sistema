@@ -33,7 +33,7 @@ Por decisão do Zé, esses PRs e os ramos deles ficam com quem os criou: esta fr
 | Ordem | PR | Entrega | Telas | Migration | Testes |
 | ----- | -- | ------- | ----- | --------- | ------ |
 | 1 | #386 | 24 | Desenvolvimento do Sistema › Padrão Técnico de Arquitetura de Software e Padrão do Cadastro de Cliente (os documentos de leitura) | nenhuma | Vitest do texto; `tests/documentos-desenvolvimento-navegador.mjs` (29); `tests/documentacao-tecnica.cjs` |
-| 2 | o PR desta entrega (ramo `feat/migracao-ts-quadro-tarefas-20261222`, em cima do #386) | 25 | Desenvolvimento do Sistema › Quadro de Tarefas e Processo de Desenvolvimento (o protótipo visual) | nenhuma | Vitest das regras (6); `tests/quadro-tarefas-navegador.mjs` (33); `tests/documentacao-tecnica.cjs` (25) |
+| 2 | #387 (em cima do #386) | 25 | Desenvolvimento do Sistema › Quadro de Tarefas e Processo de Desenvolvimento (o protótipo visual) | nenhuma | Vitest das regras (6); `tests/quadro-tarefas-navegador.mjs` (33); `tests/documentacao-tecnica.cjs` (25) |
 
 ### Entrega 24, os documentos
 - **O que mudou:** o texto saiu de `dist/documentacao/` e foi para `servidor/telas/src/paginas/documentos/`, palavra por palavra (conferido bloco a bloco com o antigo antes de apagar).
@@ -79,7 +79,7 @@ Nenhuma. As duas entregas não tocam regra de negócio nem dado guardado: são p
 
 ## Para publicar (só com a autorização do Rodrigo)
 1. Primeiro a frente 1, na ordem do relatório dela: #370 … #384. O #380 e o #382 precisam ficar verdes antes.
-2. Depois o **#386** (entrega 24) e, em seguida, o PR da **entrega 25**. Este segundo está em cima do #386: quando o #386 entrar, a base dele muda sozinha para a `main`.
+2. Depois o **#386** (entrega 24) e, em seguida, o **#387** (entrega 25). O #387 está em cima do #386: quando o #386 entrar, a base dele muda sozinha para a `main`.
 3. **Conflitos esperados com a frente 1:** pequenos, e todos de linhas acrescentadas no mesmo lugar. Para resolver, mantenha as duas versões:
    - as rotas em `App.tsx` e `telasDoMenu.ts`;
    - o selo do cabeçalho em `Tela.tsx` (a frente 1 pôs o ícone de Configurações; esta, o `selo` opcional);
