@@ -7,6 +7,7 @@ import { exigirPermissao, tem } from "../auth/permissoes.ts";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { ErroDominio } from "../erros.ts";
 import { agoraDaLoja } from "../producao/agendas.service.ts";
+import { comWhatsapp } from "../fornecedores/pessoais.ts";
 import { gravarNoCompras, novoIdMovimento } from "../producao/compras-documento.ts";
 import { cadastrosDosProdutos, lerDocumento } from "./estoque.service.ts";
 
@@ -90,7 +91,12 @@ export async function obterCotacao(perfil: PerfilSessao, instante = new Date()):
   }
   const produtos = await produtosDe(empresaId, doc);
   const dados = C.cotacaoDoDocumento(doc, (id) => produtos.get(id));
-  if (!decide) {
+  if (decide) {
+    // O número do fornecedor (cifrado no servidor) só vai para quem pode mandar o link a ele.
+    const todos = await comWhatsapp(empresaId, doc, dados.rodadas.flatMap((r) => r.convites));
+    const porId = new Map(todos.map((c) => [c.id, c.whatsapp]));
+    dados.rodadas.forEach((r) => r.convites.forEach((c) => { c.whatsapp = porId.get(c.id) ?? ""; }));
+  } else {
     // O link responde em nome do fornecedor: só quem pode comprar recebe.
     dados.ofertas.forEach((o) => { o.token = ""; });
     dados.rodadas.forEach((r) => r.convites.forEach((c) => { c.token = ""; }));

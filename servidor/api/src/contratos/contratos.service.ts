@@ -4,16 +4,16 @@ import { Clientes, ContratoDocumento as CD, ProducaoDominio, podeLerDocumento, t
 import { banco } from "../banco/conexao.ts";
 import { ErroDominio, proibido } from "../erros.ts";
 import { listarContratos } from "../clientes/clientes.service.ts";
-import { lerDocumento } from "../compras/estoque.service.ts";
 import { empresasParaContrato } from "../empresa/empresa.service.ts";
+import { fornecedoresParaContrato } from "../fornecedores/fornecedores.service.ts";
 import { documento } from "../fichas/producao-produto.repository.ts";
 import { CHAVE_COMPRAS } from "../producao/compras-documento.ts";
 
 // Pastas Documentos › DES/MER - Contratos Fornecedores e VND - Contratos Clientes (19/11/2026, Rodrigo; migração para React, 22/12/2026; sem
 // migration). A pasta não guarda cópia: lista quem tem contrato no cadastro e monta o documento na hora. Só leitura. DES = fornecedores de
 // serviço, MER = de produto (sem categoria aparece nas duas, para nenhum contrato ficar escondido), VND = clientes.
-// Quem vê: as de fornecedor, quem lê o Compras (o cadastro mora no documento dele); a de clientes, quem vê clientes, e o documento só para
-// quem o administrador liberou para os dados pessoais deles (P-71). A lista nunca leva dado pessoal além do nome.
+// Quem vê: as de fornecedor, quem lê o Compras; a de clientes, quem vê clientes. O documento, só para quem o administrador liberou para os
+// dados pessoais deles (P-71; P-107). A lista nunca leva dado pessoal além do nome.
 type Obj = Record<string, unknown>;
 type Registro = { f: Obj; ocultos: boolean };
 
@@ -21,8 +21,8 @@ async function registrosDaPasta(perfil: PerfilSessao, pasta: CD.PastaDeContratos
   if (pasta === "vnd-clientes")
     return (await listarContratos(perfil)).map((r) => ({ f: r.cliente as unknown as Obj, ocultos: r.ocultos.length > 0 }));
   if (!podeLerDocumento(perfil, CHAVE_COMPRAS)) throw proibido("Você não pode ver os contratos de fornecedores.", "CONTRATOS_SEM_ACESSO");
-  const doc = await lerDocumento(perfil.empresa.id);
-  return CD.fornecedoresDaPasta(doc?.["fornecedores"], pasta).map((f) => ({ f, ocultos: false }));
+  const todos = new Map((await fornecedoresParaContrato(perfil)).map((r) => [r.f["id"], r]));
+  return CD.fornecedoresDaPasta([...todos.values()].map((r) => r.f), pasta).map((f) => ({ f, ocultos: todos.get(f["id"])?.ocultos ?? false }));
 }
 const faltasDe = (f: Obj, papel: CD.Papel) => Clientes.faltasDoContrato(f as Clientes.ClienteRegra, papel);
 

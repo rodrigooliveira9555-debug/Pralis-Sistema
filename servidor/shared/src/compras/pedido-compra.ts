@@ -55,7 +55,8 @@ export function formaPadraoDePedir(produto: Doc | null | undefined): string {
 }
 
 /* ---------- Fornecedor ---------- */
-export type FornecedorDoPedido = { id: string; nome: string; situacao: string; whatsapp: string };
+/** O número do WhatsApp fica cifrado no servidor (0102); o documento só diz se ele tem DDD. Registro ainda não copiado: conta os dígitos. */
+export type FornecedorDoPedido = { id: string; nome: string; situacao: string; whatsappValido: boolean };
 export function fornecedoresDoDocumento(doc: Doc | null): FornecedorDoPedido[] {
   return lista(doc, "fornecedores")
     .filter((f) => texto(f["id"]))
@@ -63,17 +64,17 @@ export function fornecedoresDoDocumento(doc: Doc | null): FornecedorDoPedido[] {
       id: texto(f["id"]),
       nome: texto(f["nome"]) || texto(f["nomeFantasia"]) || "Fornecedor sem nome",
       situacao: texto(f["situacao"]) || "ativo",
-      whatsapp: texto(f["whatsapp"]),
+      whatsappValido: f["whatsappValido"] === true || texto(f["whatsapp"]).replace(/\D/g, "").length >= 10,
     }));
 }
 /** Só pode receber cotação quem está ativo e tem WhatsApp com DDD (≥ 10 dígitos). '' = pode. */
-export function motivoNaoConvidavel(f: Pick<FornecedorDoPedido, "situacao" | "whatsapp"> | null | undefined): string {
+export function motivoNaoConvidavel(f: Pick<FornecedorDoPedido, "situacao" | "whatsappValido"> | null | undefined): string {
   if (!f) return "Fornecedor não encontrado";
   if (f.situacao !== "ativo") return "Fornecedor inativo";
-  if (f.whatsapp.replace(/\D/g, "").length < 10) return "WhatsApp válido (com DDD)";
+  if (!f.whatsappValido) return "WhatsApp válido (com DDD)";
   return "";
 }
-export const podeConvidar = (f: Pick<FornecedorDoPedido, "situacao" | "whatsapp"> | null | undefined) => motivoNaoConvidavel(f) === "";
+export const podeConvidar = (f: Pick<FornecedorDoPedido, "situacao" | "whatsappValido"> | null | undefined) => motivoNaoConvidavel(f) === "";
 /** Fornecedores aprovados no catálogo para o produto (dados.js › fornecedoresDoProduto). */
 export function fornecedoresDoProduto(doc: Doc | null, fornecedores: readonly FornecedorDoPedido[], produtoId: string): FornecedorDoPedido[] {
   const porId = new Map(fornecedores.map((f) => [f.id, f]));
@@ -290,7 +291,7 @@ export type PedidoCompraResposta = {
 };
 export type EnvioResposta = { rodadaId: string; numero: number; expiraEm: string; convites: ConviteEnviado[] };
 
-/** Os convites de uma cotação, para a janela "Enviado aos fornecedores". */
+/** Os convites de uma cotação, para a janela "Enviado aos fornecedores". O WhatsApp vem da tabela cifrada: quem monta a resposta completa. */
 export function convitesDaRodada(doc: Doc | null, rodadaId: string): ConviteEnviado[] {
   const porId = new Map(fornecedoresDoDocumento(doc).map((f) => [f.id, f]));
   return lista(doc, "convites")
@@ -301,7 +302,7 @@ export function convitesDaRodada(doc: Doc | null, rodadaId: string): ConviteEnvi
         id: texto(c["id"]),
         fornecedorId: texto(c["fornecedorId"]),
         nome: f?.nome ?? "Fornecedor não encontrado",
-        whatsapp: f?.whatsapp ?? "",
+        whatsapp: "",
         itens: Array.isArray(c["itens"]) ? (c["itens"] as unknown[]).length : 0,
         token: texto(c["token"]),
         situacao: c["resposta"] ? "respondeu" : c["rascunho"] ? "cotando" : "enviado",

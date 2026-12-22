@@ -8,8 +8,7 @@ import { cifrar, decifrar, hashBusca, type ChavesDadosPessoais } from "../cripto
 import { conflito, ErroDominio, proibido } from "../erros.ts";
 import { contarContratosDaEmpresa } from "../clientes/clientes.repository.ts";
 import { lerDocumento } from "../compras/estoque.service.ts";
-import { travarDocumentos } from "../documentos/documentos.repository.ts";
-import { CHAVE_COMPRAS, gravarNoCompras } from "../producao/compras-documento.ts";
+import { CHAVE_COMPRAS, gravarNoCompras, lerComprasTravado } from "../producao/compras-documento.ts";
 import { gravarAssinante, inserirSeNaoExiste, listarAssinantes, tirarOutros, type LinhaAssinante, type NovoAssinante } from "./empresa.repository.ts";
 
 // Configurações › Empresa › Dados da Empresa (migração para React, 22/12/2026; migration 0100). As empresas continuam no documento do
@@ -210,7 +209,7 @@ export async function salvarEmpresa(perfil: PerfilSessao, id: string | null, env
       await conferirChaveDaEmpresa(tx, perfil.empresa.id, chaves);
       await copiarDoDocumento(tx, perfil, chaves);
       const linhas = await listarAssinantes(tx, perfil.empresa.id);
-      const doc = await lerDocumentoTx(tx, perfil);
+      const doc = await lerComprasTravado(tx, perfil.empresa.id);
       const gravadas = E.empresasDoDocumento(doc).map(E.empresaDe);
       const anterior = id ? gravadas.find((x) => x.id === id) : null;
       if (id && !anterior) throw new ErroDominio("Empresa não encontrada; atualize a tela.", 404, "EMPRESA_NAO_ENCONTRADA");
@@ -282,7 +281,7 @@ export async function excluirEmpresa(perfil: PerfilSessao, id: string): Promise<
   exigirGravar(perfil);
   try {
     await banco.transaction(async (tx) => {
-      const doc = await lerDocumentoTx(tx, perfil);
+      const doc = await lerComprasTravado(tx, perfil.empresa.id);
       const gravadas = E.empresasDoDocumento(doc).map(E.empresaDe);
       const x = gravadas.find((y) => y.id === id);
       if (!x) throw new ErroDominio("Empresa não encontrada; atualize a tela.", 404, "EMPRESA_NAO_ENCONTRADA");
@@ -301,15 +300,4 @@ export async function excluirEmpresa(perfil: PerfilSessao, id: string): Promise<
     throw semDocumento(e);
   }
   return listarEmpresas(perfil);
-}
-
-/** O documento do Compras dentro da transação, travado (a mesma trava que gravarNoCompras usa: a gravação espera a outra terminar). */
-async function lerDocumentoTx(tx: TransacaoBanco, perfil: PerfilSessao): Promise<Doc | null> {
-  const [linha] = await travarDocumentos(tx, perfil.empresa.id, [CHAVE_COMPRAS]);
-  if (!linha) return null;
-  try {
-    return JSON.parse(linha.valor) as Doc;
-  } catch {
-    return null;
-  }
 }

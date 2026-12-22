@@ -69,3 +69,40 @@ export const cotacaoLinks = pgTable(
   },
   (t) => [index("cotacao_links_convite_idx").on(t.empresaId, t.conviteId), check("cotacao_links_hash_check", sql`${t.tokenHash} ~ '^[0-9a-f]{64}$'`)]
 );
+
+// MER e DES - Fornecedores (migração para React, 22/12/2026; migration 0102; P-107). O fornecedor continua no documento do Compras
+// (cicluz-compras-v1 › fornecedores) com o que as outras telas leem: nome, categoria, situação, CNPJ, vínculos e contrato. Os DADOS PESSOAIS
+// ficam aqui, cifrados campo a campo (contexto "fornecedores_pessoais.<coluna>"): o CPF (+ cpf_hash para busca exata), a razão social (no MEI
+// ela traz o CPF), o WhatsApp, o e-mail e o bloco JSON com os contatos, quem assina e o endereço da pessoa física.
+// original_cifrado: o registro como estava no documento na cópia (nada se perde). versao: a trava de edição ao mesmo tempo.
+export const fornecedoresPessoais = pgTable(
+  "fornecedores_pessoais",
+  {
+    empresaId: uuid("empresa_id")
+      .notNull()
+      .references(() => empresas.id),
+    /** O id do fornecedor no documento. */
+    id: text("id").notNull(),
+    cpfCifrado: text("cpf_cifrado"),
+    cpfHash: text("cpf_hash"),
+    razaoSocialCifrada: text("razao_social_cifrada"),
+    whatsappCifrado: text("whatsapp_cifrado"),
+    emailCifrado: text("email_cifrado"),
+    pessoaisCifrado: text("pessoais_cifrado").notNull(),
+    originalCifrado: text("original_cifrado"),
+    versao: integer("versao").notNull().default(1),
+    /** Fornecedor excluído: a linha fica guardada, cifrada, e não aparece mais (CLAUDE.md 7.7: nada se apaga). */
+    removidoEm: timestamp("removido_em", { withTimezone: true }),
+    criadoPor: text("criado_por").notNull(),
+    atualizadoPor: text("atualizado_por").notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    primaryKey({ columns: [t.empresaId, t.id] }),
+    index("fornecedores_pessoais_cpf_hash_idx").on(t.empresaId, t.cpfHash),
+    check("fornecedores_pessoais_id_check", sql`length(${t.id}) between 1 and 120`),
+    check("fornecedores_pessoais_versao_check", sql`${t.versao} >= 1`),
+    check("fornecedores_pessoais_cpf_hash_check", sql`(${t.cpfCifrado} is null) = (${t.cpfHash} is null)`)
+  ]
+);

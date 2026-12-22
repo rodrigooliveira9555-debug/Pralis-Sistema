@@ -97,4 +97,6 @@ export * as Empresa from "./empresa.ts";
 export * from "./empresa-envio.ts";
 export * as Paises from "./paises.ts";
 export * as ContratoDocumento from "./contrato-documento.ts";
+export * as Fornecedores from "./fornecedores.ts";
+export * from "./fornecedores-envio.ts";
 // fim Compras/Empresa

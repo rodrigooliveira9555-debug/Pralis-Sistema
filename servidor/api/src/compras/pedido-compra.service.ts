@@ -5,6 +5,7 @@ import { exigirPermissao, tem } from "../auth/permissoes.ts";
 import { banco } from "../banco/conexao.ts";
 import { ErroDominio } from "../erros.ts";
 import { agoraDaLoja } from "../producao/agendas.service.ts";
+import { comWhatsapp } from "../fornecedores/pessoais.ts";
 import { gravarNoCompras, novoIdMovimento } from "../producao/compras-documento.ts";
 import { rodarAgendador } from "./agenda-pedidos.service.ts";
 import { novoToken, registrarLinks } from "./cotacao.service.ts";
@@ -148,5 +149,5 @@ export async function enviarPedido(perfil: PerfilSessao, ocorrenciaId: string, i
   await acaoFeita(perfil, "compras:enviar-pedido", 1).catch(() => undefined);
   await acaoFeita(perfil, ACAO_GERAL, 1, new Date(), TELA).catch(() => undefined);
   const rodada = lista(docNovo!, "rodadas").find((r) => r["id"] === rodadaId);
-  return { rodadaId, numero, expiraEm: texto(rodada?.["expiraEm"]), convites: PC.convitesDaRodada(docNovo!, rodadaId) };
+  return { rodadaId, numero, expiraEm: texto(rodada?.["expiraEm"]), convites: await comWhatsapp(empresaId, docNovo!, PC.convitesDaRodada(docNovo!, rodadaId)) };
 }
