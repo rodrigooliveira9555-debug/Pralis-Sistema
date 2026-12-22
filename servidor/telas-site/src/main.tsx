@@ -30,6 +30,18 @@ import { montarCartaoApi } from "./telas/cartao-api/index.tsx";
 import { montarHorarioFuncionamento } from "./telas/horario-funcionamento/index.tsx";
 import { montarClientesServidor } from "./telas/clientes/servidor.ts";
 import { montarClientes } from "./telas/clientes/index.tsx";
+// Caixa/Vendas (migração para TypeScript, 22/12/2026)
+import { montarExtratoTnp } from "./telas/extrato-tnp/index.tsx";
+import { ligarHorariosDosCaixas } from "./telas/horario-funcionamento/caixas.ts";
+import { publicarMotorDoCaixa } from "./telas/caixa/ponte.ts";
+import { montarFechamentosDeCaixa } from "./telas/caixa/fechamentos/index.tsx";
+import { montarGrupoDeVendas } from "./telas/caixa/grupo/index.tsx";
+import { montarAberturaDeCaixa } from "./telas/caixa/abertura/index.tsx";
+import { montarGerenciaDeCaixas } from "./telas/caixa/gerencia/index.tsx";
+import { montarTesouraria } from "./telas/caixa/tesouraria/index.tsx";
+import { montarTurnoDoCaixa } from "./telas/caixa/turno/index.tsx";
+import { montarFechamentoDeCaixa } from "./telas/caixa/fechamento/index.tsx";
+// fim Caixa/Vendas
 import { ligarPilulaDeRolagem } from "./site/pilulaRolagem.ts";
 import { ligarMenuAberto } from "./site/menuAberto.ts";
 // DP/Acessos (início)
@@ -97,7 +109,7 @@ montarPaineisOcorrencias();
 // window.CicluzComandasCreare (cards e abrir) e a tela nasce na primeira abertura, na moldura de dist/compras/ui.js.
 montarComandasCreare();
 // VND - API Vendas Geral TNP / Sistema Criare (Entradas › API, 12/12/2026): no lugar de dist/vendas-pdv/*.js (o vendas-pdv.css fica). Publica
-// window.CicluzVendasPdv (cards e abrir), window.CicluzVendasPdvPopup (o popup que extrato-tnp/ chama) e
+// window.CicluzVendasPdv (cards e abrir), window.CicluzVendasPdvPopup (o popup que as Comandas chamam) e
 // window.CicluzVendasPdvDados (lido por groups.js); a tela nasce na primeira abertura, na moldura de dist/compras/ui.js.
 montarVendasPdv();
 // VND - API Cartões TNP / HORA / LI (Stone, Entradas › API, 12/12/2026): no lugar de dist/cartao-api/*.js (o cartao-api.css fica). Publica
@@ -113,6 +125,28 @@ montarClientesServidor();
 // VND - Clientes (Entradas › Vendas › Cadastros Geral, 14/12/2026): no lugar de dist/compras/clientes.js. Publica window.CicluzComprasClientes
 // (abrir, MODELOS_LINK e abrirExterno), que compras/modulo.js e convite-link.js chamam; a tela nasce na primeira abertura (dist/compras/ui.js).
 montarClientes();
+// Caixa/Vendas (migração para TypeScript, 22/12/2026)
+// CNT - API Open Finance TNP / HORA / LI (Transferências › API): no lugar de dist/extrato-tnp/*.js (o extrato-tnp.css fica). Publica
+// window.CicluzExtratoTnp (cards e abrir), que o menu de Transferências › API chama; cada empresa nasce na primeira abertura (dist/compras/ui.js).
+montarExtratoTnp();
+// O Caixa (Entradas › Criar / Lançar e Relatórios): o motor em memória (servidor/shared/src/caixa/motor.ts) e, abaixo, as telas, no lugar
+// de dist/caixa/*.js (o caixa.css fica). Publica window.CicluzCaixa, que o menu do site chama.
+publicarMotorDoCaixa();
+// VND - Fechamentos de Caixa (Entradas › Relatórios), no lugar de dist/caixa/fechamentos*.js; a tela nasce na primeira abertura.
+montarFechamentosDeCaixa();
+// Os grupos de vendas do Criar / Lançar (window.CicluzCaixa.cardsDeVendas e abrir("vendas@id")), a Abertura, o Turno e o Fechamento de
+// Caixa, no lugar de dist/caixa/vendas.js, abertura.js, turno*.js e fechamento*.js.
+montarGrupoDeVendas();
+montarAberturaDeCaixa();
+montarTurnoDoCaixa();
+montarFechamentoDeCaixa();
+// VND - Gerência de Caixas e CNT - Tesouraria (sem cartão no menu desde 24/11/2026), no lugar de dist/caixa/gerencia*.js e tesouraria*.js.
+montarGerenciaDeCaixas();
+montarTesouraria();
+// O horário de cada caixa PDV (1M, 1T…), criado uma vez por aparelho a partir de Horários Empresa: no lugar de
+// dist/compras/horarios-dos-caixas.js, com as mesmas chaves.
+ligarHorariosDosCaixas();
+// fim Caixa/Vendas
 // Pílula de rolagem (Rodrigo, 18/12/2026): a chave de pé no canto de toda tela que rola, React ou JavaScript (src/site/pilulaRolagem.ts).
 ligarPilulaDeRolagem();
 // Bloco aberto do menu principal à vista, a 12 da barra de baixo (Rodrigo, 18/12/2026; src/site/menuAberto.ts).
