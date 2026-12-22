@@ -5,6 +5,8 @@
 //   dist/dp/ocorrencias-api.js           (window.CicluzOcorrenciasApi)
 //   dist/dp/ocorrencias-catalogo-api.js  (window.CicluzOcorrenciasCatalogoApi)
 //   dist/dp/ocorrencias-escala-tela.js   (window.CicluzOcorrenciasEscalaTela)
+//   dist/dp/parametros-dp.js             (window.CicluzParametrosDp)
+//   dist/dp/setor-etapas.js              (window.CicluzSetorEtapas)
 //   node servidor/scripts/gerar-pecas-dp.mjs            → grava os arquivos
 //   node servidor/scripts/gerar-pecas-dp.mjs --conferir → sai com erro se algum estiver diferente da fonte
 // O teste "peças do DP iguais à fonte" (servidor/tests/unidade/dp-pecas.test.ts) roda o --conferir.
@@ -35,6 +37,16 @@ export const ALVOS = [
     nome: "ocorrencias-escala-tela",
     global: "CicluzOcorrenciasEscalaTela",
     descricao: "Tipos de Ocorrência: o painel da escada por reincidência (ver e editar; só sugere a próxima medida, bloco 08c)."
+  },
+  {
+    nome: "parametros-dp",
+    global: "CicluzParametrosDp",
+    descricao: "Parâmetros do DP de cada tela: as linhas, o histórico e a nova vigência, lidos e gravados em /api/dp/parametros."
+  },
+  {
+    nome: "setor-etapas",
+    global: "CicluzSetorEtapas",
+    descricao: "Etapas do ciclo do produto: a janela do lugar na Estrutura e o resumo da linha (bloco 14a; só sugere)."
   }
 ];
 
