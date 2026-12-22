@@ -133,7 +133,7 @@ function comprar(d: Dados, rod: Rodada, convite: Convite, produtoId: string, cus
   let ped = d.pedidos.find((p) => p.rodadaId === rod.id && p.fornecedorId === convite.fornecedorId && p.status === "confirmado");
   if (!ped) {
     ped = { id: a.novoId("ped"), numero: proximoNumero(d.pedidos), tipo: "rodada", origem: d.solicitacoes.find((s) => s.id === rod.solicitacaoId)?.origem || "agendamento", rodadaId: rod.id, fornecedorId: convite.fornecedorId, status: "confirmado", itens: [], eventos: [], criadoEm: a.agoraIso };
-    ped.eventos.push({ em: a.agoraIso, status: "confirmado", quem: modo === "automatica" ? "Compra automática" : a.quem, obs: "Cotação nº " + rod.numero + ". O fornecedor vê \"pode entregar\" no link dele." });
+    ped.eventos.push({ em: a.agoraIso, status: "confirmado", quem: modo === "automatica" ? "Compra automática" : a.quem, obs: "Cotação nº " + rod.numero + "." });
     d.pedidos.push(ped);
   }
   const doPedido = rod.itens.find((i) => i.produtoId === produtoId);
@@ -338,11 +338,13 @@ export const separacaoSchema = z.object({ quantidades: z.record(z.string().max(1
 export const vendoSchema = z.object({ produtoIds: z.array(z.string().max(120)).max(500) });
 const LINK = "Link inválido.";
 const ENCERRADA = "Esta cotação já foi encerrada.";
-const doToken = (token: string) => (c: Convite) => c.token === token;
+/** Qual convite: pelo token do link (o fornecedor, sem login) ou pelo id (quem compra, com login, registra por ele). */
+export type ChaveDoConvite = string | { conviteId: string };
+const daChave = (k: ChaveDoConvite) => (c: Convite) => (typeof k === "string" ? c.token === k : c.id === k.conviteId);
 
 /** Salva a resposta. enviar = false é rascunho ("Cotado" na matriz); enviada, passa pela compra automática. */
-export function responder(doc: Doc | null, token: string, r: RespostaDoFornecedor, produto: Buscar, a: Ajuda): Resultado<null> {
-  const x = alvo(doc, doToken(token));
+export function responder(doc: Doc | null, chave: ChaveDoConvite, r: RespostaDoFornecedor, produto: Buscar, a: Ajuda): Resultado<null> {
+  const x = alvo(doc, daChave(chave));
   if (!x) return erro(LINK);
   const { d, c, rod } = x;
   if (!agora(rod, a.agoraMs) || c.status === "revogado") return erro(ENCERRADA);
@@ -363,8 +365,8 @@ export function responder(doc: Doc | null, token: string, r: RespostaDoFornecedo
   return feito(d, null);
 }
 /** O valor proposto vira a resposta e passa pela MESMA regra da compra automática; fora dela, volta para o comprador decidir. */
-export function aceitarContraproposta(doc: Doc | null, token: string, produtoId: string, valor: number, a: Ajuda): Resultado<{ comprado: boolean }> {
-  const x = alvo(doc, doToken(token));
+export function aceitarContraproposta(doc: Doc | null, chave: ChaveDoConvite, produtoId: string, valor: number, a: Ajuda): Resultado<{ comprado: boolean }> {
+  const x = alvo(doc, daChave(chave));
   if (!x) return erro(LINK);
   const { d, c, rod } = x;
   const cp = c.contrapropostas[produtoId];
@@ -379,8 +381,8 @@ export function aceitarContraproposta(doc: Doc | null, token: string, produtoId:
 }
 const pedidosDoConvite = (d: Dados, c: Convite) => d.pedidos.filter((p) => p.rodadaId === c.rodadaId && p.fornecedorId === c.fornecedorId && p.status !== "cancelado");
 /** O fornecedor ajusta a quantidade de cada item comprado ao que tem, dentro da margem, enquanto nada foi recebido. */
-export function registrarSeparacao(doc: Doc | null, token: string, quantidades: Record<string, number>, produto: Buscar, a: Ajuda): Resultado<{ mudou: boolean }> {
-  const x = alvo(doc, doToken(token));
+export function registrarSeparacao(doc: Doc | null, chave: ChaveDoConvite, quantidades: Record<string, number>, produto: Buscar, a: Ajuda): Resultado<{ mudou: boolean }> {
+  const x = alvo(doc, daChave(chave));
   if (!x) return erro(LINK);
   const pedidos = pedidosDoConvite(x.d, x.c);
   if (!pedidos.length) return erro("Nenhum pedido seu nesta cotação.");
@@ -409,8 +411,8 @@ export function registrarSeparacao(doc: Doc | null, token: string, quantidades: 
   return feito(x.d, { mudou });
 }
 /** O fornecedor marca o que vende: o vínculo nasce aprovado; vínculo que já existe (até rejeitado) não é tocado. */
-export function marcarProdutosQueVende(doc: Doc | null, token: string, ids: readonly string[], compraveis: ReadonlySet<string>, a: Ajuda): Resultado<{ vinculados: number }> {
-  const x = alvo(doc, doToken(token));
+export function marcarProdutosQueVende(doc: Doc | null, chave: ChaveDoConvite, ids: readonly string[], compraveis: ReadonlySet<string>, a: Ajuda): Resultado<{ vinculados: number }> {
+  const x = alvo(doc, daChave(chave));
   if (!x) return erro(LINK);
   if (!ids.length) return erro("Marque ao menos um produto.");
   let vinculados = 0;
@@ -426,12 +428,12 @@ export function marcarProdutosQueVende(doc: Doc | null, token: string, ids: read
 export type OfertaNaTela = {
   conviteId: string; produtoId: string; rodadaId: string; fornecedor: string; estado: Estado; aberta: boolean; pedimos: string; referencia: number | null;
   resposta: { indisponivel: boolean; motivo: string; valor: number | null; quantidade: number | null; disponivel: number } | null;
-  preenchendo: boolean; contraproposta: number | null; token: string;
+  preenchendo: boolean; contraproposta: number | null;
 };
 export type ProdutoEmCotacao = { id: string; descricao: string; contagem: Contagem; decidir: boolean };
 export type RodadaNaTela = { id: string; numero: number; status: string; expiraEm: string; solicitacaoId: string; total: number; comprados: number; podeLevarPendentes: boolean; pendentes: { produtoId: string; descricao: string; pedimos: string; quantidade: number; compraEm: string; motivo: string }[]; convites: ConviteEnviado[] };
 export type ProdutoUrgente = { id: string; descricao: string; unidade: string; saldo: number; estoqueMin: number | null; estoqueMax: number | null; formas: FormaDePedir[]; formaPadrao: string };
-export type CotacaoResposta = { produtos: ProdutoEmCotacao[]; ofertas: OfertaNaTela[]; rodadas: RodadaNaTela[]; fornecedores: { id: string; nome: string; motivo: string }[]; compraveis: ProdutoUrgente[]; podeDecidir: boolean };
+export type CotacaoResposta = { produtos: ProdutoEmCotacao[]; ofertas: OfertaNaTela[]; rodadas: RodadaNaTela[]; fornecedores: { id: string; nome: string; motivo: string }[]; compraveis: ProdutoUrgente[]; podeDecidir: boolean; linkExterno: boolean };
 const PRIORIDADE = ["custo_nao_calculado", "acima_da_base", "sem_referencia", "barrado_pelo_teto", "fora_da_margem", "indisponivel", "sem_resposta"];
 /** A oferta espera o comprador (e não a do próprio fornecedor nem a já resolvida). */
 export const esperaDecisao = (e: Estado) => e.situacao === "com_aumento" || (e.situacao === "retornado" && ["fora_da_margem", "barrado_pelo_teto"].includes(e.motivo));
@@ -454,7 +456,7 @@ export function cotacaoDoDocumento(doc: Doc | null, produto: Buscar): Pick<Cotac
       const cp = c.contrapropostas[produtoId];
       ofertas.push({
         conviteId: c.id, produtoId, rodadaId: rod.id, fornecedor: fornecedores.get(c.fornecedorId) ?? "Fornecedor não encontrado", estado, aberta: true, pedimos: pedimos(item), referencia: item.referencia,
-        resposta: r ? { ...r, disponivel: r.quantidade ?? item.quantidade } : null, preenchendo: Boolean(c.rascunho && !c.resposta), contraproposta: cp?.status === "pendente" ? cp.valor : null, token: c.token
+        resposta: r ? { ...r, disponivel: r.quantidade ?? item.quantidade } : null, preenchendo: Boolean(c.rascunho && !c.resposta), contraproposta: cp?.status === "pendente" ? cp.valor : null
       });
       const n = contagem.get(produtoId) ?? { enviado: 0, cotado: 0, retornado: 0, com_aumento: 0, comprado: 0 };
       n.enviado++;
@@ -493,8 +495,8 @@ export type PaginaDoFornecedor = {
   pedido: { situacao: "confirmado" | "recebido_parcial" | "recebido"; itens: { id: string; descricao: string; base: number; quantidade: number; custo: number; minimo: number; maximo: number }[] } | null;
   vende: { produtoId: string; descricao: string; jaVende: boolean; recusado: boolean }[];
 };
-export function paginaDoFornecedor(doc: Doc | null, token: string, produto: Buscar, compraveis: readonly { id: string; descricao: string }[], empresa: string, agoraMs: number): PaginaDoFornecedor | null {
-  const x = alvo(doc, doToken(token));
+export function paginaDoFornecedor(doc: Doc | null, chave: ChaveDoConvite, produto: Buscar, compraveis: readonly { id: string; descricao: string }[], empresa: string, agoraMs: number): PaginaDoFornecedor | null {
+  const x = alvo(doc, daChave(chave));
   if (!x) return null;
   const { d, c, rod } = x;
   const base = c.resposta ?? c.rascunho;

@@ -130,20 +130,19 @@ ok(rod.status === 'aberta' && rod.prazoHoras === 24 && rod.margemPct === 10 && r
 ok(doc.convites.length === 2 && doc.convites.every((c) => c.rodadaId === rod.id && /^tk-[\w-]{20,}$/.test(c.token)) && doc.convites.find((c) => c.fornecedorId === 'f-dois-teste').itens.join() === 'p-agua-teste', 'Os convites (link imprevisível) com os produtos de cada fornecedor');
 ok(doc.catalogo.some((v) => v.fornecedorId === 'f-dois-teste' && v.produtoId === 'p-agua-teste' && v.status === 'aprovado'), 'O fornecedor escolhido na hora entra no catálogo como aprovado');
 ok((await tarefa()).concluida === true, 'Enviar o pedido conclui a tarefa da Agenda');
-const link = await enviados.getByRole('link', { name: 'Abrir como fornecedor: DISTRIBUIDORA UM TESTE' }).getAttribute('href');
-const token = doc.convites.find((c) => c.fornecedorId === 'f-um-teste').token;
-ok(link === api.url + '/novo/cotacao-fornecedor#' + token, '"Abrir como fornecedor" leva à página do fornecedor, com o token depois do #');
-ok((await enviados.getByRole('link', { name: 'Enviar pelo WhatsApp: DISTRIBUIDORA UM TESTE' }).getAttribute('href')).startsWith('https://wa.me/5511900000001?text='), '"Enviar pelo WhatsApp" abre a conversa com o link');
+const convite = doc.convites.find((c) => c.fornecedorId === 'f-um-teste').id;
+ok(await enviados.getByRole('link').count() === 0 && await enviados.getByRole('button', { name: /link/i }).count() === 0, 'Sem o acesso externo ligado, nenhum link nem "Enviar pelo WhatsApp"');
+ok(await enviados.getByRole('button', { name: 'Registrar a resposta de DISTRIBUIDORA UM TESTE' }).count() === 1, 'Quem compra pode registrar a resposta do fornecedor');
 await p.setViewportSize({ width: 320, height: 800 });
 ok(await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth) <= 0, 'Enviado aos fornecedores cabe em 320 px');
 await p.setViewportSize({ width: 1024, height: 900 });
 
-// A página do fornecedor mostra o que pedimos, na referência em que foi pedido.
+// A resposta do fornecedor mostra o que pedimos, na referência em que foi pedido.
 const forn = await contexto.newPage();
 forn.on('pageerror', (e) => erros.push('fornecedor: ' + e.message));
-await forn.goto(link, { waitUntil: 'load' });
+await forn.goto(api.url + '/novo/cotacao?convite=' + convite, { waitUntil: 'load' });
 await forn.getByText(/Pedimos 3 FD \(18 UN\)/).waitFor({ timeout: 30000 });
-ok(true, 'A página do fornecedor mostra "Pedimos 3 FD (18 UN)"');
+ok(true, 'A resposta do fornecedor mostra "Pedimos 3 FD (18 UN)"');
 await forn.close();
 await botao('Concluir').click();
 await p.getByText('Nada esperando você agora.', { exact: false }).waitFor({ timeout: 15000 });

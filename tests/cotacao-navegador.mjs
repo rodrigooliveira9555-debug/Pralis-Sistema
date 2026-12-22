@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { abrirNavegador } from './navegador.mjs';
 import { iniciarApi } from './servidor-api.mjs';
 
+// O link do fornecedor nasce desligado no servidor: este teste liga. Desligado, o caminho é o de cotacao-registrada-navegador.mjs.
+process.env.COTACAO_LINK_EXTERNO = 'ligado';
 const [navegador, api] = await Promise.all([abrirNavegador(), iniciarApi()]);
 const erros = [];
 let verificacoes = 0;
@@ -51,9 +53,9 @@ for (const [n, id] of [[1, 'p-gua-teste'], [2, 'p-cer-teste']]) {
 }
 await botao('Criar a cotação').click();
 await p.getByText('Cotação nº 1 criada. Mande o link ao fornecedor.').waitFor({ timeout: 15000 });
-const link = await p.getByRole('link', { name: 'Abrir como fornecedor: Distribuidora Teste' }).getAttribute('href');
 const zap = await p.getByRole('link', { name: 'Enviar pelo WhatsApp: Distribuidora Teste' }).getAttribute('href');
-ok(/\/novo\/cotacao-fornecedor#tk-[\w-]{24}$/.test(link) && zap.startsWith('https://wa.me/5531900000001?text=') && decodeURIComponent(zap).includes(link), 'Os links: a página do fornecedor e o WhatsApp dele, com a mensagem');
+const link = decodeURIComponent(zap).match(/https?:\/\/localhost\S+$/)[0];
+ok(/\/novo\/cotacao-fornecedor#tk-[\w-]{24}$/.test(link) && zap.startsWith('https://wa.me/5531900000001?text=') && await botao('Copiar o link de Distribuidora Teste').count() === 1, 'Ligado: o link da página do fornecedor, para copiar ou mandar no WhatsApp dele');
 
 /* 2) O fornecedor, sem login */
 const semLogin = await navegador.newContext({ viewport: { width: 390, height: 800 } });

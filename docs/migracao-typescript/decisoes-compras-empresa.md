@@ -86,7 +86,15 @@ não parar para perguntar: cada escolha abaixo segue o que o código e os docume
   histórico do pedido.
 - **A lista "outros produtos que compramos"** mostra ao fornecedor os produtos liberados para compra, como na página antiga.
 
+- **O link nasce desligado (22/12/2026):** é a primeira página de Compras aberta na internet sem login e ainda falta o sim do Rodrigo. O
+  servidor só abre com `COTACAO_LINK_EXTERNO=ligado` (como ligar: `docs/BACKEND.md`). Desligado, não há link nem "Enviar pelo WhatsApp".
+- **Quem compra registra a resposta, com login:** "Registrar resposta" em cada fornecedor abre a mesma tela que o fornecedor teria, com as
+  mesmas regras (compra automática, faixa, contraproposta, ajuste do pedido). Substitui o "Abrir como fornecedor". Só quem grava em Compras.
+  O ajuste do pedido fica no histórico com o nome de quem registrou e por qual fornecedor.
+
 ### Perguntas para o Rodrigo
+- **P-nova (ligar o link da cotação):** o fornecedor pode responder por um link, sem senha, aberto na internet? Quem tiver o link responde por
+  ele. Até a sua resposta, o comprador registra o que o fornecedor disser.
 - **P-nova (o que o fornecedor vê):** a página mostra o preço de referência e a lista do que a padaria compra. Agora que o link funciona de
   verdade, fora da empresa, isso continua?
 

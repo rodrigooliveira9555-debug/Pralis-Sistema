@@ -4,8 +4,11 @@ import { Cotacao as C, ok } from "@cicluz/shared";
 import { perfilDaRequisicao } from "../auth/guards.ts";
 import * as s from "./cotacao.service.ts";
 
-// MER - Cotação por Fornecedor (migração para React, 22/12/2026). As rotas de /api/publico/cotacao não pedem login (app.ts): a autorização é
-// o token do link, que vem no cabeçalho x-cotacao-token, NUNCA no endereço (o endereço fica nos registros). Rota nova aqui nasce sem login.
+// MER - Cotação por Fornecedor (migração para React, 22/12/2026). Tudo de /api/compras pede login: inclusive registrar a resposta que o
+// fornecedor deu (convites/:id/resposta), para quem grava em Compras.
+// As rotas de /api/publico/cotacao não pedem login: a autorização é o token do link, que vem no cabeçalho x-cotacao-token, NUNCA no endereço
+// (o endereço fica nos registros). Só existem com COTACAO_LINK_EXTERNO=ligado (app.ts). Rota nova em registrarRotasPublicasCotacao nasce sem
+// login.
 const id = z.string().trim().min(1).max(120);
 const idParams = z.object({ id });
 const aceiteSchema = z.object({ produtoId: id, valor: z.number().positive().max(1e7), quantidade: z.number().min(0).max(1e9).nullable(), reajustar: z.boolean().default(false) });
@@ -28,6 +31,20 @@ export async function registrarRotasCotacao(app: FastifyInstance) {
     return ok(await s.contrapropor(perfilDaRequisicao(r), idParams.parse(r.params).id, e.produtoId, e.valor));
   });
 
+  // Quem grava em Compras registra o que o fornecedor respondeu (por telefone, por exemplo): as mesmas ações da página dele.
+  const RESPOSTA = "/api/compras/convites/:id/resposta";
+  app.get(RESPOSTA, async (r) => ok(await s.abrirResposta(perfilDaRequisicao(r), idParams.parse(r.params).id)));
+  app.post(RESPOSTA, async (r) => ok(await s.registrarResposta(perfilDaRequisicao(r), idParams.parse(r.params).id, C.respostaSchema.parse(r.body))));
+  app.post(RESPOSTA + "/contraproposta", async (r) => {
+    const e = propostaSchema.parse(r.body);
+    return ok(await s.registrarAceite(perfilDaRequisicao(r), idParams.parse(r.params).id, e.produtoId, e.valor));
+  });
+  app.post(RESPOSTA + "/separacao", async (r) => ok(await s.registrarSeparacao(perfilDaRequisicao(r), idParams.parse(r.params).id, C.separacaoSchema.parse(r.body).quantidades)));
+  app.post(RESPOSTA + "/produtos", async (r) => ok(await s.registrarProdutos(perfilDaRequisicao(r), idParams.parse(r.params).id, C.vendoSchema.parse(r.body).produtoIds)));
+}
+
+/** A página do fornecedor, sem login. Só é chamada com o link externo ligado. */
+export async function registrarRotasPublicasCotacao(app: FastifyInstance) {
   app.addHook("onRequest", async (r, reply) => {
     if (r.url.startsWith(BASE)) reply.header("cache-control", "no-store");
   });

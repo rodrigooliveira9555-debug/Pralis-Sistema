@@ -7,6 +7,9 @@ import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
 // tests/compras-regras-navegador.mjs, agora no servidor, e a segurança do link. Dados 100% fictícios.
 let app: FastifyInstance;
 beforeAll(async () => {
+  // Aqui o link do fornecedor está ligado; desligado (o padrão), o caminho é o de compras-cotacao-registrada.test.ts.
+  const { env } = await import("../../api/src/env.ts");
+  env.COTACAO_LINK_EXTERNO = "ligado";
   app = await criarApp();
 });
 afterAll(async () => {

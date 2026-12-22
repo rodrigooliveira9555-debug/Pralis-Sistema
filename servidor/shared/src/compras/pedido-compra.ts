@@ -289,7 +289,7 @@ export type PedidoCompraResposta = {
   fornecedores: { id: string; nome: string; motivo: string }[];
   podeEnviar: boolean;
 };
-export type EnvioResposta = { rodadaId: string; numero: number; expiraEm: string; convites: ConviteEnviado[] };
+export type EnvioResposta = { rodadaId: string; numero: number; expiraEm: string; convites: ConviteEnviado[]; linkExterno: boolean };
 
 /** Os convites de uma cotação, para a janela "Enviado aos fornecedores". O WhatsApp vem da tabela cifrada: quem monta a resposta completa. */
 export function convitesDaRodada(doc: Doc | null, rodadaId: string): ConviteEnviado[] {

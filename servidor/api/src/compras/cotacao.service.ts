@@ -5,6 +5,7 @@ import { ACAO_GERAL, COMPRAS_GRAVAR, ContagemEstoque as CE, Cotacao as C, Pedido
 import { acaoFeita } from "../agenda/acoes-tela.service.ts";
 import { exigirPermissao, tem } from "../auth/permissoes.ts";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
+import { cotacaoLinkExternoLigado } from "../env.ts";
 import { ErroDominio } from "../erros.ts";
 import { agoraDaLoja } from "../producao/agendas.service.ts";
 import { comWhatsapp } from "../fornecedores/pessoais.ts";
@@ -15,7 +16,9 @@ import { cadastrosDosProdutos, lerDocumento } from "./estoque.service.ts";
 // Regras: servidor/shared/src/compras/cotacao.ts. Tudo grava no documento do Compras com a trava, a versão nova e o histórico.
 // - Ver: quem vê ou grava em Compras. Decidir, encerrar e pedir: quem grava em Compras (como o Pedido de Compra).
 // - Quem pode gravar, ao abrir, fecha as cotações vencidas (antes era no aparelho) e registra os links que faltam.
-// - Página do fornecedor: sem login; o token do link é a autorização. Vale para responder até a cotação fechar e, depois, só para ver e
+// - Registrar a resposta do fornecedor: quem grava em Compras, com login (o que ele disse por telefone, por exemplo).
+// - Página do fornecedor: só com COTACAO_LINK_EXTERNO=ligado (env.ts); desligada, nenhum link é registrado nem sai para a tela.
+//   Sem login; o token do link é a autorização. Vale para responder até a cotação fechar e, depois, só para ver e
 //   ajustar o pedido comprado, por 30 dias. O banco guarda só o resumo do token. Não sai dado de outro fornecedor nem contato de ninguém.
 const VER: readonly ChavePermissao[] = ["compras_visualizar", ...COMPRAS_GRAVAR];
 const TELA = "#/saidas-mercadorias/lancamentos/compras-cotacao";
@@ -37,6 +40,7 @@ const compraveis = (produtos: Map<string, Produto>) => [...produtos.values()].fi
 
 /** Guarda o resumo do link de cada convite das cotações abertas (o que já existe fica). Dentro da transação de quem gravou o documento. */
 export async function registrarLinks(tx: TransacaoBanco, quem: Quem, doc: Doc) {
+  if (!cotacaoLinkExternoLigado()) return;
   const { links } = C.linksDasAbertas(doc, { novoToken });
   if (!links.length) return;
   await tx
@@ -62,17 +66,22 @@ async function gravar<T>(quem: Quem, mudar: (doc: Doc) => Resultado<T>): Promise
   return valor;
 }
 
+/** Os links das abertas; com o acesso externo desligado, nenhum (ao ligar, a próxima abertura da tela registra os que faltam). */
+const linksDe = (doc: Doc) => (cotacaoLinkExternoLigado() ? C.linksDasAbertas(doc, { novoToken }) : { doc, trocou: false, links: [] });
+/** Com o acesso externo desligado, o link não sai do servidor: a tela não tem o que mostrar. */
+export const semLink = <T extends { token: string }>(convites: T[]): T[] => (cotacaoLinkExternoLigado() ? convites : convites.map((c) => ({ ...c, token: "" })));
+
 /** Fecha as vencidas e troca link antigo por um que abre a página pública. Só grava quando há o que fazer. */
 async function acertar(quem: Quem, doc: Doc | null, a: C.Ajuda) {
   if (!doc) return;
-  const { trocou, links } = C.linksDasAbertas(doc, { novoToken });
+  const { trocou, links } = linksDe(doc);
   const guardados = links.length ? new Set((await banco.select({ h: cotacaoLinks.tokenHash }).from(cotacaoLinks).where(eq(cotacaoLinks.empresaId, quem.empresa.id))).map((x) => x.h)) : new Set<string>();
   if (!trocou && !C.vencidas(doc, a.agoraMs) && links.every((l) => guardados.has(resumoDoToken(l.token)))) return;
   await banco.transaction(async (tx) => {
     let final: Doc = doc;
     await gravarNoCompras(tx, quem, (atual) => {
       const fechado = C.fecharVencidas(atual, a);
-      const com = C.linksDasAbertas(fechado?.doc ?? atual, { novoToken });
+      const com = linksDe(fechado?.doc ?? atual);
       final = com.doc;
       return { doc: com.doc, entraram: fechado || com.trocou ? 1 : 0 };
     });
@@ -95,17 +104,17 @@ export async function obterCotacao(perfil: PerfilSessao, instante = new Date()):
     // O número do fornecedor (cifrado no servidor) só vai para quem pode mandar o link a ele.
     const todos = await comWhatsapp(empresaId, doc, dados.rodadas.flatMap((r) => r.convites));
     const porId = new Map(todos.map((c) => [c.id, c.whatsapp]));
-    dados.rodadas.forEach((r) => r.convites.forEach((c) => { c.whatsapp = porId.get(c.id) ?? ""; }));
+    dados.rodadas.forEach((r) => { r.convites = semLink(r.convites.map((c) => ({ ...c, whatsapp: porId.get(c.id) ?? "" }))); });
   } else {
     // O link responde em nome do fornecedor: só quem pode comprar recebe.
-    dados.ofertas.forEach((o) => { o.token = ""; });
     dados.rodadas.forEach((r) => r.convites.forEach((c) => { c.token = ""; }));
   }
   return {
     ...dados,
     fornecedores: PC.fornecedoresDoDocumento(doc).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).map((f) => ({ id: f.id, nome: f.nome, motivo: PC.motivoNaoConvidavel(f) })),
     compraveis: compraveis(produtos).map((p) => ({ id: p.id, descricao: p.descricao, unidade: p.unidade, saldo: p.saldo, estoqueMin: p.estoqueMin, estoqueMax: p.estoqueMax, formas: PC.formasDePedir(p), formaPadrao: PC.formaPadraoDePedir(p) })),
-    podeDecidir: decide
+    podeDecidir: decide,
+    linkExterno: cotacaoLinkExternoLigado()
   };
 }
 
@@ -148,34 +157,66 @@ export async function pedirUrgente(perfil: PerfilSessao, p: C.PedidoUrgente, ins
   return { ...r, cotacao: await obterCotacao(perfil, instante) };
 }
 
-/* ---------- A página do fornecedor (sem login) ---------- */
+/* ---------- A resposta do fornecedor: pelo link dele (sem login) ou registrada por quem compra (com login) ---------- */
 type Link = Quem & { empresa: { id: string; nome: string } };
+/** Quem está mexendo, em qual convite, e com que nome entra no histórico do pedido. */
+type Acesso = { quem: Link; chave: C.ChaveDoConvite; naoAchou: string; assina: (fornecedor: string) => string };
+const LINK_INVALIDO = "Este link de cotação não existe ou venceu. Peça um novo link ao comprador.";
 async function linkValido(token: string, instante: Date): Promise<Link> {
   const [l] = await banco
     .select({ empresaId: cotacaoLinks.empresaId, criadoPor: cotacaoLinks.criadoPor, nome: empresas.nome, ativa: empresas.ativo })
     .from(cotacaoLinks)
     .innerJoin(empresas, eq(empresas.id, cotacaoLinks.empresaId))
     .where(and(eq(cotacaoLinks.tokenHash, resumoDoToken(token)), gt(cotacaoLinks.expiraEm, instante)));
-  if (!l || !l.ativa) throw new ErroDominio("Este link de cotação não existe ou venceu. Peça um novo link ao comprador.", 404, "COTACAO_LINK_INVALIDO");
+  if (!l || !l.ativa) throw new ErroDominio(LINK_INVALIDO, 404, "COTACAO_LINK_INVALIDO");
   return { usuarioId: l.criadoPor, empresa: { id: l.empresaId, nome: l.nome } };
 }
-export async function abrirPagina(token: string, instante = new Date()): Promise<C.PaginaDoFornecedor> {
-  const link = await linkValido(token, instante);
-  const doc = await lerDocumento(link.empresa.id);
-  const produtos = await produtosDe(link.empresa.id, doc);
-  const p = C.paginaDoFornecedor(doc, token, (id) => produtos.get(id), compraveis(produtos), link.empresa.nome, instante.getTime());
-  if (!p) throw new ErroDominio("Este link de cotação não existe ou venceu. Peça um novo link ao comprador.", 404, "COTACAO_LINK_INVALIDO");
+async function pelaPagina(token: string, instante: Date): Promise<Acesso> {
+  return { quem: await linkValido(token, instante), chave: token, naoAchou: LINK_INVALIDO, assina: (f) => f || "Fornecedor" };
+}
+function peloComprador(perfil: PerfilSessao, conviteId: string): Acesso {
+  exigirPermissao(perfil, [...COMPRAS_GRAVAR], "Você não pode registrar a resposta do fornecedor.");
+  return {
+    quem: { usuarioId: perfil.usuarioId, empresa: { id: perfil.empresa.id, nome: perfil.empresa.nome } },
+    chave: { conviteId },
+    naoAchou: "Esta cotação não foi encontrada. Atualize a tela.",
+    assina: (f) => `${perfil.nome} (registrou por ${f || "Fornecedor"})`
+  };
+}
+async function ver(x: Acesso, instante: Date): Promise<C.PaginaDoFornecedor> {
+  const { id, nome } = x.quem.empresa;
+  const doc = await lerDocumento(id);
+  const produtos = await produtosDe(id, doc);
+  const p = C.paginaDoFornecedor(doc, x.chave, (y) => produtos.get(y), compraveis(produtos), nome, instante.getTime());
+  if (!p) throw new ErroDominio(x.naoAchou, 404, "COTACAO_LINK_INVALIDO");
   return p;
 }
-async function daPagina<T>(token: string, instante: Date, mudar: (doc: Doc, produtos: Map<string, Produto>, a: C.Ajuda) => Resultado<T>) {
-  const link = await linkValido(token, instante);
-  const antes = await lerDocumento(link.empresa.id);
-  const [produtos, pagina] = [await produtosDe(link.empresa.id, antes), await abrirPagina(token, instante)];
-  const a = ajuda(instante, pagina.fornecedor || "Fornecedor");
-  const valor = await gravar(link, (doc) => mudar(doc, produtos, a));
-  return { valor, pagina: await abrirPagina(token, instante) };
+async function mexer<T>(x: Acesso, instante: Date, mudar: (doc: Doc, chave: C.ChaveDoConvite, produtos: Map<string, Produto>, a: C.Ajuda) => Resultado<T>) {
+  const [produtos, pagina] = [await produtosDe(x.quem.empresa.id, await lerDocumento(x.quem.empresa.id)), await ver(x, instante)];
+  const a = ajuda(instante, x.assina(pagina.fornecedor));
+  const valor = await gravar(x.quem, (doc) => mudar(doc, x.chave, produtos, a));
+  return { valor, pagina: await ver(x, instante) };
 }
-export const responder = (token: string, r: C.RespostaDoFornecedor, instante = new Date()) => daPagina(token, instante, (doc, p, a) => C.responder(doc, token, r, (id) => p.get(id), a));
-export const aceitarContraproposta = (token: string, produtoId: string, valor: number, instante = new Date()) => daPagina(token, instante, (doc, _p, a) => C.aceitarContraproposta(doc, token, produtoId, valor, a));
-export const separar = (token: string, quantidades: Record<string, number>, instante = new Date()) => daPagina(token, instante, (doc, p, a) => C.registrarSeparacao(doc, token, quantidades, (id) => p.get(id), a));
-export const vender = (token: string, ids: string[], instante = new Date()) => daPagina(token, instante, (doc, p, a) => C.marcarProdutosQueVende(doc, token, ids, new Set(compraveis(p).map((x) => x.id)), a));
+const aResposta = (x: Acesso, r: C.RespostaDoFornecedor, i: Date) => mexer(x, i, (doc, k, p, a) => C.responder(doc, k, r, (id) => p.get(id), a));
+const oAceite = (x: Acesso, produtoId: string, valor: number, i: Date) => mexer(x, i, (doc, k, _p, a) => C.aceitarContraproposta(doc, k, produtoId, valor, a));
+const aSeparacao = (x: Acesso, quantidades: Record<string, number>, i: Date) => mexer(x, i, (doc, k, p, a) => C.registrarSeparacao(doc, k, quantidades, (id) => p.get(id), a));
+const osProdutos = (x: Acesso, ids: string[], i: Date) => mexer(x, i, (doc, k, p, a) => C.marcarProdutosQueVende(doc, k, ids, new Set(compraveis(p).map((y) => y.id)), a));
+
+// Pela página do fornecedor, sem login (só com o link externo ligado).
+export const abrirPagina = async (token: string, i = new Date()) => ver(await pelaPagina(token, i), i);
+export const responder = async (token: string, r: C.RespostaDoFornecedor, i = new Date()) => aResposta(await pelaPagina(token, i), r, i);
+export const aceitarContraproposta = async (token: string, produtoId: string, valor: number, i = new Date()) => oAceite(await pelaPagina(token, i), produtoId, valor, i);
+export const separar = async (token: string, quantidades: Record<string, number>, i = new Date()) => aSeparacao(await pelaPagina(token, i), quantidades, i);
+export const vender = async (token: string, ids: string[], i = new Date()) => osProdutos(await pelaPagina(token, i), ids, i);
+
+// Por quem compra, com login: o convite é achado pelo id, no documento da empresa da pessoa.
+async function registrado<T>(perfil: PerfilSessao, r: Promise<T>): Promise<T> {
+  const valor = await r;
+  await acaoFeita(perfil, ACAO_GERAL, 1, new Date(), TELA).catch(() => undefined);
+  return valor;
+}
+export const abrirResposta = async (perfil: PerfilSessao, conviteId: string, i = new Date()) => ver(peloComprador(perfil, conviteId), i);
+export const registrarResposta = async (perfil: PerfilSessao, conviteId: string, r: C.RespostaDoFornecedor, i = new Date()) => registrado(perfil, aResposta(peloComprador(perfil, conviteId), r, i));
+export const registrarAceite = async (perfil: PerfilSessao, conviteId: string, produtoId: string, valor: number, i = new Date()) => registrado(perfil, oAceite(peloComprador(perfil, conviteId), produtoId, valor, i));
+export const registrarSeparacao = async (perfil: PerfilSessao, conviteId: string, quantidades: Record<string, number>, i = new Date()) => registrado(perfil, aSeparacao(peloComprador(perfil, conviteId), quantidades, i));
+export const registrarProdutos = async (perfil: PerfilSessao, conviteId: string, ids: string[], i = new Date()) => registrado(perfil, osProdutos(peloComprador(perfil, conviteId), ids, i));

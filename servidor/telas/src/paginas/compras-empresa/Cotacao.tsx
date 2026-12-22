@@ -4,13 +4,16 @@ import { chamarApi, ErroApi } from "../../api/cliente";
 import { Campo, EscolhaUnica, lerNumero } from "../../componentes/Campos";
 import { Tela } from "../../moldura/Tela";
 import { Secao, Select } from "../produto/Partes";
-import { linkDaCotacao, ListaDeConvites } from "./Convites";
+import { ListaDeConvites } from "./Convites";
+import { RespostaRegistrada } from "./PaginaFornecedor";
 import { comVirgula, corpoDoUrgente, FormUrgente, urgenteVazio, type RascunhoUrgente } from "./PedidoUrgente";
 import "../../tema/compras.css";
 
 // MER - Cotação por Fornecedor (Saídas · Mercadorias › Lançamentos; migração para React, 22/12/2026): a matriz dos produtos em cotação, as
 // ofertas de cada produto (aceitar, contrapropor), as cotações (encerrar, levar os pendentes, os links) e o Pedido Urgente. Quem decide e
 // grava é o servidor (servidor/shared/src/compras/cotacao.ts). Era dist/compras/telas-cotacao.js, com os mesmos textos.
+// Quem compra registra aqui a resposta do fornecedor; o link para ele responder sozinho só aparece com o acesso externo ligado no servidor.
+// ?convite=<id>: abre direto a resposta daquele fornecedor (vem do MER - Pedido de Compra).
 // ?pendencia=<id>: a Avaliação do Setor (DP) abre o pedido urgente já preenchido; enviado, a pendência é confirmada com esta cotação.
 type Carga =
   { situacao: "carregando" } | { situacao: "erro"; mensagem: string } | { situacao: "pronta"; d: C.CotacaoResposta };
@@ -21,6 +24,7 @@ type Modo =
   | { tipo: "contrapropor"; o: C.OfertaNaTela; valor: string }
   | { tipo: "rodada"; id: string; confirmar: "" | "encerrar" | "solicitacao" }
   | { tipo: "convites"; id: string }
+  | { tipo: "resposta"; conviteId: string; volta: Modo }
   | { tipo: "urgente"; r: RascunhoUrgente; pendencia: string };
 type Pendencia = {
   id: string;
@@ -66,6 +70,7 @@ export function Cotacao() {
   const [busca, setBusca] = useState("");
   const [paraDecidir, setParaDecidir] = useState(false);
   const abriuPendencia = useRef(false);
+  const abriuConvite = useRef(false);
 
   const ler = useCallback(async () => {
     try {
@@ -79,7 +84,13 @@ export function Cotacao() {
   }, []);
   useEffect(() => {
     void ler().then(async (d) => {
-      const pendencia = new URLSearchParams(window.location.search).get("pendencia");
+      const busca = new URLSearchParams(window.location.search);
+      const convite = busca.get("convite");
+      if (d?.podeDecidir && convite && !abriuConvite.current) {
+        abriuConvite.current = true;
+        setModo({ tipo: "resposta", conviteId: convite, volta: null });
+      }
+      const pendencia = busca.get("pendencia");
       if (!d || !pendencia || abriuPendencia.current) return;
       abriuPendencia.current = true;
       try {
@@ -159,7 +170,7 @@ export function Cotacao() {
       );
       setCarga({ situacao: "pronta", d: x.cotacao });
       setModo({ tipo: "convites", id: x.rodadaId });
-      let texto = `Cotação nº ${x.numero} criada. Mande o link ao fornecedor.`;
+      let texto = `Cotação nº ${x.numero} criada. ${x.cotacao.linkExterno ? "Mande o link ao fornecedor." : "Fale com o fornecedor e registre a resposta dele."}`;
       let tipo: "ok" | "erro" = "ok";
       if (pendencia)
         try {
@@ -186,7 +197,9 @@ export function Cotacao() {
       ? { tipo: "produto", id: modo.o.produtoId }
       : modo?.tipo === "rodada" && modo.confirmar
         ? { ...modo, confirmar: "" }
-        : null;
+        : modo?.tipo === "resposta"
+          ? modo.volta
+          : null;
   const principal =
     modo?.tipo === "aceitar"
       ? {
@@ -206,14 +219,16 @@ export function Cotacao() {
         }
       : modo?.tipo === "contrapropor"
         ? {
-            rotulo: "Enviar contraproposta",
+            rotulo: d?.linkExterno ? "Enviar contraproposta" : "Registrar contraproposta",
             acao: () => {
               const v = lerNumero(modo.valor);
               if (v == null) return setAviso({ tipo: "erro", texto: "Informe um valor a partir de R$ 0,01." });
               void enviar(
                 `/compras/convites/${encodeURIComponent(modo.o.conviteId)}/contrapropor`,
                 { produtoId: modo.o.produtoId, valor: v },
-                "Contraproposta enviada. O fornecedor vê no link dele.",
+                d?.linkExterno
+                  ? "Contraproposta enviada. O fornecedor vê no link dele."
+                  : "Contraproposta registrada. Combine com o fornecedor e registre a resposta dele.",
                 { tipo: "produto", id: modo.o.produtoId },
               );
             },
@@ -295,10 +310,22 @@ export function Cotacao() {
       ) : !d ? null : modo?.tipo === "produto" ? (
         <Produto d={d} id={modo.id} ir={ir} />
       ) : modo?.tipo === "aceitar" ? (
-        <Aceitar o={modo.o} reajustar={modo.reajustar} mudar={(reajustar) => setModo({ ...modo, reajustar })} />
+        <Aceitar
+          o={modo.o}
+          linkExterno={d.linkExterno}
+          reajustar={modo.reajustar}
+          mudar={(reajustar) => setModo({ ...modo, reajustar })}
+        />
       ) : modo?.tipo === "contrapropor" ? (
         <Secao titulo="Contrapropor" sub={modo.o.fornecedor}>
-          <Campo rotulo="Seu valor (R$/un)" dica="O fornecedor vê a contraproposta no link dele e pode aceitar.">
+          <Campo
+            rotulo="Seu valor (R$/un)"
+            dica={
+              d.linkExterno
+                ? "O fornecedor vê a contraproposta no link dele e pode aceitar."
+                : "Combine com o fornecedor. Se ele aceitar, registre a resposta dele."
+            }
+          >
             {(a) => (
               <input
                 {...a}
@@ -317,8 +344,15 @@ export function Cotacao() {
           titulo="Fornecedores desta cotação"
           sub={`Cotação nº ${rodada.numero} · prazo até ${dataHora(rodada.expiraEm)}`}
         >
-          <ListaDeConvites numero={rodada.numero} convites={rodada.convites} />
+          <ListaDeConvites
+            numero={rodada.numero}
+            convites={rodada.convites}
+            linkExterno={d.linkExterno}
+            aoRegistrar={d.podeDecidir ? (conviteId) => ir({ tipo: "resposta", conviteId, volta: modo }) : undefined}
+          />
         </Secao>
+      ) : modo?.tipo === "resposta" ? (
+        <RespostaRegistrada conviteId={modo.conviteId} aoGravar={() => void ler()} />
       ) : modo?.tipo === "rodada" && rodada ? (
         <Rodada r={rodada} compraveis={d.compraveis} confirmar={modo.confirmar} pode={d.podeDecidir} ir={ir} />
       ) : (
@@ -420,7 +454,7 @@ function Matriz(p: {
         )}
       </Secao>
       {d.rodadas.length ? (
-        <Secao titulo="Cotações" sub="As 12 últimas. Escolha uma para ver o que falta, os links e encerrar.">
+        <Secao titulo="Cotações" sub="As 12 últimas. Escolha uma para ver o que falta, os fornecedores e encerrar.">
           <Campo rotulo="Cotação">
             {(a) => (
               <Select
@@ -526,16 +560,17 @@ function Produto({ d, id, ir }: { d: C.CotacaoResposta; id: string; ir: (m: Modo
                           </button>
                         </>
                       ) : null}
-                      {k === "aguardando" && o.token ? (
-                        <a
+                      {d.podeDecidir && (k === "aguardando" || (k === "decidir" && o.contraproposta != null)) ? (
+                        <button
+                          type="button"
                           className="botao"
-                          href={linkDaCotacao(o.token)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={"Responder como fornecedor: " + o.fornecedor}
+                          aria-label={"Registrar a resposta de " + o.fornecedor}
+                          onClick={() =>
+                            ir({ tipo: "resposta", conviteId: o.conviteId, volta: { tipo: "produto", id } })
+                          }
                         >
-                          Responder como fornecedor
-                        </a>
+                          Registrar resposta
+                        </button>
                       ) : null}
                     </div>
                   </li>
@@ -549,7 +584,17 @@ function Produto({ d, id, ir }: { d: C.CotacaoResposta; id: string; ir: (m: Modo
   );
 }
 
-function Aceitar({ o, reajustar, mudar }: { o: C.OfertaNaTela; reajustar: boolean; mudar: (v: boolean) => void }) {
+function Aceitar({
+  o,
+  linkExterno,
+  reajustar,
+  mudar,
+}: {
+  o: C.OfertaNaTela;
+  linkExterno: boolean;
+  reajustar: boolean;
+  mudar: (v: boolean) => void;
+}) {
   const valor = o.resposta?.valor ?? 0;
   const sobe = o.referencia == null || valor > o.referencia;
   return (
@@ -569,8 +614,10 @@ function Aceitar({ o, reajustar, mudar }: { o: C.OfertaNaTela; reajustar: boolea
         />
       ) : null}
       <p className="texto-suave">
-        Comprar é irreversível: vira pedido &quot;Comprado&quot; e o fornecedor vê &quot;pode entregar&quot; no link
-        dele.
+        Comprar é irreversível: vira pedido &quot;Comprado&quot;
+        {linkExterno
+          ? ' e o fornecedor vê "pode entregar" no link dele.'
+          : ". Avise o fornecedor de que ele pode entregar."}
       </p>
     </Secao>
   );

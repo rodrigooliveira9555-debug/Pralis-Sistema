@@ -8,7 +8,8 @@ import { agoraDaLoja } from "../producao/agendas.service.ts";
 import { comWhatsapp } from "../fornecedores/pessoais.ts";
 import { gravarNoCompras, novoIdMovimento } from "../producao/compras-documento.ts";
 import { rodarAgendador } from "./agenda-pedidos.service.ts";
-import { novoToken, registrarLinks } from "./cotacao.service.ts";
+import { cotacaoLinkExternoLigado } from "../env.ts";
+import { novoToken, registrarLinks, semLink } from "./cotacao.service.ts";
 import { cadastrosDosProdutos, lerDocumento } from "./estoque.service.ts";
 
 // MER - Pedido de Compra (Saídas · Mercadorias › Lançamentos), migração para React, entrega 15, parte 1 (21/12/2026; sem migration). Os
@@ -149,5 +150,6 @@ export async function enviarPedido(perfil: PerfilSessao, ocorrenciaId: string, i
   await acaoFeita(perfil, "compras:enviar-pedido", 1).catch(() => undefined);
   await acaoFeita(perfil, ACAO_GERAL, 1, new Date(), TELA).catch(() => undefined);
   const rodada = lista(docNovo!, "rodadas").find((r) => r["id"] === rodadaId);
-  return { rodadaId, numero, expiraEm: texto(rodada?.["expiraEm"]), convites: await comWhatsapp(empresaId, docNovo!, PC.convitesDaRodada(docNovo!, rodadaId)) };
+  const convites = semLink(await comWhatsapp(empresaId, docNovo!, PC.convitesDaRodada(docNovo!, rodadaId)));
+  return { rodadaId, numero, expiraEm: texto(rodada?.["expiraEm"]), convites, linkExterno: cotacaoLinkExternoLigado() };
 }

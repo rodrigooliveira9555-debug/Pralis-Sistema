@@ -60,6 +60,9 @@ const envSchema = z.object({
   EVOLUTION_EMPRESA_ID: z.union([z.literal(""), z.string().uuid()]).default(""),
   EVOLUTION_WEBHOOK_SEGREDO: z.union([z.literal(""), z.string().min(32)]).default(""),
   EVOLUTION_NUMEROS_TESTE: z.string().default(""),
+  // Cotação: a página que o fornecedor abre pelo link, SEM login (/api/publico/cotacao). Desligada por padrão: só o valor exato "ligado"
+  // abre. Ausente, vazia ou qualquer outro valor: as rotas nem existem. Texto livre de propósito, para um valor errado não derrubar o boot.
+  COTACAO_LINK_EXTERNO: z.string().default(""),
   // Chave mestra dos dados pessoais do DP (D-02): 32 bytes em base64 (openssl rand -base64 32), só no painel do
   // Coolify. Vazio = o sistema sobe, mas qualquer gravação/leitura de CPF ou salário falha com aviso claro.
   // Preenchida errado = o boot falha (melhor parar do que gravar com chave quebrada).
@@ -111,3 +114,5 @@ if (lido.NODE_ENV === "production") {
 }
 
 export const env = lido;
+/** O fornecedor pode responder a cotação pelo link, sem login? Só com COTACAO_LINK_EXTERNO=ligado, exatamente assim. */
+export const cotacaoLinkExternoLigado = () => env.COTACAO_LINK_EXTERNO === "ligado";

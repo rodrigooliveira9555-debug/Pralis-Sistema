@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { chamarApi, ErroApi } from "../api/cliente";
 import { Campo, lerNumero } from "../componentes/Campos";
 import { Tela } from "../moldura/Tela";
+import { irPara } from "../navegacao";
 import { ListaDeConvites } from "./compras-empresa/Convites";
 import { Secao, Select } from "./produto/Partes";
 
@@ -231,7 +232,12 @@ export function PedidoCompra() {
           titulo="Enviado aos fornecedores"
           sub={`Cotação nº ${modo.e.numero} · prazo até ${dataHora(modo.e.expiraEm)}`}
         >
-          <ListaDeConvites numero={modo.e.numero} convites={modo.e.convites} />
+          <ListaDeConvites
+            numero={modo.e.numero}
+            convites={modo.e.convites}
+            linkExterno={modo.e.linkExterno}
+            aoRegistrar={(id) => irPara("cotacao?convite=" + encodeURIComponent(id))}
+          />
         </Secao>
       ) : (
         <>

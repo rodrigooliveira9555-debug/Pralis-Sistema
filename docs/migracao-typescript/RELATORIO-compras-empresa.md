@@ -20,6 +20,9 @@ refaça a data das três no `_journal.json`; senão o migrador as pula sem avisa
 ## Antes de publicar
 - **`DADOS_PESSOAIS_CHAVE` no Coolify.** É a mesma do DP, da ConPlus e dos Clientes; nenhuma variável nova. Não gere outra por cima: os dados já
   cifrados deixariam de abrir. Sem ela, Empresa e Fornecedores abrem, avisam e não gravam.
+- **O link da cotação sai desligado.** `COTACAO_LINK_EXTERNO` não precisa ser criada no Coolify: sem ela, a página do fornecedor sem login não
+  existe, e quem compra registra a resposta dele na própria Cotação. Para ligar depois do sim do Rodrigo: pôr o valor `ligado`, exatamente
+  assim, e fazer Redeploy. **Pergunta para o Rodrigo:** o fornecedor pode responder por um link sem senha, aberto na internet?
 - **Backup do banco.** Na primeira vez que alguém que grava no Compras abre as telas, os dados pessoais saem do documento e vão cifrados para as
   tabelas. O original de cada registro também vai, cifrado.
 - **Quem trabalha com fornecedor precisa da liberação** `fornecedores_dados_pessoais`. Sem ela, a pessoa não vê WhatsApp, e-mail nem CPF e não
