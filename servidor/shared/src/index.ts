@@ -85,3 +85,5 @@ export * as Projecoes from "./projecoes.ts";
 export * as Senhas from "./senhas.ts";
 export * as HorariosEmpresa from "./horarios-empresa.ts";
 export * from "./horarios-empresa-envio.ts";
+export * as Feriados from "./feriados.ts";
+export * from "./feriados-envio.ts";
