@@ -481,7 +481,7 @@ texto só muda quando a pessoa escolhe o gênero; texto não reconhecido aparece
 Os **modelos** de horário/escala saíram de `cicluz-jornadas-v1` para o documento novo **`cicluz-horarios-v1`** (`{ version: 1, jornadas, shifts, scales }`),
 sincronizado e adotado do aparelho na primeira entrada (`servidor/shared/src/documentos.ts`). Motivo: o posto (`cicluz-location-tree-v1`) e o cargo
 (`cicluz-job-profiles-v1`) apontam para o horário pelo id, e o id ficava sem modelo em outro aparelho. **Sem dado pessoal:** vínculos (`links`, `sets`),
-exceções, feriados do DES e anotações do dia seguem em `cicluz-jornadas-v1`, só no aparelho (P-11). `schedules.js` junta os dois na memória (`data` não
+exceções, feriados do DES e anotações do dia seguem em `cicluz-jornadas-v1`, só no aparelho (P-11). `servidor/telas-site/src/telas/horarios/dados.ts` (React desde 22/12/2026, antes `schedules.js`) junta os dois na memória (`data` não
 mudou, nem `window.CicluzJornada`); ao carregar, o modelo que só o aparelho tem entra no documento novo pelo id (o do documento vence); os modelos que
 estavam em `cicluz-jornadas-v1` ficam lá congelados, como cópia. No servidor, a projeção `horarios` monta a tabela `horarios` (migration 0032, dias
 0 = domingo … 6 = sábado, horas HH:MM, carga em minutos) e `GET /api/dp/horarios` devolve os modelos para administrador, `pessoas_visualizar` ou

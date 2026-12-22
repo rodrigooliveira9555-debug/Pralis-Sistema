@@ -1,7 +1,7 @@
 import { ErroProjecao, booleano, lista, numero, objeto, texto, textoObrigatorio } from "./leitura.ts";
 
 // DES - Horários e Escalas de trabalho (DP bloco 03a): documento cicluz-horarios-v1 → tabela horarios.
-// Formato gravado por dist/schedules.js: { version: 1, jornadas: [...], shifts: [...], scales: [...] }. Só `jornadas` vira tabela
+// Formato gravado por telas-site/src/telas/horarios/dados.ts: { version: 1, jornadas: [...], shifts: [...], scales: [...] }. Só `jornadas` vira tabela
 // (shifts e scales são o formato de antes, que a tela ainda lê). Cada jornada tem `modelo` (formato do Organograma Multifuncional,
 // 28/11/2026); a gravada antes da conversão só tem os campos antigos (name, padrao {start,end,breakStart,breakEnd}, dias {"1": …}).
 

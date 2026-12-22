@@ -151,7 +151,7 @@
       return { copiados: plano.copiar.length, retirados: plano.retirarIds.length };
     } catch (e) { return null; }
   }
-  // As escalas (schedules.js) e a carga já carregaram antes deste arquivo; se não, espera a página montar. A separação vem antes da carga.
+  // As escalas (dp/react/telas-dp.js) e a carga já carregaram antes deste arquivo; se não, espera a página montar. A separação vem antes da carga.
   const rodar = () => { separarDoDes(); aplicarCargaInicial(); };
   if (window.CicluzJornada && window.CicluzJornada.feriadosParaMigrar && window.CicluzFeriadosCarga) rodar(); else window.addEventListener('DOMContentLoaded', rodar);
   A.registrar('feriados', abrir);
