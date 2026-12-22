@@ -111,6 +111,7 @@ export const TELAS_DO_MENU: Record<string, TelaDoMenu> = {
   "senha-outra-pessoa": { endereco: "#/configuracoes/senhas/acessos-senha-outra", titulo: "Senha de Outra Pessoa" },
   "perfis-comportamentais": { endereco: "#/configuracoes/diversos/acessos-perfis", titulo: "Perfis Comportamentais" },
   "horarios-empresa": { endereco: "#/configuracoes/empresa/acessos-horarios", titulo: "Horários Empresa" },
+  feriados: { endereco: "#/configuracoes/empresa/acessos-feriados", titulo: "Feriados" },
   "contagem-estoque": {
     endereco: "#/saidas-mercadorias/estoques/compras-conferencias",
     titulo: "MER - Contagem de Estoque",
