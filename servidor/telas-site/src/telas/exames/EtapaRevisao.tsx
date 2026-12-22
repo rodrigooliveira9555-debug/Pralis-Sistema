@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { site } from "../../site/globais.ts";
+import { useLoja } from "../../site/loja.ts";
 import { dataBR } from "../../site/formato.ts";
 import { Blocos } from "../clientes/pecas.tsx";
 import type { Secao } from "../clientes/regras.ts";
+import { tiposDeExame } from "../tipos-exame/controle.ts";
 import type { ControleExames } from "./controle.ts";
-import { mostrar, Quadro } from "./pecas.tsx";
+import { mostrar, Nota, Quadro } from "./pecas.tsx";
 import { Previa } from "./Previa.tsx";
 import * as R from "./regras.ts";
 import type { GuiaDeExame } from "./tipos.ts";
@@ -27,6 +29,8 @@ function secoes(ctl: ControleExames, g: GuiaDeExame): Secao[] {
       g.complementary === "SIM" ? g.complementaryList.join(", ") || "Sim, nenhum marcado" : g.complementary,
     ],
   ];
+  const preparos = ctl.preparos(g);
+  if (preparos.length) pessoa.push(["Preparo", preparos.map((p) => p.exame + ": " + p.preparo).join(" · ")]);
   if (g.change.jobName || g.change.sector)
     pessoa.push(["Troca de função", [g.change.jobName, g.change.sector].filter(Boolean).join(" · ")]);
   return [
@@ -63,6 +67,7 @@ export function EtapaRevisao({ ctl, g }: { ctl: ControleExames; g: GuiaDeExame }
   const PH = site().CicluzPhoneBR!;
   const [verGuia, setVerGuia] = useState(false);
   const m = ctl.mensagem(g);
+  const semTipos = useLoja(tiposDeExame.loja).carga === "falha";
   const etapaDe = (titulo: string) => R.ETAPAS.indexOf(titulo as (typeof R.ETAPAS)[number]);
   return (
     <>
@@ -71,6 +76,9 @@ export function EtapaRevisao({ ctl, g }: { ctl: ControleExames; g: GuiaDeExame }
         aoEditar={(titulo) => (etapaDe(titulo) >= 0 ? () => ctl.irPara(etapaDe(titulo)) : null)}
       />
       <Quadro titulo="Mensagem para o colaborador">
+        <Nota visivel={semTipos}>
+          O cadastro de DES - Tipos de Exame não carregou: a mensagem e a guia podem sair sem o preparo do exame.
+        </Nota>
         <div className="compras-largo exams-message">
           <pre className="exams-message-text">{m || SEM_MENSAGEM}</pre>
           <small className="profiles-note">
@@ -106,6 +114,7 @@ export function EtapaRevisao({ ctl, g }: { ctl: ControleExames; g: GuiaDeExame }
           u={ctl.unidade(g.unit)}
           nome={ctl.P.byId(g.personId)?.name || ""}
           assinatura={ctl.imagemDaAssinatura()}
+          preparos={ctl.preparos(g)}
         />
       </div>
     </>

@@ -7,6 +7,7 @@ import { montarColaboradores } from "./telas/colaboradores/index.tsx";
 import { montarLotacao } from "./telas/lotacao/index.tsx";
 import { montarMapaLoja } from "./telas/mapa/index.tsx";
 import { montarExames } from "./telas/exames/index.tsx";
+import { montarTiposExame } from "./telas/tipos-exame/index.tsx";
 import { montarOcorrencias } from "./telas/ocorrencias/index.tsx";
 import { montarFichasDeCargos } from "./telas/fichas/index.tsx";
 import { montarAreaSetor } from "./telas/area/index.tsx";
@@ -45,8 +46,9 @@ montarFichasDeCargos();
 montarAreaSetor();
 // DES - Cargos C/Salários (antes showJobs/renderJobs no script do dist/index.html): a lista; o cadastro do cargo segue no site.
 montarCargos();
-// Exames Ocupacionais e o relatório vinham logo antes deste bundle (dist/exams.js e dist/exam-report.js).
-montarExames();
+// DES - Tipos de Exame (21/12/2026) e, com os exames por cargo dela, DES - Emissão da Guia, DES - Resultado de Exames e o relatório (antes
+// dist/exams.js e dist/exam-report.js).
+montarExames(montarTiposExame());
 // DES - Ocorrências (16/12/2026): no lugar de dist/occurrences.js; publica window.showOccurrences e window.CicluzOccurrences.
 montarOcorrencias();
 montarPeriodo();

@@ -1,11 +1,24 @@
 # CICLUZ — referência de interface
 
+## Exames em três telas (Marco, 21/12/2026; decisões de 15/12 sobre a fala do Rodrigo, item 3)
+**Regra:** a tela única DES - Exames Ocupacionais saiu. No lugar dela, em Gestão de Pessoas:
+- **Cadastros › DES - Tipos de Exame:** abas **Tipos de exame** e **Por cargo**. Cada exame é uma linha de 52 px que abre a janela dele: nome,
+  código do eSocial, preparatório, clínica e Ativo. O que falta fica dito na linha ("Sem preparatório · sem código do eSocial"). O botão
+  **Clínicas** abre DES - Prestadores de Serviços, que continua sem cartão no menu (P-33); o Voltar dela volta para cá.
+- **Lançamentos › DES - Emissão da Guia:** a guia em 5 etapas de sempre e a lista das guias sem resultado e das canceladas. A mensagem e a guia
+  levam o **Preparo para o exame**. Com uma clínica só no cadastro dos exames escolhidos, a etapa 3 já vem com ela.
+- **Lançamentos › DES - Resultado de Exames:** abas **Resultados** (Para fazer agora + a lista) e **Vencimentos**, e os Parâmetros no fim.
+**Cada ação mora numa tela só:** o exame sem resultado se edita e se exclui na guia; o que já tem, no Resultado. "Registrar resultado" na guia
+leva ao Resultado com o registro aberto. Os componentes, as cores e a ordem das ações são os do piloto (seção "por etapas", abaixo).
+Onde as seções abaixo dizem "DES - Exames Ocupacionais", vale a tela daqui. Conferido em 390, 768, 1024 e 1440, claro e escuro
+(`node tests/tipos-exame-telas.mjs [pasta]`).
+
 ## Menu Gestão de Pessoas (Marco, 21/12/2026; especificação "Cicluz S2 Gestão de Pessoas", seção 1)
 **Regra:** o DP tem menu próprio no quadro Gestão, depois de Resultados, com oito seções nesta ordem: **Cadastros, Colaboradores,
 Lançamentos, Ponto Eletrônico, Processos, Avaliações, Pastas e Documentações e Relatórios**. As telas não mudaram de desenho: seguem com a
 sigla DES e o vermelho de Despesas (`#ef4444`), que é também a cor do menu.
 **Substitui:** as seções Lançamentos Colaboradores e Cadastros Geral Colaboradores de Saídas · Despesas e o grupo Avaliações do quadro Agenda.
-- **Processos:** Admissão, Período de Teste, Demissão e Capacitação. **Lançamentos:** Ocorrências, Exames, Uniformes e Contrato de Trabalho.
+- **Processos:** Admissão, Período de Teste, Demissão e Capacitação. **Lançamentos:** Ocorrências, Emissão da Guia, Resultado de Exames, Uniformes e Contrato de Trabalho.
 - **Dinheiro fica em Saídas · Despesas:** Despesas Colaboradores e a importação da folha em Lançamentos; Folha de Pagamento em Relatórios.
   O estoque de uniformes segue em Estoque.
 - **Avaliações:** a lista é a do menu; a lista igual que havia dentro da tela saiu, e o Voltar leva a Gestão de Pessoas › Avaliações.
@@ -674,7 +687,7 @@ Fala do Rodrigo de 15/12 + decisão do Marco: "cada configuração fica na tela 
 - **DES - Tipos de Ocorrência:** Aviso de ausência (atraso, falta, prazo do atestado) e Reincidência de ocorrências (leve, média, grave, imediatidade), acima do painel da escada.
 - **DES - Tipos de Uniforme:** Uniformes (descontos de danificado e não devolvido), no fim da tela.
 - **DES - Ponto Eletrônico Importação:** Ponto (tolerância por marcação e do dia), no fim da tela; a etiqueta da tolerância diz "Muda nos Parâmetros, no fim desta tela".
-- **DES - Exames Ocupacionais:** Exames ocupacionais (aviso do periódico), depois de Exames por cargo.
+- **DES - Resultado de Exames:** Exames ocupacionais (aviso do periódico), no fim da tela.
 - **DES - Período de Teste:** Contrato de experiência (aviso do fim), depois do Contrato de experiência.
 - **Linha:** o nome e "valor · desde dd/mm/aaaa" ou "valor · padrão (fonte)"; com mudança agendada, "· muda para X em dd/mm/aaaa" e **Mudança agendada** em âmbar; os de uniforme mostram **Validar com o contador**. Embaixo do título, o que o grupo muda e a regra da vigência. Tocar na linha abre a janela.
 - **Janela (padrão linha por linha da Nova Transferência):** a ajuda e a fonte; **Histórico** primeiro (valor, "agendada para / valendo desde / valeu desde", motivo, quem gravou e quando; por último o **Padrão**); embaixo **Nova vigência**: Valor (roleta presa aos limites) · A partir de (DD/MM/AA) · Motivo. **Cancelar · Salvar**. A data é hoje ou depois; o banco também barra. Mudança agendada tem **Cancelar mudança**, com confirmação. Quem só vê tem o Histórico e **Fechar**.

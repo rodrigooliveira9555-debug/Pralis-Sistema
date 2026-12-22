@@ -7,10 +7,11 @@ import { BotaoIcone } from "../../componentes/Basicos.tsx";
 import { Tabela } from "../../componentes/Campos.tsx";
 import { Janela } from "../../componentes/Janela.tsx";
 import { examesQueValem } from "@cicluz/shared/dp/exames-vencimento.ts";
-import * as R from "./regras.ts";
-import type { ExamesDoCargo } from "./tipos.ts";
+import * as R from "../exames/regras.ts";
+import type { ExamesDoCargo } from "../exames/tipos.ts";
+import { tiposDeExame } from "./controle.ts";
 
-// Exames por cargo (antes dist/dp/exames-cargo.js), seção de DES - Exames Ocupacionais: de quantos em quantos meses é o periódico de
+// Exames por cargo (antes dist/dp/exames-cargo.js), aba Por cargo de DES - Tipos de Exame: de quantos em quantos meses é o periódico de
 // cada cargo e a SUGESTÃO de complementares que a guia nova traz marcada (o PCMSO e o médico decidem; o DP muda o que quiser). Mora no
 // servidor: GET /api/dp/exames-cargo e PUT /api/dp/exames-cargo/:chave. A guia (sugestao) e os alertas do ASO (aviso, exam-aso.js)
 // leem daqui por window.CicluzExamesCargo.
@@ -66,7 +67,7 @@ export function criarPorCargo() {
       });
     return lendo;
   }
-  /** Ao abrir a tela de exames: relê do servidor, com o aviso enquanto lê. */
+  /** Ao abrir a tela: relê do servidor, com o aviso enquanto lê. */
   async function mostrar() {
     mudar({ status: "Lendo os exames por cargo…" });
     await carregar();
@@ -87,6 +88,8 @@ export function criarPorCargo() {
         if ("erro" in r) return r.erro;
         aplicar(r.dados);
         mudar({ status: "Exames de " + nome + " salvos." });
+        // Quantos cargos sugerem cada exame, na outra aba.
+        void tiposDeExame.carregar();
         void (site().CicluzPeople as { sincronizar?: () => unknown } | undefined)?.sincronizar?.();
         return null;
       });
@@ -190,7 +193,7 @@ const iniciados = new WeakSet<HTMLInputElement>();
 function JanelaDoCargo({ ctl, chave, nome }: { ctl: ControlePorCargo; chave: string; nome: string }) {
   const x = ctl.loja.ler().porCargo.get(chave);
   const [marcados] = useState(() => new Set(x?.complementares || []));
-  const opcoes = (site().CicluzExams?.complementares() || []).filter((o) => o !== "Outros");
+  const opcoes = tiposDeExame.complementares();
   for (const m of marcados) if (!opcoes.includes(m)) opcoes.push(m);
   const per = useRef<HTMLInputElement>(null);
   const obs = useRef<HTMLTextAreaElement>(null);

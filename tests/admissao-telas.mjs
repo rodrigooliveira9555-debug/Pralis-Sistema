@@ -117,12 +117,11 @@ try {
   await avancar();
   await avancar();
   await janela.locator('form button[type=submit]', { hasText: 'Salvar' }).first().click();
-  const tela = s.locator('#exams-view');
-  const hist = tela.locator('div.uniforms-history'); // a lista dos exames (aba Exames)
-  const linhas = hist.locator('.exames-lista > .compras-linha');
+  const tela = s.locator('.view.show'); // Emissão da Guia ou Resultado de Exames, a que está aberta
+  const linhas = tela.locator('.exames-lista > .compras-linha');
   // Cada exame é uma linha que abre o exame com as ações dele.
   const abrirExame = async (nome) => {
-    await hist.getByRole('button', { name: new RegExp('^Abrir exame de ' + nome) }).first().click();
+    await tela.getByRole('button', { name: new RegExp('^Abrir exame de ' + nome) }).first().click();
     const j = s.locator('dialog[open]', { hasText: 'Exame — ' + nome });
     await j.waitFor();
     return j;
@@ -134,7 +133,7 @@ try {
     && criar.corpo.dados.pessoa.cpf === '52998224725' && criar.corpo.dados.unidade !== '', 'POST do encaminhamento, sem id do aparelho: ' + JSON.stringify({ ...criar.corpo, dados: undefined }));
   ok((await linhas.count()) === 1 && /Ana Teste/.test(await linhas.innerText()), 'o histórico mostra o exame lido do servidor');
 
-  // Resultado APTO pela janela de sempre: PUT com a versão lida.
+  // Resultado APTO: da guia, Registrar resultado leva a Resultado de Exames; PUT com a versão lida.
   await (await abrirExame('Ana Teste')).getByRole('button', { name: 'Registrar resultado' }).click();
   const dlg = s.locator('dialog[open]', { hasText: 'Registrar resultado — Ana Teste' });
   await dlg.getByLabel('Status do agendamento').selectOption('Realizado');
@@ -196,21 +195,21 @@ try {
   ok(etapa.every((x) => x.startsWith('done')) && /Ativo desde 06\/12\/2026/.test(etapa[4]), 'as cinco etapas concluídas pelo servidor: ' + etapa.join(' | '));
 
   // Exclusão: o APTO que liberou etapas fica; o periódico lançado por engano sai (DELETE com a versão).
-  await s.evaluate(() => window.showExams());
+  await s.evaluate(() => window.showExamsResult());
   await (await abrirExame('Ana Teste')).getByRole('button', { name: 'Excluir exame' }).click();
   ok(await s.locator('dialog[open]', { hasText: 'Exclusão não permitida' }).isVisible(), 'o APTO que liberou etapas não sai');
   await s.locator('dialog[open]', { hasText: 'Exclusão não permitida' }).getByRole('button', { name: 'Fechar' }).first().click();
   exames.push({ id: 'ex-per', colaboradorId: 'c2', tipo: 'periodico', agenda: 'pendente', data: null, hora: null, resultado: 'aguardando', resultadoEm: null, versao: 3, criadoEm: agora(), atualizadoEm: agora(),
     dados: { empresa: { nome: '', cnpj: '', autorizador: '', telefoneAutorizador: '' }, pessoa: { nascimento: '', cpf: '', rg: '', setor: '', cargo: '', admissao: '' }, mudanca: { setor: '', cargo: '', cbo: '' }, whatsapp: '', complementar: '', complementares: [], unidade: '', encaminhador: { nome: '', data: '' }, preparadoEm: null, aso: null } });
-  await s.evaluate(() => window.CicluzPeople.sincronizar());
+  await s.evaluate(() => { window.showExams(); return window.CicluzPeople.sincronizar(); });
   await linhas.filter({ hasText: 'Bruno Teste' }).waitFor();
   await (await abrirExame('Bruno Teste')).getByRole('button', { name: 'Excluir exame' }).click();
   await s.locator('dialog[open]', { hasText: 'Excluir exame?' }).getByRole('button', { name: 'Confirmar exclusão' }).click();
   await tela.getByText('Exame excluído.').waitFor();
-  ok(pedidos.at(-1).metodo === 'DELETE' && pedidos.at(-1).caminho === '/api/dp/exames/ex-per?versao=3' && (await linhas.count()) === 1, 'DELETE com a versão e a linha sai: ' + pedidos.at(-1).caminho);
+  ok(pedidos.at(-1).metodo === 'DELETE' && pedidos.at(-1).caminho === '/api/dp/exames/ex-per?versao=3' && (await linhas.count()) === 0, 'DELETE com a versão e a linha sai: ' + pedidos.at(-1).caminho);
 
   // Larguras: sem rolagem para o lado nas duas telas.
-  for (const abrir of ['showExams', 'showTrial']) {
+  for (const abrir of ['showExams', 'showExamsResult', 'showTrial']) {
     await s.evaluate((f) => window[f](), abrir);
     for (const largura of [390, 768, 1024, 1440]) {
       await s.setViewportSize({ width: largura, height: 800 });
