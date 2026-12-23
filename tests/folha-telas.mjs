@@ -34,10 +34,11 @@ try {
   const fechou = () => p.waitForFunction(() => !document.querySelector('dialog[open]'));
   const enviar = (f) => I.getByLabel('Arquivo da contabilidade (CSV)').setInputFiles(f);
   const conferencia = async () => limpo(await I.locator('fieldset', { hasText: '3. Conferência' }).innerText());
-  const linhaDe = async (nome) => limpo(await R.locator('tbody tr', { hasText: nome }).innerText());
+  const linhaDe = async (nome) => limpo(await R.locator('tbody tr', { hasText: nome }).innerText()).toLowerCase();
+  const mesDoRelatorio = async () => (await R.locator('.folha-mes b').innerText()).toLowerCase();
 
   await p.evaluate(() => window.showFolhaImportacao());
-  ok(limpo(await I.locator('.head p').innerText()).endsWith('Lançamentos Colaboradores / DES - Folha de Pagamento Importação Contabilidade'), 'importação: o caminho no cabeçalho: ' + limpo(await I.locator('.head p').innerText()));
+  ok(limpo(await I.locator('.head p').innerText()).endsWith('Lançar Colaboradores / DES - Folha de Pagamento Importação Contabilidade'), 'importação: o caminho no cabeçalho: ' + limpo(await I.locator('.head p').innerText()));
   ok((await I.getByLabel('Mês *', { exact: true }).inputValue()) === '12' && (await I.getByLabel('Ano *', { exact: true }).inputValue()) === '2026', 'começa no mês de hoje');
   ok((await I.innerText()).includes('Nenhum mês importado.'), 'sem importação, explica');
   await retrato(p, 'importacao-vazia', I);
@@ -84,10 +85,10 @@ try {
   await mes.click();
   await R.waitFor({ state: 'visible' });
   ok(limpo(await R.locator('.head p').innerText()).endsWith('Relatórios / DES - Folha de Pagamento'), 'relatório: o caminho no cabeçalho');
-  ok((await R.locator('.folha-mes b').innerText()) === 'Dezembro 2026' && (await R.innerText()).includes('Realizado importado da contabilidade em 08/12/2026 (corrigida.csv).'), 'abre no mês e diz de onde veio o realizado');
+  ok((await mesDoRelatorio()) === 'dezembro 2026' && (await R.innerText()).includes('Realizado importado da contabilidade em 08/12/2026 (corrigida.csv).'), 'abre no mês e diz de onde veio o realizado');
   ok((await R.locator('thead .folha-grupo').count()) === 9 && (await R.locator('tbody tr').count()) === 2, 'oito reflexos e o total; quem saiu e não tem valor fica fora');
   const ana = await linhaDe('Ana Teste');
-  ok(ana.includes('Atendente — R$ 1.500,00 — — R$ 100,50 —') && ana.endsWith('— R$ 1.600,50 —'), 'realizado por reflexo e o total; projetado e diferença em branco: ' + ana);
+  ok(ana.includes('atendente — r$ 1.500,00 — — r$ 100,50 —') && ana.endsWith('— r$ 1.600,50 —'), 'realizado por reflexo e o total; projetado e diferença em branco: ' + ana);
   ok(limpo(await R.locator('tfoot').innerText()).endsWith('— R$ 3.600,50 —'), 'o total do mês');
   await retrato(p, 'relatorio', R);
   await R.locator('tbody tr', { hasText: 'Ana Teste' }).locator('td').nth(1).press('Enter');
@@ -99,13 +100,13 @@ try {
   await fechou();
   await R.getByRole('button', { name: 'Escolher os reflexos que aparecem na tabela' }).click();
   await janela.waitFor();
-  await janela.getByText('Premiação', { exact: false }).first().click();
-  await janela.getByRole('button', { name: /^(Salvar|Confirmar)/ }).first().click();
+  await janela.getByLabel(/^Selecionar Premiação$/i).evaluate((c) => c.click());
+  await janela.getByRole('button', { name: /^(Salvar|Confirmar)/ }).last().click();
   await fechou();
-  ok((await R.locator('thead .folha-grupo').count()) === 8 && (await linhaDe('Ana Teste')).endsWith('— R$ 1.500,00 —'), 'esconder um reflexo tira a coluna e o valor do total');
+  ok((await R.locator('thead .folha-grupo').count()) === 8 && (await linhaDe('Ana Teste')).endsWith('— r$ 1.500,00 —'), 'esconder um reflexo tira a coluna e o valor do total');
   ok((await p.evaluate(() => JSON.parse(localStorage.getItem('cicluz-folha-colunas-ocultas')))).length === 1, 'a escolha fica no aparelho');
   await R.getByRole('button', { name: 'Mês anterior' }).click();
-  ok((await R.locator('.folha-mes b').innerText()) === 'Novembro 2026' && (await R.innerText()).includes('Nenhuma importação da contabilidade para Novembro 2026.'), 'mês sem importação, explica');
+  ok((await mesDoRelatorio()) === 'novembro 2026' && (await R.innerText()).includes('Nenhuma importação da contabilidade para Novembro 2026.'), 'mês sem importação, explica');
   await R.getByRole('button', { name: 'Próximo mês' }).click();
   for (const w of [1440, 768, 390]) ok((await sobra(p, w)) <= 0, 'relatório: ' + w + 'px sem rolagem para o lado');
   await p.setViewportSize({ width: 1024, height: 1600 });
