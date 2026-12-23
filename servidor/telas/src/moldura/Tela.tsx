@@ -45,6 +45,26 @@ function IconeConfiguracoes() {
   );
 }
 
+/** O calendário do menu Agenda · Atividades (dist/agenda-menu.js), em traço. */
+function IconeAgenda() {
+  return (
+    <svg
+      className="tela-selo-icone"
+      viewBox="0 0 24 24"
+      width="20"
+      height="20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M7 3v4M17 3v4M3 11h18M7 15h3M14 15h3" />
+    </svg>
+  );
+}
+
 // Moldura de toda tela nova, igual ao site (Zé, 18/12/2026): o cabeçalho na cor da origem de ponta a ponta (selo, título e
 // caminho), o conteúdo e a barra de baixo do site flutuando sobre ele. O "Voltar" da barra leva à tela do site que abriu esta
 // (?volta=), ou ao início do sistema.
@@ -91,7 +111,7 @@ export function Tela({ origem, titulo, subtitulo, acoes, voltarPara, padrao, sel
       >
         <header className="tela-topo">
           <span className="tela-selo" aria-hidden="true">
-            {selo ?? (SIGLA[origem] || <IconeConfiguracoes />)}
+            {selo ?? (SIGLA[origem] || (origem === "agenda" ? <IconeAgenda /> : <IconeConfiguracoes />))}
           </span>
           <div className="tela-identidade">
             <h1>{titulo}</h1>
