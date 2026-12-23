@@ -55,4 +55,8 @@ for (const id of ['ds-modelo-financeiro', 'ds-modelo-preenchimento', 'ds-modelo-
 for (const arq of ['design-system.js', 'ds-modelos.js', 'ds-conferencia.js']) ok(!fs.existsSync(path.join(dist, 'acessos', arq)) && !index.includes('acessos/' + arq), 'o caminho antigo saiu: acessos/' + arq);
 ok(agendaMenu.includes("if (desenvolvimento) configuracoes.after(desenvolvimento)") && agendaMenu.includes('quadro("desenvolvimento", "Sistema"'), 'menu lateral: Desenvolvimento do Sistema depois das Configurações');
 
+// A montagem da API (servidor/Dockerfile) leva telas/ e shared/, mas não telas-site/: um import de lá derruba a publicação (23/12/2026).
+for (const pasta of ['telas/src', 'shared/src']) for (const arq of fs.readdirSync(path.join(__dirname, '../servidor', pasta), { recursive: true }).filter((a) => /\.tsx?$/.test(a))) if (/(?:from|import)\s*\(?\s*["'][^"']*telas-site\//.test(fs.readFileSync(path.join(__dirname, '../servidor', pasta, arq), 'utf8'))) ok(false, pasta + '/' + arq + ' não pode importar de telas-site');
+const semVersao = [...index.matchAll(/(?:src|href)="((?:[a-z0-9-]+\/)*[a-z0-9-]+\.(?:js|css))"/g)].map((m) => m[1]);
+ok(!semVersao.length, 'index: arquivo sem ?v= (rode npm run versoes): ' + semVersao.join(', '));
 console.log(n + ' documentation checks passed');
