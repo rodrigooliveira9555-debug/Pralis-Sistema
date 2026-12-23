@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ACOMPANHAMENTOS_ETAPA, AUTOMATICAS, MODOS_TEMPO, NIVEIS_ETAPA, TAREFAS_SUBETAPA, TIPOS_SUBETAPA, UNIDADES_CAPACIDADE, type ComponenteEntrada, type FichaTecnicaEntrada } from "./ficha-tecnica-regras.ts";
 
 // Ficha Técnica (Bloco C): os esquemas Zod da entrada (o servidor confere com eles; a tela usa os mesmos tipos). Ficam fora das regras
-// (ficha-tecnica-regras.ts) porque as regras também vão para o site (dist/producao/ficha-tecnica.js), sem o Zod.
+// (ficha-tecnica-regras.ts) porque as regras não dependem do Zod.
 /* ---------- Entrada (Zod: o mesmo esquema na tela e no servidor) ---------- */
 const idLivre = z.string().trim().min(1).max(80);
 const numeroOuNulo = z.number().finite().nullable();

@@ -1,7 +1,6 @@
-// RET - Patrimônios — regras PURAS do cadastro (sem DOM, sem armazenamento, sem zod), escritas uma vez. O site antigo usa a cópia
-// gerada dist/producao/patrimonio-dominio.js (window.CicluzPatrimonioDominio e module.exports), gerada por
-// servidor/scripts/gerar-regras-patrimonio.mjs. Não edite o gerado; edite aqui e gere de novo. Testado em tests/patrimonio-dominio.cjs
-// (contra a cópia gerada) e em servidor/tests/unidade/patrimonio-dominio.test.ts.
+// RET - Patrimônios — regras PURAS do cadastro (sem DOM, sem armazenamento, sem zod), escritas uma vez. A API, as telas
+// React e a base do site (telas-site/src/base/producao) importam daqui. Testado em tests/patrimonio-dominio.cjs e em
+// servidor/tests/unidade/patrimonio-dominio.test.ts.
 //
 // Cadastro em seis etapas (17/11/2026). O registro do bem (cicluz-patrimonio-v1 → bens) ganha campos opcionais; os de hoje (nome,
 // categoria, marca, modelo, numeroSerie, numeroPatrimonio, valor, localId, capacidade, medidas, energia, consumoHora, pecas,
@@ -662,7 +661,7 @@ export interface BemDaApi {
   id: string; numero?: string | null; nome: string; categoria?: string | null; situacao: string; localId?: string | null;
   processoIds?: readonly string[]; utensilioIds?: readonly string[]; dados?: unknown;
 }
-/** O bem da API no formato da tela (o mesmo que producao/patrimonio-api.js monta em deApi), para as regras acima. */
+/** O bem da API no formato da tela, para as regras acima. */
 export function bemDaApi(r: BemDaApi): Bem {
   const dados = r.dados && typeof r.dados === 'object' && !Array.isArray(r.dados) ? (r.dados as Obj) : {};
   return {
@@ -671,10 +670,10 @@ export function bemDaApi(r: BemDaApi): Bem {
   };
 }
 
-/** Campos que a API guarda em coluna (ou que são controle da tela) e por isso não vão em `dados` (o mesmo de producao/patrimonio-api.js). */
+/** Campos que a API guarda em coluna (ou que são controle da tela) e por isso não vão em `dados`. */
 export const FORA_DE_DADOS = ['id', 'numeroPatrimonio', 'nome', 'categoria', 'situacaoPatrimonial', 'localId', 'processoIds', 'utensiliosIds', 'versaoServidor', 'pendenciasFicha'];
 const SITUACOES_API = ['ativo', 'inativo', 'manutencao', 'estoque', 'emprestado', 'baixado'];
-/** O bem da tela no formato da API (colunas + `dados`), o inverso de bemDaApi (o mesmo que producao/patrimonio-api.js monta em paraApi). */
+/** O bem da tela no formato da API (colunas + `dados`), o inverso de bemDaApi. */
 export function bemParaApi(b: Bem): { numero: string | null; nome: string; categoria: string | null; situacao: string; localId: string | null; processoIds: string[]; utensilioIds: string[]; dados: Obj } {
   const dados: Obj = {};
   for (const [k, v] of Object.entries(b)) if (!FORA_DE_DADOS.includes(k) && v !== undefined) dados[k] = v;

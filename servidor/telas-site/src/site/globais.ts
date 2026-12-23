@@ -461,7 +461,7 @@ type Janela = Window & {
    * aparelho e o cadastro; lida por caixa/dados.js, groups.js, compras/modulo.js, compras/horarios-dos-caixas.js e Vendas dos PDVs.
    */
   CicluzHorarioFuncionamento?: PonteHorario;
-  /** Patrimônio (dist/producao/servico.js): o nome da máquina de um bem. */
+  /** Patrimônio (src/base/producao/patrimonio.ts): o nome da máquina de um bem. */
   CicluzProducaoServico?: { nomeDaMaquina(patrimonioId: string): string };
   /** Sistema comandas (src/telas/comandas-creare): o menu de Entradas › API lê os cartões e abre pelo id (index.html). */
   CicluzComandasCreare?: { cards(): string[][]; abrir(id: string): void };

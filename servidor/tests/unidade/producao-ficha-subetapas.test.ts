@@ -1,19 +1,12 @@
-import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
-import { FichaTecnica as FT } from "@cicluz/shared";
+import { FichaTecnica as FT, ProducaoDominio as D } from "@cicluz/shared";
 
 // Demanda de 21/12/2026, entrega 4 (0091; Zé aprovou o plano em 21/12, P-99): as sub-etapas de cada etapa, no desenho do Rodrigo (folha 1).
 // Cada uma tem o tempo nos 3 modos, o acompanhamento e o nível; as que rodam "junto com a anterior" contam pelo maior; as tarefas (o 5S de
 // antes) entram no tempo de produção. A energia: cada bem da sub-etapa pelos minutos dela. O motor da Produção do site chega ao mesmo tempo.
 // Os números dos cenários são os de antes (tempo por equipamento, P-97 entrega 4): a conversão da 0091 não muda as contas. Dados fictícios.
-const site = createRequire(import.meta.url)(
-  "../../../dist/producao/dominio.js",
-) as {
-  planoDaFicha: (
-    f: unknown,
-    q: number,
-    bem: () => null,
-  ) => { tempo: number; tempoEquipe: number };
+const site = D as unknown as {
+  planoDaFicha: (f: unknown, q: number, bem: () => null) => { tempo: number; tempoEquipe: number };
 };
 
 type Sub = FT.Subetapa;

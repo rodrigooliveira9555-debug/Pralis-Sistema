@@ -152,7 +152,10 @@
   envio com cargo/nível, início/fim de cada etapa, `estoqueLancado`, `pendenciasEstoque`) e `parametros` (horasMes,
   encargosPct, precoKwh, precoGasKg). O produto do Compras não muda de formato; a Produção grava em `cicluz-compras-v1 ›
   movimentos` os tipos `consumo_producao`, `entrada_producao`, `saida_abastecimento` e `sobra_retorno` (com o id da
-  ordem/pedido de produção, para não repetir). Código: `dist/producao/` (dominio, dados, servico, modulo, telas-*, producao.css).
+  ordem/pedido de produção, para não repetir). **`dist/producao/` saiu em
+  23/12/2026**: as regras moram em `servidor/shared/src/producao/`, as telas em `servidor/telas/src/paginas/` e o que o site ainda usa
+  (menu, armazém do Patrimônio, fila dos pedidos) em `servidor/telas-site/src/base/producao/` (vira `dist/react/base-producao.js`). Os
+  trechos abaixo que citam arquivos de `dist/producao/` são história.
 - **Importação do app de produtos (09/11/2026)** — mesma chave `cicluz-compras-v1`, sem migração (campos novos são
   opcionais): o produto importado ganha `appId` (id da BASE no app), `appLojaId` (cópia TNP), `appCodigo`, `localId` (id do
   nó da árvore `cicluz-location-tree-v1`), `origemApp {grupo, locais}` (texto original para revincular) e `vinculoManual
@@ -191,7 +194,8 @@
     - `producao_ordens` e `producao_ordem_etapas`.
   - Na primeira leitura há uma cópia única, marcada em `producao_copias_documento` (parte `pedidos`). O documento fica como estava; os
     campos abaixo de 01/12 continuam valendo no formato.
-  - Com login, o site lê e grava pela porta `dist/producao/pedidos-api.js`. A cópia no aparelho fica em `cicluz-producao-pedidos-v1`, que não é sincronizada.
+  - As telas novas leem e gravam no servidor. O site só envia a fila que um aparelho tenha deixado em `cicluz-producao-pedidos-v1` (não
+    sincronizada) e lê os pedidos ao abrir, o que faz nascer os agendados.
   - Sem login (modo local), segue no documento.
   - O número do pedido e da ordem é dado pelo servidor.
   - **Parte 3 (16/12/2026):**
