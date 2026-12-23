@@ -3995,7 +3995,7 @@ button.conplus-apontamento:hover {
   }
 }
 
-/* ---------- Peças do Design System (parte 1, 22/12/2026): as dos Modelos de Tela do site (ds-modelos.js), com as medidas medidas nas telas
+/* ---------- Peças do Design System (parte 1, 22/12/2026): as dos Modelos de Tela do site (telas-site/src/base/design-system/modelos), com as medidas medidas nas telas
    em uso. O cinza único #808080, as linhas a 30% e as pílulas claras, como o menu e os Modelos (DESIGN_SYSTEM, padrão de cores aprovado). */
 :root {
   --ds-cinza: #808080;
