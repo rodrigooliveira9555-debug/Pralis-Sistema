@@ -1,5 +1,9 @@
 # RAIO-X DO SISTEMA — CICLUZ · Gestão de Padaria
 
+> **23/12/2026:** sessão, entrada, menu e endereços passaram para TypeScript em `servidor/telas-site/src/base/` (`sessao`, `entrada`, `menu`, `marca`, `enderecos`) e saem
+> em `dist/react/base-*.js`. Onde este raio-x cita `cicluz-sync.js`, `cicluz-sessao.js`, `rotas*.js`, `entrar*.js`, `navigation-layout.js`, `mobile-menu.js`, `menu-reveal.js` e
+> `marca-luz.js`, leia essas pastas; o comportamento é o mesmo.
+
 > Memorial técnico e de negócio de todo o sistema, lido **direto do código** em 27/11/2026 (commit-base `be801d1`, branch `feat/hierarquia-area-cargo-pessoa-20261124`; o `main` publicado está em `c58dd2a`).
 > Feito para servir de **memória** a um assistente (Claude conversa) e a quem entrar no projeto.
 > Quando este documento e o código discordarem, **o código vence**. Onde não foi possível confirmar no código está escrito "não confirmado".

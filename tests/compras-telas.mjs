@@ -16,7 +16,7 @@ const ok = (cond, msg) => { assert.ok(cond, msg); verificacoes++; };
 
 async function abrirPagina(largura) {
   const contexto = await navegador.newContext({ viewport: { width: largura, height: 844 } });
-  // Porteiro da main (cicluz-sessao.js): sessão de aba de teste, sem chaves sincronizadas.
+  // Porteiro da main (base/sessao/porteiro.ts): sessão de aba de teste, sem chaves sincronizadas.
   await contexto.addInitScript((s) => sessionStorage.setItem('cicluz-sync-aba', s), JSON.stringify(SESSAO_LOCAL));
   const pagina = await contexto.newPage();
   pagina.on('pageerror', (e) => erros.push(largura + 'px: ' + e.message));

@@ -16,6 +16,11 @@ const ARQUIVOS = [
   { entrada: "src/main.tsx", nome: "CicluzTelasDp", destino: "dp/react/telas-dp.js" },
   { entrada: "src/base/acessos.ts", nome: "CicluzBaseAcessos", destino: "react/base-acessos.js" },
   { entrada: "src/base/producao.ts", nome: "CicluzBaseProducao", destino: "react/base-producao.js" },
+  { entrada: "src/base/sessao.ts", nome: "CicluzBaseSessao", destino: "react/base-sessao.js" },
+  { entrada: "src/base/menu.ts", nome: "CicluzBaseMenu", destino: "react/base-menu.js" },
+  { entrada: "src/base/enderecos.ts", nome: "CicluzBaseEnderecos", destino: "react/base-enderecos.js" },
+  { entrada: "src/base/entrada.ts", nome: "CicluzBaseEntrada", destino: "react/base-entrada.js" },
+  { entrada: "src/base/entrada-tema.ts", nome: "CicluzBaseEntradaTema", destino: "react/base-entrada-tema.js" },
 ];
 const CABECALHO = [
   "/*",

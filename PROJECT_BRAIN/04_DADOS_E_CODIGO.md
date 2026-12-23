@@ -65,8 +65,8 @@
   (foto ou áudio do chat, guardado em `agenda_arquivos`; áudio WebM/Ogg/M4A/MP3 aceito pelo conteúdo). Catálogo das ações por tela:
   `ACOES_POR_TELA` em `dist/agenda/rotina.js` (chave: último pedaço do endereço da tela); a camada de produtos
   (`compras/produtos-api.js`) e os serviços de Compras e Produção (`contarSe`) avisam a Agenda. Ação geral de toda tela
-  (`tela:salvar`, 26/11/2026): `cicluz-sync.js` dispara `cicluz-dado-salvo` (escrita no servidor ou dado de negócio editado
-  no aparelho, via `cicluz-sessao.js`); a API só conta essa ação para a tarefa ligada à tela enviada. `rotas.js` avisa a
+  (`tela:salvar`, 26/11/2026): `base/sessao/sincronizacao.ts` dispara `cicluz-dado-salvo` (escrita no servidor ou dado de negócio editado
+  no aparelho, via `base/sessao/porteiro.ts`); a API só conta essa ação para a tarefa ligada à tela enviada. `base/enderecos` avisa a
   troca de tela com o evento `cicluz-rota-mudou`.
   **Áudio de 27/11 (0013, P-58, 27/11/2026):** `agenda_compromissos.area_id` (nó do DES - Área / Setor / Local,
   `cicluz-location-tree-v1`, pelo id; qualquer nível; **sem chave estrangeira**, porque `locais` é regravada inteira a cada
@@ -436,7 +436,7 @@ agenda, lançamento, caixa operacional, usuário/login.
 | `field-validation.js`       | CPF, moeda (centavos), data                                            |
 | `date-fields.js`            | DD/MM/AA na tela, ISO guardado                                         |
 | `menu-order.js`, `agenda-menu.js` | ordenar menus; seções da lateral                                 |
-| `navigation-layout.js`, `mobile-menu.js`, `menu-reveal.js`, `sticky-headers.js`, `mobile-edge-colors.js` | layout e celular |
+| `servidor/telas-site/src/base/menu` (→ `react/base-menu.js`), `sticky-headers.js`, `mobile-edge-colors.js` | layout e celular |
 | `header-normalize.js`, `header-save.js`, `layout-review.js`, `ui-standards.js`, `unified-dialogs.js` | padronização via MutationObserver |
 | `people-header-pilot.js`    | barra de busca/período e botões configuráveis (vale para todas as telas)|
 | `operations-pilot.*`        | **código morto** — não é carregado                                     |
@@ -736,7 +736,7 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
 - **Fora do DP (12/12/2026, P-92): VND - Horário de Funcionamento** (Entradas › Cadastros Geral, `compras:horario-funcionamento`) em
   `servidor/telas-site/src/telas/horario-funcionamento/`, no mesmo bundle. **Grava no aparelho, sem nada mudar:** a mesma chave
   `cicluz-horarios-funcionamento-v2`, o mesmo JSON (o objeto lido é regravado com `JSON.stringify`: mesma ordem de campos, o que a tela não
-  conhece fica), por `localStorage.setItem` (o `cicluz-sync.js` percebe por aí); a v1 é convertida uma vez, na mesma condição (sem v2 e com v1
+  conhece fica), por `localStorage.setItem` (o `base/sessao/sincronizacao.ts` percebe por aí); a v1 é convertida uma vez, na mesma condição (sem v2 e com v1
   versão 1), ao carregar o bundle, e fica guardada; leitura que falha trava a gravação (`dados.ts`). Prova: `tests/dados/horario-funcionamento-gravado-pela-antiga.json`
   é o que a tela antiga gravou, e o teste confere que a nova o lê, mostra e regrava byte a byte (e o mesmo para a conversão v1).
   Ponte mantida com a mesma interface, publicada ao carregar o bundle (antes de quem a chama): `window.CicluzHorarioFuncionamento`

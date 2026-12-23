@@ -8,7 +8,7 @@ import type { Acesso, Nota, Pessoa } from "./regras.ts";
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
-/** Endereço de tela do site (#/setor/item/tela…), o mesmo que o rotas.js grava. */
+/** Endereço de tela do site (#/setor/item/tela…), o mesmo que o base/enderecos grava. */
 export const VINCULO_TELA = /^#\/[A-Za-z0-9%/_.-]{1,300}$/;
 /** Ação que uma tela sabe contar (P-53): "<tela>:<ação>", ex.: produtos:excluir. */
 export const ACAO_TELA = /^[a-z]{1,30}:[a-z-]{1,30}$/;

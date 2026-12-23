@@ -22,7 +22,7 @@ sigla DES e o vermelho de Despesas (`#ef4444`), que é também a cor do menu.
 - **Dinheiro fica em Saídas · Despesas:** Despesas Colaboradores e a importação da folha em Lançamentos; Folha de Pagamento em Relatórios.
   O estoque de uniformes segue em Estoque.
 - **Avaliações:** a lista é a do menu; a lista igual que havia dentro da tela saiu, e o Voltar leva a Gestão de Pessoas › Avaliações.
-- **Endereço antigo** (link, favorito, tarefa da Agenda) abre a mesma tela no lugar novo (`dist/rotas.js` e `shared/src/telas-mudadas.ts`).
+- **Endereço antigo** (link, favorito, tarefa da Agenda) abre a mesma tela no lugar novo (`servidor/telas-site/src/base/enderecos` e `shared/src/telas-mudadas.ts`).
 - Onde as seções abaixo dizem "Lançamentos Colaboradores" ou "Cadastros Geral Colaboradores", vale o lugar daqui.
 
 ## "Editar" da Revisão do tamanho do Salvar e do Cancelar, à direita do bloco (Zé, 21/12/2026)
@@ -754,7 +754,7 @@ do PGR), sem visual novo:
 1. **Para que serve** — 2 a 3 frases leigas;
 2. **Como usar** — passos numerados (número no círculo tingido da origem);
 3. **Dicas e regras importantes** — só o que o sistema faz de verdade (código e PROJECT_BRAIN), com a lâmpada;
-4. **Telas ligadas** — links com o endereço da tela (`dist/rotas.js`); tocar fecha a ajuda e abre a tela.
+4. **Telas ligadas** — links com o endereço da tela (`servidor/telas-site/src/base/enderecos`); tocar fecha a ajuda e abre a tela.
 - **Uma peça só** para as telas React e as antigas em JavaScript: `servidor/telas-site/src/ajuda/` (`botao.ts` olha a
   `.view.show` e põe o botão no `.head` padrão; `JanelaAjuda.tsx` desenha a janela). O botão fica num `<span class="ajuda-tela">`
   fora de `.shortcut-actions` (os botões de lá viram atalhos da barra de baixo, e um `<button>` solto no `.head` seria levado para lá
