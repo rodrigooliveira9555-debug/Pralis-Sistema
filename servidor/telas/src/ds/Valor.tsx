@@ -1,11 +1,27 @@
-import { Calculadora as C } from "@cicluz/shared";
+import {
+  apagar,
+  calculadoraInicial,
+  centavosAVista,
+  definirTotal,
+  digitar,
+  escolherTipo,
+  fecharConta,
+  finalizarCalculadora,
+  multiplicarOuDividir,
+  reaisDaCalculadora,
+  resumoDaCalculadora,
+  somaDoTipo,
+  somarOuSubtrair,
+  visorDaCalculadora,
+  type EstadoCalculadora,
+} from "@cicluz/shared";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent } from "react";
 import { Desenho, ICONE } from "./Pecas";
 
 // Peças do Design System em React (parte 2, 22/12/2026): o cartão do valor com a calculadora (o da Nova Transferência e do Modelo de
 // lançamento). O mesmo cartão branco das etapas, colado na faixa do cabeçalho: o selo com o nome e o Fixo/Solto em cima, o valor (botão que
 // abre a calculadora), Notas e Moedas, a legenda, o teclado de 72 × 36 e, no rodapé, as bolinhas de Notas e Moedas e a conta feita.
-// A conta é a de @cicluz/shared › Calculadora (centavos), a mesma do site.
+// A conta é a de @cicluz/shared (lancamentos/calculadora.ts, em centavos), a mesma dos Lançamentos, da Transferência e do site.
 
 const DINHEIRO = ["M3 6h18v12H3z", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M6 9v.01M18 15v.01"];
 const MOEDA = [
@@ -34,23 +50,19 @@ export const CartaoValor = forwardRef<AlcaValor, Props>(function CartaoValor(
   { rotulo, inicial = 0, travado, aoMudar },
   ref,
 ) {
-  const [estado, setEstado] = useState(() => C.novaCalculadora(inicial));
+  const [estado, setEstado] = useState(() => calculadoraInicial(inicial));
   const [aviso, setAviso] = useState("");
   const [aberta, setAberta] = useState(false);
   const [fixo, setFixo] = useState(true);
   const cartao = useRef<HTMLDivElement | null>(null);
   const nome = rotulo.replace(/ *\*$/, "");
 
-  const aplicar = (r: { estado: ReturnType<typeof C.novaCalculadora>; aviso: string }) => {
+  const aplicar = (r: { estado: EstadoCalculadora; aviso: string }) => {
     setEstado(r.estado);
     setAviso(r.aviso);
   };
-  const aVista = (e: ReturnType<typeof C.novaCalculadora>) => {
-    const t = C.termo(e);
-    return C.soma(e) + ("c" in t ? e.sinal * t.c : 0);
-  };
   useEffect(() => {
-    aoMudar?.(aVista(estado));
+    aoMudar?.(centavosAVista(estado));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [estado]);
   // Tocar fora do cartão fecha a calculadora (o que foi digitado fica). Fecha no "click" (depois do toque inteiro), e não no
@@ -65,32 +77,32 @@ export const CartaoValor = forwardRef<AlcaValor, Props>(function CartaoValor(
 
   useImperativeHandle(ref, () => ({
     finalizar: () => {
-      const r = C.finalizar(estado);
+      const r = finalizarCalculadora(estado);
       if ("erro" in r && !travado) setAberta(true); // a mensagem pede o "=": o teclado volta à vista
       return r;
     },
-    centavos: () => aVista(estado),
+    centavos: () => centavosAVista(estado),
     definir: (c: number) => {
-      if (!travado) setEstado((e) => C.definir(e, c));
+      if (!travado) setEstado((e) => definirTotal(e, c));
     },
   }));
 
   const igual = () => {
-    const r = C.igual(estado);
+    const r = fecharConta(estado);
     aplicar(r);
     if (!r.aviso && r.estado.fechado) setAberta(false);
   };
   const tipo = (t: "notas" | "moedas") => {
-    aplicar(C.escolherTipo(estado, t));
+    aplicar(escolherTipo(estado, t));
     setAberta(true);
   };
   const ATALHOS: Record<string, () => void> = {
-    "+": () => aplicar(C.mais(estado, 1)),
-    "-": () => aplicar(C.mais(estado, -1)),
-    "*": () => aplicar(C.vezes(estado, "*")),
-    x: () => aplicar(C.vezes(estado, "*")),
-    X: () => aplicar(C.vezes(estado, "*")),
-    "/": () => aplicar(C.vezes(estado, "/")),
+    "+": () => aplicar(somarOuSubtrair(estado, 1)),
+    "-": () => aplicar(somarOuSubtrair(estado, -1)),
+    "*": () => aplicar(multiplicarOuDividir(estado, "*")),
+    x: () => aplicar(multiplicarOuDividir(estado, "*")),
+    X: () => aplicar(multiplicarOuDividir(estado, "*")),
+    "/": () => aplicar(multiplicarOuDividir(estado, "/")),
     n: () => tipo("notas"),
     N: () => tipo("notas"),
     m: () => tipo("moedas"),
@@ -112,15 +124,15 @@ export const CartaoValor = forwardRef<AlcaValor, Props>(function CartaoValor(
     }
     if (/^[0-9]$/.test(e.key)) {
       setAberta(true);
-      aplicar(C.digito(estado, e.key));
-    } else if (e.key === "Backspace") aplicar(C.apagar(estado));
+      aplicar(digitar(estado, e.key));
+    } else if (e.key === "Backspace") aplicar(apagar(estado));
     else if (e.key === "=" || e.key === "Enter") igual();
     else if (ATALHOS[e.key]) ATALHOS[e.key]!();
     else return;
     e.preventDefault();
   }
 
-  const visto = C.visor(estado);
+  const visto = visorDaCalculadora(estado);
   const tecla = (texto: string, acao: () => void, classe = "", aria?: string) => (
     <button
       key={texto + classe}
@@ -133,7 +145,7 @@ export const CartaoValor = forwardRef<AlcaValor, Props>(function CartaoValor(
       {texto === "⌫" ? <Desenho d={APAGAR} tamanho={20} /> : texto}
     </button>
   );
-  const d = (n: string) => tecla(n, () => aplicar(C.digito(estado, n)));
+  const d = (n: string) => tecla(n, () => aplicar(digitar(estado, n)));
   const op = (texto: string, acao: () => void, aria: string) => tecla(texto, acao, "ds-tecla-op", aria);
 
   return (
@@ -202,19 +214,19 @@ export const CartaoValor = forwardRef<AlcaValor, Props>(function CartaoValor(
               {d("7")}
               {d("8")}
               {d("9")}
-              {op("÷", () => aplicar(C.vezes(estado, "/")), "Dividir")}
+              {op("÷", () => aplicar(multiplicarOuDividir(estado, "/")), "Dividir")}
               {d("4")}
               {d("5")}
               {d("6")}
-              {op("×", () => aplicar(C.vezes(estado, "*")), "Multiplicar")}
+              {op("×", () => aplicar(multiplicarOuDividir(estado, "*")), "Multiplicar")}
               {d("1")}
               {d("2")}
               {d("3")}
-              {op("−", () => aplicar(C.mais(estado, -1)), "Subtrair")}
-              {tecla("⌫", () => aplicar(C.apagar(estado)), "", "Apagar")}
+              {op("−", () => aplicar(somarOuSubtrair(estado, -1)), "Subtrair")}
+              {tecla("⌫", () => aplicar(apagar(estado)), "", "Apagar")}
               {d("0")}
               {tecla("=", igual, "ds-tecla-igual", "Fechar o total")}
-              {op("+", () => aplicar(C.mais(estado, 1)), "Somar")}
+              {op("+", () => aplicar(somarOuSubtrair(estado, 1)), "Somar")}
             </div>
             {aviso ? (
               <small className="ds-calc-aviso" role="alert">
@@ -231,8 +243,8 @@ export const CartaoValor = forwardRef<AlcaValor, Props>(function CartaoValor(
                 ["moedas", "Moedas", MOEDA],
               ] as const
             ).map(([t, texto, desenho]) => {
-              const tem = C.somaDoTipo(estado, t) !== 0;
-              const titulo = texto + (tem ? ": " + C.reais(C.somaDoTipo(estado, t)) : "");
+              const tem = somaDoTipo(estado, t) !== 0;
+              const titulo = texto + (tem ? ": " + reaisDaCalculadora(somaDoTipo(estado, t)) : "");
               return (
                 <li key={t}>
                   <span className={"ds-etapas-num" + (tem ? " atual" : "")} title={titulo} aria-label={titulo}>
@@ -243,7 +255,7 @@ export const CartaoValor = forwardRef<AlcaValor, Props>(function CartaoValor(
             })}
           </ol>
           <p className="ds-etapas-fim ds-valor-resumo" role="status">
-            {C.resumo(estado)}
+            {resumoDaCalculadora(estado)}
           </p>
         </div>
       </div>

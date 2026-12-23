@@ -105,4 +105,38 @@ describe("calculadora do valor", () => {
     expect(finalizarCalculadora(definirTotal(calculadoraInicial(), 777))).toEqual({ total: 777, notas: 777, moedas: 0 });
     expect(definirTotal(calculadoraInicial(5), 0)).toEqual(calculadoraInicial(5));
   });
+
+  // Casos que eram de calculadora.test.ts, a cópia das peças do Design System, unida a esta em 23/12/2026.
+  it("notas e moedas na mesma conta; o visor mostra o total", () => {
+    const { e } = teclar(digitos("2000*5N50M="));
+    expect(finalizarCalculadora(e)).toEqual({ total: 10050, notas: 10000, moedas: 50 });
+    expect(resumoDaCalculadora(e)).toBe("R$ 100,00 notas + R$ 0,50 moedas = R$ 100,50");
+    expect(visorDaCalculadora(e)).toBe("R$ 100,50");
+    expect(finalizarCalculadora(teclar(digitos("1000-300=")).e)).toEqual({ total: 700, notas: 700, moedas: 0 });
+    expect(finalizarCalculadora(teclar(digitos("1000/3=")).e)).toMatchObject({ total: 333 });
+  });
+
+  it("fechar sem valor, ou só com zero, avisa", () => {
+    expect(teclar(["="]).aviso).toBe("Digite um valor antes.");
+    expect(teclar(["0", "="]).aviso).toBe("Digite um valor antes.");
+  });
+
+  it("apagar depois do + devolve a parcela para edição; depois do ×, tira o ×", () => {
+    const { e } = teclar(digitos("700+<"));
+    expect([e.atual, e.parcelas.length]).toEqual(["700", 0]);
+    expect(teclar(digitos("2000*<")).e).toMatchObject({ op: "", atual: "2000", base: null });
+  });
+
+  it("definirTotal troca o valor já gravado", () => {
+    const total = definirTotal(calculadoraInicial(1234), 999);
+    expect(finalizarCalculadora(total)).toEqual({ total: 999, notas: 999, moedas: 0 });
+  });
+
+  // Decidido em 23/12/2026, ao unir as duas: como no site antigo, × ou ÷ depois do = reabre a conta. O total não muda.
+  it.each(["*", "/"])("%s logo depois do = avisa e pede o = de novo", (op) => {
+    const { e, aviso } = teclar([...digitos("500="), op]);
+    expect(aviso).toBe("Digite um valor antes.");
+    expect(finalizarCalculadora(e)).toEqual({ erro: "Clique em = para fechar o valor." });
+    expect(finalizarCalculadora(fecharConta(e).estado)).toEqual({ total: 500, notas: 500, moedas: 0 });
+  });
 });
