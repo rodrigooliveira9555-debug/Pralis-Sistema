@@ -11,8 +11,8 @@
 | 4 | #410 | MER - Cotação por Fornecedor, Pedido Urgente e página do fornecedor | **0101** (`cotacao_links`) |
 | 5 | PR deste relatório | MER e DES - Fornecedores, etapa Contrato, Tipos de contrato, cadastro pelo link | **0102** (`fornecedores_pessoais`) |
 
-**Basta juntar o PR 5.** Ele contém os outros três e já está com a `main` (até o #413). O 2, o 3 e o 4 sozinhos dão conflito com a `main` nas
-listas (`package.json`, `index.html` e o diário das migrations), já resolvido no 5.
+**Junte só o #416** (`feat/contrato-peca-unica-20261222`). Ele contém o #397, o #401, o #410 e o #415, com a etapa Contrato única para Clientes e
+Fornecedores. **Não junte o #410 nem o #415 sozinhos:** neles o link da cotação sem login ainda nasce ligado.
 
 As três migrations têm volta em `servidor/db/rollback/` e data posterior à da 0110. Se antes delas entrar uma migration com data mais nova,
 refaça a data das três no `_journal.json`; senão o migrador as pula sem avisar.
@@ -29,8 +29,15 @@ refaça a data das três no `_journal.json`; senão o migrador as pula sem avisa
   abre o contrato.
 
 ## Testes
-O CI do GitHub não inicia desde a tarde de 22/12, por cobrança da conta (não é teste quebrado). Tudo foi rodado no PC, com a `main` junta:
-@@TESTES@@
+O CI do GitHub não inicia desde a tarde de 22/12, por cobrança da conta (não é teste quebrado). Rodado no PC no commit b5a308b8 (ramo do #415, com a
+`main` até o #414); a bateria do ramo único é à parte:
+- **Unidade:** servidor 892 e telas 431, tudo certo.
+- **Integração, com banco de verdade:** 718. Um de Projeções (outra área) passou do tempo com o PC carregado e passou ao repetir.
+- **Navegador:** todos os testes das listas do `package.json`. Os da área: Fornecedores 34, cadastro pelo link 32, Dados da Empresa 32, Pastas 16,
+  Cotação 30, Pedido de Compra 34 e Compras 44. O da Agenda (695) falhou duas vezes por ritmo do navegador e passou na terceira; uma das
+  duas causas foi corrigida no teste.
+- `avaliacao-setor-telas` e `dp-pessoas-rico-telas` guardam fotos em `D:/DevCaches/tmp`. Noutro PC, rode com `PASTA_PRINTS` e `PRINTS_DP_RICO`
+  apontando para uma pasta que exista.
 
 Fornecedores foi conferido em 320, 390 e 1024 px, claro e escuro: sem rolagem lateral e com campos de 16 px.
 
