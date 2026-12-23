@@ -39,11 +39,19 @@ O CI do GitHub não inicia desde a tarde de 22/12, por cobrança da conta (não 
 - `avaliacao-setor-telas` e `dp-pessoas-rico-telas` guardam fotos em `D:/DevCaches/tmp`. Noutro PC, rode com `PASTA_PRINTS` e `PRINTS_DP_RICO`
   apontando para uma pasta que exista.
 
+### Ramo único (#416), com a `main` até a Agenda em React (#417), 23/12/2026
+- **Unidade:** servidor 907, telas novas 62 e telas do site 393, tudo certo. `npm test`, tipos e lint sem erro.
+- **Integração, com banco de verdade:** 726 em 96 arquivos, tudo certo, antes de juntar a Agenda. Depois dela, repetidos os 141 de Agenda,
+  Transferências, Dados da Empresa e Fornecedores, tudo certo.
+- **Navegador:** 51 testes. Um falhou: os botões redondos do site tinham perdido o fundo cinza e o realce, porque a limpeza de Compras tirou do
+  `compras.css` duas regras que valem para o site todo. Corrigido; esse teste e mais 15 das telas do site foram repetidos, tudo certo.
+- **Exclusão de empresa e de fornecedor com a cópia pendente:** guarda antes os dados cifrados na tabela; sem a chave, recusa e nada muda.
+
 Fornecedores foi conferido em 320, 390 e 1024 px, claro e escuro: sem rolagem lateral e com campos de 16 px.
 
 ## O que ficou de fora, e por quê
-- **Etapa Contrato do cadastro de clientes** (VND - Clientes). Está no React embutido do site antigo, área de outra sessão, e ainda usa
-  `contratos.js`, `recorrencia.js`, `convite-link.js` e quatro peças de `cadastros.js`. Saem quando aquele cadastro for para o `/novo`.
+- **Etapa Contrato do cadastro de clientes:** feita no ramo único. Clientes e Fornecedores usam a mesma etapa em React, e `contratos.js`,
+  `recorrencia.js` e `servico.js` saíram do site. Fica só `convite-link.js`, que a lista de Clientes ainda usa.
 - **`ui.js`, `dados.js` e `dominio.js` de `dist/compras/`.** São as peças comuns do site antigo: Agenda, Transferências, Clientes, DP e Produção
   ainda usam. O que era só de Compras e perdeu o uso foi apagado, com o estilo.
 - **Versões antigas do documento do Compras.** Ainda guardam abertos os dados pessoais de empresa e de fornecedores. Limpar é operação em
