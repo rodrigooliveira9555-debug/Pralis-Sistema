@@ -16,6 +16,7 @@ const ARQUIVOS = [
   { entrada: "src/main.tsx", nome: "CicluzTelasDp", destino: "dp/react/telas-dp.js" },
   { entrada: "src/base/acessos.ts", nome: "CicluzBaseAcessos", destino: "react/base-acessos.js" },
   { entrada: "src/base/financeiro.ts", nome: "CicluzBaseFinanceiro", destino: "react/base-financeiro.js" },
+  { entrada: "src/base/financeiro-referencias.ts", nome: "CicluzBaseReferencias", destino: "react/base-financeiro-referencias.js" },
 ];
 const CABECALHO = [
   "/*",
