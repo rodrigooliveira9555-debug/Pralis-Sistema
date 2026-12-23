@@ -3089,3 +3089,4 @@ body :is(#sector-view, .view):has(.transferencia-tela.ds-corpo) { --layout-gap: 
 .transferencia-tela.ds-corpo:not(#nao-existe) .ds-item .transferencia-linha-rotulo { font: 400 14px/20px var(--ui-font); color: #808080; }
 .transferencia-tela.ds-corpo:not(#nao-existe) .ds-item-valor { font: 400 14px/20px var(--ui-font); color: #808080; }
 .transferencia-tela.ds-corpo:not(#nao-existe) .transferencia-quadro.ds-quadro > .ds-amostra-linha { padding: 12px 12px 12px 17px; border-top: 0; }
+.transferencia-tela.ds-corpo:not(#nao-existe) .ds-amostra-linha dl.profiles-info { padding: 0; border: 0; border-radius: 0; background: transparent; } /* sem quadro dentro do quadro: a lista fica direto na moldura (Rodrigo, 23/12/2026) */
