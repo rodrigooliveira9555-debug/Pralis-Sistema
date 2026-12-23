@@ -220,8 +220,17 @@ function EdicaoDaEscada({ passos, periodo, form }: { passos: Passo[]; periodo: s
                   ))}
                 </select>
               </LinhaDe>
-              {temDias(p.medida) ? <LinhaDe rotulo="Dias de suspensão: de *">{dias(p, "diasMin")}</LinhaDe> : null}
-              {temDias(p.medida) ? <LinhaDe rotulo="até *">{dias(p, "diasMax")}</LinhaDe> : null}
+              {/* A key: trocar a medida preenche os dias de novo, e o campo tem de mostrar o que vai gravado. */}
+              {temDias(p.medida) ? (
+                <LinhaDe key={"de-" + p.medida} rotulo="Dias de suspensão: de *">
+                  {dias(p, "diasMin")}
+                </LinhaDe>
+              ) : null}
+              {temDias(p.medida) ? (
+                <LinhaDe key={"ate-" + p.medida} rotulo="até *">
+                  {dias(p, "diasMax")}
+                </LinhaDe>
+              ) : null}
             </Quadro>
           </Secao>
         ))}

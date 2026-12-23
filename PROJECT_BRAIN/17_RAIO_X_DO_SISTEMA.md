@@ -1852,7 +1852,7 @@ Campos: Empresa (leitura, da sessão), WhatsApp oficial da Gestão de Pessoas (o
 | `dist/compras/convite-link.js` | "Enviar link de cadastro" (simulação; usado por VND - Clientes, RET - Patrimônios, colaborador). |
 | `dist/compras/campo-data.js` | Campo de data com calendário (`U.campoData`), ISO por dentro, DD/MM/AA na tela. |
 | `servidor/telas-site/src/telas/contrato-trabalho/` | **Não é deste módulo**: é o *DES - Contrato de Trabalho* (colaborador), chave `cicluz-contratos-v1`. Citado aqui só para não confundir com contratos de fornecedor/cliente. |
-| `dist/modelos/*` | **Não é deste módulo**: modelos PDF/DOCX de documentos de colaborador (armário, uniforme, aliciamento, compromisso, WhatsApp, horário, saúde, conduta, experiência, intervalo), usados por `servidor/telas-site/src/telas/documentos/` e `dist/occurrence-catalog.js`. |
+| `dist/modelos/*` | **Não é deste módulo**: modelos PDF/DOCX de documentos de colaborador (armário, uniforme, aliciamento, compromisso, WhatsApp, horário, saúde, conduta, experiência, intervalo), usados por `servidor/telas-site/src/telas/documentos/` e `servidor/telas-site/src/telas/tipos-ocorrencia/`. |
 | Servidor | `servidor/shared/src/documentos.ts` (lista de chaves sincronizadas), `servidor/shared/src/produtos.ts` (contrato da API de produtos), `servidor/api/src/produtos/*`, `servidor/shared/src/acessos.ts` (permissões `compras_*`). |
 
 ---

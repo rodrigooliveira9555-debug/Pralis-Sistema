@@ -97,16 +97,19 @@ const doc = documentoDoAparelho<Lista>(
   (d) => d.version === 1 && Array.isArray(d.categories),
 );
 
+/** As categorias de saída num aparelho sem espaço para gravá-las: valem nesta visita. */
+let soNaMemoria: Lista | null = null;
+const lista = () => soNaMemoria ?? doc.dados();
 /** Lê o aparelho e, na primeira vez, grava as quatro categorias de saída. */
 export function ler() {
   const d = doc.ler();
-  if (!doc.leituraFalhou() && !d.seeded) doc.gravar(comIniciais);
+  const semLista = !doc.leituraFalhou() && !d.seeded;
+  soNaMemoria = semLista && !doc.gravar(comIniciais) ? (soNaMemoria ?? comIniciais(d)) : null;
 }
-export const categoriaPorId = (id: string | null | undefined) =>
-  doc.dados().categories.find((c) => c.id === id) ?? null;
+export const categoriaPorId = (id: string | null | undefined) => lista().categories.find((c) => c.id === id) ?? null;
 export function categoriasAtivas() {
   ler();
-  return doc.dados().categories.filter((c) => c.active);
+  return lista().categories.filter((c) => c.active);
 }
 export function nomeCompleto(catId: string | null | undefined, subId: string | null | undefined) {
   const c = categoriaPorId(catId);

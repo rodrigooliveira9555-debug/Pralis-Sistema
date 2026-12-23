@@ -17,6 +17,7 @@ import { categoriaPorId as documentoPorId, enderecoDoModelo, MODELOS } from "../
 // "cicluz-ocorrencias-catalogo-atualizado"). O que ficou no aparelho vai ao servidor por transferencia.ts.
 
 const CONFLITO = "CATALOGO_VERSAO";
+const SEM_RESPOSTA = "A resposta do servidor não chegou inteira. Abra a tela de novo e confira antes de repetir.";
 const MENSAGEM: Record<string, string> = {
   [CONFLITO]: "Alguém alterou este cadastro agora. A lista foi atualizada: abra de novo e refaça a alteração.",
   CATALOGO_REPETIDO: "Já existe um cadastro ativo deste tipo para esta categoria e subcategoria. Edite o existente.",
@@ -106,8 +107,12 @@ export function guardar(d: CatalogoResposta) {
   atual = { ...d, linhas: d.linhas.map(daTela), podeEditar: !!d.podeEditar, podeEditarEscala: !!d.podeEditarEscala };
   window.dispatchEvent(new CustomEvent("cicluz-ocorrencias-catalogo-atualizado"));
 }
-export const chamar = <T extends CatalogoResposta>(metodo: string, caminho: string, corpo?: unknown) =>
-  pedir<T>(metodo, "ocorrencias-catalogo" + caminho, corpo);
+/** Uma resposta sem o catálogo (a conexão caiu no meio dela) é falha, não sucesso. */
+export async function chamar<T extends CatalogoResposta>(metodo: string, caminho: string, corpo?: unknown) {
+  const r = await pedir<T>(metodo, "ocorrencias-catalogo" + caminho, corpo);
+  if (!r.ok || r.data?.linhas) return r;
+  return { ok: false as const, status: 0, codigo: "", erro: SEM_RESPOSTA, campos: "" };
+}
 export const falha = (r: { codigo: string; erro: string; campos: string }): Falha => ({
   erro: MENSAGEM[r.codigo] || r.campos || r.erro,
   conflito: r.codigo === CONFLITO,

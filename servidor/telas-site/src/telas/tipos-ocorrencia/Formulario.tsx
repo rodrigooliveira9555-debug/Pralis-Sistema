@@ -26,7 +26,7 @@ export function Formulario({ ctl, form }: { ctl: Controle; form: HTMLFormElement
 }
 
 function Campos({ ctl, form }: { ctl: Controle; form: HTMLFormElement }) {
-  const { campos: f, orientacao, erro, salvando } = useLoja(ctl.loja);
+  const { campos: f, propria, orientacao, erro, salvando } = useLoja(ctl.loja);
   const cat = categoriaPorId(f.cat);
   const novaCategoria = f.cat === NOVA;
   const novaSubcategoria = f.sub === NOVA;
@@ -55,13 +55,16 @@ function Campos({ ctl, form }: { ctl: Controle; form: HTMLFormElement }) {
           </LinhaDe>
           <LinhaDe rotulo="Nome da categoria *">
             <select value={f.cat} onChange={(e) => ctl.escolherCategoria(e.currentTarget.value)}>
-              <Opcoes vazio="Selecione a categoria" lista={comPropria(categoriasAtivas(), cat)} />
+              <Opcoes
+                vazio="Selecione a categoria"
+                lista={comPropria(categoriasAtivas(), categoriaPorId(propria.cat))}
+              />
               <option value={NOVA}>+ Cadastrar nova categoria</option>
             </select>
           </LinhaDe>
           {novaCategoria ? (
             <LinhaDe rotulo="Nome da nova categoria *">
-              <input ref={ctl.textos.categoria} maxLength={80} />
+              <NomeNovo ctl={ctl} qual="categoria" />
             </LinhaDe>
           ) : null}
           <LinhaDe rotulo="Subcategoria *">
@@ -70,7 +73,7 @@ function Campos({ ctl, form }: { ctl: Controle; form: HTMLFormElement }) {
                 vazio={vazioDaSubcategoria}
                 lista={comPropria(
                   cat?.subs.filter((s) => s.active) ?? [],
-                  cat?.subs.find((s) => s.id === f.sub),
+                  cat?.subs.find((s) => s.id === propria.sub),
                 )}
               />
               {cat || novaCategoria ? <option value={NOVA}>+ Cadastrar nova subcategoria</option> : null}
@@ -78,7 +81,7 @@ function Campos({ ctl, form }: { ctl: Controle; form: HTMLFormElement }) {
           </LinhaDe>
           {novaSubcategoria ? (
             <LinhaDe rotulo="Nome da nova subcategoria *">
-              <input ref={ctl.textos.subcategoria} maxLength={80} />
+              <NomeNovo ctl={ctl} qual="subcategoria" />
             </LinhaDe>
           ) : null}
           <LinhaDe rotulo="Tipo de documento *">
@@ -163,6 +166,21 @@ function Campos({ ctl, form }: { ctl: Controle; form: HTMLFormElement }) {
     </>
   );
 }
+
+/** O nome novo não é controlado (o site formata o texto ao sair do campo); className e aria-label vêm da linha (LinhaDe). */
+const NomeNovo = ({ ctl, qual, ...daLinha }: { ctl: Controle; qual: "categoria" | "subcategoria" }) => (
+  <input
+    {...daLinha}
+    maxLength={80}
+    ref={(n) => {
+      ctl.textos[qual].current = n;
+      valorInicial(ctl.nomesNovos[qual])(n);
+    }}
+    onInput={(e) => {
+      ctl.nomesNovos[qual] = e.currentTarget.value;
+    }}
+  />
+);
 
 const Opcoes = ({ vazio, lista }: { vazio: string; lista: Opcao[] }) => (
   <Fragment>

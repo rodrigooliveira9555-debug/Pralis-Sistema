@@ -26,6 +26,8 @@ export type EstadoDaTela = {
   /** Sobe a cada abertura do cadastro: os campos nascem de novo, com os valores do cadastro aberto. */
   abertura: number;
   campos: F.Campos;
+  /** A categoria e a subcategoria do cadastro aberto: continuam na lista mesmo inativas. */
+  propria: { cat: string; sub: string };
   orientacao: string;
   erro: string;
   salvando: boolean;
@@ -70,6 +72,8 @@ function avisoDaTransferencia(t: Transferencia | null): Aviso {
 
 export function criarControle(U: CicluzUniformUI, form: HTMLFormElement, visivel: () => boolean) {
   let editando: string | null = null;
+  /** A versão do cadastro ao abrir: depois de um conflito, só abrindo de novo se grava por cima. */
+  let versaoAberta: number | null = null;
   const loja = criarLoja<EstadoDaTela>({
     aberta: false,
     versao: 0,
@@ -78,6 +82,7 @@ export function criarControle(U: CicluzUniformUI, form: HTMLFormElement, visivel
     escada: false,
     abertura: 0,
     campos: F.VAZIO,
+    propria: { cat: "", sub: "" },
     orientacao: "",
     erro: "",
     salvando: false,
@@ -89,6 +94,8 @@ export function criarControle(U: CicluzUniformUI, form: HTMLFormElement, visivel
     orientacao: createRef<HTMLInputElement>(),
   };
   const digitado = (c: keyof typeof textos) => textos[c].current?.value ?? "";
+  /** Os nomes novos já digitados: trocar de categoria e voltar não os perde. */
+  const nomesNovos = { categoria: "", subcategoria: "" };
   const botaoDaEscada = createRef<HTMLButtonElement>();
 
   const repintar = () => mudar({ versao: loja.ler().versao + 1 });
@@ -109,6 +116,8 @@ export function criarControle(U: CicluzUniformUI, form: HTMLFormElement, visivel
   function editar(c?: C.Linha) {
     if (!podeEditar()) return;
     editando = c?.id ?? null;
+    versaoAberta = c?.versao ?? null;
+    nomesNovos.categoria = nomesNovos.subcategoria = "";
     const cat = categoriaPorId(c?.catId);
     const campos: F.Campos = !c
       ? F.VAZIO
@@ -123,7 +132,8 @@ export function criarControle(U: CicluzUniformUI, form: HTMLFormElement, visivel
           needsDP: c.config.needsDP,
           needsLegal: c.config.needsLegal,
         };
-    mudar({ abertura: loja.ler().abertura + 1, campos, orientacao: c?.config.guidance ?? "", erro: "" });
+    const propria = { cat: campos.cat, sub: campos.sub };
+    mudar({ abertura: loja.ler().abertura + 1, campos, propria, orientacao: c?.config.guidance ?? "", erro: "" });
     form.hidden = false;
     U.openEditor(form, c ? "Editar cadastro: " + C.nomeDaLinha(c) : "Novo cadastro", fechar);
   }
@@ -136,7 +146,7 @@ export function criarControle(U: CicluzUniformUI, form: HTMLFormElement, visivel
 
   async function salvar(e: Event) {
     e.preventDefault();
-    const { campos: f, salvando, orientacao } = loja.ler();
+    const { campos: f, salvando, orientacao, abertura } = loja.ler();
     if (salvando) return;
     const erro = F.pendencia(f, digitado("categoria"), digitado("subcategoria"));
     if (erro || !f.grupo) return mudar({ erro: erro ?? "" });
@@ -167,13 +177,20 @@ export function criarControle(U: CicluzUniformUI, form: HTMLFormElement, visivel
       guidance: F.orientacaoParaGravar(digitado("orientacao"), orientacao),
     };
     const era = editando;
-    const r = await C.gravar(era, cadastro, C.porId(era)?.versao ?? null);
-    mudar({ salvando: false });
+    let r: C.Gravado;
+    try {
+      r = await C.gravar(era, cadastro, versaoAberta);
+    } finally {
+      mudar({ salvando: false });
+    }
+    // Quem cancelou durante a gravação pode ter aberto outro cadastro: a resposta não mexe nele.
+    const aberta = !form.hidden && loja.ler().abertura === abertura;
     if (r.erro !== undefined) {
-      mudar({ erro: r.erro });
+      if (aberta) mudar({ erro: r.erro });
+      else dizer(r.erro);
       return relerSeMudou(r);
     }
-    fechar();
+    if (aberta) fechar();
     repintar();
     const nome = C.nomeDaLinha({ name: cat.name, subcategory: sub.name });
     dizer((era ? "Cadastro atualizado: " : "Cadastro salvo: ") + f.tipo + " · " + nome + ".", r.id);
@@ -182,6 +199,7 @@ export function criarControle(U: CicluzUniformUI, form: HTMLFormElement, visivel
   return {
     loja,
     textos,
+    nomesNovos,
     botaoDaEscada,
     editar,
     fechar,
