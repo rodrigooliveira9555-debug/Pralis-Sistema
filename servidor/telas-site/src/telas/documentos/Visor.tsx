@@ -149,6 +149,7 @@ function ModeloAberto({ cat, aoFechar }: { cat: Categoria; aoFechar: () => void 
   };
   const ampliar = (z: number) =>
     visor?.mudarZoom(z).then(() => {
+      if (!caixa.current) return; // a janela fechou durante o desenho
       setZoom(z);
       if (alvo.current === null) setPagina(naTela());
     });
