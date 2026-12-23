@@ -410,7 +410,7 @@ O `if/else` de `openSection` trata estes alvos, mas nenhum cartão do `menuTree`
 | `contracts` | `showContracts()` | `dist/contracts.js` | Sem chamador encontrado |
 | `prestadores` | `showPrestadores()` | `dist/prestadores.js` | Chave `cicluz-prestadores-v1` é sincronizada; sem cartão |
 | `gp-config` | `showGpConfig()` | `dist/gp-common.js` | Chamada por dentro de `exam-aso.js` |
-| `payment-refs` | `showPaymentRefs()` | `dist/payment-refs.js` | Sem chamador encontrado |
+| `payment-refs` | `showPaymentRefs()` | `servidor/telas-site/src/base/financeiro/referencias.ts` | Sem chamador encontrado |
 | ~~`overtime`~~ | — | — | **Apagada em 16/12/2026** (decisão do Marco; P-35, P-98 item 5) |
 | `folhaconplus-*` | `showFolhaConplus()` | `dist/folhas-conplus.js` | Dados fictícios (`folhas-conplus-demo.js`) |
 | `uniform-purchases` | `showUniformPurchases()` | `dist/uniform-purchases.js` | Chamada por dentro do próprio arquivo |
@@ -754,7 +754,7 @@ para o servidor saber que está em uso.
 | DES - Área / Setor / Local | Saídas · Despesas › Cadastros Geral Colaboradores | `servidor/telas-site/src/telas/area/` (React desde 09/12/2026; antes `showLocationTree` em `dist/location-tree.js`) (+ `dist/org-units.js`) | `cicluz-location-tree-v1` | Sim |
 | DES - Organograma | Saídas · Despesas › Cadastros Geral Colaboradores | `dist/organogram.js` `showOrganogram` | `cicluz-organogram-positions-v1` | Sim |
 | Hierarquia Área › Cargo › Pessoa (sem tela própria; usada em Permissões) | — | `dist/hierarquia-dominio.js`, `dist/hierarquia.js` | `cicluz-hierarquia-v1` (marca), `cicluz-acessos-telas-v1` | **Não** (as duas fora da lista) |
-| DES - Referências de Pagamento (tela sem cartão no menu atual — não confirmado se está acessível) | (`menuCrumb(2,'Cadastros Geral Colaboradores',…)`) | `dist/payment-refs.js` | `cicluz-referencias-pagamento-v1` | **Não** |
+| DES - Referências de Pagamento (tela sem cartão no menu atual — não confirmado se está acessível) | (`menuCrumb(2,'Cadastros Geral Colaboradores',…)`) | `servidor/telas-site/src/base/financeiro/referencias.ts` | `cicluz-referencias-pagamento-v1` | **Não** |
 | Biblioteca de ícones (dentro de todo seletor de ícone) | "Mais ícones" › gestão | `dist/icon-library-manager.js`, `dist/bakery-icons.js` | `cicluz-icon-library-v1` | Sim |
 | Minhas cores (dentro de todo `input type=color`) | — | `dist/shared-colors.js` | `cicluz-custom-colors-v1` (+ legado `cicluz-location-custom-colors-v1`) | Sim (as duas) |
 
@@ -839,7 +839,7 @@ Item    = { id, name, active, icon, children:[] (seed), identityMode, sigla, col
   subgrupos", só hierárquicos); busca "Buscar grupo ou subgrupo" / "Buscar <singular>".
 - Linha: alça ⠿ (arrastar; só reordena entre itens com a mesma situação, ativo com ativo), selo (ícone, logomarca ou 3 caracteres),
   nome (`CÓD Grupo - Sub`), situação "Ativo/Inativo", "+" para novo subgrupo (no grupo), seta de ações → Excluir / Editar
-  (`createFinancialActions`, `dist/financial-components.js`).
+  (`createFinancialActions`, `servidor/telas-site/src/base/financeiro/componentes.ts`).
 - Ordem: ativos antes de inativos; depois alfabética (`localeCompare` pt-BR numérico) ou manual (preferência
   `cicluz-<chave>-sort` = `manual`/`name`, só do aparelho).
 - Bandeira na lista mostra o atalho "Tipo: <tipo de venda>" que abre o tipo vinculado.
@@ -892,7 +892,7 @@ Título: "Cadastro do grupo" / "Cadastro do subgrupo" / "Cadastro do computador"
   débito, vales alimentação/refeição/benefícios, Pix débito…).
 - **Campos**: comuns + **Tipo de Venda** (seleção, **obrigatório** `required`, "Selecione o tipo de venda"; só ativos ou o atual) →
   `saleTypeId` (**ID** do tipo de venda) e botão **"Abrir Tipo de Venda"** (exige seleção).
-- **Logomarca automática**: sem ícone escolhido, `getPaymentMark('bandeiras', nome)` (`dist/payment-marks.js`) procura o prefixo do
+- **Logomarca automática**: sem ícone escolhido, `getPaymentMark('bandeiras', nome)` (`servidor/telas-site/src/base/financeiro/marcas.ts`) procura o prefixo do
   nome (`paymentBrandPrefixes`: ELO, VISA, MASTERCARD, HIPERCARD, AMEX, CABAL, SODEXO, UP, ALELO, VR, TICKET. RES, GREEN CARD,
   BEN VISA VALE, BK BANK, PIX, MAESTRO, PLUXEE, REDECOMPRAS) e mostra a imagem de `dist/assets/payment-marks/`. Nome que começa com
   "DINHEIRO" usa o ícone padrão.
@@ -1017,7 +1017,7 @@ Bloqueado (alerta dos planos). Inativar.
 - **Quem depende de Despesas (por ID)**: taxas da operadora (`fees…expenseId`), custos das máquinas (`custosMaquina[].expenseId`),
   `dist/producao/dados.js` `gruposDespesa()`/`nomeGrupoDespesa(grupoId, subgrupoId)` (Produção/Patrimônio), `dist/folha-custos.js`
   `colunas()` (colunas fixas por id `g8`–`g15`: se o grupo for excluído, a coluna some), Lançamentos de Saídas (via servidor,
-  `cadastros.grupos`, `dist/lancamentos/lancamentos.js` `grupoId`). `payment-refs.js` cita "Folha de Pagamento → Diárias e Horas
+  `cadastros.grupos`, `dist/lancamentos/lancamentos.js` `grupoId`). `base/financeiro/referencias.ts` cita "Folha de Pagamento → Diárias e Horas
   Extras" só em texto.
 
 ## 8. MER - Grupos de Mercadorias (`mercadorias`)
@@ -1118,7 +1118,7 @@ Bloqueado (alerta dos planos). Inativar.
 - **Quem depende (por ID do nó)**: pessoa `orgUnitIds` (`people.js`; contratos, exames, avaliações, patrimônio), Ficha de Cargos
   `unitIds` (`cicluz-job-profiles-v1`), produto do Compras `localId` ("Setor de estoque"; texto antigo `txt:nome` sem vínculo),
   Patrimônio `localId`, Ficha técnica da Produção (etapa `localId`), Acesso por Tela (`area:ID`, `cargo:ÁREA|CARGO`).
-  **Por nome** (exceções herdadas): `payment-refs.js` (setor por nome), filtros antigos via `idPorNome`.
+  **Por nome** (exceções herdadas): `base/financeiro/referencias.ts` (setor por nome), filtros antigos via `idPorNome`.
 - **Excluir**: transferência obrigatória (`CicluzPreservation.choose`) para outro nó **do mesmo nível**; os filhos vão para o destino,
   o nó sai e o registro vai para `history` (`{level, date, sourceId, …, sourceSnapshot}`). **`cargoIds` do nó excluído não vão para o
   destino** (ficam só na cópia do histórico) e `orgUnitIds`/`localId` que apontavam para ele **não são remapeados**.
@@ -1158,7 +1158,7 @@ Bloqueado (alerta dos planos). Inativar.
 - **Excluir**: **não há** exclusão de posição na tela (só criar e editar).
 - **Servidor**: `lerOrganograma` (quantidade ≥ 1, cargo obrigatório; versões).
 
-## 15. DES - Referências de Pagamento (`dist/payment-refs.js`)
+## 15. DES - Referências de Pagamento (`servidor/telas-site/src/base/financeiro/referencias.ts`)
 - Tabela de valores por **setor** (por nome, não id) e tipo: Período de teste (por dia), Diária (por dia), Dobra (por dobra), Hora
   extra (por hora), Vale-transporte (por vale). Campos: **Setor \*** (texto com sugestões de `knownSectors()` — setores das pessoas e
   áreas da Ficha de Cargos), **Tipo de pagamento \***, **Valor \*** (centavos inteiros > 0, `valueCents`), **Início da vigência \***,
@@ -1183,7 +1183,7 @@ Bloqueado (alerta dos planos). Inativar.
   Itens guardam o **id** do ícone (`icon`), então excluir um ícone deixa o item com fallback (ícone padrão).
 - **Cores**: `shared-colors.js` acrescenta "Minhas cores" a todo `input[type=color]` (exceto na janela de locais, que tem a sua),
   lendo/gravando `cicluz-custom-colors-v1` e absorvendo o legado `cicluz-location-custom-colors-v1` (por `MutationObserver`).
-- **Logomarcas**: `payment-marks.js` (`paymentMarks`, `paymentBrandPrefixes`, `paymentOperatorPrefixes`, `getPaymentMark`) — por
+- **Logomarcas**: `servidor/telas-site/src/base/financeiro/marcas.ts` (`paymentMarks`, `paymentOperatorPrefixes`, `getPaymentMark`) — por
   **prefixo do nome**, não por id.
 
 ---
@@ -1195,7 +1195,7 @@ Bloqueado (alerta dos planos). Inativar.
    subgrupo, `cargoIds` do local, `orgUnitIds`). Uma taxa ligada a despesa excluída **trava a projeção** do servidor.
 3. IDs de seed (`g0`, `g0s0`…) **se repetem entre coleções** (despesas/mercadorias/vendas); únicos só com a coleção junto.
 4. Dinheiro do cadastro de operadora em **reais decimais** (tarifa e custos de máquina), não em centavos (ao contrário de
-   `payment-refs.js` e do Caixa).
+   `base/financeiro/referencias.ts` e do Caixa).
 5. Cor dos grupos financeiros e da conta: o campo existe no código mas **não aparece/está escondido**; grava a cor herdada/laranja.
 6. `valueKind`, `computerId`/horários, `maquinas`, `custosMaquina`, `inactive`/`cargoIds` dos locais **não são projetados** no banco
    (só viajam no JSON).
@@ -1683,7 +1683,7 @@ Individual / Serviço (Setor*, Colaborador*, "Sortear colaborador"), Equipe › 
 ### 3.15 DES - Contrato de Trabalho — `contracts.js` (rota `contracts`; cartão de menu não confirmado)
 Reúne do cadastro, Ficha do cargo, estrutura, Horário/Escala na data de início e empresa do exame da própria pessoa; com **modelo oficial** ("Nome do modelo *", "Arquivo do modelo (PDF) *") grava versão congelada que vai para Documentos › Contrato de Trabalho. Campos: "Colaborador *" (ATIVO ou candidato com Completo concluído), "Data de início do contrato *". **Experiência em duas etapas** (dias digitados pelo DP): 1ª etapa até = admissão + dias − 1; 2ª etapa até = fim da 1ª + dias — **depende de `admissionDate`, que nunca é gravado** (mostra "Lançar experiência"). Chave **`cicluz-contratos-v1`** `{version:1, models[], versions:[{id, personId, number, modelId, modelName, start, at, by}], experience:{<personId>:{stage1Days, stage2Days, history[]}}}`. Servidor: **não** (fora de `CHAVES_SINCRONIZADAS`).
 
-### 3.16 DES - Referências de Pagamento — `payment-refs.js` (rota `payment-refs`; sem cartão encontrado)
+### 3.16 DES - Referências de Pagamento — `base/financeiro/referencias.ts` (rota `payment-refs`; sem cartão encontrado)
 "Setor *" (texto com sugestões), "Tipo de pagamento *" (Período de teste/por dia, Diária/por dia, Dobra/por dobra, Hora extra/por hora, Vale-transporte/por vale), "Valor *" (centavos), "Início da vigência *" (DD/MM/AAAA), "Fonte da informação *", "Observação". Vigente = último com `from ≤ dia` por **nome do setor** + tipo. Nada é calculado nem lançado. Chave **`cicluz-referencias-pagamento-v1`** `{version:1, refs:[{id, sector, kind, valueCents, from, source, notes, createdAt, cancelledAt?}]}`. Servidor: **não**.
 
 ### 3.17 DES - Horas Extras e Noturno — `overtime.js` (APAGADA em 16/12/2026)
@@ -1812,7 +1812,7 @@ Campos: Empresa (leitura, da sessão), WhatsApp oficial da Gestão de Pessoas (o
 ---
 
 ### Arquivos-fonte principais
-`dist/index.html` (menu l. 189–193, roteador l. 241, Cadastro Completo l. 232–236, Cargos/Salários l. 251–378, ordem de scripts l. 383–385) · `dist/people.js` · `dist/collaborators.js` · `dist/complete-registration.js` · `dist/trial.js` · `dist/interviews.js` (morto) · `dist/avaliacoes.js` · `dist/gp-common.js` · `dist/gp-entrada.js` · `dist/job-profiles.js` · `dist/schedules.js` · `dist/prestadores.js` · `dist/overtime.js` · `dist/payment-refs.js` · `dist/contracts.js` · `dist/exams.js` · `dist/exam-aso.js` · `dist/exam-report.js` · `dist/uniforms-data.js` · `dist/uniforms-stock.js` · `dist/uniforms.js` · `dist/uniform-types.js` · `dist/uniform-purchases.js` · `dist/occurrences.js` · `dist/occurrence-catalog.js` · `dist/occurrence-matrix.js` · `dist/occurrence-reader.js` · `dist/occurrence-tools.js` · `dist/documents.js` · `dist/documents-ext.js` · `dist/doc-capture.js` · `dist/identity-reader.js` · `dist/ponto.js` · `dist/ponto-conferencia.js` · `dist/folha-custos.js` · `dist/folhas-conplus.js` · `dist/folhas-conplus-demo.js` · `dist/folhas-csv.js` · `dist/hierarquia.js` · `dist/field-validation.js` · `dist/date-fields.js` · `servidor/shared/src/documentos.ts`.
+`dist/index.html` (menu l. 189–193, roteador l. 241, Cadastro Completo l. 232–236, Cargos/Salários l. 251–378, ordem de scripts l. 383–385) · `dist/people.js` · `dist/collaborators.js` · `dist/complete-registration.js` · `dist/trial.js` · `dist/interviews.js` (morto) · `dist/avaliacoes.js` · `dist/gp-common.js` · `dist/gp-entrada.js` · `dist/job-profiles.js` · `dist/schedules.js` · `dist/prestadores.js` · `dist/overtime.js` · `servidor/telas-site/src/base/financeiro/referencias.ts` · `dist/contracts.js` · `dist/exams.js` · `dist/exam-aso.js` · `dist/exam-report.js` · `dist/uniforms-data.js` · `dist/uniforms-stock.js` · `dist/uniforms.js` · `dist/uniform-types.js` · `dist/uniform-purchases.js` · `dist/occurrences.js` · `dist/occurrence-catalog.js` · `dist/occurrence-matrix.js` · `dist/occurrence-reader.js` · `dist/occurrence-tools.js` · `dist/documents.js` · `dist/documents-ext.js` · `dist/doc-capture.js` · `dist/identity-reader.js` · `dist/ponto.js` · `dist/ponto-conferencia.js` · `dist/folha-custos.js` · `dist/folhas-conplus.js` · `dist/folhas-conplus-demo.js` · `dist/folhas-csv.js` · `dist/hierarquia.js` · `dist/field-validation.js` · `dist/date-fields.js` · `servidor/shared/src/documentos.ts`.
 
 
 ---

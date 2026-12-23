@@ -104,7 +104,7 @@ type Stepper = {
   botaoFixar?(dentro: HTMLElement): HTMLElement & { pintar(): void };
 };
 
-// Nomes globais do script do dist/index.html, de dist/financial-components.js, dist/payment-marks.js e base/pecas/transferir-antes-de-excluir.ts.
+// Nomes globais do script do dist/index.html, de base/financeiro (componentes.ts e marcas.ts) e base/pecas/transferir-antes-de-excluir.ts.
 declare const icons: Record<string, string> | undefined;
 declare const moneyMark: ((i: number) => string) | undefined;
 declare const getPaymentMark: ((tipo: string, nome: unknown) => string | null) | undefined;

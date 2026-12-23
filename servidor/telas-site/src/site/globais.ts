@@ -312,7 +312,7 @@ type Janela = Window & {
     ): Promise<{ dados: { cargos: ExamesDoCargo[]; avisoDias: number } } | { erro: string }>;
   };
   CicluzProviders?: Prestadores;
-  /** Peças das janelas de Transferências (dist/transferencias/transferencias.js); a janela padrão só abre com elas. */
+  /** Peças das janelas de Transferências (base/financeiro/pecas); a janela padrão só abre com elas. */
   CicluzTransferencias?: { pecas: object };
   CicluzJobCards?: FichasDeCargo;
   CicluzOrg?: {
@@ -541,7 +541,7 @@ type Janela = Window & {
 };
 
 // Moldura das telas: menuCrumb e menuBack são "const" do script do dist/index.html (escopo global, mas fora do window);
-// addShortcuts e normalizeHeaderActions são funções de dist/financial-components.js. Lidos como nomes globais, como no JS antigo.
+// addShortcuts e normalizeHeaderActions são funções de base/financeiro/componentes.ts. Lidos como nomes globais, como no JS antigo.
 declare const menuCrumb: ((nivel: number, grupo: string, titulo: string) => string) | undefined;
 declare const menuBack: ((nivel: number, grupo: string) => () => void) | undefined;
 // openSection e sections: o menu de cartões do script do dist/index.html (voltar do Sistema comandas para Entradas › API).

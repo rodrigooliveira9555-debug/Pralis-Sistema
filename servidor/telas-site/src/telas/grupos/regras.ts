@@ -168,7 +168,7 @@ export const itemColor = (item: { color?: unknown } | null | undefined, padrao: 
   /^#[0-9a-f]{6}$/i.test(String(item?.color || "")) ? (item!.color as string) : padrao;
 /**
  * O nome como a tela mostra e grava: o computador em maiúsculas, o tipo de venda com a letra do código e o que está entre parênteses em
- * maiúsculas, o resto pela regra de nomes do sistema (formatSystemName, de dist/financial-components.js).
+ * maiúsculas, o resto pela regra de nomes do sistema (formatSystemName, de base/financeiro/componentes.ts).
  */
 export function formatName(key: string, value: unknown, filho: unknown, formatar: (v: unknown) => string) {
   if (key === "computadores" && filho) return String(value || "").toLocaleUpperCase("pt-BR");

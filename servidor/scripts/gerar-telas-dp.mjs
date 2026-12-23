@@ -34,6 +34,9 @@ const ARQUIVOS = [
   { entrada: "src/base/agenda-menu.ts", nome: "CicluzBaseAgendaMenu", destino: "react/base-agenda-menu.js" },
   { entrada: "src/base/agenda.ts", nome: "CicluzBaseAgenda", destino: "react/base-agenda.js" },
   { entrada: "src/base/compras.ts", nome: "CicluzBaseCompras", destino: "react/base-compras.js" },
+  { entrada: "src/base/financeiro.ts", nome: "CicluzBaseFinanceiro", destino: "react/base-financeiro.js" },
+  { entrada: "src/base/financeiro-referencias.ts", nome: "CicluzBaseReferencias", destino: "react/base-financeiro-referencias.js" },
+  { entrada: "src/base/financeiro-lancamentos.ts", nome: "CicluzBaseLancamentos", destino: "react/base-financeiro-lancamentos.js" },
 ];
 const CABECALHO = [
   "/*",

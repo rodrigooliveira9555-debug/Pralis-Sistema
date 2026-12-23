@@ -12,7 +12,7 @@ const G = antigo('dist/groups.js').replace(/\r\n/g, '\n').split('\n');
 const E = antigo('dist/financeiro/operadoras-etapas.js').replace(/\r\n/g, '\n');
 const linha = (n) => G[n - 1];
 const corte = (texto, inicio, fim) => { const i = texto.indexOf(inicio); if (i < 0) throw new Error('sem ' + inicio); const j = texto.indexOf(fim, i); if (j < 0) throw new Error('sem fim ' + fim); return texto.slice(i, j + fim.length); };
-const formatSystemName = new Function(fs.readFileSync(path.join(raiz, 'dist/financial-components.js'), 'utf8').split('\n')[0] + ';return formatSystemName;')();
+const formatSystemName = new Function(antigo('dist/financial-components.js').split('\n')[0] + ';return formatSystemName;')();
 const moneyNumber = (v) => (v ? Number(String(v).replace(/R\$|\s|\./g, '').replace(',', '.')) : 0);
 
 // Gerador determinístico.

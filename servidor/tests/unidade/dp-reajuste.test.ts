@@ -1,6 +1,4 @@
 import { execFileSync } from "node:child_process";
-import fs from "node:fs";
-import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { formatarNomeSistema, ReajusteSalarios as R } from "@cicluz/shared";
@@ -26,35 +24,23 @@ describe("regras do reajuste: cópia do site", () => {
 });
 
 describe("nome do cargo igual ao do site (formatSystemName)", () => {
-  // A função do site, tirada de dist/financial-components.js, roda aqui ao lado da cópia em TypeScript.
-  const fonte = fs.readFileSync(
-    path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../dist/financial-components.js"),
-    "utf8"
-  );
-  const inicio = fonte.indexOf("function formatSystemName");
-  let profundidade = 0;
-  let fim = fonte.indexOf("{", inicio);
-  for (; fim < fonte.length; fim++) {
-    if (fonte[fim] === "{") profundidade++;
-    if (fonte[fim] === "}" && --profundidade === 0) break;
-  }
-  const doSite = new Function(`${fonte.slice(inicio, fim + 1)}; return formatSystemName;`)() as (v: unknown) => string;
-
+  // O site usa esta mesma função (telas-site/src/base/financeiro/componentes.ts). Os valores são os que a função antiga
+  // (dist/financial-components.js, até 23/12/2026) dava para os mesmos nomes.
   it.each([
-    "FAXINEIRO",
-    "OPERADOR DE CAIXA",
-    "AUXILIAR DE PADEIRO E CONFEITEIRO",
-    "Confeiteiro Chefe",
-    "gerente DE loja",
-    "Encarregado DP",
-    "CATEGORIA A",
-    "Turno 2M",
-    "Op. de Caixa S.A",
-    "Técnico em Segurança do Trabalho",
-    "",
-    null
-  ])("%s", (nome) => {
-    expect(formatarNomeSistema(nome)).toBe(doSite(nome));
+    ["FAXINEIRO", "Faxineiro"],
+    ["OPERADOR DE CAIXA", "Operador de Caixa"],
+    ["AUXILIAR DE PADEIRO E CONFEITEIRO", "Auxiliar de Padeiro e Confeiteiro"],
+    ["Confeiteiro Chefe", "Confeiteiro Chefe"],
+    ["gerente DE loja", "Gerente de Loja"],
+    ["Encarregado DP", "Encarregado DP"],
+    ["CATEGORIA A", "Categoria A"],
+    ["Turno 2M", "Turno 2M"],
+    ["Op. de Caixa S.A", "Op. de Caixa S.A"],
+    ["Técnico em Segurança do Trabalho", "Técnico em Segurança do Trabalho"],
+    ["", ""],
+    [null, ""]
+  ])("%s", (nome, doSite) => {
+    expect(formatarNomeSistema(nome)).toBe(doSite);
   });
 });
 

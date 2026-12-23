@@ -1,7 +1,7 @@
-// Nome como o site mostra e grava (formatSystemName de dist/financial-components.js, copiado sem mudar a regra):
+// Nome como o site mostra e grava. O formatSystemName do site é esta função (telas-site/src/base/financeiro/componentes.ts):
 // "FAXINEIRO" vira "Faxineiro", siglas (DES, CBO, ASO…) ficam em maiúsculas e "de/da/do…" no meio ficam em minúsculas.
 // O site grava o salário com o nome do cargo JÁ formatado; quem compara nome de cargo com o documento de salários usa esta.
-// Conferido contra a função do site em servidor/tests/unidade/nome-sistema.test.ts.
+// Os valores que a função antiga do site dava estão em servidor/tests/unidade/dp-reajuste.test.ts.
 const PEQUENAS = new Set(
   "a as o os de da das do dos em na nas no nos por para pela pelas pelo pelos com sem sob sobre entre até e ou".split(" ")
 );
