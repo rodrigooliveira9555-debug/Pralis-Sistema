@@ -1,4 +1,3 @@
-import { useLayoutEffect, useRef } from "react";
 import { Nota, Quadro } from "../../componentes/Etapas.tsx";
 import { Blocos } from "../clientes/pecas.tsx";
 import {
@@ -13,7 +12,9 @@ import {
 } from "./campos.ts";
 import type { ControleCompleto, EstadoCompleto } from "./controle.ts";
 import { linhasDe, type DadosDoCompleto } from "./dados.ts";
+import type { Vinculo } from "../cadastro/vinculo.ts";
 import { CampoDoCompleto, Documento } from "./Pecas.tsx";
+import { VinculoDoCompleto } from "./Vinculo.tsx";
 
 // As seis etapas do Cadastro Completo. Os textos de ajuda são os de antes; a etapa 1 antiga (CPF e dados pessoais, 16 campos) virou
 // Identificação (o documento e quem é) e Origem e família.
@@ -21,25 +22,9 @@ import { CampoDoCompleto, Documento } from "./Pecas.tsx";
 const campos = (defs: typeof IDENTIFICACAO, prefixo: string) =>
   defs.map((c) => <CampoDoCompleto key={c.chave} c={c} prefixo={prefixo} />);
 
-/**
- * O aviso da tela, a faixa da pessoa vinculada e a escolha do Cadastro Simples (nós do people.js) vão para a primeira etapa: o cartão
- * de etapas fica logo abaixo do cabeçalho, como nas outras telas do molde. O people.js continua cuidando deles.
- */
-function DoPeople() {
-  const caixa = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const vista = caixa.current?.closest("#cadastro-completo");
-    const nos = [".form-note:not(.people-complete-banner)", ".people-complete-banner", ".people-complete-pickbox"]
-      .map((q) => vista?.querySelector<HTMLElement>(q))
-      .filter((n): n is HTMLElement => !!n);
-    caixa.current?.append(...nos);
-  }, []);
-  return <div className="compras-largo completo-vinculo" ref={caixa} />;
-}
-
-export const EtapaIdentificacao = () => (
+export const EtapaIdentificacao = ({ vinculo }: { vinculo: Vinculo }) => (
   <>
-    <DoPeople />
+    <VinculoDoCompleto vinculo={vinculo} />
     <Documento
       titulo="Documento de identificação"
       ajuda="Primeiro, fotografe ou anexe o documento: escolha o tipo; a câmera tira frente e verso. Nome, CPF e data de nascimento são preenchidos abaixo; confira antes de seguir."

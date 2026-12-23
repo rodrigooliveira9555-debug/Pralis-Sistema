@@ -4,7 +4,7 @@ import * as R from "./regras.ts";
 import { errosDaEtapa, primeiraEtapaComErro } from "../../site/etapas.ts";
 
 // Regras de tela do Período de Teste (sem React e sem DOM), com as mesmas mensagens do antigo dist/trial.js. O prazo (trialInfo) e os
-// dias (trialDays) são do site (people.js); aqui vão fingidos. A tela inteira é coberta por tests/admissao-telas.mjs. Dados fictícios.
+// dias (trialDays) são de telas/cadastro/etapas.ts; aqui vão fingidos. A tela inteira é coberta por tests/admissao-telas.mjs. Dados fictícios.
 
 const pessoa = (extra: Partial<Pessoa> = {}): Pessoa => ({
   id: "c1",

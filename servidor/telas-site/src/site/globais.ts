@@ -28,9 +28,9 @@ export type FichasDeCargo = {
 
 // O que as telas React usam do site (dist/*.js, carregados antes do bundle em dist/index.html). É a fronteira com o JavaScript
 // antigo: só o que está tipado aqui pode ser usado, e cada tela migrada tira daqui o que deixar de usar. Os nomes em inglês vêm do
-// site (people.js, uniforms.js); não traduza aqui, senão a fronteira deixa de bater com o arquivo de origem.
+// site (uniforms.js, location-tree.js); não traduza aqui, senão a fronteira deixa de bater com o arquivo de origem.
 
-/** Pessoa como a tela de pessoas do site guarda (dist/people.js). Só os campos usados pelas telas React. */
+/** A pessoa do cadastro (telas/cadastro/registro.ts): o que vem do servidor e o que só este aparelho guarda. */
 export type Pessoa = {
   id: string;
   name: string;
@@ -46,26 +46,37 @@ export type Pessoa = {
   whatsapp?: string;
   email?: string;
   jobKey?: string;
-  /** O posto (vaga) de hoje, como people.js traz do servidor (doServidor). */
+  /** O posto (vaga) de hoje, do servidor. */
   postoId?: string;
   /** Áreas e setores marcados no cadastro da pessoa. */
   orgUnitIds?: string[];
-  simple?: { status?: string };
-  activatedAt?: string;
-  complete?: { token?: string; status?: string };
+  /** 2: passa pelo Período de Teste; sem o número, é cadastro de antes dele. */
+  flow?: number | undefined;
+  versao?: number;
+  createdAt?: string;
+  simple?: { status?: string; savedAt?: string; okAt?: string } | undefined;
+  activatedAt?: string | undefined;
+  /** token e linkAt: o link demonstrativo, que só este aparelho tem. */
+  complete?:
+    { token?: string; linkAt?: string; status?: string; savedAt?: string; dependents?: number | undefined } | undefined;
   interview?: { date?: string; time?: string; status?: string; continuedAt?: string; notes?: string };
   history?: { at: string; text: string }[];
-  /** Período de Teste como people.js monta a partir do servidor (dist/dp/admissao-api.js, periodoDoServidor). */
-  trial?: Periodo;
-  /** Contrato de experiência (0074, P-89), do servidor (admissao-api.js, experienciaDoServidor). */
-  experience?: ExperienciaSite;
+  /** Período de Teste, do servidor (telas/cadastro/conversao.ts, periodoDoServidor). */
+  trial?: Periodo | undefined;
+  /** Contrato de experiência (0074, P-89), do servidor (telas/cadastro/conversao.ts, experienciaDoServidor). */
+  experience?: ExperienciaSite | undefined;
+  /** Desligamentos de cópias antigas do aparelho: saem na próxima leitura. */
+  pastDismissals?: unknown;
   dismissal?: {
     status: "andamento" | "concluido" | string;
+    startedAt?: string;
+    concludedAt?: string | null;
+    versao?: number;
     startedDay?: string;
     date?: string;
     examId?: string | null;
     notes?: string;
-  };
+  } | undefined;
 };
 /** Pessoa para escolher numa lista (P.selectable). */
 export type PessoaSelecionavel = { id: string; name: string; jobName?: string; active: boolean; status?: string };
@@ -320,16 +331,6 @@ type Janela = Window & {
     sugestao(chave: string | undefined, postoId?: string): string[];
     aviso(): number | null;
   };
-  CicluzAdmissaoApi?: {
-    lerExamesCargo(): Promise<
-      | { cargos: ExamesDoCargo[]; avisoDias: number; postos?: (ExamesDoCargo & { postoId: string })[] }
-      | { erro: string }
-    >;
-    gravarExamesCargo(
-      chave: string,
-      corpo: { periodicidadeMeses: number | null; complementares: string[]; observacao: string; versao: number | null },
-    ): Promise<{ dados: { cargos: ExamesDoCargo[]; avisoDias: number } } | { erro: string }>;
-  };
   CicluzProviders?: Prestadores;
   /** Peças das janelas de Transferências (base/financeiro/pecas); a janela padrão só abre com elas. */
   CicluzTransferencias?: { pecas: object };
@@ -383,6 +384,11 @@ type Janela = Window & {
   /** O bloco de foto ou anexo de documento (base/pecas/captura-de-documento.ts). */
   CicluzDocCapture?: {
     markup(titulo: string, ajuda: string, opcoes?: { tipos?: string[]; frenteVerso?: boolean }): string;
+    create(titulo: string, ajuda: string, opcoes?: { tipos?: string[]; frenteVerso?: boolean }): HTMLElement;
+    /** O tipo de documento escolhido no bloco. */
+    tipo(bloco: Element): string;
+    /** O texto da situação do bloco e se os botões dele estão ligados. */
+    estado(bloco: Element, o: { texto?: string; ativo?: boolean }): void;
   };
   /** A conta de 3 letras dos identificadores (base/pecas/icones-da-padaria.ts). */
   CicluzIdentity?: { compact(texto: string): string };
@@ -521,7 +527,7 @@ type Janela = Window & {
   showCapacitacao?: () => void;
   /** DES - Plano de Cargos (DP 3.8, src/telas/plano-cargos). */
   showPlanoCargos?: () => void;
-  /** Cadastro Simples de uma pessoa (dist/people.js): onde se troca o posto. */
+  /** Cadastro Simples de uma pessoa (telas/cadastro): onde se troca o posto. */
   CicluzSimpleForm?: { edit(id: string): void };
   showPontoEletronico?: () => void;
   /** Custo da folha (src/telas/folha): o relatório e a importação da planilha da contabilidade. */

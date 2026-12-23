@@ -4,7 +4,7 @@ import { cargosVigentes, site } from "../../site/globais.ts";
 import { dobrar } from "../../site/formato.ts";
 import type { Cargo } from "../cargos/site.ts";
 
-// O que o DES - Organograma Multifuncional usa do site: a árvore de lugares (dist/location-tree.js), os cargos, as pessoas (dist/people.js), o
+// O que o DES - Organograma Multifuncional usa do site: a árvore de lugares (dist/location-tree.js), os cargos, as pessoas (telas/cadastro), o
 // Patrimônio, os Produtos e as peças de base/ui. O pacote das telas carrega antes de quase todos eles: tudo é lido na hora de usar.
 
 /** O cargo no lugar (posto): do cadastro de Cargos, com UM horário / escala. */

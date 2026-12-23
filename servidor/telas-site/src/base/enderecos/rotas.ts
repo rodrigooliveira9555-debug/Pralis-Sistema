@@ -4,7 +4,7 @@
 // Não muda como as telas abrem. Grava o caminho dos cliques (menu lateral → item → cartões) e, para reabrir, repete os mesmos cliques nos botões
 // reais. Exemplo: Configurações › Senhas › Minha Senha = #/configuracoes/senhas/acessos-senhas.
 //
-// Fica de fora: endereços que não começam com "#/" (o link de cadastro completo, #cadastro-completo/…, continua com o people.js) e o que muda
+// Fica de fora: endereços que não começam com "#/" (o link de cadastro completo, #cadastro-completo/…, é de telas/cadastro) e o que muda
 // dentro de uma tela sem passar por cartão (abas, filtros).
 import { enderecoAtual, lerEndereco, montarEndereco, rotaAtual, slug, slugMenu } from "./enderecos.ts";
 

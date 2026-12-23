@@ -9,6 +9,7 @@ import { Janela } from "../../componentes/Janela.tsx";
 import { examesQueValem } from "@cicluz/shared/dp/exames-vencimento.ts";
 import * as R from "../exames/regras.ts";
 import type { ExamesDoCargo } from "../exames/tipos.ts";
+import { gravarExamesCargo, lerExamesCargo } from "../cadastro/api.ts";
 import { tiposDeExame } from "./controle.ts";
 
 // Exames por cargo (antes dist/dp/exames-cargo.js), aba Por cargo de DES - Tipos de Exame: de quantos em quantos meses é o periódico de
@@ -54,9 +55,7 @@ export function criarPorCargo() {
     });
   let lendo: Promise<void> | null = null;
   function carregar() {
-    const A = site().CicluzAdmissaoApi;
-    if (!A) return Promise.resolve();
-    lendo ??= A.lerExamesCargo()
+    lendo ??= lerExamesCargo()
       .then((d) => {
         if ("erro" in d) return mudar({ erro: d.erro });
         mudar({ erro: "" });
@@ -77,14 +76,12 @@ export function criarPorCargo() {
     const lida = R.lerPeriodicidade(periodicidade);
     if ("erro" in lida) return lida.erro;
     const x = loja.ler().porCargo.get(chave);
-    return site()
-      .CicluzAdmissaoApi!.gravarExamesCargo(chave, {
-        periodicidadeMeses: lida.n,
-        complementares,
-        observacao: observacao.trim(),
-        versao: x?.versao ?? null,
-      })
-      .then((r) => {
+    return gravarExamesCargo(chave, {
+      periodicidadeMeses: lida.n,
+      complementares,
+      observacao: observacao.trim(),
+      versao: x?.versao ?? null,
+    }).then((r) => {
         if ("erro" in r) return r.erro;
         aplicar(r.dados);
         mudar({ status: "Exames de " + nome + " salvos." });

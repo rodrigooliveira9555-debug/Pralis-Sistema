@@ -1,5 +1,6 @@
 import { montarChecklist } from "./montar.tsx";
 import { montarMotorDosCadastros, montarTelasDosGrupos } from "./telas/grupos/index.ts";
+import { montarCadastro } from "./telas/cadastro/index.tsx";
 import { ADMISSAO } from "./telas/admissao.ts";
 import { DESLIGAMENTO } from "./telas/desligamento/index.ts";
 import { montarPeriodo } from "./telas/periodo/index.tsx";
@@ -27,8 +28,6 @@ import { montarReferencias } from "./telas/referencias/index.tsx";
 import { montarAvaliacoes } from "./telas/avaliacoes/index.tsx";
 import { montarAvaliacaoSetor } from "./telas/avaliacao-setor/index.tsx";
 import { montarPlanoCargos } from "./telas/plano-cargos/index.tsx";
-import { montarTopoDasEntradas } from "./telas/pessoas/index.tsx";
-import { montarCompleto } from "./telas/completo/index.tsx";
 import { montarReajuste } from "./telas/reajuste/index.tsx";
 import { montarUniformes } from "./telas/uniformes/index.tsx";
 import { ligarAjudaDasTelas } from "./ajuda/botao.ts";
@@ -66,6 +65,9 @@ import { montarAcessoPorTela } from "./telas/acessos/telas/index.tsx";
 // window.groupConfig e window.CicluzGruposVendas, antes no começo de dist/groups.js (carregado logo antes deste bundle). Vem primeiro:
 // as outras telas daqui e os scripts depois deste bundle leem o documento.
 montarMotorDosCadastros();
+// O cadastro de pessoas do DP (23/12/2026): publica window.CicluzPeople, que as telas do DP pedem ao montar, e as telas DES - Simples
+// Colaborador e DES - Completo Colaborador C/Dependente. No lugar de dist/people.js, gp-entrada.js, identity-reader.js e dp/admissao-api.js.
+montarCadastro();
 // As telas dos grupos (antes dist/groups.js e dist/financeiro/operadoras-etapas.js): o menu chama showTiGroup(chave, título, ícone).
 montarTelasDosGrupos();
 // A Ficha de Cargos vinha antes (dist/job-profiles.js) e publica CicluzJobCards, lido pelas outras telas quando abrem.
@@ -121,12 +123,6 @@ montarAvaliacoes();
 montarAvaliacaoSetor();
 // DES - Plano de Cargos (DP 3.8): tela nova em Cadastros Geral Colaboradores, ao lado da Atualização Salários.
 montarPlanoCargos();
-// Topo das listas do DES - Simples Colaborador e do DES - Completo Colaborador (telas do site, dist/people.js): etapas da admissão e
-// resumo, em React (10/12/2026). A lista pede o topo na primeira vez que abre (window.CicluzDPTopo).
-montarTopoDasEntradas();
-// O formulário do DES - Completo Colaborador C/Dependente em etapas (16/12/2026): no lugar do assistente de 4 etapas do dist/index.html
-// e de dist/dp/cadastro-completo.js e dist/complete-registration.js. Publica window.CicluzCadastroCompleto, que o people.js chama.
-montarCompleto();
 // DES - Atualização Salários Dissídio Coletivo (10/12/2026): a tela segue no dist/index.html; daqui, o resumo, o percentual e a prévia.
 montarReajuste();
 // Uniformes (10/12/2026, telas do DP mais ricas): o estoque, o histórico e o colaborador em destaque da entrega e o topo e o fim de

@@ -9,7 +9,7 @@ import { Barra } from "./Pecas.tsx";
 import * as R from "./regras.ts";
 
 // DES - Admissão / Contratação enriquecida (10/12/2026, pedido do Marco): o resumo em números no alto e, acima do checklist de cada
-// pessoa, a etapa em que ela está e o prazo do período de teste em barra. Tudo lido das etapas que o site já calcula (dist/people.js)
+// pessoa, a etapa em que ela está e o prazo do período de teste em barra. Tudo lido das etapas que o site já calcula (telas/cadastro)
 // e do checklist do servidor; nada novo é gravado.
 
 export function ResumoAdmissao({

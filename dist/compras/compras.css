@@ -461,7 +461,7 @@ body.cadastro-teste :is(.people-footer-left,.people-home-logo,.people-bottom-sea
 .compras-modelo-clausula{display:grid;gap:6px;align-items:start;padding:8px;border:1px solid var(--layout-line,#dedee3);border-radius:10px;margin-bottom:8px}
 .compras-clausula{margin:0}
 
-/* Tabelas de entrada de Gestão de Pessoas (gp-entrada.js): mesma linha, cabeçalho e gaveta de VND - Clientes; só muda o conjunto de colunas. */
+/* Tabelas de entrada de Gestão de Pessoas (telas/cadastro/Lista.tsx): mesma linha, cabeçalho e gaveta de VND - Clientes; só muda o conjunto de colunas. */
 .compras-linha.grade-colab-s{grid-template-columns: var(--col-icones, 44px) var(--w-nome,minmax(190px,1fr)) var(--w-cpf,140px) var(--w-funcao,200px) var(--w-turno,100px) 230px 24px;--gp-estado:6}
 .compras-linha.grade-colab-c{grid-template-columns: var(--col-icones, 44px) var(--w-nome,minmax(190px,1fr)) var(--w-cpf,140px) var(--w-funcao,200px) 150px 24px;--gp-estado:5}
 .compras-linha.grade-cargo{--col-icones:70px;grid-template-columns:calc(var(--col-icones) + 12px) var(--w-nome,minmax(190px,1fr)) var(--w-categoria,110px) var(--w-nivel,150px) var(--w-cbo,100px) var(--w-setor,200px) var(--w-salario,120px) var(--w-vagas,90px) 70px 24px;--gp-estado:9}

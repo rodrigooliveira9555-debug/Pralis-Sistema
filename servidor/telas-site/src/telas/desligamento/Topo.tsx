@@ -14,7 +14,7 @@ import { DevolucaoDaPessoa } from "./Devolucao.tsx";
 import { contarDevolucoes } from "@cicluz/shared/dp/devolucoes-regras.ts";
 
 // Situação do desligamento e os três atos (iniciar, concluir, cancelar), acima do checklist da demissão. O desligamento mora no
-// servidor (gravação por dist/people.js: POST /api/dp/colaboradores/:id/desligamento, .../concluir, .../cancelar). Desde 10/12/2026
+// servidor (gravação por telas/cadastro/registro.ts: POST /api/dp/colaboradores/:id/desligamento, .../concluir, .../cancelar). Desde 10/12/2026
 // a situação vem num quadro com o exame demissional e o que a pessoa tem a devolver (peças de uniforme por nome).
 
 export function TopoDesligamento({ pessoa: p, ctl }: { pessoa: Pessoa; ctl: Controle }) {

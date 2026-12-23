@@ -3,7 +3,7 @@ import { dataBR, dobrar } from "../../site/formato.ts";
 import type { ErroDaEtapa } from "../../site/etapas.ts";
 
 // Regras de tela do Período de Teste (antes em dist/trial.js), sem React e sem DOM. O prazo e a decisão continuam calculados pelo
-// site (people.js: trialInfo, trialAlerts, trialDays) e gravados no servidor; aqui só o que a tela decide e os textos dela.
+// cadastro (telas/cadastro: trialInfo, trialAlerts, trialDays) e gravados no servidor; aqui só o que a tela decide e os textos dela.
 
 export const SITUACOES = [
   "Aguardando início",

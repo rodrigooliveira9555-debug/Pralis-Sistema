@@ -73,7 +73,7 @@ try {
     return r.fulfill({ status: 404, contentType: 'application/json', body: '{"title":"Rota não fingida.","status":404,"code":"NOT_FOUND"}' });
   });
   await s.goto(site.url, { waitUntil: 'load' });
-  await s.waitForFunction(() => window.CicluzPeople && window.CicluzDPTopo && window.CicluzPeople.get().people.length === 5);
+  await s.waitForFunction(() => window.CicluzPeople && window.CicluzPeople.get().people.length === 5);
   await s.waitForFunction(() => window.CicluzPeople.get().exams.length === 3);
   await s.waitForFunction(() => window.CicluzUniformStore?.pecasComColaborador('c4') === 2);
   await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); });

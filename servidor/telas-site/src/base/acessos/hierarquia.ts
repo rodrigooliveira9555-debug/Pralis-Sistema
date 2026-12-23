@@ -2,7 +2,7 @@
 // dist/hierarquia.js; migração para TypeScript, 23/12/2026. Publica window.CicluzHierarquia, com os mesmos nomes de antes.
 //  - cargos(): os cargos com id fixo (DES - Cargos C/Salários);
 //  - a ÁREA guarda cargoIds (dist/location-tree.js), a única cópia do vínculo Área › Cargo;
-//  - a PESSOA guarda jobKey (id do cargo) além de jobName (o nome, que nunca é apagado): dist/people.js.
+//  - a PESSOA guarda jobKey (id do cargo) além de jobName (o nome, que nunca é apagado): telas/cadastro.
 // Migração dos dados (uma vez, marca cicluz-hierarquia-v1, sem apagar nada): põe o jobKey nas pessoas pelo nome do cargo (só quando há UM
 // cargo com o nome) e copia para as áreas os vínculos das Fichas de Cargos. O que não casa fica listado em relatorio().
 import * as D from "./hierarquia-dominio.ts";

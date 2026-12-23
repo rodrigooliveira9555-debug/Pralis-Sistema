@@ -5,7 +5,7 @@ import { criarVista } from "../../site/vista.ts";
 import { PlanoCargosTela } from "./PlanoCargosTela.tsx";
 
 // Monta o DES - Plano de Cargos (DP item 3.8) e publica window.showPlanoCargos, que o cartão do menu chama. Cada abertura relê do
-// servidor. Subir alguém abre o Cadastro Simples da pessoa (window.CicluzSimpleForm, dist/people.js): a troca de posto de sempre.
+// servidor. Subir alguém abre o Cadastro Simples da pessoa (window.CicluzSimpleForm, telas/cadastro): a troca de posto de sempre.
 
 export function montarPlanoCargos() {
   const pecas = pecasDoSite();

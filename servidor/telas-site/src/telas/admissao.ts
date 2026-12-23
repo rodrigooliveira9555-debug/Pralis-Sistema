@@ -6,7 +6,7 @@ import type { ItemChecklist } from "@cicluz/shared/dp/checklist.ts";
 import { ResumoAdmissao, TopoAdmissao } from "./pessoas/Admissao.tsx";
 
 // DES - Admissão / Contratação (DP bloco 05b): o checklist da admissão de cada pessoa. A situação de cada item sai da tela dele —
-// Cadastro Simples, Exame, Período de Teste, Cadastro Completo e ativação (etapas de dist/people.js, lidas do servidor); Documentos,
+// Cadastro Simples, Exame, Período de Teste, Cadastro Completo e ativação (telas/cadastro/etapas.ts, com os dados do servidor); Documentos,
 // Contrato e Uniformes (telas do site) — e nunca é copiada. O servidor guarda só o que é manual: responsável, prazo, observação e a
 // situação da Capacitação (sem tela própria) e do "não aplicável" do uniforme. "Admissão regularizada" não trava a ativação.
 
