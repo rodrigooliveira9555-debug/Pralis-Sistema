@@ -436,6 +436,7 @@ agenda, lançamento, caixa operacional, usuário/login.
 | `field-validation.js`       | CPF, moeda (centavos), data                                            |
 | `date-fields.js`            | DD/MM/AA na tela, ISO guardado                                         |
 | `menu-order.js`, `agenda-menu.js` | ordenar menus; seções da lateral                                 |
+| `servidor/telas-site/src/base/navegacao`, `contas` e `campos` (→ `react/base-navegacao.js`) | a árvore do menu e os cartões, o que cada cartão abre, tema, formato dos campos e contas ativas (antes no script do `index.html`) |
 | `servidor/telas-site/src/base/menu` (→ `react/base-menu.js`), `sticky-headers.js`, `mobile-edge-colors.js` | layout e celular |
 | `header-normalize.js`, `header-save.js`, `layout-review.js`, `ui-standards.js`, `unified-dialogs.js` | padronização via MutationObserver |
 | `people-header-pilot.js`    | barra de busca/período e botões configuráveis (vale para todas as telas)|

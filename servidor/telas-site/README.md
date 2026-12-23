@@ -13,7 +13,7 @@ tema nem moldura própria — a tela é uma ilha dentro da view do site.
 - `src/site/vista.ts` cria a view (`section.view` > `.panel` > cabeçalho com a migalha + `.content`) do mesmo jeito que as telas em JS, e o
   React desenha dentro do `.content` (`src/montar.tsx`).
 - `src/site/globais.ts` é a **fronteira** com o JavaScript antigo: só o que está tipado ali pode ser usado (`CicluzPeople`, `menuCrumb`,
-  `addShortcuts`…). `menuCrumb` e `menuBack` são `const` do script do `index.html` (escopo global, fora do `window`).
+  `addShortcuts`…). `menuCrumb`, `menuBack` e os outros nomes do menu vêm de `src/base/navegacao.ts` (em `window`).
 - `src/api/` fala com `/api/dp/...`; regras e tipos vêm de `@cicluz/shared` (mesma fonte do servidor, sem cópia).
 - Build: Vite em modo biblioteca (IIFE) → **`dist/dp/react/telas-dp.js`, commitado** (o site é estático). O `?v=` da tag é recalculado por
   `scripts/atualizar-versoes.cjs`.

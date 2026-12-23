@@ -135,7 +135,7 @@ Regra deste documento: **o código vence a documentação antiga**. O que não d
 
 | Peça | Arquivo | O que faz |
 | --- | --- | --- |
-| Menu (fonte única das áreas, sub-áreas e cartões) | `dist/index.html` (script inline, linhas ~153–245) | `sections`, `menuTree`, `menuColor`, `menuCardsOf()`, `openSection()`, `route()`, `showTiGroup()`, `showJobs()`, `showSalaryUpdate()`, `showConfig()`, `addShortcuts()`, tema Luz/Sombra, `window.CicluzMenu` |
+| Menu (fonte única das áreas, sub-áreas e cartões) | `servidor/telas-site/src/base/navegacao` (→ `react/base-navegacao.js`, desde 23/12/2026; antes, o script de dentro do `dist/index.html`, onde ficou só o cadastro de cargos e salários do DP) | `sections`, `menuTree`, `menuColor`, `menuCardsOf()`, `openSection()`, `route()`, `showTiGroup()`, `showConfig()`, `addShortcuts()`, tema Luz/Sombra, `window.CicluzMenu` |
 | Grupo Agenda/Entrevistas/Avaliações e divisórias GESTÃO / AGENDA / CONFIGURAÇÕES | `dist/agenda-menu.js` | Cria os itens de menu da Agenda, Entrevistas e Avaliações e os títulos recolhíveis das três seções |
 | Rotas (`#/…`) | `dist/rotas.js` (último script do `index.html`) | Grava o caminho dos cliques no endereço, Voltar do navegador, F5 reabre a tela |
 | Menu como gaveta + botão "Menu inicial" | `dist/mobile-menu.js` | Abre/fecha o menu lateral por cima do conteúdo |
