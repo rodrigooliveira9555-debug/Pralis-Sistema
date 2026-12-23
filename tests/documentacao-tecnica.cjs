@@ -43,9 +43,10 @@ const agendaMenu = fs.readFileSync(path.join(__dirname, '../servidor/telas-site/
 // Toda tela registrada em acessos/ (A.registrar) precisa estar no index: uma juncao com a main tirou o ds-modelos.js da lista (17/12/2026).
 for (const arq of fs.readdirSync(path.join(dist, 'acessos')).filter((a) => a.endsWith('.js'))) { const src = fs.readFileSync(path.join(dist, 'acessos', arq), 'utf8'); if (/A\.registrar\(/.test(src)) ok(index.includes('<script src="acessos/' + arq), 'index: carrega acessos/' + arq); }
 // O mesmo para os pacotes da base em TypeScript (dist/react), onde o Design System e os Modelos de Tela moram desde 23/12/2026.
-// Os da tela de entrada (base-sessao, base-entrada…) podem estar só no entrar.html.
-const entrada = fs.readFileSync(path.join(dist, 'entrar.html'), 'utf8');
-for (const arq of fs.readdirSync(path.join(dist, 'react')).filter((a) => a.endsWith('.js'))) ok((index + (arq.startsWith('base-entrada') ? entrada : '')).includes('src="react/' + arq), 'index: carrega react/' + arq);
+// Os de página própria (entrar.html, celular.html, cadastro-fornecedor.html) são procurados nela.
+const paginas = fs.readdirSync(dist).filter((a) => a.endsWith('.html')).map((a) => fs.readFileSync(path.join(dist, a), 'utf8')).join('');
+const PAGINA_PROPRIA = /^base-(entrada|entrada-tema|celular|cadastro-fornecedor)\.js$/;
+for (const arq of fs.readdirSync(path.join(dist, 'react')).filter((a) => a.endsWith('.js'))) ok((PAGINA_PROPRIA.test(arq) ? paginas : index).includes('src="react/' + arq), 'index: carrega react/' + arq);
 const designSystem = fs.readFileSync(path.join(dist, 'react', 'base-design-system.js'), 'utf8');
 for (const id of ['ds-modelo-financeiro', 'ds-modelo-preenchimento', 'ds-modelo-avaliacoes']) ok(new RegExp('\\.registrar\\(["\'`]' + id).test(designSystem), 'react/base-design-system.js registra a tela ' + id);
 for (const arq of ['design-system.js', 'ds-modelos.js', 'ds-conferencia.js']) ok(!fs.existsSync(path.join(dist, 'acessos', arq)) && !index.includes('acessos/' + arq), 'o caminho antigo saiu: acessos/' + arq);

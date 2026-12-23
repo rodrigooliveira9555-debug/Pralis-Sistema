@@ -37,6 +37,10 @@ const ARQUIVOS = [
   { entrada: "src/base/financeiro.ts", nome: "CicluzBaseFinanceiro", destino: "react/base-financeiro.js" },
   { entrada: "src/base/financeiro-referencias.ts", nome: "CicluzBaseReferencias", destino: "react/base-financeiro-referencias.js" },
   { entrada: "src/base/financeiro-lancamentos.ts", nome: "CicluzBaseLancamentos", destino: "react/base-financeiro-lancamentos.js" },
+  { entrada: "src/base/conplus.ts", nome: "CicluzBaseConplus", destino: "react/base-conplus.js" },
+  // Páginas próprias, fora do index.html: celular.html e o endereço antigo do link do fornecedor.
+  { entrada: "src/base/celular.ts", nome: "CicluzBaseCelular", destino: "react/base-celular.js" },
+  { entrada: "src/base/cadastro-fornecedor.ts", nome: "CicluzBaseCadastroFornecedor", destino: "react/base-cadastro-fornecedor.js" },
 ];
 const CABECALHO = [
   "/*",

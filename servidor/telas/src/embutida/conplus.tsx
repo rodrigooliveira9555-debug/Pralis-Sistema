@@ -8,7 +8,7 @@ import css from "../tema/tema.css?inline";
 import { CLASSE_EMBUTIDA, cssDaSombra } from "./estilo";
 
 // Área ConPlus dentro da moldura do S2 (Marco, 04/12/2026: "a tela certa é assim", a moldura da tela da Stone).
-// O S2 (dist/conplus/tela.js) cria a tela no padrão dele (cabeçalho com o caminho, barra de baixo, Voltar) e chama
+// O S2 (telas-site/src/base/conplus.ts) cria a tela no padrão dele (cabeçalho com o caminho, barra de baixo, Voltar) e chama
 // montar() com o corpo dela. Este arquivo sai com nome fixo em /novo/embutida/conplus.js (vite.embutida.config.ts).
 
 /** Tema do S2: a classe dark-theme no body (o botão de tema do site). */
