@@ -67,6 +67,8 @@ try {
 
   const tela = s.locator('#acessos-usuarios-view');
   const dialogo = s.locator('dialog[open]');
+  // Pelo botão de enviar, não pelo nome: logo que a janela abre, o ✓ do rodapé também se chama "Salvar" por um instante.
+  const salvar = dialogo.locator('button[type=submit].footer-save-accent');
   const abrirTela = async (espera = 'Carla Teste') => {
     await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); window.CicluzAcessos.abrir('usuarios'); });
     await tela.getByText(espera).first().waitFor();
@@ -90,7 +92,7 @@ try {
   // 2) Conta nova de pessoa: pede o colaborador; com ele, o nome vem sozinho e os colaboradores vão antes ao servidor.
   await tela.getByRole('button', { name: 'Novo usuário' }).last().click();
   await dialogo.waitFor();
-  await dialogo.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await salvar.click();
   await dialogo.getByText('Escolha o colaborador dono desta conta.').waitFor({ timeout: 3000 }).catch(() => {});
   ok(await dialogo.getByText('Informe o nome.').count() === 1 || await dialogo.getByText('Escolha o colaborador dono desta conta.').count() === 1, 'conta nova: não salva vazia');
   await dialogo.getByRole('group', { name: 'Colaborador' }).locator('select').selectOption('p2');
@@ -101,7 +103,7 @@ try {
   ok(await dialogo.locator('.acessos-senha-linha input').getAttribute('type') === 'text', 'senha: "Mostrar" deixa conferir o que foi digitado');
   await dialogo.getByRole('group', { name: 'Cargos de acesso' }).getByRole('button', { name: 'DP' }).click();
   pedidos.length = 0;
-  await dialogo.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await salvar.click();
   await fechou();
   const post = ultimo('POST', '/usuarios');
   const sinc = pedidos.findIndex((p) => p.caminho === '/acessos-por-tela/sincronizar');
@@ -123,12 +125,12 @@ try {
   ok(await dialogo.getByRole('textbox', { name: 'Nome' }).inputValue() === 'PDV1 · Manhã', 'posto: o nome acompanha a troca de posto');
   await dialogo.getByRole('group', { name: 'Turno' }).getByRole('button', { name: 'Tarde' }).click();
   pedidos.length = 0;
-  await dialogo.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await salvar.click();
   await dialogo.getByText(/Informe um e-mail válido/).waitFor();
   ok(!pedidos.some((p) => p.metodo === 'POST'), 'posto: sem e-mail não grava');
   await dialogo.getByRole('textbox', { name: 'E-mail' }).fill('pdv1t@teste.local');
   await dialogo.locator('input[type=password]').fill('senha-teste-2');
-  await dialogo.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await salvar.click();
   await fechou();
   const postPosto = ultimo('POST', '/usuarios');
   ok(postPosto && JSON.stringify(postPosto.corpo.posto) === JSON.stringify({ pdv: 1, turno: 'tarde' }) && postPosto.corpo.colaboradorId === null && postPosto.corpo.cargos.join() === 'k-cx', 'posto: grava o posto, o cargo Caixa e nenhum colaborador');
@@ -144,7 +146,7 @@ try {
   await dialogo.getByRole('group', { name: 'Papel' }).getByRole('button', { name: 'Usuário' }).click();
   await dialogo.getByRole('group', { name: 'Acesso ao sistema' }).getByRole('button', { name: 'Sem acesso' }).click();
   pedidos.length = 0;
-  await dialogo.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await salvar.click();
   await fechou();
   const patch = ultimo('PATCH', '/usuarios/u-carla');
   ok(patch && JSON.stringify(patch.corpo) === JSON.stringify({ ativo: false }), 'editar: manda só o que mudou (ativo)');
