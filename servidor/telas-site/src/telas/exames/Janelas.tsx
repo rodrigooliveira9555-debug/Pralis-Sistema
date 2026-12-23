@@ -7,12 +7,13 @@ import { Janela } from "../../componentes/Janela.tsx";
 import { tiposDeExame } from "../tipos-exame/controle.ts";
 import { acoesDoExame } from "./Acoes.ts";
 import type { ControleExames } from "./controle.ts";
+import { ConferirAso, ReceberAso } from "./JanelasAso.tsx";
 import { Previa } from "./Previa.tsx";
 import * as R from "./regras.ts";
 import type { ExameGravado } from "./tipos.ts";
 
 // Janelas dos exames, das duas telas (dialog do site, como no antigo dist/exams.js): o exame (o que fazer com ele e a guia), o registro do
-// resultado, a exclusão (ou o aviso de que o APTO não sai) e o link do Cadastro Completo.
+// resultado, o ASO (JanelasAso.tsx), a exclusão (ou o aviso de que o APTO não sai) e o link do Cadastro Completo.
 
 const ICO = {
   link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1",
@@ -68,6 +69,10 @@ export function JanelaDoExame({ ctl }: { ctl: ControleExames }) {
     }
     case "resultado":
       return <Resultado key={janela.x.id} ctl={ctl} x={janela.x} />;
+    case "receber-aso":
+      return <ReceberAso key={janela.x.id} ctl={ctl} x={janela.x} />;
+    case "conferir-aso":
+      return <ConferirAso key={janela.x.id} ctl={ctl} x={janela.x} />;
     case "excluir": {
       const { x } = janela;
       return (

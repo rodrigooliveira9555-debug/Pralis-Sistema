@@ -9,9 +9,17 @@ import { dataBR, lerData, mascaraData } from "../site/formato.ts";
 
 /** Tabela do site. Já vem dentro da rolagem lateral (.shell-table-scroll) que dist/people-header-pilot.js poria: assim o site não
  * move a tabela e o React pode trocá-la ou tirá-la à vontade. */
-export const Tabela = ({ cabecalho, children }: { cabecalho: string[]; children: ReactNode }) => (
+export const Tabela = ({
+  cabecalho,
+  classe = "uniforms-table",
+  children,
+}: {
+  cabecalho: string[];
+  classe?: string;
+  children: ReactNode;
+}) => (
   <div className="shell-table-scroll" tabIndex={0} role="region" aria-label="Tabela; deslize para os lados">
-    <table className="uniforms-table">
+    <table className={classe}>
       <thead>
         <tr>
           {cabecalho.map((h) => (
@@ -130,3 +138,18 @@ export function useTexto(inicial: string) {
   }, [inicial]);
   return { ref, valor: () => ref.current?.value ?? "" };
 }
+
+/** Campo de dinheiro (o site põe a máscara de R$ em data-money). Lê com centavos(campo.current.value). */
+export const CampoValor = ({ nome, campo }: { nome: string; campo: RefObject<HTMLInputElement | null> }) => (
+  <label>
+    {nome}
+    <input
+      ref={campo}
+      type="text"
+      inputMode="numeric"
+      data-money="true"
+      placeholder="R$ 0,00"
+      aria-label={nome.replace(/\s*\*$/, "")}
+    />
+  </label>
+);

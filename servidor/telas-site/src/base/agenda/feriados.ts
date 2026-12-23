@@ -65,7 +65,7 @@ export function ligarFeriadosEHorarios() {
   publicar("CicluzHorariosEmpresaDominio", H);
   publicar("CicluzFeriadosDominio", F);
   publicar("CicluzFeriados", { feriadoEm: (iso: string) => F.noDia(lista(), iso), ativos: () => F.ordenados(lista()) });
-  // As escalas (schedules.js) já carregaram antes; se não, espera a página montar. A separação vem antes da carga.
+  // As escalas (src/telas/horarios) já carregaram antes; se não, espera a página montar. A separação vem antes da carga.
   const rodar = () => {
     separarDoDes();
     aplicarCargaInicial();

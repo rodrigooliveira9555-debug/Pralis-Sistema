@@ -328,7 +328,7 @@ export function ligarModuloDeAcessos() {
   telas["perfis"] = () => U.abrirTelaNova("/novo/perfis-comportamentais");
   // Horários Empresa (migração entrega 20, 21/12/2026): a tela é React; o quadro continua no documento do Compras.
   telas["horarios"] = () => U.abrirTelaNova("/novo/horarios-empresa");
-  // Feriados (migração entrega 21, 21/12/2026): a tela é React; as migrações do aparelho ficaram em acessos/feriados-aparelho.js.
+  // Feriados (migração entrega 21, 21/12/2026): a tela é React; as migrações do aparelho ficaram em base/agenda/feriados.ts.
   telas["feriados"] = () => U.abrirTelaNova("/novo/feriados");
   // Leitura por IA (migração entrega 22, 21/12/2026): a tela é React, ainda travada (P-66).
   telas["ia-leitura"] = () => U.abrirTelaNova("/novo/leitura-ia");

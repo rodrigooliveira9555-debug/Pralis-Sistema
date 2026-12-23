@@ -1,5 +1,7 @@
 import { site, type Pessoa } from "../../site/globais.ts";
 import { dataBR } from "../../site/formato.ts";
+import { examesParaFicha } from "../exames/andamento.ts";
+import type { ExameGravado } from "../exames/tipos.ts";
 import { Capacitacao } from "./Capacitacao.tsx";
 import type { ControleColaboradores } from "./controle.ts";
 import { Secao, TabelaDaFicha } from "./Pecas.tsx";
@@ -36,7 +38,7 @@ export function Registros({ ctl, p }: { ctl: ControleColaboradores; p: Pessoa })
   const exames = ctl.P.get()
     .exams.filter((e) => e.personId === p.id)
     .sort((a, b) => String(b.date || b.createdAt).localeCompare(String(a.date || a.createdAt)));
-  const linhasDeExame = w.CicluzExamFlow ? w.CicluzExamFlow.historyRows(p.id) : [];
+  const linhasDeExame = examesParaFicha(ctl.P.get().exams as unknown as ExameGravado[], p.id, w.CicluzProviders);
   const ocorrencias = (w.CicluzOccurrences?.list() || []).filter((r) => r.collaboratorId === p.id);
   const avaliacoes = w.CicluzAvaliacoes?.evaluationsOf({ personId: p.id }) || [];
   const D = w.CicluzDocuments;

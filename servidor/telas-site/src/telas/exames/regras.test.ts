@@ -206,9 +206,9 @@ describe("exames: relatório e exames por cargo", () => {
     x("e", "Cancelado", ""),
   ];
   it("pendentes, próximos (do mais perto) e realizados; cancelado fica de fora", () => {
-    expect(R.exames("pend", todos, "2026-12-08", null).map((e) => e.id)).toEqual(["a"]);
-    expect(R.exames("next", todos, "2026-12-08", null).map((e) => e.id)).toEqual(["c", "b"]);
-    expect(R.exames("done", todos, "2026-12-08", null).map((e) => e.id)).toEqual(["d"]);
+    expect(R.exames("pend", todos, "2026-12-08").map((e) => e.id)).toEqual(["a"]);
+    expect(R.exames("next", todos, "2026-12-08").map((e) => e.id)).toEqual(["c", "b"]);
+    expect(R.exames("done", todos, "2026-12-08").map((e) => e.id)).toEqual(["d"]);
   });
   it("periodicidade: vazio ou 1 a 60 meses", () => {
     expect(R.lerPeriodicidade(" ")).toEqual({ n: null });

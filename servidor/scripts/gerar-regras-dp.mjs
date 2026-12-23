@@ -30,12 +30,6 @@ export const ALVOS = [
     descricao: "Contrato de experiência: prazos (1ª etapa e prorrogação, até 90 dias), situação e aviso de vencimento (P-89)."
   },
   {
-    fonte: "servidor/shared/src/dp/exames-vencimento.ts",
-    destino: "dist/dp/exames-vencimento-regras.js",
-    global: "CicluzExamesVencimentoRegras",
-    descricao: "Exames ocupacionais: vencimento do periódico (ASO ou periodicidade do cargo) e situação do aviso."
-  },
-  {
     fonte: "servidor/shared/src/dp/uniformes-saldo.ts",
     destino: "dist/dp/uniformes-saldo-regras.js",
     global: "CicluzUniformStock",

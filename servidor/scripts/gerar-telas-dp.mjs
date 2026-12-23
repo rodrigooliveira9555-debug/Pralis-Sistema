@@ -36,7 +36,6 @@ const ARQUIVOS = [
   { entrada: "src/base/agenda.ts", nome: "CicluzBaseAgenda", destino: "react/base-agenda.js" },
   { entrada: "src/base/compras.ts", nome: "CicluzBaseCompras", destino: "react/base-compras.js" },
   { entrada: "src/base/financeiro.ts", nome: "CicluzBaseFinanceiro", destino: "react/base-financeiro.js" },
-  { entrada: "src/base/financeiro-referencias.ts", nome: "CicluzBaseReferencias", destino: "react/base-financeiro-referencias.js" },
   { entrada: "src/base/financeiro-lancamentos.ts", nome: "CicluzBaseLancamentos", destino: "react/base-financeiro-lancamentos.js" },
   { entrada: "src/base/conplus.ts", nome: "CicluzBaseConplus", destino: "react/base-conplus.js" },
   // Páginas próprias, fora do index.html: celular.html e o endereço antigo do link do fornecedor.

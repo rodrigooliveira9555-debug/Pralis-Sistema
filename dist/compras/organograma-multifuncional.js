@@ -8,7 +8,7 @@
  *  - Dentro do cargo: a PESSOA (do cadastro de colaboradores: grava nela o cargo, o lugar e o horário do cargo; uma pessoa num lugar só).
  * O mapa mostra só os lugares; tocar no lugar abre Cargos, Patrimônio e Produtos; tocar no cargo abre o horário e as pessoas.
  * Duas visões só: ORGANOGRAMA (de cima para baixo) e BARRA (o horário de cada pessoa no dia escolhido, na régua do Horários Empresa).
- * O Horário / Escala é o cadastro real (cicluz-jornadas-v1, schedules.js); o cartão DES - Horário / Escala usa a mesma lista e a mesma janela daqui.
+ * O Horário / Escala é o cadastro real (cicluz-horarios-v1, gravado por servidor/telas-site/src/telas/horarios); o cartão DES - Horário / Escala usa a mesma lista e a mesma janela daqui.
  * A chave do antigo ambiente de teste (cicluz-teste-organograma-multifuncional-v1) fica guardada e só é lida na conversão única dos horários.
  */
 (function () {
@@ -77,7 +77,7 @@
     const horario = (id, ent, sai, ii) => { const x = { id, nome: '', sigla: '', nomeModo: 'montado', escala: '5x2', dias: ['1', '2', '3', '4', '5'], cargaSemanal: 42, entrada: ent, saida: sai, intervaloInicio: ii, intervaloMin: 60, porDia: {} }; x.nome = nomeMontado(x); x.sigla = siglaDoNome(x.nome); return x; };
     return [horario(HR_EXEMPLO.M, '06:00', '15:24', '10:00'), horario(HR_EXEMPLO.I, '10:00', '19:24', '14:00'), horario(HR_EXEMPLO.T, '12:00', '21:24', '16:00')];
   }
-  /* Horário / Escala é o cadastro VERDADEIRO (Rodrigo, 28/11/2026: "tornar o novo o real"). Mora em cicluz-jornadas-v1 (schedules.js), no campo
+  /* Horário / Escala é o cadastro VERDADEIRO (Rodrigo, 28/11/2026: "tornar o novo o real"). Mora em cicluz-horarios-v1 (window.CicluzJornada), no campo
    * `modelo` de cada horário; os campos antigos (padrao e o horário de cada dia da semana) são refeitos a cada gravação para o Ponto, a Escala
    * Individual, o Lançamento de Horário / Escala, o Contrato e os Cargos continuarem lendo do mesmo cadastro. */
   const J = () => window.CicluzJornada;
@@ -1388,7 +1388,7 @@
     tudo.append(sec);
     return tudo;
   }
-  // Conversão única dos horários já gravados: cópia de segurança antes; schedules.js guarda a marca de feito.
+  // Conversão única dos horários já gravados: cópia de segurança antes; CicluzJornada guarda a marca de feito.
   if (J() && J().adotarHorarioNovo) J().adotarHorarioNovo({ deJornada, paraJornada, novos: horariosParaImportar });
 
   window.CicluzOrganogramaMultifuncional = { abrir, textoDosDias, listaDeHorarios, editarHorario, CHAVE: KEY };

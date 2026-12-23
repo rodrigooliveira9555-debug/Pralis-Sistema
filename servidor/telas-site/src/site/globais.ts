@@ -1,9 +1,13 @@
 import type { ItemDaCopia, ListaDaCopia } from "../telas/agenda-copia/regras.ts";
 import type { GrupoParametroDp } from "@cicluz/shared/dp/parametros-definicoes.ts";
-import type { ExamesDoCargo, Prestadores } from "../telas/exames/tipos.ts";
-import type { Ficha, Jornada, Unidade } from "../telas/fichas/tipos.ts";
+import type { ArquivoGuardado, ExamesDoCargo, Prestadores } from "../telas/exames/tipos.ts";
+import type { Ficha, Unidade } from "../telas/fichas/tipos.ts";
 import type { EstadoCatalogo } from "../telas/ocorrencias-painel/regras.ts";
 import type { PonteHorario } from "../telas/horario-funcionamento/ponte.ts";
+import type { PonteJornada } from "../telas/horarios/ponte.ts";
+import type { criarPonte as CriarPonteContratos } from "../telas/contrato-trabalho/site.ts";
+import type { PONTE as PONTE_REFERENCIAS } from "../telas/referencias/dados.ts";
+import type { PONTE as PONTE_AVALIACOES } from "../telas/avaliacoes/dados.ts";
 
 /** window.CicluzJobCards: a ficha de cada cargo, lida pelas outras telas (Escalas, Contratos, Horas extras, Avaliações, Caixa). */
 export type FichasDeCargo = {
@@ -42,6 +46,8 @@ export type Pessoa = {
   jobKey?: string;
   /** O posto (vaga) de hoje, como people.js traz do servidor (doServidor). */
   postoId?: string;
+  /** Áreas e setores marcados no cadastro da pessoa. */
+  orgUnitIds?: string[];
   simple?: { status?: string };
   activatedAt?: string;
   complete?: { token?: string; status?: string };
@@ -59,6 +65,8 @@ export type Pessoa = {
     notes?: string;
   };
 };
+/** Pessoa para escolher numa lista (P.selectable). */
+export type PessoaSelecionavel = { id: string; name: string; jobName?: string; active: boolean };
 export type Periodo = {
   start: string;
   end: string;
@@ -107,6 +115,8 @@ export type CicluzPeople = {
   excluirExame(e: object): Promise<string | null>;
   generateLink(id: string): string | null;
   byId(id: string): Pessoa | undefined;
+  /** Quem já foi admitido, para as listas de escolha (active: ainda trabalha aqui). */
+  selectable(): PessoaSelecionavel[];
   stages(p: Pessoa): Etapa[];
   podeVerSaude(): boolean;
   inDismissal(p: Pessoa | undefined): boolean;
@@ -126,6 +136,12 @@ export type CicluzPeople = {
   decidirPeriodo(id: string, aprovado: boolean): Promise<string | null>;
   /** Antecedência do aviso do fim da experiência (parâmetro do DP aviso_experiencia_dias, P-89). */
   avisoExperiencia(): number;
+  podeEditar(): boolean;
+  /** Grava o contrato de experiência no servidor (0074), com a versão lida. */
+  salvarExperiencia(
+    id: string,
+    e: { start: string; stage1Days: number; stage2Days: number; notes: string; versao: number | null },
+  ): Promise<{ erro?: string }>;
   /** Relê o cadastro do servidor (o aviso de experiência vem junto) e avisa as telas (cicluz-pessoas-atualizadas). */
   sincronizar(): Promise<boolean>;
   anotar(id: string, texto: string): void;
@@ -149,6 +165,17 @@ export type CicluzDocuments = {
   section(p: Pessoa): HTMLElement;
   catState(pessoaId: string, categoria: string): "done" | "na" | "review" | string | undefined;
   show(opcoes?: { cat?: string; personId?: string }): void;
+  /** A situação da categoria por extenso (Pendente, Concluído…). */
+  catLabel(pessoaId: string, categoria: string): string;
+  /** Cria em Contrato de Trabalho o registro da versão gerada; devolve o id dele, ou null se não gravou. */
+  linkGenerated(pessoaId: string, v: { versionId: string; label: string; at: string; model: string }): string | null;
+  recordById(pessoaId: string, registroId: string): RegistroDocumento | null;
+  files: {
+    /** O que há de errado com o arquivo, ou "" / null. */
+    inspect(arquivo: File): Promise<string | null | undefined>;
+    put(id: string, arquivo: Blob): Promise<unknown>;
+    view(titulo: string, arquivo: unknown, sensivel: boolean): void;
+  };
 };
 export type CicluzUniformStore = {
   previstoDoColaborador(
@@ -237,8 +264,10 @@ export type Ocorrencia = {
   reason?: string;
   createdAt?: string;
 };
-export type Anexo = { name: string; type: string; url: string };
+export type PonteAvaliacoes = typeof PONTE_AVALIACOES;
+/** Avaliação de uma pessoa, como a Ficha a mostra. */
 export type Avaliacao = { createdAt: string; mode: string; category?: string; pct: number | null; bad: number };
+export type Anexo = { name: string; type: string; url: string };
 export type LinhaDeExame = {
   id: string;
   date?: string;
@@ -292,9 +321,9 @@ type Janela = Window & {
   CicluzUniformData?: { readonly uniforms: PecaUniforme[] };
   /** Saldo de cada peça com a pessoa (dist/dp/uniformes-saldo-regras.js). */
   CicluzUniformStock?: { held(movimentos: MovimentoUniforme[], pessoaId: string, pecaId: string): number };
-  CicluzPaymentRefs?: {
-    current(setor: string, tipo: string): { valueCents: number; from: string; source: string } | null | undefined;
-  };
+  /** Referências de Pagamento (src/telas/referencias): o valor em vigor de um setor. */
+  CicluzPaymentRefs?: typeof PONTE_REFERENCIAS;
+  showPaymentRefs?: () => void;
   CicluzExams?: { linkDialog(pessoaId: string): void };
   CicluzExamesCargo?: {
     carregar(): Promise<void>;
@@ -316,7 +345,8 @@ type Janela = Window & {
   CicluzTransferencias?: { pecas: object };
   CicluzJobCards?: FichasDeCargo;
   CicluzOrg?: {
-    namesOf(ids: string[], nivel: number): string[];
+    byId(id: string): { id: string; parentId?: string | null } | null | undefined;
+    namesOf(ids: string[], nivel?: number): string[];
     flat(): Unidade[];
     areas(): Unidade[];
   };
@@ -337,15 +367,11 @@ type Janela = Window & {
     erro?(): boolean;
     podeEditar?(): boolean;
   };
-  CicluzExamFlow?: {
-    historyRows(pessoaId: string): LinhaDeExame[];
-    /** Andamento do exame: [texto, classe da pill]. */
-    statusOf(x: object): [string, string];
-    openAso(x: object, depois: () => void): void;
-    conferAso(x: object, depois: () => void): void;
-    markPrepared(id: string): boolean;
-  };
   CicluzGP?: {
+    /** Quem está usando (a sessão). */
+    userName(): string;
+    /** Guarda o arquivo no IndexedDB de Documentações (JPG, PNG, WEBP ou PDF, até 10 MB). */
+    storeFile(arquivo: File): Promise<{ error?: string; meta?: ArquivoGuardado }>;
     viewFile(titulo: string, arquivo: unknown): void;
     officialWhatsapp?(): string;
     mailLink(para: string, assunto: string, texto: string): string;
@@ -353,14 +379,17 @@ type Janela = Window & {
     openWhatsApp(numero: string | undefined, texto: string): void;
     openLink(url: string): void;
   };
-  CicluzAvaliacoes?: { evaluationsOf(o: { personId: string }): Avaliacao[] };
-  CicluzContracts?: { versionsOf(pessoaId: string): { number: number; at: string; modelName?: string }[] };
-  /** Seção "Jornada" da ficha, um nó pronto do site. */
-  CicluzJornada?: {
-    section(p: Pessoa): HTMLElement;
-    get(): { jornadas: Jornada[] };
-    jornadaText(j: Jornada): string;
-  };
+  /** Avaliações (src/telas/avaliacoes): o que a Ficha do colaborador e as Ocorrências leem, e a tela, que abre no início ou na modalidade. */
+  CicluzAvaliacoes?: PonteAvaliacoes;
+  showAvaliacoes?: (qual?: string) => void;
+  showEntrevistas?: () => void;
+  /** Contrato de Trabalho (src/telas/contrato-trabalho). */
+  CicluzContracts?: ReturnType<typeof CriarPonteContratos>;
+  /** Horários e Escalas (src/telas/horarios): a ponte e as três telas (shifts, links e calendar). */
+  CicluzJornada?: PonteJornada;
+  showJornada?: (tela: string, opcoes?: { personId?: string }) => void;
+  /** Organograma Multifuncional (dist/compras): a lista de Horário / Escala, pronta, num fragmento. */
+  CicluzOrganogramaMultifuncional?: { listaDeHorarios?(aoMudar: () => void): DocumentFragment };
   /** O bloco de foto ou anexo de documento (base/pecas/captura-de-documento.ts). */
   CicluzDocCapture?: {
     markup(titulo: string, ajuda: string, opcoes?: { tipos?: string[]; frenteVerso?: boolean }): string;
@@ -528,12 +557,12 @@ type Janela = Window & {
   showQuickLink?: (o?: { aba?: "uniforme" | "epi" | "risco" | "exame"; busca?: string; voltar?: () => void }) => void;
   /** DES - Tipos de Exame. */
   showExamTypes?: () => void;
-  /** DES - Prestadores de Serviços (dist/prestadores.js): as clínicas; sem cartão no menu, abre de DES - Tipos de Exame. */
+  /** DES - Prestadores de Serviços (src/telas/prestadores): as clínicas; sem cartão no menu, abre de DES - Tipos de Exame. */
   showPrestadores?: () => void;
   showExamsReport?: () => void;
   showJobProfiles?: () => void;
   showTrial?: Abrir;
-  /** DES - Contrato de Trabalho (dist/contracts.js); { personId } abre na pessoa. */
+  /** DES - Contrato de Trabalho (src/telas/contrato-trabalho); { personId } abre na pessoa. */
   showContracts?: Abrir;
   showCollaborators?: Abrir;
   showUniforms?: (aba?: string, opcoes?: Record<string, unknown>) => void;

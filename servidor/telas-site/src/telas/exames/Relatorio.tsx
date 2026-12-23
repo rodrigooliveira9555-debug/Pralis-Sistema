@@ -2,6 +2,7 @@ import { site, type CicluzPeople } from "../../site/globais.ts";
 import { dataBR, hoje } from "../../site/formato.ts";
 import { useLoja, type Loja } from "../../site/loja.ts";
 import { Tabela } from "../../componentes/Campos.tsx";
+import { andamentoDoExame } from "./andamento.ts";
 import * as R from "./regras.ts";
 import type { ExameGravado } from "./tipos.ts";
 import * as V from "./vencimento.ts";
@@ -17,12 +18,10 @@ export type EstadoRelatorio = { versao: number; aberto: R.Grupo | Venc | null };
 export function Relatorio({ P, loja }: { P: CicluzPeople; loja: Loja<EstadoRelatorio> }) {
   const { aberto } = useLoja(loja);
   const w = site();
-  const F = w.CicluzExamFlow;
   const todos = P.get().exams as unknown as ExameGravado[];
-  const statusOf = F ? (x: ExameGravado) => F.statusOf(x) : null;
   const dia = hoje();
   const grupo = R.GRUPOS.find((g) => g.chave === aberto);
-  const lista = grupo ? R.exames(grupo.chave, todos, dia, statusOf) : [];
+  const lista = grupo ? R.exames(grupo.chave, todos, dia) : [];
   const aviso = w.CicluzExamesCargo?.aviso() ?? 30;
   // Vencimento é dado de saúde: sem a permissão, os quadros de vencidos e a vencer não aparecem (como no lançamento).
   const saude = P.podeVerSaude();
@@ -80,7 +79,7 @@ export function Relatorio({ P, loja }: { P: CicluzPeople; loja: Loja<EstadoRelat
               aria-expanded={ligado}
               onClick={() => loja.mudar({ aberto: ligado ? null : g.chave })}
             >
-              <b>{String(R.exames(g.chave, todos, dia, statusOf).length)}</b>
+              <b>{String(R.exames(g.chave, todos, dia).length)}</b>
               <small>{g.nome}</small>
             </button>
           );
@@ -122,7 +121,7 @@ export function Relatorio({ P, loja }: { P: CicluzPeople; loja: Loja<EstadoRelat
               <div className="uniforms-table-wrap">
                 <Tabela cabecalho={["Data", "Colaborador", "Tipo", "Prestador", "Status"]}>
                   {lista.map((x) => {
-                    const s = F ? F.statusOf(x) : [x.scheduleStatus, ""];
+                    const s = andamentoDoExame(x);
                     const r = site().CicluzProviders?.resolve?.(x.unit);
                     return (
                       <tr key={x.id}>
@@ -131,7 +130,7 @@ export function Relatorio({ P, loja }: { P: CicluzPeople; loja: Loja<EstadoRelat
                         <td>{R.rotuloDoTipo(x.type)}</td>
                         <td>{r ? r.provider.name + " — " + r.address.label : "—"}</td>
                         <td>
-                          <span className={"pill " + (s[1] || "")}>{s[0]}</span>
+                          <span className={"pill " + s[1]}>{s[0]}</span>
                         </td>
                       </tr>
                     );

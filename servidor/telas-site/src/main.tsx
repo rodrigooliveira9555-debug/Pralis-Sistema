@@ -7,15 +7,20 @@ import { montarColaboradores } from "./telas/colaboradores/index.tsx";
 import { montarLotacao } from "./telas/lotacao/index.tsx";
 import { montarMapaLoja } from "./telas/mapa/index.tsx";
 import { montarExames } from "./telas/exames/index.tsx";
+import { montarPrestadores } from "./telas/prestadores/index.tsx";
 import { montarTiposExame } from "./telas/tipos-exame/index.tsx";
 import { montarVinculacao } from "./telas/vinculacao/index.tsx";
 import { montarOcorrencias } from "./telas/ocorrencias/index.tsx";
+import { montarHorarios } from "./telas/horarios/index.tsx";
 import { montarFichasDeCargos } from "./telas/fichas/index.tsx";
 import { montarAreaSetor } from "./telas/area/index.tsx";
 import { montarCargos } from "./telas/cargos/index.tsx";
 import { montarPgr } from "./telas/pgr/index.tsx";
 import { montarCapacitacao } from "./telas/capacitacao/index.tsx";
 import { montarPonto } from "./telas/ponto/index.tsx";
+import { montarContratoDeTrabalho } from "./telas/contrato-trabalho/index.tsx";
+import { montarReferencias } from "./telas/referencias/index.tsx";
+import { montarAvaliacoes } from "./telas/avaliacoes/index.tsx";
 import { montarAvaliacaoSetor } from "./telas/avaliacao-setor/index.tsx";
 import { montarPlanoCargos } from "./telas/plano-cargos/index.tsx";
 import { montarTopoDasEntradas } from "./telas/pessoas/index.tsx";
@@ -64,6 +69,9 @@ montarFichasDeCargos();
 montarAreaSetor();
 // DES - Cargos C/Salários (antes showJobs/renderJobs no script do dist/index.html): a lista; o cadastro do cargo segue no site.
 montarCargos();
+// DES - Prestadores de Serviços (22/12/2026): no lugar de dist/prestadores.js; publica window.showPrestadores e window.CicluzProviders, que
+// as telas de exame e a Agenda leem ao abrir.
+montarPrestadores();
 // DES - Tipos de Exame (21/12/2026) e, com os exames por cargo dela, DES - Emissão da Guia, DES - Resultado de Exames e o relatório (antes
 // dist/exams.js e dist/exam-report.js).
 montarExames(montarTiposExame());
@@ -77,6 +85,8 @@ montarChecklist(ADMISSAO, "Relatórios", "showAdmission");
 montarChecklist(DESLIGAMENTO, "Relatórios", "showDismissal");
 // O Cadastro Colaborador vinha logo depois deste bundle (dist/collaborators.js): a view dele continua sendo a última daqui.
 montarColaboradores();
+// Horários e Escalas (22/12/2026): no lugar de dist/schedules.js; publica window.showJornada e window.CicluzJornada.
+montarHorarios();
 // O Quadro de Lotação cria a tela na primeira abertura (moldura de dist/compras/ui.js, que carrega depois).
 montarLotacao();
 // DES - Mapa da Loja (bloco 11, PROVISÓRIO: presença simulada até o ponto): tela nova, ao lado do Quadro de Lotação.
@@ -87,7 +97,14 @@ montarPgr();
 montarCapacitacao();
 // DES - Ponto Eletrônico Importação (bloco 10): no lugar de dist/ponto.js (CSV no aparelho); moldura de dist/compras/ui.js.
 montarPonto();
-// Avaliações › Avaliação do setor (bloco 14c): tela nova, no lugar de "Vínculos do setor" do dist/avaliacoes.js.
+// DES - Contrato de Trabalho (23/12/2026): no lugar de dist/contracts.js; publica window.showContracts e CicluzContracts.
+montarContratoDeTrabalho();
+// DES - Referências de Pagamento (23/12/2026): no lugar de dist/payment-refs.js; publica window.showPaymentRefs e CicluzPaymentRefs.
+montarReferencias();
+// Avaliações e a tela reservada de Entrevistas (23/12/2026): no lugar de dist/avaliacoes.js; publica window.showAvaliacoes,
+// window.showEntrevistas e window.CicluzAvaliacoes.
+montarAvaliacoes();
+// Avaliações › Avaliação do setor (bloco 14c): tela nova, no lugar de "Vínculos do setor" das Avaliações.
 montarAvaliacaoSetor();
 // DES - Plano de Cargos (DP 3.8): tela nova em Cadastros Geral Colaboradores, ao lado da Atualização Salários.
 montarPlanoCargos();

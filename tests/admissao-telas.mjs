@@ -1,4 +1,4 @@
-// Admissão no servidor (DP bloco 05a) nas telas de sempre do site: DES - Exames Ocupacionais (exams.js, exam-aso.js) e
+// Admissão no servidor (DP bloco 05a) nas telas de sempre do site: DES - Exames Ocupacionais (telas/exames/) e
 // DES - Período de Teste (trial.js), gravando pela API. A API é FINGIDA, com o contrato de servidor/api/src/dp/admissao.controller.ts
 // (as regras e o banco estão em servidor/tests/integracao/dp-admissao.test.ts). Confere: nada de exame no aparelho, encaminhamento →
 // resultado APTO → período de teste → decisão do DP, exclusão, versão antiga, 4 larguras e sem erro de JavaScript. Dados fictícios.

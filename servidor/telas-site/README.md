@@ -31,7 +31,7 @@ O site altera o DOM depois que a tela desenha (MutationObserver). O React não p
 | `validacao-de-campos.ts` | grava `data-exemplo-visto` | `input`/`textarea` **não controlados** (valor pela ref); controlados gravariam o atributo `value` |
 | `campos-de-data.ts` | reescreve todo `input[type=date]` | não use `type=date`: use `CampoData` (texto DD/MM/AAAA, como as telas atuais) |
 | `people-header-pilot.js` (`agruparFormularios`) | no formulário com `h3.uniforms-heading`, move os campos para `.grupo-quadro` | filhos diretos do `<form>` fixos; só o conteúdo de dentro de cada um muda |
-| nós prontos do site (`P.stepper`, `CicluzJornada.section`, `CicluzDocuments.section`) | o site desenha o nó inteiro | `useNosDoSite` (`src/componentes/NoDoSite.ts`) põe o nó ao lado de um nó React depois de desenhar e o tira ao desmontar; quem usa remonta pela `key` |
+| nós prontos do site (`P.stepper`, `CicluzDocuments.section`, a lista de Horário / Escala do organograma) | o site desenha o nó inteiro | `useNosDoSite` (`src/componentes/NoDoSite.ts`) põe o nó ao lado de um nó React depois de desenhar e o tira ao desmontar; quem usa remonta pela `key` |
 | `CicluzUniformUI.openEditor` | leva o `<form>` da página para um `<dialog>` na view e o devolve ao fechar | o `<form>` é uma **raiz React própria** (`createRoot(form)`), com o estado num `criarLoja` (`src/site/loja.ts`) compartilhado com a raiz da tela; o `submit` vai em `form.onsubmit` (o form é o contêiner, o React não o vê) |
 
 Selects podem ser controlados (o React só mexe em `.selected`). A ordem das props segue a ordem dos atributos do site.
@@ -78,8 +78,17 @@ arquivo dela; tela nova, arquivo novo (o registro junta sozinho). Regra completa
   `@cicluz/shared/dp/mapa-loja.ts`. A presença é simulada no servidor até o ponto (bloco 10).
 - DES - Emissão da Guia (`showExams`), DES - Resultado de Exames (`showExamsResult`) e o relatório (`showExamsReport`), em `src/telas/exames/`,
   e DES - Tipos de Exame (`showExamTypes`, com a aba Por cargo), em `src/telas/tipos-exame/`; continuam publicados `CicluzExams` (link do
-  Cadastro Completo) e `CicluzExamesCargo` (sugestão e antecedência, lidas por `exam-aso.js`). Saíram `dist/exams.js`,
-  `dist/exam-report.js` e `dist/dp/exames-cargo.js`; `exam-aso.js` (ASO e alertas) continua do site.
+  Cadastro Completo) e `CicluzExamesCargo` (sugestão e antecedência, lidas pela guia e pelo relatório). Saíram `dist/exams.js`,
+  `dist/exam-report.js`, `dist/dp/exames-cargo.js` e, em 22/12/2026, `dist/exam-aso.js` (o ASO: `aso.ts`, `andamento.ts`, `JanelasAso.tsx`).
+- DES - Prestadores de Serviços (`showPrestadores`), em `src/telas/prestadores/`; publica `CicluzProviders` (`list`, `byId`, `resolve`).
+  Saiu `dist/prestadores.js`.
+- Avaliações (`showAvaliacoes`, quadro Agenda) e a tela reservada de Entrevistas (`showEntrevistas`), em `src/telas/avaliacoes/`. **Grava no
+  aparelho** (`cicluz-avaliacoes-v1`, `dados.ts`) e publica `window.CicluzAvaliacoes` (`evaluationsOf`, lida pela Ficha do colaborador, e
+  `relatedToOccurrence`, pelas Ocorrências). Saiu `dist/avaliacoes.js`. Provas: `tests/avaliacoes-telas.mjs`.
+- DES - Contrato de Trabalho (`showContracts`), em `src/telas/contrato-trabalho/`, e DES - Referências de Pagamento (`showPaymentRefs`), em
+  `src/telas/referencias/`. **Gravam no aparelho** (`cicluz-contratos-v1`, com os modelos e as versões, e `cicluz-referencias-pagamento-v1`)
+  por `site/documento.ts`; os prazos da experiência vão ao servidor. Publicam `CicluzContracts` (`showVersion`, `versionsOf`,
+  `experienceOf`) e `CicluzPaymentRefs`. Saíram `dist/contracts.js` e `dist/payment-refs.js`.
 - DES - Ficha de Cargos (`showJobProfiles`), em `src/telas/fichas/`: quadro por área, ficha do cargo, Matriz de Exigências e
   Ranking, e `window.CicluzJobCards` (lido por Escalas, Contratos, Horas extras, Avaliações e Caixa). As janelas usam a janela padrão
   do site (`CicluzComprasUI.dialogo`) com o corpo em React (`componentes/JanelaDoSite.tsx`). Saiu `dist/job-profiles.js`. A ficha pode
@@ -92,6 +101,11 @@ arquivo dela; tela nova, arquivo novo (o registro junta sozinho). Regra completa
 - DES - Cargos C/Salários (`showJobs`), em `src/telas/cargos/`: a lista (busca, categoria, colunas recolhíveis, desativar e reativar
   com a confirmação). Os cargos (`jobsCurrent`, `customJobs`, `jobOverrides`, `jobIcons`) e o cadastro do cargo (`editJob`, `#job-edit`)
   continuam no script do `dist/index.html`, lidos por outras telas. Saiu de lá o `showJobs`/`renderJobs` e a camada `#job-confirm`.
+- Horários e Escalas (`showJornada`), em `src/telas/horarios/`: DES - Horário / Escala (`shifts`), DES - Lançamento de Horário / Escala
+  (`links`) e DES - Escala Individual (`calendar`), mais a seção "Horário e escala" da ficha do colaborador (`SecaoHorario.tsx`). **Grava no
+  aparelho** (`cicluz-jornadas-v1` e `cicluz-horarios-v1`, mesmo JSON, em `dados.ts`) e publica `window.CicluzJornada` (`ponte.ts`; lida por
+  organograma-multifuncional.js, base/agenda/feriados.ts, base/agenda/rotina.ts, telas/avaliacoes, telas/contrato-trabalho e a Ficha de Cargos). A **lista** de DES - Horário / Escala
+  continua sendo um nó de `dist/compras/organograma-multifuncional.js`. Saiu `dist/schedules.js`. Provas: `tests/horarios-lancamento-telas.mjs`.
 - VND - API Vendas Comandas TNP / Sistema Compilart (`CicluzComandasCreare`, Entradas › API, fora do DP), em
   `src/telas/comandas-creare/`, na moldura de `CicluzComprasUI.criarTela` com as classes de Vendas dos PDVs; só lê
   `/api/comandas-creare*` (`api.ts`), popup pelo `CicluzVendasPdvPopup`, dia pelo `U.campoData`. Saiu `dist/comandas-creare/`.

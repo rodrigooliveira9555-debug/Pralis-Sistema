@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
-import { site } from "../../site/globais.ts";
 import { dataBR } from "../../site/formato.ts";
 import { LinhaLista } from "../../componentes/LinhaLista.tsx";
+import { andamentoDoExame } from "./andamento.ts";
 import type { ControleExames } from "./controle.ts";
 import type { TelaDeExame } from "./estado.ts";
 import * as R from "./regras.ts";
@@ -33,8 +33,7 @@ export function ListaDeExames({
   const [f, mudar] = useState<FiltroHistorico>({ busca: "", tipo: "", andamento: "" });
   const [verFiltros, setVerFiltros] = useState(false);
   const busca = useRef<HTMLInputElement>(null);
-  const F = site().CicluzExamFlow;
-  const andamentoDe = (x: ExameGravado) => (F ? F.statusOf(x)[0] : x.scheduleStatus);
+  const andamentoDe = (x: ExameGravado) => andamentoDoExame(x)[0];
   const andamentos = [...new Set(todos.map(andamentoDe))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const lista = V.filtrarHistorico(todos, f, andamentoDe);
   const filtrando = Boolean(f.busca.trim() || f.tipo || f.andamento);
@@ -141,8 +140,7 @@ export function ListaDeExames({
 
 /** Uma linha por exame: tocar abre o exame (o que fazer com ele e a guia). */
 function LinhaDoExame({ ctl, tela, x }: { ctl: ControleExames; tela: TelaDeExame; x: ExameGravado }) {
-  const F = site().CicluzExamFlow;
-  const [situacao, cor] = F ? F.statusOf(x) : [x.scheduleStatus, R.PILL_DA_AGENDA[x.scheduleStatus]];
+  const [situacao, cor] = andamentoDoExame(x);
   const quando = x.date ? dataBR(x.date) + (x.time ? " " + x.time : "") : "Sem data";
   const unidade = ctl.unidade(x.unit)?.label || "";
   return (

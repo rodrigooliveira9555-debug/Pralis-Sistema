@@ -502,7 +502,7 @@ texto só muda quando a pessoa escolhe o gênero; texto não reconhecido aparece
 Os **modelos** de horário/escala saíram de `cicluz-jornadas-v1` para o documento novo **`cicluz-horarios-v1`** (`{ version: 1, jornadas, shifts, scales }`),
 sincronizado e adotado do aparelho na primeira entrada (`servidor/shared/src/documentos.ts`). Motivo: o posto (`cicluz-location-tree-v1`) e o cargo
 (`cicluz-job-profiles-v1`) apontam para o horário pelo id, e o id ficava sem modelo em outro aparelho. **Sem dado pessoal:** vínculos (`links`, `sets`),
-exceções, feriados do DES e anotações do dia seguem em `cicluz-jornadas-v1`, só no aparelho (P-11). `schedules.js` junta os dois na memória (`data` não
+exceções, feriados do DES e anotações do dia seguem em `cicluz-jornadas-v1`, só no aparelho (P-11). `servidor/telas-site/src/telas/horarios/dados.ts` (React desde 22/12/2026, antes `schedules.js`) junta os dois na memória (`data` não
 mudou, nem `window.CicluzJornada`); ao carregar, o modelo que só o aparelho tem entra no documento novo pelo id (o do documento vence); os modelos que
 estavam em `cicluz-jornadas-v1` ficam lá congelados, como cópia. No servidor, a projeção `horarios` monta a tabela `horarios` (migration 0032, dias
 0 = domingo … 6 = sábado, horas HH:MM, carga em minutos) e `GET /api/dp/horarios` devolve os modelos para administrador, `pessoas_visualizar` ou
@@ -607,7 +607,7 @@ Migration **0037** (SQL aprovado pelo Marco; rollback em `servidor/db/rollback/0
   (400 `EXAME_APTO_TRAVADO`); período só depois do APTO (400 `PERIODO_SEM_APTO`) e só de candidato; decisão uma vez (409 `PERIODO_DECIDIDO`);
   versões erradas 409 `EXAME_VERSAO` / `PERIODO_VERSAO`. **Trava da ativação** em `POST /api/dp/colaboradores/:id/situacao` (candidato →
   ativo): sem APTO, período aprovado e Completo, 400 `COLABORADOR_ADMISSAO_INCOMPLETA` com `details.falta`. Auditoria sem CPF, RG nem guia.
-- **Site:** `dist/dp/admissao-api.js` converte o formato das telas antigas (exams.js, exam-aso.js, trial.js) para o da API; `people.js` lê os
+- **Site:** `dist/dp/admissao-api.js` converte o formato das telas (exames, ASO e período de teste) para o da API; `people.js` lê os
   exames (só quem edita) e as etapas da lista de pessoas. **Os exames ficam só na memória** (`cicluz-pessoas-v1` é gravado com `exams: []`);
   `trial`, `activatedAt` e o "Completo concluído" vêm do servidor. O aparelho guarda só: lista de empresas/autorizadores do encaminhamento,
   anotações do histórico, link demonstrativo do Completo, desligamento (05c) e o arquivo do ASO (IndexedDB, 05d). A assinatura desenhada da
@@ -709,8 +709,16 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
   entrada no `gerar-regras-dp.mjs`).
 - **Bloco 3 (09/12/2026): DES - Exames Ocupacionais e o relatório de exames** em `servidor/telas-site/src/telas/exames/`. Mesma guia,
   histórico, Exames por cargo, janelas (detalhes, resultado, exclusão, link do Cadastro Completo, exames do cargo) e relatório. Prints:
-  38 estados × 8 = 304 (13 estados novos). **Saiu:** `dist/exams.js`, `dist/exam-report.js` e `dist/dp/exames-cargo.js`. Continuam do
-  site: `exam-aso.js` (ASO e alertas) e `prestadores.js`.
+  38 estados × 8 = 304 (13 estados novos). **Saiu:** `dist/exams.js`, `dist/exam-report.js` e `dist/dp/exames-cargo.js`. Em 22/12/2026
+  vieram também DES - Prestadores de Serviços (`telas/prestadores/`, no lugar de `dist/prestadores.js`) e o ASO (`telas/exames/aso.ts`,
+  `andamento.ts` e `JanelasAso.tsx`, no lugar de `dist/exam-aso.js`).
+- **Avaliações e Entrevistas (23/12/2026)** em `servidor/telas-site/src/telas/avaliacoes/`, no lugar de
+  `dist/avaliacoes.js`. Mesmo HTML e mesmo JSON (`cicluz-avaliacoes-v1`, no aparelho; continua esboço, sem premiação). Só a migalha mudou (a de Entrevistas é "Agenda · Entrevistas"):
+  "Agenda · Avaliações", que é onde o item está no menu. Prova: `tests/avaliacoes-telas.mjs`.
+- **Contrato de Trabalho e Referências de Pagamento (23/12/2026)** em `servidor/telas-site/src/telas/contrato-trabalho/` e
+  `servidor/telas-site/src/telas/referencias/`, no lugar de `dist/contracts.js` e `dist/payment-refs.js`. Mesmo desenho e mesmo JSON
+  (`cicluz-contratos-v1` e `cicluz-referencias-pagamento-v1`, no aparelho; a experiência continua no servidor). O documento do aparelho
+  tem uma peça só: `src/site/documento.ts`. Provas: `tests/contrato-trabalho-telas.mjs` e `tests/referencias-pagamento-telas.mjs`.
 - **Bloco 4a (09/12/2026): DES - Ficha de Cargos** em `servidor/telas-site/src/telas/fichas/`. O bloco 4 foi quebrado em entregas
   completas (Ficha de Cargos; Área / Setor; Cargos C/Salários e Dissídio), porque Cargos e Dissídio moram soltos no `dist/index.html`
   com globais lidas por outras telas. Mesmos quadro, ficha, Matriz, Ranking, janelas e semente da FICHA Caixa; `CicluzJobCards` continua
@@ -816,7 +824,7 @@ SQL da 0040 aprovado. Migration **0040** (rollback em `servidor/db/rollback/0040
 - **`colaborador_exames.vence_em`** (date, nulo) + índice parcial `colaborador_exames_vence_em_idx`.
 - **`cargo_exames`** — chave (empresa, `cargo_chave`); `periodicidade_meses` (1–60 ou nulo, CHECK), `complementares` text[] (sugestão),
   `observacao` (até 500), `versao`, quem/quando atualizou. A chave do cargo é a mesma do posto (`postos.cargo_id`, `ref:N` ou id próprio).
-- **Regra do vencimento** (`shared/src/dp/exames-vencimento.ts`, cópia do site gerada em `dist/dp/exames-vencimento-regras.js`): só exame
+- **Regra do vencimento** (`shared/src/dp/exames-vencimento.ts`, lida direto pelas telas; a cópia gerada para o site saiu em 22/12/2026): só exame
   **APTO** e **não demissional** vence; vale a **data do ASO** ("Próximo exame periódico previsto"); sem ela, **data do exame + periodicidade
   do cargo** em que a pessoa está hoje (dia inexistente cai no último do mês); sem nenhuma das duas, não vence e não avisa. Situação:
   vencido / a vencer (dentro de `aviso_periodico_dias`, contando hoje) / em dia.
@@ -828,7 +836,7 @@ SQL da 0040 aprovado. Migration **0040** (rollback em `servidor/db/rollback/0040
   `cargo_exames` (criou/alterou). O exame devolve `venceEm`.
 - **Site:** a seção Exames por cargo (React desde 09/12/2026, `servidor/telas-site/src/telas/tipos-exame/PorCargo.tsx`, dentro de `#exam-types-view`,
   `window.CicluzExamesCargo`; antes `dist/dp/exames-cargo.js`); a guia (antes `exams.js`) aplica a sugestão na guia nova
-  sem complementares marcados; `exam-aso.js` monta "Exames periódicos a programar" pelo `venceEm` do último exame de cada pessoa ativa ou em
+  sem complementares marcados; o Vencimento por colaborador (DES - Resultado de Exames) usa o `venceEm` do último exame de cada pessoa ativa ou em
   admissão (um periódico lançado depois resolve). **Saiu:** `periodicLeadDays` da Configuração GP (`cicluz-gp-config-v1`) e a leitura do
   "próximo periódico" digitado direto no aparelho.
 - **Fica para depois:** bloqueio do retorno ao trabalho (bloco 08); risco/idade não entram no cálculo (o DP cadastra o que o PCMSO manda).

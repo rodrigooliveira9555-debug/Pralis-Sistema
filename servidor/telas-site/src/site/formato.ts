@@ -35,3 +35,9 @@ export const lerData = (v: string) => {
   const iso = m[3] + "-" + m[2] + "-" + m[1];
   return validDate(iso) ? iso : "";
 };
+
+/** Centavos do campo de dinheiro (data-money); vazio ou zero → null. */
+export function centavos(texto: string): number | null {
+  const d = texto.replace(/\D/g, "").slice(0, 15);
+  return Number(d) > 0 ? Number(d) : null;
+}

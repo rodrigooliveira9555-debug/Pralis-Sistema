@@ -43,7 +43,7 @@ type Site = {
     sections: [string, string[]][];
     cards(indice: number, secao: string, tipo: "tree"): string[][];
   };
-  /** DES - Horários/Escalas (dist/schedules.js). */
+  /** DES - Horários/Escalas (src/telas/horarios). */
   CicluzJornada?: {
     load(): void;
     get?(): { links?: unknown[] } | null;

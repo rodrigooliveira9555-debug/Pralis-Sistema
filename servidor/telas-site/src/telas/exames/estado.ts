@@ -10,7 +10,7 @@ export type TelaDeExame = "guia" | "resultado";
 export type JanelaExame =
   | null
   | { tipo: "detalhes"; x: ExameGravado; tela: TelaDeExame }
-  | { tipo: "resultado" | "excluir" | "proibido"; x: ExameGravado }
+  | { tipo: "resultado" | "excluir" | "proibido" | "receber-aso" | "conferir-aso"; x: ExameGravado }
   | { tipo: "link"; p: Pessoa; link: string };
 
 export type EstadoExames = {

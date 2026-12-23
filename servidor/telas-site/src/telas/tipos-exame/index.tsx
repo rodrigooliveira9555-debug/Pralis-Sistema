@@ -7,7 +7,7 @@ import { criarPorCargo } from "./PorCargo.tsx";
 import { TiposTela } from "./TiposTela.tsx";
 
 // Monta DES - Tipos de Exame (Cadastros Geral Colaboradores) e publica window.showExamTypes e window.CicluzExamesCargo (a sugestão da
-// guia e a antecedência do aviso, lidas também por dist/exam-aso.js). Devolve os exames por cargo, que as telas de exame leem.
+// guia e a antecedência do aviso). Devolve os exames por cargo, que as telas de exame leem.
 
 export function montarTiposExame() {
   const pecas = pecasDoSite();
