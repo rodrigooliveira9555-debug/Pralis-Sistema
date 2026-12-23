@@ -62,6 +62,8 @@ export type Bem = {
   localId?: string;
   atualizadoEm?: string;
 };
+/** Um lugar como o cadastro de Produtos o conhece (base/compras/dados.ts). */
+type No = { id: string; nome: string; nivel: number };
 type Janela = {
   CicluzComprasUI: typeof UI;
   CicluzLocationTree?: ArvoreDeLugares;
@@ -75,9 +77,12 @@ type Janela = {
   };
   CicluzComprasDados?: {
     dados: { produtos: Produto[]; horariosEmpresa?: unknown };
-    lugaresDoProduto(p: Produto): string[];
+    /** nos: a árvore já lida (nosDosLugares); sem ela, o Compras lê de novo. */
+    lugaresDoProduto(p: Produto, nos?: readonly No[]): string[];
+    arvoreLocais(): unknown;
     emModoServidor(): boolean;
   };
+  CicluzProdutoImportacao?: { nosDaArvore(arvore: unknown): No[] };
   CicluzProdutos?: { conectado(): boolean; editar(p: Produto): Promise<unknown> };
   CicluzCompras?: { abrir(tela: string): void };
 };
@@ -89,6 +94,8 @@ export const temLugares = () => Boolean(janela().CicluzLocationTree?.lugares);
 export const pessoasDoSite = () => janela().CicluzPeople!;
 export const patrimonio = () => janela().CicluzProducaoDados!.patrimonio;
 export const compras = () => janela().CicluzComprasDados!;
+/** Os lugares como o cadastro de Produtos os conhece, numa leitura só. */
+export const nosDosLugares = () => janela().CicluzProdutoImportacao!.nosDaArvore(compras().arvoreLocais());
 export const produtosDoServidor = () => janela().CicluzProdutos;
 export const abrirOrganograma = () => janela().CicluzCompras?.abrir("organograma-multifuncional");
 

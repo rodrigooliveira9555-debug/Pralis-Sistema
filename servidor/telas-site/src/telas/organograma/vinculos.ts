@@ -5,6 +5,7 @@ import {
   bensAtivos,
   gravarLugaresDoProduto,
   horarioAtualDe,
+  comLugares,
   lugaresDoProduto,
   pessoasDoPosto,
   produtosAtivos,
@@ -197,9 +198,7 @@ export function tirarBem(l: Lugar, b: Bem) {
 /* ---------- Produtos: vários lugares (os lugarIds do próprio produto, no cadastro de Produtos) ---------- */
 const motivo = (e: unknown) => (e instanceof Error && e.message) || "erro";
 export function vincularProdutos(l: Lugar, d: Leitura) {
-  const lista = produtosAtivos()
-    .map((p) => ({ p, lugares: lugaresDoProduto(p) }))
-    .filter((x) => !x.lugares.includes(l.id));
+  const lista = comLugares(produtosAtivos()).filter((x) => !x.lugares.includes(l.id));
   const gravar = async (escolhidos: typeof lista) => {
     const r = await Promise.allSettled(escolhidos.map((x) => gravarLugaresDoProduto(x.p, [...x.lugares, l.id])));
     const ok = r.filter((x) => x.status === "fulfilled").length;
