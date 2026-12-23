@@ -1,4 +1,4 @@
-import { useState, type RefObject } from "react";
+import { useState } from "react";
 import { Botao } from "../../componentes/Basicos.tsx";
 import { abrirEscalaIndividual, abrirLancamentoHorario } from "../../site/atalhos.ts";
 import { dataBR, hoje } from "../../site/formato.ts";
@@ -8,9 +8,8 @@ import { emMemoria, ler } from "./dados.ts";
 import * as E from "./escala.ts";
 import { horasTexto, textoDaFolga, textoDoIntervalo, textoDoModelo, textoDosDias } from "./regras.ts";
 
-/** Seção "Horário e escala" da ficha do colaborador: o que vale hoje, o que está programado e as exceções recentes.
- * secao: onde a ficha encaixa as Documentações, que ainda são um nó pronto do site. */
-export function SecaoHorario({ p, secao }: { p: Pessoa; secao: RefObject<HTMLElement | null> }) {
+/** Seção "Horário e escala" da ficha do colaborador: o que vale hoje, o que está programado e as exceções recentes. */
+export function SecaoHorario({ p }: { p: Pessoa }) {
   // A ficha é um retrato de quando abriu: lê o documento uma vez.
   const [d] = useState(() => {
     ler();
@@ -30,7 +29,7 @@ export function SecaoHorario({ p, secao }: { p: Pessoa; secao: RefObject<HTMLEle
     v.shift ? v.shift.start + " às " + v.shift.end : "",
   ];
   return (
-    <section ref={secao} className="profiles-section jornada-file-section">
+    <section className="profiles-section jornada-file-section">
       <h3>Horário e escala</h3>
       <Termos
         linhas={[

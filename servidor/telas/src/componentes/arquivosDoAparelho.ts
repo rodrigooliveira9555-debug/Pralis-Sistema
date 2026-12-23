@@ -1,5 +1,5 @@
 // Fotos e documentos do Patrimônio guardados SÓ neste aparelho (decisão do Zé, 09/12/2026: continuam no aparelho até a ida para o R2).
-// É o mesmo banco do site antigo (dist/documents.js): IndexedDB "cicluz-documentos", área "arquivos", chave = id do arquivo, valor = Blob.
+// É o mesmo banco do site (telas-site/src/telas/documentos/arquivos.ts): IndexedDB "cicluz-documentos", área "arquivos", chave = id do arquivo, valor = Blob.
 // As telas novas estão no mesmo endereço do site, então enxergam o mesmo banco. Ler, conferir e guardar (parte 5 da entrega 4).
 
 let banco: Promise<IDBDatabase> | null = null;
@@ -31,7 +31,7 @@ export async function lerArquivo(id: string): Promise<Blob | null> {
   }
 }
 
-/** Guarda o arquivo neste aparelho com o id dado (o mesmo que dist/documents.js › files.put). */
+/** Guarda o arquivo neste aparelho com o id dado (o mesmo que CicluzDocuments.files.put, do site). */
 export async function guardarArquivo(id: string, blob: Blob): Promise<void> {
   const db = await abrir();
   await new Promise<void>((ok, falhou) => {
@@ -45,7 +45,7 @@ export async function guardarArquivo(id: string, blob: Blob): Promise<void> {
 const ACEITOS = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 const MAXIMO = 10 * 1024 * 1024;
 /**
- * Formato, tamanho e uma leitura de verdade do arquivo antes de aceitá-lo (as mesmas mensagens de dist/documents.js › inspect).
+ * Formato, tamanho e uma leitura de verdade do arquivo antes de aceitá-lo (as mesmas mensagens de CicluzDocuments.files.inspect, do site).
  * Devolve a mensagem do problema ou null.
  */
 export async function conferirArquivo(arq: File): Promise<string | null> {

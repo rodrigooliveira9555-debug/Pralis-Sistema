@@ -4,7 +4,7 @@ import { ETAPAS, ETAPA_REVISAO } from "./campos.ts";
 import { coletar, type DadosDoCompleto } from "./dados.ts";
 
 // O andamento do Cadastro Completo em etapas: qual etapa está à vista, os cartões de dependente e a revisão. Os campos não são
-// controlados (o people.js, a leitura do documento em documents.js e o field-validation.js do site escrevem neles): cada etapa é
+// controlados (o people.js, a leitura do documento em telas/documentos/captura.ts e o field-validation.js do site escrevem neles): cada etapa é
 // conferida pelo próprio campo (required e a validade da máscara), como antes no Salvar.
 
 export type EstadoCompleto = {

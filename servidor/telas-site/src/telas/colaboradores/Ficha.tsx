@@ -11,10 +11,11 @@ import { Documentos, Registros } from "./Registros.tsx";
 import * as R from "./regras.ts";
 import { ler as lerCompleto } from "../completo/api.ts";
 import { linhas as linhasDoCompleto } from "../completo/dados.ts";
+import { SecaoDaFicha } from "../documentos/SecaoDaFicha.tsx";
 import { SecaoHorario } from "../horarios/SecaoHorario.tsx";
 
 // Ficha individual (antes dist/collaborators.js, openFile): situação, ações, etapas da admissão, desligamento, dados pessoais (o
-// Cadastro Completo vem do servidor ao abrir), dependentes, documentos, o horário e escala, as Documentações (nó pronto do site) e os
+// Cadastro Completo vem do servidor ao abrir), dependentes, documentos, o horário e escala, as Documentações e os
 // registros das outras telas. É um retrato do momento em que abriu: memo, e o controle a remonta (key) a cada abertura, como a antiga.
 // Desde 10/12/2026 (pedido do Marco) abre com a "pasta": um bloco por assunto, com a contagem, que leva à seção.
 
@@ -22,16 +23,11 @@ export const Ficha = memo(function Ficha({ ctl, id }: { ctl: ControleColaborador
   const { P } = ctl;
   const p = P.byId(id);
   const etapas = useRef<HTMLHeadingElement>(null);
-  const horario = useRef<HTMLElement>(null);
   const w = site();
   const registrado = !!p && (p.status === "ATIVO" || p.status === "INATIVO");
   useNosDoSite(
     () => [p ? P.stepper(p) : null],
     (nos) => etapas.current?.after(...nos),
-  );
-  useNosDoSite(
-    () => (p && registrado ? [w.CicluzDocuments?.section(p)] : []),
-    (nos) => horario.current?.after(...nos),
   );
   if (!p) return null;
   const [st, sc] = R.situacao(p);
@@ -101,7 +97,12 @@ export const Ficha = memo(function Ficha({ ctl, id }: { ctl: ControleColaborador
         <h3>Documentos</h3>
         <Documentos ctl={ctl} p={p} />
       </section>
-      {registrado ? <SecaoHorario p={p} secao={horario} /> : null}
+      {registrado ? (
+        <>
+          <SecaoHorario p={p} />
+          <SecaoDaFicha p={p} />
+        </>
+      ) : null}
       <Registros ctl={ctl} p={p} />
     </>
   );

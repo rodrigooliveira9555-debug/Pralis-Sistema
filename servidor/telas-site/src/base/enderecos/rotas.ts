@@ -104,7 +104,7 @@ export function ligarRotas() {
     return base.length >= 2 ? [...base, slug(cartao.dataset["target"])] : null;
   }
 
-  // Na janela, em captura: roda antes dos ouvintes do document que param o clique (documents.js).
+  // Na janela, em captura: roda antes dos ouvintes do document que param o clique (telas/documentos/cartoes.ts).
   window.addEventListener(
     "click",
     (e) => {

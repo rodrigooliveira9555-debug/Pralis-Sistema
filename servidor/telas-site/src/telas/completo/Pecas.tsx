@@ -59,8 +59,8 @@ export function CampoDoCompleto({ c, prefixo }: { c: DefCampo; prefixo: string }
 }
 
 /**
- * O bloco de foto ou anexo do documento (dist/doc-capture.js, o mesmo de antes): o site liga a câmera, a leitura do nome, CPF e
- * nascimento (documents.js) e o arquivo anexado. O React só põe o bloco no lugar e não mexe mais nele.
+ * O bloco de foto ou anexo do documento (base/pecas/captura-de-documento.ts, o mesmo de antes): o site liga a câmera, a leitura do nome, CPF e
+ * nascimento (telas/documentos/captura.ts) e o arquivo anexado. O React só põe o bloco no lugar e não mexe mais nele.
  */
 export function Documento({
   titulo,

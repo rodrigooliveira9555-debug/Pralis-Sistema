@@ -14,7 +14,8 @@ export const Tabela = ({
   classe = "uniforms-table",
   children,
 }: {
-  cabecalho: string[];
+  /** O nome da coluna, ou o nome e a classe dela. */
+  cabecalho: (string | [nome: string, classe: string])[];
   classe?: string;
   children: ReactNode;
 }) => (
@@ -22,9 +23,14 @@ export const Tabela = ({
     <table className={classe}>
       <thead>
         <tr>
-          {cabecalho.map((h) => (
-            <th key={h}>{h}</th>
-          ))}
+          {cabecalho.map((h) => {
+            const [nome, daColuna] = typeof h === "string" ? [h] : h;
+            return (
+              <th key={nome} className={daColuna}>
+                {nome}
+              </th>
+            );
+          })}
         </tr>
       </thead>
       <tbody>{children}</tbody>

@@ -6,6 +6,7 @@ import type { EstadoCatalogo } from "../telas/ocorrencias-painel/regras.ts";
 import type { PonteHorario } from "../telas/horario-funcionamento/ponte.ts";
 import type { PonteJornada } from "../telas/horarios/ponte.ts";
 import type { criarPonte as CriarPonteContratos } from "../telas/contrato-trabalho/site.ts";
+import type { criarPonte as CriarPonteDocumentos } from "../telas/documentos/ponte.ts";
 import type { PONTE as PONTE_REFERENCIAS } from "../telas/referencias/dados.ts";
 import type { PONTE as PONTE_AVALIACOES } from "../telas/avaliacoes/dados.ts";
 
@@ -26,7 +27,7 @@ export type FichasDeCargo = {
 
 // O que as telas React usam do site (dist/*.js, carregados antes do bundle em dist/index.html). É a fronteira com o JavaScript
 // antigo: só o que está tipado aqui pode ser usado, e cada tela migrada tira daqui o que deixar de usar. Os nomes em inglês vêm do
-// site (people.js, documents.js, uniforms.js); não traduza aqui, senão a fronteira deixa de bater com o arquivo de origem.
+// site (people.js, uniforms.js); não traduza aqui, senão a fronteira deixa de bater com o arquivo de origem.
 
 /** Pessoa como a tela de pessoas do site guarda (dist/people.js). Só os campos usados pelas telas React. */
 export type Pessoa = {
@@ -158,25 +159,8 @@ export type CicluzPeople = {
   openComplete(id: string): void;
   copyLink(id: string): Promise<boolean>;
 };
-export type CicluzDocuments = {
-  CATS: { id: string; name: string }[];
-  records(pessoaId: string, categoria: string): RegistroDocumento[];
-  /** Seção "Documentações" da ficha, um nó pronto do site. */
-  section(p: Pessoa): HTMLElement;
-  catState(pessoaId: string, categoria: string): "done" | "na" | "review" | string | undefined;
-  show(opcoes?: { cat?: string; personId?: string }): void;
-  /** A situação da categoria por extenso (Pendente, Concluído…). */
-  catLabel(pessoaId: string, categoria: string): string;
-  /** Cria em Contrato de Trabalho o registro da versão gerada; devolve o id dele, ou null se não gravou. */
-  linkGenerated(pessoaId: string, v: { versionId: string; label: string; at: string; model: string }): string | null;
-  recordById(pessoaId: string, registroId: string): RegistroDocumento | null;
-  files: {
-    /** O que há de errado com o arquivo, ou "" / null. */
-    inspect(arquivo: File): Promise<string | null | undefined>;
-    put(id: string, arquivo: Blob): Promise<unknown>;
-    view(titulo: string, arquivo: unknown, sensivel: boolean): void;
-  };
-};
+/** Documentos Colaboradores (src/telas/documentos): o que as outras telas leem e a guarda de arquivos deste navegador. */
+export type CicluzDocuments = ReturnType<typeof CriarPonteDocumentos>;
 export type CicluzUniformStore = {
   previstoDoColaborador(
     pessoaId: string,
@@ -305,6 +289,9 @@ export type TelaDoSite = { view: HTMLElement; head: HTMLElement; body: HTMLEleme
 type Janela = Window & {
   CicluzPeople?: CicluzPeople;
   CicluzDocuments?: CicluzDocuments;
+  showDocuments?: (opcoes?: { cat?: string; personId?: string }) => void;
+  /** Receber Documentos (src/telas/receber-documentos). */
+  showDocReceive?: () => void;
   CicluzUniformStore?: CicluzUniformStore;
   /** Só o que o React usa de dist/dp/uniformes-api.js: o uniforme de vários cargos, tudo ou nada. */
   CicluzUniformesApi?: {

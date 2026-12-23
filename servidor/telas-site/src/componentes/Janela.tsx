@@ -12,6 +12,7 @@ import type { Resultado } from "../site/globais.ts";
 
 export function Janela({
   titulo,
+  classe,
   salvar,
   rotuloSalvar = "Salvar",
   porExtenso,
@@ -20,6 +21,8 @@ export function Janela({
   children,
 }: {
   titulo: string;
+  /** Classe a mais no <dialog> (a janela larga do PDF). */
+  classe?: string;
   salvar?: () => Resultado;
   rotuloSalvar?: string;
   /** Botões com o nome escrito (CicluzGP.modal do site), em vez dos redondos. */
@@ -89,7 +92,7 @@ export function Janela({
   return createPortal(
     <dialog
       ref={ref}
-      className="location-dialog profiles-dialog uniforms-dialog"
+      className={"location-dialog profiles-dialog uniforms-dialog" + (classe ? " " + classe : "")}
       style={{ "--menu-accent": ACCENT } as CSSProperties}
     >
       <h2>{titulo}</h2>

@@ -10,7 +10,7 @@
 type Referencia = { id: string; type: string; size: number; seconds: number };
 type Gravacao = { blob: Blob; segundos: number };
 type Site = {
-  /** Os arquivos de Documentações neste aparelho (dist/documents.js, IndexedDB). */
+  /** Os arquivos de Documentações neste aparelho (src/telas/documentos, IndexedDB). */
   CicluzDocuments?: {
     files?: { get(id: string): Promise<Blob | null | undefined>; put(id: string, b: Blob): Promise<unknown> };
   };
