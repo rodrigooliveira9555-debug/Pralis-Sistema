@@ -2338,7 +2338,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view).view.padrao-pil
 .compras-digitar > input.compras-digitar-campo[aria-invalid="true"] { border-color: var(--erro, #dc2626); }
 /* Título do quadro (Dados pessoais, Informações do envio) a 12 da lateral, alinhado com o quadro (Rodrigo, 13/12/2026). Antes ficava a 17:
    o título é solto do fluxo e contava 4 de folga mais 1 do fio a partir do quadro. Vale no Novo cliente, na lista e nas folhas do Enviar. */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > legend:not(#nao-existe) { left: 16px; } /* título do bloco alinhado com o início do ícone de dentro: 17 da borda de fora = faixa 5 + 12 (Rodrigo, 23/12/2026; antes encostava na borda) */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > legend:not(#nao-existe) { left: calc(var(--canto-quadro, 30px) - 1px); } /* TÍTULO NO FIM DA CURVA (Rodrigo, 23/12/2026): o título do bloco começa onde a curva do canto termina e a linha reta começa, a uma distância da borda de fora igual ao raio do quadro (32 no Modelo, 30 nos outros cadastros); o − 1 é a borda */
 /* GRUPOS NO PADRÃO DE REFERÊNCIA (Rodrigo, 13/12/2026; DESIGN_SYSTEM.md, entrada do mesmo nome). Cadastros dos Grupos em React
    (servidor/telas-site/src/telas/grupos): Dados e Identificador nos quadros do Novo cliente; horário, equipamento e fechamento do subgrupo de
    vendas, Taxas da bandeira e máquinas e custos da operadora seguem nas linhas da Transferência (BlocoDeLinhas, .transferencia-tela dentro do
@@ -3079,7 +3079,7 @@ body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .com
 body :is(#sector-view, .view):has(.transferencia-tela.ds-corpo) { --layout-gap: var(--theme-card, #fff); } /* o fundo da tela (painel e conteúdo) vem de --layout-gap */
 .transferencia-tela.ds-corpo:not(#nao-existe) { gap: 12px; }
 .transferencia-tela.ds-corpo:not(#nao-existe) .transferencia-secao { gap: 6px; }
-.transferencia-tela.ds-corpo:not(#nao-existe) .transferencia-secao-titulo { padding: 0 0 0 17px; font: 700 14px/20px var(--ui-font); color: #808080; }
+.transferencia-tela.ds-corpo:not(#nao-existe) .transferencia-secao-titulo { padding: 0 0 0 32px; font: 700 14px/20px var(--ui-font); color: #808080; }
 .transferencia-tela.ds-corpo:not(#nao-existe) .transferencia-quadro.ds-quadro { position: relative; overflow: visible; border: 1px solid rgb(128 128 128 / .3); border-radius: 32px; corner-shape: round; background: var(--theme-card, #fff); }
 .transferencia-tela.ds-corpo:not(#nao-existe) .transferencia-quadro.ds-quadro::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; corner-shape: round; box-shadow: inset 5px 0 0 var(--menu-accent, #7c3aed); pointer-events: none; }
 .transferencia-tela.ds-corpo:not(#nao-existe) .transferencia-quadro.ds-quadro > * { box-shadow: none; border-bottom: 1px solid rgb(128 128 128 / .3); }
@@ -3090,3 +3090,13 @@ body :is(#sector-view, .view):has(.transferencia-tela.ds-corpo) { --layout-gap: 
 .transferencia-tela.ds-corpo:not(#nao-existe) .ds-item-valor { font: 400 14px/20px var(--ui-font); color: #808080; }
 .transferencia-tela.ds-corpo:not(#nao-existe) .transferencia-quadro.ds-quadro > .ds-amostra-linha { padding: 12px 12px 12px 17px; border-top: 0; }
 .transferencia-tela.ds-corpo:not(#nao-existe) .ds-amostra-linha dl.profiles-info { padding: 0; border: 0; border-radius: 0; background: transparent; } /* sem quadro dentro do quadro: a lista fica direto na moldura (Rodrigo, 23/12/2026) */
+/* Quadro dentro do quadro nas telas de leitura (Exemplo de Quadros e Molduras; Rodrigo, 23/12/2026): paralelo ao de fora, a 12 da borda
+   na esquerda e embaixo, canto 32 − 12 = 20, linhas de 60 e o título no fim da curva (20). */
+.transferencia-tela.ds-corpo:not(#nao-existe) .ds-amostra-linha:has(.ds-transferencia .transferencia-quadro) { padding: 11px; } /* 11 + 1 da borda = 12 da borda de fora */
+.transferencia-tela.ds-corpo:not(#nao-existe) .ds-transferencia { background: transparent; }
+.transferencia-tela.ds-corpo:not(#nao-existe) .ds-transferencia .transferencia-quadro { border-radius: 20px; corner-shape: round; }
+.transferencia-tela.ds-corpo:not(#nao-existe) .ds-transferencia .transferencia-secao-titulo { padding: 0 0 0 20px; font: 700 14px/20px var(--ui-font); color: #808080; }
+.transferencia-tela.ds-corpo:not(#nao-existe) .ds-transferencia .transferencia-quadro > .transferencia-linha { min-height: 60px; }
+.transferencia-tela.ds-corpo:not(#nao-existe) .ds-transferencia .transferencia-quadro { position: relative; border-color: rgb(128 128 128 / .3); }
+.transferencia-tela.ds-corpo:not(#nao-existe) .ds-transferencia .transferencia-quadro > * { box-shadow: none; padding-left: 17px; }
+.transferencia-tela.ds-corpo:not(#nao-existe) .ds-transferencia .transferencia-quadro::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; corner-shape: round; box-shadow: inset 5px 0 0 var(--menu-accent, #7c3aed); pointer-events: none; } /* a faixa acompanha a curva do quadro de dentro, como no de fora */
