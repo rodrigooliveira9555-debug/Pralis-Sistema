@@ -8,6 +8,8 @@ import {
   BotaoDoRodape,
   Campo,
   CampoEmBarra,
+  DESENHOS_OPCAO,
+  DESENHOS_VALOR,
   Desenho,
   LinhaDoCadastro,
   QuadroDoCadastro,
@@ -238,6 +240,7 @@ export function Cadastro({ ctl, item, pai, inicial = "" }: Props) {
         rotulo="Referência documental"
         iconeDe="Nome"
         opcoes={comNenhuma(R.DOCUMENTOS)}
+        desenhos={{ "": DESENHOS_VALOR.nenhuma, ...DESENHOS_OPCAO.documento }}
         inicial={doSelect(R.DOCUMENTOS, item?.document || "")}
         selectRef={(n) => void (docSel.current = n)}
       />
@@ -247,6 +250,9 @@ export function Cadastro({ ctl, item, pai, inicial = "" }: Props) {
         key="vk"
         rotulo="Referência de Custo"
         opcoes={kinds}
+        desenhos={Object.fromEntries(
+          kinds.map(([v]) => [v, v ? DESENHOS_VALOR.referencia(v) : DESENHOS_VALOR.nenhuma]),
+        )}
         inicial={kinds.some(([v]) => v === item?.valueKind) ? (item!.valueKind as string) : ""}
         selectRef={(n) => void (vkSel.current = n)}
         aoMudar={mudarVk}
@@ -288,6 +294,7 @@ export function Cadastro({ ctl, item, pai, inicial = "" }: Props) {
         key="finalidade"
         rotulo="Finalidade da mercadoria"
         opcoes={comNenhuma(R.FINALIDADES)}
+        desenhos={{ "": DESENHOS_VALOR.nenhuma, ...DESENHOS_OPCAO.finalidade }}
         inicial={doSelect(R.FINALIDADES, item?.purpose || "")}
         selectRef={(n) => void (finalidade.current = n)}
       />

@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { contornoDaBandeira, opcoesDeIcone, registrarIcone } from "./icones.ts";
-import { Campo, CampoEmBarra, LinhaDoCadastro, QuadroDoCadastro } from "./pecas.tsx";
+import { Campo, CampoEmBarra, DESENHOS_OPCAO, LinhaDoCadastro, QuadroDoCadastro } from "./pecas.tsx";
 import * as R from "./regras.ts";
 import type { Controle } from "./tela.tsx";
 
@@ -164,6 +164,7 @@ export function Identificador({ ctl, item, pai, nome, registrar }: Props) {
             ["icon", "Ícone"],
             ["text", "3 caracteres"],
           ]}
+          desenhos={{ icon: DESENHOS_OPCAO.figura, text: DESENHOS_OPCAO.caracteres }}
           inicial={item?.identityMode || "icon"}
           selectRef={refModo}
           aoMudar={setModo}

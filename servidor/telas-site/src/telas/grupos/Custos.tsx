@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type ReactElement } fro
 import { flushSync } from "react-dom";
 import { BotaoExcluirItem } from "../../componentes/AcoesDaLista.tsx";
 import { novoId, type ListarMaquinas } from "./Operadora.tsx";
-import { BarraDeEscolha, Caixa, Linha, LinhaDe, Quadro, Secao } from "./pecas.tsx";
+import { BarraDeEscolha, Caixa, DESENHOS_OPCAO, DESENHOS_VALOR, Linha, LinhaDe, Quadro, Secao } from "./pecas.tsx";
 import * as R from "./regras.ts";
 import type { CampoData, Escolha, ItemDeEscolha } from "./site.ts";
 import type { Controle } from "./tela.tsx";
@@ -192,6 +192,7 @@ function Custo({
     opcoes: (string | [string, string])[],
     curta: boolean,
     iconeDe?: string,
+    desenhos?: Record<string, string | string[]>,
   ): ReactElement =>
     // Escolha curta na barra de escolha (Rodrigo, 13/12/2026), como no cadastro; a longa segue no select.
     curta ? (
@@ -200,6 +201,7 @@ function Custo({
           rotulo={rotulo}
           opcoes={opcoes.map((o) => (Array.isArray(o) ? o : [o, o]))}
           inicial={sel[chave]}
+          desenhos={desenhos}
           aoMudar={(v) => {
             setSel((x) => ({ ...x, [chave]: v }));
             if (chave === "cobrado") repintar(aplicaAgora.current.aplicaA);
@@ -282,7 +284,10 @@ function Custo({
             escolha("Tipo de custo *", "tipo", R.TIPOS_DE_CUSTO, false),
             sel.tipo === "Outro custo" &&
               campo("Qual é o custo? *", "descricao", { max: 80, placeholder: "Ex.: Taxa de reposição de chip" }),
-            escolha("Quem paga", "cobrado", R.COBRADO, true, "Responsável"),
+            escolha("Quem paga", "cobrado", R.COBRADO, true, "Responsável", {
+              maquina: DESENHOS_OPCAO.maquininha,
+              operadora: DESENHOS_OPCAO.predio,
+            }),
             mostraAplica && (
               <Linha key="aplica" rotulo="Máquinas que pagam" iconeDe="Maquininha">
                 <div className="compras-chips" role="group">
@@ -309,7 +314,10 @@ function Custo({
                 </div>
               </Linha>
             ),
-            escolha("Como é cobrado", "calculo", R.CALCULO, true, "Valor"),
+            escolha("Como é cobrado", "calculo", R.CALCULO, true, "Valor", {
+              reais: DESENHOS_VALOR.cifraoFixo,
+              percentual: DESENHOS_VALOR.percentual,
+            }),
             perc
               ? campo("Percentual do faturamento (%) *", "valorPerc", { placeholder: "Ex.: 0,5" })
               : campo("Valor (R$) *", "valorReais", { money: true, placeholder: "R$ 0,00" }),
@@ -317,7 +325,11 @@ function Custo({
             escolha("Vale em qual faixa de faturamento", "faixa", R.FAIXAS, false, "Limite"),
             comFaixa && campo("Faturamento a partir de (R$)", "faixaDe", { money: true, placeholder: "R$ 0,00" }),
             comFaixa && campo("Faturamento até (R$)", "faixaAte", { money: true, placeholder: "Vazio = sem limite" }),
-            comFaixa && escolha("Faturamento medido", "medida", R.MEDIDA, true, "Período"),
+            comFaixa &&
+              escolha("Faturamento medido", "medida", R.MEDIDA, true, "Período", {
+                mes: DESENHOS_OPCAO.mes,
+                ano: DESENHOS_OPCAO.ano,
+              }),
             site.inicio.no,
             site.fim.no,
             campo("Observações", "obs", { max: 200, placeholder: "Ex.: isento acima do combinado" }),

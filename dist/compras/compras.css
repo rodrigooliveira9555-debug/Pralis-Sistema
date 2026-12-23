@@ -3010,3 +3010,5 @@ body :is(#sector-view, .view):has(.transferencia-tela.ds-corpo) { --layout-gap: 
 .transferencia-tela.ds-corpo:not(#nao-existe) .ds-amostra-linha .btn.acao-com-circulo { min-width: var(--acao-largura, 126px); }
 .transferencia-tela.ds-corpo:not(#nao-existe) .ds-amostra-linha:has(.compras-situacao-quadro) { padding: 11px; }
 .transferencia-tela.ds-corpo:not(#nao-existe) .ds-amostra-linha .compras-situacao-quadro { border-radius: 21px; corner-shape: round; border-color: rgb(128 128 128 / .3); padding-left: 20px; } /* quadro de dentro paralelo ao de fora: 32 − 12 = 20; o texto começa no fim da curva (20) */
+/* Dois ícones na opção (Rodrigo, 23/12/2026): "ícone / ícone" antes da palavra (Referência de custo: o cifrão do R$ e o cadeado do grupo). */
+.compras-barra-opcao.com-icone > .barra-entre-icones { flex: none; margin-inline: -2px; }

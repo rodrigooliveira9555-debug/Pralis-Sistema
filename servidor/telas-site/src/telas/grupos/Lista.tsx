@@ -1,7 +1,7 @@
 import { Fragment, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { useLoja } from "../../site/loja.ts";
 import { contornoDaBandeira } from "./icones.ts";
-import { BarraDeEscolha, Desenho } from "./pecas.tsx";
+import { BarraDeEscolha, DESENHOS_OPCAO, Desenho } from "./pecas.tsx";
 import * as R from "./regras.ts";
 import type { Controle } from "./tela.tsx";
 
@@ -96,6 +96,7 @@ function Cartao({ ctl, quantidade, resumo }: { ctl: Controle; quantidade: number
               ["complete", "Lista completa"],
             ]}
             inicial={e.mode}
+            desenhos={{ grouped: DESENHOS_OPCAO.arvore, complete: DESENHOS_OPCAO.lista }}
             aoMudar={ctl.exibir}
           />
         </div>
