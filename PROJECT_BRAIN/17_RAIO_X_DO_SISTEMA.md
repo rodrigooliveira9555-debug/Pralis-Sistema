@@ -342,7 +342,7 @@ define o ícone de cada sub-área; isso é só desenho.
 
 | Item de menu | Sub-item (botão) | O que abre | Arquivo | Tipo | Rota |
 | --- | --- | --- | --- | --- | --- |
-| **Agenda** · "Atividades" (`data-menu-name="Agenda/Atividades"`) | Agenda | `CicluzAgenda.abrir('')` — abas Listas, Calendário, Kanban, Mapa mental, Desempenho | `dist/agenda/telas.js` (+ `calendario.js`, `kanban.js`, `mapa*.js`, `conversa.js`, `alertas.js`, `dados.js`, `dominio.js`, `regras.js`) | Real, servidor (API da Agenda; cópia offline `cicluz-agenda-cache-v1`; documento antigo `cicluz-agenda-v1` transferido uma vez, marca `cicluz-agenda-transferida-v1`) | `#/agenda/agenda` |
+| **Agenda** · "Atividades" (`data-menu-name="Agenda/Atividades"`) | Agenda | `CicluzAgenda.abrir('')` — abas Listas, Calendário, Kanban, Mapa mental, Desempenho | React desde 22/12/2026: `/novo/agenda` (`servidor/telas/src/paginas/agenda/`), aberta pela porta `dist/agenda/porta.js`; no site ficam `alertas.js`, `rotina.js` e `dados.js` | Real, servidor (API da Agenda; cópia offline `cicluz-agenda-cache-v1`; documento antigo `cicluz-agenda-v1` transferido uma vez, marca `cicluz-agenda-transferida-v1`) | `#/agenda/agenda` |
 | | Configurações da Agenda | `CicluzAgendaRotina.abrirConfiguracoes()` | `dist/agenda/rotina.js` | Real, servidor (liga conta ao colaborador, expediente, tempo parado) | `#/agenda/configuracoes-da-agenda` |
 | **Entrevistas** · "Candidatos" (item direto, sem sub-itens) | — | `showEntrevistas()` → `#entrevistas-view` | `dist/avaliacoes.js` (linhas 205–209) | **Tela reservada / em construção**: texto "Tela reservada… ainda não há definição do que este espaço terá" (`dist/interviews.js` existe mas **não é carregado** pelo `index.html`) | `#/entrevistas` |
 | **Avaliações** · "Pessoas e equipes" | Avaliação Individual | `showAvaliacoes('individual')` | `dist/avaliacoes.js` | **Esboço funcional** (o arquivo se chama assim); grava só no aparelho (`cicluz-avaliacoes-v1`) | `#/avaliacoes/avaliacao-individual` |
@@ -3127,13 +3127,14 @@ Gravado em `producao.parametros = {horasMes, encargosPct, precoKwh, precoGasKg, 
 ## 2. AGENDA
 
 ### 2.1 Menu e telas
-- `dist/agenda-menu.js` cria a seção **AGENDA** do menu lateral (com GESTÃO e CONFIGURAÇÕES, estado recolhido em `cicluz-sidebar-sections-v1`): item **"Agenda · Atividades"** com dois botões — **Agenda** (`CicluzAgenda.abrir('')`) e **Configurações da Agenda** (`CicluzAgendaRotina.abrirConfiguracoes()`). Na mesma seção ficam "Entrevistas" e "Avaliações" (fora do escopo deste raio-x).
-- Tela principal (`agenda/telas.js`, modelo do app Lembretes): à esquerda listas automáticas (**Para hoje, Programados, Todos, Sinalizados, Atrasados, Atribuídos a mim, Concluídos**) e "Minhas listas"; abas **Listas · Calendário · Kanban · Mapa mental · Desempenho**.
+- `dist/agenda-menu.js` cria a seção **AGENDA** do menu lateral (com GESTÃO e CONFIGURAÇÕES, estado recolhido em `cicluz-sidebar-sections-v1`): item **"Agenda · Atividades"** com dois botões — **Agenda** (`CicluzAgenda.abrir('')`) e **Configurações da Agenda** (`CicluzAgenda.configuracoes()` → `/novo/agenda-configuracoes`). Na mesma seção ficam "Entrevistas" e "Avaliações" (fora do escopo deste raio-x).
+- Tela principal (`servidor/telas/src/paginas/agenda/Agenda.tsx`, modelo do app Lembretes): à esquerda listas automáticas (**Para hoje, Programados, Todos, Sinalizados, Atrasados, Atribuídos a mim, Concluídos**) e "Minhas listas"; abas **Listas · Calendário · Kanban · Mapa mental · Desempenho**.
 - Ícone roxo **de agendar** na barra de baixo de toda tela (`agendarDaTela`): cria compromisso ligado à tela aberta (`vinculoTela` = endereço `#/…` do `rotas.js`, `vinculoTitulo` = título da tela).
 
 ### 2.2 Onde os dados moram
 - **Servidor é a fonte** desde a transferência: `agenda/dados.js` é "a ÚNICA porta da tela para a API". Lê `GET /api/agenda` ao abrir, ao voltar para a aba e a cada 30 s (`If-None-Match` → 304), com cabeçalho `X-Cicluz-Automatico: 1` (não conta como "mexeu").
-- Sem internet: mostra `cicluz-agenda-cache-v1` (só do mesmo usuário; apagado no "Sair" e quando fora do expediente) e **não grava**.
+- Sem internet, com o site já aberto: a porta mostra `cicluz-agenda-cache-v1` em React, só para consulta e com a hora da cópia
+  (`servidor/telas-site/src/telas/agenda-copia`; só do mesmo usuário; apagado no "Sair" e quando fora do expediente) e **não grava**.
 - Documento antigo `cicluz-agenda-v1`: não é mais lido; a cópia do aparelho vai **uma vez** para `POST /api/agenda/transferencia/aparelho` e marca `cicluz-agenda-transferida-v1`. Nada é apagado. (Continua na lista `CHAVES_SINCRONIZADAS` do servidor.)
 - Preferências do aparelho (não sincronizam): `cicluz-agenda-alertas-mostrados` (alertas já exibidos, 7 dias), `cicluz-agenda-calendario-ocultas` (listas ocultas no calendário), `cicluz-agenda-mapa` (estrutura/agrupamento do mapa mental), `cicluz-agenda-escala-enviada-v1` (marca do último envio de escalas).
 - Situações da tela: carregando, cache, servidor, sem-internet, nao-transferida, fora-expediente, erro. Só grava em `servidor`.
@@ -3175,7 +3176,7 @@ Diálogo "Salvar · Criar compromisso"/"Salvar compromisso"; texto livre (sem ma
 ### 2.5 Kanban, Calendário, Mapa mental, Desempenho
 - **Kanban** (`kanban.js`): colunas da empresa (`agenda_colunas`, nome ≤30) + "Concluído" fixa.
 - **Calendário** (`calendario.js`): mês/semana/dia; ocultar listas é preferência do aparelho.
-- **Mapa mental** (`mapa-mental.js`, `mapa-layout.js`): agrupar por Lista/Data/Responsável/Prioridade/Coluna/Etiqueta; ligações entre compromissos.
+- **Mapa mental** (`MapaMental.tsx`, `mapa-layout.ts`): agrupar por Lista/Data/Responsável/Prioridade/Coluna/Etiqueta; ligações entre compromissos.
 - **Desempenho** (`rotina.js`): período (Este mês, Mês passado, Últimos 7 dias ou datas); por pessoa: % no prazo, No prazo, Fora do prazo, Não feitas, Em aberto, Resposta média (h), Fora do expediente (min + dias de folga). "No prazo = concluído até o término (sem término, até o fim do dia)". Cada um vê o seu; admin vê todos. Hora fora do expediente é **só relatório, não vai para a folha**.
 - **Alertas** (`alertas.js`): cartão na tela na hora do alerta (não aparece com mais de 12 h de atraso).
 

@@ -1,0 +1,2631 @@
+{
+ "entradas": {
+  "casos": {
+   "cliente PJ, contrato cheio": [
+    "cliente",
+    {
+     "tipoPessoa": "juridica",
+     "cadastro": "completo",
+     "situacao": "ativo",
+     "cnpj": "11.444.777/0001-61",
+     "razaoSocial": "Cliente Teste Ltda",
+     "nomeFantasia": "Cliente Teste",
+     "endereco": {
+      "cep": "01001-000",
+      "logradouro": "Rua Teste",
+      "numero": "10",
+      "complemento": "Sala 1",
+      "bairro": "Centro",
+      "cidade": "São Paulo",
+      "uf": "SP"
+     },
+     "representante": {
+      "nome": "Pessoa Cliente Teste",
+      "cargo": "financeiro",
+      "cargoEmpresa": "socio-proprietario",
+      "cpf": "529.982.247-25",
+      "rg": "1.234",
+      "rgOrgao": "SSP",
+      "nacionalidade": "brasileira",
+      "estadoCivil": "casado",
+      "profissao": "Empresária",
+      "endereco": {
+       "cep": "01001-000",
+       "logradouro": "Rua Teste",
+       "numero": "10",
+       "complemento": "Sala 1",
+       "bairro": "Centro",
+       "cidade": "São Paulo",
+       "uf": "SP"
+      }
+     },
+     "contrato": {
+      "tem": true,
+      "temDocumento": true,
+      "contratadaEmpresaId": "emp-matriz",
+      "valorCentavos": 123456,
+      "recorrencia": "mes",
+      "formaPagamento": "boleto",
+      "vencimentoData": "2026-02-10",
+      "inicio": "2026-01-10",
+      "fim": "2026-12-31",
+      "renovacao": "automatica",
+      "reajuste": "percentual",
+      "reajustePercentual": 4.5,
+      "rescisao": "Aviso de 30 dias.\nPor escrito.",
+      "observacoes": " Entregar pela porta lateral. ",
+      "atividadesIncluidas": [
+       {
+        "id": "a",
+        "texto": "Entrega diária"
+       },
+       {
+        "id": "b",
+        "texto": "Troca de avaria"
+       }
+      ],
+      "atividadesExcluidas": [
+       {
+        "id": "c",
+        "texto": "Descarga noturna"
+       }
+      ],
+      "modeloId": "mc1",
+      "modeloNome": "Fornecimento",
+      "modeloVersao": 2,
+      "clausulas": [
+       {
+        "titulo": "Prazo",
+        "texto": "Doze meses."
+       },
+       {
+        "titulo": "",
+        "texto": "Foro da cidade."
+       }
+      ],
+      "camposAdicionaisDef": [
+       {
+        "id": "x",
+        "rotulo": "Multa",
+        "tipo": "moeda"
+       },
+       {
+        "id": "y",
+        "rotulo": "Revisão",
+        "tipo": "data"
+       },
+       {
+        "id": "z",
+        "rotulo": "Local",
+        "tipo": "texto"
+       },
+       {
+        "id": "n",
+        "rotulo": "Lojas",
+        "tipo": "numero",
+        "obrigatorio": true
+       }
+      ],
+      "camposAdicionais": {
+       "x": 5000,
+       "y": "2026-06-01",
+       "z": "Loja Centro",
+       "n": "3"
+      },
+      "objeto": {
+       "produtoGrupoIds": [
+        "mer-t",
+        "mer-t|mer-t1",
+        "sumiu"
+       ],
+       "produtoIds": [
+        "p1",
+        "p-sumiu"
+       ],
+       "despesaIds": [
+        "des-t",
+        "des-t|des-t1",
+        "sumiu"
+       ],
+       "patrimonioGrupoIds": [
+        "ret-t",
+        "ret-t|ret-t1",
+        "equipamentos",
+        "sumiu"
+       ],
+       "patrimonioIds": [
+        "b1",
+        "b-sumiu"
+       ]
+      }
+     }
+    }
+   ],
+   "cliente PJ, só o mínimo": [
+    "cliente",
+    {
+     "tipoPessoa": "juridica",
+     "cadastro": "completo",
+     "situacao": "ativo",
+     "cnpj": "11.444.777/0001-61",
+     "razaoSocial": "Cliente Teste Ltda",
+     "nomeFantasia": "Cliente Teste",
+     "endereco": {
+      "cep": "01001-000",
+      "logradouro": "Rua Teste",
+      "numero": "10",
+      "complemento": "Sala 1",
+      "bairro": "Centro",
+      "cidade": "São Paulo",
+      "uf": "SP"
+     },
+     "representante": {
+      "nome": "Pessoa Cliente Teste",
+      "cargo": "financeiro",
+      "cargoEmpresa": "socio-proprietario",
+      "cpf": "529.982.247-25",
+      "rg": "1.234",
+      "rgOrgao": "SSP",
+      "nacionalidade": "brasileira",
+      "estadoCivil": "casado",
+      "profissao": "Empresária",
+      "endereco": {
+       "cep": "01001-000",
+       "logradouro": "Rua Teste",
+       "numero": "10",
+       "complemento": "Sala 1",
+       "bairro": "Centro",
+       "cidade": "São Paulo",
+       "uf": "SP"
+      }
+     },
+     "contrato": {
+      "tem": true,
+      "temDocumento": true,
+      "contratadaEmpresaId": "emp-matriz",
+      "atividadesIncluidas": [
+       {
+        "id": "a",
+        "texto": "Entrega diária"
+       }
+      ],
+      "inicio": "2026-01-10"
+     }
+    }
+   ],
+   "cliente PJ mensal, compra mensal, vencimento por dia": [
+    "cliente",
+    {
+     "tipoPessoa": "juridica",
+     "cadastro": "completo",
+     "situacao": "ativo",
+     "cnpj": "11.444.777/0001-61",
+     "razaoSocial": "Cliente Teste Ltda",
+     "nomeFantasia": "Cliente Teste",
+     "endereco": {
+      "cep": "01001-000",
+      "logradouro": "Rua Teste",
+      "numero": "10",
+      "complemento": "Sala 1",
+      "bairro": "Centro",
+      "cidade": "São Paulo",
+      "uf": "SP"
+     },
+     "representante": {
+      "nome": "Pessoa Cliente Teste",
+      "cargo": "financeiro",
+      "cargoEmpresa": "socio-proprietario",
+      "cpf": "529.982.247-25",
+      "rg": "1.234",
+      "rgOrgao": "SSP",
+      "nacionalidade": "brasileira",
+      "estadoCivil": "casado",
+      "profissao": "Empresária",
+      "endereco": {
+       "cep": "01001-000",
+       "logradouro": "Rua Teste",
+       "numero": "10",
+       "complemento": "Sala 1",
+       "bairro": "Centro",
+       "cidade": "São Paulo",
+       "uf": "SP"
+      }
+     },
+     "contrato": {
+      "tem": true,
+      "temDocumento": true,
+      "contratadaEmpresaId": "emp-matriz",
+      "atividadesIncluidas": [
+       {
+        "id": "a",
+        "texto": "Entrega diária"
+       }
+      ],
+      "inicio": "2026-01-10",
+      "clienteMensal": true,
+      "formaPagamento": "boleto",
+      "vencimentoDia": 10,
+      "recorrencia": "compra-mensal"
+     }
+    }
+   ],
+   "cliente PJ, assinante só com o cargo antigo e sem endereço": [
+    "cliente",
+    {
+     "tipoPessoa": "juridica",
+     "cadastro": "completo",
+     "situacao": "ativo",
+     "cnpj": "11.444.777/0001-61",
+     "razaoSocial": "Cliente Teste Ltda",
+     "nomeFantasia": "Cliente Teste",
+     "endereco": {},
+     "representante": {
+      "nome": "Pessoa Teste",
+      "cargo": "financeiro"
+     },
+     "contrato": {
+      "tem": true,
+      "temDocumento": true,
+      "contratadaEmpresaId": "emp-matriz",
+      "atividadesIncluidas": [
+       {
+        "id": "a",
+        "texto": "Entrega diária"
+       }
+      ],
+      "inicio": "2026-01-10"
+     }
+    }
+   ],
+   "cliente PJ, empresa contratada sem razão social nem assinante": [
+    "cliente",
+    {
+     "tipoPessoa": "juridica",
+     "cadastro": "completo",
+     "situacao": "ativo",
+     "cnpj": "11.444.777/0001-61",
+     "razaoSocial": "Cliente Teste Ltda",
+     "nomeFantasia": "Cliente Teste Ltda",
+     "endereco": {
+      "cep": "01001-000",
+      "logradouro": "Rua Teste",
+      "numero": "10",
+      "complemento": "Sala 1",
+      "bairro": "Centro",
+      "cidade": "São Paulo",
+      "uf": "SP"
+     },
+     "representante": {
+      "nome": "Pessoa Cliente Teste",
+      "cargo": "financeiro",
+      "cargoEmpresa": "socio-proprietario",
+      "cpf": "529.982.247-25",
+      "rg": "1.234",
+      "rgOrgao": "SSP",
+      "nacionalidade": "brasileira",
+      "estadoCivil": "casado",
+      "profissao": "Empresária",
+      "endereco": {
+       "cep": "01001-000",
+       "logradouro": "Rua Teste",
+       "numero": "10",
+       "complemento": "Sala 1",
+       "bairro": "Centro",
+       "cidade": "São Paulo",
+       "uf": "SP"
+      }
+     },
+     "contrato": {
+      "tem": true,
+      "temDocumento": true,
+      "contratadaEmpresaId": "emp-filial",
+      "atividadesIncluidas": [
+       {
+        "id": "a",
+        "texto": "Entrega diária"
+       }
+      ],
+      "inicio": "2026-01-10"
+     }
+    }
+   ],
+   "cliente PJ sem CNPJ e sem empresa": [
+    "cliente",
+    {
+     "tipoPessoa": "juridica",
+     "cadastro": "completo",
+     "situacao": "ativo",
+     "cnpj": "",
+     "razaoSocial": "",
+     "nomeFantasia": "",
+     "endereco": {
+      "cep": "01001-000",
+      "logradouro": "Rua Teste",
+      "numero": "10",
+      "complemento": "Sala 1",
+      "bairro": "Centro",
+      "cidade": "São Paulo",
+      "uf": "SP"
+     },
+     "representante": {
+      "nome": "Pessoa Cliente Teste",
+      "cargo": "financeiro",
+      "cargoEmpresa": "socio-proprietario",
+      "cpf": "529.982.247-25",
+      "rg": "1.234",
+      "rgOrgao": "SSP",
+      "nacionalidade": "brasileira",
+      "estadoCivil": "casado",
+      "profissao": "Empresária",
+      "endereco": {
+       "cep": "01001-000",
+       "logradouro": "Rua Teste",
+       "numero": "10",
+       "complemento": "Sala 1",
+       "bairro": "Centro",
+       "cidade": "São Paulo",
+       "uf": "SP"
+      }
+     },
+     "contrato": {
+      "tem": true,
+      "temDocumento": true,
+      "contratadaEmpresaId": "sumiu-nao",
+      "atividadesIncluidas": [],
+      "inicio": ""
+     }
+    }
+   ],
+   "cliente PF, contrato cheio": [
+    "cliente",
+    {
+     "tipoPessoa": "fisica",
+     "cadastro": "simples",
+     "situacao": "ativo",
+     "nome": "Pessoa Física Teste",
+     "cpf": "390.533.447-05",
+     "rg": "1.234",
+     "rgOrgao": "SSP",
+     "nacionalidade": "brasileira",
+     "estadoCivil": "casado",
+     "profissao": "Empresária",
+     "endereco": {
+      "cep": "01001-000",
+      "logradouro": "Rua Teste",
+      "numero": "10",
+      "complemento": "Sala 1",
+      "bairro": "Centro",
+      "cidade": "São Paulo",
+      "uf": "SP"
+     },
+     "contrato": {
+      "tem": true,
+      "temDocumento": true,
+      "contratadaEmpresaId": "emp-matriz",
+      "valorCentavos": 123456,
+      "recorrencia": "mes",
+      "formaPagamento": "boleto",
+      "vencimentoData": "2026-02-10",
+      "inicio": "2026-01-10",
+      "fim": "2026-12-31",
+      "renovacao": "automatica",
+      "reajuste": "percentual",
+      "reajustePercentual": 4.5,
+      "rescisao": "Aviso de 30 dias.\nPor escrito.",
+      "observacoes": " Entregar pela porta lateral. ",
+      "atividadesIncluidas": [
+       {
+        "id": "a",
+        "texto": "Entrega diária"
+       },
+       {
+        "id": "b",
+        "texto": "Troca de avaria"
+       }
+      ],
+      "atividadesExcluidas": [
+       {
+        "id": "c",
+        "texto": "Descarga noturna"
+       }
+      ],
+      "modeloId": "mc1",
+      "modeloNome": "Fornecimento",
+      "modeloVersao": 2,
+      "clausulas": [
+       {
+        "titulo": "Prazo",
+        "texto": "Doze meses."
+       },
+       {
+        "titulo": "",
+        "texto": "Foro da cidade."
+       }
+      ],
+      "camposAdicionaisDef": [
+       {
+        "id": "x",
+        "rotulo": "Multa",
+        "tipo": "moeda"
+       },
+       {
+        "id": "y",
+        "rotulo": "Revisão",
+        "tipo": "data"
+       },
+       {
+        "id": "z",
+        "rotulo": "Local",
+        "tipo": "texto"
+       },
+       {
+        "id": "n",
+        "rotulo": "Lojas",
+        "tipo": "numero",
+        "obrigatorio": true
+       }
+      ],
+      "camposAdicionais": {
+       "x": 5000,
+       "y": "2026-06-01",
+       "z": "Loja Centro",
+       "n": "3"
+      },
+      "objeto": {
+       "produtoGrupoIds": [
+        "mer-t",
+        "mer-t|mer-t1",
+        "sumiu"
+       ],
+       "produtoIds": [
+        "p1",
+        "p-sumiu"
+       ],
+       "despesaIds": [
+        "des-t",
+        "des-t|des-t1",
+        "sumiu"
+       ],
+       "patrimonioGrupoIds": [
+        "ret-t",
+        "ret-t|ret-t1",
+        "equipamentos",
+        "sumiu"
+       ],
+       "patrimonioIds": [
+        "b1",
+        "b-sumiu"
+       ]
+      }
+     }
+    }
+   ],
+   "cliente PF, só o mínimo": [
+    "cliente",
+    {
+     "tipoPessoa": "fisica",
+     "cadastro": "simples",
+     "situacao": "ativo",
+     "nome": "Pessoa Física Teste",
+     "cpf": "390.533.447-05",
+     "rg": "1.234",
+     "rgOrgao": "SSP",
+     "nacionalidade": "brasileira",
+     "estadoCivil": "casado",
+     "profissao": "Empresária",
+     "endereco": {
+      "cep": "01001-000",
+      "logradouro": "Rua Teste",
+      "numero": "10",
+      "complemento": "Sala 1",
+      "bairro": "Centro",
+      "cidade": "São Paulo",
+      "uf": "SP"
+     },
+     "contrato": {
+      "tem": true,
+      "temDocumento": true,
+      "contratadaEmpresaId": "emp-matriz",
+      "atividadesIncluidas": [
+       {
+        "id": "a",
+        "texto": "Entrega diária"
+       }
+      ],
+      "inicio": "2026-01-10"
+     }
+    }
+   ],
+   "cliente PF sem CPF": [
+    "cliente",
+    {
+     "tipoPessoa": "fisica",
+     "cadastro": "simples",
+     "situacao": "ativo",
+     "nome": "Pessoa Física Teste",
+     "cpf": "",
+     "rg": "1.234",
+     "rgOrgao": "SSP",
+     "nacionalidade": "brasileira",
+     "estadoCivil": "casado",
+     "profissao": "Empresária",
+     "endereco": {
+      "cep": "01001-000",
+      "logradouro": "Rua Teste",
+      "numero": "10",
+      "complemento": "Sala 1",
+      "bairro": "Centro",
+      "cidade": "São Paulo",
+      "uf": "SP"
+     },
+     "contrato": {
+      "tem": true,
+      "temDocumento": true,
+      "contratadaEmpresaId": "emp-matriz",
+      "atividadesIncluidas": [
+       {
+        "id": "a",
+        "texto": "Entrega diária"
+       }
+      ],
+      "inicio": "2026-01-10"
+     }
+    }
+   ],
+   "cliente sem contrato": [
+    "cliente",
+    {
+     "tipoPessoa": "juridica",
+     "cadastro": "completo",
+     "situacao": "ativo",
+     "cnpj": "11.444.777/0001-61",
+     "razaoSocial": "Cliente Teste Ltda",
+     "nomeFantasia": "Cliente Teste",
+     "endereco": {
+      "cep": "01001-000",
+      "logradouro": "Rua Teste",
+      "numero": "10",
+      "complemento": "Sala 1",
+      "bairro": "Centro",
+      "cidade": "São Paulo",
+      "uf": "SP"
+     },
+     "representante": {
+      "nome": "Pessoa Cliente Teste",
+      "cargo": "financeiro",
+      "cargoEmpresa": "socio-proprietario",
+      "cpf": "529.982.247-25",
+      "rg": "1.234",
+      "rgOrgao": "SSP",
+      "nacionalidade": "brasileira",
+      "estadoCivil": "casado",
+      "profissao": "Empresária",
+      "endereco": {
+       "cep": "01001-000",
+       "logradouro": "Rua Teste",
+       "numero": "10",
+       "complemento": "Sala 1",
+       "bairro": "Centro",
+       "cidade": "São Paulo",
+       "uf": "SP"
+      }
+     },
+     "contrato": {
+      "tem": true,
+      "temDocumento": false
+     }
+    }
+   ],
+   "fornecedor PJ de produto, contrato cheio": [
+    "fornecedor",
+    {
+     "tipoPessoa": "juridica",
+     "situacao": "ativo",
+     "nome": "Moinho Teste",
+     "razaoSocial": "Moinho Teste Ltda",
+     "documento": "11.444.777/0001-61",
+     "categorias": [
+      "produto"
+     ],
+     "endereco": {
+      "cep": "01001-000",
+      "logradouro": "Rua Teste",
+      "numero": "10",
+      "complemento": "Sala 1",
+      "bairro": "Centro",
+      "cidade": "São Paulo",
+      "uf": "SP"
+     },
+     "representante": {
+      "nome": "Pessoa Moinho Teste",
+      "cargo": "financeiro",
+      "cargoEmpresa": "socio-proprietario",
+      "cpf": "529.982.247-25",
+      "rg": "1.234",
+      "rgOrgao": "SSP",
+      "nacionalidade": "brasileira",
+      "estadoCivil": "casado",
+      "profissao": "Empresária",
+      "endereco": {
+       "cep": "01001-000",
+       "logradouro": "Rua Teste",
+       "numero": "10",
+       "complemento": "Sala 1",
+       "bairro": "Centro",
+       "cidade": "São Paulo",
+       "uf": "SP"
+      }
+     },
+     "contrato": {
+      "tem": true,
+      "contratanteEmpresaId": "emp-matriz",
+      "valorCentavos": 123456,
+      "recorrencia": "mes",
+      "formaPagamento": "boleto",
+      "vencimentoData": "2026-02-10",
+      "inicio": "2026-01-10",
+      "fim": "2026-12-31",
+      "renovacao": "automatica",
+      "reajuste": "percentual",
+      "reajustePercentual": 4.5,
+      "rescisao": "Aviso de 30 dias.\nPor escrito.",
+      "observacoes": " Entregar pela porta lateral. ",
+      "atividadesIncluidas": [
+       {
+        "id": "a",
+        "texto": "Entrega diária"
+       },
+       {
+        "id": "b",
+        "texto": "Troca de avaria"
+       }
+      ],
+      "atividadesExcluidas": [
+       {
+        "id": "c",
+        "texto": "Descarga noturna"
+       }
+      ],
+      "modeloId": "mc1",
+      "modeloNome": "Fornecimento",
+      "modeloVersao": 2,
+      "clausulas": [
+       {
+        "titulo": "Prazo",
+        "texto": "Doze meses."
+       },
+       {
+        "titulo": "",
+        "texto": "Foro da cidade."
+       }
+      ],
+      "camposAdicionaisDef": [
+       {
+        "id": "x",
+        "rotulo": "Multa",
+        "tipo": "moeda"
+       },
+       {
+        "id": "y",
+        "rotulo": "Revisão",
+        "tipo": "data"
+       },
+       {
+        "id": "z",
+        "rotulo": "Local",
+        "tipo": "texto"
+       },
+       {
+        "id": "n",
+        "rotulo": "Lojas",
+        "tipo": "numero",
+        "obrigatorio": true
+       }
+      ],
+      "camposAdicionais": {
+       "x": 5000,
+       "y": "2026-06-01",
+       "z": "Loja Centro",
+       "n": "3"
+      },
+      "objeto": {
+       "produtoGrupoIds": [
+        "mer-t",
+        "mer-t|mer-t1",
+        "sumiu"
+       ],
+       "produtoIds": [
+        "p1",
+        "p-sumiu"
+       ],
+       "despesaIds": [
+        "des-t",
+        "des-t|des-t1",
+        "sumiu"
+       ],
+       "patrimonioGrupoIds": [
+        "ret-t",
+        "ret-t|ret-t1",
+        "equipamentos",
+        "sumiu"
+       ],
+       "patrimonioIds": [
+        "b1",
+        "b-sumiu"
+       ]
+      }
+     }
+    }
+   ],
+   "fornecedor PJ de serviço, dinheiro na sexta, personalizado": [
+    "fornecedor",
+    {
+     "tipoPessoa": "juridica",
+     "situacao": "ativo",
+     "nome": "Moinho Teste",
+     "razaoSocial": "Moinho Teste Ltda",
+     "documento": "11.444.777/0001-61",
+     "categorias": [
+      "servico"
+     ],
+     "endereco": {
+      "cep": "01001-000",
+      "logradouro": "Rua Teste",
+      "numero": "10",
+      "complemento": "Sala 1",
+      "bairro": "Centro",
+      "cidade": "São Paulo",
+      "uf": "SP"
+     },
+     "representante": {
+      "nome": "Pessoa Moinho Teste",
+      "cargo": "financeiro",
+      "cargoEmpresa": "socio-proprietario",
+      "cpf": "529.982.247-25",
+      "rg": "1.234",
+      "rgOrgao": "SSP",
+      "nacionalidade": "brasileira",
+      "estadoCivil": "casado",
+      "profissao": "Empresária",
+      "endereco": {
+       "cep": "01001-000",
+       "logradouro": "Rua Teste",
+       "numero": "10",
+       "complemento": "Sala 1",
+       "bairro": "Centro",
+       "cidade": "São Paulo",
+       "uf": "SP"
+      }
+     },
+     "contrato": {
+      "tem": true,
+      "contratanteEmpresaId": "emp-matriz",
+      "valorCentavos": 123456,
+      "recorrencia": "personalizado",
+      "formaPagamento": "dinheiro",
+      "vencimentoData": "",
+      "inicio": "2026-01-10",
+      "fim": "2026-12-31",
+      "renovacao": "automatica",
+      "reajuste": "percentual",
+      "reajustePercentual": 4.5,
+      "rescisao": "Aviso de 30 dias.\nPor escrito.",
+      "observacoes": " Entregar pela porta lateral. ",
+      "atividadesIncluidas": [
+       {
+        "id": "a",
+        "texto": "Entrega diária"
+       },
+       {
+        "id": "b",
+        "texto": "Troca de avaria"
+       }
+      ],
+      "atividadesExcluidas": [
+       {
+        "id": "c",
+        "texto": "Descarga noturna"
+       }
+      ],
+      "modeloId": "mc1",
+      "modeloNome": "Fornecimento",
+      "modeloVersao": 2,
+      "clausulas": [
+       {
+        "titulo": "Prazo",
+        "texto": "Doze meses."
+       },
+       {
+        "titulo": "",
+        "texto": "Foro da cidade."
+       }
+      ],
+      "camposAdicionaisDef": [
+       {
+        "id": "x",
+        "rotulo": "Multa",
+        "tipo": "moeda"
+       },
+       {
+        "id": "y",
+        "rotulo": "Revisão",
+        "tipo": "data"
+       },
+       {
+        "id": "z",
+        "rotulo": "Local",
+        "tipo": "texto"
+       },
+       {
+        "id": "n",
+        "rotulo": "Lojas",
+        "tipo": "numero",
+        "obrigatorio": true
+       }
+      ],
+      "camposAdicionais": {
+       "x": 5000,
+       "y": "2026-06-01",
+       "z": "Loja Centro",
+       "n": "3"
+      },
+      "objeto": {
+       "produtoGrupoIds": [
+        "mer-t",
+        "mer-t|mer-t1",
+        "sumiu"
+       ],
+       "produtoIds": [
+        "p1",
+        "p-sumiu"
+       ],
+       "despesaIds": [
+        "des-t",
+        "des-t|des-t1",
+        "sumiu"
+       ],
+       "patrimonioGrupoIds": [
+        "ret-t",
+        "ret-t|ret-t1",
+        "equipamentos",
+        "sumiu"
+       ],
+       "patrimonioIds": [
+        "b1",
+        "b-sumiu"
+       ]
+      },
+      "diaPagamento": "sexta",
+      "recorrenciaPersonalizada": {
+       "intervalo": 2,
+       "unidade": "semana",
+       "diasSemana": [
+        1
+       ],
+       "termina": {
+        "tipo": "nunca"
+       }
+      }
+     }
+    }
+   ],
+   "fornecedor PF, reajuste pelo salário mínimo": [
+    "fornecedor",
+    {
+     "tipoPessoa": "fisica",
+     "situacao": "ativo",
+     "nome": "Pessoa Autônoma Teste",
+     "razaoSocial": "",
+     "documento": "390.533.447-05",
+     "categorias": [
+      "servico"
+     ],
+     "endereco": {
+      "cep": "01001-000",
+      "logradouro": "Rua Teste",
+      "numero": "10",
+      "complemento": "Sala 1",
+      "bairro": "Centro",
+      "cidade": "São Paulo",
+      "uf": "SP"
+     },
+     "representante": {
+      "nome": "Pessoa Moinho Teste",
+      "cargo": "financeiro",
+      "cargoEmpresa": "socio-proprietario",
+      "cpf": "529.982.247-25",
+      "rg": "1.234",
+      "rgOrgao": "SSP",
+      "nacionalidade": "brasileira",
+      "estadoCivil": "casado",
+      "profissao": "Empresária",
+      "endereco": {
+       "cep": "01001-000",
+       "logradouro": "Rua Teste",
+       "numero": "10",
+       "complemento": "Sala 1",
+       "bairro": "Centro",
+       "cidade": "São Paulo",
+       "uf": "SP"
+      }
+     },
+     "contrato": {
+      "tem": true,
+      "contratanteEmpresaId": "emp-matriz",
+      "atividadesIncluidas": [
+       {
+        "id": "a",
+        "texto": "Entrega diária"
+       }
+      ],
+      "inicio": "2026-01-10",
+      "valorCentavos": 81050,
+      "salarioMinimo": {
+       "ativo": true,
+       "percentual": 50
+      },
+      "reajuste": "salario-minimo"
+     }
+    }
+   ],
+   "fornecedor com campo obrigatório vazio": [
+    "fornecedor",
+    {
+     "tipoPessoa": "juridica",
+     "situacao": "ativo",
+     "nome": "Moinho Teste",
+     "razaoSocial": "Moinho Teste Ltda",
+     "documento": "11.444.777/0001-61",
+     "categorias": [
+      "produto"
+     ],
+     "endereco": {
+      "cep": "01001-000",
+      "logradouro": "Rua Teste",
+      "numero": "10",
+      "complemento": "Sala 1",
+      "bairro": "Centro",
+      "cidade": "São Paulo",
+      "uf": "SP"
+     },
+     "representante": {
+      "nome": "Pessoa Moinho Teste",
+      "cargo": "financeiro",
+      "cargoEmpresa": "socio-proprietario",
+      "cpf": "529.982.247-25",
+      "rg": "1.234",
+      "rgOrgao": "SSP",
+      "nacionalidade": "brasileira",
+      "estadoCivil": "casado",
+      "profissao": "Empresária",
+      "endereco": {
+       "cep": "01001-000",
+       "logradouro": "Rua Teste",
+       "numero": "10",
+       "complemento": "Sala 1",
+       "bairro": "Centro",
+       "cidade": "São Paulo",
+       "uf": "SP"
+      }
+     },
+     "contrato": {
+      "tem": true,
+      "contratanteEmpresaId": "emp-matriz",
+      "atividadesIncluidas": [
+       {
+        "id": "a",
+        "texto": "Entrega diária"
+       }
+      ],
+      "inicio": "2026-01-10",
+      "camposAdicionaisDef": [
+       {
+        "id": "x",
+        "rotulo": "Multa",
+        "tipo": "moeda"
+       },
+       {
+        "id": "y",
+        "rotulo": "Revisão",
+        "tipo": "data"
+       },
+       {
+        "id": "z",
+        "rotulo": "Local",
+        "tipo": "texto"
+       },
+       {
+        "id": "n",
+        "rotulo": "Lojas",
+        "tipo": "numero",
+        "obrigatorio": true
+       }
+      ],
+      "camposAdicionais": {}
+     }
+    }
+   ]
+  },
+  "empresas": [
+   {
+    "id": "emp-matriz",
+    "vinculo": "matriz",
+    "situacao": "ativo",
+    "cnpj": "11.222.333/0001-81",
+    "razaoSocial": "Padaria Teste Ltda",
+    "nomeFantasia": "Padaria Teste",
+    "regimeTributario": "simples",
+    "endereco": {
+     "cep": "01001-000",
+     "logradouro": "Rua Teste",
+     "numero": "10",
+     "complemento": "Sala 1",
+     "bairro": "Centro",
+     "cidade": "São Paulo",
+     "uf": "SP"
+    },
+    "responsaveis": [
+     {
+      "id": "r0",
+      "cargo": "gerente",
+      "nome": "  "
+     },
+     {
+      "id": "r1",
+      "cargo": "socio-proprietario",
+      "nome": "Pessoa Assinante Teste",
+      "cpf": "529.982.247-25",
+      "rg": "1.234",
+      "rgOrgao": "SSP",
+      "nacionalidade": "brasileira",
+      "estadoCivil": "casado",
+      "profissao": "Empresária",
+      "endereco": {
+       "cep": "01001-000",
+       "logradouro": "Rua Teste",
+       "numero": "10",
+       "complemento": "Sala 1",
+       "bairro": "Centro",
+       "cidade": "São Paulo",
+       "uf": "SP"
+      }
+     }
+    ]
+   },
+   {
+    "id": "emp-filial",
+    "vinculo": "filial",
+    "situacao": "ativo",
+    "cnpj": "",
+    "razaoSocial": "",
+    "nomeFantasia": "Filial Teste",
+    "endereco": {},
+    "responsaveis": []
+   }
+  ],
+  "hierarquia": {
+   "vendas": [],
+   "mercadorias": [
+    {
+     "id": "mer-t",
+     "name": "FARINHAS TESTE",
+     "active": true,
+     "children": [
+      {
+       "id": "mer-t1",
+       "name": "TRIGO DE TESTE",
+       "active": true
+      }
+     ]
+    }
+   ],
+   "despesas": [
+    {
+     "id": "des-t",
+     "name": "Limpeza Teste",
+     "active": true,
+     "children": [
+      {
+       "id": "des-t1",
+       "name": "Vidros",
+       "active": true
+      }
+     ]
+    }
+   ],
+   "retiradas": [
+    {
+     "id": "ret-t",
+     "name": "INVESTIMENTO TESTE",
+     "active": true,
+     "children": [
+      {
+       "id": "ret-t1",
+       "name": "FORNOS",
+       "active": true
+      }
+     ]
+    }
+   ]
+  },
+  "produtos": [
+   {
+    "id": "p1",
+    "descricao": "Pão de Teste",
+    "status": "ativo",
+    "grupoId": "mer-t",
+    "subgrupoId": "mer-t1"
+   }
+  ],
+  "bens": [
+   {
+    "id": "b1",
+    "nome": "Forno de Teste"
+   }
+  ]
+ },
+ "saidas": {
+  "cliente PJ, contrato cheio": {
+   "faltas": [],
+   "aviso": "",
+   "secoes": [
+    [
+     "1. Contratante",
+     [
+      [
+       "Razão social",
+       "Cliente Teste Ltda"
+      ],
+      [
+       "Nome fantasia",
+       "Cliente Teste"
+      ],
+      [
+       "CNPJ",
+       "11.444.777/0001-61"
+      ],
+      [
+       "Endereço",
+       "Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ],
+      [
+       "Representante legal",
+       "Pessoa Cliente Teste — Sócio-proprietário"
+      ],
+      [
+       "Qualificação do representante",
+       "brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ]
+     ]
+    ],
+    [
+     "2. Contratado",
+     [
+      [
+       "Razão social",
+       "Padaria Teste Ltda"
+      ],
+      [
+       "Nome fantasia",
+       "Padaria Teste"
+      ],
+      [
+       "CNPJ",
+       "11.222.333/0001-81"
+      ],
+      [
+       "Endereço",
+       "Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ],
+      [
+       "Representante legal",
+       "Pessoa Assinante Teste — Sócio-proprietário"
+      ],
+      [
+       "Qualificação do representante",
+       "brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ]
+     ]
+    ],
+    [
+     "3. Objeto do contrato",
+     [
+      [
+       "Produtos",
+       "Grupo: Farinhas Teste; Grupo: Farinhas Teste › Trigo de Teste; Grupo: Removido; Pão de Teste; Produto removido"
+      ],
+      [
+       "Despesas",
+       "Limpeza Teste; Limpeza Teste › Vidros; Grupo de despesa removido"
+      ],
+      [
+       "Patrimônios",
+       "Grupo: Investimento Teste; Grupo: Investimento Teste › Fornos; Grupo: removido; Grupo: removido; Forno de Teste; Patrimônio removido"
+      ]
+     ]
+    ],
+    [
+     "4. Valor e pagamento",
+     [
+      [
+       "Valor",
+       "R$ 1.234,56"
+      ],
+      [
+       "Recorrência",
+       "Por mês"
+      ],
+      [
+       "Forma de pagamento",
+       "Boleto"
+      ]
+     ]
+    ],
+    [
+     "5. Vigência e vencimento",
+     [
+      [
+       "Início da vigência",
+       "10/01/26"
+      ],
+      [
+       "Término da vigência",
+       "31/12/26"
+      ],
+      [
+       "Renovação",
+       "Renovação automática"
+      ],
+      [
+       "Vencimento",
+       "10/02/26"
+      ]
+     ]
+    ],
+    [
+     "6. Reajuste",
+     [
+      [
+       "Reajuste",
+       "Percentual fixo de 4,5%"
+      ]
+     ]
+    ],
+    [
+     "7. O que está incluso no contrato",
+     {
+      "itens": [
+       "Entrega diária",
+       "Troca de avaria"
+      ]
+     }
+    ],
+    [
+     "8. O que não está incluso no contrato",
+     {
+      "itens": [
+       "Descarga noturna"
+      ]
+     }
+    ],
+    [
+     "9. Condições de rescisão",
+     {
+      "texto": "Aviso de 30 dias.\nPor escrito."
+     }
+    ],
+    [
+     "10. Cláusulas — Fornecimento (versão 2)",
+     {
+      "itens": [
+       "Prazo: Doze meses.",
+       "Foro da cidade."
+      ]
+     }
+    ],
+    [
+     "11. Informações adicionais",
+     [
+      [
+       "Multa",
+       "R$ 50,00"
+      ],
+      [
+       "Revisão",
+       "01/06/26"
+      ],
+      [
+       "Local",
+       "Loja Centro"
+      ],
+      [
+       "Lojas",
+       "3"
+      ]
+     ]
+    ],
+    [
+     "12. Observações",
+     {
+      "texto": "Entregar pela porta lateral."
+     }
+    ]
+   ],
+   "papel": "H1: Contrato de fornecimento\nP: Documento gerado pelo sistema a partir dos dados cadastrados. Não é um contrato assinado e não substitui a revisão da empresa.\nH2: 1. Contratante\nP: Razão social: Cliente Teste Ltda\nP: Nome fantasia: Cliente Teste\nP: CNPJ: 11.444.777/0001-61\nP: Endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nP: Representante legal: Pessoa Cliente Teste — Sócio-proprietário\nP: Qualificação do representante: brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nH2: 2. Contratado\nP: Razão social: Padaria Teste Ltda\nP: Nome fantasia: Padaria Teste\nP: CNPJ: 11.222.333/0001-81\nP: Endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nP: Representante legal: Pessoa Assinante Teste — Sócio-proprietário\nP: Qualificação do representante: brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nH2: 3. Objeto do contrato\nP: Produtos: Grupo: Farinhas Teste; Grupo: Farinhas Teste › Trigo de Teste; Grupo: Removido; Pão de Teste; Produto removido\nP: Despesas: Limpeza Teste; Limpeza Teste › Vidros; Grupo de despesa removido\nP: Patrimônios: Grupo: Investimento Teste; Grupo: Investimento Teste › Fornos; Grupo: removido; Grupo: removido; Forno de Teste; Patrimônio removido\nH2: 4. Valor e pagamento\nP: Valor: R$ 1.234,56\nP: Recorrência: Por mês\nP: Forma de pagamento: Boleto\nH2: 5. Vigência e vencimento\nP: Início da vigência: 10/01/26\nP: Término da vigência: 31/12/26\nP: Renovação: Renovação automática\nP: Vencimento: 10/02/26\nH2: 6. Reajuste\nP: Reajuste: Percentual fixo de 4,5%\nH2: 7. O que está incluso no contrato\nOL: Entrega diáriaTroca de avaria {2}\nH2: 8. O que não está incluso no contrato\nOL: Descarga noturna {1}\nH2: 9. Condições de rescisão\nP: Aviso de 30 dias.\nPor escrito.\nH2: 10. Cláusulas — Fornecimento (versão 2)\nOL: Prazo: Doze meses.Foro da cidade. {2}\nH2: 11. Informações adicionais\nP: Multa: R$ 50,00\nP: Revisão: 01/06/26\nP: Local: Loja Centro\nP: Lojas: 3\nH2: 12. Observações\nP: Entregar pela porta lateral.\nH2: Assinaturas\nP: Local e data: ______________________________, ____ de ______________ de ________.\nDIV: Contratante: Cliente Teste LtdaPessoa Cliente Teste — Sócio-proprietárioContratado: Padaria Teste LtdaPessoa Assinante Teste — Sócio-proprietário"
+  },
+  "cliente PJ, só o mínimo": {
+   "faltas": [],
+   "aviso": "",
+   "secoes": [
+    [
+     "1. Contratante",
+     [
+      [
+       "Razão social",
+       "Cliente Teste Ltda"
+      ],
+      [
+       "Nome fantasia",
+       "Cliente Teste"
+      ],
+      [
+       "CNPJ",
+       "11.444.777/0001-61"
+      ],
+      [
+       "Endereço",
+       "Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ],
+      [
+       "Representante legal",
+       "Pessoa Cliente Teste — Sócio-proprietário"
+      ],
+      [
+       "Qualificação do representante",
+       "brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ]
+     ]
+    ],
+    [
+     "2. Contratado",
+     [
+      [
+       "Razão social",
+       "Padaria Teste Ltda"
+      ],
+      [
+       "Nome fantasia",
+       "Padaria Teste"
+      ],
+      [
+       "CNPJ",
+       "11.222.333/0001-81"
+      ],
+      [
+       "Endereço",
+       "Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ],
+      [
+       "Representante legal",
+       "Pessoa Assinante Teste — Sócio-proprietário"
+      ],
+      [
+       "Qualificação do representante",
+       "brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ]
+     ]
+    ],
+    [
+     "3. Vigência e vencimento",
+     [
+      [
+       "Início da vigência",
+       "10/01/26"
+      ]
+     ]
+    ],
+    [
+     "4. O que está incluso no contrato",
+     {
+      "itens": [
+       "Entrega diária"
+      ]
+     }
+    ]
+   ],
+   "papel": "H1: Contrato de fornecimento\nP: Documento gerado pelo sistema a partir dos dados cadastrados. Não é um contrato assinado e não substitui a revisão da empresa.\nH2: 1. Contratante\nP: Razão social: Cliente Teste Ltda\nP: Nome fantasia: Cliente Teste\nP: CNPJ: 11.444.777/0001-61\nP: Endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nP: Representante legal: Pessoa Cliente Teste — Sócio-proprietário\nP: Qualificação do representante: brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nH2: 2. Contratado\nP: Razão social: Padaria Teste Ltda\nP: Nome fantasia: Padaria Teste\nP: CNPJ: 11.222.333/0001-81\nP: Endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nP: Representante legal: Pessoa Assinante Teste — Sócio-proprietário\nP: Qualificação do representante: brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nH2: 3. Vigência e vencimento\nP: Início da vigência: 10/01/26\nH2: 4. O que está incluso no contrato\nOL: Entrega diária {1}\nH2: Assinaturas\nP: Local e data: ______________________________, ____ de ______________ de ________.\nDIV: Contratante: Cliente Teste LtdaPessoa Cliente Teste — Sócio-proprietárioContratado: Padaria Teste LtdaPessoa Assinante Teste — Sócio-proprietário"
+  },
+  "cliente PJ mensal, compra mensal, vencimento por dia": {
+   "faltas": [],
+   "aviso": "",
+   "secoes": [
+    [
+     "1. Contratante",
+     [
+      [
+       "Razão social",
+       "Cliente Teste Ltda"
+      ],
+      [
+       "Nome fantasia",
+       "Cliente Teste"
+      ],
+      [
+       "CNPJ",
+       "11.444.777/0001-61"
+      ],
+      [
+       "Endereço",
+       "Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ],
+      [
+       "Representante legal",
+       "Pessoa Cliente Teste — Sócio-proprietário"
+      ],
+      [
+       "Qualificação do representante",
+       "brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ]
+     ]
+    ],
+    [
+     "2. Contratado",
+     [
+      [
+       "Razão social",
+       "Padaria Teste Ltda"
+      ],
+      [
+       "Nome fantasia",
+       "Padaria Teste"
+      ],
+      [
+       "CNPJ",
+       "11.222.333/0001-81"
+      ],
+      [
+       "Endereço",
+       "Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ],
+      [
+       "Representante legal",
+       "Pessoa Assinante Teste — Sócio-proprietário"
+      ],
+      [
+       "Qualificação do representante",
+       "brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ]
+     ]
+    ],
+    [
+     "3. Valor e pagamento",
+     [
+      [
+       "Recorrência",
+       "Compra Mensal"
+      ],
+      [
+       "Forma de pagamento",
+       "Boleto"
+      ]
+     ]
+    ],
+    [
+     "4. Vigência e vencimento",
+     [
+      [
+       "Início da vigência",
+       "10/01/26"
+      ],
+      [
+       "Vencimento",
+       "Todo dia 10"
+      ]
+     ]
+    ],
+    [
+     "5. O que está incluso no contrato",
+     {
+      "itens": [
+       "Entrega diária"
+      ]
+     }
+    ]
+   ],
+   "papel": "H1: Contrato de fornecimento\nP: Documento gerado pelo sistema a partir dos dados cadastrados. Não é um contrato assinado e não substitui a revisão da empresa.\nH2: 1. Contratante\nP: Razão social: Cliente Teste Ltda\nP: Nome fantasia: Cliente Teste\nP: CNPJ: 11.444.777/0001-61\nP: Endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nP: Representante legal: Pessoa Cliente Teste — Sócio-proprietário\nP: Qualificação do representante: brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nH2: 2. Contratado\nP: Razão social: Padaria Teste Ltda\nP: Nome fantasia: Padaria Teste\nP: CNPJ: 11.222.333/0001-81\nP: Endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nP: Representante legal: Pessoa Assinante Teste — Sócio-proprietário\nP: Qualificação do representante: brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nH2: 3. Valor e pagamento\nP: Recorrência: Compra Mensal\nP: Forma de pagamento: Boleto\nH2: 4. Vigência e vencimento\nP: Início da vigência: 10/01/26\nP: Vencimento: Todo dia 10\nH2: 5. O que está incluso no contrato\nOL: Entrega diária {1}\nH2: Assinaturas\nP: Local e data: ______________________________, ____ de ______________ de ________.\nDIV: Contratante: Cliente Teste LtdaPessoa Cliente Teste — Sócio-proprietárioContratado: Padaria Teste LtdaPessoa Assinante Teste — Sócio-proprietário"
+  },
+  "cliente PJ, assinante só com o cargo antigo e sem endereço": {
+   "faltas": [],
+   "aviso": "",
+   "secoes": [
+    [
+     "1. Contratante",
+     [
+      [
+       "Razão social",
+       "Cliente Teste Ltda"
+      ],
+      [
+       "Nome fantasia",
+       "Cliente Teste"
+      ],
+      [
+       "CNPJ",
+       "11.444.777/0001-61"
+      ],
+      [
+       "Representante legal",
+       "Pessoa Teste — Financeiro"
+      ]
+     ]
+    ],
+    [
+     "2. Contratado",
+     [
+      [
+       "Razão social",
+       "Padaria Teste Ltda"
+      ],
+      [
+       "Nome fantasia",
+       "Padaria Teste"
+      ],
+      [
+       "CNPJ",
+       "11.222.333/0001-81"
+      ],
+      [
+       "Endereço",
+       "Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ],
+      [
+       "Representante legal",
+       "Pessoa Assinante Teste — Sócio-proprietário"
+      ],
+      [
+       "Qualificação do representante",
+       "brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ]
+     ]
+    ],
+    [
+     "3. Vigência e vencimento",
+     [
+      [
+       "Início da vigência",
+       "10/01/26"
+      ]
+     ]
+    ],
+    [
+     "4. O que está incluso no contrato",
+     {
+      "itens": [
+       "Entrega diária"
+      ]
+     }
+    ]
+   ],
+   "papel": "H1: Contrato de fornecimento\nP: Documento gerado pelo sistema a partir dos dados cadastrados. Não é um contrato assinado e não substitui a revisão da empresa.\nH2: 1. Contratante\nP: Razão social: Cliente Teste Ltda\nP: Nome fantasia: Cliente Teste\nP: CNPJ: 11.444.777/0001-61\nP: Representante legal: Pessoa Teste — Financeiro\nH2: 2. Contratado\nP: Razão social: Padaria Teste Ltda\nP: Nome fantasia: Padaria Teste\nP: CNPJ: 11.222.333/0001-81\nP: Endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nP: Representante legal: Pessoa Assinante Teste — Sócio-proprietário\nP: Qualificação do representante: brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nH2: 3. Vigência e vencimento\nP: Início da vigência: 10/01/26\nH2: 4. O que está incluso no contrato\nOL: Entrega diária {1}\nH2: Assinaturas\nP: Local e data: ______________________________, ____ de ______________ de ________.\nDIV: Contratante: Cliente Teste LtdaPessoa Teste — FinanceiroContratado: Padaria Teste LtdaPessoa Assinante Teste — Sócio-proprietário"
+  },
+  "cliente PJ, empresa contratada sem razão social nem assinante": {
+   "faltas": [],
+   "aviso": "",
+   "secoes": [
+    [
+     "1. Contratante",
+     [
+      [
+       "Razão social",
+       "Cliente Teste Ltda"
+      ],
+      [
+       "CNPJ",
+       "11.444.777/0001-61"
+      ],
+      [
+       "Endereço",
+       "Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ],
+      [
+       "Representante legal",
+       "Pessoa Cliente Teste — Sócio-proprietário"
+      ],
+      [
+       "Qualificação do representante",
+       "brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ]
+     ]
+    ],
+    [
+     "2. Contratado",
+     [
+      [
+       "Razão social",
+       "Filial Teste"
+      ],
+      [
+       "Nome fantasia",
+       "Filial Teste"
+      ]
+     ]
+    ],
+    [
+     "3. Vigência e vencimento",
+     [
+      [
+       "Início da vigência",
+       "10/01/26"
+      ]
+     ]
+    ],
+    [
+     "4. O que está incluso no contrato",
+     {
+      "itens": [
+       "Entrega diária"
+      ]
+     }
+    ]
+   ],
+   "papel": "H1: Contrato de fornecimento\nP: Documento gerado pelo sistema a partir dos dados cadastrados. Não é um contrato assinado e não substitui a revisão da empresa.\nH2: 1. Contratante\nP: Razão social: Cliente Teste Ltda\nP: CNPJ: 11.444.777/0001-61\nP: Endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nP: Representante legal: Pessoa Cliente Teste — Sócio-proprietário\nP: Qualificação do representante: brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nH2: 2. Contratado\nP: Razão social: Filial Teste\nP: Nome fantasia: Filial Teste\nH2: 3. Vigência e vencimento\nP: Início da vigência: 10/01/26\nH2: 4. O que está incluso no contrato\nOL: Entrega diária {1}\nH2: Assinaturas\nP: Local e data: ______________________________, ____ de ______________ de ________.\nDIV: Contratante: Cliente Teste LtdaPessoa Cliente Teste — Sócio-proprietárioContratado: Filial Teste"
+  },
+  "cliente PJ sem CNPJ e sem empresa": {
+   "faltas": [
+    "razão social do cliente",
+    "CNPJ do cliente",
+    "ao menos uma atividade incluída no contrato",
+    "início da vigência"
+   ],
+   "aviso": "O documento só é gerado com o contrato completo. Falta: razão social do cliente; CNPJ do cliente; ao menos uma atividade incluída no contrato; início da vigência.",
+   "secoes": [
+    [
+     "1. Contratante",
+     [
+      [
+       "Endereço",
+       "Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ],
+      [
+       "Representante legal",
+       "Pessoa Cliente Teste — Sócio-proprietário"
+      ],
+      [
+       "Qualificação do representante",
+       "brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ]
+     ]
+    ]
+   ],
+   "papel": ""
+  },
+  "cliente PF, contrato cheio": {
+   "faltas": [],
+   "aviso": "",
+   "secoes": [
+    [
+     "1. Contratante",
+     [
+      [
+       "Nome completo",
+       "Pessoa Física Teste"
+      ],
+      [
+       "CPF",
+       "390.533.447-05"
+      ],
+      [
+       "Endereço",
+       "Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ],
+      [
+       "Representante legal",
+       "Pessoa Física Teste"
+      ],
+      [
+       "Qualificação do representante",
+       "brasileira, Casado(a), Empresária, RG 1.234 (SSP)"
+      ]
+     ]
+    ],
+    [
+     "2. Contratado",
+     [
+      [
+       "Razão social",
+       "Padaria Teste Ltda"
+      ],
+      [
+       "Nome fantasia",
+       "Padaria Teste"
+      ],
+      [
+       "CNPJ",
+       "11.222.333/0001-81"
+      ],
+      [
+       "Endereço",
+       "Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ],
+      [
+       "Representante legal",
+       "Pessoa Assinante Teste — Sócio-proprietário"
+      ],
+      [
+       "Qualificação do representante",
+       "brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ]
+     ]
+    ],
+    [
+     "3. Objeto do contrato",
+     [
+      [
+       "Produtos",
+       "Grupo: Farinhas Teste; Grupo: Farinhas Teste › Trigo de Teste; Grupo: Removido; Pão de Teste; Produto removido"
+      ],
+      [
+       "Despesas",
+       "Limpeza Teste; Limpeza Teste › Vidros; Grupo de despesa removido"
+      ],
+      [
+       "Patrimônios",
+       "Grupo: Investimento Teste; Grupo: Investimento Teste › Fornos; Grupo: removido; Grupo: removido; Forno de Teste; Patrimônio removido"
+      ]
+     ]
+    ],
+    [
+     "4. Valor e pagamento",
+     [
+      [
+       "Valor",
+       "R$ 1.234,56"
+      ],
+      [
+       "Recorrência",
+       "Por mês"
+      ],
+      [
+       "Forma de pagamento",
+       "Boleto"
+      ]
+     ]
+    ],
+    [
+     "5. Vigência e vencimento",
+     [
+      [
+       "Início da vigência",
+       "10/01/26"
+      ],
+      [
+       "Término da vigência",
+       "31/12/26"
+      ],
+      [
+       "Renovação",
+       "Renovação automática"
+      ],
+      [
+       "Vencimento",
+       "10/02/26"
+      ]
+     ]
+    ],
+    [
+     "6. Reajuste",
+     [
+      [
+       "Reajuste",
+       "Percentual fixo de 4,5%"
+      ]
+     ]
+    ],
+    [
+     "7. O que está incluso no contrato",
+     {
+      "itens": [
+       "Entrega diária",
+       "Troca de avaria"
+      ]
+     }
+    ],
+    [
+     "8. O que não está incluso no contrato",
+     {
+      "itens": [
+       "Descarga noturna"
+      ]
+     }
+    ],
+    [
+     "9. Condições de rescisão",
+     {
+      "texto": "Aviso de 30 dias.\nPor escrito."
+     }
+    ],
+    [
+     "10. Cláusulas — Fornecimento (versão 2)",
+     {
+      "itens": [
+       "Prazo: Doze meses.",
+       "Foro da cidade."
+      ]
+     }
+    ],
+    [
+     "11. Informações adicionais",
+     [
+      [
+       "Multa",
+       "R$ 50,00"
+      ],
+      [
+       "Revisão",
+       "01/06/26"
+      ],
+      [
+       "Local",
+       "Loja Centro"
+      ],
+      [
+       "Lojas",
+       "3"
+      ]
+     ]
+    ],
+    [
+     "12. Observações",
+     {
+      "texto": "Entregar pela porta lateral."
+     }
+    ]
+   ],
+   "papel": "H1: Contrato de fornecimento\nP: Documento gerado pelo sistema a partir dos dados cadastrados. Não é um contrato assinado e não substitui a revisão da empresa.\nH2: 1. Contratante\nP: Nome completo: Pessoa Física Teste\nP: CPF: 390.533.447-05\nP: Endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nP: Representante legal: Pessoa Física Teste\nP: Qualificação do representante: brasileira, Casado(a), Empresária, RG 1.234 (SSP)\nH2: 2. Contratado\nP: Razão social: Padaria Teste Ltda\nP: Nome fantasia: Padaria Teste\nP: CNPJ: 11.222.333/0001-81\nP: Endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nP: Representante legal: Pessoa Assinante Teste — Sócio-proprietário\nP: Qualificação do representante: brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nH2: 3. Objeto do contrato\nP: Produtos: Grupo: Farinhas Teste; Grupo: Farinhas Teste › Trigo de Teste; Grupo: Removido; Pão de Teste; Produto removido\nP: Despesas: Limpeza Teste; Limpeza Teste › Vidros; Grupo de despesa removido\nP: Patrimônios: Grupo: Investimento Teste; Grupo: Investimento Teste › Fornos; Grupo: removido; Grupo: removido; Forno de Teste; Patrimônio removido\nH2: 4. Valor e pagamento\nP: Valor: R$ 1.234,56\nP: Recorrência: Por mês\nP: Forma de pagamento: Boleto\nH2: 5. Vigência e vencimento\nP: Início da vigência: 10/01/26\nP: Término da vigência: 31/12/26\nP: Renovação: Renovação automática\nP: Vencimento: 10/02/26\nH2: 6. Reajuste\nP: Reajuste: Percentual fixo de 4,5%\nH2: 7. O que está incluso no contrato\nOL: Entrega diáriaTroca de avaria {2}\nH2: 8. O que não está incluso no contrato\nOL: Descarga noturna {1}\nH2: 9. Condições de rescisão\nP: Aviso de 30 dias.\nPor escrito.\nH2: 10. Cláusulas — Fornecimento (versão 2)\nOL: Prazo: Doze meses.Foro da cidade. {2}\nH2: 11. Informações adicionais\nP: Multa: R$ 50,00\nP: Revisão: 01/06/26\nP: Local: Loja Centro\nP: Lojas: 3\nH2: 12. Observações\nP: Entregar pela porta lateral.\nH2: Assinaturas\nP: Local e data: ______________________________, ____ de ______________ de ________.\nDIV: Contratante: Pessoa Física TestePessoa Física TesteContratado: Padaria Teste LtdaPessoa Assinante Teste — Sócio-proprietário"
+  },
+  "cliente PF, só o mínimo": {
+   "faltas": [],
+   "aviso": "",
+   "secoes": [
+    [
+     "1. Contratante",
+     [
+      [
+       "Nome completo",
+       "Pessoa Física Teste"
+      ],
+      [
+       "CPF",
+       "390.533.447-05"
+      ],
+      [
+       "Endereço",
+       "Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ],
+      [
+       "Representante legal",
+       "Pessoa Física Teste"
+      ],
+      [
+       "Qualificação do representante",
+       "brasileira, Casado(a), Empresária, RG 1.234 (SSP)"
+      ]
+     ]
+    ],
+    [
+     "2. Contratado",
+     [
+      [
+       "Razão social",
+       "Padaria Teste Ltda"
+      ],
+      [
+       "Nome fantasia",
+       "Padaria Teste"
+      ],
+      [
+       "CNPJ",
+       "11.222.333/0001-81"
+      ],
+      [
+       "Endereço",
+       "Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ],
+      [
+       "Representante legal",
+       "Pessoa Assinante Teste — Sócio-proprietário"
+      ],
+      [
+       "Qualificação do representante",
+       "brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ]
+     ]
+    ],
+    [
+     "3. Vigência e vencimento",
+     [
+      [
+       "Início da vigência",
+       "10/01/26"
+      ]
+     ]
+    ],
+    [
+     "4. O que está incluso no contrato",
+     {
+      "itens": [
+       "Entrega diária"
+      ]
+     }
+    ]
+   ],
+   "papel": "H1: Contrato de fornecimento\nP: Documento gerado pelo sistema a partir dos dados cadastrados. Não é um contrato assinado e não substitui a revisão da empresa.\nH2: 1. Contratante\nP: Nome completo: Pessoa Física Teste\nP: CPF: 390.533.447-05\nP: Endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nP: Representante legal: Pessoa Física Teste\nP: Qualificação do representante: brasileira, Casado(a), Empresária, RG 1.234 (SSP)\nH2: 2. Contratado\nP: Razão social: Padaria Teste Ltda\nP: Nome fantasia: Padaria Teste\nP: CNPJ: 11.222.333/0001-81\nP: Endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nP: Representante legal: Pessoa Assinante Teste — Sócio-proprietário\nP: Qualificação do representante: brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nH2: 3. Vigência e vencimento\nP: Início da vigência: 10/01/26\nH2: 4. O que está incluso no contrato\nOL: Entrega diária {1}\nH2: Assinaturas\nP: Local e data: ______________________________, ____ de ______________ de ________.\nDIV: Contratante: Pessoa Física TestePessoa Física TesteContratado: Padaria Teste LtdaPessoa Assinante Teste — Sócio-proprietário"
+  },
+  "cliente PF sem CPF": {
+   "faltas": [
+    "CPF do cliente"
+   ],
+   "aviso": "O documento só é gerado com o contrato completo. Falta: CPF do cliente.",
+   "secoes": [
+    [
+     "1. Contratante",
+     [
+      [
+       "Nome completo",
+       "Pessoa Física Teste"
+      ],
+      [
+       "Endereço",
+       "Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ],
+      [
+       "Representante legal",
+       "Pessoa Física Teste"
+      ],
+      [
+       "Qualificação do representante",
+       "brasileira, Casado(a), Empresária, RG 1.234 (SSP)"
+      ]
+     ]
+    ],
+    [
+     "2. Contratado",
+     [
+      [
+       "Razão social",
+       "Padaria Teste Ltda"
+      ],
+      [
+       "Nome fantasia",
+       "Padaria Teste"
+      ],
+      [
+       "CNPJ",
+       "11.222.333/0001-81"
+      ],
+      [
+       "Endereço",
+       "Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ],
+      [
+       "Representante legal",
+       "Pessoa Assinante Teste — Sócio-proprietário"
+      ],
+      [
+       "Qualificação do representante",
+       "brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ]
+     ]
+    ],
+    [
+     "3. Vigência e vencimento",
+     [
+      [
+       "Início da vigência",
+       "10/01/26"
+      ]
+     ]
+    ],
+    [
+     "4. O que está incluso no contrato",
+     {
+      "itens": [
+       "Entrega diária"
+      ]
+     }
+    ]
+   ],
+   "papel": ""
+  },
+  "cliente sem contrato": {
+   "faltas": [
+    "Marque \"Tem contrato?\" na etapa Contrato."
+   ],
+   "aviso": "Marque \"Tem contrato?\" na etapa Contrato.",
+   "secoes": [
+    [
+     "1. Contratante",
+     [
+      [
+       "Razão social",
+       "Cliente Teste Ltda"
+      ],
+      [
+       "Nome fantasia",
+       "Cliente Teste"
+      ],
+      [
+       "CNPJ",
+       "11.444.777/0001-61"
+      ],
+      [
+       "Endereço",
+       "Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ],
+      [
+       "Representante legal",
+       "Pessoa Cliente Teste — Financeiro"
+      ]
+     ]
+    ]
+   ],
+   "papel": ""
+  },
+  "fornecedor PJ de produto, contrato cheio": {
+   "faltas": [],
+   "aviso": "",
+   "secoes": [
+    [
+     "1. Contratante",
+     [
+      [
+       "Razão social",
+       "Padaria Teste Ltda"
+      ],
+      [
+       "Nome fantasia",
+       "Padaria Teste"
+      ],
+      [
+       "CNPJ",
+       "11.222.333/0001-81"
+      ],
+      [
+       "Endereço",
+       "Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ],
+      [
+       "Representante legal",
+       "Pessoa Assinante Teste — Sócio-proprietário"
+      ],
+      [
+       "Qualificação do representante",
+       "brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ]
+     ]
+    ],
+    [
+     "2. Contratado",
+     [
+      [
+       "Razão social",
+       "Moinho Teste Ltda"
+      ],
+      [
+       "Nome fantasia",
+       "Moinho Teste"
+      ],
+      [
+       "CNPJ",
+       "11.444.777/0001-61"
+      ],
+      [
+       "Endereço",
+       "Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ],
+      [
+       "Representante legal",
+       "Pessoa Moinho Teste — Sócio-proprietário"
+      ],
+      [
+       "Qualificação do representante",
+       "brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ]
+     ]
+    ],
+    [
+     "3. Objeto do contrato",
+     [
+      [
+       "Produtos",
+       "Grupo: Farinhas Teste; Grupo: Farinhas Teste › Trigo de Teste; Grupo: Removido; Pão de Teste; Produto removido"
+      ],
+      [
+       "Despesas",
+       "Limpeza Teste; Limpeza Teste › Vidros; Grupo de despesa removido"
+      ],
+      [
+       "Patrimônios",
+       "Grupo: Investimento Teste; Grupo: Investimento Teste › Fornos; Grupo: removido; Grupo: removido; Forno de Teste; Patrimônio removido"
+      ]
+     ]
+    ],
+    [
+     "4. Valor e pagamento",
+     [
+      [
+       "Valor",
+       "R$ 1.234,56"
+      ],
+      [
+       "Recorrência",
+       "Por mês"
+      ],
+      [
+       "Forma de pagamento",
+       "Boleto"
+      ]
+     ]
+    ],
+    [
+     "5. Vigência e vencimento",
+     [
+      [
+       "Início da vigência",
+       "10/01/26"
+      ],
+      [
+       "Término da vigência",
+       "31/12/26"
+      ],
+      [
+       "Renovação",
+       "Renovação automática"
+      ],
+      [
+       "Vencimento",
+       "10/02/26"
+      ]
+     ]
+    ],
+    [
+     "6. Reajuste",
+     [
+      [
+       "Reajuste",
+       "Percentual fixo de 4,5%"
+      ]
+     ]
+    ],
+    [
+     "7. O que está incluso no contrato",
+     {
+      "itens": [
+       "Entrega diária",
+       "Troca de avaria"
+      ]
+     }
+    ],
+    [
+     "8. O que não está incluso no contrato",
+     {
+      "itens": [
+       "Descarga noturna"
+      ]
+     }
+    ],
+    [
+     "9. Condições de rescisão",
+     {
+      "texto": "Aviso de 30 dias.\nPor escrito."
+     }
+    ],
+    [
+     "10. Cláusulas — Fornecimento (versão 2)",
+     {
+      "itens": [
+       "Prazo: Doze meses.",
+       "Foro da cidade."
+      ]
+     }
+    ],
+    [
+     "11. Informações adicionais",
+     [
+      [
+       "Multa",
+       "R$ 50,00"
+      ],
+      [
+       "Revisão",
+       "01/06/26"
+      ],
+      [
+       "Local",
+       "Loja Centro"
+      ],
+      [
+       "Lojas",
+       "3"
+      ]
+     ]
+    ],
+    [
+     "12. Observações",
+     {
+      "texto": "Entregar pela porta lateral."
+     }
+    ]
+   ],
+   "papel": "H1: Contrato de fornecimento\nP: Documento gerado pelo sistema a partir dos dados cadastrados. Não é um contrato assinado e não substitui a revisão da empresa.\nH2: 1. Contratante\nP: Razão social: Padaria Teste Ltda\nP: Nome fantasia: Padaria Teste\nP: CNPJ: 11.222.333/0001-81\nP: Endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nP: Representante legal: Pessoa Assinante Teste — Sócio-proprietário\nP: Qualificação do representante: brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nH2: 2. Contratado\nP: Razão social: Moinho Teste Ltda\nP: Nome fantasia: Moinho Teste\nP: CNPJ: 11.444.777/0001-61\nP: Endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nP: Representante legal: Pessoa Moinho Teste — Sócio-proprietário\nP: Qualificação do representante: brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nH2: 3. Objeto do contrato\nP: Produtos: Grupo: Farinhas Teste; Grupo: Farinhas Teste › Trigo de Teste; Grupo: Removido; Pão de Teste; Produto removido\nP: Despesas: Limpeza Teste; Limpeza Teste › Vidros; Grupo de despesa removido\nP: Patrimônios: Grupo: Investimento Teste; Grupo: Investimento Teste › Fornos; Grupo: removido; Grupo: removido; Forno de Teste; Patrimônio removido\nH2: 4. Valor e pagamento\nP: Valor: R$ 1.234,56\nP: Recorrência: Por mês\nP: Forma de pagamento: Boleto\nH2: 5. Vigência e vencimento\nP: Início da vigência: 10/01/26\nP: Término da vigência: 31/12/26\nP: Renovação: Renovação automática\nP: Vencimento: 10/02/26\nH2: 6. Reajuste\nP: Reajuste: Percentual fixo de 4,5%\nH2: 7. O que está incluso no contrato\nOL: Entrega diáriaTroca de avaria {2}\nH2: 8. O que não está incluso no contrato\nOL: Descarga noturna {1}\nH2: 9. Condições de rescisão\nP: Aviso de 30 dias.\nPor escrito.\nH2: 10. Cláusulas — Fornecimento (versão 2)\nOL: Prazo: Doze meses.Foro da cidade. {2}\nH2: 11. Informações adicionais\nP: Multa: R$ 50,00\nP: Revisão: 01/06/26\nP: Local: Loja Centro\nP: Lojas: 3\nH2: 12. Observações\nP: Entregar pela porta lateral.\nH2: Assinaturas\nP: Local e data: ______________________________, ____ de ______________ de ________.\nDIV: Contratante: Padaria Teste LtdaPessoa Assinante Teste — Sócio-proprietárioContratado: Moinho Teste LtdaPessoa Moinho Teste — Sócio-proprietário"
+  },
+  "fornecedor PJ de serviço, dinheiro na sexta, personalizado": {
+   "faltas": [],
+   "aviso": "",
+   "secoes": [
+    [
+     "1. Contratante",
+     [
+      [
+       "Razão social",
+       "Padaria Teste Ltda"
+      ],
+      [
+       "Nome fantasia",
+       "Padaria Teste"
+      ],
+      [
+       "CNPJ",
+       "11.222.333/0001-81"
+      ],
+      [
+       "Endereço",
+       "Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ],
+      [
+       "Representante legal",
+       "Pessoa Assinante Teste — Sócio-proprietário"
+      ],
+      [
+       "Qualificação do representante",
+       "brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ]
+     ]
+    ],
+    [
+     "2. Contratado",
+     [
+      [
+       "Razão social",
+       "Moinho Teste Ltda"
+      ],
+      [
+       "Nome fantasia",
+       "Moinho Teste"
+      ],
+      [
+       "CNPJ",
+       "11.444.777/0001-61"
+      ],
+      [
+       "Endereço",
+       "Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ],
+      [
+       "Representante legal",
+       "Pessoa Moinho Teste — Sócio-proprietário"
+      ],
+      [
+       "Qualificação do representante",
+       "brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ]
+     ]
+    ],
+    [
+     "3. Objeto do contrato",
+     [
+      [
+       "Produtos",
+       "Grupo: Farinhas Teste; Grupo: Farinhas Teste › Trigo de Teste; Grupo: Removido; Pão de Teste; Produto removido"
+      ],
+      [
+       "Despesas",
+       "Limpeza Teste; Limpeza Teste › Vidros; Grupo de despesa removido"
+      ],
+      [
+       "Patrimônios",
+       "Grupo: Investimento Teste; Grupo: Investimento Teste › Fornos; Grupo: removido; Grupo: removido; Forno de Teste; Patrimônio removido"
+      ]
+     ]
+    ],
+    [
+     "4. Valor e pagamento",
+     [
+      [
+       "Valor",
+       "R$ 1.234,56"
+      ],
+      [
+       "Recorrência",
+       "Personalizado"
+      ],
+      [
+       "Forma de pagamento",
+       "Dinheiro"
+      ]
+     ]
+    ],
+    [
+     "5. Vigência e vencimento",
+     [
+      [
+       "Início da vigência",
+       "10/01/26"
+      ],
+      [
+       "Término da vigência",
+       "31/12/26"
+      ],
+      [
+       "Renovação",
+       "Renovação automática"
+      ],
+      [
+       "Vencimento",
+       "Toda sexta-feira"
+      ]
+     ]
+    ],
+    [
+     "6. Reajuste",
+     [
+      [
+       "Reajuste",
+       "Percentual fixo de 4,5%"
+      ]
+     ]
+    ],
+    [
+     "7. O que está incluso no contrato",
+     {
+      "itens": [
+       "Entrega diária",
+       "Troca de avaria"
+      ]
+     }
+    ],
+    [
+     "8. O que não está incluso no contrato",
+     {
+      "itens": [
+       "Descarga noturna"
+      ]
+     }
+    ],
+    [
+     "9. Condições de rescisão",
+     {
+      "texto": "Aviso de 30 dias.\nPor escrito."
+     }
+    ],
+    [
+     "10. Cláusulas — Fornecimento (versão 2)",
+     {
+      "itens": [
+       "Prazo: Doze meses.",
+       "Foro da cidade."
+      ]
+     }
+    ],
+    [
+     "11. Informações adicionais",
+     [
+      [
+       "Multa",
+       "R$ 50,00"
+      ],
+      [
+       "Revisão",
+       "01/06/26"
+      ],
+      [
+       "Local",
+       "Loja Centro"
+      ],
+      [
+       "Lojas",
+       "3"
+      ]
+     ]
+    ],
+    [
+     "12. Observações",
+     {
+      "texto": "Entregar pela porta lateral."
+     }
+    ]
+   ],
+   "papel": "H1: Contrato de prestação de serviços\nP: Documento gerado pelo sistema a partir dos dados cadastrados. Não é um contrato assinado e não substitui a revisão da empresa.\nH2: 1. Contratante\nP: Razão social: Padaria Teste Ltda\nP: Nome fantasia: Padaria Teste\nP: CNPJ: 11.222.333/0001-81\nP: Endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nP: Representante legal: Pessoa Assinante Teste — Sócio-proprietário\nP: Qualificação do representante: brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nH2: 2. Contratado\nP: Razão social: Moinho Teste Ltda\nP: Nome fantasia: Moinho Teste\nP: CNPJ: 11.444.777/0001-61\nP: Endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nP: Representante legal: Pessoa Moinho Teste — Sócio-proprietário\nP: Qualificação do representante: brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nH2: 3. Objeto do contrato\nP: Produtos: Grupo: Farinhas Teste; Grupo: Farinhas Teste › Trigo de Teste; Grupo: Removido; Pão de Teste; Produto removido\nP: Despesas: Limpeza Teste; Limpeza Teste › Vidros; Grupo de despesa removido\nP: Patrimônios: Grupo: Investimento Teste; Grupo: Investimento Teste › Fornos; Grupo: removido; Grupo: removido; Forno de Teste; Patrimônio removido\nH2: 4. Valor e pagamento\nP: Valor: R$ 1.234,56\nP: Recorrência: Personalizado\nP: Forma de pagamento: Dinheiro\nH2: 5. Vigência e vencimento\nP: Início da vigência: 10/01/26\nP: Término da vigência: 31/12/26\nP: Renovação: Renovação automática\nP: Vencimento: Toda sexta-feira\nH2: 6. Reajuste\nP: Reajuste: Percentual fixo de 4,5%\nH2: 7. O que está incluso no contrato\nOL: Entrega diáriaTroca de avaria {2}\nH2: 8. O que não está incluso no contrato\nOL: Descarga noturna {1}\nH2: 9. Condições de rescisão\nP: Aviso de 30 dias.\nPor escrito.\nH2: 10. Cláusulas — Fornecimento (versão 2)\nOL: Prazo: Doze meses.Foro da cidade. {2}\nH2: 11. Informações adicionais\nP: Multa: R$ 50,00\nP: Revisão: 01/06/26\nP: Local: Loja Centro\nP: Lojas: 3\nH2: 12. Observações\nP: Entregar pela porta lateral.\nH2: Assinaturas\nP: Local e data: ______________________________, ____ de ______________ de ________.\nDIV: Contratante: Padaria Teste LtdaPessoa Assinante Teste — Sócio-proprietárioContratado: Moinho Teste LtdaPessoa Moinho Teste — Sócio-proprietário"
+  },
+  "fornecedor PF, reajuste pelo salário mínimo": {
+   "faltas": [],
+   "aviso": "",
+   "secoes": [
+    [
+     "1. Contratante",
+     [
+      [
+       "Razão social",
+       "Padaria Teste Ltda"
+      ],
+      [
+       "Nome fantasia",
+       "Padaria Teste"
+      ],
+      [
+       "CNPJ",
+       "11.222.333/0001-81"
+      ],
+      [
+       "Endereço",
+       "Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ],
+      [
+       "Representante legal",
+       "Pessoa Assinante Teste — Sócio-proprietário"
+      ],
+      [
+       "Qualificação do representante",
+       "brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ]
+     ]
+    ],
+    [
+     "2. Contratado",
+     [
+      [
+       "Nome completo",
+       "Pessoa Autônoma Teste"
+      ],
+      [
+       "CPF",
+       "390.533.447-05"
+      ],
+      [
+       "Endereço",
+       "Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ],
+      [
+       "Representante legal",
+       "Pessoa Autônoma Teste"
+      ],
+      [
+       "Qualificação do representante",
+       "brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ]
+     ]
+    ],
+    [
+     "3. Valor e pagamento",
+     [
+      [
+       "Valor",
+       "R$ 810,50"
+      ]
+     ]
+    ],
+    [
+     "4. Vigência e vencimento",
+     [
+      [
+       "Início da vigência",
+       "10/01/26"
+      ]
+     ]
+    ],
+    [
+     "5. Reajuste",
+     [
+      [
+       "Reajuste",
+       "Salário mínimo"
+      ]
+     ]
+    ],
+    [
+     "6. O que está incluso no contrato",
+     {
+      "itens": [
+       "Entrega diária"
+      ]
+     }
+    ]
+   ],
+   "papel": "H1: Contrato de prestação de serviços\nP: Documento gerado pelo sistema a partir dos dados cadastrados. Não é um contrato assinado e não substitui a revisão da empresa.\nH2: 1. Contratante\nP: Razão social: Padaria Teste Ltda\nP: Nome fantasia: Padaria Teste\nP: CNPJ: 11.222.333/0001-81\nP: Endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nP: Representante legal: Pessoa Assinante Teste — Sócio-proprietário\nP: Qualificação do representante: brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nH2: 2. Contratado\nP: Nome completo: Pessoa Autônoma Teste\nP: CPF: 390.533.447-05\nP: Endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nP: Representante legal: Pessoa Autônoma Teste\nP: Qualificação do representante: brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000\nH2: 3. Valor e pagamento\nP: Valor: R$ 810,50\nH2: 4. Vigência e vencimento\nP: Início da vigência: 10/01/26\nH2: 5. Reajuste\nP: Reajuste: Salário mínimo\nH2: 6. O que está incluso no contrato\nOL: Entrega diária {1}\nH2: Assinaturas\nP: Local e data: ______________________________, ____ de ______________ de ________.\nDIV: Contratante: Padaria Teste LtdaPessoa Assinante Teste — Sócio-proprietárioContratado: Pessoa Autônoma TestePessoa Autônoma Teste"
+  },
+  "fornecedor com campo obrigatório vazio": {
+   "faltas": [
+    "campo \"Lojas\""
+   ],
+   "aviso": "O documento só é gerado com o contrato completo. Falta: campo \"Lojas\".",
+   "secoes": [
+    [
+     "1. Contratante",
+     [
+      [
+       "Razão social",
+       "Padaria Teste Ltda"
+      ],
+      [
+       "Nome fantasia",
+       "Padaria Teste"
+      ],
+      [
+       "CNPJ",
+       "11.222.333/0001-81"
+      ],
+      [
+       "Endereço",
+       "Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ],
+      [
+       "Representante legal",
+       "Pessoa Assinante Teste — Sócio-proprietário"
+      ],
+      [
+       "Qualificação do representante",
+       "brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ]
+     ]
+    ],
+    [
+     "2. Contratado",
+     [
+      [
+       "Razão social",
+       "Moinho Teste Ltda"
+      ],
+      [
+       "Nome fantasia",
+       "Moinho Teste"
+      ],
+      [
+       "CNPJ",
+       "11.444.777/0001-61"
+      ],
+      [
+       "Endereço",
+       "Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ],
+      [
+       "Representante legal",
+       "Pessoa Moinho Teste — Sócio-proprietário"
+      ],
+      [
+       "Qualificação do representante",
+       "brasileira, Casado(a), Empresária, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua Teste, 10, Sala 1, Centro, São Paulo, SP, 01001-000"
+      ]
+     ]
+    ],
+    [
+     "3. Vigência e vencimento",
+     [
+      [
+       "Início da vigência",
+       "10/01/26"
+      ]
+     ]
+    ],
+    [
+     "4. O que está incluso no contrato",
+     {
+      "itens": [
+       "Entrega diária"
+      ]
+     }
+    ]
+   ],
+   "papel": ""
+  }
+ }
+}

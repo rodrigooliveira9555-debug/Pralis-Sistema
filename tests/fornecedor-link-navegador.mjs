@@ -25,29 +25,30 @@ await semFontes(contexto);
 await contexto.route('https://wa.me/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>wa</p>' }));
 const p = await contexto.newPage();
 p.on('pageerror', (e) => erros.push(e.message));
-await p.goto(api.url + '/index.html', { waitUntil: 'load' });
-const abrirFornecedores = () => p.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); CicluzCompras.abrir('fornecedores'); });
-await p.waitForFunction(() => window.CicluzComprasDados && window.CicluzCompras && window.CicluzSessao && window.CicluzSessao.perfil && window.CicluzSessao.perfil.usuarioId);
+const textoDe = async (l) => (await l.textContent()).replace(/\s+/g, ' ');
+const abrirFornecedores = async () => { await p.goto(api.url + '/novo/fornecedores', { waitUntil: 'load' }); await p.getByRole('heading', { name: 'Fornecedores', exact: true }).waitFor({ timeout: 60000 }); };
+const recebidoDe = (nome) => p.getByRole('list', { name: 'Cadastros recebidos' }).getByRole('listitem').filter({ hasText: nome });
+const nomes = async () => (await (await contexto.request.get(api.url + '/api/fornecedores')).json()).data.fornecedores.map((x) => x.nome);
 await abrirFornecedores();
-await p.locator('#compras-fornecedores.show').waitFor();
 
 /* ---------- 1) Gerar o link (só copiar) ---------- */
-async function gerarLink(acao) {
-  await p.locator('.view.show button[aria-label="Enviar link para cadastro"]').click();
-  const painel = p.locator('.view.show .compras-enviar-painel');
+async function gerarLink(canal) {
+  await p.getByRole('button', { name: 'Enviar link para cadastro' }).click();
+  const janela = p.getByRole('dialog', { name: 'Enviar link para cadastro' });
+  await janela.getByLabel('Enviar por').selectOption(canal);
   const resposta = p.waitForResponse((r) => r.url().endsWith('/api/convites') && r.request().method() === 'POST');
-  await acao(painel);
+  await janela.getByRole('button', { name: 'Gerar link' }).click();
   const r = await resposta;
   ok(r.status() === 200, 'O servidor gerou o convite (' + r.status() + ')');
   const token = (await r.json()).data.token;
-  await painel.locator('p[role=status]', { hasText: 'Link' }).waitFor();
-  return { painel, token };
+  await janela.getByText('/novo/cadastro-fornecedor#' + token).waitFor();
+  return { janela, token };
 }
-const { painel, token } = await gerarLink((x) => x.getByRole('button', { name: 'Só gerar e copiar o link' }).click());
+const fechar = (j) => j.getByRole('button', { name: 'Fechar' }).last().click();
+const { janela: j1, token } = await gerarLink('link');
 ok(/^[A-Za-z0-9_-]{43}$/.test(token), 'O link leva um token de 43 letras');
-{ const t = await painel.locator('p[role=status]').textContent(); ok(/vale até/i.test(t) || (ehWebkit && t.includes('cadastro-fornecedor.html')), 'A tela diz até quando o link vale (ou mostra o link para copiar): ' + t); }
-await painel.locator('button[aria-label="Fechar"]').click();
-await p.locator('.view.show .compras-convites', { hasText: '1 link enviado aguardando' }).waitFor();
+await fechar(j1);
+await p.getByText('1 link enviado aguardando o fornecedor:').waitFor();
 ok(true, 'A lista mostra o link aguardando o fornecedor');
 
 /* ---------- 2) O fornecedor, sem login, preenche e envia ---------- */
@@ -57,19 +58,19 @@ const f = await fora.newPage();
 f.on('pageerror', (e) => erros.push('página pública: ' + e.message));
 await f.goto(api.url + '/cadastro-fornecedor.html#' + token, { waitUntil: 'load' });
 await f.getByRole('button', { name: 'Enviar cadastro' }).waitFor();
-ok((await f.locator('#subtitulo').textContent()).includes('preencha até'), 'A página pública mostra a empresa e o prazo');
-ok(!f.url().includes('#'), 'O token sai do endereço (histórico) assim que a página o lê: ' + f.url());
+ok((await f.locator('header').first().textContent()).includes('preencha até'), 'A página pública mostra a empresa e o prazo');
+ok(f.url().endsWith('/novo/cadastro-fornecedor'), 'O token sai do endereço (histórico) assim que a página o lê: ' + f.url());
 const enviar = f.getByRole('button', { name: 'Enviar cadastro' });
 await enviar.click();
-ok((await f.locator('.cf-erro').textContent()).includes('produtos'), 'Sem marcar o que oferece, não envia');
-await f.getByLabel('Vendo produtos').check();
+ok((await f.getByRole('alert').textContent()).includes('produtos'), 'Sem marcar o que oferece, não envia');
+await f.getByRole('checkbox', { name: 'Vendo produtos' }).click();
 await f.getByLabel('Nome fantasia *').fill('Moinho Exemplo');
 await f.getByLabel('Razão social *').fill('Moinho Exemplo Ltda');
 await f.getByLabel('CNPJ *').fill('11222333000182');
 await f.getByLabel('Nome de quem atende *').fill('Atendente Exemplo');
 await f.getByLabel('WhatsApp com DDD *').fill('11900000000');
 await enviar.click();
-ok((await f.locator('.cf-erro').textContent()).includes('CNPJ') && (await f.getByLabel('CNPJ *').inputValue()) === '11.222.333/0001-82', 'CNPJ com dígito errado é recusado na página (e aparece com máscara)');
+ok((await f.getByRole('alert').textContent()).includes('CNPJ') && (await f.getByLabel('CNPJ *').inputValue()) === '11.222.333/0001-82', 'CNPJ com dígito errado é recusado na página (e aparece com máscara)');
 await f.getByLabel('CNPJ *').fill('11222333000181');
 await f.getByLabel('Cidade').fill('São Paulo');
 await f.getByLabel('UF').selectOption('SP');
@@ -84,46 +85,41 @@ await f.emulateMedia({ colorScheme: 'light' });
 await enviar.click();
 await f.getByText('Recebemos o seu cadastro').waitFor();
 ok(true, 'O fornecedor vê a confirmação depois de enviar');
-await f.goto(api.url + '/cadastro-fornecedor.html#' + token, { waitUntil: 'load' });
+await f.goto(api.url + '/novo/cadastro-fornecedor#' + token, { waitUntil: 'load' });
 await f.reload({ waitUntil: 'load' }); // só o # mudou: recarrega para a página ler o token
 await f.getByText('já foi usado ou venceu').waitFor();
 ok(true, 'O mesmo link não abre de novo (uso único)');
-await f.goto(api.url + '/cadastro-fornecedor.html#curto', { waitUntil: 'load' });
+await f.goto(api.url + '/novo/cadastro-fornecedor#curto', { waitUntil: 'load' });
 await f.reload({ waitUntil: 'load' }); // só o "#" mudou: o navegador não recarrega sozinho
 await f.getByText('não está completo').waitFor();
 ok(true, 'Link cortado avisa que não está completo');
 
 /* ---------- 3) Quem compra aprova: vira fornecedor e abre para revisar ---------- */
 await abrirFornecedores();
-const recebido = p.locator('.view.show .compras-recebido', { hasText: 'Moinho Exemplo' });
+const recebido = recebidoDe('Moinho Exemplo');
 await recebido.waitFor();
-ok((await recebido.textContent()).includes('CNPJ 11.222.333/0001-81') && !(await recebido.textContent()).includes('Já existe'), 'O cadastro recebido aparece na fila com o CNPJ, sem aviso de repetido');
-ok(await p.evaluate(() => !CicluzComprasDados.dados.fornecedores.some((x) => x.nome === 'Moinho Exemplo')), 'Antes de aprovar, ainda não é fornecedor');
+ok((await textoDe(recebido)).includes('CNPJ 11.222.333/0001-81') && !(await textoDe(recebido)).includes('Já existe'), 'O cadastro recebido aparece na fila com o CNPJ, sem aviso de repetido');
+ok(!(await nomes()).includes('Moinho Exemplo'), 'Antes de aprovar, ainda não é fornecedor');
 await recebido.getByRole('button', { name: 'Aprovar e revisar' }).click();
-await p.locator('dialog.compras-dialog[open]').waitFor();
-const criado = await p.evaluate(() => CicluzComprasDados.dados.fornecedores.find((x) => x.nome === 'Moinho Exemplo'));
-ok(criado && criado.documento === '11.222.333/0001-81' && criado.razaoSocial === 'Moinho Exemplo Ltda' && criado.whatsapp === '(11) 90000-0000' && criado.categorias.join() === 'produto' && criado.situacao === 'ativo' && criado.endereco.cidade === 'São Paulo' && Boolean(criado.conviteId),
-  'Aprovado: o fornecedor nasce com os dados enviados: ' + JSON.stringify(criado));
-ok(await p.locator('dialog.compras-dialog[open]').textContent().then((t) => t.includes('Moinho Exemplo')), 'O cadastro abre para conferir e completar');
-await p.keyboard.press('Escape');
-await p.waitForFunction(() => !document.querySelector('dialog.compras-dialog[open]'));
-await p.locator('.view.show .compras-recebido').first().waitFor({ state: 'detached' }).catch(() => {});
-ok(await p.locator('.view.show .compras-recebido').count() === 0, 'Depois de aprovado, sai da fila');
+await p.getByText('Fornecedor cadastrado. Confira e complete o cadastro.').waitFor({ timeout: 20000 });
+const revisao = await textoDe(p.locator('main'));
+ok(['Moinho Exemplo', '11.222.333/0001-81', 'Moinho Exemplo Ltda', '(11) 90000-0000', 'São Paulo'].every((x) => revisao.includes(x)), 'Aprovado: o cadastro abre na Revisão com os dados enviados');
+const doc = JSON.parse((await (await contexto.request.get(api.url + '/api/documentos?chaves=cicluz-compras-v1')).json()).data.documentos[0].valor);
+const criado = doc.fornecedores.find((x) => x.nome === 'Moinho Exemplo');
+ok(criado.conviteId && criado.categorias.join() === 'produto' && criado.whatsappValido === true && !JSON.stringify(doc).includes('90000-0000'), 'No documento só a parte aberta; o WhatsApp foi cifrado para o servidor');
+await p.getByRole('button', { name: 'Cancelar', exact: true }).click();
+ok(await recebidoDe('Moinho Exemplo').count() === 0, 'Depois de aprovado, sai da fila');
 
 /* ---------- 4) WhatsApp abre com a mensagem e o link; repetido avisa; recusar; cancelar ---------- */
-const janela = contexto.waitForEvent('page');
-const g2 = await gerarLink((x) => x.locator('button[aria-label="Enviar por WhatsApp"]').click());
-const wa = await janela;
-await wa.waitForLoadState();
-const endereco = decodeURIComponent(wa.url());
-ok(endereco.startsWith('https://wa.me/?text=') && endereco.includes('/cadastro-fornecedor.html#' + g2.token) && endereco.includes('Prazo para preencher: até'), 'WhatsApp abre com a mensagem, o prazo e o link');
-await wa.close();
-await g2.painel.locator('button[aria-label="Fechar"]').click();
+const g2 = await gerarLink('whatsapp');
+const wa = decodeURIComponent(await g2.janela.getByRole('link', { name: 'Abrir no WhatsApp' }).getAttribute('href'));
+ok(wa.startsWith('https://wa.me/?text=') && wa.includes('/novo/cadastro-fornecedor#' + g2.token) && wa.includes('Prazo para preencher: até'), 'O WhatsApp abre com a mensagem, o prazo e o link');
+await fechar(g2.janela);
 const f2 = await fora.newPage();
-await f2.goto(api.url + '/cadastro-fornecedor.html#' + g2.token, { waitUntil: 'load' });
-await f2.getByLabel('Pessoa física (CPF)').check();
-ok(await f2.getByLabel('Razão social *').isHidden() && await f2.getByLabel('CPF *').isVisible(), 'Pessoa física: pede CPF e esconde a razão social');
-await f2.getByLabel('Presto serviços').check();
+await f2.goto(api.url + '/novo/cadastro-fornecedor#' + g2.token, { waitUntil: 'load' });
+await f2.getByRole('radio', { name: 'Pessoa física (CPF)' }).click();
+ok(await f2.getByLabel('Razão social *').count() === 0 && await f2.getByLabel('CPF *').isVisible(), 'Pessoa física: pede CPF e esconde a razão social');
+await f2.getByRole('checkbox', { name: 'Presto serviços' }).click();
 await f2.getByLabel('Nome completo *').fill('Prestador Exemplo');
 await f2.getByLabel('CPF *').fill('52998224725');
 await f2.getByLabel('Nome de quem atende *').fill('Prestador Exemplo');
@@ -132,20 +128,21 @@ await f2.getByRole('button', { name: 'Enviar cadastro' }).click();
 await f2.getByText('Recebemos o seu cadastro').waitFor();
 ok(true, 'Pessoa física com CPF enviada');
 await abrirFornecedores();
-const pf = p.locator('.view.show .compras-recebido', { hasText: 'Prestador Exemplo' });
+const pf = recebidoDe('Prestador Exemplo');
 await pf.waitFor();
 ok((await pf.textContent()).includes('CPF 529.982.247-25') && (await pf.textContent()).includes('Serviço'), 'Na fila: CPF e Serviço');
 await pf.getByRole('button', { name: 'Recusar' }).click();
-await p.locator('dialog.compras-dialog[open]').getByRole('button', { name: 'Recusar' }).click();
+await p.getByRole('dialog', { name: 'Recusar cadastro' }).getByRole('button', { name: 'Recusar', exact: true }).click();
+await p.getByText('Cadastro recusado. Os dados enviados foram apagados.').waitFor();
 await pf.waitFor({ state: 'detached' });
-ok(await p.evaluate(() => !CicluzComprasDados.dados.fornecedores.some((x) => x.nome === 'Prestador Exemplo')), 'Recusado: não vira fornecedor e sai da fila');
+ok(!(await nomes()).includes('Prestador Exemplo'), 'Recusado: não vira fornecedor e sai da fila');
 
 // Um terceiro link, repetindo o CNPJ de quem já está cadastrado: a fila avisa. Depois, um link aberto é cancelado.
-const g3 = await gerarLink((x) => x.getByRole('button', { name: 'Só gerar e copiar o link' }).click());
-await g3.painel.locator('button[aria-label="Fechar"]').click();
+const g3 = await gerarLink('link');
+await fechar(g3.janela);
 const f3 = await fora.newPage();
-await f3.goto(api.url + '/cadastro-fornecedor.html#' + g3.token, { waitUntil: 'load' });
-await f3.getByLabel('Vendo produtos').check();
+await f3.goto(api.url + '/novo/cadastro-fornecedor#' + g3.token, { waitUntil: 'load' });
+await f3.getByRole('checkbox', { name: 'Vendo produtos' }).click();
 await f3.getByLabel('Nome fantasia *').fill('Repetido Exemplo');
 await f3.getByLabel('Razão social *').fill('Repetido Exemplo Ltda');
 await f3.getByLabel('CNPJ *').fill('11444777000161');
@@ -154,26 +151,27 @@ await f3.getByLabel('WhatsApp com DDD *').fill('11900000003');
 await f3.getByRole('button', { name: 'Enviar cadastro' }).click();
 await f3.getByText('Recebemos o seu cadastro').waitFor();
 await abrirFornecedores();
-const rep = p.locator('.view.show .compras-recebido', { hasText: 'Repetido Exemplo' });
+const rep = recebidoDe('Repetido Exemplo');
 await rep.waitFor();
 ok((await rep.textContent()).includes('Já existe fornecedor com este documento: Fornecedor Já Cadastrado'), 'CNPJ que já é de um fornecedor: a fila avisa antes de aprovar');
 
-const g4 = await gerarLink((x) => x.getByRole('button', { name: 'Só gerar e copiar o link' }).click());
-await g4.painel.locator('button[aria-label="Fechar"]').click();
-const aberto = p.locator('.view.show .compras-recebido-aberto');
+const g4 = await gerarLink('link');
+await fechar(g4.janela);
+const aberto = p.getByRole('list', { name: 'Links aguardando' }).getByRole('listitem');
 await aberto.first().waitFor();
 await aberto.first().getByRole('button', { name: 'Cancelar link' }).click();
 await aberto.first().waitFor({ state: 'detached' });
 const f4 = await fora.newPage();
-await f4.goto(api.url + '/cadastro-fornecedor.html#' + g4.token, { waitUntil: 'load' });
+await f4.goto(api.url + '/novo/cadastro-fornecedor#' + g4.token, { waitUntil: 'load' });
 await f4.getByText('já foi usado ou venceu').waitFor();
 ok(true, 'Link cancelado não abre mais');
 
 // A lista em 390 e 320 px, claro e escuro, com a fila: sem rolagem lateral.
 for (const largura of [390, 320]) {
   for (const escuro of [false, true]) {
-    await p.evaluate((e) => document.body.classList.toggle('dark-theme', e), escuro);
+    await p.evaluate((e) => localStorage.setItem('cicluz-tema', e ? 'sombra' : 'luz'), escuro);
     await p.setViewportSize({ width: largura, height: 800 });
+    await abrirFornecedores();
     const lateral = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     ok(lateral <= 0, 'Fornecedores com a fila em ' + largura + ' px ' + (escuro ? 'escuro' : 'claro') + ': sem rolagem lateral (' + lateral + ')');
   }

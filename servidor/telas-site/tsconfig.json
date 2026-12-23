@@ -8,7 +8,11 @@
     "types": ["vite/client"],
     "noEmit": true,
     "allowImportingTsExtensions": true,
-    "paths": { "@cicluz/shared/*": ["../shared/src/*"] }
+    "paths": {
+      "@cicluz/shared": ["./src/telas/contrato/shared.ts"],
+      "@cicluz/shared/*": ["../shared/src/*"],
+      "@cicluz/pecas-contrato": ["./src/telas/contrato/pecas.tsx"]
+    }
   },
   "include": ["src", "vite.config.ts"]
 }
