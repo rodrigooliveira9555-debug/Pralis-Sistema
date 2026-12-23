@@ -336,8 +336,8 @@ Segunda tela do DP no molde dos Exames (React, `servidor/telas-site/src/telas/oc
   **Aviso da falta** e o **Atestado** (`Falta.tsx`) são quadros da etapa 4, só na falta, com os mesmos nomes de campo; o WhatsApp da empresa
   (`zap.ts`) é um botão só por ato, como antes. A **prévia do documento** abre pelo botão "Visualizar documento" da revisão. Apagados:
   `dist/dp/ocorrencias-aviso.js`, `dist/dp/ocorrencias-atestado.js`, `dist/dp/whatsapp-canal.js` e `dist/dp/ocorrencias-aviso-regras.js` (as
-  regras vêm direto de `shared/src/dp/ocorrencias-aviso.ts`). `dist/occurrence-matrix.js` ficou só com a lista de categorias do DP, que
-  DES - Tipos de Ocorrência e as Avaliações usam. Só o áudio (`dist/audio-nota.js`, peça comum) ainda entra como nó do site.
+  regras vêm direto de `shared/src/dp/ocorrencias-aviso.ts`). A lista de categorias do DP, que DES - Tipos de Ocorrência e as
+  Avaliações usam, está em `tipos-ocorrencia/listaDoDp.ts` desde 23/12/2026 (antes `dist/occurrence-matrix.js`). Só o áudio (`dist/audio-nota.js`, peça comum) ainda entra como nó do site.
 - **Peças comuns novas** (tiradas do piloto, para as próximas telas): `GuiaEmEtapas`, `Abas`/`PainelDaAba`, `Etapas.tsx` (`Quadro`, `Nota`,
   `Data`, `mostrar`) e `site/etapas.ts` (`errosDaEtapa`, `primeiraEtapaComErro`, `podeIrPara`).
 - **Conferido:** 390, 768, 1024 e 1440, claro e escuro, sem rolagem lateral (`node tests/ocorrencias-telas.mjs [pasta]` e
@@ -1125,9 +1125,8 @@ atalhos entre telas em `src/site/atalhos.ts`.
 Pedido do Marco: telas do DP "mais ricas, profissionais, com mais elementos e fáceis de usar", no modelo do DES - PGR / Riscos e do
 Quadro de Lotação. Mesmas peças (seção com contagem, linha de 52 px, âmbar para o que pede atenção, vazio que ensina, chips), sem
 visual novo; o encaixe fica em `dist/dp/dp.css` (`.dp-painel`, `.ponto-lista-filtros`, `.mapa-presentes`). Só lê o que a API já devolve.
-- **Ocorrências e Tipos continuam em JavaScript** (migrar é o último passo da lista do DP), mas o que é novo nelas é React/TypeScript:
-  um painel no alto (`.dp-painel`, `window.CicluzPaineisDp`, `servidor/telas-site/src/telas/ocorrencias-painel` e `tipos-ocorrencia`),
-  que lê a lista e o catálogo da tela e redesenha pelos avisos `cicluz-ocorrencias-atualizadas` / `-catalogo-atualizado`. O
+- **Ocorrências e Tipos** (em React desde 16/12 e 23/12/2026; HTML, textos e regras iguais aos de antes) ganharam em 10/12 um painel no
+  alto (`.dp-painel`, `servidor/telas-site/src/telas/ocorrencias-painel` e `tipos-ocorrencia/PainelTipos.tsx`), que lê a lista e o catálogo da tela e redesenha pelos avisos `cicluz-ocorrencias-atualizadas` / `-catalogo-atualizado`. O
   formulário, a tabela, a lista de cadastros e o editor da escada continuam onde estavam (nenhum segundo caminho para gravar).
 - **DES - Ocorrências:** **Atestados pendentes** primeiro (o que pede ação: pessoa, falta, "entregar até…" ou "prazo venceu em…" com
   **Vencido** em âmbar, **Ver** abre os detalhes da própria tela, onde fica o lembrete; o resumo de atestados **saiu do topo da tabela**,

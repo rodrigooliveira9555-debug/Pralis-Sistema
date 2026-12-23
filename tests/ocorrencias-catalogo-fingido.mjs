@@ -1,8 +1,6 @@
 // Catálogo DES - Tipos de Ocorrência e escada FINGIDOS (DP bloco 08c), com o contrato de servidor/shared/src/dp/ocorrencias.ts
 // (banco em servidor/tests/integracao/dp-ocorrencias-catalogo.test.ts). A escada padrão e a conferência vêm das mesmas regras da tela.
-import { createRequire } from 'node:module';
-
-const K = createRequire(import.meta.url)('../dist/dp/ocorrencias-catalogo-regras.js');
+import * as K from '../servidor/shared/src/dp/ocorrencias-catalogo.ts';
 
 export function catalogoFingido({ hoje, podeEditar = true, podeEditarEscala = true, periodos = { leve: 6, medio: 12, grave: 12 }, imediatidadeDias = 30, avisoFaltaMin = 30, atestadoPrazoH = 48 } = {}) {
   const linhas = [];

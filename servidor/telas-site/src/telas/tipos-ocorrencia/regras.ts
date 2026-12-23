@@ -12,7 +12,7 @@ import {
 import type { LinhaCatalogo } from "../ocorrencias-painel/regras.ts";
 
 // Regras do painel de DES - Tipos de Ocorrência (pedido do Marco, 10/12/2026): o resumo do catálogo e o catálogo agrupado por grupo
-// (A–E) com a escada de cada nível. Só leem o catálogo que a tela já tem (dist/occurrence-catalog.js); a escada continua sendo
+// (A–E) com a escada de cada nível. Só leem o catálogo que a tela já tem (catalogo.ts); a escada continua sendo
 // editada no painel "Escada por reincidência" da própria tela.
 
 const chave = (c: LinhaCatalogo) =>

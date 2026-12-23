@@ -100,10 +100,12 @@ describe("lista e textos", () => {
     expect(R.filtrar(l, { busca: "", tipo: "FÉRIAS", situacao: "Concluída" }).map((x) => x.id)).toEqual(["b"]);
   });
   it("pílula da situação: a simples, a do fluxo disciplinar, ou nenhuma", () => {
-    const fluxo: [string, string][] = [["Registrado", "p-blue"]];
-    expect(R.pilulaDaSituacao("Justificada", fluxo)).toBe("p-green");
-    expect(R.pilulaDaSituacao("Registrado", fluxo)).toBe("p-blue");
-    expect(R.pilulaDaSituacao("Outra", fluxo)).toBe("");
+    expect(R.pilulaDaSituacao("Justificada")).toBe("p-green");
+    expect(R.pilulaDaSituacao("Registrado")).toBe("p-yellow");
+    expect(R.pilulaDaSituacao("Rascunho")).toBe("");
+    expect(R.pilulaDaSituacao("Outra")).toBe("");
+    expect(R.situacoesDoTipo("SUSPENSÃO")).toBe(R.FLUXO);
+    expect(R.situacoesDoTipo("FÉRIAS")).toBe(R.SITUACOES);
   });
   it("mensagem depois de gravar", () => {
     expect(R.mensagemDeGravado(false, "FALTA INJUSTIFICADA", "Ana Teste", "2026-12-10", 2, 1)).toBe(

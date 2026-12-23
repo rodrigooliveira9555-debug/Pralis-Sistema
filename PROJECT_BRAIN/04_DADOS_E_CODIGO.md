@@ -407,7 +407,7 @@ velho, vale o novo. O site recebe tudo num arquivo gerado só, `dist/react/base-
   ou `null` (datas ISO ou '', intervalo inteiro em meses ou `null`; com última e intervalo, próxima = última + N meses),
   e `audio: { id, type, size, seconds }` ou `null`. O `audio.id` aponta para o arquivo no IndexedDB `cicluz-documentos`
   (o mesmo de Documentações e Ocorrências), que **não** é sincronizado: o áudio só existe no aparelho em que foi gravado.
-  Gravação por `dist/audio-nota.js` (`CicluzAudioNota`), peça única usada também por `occurrence-matrix.js`.
+  Gravação por `dist/audio-nota.js` (`CicluzAudioNota`), peça única usada também por DES - Ocorrências.
 
 **Funções do prestador (15/11/2026):** coleção nova `funcoesPrestador: [{ id, nome, ativa }]` dentro do próprio `cicluz-compras-v1`
 (sincroniza com o servidor junto do documento, sem tabela nem migration de banco); nasce com 18 funções de id fixo (`fp-<nome>`,
@@ -1039,7 +1039,7 @@ por categoria (quantas advertências → suspensão, quantas suspensões → jus
   - **Imediatidade:** parâmetro novo `imediatidade_dias` = 30 (1 a 180), só avisa.
 - **Avisos no lançamento (só avisam; nada bloqueia):** atestado cobrindo o dia abona a falta (a medida só cabe pela falta de aviso);
   mais de 15 dias de atestado em 60 dias → INSS; afastamento de 30 dias ou mais → exame de retorno (NR-7); medida lançada depois do
-  limite de imediatidade. Fonte única `servidor/shared/src/dp/ocorrencias-catalogo.ts` (cópia `dist/dp/ocorrencias-catalogo-regras.js`).
+  limite de imediatidade. Fonte única `servidor/shared/src/dp/ocorrencias-catalogo.ts`, lida direto pelas telas React.
 - **Revisão da linha vem do servidor:** ao gravar a ocorrência, exige DP / exige jurídico saem da linha do catálogo gravada; a linha que
   ainda não chegou ao servidor usa o que a tela mandou (como no 08a).
 - **Transferência do aparelho (uma vez, administrador, `POST /api/dp/ocorrencias-catalogo/importacao`):** o grupo vem da categoria (as
@@ -1052,9 +1052,11 @@ por categoria (quantas advertências → suspensão, quantas suspensões → jus
   na matriz, modelo enviado na própria tela (o documento vem de Documentações).
 - **API:** `GET /api/dp/ocorrencias-catalogo` (quem vê pessoas; traz linhas, escada, períodos, imediatidade e permissões), `POST` e
   `PUT /:id` (quem edita pessoas, com versão), `PUT /escala/:nivel` (admin ou `dp_parametros_editar`), `POST /importacao` (admin).
-- **Telas:** `dist/occurrence-catalog.js` (mesma tela; Grupo e Nível no formulário; o painel recolhível virou "Escada por reincidência",
-  `dist/dp/ocorrencias-escala-tela.js`), `dist/dp/ocorrencias-catalogo-api.js`, `dist/occurrences.js` (sugestão da escada e avisos no
-  lugar das regras antigas; os atalhos de dias da suspensão são a faixa do passo sugerido) e `dist/occurrence-matrix.js`.
+- **Telas:** `servidor/telas-site/src/telas/tipos-ocorrencia/` (React desde 23/12/2026, antes `dist/occurrence-catalog.js`,
+  `occurrence-matrix.js`, `dp/ocorrencias-catalogo-api.js` e `dp/ocorrencias-escala-tela.js`): a lista, o cadastro (Grupo e Nível), o painel
+  recolhível "Escada por reincidência" (`Escada.tsx`), o servidor (`catalogo.ts`), a transferência do aparelho (`transferencia.ts`) e a
+  lista de categorias do DP (`listaDoDp.ts`). `src/telas/ocorrencias/` tem a sugestão da escada e os avisos no lugar das regras antigas;
+  os atalhos de dias da suspensão são a faixa do passo sugerido.
 - Testes:
   - `servidor/tests/integracao/dp-ocorrencias-catalogo.test.ts` (roda na CI);
   - `servidor/tests/unidade/dp-ocorrencias-catalogo.test.ts`;

@@ -183,8 +183,7 @@ function Anexos({ ctl, e }: P) {
 }
 
 export function EtapaSituacao({ ctl, e }: P) {
-  const lista = R.ehDisciplinar(e.tipo) && ctl.fluxo().length ? ctl.fluxo() : R.SITUACOES;
-  const situacoes = lista.map(([s]) => s);
+  const situacoes = R.situacoesDoTipo(e.tipo).map(([s]) => s);
   if (e.situacao && !situacoes.includes(e.situacao)) situacoes.push(e.situacao);
   // O aviso da falta e o atestado são só das faltas (09a e 09b); nos outros tipos, os quadros nem aparecem.
   const falta = temAviso(tipoDoRotulo(e.tipo) || "");

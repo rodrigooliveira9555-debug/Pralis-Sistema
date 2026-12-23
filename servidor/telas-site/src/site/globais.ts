@@ -2,7 +2,8 @@ import type { ItemDaCopia, ListaDaCopia } from "../telas/agenda-copia/regras.ts"
 import type { GrupoParametroDp } from "@cicluz/shared/dp/parametros-definicoes.ts";
 import type { ArquivoGuardado, ExamesDoCargo, Prestadores } from "../telas/exames/tipos.ts";
 import type { Ficha, Unidade } from "../telas/fichas/tipos.ts";
-import type { EstadoCatalogo } from "../telas/ocorrencias-painel/regras.ts";
+import type { PONTE as PONTE_CATALOGO } from "../telas/tipos-ocorrencia/index.tsx";
+import type { PONTE as PONTE_MATRIZ } from "../telas/tipos-ocorrencia/listaDoDp.ts";
 import type { PonteHorario } from "../telas/horario-funcionamento/ponte.ts";
 import type { PonteJornada } from "../telas/horarios/ponte.ts";
 import type { criarPonte as CriarPonteContratos } from "../telas/contrato-trabalho/site.ts";
@@ -453,7 +454,9 @@ type Janela = Window & {
       cor?: string;
       corTexto?: string;
       montar(form: HTMLFormElement, d: HTMLDialogElement): C;
-      salvar?(ctx: C): string | null | undefined | void;
+      salvar?(ctx: C): string | null | undefined | void | Promise<string | null | undefined | void>;
+      /** Janela larga. */
+      largo?: boolean;
       aoFechar?(): void;
     }): HTMLDialogElement;
     /** Pergunta antes de fazer; a ação devolve o erro (a janela fica aberta) ou nada. */
@@ -524,16 +527,13 @@ type Janela = Window & {
   showFolhaImportacao?: () => void;
   /** DES - Despesas Colaboradores (src/telas/despesas-colaboradores). */
   CicluzDespesasColaboradores?: { abrir(o?: { colaboradorId?: string }): void };
-  /** DES - Ocorrências (src/telas/ocorrencias) e DES - Tipos de Ocorrência (dist/occurrence-catalog.js). */
+  /** DES - Ocorrências (src/telas/ocorrencias) e DES - Tipos de Ocorrência (src/telas/tipos-ocorrencia). */
   showOccurrences?: (o?: { collaboratorId?: string }) => void;
   showOccurrenceCatalog?: () => void;
-  CicluzOccurrenceCatalog?: {
-    estado(): EstadoCatalogo | null;
-    /** Abre o painel "Escada por reincidência" da tela de Tipos (painel de Tipos, 10/12/2026). */
-    abrirEscada?(): void;
-  };
-  /** Painel em React dentro da tela em JavaScript de Tipos de Ocorrência (src/telas/ocorrencias-painel). */
-  CicluzPaineisDp?: { tipos(caixa: HTMLElement): void };
+  /** O catálogo de tipos, que a tela de Ocorrências e os painéis leem. */
+  CicluzOccurrenceCatalog?: typeof PONTE_CATALOGO;
+  /** A lista de categorias do DP (só os nomes), que as Ocorrências e as Avaliações leem. */
+  CicluzMatrix?: typeof PONTE_MATRIZ;
   /** Parâmetros do DP de cada tela (dist/dp/parametros-dp.js, 15/12/2026): montar registra a caixa; atualizar lê o servidor. */
   CicluzParametrosDp?: {
     montar(caixa: HTMLElement, grupos: readonly GrupoParametroDp[]): void;

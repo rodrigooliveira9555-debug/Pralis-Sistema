@@ -1,8 +1,7 @@
 import type { EstadoDoServidor, Envio, Ocorrencia, Resposta } from "./tipos.ts";
 
 // As peças do site em JavaScript que DES - Ocorrências ainda usa: a API (dist/dp/ocorrencias-api.js), o catálogo de Tipos
-// (dist/occurrence-catalog.js), a lista de categorias do DP (dist/occurrence-matrix.js, que DES - Tipos de Ocorrência e as Avaliações
-// também leem), o áudio (dist/audio-nota.js, peça comum), a leitura do documento (dist/occurrence-reader.js) e as ferramentas (câmera e
+// (src/telas/tipos-ocorrencia), a lista de categorias do DP (listaDoDp.ts da mesma pasta, que as Avaliações também leem), o áudio (dist/audio-nota.js, peça comum), a leitura do documento (dist/occurrence-reader.js) e as ferramentas (câmera e
 // impressão, dist/occurrence-tools.js). A categoria, o aviso da falta, o atestado e o WhatsApp são React desde 16/12/2026.
 
 export type LinhaDoCatalogo = {
@@ -64,7 +63,6 @@ type DoSite = {
   };
   CicluzMatrix?: {
     catById(id: string): { id: string; name: string; subs: { id: string; name: string }[] } | null;
-    FLOW: [string, string][];
   };
   CicluzAudioNota?: {
     criar(o: { rotulo: string; classe: string; aoSalvar: string }): AudioNota;

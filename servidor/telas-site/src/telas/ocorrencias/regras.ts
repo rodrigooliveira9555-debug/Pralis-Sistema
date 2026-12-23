@@ -75,7 +75,19 @@ export const DISCIPLINARES = ["ADVERTÊNCIA", "SUSPENSÃO", "JUSTA CAUSA"];
 export const ehDisciplinar = (t: string) => DISCIPLINARES.includes(t);
 export const ehCancelada = (s: string | undefined) => /^Cancelad/.test(s || "");
 
-/** Situações dos tipos sem punição, com a cor da pílula; as disciplinares vêm do fluxo da matriz (CicluzMatrix.FLOW). */
+/** Situações do fluxo da análise disciplinar (advertência, suspensão e justa causa), com a cor da pílula. */
+export const FLUXO: readonly [string, string][] = [
+  ["Rascunho", ""],
+  ["Registrado", "p-yellow"],
+  ["Aguardando análise do DP", "p-yellow"],
+  ["Aguardando análise jurídica", "p-yellow"],
+  ["Aprovado para formalização", "p-yellow"],
+  ["Documento emitido", "p-yellow"],
+  ["Aguardando ciência ou assinatura", "p-yellow"],
+  ["Concluído", "p-green"],
+  ["Cancelado", "p-red"],
+];
+/** Situações dos tipos sem punição, com a cor da pílula. */
 export const SITUACOES: readonly [string, string][] = [
   ["Pendente", "p-yellow"],
   ["Em análise", "p-yellow"],
@@ -84,8 +96,8 @@ export const SITUACOES: readonly [string, string][] = [
   ["Concluída", "p-green"],
   ["Cancelada", "p-red"],
 ];
-export const pilulaDaSituacao = (s: string, fluxo: readonly [string, string][]) =>
-  (SITUACOES.find((x) => x[0] === s) || fluxo.find((x) => x[0] === s))?.[1] ?? "";
+export const situacoesDoTipo = (tipo: string) => (ehDisciplinar(tipo) ? FLUXO : SITUACOES);
+export const pilulaDaSituacao = (s: string) => [...SITUACOES, ...FLUXO].find((x) => x[0] === s)?.[1] ?? "";
 
 export const MEDICOS = [
   ["clinic", "Clínica / Posto / Hospital"],

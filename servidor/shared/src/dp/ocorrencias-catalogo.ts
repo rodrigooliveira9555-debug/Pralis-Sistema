@@ -1,5 +1,5 @@
 // Catálogo DES - Tipos de Ocorrência, escada por reincidência e avisos (DP bloco 08c, migration 0053; SQL aprovado pelo Marco em
-// 08/12/2026). Fonte única: a tela usa a cópia gerada dist/dp/ocorrencias-catalogo-regras.js e o servidor usa este arquivo.
+// 08/12/2026). Fonte única: as telas (servidor/telas-site/src/telas) e o servidor usam este arquivo.
 // Decisões do Marco (08/12/2026): grupos A–E e níveis da especificação do Rodrigo (2.8, "Moderado" virou "Médio"); a escada da
 // especificação substitui a regra por categoria; o período da reincidência é o dos Parâmetros do DP que já existiam
 // (reincidencia_*_meses). NADA é aplicado automaticamente: a escada e os avisos só SUGEREM; quem decide é o gestor/DP.

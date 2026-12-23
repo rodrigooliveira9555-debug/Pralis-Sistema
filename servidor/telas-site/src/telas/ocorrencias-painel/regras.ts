@@ -17,7 +17,7 @@ import { situacaoDoAtestado, type EstadoAtestado } from "@cicluz/shared/dp/ocorr
 
 // Regras do painel de DES - Ocorrências (pedido do Marco, 10/12/2026: telas do DP "mais ricas, profissionais e fáceis de usar"): o
 // resumo do mês por nível, os atestados pendentes com o prazo, a reincidência pela escada e o histórico de uma pessoa. Só LEEM a lista
-// que a tela já tem (src/telas/ocorrencias) e o catálogo (dist/occurrence-catalog.js); a escada e o atestado usam as regras do servidor
+// que a tela já tem (src/telas/ocorrencias) e o catálogo (src/telas/tipos-ocorrencia); a escada e o atestado usam as regras do servidor
 // (@cicluz/shared). Nada é gravado nem aplicado: a escada só sugere. Sem dado médico (CID, clínica, médico): o painel não os lê.
 
 /** Ocorrência como a tela de Ocorrências guarda (window.CicluzOccurrences.list()). Só os campos que o painel usa. */
@@ -37,7 +37,7 @@ export type RegistroOcorrencia = {
   atestado?: { prazo?: string | null; entregue?: string | null } | null;
   createdAt?: string;
 };
-/** Linha do catálogo (DES - Tipos de Ocorrência) como dist/dp/ocorrencias-catalogo-api.js guarda. */
+/** Linha do catálogo (DES - Tipos de Ocorrência) como src/telas/tipos-ocorrencia/catalogo.ts guarda. */
 export type LinhaCatalogo = {
   id: string;
   type: string;

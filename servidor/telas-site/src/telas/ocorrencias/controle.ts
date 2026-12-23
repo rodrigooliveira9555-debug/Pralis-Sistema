@@ -110,7 +110,6 @@ export function criarControle(U: U, form: HTMLFormElement) {
   const repintar = () => mudar({ pintura: ler().pintura + 1 });
   const iso = () => lerData(ler().data);
   const editada = () => (ler().editando ? D.ocorrenciaPorId(ler().editando!) || null : null);
-  const fluxo = () => doSite().CicluzMatrix?.FLOW || [];
   const S = doSite();
 
   /* ---------- O áudio do site (criado uma vez; fica só neste aparelho) ---------- */
@@ -126,9 +125,8 @@ export function criarControle(U: U, form: HTMLFormElement) {
     mudar({ [k]: v, sujo: true } as Partial<EstadoOcorrencias>);
     if (k === "tipo") {
       // Situação do fluxo do tipo: a de agora se valer para ele; senão Registrado (disciplinar) ou Pendente.
-      const lista = R.ehDisciplinar(String(v)) && fluxo().length ? fluxo() : R.SITUACOES;
-      if (!lista.some(([s]) => s === ler().situacao))
-        mudar({ situacao: R.ehDisciplinar(String(v)) && fluxo().length ? "Registrado" : "Pendente" });
+      if (!R.situacoesDoTipo(String(v)).some(([s]) => s === ler().situacao))
+        mudar({ situacao: R.ehDisciplinar(String(v)) ? "Registrado" : "Pendente" });
       // Tipo novo: a categoria e a subcategoria voltam ao início (as do tipo são outras).
       mudar({ categoria: "", linha: "" });
     } else if (k === "categoria") mudar({ linha: "" });
@@ -244,7 +242,7 @@ export function criarControle(U: U, form: HTMLFormElement) {
     mudar({
       pessoa: r.collaboratorId,
       tipo: "ADVERTÊNCIA",
-      situacao: fluxo().length ? "Registrado" : "Pendente",
+      situacao: "Registrado",
       data: dataBR(r.date),
       motivo: F.motivoDaMedida(r.date),
       janela: null,
@@ -360,7 +358,6 @@ export function criarControle(U: U, form: HTMLFormElement) {
     audio,
     avisoFalta,
     atestado,
-    fluxo,
     iso,
     editada,
     campo,

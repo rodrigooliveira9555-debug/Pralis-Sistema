@@ -3,7 +3,7 @@ import type { Ocorrencia } from "./tipos.ts";
 
 // A categoria e a subcategoria do lançamento (antes create() de dist/occurrence-matrix.js): as linhas ativas do tipo em DES - Tipos de
 // Ocorrência (CicluzOccurrenceCatalog), o documento associado, o apoio à decisão e o histórico da pessoa na mesma categoria. Os nomes
-// das categorias ficam na lista do DP (CicluzMatrix, ainda JS: DES - Tipos de Ocorrência e as Avaliações também a usam). Nada aqui
+// das categorias ficam na lista do DP (CicluzMatrix, tipos-ocorrencia/listaDoDp.ts: DES - Tipos de Ocorrência e as Avaliações também a usam). Nada aqui
 // aplica advertência, suspensão ou justa causa.
 
 const C = () => doSite().CicluzOccurrenceCatalog;
