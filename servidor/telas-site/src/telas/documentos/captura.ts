@@ -137,7 +137,9 @@ export function ligarCaptura() {
       );
       const daFoto = Object.entries(doSite().CicluzIdentityReader!.extract(text)).filter(([, v]) => v);
       const anterior = lidos.get(bloco);
-      const daFrente = Object.entries((lado === "verso" && anterior?.dono === dono && anterior.dados) || {}).filter(([, v]) => v);
+      const daFrente = Object.entries((lado === "verso" && anterior?.dono === dono && anterior.dados) || {}).filter(
+        ([, v]) => v,
+      );
       const tudo: Lidos = Object.fromEntries([...daFoto, ...daFrente]);
       lidos.set(bloco, { dono, dados: tudo });
       // O formulário trocou de pessoa durante a leitura: os dados não são dela.
