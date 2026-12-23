@@ -76,7 +76,8 @@ export function JanelaDoIntervalo({
     const vinculo = E.vinculoNoDia(emMemoria(), p.id, "jornada", hoje());
     return { l: vinculo, m: E.jornadaPorId(emMemoria(), vinculo?.modelId) };
   });
-  const data = useCampoData(hoje());
+  const [aoAbrir] = useState(hoje);
+  const data = useCampoData(aoAbrir);
   const inicio = useRef<HTMLInputElement>(null),
     fim = useRef<HTMLInputElement>(null);
   const [doCadastro, setDoCadastro] = useState(false);

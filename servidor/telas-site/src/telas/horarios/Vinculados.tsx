@@ -18,17 +18,18 @@ type Aberta = { tipo: "historico" | "intervalo"; p: Pessoa };
 
 /** Quem tem horário / escala vinculado, com o que vale hoje e o que já está programado. */
 export function Vinculados({
-  aberta: telaAberta,
+  versao,
   desenhar,
   avisar,
 }: {
-  aberta: boolean;
+  /** Muda a cada abertura e gravação: a tabela nasce de novo, sem a busca nem a ordem que a barra de baixo deixou nas linhas. */
+  versao: number;
   desenhar: () => void;
   avisar: (texto: string) => void;
 }) {
   const [janela, setJanela] = useState<Aberta | null>(null);
   const d = emMemoria();
-  const pessoas = telaAberta
+  const pessoas = versao
     ? site()
         .CicluzPeople!.get()
         .people.filter((p) => E.vinculosDaPessoa(d, p.id).length)
@@ -46,7 +47,7 @@ export function Vinculados({
       <div className="uniforms-table-wrap">
         <AvisoDeLeitura />
         {pessoas.length ? (
-          <Tabela cabecalho={COLUNAS}>
+          <Tabela key={versao} cabecalho={COLUNAS}>
             {pessoas.map((p) => (
               <Linha key={p.id} p={p} abrir={(tipo) => setJanela({ tipo, p })} />
             ))}
@@ -132,7 +133,7 @@ const Celula = ({ texto, nota }: { texto: string; nota: string }) => (
 );
 
 /** Folgas e exceções lançadas antes da Escala Individual: só histórico; cancelar não apaga. */
-export function ExcecoesAntigas({ desenhar }: { desenhar: () => void }) {
+export function ExcecoesAntigas({ versao, desenhar }: { versao: number; desenhar: () => void }) {
   const [cancelar, setCancelar] = useState<Excecao | null>(null);
   const d = emMemoria();
   const lista = d.exceptions.filter((x) => !x.cancelledAt).sort((a, b) => b.date.localeCompare(a.date));
@@ -149,7 +150,7 @@ export function ExcecoesAntigas({ desenhar }: { desenhar: () => void }) {
       </p>
       <div className="uniforms-table-wrap" hidden={vazia}>
         {vazia ? null : (
-          <Tabela cabecalho={["Data", "Colaborador", "Tipo", "Escala na data", "Observação", "Ações"]}>
+          <Tabela key={versao} cabecalho={["Data", "Colaborador", "Tipo", "Escala na data", "Observação", "Ações"]}>
             {lista.map((x) => (
               <tr key={x.id}>
                 <td>{dataBR(x.date)}</td>

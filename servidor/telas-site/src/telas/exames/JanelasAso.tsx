@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Botao } from "../../componentes/Basicos.tsx";
 import { CampoData, Rotulo, useCampoData } from "../../componentes/Campos.tsx";
 import { Janela } from "../../componentes/Janela.tsx";
@@ -12,8 +12,9 @@ import type { ExameGravado } from "./tipos.ts";
 /** Receber ASO: a foto e o que consta no documento; com a conferência marcada, já conclui o exame. */
 export function ReceberAso({ ctl, x }: { ctl: ControleExames; x: ExameGravado }) {
   const antes = x.aso;
+  const [aoAbrir] = useState(hoje);
   const emissao = useCampoData(antes?.issuedAt),
-    recebimento = useCampoData(antes?.receivedAt || hoje()),
+    recebimento = useCampoData(antes?.receivedAt || aoAbrir),
     proximo = useCampoData(antes?.nextPeriodicAt);
   const origem = useRef<HTMLSelectElement>(null),
     aptidao = useRef<HTMLSelectElement>(null),

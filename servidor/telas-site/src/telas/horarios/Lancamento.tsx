@@ -157,8 +157,8 @@ export function Lancamento({ loja, desenhar }: { loja: Loja<EstadoDoLancamento>;
           </button>
         </div>
       </form>
-      <Vinculados aberta={!!versao} desenhar={desenhar} avisar={setAviso} />
-      <ExcecoesAntigas desenhar={desenhar} />
+      <Vinculados versao={versao} desenhar={desenhar} avisar={setAviso} />
+      <ExcecoesAntigas versao={versao} desenhar={desenhar} />
     </>
   );
 }

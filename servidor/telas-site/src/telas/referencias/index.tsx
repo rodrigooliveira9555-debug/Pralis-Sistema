@@ -169,7 +169,7 @@ function Tela({ loja }: { loja: Loja<{ chave: number }> }) {
       </form>
       <h3 className="uniforms-heading">Referências cadastradas</h3>
       <div>
-        <Lista lista={lista} cancelar={setCancelar} />
+        <Lista key={chave} lista={lista} cancelar={setCancelar} />
       </div>
       {cancelar ? (
         <Janela
