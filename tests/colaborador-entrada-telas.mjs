@@ -253,18 +253,18 @@ try {
   let soltar;
   segurar = new Promise((ok) => (soltar = ok));
   await linhas.filter({ hasText: 'Ana Teste' }).locator('.c-nome').click();
-  const whatsapp = simples.getByLabel('WhatsApp', { exact: true });
+  const whatsapp = simples.getByRole('textbox', { name: 'WhatsApp' });
   await whatsapp.fill('32999990002');
   await salvar.click();
   await voltar();
   await dlg.getByRole('button', { name: 'Descartar', exact: true }).click();
   await linhas.filter({ hasText: 'Bia Teste' }).locator('.c-nome').click();
-  await simples.getByLabel('E-mail', { exact: true }).fill('digitando@exemplo.com');
+  await simples.getByRole('textbox', { name: 'E-mail' }).fill('digitando@exemplo.com');
   ok(await salvar.isDisabled(), 'enquanto Ana grava, o Salvar espera');
   soltar();
   segurar = null;
   await simples.getByText('Cadastro salvo: Ana Teste.').waitFor();
-  igual([await nome.inputValue(), await simples.getByLabel('E-mail', { exact: true }).inputValue(), await salvar.isDisabled()], ['Bia Teste', 'digitando@exemplo.com', false], 'a resposta de Ana não mexe no que se digita em Bia');
+  igual([await nome.inputValue(), await simples.getByRole('textbox', { name: 'E-mail' }).inputValue(), await salvar.isDisabled()], ['Bia Teste', 'digitando@exemplo.com', false], 'a resposta de Ana não mexe no que se digita em Bia');
   await voltar();
   await dlg.getByRole('button', { name: 'Descartar', exact: true }).click();
 
@@ -280,8 +280,9 @@ try {
   await salvar.click();
   await simples.getByText('Os dados foram gravados, mas o posto não mudou. Posto recusado no teste.').waitFor();
   await salvar.click();
+  for (let i = 0; i < 100 && pedidos.length < 3; i++) await s.waitForTimeout(50);
   await s.waitForFunction(() => !document.querySelector('#cadastro-simples .people-simple-actions button:last-child').disabled);
-  igual(pedidos.map(([m, c, corpo]) => [m, c, corpo.versao]), [['PUT', 'colaboradores/c1', 2], ['POST', 'colaboradores/c1/posto', 1 + 2], ['POST', 'colaboradores/c1/posto', 1 + 2]], 'o Salvar seguinte manda só o posto, com a versão nova');
+  igual(pedidos.map(([m, c, corpo]) => [m, c, corpo.versao]), [['PUT', 'colaboradores/c1', 2], ['POST', 'colaboradores/c1/posto', 3], ['POST', 'colaboradores/c1/posto', 3]], 'o Salvar seguinte manda só o posto, com a versão nova');
   recusarPosto = false;
   await voltar();
   await dlg.getByRole('button', { name: 'Descartar', exact: true }).click();
