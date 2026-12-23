@@ -231,7 +231,12 @@ export function criarSimples(aoGravar: () => void) {
   }
 
   /* ---------- Foto do documento: o aparelho lê e só preenche os campos (nada sai do navegador nem é guardado aqui) ---------- */
-  async function lerFoto(foto: File, lado: string | undefined, estado: (texto: string, ativo: boolean) => void, tipo: string) {
+  async function lerFoto(
+    foto: File,
+    lado: string | undefined,
+    estado: (texto: string, ativo: boolean) => void,
+    tipo: string,
+  ) {
     const minha = abertura;
     estado(`Lendo o ${tipo}…`, false);
     try {

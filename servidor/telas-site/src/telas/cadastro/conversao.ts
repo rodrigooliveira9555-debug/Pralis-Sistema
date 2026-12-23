@@ -41,9 +41,7 @@ const deVolta = <T extends string>(nomes: Record<T, string>, texto: string | und
 /* ---------- Exame: servidor → tela ---------- */
 const asoDoServidor = (a: NonNullable<DadosExame["aso"]>): Aso => ({
   origin: a.origem,
-  file: a.arquivo
-    ? { id: a.arquivo.id, name: a.arquivo.nome, type: a.arquivo.tipo, size: a.arquivo.tamanho }
-    : null,
+  file: a.arquivo ? { id: a.arquivo.id, name: a.arquivo.nome, type: a.arquivo.tipo, size: a.arquivo.tamanho } : null,
   issuedAt: a.emitidoEm,
   receivedAt: a.recebidoEm,
   doctor: a.medico,
@@ -264,8 +262,7 @@ export function pessoaDoServidor(c: ColaboradorResumo, antes: Pessoa | undefined
     versao: c.versao,
     createdAt: antes?.createdAt || c.criadoEm,
     flow: antes?.flow || 2,
-    simple:
-      antes?.simple?.status === "ok" ? antes.simple : { status: "ok", savedAt: c.criadoEm, okAt: c.criadoEm },
+    simple: antes?.simple?.status === "ok" ? antes.simple : { status: "ok", savedAt: c.criadoEm, okAt: c.criadoEm },
     history: antes?.history || [],
     ...etapasDoServidor(c.admissao, antes?.complete, hoje),
   };

@@ -262,7 +262,7 @@ export type PessoaDaGuia = {
   name: string;
   status: string;
   demo?: boolean;
-  simple?: { status?: string };
+  simple?: { status?: string } | undefined;
 };
 /**
  * Etapas da guia (Marco, 15/12/2026: "trabalhar por etapa"): a guia, que era uma página com nove seções, abre em cinco etapas com o

@@ -27,8 +27,7 @@ export function conferirSimples(
   if (!cpfValido(c.cpf)) erros.push(c.cpf ? "CPF inválido." : "Informe o CPF.");
   else if (repetido()) erros.push("CPF já cadastrado: abra o registro existente em vez de criar outro.");
   if (!c.whatsapp) erros.push("Informe o WhatsApp.");
-  else if (!TELEFONE.test(c.whatsapp))
-    erros.push("WhatsApp inválido. Use DDD + número, ex.: (32) 99999-9999.");
+  else if (!TELEFONE.test(c.whatsapp)) erros.push("WhatsApp inválido. Use DDD + número, ex.: (32) 99999-9999.");
   if (c.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c.email)) erros.push("E-mail em formato inválido.");
   if (!c.dataDigitada) erros.push("Informe a data de nascimento.");
   else if (!c.nascimento) erros.push("Data de nascimento inválida (DD/MM/AAAA).");

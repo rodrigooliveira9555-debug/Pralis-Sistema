@@ -82,14 +82,14 @@ export function criarPorCargo() {
       observacao: observacao.trim(),
       versao: x?.versao ?? null,
     }).then((r) => {
-        if ("erro" in r) return r.erro;
-        aplicar(r.dados);
-        mudar({ status: "Exames de " + nome + " salvos." });
-        // Quantos cargos sugerem cada exame, na outra aba.
-        void tiposDeExame.carregar();
-        void (site().CicluzPeople as { sincronizar?: () => unknown } | undefined)?.sincronizar?.();
-        return null;
-      });
+      if ("erro" in r) return r.erro;
+      aplicar(r.dados);
+      mudar({ status: "Exames de " + nome + " salvos." });
+      // Quantos cargos sugerem cada exame, na outra aba.
+      void tiposDeExame.carregar();
+      void (site().CicluzPeople as { sincronizar?: () => unknown } | undefined)?.sincronizar?.();
+      return null;
+    });
   }
   // A guia e os alertas leem daqui; a primeira leitura vem com o cadastro (quem não edita pessoas recebe 403 e fica sem sugestão).
   window.addEventListener(

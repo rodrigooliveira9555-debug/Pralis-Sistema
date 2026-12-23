@@ -5,11 +5,7 @@ import { cpfValido } from "@cicluz/shared/cpf-cnpj.ts";
 
 export type LidoDoDocumento = { cpf?: string; birth?: string; name?: string };
 
-const semAcento = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase();
+const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 function diaValido(ano: number, mes: number, dia: number) {
   if (ano < 1900 || ano > new Date().getFullYear() || mes < 1 || mes > 12 || dia < 1) return false;

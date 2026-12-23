@@ -75,7 +75,10 @@ export async function gravarExame(e: ExameDaTela): Promise<{ id?: string; erro?:
   return r.ok ? { id: r.data.id } : { erro: r.erro };
 }
 export async function excluirExame(e: { id: string; versao?: number }): Promise<string | null> {
-  const r = await pedir("DELETE", "exames/" + encodeURIComponent(e.id) + "?versao=" + encodeURIComponent(String(e.versao)));
+  const r = await pedir(
+    "DELETE",
+    "exames/" + encodeURIComponent(e.id) + "?versao=" + encodeURIComponent(String(e.versao)),
+  );
   return r.ok ? null : r.erro;
 }
 
@@ -90,7 +93,11 @@ export async function gravarPeriodo(id: string, p: DadosDoPeriodo): Promise<{ er
   const r = await pedir<{ primeiro?: boolean }>("PUT", doColaborador(id, "periodo-teste"), p);
   return r.ok ? { primeiro: !!r.data.primeiro } : { erro: r.erro };
 }
-export async function decidirPeriodo(id: string, aprovado: boolean, versao: number | undefined): Promise<string | null> {
+export async function decidirPeriodo(
+  id: string,
+  aprovado: boolean,
+  versao: number | undefined,
+): Promise<string | null> {
   const r = await pedir("POST", doColaborador(id, "periodo-teste/decisao"), {
     decisao: aprovado ? "aprovado" : "reprovado",
     versao,

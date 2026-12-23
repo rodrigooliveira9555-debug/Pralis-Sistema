@@ -1,6 +1,6 @@
 import type { ItemDaCopia, ListaDaCopia } from "../telas/agenda-copia/regras.ts";
 import type { GrupoParametroDp } from "@cicluz/shared/dp/parametros-definicoes.ts";
-import type { ArquivoGuardado, ExamesDoCargo, Prestadores } from "../telas/exames/tipos.ts";
+import type { ArquivoGuardado, Prestadores } from "../telas/exames/tipos.ts";
 import type { Ficha, Unidade } from "../telas/fichas/tipos.ts";
 import type { PONTE as PONTE_CATALOGO } from "../telas/tipos-ocorrencia/index.tsx";
 import type { PONTE as PONTE_MATRIZ } from "../telas/tipos-ocorrencia/listaDoDp.ts";
@@ -67,16 +67,18 @@ export type Pessoa = {
   experience?: ExperienciaSite | undefined;
   /** Desligamentos de cópias antigas do aparelho: saem na próxima leitura. */
   pastDismissals?: unknown;
-  dismissal?: {
-    status: "andamento" | "concluido" | string;
-    startedAt?: string;
-    concludedAt?: string | null;
-    versao?: number;
-    startedDay?: string;
-    date?: string;
-    examId?: string | null;
-    notes?: string;
-  } | undefined;
+  dismissal?:
+    | {
+        status: "andamento" | "concluido" | string;
+        startedAt?: string;
+        concludedAt?: string | null;
+        versao?: number;
+        startedDay?: string;
+        date?: string;
+        examId?: string | null;
+        notes?: string;
+      }
+    | undefined;
 };
 /** Pessoa para escolher numa lista (P.selectable). */
 export type PessoaSelecionavel = { id: string; name: string; jobName?: string; active: boolean; status?: string };

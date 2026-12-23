@@ -10,8 +10,7 @@ const plural = (n: number) => (n > 1 ? "s" : "");
 export const diasDoTeste = (inicio: string, fim: string) =>
   inicio && fim && fim >= inicio ? diasEntre(inicio, fim) + 1 : null;
 
-const VENCE_HOJE =
-  "O período de teste deste candidato termina hoje. Prepare a decisão do Departamento Pessoal.";
+const VENCE_HOJE = "O período de teste deste candidato termina hoje. Prepare a decisão do Departamento Pessoal.";
 const ENCERRADO =
   "O período de teste deste candidato foi encerrado. É necessário registrar a decisão do Departamento Pessoal.";
 
@@ -64,8 +63,7 @@ export const emAdmissao = (p: Pessoa) =>
   !p.demo &&
   p.status === "CANDIDATO" &&
   !(p.interview && p.interview.status !== "Aprovado para continuidade" && !p.simple);
-export const emDesligamento = (p: Pessoa | undefined) =>
-  p?.status === "ATIVO" && p.dismissal?.status === "andamento";
+export const emDesligamento = (p: Pessoa | undefined) => p?.status === "ATIVO" && p.dismissal?.status === "andamento";
 
 type Situacao = Pick<Etapa, "state" | "text">;
 const ROTULOS = [
