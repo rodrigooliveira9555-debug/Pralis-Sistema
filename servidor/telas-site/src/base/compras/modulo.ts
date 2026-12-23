@@ -3,7 +3,7 @@
 // cards de rotina (agenda → pede → cota → recebe); Cadastros Geral recebe MER - Fornecedores, MER - Produtos, Unidades de Medida e MER -
 // Catálogo e Preço-Base; Estoques recebe MER - Grupo Mercadorias e MER - Contagem de Estoque. Publica window.CicluzCompras.
 import { site } from "./site.ts";
-import { ui } from "./ui-do-site.ts";
+import { UI as U } from "../ui/index.ts";
 
 type Card = [id: string, titulo: string, descricao: string, icone: string];
 const CARDS: Card[] = [
@@ -46,12 +46,11 @@ const TELAS_DO_SITE: Record<string, string> = {
 function icone(alvo: string) {
   const nome = alvo.replace(/^compras:/, "");
   const item = [...CARDS, ...CADASTROS, ...ESTOQUES].find((c) => c[0] === nome);
-  const U = ui();
   return U.svg(U.ICONES[item ? item[3] : "compras"]);
 }
 function abrir(nome: string): unknown {
   const nova = TELAS_NOVAS[nome];
-  if (nova) return ui().abrirTelaNova(nova);
+  if (nova) return U.abrirTelaNova(nova);
   const global = TELAS_DO_SITE[nome];
   if (global) return (site()[global] as { abrir(): unknown }).abrir();
   console.warn("Compras: tela não encontrada", nome);

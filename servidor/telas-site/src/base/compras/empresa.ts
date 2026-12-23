@@ -33,7 +33,7 @@ import { digitos, isoData } from "./dominio.ts";
 import { empresasDoServidor } from "./empresa-api.ts";
 import { novoId, site } from "./site.ts";
 import type { DocumentoCompras } from "./tipos.ts";
-import { ui } from "./ui-do-site.ts";
+import { UI as U } from "../ui/index.ts";
 
 type Pessoa = Representante | Responsavel;
 type OpcoesDoBloco = {
@@ -128,7 +128,6 @@ function responsaveisDe(v: { responsaveis?: unknown; responsavel?: unknown }): R
  * texto que não é reconhecido aparece como "(cadastro anterior)" e continua gravado. alvo: o responsável ou o representante (alterado aqui).
  */
 function camposNacionalidade(alvo: Pessoa) {
-  const U = ui();
   const { el, campo, seletor } = U;
   const textoInicial = alvo.nacionalidade || "";
   const paisInicial = Paises.paisDoTexto(textoInicial);
@@ -161,7 +160,7 @@ function camposNacionalidade(alvo: Pessoa) {
   pais.append(nota);
   U.iconarLinhas(pais); // a linha da escolha não vem de campo(): o ícone entra aqui
   const pintar = () => {
-    const c = pais.value;
+    const c = pais.value as string; // escolha de um só
     alvo.genero = genero.value;
     if (c === "antigo") {
       alvo.nacionalidadePais = "";
@@ -207,7 +206,6 @@ function blocoResponsavel(
     quemLegal = "assinante",
   }: OpcoesDoBloco = {},
 ) {
-  const U = ui();
   const { el, botao, campo, entrada, seletor } = U;
   const texto = (valor: string, extra: object = {}) => entrada("text", valor || "", { maxLength: 120, ...extra });
   const falha: Record<string, string> = {

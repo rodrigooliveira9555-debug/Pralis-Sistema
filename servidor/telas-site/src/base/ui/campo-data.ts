@@ -4,8 +4,11 @@
 // hoje tem contorno. Escolher o dia fecha o painel e devolve o foco; Esc fecha. O valor é ISO (AAAA-MM-DD); o texto segue CicluzDateFields.
 // Limpar esvazia o campo e, ao tocar no título, a escolha de Mês e Ano (12 anos por vez) para ir longe sem passar mês a mês (25/11/2026).
 // Uso: const d = U.campoData({ valor, rotulo }); a tela põe d.caixa no campo e d.painel ao lado; lê d.valor(); ouve 'change' em d.input.
-import { site } from "./site.ts";
-import { ui } from "./ui-do-site.ts";
+import { botao as novoBotao, el } from "./basico.ts";
+import { entrada } from "./campos.ts";
+import { PAUSA_DO_CHECK, flutuante } from "./folha.ts";
+import { botoesModoData, digitarNoPainel, modoData, roletaDeColunas } from "./roletas.ts";
+import { site } from "../compras/site.ts";
 
 type Datas = {
   valid(iso: string): boolean;
@@ -40,9 +43,7 @@ const hojeIso = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_
 const doisDigitos = (n: number) => String(n).padStart(2, "0");
 
 export function campoData({ valor = "", rotulo = "Data" }: { valor?: string; rotulo?: string } = {}) {
-  const U = ui();
   const F = site()["CicluzDateFields"] as Datas;
-  const { el } = U;
   let atual = F.valid(valor) ? valor : "";
   let ultimo = atual; // última data válida: só serve de referência para o século de um ano digitado com dois números
   let mes = (atual || hojeIso()).slice(0, 7); // AAAA-MM à vista no painel
@@ -52,7 +53,7 @@ export function campoData({ valor = "", rotulo = "Data" }: { valor?: string; rot
   let liberado: ((iso: string) => boolean) | null = null;
   let motivo = "";
   const pode = (iso: string) => !iso || !liberado || liberado(iso);
-  const input = U.entrada("text", F.display(atual), {
+  const input = entrada("text", F.display(atual), {
     inputMode: "numeric",
     placeholder: "DD/MM/AA",
     maxLength: 8,
@@ -104,8 +105,8 @@ export function campoData({ valor = "", rotulo = "Data" }: { valor?: string; rot
   const vistaMesAno = el("div", "compras-data-vista");
   vistaMesAno.hidden = true;
   vistaMesAno.append(el("span", "compras-rotulo", "Mês"), gradeMes, el("span", "compras-rotulo", "Ano"), gradeAno);
-  const atalhoHoje = U.botao("Hoje", () => escolher(hojeIso()), "compras-chip");
-  const atalhoLimpar = U.botao("Limpar", () => escolher(""), "compras-chip");
+  const atalhoHoje = novoBotao("Hoje", () => escolher(hojeIso()), "compras-chip");
+  const atalhoLimpar = novoBotao("Limpar", () => escolher(""), "compras-chip");
   const pe = el("div", "compras-data-pe");
   pe.append(atalhoLimpar, atalhoHoje);
   titulo.onclick = () => {
@@ -114,7 +115,7 @@ export function campoData({ valor = "", rotulo = "Data" }: { valor?: string; rot
     pintar();
   };
   // Digitar dentro da folha (Rodrigo, 13/12/2026): DD/MM/AA com as barras sozinhas; Enter aceita a data completa.
-  const digitar = U.digitarNoPainel(input, {
+  const digitar = digitarNoPainel(input, {
     rotulo,
     placeholder: "DD/MM/AA",
     maxLength: 8,
@@ -149,7 +150,7 @@ export function campoData({ valor = "", rotulo = "Data" }: { valor?: string; rot
     roleta.marcar();
     digitar.sincronizar();
   };
-  const roleta = U.roletaDeColunas(
+  const roleta = roletaDeColunas(
     [
       {
         titulo: "Dia",
@@ -200,7 +201,7 @@ export function campoData({ valor = "", rotulo = "Data" }: { valor?: string; rot
   vistaRoleta.hidden = true;
   painel.insertBefore(vistaRoleta, pe);
   const aplicarModo = () => {
-    const naRoleta = painel.classList.contains("compras-folha") && U.modoData() === "roleta";
+    const naRoleta = painel.classList.contains("compras-folha") && modoData === "roleta";
     topo.hidden = naRoleta;
     grade.hidden = naRoleta;
     vistaRoleta.hidden = !naRoleta;
@@ -211,8 +212,8 @@ export function campoData({ valor = "", rotulo = "Data" }: { valor?: string; rot
       roleta.posicionar();
     } else pintar();
   };
-  const abrir: (sim: boolean) => void = U.flutuante(caixa, painel, {
-    cabecalhoExtra: U.botoesModoData(aplicarModo),
+  const abrir: (sim: boolean) => void = flutuante(caixa, painel, {
+    cabecalhoExtra: botoesModoData(aplicarModo),
     aoAbrir: () => {
       aplicarModo();
       digitar.focar();
@@ -303,7 +304,7 @@ export function campoData({ valor = "", rotulo = "Data" }: { valor?: string; rot
         setTimeout(() => {
           delete grade.dataset["escolhendo"];
           escolher(iso);
-        }, U.PAUSA_DO_CHECK || 280);
+        }, PAUSA_DO_CHECK);
       };
       return b;
     });
@@ -372,8 +373,4 @@ export function campoData({ valor = "", rotulo = "Data" }: { valor?: string; rot
       pintar();
     },
   };
-}
-
-export function ligarCampoData() {
-  ui().campoData = campoData;
 }
