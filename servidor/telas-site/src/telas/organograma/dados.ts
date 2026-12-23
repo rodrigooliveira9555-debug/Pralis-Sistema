@@ -6,6 +6,7 @@ import type { Horario, HorarioDoCadastro } from "./horario-regras.ts";
 import {
   arvoreDeLugares,
   compras,
+  nosDosLugares,
   patrimonio,
   pessoasDoSite,
   produtosDoServidor,
@@ -56,6 +57,11 @@ const ou = <T>(ler: () => T[]): T[] => {
 };
 export const produtosAtivos = () => ou(() => compras().dados.produtos.filter((p) => p.status !== "inativo"));
 export const lugaresDoProduto = (p: Produto) => ou(() => compras().lugaresDoProduto(p));
+/** Os lugares de cada produto, para uma lista inteira: a árvore é lida uma vez só (sem isso, seria relida a cada produto). */
+export function comLugares(produtos: Produto[]) {
+  const nos = ou(nosDosLugares);
+  return produtos.map((p) => ({ p, lugares: ou(() => compras().lugaresDoProduto(p, nos)) }));
+}
 export const bensAtivos = () => ou(() => patrimonio().dados.bens.filter((b) => b.ativo !== false));
 export function lerTudo(): Leitura {
   const todos = temLugares()
@@ -66,7 +72,9 @@ export function lerTudo(): Leitura {
   return {
     todos,
     porId: new Map(todos.map((l) => [l.id, l])),
-    produtos: porLugar(produtosAtivos().flatMap((p) => lugaresDoProduto(p).map((id): [string, Produto] => [id, p]))),
+    produtos: porLugar(
+      comLugares(produtosAtivos()).flatMap(({ p, lugares }) => lugares.map((id): [string, Produto] => [id, p])),
+    ),
     bens: porLugar(bensAtivos().flatMap((b): [string, Bem][] => (b.localId ? [[b.localId, b]] : []))),
     pessoas: ou(() =>
       pessoasDoSite()
