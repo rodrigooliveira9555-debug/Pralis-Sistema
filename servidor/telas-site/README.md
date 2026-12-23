@@ -99,8 +99,8 @@ arquivo dela; tela nova, arquivo novo (o registro junta sozinho). Regra completa
   Organograma, Uniformes e Lotação usam continuam em `dist/location-tree.js` (`CicluzLocationTree`, agora com `arvore()`,
   `transferencias()`, `gravar()` e `restaurar()` para a tela). Saiu de lá só o código da tela (`showLocationTree`).
 - DES - Cargos C/Salários (`showJobs`), em `src/telas/cargos/`: a lista (busca, categoria, colunas recolhíveis, desativar e reativar
-  com a confirmação). Os cargos (`jobsCurrent`, `customJobs`, `jobOverrides`, `jobIcons`) e o cadastro do cargo (`editJob`, `#job-edit`)
-  continuam no script do `dist/index.html`, lidos por outras telas. Saiu de lá o `showJobs`/`renderJobs` e a camada `#job-confirm`.
+  com a confirmação) e o cadastro do cargo (`#job-edit`). Os dados (`jobsCurrent`, `customJobs`, `jobOverrides`, `jobIcons`) continuam
+  no script do `dist/index.html`, lidos por outras telas. DES - Atualização Salários (`showSalaryUpdate`) fica em `src/telas/reajuste/`. Saiu de lá o `showJobs`/`renderJobs` e a camada `#job-confirm`.
 - Horários e Escalas (`showJornada`), em `src/telas/horarios/`: DES - Horário / Escala (`shifts`), DES - Lançamento de Horário / Escala
   (`links`) e DES - Escala Individual (`calendar`), mais a seção "Horário e escala" da ficha do colaborador (`SecaoHorario.tsx`). **Grava no
   aparelho** (`cicluz-jornadas-v1` e `cicluz-horarios-v1`, mesmo JSON, em `dados.ts`) e publica `window.CicluzJornada` (`ponte.ts`; lida por

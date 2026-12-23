@@ -20,15 +20,21 @@ const aoTocar = (id: string) => (n: HTMLButtonElement | null) => {
   if (n) n.onclick = () => escolher(id);
 };
 
+const botoesDe = (...galerias: { current: HTMLElement | null }[]) =>
+  galerias.flatMap((g) => [...g.current!.querySelectorAll<HTMLButtonElement>("button")]);
+
 export function Icones({
   p,
   escolhido,
+  vez,
   aoMudar,
   hidden,
   fora,
 }: {
   p: PecasDosCargos;
   escolhido: string;
+  /** Muda a cada cargo aberto. */
+  vez: number;
   aoMudar: (id: string) => void;
   hidden: boolean;
   /** A caixa abaixo do quadro, onde a biblioteca põe a busca e o estilo. */
@@ -39,8 +45,6 @@ export function Icones({
   const mais = useRef<HTMLDetailsElement>(null);
   const extra = useRef<HTMLDivElement>(null);
   const semAchado = useRef<HTMLElement>(null);
-  const botoes = () =>
-    [principal.current!, extra.current!].flatMap((g) => [...g.querySelectorAll<HTMLButtonElement>("button")]);
 
   useLayoutEffect(() => {
     (mais.current as HTMLDetailsElement & { cicluzForaDoQuadro?: HTMLElement | null }).cicluzForaDoQuadro =
@@ -64,13 +68,14 @@ export function Icones({
     return () => window.removeEventListener("cicluz-icon-added", importado);
   }, [p, fora]);
   useLayoutEffect(() => {
-    for (const b of botoes()) b.setAttribute("aria-pressed", String(b.dataset["icon"] === escolhido));
-  });
+    for (const b of botoesDe(principal, extra)) b.setAttribute("aria-pressed", String(b.dataset["icon"] === escolhido));
+    // Só ao abrir e ao trocar: a biblioteca tem marcas próprias nos "Mais usados".
+  }, [escolhido, vez]);
 
   const buscar = (digitado: string) => {
     const q = semAcento(digitado.trim());
     let achados = 0;
-    for (const b of botoes()) {
+    for (const b of botoesDe(principal, extra)) {
       const removido = b.dataset["libraryHidden"] === "true";
       const visivel = !q || semAcento(b.title).includes(q);
       b.hidden = removido || !visivel;

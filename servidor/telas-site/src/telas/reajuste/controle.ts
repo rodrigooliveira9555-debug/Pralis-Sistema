@@ -6,6 +6,7 @@ import {
   validarReajuste,
   type AtualizacaoSalarial,
 } from "@cicluz/shared/dp/reajuste.ts";
+import { moneyMask } from "../../base/pecas/regras-de-campo.ts";
 import { hoje } from "../../site/formato.ts";
 import { criarLoja } from "../../site/loja.ts";
 import type { CargoDaLista, EstadoReajuste } from "./Painel.tsx";
@@ -74,8 +75,9 @@ export function criarControle() {
   const inicio = () => daView<HTMLInputElement>("salary-start");
   const campos = () => [...daView("salary-list").querySelectorAll<HTMLInputElement>("input[data-key]")];
   const chaveDe = (c: HTMLInputElement) => c.dataset["key"]!;
+  // O valor com a máscara de reais: o site a põe no campo só depois deste aviso de digitação.
   const digitado = () => ({
-    digitados: Object.fromEntries(campos().map((c) => [chaveDe(c), c.value])),
+    digitados: Object.fromEntries(campos().map((c) => [chaveDe(c), c.value.trim() ? moneyMask(c.value) : ""])),
     inicio: /^\d{4}-\d{2}-\d{2}$/.test(inicio().value) ? inicio().value : "",
   });
   const reler = () => loja.mudar(digitado());

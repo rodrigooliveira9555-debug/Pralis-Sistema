@@ -150,7 +150,7 @@ export function CadastroDoCargo({
                 />
               </div>
             ) : null}
-            <Icones p={p} escolhido={e.icone} aoMudar={ctl.mudarIcone} hidden={texto} fora={fora} />
+            <Icones p={p} escolhido={e.icone} vez={e.vez} aoMudar={ctl.mudarIcone} hidden={texto} fora={fora} />
           </div>
         </section>
         <div className="account-biblioteca-fora" ref={fora} />

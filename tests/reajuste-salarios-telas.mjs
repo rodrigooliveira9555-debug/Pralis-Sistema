@@ -130,6 +130,12 @@ try {
   ok(/De R\$\s?3\.100,00 para R\$\s?3\.410,00/.test(await previa.innerText()), 'prévia: de 3.100,00 para 3.410,00');
   await a.fill('3.000,00');
   ok(await tela.getByText('1 cargo com redução: o Salvar recusa.').isVisible(), 'prévia avisa a redução antes de salvar');
+  // Tecla por tecla, a prévia acompanha; e o Atualizar do cabeçalho devolve o digitado sem o percentual o trocar.
+  await a.fill('');
+  await a.pressSequentially('300000');
+  ok(semMascara(await a.inputValue()) === '3.000,00' && (await tela.getByText('1 cargo com redução: o Salvar recusa.').isVisible()), 'digitando tecla por tecla, a prévia avisa a redução');
+  await tela.locator('.salary-refresh').evaluate((x) => x.click());
+  ok(semMascara(await a.inputValue()) === '3.000,00' && (await tela.getByText('1 cargo com redução: o Salvar recusa.').isVisible()), 'Atualizar mantém o digitado e a prévia');
   await tela.getByRole('button', { name: 'Preencher os campos' }).click();
   ok(semMascara(await a.inputValue()) === '3.000,00' && /já digitados? (ficou|ficaram) como estava/.test(await tela.locator('#salario-percentual-nota').innerText()), 'preencher de novo não troca o que foi digitado à mão');
 
