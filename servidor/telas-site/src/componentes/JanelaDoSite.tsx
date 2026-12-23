@@ -10,23 +10,33 @@ import { site } from "../site/globais.ts";
 
 const COR = "var(--section-accent,#ef4444)";
 const COR_TEXTO = "var(--section-text,#9c1c1c)";
+type Fim = string | null | undefined | void;
 
 /**
- * Abre a janela. salvar devolve a mensagem de erro (a janela continua aberta) ou nada (a janela fecha e "depois" roda).
+ * Abre a janela. salvar devolve a mensagem de erro (a janela continua aberta) ou nada (a janela fecha e "depois" roda); numa promessa, o
+ * site mostra "Salvando…" até ela responder.
  * Sem as peças do site devolve false (a tela avisa que não carregou).
  */
 export function abrirJanela(o: {
   titulo: string;
   /** O corpo; em função do <form> da janela quando ele precisa do form (o lançamento em etapas, GuiaEmEtapas). */
   corpo: ReactNode | ((form: HTMLFormElement) => ReactNode);
-  salvar?: () => string | null | undefined | void;
+  salvar?: () => Fim | Promise<Fim>;
   depois?: () => void;
+  /** Janela larga. */
+  largo?: boolean;
 }): boolean {
   const U = site().CicluzComprasUI;
   if (!U?.dialogo || !site().CicluzTransferencias?.pecas) return false;
   let salvo = false;
+  const fim = (msg: Fim) => {
+    if (msg) return msg;
+    salvo = true;
+    return null;
+  };
   U.dialogo({
     titulo: o.titulo,
+    ...(o.largo ? { largo: true } : {}),
     classe: "compras-form-padrao transferencia-tela",
     cor: COR,
     corTexto: COR_TEXTO,
@@ -40,10 +50,8 @@ export function abrirJanela(o: {
     ...(o.salvar
       ? {
           salvar: () => {
-            const msg = o.salvar!();
-            if (msg) return msg;
-            salvo = true;
-            return null;
+            const r = o.salvar!();
+            return r instanceof Promise ? r.then(fim) : fim(r);
           },
         }
       : {}),

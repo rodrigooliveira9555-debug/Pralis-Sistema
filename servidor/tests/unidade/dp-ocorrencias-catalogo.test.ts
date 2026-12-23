@@ -1,7 +1,7 @@
 import { Ocorrencias as O } from "@cicluz/shared";
 import { describe, expect, it } from "vitest";
 
-// Catálogo, escada e avisos das ocorrências (DP bloco 08c): as mesmas regras na tela (dist/dp/ocorrencias-catalogo-regras.js) e no servidor.
+// Catálogo, escada e avisos das ocorrências (DP bloco 08c): as mesmas regras na tela (servidor/telas-site/src/telas/tipos-ocorrencia) e no servidor.
 const C = O.Catalogo;
 const linha = (x: Partial<O.Catalogo.LinhaCatalogo> = {}): O.Catalogo.LinhaCatalogo => ({
   tipo: "advertencia",

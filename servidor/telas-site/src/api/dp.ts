@@ -23,7 +23,8 @@ const MENSAGEM: Record<string, string> = {
 };
 const SEM_CAPACITACAO = "Você não tem acesso à capacitação. Peça a permissão de ver colaboradores ao administrador.";
 
-type Resposta<T> = { ok: true; data: T } | { ok: false; status: number; codigo: string; erro: string };
+/** campos: o que o servidor recusou em cada campo (VALIDATION_ERROR), numa frase só; vazio nos outros erros. */
+type Resposta<T> = { ok: true; data: T } | { ok: false; status: number; codigo: string; erro: string; campos: string };
 
 export async function pedir<T>(metodo: string, caminho: string, corpo?: unknown): Promise<Resposta<T>> {
   try {
@@ -33,7 +34,7 @@ export async function pedir<T>(metodo: string, caminho: string, corpo?: unknown)
       // Sem corpo, sem content-type: o servidor recusa JSON vazio (o DELETE do PGR não leva corpo).
       ...(corpo === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) }),
     });
-    let j: { data?: T; code?: string; title?: string } | null = null;
+    let j: { data?: T; code?: string; title?: string; details?: { mensagem?: string }[] } | null = null;
     try {
       j = await r.json();
     } catch {
@@ -41,9 +42,14 @@ export async function pedir<T>(metodo: string, caminho: string, corpo?: unknown)
     }
     if (r.ok) return { ok: true, data: j?.data as T };
     const codigo = j?.code || "";
-    return { ok: false, status: r.status, codigo, erro: MENSAGEM[codigo] || j?.title || FALHOU };
+    const detalhes = codigo === "VALIDATION_ERROR" && Array.isArray(j?.details) ? j.details : [];
+    const campos = detalhes
+      .map((d) => d.mensagem)
+      .filter(Boolean)
+      .join(" ");
+    return { ok: false, status: r.status, codigo, erro: MENSAGEM[codigo] || j?.title || FALHOU, campos };
   } catch {
-    return { ok: false, status: 0, codigo: "", erro: SEM_CONEXAO };
+    return { ok: false, status: 0, codigo: "", erro: SEM_CONEXAO, campos: "" };
   }
 }
 

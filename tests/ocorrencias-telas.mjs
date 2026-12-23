@@ -202,7 +202,7 @@ try {
   // A falta que veio do aparelho (Não justificada); a falta com aviso do 09a, de hoje, fica acima dela na lista.
   const linhaLoc = linhas(tela).filter({ hasText: 'FALTA INJUSTIFICADA' }).filter({ hasText: 'Não justificada' }).first();
   ok(!cat.ultimo('/importacao'), 'sem catálogo no servidor, nada é criado sozinho (a carga inicial é por clique do administrador)');
-  const cargaErro = await s.evaluate(async () => { try { const r = await window.CicluzOcorrenciasCatalogoApi.criarCargaInicial(); return r.erro || ''; } catch (e) { return 'exceção: ' + e.message; } });
+  const cargaErro = await s.evaluate(async () => { try { const r = await window.CicluzOccurrenceCatalog.criarCargaInicial(); return r.erro || ''; } catch (e) { return 'exceção: ' + e.message; } });
   ok(!cargaErro, 'a carga inicial vai ao servidor sem erro ' + cargaErro);
   const carga = cat.ultimo('/importacao')?.corpo.linhas || [];
   ok(carga.length > 0 && carga.every((l) => /^[A-E]$/.test(l.grupo) && l.nivel === null) && carga.filter((l) => l.tipo === 'falta_justificada').every((l) => l.grupo === 'E'), 'a carga inicial vai ao servidor com o grupo de cada linha (' + carga.length + ')');

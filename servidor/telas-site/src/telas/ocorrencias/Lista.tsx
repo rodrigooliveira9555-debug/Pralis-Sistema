@@ -147,7 +147,7 @@ function LinhaDaOcorrencia({ ctl, r }: { ctl: ControleOcorrencias; r: Ocorrencia
       aoClicar={() => ctl.abrirJanela({ tipo: "detalhes", id: r.id })}
       direita={
         <span className="exames-linha-pilulas">
-          <span className={"pill " + R.pilulaDaSituacao(r.status, ctl.fluxo())}>{r.status}</span>
+          <span className={"pill " + R.pilulaDaSituacao(r.status)}>{r.status}</span>
           {comunicado ? (
             <span className={"pill" + (/fora do prazo/.test(comunicado) ? " p-red" : "")}>
               {"Comunicado: " + comunicado}

@@ -30,7 +30,7 @@ type DoSite = {
     produto(id: string): { descricao?: string } | null | undefined;
     bolinhas(): { vende?: Set<string> };
   };
-  /** Categorias de ocorrência do DP (dist/occurrence-matrix.js). */
+  /** Categorias de ocorrência do DP (src/telas/tipos-ocorrencia/listaDoDp.ts). */
   CicluzMatrix?: {
     activeCats(): { id: string; name: string }[];
     catById(id: string): { id: string; name: string } | null;

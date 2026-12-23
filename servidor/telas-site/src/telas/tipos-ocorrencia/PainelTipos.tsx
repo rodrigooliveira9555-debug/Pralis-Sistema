@@ -3,7 +3,6 @@ import { NIVEL_ROTULO } from "@cicluz/shared/dp/ocorrencias-catalogo.ts";
 import { BotaoDeTexto } from "../../componentes/BotaoDeTexto.tsx";
 import { LinhaDaLista, Numero } from "../../componentes/LinhaDaLista.tsx";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
-import { site } from "../../site/globais.ts";
 import { abrirOcorrencias, catalogo, useVersao } from "../ocorrencias-painel/fonte.ts";
 import { plural, type EstadoCatalogo } from "../ocorrencias-painel/regras.ts";
 import * as R from "./regras.ts";
@@ -12,9 +11,7 @@ import * as R from "./regras.ts";
 // repetidos em âmbar) · Catálogo por grupo A–E, cada grupo com as categorias e a escada de medidas dos níveis usados. A lista de
 // sempre (com Novo Cadastro, editar e desativar) e o painel "Escada por reincidência" (onde a escada é editada) continuam logo abaixo.
 
-const abrirEscada = () => site().CicluzOccurrenceCatalog?.abrirEscada?.();
-
-function ComoFunciona({ aberto, mudar }: { aberto: boolean; mudar: () => void }) {
+function ComoFunciona({ aberto, mudar, abrirEscada }: { aberto: boolean; mudar: () => void; abrirEscada: () => void }) {
   return (
     <SecaoLista
       titulo="Como funciona"
@@ -142,7 +139,8 @@ function Grupo({ g, cat }: { g: R.GrupoDoCatalogo; cat: EstadoCatalogo }) {
   );
 }
 
-export function PainelTipos() {
+/** abrirEscada: abre o painel "Escada por reincidência" da tela e rola até ele. */
+export function PainelTipos({ abrirEscada }: { abrirEscada: () => void }) {
   useVersao();
   const cat = catalogo();
   const [comoFunciona, setComoFunciona] = useState<boolean | null>(null);
@@ -156,7 +154,7 @@ export function PainelTipos() {
   const aberto = comoFunciona ?? r.ativos === 0;
   return (
     <>
-      <ComoFunciona aberto={aberto} mudar={() => setComoFunciona(!aberto)} />
+      <ComoFunciona aberto={aberto} mudar={() => setComoFunciona(!aberto)} abrirEscada={abrirEscada} />
       {cat.linhas.length ? <Resumo r={r} semGrupo={R.semGrupo(cat.linhas)} /> : null}
       {r.ativos ? R.gruposDoCatalogo(cat.linhas).map((g) => <Grupo key={g.grupo} g={g} cat={cat} />) : null}
     </>
