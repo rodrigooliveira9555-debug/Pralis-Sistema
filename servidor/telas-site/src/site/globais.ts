@@ -312,7 +312,7 @@ type Janela = Window & {
     ): Promise<{ dados: { cargos: ExamesDoCargo[]; avisoDias: number } } | { erro: string }>;
   };
   CicluzProviders?: Prestadores;
-  /** Peças das janelas de Transferências (dist/transferencias/transferencias.js); a janela padrão só abre com elas. */
+  /** Peças das janelas de Transferências (base/financeiro/pecas); a janela padrão só abre com elas. */
   CicluzTransferencias?: { pecas: object };
   CicluzJobCards?: FichasDeCargo;
   CicluzOrg?: {

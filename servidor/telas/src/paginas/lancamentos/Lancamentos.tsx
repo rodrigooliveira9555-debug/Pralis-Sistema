@@ -47,7 +47,7 @@ import "../../tema/lancamentos.css";
 
 // Saídas › Lançamentos: DES - Despesas, MER - Mercadorias e RET - Retiradas (/novo/lancamentos?categoria=…), em React desde 22/12/2026
 // (antes dist/lancamentos/lancamentos.js). Os dados são os da API do servidor (/api/lancamentos/...), como já eram; a conta de dinheiro é
-// a do servidor (@cicluz/shared). Abre pela porta do site (dist/lancamentos/lancamentos-porta.js): os cartões de Lançamentos, os atalhos
+// a do servidor (@cicluz/shared). Abre pela porta do site (telas-site/src/base/financeiro/porta-lancamentos.ts): os cartões de Lançamentos, os atalhos
 // do cabeçalho e a DES - Despesas Colaboradores (com o colaborador pronto, ?credor=colaborador:<id>, ou um lançamento, ?id=<id>).
 // CAMPOS SÓ DE TELA (P-47): o credor Fornecedor e o Sócio, as fotos e a leitura por IA. A tela mostra, avisa que não grava e o aviso do
 // Salvar repete quando algum deles foi usado. O credor COLABORADOR da Despesa é gravado (0088) por quem tem acesso ao DP.

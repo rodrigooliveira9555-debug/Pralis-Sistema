@@ -17,6 +17,7 @@ const ARQUIVOS = [
   { entrada: "src/base/acessos.ts", nome: "CicluzBaseAcessos", destino: "react/base-acessos.js" },
   { entrada: "src/base/financeiro.ts", nome: "CicluzBaseFinanceiro", destino: "react/base-financeiro.js" },
   { entrada: "src/base/financeiro-referencias.ts", nome: "CicluzBaseReferencias", destino: "react/base-financeiro-referencias.js" },
+  { entrada: "src/base/financeiro-lancamentos.ts", nome: "CicluzBaseLancamentos", destino: "react/base-financeiro-lancamentos.js" },
 ];
 const CABECALHO = [
   "/*",
