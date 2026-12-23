@@ -1,16 +1,9 @@
-import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { ProdutoFiscal, ProdutoRegras } from "@cicluz/shared";
 
-// Regras do cadastro de produtos em TypeScript (fonte única). O comportamento detalhado é testado sobre a cópia gerada em
-// tests/compras-produto.cjs (94 verificações); aqui: a cópia está igual à fonte e as contas principais.
+// Regras do cadastro de produtos em TypeScript (fonte única). O comportamento detalhado é testado em tests/compras-produto.cjs (101
+// verificações, sobre a própria fonte); aqui, as contas principais. A cópia gerada para o site saiu em 23/12/2026 (base-compras.js).
 describe("regras do produto", () => {
-  it("arquivos gerados (dist/compras/produto-regras.js e produto-fiscal.js) iguais à fonte", () => {
-    const script = fileURLToPath(new URL("../../scripts/gerar-regras-produto.mjs", import.meta.url));
-    expect(() => execFileSync(process.execPath, [script, "--conferir"], { stdio: "pipe" })).not.toThrow();
-  });
-
   it("preço, descrição e como se compra", () => {
     expect(ProdutoRegras.calcularPrecoVenda({ auto: true, custo: 24, quantidadeCaixa: 12, margem: 0.5 })).toBe(3);
     expect(ProdutoRegras.calcularPrecoVenda({ auto: false, precoManual: 7.355 })).toBe(7.36);

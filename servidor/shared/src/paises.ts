@@ -1,8 +1,8 @@
 // Países e nacionalidades (29/11/2026, Rodrigo): a Nacionalidade de quem assina (e do representante) é escolhida pelo PAÍS, com a bandeira, e
 // o cadastro grava a nacionalidade no gênero da pessoa ("brasileira" / "brasileiro"), que é como vai para o contrato. Bandeiras: flag-icons
 // 7.2.3 (MIT, dist/vendor/flag-icons), sem chamada externa. Nome do país em português: Intl.DisplayNames.
-// Fonte única (migração para React, 22/12/2026): a tela nova lê daqui e o site antigo usa a cópia gerada dist/compras/paises.js
-// (node servidor/scripts/gerar-regras-paises.mjs); era o próprio dist/compras/paises.js, com os mesmos gentílicos.
+// Fonte única (migração para React, 22/12/2026): a tela nova e o site leem daqui; era dist/compras/paises.js, com os
+// mesmos gentílicos.
 // GENTILICOS: código ISO → forma masculina; "masc|fem" quando o feminino não sai pela regra (o→a, ês→esa, ão→ã, l/r→+a, eu→eia; e/a ficam iguais).
 const GENTILICOS: Readonly<Record<string, string>> = {
   af: "afegão",
