@@ -130,13 +130,13 @@ body.dark-theme .acessos-ver-senha { color: #d8c8fb; }
 .ds-modelo-cab-texto { display: grid; min-width: 0; }
 .ds-modelo-cab-texto > b { font: 600 16px/20px var(--ui-font); }
 .ds-modelo-cab-texto > small { font: 400 11px/14px var(--ui-font); }
-.ds-modelo-barra { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 60px; padding: 0 14px; box-sizing: border-box; background: var(--vidro-fundo, rgba(255, 255, 255, .5)); border: 1px solid var(--vidro-borda, rgba(255, 255, 255, .8)); border-radius: 12px; box-shadow: var(--vidro-sombra, 0 8px 24px rgba(0, 0, 0, .12)); -webkit-backdrop-filter: blur(34px) saturate(1.8); backdrop-filter: blur(34px) saturate(1.8); overflow-x: auto; }
-.ds-modelo-grupo { display: flex; align-items: center; gap: 8px; flex: none; }
-.ds-modelo-bola { display: inline-flex; align-items: center; flex: none; }
-.ds-modelo-bola-desenho { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: transparent; border: 1px solid var(--vidro-borda-botao, rgba(110, 110, 125, .35)); box-sizing: border-box; color: var(--navigation-ink, #8a8993); }
+/* Ilustração da barra de baixo no padrão (Rodrigo, 23/12/2026): faixa branca de 60 em pílula, 12 em cima e embaixo, botões redondos de 36 com 6 entre eles; o número fica sobre o botão para não abrir o espaço. */
+.ds-modelo-barra { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 60px; padding: 12px; box-sizing: border-box; background: var(--theme-card, #fff); border: 1px solid rgb(128 128 128 / .3); border-radius: 30px; overflow-x: auto; }
+.ds-modelo-grupo { display: flex; align-items: center; gap: 6px; flex: none; }
+.ds-modelo-bola { position: relative; display: inline-flex; align-items: center; flex: none; }
+.ds-modelo-bola-desenho { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: transparent; border: 1px solid var(--vidro-borda-botao, rgba(110, 110, 125, .35)); box-sizing: border-box; color: var(--navigation-ink, #8a8993); }
 .ds-modelo-bola-desenho svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.ds-modelo-bola > .ds-marca { margin-left: 2px; }
-body.dark-theme .ds-modelo-barra { background: var(--theme-card, #2d2b34); }
+.ds-modelo-bola > .ds-marca { position: absolute; top: -6px; right: -6px; margin: 0; }
 /* Conferência automática do Design System (Configurações → Design System → Conferência Final) */
 .ds-conferencia{display:grid;gap:10px;justify-items:start;min-width:0}
 .ds-conferencia-saida{display:grid;gap:8px;width:100%;min-width:0}
@@ -405,7 +405,7 @@ body.dark-theme .acessos-telas-opcao:focus-visible, body.dark-theme .acessos-tl-
 /* Modelo do cabeçalho no padrão atual: faixa reta no alto e a curva "para baixo" nos cantos, sobre o fundo cinza da tela; o modelo da barra é de vidro sobre uma faixa colorida. */
 .ds-modelo-fundo { background: var(--layout-gap, #f5f5f7); border-radius: 0; overflow: hidden; }
 .ds-modelo-curva { height: 16px; background: radial-gradient(circle at 100% 100%, transparent 15.5px, var(--menu-accent) 16px) left top / 16px 16px no-repeat, radial-gradient(circle at 0 100%, transparent 15.5px, var(--menu-accent) 16px) right top / 16px 16px no-repeat; }
-.ds-modelo-vidro { padding: 14px; border-radius: 12px; background: linear-gradient(90deg, var(--layout-gap, #f5f5f7) 0 30%, var(--menu-accent) 30% 62%, var(--layout-gap, #f5f5f7) 62%); }
+.ds-modelo-vidro { padding: 0; }
 /* Os dias como círculos (Horários Empresa, 27/11/2026, Washington): hoje usados pelas etapas do Fechamento do Caixa; a tela dos Horários é React desde a entrega 20. */
 /* Os círculos têm no máximo 40 px e se distribuem por toda a largura do quadro (espaço igual entre eles); em 320 px dividem o espaço (28 px). */
 .transferencia-tela .transferencia-valor-cab .hr-dias { display: grid; grid-template-columns: repeat(8, minmax(0, 40px)); justify-content: space-between; gap: 4px; }
