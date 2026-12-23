@@ -1,8 +1,8 @@
 /*
  * Configurações → Empresa → Horários Empresa — regras puras (27/11/2026, pedido do Washington, a partir do esboço dele). Fonte única desde a
- * migração para React (entrega 20, 21/12/2026): a tela nova e o servidor usam este arquivo, e o site antigo (Caixa, Horários dos Caixas,
- * Organograma e Feriados) usa a cópia gerada dist/acessos/horarios-empresa-dominio.js (servidor/scripts/gerar-regras-horarios-empresa.mjs),
- * testada em tests/horarios-empresa-dominio.cjs.
+ * migração para React (entrega 20, 21/12/2026): a tela nova e o servidor usam este arquivo, e o Caixa, os Horários dos Caixas, o
+ * Organograma e a Vendas dos PDVs leem em window.CicluzHorariosEmpresaDominio (servidor/telas-site/src/base/agenda/feriados.ts).
+ * Testado em tests/horarios-empresa-dominio.cjs.
  * O quadro é: DIAS (Segunda a Domingo e Feriado) × TURNOS (Manhã, Tarde e Funcionamento); cada célula é uma faixa { abre, fecha } em HH:MM.
  * Guardado em cicluz-compras-v1.horariosEmpresa = { version: 1, dias: { '1': { m, t, f }, … 'feriado': { m, t, f } }, atualizadoEm }:
  * coleção opcional (sem migração). Faixa vazia = sem horário nesse turno; só abrir ou só fechar preenchido não vale.

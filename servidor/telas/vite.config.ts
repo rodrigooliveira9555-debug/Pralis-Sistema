@@ -8,9 +8,8 @@ import { defineConfig } from "vitest/config";
 const arquivosDoSite = [
   "entrar.html",
   "entrar.css",
-  "entrar.js",
-  "entrar-tema.js",
-  "cicluz-sync.js",
+  "react/base-entrada.js",
+  "react/base-entrada-tema.js",
   "cicluz-gestao-padaria-logo.png",
   "cicluz-simbolo.png",
 ];

@@ -1,5 +1,5 @@
 // Configurações › Permissões › Acesso por Tela em React (servidor/telas-site/src/telas/acessos/telas; DP/Acessos, 22/12/2026; antes
-// dist/acessos/telas.js e telas-dados.js). Sem API: a configuração fica no aparelho (cicluz-acessos-telas-v1, pelo dist/hierarquia.js).
+// dist/acessos/telas.js e telas-dados.js). Sem API: a configuração fica no aparelho (cicluz-acessos-telas-v1, pelo base/acessos/hierarquia.ts).
 // Confere: a coluna da área começa com tudo ligado; desligar grava; o cargo e o colaborador só se escolhem dentro da área e partem da
 // configuração de cima; as ações especiais pelo "!"; remover pede confirmação e apaga; reabrir traz as colunas guardadas; o toque responde
 // rápido com o menu inteiro aberto; 320/390/1024 claro e escuro sem rolagem lateral da página; sem erro de JavaScript. Dados fictícios.

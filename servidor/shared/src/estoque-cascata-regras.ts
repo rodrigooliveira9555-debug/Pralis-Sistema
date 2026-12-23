@@ -1,5 +1,4 @@
-// Estoque em cascata — regras PURAS (sem zod, sem banco, sem tela), escritas uma vez. O servidor e as telas React importam daqui; o
-// site antigo (Produção) usa a cópia gerada dist/producao/estoque-cascata-regras.js (servidor/scripts/gerar-regras-cascata.mjs).
+// Estoque em cascata — regras PURAS (sem zod, sem banco, sem tela), escritas uma vez. O servidor e as telas React importam daqui.
 // Bloco D do plano docs/ficha-produto/estrutura-e-processos.md; PDF "Ficha do Produto - Estrutura e Processos", seção 6.2 (09/12/2026):
 // - cada nível tem ordem, nome (congelado, resfriado…), mínimo e máximo, o bem do Patrimônio onde fica, o setor e o tempo de alimentação
 //   (as horas para passar do nível anterior para este: o descongelamento);

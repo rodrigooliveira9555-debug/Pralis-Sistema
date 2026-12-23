@@ -85,7 +85,7 @@ export function TelaDocumento({ titulo, subtitulo, selo, documento }: Props) {
   );
 }
 
-/** O ícone do cartão do menu, em traço (o mesmo desenho do dist/desenvolvimento-menu.js). */
+/** O ícone do cartão do menu, em traço (o mesmo desenho do base/pecas/menu-desenvolvimento.ts). */
 export function IconeDoCartao({ children }: { children: ReactNode }) {
   return (
     <svg

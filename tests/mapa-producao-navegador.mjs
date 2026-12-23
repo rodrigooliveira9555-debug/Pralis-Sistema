@@ -144,7 +144,7 @@ for (const [largura, altura] of [[320, 700], [390, 600], [1024, 700]]) {
 await p.setViewportSize({ width: 1024, height: 900 });
 /* ---------- 4) O cartão do site abre a tela nova; o Mapa antigo saiu ---------- */
 await p.goto(api.url + '/index.html', { waitUntil: 'load' });
-await p.waitForFunction(() => window.CicluzProducao && window.CicluzPedidosProducaoApi);
+await p.waitForFunction(() => window.CicluzProducao);
 ok(await p.evaluate(() => !document.getElementById('producao-mapa') && !('marcarEtapa' in CicluzProducaoServico) && !('lancarEstoque' in CicluzProducaoServico)), 'O Mapa antigo e a baixa do estoque pelo aparelho saíram (um caminho só)');
 await Promise.all([p.waitForURL('**/novo/mapa-producao**', { timeout: 30000 }), p.evaluate(() => CicluzProducao.abrir('mapa'))]);
 ok(p.url().includes('/novo/mapa-producao'), 'O cartão MER - Mapa de Produção do site abre a tela nova: ' + p.url());

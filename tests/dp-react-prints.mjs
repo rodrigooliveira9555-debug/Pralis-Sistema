@@ -290,7 +290,7 @@ async function fotografar(pasta) {
     for (const tema of TEMAS) {
       for (const largura of LARGURAS) {
         // Altura grande: o site rola por dentro do <main>, então a "página inteira" é a janela; 3200px cabe a tela toda em 390px.
-        // Movimento reduzido: para o brilho animado da busca (marca-luz.js), que mudaria a cada print.
+        // Movimento reduzido: para o brilho animado da busca (base/marca/luz.ts), que mudaria a cada print.
         const ctx = await navegador.newContext({ viewport: { width: largura, height: ALTURA }, deviceScaleFactor: 1, timezoneId: 'America/Sao_Paulo', locale: 'pt-BR', reducedMotion: 'reduce' });
         await ctx.addInitScript(([s, t, p, o, f, h, e]) => {
           sessionStorage.setItem('cicluz-sync-aba', s); localStorage.setItem('cicluz-tema', t); localStorage.setItem('cicluz-prestadores-v1', p);

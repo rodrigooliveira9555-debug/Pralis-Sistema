@@ -3,7 +3,7 @@ import { z } from "zod";
 // Mesmo formato que o banco aceita no vínculo conta↔colaborador (CHECK da 0009): letras, números e _ . : -
 export const idColaboradorSchema = z.string().trim().regex(/^[A-Za-z0-9_.:-]{1,100}$/, "Identificador de colaborador inválido.");
 
-// Acesso por Tela (24/11/2026, regras do Rodrigo; espelho de dist/hierarquia-dominio.js, que roda no aparelho):
+// Acesso por Tela (24/11/2026, regras do Rodrigo; espelho de servidor/telas-site/src/base/acessos/hierarquia-dominio.ts, no aparelho):
 //  - vale a configuração MAIS ESPECÍFICA: a da própria pessoa, depois a do cargo (configurada numa área), depois a da área;
 //  - em cada área da pessoa vale a configuração da área mais próxima (um local sem configuração segue o setor, que segue a área);
 //  - a pessoa tem UM cargo e pode estar em várias áreas; com configurações diferentes, valem as permissões MAIORES (a soma);

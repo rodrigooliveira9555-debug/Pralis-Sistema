@@ -8,7 +8,7 @@ import type { AjudaDaTela } from "./tipos.ts";
 
 // A janela do "?": a janela padrão do site (CicluzComprasUI.dialogo: cabeçalho na cor da origem, caminho, Fechar, Esc) com quatro
 // seções nas peças de lista do site (as mesmas do "Como funciona" do PGR e do Quadro de Lotação): Para que serve, Como usar
-// (passos numerados), Dicas e regras importantes e Telas ligadas (cada uma abre a tela pelo endereço, dist/rotas.js).
+// (passos numerados), Dicas e regras importantes e Telas ligadas (cada uma abre a tela pelo endereço, base/enderecos).
 
 const COR = "var(--section-accent,#ef4444)";
 const COR_TEXTO = "var(--section-text,#9c1c1c)";

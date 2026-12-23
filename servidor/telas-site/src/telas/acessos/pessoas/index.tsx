@@ -20,7 +20,7 @@ import {
 // Configurações → Usuários → Pessoas com Acesso (DP/Acessos, 22/12/2026; antes dist/acessos/usuarios.js, removido nesta migração). Um
 // lugar só para criar e editar contas: pessoa ou posto do caixa (PDV × turno), papel, cargos de acesso e se a conta entra ou não. Senha
 // de outra pessoa fica em Configurações → Senhas (um caminho só para cada ato). As contas moram no servidor (/api/usuarios); a tela só
-// mostra e manda. Ilha React dentro do site: a moldura e a janela são as de dist/acessos/modulo.js (criarTela e dialogoApi), lidas na
+// mostra e manda. Ilha React dentro do site: a moldura e a janela são as de base/acessos/modulo.ts (criarTela e dialogoApi), lidas na
 // hora de abrir (o modulo.js carrega depois deste bundle e chama window.CicluzAcessosPessoas.abrir ao tocar no cartão).
 
 const ICONE_NOVO = "M12 5v14M5 12h14";

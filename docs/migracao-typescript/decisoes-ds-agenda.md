@@ -11,7 +11,7 @@ Rodrigo.
 2. **Regra para o DESIGN_SYSTEM.md (a escrever ao publicar):** "Toda tela React usa as peças de `servidor/telas/src/ds/` (Quadro, Linha,
    CampoTexto, Redondo, Chave, Barra, CartoesEscolha, CampoData, CampoHora, CartaoEtapas, CartaoValor, BotoesDoFim, Nota). Peça nova entra
    ali e no teste lado a lado."
-3. **Calculadora.** A conta saiu de `dist/transferencias/transferencias.js` e foi para `servidor/shared/src/calculadora.ts`, em centavos
+3. **Calculadora.** A conta saiu de `dist/transferencias/transferencias.js` e foi para `servidor/shared/src/lancamentos/calculadora.ts` (a cópia das peças do Design System foi unida à dos Lançamentos em 23/12/2026), em centavos
    e com testes. Até a Transferência e os Lançamentos migrarem (outra sessão), o site antigo segue com a cópia dele: são dois caminhos só
    durante a transição.
 4. **Achado: o toque perdido no Salvar com a calculadora aberta.**

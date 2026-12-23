@@ -35,7 +35,7 @@ import {
 } from "./pedidos.repository.ts";
 
 // P-97, entrega 6, parte 1 (Zé, 15/12/2026; 0087): agendamentos, pedidos e ordens da Produção no servidor. Vê quem vê a produção; grava
-// quem lança pedido e ordem de produção. O site antigo manda, por lote, o que cada transação dele mudou (dist/producao/pedidos-api.js).
+// quem lança pedido e ordem de produção. O lote traz registros inteiros, cada um com a versão que o aparelho conhecia.
 const PARTE_COPIA = "pedidos";
 const exigirVer = (perfil: PerfilSessao) => exigirPermissao(perfil, PERMISSAO_VER_PEDIDOS_PRODUCAO, "Você não tem acesso aos pedidos de produção.");
 const exigirLancar = (perfil: PerfilSessao) => exigirPermissao(perfil, PERMISSAO_LANCAR_PEDIDOS_PRODUCAO, "Você não pode lançar pedido nem ordem de produção.");

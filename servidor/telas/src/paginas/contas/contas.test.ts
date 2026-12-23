@@ -5,11 +5,10 @@ import {
   type ContaCadastro,
   type DocumentosDeContas,
 } from "@cicluz/shared";
-import { readFileSync } from "node:fs";
-import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { mover, ordenadas } from "./GruposContas";
 import { PADARIA } from "./icones";
+import { ICONES_DA_PADARIA, ICONES_DE_PESSOA } from "../../../../telas-site/src/base/pecas/icones-da-padaria";
 
 const docs = (): DocumentosDeContas => ({
   grupos: { contas: ["CNT Banco", "CNT Cofre"], outra: ["fica"] },
@@ -76,13 +75,7 @@ describe("cadastro de contas (as regras do editAccount do site)", () => {
     expect(mover(ordenadas(l, "manual"), "Z", 1)).toEqual(["A", "Z", "I"]);
     expect(mover(ordenadas(l, "manual"), "A", 1)).toBeNull();
   });
-  it("os ícones da padaria são os mesmos do site (dist/bakery-icons.js)", () => {
-    const janela: { CicluzBakeryIcons?: unknown } = {};
-    const linha = readFileSync(new URL("../../../../../dist/bakery-icons.js", import.meta.url), "utf8")
-      .split(/\r?\n/)
-      .filter((l) => l.startsWith("window.CicluzBakeryIcons"))
-      .join("\n");
-    runInNewContext(linha, { window: janela });
-    expect(JSON.parse(JSON.stringify(janela.CicluzBakeryIcons))).toEqual(PADARIA);
+  it("os ícones da padaria são os mesmos do site (telas-site, base/pecas/icones-da-padaria.ts)", () => {
+    expect([...ICONES_DA_PADARIA, ...ICONES_DE_PESSOA]).toEqual(PADARIA);
   });
 });

@@ -1,17 +1,9 @@
-import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { ProducaoDominio as D } from "@cicluz/shared";
 
-// Regras puras da Produção (P-97, entrega 6, parte 2): servidor/shared/src/producao/producao-dominio.ts é a fonte única; o site antigo usa a
-// cópia gerada dist/producao/dominio.js (os casos completos rodam em tests/producao-dominio.cjs, contra a cópia). Aqui: a cópia está igual
-// à fonte e as regras que as telas React e o servidor vão usar valem no TypeScript. Dados fictícios.
+// Regras puras da Produção (P-97, entrega 6, parte 2): servidor/shared/src/producao/producao-dominio.ts é a fonte única. Os casos completos
+// rodam em tests/producao-dominio.cjs (raiz), contra a mesma fonte. Dados fictícios.
 describe("regras da Produção", () => {
-  it("arquivo gerado dist/producao/dominio.js igual à fonte", () => {
-    const script = fileURLToPath(new URL("../../scripts/gerar-regras-producao.mjs", import.meta.url));
-    expect(() => execFileSync(process.execPath, [script, "--conferir"], { stdio: "pipe" })).not.toThrow();
-  });
-
   it("do estoque primeiro; o que falta vira produção arredondada pela regra da Ficha", () => {
     const regra = { minimo: 18, multiplo: true, maximo: 216 };
     expect(D.aProduzir(54, 10, regra)).toEqual({ doEstoque: 10, produzir: 54 });

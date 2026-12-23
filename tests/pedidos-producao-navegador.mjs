@@ -126,7 +126,7 @@ ok((await p.getByRole('list', { name: 'Repor estoque' }).count()) === 0, 'Com a 
 
 /* ---------- 6) O cartão do site abre a tela nova ---------- */
 await p.goto(api.url + '/index.html', { waitUntil: 'load' });
-await p.waitForFunction(() => window.CicluzProducao && window.CicluzPedidosProducaoApi);
+await p.waitForFunction(() => window.CicluzProducao);
 ok(await p.evaluate(() => !document.getElementById('producao-pedidos') && !('enviarPedido' in CicluzProducaoServico) && !('reporAutomatico' in CicluzProducaoServico)), 'A tela antiga e o envio do site saíram (um caminho só)');
 await Promise.all([p.waitForURL('**/novo/pedidos-producao**', { timeout: 30000 }), p.evaluate(() => CicluzProducao.abrir('pedidos'))]);
 ok(p.url().includes('/novo/pedidos-producao'), 'O cartão MER - Pedidos de Produção do site abre a tela nova: ' + p.url());

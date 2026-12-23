@@ -21,8 +21,8 @@ import { gravarLotePedidos, obterPedidosProducao } from "./pedidos.service.ts";
 
 const idParams = z.object({ id: z.string().trim().min(1).max(80) });
 
-// P-97, entrega 6, parte 1 (0087): agendamentos, pedidos e ordens da Produção. O site antigo lê tudo e grava por lote
-// (dist/producao/pedidos-api.js); as telas React das partes 3 a 5 usam as mesmas rotas.
+// P-97, entrega 6, parte 1 (0087): agendamentos, pedidos e ordens da Produção. As telas React leem e gravam
+// por aqui; o lote também recebe a fila de um aparelho que ficou sem internet (telas-site/src/base/producao/pedidos-agendados.ts).
 export async function registrarRotasPedidosProducao(app: FastifyInstance) {
   app.get("/api/producao/pedidos", async (request) => ok(await obterPedidosProducao(perfilDaRequisicao(request))));
   app.post("/api/producao/pedidos/lote", { bodyLimit: 4 * 1024 * 1024 }, async (request) =>

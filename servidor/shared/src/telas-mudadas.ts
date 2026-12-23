@@ -1,7 +1,7 @@
 // Telas que mudaram de lugar no menu do site. A Agenda guarda o endereço da tela na tarefa e na escolha do ícone: o antigo é lido como
 // o de hoje, sem mexer no que está gravado. 22/12/2026 (Marco): o DP fica em Saídas · Despesas; o menu Gestão de Pessoas saiu, e
-// Admissão, Período de Teste e Demissão ficam em Relatórios. A mesma lista está em dist/rotas.js (o site antigo não importa daqui);
-// servidor/tests/unidade/telas-mudadas.test.ts confere que são iguais.
+// Admissão, Período de Teste e Demissão ficam em Relatórios. O site abre os endereços pela mesma lista
+// (servidor/telas-site/src/base/enderecos).
 
 const LANCAMENTOS = "saidas-despesas/lancamentos-colaboradores";
 const CADASTROS = "saidas-despesas/cadastros-geral-colaboradores";

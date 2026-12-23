@@ -40,7 +40,7 @@ export function Lista({
   return (
     <>
       <div className="acessos-barra">
-        {/* A busca não é controlada: o site a leva para dentro da lupa (layout-review.js) e o valor fica no próprio campo. */}
+        {/* A busca não é controlada: o site a leva para dentro da lupa (revisao-de-layout.ts) e o valor fica no próprio campo. */}
         <input
           type="search"
           placeholder="Buscar nome, e-mail ou cargo"

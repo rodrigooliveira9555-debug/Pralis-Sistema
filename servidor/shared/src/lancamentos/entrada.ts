@@ -1,5 +1,5 @@
-// Conversões dos campos da tela, no padrão do site do Rodrigo (dist/date-fields.js e
-// dist/field-validation.js): data digitada DD/MM/AA e guardada ISO; dinheiro digitado em formato
+// Conversões dos campos da tela, no padrão do site do Rodrigo (base/pecas/campos-de-data.ts e
+// base/pecas/validacao-de-campos.ts): data digitada DD/MM/AA e guardada ISO; dinheiro digitado em formato
 // brasileiro e enviado em reais com ponto.
 
 // "031126" ou "03/11/26" → "03/11/26" (barras automáticas, 8 caracteres).

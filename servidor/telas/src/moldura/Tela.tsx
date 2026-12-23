@@ -23,7 +23,7 @@ type Props = {
   children: ReactNode;
 };
 
-/** O ícone de Configurações do site (dist/acessos/modulo.js): a pessoa e o cadeado, em traço. */
+/** O ícone de Configurações do site (base/acessos/modulo.ts): a pessoa e o cadeado, em traço. */
 function IconeConfiguracoes() {
   return (
     <svg
@@ -45,7 +45,7 @@ function IconeConfiguracoes() {
   );
 }
 
-/** O calendário do menu Agenda · Atividades (dist/agenda-menu.js), em traço. */
+/** O calendário do menu Agenda · Atividades (telas-site/src/base/agenda/menu.ts), em traço. */
 function IconeAgenda() {
   return (
     <svg

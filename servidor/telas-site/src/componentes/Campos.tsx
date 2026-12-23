@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import { dataBR, lerData, mascaraData } from "../site/formato.ts";
 
-// Campos com o HTML das telas do site. Os ajudantes globais do site mexem nesses campos depois de desenhados (dist/layout-review.js
-// recolhe a busca na lupa e põe a classe dos rótulos; dist/ui-standards.js desenha a seta do <select>; dist/field-validation.js
+// Campos com o HTML das telas do site. Os ajudantes globais do site mexem nesses campos depois de desenhados (base/pecas/revisao-de-layout.ts
+// recolhe a busca na lupa e põe a classe dos rótulos; base/pecas/botoes-padrao.ts desenha a seta do <select>; base/pecas/validacao-de-campos.ts
 // marca o exemplo visto). Por isso: (1) os filhos de cada <label> são FIXOS, nunca condicionais, porque um nó que o site moveu não
 // pode ser removido nem usado de referência pelo React; (2) <input> e <textarea> não são controlados (o React gravaria o atributo
 // value, que a tela antiga não tem): o valor inicial entra pela ref e é lido pela ref.

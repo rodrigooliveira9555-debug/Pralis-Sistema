@@ -1,8 +1,8 @@
-// Regras puras da Produção (dist/producao/dominio.js). Rodar: node tests/producao-dominio.cjs
+// Regras puras da Produção (servidor/shared/src/producao/producao-dominio.ts). Rodar: node tests/producao-dominio.cjs
 // Desde a Ficha Técnica nova (Bloco C, 11/12/2026) a validação, o custo, a nutrição e a perda da ficha são do shared e do servidor
 // (servidor/tests/unidade/producao-ficha-tecnica*.test.ts); aqui ficam o motor, o estoque e o cronograma do site.
 const assert = require('node:assert/strict');
-const D = require('../dist/producao/dominio.js');
+const D = require('../servidor/shared/src/producao/producao-dominio.ts');
 
 let n = 0;
 const t = (nome, fn) => { fn(); n++; };
@@ -243,7 +243,7 @@ t('pedido entre unidades, motor de ciclo e cronograma (P-71 F4–F6, exemplos da
   assert.equal(D.cozinhaAtende({ modelo: 'unificada', atende: ['m', 'f'] }, 'f'), true);
   assert.equal(D.cozinhaAtende({ modelo: 'individual', empresaId: 'm' }, 'f'), false);
   // F5: motor de ciclo. Massa do pão de sal (masseira 3 a 40 kg na ficha da massa); pão 65 g; bisnaga de queijo 65 g, mesma massa.
-  const PD = require('../dist/producao/patrimonio-dominio.js');
+  const PD = require('../servidor/shared/src/patrimonio-dominio.ts');
   const bens = [
     PD.normalizar({ id: 'u60', nome: 'ASSADEIRA 60X70', categoria: 'UTS' }),
     PD.normalizar({ id: 'forno', nome: 'FORNO TURBO', categoria: 'MAC', ciclos: [{ tipo: 'discreto', unidade: 'UTS', utensilioId: 'u60', maximo: 8 }] }),
@@ -322,7 +322,7 @@ t('cronograma com quem pode fazer (Bloco E2: cargos ligados × nível mínimo, s
 });
 
 t('achados da revisão (01/12/2026): mínimo por batida, cozinha sem empresa, massa antes do pão, masseira certa', () => {
-  const PD = require('../dist/producao/patrimonio-dominio.js');
+  const PD = require('../servidor/shared/src/patrimonio-dominio.ts');
   const bens = [
     PD.normalizar({ id: 'm30', nome: 'MASSEIRA GRANDE', categoria: 'MAC', ciclos: [{ tipo: 'discreto', unidade: 'KG', minimo: 30, maximo: 40 }] }),
     PD.normalizar({ id: 'fornoVelho', nome: 'FORNO VELHO', categoria: 'MAC', capacidade: { valor: 20, unidade: 'KG' } }),
@@ -354,7 +354,7 @@ t('achados da revisão (01/12/2026): mínimo por batida, cozinha sem empresa, ma
 });
 
 t('o forno com ciclo em assadeiras repete a fornada (01/12/2026)', () => {
-  const PD = require('../dist/producao/patrimonio-dominio.js');
+  const PD = require('../servidor/shared/src/patrimonio-dominio.ts');
   const bens = [PD.normalizar({ id: 'u60', nome: 'A60', categoria: 'UTS', equivalencias: [{ utensilioId: 'u35', quantidade: 2 }] }), PD.normalizar({ id: 'u35', nome: 'A35', categoria: 'UTS' }),
     PD.normalizar({ id: 'forno', nome: 'FORNO', categoria: 'MAC', ciclos: [{ tipo: 'discreto', unidade: 'UTS', utensilioId: 'u60', maximo: 8 }] })];
   const bem = (id) => bens.find((b) => b.id === id);

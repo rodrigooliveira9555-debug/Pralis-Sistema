@@ -128,6 +128,7 @@ não parar para perguntar: cada escolha abaixo segue o que o código e os docume
   cadastro.
 - **Ficou no site antigo, para o VND - Clientes:** `contratos.js`, `recorrencia.js`, `convite-link.js` e quatro peças de `cadastros.js`. São da
   área de Clientes e saem quando aquele cadastro virar `/novo`.
+  **Atualização (23/12/2026):** a base antiga do Compras e da Empresa virou TypeScript; ver a tabela no `PROJECT_BRAIN/04_DADOS_E_CODIGO.md`.
 
 ### Perguntas para o Rodrigo
 - **P-nova (contatos do fornecedor):** o WhatsApp e o e-mail do vendedor agora só aparecem para quem tem a liberação dos dados pessoais. Alguém

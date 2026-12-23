@@ -256,22 +256,6 @@ await lista().getByRole('button', { name: 'Excluir Com kit (cópia)' }).click();
 await aviso('Ficha excluída.');
 ok(!(await doServidor()).some((f) => f.nome === 'Com kit (cópia)'), 'Excluir pede o segundo toque e exclui');
 
-/* ---------- 5) A Produção do site lê a ficha da tabela (pela porta fichas-tecnicas-api.js) ---------- */
-const site = await contexto.newPage();
-site.on('pageerror', (e) => erros.push('site: ' + e.message));
-await site.goto(api.url + '/index.html', { waitUntil: 'load' });
-await site.waitForFunction(() => window.CicluzFichasTecnicasApi && window.CicluzProducaoDados, null, { timeout: 60000 });
-const lido = await site.evaluate(async (pizza) => {
-  await CicluzFichasTecnicasApi.atualizar();
-  const f = CicluzProducaoDados.fichaPadrao(pizza);
-  const plano = CicluzProducaoDominio.planoDaFicha(f, 10, () => null);
-  return { nome: f.nome, etapas: f.etapas.length, tempo: plano.tempo, equipe: plano.tempoEquipe, salvar: typeof CicluzProducaoServico.salvarFicha };
-}, P.pizza);
-// Pré-pesagem (0 min) + misturar: masseira 12 min (presos 4) + organizar 5 min (pessoa presa) + higienizar 0: tempo 17, equipe 9.
-ok(lido.nome === 'Com kit' && lido.etapas === 2 && lido.tempo === 17 && lido.equipe === 9 && lido.salvar === 'undefined', 'O motor do site usa a ficha padrão da tabela (tempo 17 min, equipe 9 min) e não grava ficha: ' + JSON.stringify(lido));
-ok(await site.evaluate(() => !document.getElementById('producao-fichas')), 'A tela antiga saiu do site');
-await site.close();
-
 /* ---------- 5b) A ficha discriminada na página da Ficha, com a ligação à TACO (13/12/2026) ---------- */
 {
   // A ficha padrão ganha uma linha como as de antes da 0083: só com a marca (farinha sem nome comum).

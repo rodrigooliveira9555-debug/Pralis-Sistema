@@ -1,7 +1,7 @@
 import { Children, cloneElement, isValidElement, useState, type ReactElement, type ReactNode } from "react";
 import { janela } from "./site.ts";
 
-// DP/Acessos: as peças de dist/compras/ui.js e dist/acessos/modulo.js que as telas de Configurações usam, com o mesmo HTML (secao, vazio,
+// DP/Acessos: as peças de dist/compras/ui.js e base/acessos/modulo.ts que as telas de Configurações usam, com o mesmo HTML (secao, vazio,
 // situacao, nota, chips, campo, CicluzAcessos.grupo e campoSenha). O site mexe nesses nós depois de desenhar (ícone da linha, classes
 // de campo, estilo do select): por isso os nós ficam e só o que está dentro deles muda; o que some e volta usa hidden.
 

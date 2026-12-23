@@ -145,7 +145,11 @@ try {
   ok(await s.evaluate(() => window.CicluzPeople.isApto(window.CicluzPeople.byId('c1'))), 'APTO vindo do servidor libera a etapa');
   const exameAna = await abrirExame('Ana Teste');
   ok((await exameAna.getByRole('button', { name: 'Dar Continuidade — Período de Teste' }).count()) === 1, 'aparece "Dar Continuidade — Período de Teste"');
-  await exameAna.getByRole('button', { name: 'Fechar' }).first().click();
+  // O botão fica abaixo da dobra: rola e espera a pílula de rolagem (que passa por cima dele por 2 s) apagar, como a pessoa faz.
+await exameAna.getByRole('button', { name: 'Fechar' }).first().scrollIntoViewIfNeeded();
+await s.waitForSelector('.pilula-rolagem.mostra');
+await s.waitForFunction(() => !document.querySelector('.pilula-rolagem.mostra'));
+await exameAna.getByRole('button', { name: 'Fechar' }).first().click();
 
   // Outro aparelho mudou o exame: a tela avisa e não grava.
   exames[0].versao += 1;

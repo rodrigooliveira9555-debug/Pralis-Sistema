@@ -1,26 +1,11 @@
-import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { AcoesDeTela, AgendaExibicao as E } from "@cicluz/shared";
+import { AgendaExibicao as E } from "@cicluz/shared";
 
 // Regras de exibição da Agenda (shared/src/agenda/exibicao.ts, Agenda em React parte A1). Os 125 casos completos rodam em
-// tests/agenda-dominio.cjs sobre o dist/agenda/dominio.js, que é GERADO desta fonte; aqui, que o arquivo está igual à fonte e alguns casos.
+// tests/agenda-dominio.cjs (raiz), sobre esta mesma fonte; aqui, alguns casos.
 const AGORA = new Date(2026, 11, 22, 10, 0);
 
 describe("exibição da agenda", () => {
-  it("arquivo gerado dist/agenda/dominio.js igual à fonte", () => {
-    const script = fileURLToPath(new URL("../../scripts/gerar-dominio-agenda.mjs", import.meta.url));
-    expect(() => execFileSync(process.execPath, [script, "--conferir"], { stdio: "pipe" })).not.toThrow();
-  }, 30000); // abre outro Node e compila: com a máquina cheia passa dos 5 s do Vitest
-
-  it("as ações por tela são as mesmas que o site conta (dist/agenda/rotina.js)", () => {
-    const rotina = readFileSync(fileURLToPath(new URL("../../../dist/agenda/rotina.js", import.meta.url)), "utf8");
-    const literal = /const ACOES_POR_TELA = (\{[\s\S]*?\r?\n {2}\});/.exec(rotina)?.[1];
-    expect(literal).toBeTruthy();
-    expect(AcoesDeTela.ACOES_POR_TELA).toEqual(new Function("return " + literal)());
-  });
-
   it("listas automáticas e contagens", () => {
     const itens = [
       { id: "a", titulo: "Atrasado", data: "2026-12-20" },

@@ -13,7 +13,7 @@ tema nem moldura própria — a tela é uma ilha dentro da view do site.
 - `src/site/vista.ts` cria a view (`section.view` > `.panel` > cabeçalho com a migalha + `.content`) do mesmo jeito que as telas em JS, e o
   React desenha dentro do `.content` (`src/montar.tsx`).
 - `src/site/globais.ts` é a **fronteira** com o JavaScript antigo: só o que está tipado ali pode ser usado (`CicluzPeople`, `menuCrumb`,
-  `addShortcuts`…). `menuCrumb` e `menuBack` são `const` do script do `index.html` (escopo global, fora do `window`).
+  `addShortcuts`…). `menuCrumb`, `menuBack` e os outros nomes do menu vêm de `src/base/navegacao.ts` (em `window`).
 - `src/api/` fala com `/api/dp/...`; regras e tipos vêm de `@cicluz/shared` (mesma fonte do servidor, sem cópia).
 - Build: Vite em modo biblioteca (IIFE) → **`dist/dp/react/telas-dp.js`, commitado** (o site é estático). O `?v=` da tag é recalculado por
   `scripts/atualizar-versoes.cjs`.
@@ -26,10 +26,10 @@ O site altera o DOM depois que a tela desenha (MutationObserver). O React não p
 | --- | --- | --- |
 | `people-header-pilot.js` | envolve tabelas em `.shell-table-scroll` | o React já desenha o `.shell-table-scroll` (componente `Tabela`) |
 | `prepareDialog` | move o `h2` e o `form` do `<dialog>` para painel/cabeçalho/conteúdo e põe a barra de baixo | filhos do `<dialog>` e dos `<label>` são fixos: nunca removidos nem usados como referência de inserção (use `hidden`) |
-| `layout-review.js` | envolve o campo de busca em `.local-search-control`; alterna `single-field-block` | o mesmo: nó fixo, só `hidden` |
-| `ui-standards` | põe svg e `acao-com-circulo` nos `.btn`; estilo nos selects | botões de texto com `key` pelo texto (trocar o texto = trocar o nó) |
-| `field-validation` | grava `data-exemplo-visto` | `input`/`textarea` **não controlados** (valor pela ref); controlados gravariam o atributo `value` |
-| `date-fields.js` | reescreve todo `input[type=date]` | não use `type=date`: use `CampoData` (texto DD/MM/AAAA, como as telas atuais) |
+| `revisao-de-layout.ts` | envolve o campo de busca em `.local-search-control`; alterna `single-field-block` | o mesmo: nó fixo, só `hidden` |
+| `botoes-padrao.ts` | põe svg e `acao-com-circulo` nos `.btn`; estilo nos selects | botões de texto com `key` pelo texto (trocar o texto = trocar o nó) |
+| `validacao-de-campos.ts` | grava `data-exemplo-visto` | `input`/`textarea` **não controlados** (valor pela ref); controlados gravariam o atributo `value` |
+| `campos-de-data.ts` | reescreve todo `input[type=date]` | não use `type=date`: use `CampoData` (texto DD/MM/AAAA, como as telas atuais) |
 | `people-header-pilot.js` (`agruparFormularios`) | no formulário com `h3.uniforms-heading`, move os campos para `.grupo-quadro` | filhos diretos do `<form>` fixos; só o conteúdo de dentro de cada um muda |
 | nós prontos do site (`P.stepper`, `CicluzDocuments.section`, a lista de Horário / Escala do organograma) | o site desenha o nó inteiro | `useNosDoSite` (`src/componentes/NoDoSite.ts`) põe o nó ao lado de um nó React depois de desenhar e o tira ao desmontar; quem usa remonta pela `key` |
 | `CicluzUniformUI.openEditor` | leva o `<form>` da página para um `<dialog>` na view e o devolve ao fechar | o `<form>` é uma **raiz React própria** (`createRoot(form)`), com o estado num `criarLoja` (`src/site/loja.ts`) compartilhado com a raiz da tela; o `submit` vai em `form.onsubmit` (o form é o contêiner, o React não o vê) |
@@ -104,7 +104,7 @@ arquivo dela; tela nova, arquivo novo (o registro junta sozinho). Regra completa
 - Horários e Escalas (`showJornada`), em `src/telas/horarios/`: DES - Horário / Escala (`shifts`), DES - Lançamento de Horário / Escala
   (`links`) e DES - Escala Individual (`calendar`), mais a seção "Horário e escala" da ficha do colaborador (`SecaoHorario.tsx`). **Grava no
   aparelho** (`cicluz-jornadas-v1` e `cicluz-horarios-v1`, mesmo JSON, em `dados.ts`) e publica `window.CicluzJornada` (`ponte.ts`; lida por
-  organograma-multifuncional.js, feriados-aparelho.js, rotina.js, telas/avaliacoes, telas/contrato-trabalho e a Ficha de Cargos). A **lista** de DES - Horário / Escala
+  organograma-multifuncional.js, base/agenda/feriados.ts, base/agenda/rotina.ts, telas/avaliacoes, telas/contrato-trabalho e a Ficha de Cargos). A **lista** de DES - Horário / Escala
   continua sendo um nó de `dist/compras/organograma-multifuncional.js`. Saiu `dist/schedules.js`. Provas: `tests/horarios-lancamento-telas.mjs`.
 - VND - API Vendas Comandas TNP / Sistema Compilart (`CicluzComandasCreare`, Entradas › API, fora do DP), em
   `src/telas/comandas-creare/`, na moldura de `CicluzComprasUI.criarTela` com as classes de Vendas dos PDVs; só lê

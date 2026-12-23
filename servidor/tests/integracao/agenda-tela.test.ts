@@ -4,7 +4,7 @@ import { horaLocal } from "../../api/src/agenda/rotina.regras.ts";
 import { criarApp } from "./ajuda.ts";
 import { ajudaAgenda, novoId, type Pool } from "./ajuda-agenda.ts";
 
-// P-97, entrega 8.3: a Agenda das telas novas (GET /api/agenda/tela). O mesmo filtro do aviso do site antigo (dist/agenda/rotina.js):
+// P-97, entrega 8.3: a Agenda das telas novas (GET /api/agenda/tela). O mesmo filtro do aviso do site antigo (servidor/telas-site/src/base/agenda/rotina.ts):
 // as tarefas abertas ligadas à tela, de hoje ou atrasadas, que a pessoa pode concluir; as listas para agendar; o ícone ligado ou não.
 // Dados fictícios.
 let app: FastifyInstance;
