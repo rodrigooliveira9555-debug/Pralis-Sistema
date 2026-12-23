@@ -1,10 +1,8 @@
-import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { Feriados as F, feriadoEnvioSchema } from "@cicluz/shared";
 
-// Feriados (migração para React, entrega 21): as regras escritas uma vez no shared; o site antigo usa a cópia gerada (o teste de sempre,
-// tests/feriados-dominio.cjs, confere a cópia).
+// Feriados (migração para React, entrega 21): as regras escritas uma vez no shared; o teste de sempre,
+// tests/feriados-dominio.cjs, lê a mesma fonte.
 describe("Feriados: as regras da tela nova e do servidor", () => {
   const lista = [
     { id: "a", date: "2027-01-01", name: "Confraternização Teste" },
@@ -27,9 +25,4 @@ describe("Feriados: as regras da tela nova e do servidor", () => {
   it("o envio é só data e nome", () => {
     expect(feriadoEnvioSchema.parse({ date: "2026-12-25", name: " Natal " })).toEqual({ date: "2026-12-25", name: "Natal" });
   });
-});
-
-it("Feriados: arquivo gerado para o site igual à fonte", () => {
-  const script = fileURLToPath(new URL("../../scripts/gerar-regras-feriados.mjs", import.meta.url));
-  expect(() => execFileSync(process.execPath, [script, "--conferir"], { stdio: "pipe" })).not.toThrow();
 });

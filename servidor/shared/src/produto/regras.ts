@@ -335,7 +335,7 @@ export type CompromissoDaPromocao = { data: string; hora: string; horaFim: strin
 /**
  * Compromissos da Agenda que representam uma promoção agendada (pedido do Rodrigo, 17/11/2026): só com
  * "agendada" ligado e data de início. Devolve [{ data, hora, horaFim, repeticao }] no formato da Agenda
- * (agenda/dominio.js: dia da semana 0 = domingo). Normalmente um compromisso; a repetição mensal com vários dias
+ * (agenda/exibicao.ts: dia da semana 0 = domingo). Normalmente um compromisso; a repetição mensal com vários dias
  * do mês (ou a anual com vários meses) vira um compromisso por dia (ou por mês), porque a Agenda repete um dia só.
  * A data é a primeira vez que a promoção vale de hoje em diante; promoção já encerrada não gera compromisso.
  */

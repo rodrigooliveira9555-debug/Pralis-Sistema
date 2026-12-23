@@ -7,7 +7,7 @@ import type { Tema } from "./tema";
 // Mesmos valores do app Nuxt (servidor/web/utils/cores.ts); quando Lançamentos vier para o React,
 // aquele arquivo sai e este fica sendo a fonte única.
 // Configurações (migração entrega 17, 21/12/2026): o roxo das telas de dist/acessos/ (#7c3aed), com o ícone no lugar da sigla.
-// Agenda · Atividades (migração, 22/12/2026): o mesmo roxo (agenda-menu.js), com o calendário do menu no lugar da sigla.
+// Agenda · Atividades (migração, 22/12/2026): o mesmo roxo (menu.ts da base do site), com o calendário do menu no lugar da sigla.
 // Transferências/Lançamentos (22/12/2026): "transferencias" é a origem CNT (Transferências · Contas / Locais), o laranja do menu (#f97316).
 export type Origem =
   "vendas" | "despesas" | "mercadorias" | "retiradas" | "formularios" | "configuracoes" | "agenda" | "transferencias";
@@ -35,7 +35,7 @@ export const SIGLA: Record<Origem, string> = {
   formularios: "FOR",
   // Sem sigla no site: o selo é o ícone de Configurações (pessoa e cadeado), como no dist/acessos/modulo.js.
   configuracoes: "",
-  // Sem sigla no menu: a moldura mostra o calendário do menu (agenda-menu.js) no selo.
+  // Sem sigla no menu: a moldura mostra o calendário do menu (menu.ts da base do site) no selo.
   agenda: "",
   // Transferências/Lançamentos
   transferencias: "CNT",

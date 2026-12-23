@@ -45,7 +45,7 @@ function IconeConfiguracoes() {
   );
 }
 
-/** O calendário do menu Agenda · Atividades (dist/agenda-menu.js), em traço. */
+/** O calendário do menu Agenda · Atividades (telas-site/src/base/agenda/menu.ts), em traço. */
 function IconeAgenda() {
   return (
     <svg
