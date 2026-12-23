@@ -90,7 +90,6 @@ export * as HorariosEmpresa from "./horarios-empresa.ts";
 export * from "./horarios-empresa-envio.ts";
 export * as Feriados from "./feriados.ts";
 export * from "./feriados-envio.ts";
-export * as Calculadora from "./calculadora.ts";
 export * as AgendaExibicao from "./agenda/exibicao.ts";
 export * as AcoesDeTela from "./agenda/acoes-de-tela.ts";
 export * as AgendaMapa from "./agenda/mapa-layout.ts";
