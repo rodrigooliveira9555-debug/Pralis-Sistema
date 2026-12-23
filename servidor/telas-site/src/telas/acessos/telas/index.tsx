@@ -22,7 +22,7 @@ import type { Controle } from "./Pecas.tsx";
 // Setor, cargo dentro dela ou colaborador) uma COLUNA de sete interruptores mais o "!" das ações especiais. A lista de telas é lida do
 // próprio menu (window.CicluzMenu): módulo novo no menu aparece aqui com tudo DESLIGADO. A configuração fica no aparelho
 // (cicluz-acessos-telas-v1, pelo base/acessos/hierarquia.ts) e vai ao servidor quando o Pessoas com Acesso grava uma conta ligada a um colaborador.
-// Ilha React dentro do site: a moldura é a de dist/acessos/modulo.js (criarTela), lida na hora de abrir.
+// Ilha React dentro do site: a moldura é a de base/acessos/modulo.ts (criarTela), lida na hora de abrir.
 
 export function montarAcessoPorTela() {
   let tela: TelaDoSite | null = null;

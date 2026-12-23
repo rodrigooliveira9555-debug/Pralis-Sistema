@@ -361,13 +361,13 @@ type Janela = Window & {
     get(): { jornadas: Jornada[] };
     jornadaText(j: Jornada): string;
   };
-  /** O bloco de foto ou anexo de documento (dist/doc-capture.js). */
+  /** O bloco de foto ou anexo de documento (base/pecas/captura-de-documento.ts). */
   CicluzDocCapture?: {
     markup(titulo: string, ajuda: string, opcoes?: { tipos?: string[]; frenteVerso?: boolean }): string;
   };
-  /** A conta de 3 letras dos identificadores (dist/bakery-icons.js). */
+  /** A conta de 3 letras dos identificadores (base/pecas/icones-da-padaria.ts). */
   CicluzIdentity?: { compact(texto: string): string };
-  /** Ícones da padaria (dist/bakery-icons.js) e os importados na biblioteca (dist/icon-library-manager.js). */
+  /** Ícones da padaria (base/pecas/icones-da-padaria.ts) e os importados na biblioteca (base/pecas/biblioteca-de-icones.ts). */
   CicluzBakeryIcons?: { id: string; label: string; path: string }[];
   CicluzIconLibrary?: { custom?: ({ id?: unknown; label?: string; path?: string } | null)[] };
   CicluzComprasUI?: {

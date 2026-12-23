@@ -41,7 +41,7 @@ const DESENHOS = {
   recolher: <path d="m5 15 7-7 7 7" />,
 };
 
-/** O primeiro botão visível e ligado do conteúdo cujo texto começa por um dos começos (o "Salvar…" da tela, como header-save.js). */
+/** O primeiro botão visível e ligado do conteúdo cujo texto começa por um dos começos (o "Salvar…" da tela, como salvar-no-cabecalho.ts). */
 function botaoDaTela(conteudo: HTMLElement | null, comecos: RegExp): HTMLButtonElement | null {
   if (!conteudo) return null;
   for (const b of conteudo.querySelectorAll<HTMLButtonElement>("button")) {

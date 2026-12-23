@@ -23,7 +23,7 @@ type Props = {
   children: ReactNode;
 };
 
-/** O ícone de Configurações do site (dist/acessos/modulo.js): a pessoa e o cadeado, em traço. */
+/** O ícone de Configurações do site (base/acessos/modulo.ts): a pessoa e o cadeado, em traço. */
 function IconeConfiguracoes() {
   return (
     <svg

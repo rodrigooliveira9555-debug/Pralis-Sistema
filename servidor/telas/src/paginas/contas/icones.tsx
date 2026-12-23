@@ -2,7 +2,7 @@ import type { ContasCadastroResposta } from "@cicluz/shared";
 import padaria from "./icones-padaria.json";
 
 // Os ícones da conta (CNT - Grupos de Contas), com os MESMOS ids que o site grava e desenha (dist/index.html, paintAccountIcon): a sigla CNT
-// (padrão), os de finanças, as marcas dos bancos (/assets/banks), os da padaria (conferidos contra dist/bakery-icons.js no teste) e os
+// (padrão), os de finanças, as marcas dos bancos (/assets/banks), os da padaria (conferidos contra base/pecas/icones-da-padaria.ts no teste) e os
 // importados na Biblioteca de Ícones. "text:ABC" é o identificador escrito. O desenho entra como imagem (data:), nunca como HTML da página.
 export type Icone = { id: string; label: string; path?: string; src?: string };
 

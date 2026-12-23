@@ -1,6 +1,6 @@
 // Documentação Técnica: Design System — padrão do cadastro de cliente (Rodrigo, 11/12/2026).
 // Tudo o que foi decidido no piloto VND - Clientes (lista e cadastro), organizado tópico por tópico para ser aplicado em todas as
-// telas. Os números vêm do código real (ui-foundation.css, compras.css, stepper.js, ui.js) e das decisões anotadas no
+// telas. Os números vêm do código real (ui-foundation.css, compras.css, etapas.ts, ui.js) e das decisões anotadas no
 // DESIGN_SYSTEM.md, que continua sendo o registro completo com datas. Blocos: h2, h3, rotulo, p, ul, ol, tabela, codigo.
 // Migração para React (frente 2, entrega 24, 22/12/2026): o texto veio de dist/documentacao/ sem mudar uma palavra; só passou a ser
 // TypeScript, com o tipo dos blocos conferido na compilação.

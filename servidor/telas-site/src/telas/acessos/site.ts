@@ -1,7 +1,7 @@
 import type { TelaDoSite } from "../../site/globais.ts";
 
 // DP/Acessos (22/12/2026): o que as telas de Configurações › Usuários e Permissões usam do site, tipado aqui (fronteira própria destas
-// telas, para não mexer no site/globais.ts das telas do DP). Tudo é lido na hora de abrir: dist/acessos/modulo.js, base/acessos/hierarquia.ts e
+// telas, para não mexer no site/globais.ts das telas do DP). Tudo é lido na hora de abrir: base/acessos/modulo.ts, base/acessos/hierarquia.ts e
 // dist/compras/ui.js carregam depois deste bundle.
 
 /** O perfil da sessão, com tem(chave) (o administrador tem tudo), como CicluzAcessos.contexto() devolve. */
@@ -19,7 +19,7 @@ export type CatalogoAcessos = {
 export type ContextoAcessos = { perfil: PerfilAcessos; catalogo: CatalogoAcessos };
 export type ErroDaApi = { status?: number; message?: string; detalhes?: { mensagem?: string; message?: string }[] };
 
-/** dist/acessos/modulo.js (window.CicluzAcessos). */
+/** base/acessos/modulo.ts (window.CicluzAcessos). */
 export type CicluzAcessos = {
   COR: string;
   COR_TEXTO: string;

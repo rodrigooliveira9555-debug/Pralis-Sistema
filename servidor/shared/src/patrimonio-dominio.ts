@@ -401,7 +401,7 @@ export function normalizar(b: Bem): BemNormalizado {
 }
 
 /* ---------- Validação por etapa ---------- */
-/** Contexto da validação. cnpjValid: a conferência de CNPJ do site (field-validation.js); hoje em ISO. */
+/** Contexto da validação. cnpjValid: a conferência de CNPJ do site (validacao-de-campos.ts); hoje em ISO. */
 export interface ContextoValidacao {
   bens?: readonly Bem[];
   cnpjValid?: (cnpj: string) => boolean;

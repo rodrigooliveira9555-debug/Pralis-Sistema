@@ -33,7 +33,7 @@ export const SIGLA: Record<Origem, string> = {
   mercadorias: "MER",
   retiradas: "RET",
   formularios: "FOR",
-  // Sem sigla no site: o selo é o ícone de Configurações (pessoa e cadeado), como no dist/acessos/modulo.js.
+  // Sem sigla no site: o selo é o ícone de Configurações (pessoa e cadeado), como no base/acessos/modulo.ts.
   configuracoes: "",
   // Sem sigla no menu: a moldura mostra o calendário do menu (agenda-menu.js) no selo.
   agenda: "",
