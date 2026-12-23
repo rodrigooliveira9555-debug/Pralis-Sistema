@@ -15,6 +15,8 @@ const nosite = (arquivo) => fileURLToPath(new URL("../../dist/" + arquivo, impor
 const ARQUIVOS = [
   { entrada: "src/main.tsx", nome: "CicluzTelasDp", destino: "dp/react/telas-dp.js" },
   { entrada: "src/base/acessos.ts", nome: "CicluzBaseAcessos", destino: "react/base-acessos.js" },
+  // Base do site (23/12/2026): um pacote por trecho seguido da ordem dos <script> do dist/index.html.
+  { entrada: "src/base/pecas-inicio.ts", nome: "CicluzBasePecasInicio", destino: "react/base-pecas-inicio.js" },
 ];
 const CABECALHO = [
   "/*",
