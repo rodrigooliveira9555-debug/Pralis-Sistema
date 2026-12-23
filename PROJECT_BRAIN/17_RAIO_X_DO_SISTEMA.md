@@ -267,8 +267,8 @@ registradas, mas sem cartão (órfãs). Abertura/Turno/Fechamento são abertas p
 | Relatórios | DES - Mapa da Loja | Quem está, quem falta e postos vagos hoje (presença simulada até o ponto) | `mapa-loja` → `showMapaLoja()` | `servidor/telas-site/src/telas/mapa/` (React, DP bloco 11, 10/12/2026) | **PROVISÓRIO**: estrutura, vagas, horários, pessoas, tolerância e ausências das Ocorrências são reais (`GET /api/dp/mapa-loja`); a **presença é simulada** (selo "Dados simulados") até o ponto do bloco 10; estrutura vazia = padaria de exemplo (selo "Padaria de exemplo"). Sem tabela nova |
 | Cadastros Geral | DES - Grupos de Despesas | (vazia) | `ti-despesas` | `servidor/telas-site/src/telas/grupos/` (React) | Real, sincronizado (`cicluz-financial-hierarchy-v1`) |
 | Cadastros Geral | DES - Fornecedores | (vazia) | `compras:fornecedores-des` → `CicluzComprasCadastros.abrirFornecedores('des')` | `dist/compras/cadastros.js` | Real, sincronizado (`cicluz-compras-v1`; mesmo cadastro de MER - Fornecedores, na cor de Despesas) |
-| Cadastros Geral Colaboradores | DES - Simples Colaborador | Primeira etapa: cadastro inicial do candidato | `simple` → `#cadastro-simples` (tela do site, grava no servidor desde 04/12/2026) | `dist/index.html` (`#cadastro-simples`) + `dist/people.js` (grava pela API e guarda cópia) | Real, no servidor (`colaboradores`, `colaborador_postos`; CPF cifrado) |
-| Cadastros Geral Colaboradores | DES - Completo Colaborador C/Dependente | Dados pessoais, endereço, documentos e dependentes | `form` → mostra `#cadastro-completo` | `dist/index.html` (formulário em 4 etapas) + `dist/complete-registration.js` + `dist/people.js` | Real, só no aparelho (`cicluz-cadastro-completo-v1`, fora da sincronização por ter CPF — P-11). Link `#cadastro-completo/<token>` tratado por `people.js` |
+| Cadastros Geral Colaboradores | DES - Simples Colaborador | Primeira etapa: cadastro inicial do candidato | `simple` → `#cadastro-simples` (tela do site, grava no servidor desde 04/12/2026) | `servidor/telas-site/src/telas/cadastro/` (React desde 23/12/2026; grava pela API e guarda cópia) | Real, no servidor (`colaboradores`, `colaborador_postos`; CPF cifrado) |
+| Cadastros Geral Colaboradores | DES - Completo Colaborador C/Dependente | Dados pessoais, endereço, documentos e dependentes | `form` → mostra `#cadastro-completo` | `servidor/telas-site/src/telas/completo/` (o formulário, em 6 etapas) + `telas/cadastro/` (a lista, o vínculo e a gravação) | Real, no servidor, cifrado, desde 04/12/2026 (DP 04b). Link `#cadastro-completo/<token>` tratado por `telas/cadastro/index.tsx` |
 | Cadastros Geral Colaboradores | DES - Área / Setor / Local | Organizar grupos e subgrupos em quatro níveis | `config-area` → `showConfig('area')` | `servidor/telas-site/src/telas/area/` (React desde 09/12/2026; a árvore segue em `dist/location-tree.js`) (+ `org-units.js`; janela "Etapas do ciclo do produto" em `dist/dp/setor-etapas.js`, bloco 14a) | Real, sincronizado (`cicluz-location-tree-v1`, `cicluz-location-custom-colors-v1`); etapas de cada lugar no servidor (`dp_setor_etapas`, 0059) |
 | Cadastros Geral Colaboradores | DES - Cargos C/Salários | Cadastro e organização de cargos | `jobs` → `showJobs()` / `editJob()` | lista: `servidor/telas-site/src/telas/cargos/` (React, desde 09/12/2026); cadastro e dados: `dist/index.html` + `dist/hierarquia.js` | Real, sincronizado (`cicluz-cargos-v1`, `cicluz-cargos-referencia-v1`, `cicluz-salarios-vigencias-v1`) |
 | Cadastros Geral Colaboradores | DES - Atualização Salários Dissídio Coletivo | Valores e início de vigência | `salary-update` → `#salary-view` (tela do site, regras do reajuste desde 04/12/2026) | `dist/index.html` (linha 309) | Real, sincronizado (`cicluz-salarios-vigencias-v1`) |
@@ -502,7 +502,7 @@ Ao clicar num cartão, `applyOriginIcon` copia o ícone e a `--card-color` do ca
 - Sem hash (`location.hash` vazio) no `popstate` → abre a gaveta do menu.
 - Título da aba do navegador: último pedaço da trilha `#crumb` + " · " + título original.
 - Fica **fora** das rotas: abas e filtros dentro de uma tela, janelas, e endereços que não começam com `#/`
-  (ex.: `#cadastro-completo/<token>` tratado por `people.js`; `?cadastro-teste=` do link simulado de cadastro).
+  (ex.: `#cadastro-completo/<token>` tratado por `telas/cadastro/`; `?cadastro-teste=` do link simulado de cadastro).
 - API: `window.CicluzRotas = { slug, slugMenu, lerEndereco, montarEndereco, atual(), abrir(destino) }`.
 - O comentário do topo de `rotas.js` cita o exemplo `#/transferencias-contas/lancamentos/caixa-abertura`, que **não existe** mais
   (comentário desatualizado).
@@ -1387,7 +1387,11 @@ Definido em `dist/index.html` l. 189–193 (rota em l. 241, função `openSectio
 
 ---
 
-## 2. REGISTRO DE PESSOAS — `cicluz-pessoas-v1` (`dist/people.js`)
+## 2. REGISTRO DE PESSOAS — `cicluz-pessoas-v1` (`servidor/telas-site/src/telas/cadastro/registro.ts`)
+
+> **23/12/2026:** `dist/people.js`, `gp-entrada.js`, `identity-reader.js` e `dp/admissao-api.js` viraram React/TypeScript em
+> `servidor/telas-site/src/telas/cadastro/`: `registro.ts` (os dados e as gravações), `etapas.ts` (as etapas da admissão e os prazos), `conversao.ts`
+> (servidor ⇄ tela), `simples.ts` e `vinculo.ts` (os dois formulários). As linhas de `people.js` citadas neste capítulo são do arquivo antigo.
 
 - Raiz: `{ version:1, people:[], exams:[], companies:[], seeded:true }`.
 - `load()`: se `version!==1` ou `people` não é array ⇒ `loadError` e **nada é gravado** (`transact` recusa). `transact` clona (`structuredClone`), aplica, grava; em erro restaura.
@@ -1457,7 +1461,7 @@ Formulário em `index.html` l. 232–236 (assistente em 4 etapas, `CicluzStepper
 
 **Lista**: seção "Colaboradores", colunas Colaborador | CPF | Função | Cadastro completo (Concluído/Pendente); itens = quem tem `complete` ou `inAdmission && completeReady`. Preferência `cicluz-colab-completo-colunas`.
 
-**Vínculo com a pessoa** (`people.js` l. 180–191): 1º campo **"Colaborador do Cadastro Simples (opcional)"** (busca "Buscar colaborador por nome ou CPF"); só pessoas com APTO e teste aprovado. Escolher preenche Nome completo, CPF, Data de nascimento, Telefone (← WhatsApp) e E-mail. Pelo link `#cadastro-completo/<token>` a pessoa já vem vinculada (faixa "Cadastro de <nome> · link demonstrativo: funciona somente neste navegador…", botões "Concluir Cadastro" e "Ver acompanhamento"). Sem vínculo, o formulário funciona solto. **Defeito**: a busca por CPF usa `replace(/D/g,'')` (l. 183) em vez de `/\D/g`.
+**Vínculo com a pessoa** (`people.js` l. 180–191): 1º campo **"Colaborador do Cadastro Simples (opcional)"** (busca "Buscar colaborador por nome ou CPF"); só pessoas com APTO e teste aprovado. Escolher preenche Nome completo, CPF, Data de nascimento, Telefone (← WhatsApp) e E-mail. Pelo link `#cadastro-completo/<token>` a pessoa já vem vinculada (faixa "Cadastro de <nome> · link demonstrativo: funciona somente neste navegador…", botões "Concluir Cadastro" e "Ver acompanhamento"). Sem vínculo, o formulário funciona solto. Corrigido em 23/12/2026: a busca por CPF não achava ninguém quando o número vinha com pontos.
 
 **Etapa 1 — quadro "Dados pessoais"** (bloco de captura "Documento de identificação", CPF/RG/CNH, frente e verso; o leitor de identidade preenche Nome/CPF/nascimento sem sobrescrever o que já existe):
 
@@ -1668,7 +1672,7 @@ Até o bloco 08a (08/12/2026) a chave **`cicluz-ocorrencias-v1`** era `{version:
 ### 3.13 Avaliações — `servidor/telas-site/src/telas/avaliacoes/` (React desde 23/12/2026; menu AGENDA)
 Individual / Serviço (Setor*, Colaborador*, "Sortear colaborador"), Equipe › Produto (Setor*, Produto* entre os produtos ativos do cadastro — até 10/12/2026 eram os vinculados ao setor), Equipe › Ambiente (Setor ou ambiente*), Geral (Empresa*, Setor, Indicador avaliado*, Período início*/fim* DD/MM/AAAA, Valor de referência*, Valor realizado* em centavos → diferença %), Avaliações salvas. "Vínculos do setor" saiu em 10/12/2026 (DP 14c): o item do menu abre a **Avaliação do setor** (React, no servidor; ver `04_DADOS_E_CODIGO.md`). Cada item: Conforme / Não conforme / N/A; não conforme abre "O que houve?" e "Observação objetiva" (≤200). Aproveitamento = conformes ÷ (conformes + não conformes). Nenhuma premiação calculada. Colaboradores do setor: `orgUnitIds` **ou** cargo ligado ao setor na Ficha (por nome). Chave **`cicluz-avaliacoes-v1`**; servidor: não.
 
-### 3.14 Documentos do colaborador — `servidor/telas-site/src/telas/documentos/` e `servidor/telas-site/src/telas/receber-documentos/` (React desde 23/12/2026, no lugar de `documents.js` e `documents-ext.js`), `base/pecas/captura-de-documento.ts`, `identity-reader.js`
+### 3.14 Documentos do colaborador — `servidor/telas-site/src/telas/documentos/` e `servidor/telas-site/src/telas/receber-documentos/` (React desde 23/12/2026, no lugar de `documents.js` e `documents-ext.js`), `base/pecas/captura-de-documento.ts`, `telas/cadastro/leitor-de-documento.ts`
 **DES - Documentos Colaboradores** (Pastas Documentos). 13 categorias (os textos da tela mostram o total de verdade desde 23/12/2026; antes diziam "11"): Termo de Responsabilidade pelo Uso do Armário…; Termo de Recebimento e Responsabilidade de Uniforme (vários); Termo de Não Aliciamento; Termo de Compromisso; Termo de Ciência sobre Comunicação Interna por WhatsApp; Registro de Alterações de Horário de Trabalho (vários); Formulário de Autodeclaração de Condição de Saúde (sensível); Código de Conduta; Regimento Interno — Termo de Ciência; Termo de Autorização de Uso de Imagem; Avaliação do Período de Experiência (vários); Acordo Individual de Redução do Intervalo Intrajornada; Contrato de Trabalho (vários). Modelos em `dist/modelos/`.
 - **Não há obrigatoriedade por fase/cargo**: toda categoria conta para todo ATIVO, salvo "Não aplicável" com justificativa (≥5 caracteres).
 - Estados: Pendente → Aguardando conferência → Concluído; **anexar nunca conclui**, só "Marcar como Conferido" (checkbox "Abri o arquivo e o documento está legível, completo e assinado.").

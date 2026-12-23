@@ -13,28 +13,41 @@ import type {
 } from "@cicluz/shared/dp/treinamentos-regras.ts";
 
 // Chamadas às rotas /api/dp do servidor (servidor/api/src/dp), com o mesmo cookie de sessão do site e as mesmas mensagens que as
-// telas antigas mostravam (dist/dp/admissao-api.js). Nada fica guardado no aparelho.
+// telas antigas mostravam. Nada fica guardado no aparelho.
 
 const SEM_CONEXAO = "Sem conexão com o servidor. Nada foi gravado.";
 const FALHOU = "Não foi possível gravar no servidor. Confira a internet e tente de novo.";
 const MENSAGEM: Record<string, string> = {
   CHECKLIST_VERSAO: "Outro aparelho mudou este item agora. Feche e abra de novo antes de gravar.",
   DEVOLUCAO_VERSAO: "Outro aparelho mudou este item agora. Feche e abra de novo antes de gravar.",
+  EXAME_VERSAO: "Outro aparelho mudou este exame agora. Feche e abra de novo antes de gravar.",
+  PERIODO_VERSAO: "Outro aparelho mudou este período de teste agora. Feche e abra de novo antes de gravar.",
+  COLABORADOR_VERSAO: "Outro aparelho mudou este cadastro agora. Feche e abra de novo antes de gravar.",
+  EXPERIENCIA_VERSAO: "Outro aparelho mudou este contrato de experiência agora. Feche e abra de novo antes de gravar.",
 };
 const SEM_CAPACITACAO = "Você não tem acesso à capacitação. Peça a permissão de ver colaboradores ao administrador.";
 
-/** campos: o que o servidor recusou em cada campo (VALIDATION_ERROR), numa frase só; vazio nos outros erros. */
-type Resposta<T> = { ok: true; data: T } | { ok: false; status: number; codigo: string; erro: string; campos: string };
+/** campos: o que o servidor recusou em cada campo (VALIDATION_ERROR), numa frase só; vazio nos outros erros. detalhes: como vieram. */
+export type Resposta<T> =
+  | { ok: true; data: T }
+  | { ok: false; status: number; codigo: string; erro: string; campos: string; detalhes?: unknown };
 
-export async function pedir<T>(metodo: string, caminho: string, corpo?: unknown): Promise<Resposta<T>> {
+/** automatica: leitura que o site repete sozinho; não conta como uso da sessão (servidor/api/src/auth/atividade.ts). */
+export async function pedir<T>(
+  metodo: string,
+  caminho: string,
+  corpo?: unknown,
+  { automatica }: { automatica?: boolean } = {},
+): Promise<Resposta<T>> {
   try {
     const r = await fetch("/api/dp/" + caminho, {
       method: metodo,
       credentials: "same-origin",
       // Sem corpo, sem content-type: o servidor recusa JSON vazio (o DELETE do PGR não leva corpo).
       ...(corpo === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) }),
+      ...(automatica ? { headers: { "X-Cicluz-Automatico": "1" } } : {}),
     });
-    let j: { data?: T; code?: string; title?: string; details?: { mensagem?: string }[] } | null = null;
+    let j: { data?: T; code?: string; title?: string; details?: unknown } | null = null;
     try {
       j = await r.json();
     } catch {
@@ -42,12 +55,13 @@ export async function pedir<T>(metodo: string, caminho: string, corpo?: unknown)
     }
     if (r.ok) return { ok: true, data: j?.data as T };
     const codigo = j?.code || "";
-    const detalhes = codigo === "VALIDATION_ERROR" && Array.isArray(j?.details) ? j.details : [];
-    const campos = detalhes
+    const detalhes = j?.details;
+    const recusados = codigo === "VALIDATION_ERROR" && Array.isArray(detalhes) ? detalhes : [];
+    const campos = (recusados as { mensagem?: string }[])
       .map((d) => d.mensagem)
       .filter(Boolean)
       .join(" ");
-    return { ok: false, status: r.status, codigo, erro: MENSAGEM[codigo] || j?.title || FALHOU, campos };
+    return { ok: false, status: r.status, codigo, erro: MENSAGEM[codigo] || j?.title || FALHOU, campos, detalhes };
   } catch {
     return { ok: false, status: 0, codigo: "", erro: SEM_CONEXAO, campos: "" };
   }

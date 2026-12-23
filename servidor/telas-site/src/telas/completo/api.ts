@@ -1,7 +1,7 @@
 import type { DadosDoCompleto } from "./dados.ts";
 
-// A API do Cadastro Completo (servidor/api/src/dp/colaboradores.controller.ts), a mesma de dist/dp/cadastro-completo.js: devolve
-// { ok, data } ou { ok: false, erro, codigo, detalhes }. Quem decide quando gravar e com quem é o people.js (Etapa 3).
+// A API do Cadastro Completo (servidor/api/src/dp/colaboradores.controller.ts): devolve { ok, data } ou { ok: false, erro, codigo, detalhes }.
+// Quem decide quando gravar e com quem é cadastro/vinculo.ts.
 
 export type Resposta<T> =
   { ok: true; data: T } | { ok: false; erro: string; codigo: string; detalhes: { id?: string; nome?: string } | null };

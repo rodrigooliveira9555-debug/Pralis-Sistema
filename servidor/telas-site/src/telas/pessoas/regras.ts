@@ -1,7 +1,7 @@
 import type { Etapa, InfoPeriodo, Periodo, Pessoa } from "../../site/globais.ts";
 
 // Regras puras dos resumos das telas de pessoas do DP (sem React e sem DOM, testadas em regras.test.ts). Só contam e ordenam o que o
-// site já calcula (etapas e prazo do período em dist/people.js, checklist do servidor): nenhuma regra de negócio nova.
+// site já calcula (etapas e prazo do período em telas/cadastro/etapas.ts, checklist do servidor): nenhuma regra de negócio nova.
 
 /** Dias de a até b (AAAA-MM-DD), pelo calendário (sem fuso). */
 export const diasEntre = (a: string, b: string) =>

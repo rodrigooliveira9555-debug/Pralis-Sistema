@@ -13,7 +13,7 @@ os mesmos cliques; as telas não sabem que existe rota. O menu vira slug do nome
 / Custos` → `saidas-despesas`), o item idem, e o cartão é o `data-target` em slug (`caixa:abertura`
 → `caixa-abertura`). Renomear item ou cartão muda o endereço; endereço que não leva a nada fica só
 com o que abriu. Fora das rotas: abas, filtros e passos dentro de uma tela, e o link do cadastro
-completo (`#cadastro-completo/<token>`, do `people.js`). Substitui o atalho `#acessos:<tela>`.
+completo (`#cadastro-completo/<token>`, de `telas/cadastro/`). Substitui o atalho `#acessos:<tela>`.
 
 **Status:** ✅ funciona (salva no localStorage) · 🟨 maquete (dados fixos / não salva) · ⬜ vazia
 (só "Área prevista… próximas etapas").
@@ -102,7 +102,7 @@ Organização do Rodrigo (vídeo de 06/11/2026); detalhes no `DESIGN_SYSTEM.md`,
 - ✅ **Organograma Multifuncional** (`servidor/telas-site/src/telas/organograma`) — real desde 29/11/2026 (P-62): lugares de Área / Setor / Local (com Sublocal), cargos com horário, patrimônio, produtos e pessoas, tudo por id; visões Organograma e Barra.
 - ✅ **Área → Setor → Local → Sublocal** (tela React desde 09/12/2026, `servidor/telas-site/src/telas/area/`; árvore em `location-tree.js`) — nome, sigla, cor, ícone; excluir
   exige transferir antes (`preserve-history.js`).
-- ✅ **Simples Colaborador** — tela do site (`#cadastro-simples`, people.js) gravando no servidor desde 04/12/2026 (DP 04a): candidatos e colaboradores no servidor
+- ✅ **Simples Colaborador** — `#cadastro-simples`, em React desde 23/12/2026 (`servidor/telas-site/src/telas/cadastro/`, no lugar de `dist/people.js` e `gp-entrada.js`), gravando no servidor desde 04/12/2026 (DP 04a): candidatos e colaboradores no servidor
   (CPF, WhatsApp e e-mail cifrados), abas por situação, um posto por vez com histórico; CPF repetido recusado.
 - ✅ **Parâmetros do DP** — desde 15/12/2026 **não é mais tela**: cada grupo fica na tela onde vale (Tipos de Ocorrência, Tipos de Uniforme, Ponto, Exames, Período de Teste), pelo bloco `dist/dp/parametros-dp.js`. A tela e o cartão saíram (fala do Rodrigo de 15/12, decisão do Marco).
   Valores com vigência no servidor (`dp_parametros`), histórico e Nova vigência na janela.
@@ -110,7 +110,7 @@ Organização do Rodrigo (vídeo de 06/11/2026); detalhes no `DESIGN_SYSTEM.md`,
 - ✅ **Quadro de Lotação** (em DES › Relatórios) — tela do site desde 04/12/2026, em React dentro do site desde 08/12/2026 (`servidor/telas-site/src/telas/lotacao/`; antes
   `dist/dp/quadro-lotacao.js`); antes React em
   `/novo/quadro-lotacao` (apagada). Vagas previstas × colaboradores ativos por posto, tudo do servidor.
-- ✅ **Completo Colaborador C/Dependente** — tela do site (`#cadastro-completo`, 4 etapas, people.js + `dp/cadastro-completo.js`) gravando no
+- ✅ **Completo Colaborador C/Dependente** — `#cadastro-completo`, em 6 etapas, tudo em React desde 23/12/2026 (`telas/completo/` e `telas/cadastro/`), gravando no
   servidor, cifrado, desde 04/12/2026 (DP 04b); sem pessoa escolhida, CPF já cadastrado oferece "Completar" (nunca duplica). Fotos ainda no aparelho.
 - ✅ **DES - Vinculação Rápida** (22/12/2026, P-98 item 4; Cadastros Geral Colaboradores, `showQuickLink()`,
   `servidor/telas-site/src/telas/vinculacao/`): cargo × uniforme, EPI, risco e exame numa tabela, com um Salvar. Substitui a matriz de Tipos de Uniforme.

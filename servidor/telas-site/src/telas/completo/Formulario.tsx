@@ -2,6 +2,7 @@ import { useLoja } from "../../site/loja.ts";
 import { GuiaEmEtapas } from "../../componentes/GuiaEmEtapas.tsx";
 import { ETAPAS } from "./campos.ts";
 import type { ControleCompleto } from "./controle.ts";
+import type { Vinculo } from "../cadastro/vinculo.ts";
 import {
   EtapaDependentes,
   EtapaEndereco,
@@ -15,8 +16,9 @@ import {
 // Cancelar · Avançar, no molde comum das telas do DP (componentes/GuiaEmEtapas.tsx). Substitui o assistente antigo de 4 etapas do
 // dist/index.html (CicluzStepper "wizard", Voltar/Avançar e o atalho "Avançar etapa" de dist/complete-registration.js).
 
-export function FormularioCompleto({ ctl }: { ctl: ControleCompleto }) {
+export function FormularioCompleto({ ctl, vinculo }: { ctl: ControleCompleto; vinculo: Vinculo }) {
   const e = useLoja(ctl.loja);
+  const { andamento } = useLoja(vinculo.loja);
   return (
     <>
       <GuiaEmEtapas
@@ -36,7 +38,7 @@ export function FormularioCompleto({ ctl }: { ctl: ControleCompleto }) {
         classeDoRodape="completo-rodape"
       >
         {[
-          <EtapaIdentificacao key="identificacao" />,
+          <EtapaIdentificacao key="identificacao" vinculo={vinculo} />,
           <EtapaOrigem key="origem" />,
           <EtapaEndereco key="endereco" />,
           <EtapaOutros key="outros" />,
@@ -44,8 +46,9 @@ export function FormularioCompleto({ ctl }: { ctl: ControleCompleto }) {
           <EtapaRevisao key="revisao" ctl={ctl} e={e} />,
         ]}
       </GuiaEmEtapas>
-      {/* O andamento da gravação: quem escreve aqui é o people.js (Buscando…, gravado no servidor, CPF repetido). */}
-      <p className="uniforms-wide registration-status" role="status" />
+      <p className="uniforms-wide registration-status" role="status">
+        {andamento}
+      </p>
     </>
   );
 }

@@ -4,7 +4,7 @@ import { Campo } from "../../componentes/Etapas.tsx";
 import type { DefCampo } from "./campos.ts";
 
 // As linhas do Cadastro Completo no padrão de referência (Novo cliente): o ícone, o nome dentro do campo e o campo, com o nome do
-// contrato (name). Os campos não são controlados: o people.js, a leitura do documento e as máscaras do site escrevem neles.
+// contrato (name). Os campos não são controlados: o vínculo com a pessoa, a leitura do documento e as máscaras do site escrevem neles.
 
 const TIPO_DO_INPUT = { telefone: "tel", email: "email" } as const;
 

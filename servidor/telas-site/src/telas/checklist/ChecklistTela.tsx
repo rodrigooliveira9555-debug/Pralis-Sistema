@@ -15,8 +15,8 @@ import { chave, fraseDoResumo, indexar, resumo as resumir, type ItemTela, type M
 import type { Abertura, ConfigChecklist, Controle, Extra } from "./tipos.ts";
 
 // Tela de checklist do DP (Admissão e Desligamento): a ficha da pessoa, a lista "em aberto" e a janela do item. Lê e grava em
-// /api/dp/checklist (a situação que tem fonte nunca é copiada: vem das pessoas do site, CicluzPeople). As pessoas moram fora do
-// React (dist/people.js); por isso a tela repinta (repintar) quando o site avisa que elas mudaram. Desde 16/12/2026 (molde dos Exames
+// /api/dp/checklist (a situação que tem fonte nunca é copiada: vem das pessoas do site, CicluzPeople). O cadastro (telas/cadastro)
+// mora fora do estado desta tela; por isso ela repinta (repintar) quando o site avisa que elas mudaram. Desde 16/12/2026 (molde dos Exames
 // e das Ocorrências), em duas abas, uma coisa por vez: "Em aberto" (o resumo e as pessoas, uma linha cada) e "Por pessoa" (a escolha,
 // o andamento e os itens da pessoa, uma linha cada).
 

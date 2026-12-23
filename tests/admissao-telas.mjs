@@ -95,7 +95,7 @@ try {
     await r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(corpo) });
   });
   await s.goto(site.url, { waitUntil: 'load' });
-  await s.waitForFunction(() => window.CicluzPeople && window.showExams && window.showTrial && window.CicluzAdmissaoApi);
+  await s.waitForFunction(() => window.CicluzPeople && window.showExams && window.showTrial);
   await s.waitForFunction(() => window.CicluzPeople.get().people.some((x) => x.name === 'Bruno Teste'));
 
   // Nada de exame nem de período de teste vindo do aparelho; o que fica guardado não tem exame.

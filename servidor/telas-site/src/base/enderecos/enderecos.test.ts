@@ -27,7 +27,7 @@ describe("endereço das telas", () => {
     expect(lerEndereco("#/configuracoes/senhas/acessos-senhas")).toEqual(["configuracoes", "senhas", "acessos-senhas"]);
     expect(lerEndereco("#/visao-geral/")).toEqual(["visao-geral"]);
     expect(lerEndereco("#/a/%E0%A4%A")).toEqual(["a", "%E0%A4%A"]);
-    expect(lerEndereco("#cadastro-completo/abc")).toBeNull(); // o link de cadastro completo continua com o people.js
+    expect(lerEndereco("#cadastro-completo/abc")).toBeNull(); // o link do Cadastro Completo é de telas/cadastro
     expect(lerEndereco("")).toBeNull();
     expect(montarEndereco(["configuracoes", "usuarios", "acessos-usuarios"])).toBe(
       "#/configuracoes/usuarios/acessos-usuarios",

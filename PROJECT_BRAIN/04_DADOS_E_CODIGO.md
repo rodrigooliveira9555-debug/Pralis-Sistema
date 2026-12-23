@@ -558,7 +558,7 @@ Migration **0035** (SQL aprovado pelo Marco; rollback em `servidor/db/rollback/0
 - **Leitura por nível:** qualquer conta com login recebe nome, situação e posto (as escolhas de pessoa do site precisam); contato só para quem vê
   pessoas; CPF inteiro só para quem edita.
 - **`colaboradores_acesso`** acompanha: id, nome, cargo do posto, área = lugar do posto, ativo = situação ativo.
-- **Site:** `people.js` lê `GET /api/dp/colaboradores` (`sincronizar`, ao abrir e ao voltar à aba) e refaz a cópia em `cicluz-pessoas-v1`
+- **Site:** `servidor/telas-site/src/telas/cadastro/registro.ts` (antes `dist/people.js`) lê `GET /api/dp/colaboradores` (`sincronizar`, ao abrir e ao voltar à aba) e refaz a cópia em `cicluz-pessoas-v1`
   no mesmo formato; desde o bloco 05a as etapas da admissão (exame, período de teste, completo, ativação) também vêm do servidor e, desde o 05c, o
   desligamento também;
   quem não está no servidor sai da cópia (as pessoas de demonstração também). Ativar, inativar e desligar chamam a API; o Organograma
@@ -577,8 +577,8 @@ Migration **0036** (SQL aprovado pelo Marco; rollback em `servidor/db/rollback/0
   (o CPF tem de ser o da pessoa: 400 `COMPLETO_CPF_DIFERENTE`; versão errada: 409 `COMPLETO_VERSAO`; atualiza o nascimento da pessoa) e
   `POST /api/dp/colaboradores/completo` (sem pessoa escolhida: CPF novo cria o candidato e grava o Completo, 201; CPF existente: 409
   `COLABORADOR_CPF_REPETIDO` com `{id, nome}`, e o site oferece **Completar** o cadastro dessa pessoa). Auditoria com o CPF mascarado.
-- **Site:** `dist/dp/cadastro-completo.js` traduz a tela de 4 etapas para o contrato pelo rótulo de cada campo e fala com a API; `people.js`
-  decide quando gravar; a ficha do Cadastro Colaborador (React, `telas/colaboradores/Ficha.tsx`) lê o Completo no servidor. O aparelho guarda só `complete.status/token/dependents`.
+- **Site:** `servidor/telas-site/src/telas/completo/` traduz a tela para o contrato e fala com a API; `telas/cadastro/vinculo.ts`
+  decide quando gravar e com quem; a ficha do Cadastro Colaborador (React, `telas/colaboradores/Ficha.tsx`) lê o Completo no servidor. O aparelho guarda só `complete.status/token/dependents`.
   `cicluz-cadastro-completo-v1` (rascunho com CPF, só daquele navegador) é apagado ao abrir o site. Fotos e arquivos anexados seguem no
   IndexedDB do aparelho (fora do 04b).
 - **Fora do 04b:** o contrato de experiência. Feito em 11/12/2026 (P-89): tabela `colaborador_contrato_experiencia` (0074), `PUT /api/dp/colaboradores/:id/experiencia`, devolvido em `admissao.experiencia` da lista; regras em `shared/src/dp/experiencia-regras.ts`; testes `servidor/tests/{unidade,integracao}/dp-experiencia.test.ts` e `tests/experiencia-telas.mjs`.
@@ -607,7 +607,7 @@ Migration **0037** (SQL aprovado pelo Marco; rollback em `servidor/db/rollback/0
   (400 `EXAME_APTO_TRAVADO`); período só depois do APTO (400 `PERIODO_SEM_APTO`) e só de candidato; decisão uma vez (409 `PERIODO_DECIDIDO`);
   versões erradas 409 `EXAME_VERSAO` / `PERIODO_VERSAO`. **Trava da ativação** em `POST /api/dp/colaboradores/:id/situacao` (candidato →
   ativo): sem APTO, período aprovado e Completo, 400 `COLABORADOR_ADMISSAO_INCOMPLETA` com `details.falta`. Auditoria sem CPF, RG nem guia.
-- **Site:** `dist/dp/admissao-api.js` converte o formato das telas (exames, ASO e período de teste) para o da API; `people.js` lê os
+- **Site:** `servidor/telas-site/src/telas/cadastro/conversao.ts` converte o formato das telas (exames, ASO e período de teste) para o da API; `registro.ts` lê os
   exames (só quem edita) e as etapas da lista de pessoas. **Os exames ficam só na memória** (`cicluz-pessoas-v1` é gravado com `exams: []`);
   `trial`, `activatedAt` e o "Completo concluído" vêm do servidor. O aparelho guarda só: lista de empresas/autorizadores do encaminhamento,
   anotações do histórico, link demonstrativo do Completo, desligamento (05c) e o arquivo do ASO (IndexedDB, 05d). A assinatura desenhada da
@@ -662,7 +662,7 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
   rescisão ao contador (os três manuais: feito com data ou não aplicável) e Desligamento concluído (do servidor). Checklist da demissão só
   depois de iniciar (`CHECKLIST_PESSOA_TRAVADA`).
 - **Site:** rota `dismissal`, `window.showDismissal`, sobre o checklist comum da admissão. Desde 08/12/2026 em React dentro do site
-  (`servidor/telas-site/src/telas/desligamento/`); antes, `dist/dismissal.js` + `dist/dp/checklist-tela.js`. `people.js` lê o desligamento do servidor e grava pelos POSTs acima. **Saiu:** o desligamento guardado no aparelho
+  (`servidor/telas-site/src/telas/desligamento/`); antes, `dist/dismissal.js` + `dist/dp/checklist-tela.js`. `telas/cadastro/registro.ts` lê o desligamento do servidor e grava pelos POSTs acima. **Saiu:** o desligamento guardado no aparelho
   (`dismissal`/`pastDismissals` em `cicluz-pessoas-v1`), as janelas de iniciar/concluir/cancelar de `collaborators.js` e o "Concluir
   Desligamento" da linha do exame em `exams.js` (`window.CicluzDismissal`).
 - **Limites honestos:** desligamento em andamento que só existia no aparelho **não foi migrado** (Marco aceitou: recomeçar no cartão); as
@@ -842,7 +842,7 @@ SQL da 0040 aprovado. Migration **0040** (rollback em `servidor/db/rollback/0040
 - **Fica para depois:** bloqueio do retorno ao trabalho (bloco 08); risco/idade não entram no cálculo (o DP cadastra o que o PCMSO manda).
 - **Bloco 02 (06/12/2026):** `/api/dp/exames` passou a exigir também `dp_saude_visualizar` (`exigirSaude` em `colaboradores.service.ts`,
   403 `DP_SEM_ACESSO_SAUDE`) e cada leitura grava `visualizou` na auditoria; `ColaboradoresResposta.podeVerSaude`. O site
-  (`people.js`) só pede os exames com essa permissão (`CicluzPeople.podeVerSaude()`). Ver PROJECT_BRAIN/15.
+  (`telas/cadastro/registro.ts`) só pede os exames com essa permissão (`CicluzPeople.podeVerSaude()`). Ver PROJECT_BRAIN/15.
 - Testes: `servidor/tests/integracao/dp-exames-cargo.test.ts` (banco, CI), `servidor/tests/unidade/dp-exames-cargo.test.ts`,
   `tests/exames-cargo-telas.mjs`; `tests/admissao-telas.mjs` passou a olhar só a tabela do histórico.
 

@@ -1,4 +1,4 @@
-// O exame como as telas do site guardam (dist/dp/admissao-api.js, exameDoServidor) e o cadastro de prestadores (src/telas/prestadores).
+// O exame como as telas do site guardam (telas/cadastro/conversao.ts, exameDoServidor) e o cadastro de prestadores (src/telas/prestadores).
 // Os nomes em inglês vêm do site; não traduza, senão deixam de bater com o arquivo de origem.
 
 export type GuiaDeExame = {

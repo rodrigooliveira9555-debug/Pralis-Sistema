@@ -1,4 +1,4 @@
-// DES - Simples Colaborador no site (a tela de sempre, people.js) gravando no servidor — DP bloco 04a. A API é FINGIDA, com o
+// DES - Simples Colaborador no site (servidor/telas-site/src/telas/cadastro) gravando no servidor — DP bloco 04a. A API é FINGIDA, com o
 // contrato de servidor/api/src/dp/colaboradores.controller.ts (as regras e o banco estão em
 // servidor/tests/integracao/dp-colaboradores.test.ts). Dados fictícios; os CPFs são números de teste válidos, de ninguém.
 // Uso: node tests/colaboradores-telas.mjs

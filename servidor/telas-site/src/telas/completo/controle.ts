@@ -4,7 +4,7 @@ import { ETAPAS, ETAPA_REVISAO } from "./campos.ts";
 import { coletar, type DadosDoCompleto } from "./dados.ts";
 
 // O andamento do Cadastro Completo em etapas: qual etapa está à vista, os cartões de dependente e a revisão. Os campos não são
-// controlados (o people.js, a leitura do documento em telas/documentos/captura.ts e o field-validation.js do site escrevem neles): cada etapa é
+// controlados (cadastro/vinculo.ts, a leitura do documento em telas/documentos/captura.ts e o field-validation.js do site escrevem neles): cada etapa é
 // conferida pelo próprio campo (required e a validade da máscara), como antes no Salvar.
 
 export type EstadoCompleto = {
@@ -21,7 +21,8 @@ export type EstadoCompleto = {
 
 type Campo = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
-export function criarControle(form: HTMLFormElement) {
+/** gravar: chamado com o formulário todo certo. */
+export function criarControle(form: HTMLFormElement, gravar: () => void) {
   const loja = criarLoja<EstadoCompleto>({
     passo: 0,
     dependentes: [],
@@ -67,7 +68,7 @@ export function criarControle(form: HTMLFormElement) {
     irPara(loja.ler().passo + 1);
     return true;
   }
-  /** Salvar: com algo faltando, volta à primeira etapa com erro e mostra o campo; certo, o people.js grava no servidor. */
+  /** Salvar: com algo faltando, volta à primeira etapa com erro e mostra o campo; certo, grava no servidor. */
   function salvar(ev: Event) {
     ev.preventDefault();
     const k = etapaComErro();
@@ -79,7 +80,7 @@ export function criarControle(form: HTMLFormElement) {
       return;
     }
     mudar({ erro: "" });
-    document.dispatchEvent(new Event("cicluz-registration-save"));
+    gravar();
   }
 
   const contarFilhos = () =>

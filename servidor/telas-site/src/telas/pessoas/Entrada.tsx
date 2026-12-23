@@ -5,8 +5,8 @@ import { LinhaLista, Numero, type IconeLinha } from "../../componentes/LinhaList
 import { podeAtivar } from "../colaboradores/regras.ts";
 import * as R from "./regras.ts";
 
-// Topo das listas de entrada do DES - Simples Colaborador e do DES - Completo Colaborador C/Dependente (telas do site em
-// dist/people.js, lista de dist/gp-entrada.js), 10/12/2026, pedido do Marco: as etapas da admissão com quantos candidatos estão em
+// Topo das listas de entrada do DES - Simples Colaborador e do DES - Completo Colaborador C/Dependente (telas/cadastro),
+// 10/12/2026, pedido do Marco: as etapas da admissão com quantos candidatos estão em
 // cada uma e o atalho para a tela da etapa; no Completo, quem está pronto, quem espera o período e quem só falta ativar.
 
 const nomes = (l: Pessoa[]) => R.algunsNomes(l.map((p) => p.name));

@@ -1,5 +1,6 @@
 import { dataBR } from "../../site/formato.ts";
 import { site } from "../../site/globais.ts";
+import { lerDocumento, type LidoDoDocumento as Lidos } from "../cadastro/leitor-de-documento.ts";
 import { receberArquivo } from "./arquivos.ts";
 import { PESSOAIS } from "./categorias.ts";
 import { pessoaPorId } from "./controle.ts";
@@ -9,13 +10,11 @@ import { anexarPessoal, ler, pessoaisDe, type QualPessoal } from "./dados.ts";
 // O bloco com seletor de tipo é o do documento de identificação: ele também lê a foto e preenche nome, CPF e nascimento.
 
 type Lado = "frente" | "verso" | "unica" | undefined;
-type Lidos = { name?: string; cpf?: string; birth?: string };
 type DoSite = {
   CicluzDocCapture?: {
     tipo(bloco: Element): string;
     estado(bloco: Element, o: { texto?: string; ativo?: boolean }): void;
   };
-  CicluzIdentityReader?: { extract(texto: string): Lidos };
   CicluzOccurrenceReader?: { read(arquivo: File, andamento: (pct: number) => void): Promise<{ text: string }> };
 };
 const doSite = () => window as unknown as DoSite;
@@ -135,7 +134,7 @@ export function ligarCaptura() {
       const { text } = await doSite().CicluzOccurrenceReader!.read(arquivo, (pct) =>
         estado(bloco, `Lendo o ${base}… ${pct}%`, false),
       );
-      const daFoto = Object.entries(doSite().CicluzIdentityReader!.extract(text)).filter(([, v]) => v);
+      const daFoto = Object.entries(lerDocumento(text)).filter(([, v]) => v);
       const anterior = lidos.get(bloco);
       const daFrente = Object.entries((lado === "verso" && anterior?.dono === dono && anterior.dados) || {}).filter(
         ([, v]) => v,
