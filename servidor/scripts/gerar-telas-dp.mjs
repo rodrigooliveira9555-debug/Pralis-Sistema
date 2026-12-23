@@ -9,7 +9,13 @@ import { fileURLToPath } from "node:url";
 import { build } from "vite";
 
 const pasta = fileURLToPath(new URL("../telas-site/", import.meta.url));
-const destino = fileURLToPath(new URL("../../dist/dp/react/telas-dp.js", import.meta.url));
+const nosite = (arquivo) => fileURLToPath(new URL("../../dist/" + arquivo, import.meta.url));
+// Um arquivo por área: telas-dp.js (todas as telas) e a base do site (src/base/<área>.ts), que publica em window os mesmos nomes que os
+// arquivos em JavaScript puro publicavam. Área nova da base: uma linha aqui e o <script> em dist/index.html no lugar dos antigos.
+const ARQUIVOS = [
+  { entrada: "src/main.tsx", nome: "CicluzTelasDp", destino: "dp/react/telas-dp.js" },
+  { entrada: "src/base/acessos.ts", nome: "CicluzBaseAcessos", destino: "react/base-acessos.js" },
+];
 const CABECALHO = [
   "/*",
   " * ARQUIVO GERADO — não edite. Fonte: servidor/telas-site/src (telas do DP em React dentro do site).",
@@ -18,7 +24,7 @@ const CABECALHO = [
   "",
 ].join("\n");
 
-export async function gerar() {
+export async function gerar({ entrada, nome, destino }) {
   // Build sempre de produção: quem chama pelo vitest herda NODE_ENV=test, e o Vite mudaria o bundle por isso.
   process.env.NODE_ENV = "production";
   const saida = mkdtempSync(path.join(process.env.TMPDIR || process.env.TEMP || tmpdir(), "telas-dp-"));
@@ -28,9 +34,12 @@ export async function gerar() {
       configFile: path.join(pasta, "vite.config.ts"),
       mode: "production",
       logLevel: "warn",
-      build: { outDir: saida },
+      build: {
+        outDir: saida,
+        lib: { entry: path.join(pasta, entrada), formats: ["iife"], name: nome, fileName: () => path.basename(destino) },
+      },
     });
-    return CABECALHO + readFileSync(path.join(saida, "telas-dp.js"), "utf8").replace(/\r\n/g, "\n");
+    return CABECALHO + readFileSync(path.join(saida, path.basename(destino)), "utf8").replace(/\r\n/g, "\n");
   } finally {
     rmSync(saida, { recursive: true, force: true });
   }
@@ -45,16 +54,19 @@ const ler = (arquivo) => {
 };
 
 if (fileURLToPath(import.meta.url) === process.argv[1]) {
-  const novo = await gerar();
-  if (process.argv.includes("--conferir")) {
-    if (ler(destino) !== novo) {
-      console.error("[telas-dp] dist/dp/react/telas-dp.js está diferente da fonte. Rode: node servidor/scripts/gerar-telas-dp.mjs");
-      process.exit(1);
+  let diferente = false;
+  for (const arquivo of ARQUIVOS) {
+    const caminho = "dist/" + arquivo.destino;
+    const novo = await gerar(arquivo);
+    if (!process.argv.includes("--conferir")) {
+      mkdirSync(path.dirname(nosite(arquivo.destino)), { recursive: true });
+      writeFileSync(nosite(arquivo.destino), novo);
+      console.info(`[telas-dp] ${caminho} gerado (${(novo.length / 1024).toFixed(0)} KB)`);
+    } else if (ler(nosite(arquivo.destino)) === novo) console.info(`[telas-dp] ${caminho} igual à fonte`);
+    else {
+      diferente = true;
+      console.error(`[telas-dp] ${caminho} está diferente da fonte. Rode: node servidor/scripts/gerar-telas-dp.mjs`);
     }
-    console.info("[telas-dp] dist/dp/react/telas-dp.js igual à fonte");
-  } else {
-    mkdirSync(path.dirname(destino), { recursive: true });
-    writeFileSync(destino, novo);
-    console.info(`[telas-dp] dist/dp/react/telas-dp.js gerado (${(novo.length / 1024).toFixed(0)} KB)`);
   }
+  if (diferente) process.exit(1);
 }

@@ -3,7 +3,7 @@ import type { Tipo } from "./dados.ts";
 
 // Acesso por Tela: o que a tela lê do site, na hora de desenhar (o menu, a árvore de áreas, os cargos e as pessoas do DP, os itens dos
 // grupos de Cadastros Geral). Tudo do aparelho, como na antiga (dist/acessos/telas.js): a tela é um esboço e guarda a configuração em
-// cicluz-acessos-telas-v1 pelo dist/hierarquia.js, que o Pessoas com Acesso manda ao servidor.
+// cicluz-acessos-telas-v1 pelo base/acessos/hierarquia.ts, que o Pessoas com Acesso manda ao servidor.
 
 declare const contasAtivas: (() => string[]) | undefined;
 declare const tiGroups: Record<string, unknown> | undefined;
@@ -21,7 +21,7 @@ export type ConfigGuardada = {
   conhecidas?: string[];
   itens?: Record<string, Record<string, Record<string, string>>>;
 };
-/** dist/hierarquia.js (window.CicluzHierarquia), a parte que o Acesso por Tela usa. */
+/** base/acessos/hierarquia.ts (window.CicluzHierarquia), a parte que o Acesso por Tela usa. */
 export type HierarquiaDaTela = {
   configs(): Record<string, ConfigGuardada>;
   salvarConfig(chave: string, config: ConfigGuardada): boolean;

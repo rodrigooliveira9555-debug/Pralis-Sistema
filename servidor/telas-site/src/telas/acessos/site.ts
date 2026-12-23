@@ -1,7 +1,7 @@
 import type { TelaDoSite } from "../../site/globais.ts";
 
 // DP/Acessos (22/12/2026): o que as telas de Configurações › Usuários e Permissões usam do site, tipado aqui (fronteira própria destas
-// telas, para não mexer no site/globais.ts das telas do DP). Tudo é lido na hora de abrir: dist/acessos/modulo.js, dist/hierarquia.js e
+// telas, para não mexer no site/globais.ts das telas do DP). Tudo é lido na hora de abrir: dist/acessos/modulo.js, base/acessos/hierarquia.ts e
 // dist/compras/ui.js carregam depois deste bundle.
 
 /** O perfil da sessão, com tem(chave) (o administrador tem tudo), como CicluzAcessos.contexto() devolve. */
@@ -42,7 +42,7 @@ export type CicluzAcessos = {
   registrar(nome: string, abrir: (...args: unknown[]) => unknown): void;
 };
 
-/** O colaborador como dist/hierarquia.js devolve em pessoas(). */
+/** O colaborador como base/acessos/hierarquia.ts devolve em pessoas(). */
 export type PessoaDaHierarquia = {
   id: string;
   name: string;
@@ -51,7 +51,7 @@ export type PessoaDaHierarquia = {
   areaIds?: string[];
   active?: boolean;
 };
-/** dist/hierarquia.js (window.CicluzHierarquia): Área › Cargo › Pessoa com os dados do aparelho. */
+/** base/acessos/hierarquia.ts (window.CicluzHierarquia): Área › Cargo › Pessoa com os dados do aparelho. */
 export type CicluzHierarquia = {
   pessoas(): PessoaDaHierarquia[];
   paraServidor?(): unknown;

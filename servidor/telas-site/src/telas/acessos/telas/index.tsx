@@ -21,7 +21,7 @@ import type { Controle } from "./Pecas.tsx";
 // de dist/acessos/telas.js e dist/acessos/telas-dados.js). O menu inteiro, uma linha por tela; para cada escolha (área de DES - Área /
 // Setor, cargo dentro dela ou colaborador) uma COLUNA de sete interruptores mais o "!" das ações especiais. A lista de telas é lida do
 // próprio menu (window.CicluzMenu): módulo novo no menu aparece aqui com tudo DESLIGADO. A configuração fica no aparelho
-// (cicluz-acessos-telas-v1, pelo dist/hierarquia.js) e vai ao servidor quando o Pessoas com Acesso grava uma conta ligada a um colaborador.
+// (cicluz-acessos-telas-v1, pelo base/acessos/hierarquia.ts) e vai ao servidor quando o Pessoas com Acesso grava uma conta ligada a um colaborador.
 // Ilha React dentro do site: a moldura é a de dist/acessos/modulo.js (criarTela), lida na hora de abrir.
 
 export function montarAcessoPorTela() {
