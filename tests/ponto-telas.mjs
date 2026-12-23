@@ -195,7 +195,8 @@ try {
   ok((await tela.getByLabel('Relógio do arquivo', { exact: true }).locator('option').allTextContents()).includes('Relógio Centro · Loja Centro'), 'o relógio novo aparece na escolha do arquivo');
   const afd = Buffer.from('0000000001AFD de teste com ç e ã\r\n', 'latin1');
   await tela.getByLabel('Arquivo AFD do relógio').setInputFiles({ name: 'AFD-REP.txt', mimeType: 'text/plain', buffer: afd });
-  await tela.getByText('Arquivo importado.').waitFor();
+  // exact: sem ele, "Nenhum arquivo importado." (a lista ainda vazia) tambem serve e a conferencia roda antes do POST.
+  await tela.getByText('Arquivo importado.', { exact: true }).waitFor();
   const imp1 = pedidos.findLast((p) => p.metodo === 'POST' && p.caminho === '/api/dp/ponto/importacoes');
   ok(imp1 && imp1.corpo.nome === 'AFD-REP.txt' && imp1.corpo.conteudo.includes('com ç e ã') && imp1.corpo.relogioId === relogios[0].id, 'POST do AFD com o texto lido em ISO-8859-1 e o relógio escolhido (recebido: ' + JSON.stringify(imp1?.corpo) + '; relógio: ' + relogios[0]?.id + ')');
   await tela.getByText(/Linha 4/).waitFor();
