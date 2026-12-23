@@ -146,9 +146,9 @@ const paraEnviar = p.getByRole('list', { name: 'Pedidos para enviar' });
 await paraEnviar.waitFor({ timeout: 30000 });
 ok(await paraEnviar.getByRole('button', { name: /^Fazer o pedido de / }).count() === 2 && (await docCompras()).ocorrencias.length === 2, 'MER - Pedido de Compra mostra o pedido gerado e cria o que venceu ao abrir (2 para enviar)');
 await p.goto(api.url + '/index.html', { waitUntil: 'load' });
-await p.waitForFunction(() => window.CicluzComprasServico && window.CicluzAgendaRotina, null, { timeout: 60000 });
+await p.waitForFunction(() => window.CicluzComprasUI && window.CicluzAgendaRotina, null, { timeout: 60000 });
 ok(await p.evaluate(() => {
-  const S = window.CicluzComprasServico;
+  const S = window.CicluzComprasServico || {};
   return !S.salvarAgenda && !S.processarAgendas && !S.moverData && !S.cancelarData && !S.encerrarAgenda && !S.proximasDatas && !S.enviarSolicitacao && !window.CicluzComprasPedido && !window.CicluzAgendaPedidosApi && !window.CicluzAgendaRotina.tarefaDoPedidoDeCompra && !window.CicluzAgendaRotina.pedidoDeCompraFeito && !document.getElementById('compras-agendamento') && !document.getElementById('compras-solicitacao');
 }), 'As telas antigas, o agendador do aparelho e o caminho antigo de gravar saíram (um caminho só)');
 /* ---------- 5) Editar e excluir todas as futuras ---------- */

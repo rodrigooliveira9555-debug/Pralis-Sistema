@@ -59,5 +59,19 @@ quem juntar os PRs decide se alguma delas sobe para lá.
   mantendo os dados no aparelho. Levar só a rotina deixaria dois lugares para o mesmo dado.
 
 ## Clientes
-- A lista e o cadastro já eram React, com os dados no servidor (P-71). O que resta com "cliente" em JavaScript é o contrato em blocos, em
-  `dist/compras/dominio.js` e `contratos.js`, dividido com o Fornecedor: é da frente Compras.
+- A lista e o cadastro já eram React, com os dados no servidor (P-71). O contrato em blocos virou a peça única abaixo.
+
+## Etapa Contrato (Clientes e Fornecedores)
+- **Uma peça só:** `servidor/telas/src/paginas/compras-empresa/fornecedor/EtapaDoContrato.tsx` (começada pela frente Compras). O fornecedor, no
+  `/novo`, e o cliente, dentro do site, usam a mesma; só o desenho muda. Cada lado tem o seu `pecas.tsx`, com os mesmos nomes, que a etapa
+  importa como `@cicluz/pecas-contrato` (`tsconfig.json` › paths e `vite.config.ts` › alias).
+- **Mesmo texto:** 14 casos fictícios comparados palavra por palavra com o código antigo, incluindo o papel impresso
+  (`documento.test.ts`), e o cadastro preenchido no navegador, comparando o papel e o que fica gravado (`tests/contrato-navegador.mjs`).
+- **CPF ou RG que não abre:** o cadastro do cliente não abre em branco (o servidor recusa com aviso), e os dados de quem assina pela empresa são
+  conferidos antes de imprimir, enviar ou visualizar. Novo: também avisa e para quando a conexão cai ou quando quem está logado não pode ver esses dados; antes, nesses casos, o
+  contrato saía sem o CPF do assinante da empresa.
+- **Observações:** no cadastro de cliente o site continua passando as iniciais para maiúscula ("Porta Lateral"), como hoje; no `/novo` o texto
+  fica como foi digitado.
+- **Sem migration** e sem rota nova: o contrato e os tipos de contrato continuam guardados onde estavam, no mesmo formato.
+- **Saíram:** `dist/compras/contratos.js`, `dist/compras/recorrencia.js` e o CSS que só eles usavam. O clique dos cartões das pastas de contratos
+  foi para `dist/documents.js`.

@@ -121,7 +121,7 @@ montarCartaoApi();
 // groups.js, caixa/dados.js, compras/horarios-dos-caixas.js e as Vendas dos PDVs chamam; a tela nasce na primeira abertura (dist/compras/ui.js).
 montarHorarioFuncionamento();
 // VND - Clientes no servidor (P-71, passo 2, 13/12/2026): window.CicluzClientesServidor, a única porta do site para /api/clientes (lida por
-// esta tela, por contratos.js e por acessos/empresa.js). Com login, os clientes moram no servidor; sem login, no documento, como antes.
+// esta tela, pela etapa Contrato e por acessos/empresa.js). Com login, os clientes moram no servidor; sem login, no documento, como antes.
 montarClientesServidor();
 // VND - Clientes (Entradas › Vendas › Cadastros Geral, 14/12/2026): no lugar de dist/compras/clientes.js. Publica window.CicluzComprasClientes
 // (abrir, MODELOS_LINK e abrirExterno), que compras/modulo.js e convite-link.js chamam; a tela nasce na primeira abertura (dist/compras/ui.js).

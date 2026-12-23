@@ -1,7 +1,7 @@
 /*
  * Salário Mínimo Vigente — porta do site antigo para o servidor (migração para React, 22/12/2026). A tela é React (/novo/salario-minimo);
  * a lista continua no documento do Compras (cicluz-compras-v1 › salariosMinimos), gravada pelo servidor. O contrato do site antigo
- * (compras/contratos.js) pergunta aqui o valor vigente e o alerta, calculados pelas regras únicas (salario-minimo-dominio.js, gerado de
+ * (etapa Contrato do cliente, em React) pergunta aqui o valor vigente e o alerta, calculados pelas regras únicas (salario-minimo-dominio.js, gerado de
  * servidor/shared/src/salario-minimo.ts), sobre o que o servidor devolve; sem resposta ainda, usa a cópia do documento neste aparelho.
  * "Cadastrar salário mínimo" abre a tela nova noutra aba, já no valor novo; quando a pessoa volta para esta aba, o valor é lido de novo.
  */

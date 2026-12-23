@@ -11,6 +11,8 @@ const erros = [];
 let verificacoes = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); verificacoes++; console.log('ok  ' + msg); };
 const MARCA = 'S' + Date.now().toString(36);
+// Tela que ainda abre no site (as do menu Mercadorias são todas novas e o cartão delas sai da página).
+const CLIENTES = '#/entradas-vendas/cadastros-geral/compras-clientes-vnd';
 const COTACAO = '#/saidas-mercadorias/lancamentos/compras-cotacao';
 
 const api = await iniciarApi();
@@ -72,25 +74,25 @@ ok(true, 'Abrir uma lista pelo id abre nela');
 
 /* ---------- Ícone de agendar e "Hoje nesta tela" ---------- */
 await abrirSite();
-await p.evaluate((t) => { CicluzRotas.abrir(t); }, COTACAO);
+await p.evaluate((t) => { CicluzRotas.abrir(t); }, CLIENTES);
 const agendar = p.locator('.view.show .people-footer-left > .people-agendar-control');
 await agendar.waitFor();
 await agendar.click();
 await p.waitForURL(/novo=1/);
 const ed = p.getByRole('dialog', { name: 'Novo compromisso' });
 await ed.waitFor();
-ok((await ed.textContent()).includes('MER - Cotação por Fornecedor'), 'O ícone de agendar abre o editor com a tela ligada');
-const feito = 'Conferir a cotação ' + MARCA;
+ok((await ed.textContent()).includes('VND - Clientes'), 'O ícone de agendar abre o editor com a tela ligada');
+const feito = 'Conferir o cadastro ' + MARCA;
 await ed.getByLabel(/^Título/).fill(feito);
 await ed.getByRole('button', { name: 'Criar compromisso' }).click();
-await espera(async () => (await noServidor(feito))?.vinculoTela === COTACAO, 'O compromisso guarda a tela ligada');
+await espera(async () => (await noServidor(feito))?.vinculoTela === CLIENTES, 'O compromisso guarda a tela ligada');
 await p.locator('.ag-auto', { hasText: 'Todos' }).click();
-await p.getByRole('link', { name: 'Abrir a tela MER - Cotação por Fornecedor de ' + feito }).click();
-await p.waitForURL((u) => u.pathname.endsWith('index.html') || u.hash === COTACAO);
+await p.getByRole('link', { name: 'Abrir a tela VND - Clientes de ' + feito }).click();
+await p.waitForURL((u) => u.pathname.endsWith('index.html') || u.hash === CLIENTES);
 await p.locator('.agenda-aviso-tela .agenda-aviso-linha', { hasText: feito }).waitFor();
-ok(new URL(p.url()).hash === COTACAO, 'Na Agenda nova, "Abrir a tela" volta ao site na tela ligada');
+ok(new URL(p.url()).hash === CLIENTES, 'Na Agenda nova, "Abrir a tela" volta ao site na tela ligada');
 await abrirSite();
-await p.evaluate((t) => { CicluzRotas.abrir(t); }, COTACAO);
+await p.evaluate((t) => { CicluzRotas.abrir(t); }, CLIENTES);
 const linha = p.locator('.agenda-aviso-tela .agenda-aviso-linha', { hasText: feito });
 await linha.waitFor();
 ok(true, '"Hoje nesta tela" mostra a tarefa');

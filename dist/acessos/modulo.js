@@ -216,6 +216,9 @@
   // DP/Acessos (fim)
   // Compras/Empresa (migração para React, 22/12/2026): Salário Mínimo Vigente é React (/novo/salario-minimo); era acessos/salario-minimo.js.
   telas['salario-minimo'] = () => U.abrirTelaNova('/novo/salario-minimo');
+  // Dados da Empresa e Estrutura de Dados da Empresa: telas React (/novo/dados-empresa e /novo/estrutura-empresa); eram acessos/empresa.js.
+  telas.empresa = () => U.abrirTelaNova('/novo/dados-empresa');
+  telas['empresa-estrutura'] = () => U.abrirTelaNova('/novo/estrutura-empresa');
   // fim Compras/Empresa
   window.CicluzAcessos = {
     COR, COR_TEXTO, ICONE,

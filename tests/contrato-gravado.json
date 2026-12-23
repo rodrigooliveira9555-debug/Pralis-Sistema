@@ -1,0 +1,137 @@
+{
+ "contratos": {
+  "cl-pf": {
+   "atividadesExcluidas": [],
+   "atividadesIncluidas": [
+    {
+     "id": "novo-1",
+     "texto": "Pão francês todo dia"
+    }
+   ],
+   "camposAdicionais": {},
+   "camposAdicionaisDef": [],
+   "clausulas": [],
+   "contratadaEmpresaId": "e-matriz",
+   "diaPagamento": "",
+   "fim": "",
+   "formaPagamento": "dinheiro",
+   "inicio": "2027-01-10",
+   "modeloId": "",
+   "modeloNome": "",
+   "modeloVersao": null,
+   "objeto": {
+    "despesaIds": [],
+    "patrimonioGrupoIds": [],
+    "patrimonioIds": [],
+    "produtoGrupoIds": [],
+    "produtoIds": []
+   },
+   "observacoes": "",
+   "reajuste": "percentual",
+   "reajustePercentual": 4.5,
+   "recorrencia": "personalizado",
+   "recorrenciaPersonalizada": {
+    "intervalo": 1,
+    "termina": {
+     "tipo": "nunca"
+    },
+    "unidade": "dia"
+   },
+   "renovacao": "",
+   "rescisao": "",
+   "salarioMinimo": {
+    "ativo": false,
+    "percentual": null
+   },
+   "tem": true,
+   "temDocumento": true,
+   "valorCentavos": null,
+   "vencimentoData": "",
+   "vencimentoDia": null
+  },
+  "cl-pj": {
+   "atividadesExcluidas": [
+    {
+     "id": "novo-2",
+     "texto": "Descarga noturna"
+    }
+   ],
+   "atividadesIncluidas": [
+    {
+     "id": "novo-3",
+     "texto": "Entrega diária cedo"
+    },
+    {
+     "id": "novo-4",
+     "texto": "Troca de avaria"
+    }
+   ],
+   "camposAdicionais": {
+    "x": 5000,
+    "z": "Loja Centro"
+   },
+   "camposAdicionaisDef": [
+    {
+     "id": "x",
+     "obrigatorio": true,
+     "rotulo": "Multa",
+     "tipo": "moeda"
+    },
+    {
+     "id": "z",
+     "obrigatorio": false,
+     "rotulo": "Local",
+     "tipo": "texto"
+    }
+   ],
+   "clausulas": [
+    {
+     "texto": "Doze meses.",
+     "titulo": "Prazo"
+    }
+   ],
+   "clienteMensal": false,
+   "contratadaEmpresaId": "e-matriz",
+   "diaPagamento": "",
+   "fim": "2027-12-31",
+   "formaPagamento": "boleto",
+   "inicio": "2027-01-10",
+   "modeloId": "mc1",
+   "modeloNome": "Fornecimento",
+   "modeloVersao": 2,
+   "objeto": {
+    "despesaIds": [
+     "des-t"
+    ],
+    "patrimonioGrupoIds": [
+     "ret-g0"
+    ],
+    "patrimonioIds": [],
+    "produtoGrupoIds": [
+     "mer-t"
+    ],
+    "produtoIds": []
+   },
+   "observacoes": "Entregar pela Porta Lateral.",
+   "reajuste": "salario-minimo",
+   "reajustePercentual": null,
+   "recorrencia": "mes",
+   "recorrenciaPersonalizada": null,
+   "renovacao": "automatica",
+   "rescisao": "Qualquer das partes pode encerrar este contrato, sem multa, mediante aviso por escrito à outra parte com antecedência mínima de ____ dias. O contrato também pode ser encerrado de imediato, por qualquer das partes, se a outra descumprir o que foi combinado e não corrigir a falha depois de avisada por escrito. Os valores devidos até a data do encerramento continuam devidos.",
+   "salarioMinimo": {
+    "ativo": true,
+    "percentual": 50
+   },
+   "tem": true,
+   "temDocumento": true,
+   "valorCentavos": 75000,
+   "vencimentoData": "2027-02-10",
+   "vencimentoDia": null
+  }
+ },
+ "papeis": [
+  "H1: Contrato de fornecimento\nP: Documento gerado pelo sistema a partir dos dados cadastrados. Não é um contrato assinado e não substitui a revisão da empresa.\nH2: 1. Contratante\nP: Razão social: Alfa Exemplo Ltda\nP: Nome fantasia: Alfa Exemplo\nP: CNPJ: 11.444.777/0001-61\nP: Endereço: Rua das Flores, 10, Casa, Centro, Cidade Exemplo, MG, 36000-000\nP: Representante legal: Caio Exemplo — Sócio-proprietário\nP: Qualificação do representante: brasileira, Casado(a), Comerciante, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua das Flores, 10, Casa, Centro, Cidade Exemplo, MG, 36000-000\nH2: 2. Contratado\nP: Razão social: Padaria Teste Ltda\nP: Nome fantasia: Padaria Teste\nP: CNPJ: 11.222.333/0001-81\nP: Endereço: Rua das Flores, 10, Casa, Centro, Cidade Exemplo, MG, 36000-000\nP: Representante legal: Pessoa Assinante Teste — Sócio-proprietário\nP: Qualificação do representante: brasileira, Casado(a), Comerciante, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua das Flores, 10, Casa, Centro, Cidade Exemplo, MG, 36000-000\nH2: 3. Objeto do contrato\nP: Produtos: Grupo: Farinhas Teste\nP: Despesas: Limpeza Teste\nP: Patrimônios: Grupo: Investimento\nH2: 4. Valor e pagamento\nP: Valor: R$ 750,00\nP: Recorrência: Por mês\nP: Forma de pagamento: Boleto\nH2: 5. Vigência e vencimento\nP: Início da vigência: 10/01/27\nP: Término da vigência: 31/12/27\nP: Renovação: Renovação automática\nP: Vencimento: 10/02/27\nH2: 6. Reajuste\nP: Reajuste: Salário mínimo\nH2: 7. O que está incluso no contrato\nOL: Entrega diária cedoTroca de avaria\nH2: 8. O que não está incluso no contrato\nOL: Descarga noturna\nH2: 9. Condições de rescisão\nP: Qualquer das partes pode encerrar este contrato, sem multa, mediante aviso por escrito à outra parte com antecedência mínima de ____ dias. O contrato também pode ser encerrado de imediato, por qualquer das partes, se a outra descumprir o que foi combinado e não corrigir a falha depois de avisada por escrito. Os valores devidos até a data do encerramento continuam devidos.\nH2: 10. Cláusulas — Fornecimento (versão 2)\nOL: Prazo: Doze meses.\nH2: 11. Informações adicionais\nP: Multa: R$ 50,00\nP: Local: Loja Centro\nH2: 12. Observações\nP: Entregar pela Porta Lateral.\nH2: Assinaturas\nP: Local e data: ______________________________, ____ de ______________ de ________.\nDIV: Contratante: Alfa Exemplo LtdaCaio Exemplo — Sócio-proprietárioContratado: Padaria Teste LtdaPessoa Assinante Teste — Sócio-proprietário",
+  "H1: Contrato de fornecimento\nP: Documento gerado pelo sistema a partir dos dados cadastrados. Não é um contrato assinado e não substitui a revisão da empresa.\nH2: 1. Contratante\nP: Nome completo: Ana Exemplo\nP: CPF: 390.533.447-05\nP: Endereço: Rua das Flores, 10, Casa, Centro, Cidade Exemplo, MG, 36000-000\nP: Representante legal: Ana Exemplo\nP: Qualificação do representante: brasileira, Casado(a), Comerciante, RG 1.234 (SSP)\nH2: 2. Contratado\nP: Razão social: Padaria Teste Ltda\nP: Nome fantasia: Padaria Teste\nP: CNPJ: 11.222.333/0001-81\nP: Endereço: Rua das Flores, 10, Casa, Centro, Cidade Exemplo, MG, 36000-000\nP: Representante legal: Pessoa Assinante Teste — Sócio-proprietário\nP: Qualificação do representante: brasileira, Casado(a), Comerciante, RG 1.234 (SSP), CPF 529.982.247-25, endereço: Rua das Flores, 10, Casa, Centro, Cidade Exemplo, MG, 36000-000\nH2: 3. Valor e pagamento\nP: Recorrência: Personalizado\nP: Forma de pagamento: Dinheiro\nH2: 4. Vigência e vencimento\nP: Início da vigência: 10/01/27\nP: Renovação: Não informada\nH2: 5. Reajuste\nP: Reajuste: Percentual fixo de 4,5%\nH2: 6. O que está incluso no contrato\nOL: Pão francês todo dia\nH2: Assinaturas\nP: Local e data: ______________________________, ____ de ______________ de ________.\nDIV: Contratante: Ana ExemploAna ExemploContratado: Padaria Teste LtdaPessoa Assinante Teste — Sócio-proprietário"
+ ]
+}
