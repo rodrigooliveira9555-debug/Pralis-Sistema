@@ -44,7 +44,7 @@ type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
 const txt = (v: unknown): string => (v == null ? "" : String(v));
 const nomeDe = (lista: readonly Opcao[], id: unknown): string => lista.find(([x]) => x === id)?.[1] ?? "";
-/** Data como o site mostra (DD/MM/AA; date-fields.js › display). */
+/** Data como o site mostra (DD/MM/AA; campos-de-data.ts › display). */
 export const dataBR = (iso: unknown): string => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(typeof iso === "string" ? iso : "");
   return m ? `${m[3]}/${m[2]}/${(m[1] ?? "").slice(-2)}` : "";

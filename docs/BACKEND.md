@@ -14,16 +14,16 @@ servidor/
   tests/     Vitest + Testcontainers (Postgres real em container)
   Dockerfile, docker-compose.coolify.yml   deploy no Coolify (a imagem gera o app e a API o entrega)
 dist/
-  entrar.html, entrar.css, entrar.js, entrar-tema.js   tela de entrada
+  entrar.html, entrar.css, react/base-entrada*.js   tela de entrada
   acessos/            Configurações (Usuários, Permissões, Senhas) no menu do site: contas, postos
                       do caixa, cargos de acesso, exceções por pessoa, senhas e situação dos dados
-  cicluz-sync.js      chamadas à API e marcas de sincronização (usado pelas páginas avulsas)
-  cicluz-sessao.js    porteiro do index: exige login e envia cada gravação ao servidor
+  react/base-sessao.js  (fonte: servidor/telas-site/src/base/sessao) chamadas à API e marcas de sincronização (usado pelas páginas avulsas)
+                        e o porteiro do index: exige login e envia cada gravação ao servidor
 ```
 
 ## Como funciona
 
-1. `index.html` carrega `cicluz-sessao.js` no `<head>`. Aba sem dados preparados → vai para `entrar.html`.
+1. `index.html` carrega `react/base-sessao.js` no `<head>`. Aba sem dados preparados → vai para `entrar.html`.
 2. `entrar.html`: e-mail e senha → sessão em cookie httpOnly (12 h, renovada com o uso).
 3. Primeira vez da empresa: **só o administrador** vê "Importação inicial" e envia os dados do
    aparelho escolhido (o iPad em uso). Antes disso nenhum aparelho grava no servidor.

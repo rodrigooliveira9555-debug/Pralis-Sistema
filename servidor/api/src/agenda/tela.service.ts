@@ -4,7 +4,7 @@ import { telasIcone } from "./acoes-tela.service.ts";
 import * as servico from "./compromissos.service.ts";
 
 // P-97, entrega 8.3 (17/12/2026): o aviso "Hoje nesta tela" e o ícone de agendar nas telas novas (React). O site antigo lê a Agenda inteira
-// e filtra no aparelho (dist/agenda/rotina.js › tarefasDaTela); a tela nova pede só o que é dela, com o MESMO filtro: as tarefas abertas
+// e filtra no aparelho (servidor/telas-site/src/base/agenda/rotina.ts › tarefasDaTela); a tela nova pede só o que é dela, com o MESMO filtro: as tarefas abertas
 // ligadas à tela, de hoje ou atrasadas, que a pessoa pode concluir ou em que tem atividade aberta.
 
 const hojeNaLoja = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());

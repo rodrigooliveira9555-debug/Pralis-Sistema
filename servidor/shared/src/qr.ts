@@ -1,9 +1,8 @@
 // Gerador de QR Code local (sem biblioteca e sem rede), 17/11/2026. Modo bytes (UTF-8), correção de erro M, versões 1 a 6
 // (até 106 bytes). Serve à etiqueta patrimonial: o conteúdo é só um identificador interno.
 // Uso: matriz(texto) → matriz de booleanos (true = módulo escuro); svg(texto) → texto SVG.
-// O site antigo usa a cópia gerada dist/qr.js (window.CicluzQR e module.exports), gerada por servidor/scripts/gerar-qr.mjs.
-// Não edite o gerado; edite aqui e gere de novo. Testado em tests/qr.cjs (contra a cópia gerada, com a leitura por decodificador
-// independente conferida à parte) e em servidor/tests/unidade/qr.test.ts.
+// Só as telas novas usam (a cópia para o site antigo, dist/qr.js, saiu em 23/12/2026: ninguém mais a chamava). Testado em
+// servidor/tests/unidade/qr.test.ts; a leitura por decodificador independente foi conferida à parte (35 casos, versões 1 a 6).
 //
 // Porte de JavaScript para TypeScript (09/12/2026) sem mudar o resultado: mesma matriz e mesmo SVG, byte a byte, para o mesmo texto.
 

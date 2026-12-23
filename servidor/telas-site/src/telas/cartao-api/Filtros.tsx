@@ -148,7 +148,7 @@ export function Filtros({
         </p>
         <div className="cartao-api-acoes">
           <Linha rotulo="Buscar">
-            {/* Busca: NSU, autorização, valor ou bandeira (espera o fim da digitação). O site a recolhe atrás da lupa (layout-review.js). */}
+            {/* Busca: NSU, autorização, valor ou bandeira (espera o fim da digitação). O site a recolhe atrás da lupa (revisao-de-layout.ts). */}
             <input
               type="search"
               defaultValue={f.busca}

@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { abrirNavegador } from './navegador.mjs';
 import { iniciarApi } from './servidor-api.mjs';
+import { ACAO_GERAL, acoesDaTela } from '../servidor/shared/src/agenda/acoes-de-tela.ts';
 
 const navegador = await abrirNavegador();
 const erros = [];
@@ -13,7 +14,6 @@ const ok = (cond, msg) => { assert.ok(cond, msg); verificacoes++; console.log('o
 const MARCA = 'S' + Date.now().toString(36);
 // Tela que ainda abre no site (as do menu Mercadorias são todas novas e o cartão delas sai da página).
 const CLIENTES = '#/entradas-vendas/cadastros-geral/compras-clientes-vnd';
-const COTACAO = '#/saidas-mercadorias/lancamentos/compras-cotacao';
 
 const api = await iniciarApi();
 const contexto = await navegador.newContext({ viewport: { width: 1280, height: 900 } });
@@ -44,7 +44,7 @@ const noSite = async () => {
 };
 const abrirSite = async () => { await p.goto(api.url + '/index.html', { waitUntil: 'load' }); await noSite(); };
 const reler = () => p.evaluate(async () => { await CicluzAgendaDados.atualizar(true); });
-const hoje = await (async () => { await abrirSite(); return p.evaluate(() => CicluzAgendaDominio.isoData(new Date())); })();
+const hoje = await (async () => { await abrirSite(); return p.evaluate(() => new Date().toLocaleDateString('sv')); })();
 
 /* ---------- Menu e atalhos ---------- */
 ok(await p.evaluate(() => ![...document.scripts].some((s) => /agenda\/(telas|calendario|kanban|mapa|mapa-mental|conversa|transferencia)\.js/.test(s.src))), 'Nenhum arquivo da Agenda antiga carregado');
@@ -100,19 +100,25 @@ await linha.getByRole('button', { name: 'Feito' }).click();
 await espera(async () => (await noServidor(feito)).concluida, '"Feito" conclui');
 
 /* ---------- Ações contadas ---------- */
-const urgente = 'Fazer o pedido urgente ' + MARCA;
-await pedir('POST', '/agenda/compromissos', { id: 'ag-acao-' + MARCA, grupoId, titulo: urgente, data: hoje, vinculoTela: COTACAO, vinculoTitulo: 'MER - Cotação por Fornecedor', subtarefas: [{ titulo: 'Na tela', acoes: [{ acao: 'compras:pedido-urgente', quantidade: 1 }] }] });
-await reler();
-await p.evaluate(() => { CicluzAgendaRotina.contarSe('compras:pedido-urgente', { erro: 'não deu' }); });
-ok(!(await noServidor(urgente)).concluida, 'Ato que falhou não conta');
-await p.evaluate(() => { CicluzAgendaRotina.contarSe('compras:pedido-urgente', { ok: true }); });
-await espera(async () => (await noServidor(urgente)).subtarefas[0].concluida, 'O ato na tela conta e conclui a atividade');
-const cat = await p.evaluate(() => { const R = CicluzAgendaRotina, t = R.telasDoMenu(); return [t.length, t.filter((x) => !R.acoesDaTela(x.endereco).some((a) => a.id === R.ACAO_GERAL)).length]; });
-ok(cat[0] > 20 && cat[1] === 0, 'Todas as ' + cat[0] + ' telas do menu contam "Salvar algo nesta tela"');
+// "Salvar algo nesta tela": conta quando a pessoa mexe na tela e, logo depois, algo é salvo (cicluz-dado-salvo). Sem mexer, não conta.
+const salvar = 'Salvar no cadastro ' + MARCA;
+await pedir('POST', '/agenda/compromissos', { id: 'ag-acao-' + MARCA, grupoId, titulo: salvar, data: hoje, vinculoTela: CLIENTES, vinculoTitulo: 'VND - Clientes', subtarefas: [{ titulo: 'Na tela', acoes: [{ acao: ACAO_GERAL, quantidade: 1 }] }] });
+await abrirSite();
+await p.evaluate((tela) => { CicluzRotas.abrir(tela); }, CLIENTES);
+await p.locator('.agenda-aviso-tela .agenda-aviso-linha', { hasText: salvar }).getByText('Salvar algo nesta tela 0 de 1').waitFor();
+const salvou = () => p.evaluate(() => { document.dispatchEvent(new CustomEvent('cicluz-dado-salvo')); });
+await salvou();
+await p.waitForTimeout(2500);
+ok(!(await noServidor(salvar)).subtarefas[0].concluida, 'Salvar sem a pessoa mexer na tela não conta');
+await p.keyboard.press('Shift');
+await salvou();
+await espera(async () => (await noServidor(salvar)).subtarefas[0].concluida, 'O ato na tela conta e conclui a atividade');
+const doMenu = await p.evaluate(() => CicluzAgendaRotina.telasDoMenu().map((x) => x.endereco));
+ok(doMenu.length > 20 && doMenu.every((x) => acoesDaTela(x).some((y) => y.id === ACAO_GERAL)), 'Todas as ' + doMenu.length + ' telas do menu contam "Salvar algo nesta tela"');
 
 /* ---------- Alertas ---------- */
 const ligar = 'Ligar para a contabilidade ' + MARCA;
-const umMinuto = await p.evaluate(() => { const d = new Date(Date.now() - 60000); return { data: CicluzAgendaDominio.isoData(d), hora: CicluzAgendaDominio.horaAgora(d) }; });
+const umMinuto = await p.evaluate(() => { const d = new Date(Date.now() - 60000); return { data: d.toLocaleDateString('sv'), hora: d.toTimeString().slice(0, 5) }; });
 await pedir('POST', '/agenda/compromissos', { id: 'ag-alerta-' + MARCA, grupoId, titulo: ligar, ...umMinuto, alerta: 0 });
 await reler();
 await p.evaluate(() => CicluzAgendaAlertas.conferir(new Date()));

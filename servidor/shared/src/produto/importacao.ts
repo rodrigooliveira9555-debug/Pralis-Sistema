@@ -8,8 +8,7 @@
  * S2, casados por nome NORMALIZADO e EXATO (sem caracteres invisíveis, acentos, caixa e espaços repetidos; prefixo "MER" ignorado). O
  * que não casa fica sem vínculo e vira alerta, com o texto original guardado para revincular depois. Dinheiro entra como está no app.
  *
- * Fonte ÚNICA: o servidor e a tela nova importam daqui; o site antigo usa a cópia gerada dist/compras/produto-importacao.js
- * (window.CicluzProdutoImportacao), feita por servidor/scripts/gerar-regras-produto.mjs. Testes: tests/compras-importacao.cjs.
+ * Fonte ÚNICA: o servidor, a tela nova e a base do site (servidor/telas-site/src/base/compras) importam daqui. Testes: tests/compras-importacao.cjs.
  */
 
 /** Os 19 produtos fictícios da carga inicial do S2 (dados.js → semente). Saem quando os reais entram. */

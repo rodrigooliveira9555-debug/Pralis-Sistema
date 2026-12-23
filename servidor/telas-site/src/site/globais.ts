@@ -312,7 +312,7 @@ type Janela = Window & {
     ): Promise<{ dados: { cargos: ExamesDoCargo[]; avisoDias: number } } | { erro: string }>;
   };
   CicluzProviders?: Prestadores;
-  /** Peças das janelas de Transferências (dist/transferencias/transferencias.js); a janela padrão só abre com elas. */
+  /** Peças das janelas de Transferências (base/financeiro/pecas); a janela padrão só abre com elas. */
   CicluzTransferencias?: { pecas: object };
   CicluzJobCards?: FichasDeCargo;
   CicluzOrg?: {
@@ -361,13 +361,13 @@ type Janela = Window & {
     get(): { jornadas: Jornada[] };
     jornadaText(j: Jornada): string;
   };
-  /** O bloco de foto ou anexo de documento (dist/doc-capture.js). */
+  /** O bloco de foto ou anexo de documento (base/pecas/captura-de-documento.ts). */
   CicluzDocCapture?: {
     markup(titulo: string, ajuda: string, opcoes?: { tipos?: string[]; frenteVerso?: boolean }): string;
   };
-  /** A conta de 3 letras dos identificadores (dist/bakery-icons.js). */
+  /** A conta de 3 letras dos identificadores (base/pecas/icones-da-padaria.ts). */
   CicluzIdentity?: { compact(texto: string): string };
-  /** Ícones da padaria (dist/bakery-icons.js) e os importados na biblioteca (dist/icon-library-manager.js). */
+  /** Ícones da padaria (base/pecas/icones-da-padaria.ts) e os importados na biblioteca (base/pecas/biblioteca-de-icones.ts). */
   CicluzBakeryIcons?: { id: string; label: string; path: string }[];
   CicluzIconLibrary?: { custom?: ({ id?: unknown; label?: string; path?: string } | null)[] };
   CicluzComprasUI?: {
@@ -408,9 +408,9 @@ type Janela = Window & {
     iconarLinhas?(raiz: HTMLElement): void;
     /** Desenhos dos ícones do cabeçalho (criarTela({ icone })); a tela pode acrescentar o seu. */
     ICONES?: Record<string, string>;
-    /** O ícone (só o <path>) que o site põe na linha do campo, escolhido pelo nome do campo (compras/ui.js). */
+    /** O ícone (só o <path>) que o site põe na linha do campo, escolhido pelo nome do campo (base/ui). */
     iconeDoCampo?(rotulo: string): string;
-    /** Campo de data com calendário (compras/campo-data.js): a caixa e o painel prontos; o valor em AAAA-MM-DD. */
+    /** Campo de data com calendário (base/ui/campo-data.ts): a caixa e o painel prontos; o valor em AAAA-MM-DD. */
     campoData?(o: { valor: string; rotulo: string }): {
       caixa: HTMLElement;
       painel: HTMLElement;
@@ -419,7 +419,7 @@ type Janela = Window & {
       /** Troca a data (AAAA-MM-DD) sem avisar (sem "change"). */
       definir(iso: string): void;
     };
-    /** Campo de hora com a roleta (compras/ui.js): a caixa e o painel prontos; o valor em input.value ("HH:MM" ou vazio). */
+    /** Campo de hora com a roleta (base/ui): a caixa e o painel prontos; o valor em input.value ("HH:MM" ou vazio). */
     campoHora?(o: { valor: string; rotulo: string }): {
       caixa: HTMLElement;
       painel: HTMLElement;
@@ -428,7 +428,7 @@ type Janela = Window & {
     /** Mensagem curta de retorno no pé da tela. */
     avisar?(texto: string): void;
     corOrigem(origem: string, padrao: string): string;
-    /** Janela padrão de edição (compras/ui.js): montar desenha o corpo e devolve o que salvar recebe; salvar devolve o erro ou nada. */
+    /** Janela padrão de edição (base/ui): montar desenha o corpo e devolve o que salvar recebe; salvar devolve o erro ou nada. */
     dialogo<C>(o: {
       titulo: string;
       classe?: string;
@@ -438,7 +438,7 @@ type Janela = Window & {
       salvar?(ctx: C): string | null | undefined | void;
       aoFechar?(): void;
     }): HTMLDialogElement;
-    /** Abre uma tela do /novo (ex.: a ficha de um produto) com a volta para cá (compras/ui.js). */
+    /** Abre uma tela do /novo (ex.: a ficha de um produto) com a volta para cá (base/ui). */
     abrirTelaNova(caminho: string): void;
   };
   /**
@@ -454,20 +454,20 @@ type Janela = Window & {
   CicluzVendasPdvDados?: object;
   /** Feriados cadastrados (dist/acessos/feriados.js): o feriado do dia (AAAA-MM-DD) ou nada. */
   CicluzFeriados?: { feriadoEm?(iso: string): unknown };
-  /** Horários Empresa (dist/acessos/horarios-empresa-dominio.js): o quadro normalizado. */
+  /** Horários Empresa (shared/horarios-empresa.ts, publicado por base/agenda/feriados.ts): o quadro normalizado. */
   CicluzHorariosEmpresaDominio?: { normalizar(doc: unknown): unknown };
   /**
    * VND - Horário de Funcionamento (src/telas/horario-funcionamento, antes dist/compras/horario-funcionamento.js): os horários deste
-   * aparelho e o cadastro; lida por caixa/dados.js, groups.js, compras/modulo.js, compras/horarios-dos-caixas.js e Vendas dos PDVs.
+   * aparelho e o cadastro; lida por caixa/dados.js, groups.js, base/compras/modulo.ts, compras/horarios-dos-caixas.js e Vendas dos PDVs.
    */
   CicluzHorarioFuncionamento?: PonteHorario;
-  /** Patrimônio (dist/producao/servico.js): o nome da máquina de um bem. */
+  /** Patrimônio (src/base/producao/patrimonio.ts): o nome da máquina de um bem. */
   CicluzProducaoServico?: { nomeDaMaquina(patrimonioId: string): string };
   /** Sistema comandas (src/telas/comandas-creare): o menu de Entradas › API lê os cartões e abre pelo id (index.html). */
   CicluzComandasCreare?: { cards(): string[][]; abrir(id: string): void };
-  /** Módulo de Compras (compras/modulo.js): abrir("produtos") abre o MER - Produtos. */
+  /** Módulo de Compras (base/compras/modulo.ts): abrir("produtos") abre o MER - Produtos. */
   CicluzCompras?: { abrir(nome: string): void };
-  /** Endereço de cada tela (dist/rotas.js): abre a tela repetindo os cliques do menu. */
+  /** Endereço de cada tela (base/enderecos): abre a tela repetindo os cliques do menu. */
   CicluzRotas?: { abrir(endereco: string): Promise<void> };
   /** A ajuda da tela (o "?", src/ajuda/), publicada para o "Ajuda" de Mais atalhos (dist/people-header-pilot.js). */
   CicluzAjudaTela?: { abrir(view?: Element | null): boolean; tem(view?: Element | null): boolean };
@@ -498,7 +498,7 @@ type Janela = Window & {
     montar(caixa: HTMLElement, grupos: readonly GrupoParametroDp[]): void;
     atualizar(): Promise<boolean>;
   };
-  /** Cadastro de produtos de Compras (dist/compras/dados.js): só a unidade do estoque. */
+  /** Cadastro de produtos de Compras (base/compras/dados.ts): só a unidade do estoque. */
   CicluzComprasDados?: {
     produto(id: string): { unidade?: string } | null | undefined;
     /** Os dados do Compras neste aparelho; Vendas dos PDVs lê só os Horários Empresa. */
@@ -507,9 +507,9 @@ type Janela = Window & {
   /** Avaliações › Avaliação do setor (bloco 14c, src/telas/avaliacao-setor). */
   showAvaliacaoSetor?: () => void;
   CicluzAgendaRotina?: { integracaoDoColaborador(d: { colaboradorId: string; nome: string; inicio: string }): void };
-  /** Agenda (dist/agenda/porta.js): abrir(listaId) abre a Agenda numa lista (ex.: "lista-rotina-do-setor"). */
+  /** Agenda (base/agenda/porta.ts): abrir(listaId) abre a Agenda numa lista (ex.: "lista-rotina-do-setor"). */
   CicluzAgenda?: { abrir(listaId?: string): void };
-  /** A Agenda que o site guarda (dist/agenda/dados.js); aqui só o que a consulta sem internet lê. */
+  /** A Agenda que o site guarda (base/agenda/dados.ts); aqui só o que a consulta sem internet lê. */
   CicluzAgendaDados?: {
     dados: { listas: ListaDaCopia[] };
     situacao: string;
@@ -541,7 +541,7 @@ type Janela = Window & {
 };
 
 // Moldura das telas: menuCrumb e menuBack são "const" do script do dist/index.html (escopo global, mas fora do window);
-// addShortcuts e normalizeHeaderActions são funções de dist/financial-components.js. Lidos como nomes globais, como no JS antigo.
+// addShortcuts e normalizeHeaderActions são funções de base/financeiro/componentes.ts. Lidos como nomes globais, como no JS antigo.
 declare const menuCrumb: ((nivel: number, grupo: string, titulo: string) => string) | undefined;
 declare const menuBack: ((nivel: number, grupo: string) => () => void) | undefined;
 // openSection e sections: o menu de cartões do script do dist/index.html (voltar do Sistema comandas para Entradas › API).

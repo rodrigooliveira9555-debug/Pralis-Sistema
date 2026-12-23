@@ -1,6 +1,4 @@
-// Ficha do Produto de Produção — regras PURAS (sem zod, sem dependências), escritas uma vez e usadas pela API, pela tela nova (React)
-// e, por arquivo gerado, pelo site antigo: dist/producao/ficha-regras.js (window.CicluzFichaRegras), gerado por
-// servidor/scripts/gerar-regras-ficha.mjs. Não edite o gerado; edite aqui e gere de novo.
+// Ficha do Produto de Produção — regras PURAS (sem zod, sem dependências), escritas uma vez e usadas pela API e pelas telas (React).
 
 export type UnidadeFicha = "un" | "kg";
 /* ---------- Quantidade do pedido (Bloco C) ---------- */

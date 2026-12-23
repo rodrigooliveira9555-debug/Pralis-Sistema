@@ -1,4 +1,4 @@
-// Datas na tela em DD/MM/AA (regra do sistema; o site antigo faz o mesmo em dist/date-fields.js). Guardadas em AAAA-MM-DD.
+// Datas na tela em DD/MM/AA (regra do sistema; o site antigo faz o mesmo em base/pecas/campos-de-data.ts). Guardadas em AAAA-MM-DD.
 // Ano de dois dígitos (DESIGN_SYSTEM.md, a mesma regra do site): 00 a 49 é 2000 a 2049 e 50 a 99 é 1950 a 1999; a data que já existe
 // fica com o século dela (referencia).
 

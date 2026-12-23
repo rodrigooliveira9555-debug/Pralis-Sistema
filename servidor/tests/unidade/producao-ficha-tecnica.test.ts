@@ -1,13 +1,10 @@
-import { execFileSync } from "node:child_process";
-import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { FichaTecnica as FT } from "@cicluz/shared";
+import { FichaTecnica as FT, ProducaoDominio as D } from "@cicluz/shared";
 
 // Ficha Técnica (Bloco C, 0072): regras do shared (validação, automáticas, peso, perda, ciclo, cópia da ficha antiga e o formato do motor
-// do site). O motor de antes (dist/producao/dominio.js) é usado para provar que a ficha convertida dá os mesmos tempos. Dados fictícios.
+// do site). O motor de antes (producao-dominio.ts) é usado para provar que a ficha convertida dá os mesmos tempos. Dados fictícios.
 type Plano = { tempo: number; tempoEquipe: number; etapas: { ingredientes: { produtoId: string; quantidade: number }[] }[] };
-const motor = createRequire(import.meta.url)("../../../dist/producao/dominio.js") as {
+const motor = D as unknown as {
   planoDaFicha: (f: unknown, q: number, bem: (id: string) => unknown, ctx?: unknown) => Plano;
 };
 
@@ -59,13 +56,6 @@ const ficha = (extra: Partial<FT.FichaTecnicaEntrada> = {}): FT.FichaTecnicaEntr
   ],
   etapas: [etapa("e1", { subetapas: [pat("s1", "b-masseira", { tempoMin: 12 }), ing("s2", ["x1", "x2"])] })],
   ...extra
-});
-
-describe("ficha técnica: fonte única", () => {
-  it("a cópia do site (dist/producao/ficha-tecnica.js) está igual à fonte", () => {
-    const script = fileURLToPath(new URL("../../scripts/gerar-ficha-tecnica.mjs", import.meta.url));
-    expect(() => execFileSync(process.execPath, [script, "--conferir"], { stdio: "pipe" })).not.toThrow();
-  });
 });
 
 describe("ficha técnica: o que não deixa salvar (PDF 12)", () => {

@@ -29,7 +29,7 @@ async function entrar({ dono, documentos }) {
     return r.fulfill({ status: 503, json: { codigo: 'OFFLINE', mensagem: 'fora' } });
   });
   // Prepara o aparelho numa página qualquer da origem e depois abre a entrada.
-  await p.goto(base + 'entrar-tema.js');
+  await p.goto(base + 'react/base-entrada-tema.js');
   await p.evaluate(({ dono, compras }) => {
     localStorage.clear();
     localStorage.setItem('cicluz-compras-v1', compras);

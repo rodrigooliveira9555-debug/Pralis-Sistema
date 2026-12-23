@@ -122,7 +122,7 @@ await p.getByRole('button', { name: 'Fechar', exact: true }).click();
 
 /* ---------- 6) O cartão do site abre a tela nova; o caminho antigo saiu ---------- */
 await p.goto(api.url + '/index.html', { waitUntil: 'load' });
-await p.waitForFunction(() => window.CicluzProducao && window.CicluzPedidosProducaoApi);
+await p.waitForFunction(() => window.CicluzProducao);
 ok(await p.evaluate(() => !document.getElementById('producao-abastecimento') && !('abastecer' in CicluzProducaoServico) && !('fecharFolha' in CicluzProducaoServico)), 'A tela antiga e o abastecer do site saíram (um caminho só)');
 await Promise.all([p.waitForURL('**/novo/abastecimento**', { timeout: 30000 }), p.evaluate(() => CicluzProducao.abrir('abastecimento'))]);
 ok(p.url().includes('/novo/abastecimento'), 'O cartão MER - Abastecimento do site abre a tela nova: ' + p.url());

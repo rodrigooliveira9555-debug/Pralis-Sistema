@@ -4,7 +4,7 @@ import { carregarHierarquia, KEY, type Hierarquia, type No } from "./regras.ts";
 // A hierarquia financeira deste aparelho (cicluz-financial-hierarchy-v1), lida e completada UMA vez ao carregar o bundle (antes em
 // dist/groups.js, ao carregar o script), com as mesmas importações de uma vez só (regras.ts). O documento em memória é publicado como
 // window.financialGroups (lido por typeof em caixa, compras, produção, folha-custos e nas telas React; a tela dos grupos o troca inteiro
-// quando uma gravação falha), e toda gravação é localStorage.setItem com o JSON do objeto inteiro, como antes (o cicluz-sync.js percebe).
+// quando uma gravação falha), e toda gravação é localStorage.setItem com o JSON do objeto inteiro, como antes (o base/sessao/sincronizacao.ts percebe).
 
 // Os grupos da tela plana antiga ("let" do script do dist/index.html, fora do window): a importação de uma vez só os traz para cá.
 declare const tiGroups: Record<string, unknown> | undefined;

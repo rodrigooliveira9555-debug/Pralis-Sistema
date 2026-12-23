@@ -7,9 +7,7 @@ on:
   pull_request:
     paths:
       - "servidor/**"
-      - "dist/entrar.js"
-      - "dist/cicluz-sessao.js"
-      - "dist/cicluz-sync.js"
+      - "dist/react/**"
       - "dist/dp/react/**"
       - ".github/workflows/servidor.yml"
       # Texto (.md) não muda código nem teste: um PR só de documentação não roda.

@@ -1,6 +1,6 @@
 // Telas que mudaram de lugar no menu do site (21/12/2026, menu Gestão de Pessoas). A Agenda guarda o endereço da tela na tarefa e na
-// escolha do ícone: o antigo é lido como o novo, sem mexer no que está gravado. A mesma lista está em dist/rotas.js (o site antigo não
-// importa daqui); servidor/tests/unidade/telas-mudadas.test.ts confere que são iguais.
+// escolha do ícone: o antigo é lido como o novo, sem mexer no que está gravado. O site abre os endereços
+// pela mesma lista (servidor/telas-site/src/base/enderecos).
 
 /** Menu/seção antigos → cartão → menu/seção novos ("" é a própria seção). */
 export const TELAS_MUDADAS: Record<string, Record<string, string>> = {

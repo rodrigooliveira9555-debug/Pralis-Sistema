@@ -36,7 +36,7 @@ export default defineNuxtConfig({
     devProxy: {
       "/api": { target: "http://localhost:4200/api", changeOrigin: false, headers: { origin: "http://localhost:4200" } },
       ...Object.fromEntries(
-        ["entrar.html", "entrar.css", "entrar.js", "entrar-tema.js", "cicluz-sync.js", "cicluz-gestao-padaria-logo.png", "cicluz-simbolo.png"].map(
+        ["entrar.html", "entrar.css", "react/base-entrada.js", "react/base-entrada-tema.js", "cicluz-gestao-padaria-logo.png", "cicluz-simbolo.png"].map(
           (arquivo) => [`/${arquivo}`, { target: `http://localhost:4200/${arquivo}`, ignorePath: true }]
         )
       )

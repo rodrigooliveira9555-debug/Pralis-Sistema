@@ -1,6 +1,7 @@
-// P-97, entrega 6, parte 1 (0087): agendamentos, pedidos e ordens da Produção no servidor, de ponta a ponta: navegador + API de verdade +
-// Postgres limpo. O site antigo lê e grava pela porta producao/pedidos-api.js (as telas de Pedidos, Agenda, Mapa, Abastecimento e Relatório
-// passaram a ser novas, em React, nas entregas 6 a 8; a porta continua, e a leitura dela faz nascer os pedidos agendados). Dados 100% fictícios. Rodar: node tests/producao-pedidos-servidor-navegador.mjs (precisa do Docker).
+// Pedidos de produção: o que o SITE ainda faz (servidor/telas-site/src/base/producao/pedidos-agendados.ts), de ponta a ponta: navegador + API de
+// verdade + Postgres limpo. As telas são as novas (/novo) e gravam direto no servidor; ao abrir, o site (1) manda o lote que um aparelho sem
+// internet deixou na fila e (2) lê os pedidos, o que faz nascer os agendados. Também prova que o documento antigo é copiado e fica intacto.
+// Dados 100% fictícios. Rodar: node tests/producao-pedidos-servidor-navegador.mjs (precisa do Docker).
 import assert from 'node:assert/strict';
 import { abrirNavegador } from './navegador.mjs';
 import { iniciarApi } from './servidor-api.mjs';
@@ -21,7 +22,7 @@ const pedir = async (metodo, caminho, data) => {
 await pedir('POST', '/produtos', { nome: 'Pao de teste', descricao: 'PAO DE TESTE', tipo: 'transformacao', status: 'ativo', liberadoCompra: false, calculoAutomatico: false, dados: {} });
 const PAO = (await pedir('GET', '/produtos/resumo')).produtos.find((x) => x.descricao === 'PAO DE TESTE').id;
 
-// O que o site guardava no documento antes desta versão (formato de hoje): um pedido enviado com a ordem dele.
+// O que o site guardava no documento antes dos pedidos irem para o servidor: um pedido enviado com a ordem dele.
 const etapa = (numero, processo) => ({ etapaId: 'e' + numero, numero, processo, parte: '', localId: '', instrucao: '', ingredientes: [], kg: 3, lotes: 1, tempo: 12, tempoEquipe: 12, recursos: [], inicio: null, fim: null, responsavelId: null });
 const antigo = {
   versao: 1,
@@ -35,66 +36,71 @@ const p = await contexto.newPage();
 p.on('pageerror', (e) => erros.push(e.message));
 await p.route('https://fonts.googleapis.com/**', (r) => r.abort());
 await p.route('https://fonts.gstatic.com/**', (r) => r.abort());
-await p.goto(api.url + '/index.html', { waitUntil: 'load' });
-await p.waitForFunction(() => window.CicluzProducaoDados && window.CicluzPedidosProducaoApi);
-
-// Espera de verdade: avalia na página (síncrona ou assíncrona) até dar verdadeiro, por até 15 s.
-async function espere(fn, arg) {
+const FILA = 'cicluz-producao-pedidos-v1';
+const guardado = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), FILA);
+const porNaFila = (g) => p.evaluate(([k, v]) => localStorage.setItem(k, v), [FILA, JSON.stringify(g)]);
+const doServidor = () => pedir('GET', '/producao/pedidos');
+const pedidoDoServidor = async (id) => (await doServidor()).pedidos.find((x) => x.id === id);
+async function espere(oque, fn) {
   const fim = Date.now() + 15000;
-  for (;;) {
-    if (await p.evaluate(fn, arg).catch(() => false)) return;
-    if (Date.now() > fim) throw new Error('Esperou 15 s e não aconteceu: ' + fn.toString().slice(0, 160));
+  while (!(await fn())) {
+    if (Date.now() > fim) throw new Error('Esperou 15 s e não aconteceu: ' + oque);
     await new Promise((r) => setTimeout(r, 200));
   }
 }
-const transacao = (fn, arg) => p.evaluate(([f, a]) => CicluzProducaoDados.producao.transacao((d) => new Function('d', 'a', f)(d, a)), [fn, arg]);
+/** Abre o site e devolve o que ele leu de /api/producao/pedidos. */
+async function abrirSite() {
+  const lida = p.waitForResponse((r) => new URL(r.url()).pathname === '/api/producao/pedidos' && r.request().method() === 'GET', { timeout: 60000 });
+  await p.goto(api.url + '/index.html', { waitUntil: 'load' });
+  await p.waitForFunction(() => window.CicluzProducao);
+  return (await (await lida).json()).data;
+}
+const novo = (extra = {}) => ({ id: 'pp-novo', numero: 1, origem: 'extra', status: 'rascunho', dataEntrega: '2026-12-17', janelaDe: '06:00', janelaAte: '08:00', responsavelId: '', unidadeId: '', itens: [{ produtoId: PAO, quantidade: 12 }], eventos: [], criadoEm: '2026-12-16T10:00:00.000Z', ...extra });
 
 try {
-  /* ---------- 1) Cópia do documento: o site passa a ler do servidor ---------- */
-  await espere(() => CicluzProducaoDados.producao.noServidor && CicluzProducaoDados.producao.dados.pedidos.length === 1 && Boolean(JSON.parse(localStorage.getItem('cicluz-producao-pedidos-v1') || '{}').em));
-  const lido = await p.evaluate(() => { const d = CicluzProducaoDados.producao.dados; return { ped: d.pedidos[0], ord: d.ordens[0] }; });
-  ok(lido.ped.id === 'pp-antigo' && lido.ped.itens[0].produzir === 30 && lido.ord.etapas.length === 2 && lido.ord.etapas[0].inicio === null, 'o pedido e a ordem do documento vieram do servidor, com itens e etapas como estavam');
-  const doc = await p.evaluate(() => JSON.parse(localStorage.getItem('cicluz-producao-v1')));
-  ok(doc.pedidos.length === 1 && doc.ordens.length === 1, 'o documento antigo ficou como estava (nada apagado)');
+  /* ---------- 1) O documento antigo é copiado para as tabelas e continua guardado ---------- */
+  const lido = await abrirSite();
+  ok(lido.pedidos.length === 1 && lido.pedidos[0].id === 'pp-antigo' && lido.pedidos[0].itens[0].produzir === 30 && lido.ordens[0].etapas.length === 2 && lido.ordens[0].etapas[0].inicio === null, 'abrir o site lê os pedidos do servidor, com itens e etapas como estavam no documento');
+  const documento = JSON.parse((await pedir('GET', '/documentos?chaves=cicluz-producao-v1')).documentos.find((d) => d.chave === 'cicluz-producao-v1').valor);
+  assert.deepEqual(documento, antigo);
+  ok(true, 'o documento antigo ficou exatamente como estava (nada apagado)');
 
-  /* ---------- 2) Mudar a etapa pela porta do site vai para o servidor ---------- */
-  const r1 = await transacao("d.ordens.find((x) => x.id === 'op-antiga').etapas[0].inicio = new Date().toISOString();");
-  ok(r1 === true, 'etapa 1 iniciada pela porta do site')
-  await espere(async () => Boolean((await CicluzSync.api('/producao/pedidos')).ordens[0].etapas[0].inicio));
-  ok(true, 'o início da etapa chegou ao servidor (producao_ordem_etapas)');
+  /* ---------- 2) Fila que ficou no aparelho: vai ao abrir o site ---------- */
+  await porNaFila({ em: '2026-12-16T10:00:00.000Z', pedidos: [novo()], ordens: [], agendas: [], ocorrencias: [], versoes: {}, fila: [['pedidos:pp-novo']] });
+  const depois = await abrirSite();
+  ok(depois.pedidos.some((x) => x.id === 'pp-novo' && x.numero === 2), 'o pedido da fila chegou ao servidor, com o próximo número (o 1 já era de outro)');
+  let g = await guardado();
+  ok(g.fila.length === 0 && g.pedidos[0].numero === 2 && g.versoes['pedidos:pp-novo'] === 1, 'a fila ficou vazia e o aparelho guardou o número e a versão do servidor');
 
-  /* ---------- 3) Pedido novo com número já usado: o servidor dá o próximo e a tela passa a mostrar ---------- */
-  ok(await transacao("d.pedidos.push({ id: 'pp-novo', numero: 1, origem: 'extra', status: 'rascunho', dataEntrega: '2026-12-17', janelaDe: '06:00', janelaAte: '08:00', responsavelId: '', unidadeId: '', itens: [{ produtoId: a, quantidade: 12 }], eventos: [], criadoEm: new Date().toISOString() });", PAO), 'pedido novo gravado pela transação');
-  await espere(() => (CicluzProducaoDados.producao.dados.pedidos.find((x) => x.id === 'pp-novo') || {}).numero === 2);
-  const noServidor = await p.evaluate(async () => (await CicluzSync.api('/producao/pedidos')).pedidos.map((x) => [x.id, x.numero]));
-  ok(JSON.stringify(noServidor) === JSON.stringify([['pp-antigo', 1], ['pp-novo', 2]]), 'o número repetido virou o 2 no servidor e na tela: ' + JSON.stringify(noServidor));
+  /* ---------- 3) Sem internet, a fila espera; quando volta, vai ---------- */
+  await contexto.setOffline(true);
+  g.pedidos[0].observacao = 'feita sem internet';
+  g.fila = [['pedidos:pp-novo']];
+  await porNaFila(g);
+  await p.evaluate(() => window.dispatchEvent(new Event('online')));
+  await p.waitForTimeout(1000);
+  ok((await guardado()).fila.length === 1, 'sem internet, a mudança continua na fila');
+  await contexto.setOffline(false);
+  await p.evaluate(() => window.dispatchEvent(new Event('online')));
+  await espere('a mudança chegar', async () => (await pedidoDoServidor('pp-novo')).observacao === 'feita sem internet');
+  await espere('a fila esvaziar', async () => (await guardado()).fila.length === 0);
+  ok(true, 'a internet voltou: a mudança chegou ao servidor e saiu da fila');
 
-  /* ---------- 4) Duas mudanças seguidas no mesmo pedido: vão em ordem, com a versão certa ---------- */
-  await transacao("d.pedidos.find((x) => x.id === 'pp-novo').observacao = 'primeira';");
-  await transacao("d.pedidos.find((x) => x.id === 'pp-novo').observacao = 'segunda';");
-  await espere(async () => (await CicluzSync.api('/producao/pedidos')).pedidos.find((x) => x.id === 'pp-novo').observacao === 'segunda');
-  ok(true, 'duas mudanças seguidas chegaram em ordem, sem conflito de versão');
+  /* ---------- 4) Outro aparelho mudou antes: vale o que está no servidor ---------- */
+  const { versao, ...registro } = await pedidoDoServidor('pp-novo');
+  await pedir('POST', '/producao/pedidos/lote', { pedidos: [{ registro: { ...registro, observacao: 'do outro aparelho' }, versao }] });
+  g = await guardado();
+  g.pedidos[0].observacao = 'deste aparelho';
+  g.fila = [['pedidos:pp-novo']];
+  await porNaFila(g);
+  await p.evaluate(() => window.dispatchEvent(new Event('online')));
+  await espere('a fila esvaziar', async () => (await guardado()).fila.length === 0);
+  ok((await pedidoDoServidor('pp-novo')).observacao === 'do outro aparelho', 'versão velha: o servidor recusa e não perde a mudança do outro aparelho');
 
-  /* ---------- 5) Outro aparelho mudou antes: o servidor recusa e a tela volta ao que está lá ---------- */
-  const v = await p.evaluate(async () => (await CicluzSync.api('/producao/pedidos')).pedidos.find((x) => x.id === 'pp-novo').versao);
-  const outro = await p.evaluate(async () => (await CicluzSync.api('/producao/pedidos')).pedidos.find((x) => x.id === 'pp-novo'));
-  delete outro.versao;
-  await pedir('POST', '/producao/pedidos/lote', { pedidos: [{ registro: { ...outro, observacao: 'do outro aparelho' }, versao: v }] });
-  await transacao("d.pedidos.find((x) => x.id === 'pp-novo').observacao = 'deste aparelho';");
-  await espere(() => (CicluzProducaoDados.producao.dados.pedidos.find((x) => x.id === 'pp-novo') || {}).observacao === 'do outro aparelho');
-  ok(true, 'versão velha: o servidor recusou e a tela voltou ao que está salvo (o do outro aparelho)');
-
-  /* ---------- 6) Sem conexão com o servidor, não grava e diz por quê ---------- */
-  const semRede = await p.evaluate(() => {
-    const s = window.CicluzSessao.perfil; const guardado = s.usuarioId; s.usuarioId = 'local';
-    const r = CicluzProducaoDados.producao.transacao((d) => { d.pedidos[0].observacao = 'x'; });
-    const motivo = CicluzProducaoDados.producao.motivoFalha; s.usuarioId = guardado; return { r, motivo };
-  });
-  ok(semRede.r === false && /só salvam conectados/.test(semRede.motivo), 'sem conexão: recusa com o motivo (' + semRede.motivo + ')');
-
-  /* ---------- 7) As regras do relatório leem as tabelas (a tela é a nova: tests/relatorio-producao-navegador.mjs) ---------- */
-  const rel = await p.evaluate(() => CicluzProducaoDominio.relatorio(CicluzProducaoDados.producao.dados.pedidos, CicluzProducaoDados.producao.dados.ordens, '2026-12-01', '2026-12-31'));
-  ok(rel && typeof rel === 'object', 'o relatório da Produção continua calculando com os dados do servidor');
+  /* ---------- 5) Abrir o site faz nascer o pedido agendado ---------- */
+  await pedir('POST', '/producao/pedidos/lote', { agendas: [{ versao: null, registro: { id: 'agp-teste', status: 'ativa', produtoIds: [PAO], quantidades: { [PAO]: 24 }, inicio: '2026-12-01', hora: '00:00', regra: { tipo: 'diaria' }, termino: { tipo: 'nunca' }, excecoes: {}, janelaDe: '06:00', janelaAte: '08:00', entrega: 'seguinte', responsavelId: '', unidadeId: '', criadoEm: '2026-12-01T10:00:00.000Z' } }] });
+  const comAgenda = await abrirSite();
+  ok(comAgenda.pedidos.some((x) => x.agendaId === 'agp-teste' && x.origem === 'agendamento' && x.status === 'rascunho' && x.itens[0].quantidade === 24), 'abrir o site faz nascer o pedido agendado, para fazer, com a quantidade programada');
 
   ok(erros.length === 0, 'sem erro de script na página: ' + erros.join(' | '));
   console.log(verificacoes + ' verificações dos pedidos de produção no servidor passaram.');

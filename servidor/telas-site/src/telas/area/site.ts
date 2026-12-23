@@ -39,7 +39,7 @@ type Preservacao = {
   record(origem: Lugar, destino: Lugar, o: { level: number }): unknown;
 };
 
-// Funções de dist/financial-components.js e do dist/index.html, lidas como nomes globais, como no JS antigo.
+// Funções de base/financeiro/componentes.ts e do dist/index.html, lidas como nomes globais, como no JS antigo.
 declare const setSectorBack: ((voltar: () => void) => void) | undefined;
 declare const createFinancialActions:
   | ((o: { label: string; container: Element; onEdit(): void; onDelete(): void }) => {

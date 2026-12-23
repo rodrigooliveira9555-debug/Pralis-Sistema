@@ -92,10 +92,9 @@ ok(await linha('Notebook').count() === 0, 'Excluir pede o segundo toque e exclui
 
 /* ---------- 4) O site lê os tipos do servidor (o nome do tipo no VND e na Produção); o documento antigo não mudou ---------- */
 await p.goto(api.url + '/index.html', { waitUntil: 'load' });
-await p.waitForFunction(() => window.CicluzPatrimonioTiposApi && window.CicluzProducaoServico, null, { timeout: 60000 });
-const lidos = await p.evaluate(async () => {
-  await CicluzPatrimonioTiposApi.atualizar();
-  const t = CicluzPatrimonioTiposApi.guardados() || [];
+await p.waitForFunction(() => window.CicluzProducaoServico && localStorage.getItem('cicluz-patrimonio-tipos-v1'), null, { timeout: 60000 });
+const lidos = await p.evaluate(() => {
+  const t = JSON.parse(localStorage.getItem('cicluz-patrimonio-tipos-v1')).tipos;
   return { masseira: (t.find((x) => x.id === 'tipo-masseira') || {}).grupoId, velho: (t.find((x) => x.id === 'tipo-velho') || {}).ativo };
 });
 // A escolha do tipo no cadastro do bem é da tela nova desde a parte 6 (09/12/2026): o filtro por grupo é testado em patrimonio-form-navegador.mjs.
@@ -103,7 +102,6 @@ ok(lidos.masseira === 'ret-g0s3' && lidos.velho === false, 'O site guarda os tip
 const doc = await p.evaluate(async () => (await (await fetch('/api/documentos?chaves=cicluz-patrimonio-v1', { credentials: 'same-origin' })).json()).data);
 const patrimonio = JSON.parse(doc.documentos.find((i) => i.chave === 'cicluz-patrimonio-v1').valor);
 ok(patrimonio.tipos.length === 3 && patrimonio.tipos.some((t) => t.id === 'tipo-notebook'), 'O documento antigo ficou como estava (nada é apagado)');
-ok(await p.evaluate(() => !document.getElementById('producao-tipos-patrimonio') && typeof CicluzProducaoServico.salvarTipoDoBem === 'undefined'), 'A tela antiga e os salvares dela saíram (um caminho só)');
 
 /* ---------- 5) Larguras e temas: sem rolagem para o lado ---------- */
 for (const tema of ['luz', 'sombra']) {

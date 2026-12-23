@@ -49,7 +49,7 @@ export const ICONE_PJ = '<path d="M4 21V5h10v16M14 9h6v12M8 9h2M8 13h2M8 17h2"/>
 
 /**
  * Modelos de link de cadastro: o modelo vem do link, quem preenche não escolhe. O "Enviar" oferece só dois (18/11/2026, Rodrigo): PF (página
- * única) e PJ (em etapas); os outros dois continuam para um link antigo ainda abrir o formulário dele (dist/compras/convite-link.js).
+ * única) e PJ (em etapas); os outros dois continuam para um link antigo ainda abrir o formulário dele (base/compras/convite-link.ts).
  */
 export const MODELOS_LINK = [
   { id: "pf-simples", titulo: "Pessoa Física — Simples", modelo: { tipoPessoa: "fisica", cadastro: "simples" } },

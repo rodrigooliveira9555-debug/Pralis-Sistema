@@ -1,19 +1,18 @@
-import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
-import { FichaTecnica as FT } from "@cicluz/shared";
+import { FichaTecnica as FT, ProducaoDominio as D } from "@cicluz/shared";
 
-// Ficha Técnica — as contas (Bloco C, C3; fórmulas do plano, seção 5.2, aprovadas pelo Zé em 11/12/2026). O site antigo
-// (dist/producao/dominio.js) prova que a conta nova dá o mesmo custo e a mesma nutrição da ficha de antes; o que muda de propósito (o valor
+// Ficha Técnica — as contas (Bloco C, C3; fórmulas do plano, seção 5.2, aprovadas pelo Zé em 11/12/2026). O motor de antes
+// (producao-dominio.ts) prova que a conta nova dá o mesmo custo e a mesma nutrição da ficha de antes; o que muda de propósito (o valor
 // de venda com o passo da loja, o custo que sobe da base, as tarefas de apoio) tem caso próprio. Dados fictícios.
 type Antigo = {
   planoDaFicha: (f: unknown, q: number, bem: (id: string) => unknown) => unknown;
   converter: (q: number, u: string, p: unknown) => number | null;
 };
-const antigo = createRequire(import.meta.url)("../../../dist/producao/dominio.js") as Antigo;
+const antigo = D as unknown as Antigo;
 
 /*
  * A conta do site antigo como estava em dist/producao/dominio.js até 11/12/2026 (C3 tirou do site: as contas são do servidor). Copiada aqui,
- * sem mudar a lógica, só para provar que a conta nova dá o mesmo resultado. O plano (planoDaFicha) e a conversão continuam no site.
+ * sem mudar a lógica, só para provar que a conta nova dá o mesmo resultado. O plano (planoDaFicha) e a conversão são os do motor.
  */
 type LinhaAntiga = { produtoId: string; quantidade: number; unidade: string };
 type RecursoDoPlano = { tempoEquipe: number; tempo: number; bem: { energia?: string; consumoHora?: number } | null; cargoKey: string; cargoNome: string };

@@ -1,5 +1,5 @@
-// Ações que contam nas atividades da Agenda (P-53/P-58), por tela do menu: o fim do endereço da tela → o que a pessoa faz nela. As mesmas de
-// dist/agenda/rotina.js › ACOES_POR_TELA (o teste agenda-exibicao.test.ts compara as duas enquanto o site antigo existir). Os ids não mudam:
+// Ações que contam nas atividades da Agenda (P-53/P-58), por tela do menu: o fim do endereço da tela → o que a pessoa faz nela. Fonte
+// única: as telas da Agenda e o aviso "Hoje nesta tela" do site (servidor/telas-site/src/base/agenda/rotina.ts). Os ids não mudam:
 // estão gravados nas atividades. grupo: a tela sabe o grupo do que foi feito (Produtos).
 export type AcaoDeTela = { id: string; rotulo: string; grupo?: boolean };
 

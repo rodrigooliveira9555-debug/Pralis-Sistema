@@ -4,7 +4,7 @@
 // os números foram só arredondados para duas casas; "Tr" (traço) fica como está; vazio ou "NA" (não analisado) vira null.
 // Uma correção: o alimento 540 está com a descrição "L" na aba principal da planilha (erro de digitação da fonte); foi usada a
 // descrição da aba de ácidos graxos da mesma planilha, "Feijoada", que é a da publicação.
-// Fonte única desde 10/12/2026 (migração, entrega 5): o site usa a cópia gerada dist/producao/taco-dados.js (servidor/scripts/gerar-taco.mjs). Não editar à mão os números. Cada linha: [código, descrição, grupo, ...valores na ordem de COLUNAS].
+// Fonte única desde 10/12/2026 (migração, entrega 5). Não editar à mão os números. Cada linha: [código, descrição, grupo, ...valores na ordem de COLUNAS].
 
 export type ValorTaco = number | string | null;
 export type LinhaTaco = [number, string, string, ...ValorTaco[]];

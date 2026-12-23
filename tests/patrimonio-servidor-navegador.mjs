@@ -31,7 +31,11 @@ await p.route('https://fonts.googleapis.com/**', (r) => r.abort());
 await p.route('https://fonts.gstatic.com/**', (r) => r.abort());
 await p.goto(api.url + '/index.html', { waitUntil: 'load' });
 await p.waitForFunction(() => window.CicluzProducaoDados && window.CicluzPatrimonioApi);
-const S = 'CicluzProducaoDados';
+// O cadastro do bem é a tela nova; aqui a mudança entra pelo armazém do site (servidor/telas-site/src/base/producao/armazem.ts).
+await p.evaluate(() => {
+  window.bem = (id) => CicluzProducaoDados.patrimonio.dados.bens.find((b) => b.id === id);
+  window.mudarBem = (id, mudanca) => CicluzProducaoDados.patrimonio.transacao((d) => { Object.assign(d.bens.find((b) => b.id === id), mudanca); });
+});
 
 try {
   /* ---------- 1) Transferência automática pelo aparelho do administrador ---------- */
@@ -42,7 +46,7 @@ try {
     'no servidor: os 3 bens com o mesmo id e número, e o forno ligado à assadeira: ' + JSON.stringify(noServidor));
   const doc = await p.evaluate(() => JSON.parse(localStorage.getItem('cicluz-patrimonio-v1')));
   ok(Boolean(doc.bensNoServidor) && doc.bens.length === 3 && doc.tipos.length === 1, 'documento: ganhou a marca e guarda os bens antigos e os tipos como estavam');
-  const forno = await p.evaluate((s) => window[s].bem('bem-forno'), S);
+  const forno = await p.evaluate(() => bem('bem-forno'));
   ok(forno.ciclos[0].maximo === 8 && forno.potenciaW === 9000 && forno.utensiliosIds[0] === 'bem-assadeira', 'o bem lido pela tela tem o cadastro completo (ciclos, potência, utensílios)');
   ok(await p.evaluate(() => CicluzProducaoServico.nomeDaMaquina('bem-pc')) === 'TNP-PC-TESTE-1', 'Caixa e Vendas continuam achando o nome da máquina');
 
@@ -62,45 +66,42 @@ try {
   await espere(async () => (await CicluzSync.api('/patrimonio/bens/bem-pc')).dados.nomeMaquina === 'TNP-PC-TESTE-2');
   ok(true, 'o nome novo da máquina chegou ao servidor');
 
-  const r2 = await p.evaluate(() => { const b = CicluzProducaoDados.bem('bem-forno'); return CicluzProducaoServico.salvarBem({ ...b, nome: 'forno turbo 2' }); });
-  ok(r2.ok, 'bem editado pelo serviço da tela');
+  const r2 = await p.evaluate(() => mudarBem('bem-forno', { nome: 'FORNO TURBO 2' }));
+  ok(r2 === true, 'bem editado pelo armazém do site');
   await espere(async () => (await CicluzSync.api('/patrimonio/bens/bem-forno')).nome === 'FORNO TURBO 2');
   const v = await p.evaluate(async () => (await CicluzSync.api('/patrimonio/bens/bem-forno')).versao);
   const log = await p.evaluate(() => JSON.parse(localStorage.getItem('cicluz-patrimonio-resumo-v1')));
   ok(v === 2, 'o servidor guardou a versão 2 do forno (veio ' + v + '; fila ' + JSON.stringify(log.pendentes) + ')');
   // Duas edições seguidas: a fila manda uma de cada vez com a versão certa (sem 409).
-  await p.evaluate(() => { for (const n of ['FORNO A', 'FORNO B']) { const b = CicluzProducaoDados.bem('bem-forno'); CicluzProducaoServico.salvarBem({ ...b, nome: n }); } });
+  await p.evaluate(() => { for (const n of ['FORNO A', 'FORNO B']) mudarBem('bem-forno', { nome: n }); });
   await espere(async () => (await CicluzSync.api('/patrimonio/bens/bem-forno')).nome === 'FORNO B');
   ok(true, 'duas edições seguidas chegaram em ordem, sem conflito de versão');
 
-  const r3 = await p.evaluate(() => CicluzProducaoServico.salvarBem({ nome: 'Masseira', categoria: 'MAC', pecas: [], situacaoPatrimonial: 'ativo' }, { categoriaObrigatoria: true }));
-  ok(r3.ok, 'bem novo cadastrado');
+  const r3 = { id: 'bem-masseira' };
+  ok(await p.evaluate((id) => CicluzProducaoDados.patrimonio.transacao((d) => { d.bens.push({ id, nome: 'MASSEIRA', categoria: 'MAC', ativo: true, numeroPatrimonio: '', pecas: [], situacaoPatrimonial: 'ativo' }); }), r3.id), 'bem novo cadastrado');
   await espere(async (id) => { try { return (await CicluzSync.api('/patrimonio/bens/' + id)).nome === 'MASSEIRA'; } catch (e) { return false; } }, r3.id);
   ok(true, 'o bem novo chegou ao servidor com o mesmo id da tela');
 
-  // UT.03: pelo utensílio, escolher em quais equipamentos ele entra. Grava no vínculo do equipamento (o mesmo do PT.04) e chega ao servidor.
-  const ligou = await p.evaluate((id) => CicluzProducaoServico.ligarUtensilioAosEquipamentos('bem-assadeira', ['bem-forno', id]), r3.id);
-  ok(ligou.ok, 'utensílio ligado ao forno e à masseira pela tela do utensílio');
+  // O vínculo do equipamento com o utensílio chega ao servidor (a escolha pelo utensílio, UT.03, é da tela nova: patrimonio-form-navegador.mjs).
+  ok(await p.evaluate((id) => mudarBem(id, { utensiliosIds: ['bem-assadeira'] }), r3.id), 'utensílio ligado à masseira');
   await espere(async (id) => { try { return (await CicluzSync.api('/patrimonio/bens/' + id)).utensilioIds.includes('bem-assadeira'); } catch (e) { return false; } }, r3.id);
-  ok(await p.evaluate(async () => (await CicluzSync.api('/patrimonio/bens/bem-forno')).utensilioIds.includes('bem-assadeira')), 'UT.03: no servidor, a masseira passou a ter a assadeira e o forno continuou com ela');
-  await p.evaluate((id) => CicluzProducaoServico.ligarUtensilioAosEquipamentos('bem-assadeira', ['bem-forno']), r3.id);
+  ok(await p.evaluate(async () => (await CicluzSync.api('/patrimonio/bens/bem-forno')).utensilioIds.includes('bem-assadeira')), 'no servidor, a masseira passou a ter a assadeira e o forno continuou com ela');
+  await p.evaluate((id) => mudarBem(id, { utensiliosIds: [] }), r3.id);
   await espere(async (id) => { try { return !(await CicluzSync.api('/patrimonio/bens/' + id)).utensilioIds.includes('bem-assadeira'); } catch (e) { return false; } }, r3.id);
-  ok(true, 'UT.03: desmarcar tira o utensílio do equipamento');
+  ok(true, 'desmarcar tira o utensílio do equipamento');
 
   /* ---------- 3) O servidor recusa: a tela volta ao que está lá ---------- */
   // A assadeira entra no forno: o servidor não deixa excluir (RI03) e a tela volta a mostrá-la.
-  await p.evaluate(() => CicluzProducaoServico.excluirBem('bem-assadeira'));
+  await p.evaluate(() => CicluzProducaoDados.patrimonio.transacao((d) => { d.bens = d.bens.filter((b) => b.id !== 'bem-assadeira'); }));
   await espere(() => CicluzProducaoDados.patrimonio.dados.bens.some((b) => b.id === 'bem-assadeira'));
   ok(await p.evaluate(async () => (await CicluzSync.api('/patrimonio/resumo')).bens.some((b) => b.id === 'bem-assadeira')), 'utensílio em uso continua no servidor e volta na tela');
 
   // Uma recusa desfaz só aquele bem: o número repetido do computador volta, e a mudança da masseira, feita junto, chega.
   await p.evaluate((idMasseira) => {
-    const pc = CicluzProducaoDados.bem('bem-pc');
     CicluzProducaoDados.patrimonio.transacao((d) => { d.bens.find((b) => b.id === 'bem-pc').numeroPatrimonio = 'PAT-000001'; d.bens.find((b) => b.id === idMasseira).nome = 'MASSEIRA ESPIRAL'; });
-    return pc;
   }, r3.id);
   await espere(async (id) => (await CicluzSync.api('/patrimonio/bens/' + id)).nome === 'MASSEIRA ESPIRAL', r3.id);
-  await espere(() => (CicluzProducaoDados.bem('bem-pc') || {}).numeroPatrimonio === '' && JSON.parse(localStorage.getItem('cicluz-patrimonio-resumo-v1')).pendentes.length === 0);
+  await espere(() => (bem('bem-pc') || {}).numeroPatrimonio === '' && JSON.parse(localStorage.getItem('cicluz-patrimonio-resumo-v1')).pendentes.length === 0);
   ok(true, 'recusa de um bem (número repetido) volta só ele; a outra mudança da mesma vez chegou ao servidor');
 
   // "Tipo do bem" fica no documento (não no servidor) e continua sendo salvo no modo servidor.
@@ -110,8 +111,8 @@ try {
 
   /* ---------- 4) Rede fora: a mudança fica guardada e vai quando volta ---------- */
   await contexto.setOffline(true);
-  const r4 = await p.evaluate(() => { const b = CicluzProducaoDados.bem('bem-pc'); return CicluzProducaoServico.salvarBem({ ...b, nome: 'Computador do caixa' }); });
-  ok(r4.ok, 'sem rede, a mudança é aceita na tela');
+  const r4 = await p.evaluate(() => mudarBem('bem-pc', { nome: 'COMPUTADOR DO CAIXA' }));
+  ok(r4 === true, 'sem rede, a mudança é aceita na tela');
   await espere(() => JSON.parse(localStorage.getItem('cicluz-patrimonio-resumo-v1')).pendentes.includes('bem-pc'));
   ok(true, 'a mudança ficou na fila guardada no aparelho');
   await contexto.setOffline(false);
@@ -145,8 +146,8 @@ try {
 
   // O equipamento passa a dizer quais processos faz (PT.01): grava o vínculo em tabela.
   await p.evaluate(() => CicluzPatrimonioApi.atualizar());
-  const assa = await p.evaluate(() => CicluzPatrimonioApi.tiposProcesso().find((x) => x.nome === 'Assa').id);
-  await p.evaluate((id) => { const b = CicluzProducaoDados.bem('bem-forno'); return CicluzProducaoServico.salvarBem({ ...b, processoIds: [id] }); }, assa);
+  const assa = await p.evaluate(async () => (await CicluzSync.api('/patrimonio/resumo')).tiposProcesso.find((x) => x.nome === 'Assa').id);
+  await p.evaluate((id) => mudarBem('bem-forno', { processoIds: [id] }), assa);
   await espere(async (id) => (await CicluzSync.api('/patrimonio/bens/bem-forno')).processoIds.includes(id), assa);
   ok(true, 'o forno ficou ligado ao processo Assa no servidor');
 

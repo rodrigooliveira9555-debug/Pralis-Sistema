@@ -3,8 +3,7 @@
  * entrega 5, 10/12/2026). A Tabela TACO (NEPA/UNICAMP) é a tabela de nutrição: cada alimento tem um código oficial e os valores por 100 g.
  * O cadastro de ingredientes é uma lista própria (separada do MER - Produtos, decisão do Rodrigo): cada ingrediente tem nome e pode ser
  * ligado a um alimento da TACO pelo código. Aqui não há cálculo nenhum: só leitura, busca, conferência e importação.
- * Sem tela e sem armazenamento. A tela nova e o servidor importam daqui; o site usa a cópia gerada dist/producao/taco.js
- * (window.CicluzTaco), feita por servidor/scripts/gerar-taco.mjs. Testes: tests/producao-taco.cjs e servidor/tests/unidade.
+ * Sem tela e sem armazenamento. A tela nova e o servidor importam daqui. Testes: servidor/tests/unidade.
  */
 import type { TabelaTaco, ValorTaco } from "./taco-oficial.ts";
 

@@ -102,7 +102,7 @@ body.dark-theme .acessos-ver-senha { color: #d8c8fb; }
   button.acessos-pessoa { transition: none; }
 }
 
-/* Modelo / Design System (acessos/design-system.js): só o que as amostras precisam; o resto são as peças do próprio sistema. */
+/* Modelo / Design System (react/base-design-system.js, fonte em servidor/telas-site/src/base/design-system): só o que as amostras precisam; o resto são as peças do próprio sistema. */
 .ds-quadro > .ds-texto { margin: 0; font: 400 var(--ui-text, 14px)/20px var(--ui-font); }
 .ds-amostra { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; min-width: 0; }
 .ds-amostra > .compras-campo, .ds-amostra > .account-status, .ds-teste { flex: 1 1 220px; min-width: 0; }
