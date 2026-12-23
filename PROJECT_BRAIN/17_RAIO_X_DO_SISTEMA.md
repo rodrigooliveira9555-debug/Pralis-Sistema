@@ -401,9 +401,9 @@ O `if/else` de `openSection` trata estes alvos, mas nenhum cartão do `menuTree`
 
 | Alvo | Função | Arquivo | Observação |
 | --- | --- | --- | --- |
-| `documents` | `showDocuments()` | `dist/documents.js` | Chamada por dentro de `contracts.js` |
+| `documents` | `showDocuments()` | `dist/documents.js` | Chamada pelo Contrato de Trabalho e pela Admissão |
 | `doc-receive` | `showDocReceive()` | `dist/documents-ext.js` | Sem chamador encontrado |
-| `contracts` | `showContracts()` | `servidor/telas-site/src/telas/contrato-trabalho/` (React) | Sem chamador encontrado |
+| `contracts` | `showContracts()` | `servidor/telas-site/src/telas/contrato-trabalho/` (React) | Cartão em Lançamentos Colaboradores e Período de Teste |
 | `prestadores` | `showPrestadores()` | `servidor/telas-site/src/telas/prestadores/` (React) | Chave `cicluz-prestadores-v1` é sincronizada; sem cartão |
 | `gp-config` | `showGpConfig()` | `dist/gp-common.js` | Aberta pelo menu; até 22/12/2026 também por `exam-aso.js` |
 | `payment-refs` | `showPaymentRefs()` | `servidor/telas-site/src/telas/referencias/` (React) | Sem chamador encontrado |
@@ -750,7 +750,7 @@ para o servidor saber que está em uso.
 | DES - Área / Setor / Local | Saídas · Despesas › Cadastros Geral Colaboradores | `servidor/telas-site/src/telas/area/` (React desde 09/12/2026; antes `showLocationTree` em `dist/location-tree.js`) (+ `dist/org-units.js`) | `cicluz-location-tree-v1` | Sim |
 | DES - Organograma | Saídas · Despesas › Cadastros Geral Colaboradores | `dist/organogram.js` `showOrganogram` | `cicluz-organogram-positions-v1` | Sim |
 | Hierarquia Área › Cargo › Pessoa (sem tela própria; usada em Permissões) | — | `dist/hierarquia-dominio.js`, `dist/hierarquia.js` | `cicluz-hierarquia-v1` (marca), `cicluz-acessos-telas-v1` | **Não** (as duas fora da lista) |
-| DES - Referências de Pagamento (tela sem cartão no menu atual — não confirmado se está acessível) | (`menuCrumb(2,'Cadastros Geral Colaboradores',…)`) | `dist/payment-refs.js` | `cicluz-referencias-pagamento-v1` | **Não** |
+| DES - Referências de Pagamento (tela sem cartão no menu atual — não confirmado se está acessível) | (`menuCrumb(2,'Cadastros Geral Colaboradores',…)`) | `servidor/telas-site/src/telas/referencias/` | `cicluz-referencias-pagamento-v1` | **Não** |
 | Biblioteca de ícones (dentro de todo seletor de ícone) | "Mais ícones" › gestão | `dist/icon-library-manager.js`, `dist/bakery-icons.js` | `cicluz-icon-library-v1` | Sim |
 | Minhas cores (dentro de todo `input type=color`) | — | `dist/shared-colors.js` | `cicluz-custom-colors-v1` (+ legado `cicluz-location-custom-colors-v1`) | Sim (as duas) |
 
@@ -1013,7 +1013,7 @@ Bloqueado (alerta dos planos). Inativar.
 - **Quem depende de Despesas (por ID)**: taxas da operadora (`fees…expenseId`), custos das máquinas (`custosMaquina[].expenseId`),
   `dist/producao/dados.js` `gruposDespesa()`/`nomeGrupoDespesa(grupoId, subgrupoId)` (Produção/Patrimônio), `dist/folha-custos.js`
   `colunas()` (colunas fixas por id `g8`–`g15`: se o grupo for excluído, a coluna some), Lançamentos de Saídas (via servidor,
-  `cadastros.grupos`, `dist/lancamentos/lancamentos.js` `grupoId`). `payment-refs.js` cita "Folha de Pagamento → Diárias e Horas
+  `cadastros.grupos`, `dist/lancamentos/lancamentos.js` `grupoId`). `telas/referencias` cita "Folha de Pagamento → Diárias e Horas
   Extras" só em texto.
 
 ## 8. MER - Grupos de Mercadorias (`mercadorias`)
@@ -1114,7 +1114,7 @@ Bloqueado (alerta dos planos). Inativar.
 - **Quem depende (por ID do nó)**: pessoa `orgUnitIds` (`people.js`; contratos, exames, avaliações, patrimônio), Ficha de Cargos
   `unitIds` (`cicluz-job-profiles-v1`), produto do Compras `localId` ("Setor de estoque"; texto antigo `txt:nome` sem vínculo),
   Patrimônio `localId`, Ficha técnica da Produção (etapa `localId`), Acesso por Tela (`area:ID`, `cargo:ÁREA|CARGO`).
-  **Por nome** (exceções herdadas): `payment-refs.js` (setor por nome), filtros antigos via `idPorNome`.
+  **Por nome** (exceções herdadas): `telas/referencias` (setor por nome), filtros antigos via `idPorNome`.
 - **Excluir**: transferência obrigatória (`CicluzPreservation.choose`) para outro nó **do mesmo nível**; os filhos vão para o destino,
   o nó sai e o registro vai para `history` (`{level, date, sourceId, …, sourceSnapshot}`). **`cargoIds` do nó excluído não vão para o
   destino** (ficam só na cópia do histórico) e `orgUnitIds`/`localId` que apontavam para ele **não são remapeados**.
@@ -1191,7 +1191,7 @@ Bloqueado (alerta dos planos). Inativar.
    subgrupo, `cargoIds` do local, `orgUnitIds`). Uma taxa ligada a despesa excluída **trava a projeção** do servidor.
 3. IDs de seed (`g0`, `g0s0`…) **se repetem entre coleções** (despesas/mercadorias/vendas); únicos só com a coleção junto.
 4. Dinheiro do cadastro de operadora em **reais decimais** (tarifa e custos de máquina), não em centavos (ao contrário de
-   `payment-refs.js` e do Caixa).
+   `telas/referencias` e do Caixa).
 5. Cor dos grupos financeiros e da conta: o campo existe no código mas **não aparece/está escondido**; grava a cor herdada/laranja.
 6. `valueKind`, `computerId`/horários, `maquinas`, `custosMaquina`, `inactive`/`cargoIds` dos locais **não são projetados** no banco
    (só viajam no JSON).
@@ -1417,7 +1417,7 @@ Definido em `dist/index.html` l. 189–193 (rota em l. 241, função `openSectio
 | `dismissal` | `{status:'andamento'|'concluido'|'cancelado', startedAt, date, notes, examId, examResult, concludedAt, cancelledAt}` |
 | `pastDismissals[]` | desligamentos anteriores |
 | `interview` | só registros antigos da Entrevista |
-| `rg`, `admissionDate` | **lidos e nunca gravados** (lidos por `collaborators.js`, `exams.js` l. 129, `contracts.js`). Consequência: "Admissão" aparece "—" na lista e o Contrato acusa falta de data de admissão. |
+| `rg`, `admissionDate` | **lidos e nunca gravados** (lidos por `collaborators.js`, `exams.js` l. 129). Consequência: "Admissão" aparece "—" na lista. O Contrato de Trabalho usa o início da experiência (0074), não este campo. |
 
 API `window.CicluzPeople` (l. 232): `load, transact, get, failed, byId, selectable, stages, nextStep, stepper, isApto, admissionExams, maskCpf, log, isFlow2, examReady, trialReady, completeReady, inAdmission, trialInfo, trialDays, trialAlerts, dayDiff, linkFor, generateLink, copyLink, openComplete, activate, setInactive, inDismissal, dismissalExams, startDismissal, concludeDismissal, cancelDismissal, editSimple, openView`.
 - `selectable()` → `{id, name, jobName, jobKey, orgUnitIds, active}` só de ATIVO/INATIVO.
@@ -1676,8 +1676,8 @@ Individual / Serviço (Setor*, Colaborador*, "Sortear colaborador"), Equipe › 
 - **Leitor de identidade**: extrai só CPF (com DV), nascimento (linha com "nasc") e nome (linha que começa com "nome", excluindo filiação/nome social). Não extrai RG, filiação, validade.
 - `scanner-*.js` **não é usado em Gestão de Pessoas** (só Patrimônio).
 
-### 3.15 DES - Contrato de Trabalho — `servidor/telas-site/src/telas/contrato-trabalho/` (React desde 23/12/2026; rota `contracts`; cartão de menu não confirmado)
-Reúne do cadastro, Ficha do cargo, estrutura, Horário/Escala na data de início e empresa do exame da própria pessoa; com **modelo oficial** ("Nome do modelo *", "Arquivo do modelo (PDF) *") grava versão congelada que vai para Documentos › Contrato de Trabalho. Campos: "Colaborador *" (ATIVO ou candidato com Completo concluído), "Data de início do contrato *". **Experiência em duas etapas** (dias digitados pelo DP): 1ª etapa até = admissão + dias − 1; 2ª etapa até = fim da 1ª + dias — **depende de `admissionDate`, que nunca é gravado** (mostra "Lançar experiência"). Chave **`cicluz-contratos-v1`** `{version:1, models[], versions:[{id, personId, number, modelId, modelName, start, at, by}], experience:{<personId>:{stage1Days, stage2Days, history[]}}}`. Servidor: **não** (fora de `CHAVES_SINCRONIZADAS`).
+### 3.15 DES - Contrato de Trabalho — `servidor/telas-site/src/telas/contrato-trabalho/` (React desde 23/12/2026; rota `contracts`; cartão em Lançamentos Colaboradores)
+Reúne do cadastro, Ficha do cargo, estrutura, Horário/Escala na data de início e empresa do exame da própria pessoa; com **modelo oficial** ("Nome do modelo *", "Arquivo do modelo (PDF) *") grava versão congelada que vai para Documentos › Contrato de Trabalho. Campos: "Colaborador *" (ATIVO ou candidato com Completo concluído), "Data de início do contrato *". **Experiência em duas etapas** (dias digitados pelo DP): 1ª etapa até = admissão + dias − 1; 2ª etapa até = fim da 1ª + dias; os dias e o início ficam no servidor desde a 0074 (P-89). Chave **`cicluz-contratos-v1`** `{version:1, models[], versions:[{id, personId, number, modelId, modelName, start, at, by, snapshot[], docRecordId, printedAt?}]}`. Servidor: **não** (fora de `CHAVES_SINCRONIZADAS`).
 
 ### 3.16 DES - Referências de Pagamento — `servidor/telas-site/src/telas/referencias/` (React desde 23/12/2026; rota `payment-refs`; sem cartão encontrado)
 "Setor *" (texto com sugestões), "Tipo de pagamento *" (Período de teste/por dia, Diária/por dia, Dobra/por dobra, Hora extra/por hora, Vale-transporte/por vale), "Valor *" (centavos), "Início da vigência *" (DD/MM/AAAA), "Fonte da informação *", "Observação". Vigente = último com `from ≤ dia` por **nome do setor** + tipo. Nada é calculado nem lançado. Chave **`cicluz-referencias-pagamento-v1`** `{version:1, refs:[{id, sector, kind, valueCents, from, source, notes, createdAt, cancelledAt?}]}`. Servidor: **não**.
@@ -1808,7 +1808,7 @@ Campos: Empresa (leitura, da sessão), WhatsApp oficial da Gestão de Pessoas (o
 ---
 
 ### Arquivos-fonte principais
-`dist/index.html` (menu l. 189–193, roteador l. 241, Cadastro Completo l. 232–236, Cargos/Salários l. 251–378, ordem de scripts l. 383–385) · `dist/people.js` · `dist/collaborators.js` · `dist/complete-registration.js` · `dist/trial.js` · `dist/interviews.js` (morto) · `dist/avaliacoes.js` · `dist/gp-common.js` · `dist/gp-entrada.js` · `dist/job-profiles.js` · `dist/prestadores.js` · `dist/overtime.js` · `dist/payment-refs.js` · `dist/contracts.js` · `dist/exams.js` · `dist/exam-aso.js` · `dist/exam-report.js` · `dist/uniforms-data.js` · `dist/uniforms-stock.js` · `dist/uniforms.js` · `dist/uniform-types.js` · `dist/uniform-purchases.js` · `dist/occurrences.js` · `dist/occurrence-catalog.js` · `dist/occurrence-matrix.js` · `dist/occurrence-reader.js` · `dist/occurrence-tools.js` · `dist/documents.js` · `dist/documents-ext.js` · `dist/doc-capture.js` · `dist/identity-reader.js` · `dist/ponto.js` · `dist/ponto-conferencia.js` · `dist/folha-custos.js` · `dist/folhas-conplus.js` · `dist/folhas-conplus-demo.js` · `dist/folhas-csv.js` · `dist/hierarquia.js` · `dist/field-validation.js` · `dist/date-fields.js` · `servidor/shared/src/documentos.ts`.
+`dist/index.html` (menu l. 189–193, roteador l. 241, Cadastro Completo l. 232–236, Cargos/Salários l. 251–378, ordem de scripts l. 383–385) · `dist/people.js` · `dist/collaborators.js` · `dist/complete-registration.js` · `dist/trial.js` · `dist/interviews.js` (morto) · `dist/gp-common.js` · `dist/gp-entrada.js` · `dist/job-profiles.js` · `dist/prestadores.js` · `dist/overtime.js` · `dist/exams.js` · `dist/exam-aso.js` · `dist/exam-report.js` · `dist/uniforms-data.js` · `dist/uniforms-stock.js` · `dist/uniforms.js` · `dist/uniform-types.js` · `dist/uniform-purchases.js` · `dist/occurrences.js` · `dist/occurrence-catalog.js` · `dist/occurrence-matrix.js` · `dist/occurrence-reader.js` · `dist/occurrence-tools.js` · `dist/documents.js` · `dist/documents-ext.js` · `dist/doc-capture.js` · `dist/identity-reader.js` · `dist/ponto.js` · `dist/ponto-conferencia.js` · `dist/folha-custos.js` · `dist/folhas-conplus.js` · `dist/folhas-conplus-demo.js` · `dist/folhas-csv.js` · `dist/hierarquia.js` · `dist/field-validation.js` · `dist/date-fields.js` · `servidor/shared/src/documentos.ts`.
 
 
 ---

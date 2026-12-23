@@ -5,7 +5,7 @@ import { dataBR } from "../../site/formato.ts";
 import { site } from "../../site/globais.ts";
 import type { Navegacao } from "./controle.ts";
 import { tituloDaModalidade } from "./Criterios.tsx";
-import { porId, salvas, type Avaliacao, type DaEmpresa } from "./dados.ts";
+import { ler, porId, salvas, type Avaliacao, type DaEmpresa } from "./dados.ts";
 import { Botoes, CampoEscolha } from "./Pecas.tsx";
 import { EQUIPE, textoDaVariacao, textoDoPct } from "./regras.ts";
 import { Retorno } from "./Resultado.tsx";
@@ -24,6 +24,7 @@ const avaliado = (e: Avaliacao) =>
   e.mode === "geral" ? e.indicator + (e.company ? " · " + e.company : "") : descrever(e);
 
 export function Salvas({ nav }: { nav: Navegacao }) {
+  useState(ler); // relê o aparelho ao abrir: outra aba pode ter salvado
   const [pessoaId, setPessoaId] = useState("");
   const [setorId, setSetorId] = useState("");
   const lista = salvas(pessoaId, setorId);
@@ -79,6 +80,7 @@ export function Salvas({ nav }: { nav: Navegacao }) {
 }
 
 export function Detalhe({ nav, id }: { nav: Navegacao; id: string }) {
+  useState(ler);
   const e = porId(id);
   return (
     <>

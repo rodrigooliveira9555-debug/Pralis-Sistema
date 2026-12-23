@@ -15,11 +15,11 @@ import { elegiveis, reunir } from "./site.ts";
 
 /** "Preparar contrato": a pessoa, a data, o modelo, a experiência e os dados reunidos; daqui sai a prévia e a versão. */
 export function Preparar({ pedido, mudou }: { pedido: { vez: number; pessoaId: string }; mudou: () => void }) {
-  const P = site().CicluzPeople!;
   const [pessoaId, setPessoaId] = useState("");
   const inicio = useCampoData(undefined);
   const [dataInicio, setDataInicio] = useState("");
-  const [modeloId, setModeloId] = useState("");
+  /** null: ainda não escolheu (vale o primeiro modelo ativo); "": deixou em branco. */
+  const [modeloId, setModeloId] = useState<string | null>(null);
   const [mensagem, setMensagem] = useState({ erro: "", aviso: "" });
   const [janela, setJanela] = useState<"" | "previa" | "gerar">("");
   const primeira = useRef<HTMLInputElement>(null);
@@ -41,8 +41,11 @@ export function Preparar({ pedido, mudou }: { pedido: { vez: number; pessoaId: s
     inicio.ref.current!.value = dataBR(iso);
     setDataInicio(iso);
   };
-  const escolher = (id: string) => {
-    const e = P.byId(id)?.experience;
+  const escolher = (pedida: string) => {
+    // Quem não pode ter contrato não entra, nem pedido por outra tela.
+    const quem = elegiveis().find((p) => p.id === pedida);
+    const id = quem?.id ?? "";
+    const e = quem?.experience;
     const d = { primeira: e?.stage1Days ? String(e.stage1Days) : "", prorrogacao: e ? String(e.stage2Days) : "" };
     setPessoaId(id);
     setDuracao(duracaoDe(e));
@@ -61,9 +64,10 @@ export function Preparar({ pedido, mudou }: { pedido: { vez: number; pessoaId: s
   }, [pedido.vez]);
 
   const pessoas = elegiveis();
-  const pessoa = P.byId(pessoaId);
+  // Só entre as elegíveis: quem foi inativado depois de escolhido sai da tela.
+  const pessoa = pessoas.find((p) => p.id === pessoaId);
   const ativos = modelosAtivos();
-  const modelo = ativos.find((m) => m.id === modeloId) ?? ativos[0];
+  const modelo = modeloId === "" ? undefined : (ativos.find((m) => m.id === modeloId) ?? ativos[0]);
   const linhas = pessoa ? reunir(pessoa, dataInicio) : null;
   const falta = linhas ? faltando(linhas) : [];
   const situacao = situacaoDoContrato(linhas, ativos.length > 0);
@@ -106,7 +110,7 @@ export function Preparar({ pedido, mudou }: { pedido: { vez: number; pessoaId: s
       <h3 className="uniforms-wide uniforms-heading">Preparar contrato</h3>
       <label>
         Colaborador *
-        <select aria-label="Colaborador" value={pessoaId} onChange={(e) => escolher(e.currentTarget.value)}>
+        <select aria-label="Colaborador" value={pessoa?.id ?? ""} onChange={(e) => escolher(e.currentTarget.value)}>
           <option value="">Selecione o colaborador</option>
           {pessoas.map((p) => (
             <option key={p.id} value={p.id}>

@@ -34,7 +34,7 @@ export function situacaoDaVersao(estado: string | undefined, impressa: boolean):
   return { texto: (impressa ? "Impresso" : "Gerado") + " · aguardando assinatura", cor: "p-yellow" };
 }
 
-/** A experiência da pessoa como as outras telas a leem (window.CicluzContracts.experienceOf). */
+/** A experiência da pessoa com as datas calculadas (também em window.CicluzContracts.experienceOf). */
 export function resumoDaExperiencia(e: ExperienciaSite | undefined, hoje: string, aviso: number) {
   if (!e) return { status: "Lançar experiência" };
   const s = situacaoDaExperiencia(

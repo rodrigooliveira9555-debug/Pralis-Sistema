@@ -119,7 +119,7 @@ export const verModelo = (nome: string, arquivo: unknown) =>
 export const fecharJanelas = () =>
   document.querySelectorAll<HTMLDialogElement>("dialog[open]").forEach((d) => d.close());
 
-/** window.CicluzContracts: lida por Documentos, pela Ficha do colaborador e pelo Período de Teste. */
+/** window.CicluzContracts: lida por Documentos (showVersion) e pela Ficha do colaborador (versionsOf); experienceOf serve às provas. */
 export const criarPonte = (abrirVersao: (id: string) => void) => ({
   showVersion(id: string) {
     ler();

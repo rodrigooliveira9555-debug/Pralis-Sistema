@@ -1,5 +1,5 @@
 /**
- * Um documento do aparelho (localStorage, sincronizado): lê, confere o formato e grava. Leitura que falha trava a gravação, para não
+ * Um documento do aparelho (localStorage; só vai ao servidor se a chave estiver em CHAVES_SINCRONIZADAS): lê, confere o formato e grava. Leitura que falha trava a gravação, para não
  * escrever por cima do que não se entendeu; gravação que falha volta ao que estava.
  */
 export function documentoDoAparelho<T extends object>(chave: string, vazio: T, valido: (d: T) => boolean) {

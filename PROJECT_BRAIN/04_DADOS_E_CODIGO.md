@@ -692,7 +692,7 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
   vieram também DES - Prestadores de Serviços (`telas/prestadores/`, no lugar de `dist/prestadores.js`) e o ASO (`telas/exames/aso.ts`,
   `andamento.ts` e `JanelasAso.tsx`, no lugar de `dist/exam-aso.js`).
 - **Avaliações e Entrevistas (23/12/2026)** em `servidor/telas-site/src/telas/avaliacoes/`, no lugar de
-  `dist/avaliacoes.js`. Mesmo HTML e mesmo JSON (`cicluz-avaliacoes-v1`, no aparelho; continua esboço, sem premiação). Só a migalha mudou:
+  `dist/avaliacoes.js`. Mesmo HTML e mesmo JSON (`cicluz-avaliacoes-v1`, no aparelho; continua esboço, sem premiação). Só a migalha mudou (a de Entrevistas é "Agenda · Entrevistas"):
   "Agenda · Avaliações", que é onde o item está no menu. Prova: `tests/avaliacoes-telas.mjs`.
 - **Contrato de Trabalho e Referências de Pagamento (23/12/2026)** em `servidor/telas-site/src/telas/contrato-trabalho/` e
   `servidor/telas-site/src/telas/referencias/`, no lugar de `dist/contracts.js` e `dist/payment-refs.js`. Mesmo desenho e mesmo JSON

@@ -174,6 +174,19 @@ try {
 
   const ruim = await abrir('{"version":9}');
   await ruim.p.evaluate(() => window.showContracts({ personId: 'c1' }));
+  // Só quem pode ter contrato: quem foi inativado sai da tela, e outra tela não consegue abrir em quem não pode.
+  const eleg = await abrir({ version: 1, models: [{ id: 'm1', name: 'Modelo A', file: { id: 'f1', name: 'a.pdf', type: 'application/pdf', size: 9 }, active: true, approvedAt: '2026-12-01T10:00:00.000Z' }], versions: [] });
+  const E = eleg.p.locator('#contracts-view'), quem = E.getByLabel('Colaborador', { exact: true }), gerarE = E.getByRole('button', { name: 'Gerar contrato' });
+  await eleg.p.evaluate(() => window.showContracts({ personId: 'c1' }));
+  ok((await quem.inputValue()) === 'c1' && (await gerarE.isEnabled()), 'pessoa ativa pode gerar');
+  await E.getByLabel('Modelo oficial', { exact: true }).selectOption('');
+  ok(await gerarE.isDisabled(), 'sem modelo escolhido não gera');
+  await E.getByLabel('Modelo oficial', { exact: true }).selectOption('m1');
+  await eleg.p.evaluate(() => { window.CicluzPeople.byId('c1').status = 'INATIVO'; window.showContracts(); });
+  ok((await quem.inputValue()) === '' && (await gerarE.isDisabled()) && (await E.getByRole('button', { name: 'Gerar prévia demonstrativa' }).isDisabled()), 'inativado depois de escolhido, sai da tela');
+  await eleg.p.evaluate(() => window.showContracts({ personId: 'c3' }));
+  ok((await quem.inputValue()) === '' && (await gerarE.isDisabled()), 'candidato sem o Completo não abre');
+  await eleg.ctx.close();
   const VR = ruim.p.locator('#contracts-view');
   ok(limpo(await VR.locator('.uniforms-content > .people-alert').innerText()).startsWith('Não foi possível ler os contratos salvos'), 'documento ilegível: avisa');
   ok(await VR.getByRole('button', { name: 'Gerar contrato' }).isDisabled(), 'e não deixa gerar');

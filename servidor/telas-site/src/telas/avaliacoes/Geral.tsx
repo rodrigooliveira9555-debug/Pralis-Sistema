@@ -16,8 +16,9 @@ export function Geral({ nav }: { nav: Navegacao }) {
   const empresa = useRef<HTMLInputElement>(null);
   const referencia = useRef<HTMLInputElement>(null);
   const realizado = useRef<HTMLInputElement>(null);
-  const de = useCampoData(hoje());
-  const ate = useCampoData(hoje());
+  const [aoAbrir] = useState(hoje);
+  const de = useCampoData(aoAbrir);
+  const ate = useCampoData(aoAbrir);
   const [empresas] = useState(empresasDosExames);
   const [setorId, setSetorId] = useState("");
   const [indicador, setIndicador] = useState("");

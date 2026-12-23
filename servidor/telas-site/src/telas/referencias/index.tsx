@@ -63,7 +63,8 @@ function Tela({ loja }: { loja: Loja<{ chave: number }> }) {
   const valor = useRef<HTMLInputElement>(null);
   const fonte = useRef<HTMLInputElement>(null);
   const obs = useRef<HTMLInputElement>(null);
-  const de = useCampoData(hoje());
+  const [aoMontar] = useState(hoje);
+  const de = useCampoData(aoMontar);
   const limpar = () => {
     for (const c of [setor, valor, fonte, obs]) if (c.current) c.current.value = "";
     if (de.ref.current) de.ref.current.value = dataBR(hoje());

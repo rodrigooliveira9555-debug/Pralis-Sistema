@@ -4,7 +4,7 @@ import { nomeDaSessao } from "../../site/sessao.ts";
 import { CATEGORIA_DA_OCORRENCIA, contar, type Categoria, type Contexto, type Geral, type Resposta } from "./regras.ts";
 import { doSite } from "./site.ts";
 
-// As avaliações deste aparelho (cicluz-avaliacoes-v1, sincronizado), com o mesmo JSON do antigo dist/avaliacoes.js. São demonstrativas
+// As avaliações deste aparelho (cicluz-avaliacoes-v1, que não vai ao servidor), com o mesmo JSON do antigo dist/avaliacoes.js. São demonstrativas
 // (demo: true). products e benches, os vínculos antigos do aparelho (DP bloco 14c), continuam no documento: não se apaga dado, mas nada
 // os lê mais. Leitura que falha trava a gravação.
 
