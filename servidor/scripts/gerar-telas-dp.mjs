@@ -27,6 +27,7 @@ const ARQUIVOS = [
   { entrada: "src/base/acessos-modulo.ts", nome: "CicluzBaseAcessosModulo", destino: "react/base-acessos-modulo.js" },
   { entrada: "src/base/producao.ts", nome: "CicluzBaseProducao", destino: "react/base-producao.js" },
   { entrada: "src/base/sessao.ts", nome: "CicluzBaseSessao", destino: "react/base-sessao.js" },
+  { entrada: "src/base/navegacao.ts", nome: "CicluzBaseNavegacao", destino: "react/base-navegacao.js" },
   { entrada: "src/base/menu.ts", nome: "CicluzBaseMenu", destino: "react/base-menu.js" },
   { entrada: "src/base/enderecos.ts", nome: "CicluzBaseEnderecos", destino: "react/base-enderecos.js" },
   { entrada: "src/base/entrada.ts", nome: "CicluzBaseEntrada", destino: "react/base-entrada.js" },

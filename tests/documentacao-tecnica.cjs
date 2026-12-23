@@ -38,7 +38,10 @@ ok(JSON.stringify(Object.keys(pagina.menuTree[7])) === JSON.stringify(['Equipe d
 for (const id of ['quadro', 'processo', 'arquiteturaSoftware', 'designsystem']) D.abrir(id);
 ok(JSON.stringify(abertas) === JSON.stringify(['/novo/quadro-tarefas', '/novo/processo-desenvolvimento', '/novo/arquitetura-software', '/novo/padrao-cadastro-cliente']), 'os quatro cartões abrem as telas novas: ' + abertas.join(', '));
 
-ok(index.includes("['Desenvolvimento do Sistema',['Equipe de Desenvolvedores','Arquitetura de Software / Stack Tecnológica','Arquitetura de Design / Design System']]"), 'index: o menu Desenvolvimento do Sistema tem os 3 tópicos');
+// O menu saiu do script do index para a base em TypeScript (23/12/2026): confere o arquivo que a página carrega.
+ok(index.includes('<script src="react/base-navegacao.js'), 'index: carrega o menu (react/base-navegacao.js)');
+const base = fs.readFileSync(path.join(dist, 'react', 'base-navegacao.js'), 'utf8');
+ok(base.includes('["Desenvolvimento do Sistema",["Equipe de Desenvolvedores","Arquitetura de Software / Stack Tecnológica","Arquitetura de Design / Design System"]]'), 'base: o menu Desenvolvimento do Sistema tem os 3 tópicos');
 const agendaMenu = fs.readFileSync(path.join(__dirname, '../servidor/telas-site/src/base/agenda/menu.ts'), 'utf8');
 // Toda tela registrada em acessos/ (A.registrar) precisa estar no index: uma juncao com a main tirou o ds-modelos.js da lista (17/12/2026).
 for (const arq of fs.readdirSync(path.join(dist, 'acessos')).filter((a) => a.endsWith('.js'))) { const src = fs.readFileSync(path.join(dist, 'acessos', arq), 'utf8'); if (/A\.registrar\(/.test(src)) ok(index.includes('<script src="acessos/' + arq), 'index: carrega acessos/' + arq); }

@@ -1,6 +1,6 @@
 # 02 — Mapa de telas
 
-O menu é montado em JS (`index.html:154-176`); o `<nav>` estático é substituído. O usuário pode
+O menu é montado em JS (`servidor/telas-site/src/base/navegacao/lateral.ts`); o `<nav>` estático é substituído. O usuário pode
 arrastar itens (ordem em `cicluz-menu-ordem`). `servidor/telas-site/src/base/agenda/menu.ts` divide a lateral em GESTÃO /
 AGENDA / OUTROS.
 
@@ -32,7 +32,7 @@ Texto fixo "reunirá os principais números".
 
 ## Gestão de Pessoas (menu próprio desde 21/12/2026, vermelho de DES)
 Cadastros · Colaboradores · Lançamentos · Ponto Eletrônico · Processos · Avaliações · Pastas e Documentações · Relatórios. Os cartões de cada
-seção estão em `menuTree[8]` (`dist/index.html`); a regra, no DESIGN_SYSTEM.md.
+seção estão em `menuTree[8]` (`servidor/telas-site/src/base/navegacao/arvore.ts`); a regra, no DESIGN_SYSTEM.md.
 
 ## Saídas · Despesas/Custos (DES, vermelho)
 - 🟨 **Gestão de Pessoas** — 8 cartões: Painel (4 indicadores + pendências), Colaboradores (3 nomes
