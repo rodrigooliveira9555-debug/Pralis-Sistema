@@ -38,6 +38,9 @@ export function criarVinculo({ form, preencher, irPara, aoGravar }: DaTela) {
   const mudar = (parcial: Partial<EstadoDoVinculo>) => flushSync(() => loja.mudar(parcial));
   let aberto: string | null = null;
   let versao: number | null = null;
+  let gravando = false;
+  /** Sobe a cada pessoa aberta: a resposta de uma gravação não mexe no formulário que já é de outra. */
+  let abertura = 0;
   const resumo = (id: string | null) => {
     const p = R.porId(id);
     return p ? { id: p.id, nome: p.name, concluido: p.complete?.status === "concluido" } : null;
@@ -59,6 +62,7 @@ export function criarVinculo({ form, preencher, irPara, aoGravar }: DaTela) {
   /** Liga (ou desliga, com null) o formulário à pessoa; trazer: preenche com o Simples e busca o Completo no servidor. */
   async function ligar(id: string | null, trazer: boolean) {
     aberto = id;
+    abertura++;
     versao = null;
     mudar({ pessoa: resumo(id), escolhida: id ?? "" });
     // Os blocos de foto guardam o arquivo na pessoa (telas/documentos/captura.ts).
@@ -103,12 +107,13 @@ export function criarVinculo({ form, preencher, irPara, aoGravar }: DaTela) {
 
   /* ---------- Gravar ---------- */
   type Completo = { versao?: number; atualizadoEm?: string; dependentes?: number };
-  async function concluir(id: string, c: Completo) {
+  async function concluir(id: string, c: Completo, daAbertura: number) {
     await R.sincronizar();
-    aberto = id;
-    versao = c.versao ?? null;
     R.marcarCompleto(id, c);
     aoGravar();
+    if (daAbertura !== abertura) return;
+    aberto = id;
+    versao = c.versao ?? null;
     mudar({
       pessoa: resumo(id),
       escolhida: id,
@@ -117,16 +122,26 @@ export function criarVinculo({ form, preencher, irPara, aoGravar }: DaTela) {
         "Próximo passo: ativação pelo DP em Colaboradores Cadastrados.",
     });
   }
+  /** Um clique duplo no Salvar não manda duas gravações. */
   async function gravar() {
+    if (gravando) return;
+    gravando = true;
+    try {
+      await mandar(abertura);
+    } finally {
+      gravando = false;
+    }
+  }
+  async function mandar(daAbertura: number) {
     const dados = coletar(form);
     mudar({ andamento: "Gravando no servidor…" });
     if (aberto) {
       const id = aberto;
       const r = await API.gravar(id, dados, versao);
-      return r.ok ? concluir(id, r.data.completo) : mudar({ andamento: r.erro });
+      return r.ok ? concluir(id, r.data.completo, daAbertura) : mudar({ andamento: r.erro });
     }
     const r = await API.gravarSemVinculo(dados);
-    if (r.ok) return concluir(r.data.id, r.data.completo);
+    if (r.ok) return concluir(r.data.id, r.data.completo, daAbertura);
     const id = r.detalhes?.id;
     if (r.codigo !== "COLABORADOR_CPF_REPETIDO" || !id) return mudar({ andamento: r.erro });
     const nome = r.detalhes?.nome || "esta pessoa";
@@ -145,7 +160,7 @@ export function criarVinculo({ form, preencher, irPara, aoGravar }: DaTela) {
       async () => {
         const g = await API.gravar(id, dados, ja?.versao ?? null);
         if (!g.ok) return g.erro;
-        await concluir(id, g.data.completo);
+        await concluir(id, g.data.completo, daAbertura);
         return null;
       },
     );

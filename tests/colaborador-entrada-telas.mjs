@@ -193,7 +193,7 @@ try {
   await linhas.first().waitFor({ state: 'visible' });
   ok(!(await simples.locator('.gp-form').isVisible()), 'Voltar com mudança pergunta e volta à lista');
 
-  // Tocar na linha abre o cadastro da pessoa; trocar de pessoa com mudança pergunta.
+  // Tocar na linha abre o cadastro da pessoa.
   await linhas.filter({ hasText: 'Ana Teste' }).locator('.c-nome').click();
   igual([await nome.inputValue(), await simples.getByLabel('CPF', { exact: true }).inputValue(), await simples.getByRole('textbox', { name: 'Data de nascimento' }).inputValue(), await simples.getByLabel('Turno', { exact: true }).inputValue(), (await aviso.textContent()).trim(), (await simples.locator('.gp-form > h3').textContent()).trim()], ['Ana Teste', '529.982.247-25', '10/05/1990', 'Manhã', 'Cadastro já marcado como OK; alterações salvas continuam válidas.', 'Cadastro simples de Ana Teste'], 'a linha abre o cadastro preenchido');
   await voltar();
@@ -211,6 +211,31 @@ try {
   await simples.getByText(/Já existe cadastro com este CPF: Ana Teste \(candidato em admissão\)/).waitFor();
   await voltar();
   await dlg.getByRole('button', { name: 'Descartar', exact: true }).click();
+  await linhas.first().waitFor({ state: 'visible' });
+  // A foto do verso, noutro cadastro, não traz o nome e o CPF da pessoa anterior.
+  const fotografar = (side) =>
+    s.evaluate((side) => {
+      const block = document.querySelector('#cadastro-simples .doc-capture');
+      block.dispatchEvent(new CustomEvent('doc-capture', { bubbles: true, detail: { file: new File(['x'], 'rg.jpg', { type: 'image/jpeg' }), block, side } }));
+    }, side);
+  await novo.click();
+  await s.evaluate(() => (window.CicluzOccurrenceReader = { ...window.CicluzOccurrenceReader, read: async () => ({ text: 'DATA NASCIMENTO\n20/08/1985' }) }));
+  await fotografar('verso');
+  await simples.getByText('Preenchido: data de nascimento. Confira antes de salvar.').waitFor();
+  igual([await nome.inputValue(), await simples.getByLabel('CPF', { exact: true }).inputValue()], ['', ''], 'a foto de um cadastro não preenche o de outra pessoa');
+  await voltar();
+  await dlg.getByRole('button', { name: 'Descartar', exact: true }).click();
+  await linhas.first().waitFor({ state: 'visible' });
+  // Nem a leitura que termina depois de trocar de cadastro.
+  await novo.click();
+  await s.evaluate(() => (window.CicluzOccurrenceReader = { ...window.CicluzOccurrenceReader, read: () => new Promise((ok) => (window.terminarLeitura = () => ok({ text: 'NOME\nMARIA APARECIDA DA SILVA' }))) }));
+  await fotografar('unica');
+  await s.evaluate(() => window.CicluzPeople.editSimple('c2'));
+  await s.evaluate(() => window.terminarLeitura());
+  await s.waitForTimeout(100);
+  igual(await nome.inputValue(), 'Bia Teste', 'a leitura atrasada não entra no cadastro de outra pessoa');
+  await voltar();
+  await abrirCartao('DES - Simples Colaborador');
   await linhas.first().waitFor({ state: 'visible' });
 
   // Aberto por outra tela, o Voltar sai do cadastro (não passa pela lista).

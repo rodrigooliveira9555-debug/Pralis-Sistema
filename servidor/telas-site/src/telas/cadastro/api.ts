@@ -25,8 +25,8 @@ export async function lerPostosDoOrganograma(): Promise<PostosDpResposta | null>
 }
 
 /* ---------- Cadastro Simples ---------- */
-/** repetido: o id de quem já tem o CPF. */
-type Gravado = { id: string } | { erro: string; repetido?: string | undefined };
+/** repetido: o id de quem já tem o CPF; dadosGravados: os dados entraram e só o posto foi recusado. */
+type Gravado = { id: string } | { erro: string; repetido?: string | undefined; dadosGravados?: boolean };
 const recusa = (r: { codigo: string; erro: string; detalhes?: unknown }) => ({
   erro: r.erro,
   repetido: r.codigo === "COLABORADOR_CPF_REPETIDO" ? (r.detalhes as { id?: string } | undefined)?.id : undefined,
@@ -58,7 +58,7 @@ export async function alterarSimples(
   }
   if ((atual.postoId || "") !== (postoId || "")) {
     const r = await pedir("POST", caminho + "/posto", { postoId, inicio: hoje(), versao });
-    if (!r.ok) return recusa(r);
+    if (!r.ok) return { ...recusa(r), dadosGravados: mudou };
   }
   return { id: atual.id };
 }

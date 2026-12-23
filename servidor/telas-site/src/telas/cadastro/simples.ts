@@ -72,23 +72,33 @@ export function criarSimples(aoGravar: () => void) {
   const por = (c: { current: HTMLInputElement | null }, valor: string) => {
     if (c.current) c.current.value = valor;
   };
+  /** A data escrita pela tela é válida: a marca de erro do que se digitou antes sai junto. */
+  const porNascimento = (iso: string | undefined) => {
+    por(nascimento, iso ? dataBR(iso) : "");
+    nascimento.current?.setCustomValidity("");
+  };
   const digitos = (v: string) => v.replace(/\D/g, "");
   const comMascara = (cpf: string) => site().CicluzFieldRules?.cpfMask(cpf) ?? cpf;
 
   let aberto: string | null = null;
   let mexido = false;
   let gravando = false;
+  /** O que a foto já leu, só do formulário aberto agora: a cada abertura começa de novo. */
+  let lido: LidoDoDocumento = {};
+  let abertura = 0;
   const travado = () => !!aberto && R.porId(aberto)?.status !== "CANDIDATO";
   const podeGravar = () => !gravando && !R.falhou() && R.podeEditar();
 
   /* ---------- Quem está no formulário ---------- */
   function preencher(p: Pessoa | null | undefined) {
     aberto = p?.id ?? null;
+    lido = {};
+    abertura++;
     por(campos.nome, p?.name || "");
     por(campos.cpf, p?.cpf ? comMascara(p.cpf) : "");
     por(campos.whatsapp, p?.whatsapp ? (site().CicluzPhoneBR?.mask(p.whatsapp) ?? p.whatsapp) : "");
     por(campos.email, p?.email || "");
-    por(nascimento, p?.birthDate ? dataBR(p.birthDate) : "");
+    porNascimento(p?.birthDate);
     mexido = false;
     mudar({
       ...EM_BRANCO,
@@ -201,6 +211,11 @@ export function criarSimples(aoGravar: () => void) {
     const r = atual ? await API.alterarSimples(atual, c, postoId, semCpf) : await API.criarSimples(c, postoId);
     gravando = false;
     if ("erro" in r) {
+      // Só o posto foi recusado: relê, para o próximo Salvar levar a versão nova.
+      if (r.dadosGravados) {
+        await R.reler();
+        return mudar({ podeGravar: podeGravar(), erro: "Os dados foram gravados, mas o posto não mudou. " + r.erro });
+      }
       const repetido = r.repetido ? { id: r.repetido, candidato: true, texto: r.erro } : null;
       return mudar({ podeGravar: podeGravar(), ...(repetido ? { repetido } : { erro: r.erro }) });
     }
@@ -216,11 +231,13 @@ export function criarSimples(aoGravar: () => void) {
   }
 
   /* ---------- Foto do documento: o aparelho lê e só preenche os campos (nada sai do navegador nem é guardado aqui) ---------- */
-  let lido: LidoDoDocumento = {};
   async function lerFoto(foto: File, lado: string | undefined, estado: (texto: string, ativo: boolean) => void, tipo: string) {
+    const minha = abertura;
     estado(`Lendo o ${tipo}…`, false);
     try {
       const { text } = await leitorDeFoto()!.read(foto, (pct) => estado(`Lendo o ${tipo}… ${pct}%`, false));
+      // O formulário trocou de pessoa durante a leitura: a foto era da outra.
+      if (minha !== abertura) return estado("", true);
       // A frente e o verso são duas fotos: o que a frente leu vale, e o verso completa.
       lido = { ...lerDocumento(text), ...(lado === "verso" ? lido : {}) };
       const feitos: string[] = [];
@@ -229,7 +246,7 @@ export function criarSimples(aoGravar: () => void) {
       if (lido.birth) feitos.push("data de nascimento");
       if (lido.name) por(campos.nome, lido.name);
       if (lido.cpf) por(campos.cpf, comMascara(lido.cpf));
-      if (lido.birth) por(nascimento, dataBR(lido.birth));
+      if (lido.birth) porNascimento(lido.birth);
       // O site confere e marca os campos pelo evento de digitação.
       for (const c of [campos.nome, campos.cpf]) c.current?.dispatchEvent(new Event("input", { bubbles: true }));
       estado(
