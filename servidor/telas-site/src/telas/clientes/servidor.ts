@@ -112,7 +112,7 @@ export type PonteClientes = {
   copiarDoAparelho: typeof copiarDoAparelho;
 };
 
-/** window.CicluzClientesServidor: lida por dist/compras/contratos.js e dist/acessos/empresa.js (a tela de clientes importa daqui direto). */
+/** window.CicluzClientesServidor: lida por dist/acessos/empresa.js (a tela de clientes importa daqui direto). */
 export function montarClientesServidor() {
   const ponte: PonteClientes = {
     conectado,

@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "avaliacao-setor",
   nome: "Avaliação do setor",
-  rota: "#/gestao-de-pessoas/avaliacoes/avaliacao-do-setor",
+  rota: "#/avaliacoes/avaliacao-do-setor",
   vistas: [{ id: "avaliacao-setor-view" }],
   serve:
     "Aqui quem trabalha no setor diz como está cada bem do Patrimônio que fica nele e aponta o que está faltando, inclusive insumos, embalagens e materiais. Depois o DP ou o gerente confirma ou descarta cada apontamento.",

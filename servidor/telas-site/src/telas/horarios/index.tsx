@@ -13,8 +13,8 @@ import { Lancamento, type EstadoDoLancamento } from "./Lancamento.tsx";
 import { AvisoDeLeitura } from "./Pecas.tsx";
 import { calcular, textoDaFolga, textoDoModelo, textoDosDias } from "./regras.ts";
 
-// Horários e Escalas (22/12/2026, antes dist/schedules.js): DES - Horário / Escala (Cadastros), DES - Lançamento de Horário / Escala e
-// DES - Escala Individual (Lançamentos). Publica window.showJornada (o menu, a ficha, os endereços) e window.CicluzJornada (ponte.ts). O
+// Horários e Escalas (22/12/2026, antes dist/schedules.js): DES - Horário / Escala (Cadastros Geral Colaboradores), DES - Lançamento de Horário / Escala e
+// DES - Escala Individual (Lançamentos Colaboradores). Publica window.showJornada (o menu, a ficha, os endereços) e window.CicluzJornada (ponte.ts). O
 // primeiro desenho é síncrono, como o do JavaScript antigo; os dados são lidos ao carregar e a cada abertura.
 
 type Tela = "shifts" | "links" | "calendar";
@@ -50,7 +50,7 @@ export function montarHorarios() {
       vista: criar(
         "shifts",
         "DES - Horário / Escala",
-        "Cadastros",
+        "Cadastros Geral Colaboradores",
         <Cadastro loja={cadastro} desenhar={desenharCadastro} />,
       ),
       desenhar: desenharCadastro,
@@ -59,13 +59,18 @@ export function montarHorarios() {
       vista: criar(
         "links",
         "DES - Lançamento de Horário / Escala",
-        "Lançamentos",
+        "Lançamentos Colaboradores",
         <Lancamento loja={lancamento} desenhar={desenharLancamento} />,
       ),
       desenhar: desenharLancamento,
     },
     calendar: {
-      vista: criar("calendar", "DES - Escala Individual", "Lançamentos", <Escala loja={escala} mudar={mudarEscala} />),
+      vista: criar(
+        "calendar",
+        "DES - Escala Individual",
+        "Lançamentos Colaboradores",
+        <Escala loja={escala} mudar={mudarEscala} />,
+      ),
       desenhar: (pessoaId) => mudarEscala(pessoaId ? { pessoaId } : {}),
     },
   };
@@ -106,7 +111,8 @@ function Cadastro({ loja, desenhar }: { loja: Loja<EstadoDoLancamento>; desenhar
   return (
     <>
       <p className="profiles-note">
-        O vínculo com o colaborador é feito em Gestão de Pessoas › Lançamentos → DES - Lançamento de Horário / Escala.
+        O vínculo com o colaborador é feito em Saídas · Despesas › Lançamentos Colaboradores → DES - Lançamento de
+        Horário / Escala.
       </p>
       {versao ? <ListaDoOrganograma key={versao} desenhar={desenhar} /> : <div />}
     </>

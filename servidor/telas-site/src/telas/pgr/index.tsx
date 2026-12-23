@@ -3,12 +3,11 @@ import { flushSync } from "react-dom";
 import { pecasDoSite, site } from "../../site/globais.ts";
 import { criarControle } from "./controle.ts";
 import { PgrTela } from "./PgrTela.tsx";
-import { MENU_PESSOAS } from "../../site/vista.ts";
 
 // Monta o DES - PGR / Riscos (DP bloco 13, tela nova) e publica window.showPgr, chamado pelo cartão em DES › Cadastros Geral
 // Colaboradores. Usa a moldura das telas do Compras (CicluzComprasUI.criarTela), criada na primeira abertura, como o Quadro de Lotação.
 
-const GRUPO = "Cadastros";
+const GRUPO = "Cadastros Geral Colaboradores";
 
 export function montarPgr() {
   const pecas = pecasDoSite();
@@ -24,9 +23,9 @@ export function montarPgr() {
       tela = U.criarTela({
         id: "pgr-riscos",
         titulo: "DES - PGR / Riscos",
-        caminho: "Gestão de Pessoas / " + GRUPO + " / DES - PGR / Riscos",
+        caminho: "Saídas · Despesas / " + GRUPO + " / DES - PGR / Riscos",
         icone: "cadastro",
-        voltar: () => pecas.menuBack(MENU_PESSOAS, GRUPO)(),
+        voltar: () => pecas.menuBack(2, GRUPO)(),
         cor: U.corOrigem("despesas", "#ef4444"),
         corTexto: "#a11c1c",
       });

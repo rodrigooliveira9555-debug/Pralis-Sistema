@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "cadastro-colaborador",
   nome: "DES - Cadastro Colaborador",
-  rota: "#/gestao-de-pessoas/relatorios/collaborators",
+  rota: "#/saidas-despesas/relatorios/collaborators",
   vistas: [{ id: "collaborators-view" }],
   serve:
     "Central do DP para consultar cada colaborador: a lista de ativos e inativos, o acompanhamento da admissão dos candidatos e a ficha individual com exames, ocorrências, uniformes, avaliações e histórico. É aqui que o DP ativa o colaborador no fim da admissão.",

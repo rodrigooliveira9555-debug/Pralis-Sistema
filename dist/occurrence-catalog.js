@@ -10,7 +10,7 @@
 'use strict';
 const U=window.CicluzUniformUI,DB=window.CicluzDateBR;if(!U||!DB)return;
 const {el,button,ICON,dialog,confirmDialog}=U;
-const ACCENT='var(--section-accent,#ef4444)',TITLE='DES - Tipos de Ocorrência',GROUP='Cadastros';
+const ACCENT='var(--section-accent,#ef4444)',TITLE='DES - Tipos de Ocorrência',GROUP='Cadastros Geral Colaboradores';
 const types=()=>window.CicluzOccurrences?.types||[];
 const MX=()=>window.CicluzMatrix,API=()=>window.CicluzOcorrenciasCatalogoApi,K=()=>window.CicluzOcorrenciasCatalogo,RG=()=>window.CicluzOcorrenciasRegras;
 
@@ -31,9 +31,9 @@ const nivelText=c=>c?.nivel?K().NIVEL_ROTULO[c.nivel]:'Não definido';
 /* ---------- Tela ---------- */
 const view=el('section','view');view.id='occurrence-catalog-view';view.style.setProperty('--menu-accent',ACCENT);
 const panel=el('div','panel form-demo uniforms-panel');panel.style.setProperty('--panel-color',ACCENT);panel.style.setProperty('--panel-text','var(--section-text,#9c1c1c)');
-const head=el('div','head'),heading=el('div');heading.append(el('h2',null,TITLE),el('p',null,menuCrumb(MENU_PESSOAS,GROUP,TITLE)));head.append(heading);
+const head=el('div','head'),heading=el('div');heading.append(el('h2',null,TITLE),el('p',null,menuCrumb(2,GROUP,TITLE)));head.append(heading);
 const body=el('div','content uniforms-content');panel.append(head,body);view.append(panel);document.querySelector('main').append(view);
-addShortcuts(view.id,()=>menuBack(MENU_PESSOAS,GROUP)());
+addShortcuts(view.id,()=>menuBack(2,GROUP)());
 /* Tela inicial enxuta (18/11/2026, Rodrigo): uma nota curta, como nas outras listas, e sem o filtro por tipo — as colunas da lista e a busca do rodapé fazem esse papel. */
 body.append(el('p','profiles-note','Cada linha liga um tipo de ocorrência a um grupo, uma categoria, uma subcategoria, um nível e um documento. Nada é aplicado automaticamente.'));
 /* Painel do alto (10/12/2026, pedido do Marco): como funciona, resumo e catálogo por grupo A–E com a escada, em React
@@ -166,7 +166,7 @@ async function abrir(){aviso={ok:'',erro:''};render();const r=await carregar();c
  if(view.classList.contains('show'))render()}
 /* Carga inicial: só por clique, com o catálogo vazio no servidor (automática, num aparelho sem o catálogo, tomaria o lugar do de verdade). */
 function cargaInicial(){confirmDialog('Criar a carga inicial?','Cria Advertência, Suspensão e Justa causa para cada subcategoria ativa da matriz, mais as duas faltas, sem nível e sem documento. Se o catálogo estava guardado em outro aparelho, abra esta tela nele primeiro com o administrador: a transferência leva o que está lá.','Criar',async()=>{const r=await API().criarCargaInicial();if(r.erro)return r.erro;aviso={ok:'Carga inicial criada: '+conta(r.recebidos,'cadastro','cadastros')+'. Defina o grupo e o nível de cada um.',erro:''};render();return null},()=>{})}
-function show(){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=menuCrumb(MENU_PESSOAS,GROUP,TITLE);const t=document.getElementById('title');if(t)t.textContent=TITLE;closeForm();flash.textContent='';abrir();window.CicluzPaineisDp?.tipos(painel);window.CicluzParametrosDp?.montar(parametrosBox,['aviso','reincidencia']);window.CicluzParametrosDp?.atualizar();normalizeHeaderActions(view)}
+function show(){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=menuCrumb(2,GROUP,TITLE);const t=document.getElementById('title');if(t)t.textContent=TITLE;closeForm();flash.textContent='';abrir();window.CicluzPaineisDp?.tipos(painel);window.CicluzParametrosDp?.montar(parametrosBox,['aviso','reincidencia']);window.CicluzParametrosDp?.atualizar();normalizeHeaderActions(view)}
 window.showOccurrenceCatalog=show;
 /* Um parâmetro mudou (aqui ou em outra tela): relê o catálogo, que traz os períodos da escada e os prazos do aviso. */
 window.addEventListener('cicluz-parametros-dp',()=>{if(view.classList.contains('show'))abrir()});

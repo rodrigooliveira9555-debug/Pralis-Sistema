@@ -127,7 +127,7 @@ export function PontoTela({ ctl }: { ctl: ControlePonto }) {
         ) : (
           <Vazio
             titulo="Nenhum colaborador ativo."
-            texto="Cadastre os colaboradores em Gestão de Pessoas › Colaboradores."
+            texto="Cadastre os colaboradores em Cadastros Geral Colaboradores."
           />
         )
       ) : e.modo === "importacoes" && e.importacoes ? (

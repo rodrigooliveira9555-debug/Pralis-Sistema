@@ -23,6 +23,8 @@ import {
   type Formatos,
   type Modelo,
 } from "./regras.ts";
+import { enderecoTexto } from "@cicluz/shared/contrato-documento.ts";
+import { criarEtapaContrato, empresaContratada } from "../contrato/etapa.tsx";
 import { cores, w, type Barra, type EtapaContrato, type Responsavel } from "./site.ts";
 
 /*
@@ -57,13 +59,12 @@ const falha = { "nao-encontrado": "não encontrado", indisponivel: "consulta ind
 export function formatos(): Formatos {
   const D = w().CicluzComprasDominio!;
   const E = w().CicluzEmpresa;
-  const K = w().CicluzContratos;
   return {
     data: (iso) => w().CicluzDateFields!.display(iso),
     moeda: (v) => D.moeda(v),
     aniversario: (v) => D.aniversarioTexto(v),
-    contratada: (c) => (K ? K.partesDoContrato(c, "cliente").contratado.nome || "" : ""),
-    enderecoTexto: (e) => (K ? K.enderecoTexto(e) : ""),
+    contratada: (c) => empresaContratada(c),
+    enderecoTexto: (e) => enderecoTexto(e),
     CARGOS_EMPRESA: E?.CARGOS_EMPRESA || [],
     ESTADOS_CIVIS: E?.ESTADOS_CIVIS || [],
   };
@@ -374,13 +375,11 @@ export function Cadastro({
 
   // Etapa Contrato (18/11/2026): o mesmo contrato em blocos do cadastro de fornecedor; aqui o cliente é o contratante.
   if (!m.etapaCt)
-    m.etapaCt = W.CicluzContratos!.etapaContrato({
+    m.etapaCt = criarEtapaContrato({
       contrato: ct,
-      papel: "cliente",
       lerRegistro: () => registro(),
-      cores,
       mensal: () => agora.current.tipo === "juridica" && agora.current.mensal,
-      temExterno: () => (agora.current.tipo === "fisica" ? contratoPF() : comContrato()),
+      temContrato: () => (agora.current.tipo === "fisica" ? contratoPF() : comContrato()),
     });
   const etapaCt = m.etapaCt;
 

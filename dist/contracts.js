@@ -7,7 +7,7 @@
 'use strict';
 const P=window.CicluzPeople,U=window.CicluzUniformUI,DB=window.CicluzDateBR,F=window.CicluzFieldRules;if(!P||!U||!DB)return;
 const {el,button,iconButton,ICON,fold,newId,dateBR,today,dialog,confirmDialog}=U;
-const KEY='cicluz-contratos-v1',ACCENT='var(--section-accent,#ef4444)',TITLE='DES - Contrato de Trabalho',GROUP='Lançamentos';
+const KEY='cicluz-contratos-v1',ACCENT='var(--section-accent,#ef4444)',TITLE='DES - Contrato de Trabalho',GROUP='Lançamentos Colaboradores';
 const NO_MODEL='Modelo oficial de Contrato de Trabalho pendente de disponibilização.';
 let data={version:1,models:[],versions:[]},loadError=false;
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){if(s.version!==1||!Array.isArray(s.models)||!Array.isArray(s.versions))throw Error('format');data=s}/* 0074 (P-89): o contrato de experiência mora no servidor; o que ficou no aparelho é descartado. */if('experience' in data||'alertDays' in data){delete data.experience;delete data.alertDays;try{localStorage.setItem(KEY,JSON.stringify(data))}catch{}}loadError=false}catch{loadError=true}}
@@ -49,8 +49,8 @@ function versionStatus(v){const r=window.CicluzDocuments?.recordById(v.personId,
 /* ---------- Screen ---------- */
 const view=el('section','view');view.id='contracts-view';view.style.setProperty('--menu-accent',ACCENT);
 const panel=el('div','panel form-demo uniforms-panel');panel.style.setProperty('--panel-color',ACCENT);panel.style.setProperty('--panel-text','var(--section-text,#9c1c1c)');
-const head=el('div','head'),heading=el('div');heading.append(el('h2',null,TITLE),el('p',null,menuCrumb(MENU_PESSOAS,GROUP,TITLE)));head.append(heading);
-const body=el('div','content uniforms-content');panel.append(head,body);view.append(panel);document.querySelector('main').append(view);addShortcuts(view.id,()=>menuBack(MENU_PESSOAS,GROUP)());
+const head=el('div','head'),heading=el('div');heading.append(el('h2',null,TITLE),el('p',null,menuCrumb(2,GROUP,TITLE)));head.append(heading);
+const body=el('div','content uniforms-content');panel.append(head,body);view.append(panel);document.querySelector('main').append(view);addShortcuts(view.id,()=>menuBack(2,GROUP)());
 body.append(el('div','form-note','Reúne os dados do colaborador a partir dos cadastros (Cadastro, Ficha de Cargo, Estrutura organizacional, Horários e Escalas) para preparar o Contrato de Trabalho. A plataforma não escreve cláusulas: a versão do contrato só é registrada com o modelo oficial aprovado pela empresa e vai para Documentos Colaboradores → Contrato de Trabalho, onde o contrato assinado é anexado e conferido. Gerado não significa assinado.'));
 const warn=el('p','people-alert');warn.hidden=true;body.append(warn);
 const lbl=(name,node,cls)=>{const l=el('label',cls,name);node.setAttribute('aria-label',name.replace(/\s*\*$/,''));l.append(node);return l};
@@ -113,7 +113,7 @@ function render(){load();warn.hidden=!loadError;warn.textContent='Não foi poss�
  const mc=model.value;model.replaceChildren(new Option(am.length?'Selecione o modelo oficial':'Nenhum modelo oficial',''));for(const m of am)model.add(new Option(m.name,m.id));model.value=am.some(m=>m.id===mc)?mc:(am[0]?.id||'');if(!start.iso())start.set(today());paint();
  vBox.replaceChildren();if(!data.versions.length){vBox.append(el('p','profiles-note','Nenhuma versão gerada.'));return}const t=el('table','uniforms-table'),hr=el('tr');for(const h of ['Colaborador','Versão','Modelo','Gerado em','Situação',''])hr.append(el('th',null,h));const th=el('thead');th.append(hr);const tb=el('tbody');
  for(const v of [...data.versions].sort((a,b)=>b.at.localeCompare(a.at))){const [s,c]=versionStatus(v),tr=el('tr'),sc=el('td'),a=el('td','uniforms-row-actions');sc.append(el('span','pill '+c,s));a.append(iconButton('Ver versão '+v.number+' de '+(P.byId(v.personId)?.name||''),ICON.eye,()=>showVersion(v.id)));tr.append(el('td',null,P.byId(v.personId)?.name||'—'),el('td','uniforms-num',String(v.number)),el('td',null,v.modelName),el('td',null,dateBR(v.at.slice(0,10))),sc,a);tb.append(tr)}t.append(th,tb);const w=el('div','uniforms-table-wrap');w.append(t);vBox.append(w)}
-function show(opts={}){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=menuCrumb(MENU_PESSOAS,GROUP,TITLE);const tt=document.getElementById('title');if(tt)tt.textContent=TITLE;render();renderExpiry();paintExp();if(opts.personId){who.value=opts.personId;who.dispatchEvent(new Event('change'))}normalizeHeaderActions(view)}
+function show(opts={}){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=menuCrumb(2,GROUP,TITLE);const tt=document.getElementById('title');if(tt)tt.textContent=TITLE;render();renderExpiry();paintExp();if(opts.personId){who.value=opts.personId;who.dispatchEvent(new Event('change'))}normalizeHeaderActions(view)}
 window.showContracts=show;
 window.CicluzContracts={showVersion,experienceOf:pid=>{load();const p=P.byId(pid);return p?experienceOf(p):null},versionsOf:pid=>{load();return data.versions.filter(v=>v.personId===pid)},gather:(pid,iso)=>{const p=P.byId(pid);return p?gather(p,iso):null}};
 })();

@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "plano-cargos",
   nome: "DES - Plano de Cargos",
-  rota: "#/gestao-de-pessoas/cadastros/plano-cargos",
+  rota: "#/saidas-despesas/cadastros-geral-colaboradores/plano-cargos",
   vistas: [{ id: "plano-cargos-view" }],
   serve:
     "Monta as carreiras da padaria em degraus (ex.: Padeiro I, Padeiro II, Padeiro III), cada degrau sendo um cargo do cadastro, com a faixa de salário de referência e a regra para subir. Mostra também quem já pode subir de degrau. Serve ao DP para planejar promoções sem mexer em salário por conta.",

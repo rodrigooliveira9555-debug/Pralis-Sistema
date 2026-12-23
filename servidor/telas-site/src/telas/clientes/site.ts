@@ -1,5 +1,5 @@
 // A fronteira de VND - Clientes com o JavaScript do site: só o que está tipado aqui é usado pela tela (dist/compras/ui.js, dominio.js,
-// dados.js, cadastros.js, contratos.js, convite-link.js, consultas-publicas.js, acessos/empresa.js, stepper.js, financial-components.js
+// dados.js, cadastros.js, convite-link.js, consultas-publicas.js, acessos/empresa.js, stepper.js, financial-components.js
 // e o script do dist/index.html). Os scripts do site carregam depois do bundle: tudo é lido na hora do uso.
 
 /** Uma linha com chave (U.quadroSituacao): o nó e o estado. */
@@ -13,7 +13,7 @@ export type Responsavel = Record<string, unknown> & {
   email?: string;
   endereco?: Record<string, string>;
 };
-/** A etapa Contrato em blocos (CicluzContratos.etapaContrato), a mesma do fornecedor. */
+/** O que a etapa Contrato (../contrato/etapa.tsx) entrega ao cadastro. */
 export type EtapaContrato = {
   nos: HTMLElement[];
   ler(): Record<string, unknown>;
@@ -111,18 +111,6 @@ export type Empresa = {
     r: Responsavel,
   ): Record<string, unknown> & { cargo?: string; endereco?: Record<string, string>; nascimento?: string };
 };
-export type Contratos = {
-  etapaContrato(o: {
-    contrato: Record<string, unknown>;
-    papel: "cliente";
-    lerRegistro(): Record<string, unknown>;
-    cores(): { cor: string; corTexto: string };
-    mensal(): boolean;
-    temExterno(): boolean;
-  }): EtapaContrato;
-  partesDoContrato(c: object, papel: "cliente"): { contratado: { nome?: string } };
-  enderecoTexto(e: unknown): string;
-};
 export type Stepper = {
   create(o: {
     layout: "anel";
@@ -171,7 +159,6 @@ type Janela = Window & {
     mascaraTelefone(v: string): string;
   };
   CicluzEmpresa?: Empresa;
-  CicluzContratos?: Contratos;
   CicluzStepper?: Stepper;
   CicluzConviteLink?: ConviteLink;
   CicluzConsultas?: Consultas;

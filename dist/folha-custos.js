@@ -2,7 +2,7 @@
    Duas telas:
    1) Relatórios › DES - Folha de Pagamento: tabela de colaboradores × reflexos da folha. Em cada reflexo, três valores:
       Projetado · Realizado · Diferença. Barra do mês para andar para trás e para a frente; botão Colunas para ocultar reflexos.
-   2) Lançamentos › DES - Folha de Pagamento Importação Contabilidade: lê a planilha (CSV) que a contabilidade
+   2) Lançamentos Colaboradores › DES - Folha de Pagamento Importação Contabilidade: lê a planilha (CSV) que a contabilidade
       entrega e grava o REALIZADO do mês escolhido.
    O PROJETADO fica em branco de propósito: as regras de cálculo de cada reflexo ainda serão definidas pelo Rodrigo, na base dos
    relatórios. Nenhuma conta de folha é feita aqui. A única conta é Diferença = Realizado − Projetado, e só quando os dois existem.
@@ -86,14 +86,14 @@
     }, '<path d="M4 5h16v14H4zM9 5v14M15 5v14"/>');
     barra.append(mesBox);
     const nota = U.nota(m ? 'Realizado importado da contabilidade em ' + new Date(m.importadoEm).toLocaleDateString('pt-BR') + (m.arquivo ? ' (' + m.arquivo + ')' : '') + '. O Projetado fica em branco até as regras da folha serem definidas; a Diferença aparece quando houver os dois valores.'
-      : 'Nenhuma importação da contabilidade para ' + rotuloMes(mes) + '. Importe em Lançamentos › DES - Folha de Pagamento Importação Contabilidade. O Projetado fica em branco até as regras da folha serem definidas.');
+      : 'Nenhuma importação da contabilidade para ' + rotuloMes(mes) + '. Importe em Lançamentos Colaboradores › DES - Folha de Pagamento Importação Contabilidade. O Projetado fica em branco até as regras da folha serem definidas.');
     // O botão Colunas mora no cabeçalho da tabela, ao lado do contador (mesmo lugar do botão de colunas de VND - Clientes).
     const ponta = U.pontaDaLista(gente.length, gente.length + (gente.length === 1 ? ' colaborador' : ' colaboradores')); ponta.append(botaoColunas);
     const sec = U.secao('Custo da folha — ' + rotuloMes(mes), undefined, ponta);
     const caixa = el('div', 'matriz-uniformes folha-quadro');
     if (falhou) caixa.append(el('p', 'people-alert', 'Não foi possível ler os dados da folha salvos neste aparelho. Nada será gravado para não sobrescrever.'));
     else if (!visiveis.length) caixa.append(U.vazio('Nenhuma coluna à vista.', 'Use "Colunas" para escolher os reflexos.'));
-    else if (!gente.length) caixa.append(U.vazio('Nenhum colaborador ativo.', 'Cadastre os colaboradores em Gestão de Pessoas › Colaboradores.'));
+    else if (!gente.length) caixa.append(U.vazio('Nenhum colaborador ativo.', 'Cadastre os colaboradores em Cadastros Geral Colaboradores.'));
     else {
       const t = el('table', 'folha-tabela'), th = el('thead'), l1 = el('tr'), l2 = el('tr'), tb = el('tbody'), tf = el('tfoot');
       const canto = el('th', 'folha-canto', 'Colaborador'); canto.rowSpan = 2; canto.scope = 'col'; l1.append(canto);
@@ -134,7 +134,7 @@
   }
   let telaImp = null, lido = null, mesImp = mesHoje();
   function abrirImportacao() {
-    if (!telaImp) telaImp = U.criarTela({ id: 'folha-importacao', titulo: 'DES - Folha de Pagamento Importação Contabilidade', caminho: 'Saídas · Despesas / Lançamentos / DES - Folha de Pagamento Importação Contabilidade', icone: 'cadastro', voltar: () => menuBack(2, 'Lançamentos')(), ...cores() });
+    if (!telaImp) telaImp = U.criarTela({ id: 'folha-importacao', titulo: 'DES - Folha de Pagamento Importação Contabilidade', caminho: 'Saídas · Despesas / Lançamentos Colaboradores / DES - Folha de Pagamento Importação Contabilidade', icone: 'cadastro', voltar: () => menuBack(2, 'Lançamentos Colaboradores')(), ...cores() });
     telaImp.ativar(); carregar(); lido = null; desenharImportacao();
   }
   function desenharImportacao() {

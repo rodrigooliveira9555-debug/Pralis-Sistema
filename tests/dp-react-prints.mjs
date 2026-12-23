@@ -237,7 +237,7 @@ const ESTADOS = [
     { nome: 'horarios-escala-ano', clicar: ['Anual'] },
     { nome: 'horarios-escala-antigo', args: ['calendar', { personId: 'c4' }], clicar: ['Semanal'] },
   ].map((x) => ({ view: 'jornada-calendar-view', abrir: 'showJornada', args: ['calendar', { personId: 'c3' }], pronto: '#jornada-calendar-view h3.uniforms-heading', ...x })),
-  // DES - Área / Setor: abre de dentro do menu Cadastros, no #sector-view do site (sem view própria). Ficam por
+  // DES - Área / Setor: abre de dentro do menu Cadastros Geral Colaboradores, no #sector-view do site (sem view própria). Ficam por
   // último: a árvore é a da prova (ids fixos) e nenhum estado grava.
   ...[
     { nome: 'area-lista' },
@@ -252,7 +252,7 @@ const ESTADOS = [
     { nome: 'area-editar', clicar: ['Ações de Operação de Loja', 'Editar Operação de Loja'], janela: true },
     { nome: 'area-excluir', clicar: ['Expandir todos', 'Ações de Limpeza', 'Excluir Limpeza'], janela: true },
     { nome: 'area-historico', clicar: ['Histórico de transferências'], janela: true },
-  ].map((x) => ({ view: 'sector-view', abrir: 'showConfig', menu: 'Cadastros', args: ['area', 'Cadastros'], pronto: '#sector-content .location-tree', ...x })),
+  ].map((x) => ({ view: 'sector-view', abrir: 'showConfig', menu: 'Cadastros Geral Colaboradores', args: ['area', 'Cadastros Geral Colaboradores'], pronto: '#sector-content .location-tree', ...x })),
   // DES - Cargos C/Salários: a confirmação de desativar e reativar é a camada #job-confirm, fora da tela; o cadastro do cargo abre na
   // view job-edit (captura). Ficam por último e nesta ordem: desativar grava (o Faxineiro fica inativo para os estados de depois); a
   // busca, o filtro de categoria e ocultar as colunas ficam de uma abertura para a outra (como no antigo).
@@ -322,7 +322,7 @@ async function fotografar(pasta) {
             if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click();
             window.scrollTo(0, 0);
             // menu: a tela abre de dentro do menu (o cartão chama a função com a seção); args: os argumentos da função.
-            if (menu) menuBack(MENU_PESSOAS, menu)();
+            if (menu) menuBack(2, menu)();
             if (args) window[abrir](...args);
             else window[abrir](pessoa ? { personId: pessoa } : undefined);
           }, e);

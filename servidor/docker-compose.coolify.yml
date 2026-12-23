@@ -68,5 +68,7 @@ services:
       EVOLUTION_EMPRESA_ID: ${EVOLUTION_EMPRESA_ID:-}
       EVOLUTION_WEBHOOK_SEGREDO: ${EVOLUTION_WEBHOOK_SEGREDO:-}
       EVOLUTION_NUMEROS_TESTE: ${EVOLUTION_NUMEROS_TESTE:-}
+      # Cotação: o fornecedor responde pelo link, sem login. Desligada; só "ligado", exatamente assim, abre (docs/BACKEND.md).
+      COTACAO_LINK_EXTERNO: ${COTACAO_LINK_EXTERNO:-}
       PORT: 4200
       HOST: 0.0.0.0

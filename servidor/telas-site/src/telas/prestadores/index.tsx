@@ -27,7 +27,7 @@ export function montarPrestadores() {
     viewId: "prestadores-view",
     titulo,
     tituloCurto: titulo,
-    grupo: "Cadastros",
+    grupo: "Cadastros Geral Colaboradores",
     voltar: () => site().showExamTypes?.(),
   });
   // O <form> tem raiz própria: o site o leva para a janela de edição, fora do corpo da tela, e os eventos dele seguem funcionando.

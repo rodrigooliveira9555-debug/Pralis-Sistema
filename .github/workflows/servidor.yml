@@ -12,11 +12,14 @@ on:
       - "dist/cicluz-sync.js"
       - "dist/dp/react/**"
       - ".github/workflows/servidor.yml"
+      # Texto (.md) não muda código nem teste: um PR só de documentação não roda.
+      - "!**/*.md"
   push:
     branches: [main]
     paths:
       - "servidor/**"
       - ".github/workflows/servidor.yml"
+      - "!**/*.md"
 
 permissions:
   contents: read

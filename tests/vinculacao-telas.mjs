@@ -110,7 +110,7 @@ try {
 
   // 1. O cartão do menu e a primeira aba.
   await semMenu();
-  await s.evaluate(() => menuBack(MENU_PESSOAS, 'Cadastros')());
+  await s.evaluate(() => menuBack(2, 'Cadastros Geral Colaboradores')());
   await s.getByText('DES - Vinculação Rápida', { exact: true }).filter({ visible: true }).first().click();
   const tela = s.locator('#quick-link-view');
   const aba = (nome) => tela.getByRole('tab', { name: new RegExp('^' + nome) });
@@ -118,7 +118,7 @@ try {
   const cel = (item, cargo, fim) => tela.getByLabel(`${item} — ${cargo}${fim}`);
   const boneDe = (c) => cel('LOJA/ATENDIMENTO - BONÉ UC', c, ': quantidade');
   await boneDe(c0).waitFor();
-  ok(/Gestão de Pessoas\s*\/\s*Cadastros\s*\/\s*DES - Vinculação Rápida/.test(await s.locator('#crumb').innerText()), 'o cartão abre a tela, em Gestão de Pessoas / Cadastros');
+  ok(/Saídas · Despesas\s*\/\s*Cadastros Geral Colaboradores\s*\/\s*DES - Vinculação Rápida/.test(await s.locator('#crumb').innerText()), 'o cartão abre a tela, em Gestão de Pessoas / Cadastros');
   ok(await cel('LOJA/ATENDIMENTO - CAMISA M', c0, ': quantidade').inputValue() === '2', 'a tabela mostra o que já estava gravado');
   ok(await tela.locator('thead th.matriz-cargo').count() === 3, 'as colunas do uniforme são as peças que não são EPI');
   ok(await salvar.isDisabled(), 'sem mudança, Salvar fica desligado');

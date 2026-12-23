@@ -97,7 +97,7 @@ try {
 
   // O cartão abre a tela de sempre do site (mesmo cabeçalho, mesma barra), não outra tela.
   await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); });
-  await s.evaluate(() => menuBack(MENU_PESSOAS, 'Colaboradores')());
+  await s.evaluate(() => menuBack(2, 'Cadastros Geral Colaboradores')());
   const cartao = s.locator('#sector-content .section-card', { hasText: 'DES - Simples Colaborador' });
   ok((await cartao.count()) === 1, 'um cartão só de DES - Simples Colaborador');
   await cartao.click();

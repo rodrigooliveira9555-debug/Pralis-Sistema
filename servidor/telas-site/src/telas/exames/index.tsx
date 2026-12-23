@@ -26,13 +26,13 @@ export function montarExames(cargo: ControlePorCargo | undefined) {
     viewId: "exams-view",
     titulo: "DES - Emissão da Guia",
     tituloCurto: "Emissão da Guia",
-    grupo: "Lançamentos",
+    grupo: "Lançamentos Colaboradores",
   });
   const resultado = criarVista(pecas, {
     viewId: "exams-result-view",
     titulo: "DES - Resultado de Exames",
     tituloCurto: "Resultado de Exames",
-    grupo: "Lançamentos",
+    grupo: "Lançamentos Colaboradores",
   });
 
   // O formulário existe só na janela (soJanela do site): escondido na página, com o quadro "Guia de encaminhamento".

@@ -10,7 +10,6 @@ import { textoDosRiscos } from "../pgr/regras.ts";
 import * as R from "./regras.ts";
 import type { Area, Cargo, DadosDasFichas, Grupo, Vinculo } from "./tipos.ts";
 import * as V from "./vaga.ts";
-import { MENU_PESSOAS } from "../../site/vista.ts";
 
 // Estado e ações da Ficha de Cargos (antes dist/job-profiles.js). Os dados ficam neste navegador (cicluz-job-profiles-v1), lidos uma vez
 // ao carregar, como antes. Cada "mostrar" redesenha a tela do zero (a geração muda a key), como o JavaScript antigo, que refazia os nós.
@@ -74,7 +73,7 @@ export function criarControle(pecas: PecasDoSite, vista: Vista, botaoBusca: HTML
     aviso: null,
   });
   const mudar = (parcial: Partial<EstadoFichas>) => flushSync(() => loja.mudar(parcial));
-  let voltar = () => pecas.menuBack(MENU_PESSOAS, "Cadastros")();
+  let voltar = () => pecas.menuBack(2, "Cadastros Geral Colaboradores")();
 
   /** Grava a mudança; se não der, volta ao que estava (como o antigo). */
   function gravar(mudanca: () => void) {
@@ -132,7 +131,7 @@ export function criarControle(pecas: PecasDoSite, vista: Vista, botaoBusca: HTML
     pecas.normalizeHeaderActions(vista.view);
   }
   const caminho = (resto: string) =>
-    pecas.menuCrumb(MENU_PESSOAS, "Cadastros", "DES - Ficha de Cargos" + (resto ? " / " + resto : ""));
+    pecas.menuCrumb(2, "Cadastros Geral Colaboradores", "DES - Ficha de Cargos" + (resto ? " / " + resto : ""));
 
   function mostrarQuadro() {
     const lista = areas();
@@ -141,7 +140,7 @@ export function criarControle(pecas: PecasDoSite, vista: Vista, botaoBusca: HTML
     ativar(
       "DES - Ficha de Cargos",
       caminho("Quadro por área"),
-      () => pecas.menuBack(MENU_PESSOAS, "Cadastros")(),
+      () => pecas.menuBack(2, "Cadastros Geral Colaboradores")(),
       true,
       {
         tela: { tipo: "quadro" },

@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "horario-escala",
   nome: "DES - Horário / Escala",
-  rota: "#/gestao-de-pessoas/cadastros/jornada-shifts",
+  rota: "#/saidas-despesas/cadastros-geral-colaboradores/jornada-shifts",
   vistas: [{ id: "jornada-shifts-view" }],
   serve:
     "Aqui ficam os modelos de horário de trabalho da padaria: a escala, os dias, a entrada, o intervalo e a carga da semana. O DP cria o modelo uma vez e depois liga ele ao cargo de cada setor no Organograma Multifuncional, e quem ocupa o cargo passa a seguir esse horário.",

@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "tipos-uniforme",
   nome: "DES - Tipos de Uniforme",
-  rota: "#/gestao-de-pessoas/cadastros/uniform-types",
+  rota: "#/saidas-despesas/cadastros-geral-colaboradores/uniform-types",
   vistas: [{ id: "uniform-types-view" }],
   serve:
     "Cadastro das peças de uniforme da padaria, cada uma com o tamanho no nome, o grupo e a categoria. É daqui que saem as peças usadas na entrega, no estoque e no EPI do PGR, e o Uniforme por cargo, no fim da tela, mostra o que cada cargo recebe.",

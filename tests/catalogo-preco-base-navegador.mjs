@@ -117,7 +117,7 @@ if (await p.evaluate(() => CicluzComprasDados.referencia('p-1')) !== 9.49) {
   await p.waitForFunction(() => window.CicluzComprasDados && CicluzComprasDados.dados.precosBase, null, { timeout: 60000 });
 }
 ok(await p.evaluate(() => CicluzComprasDados.referencia('p-1')) === 9.49, 'A cotação do site antigo usa o preço-base novo (CicluzComprasDados.referencia)');
-ok(await p.evaluate(() => !window.CicluzComprasServico.definirPrecoBase && !window.CicluzComprasServico.vincular && !document.getElementById('compras-cadastro')), 'A tela antiga e o caminho antigo de gravar saíram (um caminho só)');
+ok(await p.evaluate(() => !window.CicluzComprasServico && !document.getElementById('compras-cadastro')), 'A tela antiga e o caminho antigo de gravar saíram (um caminho só)');
 
 /* ---------- 6) Larguras e temas: sem rolagem para o lado ---------- */
 for (const tema of ['luz', 'sombra']) {

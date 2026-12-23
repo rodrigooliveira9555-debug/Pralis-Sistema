@@ -4,12 +4,14 @@
 'use strict';
 const D=window.CicluzUniformData,S=window.CicluzUniformStock,store=window.CicluzUniformStore,U=window.CicluzUniformUI;if(!D||!S||!store||!U)return;
 const {el,button,iconButton,svg,ICON,fold,newId,money,moneyInput,cents,dateBR,today,enumField,dialog,confirmDialog,uniformName,STATUS}=U;
-const ACCENT='var(--section-accent,#ef4444)',PATH=menuCrumb(MENU_PESSOAS,'Lançamentos','DES - Uniformes Compras'),CART=telaIcone.compra;
+const ACCENT='var(--section-accent,#ef4444)',PATH=menuCrumb(2,'Lançamentos Colaboradores','DES - Uniformes Compras'),CART=telaIcone.compra;
 const data=()=>store.get(); /* a lista de uniformes vem do cadastro DES - Tipos de Uniforme e pode mudar com a tela aberta: sempre lida de D.uniforms */
 
 /* Supplier source: empty until the registry exists; the database will replace this function. */
 /* Fornecedores: the Compras register (Cadastros › MER - Fornecedores), linked by id — the same list Compras uses for quotations. */
-function suppliers(){const C=window.CicluzComprasDados;try{return (C?.dados?.fornecedores||[]).filter(x=>x.situacao==='ativo').map(x=>({id:x.id,name:x.nome,whatsapp:x.whatsapp||''}))}catch{return []}}
+/* O WhatsApp do fornecedor é dado pessoal e mora cifrado no servidor (22/12/2026): vem de lá só para quem pode ver; sem ele, a pessoa digita. */
+const zaps=new Map();async function carregarZaps(){try{const r=await fetch('/api/fornecedores',{credentials:'same-origin'});if(!r.ok)return;for(const f of (await r.json()).data?.fornecedores||[])zaps.set(f.id,f.whatsapp||'')}catch{/* sem servidor: o campo fica para digitar */}}
+function suppliers(){const C=window.CicluzComprasDados;try{return (C?.dados?.fornecedores||[]).filter(x=>x.situacao==='ativo').map(x=>({id:x.id,name:x.nome,whatsapp:zaps.get(x.id)||''}))}catch{return []}}
 function supplierName(id){return suppliers().find(s=>s.id===id)?.name||''}
 
 /* DD/MM/AAAA typing with ISO values for storage. */
@@ -26,7 +28,7 @@ const view=el('section','view');view.id='uniform-purchases-view';view.style.setP
 const panel=el('div','panel form-demo uniforms-panel');panel.style.setProperty('--panel-color',ACCENT);panel.style.setProperty('--panel-text','var(--section-text,#9c1c1c)');
 const head=el('div','head'),badge=el('span','origin-icon');badge.innerHTML=svg(CART);const heading=el('div');heading.append(el('h2',null,'DES - Uniformes Compras'),el('p',null,PATH));head.append(heading);
 const body=el('div','content uniforms-content');panel.append(head,body);view.append(panel);document.querySelector('main').append(view);
-addShortcuts(view.id,()=>menuBack(MENU_PESSOAS,'Lançamentos')());
+addShortcuts(view.id,()=>menuBack(2,'Lançamentos Colaboradores')());
 const addButton=button('',()=>{resetForm();formStatus.textContent='';dateIn.node.focus()},'shortcut-circle');addButton.title='Nova compra';addButton.setAttribute('aria-label','Nova compra');addButton.innerHTML=svg(ICON.plus);head.querySelector('.shortcut-actions').append(addButton);
 const loadNote=el('p','profiles-error');loadNote.setAttribute('role','alert');
 body.append(el('div','form-note','As compras entram no mesmo estoque de Uniformes. Os fornecedores vêm do cadastro de Compras (MER - Fornecedores), o mesmo usado nas cotações.'),loadNote);
@@ -45,8 +47,8 @@ const picker=el('div','uniforms-wide uniforms-picker');const pickLabel=el('label
 const items=el('div','uniforms-wide uniforms-items');
 const formError=el('p','uniforms-wide profiles-error');formError.setAttribute('role','alert');const formStatus=el('p','uniforms-wide profiles-note');formStatus.setAttribute('role','status');
 const actions=el('div','uniforms-wide actions');const save=el('button','btn','Salvar Compra');save.type='submit';actions.append(button('Cancelar',()=>{resetForm();formStatus.textContent='Compra descartada.'}),save); U.iconizeActions(actions);
-/* Missing supplier: the Compras register opens; a return button brings the user back with the list refreshed. */
-const supLink=el('div','uniforms-wide people-banner-tools');supLink.append(button('Cadastrar fornecedor',()=>{if(!window.CicluzComprasCadastros){formError.textContent='Cadastro de fornecedores de Compras indisponível.';return}window.CicluzComprasCadastros.abrirFornecedores();const v=document.getElementById('compras-fornecedores');if(v&&!v.querySelector('.purchase-return')){const box=el('div','form-note purchase-return');box.append(el('span',null,'Você veio de DES - Uniformes Compras. Cadastre o fornecedor e volte para a compra.'),button('Voltar à compra de uniformes',()=>{box.remove();showUniformPurchases();renderSuppliers()},'btn'));(v.querySelector('.content')||v.querySelector('.panel')||v).prepend(box)}}));
+/* Falta o fornecedor: abre o cadastro (tela nova); o Voltar de lá traz de volta para o site. */
+const supLink=el('div','uniforms-wide people-banner-tools');supLink.append(button('Cadastrar fornecedor',()=>window.CicluzCompras.abrir('fornecedores-des')));
 sup.select.addEventListener('change',()=>{const x=suppliers().find(y=>y.id===sup.select.value);if(x?.whatsapp&&!phone.value)phone.value=maskPhone(x.whatsapp)});
 form.append(formTitle,dateIn.label,sup.label,supLink,phoneLabel,picker,items,formError,formStatus,actions);
 const history=el('div','uniforms-history');body.append(form,history);
@@ -115,7 +117,7 @@ function showDetails(p){dialog('Detalhes da compra',(f,form)=>{const dl=el('dl',
  form.append(el('p','profiles-note','Cada correção e cancelamento fica registrado no servidor, com quem fez e quando.'));
  form.append(button('Ver controle de estoque',()=>{form.closest('dialog').close();showUniforms('stock')}))})}
 
-function showUniformPurchases(){D.recarregar();document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=PATH;const t=document.getElementById('title');if(t)t.textContent='Compras de Uniformes';const pintar=()=>{loadNote.textContent=store.failed()?'Não foi possível ler os uniformes do servidor. Recarregue a página antes de alterar.':'';save.disabled=store.failed();renderHistory()};resetForm();formStatus.textContent='';pintar();store.carregar().then(()=>{if(view.classList.contains('show')){pintar();renderPicker();renderItems()}});normalizeHeaderActions(view)}
+function showUniformPurchases(){void carregarZaps();D.recarregar();document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=PATH;const t=document.getElementById('title');if(t)t.textContent='Compras de Uniformes';const pintar=()=>{loadNote.textContent=store.failed()?'Não foi possível ler os uniformes do servidor. Recarregue a página antes de alterar.':'';save.disabled=store.failed();renderHistory()};resetForm();formStatus.textContent='';pintar();store.carregar().then(()=>{if(view.classList.contains('show')){pintar();renderPicker();renderItems()}});normalizeHeaderActions(view)}
 window.showUniformPurchases=showUniformPurchases;
 window.CicluzDateBR={field:dateField,mask:maskDate,parse:parseDate};
 window.CicluzPhoneBR={digits:phoneDigits,mask:maskPhone,valid:phoneValid};

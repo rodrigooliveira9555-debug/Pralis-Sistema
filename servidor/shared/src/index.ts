@@ -25,6 +25,7 @@ export * as ContagemEstoque from "./compras/contagem-estoque.ts";
 export * as AgendaPedidos from "./compras/agenda-pedidos.ts";
 export * as PedidoCompra from "./compras/pedido-compra.ts";
 export * as PedidosReceber from "./compras/pedidos-receber.ts";
+export * as Cotacao from "./compras/cotacao.ts"; // Compras/Empresa
 export * as PatrimonioDominio from "./patrimonio-dominio.ts";
 export * as Qr from "./qr.ts";
 export * as ScannerNucleo from "./scanner-nucleo.ts";
@@ -89,9 +90,19 @@ export * as HorariosEmpresa from "./horarios-empresa.ts";
 export * from "./horarios-empresa-envio.ts";
 export * as Feriados from "./feriados.ts";
 export * from "./feriados-envio.ts";
+export * as Calculadora from "./calculadora.ts";
+export * as AgendaExibicao from "./agenda/exibicao.ts";
+export * as AcoesDeTela from "./agenda/acoes-de-tela.ts";
+export * as AgendaMapa from "./agenda/mapa-layout.ts";
 export * from "./transferencias.ts";
 export * from "./contas-cadastro.ts";
 // Compras/Empresa (migração para React, 22/12/2026)
 export * as SalarioMinimo from "./salario-minimo.ts";
 export * from "./salario-minimo-envio.ts";
+export * as Empresa from "./empresa.ts";
+export * from "./empresa-envio.ts";
+export * as Paises from "./paises.ts";
+export * as ContratoDocumento from "./contrato-documento.ts";
+export * as Fornecedores from "./fornecedores.ts";
+export * from "./fornecedores-envio.ts";
 // fim Compras/Empresa

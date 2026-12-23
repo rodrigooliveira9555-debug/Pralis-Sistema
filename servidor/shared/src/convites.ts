@@ -44,6 +44,10 @@ export type ConviteResposta = {
   id: string; tipo: string; canal: string; situacao: string; criadoEm: string; expiraEm: string; recebidoEm: string;
   /** Só nos convites recebidos (antes da decisão). */
   dados: CadastroFornecedorPublico | null;
+  /** Os dados pessoais foram tirados de "dados": quem pediu não foi liberado para vê-los. */
+  ocultos: boolean;
+  /** O nome do fornecedor que já tem este CNPJ ou CPF ('' = nenhum). */
+  jaExiste: string;
 };
 export const conviteDecisaoSchema = z.object({ aprovar: z.boolean() }).strict();
 
