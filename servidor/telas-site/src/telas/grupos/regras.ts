@@ -203,7 +203,7 @@ export const MARCAS = [
 
 /**
  * Lê o documento do aparelho e roda, na mesma ordem e cada uma com a sua marca, as importações de uma vez só da tela antiga. Grava pelo
- * armazém (localStorage.setItem, que o cicluz-sync.js percebe). semente: as listas de partida (semente.json); tiGroups: os grupos da
+ * armazém (localStorage.setItem, que o base/sessao/sincronizacao.ts percebe). semente: as listas de partida (semente.json); tiGroups: os grupos da
  * tela plana antiga (index.html); novoId: o id sorteado (crypto.randomUUID). Erros de gravação são engolidos como na antiga (a marca só
  * fica se a gravação deu certo).
  */

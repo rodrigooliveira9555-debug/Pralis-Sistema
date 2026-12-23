@@ -1,5 +1,3 @@
-import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   acoesDaCascata,
@@ -128,9 +126,4 @@ describe("D4: o máximo cabe no bem?", () => {
     expect(avisoDeCapacidade({ nome: "Resfriado", maximo: 10 }, { nome: "Geladeira", ciclos: [] }, "kg")).toContain("sem capacidade cadastrada");
     expect(avisoDeCapacidade({ nome: "Resfriado", maximo: null }, freezer, "un")).toBe("");
   });
-});
-
-it("regras da cascata: arquivo gerado para o site igual à fonte", () => {
-  const script = fileURLToPath(new URL("../../scripts/gerar-regras-cascata.mjs", import.meta.url));
-  expect(() => execFileSync(process.execPath, [script, "--conferir"], { stdio: "pipe" })).not.toThrow();
 });

@@ -45,7 +45,7 @@ const ICONE_DA_LINHA: Record<string, string> = {
   dayKind: "Dias",
 };
 
-/** Um campo numérico da taxa. Não redesenha: o site troca o de dinheiro para texto com máscara (field-validation.js), e um novo desenho
+/** Um campo numérico da taxa. Não redesenha: o site troca o de dinheiro para texto com máscara (validacao-de-campos.ts), e um novo desenho
  *  do React o voltaria a "number" e apagaria o valor. */
 const CampoNumerico = memo(function CampoNumerico({
   rotulo,

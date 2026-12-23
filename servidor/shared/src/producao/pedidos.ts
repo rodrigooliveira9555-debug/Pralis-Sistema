@@ -2,8 +2,7 @@ import { z } from "zod";
 import type { ChavePermissao } from "../acessos.ts";
 
 // P-97, entrega 6, parte 1 (Zé, 15/12/2026; 0087): agendas, ocorrências, pedidos e ordens da Produção em tabelas. O formato é o MESMO que o
-// site antigo guarda (dist/producao/servico.js): a porta do site (dist/producao/pedidos-api.js) manda e recebe os registros como estão, e
-// o servidor confere o formato, dá o número e grava. As regras do pedido (janela, motor, estoque) continuam no site nesta parte.
+// site antigo guardava no aparelho; o servidor confere o formato, dá o número e grava. As regras do pedido estão em pedido-planejamento.ts.
 
 export const PERMISSAO_VER_PEDIDOS_PRODUCAO: ChavePermissao[] = ["producao_visualizar", "producao_lancar"];
 export const PERMISSAO_LANCAR_PEDIDOS_PRODUCAO: ChavePermissao[] = ["producao_lancar"];

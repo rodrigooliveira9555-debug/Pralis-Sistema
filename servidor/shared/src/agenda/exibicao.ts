@@ -1,7 +1,7 @@
 // Agenda — regras de exibição (listas automáticas, ordem, grupos, calendário, alertas, frases), sem tela e sem armazenamento.
-// Fonte única desde 22/12/2026 (Agenda em React, parte A1): era dist/agenda/dominio.js, escrito à mão; agora o dominio.js é GERADO daqui
-// (node servidor/scripts/gerar-dominio-agenda.mjs) e testado sem mudança em tests/agenda-dominio.cjs. As telas React usam esta mesma
-// fonte. A regra de negócio (quem pode o quê, pessoas, avaliação, validação, repetição e datas) NÃO mora aqui: vem de ./regras.ts.
+// Fonte única desde 22/12/2026 (Agenda em React, parte A1): era dist/agenda/dominio.js. As telas React e a base do site
+// (servidor/telas-site/src/base/agenda) importam daqui; testado em tests/agenda-dominio.cjs.
+// A regra de negócio (quem pode o quê, pessoas, avaliação, validação, repetição e datas) NÃO mora aqui: vem de ./regras.ts.
 // Referência de funcionamento: Lembretes e Calendário do iPhone/macOS.
 import {
   PRIORIDADES,

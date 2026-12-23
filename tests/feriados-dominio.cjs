@@ -1,7 +1,22 @@
-// Configurações → Empresa → Feriados: regras puras (dist/acessos/feriados-dominio.js).
+// Configurações → Empresa → Feriados: regras puras (servidor/shared/src/feriados.ts).
 const assert = require('node:assert/strict');
-const F = require('../dist/acessos/feriados-dominio.js');
-const C = require('../dist/acessos/feriados-carga.js');
+const F = require('../servidor/shared/src/feriados.ts');
+const C = require('../servidor/telas-site/src/base/agenda/feriados-carga.ts');
+// Cálculo só deste teste (saiu do arquivo do site em 23/12/2026): confere as datas móveis da carga.
+/** Domingo de Páscoa (calendário gregoriano, algoritmo de Meeus/Jones/Butcher) como { mes (1-12), dia }. Só para conferir as datas móveis. */
+function pascoa(ano) {
+  const a = ano % 19; const b = Math.floor(ano / 100); const c = ano % 100;
+  const d = Math.floor(b / 4); const e = b % 4; const f = Math.floor((b + 8) / 25); const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30; const i = Math.floor(c / 4); const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7; const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mes = Math.floor((h + l - 7 * m + 114) / 31); const dia = ((h + l - 7 * m + 114) % 31) + 1;
+  return { mes, dia };
+}
+/** 'AAAA-MM-DD' da Páscoa somada de "dias" (negativo volta). Conta em UTC para o horário de verão não mexer no dia. */
+function aPartirDaPascoa(ano, dias) {
+  const p = pascoa(ano); const t = new Date(Date.UTC(ano, p.mes - 1, p.dia + dias));
+  return t.getUTCFullYear() + '-' + String(t.getUTCMonth() + 1).padStart(2, '0') + '-' + String(t.getUTCDate()).padStart(2, '0');
+}
 let n = 0; const ok = (f) => { f(); n++; };
 
 ok(() => { // data de calendário real
@@ -44,16 +59,16 @@ ok(() => { // carga 2026 a 2030: 12 por ano, 60 no total, sem data repetida, em 
   C.LOTE.forEach((x) => { assert.equal(F.dataValida(x.date), true, x.date); assert.equal(F.validar(x, []), '', x.date + ' ' + x.name); });
 });
 ok(() => { // as datas móveis conferem com a Páscoa: Sexta-feira Santa = Páscoa - 2; Corpus Christi = Páscoa + 60
-  assert.deepEqual(C.pascoa(2026), { mes: 4, dia: 5 });
-  assert.deepEqual(C.pascoa(2028), { mes: 4, dia: 16 });
+  assert.deepEqual(pascoa(2026), { mes: 4, dia: 5 });
+  assert.deepEqual(pascoa(2028), { mes: 4, dia: 16 });
   const dosNomes = (nome) => C.LOTE.filter((x) => x.name === nome);
   assert.equal(dosNomes('Sexta-feira Santa').length, 5);
-  dosNomes('Sexta-feira Santa').forEach((x) => assert.equal(x.date, C.aPartirDaPascoa(Number(x.date.slice(0, 4)), -2), x.date));
-  dosNomes('Corpus Christi').forEach((x) => assert.equal(x.date, C.aPartirDaPascoa(Number(x.date.slice(0, 4)), 60), x.date));
+  dosNomes('Sexta-feira Santa').forEach((x) => assert.equal(x.date, aPartirDaPascoa(Number(x.date.slice(0, 4)), -2), x.date));
+  dosNomes('Corpus Christi').forEach((x) => assert.equal(x.date, aPartirDaPascoa(Number(x.date.slice(0, 4)), 60), x.date));
   // as referências de ponto facultativo do pedido também conferem (Carnaval = Páscoa - 48 e - 47; Cinzas = - 46)
-  assert.equal(C.aPartirDaPascoa(2028, -47), '2028-02-29');
-  assert.equal(C.aPartirDaPascoa(2030, -48), '2030-03-04');
-  assert.equal(C.aPartirDaPascoa(2029, -46), '2029-02-14');
+  assert.equal(aPartirDaPascoa(2028, -47), '2028-02-29');
+  assert.equal(aPartirDaPascoa(2030, -48), '2030-03-04');
+  assert.equal(aPartirDaPascoa(2029, -46), '2029-02-14');
 });
 ok(() => { // fora da carga: pontos facultativos e datas sem fundamento legal
   const datas = new Set(C.LOTE.map((x) => x.date.slice(5)));

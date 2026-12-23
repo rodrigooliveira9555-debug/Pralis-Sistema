@@ -361,13 +361,13 @@ type Janela = Window & {
     get(): { jornadas: Jornada[] };
     jornadaText(j: Jornada): string;
   };
-  /** O bloco de foto ou anexo de documento (dist/doc-capture.js). */
+  /** O bloco de foto ou anexo de documento (base/pecas/captura-de-documento.ts). */
   CicluzDocCapture?: {
     markup(titulo: string, ajuda: string, opcoes?: { tipos?: string[]; frenteVerso?: boolean }): string;
   };
-  /** A conta de 3 letras dos identificadores (dist/bakery-icons.js). */
+  /** A conta de 3 letras dos identificadores (base/pecas/icones-da-padaria.ts). */
   CicluzIdentity?: { compact(texto: string): string };
-  /** Ícones da padaria (dist/bakery-icons.js) e os importados na biblioteca (dist/icon-library-manager.js). */
+  /** Ícones da padaria (base/pecas/icones-da-padaria.ts) e os importados na biblioteca (base/pecas/biblioteca-de-icones.ts). */
   CicluzBakeryIcons?: { id: string; label: string; path: string }[];
   CicluzIconLibrary?: { custom?: ({ id?: unknown; label?: string; path?: string } | null)[] };
   CicluzComprasUI?: {
@@ -454,20 +454,20 @@ type Janela = Window & {
   CicluzVendasPdvDados?: object;
   /** Feriados cadastrados (dist/acessos/feriados.js): o feriado do dia (AAAA-MM-DD) ou nada. */
   CicluzFeriados?: { feriadoEm?(iso: string): unknown };
-  /** Horários Empresa (dist/acessos/horarios-empresa-dominio.js): o quadro normalizado. */
+  /** Horários Empresa (shared/horarios-empresa.ts, publicado por base/agenda/feriados.ts): o quadro normalizado. */
   CicluzHorariosEmpresaDominio?: { normalizar(doc: unknown): unknown };
   /**
    * VND - Horário de Funcionamento (src/telas/horario-funcionamento, antes dist/compras/horario-funcionamento.js): os horários deste
    * aparelho e o cadastro; lida por caixa/dados.js, groups.js, compras/modulo.js, compras/horarios-dos-caixas.js e Vendas dos PDVs.
    */
   CicluzHorarioFuncionamento?: PonteHorario;
-  /** Patrimônio (dist/producao/servico.js): o nome da máquina de um bem. */
+  /** Patrimônio (src/base/producao/patrimonio.ts): o nome da máquina de um bem. */
   CicluzProducaoServico?: { nomeDaMaquina(patrimonioId: string): string };
   /** Sistema comandas (src/telas/comandas-creare): o menu de Entradas › API lê os cartões e abre pelo id (index.html). */
   CicluzComandasCreare?: { cards(): string[][]; abrir(id: string): void };
   /** Módulo de Compras (compras/modulo.js): abrir("produtos") abre o MER - Produtos. */
   CicluzCompras?: { abrir(nome: string): void };
-  /** Endereço de cada tela (dist/rotas.js): abre a tela repetindo os cliques do menu. */
+  /** Endereço de cada tela (base/enderecos): abre a tela repetindo os cliques do menu. */
   CicluzRotas?: { abrir(endereco: string): Promise<void> };
   /** A ajuda da tela (o "?", src/ajuda/), publicada para o "Ajuda" de Mais atalhos (dist/people-header-pilot.js). */
   CicluzAjudaTela?: { abrir(view?: Element | null): boolean; tem(view?: Element | null): boolean };
@@ -507,9 +507,9 @@ type Janela = Window & {
   /** Avaliações › Avaliação do setor (bloco 14c, src/telas/avaliacao-setor). */
   showAvaliacaoSetor?: () => void;
   CicluzAgendaRotina?: { integracaoDoColaborador(d: { colaboradorId: string; nome: string; inicio: string }): void };
-  /** Agenda (dist/agenda/porta.js): abrir(listaId) abre a Agenda numa lista (ex.: "lista-rotina-do-setor"). */
+  /** Agenda (base/agenda/porta.ts): abrir(listaId) abre a Agenda numa lista (ex.: "lista-rotina-do-setor"). */
   CicluzAgenda?: { abrir(listaId?: string): void };
-  /** A Agenda que o site guarda (dist/agenda/dados.js); aqui só o que a consulta sem internet lê. */
+  /** A Agenda que o site guarda (base/agenda/dados.ts); aqui só o que a consulta sem internet lê. */
   CicluzAgendaDados?: {
     dados: { listas: ListaDaCopia[] };
     situacao: string;

@@ -3,7 +3,7 @@ import { dataObrigatoria, decimalExato, ErroProjecao, inteiro, lista, objeto, te
 
 // Leitura pura (sem banco) dos documentos de contas, cargos, salários, perfis de cargo, locais,
 // organograma e identidade. Formatos levantados de index.html, job-profiles.js, location-tree.js,
-// organogram.js, icon-library-manager.js e shared-colors.js.
+// organogram.js, biblioteca-de-icones.ts e cores-usadas.ts.
 
 const DOCUMENTOS = new Set(["DOC/F", "DOC/NF", "DOC/F/NF"]);
 

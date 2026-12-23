@@ -1,5 +1,5 @@
 // O endereço de cada tela nova no menu do site (o mesmo que o site antigo grava na tarefa da Agenda, "vinculoTela"), com o título e as
-// ações que contam nas atividades (os rótulos de dist/agenda/rotina.js › ACOES_POR_TELA). P-97, entrega 8.3 (17/12/2026): com ele, as
+// ações que contam nas atividades (os rótulos de shared/agenda/acoes-de-tela.ts › ACOES_POR_TELA). P-97, entrega 8.3 (17/12/2026): com ele, as
 // telas novas mostram o aviso "Hoje nesta tela" e o ícone de agendar, como as antigas. Rota sem endereço: sem aviso e sem ícone.
 
 export type TelaDoMenu = { endereco: string; titulo: string; acoes?: Record<string, string> };

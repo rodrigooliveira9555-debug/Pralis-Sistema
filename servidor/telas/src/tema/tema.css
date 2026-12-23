@@ -1977,7 +1977,7 @@ button.conplus-apontamento:hover {
 
 /* Escanear documento (componentes/EscanerDocumento.tsx, 09/12/2026): janela larga com rodapé sempre à vista; as vistas Páginas,
    Câmera, Ajustar e PDF; miniaturas das páginas em grade; prévia com os 4 cantos arrastáveis (o toque não rola a tela); botões com
-   16px. Mesmo desenho do escâner do site antigo (dist/producao/producao.css, .scanner-*). */
+   16px. Mesmo desenho do escâner do site antigo. */
 .escaner-janela {
   width: min(900px, calc(100vw - 2 * var(--respiro)));
 }

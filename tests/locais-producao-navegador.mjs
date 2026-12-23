@@ -89,19 +89,12 @@ await p.getByRole('button', { name: 'Excluir Cozinha da Filial' }).click();
 await p.getByText('Local de produção excluído.').waitFor({ timeout: 15000 });
 ok(await linha('Cozinha da Filial').count() === 0 && await linha('Cozinha Central').count() === 1, 'Excluir pede o segundo toque e exclui a cozinha sem uso');
 
-/* ---------- 5) A Produção do site lê do servidor; o documento antigo não mudou ---------- */
+/* ---------- 5) O documento antigo não mudou ---------- */
 await p.goto(api.url + '/index.html', { waitUntil: 'load' });
-await p.waitForFunction(() => window.CicluzLocaisProducaoApi && window.CicluzProducaoDados && window.CicluzProducaoServico, null, { timeout: 60000 });
-const lidos = await p.evaluate(async () => {
-  await CicluzLocaisProducaoApi.atualizar();
-  const l = CicluzProducaoDados.localProducao('lp-central');
-  return { l, todos: CicluzProducaoDados.locaisProducao().length, grupo: CicluzProducaoServico.regrasVinculo().grupo, equipe: CicluzProducaoDados.parametros().equipe };
-});
-ok(lidos.l && lidos.l.empresaId === 'emp-m' && lidos.l.atende.join() === 'emp-m,emp-f' && lidos.todos === 1 && lidos.grupo === 'transferencia' && lidos.equipe.PADEIRO === 3, 'A Produção usa a cozinha, a regra e a equipe do servidor: ' + JSON.stringify(lidos));
+await p.waitForFunction(() => window.CicluzProducao, null, { timeout: 60000 });
 const doc = await p.evaluate(async () => (await (await fetch('/api/documentos?chaves=cicluz-producao-v1', { credentials: 'same-origin' })).json()).data);
 const producao = JSON.parse(doc.documentos.find((i) => i.chave === 'cicluz-producao-v1').valor);
 ok(producao.locaisProducao.length === 1 && producao.parametros.equipe.PADEIRO === 2, 'O documento antigo ficou como estava (nada é apagado)');
-ok(await p.evaluate(() => !document.getElementById('producao-locais') && typeof CicluzProducaoServico.salvarLocalProducao === 'undefined'), 'A tela antiga e os salvares dela saíram (um caminho só)');
 
 /* ---------- 6) Larguras e temas: sem rolagem para o lado ---------- */
 for (const tema of ['luz', 'sombra']) {

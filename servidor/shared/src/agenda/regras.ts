@@ -1,11 +1,7 @@
 // Agenda — a regra escrita UMA vez (plano docs/AGENDA_NO_SERVIDOR_PLANO.md, seção 3).
 // Quem pode o quê (acesso), pessoas, avaliação, validação do formulário e repetição (com âncora).
-// Puro: sem banco, sem tela, sem import. O servidor usa daqui; a tela recebe a cópia gerada
-// dist/agenda/regras.js (window.CicluzAgendaRegras), feita por servidor/scripts/gerar-regras-agenda.mjs.
-// Não edite o arquivo gerado: mude aqui e gere de novo (um teste falha se os dois estiverem diferentes).
-//
-// Copiado de dist/agenda/dominio.js SEM mudar comportamento (os 125 casos de tests/agenda-dominio.cjs
-// passam com a cópia gerada). Datas 'AAAA-MM-DD' em horário local, meio-dia, como na tela.
+// Puro: sem banco, sem tela, sem import. O servidor, as telas React e a base do site
+// (servidor/telas-site/src/base/agenda) importam daqui. Testado em tests/agenda-dominio.cjs. Datas 'AAAA-MM-DD' em horário local, meio-dia, como na tela.
 
 /* ---------- Tipos (o compromisso como a tela o guarda) ---------- */
 

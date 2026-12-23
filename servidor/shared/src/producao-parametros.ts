@@ -21,7 +21,7 @@ export const CAMPOS_PARAMETROS_CUSTO = [
 ] as const;
 export type ChaveParametroCusto = (typeof CAMPOS_PARAMETROS_CUSTO)[number]["chave"];
 
-/** As fórmulas que usam os parâmetros (texto da tela; as contas moram em dist/producao/dominio.js, custoMinuto e custoDoPlano). */
+/** As fórmulas que usam os parâmetros (texto da tela; as contas são do servidor). */
 export const FORMULAS_CUSTO = [
   "Ingredientes = quantidade de cada ingrediente na unidade do estoque × custo da compra recebida mais barata do nome comum nos dias de compras recentes (sem compra no período, a mais recente; sem compra nenhuma, o custo do cadastro).",
   "Mão de obra = tempo de equipe × salário vigente do cargo × (1 + encargos) ÷ (horas por mês × 60).",

@@ -1,7 +1,6 @@
 /*
- * Produção: regras puras, sem tela e sem armazenamento. Fonte única (P-97, entrega 6, parte 2; 15/12/2026): o site antigo usa a cópia
- * gerada dist/producao/dominio.js (window.CicluzProducaoDominio), por servidor/scripts/gerar-regras-producao.mjs; as telas React e o
- * servidor das partes 3 a 5 importam daqui. Testado em tests/producao-dominio.cjs (contra a cópia) e em
+ * Produção: regras puras, sem tela e sem armazenamento. Fonte única (P-97, entrega 6, parte 2; 15/12/2026): as telas React e o servidor
+ * importam daqui. Testado em tests/producao-dominio.cjs e em
  * servidor/tests/unidade/producao-dominio.test.ts. Era dist/producao/dominio.js escrito à mão; as contas são as mesmas, linha a linha.
  * Fonte das regras: reunião com o Rodrigo (05/11/2026) e a planilha "NOVO SISTEMA PRALÍS" (docs/PRODUCAO_ESPECIFICACAO.md).
  * Nada aqui calcula dinheiro.

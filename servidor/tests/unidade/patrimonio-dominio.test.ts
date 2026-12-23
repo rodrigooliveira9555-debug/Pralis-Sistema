@@ -1,22 +1,10 @@
-import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { PatrimonioDominio as P } from "@cicluz/shared";
 
 // Regras puras do cadastro de patrimônio (shared/src/patrimonio-dominio.ts). Os casos completos rodam em tests/patrimonio-dominio.cjs
-// (raiz), contra a cópia gerada dist/producao/patrimonio-dominio.js. Aqui: a cópia está igual à fonte e a mesma regra vale no TypeScript.
-// Dados fictícios.
+// (raiz), contra a mesma fonte. Dados fictícios.
 
 describe("regras do patrimônio", () => {
-  it("arquivo gerado dist/producao/patrimonio-dominio.js igual à fonte", () => {
-    const script = fileURLToPath(
-      new URL("../../scripts/gerar-regras-patrimonio.mjs", import.meta.url),
-    );
-    expect(() =>
-      execFileSync(process.execPath, [script, "--conferir"], { stdio: "pipe" }),
-    ).not.toThrow();
-  });
-
   it("próximo número de patrimônio: depois do maior e sem repetir", () => {
     expect(P.proximoNumero([])).toBe("PAT-000001");
     expect(

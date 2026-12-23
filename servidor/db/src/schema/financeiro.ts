@@ -183,7 +183,7 @@ export const finTaxas = pgTable(
   ]
 );
 
-// "_transferHistory": o que foi excluído e para onde os filhos foram (preserve-history.js).
+// "_transferHistory": o que foi excluído e para onde os filhos foram (transferir-antes-de-excluir.ts).
 export const finTransferencias = pgTable("fin_transferencias", {
   id: bigserial("id", { mode: "number" }).primaryKey(),
   empresaId: uuid("empresa_id")

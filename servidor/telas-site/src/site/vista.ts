@@ -2,7 +2,7 @@ import type { PecasDoSite } from "./globais.ts";
 
 // A moldura de uma tela do site: <section class="view"> com o painel, o cabeçalho (título + migalha) e o corpo, criada do mesmo
 // jeito que as telas em JavaScript criam (como o antigo dist/dp/checklist-tela.js, que saiu na migração). O cabeçalho, os atalhos, a barra de baixo e
-// o menu continuam sendo do site (addShortcuts, header-normalize.js, people-header-pilot.js): o React só desenha DENTRO do corpo.
+// o menu continuam sendo do site (addShortcuts, cabecalho-padrao.ts, people-header-pilot.js): o React só desenha DENTRO do corpo.
 
 export const ACCENT = "var(--section-accent,#ef4444)";
 /** Posição de "Gestão de Pessoas" no menu do site (MENU_PESSOAS do dist/index.html): todas as telas do DP daqui ficam nele. */
