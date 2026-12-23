@@ -40,7 +40,7 @@ ok(() => assert.equal(d.lerNumero('12.5'), 12.5));
 ok(() => assert.equal(d.lerNumero(''), null));
 
 // Fornecedor: o texto livre antigo de "categoria" vira o ramo (migração) e validação do cadastro novo. Dados fictícios.
-const regras = require('../dist/field-validation.js');
+const regras = require('../servidor/telas-site/src/base/pecas/regras-de-campo.ts');
 ok(() => {
   // Três situações de dado antigo: texto livre (main), lista de categorias que existiu só em 15/11 e já com ramo.
   const doc = {

@@ -1,7 +1,7 @@
 // RET - Patrimônios: regras puras do cadastro (conferido em 6 partes; a tela é em blocos desde o P-65) (dist/producao/patrimonio-dominio.js).
 const assert = require('node:assert/strict');
 const P = require('../dist/producao/patrimonio-dominio.js');
-const regras = require('../dist/field-validation.js');
+const regras = require('../servidor/telas-site/src/base/pecas/regras-de-campo.ts');
 let n = 0; const ok = (f) => { f(); n++; };
 const base = (x = {}) => P.normalizar({ id: 'b1', nome: 'Notebook Dell', categoria: 'informatica', ...x });
 const v = (b, ctx = {}) => P.validar(b, { bens: [], cnpjValid: regras.cnpjValid, hoje: '2026-11-17', ...ctx });
