@@ -262,6 +262,8 @@ body .side .nav-tree>.menu-quadro>details[open]:has(>.children)>summary{padding-
 body .side .nav-tree>.menu-quadro>details>summary,body .side .nav-tree>.menu-quadro>.overview-item>.overview-link{border-radius:20px}
 body .side .nav-tree>.menu-quadro>details:has(>summary.menu-selected),body .side .nav-tree>.menu-quadro>.overview-item:has(.menu-selected){border-color:var(--item-color,#7c3aed);box-shadow:inset 0 0 0 1px var(--item-color,#7c3aed)}
 body .side .nav-tree>.menu-quadro>details>.children{display:block;margin:0 6px 6px;padding:0;position:relative;border:1px solid var(--layout-line,#dedee3);border-radius:14px;overflow:hidden;background:var(--theme-card,#fff)}
+/* Bloco de dentro sempre a 6 do contorno visível (Rodrigo, 23/12/2026): no bloco selecionado o contorno é de 2 (borda + anel), então o de dentro anda 1 e o canto fica concêntrico (21 − 2 − 6 = 13). */
+body .side .nav-tree>.menu-quadro>details:has(>summary.menu-selected)>.children{margin:0 7px 7px;border-radius:13px}
 /* FAIXA QUE AFINA NA CURVA (Rodrigo, 23/12/2026): a faixa colorida de 5 do lado esquerdo vai afinando ao longo da curva do canto até a espessura da linha cinza (1) onde a reta começa; desenhada por dentro do contorno (sombra interna), nunca com border-left grossa. */
 body .side .nav-tree>.menu-quadro>details>.children::after{content:"";position:absolute;inset:-1px;border-radius:inherit;box-shadow:inset 5px 0 0 var(--item-color,#7c3aed);pointer-events:none}
 body .side .nav-tree>.menu-quadro>details>.children>button{position:relative;display:flex;align-items:center;gap:0;width:100%;min-height:52px;margin:0;padding:0 12px;border:0;border-radius:0}
