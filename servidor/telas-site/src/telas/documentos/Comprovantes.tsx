@@ -91,7 +91,7 @@ export function Comprovantes({ ctl, pessoaId }: { ctl: Controle; pessoaId: strin
       </div>
       <FiltroDePessoa opcoes={opcoes} valor={pessoaId} ctl={ctl} />
       <p className="profiles-note">{linhas.length + " comprovante(s)."}</p>
-      <TabelaDeRecibos linhas={linhas} comPessoa />
+      <TabelaDeRecibos key={ctl.loja.ler().vez + pessoaId} linhas={linhas} comPessoa />
     </>
   );
 }

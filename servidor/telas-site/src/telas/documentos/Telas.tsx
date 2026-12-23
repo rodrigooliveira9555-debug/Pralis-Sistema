@@ -140,7 +140,11 @@ export function Documento({ ctl, cat, pessoaId }: { ctl: Controle; cat: Categori
       </p>
       {equipe.length ? (
         <div className="uniforms-table-wrap">
-          <Tabela cabecalho={["Colaborador", "Função", "Status", "Ações"]} classe="uniforms-table docs-table">
+          <Tabela
+            key={ctl.loja.ler().vez}
+            cabecalho={["Colaborador", "Função", "Status", "Ações"]}
+            classe="uniforms-table docs-table"
+          >
             {equipe.map((p) => (
               <LinhaDaPessoa key={p.id} ctl={ctl} cat={cat} p={p} aberta={p.id === pessoaId} />
             ))}

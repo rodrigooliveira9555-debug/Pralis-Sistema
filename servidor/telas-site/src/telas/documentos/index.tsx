@@ -43,6 +43,7 @@ export function montarDocumentos() {
     return i < 0 ? [TITULO, vista.caminho] : [CATEGORIAS[i]!.name, raiz + `${i + 1} de ${CATEGORIAS.length}`];
   };
   const raiz = createRoot(vista.corpo);
+  // vez vira a key das listas: a busca da barra de baixo esconde <tr> direto na página, e abrir de novo tem de trazer todas.
   // Só desenha na primeira abertura: a tela lê os uniformes e as peças de Transferências, que carregam depois deste arquivo.
   let montada = false;
   const montar = () => {

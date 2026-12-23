@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Botao } from "../../componentes/Basicos.tsx";
 import { CampoData, Rotulo, useCampoData, useTexto } from "../../componentes/Campos.tsx";
 import { Janela } from "../../componentes/Janela.tsx";
@@ -138,7 +138,8 @@ function Fisica({ consulta, ...alvo }: Alvo & { consulta: boolean }) {
   );
 }
 function Coletada({ p, mudar, aoFechar }: Alvo & { aoFechar: () => void }) {
-  const data = useCampoData(hoje());
+  const [aoAbrir] = useState(hoje);
+  const data = useCampoData(aoAbrir);
   const salvar = () => {
     const iso = data.iso();
     if (!iso) return "Informe a data (DD/MM/AAAA).";
@@ -274,7 +275,8 @@ function Preparar({ p, cat, r, mudar, aoFechar }: Alvo & { aoFechar: () => void 
 function RegistrarExterna({ p, r, mudar, aoFechar }: Alvo & { aoFechar: () => void }) {
   const e: AssinaturaExterna = r.esign ?? {};
   const identificador = useEntrada(e.externalId);
-  const data = useCampoData(e.signedAt || hoje());
+  const [aoAbrir] = useState(hoje);
+  const data = useCampoData(e.signedAt || aoAbrir);
   const final = useRef<HTMLInputElement>(null);
   const evidencia = useRef<HTMLInputElement>(null);
   const obs = useTexto(e.evidenceNote ?? "");

@@ -209,7 +209,7 @@ function Tela({ loja }: { loja: Loja<{ vez: number }> }) {
       </form>
       <h3 className="uniforms-heading">Recebimentos registrados</h3>
       <div>
-        <Recebimentos />
+        <Recebimentos key={vez} />
       </div>
     </>
   );

@@ -110,7 +110,7 @@ export function Pessoais({ ctl, pessoaId }: { ctl: Controle; pessoaId: string })
           ? `${linhas.length} documento(s) · ${porConferir} a conferir.`
           : "Nenhum documento pessoal recebido."}
       </p>
-      <TabelaDePessoais linhas={linhas} comPessoa />
+      <TabelaDePessoais key={ctl.loja.ler().vez + pessoaId} linhas={linhas} comPessoa />
     </>
   );
 }
