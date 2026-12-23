@@ -1038,7 +1038,7 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .compras-info-texto { flex: 1 1 auto; min-width: 0; margin: 0; font: 500 13px/18px var(--ui-font, inherit); color: var(--muted, #71717a); }
 .compras-secao > .compras-info-linha .compras-info-fechar { flex: none; }
 /* DES - Organograma Multifuncional (Rodrigo, 27/11/2026; real desde 29/11/2026): ORGANOGRAMA de cima para baixo (só lugares; tocar abre Cargos, Patrimônio e
-   Produtos; tocar no cargo abre horário e pessoas). Posições do motor do mapa da Agenda (CicluzAgendaMapaLayout). Cada tópico tem o identificador QUADRADO; as
+   Produtos; tocar no cargo abre horário e pessoas). Posições do motor do mapa da Agenda (shared/agenda/mapa-layout.ts). Cada tópico tem o identificador QUADRADO; as
    ações do tópico selecionado ficam na faixa acima do desenho (redondo = editar/tirar; com texto = vincular, novo). O desenho rola dentro do quadro (a página não rola de lado). */
 .org-mapa-corpo { display: grid; gap: 8px; padding: 4px 10px 12px; min-width: 0; }
 .org-mapa-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

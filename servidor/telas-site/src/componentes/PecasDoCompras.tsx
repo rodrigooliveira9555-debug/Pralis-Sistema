@@ -131,21 +131,28 @@ type Gaveta = { arrow: HTMLElement; actions: HTMLElement };
 declare const createFinancialActions:
   ((o: { label: string; container: Element; onEdit(): void; onDelete(): void }) => Gaveta) | undefined;
 
-/** Linha de lista com a seta de Editar e Excluir (a gaveta é do site, createFinancialActions); tocar na linha edita. */
+/**
+ * Linha de lista com a seta de Editar e Excluir (a gaveta é do site, createFinancialActions); tocar na linha edita. situacao (cadastro que não se
+ * apaga): no lugar do Excluir entra Desativar ou Reativar, e o inativo fica apagado. children: o que vai embaixo do texto.
+ */
 export function LinhaComAcoes({
   d,
   titulo,
   detalhe,
   estado,
+  situacao,
   aoEditar,
   aoExcluir,
+  children,
 }: {
   d: string;
   titulo: string;
   detalhe: string;
   estado: string;
+  situacao?: boolean;
   aoEditar: () => void;
   aoExcluir: () => void;
+  children?: ReactNode;
 }) {
   const linha = useRef<HTMLDivElement>(null);
   const gaveta = useRef<Gaveta | null>(null);
@@ -160,16 +167,17 @@ export function LinhaComAcoes({
       onDelete: () => acoes.current.aoExcluir(),
     });
     linha.current!.append(g.arrow, g.actions);
+    if (situacao !== undefined) site().CicluzUniformUI?.botaoSituacao(linha.current!, situacao, titulo);
     gaveta.current = g;
     return () => {
       g.arrow.remove();
       g.actions.remove();
     };
-  }, [titulo]);
+  }, [titulo, situacao]);
   return (
     <div
       ref={linha}
-      className="compras-linha com-acoes account-list-row"
+      className={"compras-linha com-acoes account-list-row" + (situacao === false ? " inativo" : "")}
       tabIndex={0}
       onClick={(e) => {
         if ((e.target as Element).closest("button")) return;
@@ -192,6 +200,7 @@ export function LinhaComAcoes({
       <span className="compras-linha-texto">
         <b>{titulo}</b>
         <small>{detalhe}</small>
+        {children}
       </span>
       <span className="compras-linha-direita">
         <span className="account-list-state">{estado}</span>

@@ -1,6 +1,6 @@
 /**
- * Agenda — posição dos nós do mapa mental (sem tela). Fonte única: a tela React importa daqui e o Organograma
- * Multifuncional do site lê em window.CicluzAgendaMapaLayout (servidor/telas-site/src/base/agenda.ts). Testado em tests/agenda-mapa-layout.cjs.
+ * Agenda — posição dos nós do mapa mental (sem tela). Fonte única: a tela da Agenda e o Organograma Multifuncional
+ * (servidor/telas-site/src/telas/organograma) importam daqui. Testado em tests/agenda-mapa-layout.cjs.
  * Estruturas como as do XMind: mapa (a raiz no meio, os ramos divididos dos dois lados pela altura), logico (tudo para a direita),
  * organograma (de cima para baixo), arvore (em degraus) e linha (os grupos em fila, com os compromissos embaixo de cada um).
  */

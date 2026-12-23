@@ -272,6 +272,8 @@ export type CicluzUniformUI = {
   /** Abre um endereço externo (WhatsApp, e-mail, mapa) numa aba nova. */
   openExternal(url: string): void;
   uniformName(id: string): string;
+  /** Troca o Excluir da gaveta da linha por Desativar ou Reativar. */
+  botaoSituacao(linha: HTMLElement, ativo: boolean, nome: string): void;
   /** Campo "Áreas e setores" (CicluzLocationTree.campo): o nó pronto e o conjunto escolhido, que muda enquanto a pessoa marca. */
   unitPicker(selecionados: string[] | undefined, legenda: string): { box: HTMLElement; chosen: Set<string> };
 };
@@ -376,8 +378,8 @@ type Janela = Window & {
   /** Horários e Escalas (src/telas/horarios): a ponte e as três telas (shifts, links e calendar). */
   CicluzJornada?: PonteJornada;
   showJornada?: (tela: string, opcoes?: { personId?: string }) => void;
-  /** Organograma Multifuncional (dist/compras): a lista de Horário / Escala, pronta, num fragmento. */
-  CicluzOrganogramaMultifuncional?: { listaDeHorarios?(aoMudar: () => void): DocumentFragment };
+  /** Organograma Multifuncional (src/telas/organograma), aberto pelo menu do Compras. */
+  CicluzOrganogramaMultifuncional?: { abrir(): void };
   /** O bloco de foto ou anexo de documento (base/pecas/captura-de-documento.ts). */
   CicluzDocCapture?: {
     markup(titulo: string, ajuda: string, opcoes?: { tipos?: string[]; frenteVerso?: boolean }): string;

@@ -32,6 +32,7 @@ import { montarCompleto } from "./telas/completo/index.tsx";
 import { montarReajuste } from "./telas/reajuste/index.tsx";
 import { montarUniformes } from "./telas/uniformes/index.tsx";
 import { ligarAjudaDasTelas } from "./ajuda/botao.ts";
+import { montarOrganograma } from "./telas/organograma/index.tsx";
 import { montarTiposOcorrencia } from "./telas/tipos-ocorrencia/index.tsx";
 import { montarComandasCreare } from "./telas/comandas-creare/index.tsx";
 import { montarVendasPdv } from "./telas/vendas-pdv/index.tsx";
@@ -136,6 +137,7 @@ ligarAjudaDasTelas();
 // DES - Tipos de Ocorrência (23/12/2026): no lugar de dist/occurrence-catalog.js e occurrence-matrix.js; publica
 // window.showOccurrenceCatalog, window.CicluzOccurrenceCatalog e window.CicluzMatrix.
 montarTiposOcorrencia();
+montarOrganograma();
 // VND - API Vendas Comandas TNP / Sistema Compilart (Entradas › API, 12/12/2026): no lugar de dist/comandas-creare/; o menu chama
 // window.CicluzComandasCreare (cards e abrir) e a tela nasce na primeira abertura, na moldura de dist/compras/ui.js.
 montarComandasCreare();
