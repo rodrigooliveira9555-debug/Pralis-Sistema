@@ -47,17 +47,21 @@ export const Botao = ({
   children,
   secundario,
   desligado,
+  dica,
   onClick,
 }: {
   children: string;
   secundario?: boolean | undefined;
   desligado?: boolean;
+  /** Por que está desligado. */
+  dica?: string | undefined;
   onClick: () => void;
 }) => (
   <button
     className={secundario ? "btn secondary" : "btn"}
     type="button"
     disabled={desligado || undefined}
+    title={dica}
     onClick={onClick}
   >
     {children}

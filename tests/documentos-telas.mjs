@@ -328,6 +328,13 @@ try {
   ok((await R.locator('tbody tr').allInnerTexts()).map(limpo).some((l) => l === '08/12/2026 Bruno Teste Termo de Compromisso WhatsApp Concluído'), 'a lista mostra os recebimentos: ' + limpo(await R.locator('tbody').innerText()).slice(0, 160));
   await retrato(p, 'recebidos', R);
   guardar(PASTA, 'gravado.json', semIds(await documento(KEY)));
+  // Desligado depois de escolhido: o campo volta vazio e nada é anexado para ele
+  await p.evaluate(() => { window.CicluzPeople.byId('c2').status = 'INATIVO'; window.showDocuments(); window.showDocReceive(); });
+  ok((await campo('Colaborador').inputValue()) === '' && (await campo('Documento pendente').locator('option').allTextContents()).join() === 'Escolha o colaborador primeiro', 'quem foi desligado sai do campo Colaborador e dos pendentes');
+  await R.getByLabel(/^Arquivo recebido/).setInputFiles(pdf('desligado.pdf'));
+  await R.locator('form.uniforms-form').evaluate((f) => f.requestSubmit());
+  ok((await texto(R.locator('[role=alert]').first())).startsWith('Selecione o colaborador.') && !JSON.stringify(await documento(KEY)).includes('desligado.pdf'), 'e não recebe documento');
+  await p.evaluate(() => { window.CicluzPeople.byId('c2').status = 'ATIVO'; });
   for (const largura of [1440, 768, 390]) ok((await sobra(p, largura)) <= 0, `Receber: ${largura}px sem rolagem para o lado`);
   await p.evaluate(() => window.showDocuments({ cat: 'uniforme', personId: 'c1' }));
   for (const largura of [1440, 768, 390]) ok((await sobra(p, largura)) <= 0, `Documentos: ${largura}px sem rolagem para o lado`);
