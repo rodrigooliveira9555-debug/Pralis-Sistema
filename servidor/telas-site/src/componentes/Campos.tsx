@@ -138,3 +138,18 @@ export function useTexto(inicial: string) {
   }, [inicial]);
   return { ref, valor: () => ref.current?.value ?? "" };
 }
+
+/** Campo de dinheiro (o site põe a máscara de R$ em data-money). Lê com centavos(campo.current.value). */
+export const CampoValor = ({ nome, campo }: { nome: string; campo: RefObject<HTMLInputElement | null> }) => (
+  <label>
+    {nome}
+    <input
+      ref={campo}
+      type="text"
+      inputMode="numeric"
+      data-money="true"
+      placeholder="R$ 0,00"
+      aria-label={nome.replace(/\s*\*$/, "")}
+    />
+  </label>
+);

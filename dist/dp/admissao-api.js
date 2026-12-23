@@ -107,7 +107,7 @@
   }
 
   // ---------- Contrato de experiência (0074, P-89) ----------
-  // Registrado em DES - Contrato de Trabalho (contracts.js) e acompanhado em DES - Período de Teste. Antes ficava só no aparelho.
+  // Registrado em DES - Contrato de Trabalho (telas/contrato-trabalho) e acompanhado em DES - Período de Teste. Antes ficava só no aparelho.
   const experienciaDoServidor = (x) => x ? { start: x.inicio, stage1Days: x.primeiraEtapaDias, stage2Days: x.prorrogacaoDias, notes: x.observacoes || '', versao: x.versao, updatedAt: x.atualizadoEm } : undefined;
   async function gravarExperiencia(id, x) {
     const r = await pedir('PUT', 'colaboradores/' + encodeURIComponent(id) + '/experiencia', { inicio: x.start, primeiraEtapaDias: x.stage1Days, prorrogacaoDias: x.stage2Days, observacoes: x.notes || '', versao: x.versao || null });

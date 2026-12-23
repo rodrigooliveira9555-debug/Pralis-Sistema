@@ -5,6 +5,8 @@ import type { Ficha, Unidade } from "../telas/fichas/tipos.ts";
 import type { EstadoCatalogo } from "../telas/ocorrencias-painel/regras.ts";
 import type { PonteHorario } from "../telas/horario-funcionamento/ponte.ts";
 import type { PonteJornada } from "../telas/horarios/ponte.ts";
+import type { criarPonte as CriarPonteContratos } from "../telas/contrato-trabalho/site.ts";
+import type { PONTE as PONTE_REFERENCIAS } from "../telas/referencias/dados.ts";
 import type { PONTE as PONTE_AVALIACOES } from "../telas/avaliacoes/dados.ts";
 
 /** window.CicluzJobCards: a ficha de cada cargo, lida pelas outras telas (Escalas, Contratos, Horas extras, Avaliações, Caixa). */
@@ -134,6 +136,12 @@ export type CicluzPeople = {
   decidirPeriodo(id: string, aprovado: boolean): Promise<string | null>;
   /** Antecedência do aviso do fim da experiência (parâmetro do DP aviso_experiencia_dias, P-89). */
   avisoExperiencia(): number;
+  podeEditar(): boolean;
+  /** Grava o contrato de experiência no servidor (0074), com a versão lida. */
+  salvarExperiencia(
+    id: string,
+    e: { start: string; stage1Days: number; stage2Days: number; notes: string; versao: number | null },
+  ): Promise<{ erro?: string }>;
   /** Relê o cadastro do servidor (o aviso de experiência vem junto) e avisa as telas (cicluz-pessoas-atualizadas). */
   sincronizar(): Promise<boolean>;
   anotar(id: string, texto: string): void;
@@ -157,6 +165,17 @@ export type CicluzDocuments = {
   section(p: Pessoa): HTMLElement;
   catState(pessoaId: string, categoria: string): "done" | "na" | "review" | string | undefined;
   show(opcoes?: { cat?: string; personId?: string }): void;
+  /** A situação da categoria por extenso (Pendente, Concluído…). */
+  catLabel(pessoaId: string, categoria: string): string;
+  /** Cria em Contrato de Trabalho o registro da versão gerada; devolve o id dele, ou null se não gravou. */
+  linkGenerated(pessoaId: string, v: { versionId: string; label: string; at: string; model: string }): string | null;
+  recordById(pessoaId: string, registroId: string): RegistroDocumento | null;
+  files: {
+    /** O que há de errado com o arquivo, ou "" / null. */
+    inspect(arquivo: File): Promise<string | null | undefined>;
+    put(id: string, arquivo: Blob): Promise<unknown>;
+    view(titulo: string, arquivo: unknown, sensivel: boolean): void;
+  };
 };
 export type CicluzUniformStore = {
   previstoDoColaborador(
@@ -302,9 +321,9 @@ type Janela = Window & {
   CicluzUniformData?: { readonly uniforms: PecaUniforme[] };
   /** Saldo de cada peça com a pessoa (dist/dp/uniformes-saldo-regras.js). */
   CicluzUniformStock?: { held(movimentos: MovimentoUniforme[], pessoaId: string, pecaId: string): number };
-  CicluzPaymentRefs?: {
-    current(setor: string, tipo: string): { valueCents: number; from: string; source: string } | null | undefined;
-  };
+  /** Referências de Pagamento (src/telas/referencias): o valor em vigor de um setor. */
+  CicluzPaymentRefs?: typeof PONTE_REFERENCIAS;
+  showPaymentRefs?: () => void;
   CicluzExams?: { linkDialog(pessoaId: string): void };
   CicluzExamesCargo?: {
     carregar(): Promise<void>;
@@ -364,7 +383,8 @@ type Janela = Window & {
   CicluzAvaliacoes?: PonteAvaliacoes;
   showAvaliacoes?: (qual?: string) => void;
   showEntrevistas?: () => void;
-  CicluzContracts?: { versionsOf(pessoaId: string): { number: number; at: string; modelName?: string }[] };
+  /** Contrato de Trabalho (src/telas/contrato-trabalho). */
+  CicluzContracts?: ReturnType<typeof CriarPonteContratos>;
   /** Horários e Escalas (src/telas/horarios): a ponte e as três telas (shifts, links e calendar). */
   CicluzJornada?: PonteJornada;
   showJornada?: (tela: string, opcoes?: { personId?: string }) => void;
@@ -542,7 +562,7 @@ type Janela = Window & {
   showExamsReport?: () => void;
   showJobProfiles?: () => void;
   showTrial?: Abrir;
-  /** DES - Contrato de Trabalho (dist/contracts.js); { personId } abre na pessoa. */
+  /** DES - Contrato de Trabalho (src/telas/contrato-trabalho); { personId } abre na pessoa. */
   showContracts?: Abrir;
   showCollaborators?: Abrir;
   showUniforms?: (aba?: string, opcoes?: Record<string, unknown>) => void;

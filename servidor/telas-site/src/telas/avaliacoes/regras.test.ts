@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  centavos,
   comparar,
   contar,
   CRITERIOS,
@@ -11,6 +10,7 @@ import {
   textoDoPct,
   type Marca,
 } from "./regras.ts";
+import { centavos } from "../../site/formato.ts";
 
 const marcas = (...m: Marca[]) => m.map((state) => ({ state }));
 const reais = (c: number) => "R$ " + (c / 100).toFixed(2).replace(".", ",");

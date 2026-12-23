@@ -1,11 +1,12 @@
 import { Fragment, useState } from "react";
 import { Botao } from "../../componentes/Basicos.tsx";
+import { Aviso, Erro } from "../../componentes/Mensagens.tsx";
 import { Janela } from "../../componentes/Janela.tsx";
 import { dataBR } from "../../site/formato.ts";
 import type { Navegacao } from "./controle.ts";
 import { tituloDaModalidade } from "./Criterios.tsx";
 import { salvarAvaliacao } from "./dados.ts";
-import { Aviso, Botoes, Erro } from "./Pecas.tsx";
+import { Botoes } from "./Pecas.tsx";
 import {
   CATEGORIA_DA_OCORRENCIA,
   contar,

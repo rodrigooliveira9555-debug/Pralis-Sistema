@@ -33,13 +33,3 @@ export const CampoEscolha = ({
   </label>
 );
 export const Botoes = ({ children }: { children: ReactNode }) => <div className="people-banner-tools">{children}</div>;
-export const Erro = ({ texto }: { texto: string }) => (
-  <p className="uniforms-wide profiles-error" role="alert">
-    {texto}
-  </p>
-);
-export const Aviso = ({ texto }: { texto: string }) => (
-  <p className="uniforms-wide profiles-note" role="status">
-    {texto}
-  </p>
-);

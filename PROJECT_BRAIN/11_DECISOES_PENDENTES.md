@@ -1305,7 +1305,7 @@ Ordem do Marco ("continue de onde parou todos os chats"): escolher o recomendado
 
 ## P-89 — Contrato de experiência 45 + 45 no servidor (decidida em 11/12/2026, pela recomendação)
 Ordem do Marco da noite: "aceite tudo que for recomendado". Item que ficou de fora da P-84 (PR #302). Decidido pela opção recomendada:
-1. **Um caminho só para registrar:** os dias continuam em **DES - Contrato de Trabalho** (`dist/contracts.js`), mas gravam no
+1. **Um caminho só para registrar:** os dias continuam em **DES - Contrato de Trabalho** (React desde 23/12/2026, em `servidor/telas-site/src/telas/contrato-trabalho/`), mas gravam no
    servidor (`PUT /api/dp/colaboradores/:id/experiencia`), com versão e auditoria. O localStorage da experiência
    (`cicluz-contratos-v1.experience` e `alertDays`) é **descartado** ao abrir a tela: a data de admissão nunca era preenchida no site
    e a experiência nunca calculava prazo.

@@ -85,6 +85,10 @@ arquivo dela; tela nova, arquivo novo (o registro junta sozinho). Regra completa
 - Avaliações (`showAvaliacoes`, quadro Agenda) e a tela reservada de Entrevistas (`showEntrevistas`), em `src/telas/avaliacoes/`. **Grava no
   aparelho** (`cicluz-avaliacoes-v1`, `dados.ts`) e publica `window.CicluzAvaliacoes` (`evaluationsOf`, lida pela Ficha do colaborador, e
   `relatedToOccurrence`, pelas Ocorrências). Saiu `dist/avaliacoes.js`. Provas: `tests/avaliacoes-telas.mjs`.
+- DES - Contrato de Trabalho (`showContracts`), em `src/telas/contrato-trabalho/`, e DES - Referências de Pagamento (`showPaymentRefs`), em
+  `src/telas/referencias/`. **Gravam no aparelho** (`cicluz-contratos-v1`, com os modelos e as versões, e `cicluz-referencias-pagamento-v1`)
+  por `site/documento.ts`; os prazos da experiência vão ao servidor. Publicam `CicluzContracts` (`showVersion`, `versionsOf`,
+  `experienceOf`) e `CicluzPaymentRefs`. Saíram `dist/contracts.js` e `dist/payment-refs.js`.
 - DES - Ficha de Cargos (`showJobProfiles`), em `src/telas/fichas/`: quadro por área, ficha do cargo, Matriz de Exigências e
   Ranking, e `window.CicluzJobCards` (lido por Escalas, Contratos, Horas extras, Avaliações e Caixa). As janelas usam a janela padrão
   do site (`CicluzComprasUI.dialogo`) com o corpo em React (`componentes/JanelaDoSite.tsx`). Saiu `dist/job-profiles.js`. A ficha pode
@@ -100,7 +104,7 @@ arquivo dela; tela nova, arquivo novo (o registro junta sozinho). Regra completa
 - Horários e Escalas (`showJornada`), em `src/telas/horarios/`: DES - Horário / Escala (`shifts`), DES - Lançamento de Horário / Escala
   (`links`) e DES - Escala Individual (`calendar`), mais a seção "Horário e escala" da ficha do colaborador (`SecaoHorario.tsx`). **Grava no
   aparelho** (`cicluz-jornadas-v1` e `cicluz-horarios-v1`, mesmo JSON, em `dados.ts`) e publica `window.CicluzJornada` (`ponte.ts`; lida por
-  organograma-multifuncional.js, feriados-aparelho.js, rotina.js, telas/avaliacoes, contracts.js e a Ficha de Cargos). A **lista** de DES - Horário / Escala
+  organograma-multifuncional.js, feriados-aparelho.js, rotina.js, telas/avaliacoes, telas/contrato-trabalho e a Ficha de Cargos). A **lista** de DES - Horário / Escala
   continua sendo um nó de `dist/compras/organograma-multifuncional.js`. Saiu `dist/schedules.js`. Provas: `tests/horarios-lancamento-telas.mjs`.
 - VND - API Vendas Comandas TNP / Sistema Compilart (`CicluzComandasCreare`, Entradas › API, fora do DP), em
   `src/telas/comandas-creare/`, na moldura de `CicluzComprasUI.criarTela` com as classes de Vendas dos PDVs; só lê

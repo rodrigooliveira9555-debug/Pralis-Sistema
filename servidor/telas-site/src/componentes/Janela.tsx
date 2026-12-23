@@ -53,6 +53,8 @@ export function Janela({
   };
   const enviar = (e: FormEvent) => {
     e.preventDefault();
+    // No React o envio sobe também para fora do portal: sem isto, o formulário da tela que abriu a janela seria enviado junto.
+    e.stopPropagation();
     if (!salvar) return ref.current?.close();
     const r = salvar();
     if (r && typeof r === "object" && "then" in r) {

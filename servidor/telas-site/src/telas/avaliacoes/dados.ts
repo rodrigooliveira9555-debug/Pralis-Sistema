@@ -1,4 +1,5 @@
 import { dobrar } from "../../site/formato.ts";
+import { documentoDoAparelho, novoId } from "../../site/documento.ts";
 import { nomeDaSessao } from "../../site/sessao.ts";
 import { CATEGORIA_DA_OCORRENCIA, contar, type Categoria, type Contexto, type Geral, type Resposta } from "./regras.ts";
 import { doSite } from "./site.ts";
@@ -7,7 +8,6 @@ import { doSite } from "./site.ts";
 // (demo: true). products e benches, os vínculos antigos do aparelho (DP bloco 14c), continuam no documento: não se apaga dado, mas nada
 // os lê mais. Leitura que falha trava a gravação.
 
-const KEY = "cicluz-avaliacoes-v1";
 type Premiacao = { tipo: "individual" | "equipe" | "geral"; status: string };
 type Comum = { id: string; premiacao: Premiacao; demo: boolean; createdAt: string; by: string };
 export type DePessoaOuSetor = Comum & {
@@ -27,37 +27,13 @@ export type DaEmpresa = Comum & Geral & { mode: "geral" };
 export type Avaliacao = DePessoaOuSetor | DaEmpresa;
 type Documento = { version: number; evaluations: Avaliacao[] };
 
-let dados: Documento = { version: 1, evaluations: [] };
-let erroLeitura = false;
-export const leituraFalhou = () => erroLeitura;
-
-export function ler() {
-  try {
-    const s = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (s) {
-      if (s.version !== 1 || !Array.isArray(s.evaluations)) throw new Error("formato");
-      dados = s;
-    }
-    erroLeitura = false;
-  } catch {
-    erroLeitura = true;
-  }
-}
-/** Acrescenta e grava; se não der, volta ao que estava e devolve false. */
-function gravar(nova: Avaliacao): boolean {
-  ler();
-  if (erroLeitura) return false;
-  const antes = dados;
-  try {
-    dados = { ...dados, evaluations: [...dados.evaluations, nova] };
-    localStorage.setItem(KEY, JSON.stringify(dados));
-    return true;
-  } catch {
-    dados = antes;
-    return false;
-  }
-}
-const novoId = () => crypto.randomUUID?.() || Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+const doc = documentoDoAparelho<Documento>(
+  "cicluz-avaliacoes-v1",
+  { version: 1, evaluations: [] },
+  (d) => d.version === 1 && Array.isArray(d.evaluations),
+);
+export const { ler, leituraFalhou } = doc;
+const gravar = (nova: Avaliacao) => doc.gravar((d) => ({ ...d, evaluations: [...d.evaluations, nova] }));
 const assinatura = (tipo: Premiacao["tipo"]) => ({
   premiacao: { tipo, status: "Não calculada" },
   demo: true,
@@ -85,11 +61,12 @@ export function salvarAvaliacao(c: Contexto, respostas: Resposta[]) {
 }
 export const salvarGeral = (g: Geral) => gravar({ id: novoId(), mode: "geral", ...g, ...assinatura("geral") });
 
-export const porId = (id: string) => dados.evaluations.find((e) => e.id === id);
+export const porId = (id: string) => doc.dados().evaluations.find((e) => e.id === id);
 /** As salvas, da mais nova à mais antiga, com os filtros da tela. */
 export const salvas = (pessoaId: string, setorId: string) =>
-  dados.evaluations
-    .filter(
+  doc
+    .dados()
+    .evaluations.filter(
       (e) => (!pessoaId || (e.mode !== "geral" && e.personId === pessoaId)) && (!setorId || e.sectorId === setorId),
     )
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -98,7 +75,7 @@ export const salvas = (pessoaId: string, setorId: string) =>
 export const PONTE = {
   evaluationsOf({ personId }: { personId: string }) {
     ler();
-    return dados.evaluations.filter((e): e is DePessoaOuSetor => e.mode !== "geral" && e.personId === personId);
+    return doc.dados().evaluations.filter((e): e is DePessoaOuSetor => e.mode !== "geral" && e.personId === personId);
   },
   /** Avaliações da mesma pessoa nos grupos de critérios ligados à categoria da ocorrência, com o que não estava conforme. */
   relatedToOccurrence(o: { collaboratorId?: string | null; matrixCatId?: string | null }) {
@@ -109,7 +86,7 @@ export const PONTE = {
     const grupos = Object.entries(CATEGORIA_DA_OCORRENCIA)
       .filter(([, nome]) => dobrar(nome) === dobrar(categoria.name))
       .map(([g]) => g);
-    return dados.evaluations.flatMap((e) => {
+    return doc.dados().evaluations.flatMap((e) => {
       if (e.mode === "geral" || e.personId !== o.collaboratorId) return [];
       const doGrupo = e.answers.filter((a) => grupos.includes(a.group));
       if (!doGrupo.length) return [];

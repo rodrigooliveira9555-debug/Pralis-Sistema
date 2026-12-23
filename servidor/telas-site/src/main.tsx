@@ -18,6 +18,8 @@ import { montarCargos } from "./telas/cargos/index.tsx";
 import { montarPgr } from "./telas/pgr/index.tsx";
 import { montarCapacitacao } from "./telas/capacitacao/index.tsx";
 import { montarPonto } from "./telas/ponto/index.tsx";
+import { montarContratoDeTrabalho } from "./telas/contrato-trabalho/index.tsx";
+import { montarReferencias } from "./telas/referencias/index.tsx";
 import { montarAvaliacoes } from "./telas/avaliacoes/index.tsx";
 import { montarAvaliacaoSetor } from "./telas/avaliacao-setor/index.tsx";
 import { montarPlanoCargos } from "./telas/plano-cargos/index.tsx";
@@ -95,6 +97,10 @@ montarPgr();
 montarCapacitacao();
 // DES - Ponto Eletrônico Importação (bloco 10): no lugar de dist/ponto.js (CSV no aparelho); moldura de dist/compras/ui.js.
 montarPonto();
+// DES - Contrato de Trabalho (23/12/2026): no lugar de dist/contracts.js; publica window.showContracts e CicluzContracts.
+montarContratoDeTrabalho();
+// DES - Referências de Pagamento (23/12/2026): no lugar de dist/payment-refs.js; publica window.showPaymentRefs e CicluzPaymentRefs.
+montarReferencias();
 // Avaliações e a tela reservada de Entrevistas (23/12/2026): no lugar de dist/avaliacoes.js; publica window.showAvaliacoes,
 // window.showEntrevistas e window.CicluzAvaliacoes.
 montarAvaliacoes();

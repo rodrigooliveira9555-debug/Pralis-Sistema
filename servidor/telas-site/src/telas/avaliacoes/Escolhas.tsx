@@ -1,10 +1,11 @@
 import { useState, type CSSProperties } from "react";
 import { Botao, Svg } from "../../componentes/Basicos.tsx";
+import { Erro } from "../../componentes/Mensagens.tsx";
 import { ICONE } from "../../site/icones.ts";
 import { site } from "../../site/globais.ts";
 import { ACCENT } from "../../site/vista.ts";
 import type { Navegacao, Passo } from "./controle.ts";
-import { Botoes, CampoEscolha, Erro } from "./Pecas.tsx";
+import { Botoes, CampoEscolha } from "./Pecas.tsx";
 import { CRITERIOS, EQUIPE, GRUPOS_DO_INDIVIDUAL, type Categoria } from "./regras.ts";
 import { ambientes, pessoasDoSetor, produtosAtivos, setores, type PessoaDoSetor } from "./site.ts";
 

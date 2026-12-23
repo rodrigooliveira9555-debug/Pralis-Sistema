@@ -117,11 +117,6 @@ export const textoDoPct = (pct: number | null | undefined) => (pct == null ? "�
 /** A variação da Avaliação Geral na lista: +12,6% vs referência. */
 export const textoDaVariacao = (pct: number) => (pct > 0 ? "+" : "") + comVirgula(pct) + " vs referência";
 
-/** Centavos do campo de dinheiro; vazio ou zero → null. */
-export function centavos(texto: string): number | null {
-  const d = texto.replace(/\D/g, "").slice(0, 15);
-  return Number(d) > 0 ? Number(d) : null;
-}
 export type Geral = {
   company: string;
   sectorId: string;

@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { Botao } from "../../componentes/Basicos.tsx";
+import { Erro } from "../../componentes/Mensagens.tsx";
 import type { Navegacao } from "./controle.ts";
-import { Botoes, Erro } from "./Pecas.tsx";
+import { Botoes } from "./Pecas.tsx";
 import {
   contar,
   CRITERIOS,

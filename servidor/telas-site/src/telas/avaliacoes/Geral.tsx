@@ -1,29 +1,16 @@
-import { useRef, useState, type RefObject } from "react";
+import { useRef, useState } from "react";
 import { Botao } from "../../componentes/Basicos.tsx";
-import { CampoData, useCampoData } from "../../componentes/Campos.tsx";
-import { hoje } from "../../site/formato.ts";
+import { Aviso, Erro } from "../../componentes/Mensagens.tsx";
+import { CampoData, CampoValor, useCampoData } from "../../componentes/Campos.tsx";
+import { centavos, hoje } from "../../site/formato.ts";
 import { site } from "../../site/globais.ts";
 import type { Navegacao } from "./controle.ts";
 import { salvarGeral } from "./dados.ts";
-import { Aviso, Botoes, CampoEscolha, Erro } from "./Pecas.tsx";
-import { centavos, comparar, INDICADORES, textoDaComparacao, type Geral as Comparada } from "./regras.ts";
+import { Botoes, CampoEscolha } from "./Pecas.tsx";
+import { comparar, INDICADORES, textoDaComparacao, type Geral as Comparada } from "./regras.ts";
 import { empresasDosExames, setores } from "./site.ts";
 
 // Avaliação Geral: a referência contra o realizado, com os valores informados à mão.
-
-const CampoValor = ({ nome, campo }: { nome: string; campo: RefObject<HTMLInputElement | null> }) => (
-  <label>
-    {nome}
-    <input
-      ref={campo}
-      type="text"
-      inputMode="numeric"
-      data-money="true"
-      placeholder="R$ 0,00"
-      aria-label={nome.replace(/\s*\*$/, "")}
-    />
-  </label>
-);
 
 export function Geral({ nav }: { nav: Navegacao }) {
   const empresa = useRef<HTMLInputElement>(null);

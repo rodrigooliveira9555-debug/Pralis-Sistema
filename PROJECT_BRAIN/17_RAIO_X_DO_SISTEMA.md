@@ -403,10 +403,10 @@ O `if/else` de `openSection` trata estes alvos, mas nenhum cartão do `menuTree`
 | --- | --- | --- | --- |
 | `documents` | `showDocuments()` | `dist/documents.js` | Chamada por dentro de `contracts.js` |
 | `doc-receive` | `showDocReceive()` | `dist/documents-ext.js` | Sem chamador encontrado |
-| `contracts` | `showContracts()` | `dist/contracts.js` | Sem chamador encontrado |
+| `contracts` | `showContracts()` | `servidor/telas-site/src/telas/contrato-trabalho/` (React) | Sem chamador encontrado |
 | `prestadores` | `showPrestadores()` | `servidor/telas-site/src/telas/prestadores/` (React) | Chave `cicluz-prestadores-v1` é sincronizada; sem cartão |
 | `gp-config` | `showGpConfig()` | `dist/gp-common.js` | Aberta pelo menu; até 22/12/2026 também por `exam-aso.js` |
-| `payment-refs` | `showPaymentRefs()` | `dist/payment-refs.js` | Sem chamador encontrado |
+| `payment-refs` | `showPaymentRefs()` | `servidor/telas-site/src/telas/referencias/` (React) | Sem chamador encontrado |
 | ~~`overtime`~~ | — | — | **Apagada em 16/12/2026** (decisão do Marco; P-35, P-98 item 5) |
 | `folhaconplus-*` | `showFolhaConplus()` | `dist/folhas-conplus.js` | Dados fictícios (`folhas-conplus-demo.js`) |
 | `uniform-purchases` | `showUniformPurchases()` | `dist/uniform-purchases.js` | Chamada por dentro do próprio arquivo |
@@ -1154,7 +1154,7 @@ Bloqueado (alerta dos planos). Inativar.
 - **Excluir**: **não há** exclusão de posição na tela (só criar e editar).
 - **Servidor**: `lerOrganograma` (quantidade ≥ 1, cargo obrigatório; versões).
 
-## 15. DES - Referências de Pagamento (`dist/payment-refs.js`)
+## 15. DES - Referências de Pagamento (`servidor/telas-site/src/telas/referencias/`, React desde 23/12/2026)
 - Tabela de valores por **setor** (por nome, não id) e tipo: Período de teste (por dia), Diária (por dia), Dobra (por dobra), Hora
   extra (por hora), Vale-transporte (por vale). Campos: **Setor \*** (texto com sugestões de `knownSectors()` — setores das pessoas e
   áreas da Ficha de Cargos), **Tipo de pagamento \***, **Valor \*** (centavos inteiros > 0, `valueCents`), **Início da vigência \***,
@@ -1676,10 +1676,10 @@ Individual / Serviço (Setor*, Colaborador*, "Sortear colaborador"), Equipe › 
 - **Leitor de identidade**: extrai só CPF (com DV), nascimento (linha com "nasc") e nome (linha que começa com "nome", excluindo filiação/nome social). Não extrai RG, filiação, validade.
 - `scanner-*.js` **não é usado em Gestão de Pessoas** (só Patrimônio).
 
-### 3.15 DES - Contrato de Trabalho — `contracts.js` (rota `contracts`; cartão de menu não confirmado)
+### 3.15 DES - Contrato de Trabalho — `servidor/telas-site/src/telas/contrato-trabalho/` (React desde 23/12/2026; rota `contracts`; cartão de menu não confirmado)
 Reúne do cadastro, Ficha do cargo, estrutura, Horário/Escala na data de início e empresa do exame da própria pessoa; com **modelo oficial** ("Nome do modelo *", "Arquivo do modelo (PDF) *") grava versão congelada que vai para Documentos › Contrato de Trabalho. Campos: "Colaborador *" (ATIVO ou candidato com Completo concluído), "Data de início do contrato *". **Experiência em duas etapas** (dias digitados pelo DP): 1ª etapa até = admissão + dias − 1; 2ª etapa até = fim da 1ª + dias — **depende de `admissionDate`, que nunca é gravado** (mostra "Lançar experiência"). Chave **`cicluz-contratos-v1`** `{version:1, models[], versions:[{id, personId, number, modelId, modelName, start, at, by}], experience:{<personId>:{stage1Days, stage2Days, history[]}}}`. Servidor: **não** (fora de `CHAVES_SINCRONIZADAS`).
 
-### 3.16 DES - Referências de Pagamento — `payment-refs.js` (rota `payment-refs`; sem cartão encontrado)
+### 3.16 DES - Referências de Pagamento — `servidor/telas-site/src/telas/referencias/` (React desde 23/12/2026; rota `payment-refs`; sem cartão encontrado)
 "Setor *" (texto com sugestões), "Tipo de pagamento *" (Período de teste/por dia, Diária/por dia, Dobra/por dobra, Hora extra/por hora, Vale-transporte/por vale), "Valor *" (centavos), "Início da vigência *" (DD/MM/AAAA), "Fonte da informação *", "Observação". Vigente = último com `from ≤ dia` por **nome do setor** + tipo. Nada é calculado nem lançado. Chave **`cicluz-referencias-pagamento-v1`** `{version:1, refs:[{id, sector, kind, valueCents, from, source, notes, createdAt, cancelledAt?}]}`. Servidor: **não**.
 
 ### 3.17 DES - Horas Extras e Noturno — `overtime.js` (APAGADA em 16/12/2026)
@@ -1847,7 +1847,7 @@ Campos: Empresa (leitura, da sessão), WhatsApp oficial da Gestão de Pessoas (o
 | ~~`dist/compras/telas-recebimento.js`~~ | Apagado na entrega 16 (21/12/2026): a MER - Pedidos a Receber é React (`/novo/pedidos-receber`), o estoque e a Contagem de Estoque desde a entrega 13. |
 | `dist/compras/convite-link.js` | "Enviar link de cadastro" (simulação; usado por VND - Clientes, RET - Patrimônios, colaborador). |
 | `dist/compras/campo-data.js` | Campo de data com calendário (`U.campoData`), ISO por dentro, DD/MM/AA na tela. |
-| `dist/contracts.js` | **Não é deste módulo**: é o *DES - Contrato de Trabalho* (colaborador), chave `cicluz-contratos-v1`. Citado aqui só para não confundir com contratos de fornecedor/cliente. |
+| `servidor/telas-site/src/telas/contrato-trabalho/` | **Não é deste módulo**: é o *DES - Contrato de Trabalho* (colaborador), chave `cicluz-contratos-v1`. Citado aqui só para não confundir com contratos de fornecedor/cliente. |
 | `dist/modelos/*` | **Não é deste módulo**: modelos PDF/DOCX de documentos de colaborador (armário, uniforme, aliciamento, compromisso, WhatsApp, horário, saúde, conduta, experiência, intervalo), usados por `dist/documents.js` e `dist/occurrence-catalog.js`. |
 | Servidor | `servidor/shared/src/documentos.ts` (lista de chaves sincronizadas), `servidor/shared/src/produtos.ts` (contrato da API de produtos), `servidor/api/src/produtos/*`, `servidor/shared/src/acessos.ts` (permissões `compras_*`). |
 
