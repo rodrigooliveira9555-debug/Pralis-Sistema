@@ -67,7 +67,7 @@ export type Pessoa = {
   };
 };
 /** Pessoa para escolher numa lista (P.selectable). */
-export type PessoaSelecionavel = { id: string; name: string; jobName?: string; active: boolean };
+export type PessoaSelecionavel = { id: string; name: string; jobName?: string; active: boolean; status?: string };
 export type Periodo = {
   start: string;
   end: string;
@@ -117,7 +117,7 @@ export type CicluzPeople = {
   generateLink(id: string): string | null;
   byId(id: string): Pessoa | undefined;
   /** Quem já foi admitido, para as listas de escolha (active: ainda trabalha aqui). */
-  selectable(): PessoaSelecionavel[];
+  selectable(aceita?: (p: Pessoa) => boolean): PessoaSelecionavel[];
   stages(p: Pessoa): Etapa[];
   podeVerSaude(): boolean;
   inDismissal(p: Pessoa | undefined): boolean;
@@ -447,6 +447,8 @@ type Janela = Window & {
     /** Janela padrão de edição (base/ui): montar desenha o corpo e devolve o que salvar recebe; salvar devolve o erro ou nada. */
     dialogo<C>(o: {
       titulo: string;
+      /** Linha abaixo do título (sem ela, o caminho da tela). */
+      subtitulo?: string;
       classe?: string;
       cor?: string;
       corTexto?: string;
@@ -454,6 +456,24 @@ type Janela = Window & {
       salvar?(ctx: C): string | null | undefined | void;
       aoFechar?(): void;
     }): HTMLDialogElement;
+    /** Pergunta antes de fazer; a ação devolve o erro (a janela fica aberta) ou nada. */
+    confirmar?(
+      titulo: string,
+      texto: string,
+      rotulo: string,
+      acao: () => string | undefined | void,
+      cores?: { cor: string; corTexto: string },
+    ): void;
+    /** Janela de escolha em árvore (base/ui/arvore.ts); aqui, uma lista de um nível para marcar vários. */
+    seletorArvore?(o: {
+      titulo: string;
+      sigla: string;
+      cores: { cor: string; corTexto: string };
+      rotuloBusca: string;
+      nos(): { id: string; nome: string; ativo: boolean; conta: string }[];
+      marcados: Set<string>;
+      aoConfirmar(escolha: Set<string>): void;
+    }): void;
     /** Abre uma tela do /novo (ex.: a ficha de um produto) com a volta para cá (base/ui). */
     abrirTelaNova(caminho: string): void;
   };
@@ -499,6 +519,11 @@ type Janela = Window & {
   /** Cadastro Simples de uma pessoa (dist/people.js): onde se troca o posto. */
   CicluzSimpleForm?: { edit(id: string): void };
   showPontoEletronico?: () => void;
+  /** Custo da folha (src/telas/folha): o relatório e a importação da planilha da contabilidade. */
+  showFolhaCustos?: () => void;
+  showFolhaImportacao?: () => void;
+  /** DES - Despesas Colaboradores (src/telas/despesas-colaboradores). */
+  CicluzDespesasColaboradores?: { abrir(o?: { colaboradorId?: string }): void };
   /** DES - Ocorrências (src/telas/ocorrencias) e DES - Tipos de Ocorrência (dist/occurrence-catalog.js). */
   showOccurrences?: (o?: { collaboratorId?: string }) => void;
   showOccurrenceCatalog?: () => void;
@@ -580,7 +605,7 @@ export type NoFinanceiro = {
   children?: NoFinanceiro[];
 };
 // financialGroups: window.financialGroups (publicado por src/telas/grupos/dados.ts), as hierarquias financeiras deste aparelho.
-export type Hierarquias = { vendas?: NoFinanceiro[]; computadores?: NoFinanceiro[] };
+export type Hierarquias = { vendas?: NoFinanceiro[]; computadores?: NoFinanceiro[]; despesas?: NoFinanceiro[] };
 declare const financialGroups: Hierarquias | undefined;
 /** As hierarquias financeiras (VND - Grupos de Vendas, VND - Computadores…): as carregadas pelo motor dos cadastros; sem ele, as gravadas no aparelho. */
 export function hierarquiaFinanceira(): Hierarquias {

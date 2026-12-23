@@ -120,7 +120,7 @@ Organização do Rodrigo (vídeo de 06/11/2026); detalhes no `DESIGN_SYSTEM.md`,
   Desde o DP 06 (06/12/2026): **Exames por cargo** (periodicidade + sugestão de complementares), hoje aba de DES - Tipos de Exame, e o vencimento
   do exame vem do servidor.
 - ✅ **DES - Despesas Colaboradores** (Lançamentos Colaboradores) — o cartão que estava vazio virou a lista das **despesas de cada
-  colaborador por mês** (15/12/2026, P-98 item 5, dist/dp/despesas-colaboradores.js): DES - Despesas gravadas com o credor Colaborador
+  colaborador por mês** (15/12/2026, P-98 item 5, servidor/telas-site/src/telas/despesas-colaboradores/): DES - Despesas gravadas com o credor Colaborador
   (migration 0088, P-47), total do mês, `Nova despesa` com a pessoa já escolhida e a linha abre o lançamento. Não lança nada à parte.
 - ✅ **DES - Admissão / Contratação** (Relatórios desde 22/12/2026) — o cartão que estava vazio virou o **checklist da admissão** (06/12/2026,
   DP 05b): 9 itens por pessoa, situação lida da tela de cada um, responsável/prazo/observação no servidor; lista "Admissões em aberto".

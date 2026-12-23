@@ -18,6 +18,8 @@ import { montarCargos } from "./telas/cargos/index.tsx";
 import { montarPgr } from "./telas/pgr/index.tsx";
 import { montarCapacitacao } from "./telas/capacitacao/index.tsx";
 import { montarPonto } from "./telas/ponto/index.tsx";
+import { montarFolha } from "./telas/folha/index.tsx";
+import { montarDespesasColaboradores } from "./telas/despesas-colaboradores/index.tsx";
 import { montarDocumentos } from "./telas/documentos/index.tsx";
 import { montarReceberDocumentos } from "./telas/receber-documentos/index.tsx";
 import { montarContratoDeTrabalho } from "./telas/contrato-trabalho/index.tsx";
@@ -103,6 +105,10 @@ montarPonto();
 // window.showDocuments, window.showDocReceive e window.CicluzDocuments (a guarda de arquivos que o ASO e as Ocorrências usam).
 montarDocumentos();
 montarReceberDocumentos();
+// DES - Folha de Pagamento (relatório e importação) e DES - Despesas Colaboradores (23/12/2026): no lugar de dist/folha-custos.js e
+// dist/dp/despesas-colaboradores.js; a moldura é a de dist/compras/ui.js.
+montarFolha();
+montarDespesasColaboradores();
 // DES - Contrato de Trabalho (23/12/2026): no lugar de dist/contracts.js; publica window.showContracts e CicluzContracts.
 montarContratoDeTrabalho();
 // DES - Referências de Pagamento (23/12/2026): no lugar de dist/payment-refs.js; publica window.showPaymentRefs e CicluzPaymentRefs.

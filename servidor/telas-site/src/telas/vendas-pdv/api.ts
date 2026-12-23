@@ -12,7 +12,7 @@ export async function lerDaApi<T>(endereco: string): Promise<T> {
   } catch {
     throw { status: 0, message: "Sem conexão com o servidor." } satisfies ErroApi;
   }
-  let j: { data?: T; title?: string; message?: string; details?: ErroApi["detalhes"] } | null = null;
+  let j: { data?: T; title?: string; code?: string; message?: string; details?: ErroApi["detalhes"] } | null = null;
   try {
     const texto = await r.text();
     j = texto ? JSON.parse(texto) : null;
@@ -22,6 +22,7 @@ export async function lerDaApi<T>(endereco: string): Promise<T> {
   if (!r.ok)
     throw {
       status: r.status,
+      ...(j?.code ? { codigo: j.code } : {}),
       message: j?.title || j?.message || "O servidor não respondeu como esperado.",
       detalhes: j?.details ?? null,
     } satisfies ErroApi;
