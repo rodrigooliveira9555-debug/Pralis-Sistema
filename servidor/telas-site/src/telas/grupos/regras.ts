@@ -168,7 +168,7 @@ export const itemColor = (item: { color?: unknown } | null | undefined, padrao: 
   /^#[0-9a-f]{6}$/i.test(String(item?.color || "")) ? (item!.color as string) : padrao;
 /**
  * O nome como a tela mostra e grava: o computador em maiúsculas, o tipo de venda com a letra do código e o que está entre parênteses em
- * maiúsculas, o resto pela regra de nomes do sistema (formatSystemName, de dist/financial-components.js).
+ * maiúsculas, o resto pela regra de nomes do sistema (formatSystemName, de base/financeiro/componentes.ts).
  */
 export function formatName(key: string, value: unknown, filho: unknown, formatar: (v: unknown) => string) {
   if (key === "computadores" && filho) return String(value || "").toLocaleUpperCase("pt-BR");
@@ -203,7 +203,7 @@ export const MARCAS = [
 
 /**
  * Lê o documento do aparelho e roda, na mesma ordem e cada uma com a sua marca, as importações de uma vez só da tela antiga. Grava pelo
- * armazém (localStorage.setItem, que o cicluz-sync.js percebe). semente: as listas de partida (semente.json); tiGroups: os grupos da
+ * armazém (localStorage.setItem, que o base/sessao/sincronizacao.ts percebe). semente: as listas de partida (semente.json); tiGroups: os grupos da
  * tela plana antiga (index.html); novoId: o id sorteado (crypto.randomUUID). Erros de gravação são engolidos como na antiga (a marca só
  * fica se a gravação deu certo).
  */

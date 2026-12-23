@@ -1,10 +1,8 @@
-import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { HorariosEmpresa as H, horariosEmpresaSemanaSchema } from "@cicluz/shared";
 
-// Horários Empresa (migração para React, entrega 20): as regras escritas uma vez no shared; o site antigo usa a cópia gerada (o teste de
-// sempre, tests/horarios-empresa-dominio.cjs, confere a cópia).
+// Horários Empresa (migração para React, entrega 20): as regras escritas uma vez no shared; o teste de sempre,
+// tests/horarios-empresa-dominio.cjs, lê a mesma fonte.
 describe("Horários Empresa: as regras da tela nova e do servidor", () => {
   it("normaliza, valida com as mensagens de antes, copia e escreve o texto da faixa", () => {
     const q = H.normalizar({ dias: { "1": { m: { abre: "06:00", fecha: "14:00" }, t: { abre: "25:00", fecha: "x" } } }, atualizadoEm: "2026-12-01" });
@@ -22,9 +20,4 @@ describe("Horários Empresa: as regras da tela nova e do servidor", () => {
   it("o envio exige os oito dias e os três turnos", () => {
     expect(horariosEmpresaSemanaSchema.safeParse({ dias: { "1": { m: { abre: "", fecha: "" } } } }).success).toBe(false);
   });
-});
-
-it("Horários Empresa: arquivo gerado para o site igual à fonte", () => {
-  const script = fileURLToPath(new URL("../../scripts/gerar-regras-horarios-empresa.mjs", import.meta.url));
-  expect(() => execFileSync(process.execPath, [script, "--conferir"], { stdio: "pipe" })).not.toThrow();
 });

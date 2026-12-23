@@ -1,10 +1,9 @@
 // Regras da Agenda (listas automáticas, atraso, ordem, grupos, repetição, alerta, frases, calendário).
 // Rodar: node tests/agenda-dominio.cjs
-// A regra de negócio (permissões, pessoas, avaliação, validação, repetição, datas) é a regra única gerada do
-// servidor (dist/agenda/regras.js, fonte servidor/shared/src/agenda/regras.ts); dominio.js a reexporta.
+// Lê direto da fonte única (servidor/shared/src/agenda: regras.ts e exibicao.ts), a mesma do servidor, das telas e da base do site.
 const assert = require('node:assert/strict');
-const d = require('../dist/agenda/dominio.js');
-const regras = require('../dist/agenda/regras.js');
+const d = { ...require('../servidor/shared/src/agenda/regras.ts'), ...require('../servidor/shared/src/agenda/exibicao.ts') };
+const regras = require('../servidor/shared/src/agenda/regras.ts');
 let checks = 0;
 const ok = (fn) => { fn(); checks++; };
 
@@ -192,5 +191,5 @@ ok(() => assert.equal(d.tituloSemana('2026-11-30'), '29 de novembro a 5 de dezem
 
 // Uma implementação só: o que dominio.js expõe da regra é o mesmo objeto da regra gerada.
 ['acesso', 'normalizarEtiquetas', 'normalizarPessoas', 'pessoaResponsavel', 'responsaveis', 'podeAvaliar', 'comparativo', 'valorValido', 'validar', 'proxima', 'temRepeticao', 'somarDias', 'somarMeses', 'dataValida', 'horaValida']
-  .forEach((nome) => assert.equal(d[nome], regras[nome], nome + ' tem de vir da regra gerada'));
-console.log(checks + ' verificações das regras da Agenda passaram (com a regra única gerada do servidor)');
+  .forEach((nome) => assert.equal(d[nome], regras[nome], nome + ' tem de vir da regra única'));
+console.log(checks + ' verificações das regras da Agenda passaram (com a regra única do servidor)');

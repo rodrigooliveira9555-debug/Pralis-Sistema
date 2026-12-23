@@ -14,7 +14,7 @@ export type AjudaDaTela = {
   id: string;
   /** Nome como aparece no cartão do menu (ex.: "DES - PGR / Riscos"). */
   nome: string;
-  /** Endereço da tela (dist/rotas.js): "#/saidas-despesas/<submenu>/<cartão>". */
+  /** Endereço da tela (base/enderecos): "#/saidas-despesas/<submenu>/<cartão>". */
   rota: string;
   vistas: VistaDaAjuda[];
   /** Para que serve: 2 a 3 frases leigas. */

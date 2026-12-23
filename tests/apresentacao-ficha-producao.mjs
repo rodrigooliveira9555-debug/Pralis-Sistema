@@ -458,7 +458,7 @@ await parte(8, 'Refino: a Agenda nas telas novas', 'As telas novas mostram a Age
 /* ======================= Um caminho só: os cartões antigos abrem as telas novas ======================= */
 await parte(8, 'Refino: um caminho só', 'Toda a Produção está em telas novas; os cartões do site antigo abrem as novas.', async () => {
   await p.goto(api.url + '/index.html', { waitUntil: 'load' });
-  await p.waitForFunction(() => window.CicluzProducao && window.CicluzPedidosProducaoApi, null, { timeout: 60000 });
+  await p.waitForFunction(() => window.CicluzProducao, null, { timeout: 60000 });
   const antigas = await p.evaluate(() => ['producao-mapa', 'producao-relatorios', 'producao-pedidos', 'producao-abastecimento', 'producao-agenda', 'producao-fichas', 'producao-ingredientes'].filter((id) => document.getElementById(id)));
   conferido(antigas.length === 0, 'As telas antigas da Produção saíram do site', (antigas.join(', ') || 'nenhuma sobrou'));
   for (const [tela, rota] of [['mapa', 'mapa-producao'], ['relatorios', 'relatorio-producao']]) {

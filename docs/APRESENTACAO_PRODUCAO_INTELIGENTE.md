@@ -1,5 +1,8 @@
 # Produção Inteligente — roteiro da apresentação e checklist da especificação
 
+> **A demonstração (`npm run demo`) saiu em 23/12/2026.** Ela gravava no aparelho e a Produção passou para o servidor (telas em `/novo`). Este
+> roteiro fica como registro da apresentação de 02/12. Para mostrar as telas de hoje com dados fictícios: `node tests/local-com-api.mjs` (Docker).
+
 Para apresentar ao Rodrigo (02/12/2026). Tudo com **dados fictícios**, só no notebook. Nada vai para o sistema publicado.
 
 ## 1. Como abrir a demonstração (5 minutos antes)

@@ -1,29 +1,61 @@
-import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { Qr } from "@cicluz/shared";
 
-// Gerador de QR local (shared/src/qr.ts). Os casos completos rodam em tests/qr.cjs (raiz), contra a cópia gerada dist/qr.js.
-// Aqui: a cópia está igual à fonte e o TypeScript gera o mesmo tipo de saída. Dados fictícios.
+// Gerador de QR local (shared/src/qr.ts): estrutura e determinismo. A leitura por decodificador externo foi conferida à parte (35 casos,
+// versões 1 a 6). Dados fictícios.
+
+const lado = (texto: string) => Qr.matriz(texto).length;
 
 describe("gerador de QR", () => {
-  it("arquivo gerado dist/qr.js igual à fonte", () => {
-    const script = fileURLToPath(new URL("../../scripts/gerar-qr.mjs", import.meta.url));
-    expect(() =>
-      execFileSync(process.execPath, [script, "--conferir"], { stdio: "pipe" }),
-    ).not.toThrow();
-  });
-
   it("SVG começa com <svg, é sempre o mesmo para o mesmo texto e muda quando o texto muda", () => {
     const a = Qr.svg("PAT-000001");
-    expect(a.startsWith("<svg ")).toBe(true);
+    expect(a).toMatch(/^<svg /);
+    expect(a).toMatch(/viewBox="0 0 /);
+    expect(a).toMatch(/aria-label="QR Code"/);
     expect(Qr.svg("PAT-000001")).toBe(a);
     expect(Qr.svg("PAT-000002")).not.toBe(a);
   });
 
-  it("tamanho: versão 1 para texto curto, 106 bytes no máximo", () => {
+  it("a matriz é determinística", () => {
+    expect(Qr.matriz("PAT-000001")).toEqual(Qr.matriz("PAT-000001"));
+    expect(Qr.matriz("PAT-000001")).not.toEqual(Qr.matriz("PAT-000002"));
+  });
+
+  it.each([
+    ["A", 21],
+    ["x".repeat(14), 21],
+    ["x".repeat(15), 25],
+    ["x".repeat(26), 25],
+    ["x".repeat(27), 29],
+    ["x".repeat(106), 41]
+  ])("tamanho de %s: %i", (texto, esperado) => {
+    expect(lado(texto)).toBe(esperado);
+  });
+
+  it("conta em UTF-8 e recusa mais de 106 bytes", () => {
     expect(Qr.montar("é").versao).toBe(1);
-    expect(Qr.matriz("x".repeat(106)).length).toBe(41);
-    expect(() => Qr.matriz("x".repeat(Qr.MAX_BYTES + 1))).toThrow(/longo demais/);
+    expect(Qr.MAX_BYTES).toBe(106);
+    expect(() => Qr.matriz("x".repeat(107))).toThrow(/longo demais/);
+  });
+
+  it("localizadores nos três cantos, temporização e módulo escuro fixo", () => {
+    const m = Qr.matriz("bem-teste");
+    const n = m.length;
+    const localizador = (x0: number, y0: number) => {
+      for (let y = 0; y < 7; y++)
+        for (let x = 0; x < 7; x++) {
+          const borda = x === 0 || y === 0 || x === 6 || y === 6;
+          const miolo = x >= 2 && x <= 4 && y >= 2 && y <= 4;
+          expect(m[y0 + y]?.[x0 + x]).toBe(borda || miolo);
+        }
+    };
+    localizador(0, 0);
+    localizador(n - 7, 0);
+    localizador(0, n - 7);
+    for (let i = 8; i < n - 8; i++) {
+      expect(m[6]?.[i]).toBe(i % 2 === 0);
+      expect(m[i]?.[6]).toBe(i % 2 === 0);
+    }
+    expect(m[n - 8]?.[8]).toBe(true);
   });
 });

@@ -16,7 +16,7 @@ const ok = (cond, msg) => { assert.ok(cond, msg); verificacoes++; console.log('o
 const LISTAS = ['fornecedores', 'produtos', 'catalogo', 'precosBase', 'historico', 'agendas', 'ocorrencias', 'solicitacoes', 'rodadas', 'convites', 'pedidos', 'movimentos', 'conferenciaAgendas', 'conferencias'];
 const EMPRESAS = [{ id: 'emp-m', nomeFantasia: 'Matriz Teste', vinculo: 'matriz' }, { id: 'emp-f', nomeFantasia: 'Filial Teste', vinculo: 'filial' }];
 const HORARIOS = { version: 1, dias: { 1: { m: '06:00', t: '', f: '20:00' } }, atualizadoEm: '2026-12-01T10:00:00.000Z' };
-const EXEMPLO = 'f-ambev'; // um fornecedor dos dados de exemplo do Compras (dist/compras/dados.js, semente)
+const EXEMPLO = 'f-ambev'; // um fornecedor dos dados de exemplo do Compras (base/compras/dados.ts, semente)
 
 const api = await iniciarApi();
 const inicial = await navegador.newContext({ viewport: { width: 1024, height: 900 } });

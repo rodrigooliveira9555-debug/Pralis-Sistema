@@ -116,7 +116,7 @@ export function CampoArea(p: {
   aoMudar: (v: string) => void;
   linhas?: number;
   max?: number;
-  /** O texto segue as regras de escrita do site (field-validation.js: iniciais em maiúscula), como as Observações sempre seguiram. */
+  /** O texto segue as regras de escrita do site (validacao-de-campos.ts: iniciais em maiúscula), como as Observações sempre seguiram. */
   padraoDoSite?: boolean;
 }) {
   const ref = useValor<HTMLTextAreaElement>(p.valor, p.aoMudar, igual);
@@ -137,7 +137,7 @@ export function CampoNumero(
   p: Base & { valor: string; aoMudar: (v: string) => void; inteiro?: boolean; placeholder?: string },
 ) {
   const pct = /%/.test(p.rotulo);
-  // O nome com "salário" faria o field-validation.js tratar o campo como dinheiro.
+  // O nome com "salário" faria o validacao-de-campos.ts tratar o campo como dinheiro.
   const nome = p.rotulo.replace("Percentual do salário mínimo", "Percentual sobre o mínimo");
   const filtro = p.inteiro
     ? (v: string) => v.replace(/\D/g, "").slice(0, 6)

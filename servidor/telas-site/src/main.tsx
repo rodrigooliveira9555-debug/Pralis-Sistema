@@ -148,14 +148,14 @@ montarTesouraria();
 // dist/compras/horarios-dos-caixas.js, com as mesmas chaves.
 ligarHorariosDosCaixas();
 // fim Caixa/Vendas
-// Agenda sem internet: window.CicluzAgendaCopia, chamada por dist/agenda/porta.js quando não há conexão.
+// Agenda sem internet: window.CicluzAgendaCopia, chamada por base/agenda/porta.ts quando não há conexão.
 montarAgendaCopia();
 // Pílula de rolagem (Rodrigo, 18/12/2026): a chave de pé no canto de toda tela que rola, React ou JavaScript (src/site/pilulaRolagem.ts).
 ligarPilulaDeRolagem();
 // Bloco aberto do menu principal à vista, a 12 da barra de baixo (Rodrigo, 18/12/2026; src/site/menuAberto.ts).
 ligarMenuAberto();
 // DP/Acessos (início): Configurações › Usuários › Pessoas com Acesso (22/12/2026), no lugar de dist/acessos/usuarios.js. Publica
-// window.CicluzAcessosPessoas; o dist/acessos/modulo.js (carregado depois deste bundle) abre a tela por ele.
+// window.CicluzAcessosPessoas; o base/acessos/modulo.ts (carregado depois deste bundle) abre a tela por ele.
 montarPessoasComAcesso();
 // Configurações › Permissões › Acesso por Tela (22/12/2026), no lugar de dist/acessos/telas.js e telas-dados.js: window.CicluzAcessosTelas.
 montarAcessoPorTela();

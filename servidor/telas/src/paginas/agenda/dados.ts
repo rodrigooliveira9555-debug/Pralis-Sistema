@@ -11,7 +11,7 @@ import {
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { chamarApi, ErroApi } from "../../api/cliente";
 
-// A única porta das telas React da Agenda para a API (o que dist/agenda/dados.js faz no site). O servidor guarda cada compromisso e
+// A única porta das telas React da Agenda para a API (o que telas-site/src/base/agenda/dados.ts faz no site). O servidor guarda cada compromisso e
 // confere a permissão; a tela recebe só o que a pessoa vê, com `acesso` pronto. Gravar é sempre pelo servidor. Atualiza ao abrir, ao
 // voltar para a aba e a cada 30 s. Sem internet mostra o que já tinha lido e não grava.
 

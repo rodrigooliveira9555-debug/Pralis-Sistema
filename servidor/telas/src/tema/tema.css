@@ -1977,7 +1977,7 @@ button.conplus-apontamento:hover {
 
 /* Escanear documento (componentes/EscanerDocumento.tsx, 09/12/2026): janela larga com rodapé sempre à vista; as vistas Páginas,
    Câmera, Ajustar e PDF; miniaturas das páginas em grade; prévia com os 4 cantos arrastáveis (o toque não rola a tela); botões com
-   16px. Mesmo desenho do escâner do site antigo (dist/producao/producao.css, .scanner-*). */
+   16px. Mesmo desenho do escâner do site antigo. */
 .escaner-janela {
   width: min(900px, calc(100vw - 2 * var(--respiro)));
 }
@@ -3995,7 +3995,7 @@ button.conplus-apontamento:hover {
   }
 }
 
-/* ---------- Peças do Design System (parte 1, 22/12/2026): as dos Modelos de Tela do site (ds-modelos.js), com as medidas medidas nas telas
+/* ---------- Peças do Design System (parte 1, 22/12/2026): as dos Modelos de Tela do site (telas-site/src/base/design-system/modelos), com as medidas medidas nas telas
    em uso. O cinza único #808080, as linhas a 30% e as pílulas claras, como o menu e os Modelos (DESIGN_SYSTEM, padrão de cores aprovado). */
 :root {
   --ds-cinza: #808080;

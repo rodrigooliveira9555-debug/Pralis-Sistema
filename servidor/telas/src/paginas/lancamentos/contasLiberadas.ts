@@ -3,7 +3,7 @@ import type { PerfilSessao } from "@cicluz/shared";
 // As contas que quem entrou pode usar de um lado (Rodrigo, 16/12/2026): o que está marcado no Acesso por Tela › Cadastros Geral ›
 // CNT - Grupos de Contas. Essa configuração ainda mora só no aparelho (cicluz-acessos-telas-v1, com o cadastro de pessoas do DP), então
 // quem calcula é o site (CicluzHierarquia.contasLiberadas), que deixa o resultado nesta aba antes de abrir a tela nova
-// (dist/lancamentos/lancamentos-porta.js). Lado "o" = origem (o dinheiro sai: a conta única dos lançamentos), "d" = destino.
+// (telas-site/src/base/financeiro/porta-lancamentos.ts). Lado "o" = origem (o dinheiro sai: a conta única dos lançamentos), "d" = destino.
 // Decisão registrada em docs/migracao-typescript/decisoes-cnt-lancamentos.md (D3).
 
 export const CHAVE_CONTAS_LIBERADAS = "cicluz-contas-liberadas-v1";

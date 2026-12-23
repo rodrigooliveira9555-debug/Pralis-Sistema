@@ -241,7 +241,7 @@ try {
   await s.waitForFunction(() => /Extrato\s*1/.test(document.querySelector('#extrato-tnp-view .vendas-pdv-resultados')?.innerText || ''));
   ok((await filtros.getByRole('button', { name: /^Menos filtros \(1\)$/ }).count()) === 1, 'o botão mostra 1 filtro em uso');
   const valorMin = filtros.locator('#extrato-tnp-mais-filtros input').first();
-  // O site põe a máscara de dinheiro no campo (field-validation.js): letra não entra, e o valor chega como "R$ 40,00".
+  // O site põe a máscara de dinheiro no campo (validacao-de-campos.ts): letra não entra, e o valor chega como "R$ 40,00".
   await valorMin.fill('4000');
   await s.clock.fastForward(450);
   ok((await valorMin.inputValue()).replace(/\u00a0/g, ' ') === 'R$ 40,00', 'o campo de valor com a máscara de dinheiro do site');
@@ -256,7 +256,7 @@ try {
   await s.waitForFunction(() => /Extrato\s*7/.test(document.querySelector('#extrato-tnp-view .vendas-pdv-resultados')?.innerText || ''));
   ok(await s.evaluate(() => document.activeElement?.textContent === 'Limpar filtros'), 'Limpar filtros: tudo volta e o foco fica no Limpar');
   const busca = filtros.locator('input[type=search]');
-  // O site (layout-review.js) recolhe toda busca da tela atrás da lupa redonda: abre por ela.
+  // O site (revisao-de-layout.ts) recolhe toda busca da tela atrás da lupa redonda: abre por ela.
   await filtros.getByRole('button', { name: /^Abrir busca/ }).click();
   ok(await busca.isVisible(), 'a lupa abre a busca');
   await busca.fill('cliente fictício');

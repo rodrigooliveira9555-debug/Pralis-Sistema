@@ -1,14 +1,14 @@
 # 02 — Mapa de telas
 
-O menu é montado em JS (`index.html:154-176`); o `<nav>` estático é substituído. O usuário pode
-arrastar itens (ordem em `cicluz-menu-ordem`). `agenda-menu.js` divide a lateral em GESTÃO /
+O menu é montado em JS (`servidor/telas-site/src/base/navegacao/lateral.ts`); o `<nav>` estático é substituído. O usuário pode
+arrastar itens (ordem em `cicluz-menu-ordem`). `servidor/telas-site/src/base/agenda/menu.ts` divide a lateral em GESTÃO /
 AGENDA / OUTROS.
 
 **Endereço de cada tela (06/11/2026, pedido do Marco):** toda tela aberta pelo menu tem endereço
 próprio, `#/<menu>/<item>/<cartão>/…`; Voltar/Avançar do navegador, F5 e link copiado reabrem a
 mesma tela. Ex.: `#/entradas-vendas/lancamentos/caixa-abertura`,
 `#/configuracoes/usuarios/acessos-usuarios`, `#/avaliacoes/avaliacao-individual`, `#/visao-geral`.
-`dist/rotas.js` grava o caminho dos cliques (menu lateral → item → cartões) e, para reabrir, repete
+`servidor/telas-site/src/base/enderecos` grava o caminho dos cliques (menu lateral → item → cartões) e, para reabrir, repete
 os mesmos cliques; as telas não sabem que existe rota. O menu vira slug do nome (`Saídas · Despesas
 / Custos` → `saidas-despesas`), o item idem, e o cartão é o `data-target` em slug (`caixa:abertura`
 → `caixa-abertura`). Renomear item ou cartão muda o endereço; endereço que não leva a nada fica só
@@ -32,7 +32,7 @@ Texto fixo "reunirá os principais números".
 
 ## Departamento Pessoal (em Saídas · Despesas; o menu próprio de 21/12/2026 saiu em 22/12/2026)
 Lançamentos Colaboradores · Relatórios · Cadastros Geral Colaboradores · Estoque · Pastas Documentos. Os cartões de cada seção estão em
-`menuTree[2]` (`dist/index.html`); a regra, no DESIGN_SYSTEM.md. Admissão, Período de Teste e Demissão ficam em Relatórios.
+`menuTree[2]` (`servidor/telas-site/src/base/navegacao/arvore.ts`); a regra, no DESIGN_SYSTEM.md. Admissão, Período de Teste e Demissão ficam em Relatórios.
 
 ## Saídas · Despesas/Custos (DES, vermelho)
 - 🟨 **Gestão de Pessoas** — 8 cartões: Painel (4 indicadores + pendências), Colaboradores (3 nomes
@@ -42,7 +42,7 @@ Lançamentos Colaboradores · Relatórios · Cadastros Geral Colaboradores · Es
 - 🟨 Financeiro · Lançamentos financeiros (`#launch`)
 - 🟨 Financeiro · Grupo de despesas (`#groups`)
 - ⬜ Gerência, DP, Fiscal, Financeiro, Diretor Geral (5)
-- 🟨 **Saídas › API › DES - API Dados Contábeis TNP / Contabilidade Conplus** → área em React aberta **dentro da moldura do S2** (`dist/conplus/tela.js` + `/novo/embutida/conplus.js`) (03/12/2026, Marco; moldura do S2 em 04/12/2026; lugar
+- 🟨 **Saídas › API › DES - API Dados Contábeis TNP / Contabilidade Conplus** → área em React aberta **dentro da moldura do S2** (`servidor/telas-site/src/base/conplus.ts` + `/novo/embutida/conplus.js`) (03/12/2026, Marco; moldura do S2 em 04/12/2026; lugar
   definido por Marco em 27/11/2026). Troca com o DP da ConPlus (Questor) por arquivo. Abas: **Admissão** (registros A/B/C/D campo a
   campo, preenchida a partir do Cadastro completo deste aparelho, só leitura, com "O que falta"; .txt em Windows-1252), **Eventos do
   mês** (registro E, SEQ no servidor), **Ler arquivo** (coluna a coluna), **Códigos** (planilhas da ConPlus importadas para o

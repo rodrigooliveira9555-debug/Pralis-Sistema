@@ -3,9 +3,9 @@ import { ajudaPara } from "./registro.ts";
 import { abrirJanelaAjuda } from "./JanelaAjuda.tsx";
 
 // O "?" no cabeçalho de toda tela com ajuda no registro, as em React e as antigas em JavaScript: uma peça só, que olha a tela
-// aberta (a <section class="view show">) e põe ou tira o botão no cabeçalho padrão dela (.head, de dist/header-normalize.js).
+// aberta (a <section class="view show">) e põe ou tira o botão no cabeçalho padrão dela (.head, de base/pecas/cabecalho-padrao.ts).
 // O botão fica num <span> próprio, fora de .shortcut-actions: os botões de lá viram atalhos da barra de baixo
-// (people-header-pilot.js) e um <button> solto no .head seria levado para lá pelo header-normalize.js.
+// (people-header-pilot.js) e um <button> solto no .head seria levado para lá pelo cabecalho-padrao.ts.
 // O "Ajuda" de Mais atalhos (people-header-pilot.js) chama CicluzAjudaTela.abrir: o mesmo painel, sem segundo caminho.
 
 // O mesmo desenho do "Ajuda" de Mais atalhos.

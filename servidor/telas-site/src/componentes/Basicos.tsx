@@ -42,7 +42,7 @@ export const BotaoIcone = ({
   </button>
 );
 
-/** Botão com texto (button do site: "btn" ou "btn secondary"). O site acrescenta o círculo com o ícone depois (ui-standards.js). */
+/** Botão com texto (button do site: "btn" ou "btn secondary"). O site acrescenta o círculo com o ícone depois (botoes-padrao.ts). */
 export const Botao = ({
   children,
   secundario,

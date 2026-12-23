@@ -8,7 +8,7 @@ declare const createFinancialActions:
       actions: HTMLElement;
     })
   | undefined;
-/** A setinha com Editar e Excluir dos cadastros (dist/financial-components.js). */
+/** A setinha com Editar e Excluir dos cadastros (base/financeiro/componentes.ts). */
 export const acoesDaLinha = () => (typeof createFinancialActions === "function" ? createFinancialActions : undefined);
 
 type Confirmar = (titulo: string, texto: string, rotulo: string, acao: () => string | undefined) => void;

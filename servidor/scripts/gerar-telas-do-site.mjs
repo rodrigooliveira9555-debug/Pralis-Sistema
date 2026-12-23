@@ -1,5 +1,5 @@
 // Gera servidor/telas/src/paginas/agenda/telasDoSite.ts: todas as telas do menu do site (origem, seção e cartão) com o endereço que o
-// dist/rotas.js grava. A Agenda em React usa a lista para escolher "a tela em que a tarefa é feita" e as telas com o ícone de agendar. O
+// base/enderecos grava. A Agenda em React usa a lista para escolher "a tela em que a tarefa é feita" e as telas com o ícone de agendar. O
 // menu mora no site (dist/index.html); a lista sai dele, aberto no navegador pelo servidor estático dos testes (sem API e sem Docker).
 //   node servidor/scripts/gerar-telas-do-site.mjs            → grava o arquivo
 //   node servidor/scripts/gerar-telas-do-site.mjs --conferir → sai com erro se o menu mudou

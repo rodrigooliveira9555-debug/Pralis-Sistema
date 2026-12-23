@@ -1,4 +1,4 @@
-// O que o VND - Horário de Funcionamento usa do script do dist/index.html e de dist/financial-components.js: "const"/"let"/"function"
+// O que o VND - Horário de Funcionamento usa do script do dist/index.html e de base/financeiro/componentes.ts: "const"/"let"/"function"
 // do escopo global (fora do window), lidos como nomes globais, como no JavaScript antigo.
 
 declare const menuColor: string[] | undefined;

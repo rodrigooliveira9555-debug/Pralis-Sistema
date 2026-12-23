@@ -1,5 +1,3 @@
-import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   arredondarAoPedido,
@@ -113,11 +111,6 @@ describe("Como se pede (Bloco B: no cadastro do produto)", () => {
 });
 
 describe("regras da ficha para o motor da Produção (passo 5)", () => {
-  it("arquivo gerado dist/producao/ficha-regras.js igual à fonte", () => {
-    const script = fileURLToPath(new URL("../../scripts/gerar-regras-ficha.mjs", import.meta.url));
-    expect(() => execFileSync(process.execPath, [script, "--conferir"], { stdio: "pipe" })).not.toThrow();
-  });
-
   it("o que falta produzir sobe ao mínimo e ao próximo múltiplo, e para no máximo", () => {
     const r = { minimo: 30, multiplo: true, maximo: 600 };
     expect(passoDaRegra(r)).toBe(30);

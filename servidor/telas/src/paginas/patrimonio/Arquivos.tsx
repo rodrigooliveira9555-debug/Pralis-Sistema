@@ -405,7 +405,7 @@ export function FichaTecnicaDoBem({ r, mudar }: Ctx) {
 }
 
 /* ---------------------------------------- Observação em áudio (bloco 1) ---------------------------------------- */
-// O mesmo que dist/audio-nota.js: grava pelo microfone (só depois do toque), guarda neste aparelho, sem transcrição automática.
+// O mesmo que base/pecas/audio-nota.ts: grava pelo microfone (só depois do toque), guarda neste aparelho, sem transcrição automática.
 export function AudioDoBem({ r, mudar }: Ctx) {
   const suporta =
     typeof navigator !== "undefined" &&

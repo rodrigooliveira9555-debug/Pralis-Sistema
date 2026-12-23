@@ -3,7 +3,7 @@ import { areasDES, H, type ConfigGuardada, type GrupoDoMenu } from "./leitura.ts
 
 // Acesso por Tela: o estado da tela (as colunas abertas e o que cada uma tem ligado) e as regras de onde cada configuração parte. O mesmo
 // de dist/acessos/telas.js: a configuração de cada pessoa, cargo ou área é guardada no aparelho (cicluz-acessos-telas-v1) pelo
-// dist/hierarquia.js, a cada mudança.
+// base/acessos/hierarquia.ts, a cada mudança.
 
 /** Para quem é a coluna. */
 export type Alvo = {

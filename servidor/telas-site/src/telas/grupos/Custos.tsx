@@ -158,7 +158,7 @@ function Custo({
     },
   });
   useLayoutEffect(() => {
-    // O resumo acompanha a digitação depois que o site formatou o campo: a máscara de dinheiro (field-validation.js) ouve o "input" no
+    // O resumo acompanha a digitação depois que o site formatou o campo: a máscara de dinheiro (validacao-de-campos.ts) ouve o "input" no
     // documento, registrada antes desta; ouvindo também no documento, o resumo lê o valor já formatado.
     const sec = quadro.current!.parentElement!;
     const ouvir = (e: Event) => {

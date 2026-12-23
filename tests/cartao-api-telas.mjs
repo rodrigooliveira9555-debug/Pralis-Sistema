@@ -297,7 +297,7 @@ try {
   // Busca: espera a pausa, procura NSU, autorização, valor (com vírgula) e bandeira.
   const busca = filtros.locator('input[type=search]');
   ok((await busca.getAttribute('placeholder')) === 'NSU, autorização ou valor' && (await busca.getAttribute('aria-label')) === 'Buscar', 'busca com o exemplo e o rótulo');
-  // O site (layout-review.js) recolhe toda busca da tela atrás da lupa redonda: abre por ela.
+  // O site (revisao-de-layout.ts) recolhe toda busca da tela atrás da lupa redonda: abre por ela.
   await filtros.getByRole('button', { name: 'Abrir busca: Buscar' }).click();
   ok(await busca.isVisible(), 'a lupa abre a busca');
   n = leituras().length;

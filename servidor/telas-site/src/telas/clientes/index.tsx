@@ -11,8 +11,8 @@ import { cores, nomeDeEntradas, voltarAosCadastros, w, type UI } from "./site.ts
 
 /*
  * VND - Clientes (Entradas › Vendas › Cadastros Geral; P-71). Antes: dist/compras/clientes.js, removido nesta migração (14/12/2026).
- * Publica window.CicluzComprasClientes ao carregar o bundle: compras/modulo.js chama abrir() e convite-link.js chama abrirExterno(modelo)
- * e lê MODELOS_LINK. A tela nasce na primeira abertura, na moldura de dist/compras/ui.js (criarTela), com o corpo em React.
+ * Publica window.CicluzComprasClientes ao carregar o bundle: base/compras/modulo.ts chama abrir() e convite-link.ts chama abrirExterno(modelo)
+ * e lê MODELOS_LINK. A tela nasce na primeira abertura, na moldura de base/ui (criarTela), com o corpo em React.
  * Com login, os clientes moram no servidor (dados.ts, pela ponte servidor.ts): a regra dos dados pessoais está no servidor e em
  * @cicluz/shared; sem a permissão, eles vêm ocultos e a tela mostra "Oculto". Sem login (revisão local), no documento, como antes.
  */
@@ -301,7 +301,7 @@ export function montarClientes() {
   (window as Janela).CicluzComprasClientes = {
     abrir,
     MODELOS_LINK,
-    // Link de cadastro de teste: o modelo vem do link (convite-link.js).
+    // Link de cadastro de teste: o modelo vem do link (convite-link.ts).
     abrirExterno: (modelo) => editarCliente(null, { modelo, externo: true }),
   };
 }

@@ -1,18 +1,11 @@
-import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { AgendaRegras as R } from "@cicluz/shared";
 
 // Regra única da Agenda (shared/src/agenda/regras.ts). Os 125 casos completos rodam em tests/agenda-dominio.cjs
-// (raiz), contra a cópia gerada dist/agenda/regras.js. Aqui: a cópia está igual à fonte e o servidor usa a mesma regra.
+// (raiz), sobre esta mesma fonte. Aqui: o servidor usa a mesma regra.
 // Ids fictícios.
 
 describe("regras da agenda", () => {
-  it("arquivo gerado dist/agenda/regras.js igual à fonte", () => {
-    const script = fileURLToPath(new URL("../../scripts/gerar-regras-agenda.mjs", import.meta.url));
-    expect(() => execFileSync(process.execPath, [script, "--conferir"], { stdio: "pipe" })).not.toThrow();
-  });
-
   it("acesso: gestor tudo; participante só o marcado; de fora nada", () => {
     const item = { criadoPor: "g", pessoas: R.normalizarPessoas([R.pessoaResponsavel("r"), { id: "v", ver: true }]) };
     expect(R.acesso(item, "g")).toEqual({ ver: true, editar: true, concluir: true, excluir: true, gestor: true, responsavel: false });

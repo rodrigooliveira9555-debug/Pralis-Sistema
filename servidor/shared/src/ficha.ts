@@ -125,7 +125,7 @@ export const produtoEdicaoComFichaSchema = produtoEdicaoSchema.extend(extrasDoFa
 export type ProdutoCriacaoComFicha = z.infer<typeof produtoCriacaoComFichaSchema>;
 export type ProdutoEdicaoComFicha = z.infer<typeof produtoEdicaoComFichaSchema>;
 
-// As regras puras (sem zod) moram em ficha-regras.ts: o site antigo (dist/producao/ficha-regras.js) usa o mesmo arquivo, gerado.
+// As regras puras (sem zod) moram em ficha-regras.ts.
 export * from "./ficha-regras.ts";
 
 /* ---------- Contrato da API (/api/fichas) ---------- */

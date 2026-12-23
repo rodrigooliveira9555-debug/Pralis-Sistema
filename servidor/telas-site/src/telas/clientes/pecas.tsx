@@ -2,7 +2,7 @@ import { useRef, type CSSProperties, type ReactElement, type ReactNode, type Ref
 import { IconeDoCampo, useEncaixe, type Peca } from "../grupos/pecas.tsx";
 import type { Secao } from "./regras.ts";
 
-// Peças de VND - Clientes com o HTML exato das de dist/compras/ui.js (quadroSituacao, campo, listaDaRevisao, quadroComEditar, vazio): o CSS de
+// Peças de VND - Clientes com o HTML exato das de base/ui (quadroSituacao, campo, listaDaRevisao, quadroComEditar, vazio): o CSS de
 // dist/compras/compras.css (escopo .padrao-piloto / .padrao-cadastro) continua o mesmo. Esconder é sempre display: none no estilo, como o
 // mostrar() da tela antiga: o atributo hidden perderia para o display do CSS de algumas linhas.
 

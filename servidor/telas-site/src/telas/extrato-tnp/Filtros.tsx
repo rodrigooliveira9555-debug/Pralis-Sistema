@@ -222,7 +222,7 @@ export function Filtros({
       </div>
       <div className="compras-corpo">
         <div className="extrato-tnp-filtro-linha">
-          {/* A busca espera o fim da digitação. O site a recolhe atrás da lupa (layout-review.js). */}
+          {/* A busca espera o fim da digitação. O site a recolhe atrás da lupa (revisao-de-layout.ts). */}
           <input
             ref={busca}
             type="search"

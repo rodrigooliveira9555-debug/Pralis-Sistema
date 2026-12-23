@@ -1,14 +1,14 @@
-// RET - Patrimônios: regras puras do cadastro (conferido em 6 partes; a tela é em blocos desde o P-65) (dist/producao/patrimonio-dominio.js).
+// RET - Patrimônios: regras puras do cadastro (conferido em 6 partes; a tela é em blocos desde o P-65) (servidor/shared/src/patrimonio-dominio.ts).
 const assert = require('node:assert/strict');
-const P = require('../dist/producao/patrimonio-dominio.js');
-const regras = require('../dist/field-validation.js');
+const P = require('../servidor/shared/src/patrimonio-dominio.ts');
+const regras = require('../servidor/telas-site/src/base/pecas/regras-de-campo.ts');
 let n = 0; const ok = (f) => { f(); n++; };
 const base = (x = {}) => P.normalizar({ id: 'b1', nome: 'Notebook Dell', categoria: 'informatica', ...x });
 const v = (b, ctx = {}) => P.validar(b, { bens: [], cnpjValid: regras.cnpjValid, hoje: '2026-11-17', ...ctx });
 const D0 = ['', '', '', '', '', ''];
 
 ok(() => { // categorias: as 5 do cadastro vêm primeiro; as antigas ficam para o que já foi cadastrado, sem repetir
-  const D = require('../dist/producao/dominio.js');
+  const D = require('../servidor/shared/src/producao/producao-dominio.ts');
   assert.deepEqual(P.CATEGORIAS_PATRIMONIO.map(([k]) => k), ['CIS', 'UTS', 'MAC', 'MOB', 'VE']);
   assert.deepEqual(P.CATEGORIAS_PATRIMONIO.map(([, t]) => t), ['CIS - Estrutura Física', 'UTS - Utensílios e Ferramentas', 'MAC - Máquinas e Equipamentos', 'MOB - Mobiliários / Balcões', 'VE - Veículos']);
   assert.deepEqual(D.CATEGORIAS.slice(0, 5), P.CATEGORIAS_PATRIMONIO);
@@ -248,7 +248,7 @@ ok(() => { // Produção Inteligente F1 (P-71, 01/12/2026): ciclos do equipament
   // Bem antigo (só "capacidade"): lido como um ciclo por batida até ser editado; a Produção usa o mesmo número nos lotes.
   const antigo = P.normalizar({ id: 'v1', nome: 'MASSEIRA VELHA', categoria: 'MAC', capacidade: { valor: 25, unidade: 'KG' } });
   assert.deepEqual(P.ciclosDoBem(antigo).map((c) => [c.tipo, c.unidade, c.maximo]), [['discreto', 'KG', 25]]);
-  const PDm = require('../dist/producao/dominio.js');
+  const PDm = require('../servidor/shared/src/producao/producao-dominio.ts');
   assert.deepEqual(PDm.capacidadeDoBem(antigo), { valor: 25, unidade: 'KG' });
   assert.deepEqual(PDm.capacidadeDoBem(masseira), { valor: 40, unidade: 'KG' });
   assert.equal(PDm.capacidadeDoBem(forno), null); // ciclo em utensílio: entra no motor (F5), não nos lotes por peso

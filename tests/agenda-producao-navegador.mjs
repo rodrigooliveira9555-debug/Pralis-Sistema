@@ -106,7 +106,7 @@ ok((await p.locator('.lista .item').count()) === 1, 'Encerrado: o agendamento sa
 
 /* ---------- 6) O cartão do site abre a tela nova ---------- */
 await p.goto(api.url + '/index.html', { waitUntil: 'load' });
-await p.waitForFunction(() => window.CicluzProducao && window.CicluzPedidosProducaoApi);
+await p.waitForFunction(() => window.CicluzProducao);
 await Promise.all([p.waitForURL('**/novo/agenda-producao**', { timeout: 30000 }), p.evaluate(() => CicluzProducao.abrir('agendamento'))]);
 ok(p.url().includes('/novo/agenda-producao'), 'O cartão MER - Agenda de Produção do site abre a tela nova: ' + p.url());
 

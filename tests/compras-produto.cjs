@@ -1,7 +1,7 @@
 // Regras do cadastro de produtos (porte do S1). Rodar: node tests/compras-produto.cjs
 const assert = require('node:assert/strict');
-const R = require('../dist/compras/produto-regras.js');
-const F = require('../dist/compras/produto-fiscal.js');
+const R = require('../servidor/shared/src/produto/regras.ts');
+const F = require('../servidor/shared/src/produto/fiscal.ts');
 let checks = 0;
 const ok = (fn) => { fn(); checks++; };
 
