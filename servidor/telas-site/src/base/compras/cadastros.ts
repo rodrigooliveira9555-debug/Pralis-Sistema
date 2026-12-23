@@ -4,7 +4,7 @@ import { aniversarioRuim } from "@cicluz/shared/clientes-regras.ts";
 import { MESES_ABREVIADOS } from "@cicluz/shared/fornecedores.ts";
 import { digitos, partesDoAniversario } from "./dominio.ts";
 import { site } from "./site.ts";
-import { ui } from "./ui-do-site.ts";
+import { UI as U } from "../ui/index.ts";
 
 export function mascaraTelefone(v: string) {
   const d = digitos(v).slice(0, 11);
@@ -39,7 +39,6 @@ const MESES_LONGOS = [
 const MESES_CURTOS: string[] = [...MESES_ABREVIADOS];
 const DIAS_DO_MES = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 function seletoresAniversario(valorInicial: string, { rotulo = "Aniversário" } = {}) {
-  const U = ui();
   const { el, entrada } = U;
   const p = partesDoAniversario(valorInicial);
   let dia = p.dia;

@@ -1,5 +1,5 @@
-// A fronteira de VND - Clientes com o JavaScript do site: só o que está tipado aqui é usado pela tela (dist/compras/ui.js, dominio.js,
-// dados.js, cadastros.js, convite-link.js, consultas-publicas.js, acessos/empresa.js, etapas.ts, financial-components.js
+// A fronteira de VND - Clientes com o que o site publica em window: só o que está tipado aqui é usado pela tela (base/ui, base/compras,
+// base/pecas/etapas.ts, base/financeiro/componentes.ts
 // e o script do dist/index.html). Os scripts do site carregam depois do bundle: tudo é lido na hora do uso.
 
 /** Uma linha com chave (U.quadroSituacao): o nó e o estado. */

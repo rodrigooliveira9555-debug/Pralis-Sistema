@@ -30,7 +30,8 @@ ok(() => {
     nomeFantasia: "Exemplo",
     endereco: {
       cep: "01001-000",
-      logradouro: "Rua das Flores",
+      // Tipo e nome da rua são formatados separados, como sempre foi no site: o "Das" sai com maiúscula.
+      logradouro: "Rua Das Flores",
       numero: "100",
       complemento: "Sala 2",
       bairro: "Centro",

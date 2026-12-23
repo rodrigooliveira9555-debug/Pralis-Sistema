@@ -5,7 +5,7 @@
 // aparece só o formulário do modelo, e o cadastro enviado fica salvo aqui como "Recebido" e inativo, à espera de conferência. Quando o
 // servidor existir, só gerarLink() e quem trata o parâmetro mudam.
 import { site } from "./site.ts";
-import { ui } from "./ui-do-site.ts";
+import { UI as U } from "../ui/index.ts";
 
 type Abridor = { pronto(): boolean; abrir(id: string): void };
 type Modelo = { id: string; titulo: string };
@@ -36,7 +36,6 @@ function sairModoExterno() {
 }
 /** Janela de confirmação depois do envio pelo link (só diz que recebeu depois de gravar de verdade neste navegador). */
 function confirmarRecebimento(corpo: { cor?: string; corTexto?: string } = {}) {
-  const U = ui();
   const { el } = U;
   U.dialogo({
     titulo: "Cadastro recebido",
@@ -52,7 +51,6 @@ function confirmarRecebimento(corpo: { cor?: string; corTexto?: string } = {}) {
 }
 /** Abre só o formulário do modelo do endereço, quando o sistema terminar de carregar. abridores: { id: () => abre o formulário }. */
 function iniciarPeloEndereco(abridores: Record<string, Abridor>) {
-  const U = ui();
   const { el } = U;
   const id = modeloDoEndereco();
   if (!id) return;
@@ -111,7 +109,6 @@ function botaoEnviar({
   visualizar(id: string): void;
   emFolhas?: boolean;
 }) {
-  const U = ui();
   const { el, botao, seletor } = U;
   const aviso = el("p", "profiles-note");
   aviso.setAttribute("role", "status");

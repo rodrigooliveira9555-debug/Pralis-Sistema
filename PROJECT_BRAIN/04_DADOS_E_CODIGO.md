@@ -6,6 +6,19 @@
 
 ### Chaves `localStorage` (prefixo `cicluz-`)
 
+**Base do Compras e da Empresa em TypeScript (23/12/2026).** Estes arquivos saíram de `dist/`; onde um documento mais antigo citar o caminho
+velho, vale o novo. O site recebe tudo num arquivo gerado só, `dist/react/base-compras.js` (`npm run gerar:telas-dp`), com os mesmos nomes em `window`.
+
+| Era | Agora (em `servidor/telas-site/src/base/`) |
+| --- | --- |
+| `dist/compras/ui.js` | `ui/` (uma peça por assunto; `ui/index.ts` publica `CicluzComprasUI`) |
+| `dist/compras/campo-data.js` | `ui/campo-data.ts` |
+| `dist/compras/dados.js` | `compras/dados.ts`, `migracoes.ts` e `exemplo.ts` |
+| `dist/compras/{dominio,modulo,cadastros,convite-link,produtos-api,unidades-api}.js` | `compras/`, com o mesmo nome em `.ts` |
+| `dist/compras/{produto-regras,produto-fiscal,produto-importacao,paises}.js` | direto de `servidor/shared/src` (a cópia gerada e os geradores acabaram) |
+| `dist/consultas-publicas.js` | `compras/consultas.ts` |
+| `dist/acessos/{empresa-api,empresa-pecas}.js` | `compras/empresa-api.ts` e `compras/empresa.ts` |
+
 **Preferência de uso só no aparelho (10/12/2026, decisão do Rodrigo):** `cicluz-preferencia-modo-data-v1` = `"grade"` | `"roleta"` — o último modelo de escolher data na folha (`compras/ui.js` › `modoData`). Não é dado da empresa, não entra na sincronização nem vai ao servidor; sem a chave vale a grade. Vai junto quando as preferências de usuário forem para o servidor.
 
 **Dados de negócio**

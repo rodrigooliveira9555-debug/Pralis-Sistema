@@ -408,9 +408,9 @@ type Janela = Window & {
     iconarLinhas?(raiz: HTMLElement): void;
     /** Desenhos dos ícones do cabeçalho (criarTela({ icone })); a tela pode acrescentar o seu. */
     ICONES?: Record<string, string>;
-    /** O ícone (só o <path>) que o site põe na linha do campo, escolhido pelo nome do campo (compras/ui.js). */
+    /** O ícone (só o <path>) que o site põe na linha do campo, escolhido pelo nome do campo (base/ui). */
     iconeDoCampo?(rotulo: string): string;
-    /** Campo de data com calendário (compras/campo-data.js): a caixa e o painel prontos; o valor em AAAA-MM-DD. */
+    /** Campo de data com calendário (base/ui/campo-data.ts): a caixa e o painel prontos; o valor em AAAA-MM-DD. */
     campoData?(o: { valor: string; rotulo: string }): {
       caixa: HTMLElement;
       painel: HTMLElement;
@@ -419,7 +419,7 @@ type Janela = Window & {
       /** Troca a data (AAAA-MM-DD) sem avisar (sem "change"). */
       definir(iso: string): void;
     };
-    /** Campo de hora com a roleta (compras/ui.js): a caixa e o painel prontos; o valor em input.value ("HH:MM" ou vazio). */
+    /** Campo de hora com a roleta (base/ui): a caixa e o painel prontos; o valor em input.value ("HH:MM" ou vazio). */
     campoHora?(o: { valor: string; rotulo: string }): {
       caixa: HTMLElement;
       painel: HTMLElement;
@@ -428,7 +428,7 @@ type Janela = Window & {
     /** Mensagem curta de retorno no pé da tela. */
     avisar?(texto: string): void;
     corOrigem(origem: string, padrao: string): string;
-    /** Janela padrão de edição (compras/ui.js): montar desenha o corpo e devolve o que salvar recebe; salvar devolve o erro ou nada. */
+    /** Janela padrão de edição (base/ui): montar desenha o corpo e devolve o que salvar recebe; salvar devolve o erro ou nada. */
     dialogo<C>(o: {
       titulo: string;
       classe?: string;
@@ -438,7 +438,7 @@ type Janela = Window & {
       salvar?(ctx: C): string | null | undefined | void;
       aoFechar?(): void;
     }): HTMLDialogElement;
-    /** Abre uma tela do /novo (ex.: a ficha de um produto) com a volta para cá (compras/ui.js). */
+    /** Abre uma tela do /novo (ex.: a ficha de um produto) com a volta para cá (base/ui). */
     abrirTelaNova(caminho: string): void;
   };
   /**
@@ -458,14 +458,14 @@ type Janela = Window & {
   CicluzHorariosEmpresaDominio?: { normalizar(doc: unknown): unknown };
   /**
    * VND - Horário de Funcionamento (src/telas/horario-funcionamento, antes dist/compras/horario-funcionamento.js): os horários deste
-   * aparelho e o cadastro; lida por caixa/dados.js, groups.js, compras/modulo.js, compras/horarios-dos-caixas.js e Vendas dos PDVs.
+   * aparelho e o cadastro; lida por caixa/dados.js, groups.js, base/compras/modulo.ts, compras/horarios-dos-caixas.js e Vendas dos PDVs.
    */
   CicluzHorarioFuncionamento?: PonteHorario;
   /** Patrimônio (src/base/producao/patrimonio.ts): o nome da máquina de um bem. */
   CicluzProducaoServico?: { nomeDaMaquina(patrimonioId: string): string };
   /** Sistema comandas (src/telas/comandas-creare): o menu de Entradas › API lê os cartões e abre pelo id (index.html). */
   CicluzComandasCreare?: { cards(): string[][]; abrir(id: string): void };
-  /** Módulo de Compras (compras/modulo.js): abrir("produtos") abre o MER - Produtos. */
+  /** Módulo de Compras (base/compras/modulo.ts): abrir("produtos") abre o MER - Produtos. */
   CicluzCompras?: { abrir(nome: string): void };
   /** Endereço de cada tela (base/enderecos): abre a tela repetindo os cliques do menu. */
   CicluzRotas?: { abrir(endereco: string): Promise<void> };
@@ -498,7 +498,7 @@ type Janela = Window & {
     montar(caixa: HTMLElement, grupos: readonly GrupoParametroDp[]): void;
     atualizar(): Promise<boolean>;
   };
-  /** Cadastro de produtos de Compras (dist/compras/dados.js): só a unidade do estoque. */
+  /** Cadastro de produtos de Compras (base/compras/dados.ts): só a unidade do estoque. */
   CicluzComprasDados?: {
     produto(id: string): { unidade?: string } | null | undefined;
     /** Os dados do Compras neste aparelho; Vendas dos PDVs lê só os Horários Empresa. */
