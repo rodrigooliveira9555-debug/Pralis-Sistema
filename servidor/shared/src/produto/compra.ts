@@ -1,7 +1,7 @@
 /*
  * "Como se compra" encadeado e as referências de compra e de venda (pedido do Zé, 09/12/2026, com as decisões dele no mesmo dia).
- * Regras PURAS, fonte única: a tela nova importa daqui, o servidor confere com elas e o site antigo usa a cópia gerada junto de
- * dist/compras/produto-regras.js (regras.ts reexporta este arquivo).
+ * Regras PURAS, fonte única: a tela nova importa daqui e o servidor confere com elas
+ * (regras.ts reexporta este arquivo).
  *
  * O produto é comprado em níveis, um dentro do outro, até chegar em quilo ou litro (ou numa unidade sem peso):
  *   UN/PLT → dentro: 5 UN/CX → dentro: 40 UN/PCT → dentro: 0,400 KG (exatos ou aproximados)

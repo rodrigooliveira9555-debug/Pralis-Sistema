@@ -1,6 +1,6 @@
 // Importação do app de produtos → MER - Produtos (regras puras). Dados 100% fictícios.
 const assert = require('node:assert/strict');
-const I = require('../dist/compras/produto-importacao.js');
+const I = require('../servidor/shared/src/produto/importacao.ts');
 
 let grupos = 0;
 const t = (nome, fn) => { fn(); grupos++; };

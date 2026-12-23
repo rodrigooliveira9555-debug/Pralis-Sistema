@@ -1,12 +1,11 @@
 /*
  * Cadastro de produtos — regras PURAS (sem DOM, sem armazenamento, sem zod), portadas do S1 (SISTEMA_CAIXA, shared/src/produtos):
  * regras.ts (descrição, como se compra, preço, promoções), regras-cadastro.ts (estoque por embalagem, balança, maiúsculas) e
- * semelhanca-de-nome.ts. Fonte ÚNICA: a tela nova (React) importa daqui e o site antigo usa a cópia gerada
- * dist/compras/produto-regras.js (window.CicluzProdutoRegras), feita por servidor/scripts/gerar-regras-produto.mjs.
- * Não edite o gerado; edite aqui e gere de novo. Testes: tests/compras-produto.cjs (sobre o gerado) e servidor/tests/unidade.
+ * semelhanca-de-nome.ts. Fonte ÚNICA: as telas novas, o servidor e a base do site (servidor/telas-site/src/base/compras)
+ * importam daqui. Testes: tests/compras-produto.cjs e servidor/tests/unidade.
  */
 
-// "Como se compra" encadeado, referências de compra e de venda (09/12/2026): em compra.ts, mas no mesmo pacote (ProdutoRegras e o gerado).
+// "Como se compra" encadeado, referências de compra e de venda (09/12/2026): em compra.ts, mas no mesmo pacote (ProdutoRegras).
 export * from "./compra.ts";
 
 export const arredondar = (valor: unknown, casas = 2) => {
