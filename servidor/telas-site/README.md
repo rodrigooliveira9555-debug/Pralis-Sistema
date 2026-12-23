@@ -27,8 +27,8 @@ O site altera o DOM depois que a tela desenha (MutationObserver). O React não p
 | `people-header-pilot.js` | envolve tabelas em `.shell-table-scroll` | o React já desenha o `.shell-table-scroll` (componente `Tabela`) |
 | `prepareDialog` | move o `h2` e o `form` do `<dialog>` para painel/cabeçalho/conteúdo e põe a barra de baixo | filhos do `<dialog>` e dos `<label>` são fixos: nunca removidos nem usados como referência de inserção (use `hidden`) |
 | `revisao-de-layout.ts` | envolve o campo de busca em `.local-search-control`; alterna `single-field-block` | o mesmo: nó fixo, só `hidden` |
-| `ui-standards` | põe svg e `acao-com-circulo` nos `.btn`; estilo nos selects | botões de texto com `key` pelo texto (trocar o texto = trocar o nó) |
-| `field-validation` | grava `data-exemplo-visto` | `input`/`textarea` **não controlados** (valor pela ref); controlados gravariam o atributo `value` |
+| `botoes-padrao.ts` | põe svg e `acao-com-circulo` nos `.btn`; estilo nos selects | botões de texto com `key` pelo texto (trocar o texto = trocar o nó) |
+| `validacao-de-campos.ts` | grava `data-exemplo-visto` | `input`/`textarea` **não controlados** (valor pela ref); controlados gravariam o atributo `value` |
 | `campos-de-data.ts` | reescreve todo `input[type=date]` | não use `type=date`: use `CampoData` (texto DD/MM/AAAA, como as telas atuais) |
 | `people-header-pilot.js` (`agruparFormularios`) | no formulário com `h3.uniforms-heading`, move os campos para `.grupo-quadro` | filhos diretos do `<form>` fixos; só o conteúdo de dentro de cada um muda |
 | nós prontos do site (`P.stepper`, `CicluzJornada.section`, `CicluzDocuments.section`) | o site desenha o nó inteiro | `useNosDoSite` (`src/componentes/NoDoSite.ts`) põe o nó ao lado de um nó React depois de desenhar e o tira ao desmontar; quem usa remonta pela `key` |
