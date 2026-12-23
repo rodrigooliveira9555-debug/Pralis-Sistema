@@ -106,9 +106,7 @@ function SemanaDoHorario({ h }: { h: HorarioDoCadastro }) {
           <b>12x36</b>
           <Regua t={plantao} />
           <small>
-            {plantao
-              ? "Plantão " + plantao.entrada + "–" + plantao.saida + ", um dia sim, um dia não"
-              : "Sem horário"}
+            {plantao ? "Plantão " + plantao.entrada + "–" + plantao.saida + ", um dia sim, um dia não" : "Sem horário"}
           </small>
         </div>
       )}
@@ -205,9 +203,7 @@ function Resumo({ lista }: { lista: HorarioDoCadastro[] }) {
           icone="relogio"
           titulo="Pedem revisão"
           texto={
-            revisar.length
-              ? alguns(revisar) + " (convertidos do cadastro antigo)."
-              : "Nenhum horário pedindo revisão."
+            revisar.length ? alguns(revisar) + " (convertidos do cadastro antigo)." : "Nenhum horário pedindo revisão."
           }
           direita={<Numero valor={revisar.length} alerta={revisar.length > 0} />}
         />
@@ -242,10 +238,7 @@ export function CartaoHorarios({ aoMudar }: { aoMudar: () => void }) {
         </div>
         <div className="compras-lista">
           {lista.length ? null : (
-            <Vazio
-              titulo="Nenhum horário / escala cadastrado."
-              texto='Use "Novo Horário / Escala" para criar.'
-            />
+            <Vazio titulo="Nenhum horário / escala cadastrado." texto='Use "Novo Horário / Escala" para criar.' />
           )}
           {lista.map((h) => {
             const n = vinculados(h.id);

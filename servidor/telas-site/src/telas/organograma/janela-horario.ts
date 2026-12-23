@@ -24,16 +24,7 @@ import {
   textoDosDias,
   type Horario,
 } from "./horario-regras.ts";
-import {
-  chip,
-  definirHora,
-  grupoDeChips,
-  linha,
-  linhaChips,
-  mudarRotulo,
-  quadro,
-  ver,
-} from "./pecas-da-janela.ts";
+import { chip, definirHora, grupoDeChips, linha, linhaChips, mudarRotulo, quadro, ver } from "./pecas-da-janela.ts";
 import { quadroJornada } from "./quadro-jornada.ts";
 import { cores, mesmoNome, NAO_SALVOU, siglaDoNome, ui } from "./site.ts";
 import { textoDaCarga } from "./carga.ts";
@@ -58,9 +49,7 @@ export function editarHorario(h: Horario | null, aoSalvar?: (h: Horario) => void
   const nome = U.el("output", "compras-valor org-nome-montado");
   nome.value = h?.nome ?? "";
   const foraDaLei = h ? ESCALA_FORA[h.escala] : undefined;
-  const fora = foraDaLei
-    ? U.el("small", "profiles-note org-carga-calculada org-aviso", foraDaLei)
-    : null;
+  const fora = foraDaLei ? U.el("small", "profiles-note org-carga-calculada org-aviso", foraDaLei) : null;
   const chipsEscala = U.chips(
     ESCALAS.map(([e]) => [e, e] as const),
     escala,
@@ -248,14 +237,7 @@ export function editarHorario(h: Horario | null, aoSalvar?: (h: Horario) => void
             ": o que mudar vale para todos a partir de agora; o histórico guarda o anterior. O intervalo individual de cada um não muda.",
         ),
       );
-    form.append(
-      quadroEscala,
-      domingoFeriado.quadro,
-      quadroHorario,
-      diferentes.quadro,
-      diferentes.rodape,
-      avisos,
-    );
+    form.append(quadroEscala, domingoFeriado.quadro, quadroHorario, diferentes.quadro, diferentes.rodape, avisos);
     U.rotuloNoCampo(form); // padrão do cadastro (Design System): nome dentro do quadro e cabeçalho de ponta a ponta
     U.topoDoCartao(form);
     form.addEventListener("input", recalcular);
@@ -295,8 +277,7 @@ export function editarHorario(h: Horario | null, aoSalvar?: (h: Horario) => void
       return `Na escala ${escala} a pessoa trabalha ${n} dias: marque ${n} dias (marcados: ${ds.length}).`;
     if (domingo) {
       if (domingo.compensado === null) return "Trabalha no domingo: diga se o domingo é compensado.";
-      if (domingo.compensado && !domingo.diaCompensa)
-        return "Escolha o dia de folga da semana que compensa o domingo.";
+      if (domingo.compensado && !domingo.diaCompensa) return "Escolha o dia de folga da semana que compensa o domingo.";
       if (domingo.folgaDomingos.length !== domingo.folgaQtd)
         return (
           "Marque qual domingo do mês ele folga (" +

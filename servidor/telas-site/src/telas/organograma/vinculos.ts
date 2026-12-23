@@ -41,9 +41,7 @@ export function vincularPessoa(l: Lugar, posto: Posto, d: Leitura) {
   const cargo = nomeDoCargo(posto.cargoId);
   const ja = new Set(pessoasDoPosto(posto, d.pessoas).map((p) => p.id));
   const ondeEsta = (p: Colaborador) => {
-    const lugar = (p.orgUnitIds ?? [])
-      .flatMap((id) => d.porId.get(id)?.nome ?? [])
-      .join(", ");
+    const lugar = (p.orgUnitIds ?? []).flatMap((id) => d.porId.get(id)?.nome ?? []).join(", ");
     return [p.jobKey ? nomeDoCargo(p.jobKey) : "Sem cargo", lugar].filter(Boolean).join(" · ");
   };
   const gravar = async (p: Colaborador) => {
@@ -80,8 +78,7 @@ export function vincularPessoa(l: Lugar, posto: Posto, d: Leitura) {
       const p = d.pessoas.find((x) => ids.has(x.id));
       if (!p) return;
       const muda =
-        (p.orgUnitIds ?? []).some((id) => id !== l.id) ||
-        (p.jobKey && String(p.jobKey) !== String(posto.cargoId));
+        (p.orgUnitIds ?? []).some((id) => id !== l.id) || (p.jobKey && String(p.jobKey) !== String(posto.cargoId));
       const acao = () => {
         void gravar(p);
         return null;
@@ -130,8 +127,7 @@ export function tirarPessoa(l: Lugar, p: Colaborador) {
 /** Põe os bens no lugar ("" = sem lugar). */
 const mudarLugarDosBens = (ids: ReadonlySet<string>, localId: string) =>
   patrimonio().transacao((d) => {
-    for (const b of d.bens)
-      if (ids.has(b.id)) Object.assign(b, { localId, atualizadoEm: new Date().toISOString() });
+    for (const b of d.bens) if (ids.has(b.id)) Object.assign(b, { localId, atualizadoEm: new Date().toISOString() });
   });
 export function vincularBens(l: Lugar, d: Leitura) {
   const lista = bensAtivos().filter((b) => b.localId !== l.id);
@@ -205,9 +201,7 @@ export function vincularProdutos(l: Lugar, d: Leitura) {
     .map((p) => ({ p, lugares: lugaresDoProduto(p) }))
     .filter((x) => !x.lugares.includes(l.id));
   const gravar = async (escolhidos: typeof lista) => {
-    const r = await Promise.allSettled(
-      escolhidos.map((x) => gravarLugaresDoProduto(x.p, [...x.lugares, l.id])),
-    );
+    const r = await Promise.allSettled(escolhidos.map((x) => gravarLugaresDoProduto(x.p, [...x.lugares, l.id])));
     const ok = r.filter((x) => x.status === "fulfilled").length;
     const erro = r.find((x) => x.status === "rejected");
     abrirBlocos("l:" + l.id, "g:" + l.id + ":produtos");

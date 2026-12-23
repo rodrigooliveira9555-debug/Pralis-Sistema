@@ -100,13 +100,7 @@ export function montarOrganograma() {
 
 function Redondo({ rotulo, desenho, acao }: { rotulo: string; desenho: string; acao: () => void }) {
   return (
-    <button
-      className="shortcut-circle compras-redondo"
-      type="button"
-      title={rotulo}
-      aria-label={rotulo}
-      onClick={acao}
-    >
+    <button className="shortcut-circle compras-redondo" type="button" title={rotulo} aria-label={rotulo} onClick={acao}>
       <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: desenho }} />
     </button>
   );

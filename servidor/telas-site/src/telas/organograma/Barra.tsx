@@ -78,7 +78,19 @@ function reguaDo(loja: { abre: string; fecha: string } | null, trabalhos: Trabal
 const pct = (m: number, total: number) => (m / total) * 100 + "%";
 
 /** Um pedaço do trilho; de a até b, ou dois quando passa da meia-noite. */
-function Pedaco({ regua, classe, a, b, texto = "" }: { regua: Regua; classe: string; a: number; b: number; texto?: string }) {
+function Pedaco({
+  regua,
+  classe,
+  a,
+  b,
+  texto = "",
+}: {
+  regua: Regua;
+  classe: string;
+  a: number;
+  b: number;
+  texto?: string;
+}) {
   const total = regua.fim - regua.ini;
   const partes: [number, number][] =
     b > a
@@ -104,7 +116,15 @@ function Pedaco({ regua, classe, a, b, texto = "" }: { regua: Regua; classe: str
   });
 }
 
-function LinhaDaBarra({ x, regua, loja }: { x: LinhaDaPessoa; regua: Regua; loja: { abre: string; fecha: string } | null }) {
+function LinhaDaBarra({
+  x,
+  regua,
+  loja,
+}: {
+  x: LinhaDaPessoa;
+  regua: Regua;
+  loja: { abre: string; fecha: string } | null;
+}) {
   const { lugar, posto, horario, pessoa, trabalho: t } = x;
   const cargo = nomeDoCargo(posto.cargoId);
   const nome = pessoa?.name ?? "Sem pessoa";
@@ -149,7 +169,13 @@ function LinhaDaBarra({ x, regua, loja }: { x: LinhaDaPessoa; regua: Regua; loja
       <div className="org-barras-trilho">
         <FaixaDaLoja loja={loja} regua={regua} />
         {!t ? (
-          <Pedaco regua={regua} classe="org-barras-vazia" a={regua.ini} b={regua.fim} texto={horario ? "Folga" : "Sem horário"} />
+          <Pedaco
+            regua={regua}
+            classe="org-barras-vazia"
+            a={regua.ini}
+            b={regua.fim}
+            texto={horario ? "Folga" : "Sem horário"}
+          />
         ) : t.almoco ? (
           <>
             {pedaco(barra, t.entrada, t.almoco[0], t.entrada)}

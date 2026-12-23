@@ -2,22 +2,9 @@ import type { No } from "./arvore.ts";
 import type { Leitura } from "./dados.ts";
 import { editarHorario } from "./janela-horario.ts";
 import { editarPosto } from "./janela-posto.ts";
-import {
-  editarLugar,
-  escondidosEm,
-  moverCargoDaArea,
-  mostrarEscondidos,
-  novoLugar,
-} from "./lugares.ts";
+import { editarLugar, escondidosEm, moverCargoDaArea, mostrarEscondidos, novoLugar } from "./lugares.ts";
 import { nomeNivel, recebeVinculo } from "./site.ts";
-import {
-  tirarBem,
-  tirarPessoa,
-  tirarProduto,
-  vincularBens,
-  vincularPessoa,
-  vincularProdutos,
-} from "./vinculos.ts";
+import { tirarBem, tirarPessoa, tirarProduto, vincularBens, vincularPessoa, vincularProdutos } from "./vinculos.ts";
 
 /** O que dá para fazer com o bloco selecionado: com desenho é um botão redondo; sem ele, um botão com o texto. */
 export type Acao = { rotulo: string; fazer: () => void; desenho?: string; editar?: boolean };

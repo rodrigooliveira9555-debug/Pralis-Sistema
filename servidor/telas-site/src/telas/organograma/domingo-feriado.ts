@@ -1,12 +1,5 @@
 import { avisosDoDomingo, avisosDoFeriado, ordinal, textoDoDomingo } from "./clt.ts";
-import {
-  diaCurto,
-  diaLongo,
-  ORDEM,
-  type Domingo,
-  type FeriadoDoHorario,
-  type Horario,
-} from "./horario-regras.ts";
+import { diaCurto, diaLongo, ORDEM, type Domingo, type FeriadoDoHorario, type Horario } from "./horario-regras.ts";
 import { chip, grupoDeChips, linhaChips, mudarRotulo, notaViva, quadro, ver } from "./pecas-da-janela.ts";
 import { ui } from "./site.ts";
 

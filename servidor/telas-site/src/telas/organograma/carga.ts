@@ -45,11 +45,7 @@ export function textoDaCarga({
   if (!total) return ok("Informe a carga por semana: as horas de cada dia e a saída saem dela.");
   if (doze)
     return ok(
-      "Horas de trabalho no plantão: " +
-        t(minutosDia) +
-        " (" +
-        t(total) +
-        " ÷ 3,5 plantões por semana, em média).",
+      "Horas de trabalho no plantão: " + t(minutosDia) + " (" + t(total) + " ÷ 3,5 plantões por semana, em média).",
     );
   if (!dias) return ok("Marque os dias de trabalho.");
   if (resto <= 0) {

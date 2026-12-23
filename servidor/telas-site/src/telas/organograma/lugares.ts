@@ -1,15 +1,6 @@
 import type { Leitura } from "./dados.ts";
 import { abrirBlocos, esquecerArrastados, redesenhar, selecionar } from "./estado.ts";
-import {
-  arvoreDeLugares,
-  confirmar,
-  cores,
-  NAO_SALVOU,
-  nomeDoCargo,
-  nomeNivel,
-  ui,
-  type Lugar,
-} from "./site.ts";
+import { arvoreDeLugares, confirmar, cores, NAO_SALVOU, nomeDoCargo, nomeNivel, ui, type Lugar } from "./site.ts";
 
 // Os lugares do organograma são os de DES - Área / Setor: criar e editar abre a janela daquele cadastro; tirar e mostrar só mexe no desenho.
 

@@ -43,7 +43,8 @@ export function paraJornada(m: Horario): Pick<Modelo, "name" | "type" | "padrao"
 export function motivosParaRevisar(m: Omit<Horario, "id" | "nome">, tipoAntigo?: string): string[] {
   const r: string[] = [];
   const fora = ESCALA_FORA[m.escala];
-  if (tipoAntigo && tipoAntigo !== SEMANA) r.push('No cadastro antigo o tipo era "' + tipoAntigo + '": escolha a escala.');
+  if (tipoAntigo && tipoAntigo !== SEMANA)
+    r.push('No cadastro antigo o tipo era "' + tipoAntigo + '": escolha a escala.');
   else if (fora) r.push(fora);
   else if (!m.escala) r.push("São " + m.dias.length + " dias de trabalho: escolha a escala (5x2, 4x3 ou 12x36).");
   if (m.cargaSemanal > CARGA_MAX)

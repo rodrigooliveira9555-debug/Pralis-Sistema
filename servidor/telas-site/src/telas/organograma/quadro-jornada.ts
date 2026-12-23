@@ -31,10 +31,7 @@ function duracaoInicial(x: Jornada | null, gravado: boolean): number {
   return gravado || x.entrada ? 0 : 60;
 }
 
-export function quadroJornada(
-  x: Jornada | null,
-  { rotulo = "", horasProprias = false, gravado = false }: Opcoes = {},
-) {
+export function quadroJornada(x: Jornada | null, { rotulo = "", horasProprias = false, gravado = false }: Opcoes = {}) {
   const U = ui();
   const inicial = String(duracaoInicial(x, gravado));
   let dur = inicial;

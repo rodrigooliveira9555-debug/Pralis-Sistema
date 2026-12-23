@@ -85,11 +85,7 @@ export function pegar(e: PointerEvent, t: No, g: SVGGElement, q: Quadro) {
     const antes = irmaos[entra - 1];
     const depois = irmaos[entra];
     const x =
-      antes && depois
-        ? (antes.x + antes.w + depois.x) / 2
-        : antes
-          ? antes.x + antes.w + 10
-          : (depois?.x ?? o.x) - 10;
+      antes && depois ? (antes.x + antes.w + depois.x) / 2 : antes ? antes.x + antes.w + 10 : (depois?.x ?? o.x) - 10;
     marca.setAttribute("x", String(x - 2));
     if (!marca.parentNode) camadaLinhas.append(marca);
   };
@@ -146,11 +142,7 @@ export function pegar(e: PointerEvent, t: No, g: SVGGElement, q: Quadro) {
       const vizinho = irmaos[entra];
       lista.splice(vizinho ? lista.indexOf(vizinho.id) : lista.length, 0, t.id);
       guardarNaLinha(t.id, paiId, lista);
-    } else
-      guardarSolto(t.id, [
-        (Number(meu[0]) || 0) + empurrao[0] + dx,
-        (Number(meu[1]) || 0) + empurrao[1] + dy,
-      ]);
+    } else guardarSolto(t.id, [(Number(meu[0]) || 0) + empurrao[0] + dx, (Number(meu[1]) || 0) + empurrao[1] + dy]);
     selecionar(t.id);
     redesenhar(true);
   };

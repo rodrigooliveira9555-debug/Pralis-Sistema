@@ -1,12 +1,4 @@
-import {
-  diaCurto,
-  diaLongo,
-  naOrdem,
-  ORDEM,
-  textoDosDias,
-  type Horario,
-  type Jornada,
-} from "./horario-regras.ts";
+import { diaCurto, diaLongo, naOrdem, ORDEM, textoDosDias, type Horario, type Jornada } from "./horario-regras.ts";
 import { chip, grupoDeChips, linhaChips, quadro } from "./pecas-da-janela.ts";
 import { quadroJornada, type QuadroDaJornada } from "./quadro-jornada.ts";
 import { ui } from "./site.ts";
@@ -115,9 +107,7 @@ export function quadroDiasDiferentes(
     rodape: acoes.vazio,
     /** Cada dia diferente e as horas dele. */
     minutos: () =>
-      lista.flatMap((e) =>
-        [...e.dias].filter((d) => dias().has(d)).map((d) => ({ d, min: e.jornada.minutosDia() })),
-      ),
+      lista.flatMap((e) => [...e.dias].filter((d) => dias().has(d)).map((d) => ({ d, min: e.jornada.minutosDia() }))),
     /** Os horários próprios, por dia; o que ficou igual ao geral não conta. */
     valor(geral: Jornada): Record<string, Jornada> {
       const porDia: Record<string, Jornada> = {};

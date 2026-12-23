@@ -94,7 +94,6 @@ export async function gravarLugaresDoProduto(p: Produto, lugarIds: string[]) {
       "Os produtos ainda estão sendo levados para o servidor. Peça ao administrador para abrir o S2 e tente de novo.",
     );
   const servidor = produtosDoServidor();
-  if (!servidor?.conectado())
-    throw new Error("Sem conexão com o servidor: o cadastro de produtos só grava conectado.");
+  if (!servidor?.conectado()) throw new Error("Sem conexão com o servidor: o cadastro de produtos só grava conectado.");
   await servidor.editar({ ...p, lugarIds });
 }

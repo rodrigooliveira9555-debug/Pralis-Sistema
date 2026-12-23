@@ -145,7 +145,11 @@ describe("Conversão do cadastro antigo", () => {
 type Bloco = { id: string; tipo: string; w: number; h: number; filhos: Bloco[] };
 const bloco = (id: string, tipo: string, filhos: Bloco[] = []): Bloco => ({ id, tipo, w: 120, h: 44, filhos });
 const loja = () =>
-  bloco("raiz", "loja", [bloco("l:a", "lugar", [bloco("l:a1", "lugar")]), bloco("l:b", "lugar"), bloco("l:c", "lugar")]);
+  bloco("raiz", "loja", [
+    bloco("l:a", "lugar", [bloco("l:a1", "lugar")]),
+    bloco("l:b", "lugar"),
+    bloco("l:c", "lugar"),
+  ]);
 
 describe("Desenho", () => {
   it("segue a ordem arrastada e põe os novos no fim, com os grupos antes", () => {

@@ -40,8 +40,7 @@ export function avisosCLT(v: Omit<Horario, "id" | "nome">): string[] {
     if (!doze && l > 10 * 60)
       juntar(
         d,
-        duracaoTexto(l) +
-          " de trabalho no dia passa de 10h, o máximo da CLT mesmo com compensação de horas (art. 59).",
+        duracaoTexto(l) + " de trabalho no dia passa de 10h, o máximo da CLT mesmo com compensação de horas (art. 59).",
       );
     else if (!doze && l > 8 * 60)
       juntar(
@@ -217,10 +216,7 @@ export function contasDoCargo(contratacao: Contratacao, pagamento: string, horar
       );
     if (pagamento === "parcial" && sem > 30)
       avisos.push(
-        h.nome +
-          ": tempo parcial vai até 30h por semana (CLT, art. 58-A); este horário tem " +
-          horasTexto(sem) +
-          ".",
+        h.nome + ": tempo parcial vai até 30h por semana (CLT, art. 58-A); este horário tem " + horasTexto(sem) + ".",
       );
     if (pagamento !== "parcial" && sem > 44)
       avisos.push(h.nome + ": " + horasTexto(sem) + " por semana passa do limite de 44h da CLT.");

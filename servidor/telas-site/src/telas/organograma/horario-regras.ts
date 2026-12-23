@@ -93,8 +93,7 @@ export const duracaoTexto = (m: number) => {
 };
 export const horasTexto = (h: number) => String(Math.round(h * 10) / 10).replace(".", ",") + "h";
 /** Minutos trabalhados num dia (sem o intervalo). */
-export const liquido = (x: Jornada) =>
-  vao(x.entrada, x.saida) - (x.intervaloInicio ? Number(x.intervaloMin || 0) : 0);
+export const liquido = (x: Jornada) => vao(x.entrada, x.saida) - (x.intervaloInicio ? Number(x.intervaloMin || 0) : 0);
 /** O horário de um dia: o próprio do dia ou o de todos os dias. */
 export const doDia = (h: Jornada & Pick<Horario, "porDia">, d: string): Jornada => h.porDia?.[d] || h;
 /** Carga da semana em minutos (no 12x36, a média: 3,5 plantões por semana). */
@@ -106,7 +105,7 @@ export const cargaCalculada = (h: Jornada & Pick<Horario, "escala" | "dias" | "p
 export function textoDosDias(dias: Iterable<string>): string {
   const semana = naOrdem(dias);
   const partes: string[] = [];
-  for (let i = 0; i < semana.length; ) {
+  for (let i = 0; i < semana.length;) {
     let j = i;
     while (j + 1 < semana.length && ORDEM.indexOf(semana[j + 1]!) === ORDEM.indexOf(semana[j]!) + 1) j++;
     if (j - i >= 2) partes.push(diaCurto(semana[i]!) + " a " + diaCurto(semana[j]!));
