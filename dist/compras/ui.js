@@ -874,35 +874,6 @@
     return i;
   }
 
-  /**
-   * Busca de tela que se redesenha a cada filtro. O MESMO campo é reaproveitado entre um desenho e outro (por chave):
-   * assim o layout-review.js não o recolhe de novo na lupa e o cursor não se perde a cada letra. A lista é refeita
-   * 180 ms depois da última tecla. Devolve o nó para pôr na tela (a caixa da lupa, quando já embrulhado).
-   */
-  const buscasFixas = new Map();
-  function buscaFixa(chave, placeholder, valor, aoBuscar) {
-    let b = buscasFixas.get(chave);
-    if (!b) {
-      const i = busca(placeholder, () => {});
-      let espera = null;
-      b = { i, aoBuscar };
-      i.oninput = () => {
-        clearTimeout(espera);
-        espera = setTimeout(() => {
-          const pos = i.selectionStart;
-          b.aoBuscar(i.value);
-          // O desenho novo pode ter tirado o campo do lugar: devolve o foco e o cursor.
-          if (document.activeElement !== i && i.isConnected) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (e) { /* campo sem seleção */ } }
-        }, 180);
-      };
-      buscasFixas.set(chave, b);
-    }
-    b.aoBuscar = aoBuscar;
-    // Valor mudado por fora (ex.: "Limpar"): acompanha, a não ser enquanto a pessoa digita.
-    if (document.activeElement !== b.i && b.i.value !== (valor || '')) b.i.value = valor || '';
-    return b.i.closest('.local-search-control') || b.i;
-  }
-
   /** Arrastar com o mouse para rolar a lista para os lados (o toque e o trackpad já rolam sozinhos). */
   function arrastarParaRolar(caixa) {
     let inicio = null;
@@ -1007,14 +978,6 @@
     // A seção costuma ser montada antes de entrar na tela: espera até 5 s por ela.
     const esperar = (n) => { if (sec.isConnected) ligar(); else if (n < 50) setTimeout(() => esperar(n + 1), 100); };
     esperar(0);
-    return sec;
-  }
-  function faixaDaLista(sec, { botoes = [], quantidade, descricao } = {}) {
-    secaoComFaixa(sec);
-    const cab = sec.querySelector(':scope > .compras-secao-cab'); const h3 = cab.querySelector(':scope > h3');
-    const conta = h3.querySelector(':scope > .compras-conta'); if (conta) conta.remove();
-    if (botoes.length) h3.replaceChildren(...botoes);
-    if (quantidade !== undefined) cab.append(pontaDaLista(quantidade, descricao || String(quantidade)));
     return sec;
   }
   function pontaDaLista(quantidade, descricao) {
@@ -1295,25 +1258,6 @@
     return r;
   }
 
-  /** Bolinhas de ranking (verde = mais vende, amarela = mais compramos, azul = mais lucro). */
-  function bolinhasDe(produtoId, b) {
-    const box = el('span', 'compras-bolinhas');
-    [['vende', 'Mais vende'], ['compra', 'Mais compramos'], ['lucro', 'Mais lucro']].forEach(([k, t]) => {
-      if (b[k].has(produtoId)) { const s = el('span', 'compras-bolinha b-' + k); s.title = t; s.setAttribute('aria-label', t); box.append(s); }
-    });
-    return box;
-  }
-  function legendaBolinhas() {
-    const box = el('span', 'compras-legenda');
-    [['vende', 'Mais vende'], ['compra', 'Mais compramos'], ['lucro', 'Mais lucro']].forEach(([k, t]) => {
-      const i = el('span', 'compras-legenda-item');
-      i.append(el('span', 'compras-bolinha b-' + k), document.createTextNode(t));
-      box.append(i);
-    });
-    box.title = 'Top 20% dos últimos 3 meses';
-    return box;
-  }
-
   /* ---------- Diálogos ---------- */
 
   /**
@@ -1490,49 +1434,6 @@
     if (no && (!form || form.isConnected) && no.isConnected) no.scrollIntoView({ block: 'start' });
   }
   /**
-   * Lê o que está preenchido e à vista numa etapa, para a Revisão: devolve [[rótulo, valor]…] na ordem da tela. Entende os
-   * campos (.compras-campo), o quadro com interruptor (Situação, "Tem contrato?"…) e os cartões de escolha. Campo escondido
-   * (display none, hidden ou quadro desligado) e campo vazio ficam de fora. A etapa pode estar oculta na hora da leitura.
-   */
-  function linhasDaEtapa(etapa) {
-    const oculto = (no) => {
-      for (let x = no; x && x !== etapa; x = x.parentElement) {
-        if (x.hidden || (x.style && x.style.display === 'none')) return true;
-        if (x.parentElement && x.parentElement.classList.contains('compras-so-pergunta') && x.tagName !== 'LEGEND' && !x.classList.contains('compras-situacao-quadro')) return true;
-      }
-      return false;
-    };
-    const limpo = (t) => { const s = String(t || '').trim(); return s.endsWith(' *') ? s.slice(0, -2) : s; };
-    const linhas = [];
-    etapa.querySelectorAll('.compras-cartoes, .account-status, .compras-campo, label.compras-interruptor').forEach((no) => {
-      if (oculto(no)) return;
-      if (no.classList.contains('compras-cartoes')) {
-        const caixa = no.closest('.account-status');
-        const rotulo = limpo(no.getAttribute('aria-label') || (caixa && caixa.querySelector(':scope > span') || {}).textContent);
-        const marcados = [...no.querySelectorAll('[aria-pressed="true"], [aria-checked="true"]')].map((b) => (b.querySelector('strong') || b).textContent.trim());
-        if (rotulo && marcados.length) linhas.push([rotulo, marcados.join(', ')]);
-        return;
-      }
-      if (no.classList.contains('account-status')) {
-        const chave = no.querySelector(':scope > .account-status-row > .account-status-switch, :scope .account-status-switch');
-        if (!chave || no.querySelector('.compras-cartoes')) return;
-        const texto = [...chave.parentElement.children].find((x) => x !== chave);
-        linhas.push([limpo((no.querySelector(':scope > span') || {}).textContent), texto ? texto.textContent.trim() : chave.getAttribute('aria-checked') === 'true' ? 'Sim' : 'Não']);
-        return;
-      }
-      if (no.parentElement.closest('.compras-campo')) return; // campo dentro de campo: já lido pelo de fora
-      const entrada1 = no.querySelector('input:not([type=hidden]):not([type=file]), select, textarea');
-      if (!entrada1) return;
-      const rotulo = limpo((no.querySelector('.compras-rotulo') || no.querySelector('span') || {}).textContent);
-      let valor;
-      if (entrada1.type === 'checkbox') valor = entrada1.checked ? 'Sim' : '';
-      else if (entrada1.tagName === 'SELECT') valor = entrada1.selectedOptions[0] && entrada1.value !== '' ? entrada1.selectedOptions[0].textContent : '';
-      else valor = entrada1.value.trim();
-      if (rotulo && valor) linhas.push([rotulo, valor]);
-    });
-    return linhas;
-  }
-  /**
    * Monta a Revisão de um cadastro em etapas (padrão único): um quadro por etapa, com os dados no quadro branco e o "Editar"
    * do bloco embaixo, FORA do quadro. etapas: nós das etapas; nomes: títulos; ir(k): leva à etapa k. Devolve os blocos (quadro + Editar).
    */
@@ -1584,13 +1485,6 @@
     const itens = linhas.length ? linhas : [[vazio, '—']];
     itens.forEach(([r, v]) => { const item = el('div', 'compras-revisao-item'); item.append(novoIconeDoCampo(r), el('dt', null, r), el('dd', null, v == null || v === '' ? '—' : String(v))); dl.append(item); });
     return dl;
-  }
-  function revisaoDasEtapas(etapas, nomes, ir) {
-    return etapas.map((etapa, k) => {
-      const quadro = el('fieldset', 'compras-fieldset compras-revisao');
-      quadro.append(el('legend', null, (k + 1) + ' · ' + nomes[k]), listaDaRevisao(linhasDaEtapa(etapa)));
-      return quadroComEditar(quadro, nomes[k], () => ir(k));
-    });
   }
   /** Botão retangular "Editar" de um bloco da Revisão (o botão padrão do sistema): leva à etapa do bloco. Use quadroComEditar para pô-lo no lugar. */
   function botaoEditarBloco(titulo, acao) {
@@ -2818,7 +2712,7 @@
     rotuloNoCampo,
     seletorArvore, campoArvore, campoLocal, arvoreGruposMercadoria, botaoRemover,
     COR, COR_TEXTO, ICONES, svg, el, botao, dobrar, buscaRodape, cabecalhoColunas, arrastarParaRolar, botaoTitulo, pontaDaLista,
-    PAUSA_DO_CHECK, DESENHO_LIMPAR, compartilharComAudio, digitarNoPainel, criarTela, atalho, secao, vazio, situacao, nota, campo, campoEmBarra, campoEmBarraDeVarios, barraDeEscolha, barraDeslizante, entrada, seletor, chips, busca, buscaFixa,
-    tabela, linhaLista, infoDaLista, faixaDaLista, secaoComFaixa, umOuDoisToques, chipsDoSelect, faixaComSetas, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, roletaDeColunas, botoesModoData, botaoDaFolha, alturaDaFolha, cabecalhoFolha, mostrarFolha, focarNaFolha, modoData: () => modoData, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora, abrirTelaNova,
+    PAUSA_DO_CHECK, DESENHO_LIMPAR, compartilharComAudio, digitarNoPainel, criarTela, atalho, secao, vazio, situacao, nota, campo, campoEmBarra, campoEmBarraDeVarios, barraDeEscolha, barraDeslizante, entrada, seletor, chips, busca,
+    tabela, linhaLista, infoDaLista, secaoComFaixa, umOuDoisToques, chipsDoSelect, faixaComSetas, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, campoHora, roletaNumero, roletaDeColunas, botoesModoData, botaoDaFolha, alturaDaFolha, cabecalhoFolha, mostrarFolha, focarNaFolha, modoData: () => modoData, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora, abrirTelaNova,
   };
 })();

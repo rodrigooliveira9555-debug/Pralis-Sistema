@@ -1,7 +1,10 @@
 import { useId, type ReactNode } from "react";
+import { Chave, Desenho, ICONE } from "../ds/Pecas";
 import { Icone, type NomeIcone } from "./Icone";
 
-// Peças de formulário das telas novas (fonte única): campo com rótulo e aviso, escolha em cartões e interruptor sim/não.
+// Peças de formulário das telas novas (fonte única): campo com rótulo e aviso, escolha em cartões e interruptor sim/não. Desde 22/12/2026
+// (peças do Design System, parte 3) o interruptor é a Chave do Design System (ds/Pecas.tsx) e os cartões têm o desenho do cartão de escolha
+// dele (a marca redonda à direita); a forma de chamar continua a mesma em todas as telas.
 // Campos com 42 px e fonte 16 px (o iPhone não amplia). Enter não salva: nenhum campo fica dentro de <form>.
 
 type CampoProps = {
@@ -99,6 +102,9 @@ export function EscolhaUnica<T extends string>(props: {
               <strong>{o.titulo}</strong>
               {o.detalhe ? <small>{o.detalhe}</small> : null}
             </span>
+            <span className="cartao-marca" aria-hidden="true">
+              <Desenho d={ICONE.check} tamanho={16} />
+            </span>
           </label>
         ))}
       </div>
@@ -147,6 +153,9 @@ export function EscolhaVarias(props: {
                 <strong>{o.titulo}</strong>
                 {o.detalhe ? <small>{o.detalhe}</small> : null}
               </span>
+              <span className="cartao-marca" aria-hidden="true">
+                <Desenho d={ICONE.check} tamanho={16} />
+              </span>
             </label>
           ))}
         </div>
@@ -169,22 +178,16 @@ export function Interruptor(props: {
   textos?: [string, string];
   desabilitado?: boolean;
 }) {
-  const [sim, nao] = props.textos ?? ["Sim", "Não"];
   return (
     <div className="interruptor-linha">
       <span className="rotulo-forte">{props.rotulo}</span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={props.ligado}
-        aria-label={props.rotulo}
-        className="interruptor"
-        disabled={props.desabilitado}
-        onClick={() => props.aoMudar(!props.ligado)}
-      >
-        <span className="interruptor-bola" aria-hidden="true" />
-        <span className="interruptor-texto">{props.ligado ? sim : nao}</span>
-      </button>
+      <Chave
+        rotulo={props.rotulo}
+        ligada={props.ligado}
+        aoMudar={props.aoMudar}
+        textos={props.textos ?? ["Sim", "Não"]}
+        desabilitada={props.desabilitado}
+      />
     </div>
   );
 }

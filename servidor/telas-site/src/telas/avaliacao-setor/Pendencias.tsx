@@ -4,7 +4,6 @@ import {
   type AvaliacaoSetorResposta,
   type PendenciaLinha,
 } from "@cicluz/shared/dp/avaliacao-setor-regras.ts";
-import { confirmarPendencia, lerAvaliacaoSetor } from "../../api/avaliacao-setor.ts";
 import { BotaoIcone, Selo } from "../../componentes/Basicos.tsx";
 import { Tabela } from "../../componentes/Campos.tsx";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
@@ -33,45 +32,16 @@ const TIPO = { manutencao: "Equipamento", faltando: "Bem faltando", insumo: "Ins
 const abrirBem = (bemId: string) =>
   site().CicluzComprasUI?.abrirTelaNova("/novo/patrimonios/" + encodeURIComponent(bemId));
 
-export function Pendencias({
-  d,
-  aoGravar,
-  aoAvisar,
-}: {
-  d: AvaliacaoSetorResposta;
-  aoGravar: Gravou;
-  aoAvisar: (erro: string) => void;
-}) {
+export function Pendencias({ d, aoGravar }: { d: AvaliacaoSetorResposta; aoGravar: Gravou }) {
   const [janela, setJanela] = useState<ReactNode>(null);
   const [f, setF] = useState<FiltrosPendencia>({ setor: "", tipo: "", mostrar: "abertas" });
   const setorSel = useRef<HTMLSelectElement>(null);
   const fechar = () => setJanela(null);
 
-  // Insumo: o pedido urgente de Compras (dist/compras/telas-cotacao.js) já preenchido; o gerente escolhe o fornecedor e envia.
-  const pedir = async (p: PendenciaLinha) => {
-    const compras = site().CicluzComprasCotacao;
-    if (!compras)
-      return aoAvisar("Compras não está disponível nesta conta. Peça a permissão de Compras ou descarte a pendência.");
-    aoAvisar("");
-    // Relê antes de abrir: se outra pessoa já decidiu, não abre um segundo pedido ao fornecedor.
-    const agora = await lerAvaliacaoSetor();
-    if (!agora.dados) return aoAvisar(agora.erro);
-    if (!agora.dados.pendencias.some((x) => x.id === p.id && x.situacao === "pendente"))
-      return aoGravar(agora.dados, "A pendência de " + p.nome + " já foi decidida por outra pessoa.");
-    // A quantidade apontada é na unidade do estoque: o pedido abre em "Comprar em" = unidade do estoque (o gerente pode trocar).
-    const unidade = site().CicluzComprasDados?.produto(p.produtoId!)?.unidade ?? "";
-    const quantidade = String(p.quantidade ?? "").replace(".", ",");
-    compras.pedidoUrgente([{ produtoId: p.produtoId!, quantidade, ...(unidade ? { compraEm: unidade } : {}) }], {
-      // Só o setor: o detalhe é texto interno do avaliador e a observação vai ao fornecedor.
-      observacao: "Avaliação do setor " + p.setor,
-      aoEnviar: (rodadaId: string) =>
-        void confirmarPendencia(p.id, { prazo: null, solicitacaoRef: rodadaId }).then((g) =>
-          g.dados
-            ? aoGravar(g.dados, "Pedido urgente de " + p.nome + " enviado e pendência confirmada.")
-            : aoAvisar(g.erro),
-        ),
-    });
-  };
+  // Insumo: o Pedido Urgente de Compras (/novo/cotacao) abre já preenchido com o produto, a quantidade e o setor. A tela nova lê a pendência de
+  // novo (se outra pessoa já decidiu, não abre) e, depois de criar a cotação, confirma a pendência com ela.
+  const pedir = (p: PendenciaLinha) =>
+    site().CicluzComprasUI?.abrirTelaNova("/novo/cotacao?pendencia=" + encodeURIComponent(p.id));
 
   const todasPendentes = d.pendencias.filter((p) => p.situacao === "pendente");
   const todasAndamento = d.pendencias.filter((p) => p.situacao === "confirmada");
@@ -162,7 +132,7 @@ export function Pendencias({
                       rotulo={"Fazer o pedido urgente de " + p.nome}
                       icone="mais"
                       destaque
-                      onClick={() => void pedir(p)}
+                      onClick={() => pedir(p)}
                     />
                   ) : (
                     <BotaoIcone

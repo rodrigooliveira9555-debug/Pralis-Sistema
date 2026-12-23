@@ -213,7 +213,7 @@ if (await saldoAntigo() !== 16) {
 }
 ok(await saldoAntigo() === 16, 'O site antigo (recebimento, Produção) lê o saldo que o servidor ajustou');
 ok(await p.evaluate(() => {
-  const S = window.CicluzComprasServico;
+  const S = window.CicluzComprasServico || {};
   return !S.salvarContagem && !S.aprovarConferencia && !S.recusarConferencia && !S.salvarAgendaConferencia && !S.processarConferencias && !document.getElementById('compras-conferencias') && !document.getElementById('compras-estoque');
 }), 'As telas antigas e o caminho antigo de gravar saíram (um caminho só)');
 

@@ -1,4 +1,4 @@
-import type { JsonValue, PerfilSessao, TransferenciaAgenda } from "@cicluz/shared";
+import type { JsonValue, PerfilSessao, PreviaTransferenciaAgenda, TransferenciaAgenda } from "@cicluz/shared";
 import { banco } from "../banco/conexao.ts";
 import { conflito, ErroDominio, proibido } from "../erros.ts";
 import * as repo from "./transferencia.repository.ts";
@@ -35,7 +35,7 @@ const itensDe = (x: unknown): Array<Record<string, unknown>> => {
 };
 
 /** Prévia para o administrador: contagens, pendências, ids sem conta, órfãos e o que sumiu em conflitos antigos. */
-export async function previa(perfil: PerfilSessao) {
+export async function previa(perfil: PerfilSessao): Promise<PreviaTransferenciaAgenda> {
   exigirAdministrador(perfil);
   const empresaId = perfil.empresa.id;
   const doc = await repo.documento(banco, empresaId);

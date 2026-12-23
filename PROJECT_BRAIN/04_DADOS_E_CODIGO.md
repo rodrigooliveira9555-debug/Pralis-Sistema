@@ -47,7 +47,7 @@
   para conferência), e as preferências `cicluz-agenda-calendario-ocultas`, `cicluz-agenda-alertas-mostrados` e
   `cicluz-agenda-mapa`.
   **Documento antigo `cicluz-agenda-v1`:** continua na sincronização até a entrega C (não é apagado); a tela não lê nem grava
-  mais. Só a transferência o lê (o administrador vê a prévia e confirma: `dist/agenda/transferencia.js`). Formato dele
+  mais. Só a transferência o lê (o administrador vê a prévia e confirma: `servidor/telas/src/paginas/agenda/Transferencia.tsx`). Formato dele
   (histórico): listas, colunas, itens com pessoas/avaliação/repetição/localização, relações.
   Chat e arquivos: tabelas `agenda_mensagens`, `agenda_chat_leituras` e `agenda_arquivos` (0003), com a permissão lida das
   tabelas da Agenda a cada pedido (o documento não decide mais nada; G1 fechado).
@@ -143,8 +143,8 @@
   não sincroniza, pode ser apagada sem perda).
   Compras e Produção: o responsável é uma conta real (`CicluzComprasDados.RESPONSAVEIS` lê as contas da Agenda); `u-jose`,
   `u-rodrigo` e `u-ana` aparecem como "Pessoa de teste (removida)".
-  Código: `dist/agenda/` (regras gerado, dominio, dados, transferencia, calendario, kanban, mapa, mapa-mental, conversa,
-  telas, alertas, rotina, agenda.css); servidor `servidor/api/src/agenda/` (rotina.* para a rotina).
+  Código: a Agenda é React desde 22/12/2026 (`servidor/telas/src/paginas/agenda/`, `/novo/agenda`); no site, `dist/agenda/` tem a
+  porta, os alertas, a rotina das telas, os dados e os gerados (regras, dominio, mapa-layout); servidor `servidor/api/src/agenda/` (rotina.* para a rotina).
 - `producao-v1` (05/11/2026) — Produção num documento: `produtos` (configuração por `produtoId` do Compras: `formato`
   {utensilioId, colunas, linhas, exatidao, aceitaMeia}, `comEstoque`, `estoqueMin/Max`, `producaoMax`, `localEstoqueId`,
   `processoPrincipal`, `conferencia` nenhuma|1|2), `fichas` (produtoId, nome, padrao, quantidadeBase, rendimento, `etapas`

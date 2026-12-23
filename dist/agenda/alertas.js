@@ -6,6 +6,7 @@
  * só um aplicativo nativo ou notificação pelo servidor (push) avisaria.
  * Aviso por lugar (Ao entrar / Ao sair): com a localização permitida, o aparelho acompanha a posição
  * enquanto o S2 está aberto e avisa ao cruzar o raio (a posição não é gravada nem enviada a ninguém).
+ * Quem pede a permissão (notificação e localização) é a Agenda (/novo/agenda); aqui só se usa a que já foi dada.
  * Quais alertas já foram mostrados fica no aparelho (preferência local, não é dado da empresa).
  */
 (function () {
@@ -52,22 +53,6 @@
   }
   document.addEventListener('cicluz-agenda-mudou', () => { if (localizacaoLiberada) vigiar(); });
 
-  /** Faixas de permissão: notificação do aparelho e localização (para os avisos por lugar). */
-  function convite() {
-    if (comLugar().length && !localizacaoLiberada && navigator.geolocation) {
-      const faixa = el('div', 'agenda-convite');
-      faixa.append(el('span', null, 'Para avisar ao entrar ou sair de um lugar, permita a localização neste aparelho (vale enquanto o S2 estiver aberto).'), botao('Permitir localização', () => { vigiar(); faixa.remove(); }, 'compras-chip ativo'));
-      return faixa;
-    }
-    if (!suportado() || Notification.permission !== 'default') return null;
-    if (!A.visiveis().some((i) => D.momentoAlerta(i))) return null;
-    const faixa = el('div', 'agenda-convite');
-    faixa.append(el('span', null, 'Quer receber os alertas da Agenda como notificação neste aparelho?'), botao('Ativar avisos', () => {
-      Notification.requestPermission().then(() => { faixa.remove(); });
-    }, 'compras-chip ativo'));
-    return faixa;
-  }
-
   function painel() {
     let p = document.getElementById('agenda-alertas');
     if (!p) {
@@ -105,7 +90,7 @@
     adiamento.append(botao('Adiar 15 min', () => adiar(15), 'compras-chip'), botao('Adiar 1 h', () => adiar(60), 'compras-chip'), botao('Amanhã', amanha, 'compras-chip'));
     const acoes = el('div', 'agenda-alerta-acoes');
     acoes.append(
-      botao('Abrir', () => { fechar(); window.CicluzAgenda.abrir(); window.CicluzAgenda.editar(item.id); }, 'btn secondary'),
+      botao('Abrir', () => { fechar(); window.CicluzAgenda.editar(item.id); }, 'btn secondary'),
       // Estado desejado "concluída", da ocorrência deste cartão: cartão velho nunca reabre nem conclui a próxima (M4).
       botao('Concluir', async () => { fechar(); const r = await A.concluir(item.id, true, item.data); if (r.erro) U.avisar(r.erro); }, 'btn'),
     );
@@ -114,7 +99,7 @@
     if (suportado() && Notification.permission === 'granted') {
       try {
         const n = new Notification(item.titulo, { body: (texto || D.quando(item, new Date())) + (lst ? ' · ' + lst.nome : ''), tag: chave });
-        n.onclick = () => { window.focus(); window.CicluzAgenda.abrir(); window.CicluzAgenda.editar(item.id); n.close(); };
+        n.onclick = () => { window.focus(); n.close(); window.CicluzAgenda.editar(item.id); };
       } catch (e) { /* alguns navegadores só notificam pelo service worker */ }
     }
   }
@@ -138,5 +123,5 @@
   setInterval(() => conferir(), 30000);
   setTimeout(() => conferir(), 2000);
 
-  window.CicluzAgendaAlertas = { conferir, convite, posicao };
+  window.CicluzAgendaAlertas = { conferir, posicao };
 })();

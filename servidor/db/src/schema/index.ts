@@ -30,6 +30,9 @@ import * as produtos from "./produtos.ts";
 import * as projecoes from "./projecoes.ts";
 import * as uniformes from "./uniformes.ts";
 import * as whatsapp from "./whatsapp.ts";
+// Compras/Empresa (migração para React, 22/12/2026)
+import * as comprasEmpresa from "./compras-empresa.ts";
+// fim Compras/Empresa
 
 export * from "./acessos.ts";
 export * from "./acessos-por-tela.ts";
@@ -63,6 +66,9 @@ export * from "./produtos.ts";
 export * from "./projecoes.ts";
 export * from "./uniformes.ts";
 export * from "./whatsapp.ts";
+// Compras/Empresa (migração para React, 22/12/2026)
+export * from "./compras-empresa.ts";
+// fim Compras/Empresa
 
 export const schema = {
   ...acessos,
@@ -95,5 +101,7 @@ export const schema = {
   ...projecoes,
   ...uniformes,
   ...whatsapp,
+  // Compras/Empresa (migração para React, 22/12/2026)
+  ...comprasEmpresa,
 };
 export type Schema = typeof schema;

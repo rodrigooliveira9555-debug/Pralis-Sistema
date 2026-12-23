@@ -78,13 +78,7 @@ ok(await p.evaluate(() => CicluzComprasDados.dados.catalogo.length === 1 && Cicl
 // O site manda o documento do Compras ao servidor; a lista nova lê de lá o estado da loja.
 await p.waitForFunction(() => !CicluzSync.pendentes(), null, { timeout: 30000 });
 
-// Página do fornecedor (sem login, mesmo navegador): os produtos vêm do resumo guardado, com nome.
-const forn = await contexto.newPage();
-forn.on('pageerror', (e) => erros.push('fornecedor: ' + e.message));
-await forn.goto(api.url + '/rodada.html?t=inexistente', { waitUntil: 'load' });
-await forn.waitForFunction(() => window.CicluzComprasDados);
-ok(await forn.evaluate(() => (CicluzComprasDados.produto('pi-13001') || {}).descricao) === 'PRODUTO 13001', 'Página do fornecedor acha o produto com nome pelo resumo');
-await forn.close();
+// (A página do fornecedor é tela nova e lê os produtos no servidor: tests/cotacao-navegador.mjs.)
 
 /* ---------- 2) A lista (tela nova) e a busca ---------- */
 // O cartão MER - Produtos do site leva à tela nova, com a volta para o site.
@@ -335,10 +329,7 @@ await p.waitForFunction(() => window.CicluzComprasDados && CicluzProdutos.modoSe
 // (A Contagem de Estoque e o estoque são telas novas: o servidor lê os produtos da tabela, testes em tests/contagem-estoque-navegador.mjs.)
 // (O Pedido de Compra e os Pedidos a Receber também: telas novas desde as entregas 15 e 16, tests/pedido-compra-navegador.mjs e
 // tests/pedidos-receber-navegador.mjs.)
-for (const tela of ['cotacao']) {
-  await p.evaluate((t) => CicluzCompras.abrir(t), tela);
-  ok(await p.locator('#compras-' + tela + '.show').count() === 1, 'Compras: ' + tela + ' abre no modo servidor');
-}
+// (A Cotação também: tests/cotacao-navegador.mjs.)
 // (A Produção não tem mais tela antiga: as telas novas leem os produtos do servidor.)
 
 ok(erros.length === 0, 'Sem erros de JavaScript: ' + erros.join(' | '));
