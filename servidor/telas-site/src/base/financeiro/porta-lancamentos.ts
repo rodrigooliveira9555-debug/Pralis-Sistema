@@ -2,7 +2,7 @@
 // DES - Despesas, MER - Mercadorias e RET - Retiradas mora em /novo/lancamentos (servidor/telas/src/paginas/lancamentos). Publica
 // window.CicluzLancamentos; quem chamava a janela antiga continua chamando o mesmo nome:
 //  - os cartões Saídas › Lançamentos (index.html, appLancamentos) e os atalhos do cabeçalho (people-header-pilot.js): abrir(cat);
-//  - a DES - Despesas Colaboradores (dp/despesas-colaboradores.js): abrir('despesas', { credor }) e editar('despesas', id).
+//  - a DES - Despesas Colaboradores (src/telas/despesas-colaboradores): abrir('despesas', { credor }) e editar('despesas', id).
 // A Nova Transferência (/novo/transferencias) sai pela mesma porta: CicluzTransferencias.abrir (pecas/index.ts) chama o irPara daqui. O CNT -
 // Grupos de Contas (/novo/grupos-contas) também: showTiGroup('contas'), no index.html.
 // Antes de sair do site, deixa nesta aba as contas liberadas para quem entrou (Acesso por Tela › CNT - Grupos de Contas, que ainda mora só no

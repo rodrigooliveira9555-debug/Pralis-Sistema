@@ -32,12 +32,12 @@ try {
   const { p, documento, ctx } = await abrir(null);
   const I = p.locator('#folha-importacao'), R = p.locator('#folha-custos'), janela = p.locator('dialog[open]');
   const fechou = () => p.waitForFunction(() => !document.querySelector('dialog[open]'));
-  const enviar = (f) => I.locator('input[type=file]').setInputFiles(f);
+  const enviar = (f) => I.getByLabel('Arquivo da contabilidade (CSV)').setInputFiles(f);
   const conferencia = async () => limpo(await I.locator('fieldset', { hasText: '3. Conferência' }).innerText());
   const linhaDe = async (nome) => limpo(await R.locator('tbody tr', { hasText: nome }).innerText());
 
   await p.evaluate(() => window.showFolhaImportacao());
-  ok(limpo(await I.locator('.head p').innerText()).endsWith('Lançamentos Colaboradores / DES - Folha de Pagamento Importação Contabilidade'), 'importação: o caminho no cabeçalho');
+  ok(limpo(await I.locator('.head p').innerText()).endsWith('Lançamentos Colaboradores / DES - Folha de Pagamento Importação Contabilidade'), 'importação: o caminho no cabeçalho: ' + limpo(await I.locator('.head p').innerText()));
   ok((await I.getByLabel('Mês *', { exact: true }).inputValue()) === '12' && (await I.getByLabel('Ano *', { exact: true }).inputValue()) === '2026', 'começa no mês de hoje');
   ok((await I.innerText()).includes('Nenhum mês importado.'), 'sem importação, explica');
   await retrato(p, 'importacao-vazia', I);
@@ -131,7 +131,7 @@ try {
   await ruim.p.evaluate(() => window.showFolhaCustos());
   ok((await ruim.p.locator('#folha-custos .people-alert').innerText()).startsWith('Não foi possível ler os dados da folha salvos neste aparelho.'), 'documento ilegível: o relatório avisa');
   await ruim.p.evaluate(() => window.showFolhaImportacao());
-  await ruim.p.locator('#folha-importacao input[type=file]').setInputFiles(csv(PLANILHA));
+  await ruim.p.locator('#folha-importacao').getByLabel('Arquivo da contabilidade (CSV)').setInputFiles(csv(PLANILHA));
   ok((await ruim.p.locator('#folha-importacao').getByRole('button', { name: 'Importar', exact: true }).isDisabled()) && (await ruim.documento(KEY)).version === 9, 'e a importação não grava por cima');
   t.fim(erros);
 } finally {

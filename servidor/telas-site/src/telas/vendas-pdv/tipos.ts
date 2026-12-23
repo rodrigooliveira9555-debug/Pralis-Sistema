@@ -49,6 +49,8 @@ export type GrupoDeVendas = {
 /** Erro de leitura (o mesmo formato do CicluzSync.api da tela antiga). */
 export type ErroApi = {
   status?: number;
+  /** O código do servidor (ex.: CREDOR_SO_DP). */
+  codigo?: string;
   message?: string;
   detalhes?: { mensagem?: string; message?: string }[] | null;
 };
