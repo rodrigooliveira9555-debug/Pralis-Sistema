@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "pgr",
   nome: "DES - PGR / Riscos",
-  rota: "#/gestao-de-pessoas/cadastros/pgr",
+  rota: "#/saidas-despesas/cadastros-geral-colaboradores/pgr",
   vistas: [{ id: "pgr-riscos" }],
   serve:
     "Aqui fica o que o PGR (Programa de Gerenciamento de Riscos) da loja diz sobre cada cargo: os riscos, o nível, as medidas de prevenção e o EPI. Também ficam os componentes químicos dos produtos de limpeza, para a compra avisar quando um produto tem algo restrito.",

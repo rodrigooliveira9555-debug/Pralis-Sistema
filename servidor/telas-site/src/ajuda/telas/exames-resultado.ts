@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "exames-resultado",
   nome: "DES - Resultado de Exames",
-  rota: "#/gestao-de-pessoas/lancamentos/exams-result",
+  rota: "#/saidas-despesas/lancamentos-colaboradores/exams-result",
   vistas: [{ id: "exams-result-view" }],
   serve:
     "Aqui o DP registra o que vem depois da guia: apto ou não apto, o recebimento e a conferência do ASO, e quando cada pessoa vence. A guia é feita em DES - Emissão da Guia.",

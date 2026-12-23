@@ -5,14 +5,12 @@ import type { PecasDoSite } from "./globais.ts";
 // o menu continuam sendo do site (addShortcuts, header-normalize.js, people-header-pilot.js): o React só desenha DENTRO do corpo.
 
 export const ACCENT = "var(--section-accent,#ef4444)";
-/** Posição de "Gestão de Pessoas" no menu do site (MENU_PESSOAS do dist/index.html): todas as telas do DP daqui ficam nele. */
-export const MENU_PESSOAS = 8;
 
 export type Vista = {
   view: HTMLElement;
   /** <div class="content uniforms-content">: onde o React monta. */
   corpo: HTMLElement;
-  /** Migalha: "Gestão de Pessoas / Lançamentos / DES - …". */
+  /** Migalha: "Saídas · Despesas / Lançamentos Colaboradores / DES - …". */
   caminho: string;
   /** O título e o caminho do cabeçalho (a ficha individual troca os dois, como a tela antiga). */
   titulo: HTMLElement;
@@ -42,7 +40,7 @@ export function criarVista(
     if (texto !== undefined) n.textContent = texto;
     return n;
   };
-  const caminho = pecas.menuCrumb(MENU_PESSOAS, cfg.grupo, cfg.titulo);
+  const caminho = pecas.menuCrumb(2, cfg.grupo, cfg.titulo);
   const view = el("section", "view");
   view.id = cfg.viewId;
   view.style.setProperty("--menu-accent", ACCENT);
@@ -59,7 +57,7 @@ export function criarVista(
   panel.append(head, corpo);
   view.append(panel);
   document.querySelector("main")!.append(view);
-  pecas.addShortcuts(view.id, cfg.voltar ?? (() => pecas.menuBack(MENU_PESSOAS, cfg.grupo)()));
+  pecas.addShortcuts(view.id, cfg.voltar ?? (() => pecas.menuBack(2, cfg.grupo)()));
   return {
     view,
     corpo,

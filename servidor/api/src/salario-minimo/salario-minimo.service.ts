@@ -5,7 +5,7 @@ import { lerDocumento } from "../compras/estoque.service.ts";
 import { CHAVE_COMPRAS, gravarNoCompras, novoIdMovimento } from "../producao/compras-documento.ts";
 
 // Configurações › Diversos › Salário Mínimo Vigente (migração para React, 22/12/2026; sem migration). A lista continua no documento do
-// Compras (cicluz-compras-v1 › salariosMinimos), no formato de sempre: o contrato do site antigo (compras/contratos.js) lê dali. O servidor
+// Compras (cicluz-compras-v1 › salariosMinimos), no formato de sempre: o contrato do site antigo (etapa Contrato do cliente, em React) lê dali. O servidor
 // grava com a trava, a versão nova e o histórico (gravarNoCompras). Regras: shared/src/salario-minimo.ts. "Hoje" é o dia em São Paulo.
 // Quem lê e quem grava: os mesmos de antes, quando a tela gravava o documento pelo aparelho (podeLerDocumento / podeGravarDocumento).
 type Doc = Record<string, unknown>;

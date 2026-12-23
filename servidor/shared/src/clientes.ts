@@ -135,7 +135,7 @@ const objetoSchema = z.strictObject(
   >
 );
 
-/** Contrato do cliente: lista fechada de chaves (as de dist/compras/contratos.js lerContrato e as que já foram gravadas). */
+/** Contrato do cliente: lista fechada de chaves (as que a etapa Contrato grava e as que já foram gravadas). */
 export const contratoClienteSchema = z.strictObject({
   // "tem": no cliente já existia com outro sentido e fica como estava; "Terá contrato?" é temDocumento.
   tem: z.boolean().optional(),

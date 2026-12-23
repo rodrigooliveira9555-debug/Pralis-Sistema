@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "ocorrencias",
   nome: "DES - Ocorrências",
-  rota: "#/gestao-de-pessoas/lancamentos/occurrences",
+  rota: "#/saidas-despesas/lancamentos-colaboradores/occurrences",
   vistas: [{ id: "occurrences-view" }],
   serve:
     "Aqui se registra o que acontece com o colaborador fora da rotina: declarações, faltas, advertências, suspensões, justa causa, férias, afastamentos, licenças e reconhecimentos. O gerente ou o DP lança, confere o resumo antes de salvar e acompanha o histórico de cada pessoa.",

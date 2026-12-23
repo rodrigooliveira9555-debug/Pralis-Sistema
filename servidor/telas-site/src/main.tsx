@@ -31,6 +31,7 @@ import { montarCartaoApi } from "./telas/cartao-api/index.tsx";
 import { montarHorarioFuncionamento } from "./telas/horario-funcionamento/index.tsx";
 import { montarClientesServidor } from "./telas/clientes/servidor.ts";
 import { montarClientes } from "./telas/clientes/index.tsx";
+import { montarAgendaCopia } from "./telas/agenda-copia/index.tsx";
 // Caixa/Vendas (migração para TypeScript, 22/12/2026)
 import { montarExtratoTnp } from "./telas/extrato-tnp/index.tsx";
 import { ligarHorariosDosCaixas } from "./telas/horario-funcionamento/caixas.ts";
@@ -73,8 +74,8 @@ montarVinculacao();
 // DES - Ocorrências (16/12/2026): no lugar de dist/occurrences.js; publica window.showOccurrences e window.CicluzOccurrences.
 montarOcorrencias();
 montarPeriodo();
-montarChecklist(ADMISSAO, "Processos", "showAdmission");
-montarChecklist(DESLIGAMENTO, "Processos", "showDismissal");
+montarChecklist(ADMISSAO, "Relatórios", "showAdmission");
+montarChecklist(DESLIGAMENTO, "Relatórios", "showDismissal");
 // O Cadastro Colaborador vinha logo depois deste bundle (dist/collaborators.js): a view dele continua sendo a última daqui.
 montarColaboradores();
 // Horários e Escalas (22/12/2026): no lugar de dist/schedules.js; publica window.showJornada e window.CicluzJornada.
@@ -91,7 +92,7 @@ montarCapacitacao();
 montarPonto();
 // Avaliações › Avaliação do setor (bloco 14c): tela nova, no lugar de "Vínculos do setor" do dist/avaliacoes.js.
 montarAvaliacaoSetor();
-// DES - Plano de Cargos (DP 3.8): tela nova em Gestão de Pessoas › Cadastros, ao lado da Atualização Salários.
+// DES - Plano de Cargos (DP 3.8): tela nova em Cadastros Geral Colaboradores, ao lado da Atualização Salários.
 montarPlanoCargos();
 // Topo das listas do DES - Simples Colaborador e do DES - Completo Colaborador (telas do site, dist/people.js): etapas da admissão e
 // resumo, em React (10/12/2026). A lista pede o topo na primeira vez que abre (window.CicluzDPTopo).
@@ -123,7 +124,7 @@ montarCartaoApi();
 // groups.js, caixa/dados.js, compras/horarios-dos-caixas.js e as Vendas dos PDVs chamam; a tela nasce na primeira abertura (dist/compras/ui.js).
 montarHorarioFuncionamento();
 // VND - Clientes no servidor (P-71, passo 2, 13/12/2026): window.CicluzClientesServidor, a única porta do site para /api/clientes (lida por
-// esta tela, por contratos.js e por acessos/empresa.js). Com login, os clientes moram no servidor; sem login, no documento, como antes.
+// esta tela, pela etapa Contrato e por acessos/empresa.js). Com login, os clientes moram no servidor; sem login, no documento, como antes.
 montarClientesServidor();
 // VND - Clientes (Entradas › Vendas › Cadastros Geral, 14/12/2026): no lugar de dist/compras/clientes.js. Publica window.CicluzComprasClientes
 // (abrir, MODELOS_LINK e abrirExterno), que compras/modulo.js e convite-link.js chamam; a tela nasce na primeira abertura (dist/compras/ui.js).
@@ -150,6 +151,8 @@ montarTesouraria();
 // dist/compras/horarios-dos-caixas.js, com as mesmas chaves.
 ligarHorariosDosCaixas();
 // fim Caixa/Vendas
+// Agenda sem internet: window.CicluzAgendaCopia, chamada por dist/agenda/porta.js quando não há conexão.
+montarAgendaCopia();
 // Pílula de rolagem (Rodrigo, 18/12/2026): a chave de pé no canto de toda tela que rola, React ou JavaScript (src/site/pilulaRolagem.ts).
 ligarPilulaDeRolagem();
 // Bloco aberto do menu principal à vista, a 12 da barra de baixo (Rodrigo, 18/12/2026; src/site/menuAberto.ts).

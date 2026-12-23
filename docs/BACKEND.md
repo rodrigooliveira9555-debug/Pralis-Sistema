@@ -118,6 +118,14 @@ Módulo `api/src/whatsapp/`: envia pela Evolution (texto; mídia pronta no clien
 (`EVOLUTION_LIGADO=0`): as telas abrem o `wa.me` de sempre. Ligado, só manda para os números de `EVOLUTION_NUMEROS_TESTE`.
 Variáveis `EVOLUTION_*` só no Coolify; como subir a Evolution, o chip e o webhook: `docs/WHATSAPP_EVOLUTION_COOLIFY.md`.
 
+## Cotação: resposta do fornecedor pelo link (22/12/2026)
+O fornecedor pode responder a cotação por um link, **sem login** (`/novo/cotacao-fornecedor` e `/api/publico/cotacao`). Nasce **desligado**.
+- `COTACAO_LINK_EXTERNO` (só no Coolify): apenas o valor exato `ligado` abre. Ausente, vazia ou qualquer outro valor: as rotas não existem, a
+  tela não mostra link nem "Enviar pelo WhatsApp", e nenhum link é registrado no banco.
+- **Ligar:** pôr `ligado` na variável e fazer Redeploy. As cotações abertas ganham o link quando alguém que grava em Compras abre a tela.
+- **Desligar:** apagar o valor e fazer Redeploy. Os links já enviados param de abrir na hora.
+- Ligada ou não, quem grava em Compras registra a resposta do fornecedor com login (`/api/compras/convites/:id/resposta`).
+
 ## Dados pessoais do DP criptografados (D-02, 03/12/2026)
 CPF, telefone, e-mail, dados bancários e salário do DP ficam no banco **cifrados campo a campo**
 (`servidor/api/src/cripto/`):

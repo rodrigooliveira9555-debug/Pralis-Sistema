@@ -1,3 +1,4 @@
+import type { ItemDaCopia, ListaDaCopia } from "../telas/agenda-copia/regras.ts";
 import type { GrupoParametroDp } from "@cicluz/shared/dp/parametros-definicoes.ts";
 import type { ExamesDoCargo, Prestadores } from "../telas/exames/tipos.ts";
 import type { Ficha, Unidade } from "../telas/fichas/tipos.ts";
@@ -512,16 +513,20 @@ type Janela = Window & {
   };
   /** Avaliações › Avaliação do setor (bloco 14c, src/telas/avaliacao-setor). */
   showAvaliacaoSetor?: () => void;
-  /** Pedido urgente de Compras (dist/compras/telas-cotacao.js), já preenchido; aoEnviar recebe a rodada depois de enviado. */
-  CicluzComprasCotacao?: {
-    pedidoUrgente(
-      itens: { produtoId: string; quantidade: string; compraEm?: string }[],
-      opcoes?: { observacao?: string; aoEnviar?: (rodadaId: string) => void },
-    ): void;
-  };
   CicluzAgendaRotina?: { integracaoDoColaborador(d: { colaboradorId: string; nome: string; inicio: string }): void };
-  /** Agenda (dist/agenda/telas.js): abrir(listaId) abre a Agenda numa lista (ex.: "lista-rotina-do-setor"). */
+  /** Agenda (dist/agenda/porta.js): abrir(listaId) abre a Agenda numa lista (ex.: "lista-rotina-do-setor"). */
   CicluzAgenda?: { abrir(listaId?: string): void };
+  /** A Agenda que o site guarda (dist/agenda/dados.js); aqui só o que a consulta sem internet lê. */
+  CicluzAgendaDados?: {
+    dados: { listas: ListaDaCopia[] };
+    situacao: string;
+    motivoBloqueio: string;
+    copiadaEm: string;
+    visiveis(): ItemDaCopia[];
+    usuarioAtual(): string;
+  };
+  /** Agenda sem internet (src/telas/agenda-copia): a última cópia deste aparelho, só para consulta. */
+  CicluzAgendaCopia?: { abrir(listaId?: string): void };
   /** DES - Emissão da Guia; { personId, type } abre a guia nova e { editId } a edição. */
   showExams?: Abrir;
   /** DES - Resultado de Exames; { examId } abre o registro do resultado e { personId } o exame da pessoa. */

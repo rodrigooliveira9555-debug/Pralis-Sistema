@@ -2,7 +2,6 @@ import { createRoot, type Root } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { pecasDoSite, site } from "../../site/globais.ts";
 import { QuadroTela, type EstadoQuadro } from "./QuadroTela.tsx";
-import { MENU_PESSOAS } from "../../site/vista.ts";
 
 // Monta o DES - Quadro de Lotação (antes dist/dp/quadro-lotacao.js) e publica window.showQuadroLotacao. A tela usa a moldura das
 // telas do Compras (CicluzComprasUI.criarTela), criada na primeira abertura como a antiga; o React desenha o corpo. Cada carga
@@ -54,9 +53,9 @@ export function montarLotacao() {
       tela = U.criarTela({
         id: "quadro-lotacao",
         titulo: "DES - Quadro de Lotação",
-        caminho: "Gestão de Pessoas / " + GRUPO + " / DES - Quadro de Lotação",
+        caminho: "Saídas · Despesas / " + GRUPO + " / DES - Quadro de Lotação",
         icone: "cadastro",
-        voltar: () => pecas.menuBack(MENU_PESSOAS, GRUPO)(),
+        voltar: () => pecas.menuBack(2, GRUPO)(),
         cor: U.corOrigem("despesas", "#ef4444"),
         corTexto: "#a11c1c",
       });

@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "simples-colaborador",
   nome: "DES - Simples Colaborador",
-  rota: "#/gestao-de-pessoas/colaboradores/simple",
+  rota: "#/saidas-despesas/cadastros-geral-colaboradores/simple",
   vistas: [{ id: "cadastro-simples" }],
   serve:
     "Primeira etapa da admissão: o DP cadastra o candidato com nome, CPF, WhatsApp, data de nascimento, turno e posto. A tela abre na lista de candidatos em admissão, mostrando em que etapa cada um está.",

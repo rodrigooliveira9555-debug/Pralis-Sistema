@@ -1,147 +1,185 @@
 /*
- * Agenda — posição dos nós do mapa mental (sem tela; testado em tests/agenda-dominio.cjs).
- * Estruturas como as do XMind:
- * - mapa: a raiz no meio e os ramos divididos à direita e à esquerda (equilibrados pela altura);
- * - logico: tudo para a direita;
- * - organograma: de cima para baixo;
- * - arvore: em degraus (cada filho embaixo e um pouco à direita do pai);
- * - linha: os grupos em fila numa linha do tempo, com os compromissos embaixo de cada um.
- * Entrada: árvore { id, w, h, filhos[] } (w/h já medidos). Recolhidos: Set de ids sem filhos à mostra.
- * Saída: { nos: [{ id, no, x, y, w, h, nivel, lado }], ligacoes: [{ de, para, tipo, x1, y1, x2, y2 }], caixa }.
+ * ARQUIVO GERADO — não edite. Fonte: servidor/shared/src/agenda/mapa-layout.ts
+ * Gerar de novo: node servidor/scripts/gerar-dominio-agenda.mjs
+ * Posição dos nós do mapa mental (também usada pelo organograma multifuncional).
  */
 (function (root) {
   'use strict';
-  const ESTRUTURAS = [['mapa', 'Mapa'], ['logico', 'Lógico (à direita)'], ['organograma', 'Organograma'], ['arvore', 'Árvore'], ['linha', 'Linha do tempo']];
+"use strict";
+var layout = (() => {
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-  function calcular(raiz, estrutura = 'mapa', { recolhidos = new Set(), hgap = 56, vgap = 14 } = {}) {
-    const filhos = (n) => (recolhidos.has(n.id) ? [] : n.filhos || []);
+  // servidor/shared/src/agenda/mapa-layout.ts
+  var mapa_layout_exports = {};
+  __export(mapa_layout_exports, {
+    ESTRUTURAS: () => ESTRUTURAS,
+    calcular: () => calcular,
+    quebrar: () => quebrar
+  });
+  var ESTRUTURAS = [
+    ["mapa", "Mapa"],
+    ["logico", "Lógico (à direita)"],
+    ["organograma", "Organograma"],
+    ["arvore", "Árvore"],
+    ["linha", "Linha do tempo"]
+  ];
+  var soma = (ns) => ns.reduce((t, n) => t + n, 0);
+  function calcular(raiz, estrutura = "mapa", { recolhidos = /* @__PURE__ */ new Set(), hgap = 56, vgap = 14 } = {}) {
+    const filhos = (n) => recolhidos.has(n.id) ? [] : n.filhos ?? [];
     const nos = [];
     const ligacoes = [];
-    const por = new Map();
-    const pos = (n, x, y, nivel, lado) => { const p = { id: n.id, no: n, x, y, w: n.w, h: n.h, nivel, lado }; nos.push(p); por.set(n.id, p); return p; };
-
-    // Altura e largura das subárvores
-    const altura = (n) => { const f = filhos(n); const soma = f.reduce((t, c) => t + altura(c), 0) + vgap * Math.max(0, f.length - 1); n._a = Math.max(n.h, soma); return n._a; };
-    const largura = (n, gap) => { const f = filhos(n); const soma = f.reduce((t, c) => t + largura(c, gap), 0) + gap * Math.max(0, f.length - 1); n._l = Math.max(n.w, soma); return n._l; };
-
-    /** Lado direito (lado 1) ou esquerdo (-1): x é a borda de onde o nó começa. */
-    function horizontal(n, x, topo, nivel, lado) {
-      const p = pos(n, lado > 0 ? x : x - n.w, topo + (n._a - n.h) / 2, nivel, lado);
+    const por = /* @__PURE__ */ new Map();
+    const alturas = /* @__PURE__ */ new Map();
+    const larguras = /* @__PURE__ */ new Map();
+    const pos = (n, x2, y2, nivel, lado) => {
+      const p = { id: n.id, no: n, x: x2, y: y2, w: n.w, h: n.h, nivel, lado };
+      nos.push(p);
+      por.set(n.id, p);
+      return p;
+    };
+    const total = (medidas, gap) => soma(medidas) + gap * Math.max(0, medidas.length - 1);
+    function altura(n) {
+      const a2 = Math.max(n.h, total(filhos(n).map(altura), vgap));
+      alturas.set(n.id, a2);
+      return a2;
+    }
+    function largura(n, gap) {
+      const l2 = Math.max(
+        n.w,
+        total(
+          filhos(n).map((c) => largura(c, gap)),
+          gap
+        )
+      );
+      larguras.set(n.id, l2);
+      return l2;
+    }
+    const a = (n) => alturas.get(n.id) ?? n.h;
+    const l = (n) => larguras.get(n.id) ?? n.w;
+    function horizontal(n, x2, topo, nivel, lado) {
+      const p = pos(n, lado > 0 ? x2 : x2 - n.w, topo + (a(n) - n.h) / 2, nivel, lado);
       const f = filhos(n);
-      const somaF = f.reduce((t, c) => t + c._a, 0) + vgap * Math.max(0, f.length - 1);
-      let y = topo + (n._a - somaF) / 2;
-      f.forEach((c) => {
-        const cx = lado > 0 ? p.x + p.w + hgap : p.x - hgap;
-        const pc = horizontal(c, cx, y, nivel + 1, lado);
-        ligacoes.push({ de: n.id, para: c.id, tipo: 'curva', x1: lado > 0 ? p.x + p.w : p.x, y1: p.y + p.h / 2, x2: lado > 0 ? pc.x : pc.x + pc.w, y2: pc.y + pc.h / 2 });
-        y += c._a + vgap;
-      });
+      let y2 = topo + (a(n) - total(f.map(a), vgap)) / 2;
+      for (const c of f) {
+        const pc = horizontal(c, lado > 0 ? p.x + p.w + hgap : p.x - hgap, y2, nivel + 1, lado);
+        ligacoes.push({ de: n.id, para: c.id, tipo: "curva", x1: lado > 0 ? p.x + p.w : p.x, y1: p.y + p.h / 2, x2: lado > 0 ? pc.x : pc.x + pc.w, y2: pc.y + pc.h / 2 });
+        y2 += a(c) + vgap;
+      }
       return p;
     }
-
-    function vertical(n, esquerda, y, nivel, gap, vg) {
-      const p = pos(n, esquerda + (n._l - n.w) / 2, y, nivel, 1);
+    function vertical(n, esquerda, y2, nivel, gap, vg) {
+      const p = pos(n, esquerda + (l(n) - n.w) / 2, y2, nivel, 1);
       const f = filhos(n);
-      const somaF = f.reduce((t, c) => t + c._l, 0) + gap * Math.max(0, f.length - 1);
-      let x = esquerda + (n._l - somaF) / 2;
-      f.forEach((c) => {
-        const pc = vertical(c, x, y + n.h + vg, nivel + 1, gap, vg);
-        ligacoes.push({ de: n.id, para: c.id, tipo: 'cotovelo-v', x1: p.x + p.w / 2, y1: p.y + p.h, x2: pc.x + pc.w / 2, y2: pc.y });
-        x += c._l + gap;
-      });
+      let x2 = esquerda + (l(n) - total(f.map(l), gap)) / 2;
+      for (const c of f) {
+        const pc = vertical(c, x2, y2 + n.h + vg, nivel + 1, gap, vg);
+        ligacoes.push({ de: n.id, para: c.id, tipo: "cotovelo-v", x1: p.x + p.w / 2, y1: p.y + p.h, x2: pc.x + pc.w / 2, y2: pc.y });
+        x2 += l(c) + gap;
+      }
       return p;
     }
-
-    /** Degraus: devolve o próximo y livre. */
-    function degraus(n, x, y, nivel, recuo) {
-      const p = pos(n, x, y, nivel, 1);
-      let prox = y + n.h + vgap;
-      filhos(n).forEach((c) => {
-        const topoFilho = prox;
-        prox = degraus(c, x + recuo, prox, nivel + 1, recuo);
-        const pc = por.get(c.id);
-        ligacoes.push({ de: n.id, para: c.id, tipo: 'cotovelo-h', x1: p.x + Math.min(18, p.w / 2), y1: p.y + p.h, x2: pc.x, y2: topoFilho + pc.h / 2 });
-      });
+    function degraus(n, x2, y2, nivel, recuo) {
+      const p = pos(n, x2, y2, nivel, 1);
+      let prox = y2 + n.h + vgap;
+      for (const c of filhos(n)) {
+        const topo = prox;
+        prox = degraus(c, x2 + recuo, prox, nivel + 1, recuo);
+        ligacoes.push({ de: n.id, para: c.id, tipo: "cotovelo-h", x1: p.x + Math.min(18, p.w / 2), y1: p.y + p.h, x2: x2 + recuo, y2: topo + c.h / 2 });
+      }
       return prox;
     }
-
-    if (estrutura === 'organograma') {
+    if (estrutura === "organograma") {
       largura(raiz, 24);
       vertical(raiz, 0, 0, 0, 24, 48);
-    } else if (estrutura === 'arvore') {
+    } else if (estrutura === "arvore") {
       degraus(raiz, 0, 0, 0, 36);
-    } else if (estrutura === 'linha') {
-      const p = pos(raiz, 0, 0, 0, 1);
-      let x = p.w + hgap;
-      const eixo = p.h / 2;
-      let anterior = p;
-      filhos(raiz).forEach((g) => {
+    } else if (estrutura === "linha") {
+      let anterior = pos(raiz, 0, 0, 0, 1);
+      let x2 = anterior.w + hgap;
+      const eixo = anterior.h / 2;
+      for (const g of filhos(raiz)) {
         const inicio = nos.length;
-        const fim = degraus(g, x, eixo - g.h / 2, 1, 28);
-        const pg = por.get(g.id);
-        const larguraGrupo = Math.max(...nos.slice(inicio).map((q) => q.x + q.w)) - x;
-        ligacoes.push({ de: anterior.id, para: g.id, tipo: 'reta', x1: anterior.x + anterior.w, y1: eixo, x2: pg.x, y2: eixo, eixo: true });
+        degraus(g, x2, eixo - g.h / 2, 1, 28);
+        const pg = nos[inicio];
+        const larguraGrupo = Math.max(...nos.slice(inicio).map((q) => q.x + q.w)) - x2;
+        ligacoes.push({ de: anterior.id, para: g.id, tipo: "reta", x1: anterior.x + anterior.w, y1: eixo, x2: pg.x, y2: eixo, eixo: true });
         anterior = pg;
-        x += Math.max(larguraGrupo, g.w) + hgap;
-        void fim;
-      });
-    } else if (estrutura === 'logico') {
+        x2 += Math.max(larguraGrupo, g.w) + hgap;
+      }
+    } else if (estrutura === "logico") {
       altura(raiz);
       horizontal(raiz, 0, 0, 0, 1);
     } else {
-      // Mapa: raiz no centro, ramos repartidos entre direita e esquerda pela altura.
-      raiz._a = raiz.h;
-      const f = filhos(raiz);
-      f.forEach(altura);
-      // Cada ramo vai para o lado mais baixo até agora (a direita primeiro), na ordem: equilibra sem embaralhar.
       const direita = [];
       const esquerda = [];
       let somaD = 0;
       let somaE = 0;
-      f.forEach((c) => { if (somaD <= somaE) { direita.push(c); somaD += c._a + vgap; } else { esquerda.push(c); somaE += c._a + vgap; } });
+      for (const c of filhos(raiz)) {
+        const alto = altura(c) + vgap;
+        if (somaD <= somaE) {
+          direita.push(c);
+          somaD += alto;
+        } else {
+          esquerda.push(c);
+          somaE += alto;
+        }
+      }
       const pr = pos(raiz, -raiz.w / 2, -raiz.h / 2, 0, 0);
-      [[direita, 1], [esquerda, -1]].forEach(([lista, lado]) => {
-        const soma = lista.reduce((t, c) => t + c._a, 0) + vgap * Math.max(0, lista.length - 1);
-        let y = -soma / 2;
-        lista.forEach((c) => {
-          const x = lado > 0 ? pr.x + pr.w + hgap * 1.4 : pr.x - hgap * 1.4;
-          const pc = horizontal(c, x, y, 1, lado);
-          ligacoes.push({ de: raiz.id, para: c.id, tipo: 'curva', x1: pr.x + pr.w / 2, y1: 0, x2: lado > 0 ? pc.x : pc.x + pc.w, y2: pc.y + pc.h / 2 });
-          y += c._a + vgap;
-        });
-      });
+      for (const [ramos, lado] of [
+        [direita, 1],
+        [esquerda, -1]
+      ]) {
+        let y2 = -total(ramos.map(a), vgap) / 2;
+        for (const c of ramos) {
+          const pc = horizontal(c, lado > 0 ? pr.x + pr.w + hgap * 1.4 : pr.x - hgap * 1.4, y2, 1, lado);
+          ligacoes.push({ de: raiz.id, para: c.id, tipo: "curva", x1: pr.x + pr.w / 2, y1: 0, x2: lado > 0 ? pc.x : pc.x + pc.w, y2: pc.y + pc.h / 2 });
+          y2 += a(c) + vgap;
+        }
+      }
     }
-
-    const minX = Math.min(...nos.map((p) => p.x));
-    const minY = Math.min(...nos.map((p) => p.y));
-    const maxX = Math.max(...nos.map((p) => p.x + p.w));
-    const maxY = Math.max(...nos.map((p) => p.y + p.h));
-    return { nos, ligacoes, por, caixa: { x: minX, y: minY, w: maxX - minX, h: maxY - minY } };
+    const x = Math.min(...nos.map((p) => p.x));
+    const y = Math.min(...nos.map((p) => p.y));
+    return { nos, ligacoes, por, caixa: { x, y, w: Math.max(...nos.map((p) => p.x + p.w)) - x, h: Math.max(...nos.map((p) => p.y + p.h)) - y } };
   }
-
-  /** Quebra o texto em até maxLinhas linhas de no máximo `largura` px (medir: texto → px). */
   function quebrar(texto, largura, medir, maxLinhas = 3) {
-    const palavras = String(texto || '').split(/\s+/).filter(Boolean);
     const linhas = [];
-    let atual = '';
-    palavras.forEach((p) => {
-      const teste = atual ? atual + ' ' + p : p;
+    let atual = "";
+    for (const p of String(texto || "").split(/\s+/).filter(Boolean)) {
+      const teste = atual ? atual + " " + p : p;
       if (medir(teste) <= largura || !atual) atual = teste;
-      else { linhas.push(atual); atual = p; }
-    });
-    if (atual) linhas.push(atual);
-    if (linhas.length > maxLinhas) {
-      const cortadas = linhas.slice(0, maxLinhas);
-      let ultima = cortadas[maxLinhas - 1];
-      while (ultima.length > 1 && medir(ultima + '…') > largura) ultima = ultima.slice(0, -1);
-      cortadas[maxLinhas - 1] = ultima.replace(/\s+$/, '') + '…';
-      return cortadas;
+      else {
+        linhas.push(atual);
+        atual = p;
+      }
     }
-    // Palavra única maior que a largura: corta com reticências.
-    return linhas.map((l) => { if (medir(l) <= largura) return l; let x = l; while (x.length > 1 && medir(x + '…') > largura) x = x.slice(0, -1); return x + '…'; });
+    if (atual) linhas.push(atual);
+    const cortar = (l) => {
+      let x = l;
+      while (x.length > 1 && medir(x + "…") > largura) x = x.slice(0, -1);
+      return x.replace(/\s+$/, "") + "…";
+    };
+    if (linhas.length > maxLinhas) return [...linhas.slice(0, maxLinhas - 1), cortar(linhas[maxLinhas - 1] ?? "")];
+    return linhas.map((l) => medir(l) <= largura ? l : cortar(l));
   }
-
-  const api = { ESTRUTURAS, calcular, quebrar };
+  return __toCommonJS(mapa_layout_exports);
+})();
+  const api = { ESTRUTURAS: layout.ESTRUTURAS, calcular: layout.calcular, quebrar: layout.quebrar };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CicluzAgendaMapaLayout = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -19,7 +19,13 @@ export default defineConfig({
   base: "/novo/",
   plugins: [react()],
   resolve: {
-    alias: { "@cicluz/shared": fileURLToPath(new URL("../shared/src/index.ts", import.meta.url)) },
+    alias: {
+      "@cicluz/shared": fileURLToPath(new URL("../shared/src/index.ts", import.meta.url)),
+      // As peças de tela da etapa Contrato, que também aparece no site antigo com outro desenho (telas-site/vite.config.ts).
+      "@cicluz/pecas-contrato": fileURLToPath(
+        new URL("src/paginas/compras-empresa/fornecedor/pecas.tsx", import.meta.url),
+      ),
+    },
   },
   build: { outDir: "dist", emptyOutDir: true, sourcemap: false },
   // Desenvolvimento: as telas rodam em :3200 e falam com a API local em :4200 pelo mesmo caminho /api.

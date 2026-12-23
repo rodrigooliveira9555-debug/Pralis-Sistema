@@ -23,7 +23,18 @@ import { PerfisComportamentais } from "./paginas/PerfisComportamentais";
 import { HorariosEmpresa } from "./paginas/HorariosEmpresa";
 import { Feriados } from "./paginas/Feriados";
 // Compras/Empresa (migração para React, 22/12/2026)
+import { Cotacao } from "./paginas/compras-empresa/Cotacao";
+import { CadastroFornecedorPublico } from "./paginas/compras-empresa/CadastroFornecedorPublico";
+import { FornecedoresDes, FornecedoresMer } from "./paginas/compras-empresa/Fornecedores";
+import { PaginaFornecedor } from "./paginas/compras-empresa/PaginaFornecedor";
 import { SalarioMinimo } from "./paginas/compras-empresa/SalarioMinimo";
+import { DadosEmpresa } from "./paginas/compras-empresa/DadosEmpresa";
+import { EstruturaEmpresa } from "./paginas/compras-empresa/EstruturaEmpresa";
+import {
+  ContratosClientes,
+  ContratosFornecedoresDes,
+  ContratosFornecedoresMer,
+} from "./paginas/compras-empresa/PastaContratos";
 // fim Compras/Empresa
 import { LeituraIa } from "./paginas/LeituraIa";
 import { CatalogoElementos } from "./paginas/CatalogoElementos";
@@ -38,6 +49,9 @@ import { MapaProducao } from "./paginas/MapaProducao";
 import { UnidadesMedida } from "./paginas/UnidadesMedida";
 import { ArquiteturaSoftware, PadraoCadastroCliente } from "./paginas/DocumentosDesenvolvimento";
 import { ProcessoDesenvolvimento, QuadroTarefas } from "./paginas/quadro-tarefas/QuadroTarefas";
+import { PecasDesignSystem } from "./paginas/PecasDesignSystem";
+import { Agenda } from "./paginas/agenda/Agenda";
+import { Configuracoes as ConfiguracoesAgenda } from "./paginas/agenda/Configuracoes";
 import { ProvedorSessao } from "./sessao/sessao";
 // Transferências/Lançamentos (migração para TypeScript, 22/12/2026): DES, MER e RET (e, depois, CNT).
 import { Lancamentos } from "./paginas/lancamentos/Lancamentos";
@@ -83,13 +97,32 @@ const ROTAS: Record<string, ComponentType> = {
   "padrao-cadastro-cliente": PadraoCadastroCliente,
   "quadro-tarefas": QuadroTarefas,
   "processo-desenvolvimento": ProcessoDesenvolvimento,
+  "pecas-design-system": PecasDesignSystem,
+  agenda: Agenda,
+  "agenda-configuracoes": ConfiguracoesAgenda,
   // Transferências/Lançamentos: DES - Despesas, MER - Mercadorias e RET - Retiradas (?categoria=despesas|mercadorias|retiradas).
   lancamentos: Lancamentos,
   transferencias: Transferencias,
   "grupos-contas": GruposContas,
   // Compras/Empresa (migração para React, 22/12/2026)
   "salario-minimo": SalarioMinimo,
+  "dados-empresa": DadosEmpresa,
+  "estrutura-empresa": EstruturaEmpresa,
+  "contratos-fornecedores-des": ContratosFornecedoresDes,
+  "contratos-fornecedores-mer": ContratosFornecedoresMer,
+  "contratos-clientes": ContratosClientes,
+  cotacao: Cotacao,
+  fornecedores: FornecedoresMer,
+  "fornecedores-servico": FornecedoresDes,
   // fim Compras/Empresa
+};
+
+/** Páginas abertas por link, SEM login (a autorização é o token do link): não passam pela sessão. Nada mais entra aqui. */
+const ROTAS_PUBLICAS: Record<string, ComponentType> = {
+  // Compras/Empresa: a página do fornecedor na cotação (P-104).
+  "cotacao-fornecedor": PaginaFornecedor,
+  // Compras/Empresa: o cadastro que o próprio fornecedor preenche (P-29).
+  "cadastro-fornecedor": CadastroFornecedorPublico,
 };
 
 export function App() {
@@ -101,6 +134,8 @@ export function App() {
     return () => window.removeEventListener("popstate", aoNavegar);
   }, []);
 
+  const Publica = ROTAS_PUBLICAS[rota];
+  if (Publica) return <Publica />;
   const Pagina = ROTAS[rota] ?? NaoEncontrada;
   return (
     <ProvedorSessao>

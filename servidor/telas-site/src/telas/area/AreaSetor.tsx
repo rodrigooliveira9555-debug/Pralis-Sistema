@@ -5,7 +5,7 @@ import { Painel } from "./Painel.tsx";
 import * as R from "./regras.ts";
 import type { Lugar, PecasDaArea } from "./site.ts";
 
-// Gestão de Pessoas › Cadastros › DES - Área / Setor: a barra (Nova área e Histórico), a busca e a árvore de quatro níveis.
+// Cadastros Geral Colaboradores › DES - Área / Setor: a barra (Nova área e Histórico), a busca e a árvore de quatro níveis.
 // O site leva a barra e a busca para o cabeçalho e o rodapé logo depois de abrir (e troca o botão Nova área por um círculo):
 // por isso as duas não redesenham e ouvem o clique e a digitação direto no nó (o React não recebe eventos de fora da tela).
 

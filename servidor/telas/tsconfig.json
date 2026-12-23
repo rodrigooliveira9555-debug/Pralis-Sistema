@@ -8,7 +8,10 @@
     "types": ["vite/client"],
     "noEmit": true,
     "allowImportingTsExtensions": true,
-    "paths": { "@cicluz/shared": ["../shared/src/index.ts"] }
+    "paths": {
+      "@cicluz/shared": ["../shared/src/index.ts"],
+      "@cicluz/pecas-contrato": ["./src/paginas/compras-empresa/fornecedor/pecas.tsx"]
+    }
   },
   "include": ["src", "vite.config.ts", "vite.embutida.config.ts"]
 }

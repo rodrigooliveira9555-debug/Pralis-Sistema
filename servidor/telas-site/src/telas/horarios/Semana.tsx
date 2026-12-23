@@ -86,8 +86,8 @@ export function Semana({ p, dia, recado, mudar }: { p: Pessoa; dia: string; reca
     <>
       {E.vigente(d, p.id, dia).shift ? null : (
         <p className="people-alert">
-          Este colaborador não tem Horário / Escala vinculado nesta semana. Vincule em Gestão de Pessoas › Lançamentos →
-          DES - Lançamento de Horário / Escala antes de lançar dias de trabalho.
+          Este colaborador não tem Horário / Escala vinculado nesta semana. Vincule em Saídas · Despesas › Lançamentos
+          Colaboradores → DES - Lançamento de Horário / Escala antes de lançar dias de trabalho.
         </p>
       )}
       <div className="uniforms-table-wrap">

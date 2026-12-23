@@ -71,7 +71,7 @@ try {
   await abrir('showExamTypes');
   const cad = s.locator('#exam-types-view');
   await cad.getByRole('button', { name: 'Editar Audiometria' }).waitFor();
-  ok(/Gestão de Pessoas\s*\/\s*Cadastros\s*\/\s*DES - Tipos de Exame/.test(await s.locator('#crumb').innerText()), 'fica em Gestão de Pessoas / Cadastros');
+  ok(/Saídas · Despesas\s*\/\s*Cadastros Geral Colaboradores\s*\/\s*DES - Tipos de Exame/.test(await s.locator('#crumb').innerText()), 'fica em Gestão de Pessoas / Cadastros');
   ok(await cad.getByRole('group', { name: 'Tipos da guia' }).getByRole('button').count() === 5, 'os cinco tipos da guia aparecem no grupo deles');
   ok(/Sem preparatório · sem código do eSocial/.test(await cad.getByRole('button', { name: 'Editar Audiometria' }).innerText()), 'o que falta fica dito na linha');
   ok(/sugerido em 2 cargos/.test(await cad.getByRole('button', { name: 'Editar Hemograma' }).innerText()), 'a linha diz em quantos cargos é sugerido');

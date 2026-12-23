@@ -295,7 +295,7 @@ def check_position(browser, url):
     page.reload(wait_until='domcontentloaded')
     open_operations(page)
     assert bar.get_attribute('data-bar-position') == 'top'
-    page.evaluate("menuBack(MENU_PESSOAS,'Cadastros')()")
+    page.evaluate("menuBack(2,'Cadastros Geral Colaboradores')()")
     page.wait_for_timeout(150)
     assert bar.get_attribute('data-bar-position') == 'bottom'
     open_operations(page)

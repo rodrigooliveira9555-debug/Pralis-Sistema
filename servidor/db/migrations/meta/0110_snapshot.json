@@ -1,6 +1,6 @@
 {
   "id": "ace39edc-0c37-4621-9bee-3dd06dbaddd2",
-  "prevId": "0a7b674e-4f52-433c-b1c7-e0df82387e97",
+  "prevId": "7b5068e7-0cef-491c-a956-4ab2f9209c6f",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -16556,317 +16556,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.transferencias": {
-      "name": "transferencias",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "data": {
-          "name": "data",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "valor_centavos": {
-          "name": "valor_centavos",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "notas_centavos": {
-          "name": "notas_centavos",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "moedas_centavos": {
-          "name": "moedas_centavos",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "origem_conta": {
-          "name": "origem_conta",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "lacre_com_lacre": {
-          "name": "lacre_com_lacre",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "lacre_numero": {
-          "name": "lacre_numero",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "aceite_modo": {
-          "name": "aceite_modo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "aceite_dias": {
-          "name": "aceite_dias",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "aceite_horas": {
-          "name": "aceite_horas",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "observacao": {
-          "name": "observacao",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "criado_por": {
-          "name": "criado_por",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "criado_em": {
-          "name": "criado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "transferencias_empresa_data_idx": {
-          "name": "transferencias_empresa_data_idx",
-          "columns": [
-            {
-              "expression": "empresa_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "data",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "transferencias_empresa_id_empresas_id_fk": {
-          "name": "transferencias_empresa_id_empresas_id_fk",
-          "tableFrom": "transferencias",
-          "tableTo": "empresas",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "transferencias_criado_por_user_id_fk": {
-          "name": "transferencias_criado_por_user_id_fk",
-          "tableFrom": "transferencias",
-          "tableTo": "user",
-          "columnsFrom": [
-            "criado_por"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "transferencias_valor_check": {
-          "name": "transferencias_valor_check",
-          "value": "\"transferencias\".\"valor_centavos\" > 0 and \"transferencias\".\"valor_centavos\" = \"transferencias\".\"notas_centavos\" + \"transferencias\".\"moedas_centavos\""
-        },
-        "transferencias_lacre_check": {
-          "name": "transferencias_lacre_check",
-          "value": "\"transferencias\".\"lacre_com_lacre\" = (\"transferencias\".\"lacre_numero\" is not null and length(\"transferencias\".\"lacre_numero\") between 1 and 100)"
-        },
-        "transferencias_aceite_check": {
-          "name": "transferencias_aceite_check",
-          "value": "(\"transferencias\".\"aceite_modo\" is null and \"transferencias\".\"aceite_dias\" is null and \"transferencias\".\"aceite_horas\" is null) or (\"transferencias\".\"aceite_modo\" in ('dias', 'horas', 'ambos') and (\"transferencias\".\"aceite_modo\" = 'horas') = (\"transferencias\".\"aceite_dias\" is null) and (\"transferencias\".\"aceite_modo\" = 'dias') = (\"transferencias\".\"aceite_horas\" is null) and (\"transferencias\".\"aceite_dias\" is null or \"transferencias\".\"aceite_dias\" between 1 and 365) and (\"transferencias\".\"aceite_horas\" is null or \"transferencias\".\"aceite_horas\" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'))"
-        },
-        "transferencias_observacao_check": {
-          "name": "transferencias_observacao_check",
-          "value": "length(\"transferencias\".\"observacao\") <= 500"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.transferencias_destinos": {
-      "name": "transferencias_destinos",
-      "schema": "",
-      "columns": {
-        "transferencia_id": {
-          "name": "transferencia_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "posicao": {
-          "name": "posicao",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "conta_nome": {
-          "name": "conta_nome",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "transferencias_destinos_conta_idx": {
-          "name": "transferencias_destinos_conta_idx",
-          "columns": [
-            {
-              "expression": "transferencia_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "lower(\"conta_nome\")",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "transferencias_destinos_transferencia_id_transferencias_id_fk": {
-          "name": "transferencias_destinos_transferencia_id_transferencias_id_fk",
-          "tableFrom": "transferencias_destinos",
-          "tableTo": "transferencias",
-          "columnsFrom": [
-            "transferencia_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "transferencias_destinos_transferencia_id_posicao_pk": {
-          "name": "transferencias_destinos_transferencia_id_posicao_pk",
-          "columns": [
-            "transferencia_id",
-            "posicao"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.transferencias_retornos": {
-      "name": "transferencias_retornos",
-      "schema": "",
-      "columns": {
-        "transferencia_id": {
-          "name": "transferencia_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "posicao": {
-          "name": "posicao",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "com_lacre": {
-          "name": "com_lacre",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "lacre_numero": {
-          "name": "lacre_numero",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "transferencias_retornos_transferencia_id_transferencias_id_fk": {
-          "name": "transferencias_retornos_transferencia_id_transferencias_id_fk",
-          "tableFrom": "transferencias_retornos",
-          "tableTo": "transferencias",
-          "columnsFrom": [
-            "transferencia_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "transferencias_retornos_transferencia_id_posicao_pk": {
-          "name": "transferencias_retornos_transferencia_id_posicao_pk",
-          "columns": [
-            "transferencia_id",
-            "posicao"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "transferencias_retornos_lacre_check": {
-          "name": "transferencias_retornos_lacre_check",
-          "value": "\"transferencias_retornos\".\"com_lacre\" = (\"transferencias_retornos\".\"lacre_numero\" is not null and length(\"transferencias_retornos\".\"lacre_numero\") between 1 and 100)"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.convites_cadastro": {
       "name": "convites_cadastro",
       "schema": "",
@@ -23218,6 +22907,780 @@
         "whatsapp_mensagens_erro_check": {
           "name": "whatsapp_mensagens_erro_check",
           "value": "\"whatsapp_mensagens\".\"erro\" IS NULL OR length(\"whatsapp_mensagens\".\"erro\") <= 500"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.cotacao_links": {
+      "name": "cotacao_links",
+      "schema": "",
+      "columns": {
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "convite_id": {
+          "name": "convite_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rodada_id": {
+          "name": "rodada_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "criado_por": {
+          "name": "criado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "expira_em": {
+          "name": "expira_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "cotacao_links_convite_idx": {
+          "name": "cotacao_links_convite_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "convite_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cotacao_links_empresa_id_empresas_id_fk": {
+          "name": "cotacao_links_empresa_id_empresas_id_fk",
+          "tableFrom": "cotacao_links",
+          "tableTo": "empresas",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "cotacao_links_criado_por_user_id_fk": {
+          "name": "cotacao_links_criado_por_user_id_fk",
+          "tableFrom": "cotacao_links",
+          "tableTo": "user",
+          "columnsFrom": [
+            "criado_por"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "cotacao_links_hash_check": {
+          "name": "cotacao_links_hash_check",
+          "value": "\"cotacao_links\".\"token_hash\" ~ '^[0-9a-f]{64}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.empresa_responsaveis": {
+      "name": "empresa_responsaveis",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unidade_id": {
+          "name": "unidade_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ordem": {
+          "name": "ordem",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "cargo": {
+          "name": "cargo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "cpf_cifrado": {
+          "name": "cpf_cifrado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cpf_hash": {
+          "name": "cpf_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "whatsapp_cifrado": {
+          "name": "whatsapp_cifrado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email_cifrado": {
+          "name": "email_cifrado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pessoais_cifrado": {
+          "name": "pessoais_cifrado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "original_cifrado": {
+          "name": "original_cifrado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "removido_em": {
+          "name": "removido_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "criado_por": {
+          "name": "criado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "atualizado_por": {
+          "name": "atualizado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "atualizado_em": {
+          "name": "atualizado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "empresa_responsaveis_cpf_hash_idx": {
+          "name": "empresa_responsaveis_cpf_hash_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "cpf_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "empresa_responsaveis_empresa_id_empresas_id_fk": {
+          "name": "empresa_responsaveis_empresa_id_empresas_id_fk",
+          "tableFrom": "empresa_responsaveis",
+          "tableTo": "empresas",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "empresa_responsaveis_empresa_id_unidade_id_id_pk": {
+          "name": "empresa_responsaveis_empresa_id_unidade_id_id_pk",
+          "columns": [
+            "empresa_id",
+            "unidade_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "empresa_responsaveis_unidade_check": {
+          "name": "empresa_responsaveis_unidade_check",
+          "value": "length(\"empresa_responsaveis\".\"unidade_id\") between 1 and 80"
+        },
+        "empresa_responsaveis_id_check": {
+          "name": "empresa_responsaveis_id_check",
+          "value": "length(\"empresa_responsaveis\".\"id\") between 1 and 80"
+        },
+        "empresa_responsaveis_ordem_check": {
+          "name": "empresa_responsaveis_ordem_check",
+          "value": "\"empresa_responsaveis\".\"ordem\" between 0 and 999"
+        },
+        "empresa_responsaveis_cargo_check": {
+          "name": "empresa_responsaveis_cargo_check",
+          "value": "\"empresa_responsaveis\".\"cargo\" in ('', 'proprietario', 'socio-proprietario', 'diretor-nao-socio', 'procurador')"
+        },
+        "empresa_responsaveis_nome_check": {
+          "name": "empresa_responsaveis_nome_check",
+          "value": "char_length(\"empresa_responsaveis\".\"nome\") <= 160"
+        },
+        "empresa_responsaveis_cpf_hash_check": {
+          "name": "empresa_responsaveis_cpf_hash_check",
+          "value": "(\"empresa_responsaveis\".\"cpf_cifrado\" is null) = (\"empresa_responsaveis\".\"cpf_hash\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.fornecedores_pessoais": {
+      "name": "fornecedores_pessoais",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cpf_cifrado": {
+          "name": "cpf_cifrado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cpf_hash": {
+          "name": "cpf_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "razao_social_cifrada": {
+          "name": "razao_social_cifrada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "whatsapp_cifrado": {
+          "name": "whatsapp_cifrado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email_cifrado": {
+          "name": "email_cifrado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pessoais_cifrado": {
+          "name": "pessoais_cifrado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "original_cifrado": {
+          "name": "original_cifrado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "versao": {
+          "name": "versao",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "removido_em": {
+          "name": "removido_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "criado_por": {
+          "name": "criado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "atualizado_por": {
+          "name": "atualizado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "atualizado_em": {
+          "name": "atualizado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "fornecedores_pessoais_cpf_hash_idx": {
+          "name": "fornecedores_pessoais_cpf_hash_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "cpf_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "fornecedores_pessoais_empresa_id_empresas_id_fk": {
+          "name": "fornecedores_pessoais_empresa_id_empresas_id_fk",
+          "tableFrom": "fornecedores_pessoais",
+          "tableTo": "empresas",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "fornecedores_pessoais_empresa_id_id_pk": {
+          "name": "fornecedores_pessoais_empresa_id_id_pk",
+          "columns": [
+            "empresa_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "fornecedores_pessoais_id_check": {
+          "name": "fornecedores_pessoais_id_check",
+          "value": "length(\"fornecedores_pessoais\".\"id\") between 1 and 120"
+        },
+        "fornecedores_pessoais_versao_check": {
+          "name": "fornecedores_pessoais_versao_check",
+          "value": "\"fornecedores_pessoais\".\"versao\" >= 1"
+        },
+        "fornecedores_pessoais_cpf_hash_check": {
+          "name": "fornecedores_pessoais_cpf_hash_check",
+          "value": "(\"fornecedores_pessoais\".\"cpf_cifrado\" is null) = (\"fornecedores_pessoais\".\"cpf_hash\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.transferencias": {
+      "name": "transferencias",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data": {
+          "name": "data",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valor_centavos": {
+          "name": "valor_centavos",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "notas_centavos": {
+          "name": "notas_centavos",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "moedas_centavos": {
+          "name": "moedas_centavos",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "origem_conta": {
+          "name": "origem_conta",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lacre_com_lacre": {
+          "name": "lacre_com_lacre",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lacre_numero": {
+          "name": "lacre_numero",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aceite_modo": {
+          "name": "aceite_modo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aceite_dias": {
+          "name": "aceite_dias",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aceite_horas": {
+          "name": "aceite_horas",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "observacao": {
+          "name": "observacao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "criado_por": {
+          "name": "criado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "transferencias_empresa_data_idx": {
+          "name": "transferencias_empresa_data_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "data",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "transferencias_empresa_id_empresas_id_fk": {
+          "name": "transferencias_empresa_id_empresas_id_fk",
+          "tableFrom": "transferencias",
+          "tableTo": "empresas",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "transferencias_criado_por_user_id_fk": {
+          "name": "transferencias_criado_por_user_id_fk",
+          "tableFrom": "transferencias",
+          "tableTo": "user",
+          "columnsFrom": [
+            "criado_por"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "transferencias_valor_check": {
+          "name": "transferencias_valor_check",
+          "value": "\"transferencias\".\"valor_centavos\" > 0 and \"transferencias\".\"valor_centavos\" = \"transferencias\".\"notas_centavos\" + \"transferencias\".\"moedas_centavos\""
+        },
+        "transferencias_lacre_check": {
+          "name": "transferencias_lacre_check",
+          "value": "\"transferencias\".\"lacre_com_lacre\" = (\"transferencias\".\"lacre_numero\" is not null and length(\"transferencias\".\"lacre_numero\") between 1 and 100)"
+        },
+        "transferencias_aceite_check": {
+          "name": "transferencias_aceite_check",
+          "value": "(\"transferencias\".\"aceite_modo\" is null and \"transferencias\".\"aceite_dias\" is null and \"transferencias\".\"aceite_horas\" is null) or (\"transferencias\".\"aceite_modo\" in ('dias', 'horas', 'ambos') and (\"transferencias\".\"aceite_modo\" = 'horas') = (\"transferencias\".\"aceite_dias\" is null) and (\"transferencias\".\"aceite_modo\" = 'dias') = (\"transferencias\".\"aceite_horas\" is null) and (\"transferencias\".\"aceite_dias\" is null or \"transferencias\".\"aceite_dias\" between 1 and 365) and (\"transferencias\".\"aceite_horas\" is null or \"transferencias\".\"aceite_horas\" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'))"
+        },
+        "transferencias_observacao_check": {
+          "name": "transferencias_observacao_check",
+          "value": "length(\"transferencias\".\"observacao\") <= 500"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.transferencias_destinos": {
+      "name": "transferencias_destinos",
+      "schema": "",
+      "columns": {
+        "transferencia_id": {
+          "name": "transferencia_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "posicao": {
+          "name": "posicao",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "conta_nome": {
+          "name": "conta_nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "transferencias_destinos_conta_idx": {
+          "name": "transferencias_destinos_conta_idx",
+          "columns": [
+            {
+              "expression": "transferencia_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "lower(\"conta_nome\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "transferencias_destinos_transferencia_id_transferencias_id_fk": {
+          "name": "transferencias_destinos_transferencia_id_transferencias_id_fk",
+          "tableFrom": "transferencias_destinos",
+          "tableTo": "transferencias",
+          "columnsFrom": [
+            "transferencia_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "transferencias_destinos_transferencia_id_posicao_pk": {
+          "name": "transferencias_destinos_transferencia_id_posicao_pk",
+          "columns": [
+            "transferencia_id",
+            "posicao"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.transferencias_retornos": {
+      "name": "transferencias_retornos",
+      "schema": "",
+      "columns": {
+        "transferencia_id": {
+          "name": "transferencia_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "posicao": {
+          "name": "posicao",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "com_lacre": {
+          "name": "com_lacre",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lacre_numero": {
+          "name": "lacre_numero",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "transferencias_retornos_transferencia_id_transferencias_id_fk": {
+          "name": "transferencias_retornos_transferencia_id_transferencias_id_fk",
+          "tableFrom": "transferencias_retornos",
+          "tableTo": "transferencias",
+          "columnsFrom": [
+            "transferencia_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "transferencias_retornos_transferencia_id_posicao_pk": {
+          "name": "transferencias_retornos_transferencia_id_posicao_pk",
+          "columns": [
+            "transferencia_id",
+            "posicao"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "transferencias_retornos_lacre_check": {
+          "name": "transferencias_retornos_lacre_check",
+          "value": "\"transferencias_retornos\".\"com_lacre\" = (\"transferencias_retornos\".\"lacre_numero\" is not null and length(\"transferencias_retornos\".\"lacre_numero\") between 1 and 100)"
         }
       },
       "isRLSEnabled": false

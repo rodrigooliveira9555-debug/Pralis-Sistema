@@ -57,12 +57,19 @@ import { registrarRotasHorariosEmpresa } from "./horarios-empresa/horarios-empre
 import { registrarRotasFeriados } from "./feriados/feriados.controller.ts";
 // Compras/Empresa (migração para React, 22/12/2026)
 import { registrarRotasSalarioMinimo } from "./salario-minimo/salario-minimo.controller.ts";
+import { registrarRotasEmpresa } from "./empresa/empresa.controller.ts";
+import { registrarRotasFornecedores } from "./fornecedores/fornecedores.controller.ts";
+import { registrarRotasContratos } from "./contratos/contratos.controller.ts";
+import { registrarRotasCotacao, registrarRotasPublicasCotacao, ROTAS_PUBLICAS_COTACAO } from "./compras/cotacao.controller.ts";
 // fim Compras/Empresa
 import { registrarRotasProdutos } from "./produtos/produtos.controller.ts";
 import { registrarRotasClientes } from "./clientes/clientes.controller.ts";
 import { registrarRotasProdutoSaneante } from "./produtos/saneante.controller.ts";
-import { env, origensWebPermitidas } from "./env.ts";
+import { cotacaoLinkExternoLigado, env, origensWebPermitidas } from "./env.ts";
 import { ErroDominio, proibido } from "./erros.ts";
+import { CHAVE_ERRADA } from "./cripto/conferencia.ts";
+import { ErroCifra } from "./cripto/dados-pessoais.ts";
+import { paraLog } from "./log-erro.ts";
 import { registrarRotasSaude } from "./saude/saude.controller.ts";
 import { registrarRotasUsuarios } from "./usuarios/usuarios.controller.ts";
 import { registrarRotasVendasPdv } from "./vendas-pdv/vendas-pdv.controller.ts";
@@ -76,9 +83,11 @@ import { esquecerPermissoes } from "./agenda/contas-por-permissao.ts";
 // Rotas que cuidam da própria autenticação. Todo o resto de /api exige sessão ANTES do handler
 // (default-deny, como no Sistema Pralis): rota nova sem cuidado nasce protegida, nunca pública.
 // /api/publico/*: a página do link de cadastro do fornecedor (P-29), sem login; o token do link é a autorização.
+// /api/publico/cotacao: a página do fornecedor na cotação (P-104), sem login; idem, o token do link. Só entra na lista (em buildApp), e só
+// existe, com COTACAO_LINK_EXTERNO=ligado.
 // O webhook da Evolution (WhatsApp, TESTE) é servidor falando com servidor: sem sessão e sem Origin; a autorização é o segredo do
 // cabeçalho Authorization (whatsapp.webhook.ts). É a única rota de escrita fora da checagem de Origin.
-const rotasComAutenticacaoPropria = new Set<string>(["/health", "/api/auth/*", ...ROTAS_PUBLICAS_CONVITES, ROTA_WEBHOOK_WHATSAPP]);
+const ROTAS_COM_AUTENTICACAO_PROPRIA = ["/health", "/api/auth/*", ...ROTAS_PUBLICAS_CONVITES, ROTA_WEBHOOK_WHATSAPP];
 const rotasSemOrigem = new Set<string>([ROTA_WEBHOOK_WHATSAPP]);
 
 const pastaSite = fileURLToPath(new URL("../../../dist", import.meta.url));
@@ -93,7 +102,7 @@ export async function buildApp(): Promise<FastifyInstance> {
         : {
             // Credenciais nunca vão para o log.
             redact: {
-              paths: ["req.headers.cookie", "req.headers.authorization", 'req.headers["x-convite-token"]', 'res.headers["set-cookie"]'],
+              paths: ["req.headers.cookie", "req.headers.authorization", 'req.headers["x-convite-token"]', 'req.headers["x-cotacao-token"]', 'res.headers["set-cookie"]'],
               censor: "[redigido]"
             }
           },
@@ -102,6 +111,8 @@ export async function buildApp(): Promise<FastifyInstance> {
     trustProxy: (_endereco: string, salto: number) => salto < env.PROXIES_CONFIAVEIS
   };
   const app = Fastify(opcoes);
+  const cotacaoExterna = cotacaoLinkExternoLigado();
+  const rotasComAutenticacaoPropria = new Set<string>([...ROTAS_COM_AUTENTICACAO_PROPRIA, ...(cotacaoExterna ? ROTAS_PUBLICAS_COTACAO : [])]);
   const faltaWhatsapp = faltaParaLigar();
   if (faltaWhatsapp.length) app.log.warn(`EVOLUTION_LIGADO=1, mas falta ${faltaWhatsapp.join(", ")}: o WhatsApp fica no link wa.me.`);
 
@@ -115,6 +126,11 @@ export async function buildApp(): Promise<FastifyInstance> {
           error.issues.map((issue) => ({ caminho: issue.path.join("."), mensagem: issue.message }))
         )
       );
+    }
+    // Dado cifrado que não abre: a chave do servidor não é a que gravou. Aviso claro, sem dizer qual dado nem mandar "Erro interno".
+    if (error instanceof ErroCifra) {
+      request.log.error({ erro: error.message }, "dado cifrado que não abre");
+      return reply.status(503).send(problema(503, CHAVE_ERRADA, "DADOS_PESSOAIS_CHAVE_ERRADA"));
     }
     if (error instanceof ErroDominio) {
       return reply.status(error.status).send(problema(error.status, error.message, error.code, error.details));
@@ -133,7 +149,7 @@ export async function buildApp(): Promise<FastifyInstance> {
     if (codigoBanco === "40P01" || codigoBanco === "40001") {
       return reply.status(503).send(problema(503, "Servidor ocupado; tente de novo", "TRY_AGAIN"));
     }
-    request.log.error(error);
+    request.log.error(paraLog(error));
     return reply.status(500).send(problema(500, "Erro interno", "INTERNAL_ERROR"));
   });
 
@@ -202,6 +218,11 @@ export async function buildApp(): Promise<FastifyInstance> {
   await registrarRotasFeriados(app);
   // Compras/Empresa (migração para React, 22/12/2026)
   await registrarRotasSalarioMinimo(app);
+  await registrarRotasEmpresa(app);
+  await registrarRotasFornecedores(app);
+  await registrarRotasContratos(app);
+  await registrarRotasCotacao(app);
+  if (cotacaoExterna) await registrarRotasPublicasCotacao(app);
   // fim Compras/Empresa
   await registrarRotasFichas(app);
   await registrarRotasEstoqueCascata(app);

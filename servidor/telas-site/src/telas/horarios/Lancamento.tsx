@@ -122,7 +122,8 @@ export function Lancamento({ loja, desenhar }: { loja: Loja<EstadoDoLancamento>;
           {versao && !modelos.length ? (
             <>
               <p className="profiles-note">
-                Nenhum cadastro ativo. Cadastre em Gestão de Pessoas › Cadastros → DES - Horário / Escala.
+                Nenhum cadastro ativo. Cadastre em Saídas · Despesas › Cadastros Geral Colaboradores → DES - Horário /
+                Escala.
               </p>
               <Botao secundario onClick={() => abrirHorarioEscala()?.()}>
                 Cadastrar horário / escala

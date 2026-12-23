@@ -4,9 +4,8 @@ import { pecasDoSite } from "../../site/globais.ts";
 import { AreaSetor, type Topo } from "./AreaSetor.tsx";
 import { criarControle } from "./controle.ts";
 import { pecasDaArea } from "./site.ts";
-import { MENU_PESSOAS } from "../../site/vista.ts";
 
-// Gestão de Pessoas › Cadastros › DES - Área / Setor (antes a tela dentro de dist/location-tree.js). Abre pelo cartão do menu, que
+// Cadastros Geral Colaboradores › DES - Área / Setor (antes a tela dentro de dist/location-tree.js). Abre pelo cartão do menu, que
 // chama showConfig('area', seção), no #sector-view do site (a mesma moldura do menu), como antes. A árvore, a janela de cadastro do
 // lugar e as funções que as outras telas usam continuam em dist/location-tree.js (CicluzLocationTree).
 
@@ -32,9 +31,9 @@ export function montarAreaSetor() {
     painel.style.setProperty("--panel-color", "var(--section-accent,#ef4444)");
     painel.style.setProperty("--panel-text", "var(--section-text,#9c1c1c)");
     document.getElementById("sector-title")!.textContent = "DES - Área / Setor";
-    document.getElementById("sector-path")!.textContent = pecas!.menuCrumb(MENU_PESSOAS, origem, "DES - Área / Setor");
+    document.getElementById("sector-path")!.textContent = pecas!.menuCrumb(2, origem, "DES - Área / Setor");
     view.querySelectorAll(".view-alphabetize,.financial-expand-all,.location-tool").forEach((el) => el.remove());
-    p!.setSectorBack(() => pecas!.menuBack(MENU_PESSOAS, "Cadastros")());
+    p!.setSectorBack(() => pecas!.menuBack(2, "Cadastros Geral Colaboradores")());
     // A abertura anterior: o site levou a barra e a busca para fora do conteúdo; voltam antes de o React tirá-las.
     if (raiz) {
       box.replaceChildren(...[topo.barra, topo.busca, topo.painel, topo.lista].filter((n): n is HTMLElement => !!n));

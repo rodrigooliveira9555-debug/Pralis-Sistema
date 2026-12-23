@@ -100,7 +100,7 @@ try {
 
   // O cartão abre a tela de sempre; abrir a Ana lê o Completo do servidor.
   await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); });
-  await s.evaluate(() => menuBack(MENU_PESSOAS, 'Colaboradores')());
+  await s.evaluate(() => menuBack(2, 'Cadastros Geral Colaboradores')());
   const cartao = s.locator('#sector-content .section-card', { hasText: 'DES - Completo Colaborador' });
   ok((await cartao.count()) === 1, 'um cartão só do Completo');
   await cartao.click();
@@ -186,7 +186,7 @@ try {
   ok(/Maria Teste Silva/.test(ficha) && /Caio Teste/.test(ficha), 'ficha mostra o Completo e o dependente lidos do servidor');
 
   // Responsivo: sem rolagem para o lado, na tela do Completo.
-  await s.evaluate(() => menuBack(MENU_PESSOAS, 'Colaboradores')());
+  await s.evaluate(() => menuBack(2, 'Cadastros Geral Colaboradores')());
   await cartao.click();
   for (const largura of [390, 768, 1024, 1440]) {
     await s.setViewportSize({ width: largura, height: 900 });

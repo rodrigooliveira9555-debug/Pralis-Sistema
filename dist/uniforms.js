@@ -3,7 +3,7 @@
 (()=>{
 'use strict';
 const D=window.CicluzUniformData,S=window.CicluzUniformStock;if(!D||!S)return;
-const ACCENT='var(--section-accent,#ef4444)',PATH=menuCrumb(MENU_PESSOAS,'Lançamentos','DES - Uniformes Entrega (-) Recebimento (+)');
+const ACCENT='var(--section-accent,#ef4444)',PATH=menuCrumb(2,'Lançamentos Colaboradores','DES - Uniformes Entrega (-) Recebimento (+)');
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 const button=(text,fn,cls='btn secondary')=>{const b=el('button',cls,text);b.type='button';b.onclick=fn;return b};
 const svg=path=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';
@@ -48,18 +48,18 @@ const view=el('section','view');view.id='uniforms-view';view.style.setProperty('
 const panel=el('div','panel form-demo uniforms-panel');panel.style.setProperty('--panel-color',ACCENT);panel.style.setProperty('--panel-text','var(--section-text,#9c1c1c)');
 const head=el('div','head'),badge=el('span','origin-icon');badge.innerHTML=svg(ICON.shirt);const heading=el('div'),title=el('h2',null,'DES - Uniformes Entrega (-) Recebimento (+)'),subtitle=el('p',null,PATH);heading.append(title,subtitle);head.append(heading);
 const body=el('div','content uniforms-content');panel.append(head,body);view.append(panel);document.querySelector('main').append(view);
-addShortcuts(view.id,()=>menuBack(TELAS[activeTab].menu,TELAS[activeTab].grupo)());
+addShortcuts(view.id,()=>menuBack(2,TELAS[activeTab].grupo)());
 const addButton=button('',()=>{selectTab('launch');novoLancamento()},'shortcut-circle');addButton.title='Novo lançamento';addButton.setAttribute('aria-label','Novo lançamento');addButton.innerHTML=svg(ICON.plus);head.querySelector('.shortcut-actions').append(addButton);
 
 /* Sem abas (19/11/2026, Rodrigo): a tela de lançamento mostra só o lançamento de uniforme. As outras duas partes continuam nesta mesma
    estrutura, cada uma aberta pelo seu cartão do menu: o controle de estoque em Estoque → DES - Uniformes e a referência por cargo em
    o vínculo com o cargo, que mora dentro de DES - Tipos de Uniforme. */
-const TELAS={launch:{titulo:'DES - Uniformes Entrega (-) Recebimento (+)',menu:MENU_PESSOAS,grupo:'Lançamentos'},stock:{titulo:'DES - Uniformes',menu:2,grupo:'Estoque'}},tabPanels={};
+const TELAS={launch:{titulo:'DES - Uniformes Entrega (-) Recebimento (+)',grupo:'Lançamentos Colaboradores'},stock:{titulo:'DES - Uniformes',grupo:'Estoque'}},tabPanels={};
 for(const key of Object.keys(TELAS)){const p=el('div','uniforms-section');p.id='uniforms-panel-'+key;tabPanels[key]=p}
 const loadNote=el('p','profiles-error');loadNote.setAttribute('role','alert');
 body.append(loadNote,...Object.values(tabPanels));
 let activeTab='launch';
-function selectTab(key){activeTab=key;const T=TELAS[key],caminho=menuCrumb(T.menu,T.grupo,T.titulo);for(const k of Object.keys(tabPanels))tabPanels[k].hidden=k!==key;title.textContent=T.titulo;subtitle.textContent=caminho;const c=document.getElementById('crumb');if(c)c.textContent=caminho;const t=document.getElementById('title');if(t)t.textContent=T.titulo;addButton.hidden=key!=='launch';renderTab()}
+function selectTab(key){activeTab=key;const T=TELAS[key],caminho=menuCrumb(2,T.grupo,T.titulo);for(const k of Object.keys(tabPanels))tabPanels[k].hidden=k!==key;title.textContent=T.titulo;subtitle.textContent=caminho;const c=document.getElementById('crumb');if(c)c.textContent=caminho;const t=document.getElementById('title');if(t)t.textContent=T.titulo;addButton.hidden=key!=='launch';renderTab()}
 function renderTab(){loadNote.textContent=loadError?(avisoCarga||'Não foi possível ler os uniformes do servidor.')+' Recarregue a página antes de alterar.':!carregado?'Lendo os uniformes do servidor…':'';loadNote.setAttribute('role',loadError?'alert':'status');if(activeTab==='launch'){renderForm();renderHistory();if(avisoCarga&&!loadError){formStatus.textContent=avisoCarga;avisoCarga=''}}else renderStock()}
 
 /* Botões de formulário circulares: Salvar (check) e Cancelar/Fechar (X), com o nome em dica; o texto passa a ser rótulo acessível. */
@@ -190,7 +190,7 @@ function excessosDoRascunho(){const c=collaboratorById(collab.node.value),type=t
 function jobPieces(){if(typeField.node.value==='DEVOLVIDO')return null;const v=vinculoDe(collaboratorById(collab.node.value));return v?new Set(v.items.map(r=>piece(uniformName(r.uniformId)))):null}
 function renderPicker(){const q=fold(pickerSearch.node.value),allowed=allowedUniforms(),t=currentTotals();pickerList.replaceChildren();let shown=0;const jp=jobPieces(),c=collaboratorById(collab.node.value);
  showAllWrap.hidden=!jp;const filter=jp&&!showAll.checked?jp:null;
- pickerNote.textContent=!c?'Selecione o colaborador para ver as peças do cargo.':typeField.node.value==='DEVOLVIDO'?'Devolução: todos os uniformes, limitados ao que o colaborador retirou.':jp?(filter?'Mostrando as peças previstas para o cargo '+(vinculoDe(c)?.jobName||'')+' (todos os tamanhos).':'Mostrando todos os uniformes, inclusive fora da referência do cargo.'):'Sem referência de uniformes para este cargo: todos os uniformes são exibidos. Vincule em Gestão de Pessoas › Cadastros → DES - Tipos de Uniforme (Vínculo com cargo).';
+ pickerNote.textContent=!c?'Selecione o colaborador para ver as peças do cargo.':typeField.node.value==='DEVOLVIDO'?'Devolução: todos os uniformes, limitados ao que o colaborador retirou.':jp?(filter?'Mostrando as peças previstas para o cargo '+(vinculoDe(c)?.jobName||'')+' (todos os tamanhos).':'Mostrando todos os uniformes, inclusive fora da referência do cargo.'):'Sem referência de uniformes para este cargo: todos os uniformes são exibidos. Vincule em Cadastros Geral Colaboradores → DES - Tipos de Uniforme (Vínculo com cargo).';
  for(const u of D.uniforms){if(u.active===false&&!draft.items.has(u.id))continue;if(allowed&&!allowed.has(u.id)&&!draft.items.has(u.id))continue;if(filter&&!filter.has(piece(u.name))&&!draft.items.has(u.id))continue;if(q&&!fold(u.name+' '+u.category).includes(q))continue;
   /* Mesma linha do cadastro DES - Tipos de Uniforme (ícone da peça, nome, categoria · grupo), com a caixa de marcar à esquerda do ícone (19/11/2026, Rodrigo). */
   const check=el('input');check.type='checkbox';check.className='compras-hier-caixa';check.value=u.id;check.checked=draft.items.has(u.id);check.setAttribute('aria-label','Selecionar '+u.name);check.onclick=e=>e.stopPropagation();check.onchange=()=>{if(check.checked)draft.items.set(u.id,{quantity:'1',price:moneyInput(data.stock[u.id]?.price)});else draft.items.delete(u.id);renderItems()};

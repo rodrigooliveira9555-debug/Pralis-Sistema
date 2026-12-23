@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "exames-relatorio",
   nome: "DES - Exames Ocupacionais (relatório)",
-  rota: "#/gestao-de-pessoas/relatorios/exams-report",
+  rota: "#/saidas-despesas/relatorios/exams-report",
   vistas: [{ id: "exams-report-view" }],
   serve:
     "Mostra num relance como estão os exames ocupacionais: quantos faltam agendar, quantos estão marcados para os próximos dias, quantos já foram realizados e quem está com o exame vencido ou a vencer. Serve para o DP e a gerência verem o que está parado, sem mexer nos registros.",

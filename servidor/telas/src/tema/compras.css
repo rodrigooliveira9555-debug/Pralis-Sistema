@@ -1,0 +1,245 @@
+/* Telas de Compras e Empresa (migração para React, 22/12/2026): o que só elas usam. Os tokens vêm do tema (tema.css); nada aqui troca cor,
+   tamanho ou espaço das peças comuns. Importado pelas próprias telas. */
+
+/* A linha da lista que abre a ficha: o nome e o resumo são um botão (um toque abre a Revisão). */
+.item-tocavel {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.item-tocavel:focus-visible {
+  outline: 2px solid var(--cor-origem);
+  outline-offset: 4px;
+  border-radius: calc(var(--canto) - 6px);
+}
+
+/* Cada assinante: os blocos dele (dados pessoais, endereço, representante) com o espaço padrão entre os quadros. */
+.compras-assinante {
+  display: grid;
+  gap: 16px;
+}
+
+/* Nacionalidade: a bandeira do país escolhido ao lado da lista (flag-icons, sem chamada externa). */
+.compras-pais {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  min-width: 0;
+}
+.compras-pais > .campo {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.compras-pais > .pais-bandeira {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 21px;
+  margin-bottom: 10px;
+  object-fit: cover;
+  border-radius: 3px;
+  outline: 1px solid var(--linha-fio);
+}
+
+/* Revisão: uma linha por dado, o nome à esquerda e o valor à direita; no celular, um embaixo do outro. */
+.compras-revisao {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+.compras-revisao-linha {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) 2fr;
+  gap: 4px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--linha-fio);
+}
+.compras-revisao-linha:last-child {
+  border-bottom: 0;
+}
+.compras-revisao dt {
+  color: var(--texto-suave);
+}
+.compras-revisao dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .compras-revisao-linha {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Documento do contrato: a lista numerada e o texto corrido, com as quebras de linha de quem escreveu. */
+.compras-contrato-itens {
+  margin: 0;
+  padding-left: 22px;
+}
+.compras-contrato-itens li {
+  overflow-wrap: anywhere;
+}
+.compras-contrato-texto {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Cotação: a linha do produto que espera o comprador. */
+.compras-decidir > td {
+  background: color-mix(in srgb, var(--alerta) 12%, transparent);
+}
+
+/* Pedido Urgente: os campos de cada item lado a lado; no celular, um embaixo do outro. */
+.compras-item-urgente {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 10px;
+  align-items: start;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--linha-fio);
+}
+.compras-item-urgente > .botao {
+  justify-self: start;
+}
+
+/* A página do fornecedor (sem login): só o cabeçalho com a empresa e o conteúdo, na cor de Mercadorias. */
+.pagina-fornecedor {
+  --cor-origem: #15803d;
+  --cor-origem-texto: #15803d;
+  min-height: 100dvh;
+}
+:root[data-tema="sombra"] .pagina-fornecedor {
+  --cor-origem-texto: rgb(74, 222, 128);
+}
+.pagina-fornecedor-topo {
+  padding: 16px max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left));
+  background: #15803d;
+  color: #fff;
+}
+.pagina-fornecedor-topo h1 {
+  margin: 0;
+  font-size: var(--titulo);
+  overflow-wrap: anywhere;
+}
+.pagina-fornecedor-topo p {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+.pagina-fornecedor > main {
+  display: grid;
+  gap: 16px;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 16px 16px max(24px, env(safe-area-inset-bottom));
+}
+.pagina-fornecedor-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.pagina-fornecedor-vende {
+  display: grid;
+  max-height: 320px;
+  overflow: auto;
+}
+.pagina-fornecedor-vende label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 42px;
+}
+.pagina-fornecedor-vende input {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--cor-origem);
+}
+
+/* Fornecedores: a categoria na cor da origem (Produto = Mercadorias, Serviço = Despesas). */
+.compras-categoria-produto {
+  --categoria: #15803d;
+}
+.compras-categoria-servico {
+  --categoria: #b91c1c;
+}
+.compras-categoria-produto,
+.compras-categoria-servico {
+  background: color-mix(in srgb, var(--categoria) 12%, transparent);
+  color: var(--categoria);
+}
+:root[data-tema="sombra"] .compras-categoria-produto {
+  --categoria: rgb(74, 222, 128);
+}
+:root[data-tema="sombra"] .compras-categoria-servico {
+  --categoria: rgb(252, 165, 165);
+}
+
+/* Escolha em árvore: o item e, à direita, o botão que abre o grupo. */
+.compras-no {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.compras-no > .arvore-item {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Contrato: uma lista de atividades, uma cláusula do modelo e uma linha do objeto. */
+.compras-atividades,
+.compras-clausula,
+.compras-objeto {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.compras-clausula,
+.compras-objeto {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--linha-fio);
+}
+.compras-clausula > .botao,
+.compras-objeto > .botao {
+  justify-self: start;
+}
+.compras-objeto {
+  padding-left: 10px;
+  border-left: 3px solid var(--origem-do-objeto);
+}
+.compras-objeto-mer {
+  --origem-do-objeto: #22c55e;
+}
+.compras-objeto-des {
+  --origem-do-objeto: #ef4444;
+}
+.compras-objeto-ret {
+  --origem-do-objeto: #2563eb;
+}
+
+.compras-link {
+  overflow-wrap: anywhere;
+}
+.compras-doc-previa {
+  width: 100%;
+  min-height: 320px;
+  border: 1px solid var(--linha-fio);
+}
+img.compras-doc-previa {
+  min-height: 0;
+  height: auto;
+}
+
+/* O espaço entre os quadros da tela (o .bloco só separa o que está dentro dele). */
+.compras-quadros {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+}
+.compras-quadros > .etapas {
+  margin: 0;
+}

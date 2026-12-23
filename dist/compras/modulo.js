@@ -35,18 +35,17 @@
 
   const voltarLancamentos = () => menuBack(3, 'Lançamentos')();
   const voltarCadastros = () => menuBack(3, 'Cadastros Geral')();
-  const voltarEstoques = () => menuBack(3, 'Estoques')();
 
   function registrar(nome, abrir) { telas[nome] = abrir; }
   function abrir(nome) {
-    if (nome === 'fornecedores') return window.CicluzComprasCadastros.abrirFornecedores('mer');
-    // DES - Fornecedores (Saídas · Despesas) abre o mesmo cadastro, na cor e com o Voltar de Despesas.
-    if (nome === 'fornecedores-des') return window.CicluzComprasCadastros.abrirFornecedores('des');
+    // MER e DES - Fornecedores: o mesmo cadastro, tela nova em React (/novo/fornecedores; 22/12/2026), na cor de onde foi aberto.
+    if (nome === 'fornecedores') return U.abrirTelaNova('/novo/fornecedores');
+    if (nome === 'fornecedores-des') return U.abrirTelaNova('/novo/fornecedores-servico');
     // VND - Clientes (Entradas · Vendas): cadastro próprio, na cor de Entradas.
     if (nome === 'clientes-vnd') return window.CicluzComprasClientes.abrir();
     // VND - Horário de Funcionamento (Entradas · Vendas · Cadastros Geral).
     if (nome === 'horario-funcionamento') return window.CicluzHorarioFuncionamento.abrir();
-    // DES - Organograma Multifuncional (Gestão de Pessoas › Cadastros) — ambiente de teste, 27/11/2026.
+    // DES - Organograma Multifuncional (Saídas · Despesas › Cadastros Geral Colaboradores) — ambiente de teste, 27/11/2026.
     if (nome === 'organograma-multifuncional') return window.CicluzOrganogramaMultifuncional.abrir();
     // MER - Produtos: tela nova (React, /novo/produtos, 03/12/2026); o Voltar de lá volta aos cartões do grupo.
     if (nome === 'produtos') return U.abrirTelaNova('/novo/produtos');
@@ -61,6 +60,8 @@
     if (nome === 'agendamento') return U.abrirTelaNova('/novo/agenda-pedidos');
     // MER - Pedido de Compra: tela nova em React (migração, entrega 15, parte 1, 21/12/2026).
     if (nome === 'solicitacao') return U.abrirTelaNova('/novo/pedido-compra');
+    // MER - Cotação por Fornecedor e Pedido Urgente: tela nova em React (/novo/cotacao; 22/12/2026); a página do fornecedor é /novo/cotacao-fornecedor.
+    if (nome === 'cotacao') return U.abrirTelaNova('/novo/cotacao');
     // MER - Pedidos a Receber: tela nova em React (migração, entrega 16, 21/12/2026).
     if (nome === 'pedidos') return U.abrirTelaNova('/novo/pedidos-receber');
     const t = telas[nome];
@@ -72,6 +73,6 @@
     cards: () => CARDS.map(([id, t, d]) => [t, d, 'compras:' + id]),
     estoqueCards: () => ESTOQUES.map(([id, t, d]) => [t, d, 'compras:' + id]),
     cadastroCards: () => CADASTROS.map(([id, t, d]) => [t, d, 'compras:' + id]),
-    icone, abrir, registrar, voltarLancamentos, voltarCadastros, voltarEstoques,
+    icone, abrir, registrar, voltarLancamentos, voltarCadastros,
   };
 })();

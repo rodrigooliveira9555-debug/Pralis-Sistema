@@ -4,7 +4,6 @@ import type { MapaLojaResposta } from "@cicluz/shared/dp/mapa-loja.ts";
 import { pedir } from "../../api/dp.ts";
 import { pecasDoSite, site } from "../../site/globais.ts";
 import { MapaTela, type EstadoMapa } from "./MapaTela.tsx";
-import { MENU_PESSOAS } from "../../site/vista.ts";
 
 // Monta o DES - Mapa da Loja (DP bloco 11, PROVISÓRIO: presença do ponto do relógio no dia ou, sem ele, simulada) e publica window.showMapaLoja,
 // chamado pelo cartão em DES › Relatórios, ao lado do Quadro de Lotação. Mesma moldura (CicluzComprasUI.criarTela, criada na
@@ -36,9 +35,9 @@ export function montarMapaLoja() {
       tela = U.criarTela({
         id: "mapa-loja",
         titulo: "DES - Mapa da Loja",
-        caminho: "Gestão de Pessoas / " + GRUPO + " / DES - Mapa da Loja",
+        caminho: "Saídas · Despesas / " + GRUPO + " / DES - Mapa da Loja",
         icone: "cadastro",
-        voltar: () => pecas.menuBack(MENU_PESSOAS, GRUPO)(),
+        voltar: () => pecas.menuBack(2, GRUPO)(),
         cor: U.corOrigem("despesas", "#ef4444"),
         corTexto: "#a11c1c",
       });

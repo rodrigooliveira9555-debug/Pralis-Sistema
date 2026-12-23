@@ -47,11 +47,11 @@ D.registerExtension((card,p,cat,r,locked,H)=>{
  box.append(tools);card.append(box)});
 
 /* ---------- Tela: Receber Documentos ---------- */
-const ACCENT='var(--section-accent,#ef4444)',TITLE='DES - Receber Documentos',GROUP='Lançamentos';
+const ACCENT='var(--section-accent,#ef4444)',TITLE='DES - Receber Documentos',GROUP='Lançamentos Colaboradores';
 const view=el('section','view');view.id='doc-receive-view';view.style.setProperty('--menu-accent',ACCENT);
 const panel=el('div','panel form-demo uniforms-panel');panel.style.setProperty('--panel-color',ACCENT);panel.style.setProperty('--panel-text','var(--section-text,#9c1c1c)');
-const head=el('div','head'),heading=el('div');heading.append(el('h2',null,TITLE),el('p',null,menuCrumb(MENU_PESSOAS,GROUP,TITLE)));head.append(heading);
-const body=el('div','content uniforms-content');panel.append(head,body);view.append(panel);document.querySelector('main').append(view);addShortcuts(view.id,()=>menuBack(MENU_PESSOAS,GROUP)());
+const head=el('div','head'),heading=el('div');heading.append(el('h2',null,TITLE),el('p',null,menuCrumb(2,GROUP,TITLE)));head.append(heading);
+const body=el('div','content uniforms-content');panel.append(head,body);view.append(panel);document.querySelector('main').append(view);addShortcuts(view.id,()=>menuBack(2,GROUP)());
 body.append(el('div','form-note','Registro manual de documentos recebidos por entrega física, WhatsApp, e-mail ou outro meio. O arquivo vai para o mesmo registro de Documentos Colaboradores. Não há recebimento automático: o DP anexa e confere.'));
 const lbl=(n,node,cls)=>{const l=el('label',cls,n);node.setAttribute('aria-label',n.replace(/\s*\*$/,''));l.append(node);return l};
 const form=el('form','form-fields uniforms-form');form.noValidate=true;
@@ -79,5 +79,5 @@ function render(){P.load();{const n=G.officialWhatsapp();waNote.textContent=n?'W
  const t=el('table','uniforms-table'),hr=el('tr');for(const h of ['Recebido em','Colaborador','Documento','Origem','Situação'])hr.append(el('th',null,h));const th=el('thead');th.append(hr);const tb=el('tbody');
  for(const {p,c,r} of rows.slice(0,30)){const tr=el('tr'),sp=el('td');sp.append(el('span','pill '+(r.state==='done'?'p-green':'p-yellow'),r.state==='done'?'Concluído':'Aguardando conferência'));tr.append(el('td',null,r.receivedAt?dateBR(r.receivedAt):'—'),el('td',null,p.name),el('td',null,c.name+(r.label?' — '+r.label:'')),el('td',null,r.origin),sp);tb.append(tr)}
  t.append(th,tb);const w=el('div','uniforms-table-wrap');w.append(t);listBox.append(w)}
-window.showDocReceive=()=>{document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=menuCrumb(MENU_PESSOAS,GROUP,TITLE);const t=document.getElementById('title');if(t)t.textContent=TITLE;render();normalizeHeaderActions?.(view)};
+window.showDocReceive=()=>{document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=menuCrumb(2,GROUP,TITLE);const t=document.getElementById('title');if(t)t.textContent=TITLE;render();normalizeHeaderActions?.(view)};
 })();

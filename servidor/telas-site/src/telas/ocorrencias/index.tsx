@@ -24,7 +24,7 @@ export function montarOcorrencias() {
     viewId: "occurrences-view",
     titulo: "DES - Ocorrências",
     tituloCurto: "Ocorrências",
-    grupo: "Lançamentos",
+    grupo: "Lançamentos Colaboradores",
   });
   // O formulário existe só na janela (soJanela do site): escondido na página, com o quadro "Dados da ocorrência".
   const form = document.createElement("form");

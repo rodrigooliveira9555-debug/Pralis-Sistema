@@ -7,7 +7,7 @@
 'use strict';
 const U=window.CicluzUniformUI;if(!U)return;
 const {el,button}=U;
-const GROUP='Cadastros',ACCENT='var(--section-accent,#ef4444)';
+const GROUP='Cadastros Geral Colaboradores',ACCENT='var(--section-accent,#ef4444)';
 const fmt=n=>n==null||n===''?'—':Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const NATUREZA={1:'Provento',2:'Vantagem',3:'Desconto',4:'Informativo'};
 
@@ -64,9 +64,9 @@ const views={};
 function makeScreen(key){const T=TIPOS[key];
  const view=el('section','view');view.id='folhas-'+key+'-view';view.style.setProperty('--menu-accent',ACCENT);
  const panel=el('div','panel form-demo uniforms-panel');panel.style.setProperty('--panel-color',ACCENT);panel.style.setProperty('--panel-text','var(--section-text,#9c1c1c)');
- const head=el('div','head'),heading=el('div');heading.append(el('h2',null,T.titulo),el('p',null,menuCrumb(MENU_PESSOAS,GROUP,T.titulo)));head.append(heading);
+ const head=el('div','head'),heading=el('div');heading.append(el('h2',null,T.titulo),el('p',null,menuCrumb(2,GROUP,T.titulo)));head.append(heading);
  const body=el('div','content uniforms-content');panel.append(head,body);view.append(panel);document.querySelector('main').append(view);
- let detail=false;addShortcuts(view.id,()=>{if(detail)list();else menuBack(MENU_PESSOAS,GROUP)()});
+ let detail=false;addShortcuts(view.id,()=>{if(detail)list();else menuBack(2,GROUP)()});
  const noteDemo='Esboço de consulta com dados fictícios. Aqui só se visualiza: não há edição, cálculo, aprovação, assinatura ou envio. Os documentos oficiais virão da Conplus (referência: aba "'+T.aba+'" da planilha).';
  const noteCsv='Dados importados de arquivo CSV nesta sessão (ficam só na memória do navegador: ao recarregar a página, importe de novo). Aqui só se visualiza: nenhum valor é recalculado. Demonstrativo não oficial; não é documento emitido pela Conplus.';
  const note=el('div','form-note');
@@ -94,7 +94,7 @@ function makeScreen(key){const T=TIPOS[key];
  return views[key]={view,list,title:T.titulo}}
 for(const k of Object.keys(TIPOS))makeScreen(k);
 
-function show(key){const v=views[key];if(!v)return;document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));v.view.classList.add('show');document.getElementById('crumb').textContent=menuCrumb(MENU_PESSOAS,GROUP,v.title);const t=document.getElementById('title');if(t)t.textContent=v.title;v.list();normalizeHeaderActions?.(v.view)}
+function show(key){const v=views[key];if(!v)return;document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));v.view.classList.add('show');document.getElementById('crumb').textContent=menuCrumb(2,GROUP,v.title);const t=document.getElementById('title');if(t)t.textContent=v.title;v.list();normalizeHeaderActions?.(v.view)}
 window.showFolhaConplus=show;
 window.CicluzFolhas={parts,TIPOS:Object.fromEntries(Object.entries(TIPOS).map(([k,t])=>[k,{titulo:t.titulo,desc:t.desc}])),usarFonte:f=>{if(f&&typeof f.listar==='function'&&typeof f.obter==='function')fonte=f},get fonte(){return fonte}};
 })();
