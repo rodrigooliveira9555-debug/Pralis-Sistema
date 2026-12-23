@@ -41,8 +41,7 @@ async function lista(api, documentos, largura = 1024) {
   await p.evaluate(async () => {
     if (CicluzAgendaDados.situacao !== 'nao-transferida') return;
     const previa = await CicluzSync.api('/agenda/transferencia');
-    const r = await CicluzAgendaDados.transferir({ documentoVersao: previa.documento.versao, gestorSemCriador: CicluzSessao.perfil.usuarioId });
-    if (r.erro) throw new Error(r.erro);
+    await CicluzSync.api('/agenda/transferencia', { metodo: 'POST', corpo: { documentoVersao: previa.documento.versao, gestorSemCriador: CicluzSessao.perfil.usuarioId } });
   });
   await p.waitForFunction(() => !CicluzSync.pendentes(), null, { timeout: 30000 });
   await abrirLista(p);

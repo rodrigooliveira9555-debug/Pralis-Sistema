@@ -30,6 +30,7 @@ import { montarCartaoApi } from "./telas/cartao-api/index.tsx";
 import { montarHorarioFuncionamento } from "./telas/horario-funcionamento/index.tsx";
 import { montarClientesServidor } from "./telas/clientes/servidor.ts";
 import { montarClientes } from "./telas/clientes/index.tsx";
+import { montarAgendaCopia } from "./telas/agenda-copia/index.tsx";
 // Caixa/Vendas (migração para TypeScript, 22/12/2026)
 import { montarExtratoTnp } from "./telas/extrato-tnp/index.tsx";
 import { ligarHorariosDosCaixas } from "./telas/horario-funcionamento/caixas.ts";
@@ -147,6 +148,8 @@ montarTesouraria();
 // dist/compras/horarios-dos-caixas.js, com as mesmas chaves.
 ligarHorariosDosCaixas();
 // fim Caixa/Vendas
+// Agenda sem internet: window.CicluzAgendaCopia, chamada por dist/agenda/porta.js quando não há conexão.
+montarAgendaCopia();
 // Pílula de rolagem (Rodrigo, 18/12/2026): a chave de pé no canto de toda tela que rola, React ou JavaScript (src/site/pilulaRolagem.ts).
 ligarPilulaDeRolagem();
 // Bloco aberto do menu principal à vista, a 12 da barra de baixo (Rodrigo, 18/12/2026; src/site/menuAberto.ts).
