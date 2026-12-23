@@ -49,7 +49,7 @@ export function montarReceberDocumentos() {
 function Tela({ loja }: { loja: Loja<{ vez: number }> }) {
   const { vez } = useLoja(loja);
   useDocumentos();
-  const [quem, setQuem] = useState("");
+  const [escolhido, setEscolhido] = useState("");
   const [qual, setQual] = useState("");
   const [erro, setErro] = useState("");
   const [feito, setFeito] = useState("");
@@ -71,6 +71,8 @@ function Tela({ loja }: { loja: Loja<{ vez: number }> }) {
     .CicluzPeople!.selectable()
     .filter((p) => p.active)
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  // Quem saiu dos ativos depois de escolhido deixa de valer: o campo volta vazio e nada é anexado para essa pessoa.
+  const quem = equipe.some((p) => p.id === escolhido) ? escolhido : "";
   const pendentes = quem
     ? CATEGORIAS.flatMap((c) => {
         const estado = estadoDe(quem, c.id);
@@ -139,9 +141,9 @@ function Tela({ loja }: { loja: Loja<{ vez: number }> }) {
           Colaborador *
           <select
             aria-label="Colaborador"
-            value={equipe.some((p) => p.id === quem) ? quem : ""}
+            value={quem}
             onChange={(e) => {
-              setQuem(e.currentTarget.value);
+              setEscolhido(e.currentTarget.value);
               setQual("");
             }}
           >

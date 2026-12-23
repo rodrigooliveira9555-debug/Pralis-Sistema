@@ -284,7 +284,8 @@ function RegistrarExterna({ p, r, mudar, aoFechar }: Alvo & { aoFechar: () => vo
     const externalId = identificador.valor(),
       iso = data.iso();
     const arquivo = final.current!.files?.[0],
-      relatorio = evidencia.current!.files?.[0];
+      relatorio = evidencia.current!.files?.[0],
+      evidenceNote = obs.valor().trim();
     const erros: string[] = [];
     if (!externalId) erros.push("Informe o identificador externo.");
     if (!iso) erros.push("Informe a data da assinatura.");
@@ -311,7 +312,7 @@ function RegistrarExterna({ p, r, mudar, aoFechar }: Alvo & { aoFechar: () => vo
           signedAt: iso,
           finalFile: a.ficha,
           evidence: b?.ficha ?? x.esign?.evidence ?? null,
-          evidenceNote: obs.valor().trim(),
+          evidenceNote,
           status: "external",
           registeredAt: new Date().toISOString(),
           registeredBy: nomeDaSessao(),

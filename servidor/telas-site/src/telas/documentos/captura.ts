@@ -128,18 +128,20 @@ export function ligarCaptura() {
   }
 
   // A frente e o verso são duas fotos: o que a frente leu vale, e o verso completa.
-  const lidos = new WeakMap<Element, Lidos>();
-  async function lerFoto(bloco: Element, arquivo: File, lado: Lado, base: string) {
+  const lidos = new WeakMap<Element, { dono: string | null; dados: Lidos }>();
+  async function lerFoto(bloco: Element, arquivo: File, lado: Lado, base: string, dono: string | null) {
     estado(bloco, `Lendo o ${base}…`, false);
     try {
       const { text } = await doSite().CicluzOccurrenceReader!.read(arquivo, (pct) =>
         estado(bloco, `Lendo o ${base}… ${pct}%`, false),
       );
       const daFoto = Object.entries(doSite().CicluzIdentityReader!.extract(text)).filter(([, v]) => v);
-      const daFrente = Object.entries((lado === "verso" && lidos.get(bloco)) || {}).filter(([, v]) => v);
+      const anterior = lidos.get(bloco);
+      const daFrente = Object.entries((lado === "verso" && anterior?.dono === dono && anterior.dados) || {}).filter(([, v]) => v);
       const tudo: Lidos = Object.fromEntries([...daFoto, ...daFrente]);
-      lidos.set(bloco, tudo);
-      return preencher(tudo);
+      lidos.set(bloco, { dono, dados: tudo });
+      // O formulário trocou de pessoa durante a leitura: os dados não são dela.
+      return pessoaId === dono ? preencher(tudo) : "";
     } catch {
       return "Não foi possível ler a foto neste aparelho; preencha à mão.";
     }
@@ -158,12 +160,12 @@ export function ligarCaptura() {
     const { base, ...qual } = documentoDo(block, side);
     const dono = pessoaId;
     void (async () => {
-      const aviso = leFoto(block) ? await lerFoto(block, file, side, base) : "";
-      if (!dono) return estado(block, aviso);
+      const aviso = leFoto(block) ? await lerFoto(block, file, side, base, dono) : "";
+      if (!dono) return pessoaId ? pintar() : estado(block, aviso);
       estado(block, "Guardando…", false);
       const erro = await guardar(dono, qual, file);
       pintar();
-      if (erro || aviso) estado(block, erro || aviso);
+      if (erro || (aviso && pessoaId === dono)) estado(block, erro || aviso);
     })();
   });
 }
