@@ -67,6 +67,7 @@ const IC = {
 };
 // O prédio também no cartão "PJ - Pessoa Jurídica" (Rodrigo, 28/11/2026): o mesmo desenho da linha Razão Social.
 ICONES["predio"] = IC.predio;
+ICONES["relogio"] = IC.relogio; // cartões da Produção: Estoques de Horário
 const CAL_X = IC.calendario + '<path d="m10 13 4 4M14 13l-4 4"/>';
 const CAL_V = IC.calendario + '<path d="m9 15 2 2 4-4"/>';
 /** [expressão sobre o nome do campo SEM acento e em minúsculas, desenho]. A ordem importa: as mais específicas primeiro. */
