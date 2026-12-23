@@ -835,7 +835,7 @@ Item    = { id, name, active, icon, children:[] (seed), identityMode, sigla, col
   subgrupos", só hierárquicos); busca "Buscar grupo ou subgrupo" / "Buscar <singular>".
 - Linha: alça ⠿ (arrastar; só reordena entre itens com a mesma situação, ativo com ativo), selo (ícone, logomarca ou 3 caracteres),
   nome (`CÓD Grupo - Sub`), situação "Ativo/Inativo", "+" para novo subgrupo (no grupo), seta de ações → Excluir / Editar
-  (`createFinancialActions`, `dist/financial-components.js`).
+  (`createFinancialActions`, `servidor/telas-site/src/base/financeiro/componentes.ts`).
 - Ordem: ativos antes de inativos; depois alfabética (`localeCompare` pt-BR numérico) ou manual (preferência
   `cicluz-<chave>-sort` = `manual`/`name`, só do aparelho).
 - Bandeira na lista mostra o atalho "Tipo: <tipo de venda>" que abre o tipo vinculado.
@@ -888,7 +888,7 @@ Título: "Cadastro do grupo" / "Cadastro do subgrupo" / "Cadastro do computador"
   débito, vales alimentação/refeição/benefícios, Pix débito…).
 - **Campos**: comuns + **Tipo de Venda** (seleção, **obrigatório** `required`, "Selecione o tipo de venda"; só ativos ou o atual) →
   `saleTypeId` (**ID** do tipo de venda) e botão **"Abrir Tipo de Venda"** (exige seleção).
-- **Logomarca automática**: sem ícone escolhido, `getPaymentMark('bandeiras', nome)` (`dist/payment-marks.js`) procura o prefixo do
+- **Logomarca automática**: sem ícone escolhido, `getPaymentMark('bandeiras', nome)` (`servidor/telas-site/src/base/financeiro/marcas.ts`) procura o prefixo do
   nome (`paymentBrandPrefixes`: ELO, VISA, MASTERCARD, HIPERCARD, AMEX, CABAL, SODEXO, UP, ALELO, VR, TICKET. RES, GREEN CARD,
   BEN VISA VALE, BK BANK, PIX, MAESTRO, PLUXEE, REDECOMPRAS) e mostra a imagem de `dist/assets/payment-marks/`. Nome que começa com
   "DINHEIRO" usa o ícone padrão.
@@ -1179,7 +1179,7 @@ Bloqueado (alerta dos planos). Inativar.
   Itens guardam o **id** do ícone (`icon`), então excluir um ícone deixa o item com fallback (ícone padrão).
 - **Cores**: `shared-colors.js` acrescenta "Minhas cores" a todo `input[type=color]` (exceto na janela de locais, que tem a sua),
   lendo/gravando `cicluz-custom-colors-v1` e absorvendo o legado `cicluz-location-custom-colors-v1` (por `MutationObserver`).
-- **Logomarcas**: `payment-marks.js` (`paymentMarks`, `paymentBrandPrefixes`, `paymentOperatorPrefixes`, `getPaymentMark`) — por
+- **Logomarcas**: `servidor/telas-site/src/base/financeiro/marcas.ts` (`paymentMarks`, `paymentOperatorPrefixes`, `getPaymentMark`) — por
   **prefixo do nome**, não por id.
 
 ---

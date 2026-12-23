@@ -541,7 +541,7 @@ type Janela = Window & {
 };
 
 // Moldura das telas: menuCrumb e menuBack são "const" do script do dist/index.html (escopo global, mas fora do window);
-// addShortcuts e normalizeHeaderActions são funções de dist/financial-components.js. Lidos como nomes globais, como no JS antigo.
+// addShortcuts e normalizeHeaderActions são funções de base/financeiro/componentes.ts. Lidos como nomes globais, como no JS antigo.
 declare const menuCrumb: ((nivel: number, grupo: string, titulo: string) => string) | undefined;
 declare const menuBack: ((nivel: number, grupo: string) => () => void) | undefined;
 // openSection e sections: o menu de cartões do script do dist/index.html (voltar do Sistema comandas para Entradas › API).

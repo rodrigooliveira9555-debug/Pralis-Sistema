@@ -425,8 +425,8 @@ agenda, lançamento, caixa operacional, usuário/login.
 | ~~`organogram.js`~~         | organograma antigo — **removido em 29/11/2026** (P-62)                  |
 | `servidor/telas-site/src/telas/fichas/` | Ficha de Cargos (`window.showJobProfiles`), React desde 09/12/2026 (antes `job-profiles.js`) |
 | `complete-registration.js`  | salvar/avançar do cadastro completo                                     |
-| `financial-components.js`   | `formatSystemName`/`formatFinancialName`, `CicluzIdentity.controls`     |
-| `payment-marks.js` + JSON   | logos de bandeiras e operadoras (`assets/payment-marks`, `assets/banks`)|
+| `servidor/telas-site/src/base/financeiro/componentes.ts` (antes `financial-components.js`) | `formatSystemName`/`formatFinancialName`, `CicluzIdentity.controls`     |
+| `servidor/telas-site/src/base/financeiro/marcas.ts` (antes `payment-marks.js`) | logos de bandeiras e operadoras (`assets/payment-marks`, `assets/banks`)|
 | `bakery-icons.js`, `icon-library-manager.js`, `icon-search-terms.js` | biblioteca de ícones (48 + Iconify) |
 | `preserve-history.js`       | exige transferência antes de excluir                                   |
 | `field-validation.js`       | CPF, moeda (centavos), data                                            |
