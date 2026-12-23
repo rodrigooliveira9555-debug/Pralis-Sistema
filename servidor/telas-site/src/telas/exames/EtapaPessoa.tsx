@@ -7,6 +7,13 @@ import type { EstadoExames } from "./estado.ts";
 import { Campo, CampoEmBarra, Data, mostrar, Nota, Quadro } from "./pecas.tsx";
 import * as R from "./regras.ts";
 
+/** Ícones de Sim / Não / Não sabe (Rodrigo, 23/12/2026: toda pílula com ícone): check, X e interrogação. */
+const DESENHOS_COMPLEMENTAR: Record<string, string> = {
+  SIM: '<path d="m5 12 5 5L20 7"/>',
+  NÃO: '<path d="M18 6 6 18M6 6l12 12"/>',
+  "NÃO SABE": '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
+};
+
 // Etapa 1 da guia, "Quem e qual exame": a pessoa, o tipo e os complementares. Os dados da pessoa (WhatsApp, documentos, cargo, setor e
 // datas) vêm do cadastro ao escolher e ficam guardados atrás de "Conferir dados da pessoa": quem lança só os abre para corrigir.
 // A troca de função aparece só para MUDANÇA DE FUNÇÃO ou quando já tem valores (pintarTipo do controle).
@@ -140,6 +147,7 @@ export function EtapaPessoa({ ctl, e }: { ctl: ControleExames; e: EstadoExames }
           rotulo="Possui exames complementares?"
           iconeDe="Exame"
           opcoes={COMPLEMENTAR}
+          desenhos={DESENHOS_COMPLEMENTAR}
           inicial={e.complementar}
           aoMudar={(v) => ctl.mudar({ complementar: v })}
         />

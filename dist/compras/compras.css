@@ -286,7 +286,7 @@ span.compras-chip { cursor: default; }
   .compras-etapas-nav > .form-next-action { order: 1; margin-left: auto; }
 }
 /* Voltar, Avançar e Salvar com a mesma largura (a do rodapé de formulário, que o layout-review.js mede no grupo). */
-.compras-etapas-nav > .btn { min-width: var(--acao-largura, 128px); }
+.compras-etapas-nav > .btn { min-width: var(--acao-largura, 126px); }
 /* Uma etapa com mais de um quadro (ex.: dados da empresa + endereço). */
 .compras-etapa { display: grid; gap: 12px; min-width: 0; }
 .compras-form-padrao .compras-form > .compras-etapa { grid-column: 1 / -1; }
@@ -2569,7 +2569,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 @keyframes anexo-voz { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) { .anexo-ondas > i { animation-duration: 2.4s; } }
 
-/* Rodapé e Foto do mesmo tamanho (Rodrigo, 15/12/2026): a largura vem de --acao-largura (U.larguraDosBotoes: o maior nome, em passos de 18, mínimo 108)
+/* Rodapé e Foto do mesmo tamanho (Rodrigo, 15/12/2026): a largura vem de --acao-largura (U.larguraDosBotoes: 126 quando o maior nome cabe; senão 144 e daí em passos de 18)
    e o nome fica no MEIO do espaço ao lado do círculo. */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) :is(:is(.compras-dialog-acoes, .compras-etapas-nav, .compras-mensagem-acoes, .compras-revisao-rodape) > .btn.acao-com-circulo, .btn.acao-com-circulo.lancamento-foto):not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3) { gap: 0; padding-left: 0; padding-right: 0; --acao-pad-esq: 0px; --acao-pad-dir: 0px; height: 36px; min-height: 36px; } /* 36 cravado: sem isso o Avançar (sem a altura do Cancelar) somava a borda ao círculo e ficava com 38 */ /* o vão fica dentro do texto, igual dos dois lados */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) :is(:is(.compras-dialog-acoes, .compras-etapas-nav, .compras-mensagem-acoes, .compras-form-rodape, .compras-revisao-rodape) > .btn.acao-com-circulo, .btn.acao-com-circulo:is(.lancamento-foto, .compras-revisao-editar)):not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3) > :is(.acao-texto, span) { flex: 1 1 auto; min-width: 0; padding: 0 6px; text-align: center; } /* Rodrigo, 22/12/2026: a palavra de Editar, Salvar, Cancelar e Voltar no centro do espaço ao lado do círculo */ /* 6 dos lados (era 12): no botão de 126, palavra maior que "Adicionar" (Configurar) vazava para a direita e saía do centro (Rodrigo, 20/12/2026) */

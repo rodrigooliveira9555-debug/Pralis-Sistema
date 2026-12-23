@@ -88,7 +88,7 @@
    if(list.length<2||parent.closest('[data-botoes-iguais]'))return;
    const signature=list.map(b=>b.textContent.trim()).join('|');if(widths.get(parent)===signature)return;widths.set(parent,signature);
    parent.style.removeProperty('--acao-largura');const width=Math.max(...list.map(b=>b.getBoundingClientRect().width));
-   parent.style.setProperty('--acao-largura',Math.ceil((width-0.5)/18)*18+'px');
+   parent.style.setProperty('--acao-largura',(width<=126.5?126:width<=144.5?144:Math.ceil((width-0.5)/18)*18)+'px');
   });
   document.querySelectorAll('.view label,dialog label,.modal label,.account-field-group,.job-identity,.account-identity,.location-identity').forEach(block=>{
    const inputs=[...block.querySelectorAll('input,select,textarea')].filter(el=>!el.dataset.datePicker&&!['hidden','checkbox','radio'].includes(el.type));

@@ -65,7 +65,8 @@
   const DESENHO_REPETIR = '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>';
   const NOMES_DIA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
   const NOMES_MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-  const TIPOS_REPETIR = [['hora', 'Hora'], ['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês'], ['ano', 'Ano']];
+  const D = U.DESENHOS_OPCAO; // ícones das opções (Rodrigo, 23/12/2026)
+  const TIPOS_REPETIR = [['hora', 'Hora'], ['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês', D.mesGrade], ['ano', 'Ano']];
   const sequencia = (de, ate) => Array.from({ length: ate - de + 1 }, (_, i) => String(de + i));
   // As colunas de cada unidade: [chave, título, valores, textos?]. O primeiro valor de cada coluna é o que vale ao abrir.
   // Hora do dia (Rodrigo, 19/12/2026): nas unidades Dia, Semana, Mês e Ano a repartição Hora é dividida em Hora (— = sem hora marcada, depois 00 a 23) e Min. (de 15 em 15), um bloco só repartido por uma linha, como a Semana do mês e o Dia da semana; a unidade Hora tem a pílula A cada | Hora/Dia com as mesmas duas colunas.
@@ -82,12 +83,12 @@
     ano: [['cada', 'A cada', sequencia(1, 10)], ['mes', 'Mês', sequencia(1, 12), NOMES_MES.map((n) => n.slice(0, 3))], ['dia', 'Dia', sequencia(1, 31)], ...COLUNAS_HORA],
   };
   // A coluna Dia (Mês e Ano) tem a própria pílula Dia/Sem. | Dia/Mês (Rodrigo, 19/12/2026): Dia/Sem. vira duas colunas (semana do mês e dia da semana).
-  const MODOS_COLUNA_DIA = [['sem', 'Dia/Sem.'], ['mes', 'Dia/Mês']];
+  const MODOS_COLUNA_DIA = [['sem', 'Dia/Sem.', D.semana], ['mes', 'Dia/Mês', D.calendario]];
   const COLUNAS_DIA_SEMANA = [['ordem', 'Semana', ['0', ...sequencia(1, 5)], ['—', '1ª', '2ª', '3ª', '4ª', '5ª']], ['dsem', 'Dia', sequencia(0, 6), NOMES_DIA.map((n) => n.slice(0, 3))]];
   const diaDaSemanaTxt = (v, comMes) => { const k = Number(v.dsem); const m = k === 0 || k === 6; const nome = NOMES_DIA[k].toLowerCase(); return v.ordem === '0' ? (m ? 'todo ' : 'toda ') + nome : (m ? 'no ' : 'na ') + v.ordem + (m ? 'º ' : 'ª ') + nome + (comMes ? ' do mês' : ''); };
   const MODOS_HORA = [['cada', 'A cada'], ['hd', 'Hora/Dia']];
   const COLUNAS_DA_HORA = { cada: [['cada', 'A cada', sequencia(1, 24)]], hd: [['hh', 'Hora', H24], ['mm', 'Min.', M60]] };
-  const MODOS_DIA = [['cada', 'A cada'], ['sem', 'Dia/Sem.'], ['mes', 'Dia/Mês']];
+  const MODOS_DIA = [['cada', 'A cada'], ['sem', 'Dia/Sem.', D.semana], ['mes', 'Dia/Mês', D.calendario]];
   const COLUNAS_DO_DIA = {
     cada: [['cada', 'A cada', sequencia(1, 365)], ...COLUNAS_HORA],
     sem: [['ordem', 'Semana', ['0', ...sequencia(1, 5)], ['—', '1ª', '2ª', '3ª', '4ª', '5ª']], ['dsem', 'Dia', sequencia(0, 6), NOMES_DIA.map((n) => n.slice(0, 3))], ...COLUNAS_HORA],
@@ -112,7 +113,7 @@
       if (bNum) bNum.barra.replaceWith(novo.barra); else barras.append(novo.barra); // a quantidade embaixo da unidade (Rodrigo, 21/12/2026)
       novo.definir(rapida.cada); bNum = novo; if (!barras.hidden) requestAnimationFrame(() => novo.levar(false));
     };
-    const bUnRapida = barraDeslizante([['hora', 'Hora'], ['dia', 'Dia'], ['mes', 'Mês'], ['ano', 'Ano']], 'Repetir por', rapida.unidade, (u) => { rapida.unidade = u; pintarNumero(); }, 88);
+    const bUnRapida = barraDeslizante([['hora', 'Hora'], ['dia', 'Dia'], ['mes', 'Mês', D.mesGrade], ['ano', 'Ano']], 'Repetir por', rapida.unidade, (u) => { rapida.unidade = u; pintarNumero(); }, 88);
     bUnRapida.definir(rapida.unidade); barras.append(bUnRapida.barra); pintarNumero();
     const lista = quadroDeLista(P, repintar, {
       titulo: 'Repetição', rotulo: 'Personalização', ariaAdicionar: 'Adicionar personalização da repetição', classeItem: 'repetir-item',
@@ -200,7 +201,7 @@
       }
 
       // O fim da repetição, como era (Nunca, Em uma data, Vezes).
-      const fim = P.barra('Fim da repetição', [['nunca', 'Nunca'], ['data', 'Em uma data'], ['vezes', 'Vezes']], 'nunca', () => pintarFim());
+      const fim = P.barra('Fim da repetição', [['nunca', 'Nunca'], ['data', 'Em uma data', D.calendarioCheck], ['vezes', 'Vezes']], 'nunca', () => pintarFim());
       const fimData = P.data('Termina em');
       // O fim em uma data também aceita horário (C/horário | S/horário) com Hora e Min. num bloco só (Rodrigo, 19/12/2026).
       const fimHora = { com: false, hh: '00', mm: '00' };
@@ -837,7 +838,7 @@
     const ETAPAS = ['Dados', 'Contato', 'Endereço', 'Contrato', 'Revisão'];
     const dlg = U.dialogo({
       titulo: 'Modelo de preenchimento', subtitulo: 'Design System / Modelos de Tela / Preenchimento em etapas', largo: true, padrao: true,
-      classe: 'compras-form-padrao ds-modelo canto-apple', // canto-apple: prévia do canto da Apple nos ícones e quadros concêntricos a partir deles (Rodrigo, 22/12/2026) cor: COR, corTexto: COR_TEXTO, rotuloSalvar: 'Salvar',
+      classe: 'compras-form-padrao ds-modelo canto-apple', cor: COR, corTexto: COR_TEXTO, rotuloSalvar: 'Salvar', // roxo do Design System (Rodrigo, 23/12/2026; a cor estava presa no comentário); canto-apple: escada de cantos de 25 %
       montar: (form, d) => {
         // Etapa 1 · Dados: situação, cartões de escolha, barra, texto, CPF, data, lista.
         const situacao = P.chave('Situação', true, ['Ativo', 'Inativo']);

@@ -190,12 +190,15 @@ export function BarraDeEscolha({
   inicial,
   aoMudar,
   selectRef,
+  desenhos,
 }: {
   rotulo: string;
   opcoes: OpcaoDaBarra[];
   inicial: string;
   aoMudar?: ((valor: string) => void) | undefined;
   selectRef?: ((n: HTMLSelectElement | null) => void) | undefined;
+  /** O ícone de cada opção (o desenho do SVG, texto fixo do código), como na barra do site (U.barraDeEscolha). */
+  desenhos?: Record<string, string> | undefined;
 }) {
   const [valor, setValor] = useState(() => (opcoes.some(([v]) => v === inicial) ? inicial : ""));
   const barra = useRef<HTMLDivElement>(null);
@@ -231,14 +234,22 @@ export function BarraDeEscolha({
           <button
             key={v}
             type="button"
-            className="compras-barra-opcao"
+            className={desenhos?.[v] ? "compras-barra-opcao com-icone" : "compras-barra-opcao"}
             role="radio"
             data-valor={v}
+            data-texto={curto || nome}
             aria-checked={v === valor}
             aria-label={curto ? nome : undefined}
             onClick={() => escolher(v)}
           >
-            {curto || nome}
+            {desenhos?.[v] ? (
+              <>
+                <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: desenhos[v] }} />
+                <span>{curto || nome}</span>
+              </>
+            ) : (
+              curto || nome
+            )}
           </button>
         ))}
       </div>

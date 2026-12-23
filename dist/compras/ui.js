@@ -1821,7 +1821,25 @@
   // Gênero (Rodrigo, 15/12/2026): o símbolo no mesmo quadro e tamanho da bandeira do estado, na cor do cabeçalho; "prefiro não informar" é a exclamação.
   const SELOS_GENERO = { masculino: '<circle cx="10" cy="14" r="5"/><path d="M13.6 10.4 20 4m-5 0h5v5"/>', feminino: '<circle cx="12" cy="9" r="5"/><path d="M12 14v7m-3.5-3.5h7"/>', 'nao-informar': '<path d="M12 5v9m0 4.5v.5"/>' };
   // Desenhos das opções das barras (Rodrigo, 21/12/2026), pelo valor: os canais de contato e o gênero (o mesmo símbolo do selo).
-  const DESENHOS_DA_BARRA = { whatsapp: ICONES.whatsapp, email: IC.email, ligacao: IC.telefone, sms: ICONES.sms, pago: '<path d="m5 12 5 5L20 7"/>',
+  /* Ícones das pílulas que estavam sem ícone (Rodrigo, 23/12/2026: "todos eles vão ter ícone"): Repetir por, Jeito de repetir, Fim da repetição,
+     Prazo de resposta, Contar em e Sim/Não/Não sabe. Os de valor com outro sentido em outra barra (mes, sem, data) vão pelo 3º item da opção. */
+  const DESENHOS_OPCAO = {"relogio":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>",
+    "sol":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5\"/>",
+    "calendario":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>",
+    "semana":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/><path d=\"M7 15.5h10\"/>",
+    "mesGrade":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/><path d=\"M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01\"/>",
+    "ano":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/><path d=\"m12 12.6 1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z\"/>",
+    "repetir":"<path d=\"m17 2 4 4-4 4\"/><path d=\"M3 11v-1a4 4 0 0 1 4-4h14\"/><path d=\"m7 22-4-4 4-4\"/><path d=\"M21 13v1a4 4 0 0 1-4 4H3\"/>",
+    "infinito":"<path d=\"M12 12c-2-2.7-4-4-6-4a4 4 0 1 0 0 8c2 0 4-1.3 6-4Zm0 0c2 2.7 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.3-6 4Z\"/>",
+    "calendarioCheck":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/><path d=\"m9 15 2 2 4-4\"/>",
+    "calendarioHora":"<path d=\"M21 10V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6M3 10h18M8 3v4M16 3v4\"/><circle cx=\"17\" cy=\"17\" r=\"4\"/><path d=\"M17 15.5V17l1 1\"/>",
+    "vezes":"<path d=\"M4 9h16M4 15h16M10 3 8 21M16 3l-2 18\"/>",
+    "ampulheta":"<path d=\"M5 22h14M5 2h14M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2\"/>",
+    "sim":"<path d=\"m5 12 5 5L20 7\"/>",
+    "nao":"<path d=\"M18 6 6 18M6 6l12 12\"/>",
+    "naoSabe":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01\"/>"};
+  const DESENHOS_DA_BARRA = { hora: DESENHOS_OPCAO.relogio, dia: DESENHOS_OPCAO.sol, semana: DESENHOS_OPCAO.semana, ano: DESENHOS_OPCAO.ano, cada: DESENHOS_OPCAO.repetir, hd: DESENHOS_OPCAO.relogio,
+    nunca: DESENHOS_OPCAO.infinito, vezes: DESENHOS_OPCAO.vezes, dias: DESENHOS_OPCAO.calendario, horas: DESENHOS_OPCAO.relogio, ambos: DESENHOS_OPCAO.calendarioHora, whatsapp: ICONES.whatsapp, email: IC.email, ligacao: IC.telefone, sms: ICONES.sms, pago: '<path d="m5 12 5 5L20 7"/>',
     acrescimo: '<path d="m3 17 6-6 4 4 8-8"/><path d="M14 7h7v7"/><path d="M18 16v6M15 19h6"/>', desconto: '<path d="m3 7 6 6 4-4 8 8"/><path d="M21 10v7h-7"/><path d="M15 4h6"/>', // a curva para cima com o +, para baixo com o − (Rodrigo, 21/12/2026)
     // Escolhas do Rodrigo (21/12/2026): Hoje o alvo, Em aberto o cadeado aberto, Atrasado o triângulo de alerta; ontem e amanhã uma flecha, anteontem e depois de amanhã a flecha dobrada.
     hoje: '<circle cx="12" cy="12" r="1"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="9"/>', aberto: '<rect x="5" y="11" width="14" height="10" rx="2"/><circle cx="12" cy="16" r="1"/><path d="M8 11V7a4 4 0 0 1 8 0"/>',
@@ -2322,7 +2340,7 @@
       return dia ? 'Prazo para resposta: até ' + dia + (hora.input.value ? ' às ' + hora.input.value : '') + '.' : '';
     };
     // Prazo em barra (Rodrigo, 13/12/2026): os nomes curtos cabem até no celular; o "dias úteis" vai no nome da linha.
-    return { campos: [campoEmBarra('Prazo de resposta (dias úteis)', prazo, { 1: '1 dia', 3: '3 dias', 5: '5 dias', 7: '7 dias', data: 'Data e hora' }), dataCampo, horaCampo], ler, frase };
+    return { campos: [campoEmBarra('Prazo de resposta (dias úteis)', prazo, { 1: '1 dia', 3: '3 dias', 5: '5 dias', 7: '7 dias', data: 'Data e hora' }, { 1: DESENHOS_OPCAO.ampulheta, 3: DESENHOS_OPCAO.ampulheta, 5: DESENHOS_OPCAO.ampulheta, 7: DESENHOS_OPCAO.ampulheta, data: DESENHOS_OPCAO.calendarioHora }), dataCampo, horaCampo], ler, frase };
   }
   /**
    * Enviar em duas folhas (cadastro piloto de VND - Clientes, Rodrigo 10/12/2026): o botão abre a folha que sobe de baixo com o TIPO DE ENVIO
@@ -2364,8 +2382,8 @@
   }
   /**
    * Botões do rodapé e o Foto do mesmo tamanho (Rodrigo, 15/12/2026): Cancelar, Salvar, Salvar e criar (e Voltar · Avançar nas etapas), o Foto do
-   * Anexar e o Ditar texto · Gravar áudio da mensagem ficam todos com a MESMA largura, a do maior nome (círculo de 36, 12, o texto, 12) arredondada para cima em passos de 18 (meio de 36),
-   * no mínimo 108 (3 x 36). A conta vai para --acao-largura do formulário, que o rodapé e o Foto usam; o texto fica no meio do espaço ao lado do círculo
+   * Anexar e o Ditar texto · Gravar áudio da mensagem ficam todos com a MESMA largura, a do maior nome (círculo de 36, 12, o texto, 12) 126 (3,5 x 36) quando cabe; se não couber,
+   * 144 (4 x 36) e daí em passos de 18 (Rodrigo, 23/12/2026). A conta vai para --acao-largura do formulário, que o rodapé e o Foto usam; o texto fica no meio do espaço ao lado do círculo
    * (o nome solto vira <span> para poder centralizar).
    */
   function larguraDosBotoes(raiz) {
@@ -2378,7 +2396,8 @@
       n.classList.add('acao-texto'); const g = document.createRange(); g.selectNodeContents(n); return g.getBoundingClientRect().width;
     };
     const maior = Math.max(...bs.map((b) => { const c = getComputedStyle(b); return 36 + 12 + textoDe(b) + 12 + (parseFloat(c.borderLeftWidth) || 0) + (parseFloat(c.borderRightWidth) || 0); }));
-    const alvo = Math.max(108, Math.ceil((maior - 0.5) / 18) * 18) + 'px';
+    // Largura (Rodrigo, 23/12/2026): 126 (3,5 x 36) quando o maior nome cabe; se não couber, 144 (4 x 36) e daí em passos de 18 (meio de 36).
+    const alvo = (maior <= 126.5 ? 126 : maior <= 144.5 ? 144 : Math.ceil((maior - 0.5) / 18) * 18) + 'px';
     // na própria raiz (o formulário), que fica abaixo da caixa do padrão que dá os 126 de partida
     raiz.dataset.botoesIguais = ''; bs.forEach((b) => { if (b.parentElement.style.getPropertyValue('--acao-largura')) b.parentElement.style.removeProperty('--acao-largura'); }); // a conta antiga (layout-review) não vale aqui
     if (raiz.style.getPropertyValue('--acao-largura') !== alvo) raiz.style.setProperty('--acao-largura', alvo);
@@ -2703,7 +2722,7 @@
     if (hash !== location.hash) history.replaceState(history.state, '', site);
     location.assign(caminho + (caminho.includes('?') ? '&' : '?') + 'volta=' + encodeURIComponent(site));
   }
-  window.CicluzComprasUI = {
+  window.CicluzComprasUI = { DESENHOS_OPCAO,
     botaoSalvarECriar,
     topoDoCartao,
     desfazerTopoDoCartao,
