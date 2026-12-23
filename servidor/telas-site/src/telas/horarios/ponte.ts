@@ -4,7 +4,7 @@ import type { Dados, Feriado, HorarioDoDia, InfoDoDia, Modelo, Tipo, Vaga, Vigen
 
 /**
  * window.CicluzJornada: o que as telas em JavaScript ainda leem dos horários e escalas (compras/organograma-multifuncional.js,
- * acessos/feriados-aparelho.js, agenda/rotina.js, avaliacoes.js e contracts.js) e, em React, a Ficha de Cargos. Os nomes em inglês são os que elas
+ * acessos/feriados-aparelho.js, agenda/rotina.js, contracts.js) e, em React, a Ficha de Cargos. Os nomes em inglês são os que elas
  * chamam. As datas são AAAA-MM-DD; sem data, vale hoje.
  */
 export type PonteJornada = {

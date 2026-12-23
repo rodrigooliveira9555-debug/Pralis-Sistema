@@ -1,3 +1,4 @@
+import { nomeDaSessao } from "../../site/sessao.ts";
 import { hoje } from "../../site/formato.ts";
 import { cadastroDoVinculo, retratoDe } from "./escala.ts";
 import type { Dados, DiaLancado, Feriado, InfoDoDia, Modelo, Opcional, Tipo } from "./tipos.ts";
@@ -106,15 +107,6 @@ function gravar(mudar: (d: Dados) => void): boolean {
   }
 }
 
-/** Quem está usando (para o histórico da escala). */
-const quemUsa = (): string => {
-  try {
-    return JSON.parse(sessionStorage.getItem("cicluz-sync-aba") || "null")?.perfil?.nome || "";
-  } catch {
-    return "";
-  }
-};
-
 /** Vincula as pessoas ao cadastro a partir da data; intervalo: o individual, ou null para o do cadastro. */
 export function vincular(
   tipo: Tipo,
@@ -158,7 +150,7 @@ type DiaParaGravar = { date: string; before: InfoDoDia; after: Pick<DiaLancado, 
 /** Lança os dias que mudaram, cada um com o seu registro no histórico. Devolve quantos mudaram, ou null se não gravou. */
 export function registrarDias(personId: string, dias: DiaParaGravar[]): number | null {
   const at = agora(),
-    by = quemUsa();
+    by = nomeDaSessao();
   let mudados = 0;
   const ok = gravar((d) => {
     const daPessoa = (d.days[personId] = d.days[personId] || {});
@@ -175,7 +167,7 @@ export function registrarDias(personId: string, dias: DiaParaGravar[]): number |
 export const salvarAlternativos = (personId: string, from: string, escolhas: Record<Opcional, string>) =>
   gravar((d) => {
     const { alt2, alt3, sunday, holiday } = escolhas;
-    d.sets.push({ id: novoId(), personId, from, alt2, alt3, sunday, holiday, createdAt: agora(), by: quemUsa() });
+    d.sets.push({ id: novoId(), personId, from, alt2, alt3, sunday, holiday, createdAt: agora(), by: nomeDaSessao() });
   });
 export const cadastrarFeriado = (date: string, name: string) =>
   gravar((d) => {

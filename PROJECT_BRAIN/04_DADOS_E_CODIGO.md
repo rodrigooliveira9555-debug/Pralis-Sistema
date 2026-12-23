@@ -691,6 +691,9 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
   38 estados × 8 = 304 (13 estados novos). **Saiu:** `dist/exams.js`, `dist/exam-report.js` e `dist/dp/exames-cargo.js`. Em 22/12/2026
   vieram também DES - Prestadores de Serviços (`telas/prestadores/`, no lugar de `dist/prestadores.js`) e o ASO (`telas/exames/aso.ts`,
   `andamento.ts` e `JanelasAso.tsx`, no lugar de `dist/exam-aso.js`).
+- **Avaliações e Entrevistas (23/12/2026)** em `servidor/telas-site/src/telas/avaliacoes/`, no lugar de
+  `dist/avaliacoes.js`. Mesmo HTML e mesmo JSON (`cicluz-avaliacoes-v1`, no aparelho; continua esboço, sem premiação). Só a migalha mudou:
+  "Agenda · Avaliações", que é onde o item está no menu. Prova: `tests/avaliacoes-telas.mjs`.
 - **Bloco 4a (09/12/2026): DES - Ficha de Cargos** em `servidor/telas-site/src/telas/fichas/`. O bloco 4 foi quebrado em entregas
   completas (Ficha de Cargos; Área / Setor; Cargos C/Salários e Dissídio), porque Cargos e Dissídio moram soltos no `dist/index.html`
   com globais lidas por outras telas. Mesmos quadro, ficha, Matriz, Ranking, janelas e semente da FICHA Caixa; `CicluzJobCards` continua

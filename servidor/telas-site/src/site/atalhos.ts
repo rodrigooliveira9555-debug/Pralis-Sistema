@@ -35,3 +35,6 @@ export const abrirAreaSetor = (): Abrir =>
     document.getElementById("sector-view")?.classList.add("show");
     w().showConfig!("area", "Cadastros Geral Colaboradores");
   });
+
+/** A Visão Geral: para onde volta o que não tem seção no menu (Avaliações e Entrevistas). */
+export const abrirVisaoGeral = () => document.querySelector<HTMLElement>(".overview-link")?.click();

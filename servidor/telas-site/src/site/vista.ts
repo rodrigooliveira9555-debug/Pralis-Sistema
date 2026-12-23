@@ -29,6 +29,8 @@ export function criarVista(
     titulo: string;
     tituloCurto?: string;
     grupo: string;
+    /** A migalha pronta, para tela que não mora em Saídas · Despesas (as Avaliações, no quadro Agenda). */
+    caminho?: string;
     voltar?: () => void;
     classePainel?: string;
     classeCorpo?: string;
@@ -40,7 +42,7 @@ export function criarVista(
     if (texto !== undefined) n.textContent = texto;
     return n;
   };
-  const caminho = pecas.menuCrumb(2, cfg.grupo, cfg.titulo);
+  const caminho = cfg.caminho ?? pecas.menuCrumb(2, cfg.grupo, cfg.titulo);
   const view = el("section", "view");
   view.id = cfg.viewId;
   view.style.setProperty("--menu-accent", ACCENT);

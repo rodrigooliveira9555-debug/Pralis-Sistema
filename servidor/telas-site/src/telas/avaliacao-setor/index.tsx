@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
+import { abrirVisaoGeral } from "../../site/atalhos.ts";
 import { pecasDoSite, site } from "../../site/globais.ts";
 import { criarVista } from "../../site/vista.ts";
 import { AvaliacaoSetorTela } from "./AvaliacaoSetorTela.tsx";
@@ -10,14 +11,13 @@ import { AvaliacaoSetorTela } from "./AvaliacaoSetorTela.tsx";
 export function montarAvaliacaoSetor() {
   const pecas = pecasDoSite();
   if (!pecas) return;
-  // Volta como as outras Avaliações (dist/avaliacoes.js): para a visão geral.
-  const voltar = () => (document.querySelector<HTMLElement>(".overview-link") ?? document.body).click();
   const vista = criarVista(pecas, {
     viewId: "avaliacao-setor-view",
     titulo: "Avaliação do setor",
     tituloCurto: "Avaliação do setor",
     grupo: "Avaliações",
-    voltar,
+    caminho: "Agenda · Avaliações / Avaliação do setor",
+    voltar: abrirVisaoGeral,
   });
   let abrir = () => {};
   flushSync(() => createRoot(vista.corpo).render(<AvaliacaoSetorTela registrar={(f) => void (abrir = f)} />));

@@ -5,6 +5,7 @@ import type { Ficha, Unidade } from "../telas/fichas/tipos.ts";
 import type { EstadoCatalogo } from "../telas/ocorrencias-painel/regras.ts";
 import type { PonteHorario } from "../telas/horario-funcionamento/ponte.ts";
 import type { PonteJornada } from "../telas/horarios/ponte.ts";
+import type { PONTE as PONTE_AVALIACOES } from "../telas/avaliacoes/dados.ts";
 
 /** window.CicluzJobCards: a ficha de cada cargo, lida pelas outras telas (Escalas, Contratos, Horas extras, Avaliações, Caixa). */
 export type FichasDeCargo = {
@@ -244,8 +245,10 @@ export type Ocorrencia = {
   reason?: string;
   createdAt?: string;
 };
-export type Anexo = { name: string; type: string; url: string };
+export type PonteAvaliacoes = typeof PONTE_AVALIACOES;
+/** Avaliação de uma pessoa, como a Ficha a mostra. */
 export type Avaliacao = { createdAt: string; mode: string; category?: string; pct: number | null; bad: number };
+export type Anexo = { name: string; type: string; url: string };
 export type LinhaDeExame = {
   id: string;
   date?: string;
@@ -357,7 +360,10 @@ type Janela = Window & {
     openWhatsApp(numero: string | undefined, texto: string): void;
     openLink(url: string): void;
   };
-  CicluzAvaliacoes?: { evaluationsOf(o: { personId: string }): Avaliacao[] };
+  /** Avaliações (src/telas/avaliacoes): o que a Ficha do colaborador e as Ocorrências leem, e a tela, que abre no início ou na modalidade. */
+  CicluzAvaliacoes?: PonteAvaliacoes;
+  showAvaliacoes?: (qual?: string) => void;
+  showEntrevistas?: () => void;
   CicluzContracts?: { versionsOf(pessoaId: string): { number: number; at: string; modelName?: string }[] };
   /** Horários e Escalas (src/telas/horarios): a ponte e as três telas (shifts, links e calendar). */
   CicluzJornada?: PonteJornada;
