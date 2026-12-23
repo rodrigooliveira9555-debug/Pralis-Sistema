@@ -7,9 +7,10 @@ import type { Tema } from "./tema";
 // Mesmos valores do app Nuxt (servidor/web/utils/cores.ts); quando Lançamentos vier para o React,
 // aquele arquivo sai e este fica sendo a fonte única.
 // Configurações (migração entrega 17, 21/12/2026): o roxo das telas de dist/acessos/ (#7c3aed), com o ícone no lugar da sigla.
+// Agenda · Atividades (migração, 22/12/2026): o mesmo roxo (agenda-menu.js), com o calendário do menu no lugar da sigla.
 // Transferências/Lançamentos (22/12/2026): "transferencias" é a origem CNT (Transferências · Contas / Locais), o laranja do menu (#f97316).
 export type Origem =
-  "vendas" | "despesas" | "mercadorias" | "retiradas" | "formularios" | "configuracoes" | "transferencias";
+  "vendas" | "despesas" | "mercadorias" | "retiradas" | "formularios" | "configuracoes" | "agenda" | "transferencias";
 
 type Tons = { original: string; forte: string; clara: string };
 
@@ -20,6 +21,7 @@ export const CORES: Record<Origem, Tons> = {
   retiradas: { original: "#2563eb", forte: "#2563eb", clara: "rgb(96,165,250)" },
   formularios: { original: "#7c3aed", forte: "#7c3aed", clara: "rgb(177,151,252)" },
   configuracoes: { original: "#7c3aed", forte: "#7c3aed", clara: "rgb(177,151,252)" },
+  agenda: { original: "#7c3aed", forte: "#7c3aed", clara: "rgb(177,151,252)" },
   // Transferências/Lançamentos: o forte (#c2410c) passa de 4,5:1 com texto branco; o claro, sobre a superfície escura.
   transferencias: { original: "#f97316", forte: "#c2410c", clara: "rgb(251,146,60)" },
 };
@@ -33,6 +35,8 @@ export const SIGLA: Record<Origem, string> = {
   formularios: "FOR",
   // Sem sigla no site: o selo é o ícone de Configurações (pessoa e cadeado), como no dist/acessos/modulo.js.
   configuracoes: "",
+  // Sem sigla no menu: a moldura mostra o calendário do menu (agenda-menu.js) no selo.
+  agenda: "",
   // Transferências/Lançamentos
   transferencias: "CNT",
 };

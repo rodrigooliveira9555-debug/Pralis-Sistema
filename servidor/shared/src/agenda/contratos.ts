@@ -404,6 +404,24 @@ export const transferenciaAgendaSchema = z.object({
 });
 export const copiaDoAparelhoSchema = z.object({ valor: z.string().min(2).max(LIMITE_CORPO_AGENDA) });
 export type TransferenciaAgenda = z.infer<typeof transferenciaAgendaSchema>;
+/** Uma linha "para conferir depois" da transferência (o que foi ajustado e guardado à parte). */
+export type PendenciaTransferencia = { tipo: string; id?: string; titulo?: string; detalhe: string };
+/** GET /api/agenda/transferencia: a prévia que o administrador vê antes de levar a Agenda (transferencia.service.ts › previa). */
+export type PreviaTransferenciaAgenda = {
+  jaTransferida: boolean;
+  documento: { existe: boolean; versao: number | null };
+  /** Listas, itens, concluidos, notas, relacoes, subtarefas… do documento antigo. */
+  contagens: Record<string, number>;
+  pendencias: PendenciaTransferencia[];
+  /** As pessoas da lista provisória (não são contas): ficam de fora. */
+  idsSemConta: Array<{ id: string; usos: number }>;
+  itensSemCriador: number;
+  /** As contas ativas, para escolher o gestor dos compromissos sem criador. */
+  pessoas: Array<{ id: string; nome: string }>;
+  orfaos: { mensagens: number; arquivos: number };
+  perdidosEmConflito: Array<{ id: string; titulo: string; gravadoEm: string }>;
+  somaFecha: boolean;
+};
 
 /* ---------- Rotina (0008, P-46): tarefa vinda de uma tela, configurações, desempenho, chat do grupo ---------- */
 

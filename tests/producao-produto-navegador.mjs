@@ -67,7 +67,9 @@ await p.locator('.aviso-ok').waitFor({ timeout: 30000 });
 const resumo = (await chamar('GET', '/fichas/resumo')).find((r) => r.produtoId === pao.id);
 ok(JSON.stringify(resumo.producao) === JSON.stringify({ localProducaoId: 'lp-central', localEstoqueId: 's-estoque', conferencia: '1', porUnidade: { 'emp-f': { comEstoque: null, conferencia: '2' } } }) && resumo.versaoProducao === 2,
   'Salvo no servidor (versão 2): ' + JSON.stringify(resumo.producao));
-ok((await p.locator('.lista .item', { hasText: 'PÃO DE SAL' }).textContent()).includes('estoque em LOJA › ESTOQUE SECO'), 'A lista mostra o local do estoque escolhido na árvore');
+// A tela avisa "salvo" e só depois recarrega a lista: espera o texto novo chegar antes de conferir.
+await p.locator('.lista .item', { hasText: 'PÃO DE SAL' }).filter({ hasText: 'estoque em LOJA › ESTOQUE SECO' }).waitFor({ timeout: 30000 });
+ok((await p.locator('.lista .item', { hasText: 'PÃO DE SAL' }).textContent()).includes('estoque em LOJA › ESTOQUE SECO'),'A lista mostra o local do estoque escolhido na árvore');
 
 /* ---------- 2) MER - Estoques de Horário ---------- */
 await p.goto(api.url + '/novo/estoques-horario', { waitUntil: 'load' });
