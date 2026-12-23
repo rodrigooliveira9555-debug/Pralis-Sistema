@@ -2260,7 +2260,7 @@ body:is(.dark-theme, :not(.dark-theme)) #sector-view.view.padrao-piloto.app-scre
 body:is(.dark-theme, :not(.dark-theme)) #sector-view.view.padrao-piloto .record-grid { position: relative; margin-top: -14px; clip-path: inset(0 round 30px); } /* colado no cabeçalho: sobe os 14 do respiro da tela (Rodrigo, 17/12/2026) */
 body:is(.dark-theme, :not(.dark-theme)) #sector-view.view.padrao-piloto .record-grid::after { content: ''; position: absolute; inset: -1px; border: 1px solid var(--layout-line, #dedee3); border-radius: 30px; corner-shape: round; pointer-events: none; }
 body:is(.dark-theme, :not(.dark-theme)) #sector-view.view.padrao-piloto .record-grid > .section-card { box-sizing: border-box; height: 60px; align-items: center; }
-body:is(.dark-theme, :not(.dark-theme)) #sector-view.view.padrao-piloto .record-grid > .section-card > .card-inherited-icon { zoom: 1.2; margin-inline: calc(2px / 1.2); }
+body:is(.dark-theme, :not(.dark-theme)) #sector-view.view.padrao-piloto .record-grid > .section-card > .card-inherited-icon { zoom: 1.2; margin-inline: 0; } /* ícone a 12 da borda nos dois lados (topo e esquerda): o canto 20 do bloco fica paralelo ao 8 do ícone (Rodrigo, 23/12/2026) */
 body:is(.dark-theme, :not(.dark-theme)) #sector-view.view.padrao-piloto .record-grid > .section-card > .card-inherited-icon svg { width: 15px; height: 15px; }
 body:is(.dark-theme, :not(.dark-theme)) #sector-view.view.padrao-piloto .record-grid > .section-card > b { font-size: 14px; }
 body:is(.dark-theme, :not(.dark-theme)) #sector-view.view.padrao-piloto > .panel { position: relative; }
@@ -3072,3 +3072,20 @@ body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .com
 body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-cartao-escolha { border-radius: var(--canto-cartao); corner-shape: round; min-height: 0; padding: 11px 11px 11px 12px; }
 body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-cartao-escolha[aria-checked="true"] { padding: 10px 10px 10px 11px; } /* a borda do marcado é 2: o ícone fica nos mesmos 6 da borda de fora */
 body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-cartao-escolha > .compras-linha-icone { flex: 0 0 36px; width: 36px; height: 36px; }
+
+/* TELAS DE COMPONENTES DO DESIGN SYSTEM NO PADRÃO DO MODELO (Rodrigo, 23/12/2026): tela toda branca; título do bloco 14 negrito #808080, a 12 do bloco de
+   cima e a 6 do quadro; quadro branco de canto 32 (escada de 22,22 %), borda 1 cinza 30 % e a faixa de 5 na cor do cabeçalho no lado esquerdo do quadro
+   inteiro (não mais em cada linha); textos 14 #808080, linhas de 60, 5 + 12 da esquerda e 12 da direita. */
+body :is(#sector-view, .view):has(.transferencia-tela.ds-corpo) { --layout-gap: var(--theme-card, #fff); } /* o fundo da tela (painel e conteúdo) vem de --layout-gap */
+.transferencia-tela.ds-corpo:not(#nao-existe) { gap: 12px; }
+.transferencia-tela.ds-corpo:not(#nao-existe) .transferencia-secao { gap: 6px; }
+.transferencia-tela.ds-corpo:not(#nao-existe) .transferencia-secao-titulo { padding: 0; font: 700 14px/20px var(--ui-font); color: #808080; }
+.transferencia-tela.ds-corpo:not(#nao-existe) .transferencia-quadro.ds-quadro { position: relative; overflow: visible; border: 1px solid rgb(128 128 128 / .3); border-radius: 32px; corner-shape: round; background: var(--theme-card, #fff); }
+.transferencia-tela.ds-corpo:not(#nao-existe) .transferencia-quadro.ds-quadro::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; corner-shape: round; box-shadow: inset 5px 0 0 var(--menu-accent, #7c3aed); pointer-events: none; }
+.transferencia-tela.ds-corpo:not(#nao-existe) .transferencia-quadro.ds-quadro > * { box-shadow: none; border-bottom: 1px solid rgb(128 128 128 / .3); }
+.transferencia-tela.ds-corpo:not(#nao-existe) .transferencia-quadro.ds-quadro > :last-child { border-bottom: 0; }
+.transferencia-tela.ds-corpo:not(#nao-existe) .transferencia-quadro.ds-quadro > .ds-texto { padding: 12px 12px 12px 17px; font: 400 14px/20px var(--ui-font); color: #808080; }
+.transferencia-tela.ds-corpo:not(#nao-existe) .transferencia-quadro.ds-quadro > .ds-item { min-height: 60px; padding: 8px 12px 8px 17px; box-sizing: border-box; }
+.transferencia-tela.ds-corpo:not(#nao-existe) .ds-item .transferencia-linha-rotulo { font: 400 14px/20px var(--ui-font); color: #808080; }
+.transferencia-tela.ds-corpo:not(#nao-existe) .ds-item-valor { font: 400 14px/20px var(--ui-font); color: #808080; }
+.transferencia-tela.ds-corpo:not(#nao-existe) .transferencia-quadro.ds-quadro > .ds-amostra-linha { padding: 12px 12px 12px 17px; border-top: 0; }

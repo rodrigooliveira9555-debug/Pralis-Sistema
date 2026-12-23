@@ -2922,11 +2922,35 @@ button.conplus-apontamento:hover {
   font: 400 12px/18px var(--ui-font);
 }
 
-.doc h2 {
-  margin: 28px 0 8px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--linha-fio);
-  font: 600 16px/22px var(--ui-font);
+/* Seções no padrão do Modelo (Rodrigo, 23/12/2026): tela branca; título do bloco 14 negrito #808080 a 12 do bloco de cima e a 6 do
+   quadro; quadro de canto 32 (escada de 22,22 %), borda 1 cinza 30 % e a faixa de 5 na cor do cabeçalho do lado esquerdo. */
+.doc-secao {
+  margin-top: 12px;
+  min-width: 0;
+}
+
+.doc .doc-secao-titulo {
+  margin: 0 0 6px;
+  color: #808080;
+  font: 700 14px/20px var(--ui-font);
+}
+
+.doc-quadro {
+  position: relative;
+  min-width: 0;
+  padding: 8px 12px 8px 17px;
+  border: 1px solid rgb(128 128 128 / 30%);
+  border-radius: 32px;
+  background: var(--superficie);
+}
+
+.doc-quadro::after {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow: inset 5px 0 0 var(--cor-menu);
+  content: "";
+  pointer-events: none;
 }
 
 .doc h3 {

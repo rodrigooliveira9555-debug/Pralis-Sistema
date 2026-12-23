@@ -183,7 +183,9 @@ body :is(#sector-view,.view).show:has([data-navigation-menu=true]){width:100%!im
 body :is(#sector-view,.view).show:has([data-navigation-menu=true])>.panel{width:100%!important;max-width:none!important;margin-left:0!important;margin-right:0!important}
 /* Move handle belongs to the same row, before the colored icon. */
 body :is(#sector-view,.view) .record-grid[data-navigation-menu=true]>.record{display:flex!important;align-items:center;gap:10px!important;padding-left:12px!important;padding-right:12px!important}
-body :is(#sector-view,.view) .record-grid[data-navigation-menu=true]>.record>.menu-item-move{position:static!important;transform:none!important;display:inline-flex!important;flex:0 0 18px;width:18px;min-height:24px;margin:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+/* O puxador de arrastar das listas do menu só aparece com "Ordenar itens" ligado (botão do menu rápido; Rodrigo, 23/12/2026). Canto do ícone das linhas: --row-icon-radius (22,22 %, ui-foundation.css). */
+body :is(#sector-view,.view):not(.ordenando-itens) .record-grid[data-navigation-menu=true]>.record>.menu-item-move{display:none}
+body :is(#sector-view,.view).ordenando-itens .record-grid[data-navigation-menu=true]>.record>.menu-item-move{position:static!important;transform:none!important;display:inline-flex!important;flex:0 0 18px;width:18px;min-height:24px;margin:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
 body :is(#sector-view,.view) .record-grid[data-navigation-menu=true]>.record>b{flex:1;min-width:0}
 body :is(#sector-view,.view) .record-grid[data-navigation-menu=true]>.record>.card-arrow{position:static!important;transform:none!important;margin-left:auto;flex:none}
 
