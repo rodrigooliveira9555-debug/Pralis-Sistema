@@ -42,7 +42,6 @@ ok(() =>
 );
 
 // vínculos que já existem nas fichas
-const areas = [{ id: "a1", name: "Loja", cargoIds: ["ref:1"], children: [{ id: "a2", name: "Caixa", children: [] }] }];
 ok(() =>
   assert.deepEqual(
     h.vinculosDasFichas(
