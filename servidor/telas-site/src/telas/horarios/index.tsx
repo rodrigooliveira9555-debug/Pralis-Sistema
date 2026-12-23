@@ -1,11 +1,12 @@
-import { useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { useNosDoSite } from "../../componentes/NoDoSite.ts";
 import { hoje } from "../../site/formato.ts";
 import { pecasDoSite, site } from "../../site/globais.ts";
 import { criarLoja, useLoja, type Loja } from "../../site/loja.ts";
 import { criarVista, type Vista } from "../../site/vista.ts";
+import { CartaoHorarios } from "../organograma/CartaoHorarios.tsx";
+import { converterHorarios } from "../organograma/index.tsx";
 import * as D from "./dados.ts";
 import * as E from "./escala.ts";
 import { Escala, type EstadoDaEscala, type MudarEscala } from "./Escala.tsx";
@@ -25,6 +26,7 @@ export function montarHorarios() {
   const pecas = pecasDoSite();
   if (!pecas || !site().CicluzUniformUI) return;
   D.ler();
+  converterHorarios();
 
   const criar = (tela: Tela, titulo: string, grupo: string, corpo: ReactNode): Vista => {
     const vista = criarVista(pecas, { viewId: "jornada-" + tela + "-view", titulo, tituloCurto: titulo, grupo });
@@ -97,7 +99,6 @@ export function montarHorarios() {
     daysText: textoDosDias,
     offText: textoDaFolga,
     jornadaText: textoDoModelo,
-    adotarHorarioNovo: D.adotarHorarioNovo,
     salvarModelo: D.salvarModelo,
     alternarAtivo: D.alternarAtivo,
     feriadosParaMigrar: D.feriadosParaMigrar,
@@ -105,7 +106,7 @@ export function montarHorarios() {
   };
 }
 
-/** DES - Horário / Escala é um atalho (Rodrigo, 28/11/2026): a lista e a janela são as do Organograma Multifuncional, um nó do site. */
+/** DES - Horário / Escala é um atalho (Rodrigo, 28/11/2026): a lista e a janela são as do Organograma Multifuncional. */
 function Cadastro({ loja, desenhar }: { loja: Loja<EstadoDoLancamento>; desenhar: () => void }) {
   const { versao } = useLoja(loja);
   return (
@@ -114,20 +115,14 @@ function Cadastro({ loja, desenhar }: { loja: Loja<EstadoDoLancamento>; desenhar
         O vínculo com o colaborador é feito em Saídas · Despesas › Lançamentos Colaboradores → DES - Lançamento de
         Horário / Escala.
       </p>
-      {versao ? <ListaDoOrganograma key={versao} desenhar={desenhar} /> : <div />}
+      {versao ? (
+        <div key={versao}>
+          <AvisoDeLeitura />
+          <CartaoHorarios aoMudar={desenhar} />
+        </div>
+      ) : (
+        <div />
+      )}
     </>
-  );
-}
-function ListaDoOrganograma({ desenhar }: { desenhar: () => void }) {
-  const caixa = useRef<HTMLDivElement>(null);
-  useNosDoSite(
-    // O fragmento se esvazia ao entrar na página: quem precisa sair depois são os filhos dele.
-    () => [...(site().CicluzOrganogramaMultifuncional?.listaDeHorarios?.(desenhar).children ?? [])] as HTMLElement[],
-    (nos) => caixa.current?.append(...nos),
-  );
-  return (
-    <div ref={caixa}>
-      <AvisoDeLeitura />
-    </div>
   );
 }

@@ -104,8 +104,12 @@ arquivo dela; tela nova, arquivo novo (o registro junta sozinho). Regra completa
 - Horários e Escalas (`showJornada`), em `src/telas/horarios/`: DES - Horário / Escala (`shifts`), DES - Lançamento de Horário / Escala
   (`links`) e DES - Escala Individual (`calendar`), mais a seção "Horário e escala" da ficha do colaborador (`SecaoHorario.tsx`). **Grava no
   aparelho** (`cicluz-jornadas-v1` e `cicluz-horarios-v1`, mesmo JSON, em `dados.ts`) e publica `window.CicluzJornada` (`ponte.ts`; lida por
-  organograma-multifuncional.js, base/agenda/feriados.ts, base/agenda/rotina.ts, telas/avaliacoes, telas/contrato-trabalho e a Ficha de Cargos). A **lista** de DES - Horário / Escala
-  continua sendo um nó de `dist/compras/organograma-multifuncional.js`. Saiu `dist/schedules.js`. Provas: `tests/horarios-lancamento-telas.mjs`.
+  base/agenda/feriados.ts, base/agenda/rotina.ts, telas/avaliacoes, telas/contrato-trabalho e a Ficha de Cargos). A **lista** de DES - Horário / Escala
+  é o `CartaoHorarios.tsx` do Organograma. Saiu `dist/schedules.js`. Provas: `tests/horarios-lancamento-telas.mjs`.
+- DES - Organograma Multifuncional (`CicluzOrganogramaMultifuncional.abrir`), em `src/telas/organograma/`: o mapa (`Mapa.tsx`, `posicoes.ts`,
+  `arrastar.ts`), a visão Barra, os vínculos de cargo, pessoa, patrimônio e produto, e a janela e a lista do Horário / Escala. Não tem cadastro
+  próprio: grava em Área / Setor, Colaboradores, Patrimônios, Produtos e Horários; no aparelho ficam só as preferências do desenho. Saiu
+  `dist/compras/organograma-multifuncional.js`. Provas: `tests/organograma-telas.mjs`, `organograma-vagas-telas.mjs`, `horario-escala-telas.mjs`.
 - VND - API Vendas Comandas TNP / Sistema Compilart (`CicluzComandasCreare`, Entradas › API, fora do DP), em
   `src/telas/comandas-creare/`, na moldura de `CicluzComprasUI.criarTela` com as classes de Vendas dos PDVs; só lê
   `/api/comandas-creare*` (`api.ts`), popup pelo `CicluzVendasPdvPopup`, dia pelo `U.campoData`. Saiu `dist/comandas-creare/`.
