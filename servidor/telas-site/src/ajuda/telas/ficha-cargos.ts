@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "ficha-cargos",
   nome: "DES - Ficha de Cargos",
-  rota: "#/gestao-de-pessoas/cadastros/job-profiles",
+  rota: "#/saidas-despesas/cadastros-geral-colaboradores/job-profiles",
   vistas: [{ id: "job-profiles-view" }],
   serve:
     "Reúne o que cada cargo exige e entrega: exigências por área, principal função, autonomia e a ficha completa com atividades, qualidade, indicadores e setores. A ficha pode valer para o cargo inteiro ou ser própria de uma vaga (um posto do cargo num lugar e horário). Dela saem a rotina de todo dia na Agenda e, na vaga, os exames e o uniforme próprios.",

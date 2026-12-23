@@ -1,5 +1,5 @@
 // A tela "Configurar …" (#config-view). DES - Área / Setor embrulha showConfig (dp/react/telas-dp.js) e abre a tela dela.
-import { MENU_PESSOAS, menuBack, menuCrumb } from "./secoes.ts";
+import { menuBack, menuCrumb } from "./secoes.ts";
 import { mostrarTela, porId, site } from "./site.ts";
 import { addShortcuts } from "./voltar.ts";
 
@@ -11,9 +11,9 @@ export function showConfig(tipo: string, pai: string) {
   mostrarTela("config-view");
   porId("config-title").textContent = "Configurar " + tipo;
   porId("config-name-label").firstChild!.textContent = "Nome de " + tipo;
-  porId("crumb").textContent = site().rotuloMenu(menuCrumb(MENU_PESSOAS, pai, tipo));
+  porId("crumb").textContent = site().rotuloMenu(menuCrumb(2, pai, tipo));
 }
 
 export function ligarConfiguracao() {
-  addShortcuts("config-view", () => menuBack(MENU_PESSOAS, origem)());
+  addShortcuts("config-view", () => menuBack(2, origem)());
 }

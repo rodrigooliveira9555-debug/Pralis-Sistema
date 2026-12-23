@@ -78,13 +78,13 @@ const time=()=>{const i=el('input');i.type='time';i.step=60;return i};
 const views={};
 function makeView(key,title,group,note){const view=el('section','view');view.id='jornada-'+key+'-view';view.style.setProperty('--menu-accent',ACCENT);
  const panel=el('div','panel form-demo uniforms-panel');panel.style.setProperty('--panel-color',ACCENT);panel.style.setProperty('--panel-text','var(--section-text,#9c1c1c)');
- const head=el('div','head'),heading=el('div');heading.append(el('h2',null,title),el('p',null,menuCrumb(MENU_PESSOAS,group,title)));head.append(heading);
+ const head=el('div','head'),heading=el('div');heading.append(el('h2',null,title),el('p',null,menuCrumb(2,group,title)));head.append(heading);
  const body=el('div','content uniforms-content');panel.append(head,body);view.append(panel);document.querySelector('main').append(view);
- addShortcuts(view.id,()=>menuBack(MENU_PESSOAS,group)());if(note)body.append(el('div','form-note',note));
+ addShortcuts(view.id,()=>menuBack(2,group)());if(note)body.append(el('div','form-note',note));
  return views[key]={view,body,title,group,render:()=>{}}}
 /* Chaves antigas de tela (cadastro de escalas e os dois lançamentos separados) caem nas telas novas: atalhos e endereços salvos continuam abrindo. */
 const TELA_ANTIGA={scales:'shifts','shift-links':'links','scale-links':'links'};
-function show(key,opts={}){load();P.load();const v=views[TELA_ANTIGA[key]||key];document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));v.view.classList.add('show');document.getElementById('crumb').textContent=menuCrumb(MENU_PESSOAS,v.group,v.title);const t=document.getElementById('title');if(t)t.textContent=v.title;v.render(opts);normalizeHeaderActions(v.view)}
+function show(key,opts={}){load();P.load();const v=views[TELA_ANTIGA[key]||key];document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));v.view.classList.add('show');document.getElementById('crumb').textContent=menuCrumb(2,v.group,v.title);const t=document.getElementById('title');if(t)t.textContent=v.title;v.render(opts);normalizeHeaderActions(v.view)}
 const statusPill=active=>el('span','pill '+(active?'p-green':'p-red'),active?'Ativo':'Inativo');
 const messages=()=>{const error=el('p','uniforms-wide profiles-error'),status=el('p','uniforms-wide profiles-note');error.setAttribute('role','alert');status.setAttribute('role','status');return {error,status}};
 const botaoSituacao=U.botaoSituacao;
@@ -97,7 +97,7 @@ const storageWarning=()=>loadError?el('p','people-alert','Não foi possível ler
    continuam guardados e valendo para quem já estava vinculado, mas não são mais criados nem editados. */
 /* DES - Horário / Escala é um ATALHO (Rodrigo, 28/11/2026): abre o Horário / Escala do Organograma Multifuncional — a mesma lista, a mesma janela
    e as mesmas regras (compras/organograma-multifuncional.js). O cadastro continua aqui (cicluz-jornadas-v1), no campo `modelo` de cada horário. */
-{const V=makeView('shifts','DES - Horário / Escala','Cadastros');V.body.append(el('p','profiles-note','O vínculo com o colaborador é feito em Gestão de Pessoas › Lançamentos → DES - Lançamento de Horário / Escala.'));
+{const V=makeView('shifts','DES - Horário / Escala','Cadastros Geral Colaboradores');V.body.append(el('p','profiles-note','O vínculo com o colaborador é feito em Lançamentos Colaboradores → DES - Lançamento de Horário / Escala.'));
  const wrap=el('div');V.body.append(wrap);
  V.render=()=>{load();const O=window.CicluzOrganogramaMultifuncional;wrap.replaceChildren();const w=storageWarning();if(w)wrap.append(w);
   if(O&&O.listaDeHorarios)wrap.append(O.listaDeHorarios(()=>V.render()))};
@@ -127,13 +127,13 @@ const modelSelect=cur=>{const s=el('select');s.add(new Option('Selecione o horá
 const breakErrors=(j,a,b)=>{for(const d of workDows(j)){const e=timeErrors(j.dias[d].start,j.dias[d].end,a,b);if(e.length)return e.map(x=>DAY_NAMES[d]+': '+x.replace('O intervalo','O intervalo individual'))}return []};
 const allLinks=pid=>data.links.filter(l=>l.personId===pid).sort((a,b)=>a.from.localeCompare(b.from)||a.createdAt.localeCompare(b.createdAt));
 
-{const V=makeView('links','DES - Lançamento de Horário / Escala','Lançamentos','Vincule um Horário / Escala a um ou vários colaboradores a partir de uma data. O intervalo individual vale só para aquele colaborador e não altera o cadastro. Vínculos anteriores ficam no histórico.');
+{const V=makeView('links','DES - Lançamento de Horário / Escala','Lançamentos Colaboradores','Vincule um Horário / Escala a um ou vários colaboradores a partir de uma data. O intervalo individual vale só para aquele colaborador e não altera o cadastro. Vínculos anteriores ficam no histórico.');
  const form=el('form','form-fields uniforms-form');form.noValidate=true;form.dataset.quadro='Vincular horário / escala';const from=DB.field('Data de início *'),modelWrap=el('div','uniforms-wide jornada-model'),preview=el('p','uniforms-wide profiles-note');preview.setAttribute('aria-live','polite');let model=modelSelect();
  const bs=time(),be=time(),picker=peoplePicker(),{error,status}=messages(),actions=el('div','uniforms-wide actions'),save=el('button','btn','Vincular aos selecionados');save.type='submit';
  actions.append(button('Cancelar',()=>{reset();status.textContent='Seleção descartada. Nada foi salvo.'},'btn ghost'),save);
  form.append(from.label,modelWrap,preview,lbl('Intervalo individual: início',bs),lbl('Intervalo individual: fim',be),el('p','uniforms-wide profiles-note','Deixe o intervalo individual em branco para usar o intervalo do cadastro.'),picker.box,error,status,actions);
  const goCad=button('Cadastrar horário / escala',()=>show('shifts'));
- function paintModel(){const cur=model.value;model=modelSelect(cur);model.addEventListener('change',paintPreview);modelWrap.replaceChildren(lbl('Horário / Escala *',model));if(model.options.length<2)modelWrap.append(el('p','profiles-note','Nenhum cadastro ativo. Cadastre em Gestão de Pessoas › Cadastros → DES - Horário / Escala.'),goCad);paintPreview()}
+ function paintModel(){const cur=model.value;model=modelSelect(cur);model.addEventListener('change',paintPreview);modelWrap.replaceChildren(lbl('Horário / Escala *',model));if(model.options.length<2)modelWrap.append(el('p','profiles-note','Nenhum cadastro ativo. Cadastre em Cadastros Geral Colaboradores → DES - Horário / Escala.'),goCad);paintPreview()}
  function paintPreview(){const m=jornadaById(model.value),O=window.CicluzOrg,onde=m&&O?O.namesOf(m.unitIds).join(', '):'';picker.filtrar(m&&m.unitIds?.length?{serve:id=>serveParaPessoa(m,id),onde:O?O.namesOf(toposDe(m.unitIds)).join(', '):'setores do cadastro'}:null);preview.textContent=m?'Trabalho: '+jornadaText(m)+' · Folga: '+offText(workDows(m))+' · '+hm(weekNet(m))+' na semana'+(onde?' · '+onde:''):''}
  function reset(){from.set(today());model.value='';bs.value=be.value='';picker.clear();error.textContent='';paintModel()}
  form.onsubmit=e=>{e.preventDefault();error.textContent='';status.textContent='';load();const day=from.iso(),m=jornadaById(model.value),ids=[...picker.picked].filter(id=>P.byId(id)),errs=[];
@@ -208,7 +208,7 @@ function periodStats(pid,days){const r={work:0,off:0,none:0,sundayWork:0,sundayO
   if(dow===0&&i.work!=null){i.work?r.sundayWork++:r.sundayOff++}if(i.holiday&&i.work!=null){i.work?r.holidayWork++:r.holidayOff++}}return r}
 const sessionUser=()=>{try{return JSON.parse(sessionStorage.getItem('cicluz-sync-aba')||'null')?.perfil?.nome||''}catch{return ''}};
 
-{const V=makeView('calendar','DES - Escala Individual','Lançamentos','Escala de cada colaborador por semana, com os horários alternativos, de domingo e de feriado. O DP define quem trabalha e quem folga em cada dia: a plataforma não distribui folgas. Dias sem lançamento mostram apenas os dias do modelo de escala vinculado. Semana de segunda a domingo.');
+{const V=makeView('calendar','DES - Escala Individual','Lançamentos Colaboradores','Escala de cada colaborador por semana, com os horários alternativos, de domingo e de feriado. O DP define quem trabalha e quem folga em cada dia: a plataforma não distribui folgas. Dias sem lançamento mostram apenas os dias do modelo de escala vinculado. Semana de segunda a domingo.');
  const pSel=el('select'),modeBar=el('div','people-banner-tools'),nav=el('div','people-banner-tools'),title=el('h3','uniforms-heading'),area=el('div'),setBox=el('div'),holBox=el('div');
  pSel.setAttribute('aria-label','Colaborador');const top=el('div','form-fields uniforms-form');top.dataset.quadro='Colaborador';top.append(lbl('Colaborador *',pSel,'uniforms-wide'));
  let mode='week',ref=today(),flash='',want='';
@@ -221,7 +221,7 @@ const sessionUser=()=>{try{return JSON.parse(sessionStorage.getItem('cicluz-sync
  const sitText=x=>x.work==null?'Sem escala':x.work?'Trabalha ('+slotName(x.slot)+')':'Folga';
 
  function weekView(p){const days=weekDays(ref),{error,status}=messages();status.textContent=flash;flash='';
-  if(!effective(p.id,ref).shift)area.append(el('p','people-alert','Este colaborador não tem Horário / Escala vinculado nesta semana. Vincule em Gestão de Pessoas › Lançamentos → DES - Lançamento de Horário / Escala antes de lançar dias de trabalho.'));
+  if(!effective(p.id,ref).shift)area.append(el('p','people-alert','Este colaborador não tem Horário / Escala vinculado nesta semana. Vincule em Lançamentos Colaboradores → DES - Lançamento de Horário / Escala antes de lançar dias de trabalho.'));
   const {t,tb}=table(['Dia','Situação','Horário','Observação','Jornada']);
   const totEl=el('p','profiles-note');totEl.setAttribute('aria-live','polite');
   const rows=days.map(d=>{const i=dayInfo(p.id,d),tr=el('tr'),dayTd=el('td',null,DAY_NAMES[dowOf(d)]+' '+dateBR(d).slice(0,5));if(i.holiday)dayTd.append(el('br'),el('small',null,'Feriado: '+i.holiday.name));

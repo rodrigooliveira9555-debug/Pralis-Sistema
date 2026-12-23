@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { agendaTelasIcone } from "@cicluz/db/schema";
 import { ACAO_GERAL, enderecoAtualDaTela, type PerfilSessao } from "@cicluz/shared";
 import { banco } from "../banco/conexao.ts";
@@ -68,14 +68,12 @@ export async function acaoFeita(perfil: PerfilSessao, acao: string, n: number, m
 
 /**
  * As exceções gravadas (tela → mostrar). Sem linha, vale o padrão que a tela conhece. Tela que mudou de lugar no menu: a escolha
- * gravada no endereço antigo vale no novo, até alguém escolher de novo.
+ * gravada no endereço antigo vale no novo; com escolha nos dois endereços, vale a mais recente.
  */
 export async function telasIcone(perfil: PerfilSessao) {
-  const linhas = await banco.select().from(agendaTelasIcone).where(eq(agendaTelasIcone.empresaId, perfil.empresa.id));
-  const mudadas = linhas.filter((l) => enderecoAtualDaTela(l.tela) !== l.tela);
+  const linhas = await banco.select().from(agendaTelasIcone).where(eq(agendaTelasIcone.empresaId, perfil.empresa.id)).orderBy(asc(agendaTelasIcone.atualizadoEm));
   const saida: Record<string, boolean> = {};
-  for (const l of mudadas) saida[enderecoAtualDaTela(l.tela)] = l.mostrar;
-  for (const l of linhas) if (!mudadas.includes(l)) saida[l.tela] = l.mostrar;
+  for (const l of linhas) saida[enderecoAtualDaTela(l.tela)] = l.mostrar;
   return saida;
 }
 

@@ -6,7 +6,7 @@
 const KEY = "cicluz-referencias-pagamento-v1";
 const COR = "var(--section-accent,#ef4444)";
 const TITULO = "DES - Referências de Pagamento";
-const GRUPO = "Cadastros";
+const GRUPO = "Cadastros Geral Colaboradores";
 const TIPOS = [
   ["trial", "Período de teste", "por dia"],
   ["daily", "Diária", "por dia"],
@@ -52,7 +52,6 @@ type Site = {
   CicluzPeople?: { load(): void; get(): { people?: { sector?: string }[] } };
 };
 // Nomes globais do script do dist/index.html (const e function de página: lidos pelo nome, não por window).
-declare const MENU_PESSOAS: number;
 declare const menuCrumb: (menu: number, grupo: string, titulo: string) => string;
 declare const menuBack: (menu: number, grupo: string) => () => void;
 declare const addShortcuts: (telaId: string, voltar: () => void) => void;
@@ -132,13 +131,13 @@ export function ligarReferencias() {
   painel.style.setProperty("--panel-text", "var(--section-text,#9c1c1c)");
   const head = el("div", "head");
   const titulos = el("div");
-  titulos.append(el("h2", null, TITULO), el("p", null, menuCrumb(MENU_PESSOAS, GRUPO, TITULO)));
+  titulos.append(el("h2", null, TITULO), el("p", null, menuCrumb(2, GRUPO, TITULO)));
   head.append(titulos);
   const corpo = el("div", "content uniforms-content");
   painel.append(head, corpo);
   tela.append(painel);
   document.querySelector("main")!.append(tela);
-  addShortcuts(tela.id, () => menuBack(MENU_PESSOAS, GRUPO)());
+  addShortcuts(tela.id, () => menuBack(2, GRUPO)());
   corpo.append(
     el(
       "div",
@@ -319,7 +318,7 @@ export function ligarReferencias() {
   function mostrar() {
     document.querySelectorAll(".view").forEach((x) => x.classList.remove("show"));
     tela.classList.add("show");
-    document.getElementById("crumb")!.textContent = menuCrumb(MENU_PESSOAS, GRUPO, TITULO);
+    document.getElementById("crumb")!.textContent = menuCrumb(2, GRUPO, TITULO);
     const titulo = document.getElementById("title");
     if (titulo) titulo.textContent = TITULO;
     limpar();

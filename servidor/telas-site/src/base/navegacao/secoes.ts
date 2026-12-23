@@ -7,7 +7,16 @@ export const sections: [nome: string, submenus: string[]][] = [
   ["Transferências · Contas / Locais", ["Lançamentos", "Relatórios", "Cadastros Geral", "Pastas Documentos", "API"]],
   [
     "Saídas · Despesas / Custos",
-    ["Lançamentos", "Relatórios", "Cadastros Geral", "Estoque", "Pastas Documentos", "API"],
+    [
+      "Lançamentos",
+      "Lançamentos Colaboradores",
+      "Relatórios",
+      "Cadastros Geral",
+      "Cadastros Geral Colaboradores",
+      "Estoque",
+      "Pastas Documentos",
+      "API",
+    ],
   ],
   [
     "Saídas · Mercadorias / CMV",
@@ -36,35 +45,9 @@ export const sections: [nome: string, submenus: string[]][] = [
       "Arquitetura de Design / Design System",
     ],
   ],
-  [
-    "Gestão de Pessoas",
-    [
-      "Cadastros",
-      "Colaboradores",
-      "Lançamentos",
-      "Ponto Eletrônico",
-      "Processos",
-      "Avaliações",
-      "Pastas e Documentações",
-      "Relatórios",
-    ],
-  ],
 ];
-// Gestão de Pessoas (21/12/2026): saiu de Saídas · Despesas. Fica no fim da lista porque Configurações (6) e Desenvolvimento (7) são citados
-// pelo número; no menu lateral ela é a última do quadro Gestão.
-export const MENU_PESSOAS = 8;
 
-export const menuColor = [
-  "#eab308",
-  "#f97316",
-  "#ef4444",
-  "#22c55e",
-  "#2563eb",
-  "#7c3aed",
-  "#7c3aed",
-  "#7c3aed",
-  "#ef4444",
-];
+export const menuColor = ["#eab308", "#f97316", "#ef4444", "#22c55e", "#2563eb", "#7c3aed", "#7c3aed", "#7c3aed"];
 const menuShort: string[] = [
   "Entradas",
   "Transferências",
@@ -73,13 +56,13 @@ const menuShort: string[] = [
   "Saídas · Retiradas",
   "Resultados",
 ];
-menuShort[MENU_PESSOAS] = "Gestão de Pessoas";
 
 /** O caminho mostrado no topo: menu / submenu / tela. */
 export const menuCrumb = (i: number, h: string, t?: string) => menuShort[i] + " / " + h + (t ? " / " + t : "");
 
 const NOMES_MOSTRADOS: Record<string, string> = {
   Lançamentos: "Criar / Lançar",
+  "Lançamentos Colaboradores": "Criar / Lançar Colaboradores",
   "Lançamentos Produção": "Criar / Lançar Produção",
   "Arquitetura de Design": "Arq. Design",
   "Arquitetura de Software": "Arq. Software",

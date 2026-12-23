@@ -4,7 +4,7 @@ import { pecasDoSite, site } from "../../site/globais.ts";
 import { criarVista } from "../../site/vista.ts";
 import { CapacitacaoTela } from "./CapacitacaoTela.tsx";
 
-// Monta o DES - Capacitação / Desenvolvimento (DP bloco 15.1; Gestão de Pessoas › Processos) e publica
+// Monta o DES - Capacitação / Desenvolvimento (DP bloco 15.1; antes um cartão vazio em Lançamentos Colaboradores) e publica
 // window.showCapacitacao, que o cartão do menu chama. Cada abertura relê do servidor.
 
 export function montarCapacitacao() {
@@ -14,7 +14,7 @@ export function montarCapacitacao() {
     viewId: "capacitacao-view",
     titulo: "DES - Capacitação / Desenvolvimento",
     tituloCurto: "Capacitação / Desenvolvimento",
-    grupo: "Processos",
+    grupo: "Lançamentos Colaboradores",
   });
   let abrir = () => {};
   flushSync(() => createRoot(vista.corpo).render(<CapacitacaoTela registrar={(f) => void (abrir = f)} />));

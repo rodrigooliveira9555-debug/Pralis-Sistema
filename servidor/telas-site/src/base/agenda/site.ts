@@ -56,6 +56,8 @@ type Site = {
   CicluzAgendaCopia?: { abrir(listaId?: string): void };
   CicluzAgenda?: { abrir(listaId?: string): void; configuracoes(): void };
   showEntrevistas?: () => void;
+  showAvaliacoes?: (qual: string) => void;
+  showAvaliacaoSetor?: () => void;
 };
 export const site = () => window as unknown as Site;
 /** Publica em window o que as outras telas do site leem. */

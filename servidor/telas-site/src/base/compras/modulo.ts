@@ -36,7 +36,7 @@ const TELAS_NOVAS: Record<string, string> = {
   cotacao: "/novo/cotacao",
   pedidos: "/novo/pedidos-receber",
 };
-/** As telas que abrem dentro do site: VND - Clientes, VND - Horário de Funcionamento e o Organograma Multifuncional (Gestão de Pessoas). */
+/** As telas que abrem dentro do site: VND - Clientes, VND - Horário de Funcionamento e o Organograma Multifuncional (Saídas · Despesas › Cadastros Geral Colaboradores). */
 const TELAS_DO_SITE: Record<string, string> = {
   "clientes-vnd": "CicluzComprasClientes",
   "horario-funcionamento": "CicluzHorarioFuncionamento",

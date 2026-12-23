@@ -1,5 +1,5 @@
 // O Voltar e o Fechar do cabeçalho das telas.
-import { menuBack, MENU_PESSOAS } from "./secoes.ts";
+import { menuBack } from "./secoes.ts";
 import { porId, site } from "./site.ts";
 
 /** Põe os círculos Voltar e Fechar no cabeçalho da tela. O Fechar aciona o Voltar, que outras telas trocam. */
@@ -33,7 +33,7 @@ export function setSectorBack(voltar: () => void) {
 }
 
 export function ligarVoltar() {
-  const paraColaboradores = () => menuBack(MENU_PESSOAS, "Colaboradores")();
+  const paraColaboradores = () => menuBack(2, "Cadastros Geral Colaboradores")();
   porId("back-simple").onclick = paraColaboradores;
   porId("back-forms").onclick = paraColaboradores;
   addShortcuts("sector-view", () => site().returnToNavigation());

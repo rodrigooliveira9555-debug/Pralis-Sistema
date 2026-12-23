@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "area-setor",
   nome: "DES - Área / Setor",
-  rota: "#/gestao-de-pessoas/cadastros/config-area",
+  rota: "#/saidas-despesas/cadastros-geral-colaboradores/config-area",
   vistas: [{ id: "sector-view", titulo: "DES - Área / Setor" }],
   serve:
     "É o desenho da estrutura da padaria em quatro níveis: Área › Setor › Subsetor › Subsetor (ex.: Produção › Confeitaria). As outras telas do DP usam estes lugares para dizer onde ficam os cargos, as vagas, as pessoas e as rotinas.",
@@ -21,9 +21,9 @@ export const AJUDA: AjudaDaTela = {
     "Não pode haver dois lugares com o mesmo nome no mesmo nível dentro do mesmo lugar de cima.",
     "Lugar inativo não aparece para novos vínculos, mas o histórico é mantido; ele fica na árvore com a marca “Inativo”.",
     "Excluir pede para escolher outro lugar do mesmo nível para receber o que estava dentro; a mudança fica em “Histórico de transferências”.",
-    "Cargos, patrimônio e produtos de cada lugar se ligam no DES - Organograma Multifuncional, não aqui.",
+    "Cargos, patrimônio e produtos de cada lugar se ligam no DES - Organograma Multifuncional, não aqui; as vagas e as pessoas de cada lugar aparecem no DES - Quadro de Lotação.",
     "As etapas do ciclo do produto marcadas no setor viram sugestões de atividades na DES - Ficha de Cargos; nada entra sozinho na ficha.",
-    "No topo, “Como funciona” mostra o passo a passo, e o “Resumo” conta áreas, setores e subsetores, as pessoas nas vagas e os setores ainda sem cargo, em âmbar.",
+    "No topo, o “Resumo” conta áreas, setores e subsetores, as pessoas nas vagas e os setores ainda sem cargo, em âmbar.",
     "“Vagas e pessoas por área” soma as vagas previstas e as pessoas ativas de todos os lugares de cada área.",
   ],
   ligadas: ["organograma", "ficha-cargos", "quadro-lotacao", "mapa-loja"],

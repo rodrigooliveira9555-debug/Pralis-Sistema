@@ -37,8 +37,8 @@ export const montarEndereco = (rota: string[]) => "#/" + rota.map(encodeURICompo
  * link mandado, favorito e tarefa da Agenda: é trocado pelo novo na hora de abrir. A rota que não mudou volta a MESMA (o mesmo array).
  */
 export function rotaAtual(rota: string[]): string[] {
-  if (rota[0] === "avaliacoes") return ["gestao-de-pessoas", ...rota];
-  const novo = TELAS_MUDADAS[rota.slice(0, 2).join("/")]?.[rota[2] || ""];
+  const lista = TELAS_MUDADAS[rota.slice(0, 2).join("/")];
+  const novo = lista?.[rota[2] || ""] || lista?.[""];
   return novo ? [...novo.split("/"), ...rota.slice(2)] : rota;
 }
 

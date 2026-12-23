@@ -93,8 +93,6 @@ type DasTelas = {
   showPgr?: Mostra;
   showMapaLoja?: Mostra;
   showPontoEletronico?: Mostra;
-  showAvaliacaoSetor?: Mostra;
-  showAvaliacoes?: Mostra;
   showCapacitacao?: Mostra;
 };
 

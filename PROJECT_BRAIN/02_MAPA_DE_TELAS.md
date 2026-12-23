@@ -7,7 +7,7 @@ AGENDA / OUTROS.
 **Endereço de cada tela (06/11/2026, pedido do Marco):** toda tela aberta pelo menu tem endereço
 próprio, `#/<menu>/<item>/<cartão>/…`; Voltar/Avançar do navegador, F5 e link copiado reabrem a
 mesma tela. Ex.: `#/entradas-vendas/lancamentos/caixa-abertura`,
-`#/configuracoes/usuarios/acessos-usuarios`, `#/gestao-de-pessoas/avaliacoes/avaliacao-individual`, `#/visao-geral`.
+`#/configuracoes/usuarios/acessos-usuarios`, `#/avaliacoes/avaliacao-individual`, `#/visao-geral`.
 `servidor/telas-site/src/base/enderecos` grava o caminho dos cliques (menu lateral → item → cartões) e, para reabrir, repete
 os mesmos cliques; as telas não sabem que existe rota. O menu vira slug do nome (`Saídas · Despesas
 / Custos` → `saidas-despesas`), o item idem, e o cartão é o `data-target` em slug (`caixa:abertura`
@@ -30,9 +30,9 @@ Texto fixo "reunirá os principais números".
 ## Transferências · Contas/Locais (CNT, laranja)
 - ⬜ Tesouraria · ⬜ Financeiro · ⬜ Diretor Geral
 
-## Gestão de Pessoas (menu próprio desde 21/12/2026, vermelho de DES)
-Cadastros · Colaboradores · Lançamentos · Ponto Eletrônico · Processos · Avaliações · Pastas e Documentações · Relatórios. Os cartões de cada
-seção estão em `menuTree[8]` (`servidor/telas-site/src/base/navegacao/arvore.ts`); a regra, no DESIGN_SYSTEM.md.
+## Departamento Pessoal (em Saídas · Despesas; o menu próprio de 21/12/2026 saiu em 22/12/2026)
+Lançamentos Colaboradores · Relatórios · Cadastros Geral Colaboradores · Estoque · Pastas Documentos. Os cartões de cada seção estão em
+`menuTree[2]` (`servidor/telas-site/src/base/navegacao/arvore.ts`); a regra, no DESIGN_SYSTEM.md. Admissão, Período de Teste e Demissão ficam em Relatórios.
 
 ## Saídas · Despesas/Custos (DES, vermelho)
 - 🟨 **Gestão de Pessoas** — 8 cartões: Painel (4 indicadores + pendências), Colaboradores (3 nomes
@@ -112,9 +112,9 @@ Organização do Rodrigo (vídeo de 06/11/2026); detalhes no `DESIGN_SYSTEM.md`,
   `/novo/quadro-lotacao` (apagada). Vagas previstas × colaboradores ativos por posto, tudo do servidor.
 - ✅ **Completo Colaborador C/Dependente** — tela do site (`#cadastro-completo`, 4 etapas, people.js + `dp/cadastro-completo.js`) gravando no
   servidor, cifrado, desde 04/12/2026 (DP 04b); sem pessoa escolhida, CPF já cadastrado oferece "Completar" (nunca duplica). Fotos ainda no aparelho.
-- ✅ **DES - Vinculação Rápida** (22/12/2026, P-98 item 4; Gestão de Pessoas › Cadastros, `showQuickLink()`,
+- ✅ **DES - Vinculação Rápida** (22/12/2026, P-98 item 4; Cadastros Geral Colaboradores, `showQuickLink()`,
   `servidor/telas-site/src/telas/vinculacao/`): cargo × uniforme, EPI, risco e exame numa tabela, com um Salvar. Substitui a matriz de Tipos de Uniforme.
-- ✅ **Exames** (desde 21/12/2026: Emissão da Guia, Resultado de Exames e Tipos de Exame) e **Período de Teste** (Lançamentos Colaboradores) — as telas de sempre do site (Exames: React dentro do site
+- ✅ **Exames** (desde 21/12/2026: Emissão da Guia, Resultado de Exames e Tipos de Exame) e **Período de Teste** (Relatórios desde 22/12/2026) — as telas de sempre do site (Exames: React dentro do site
   desde 09/12/2026, `servidor/telas-site/src/telas/exames/` + `exam-aso.js`; Período: React desde 08/12/2026) gravando no servidor desde 06/12/2026 (DP 05a): os 5 tipos de exame, ASO e resultado, período e decisão do DP; ativar só com
   APTO + período aprovado + Completo (a API confere). Nada de exame guardado no aparelho; o arquivo do ASO ainda fica nele (05d).
   Desde o DP 06 (06/12/2026): **Exames por cargo** (periodicidade + sugestão de complementares), hoje aba de DES - Tipos de Exame, e o vencimento
@@ -122,9 +122,9 @@ Organização do Rodrigo (vídeo de 06/11/2026); detalhes no `DESIGN_SYSTEM.md`,
 - ✅ **DES - Despesas Colaboradores** (Lançamentos Colaboradores) — o cartão que estava vazio virou a lista das **despesas de cada
   colaborador por mês** (15/12/2026, P-98 item 5, dist/dp/despesas-colaboradores.js): DES - Despesas gravadas com o credor Colaborador
   (migration 0088, P-47), total do mês, `Nova despesa` com a pessoa já escolhida e a linha abre o lançamento. Não lança nada à parte.
-- ✅ **DES - Admissão / Contratação** (Lançamentos Colaboradores) — o cartão que estava vazio virou o **checklist da admissão** (06/12/2026,
+- ✅ **DES - Admissão / Contratação** (Relatórios desde 22/12/2026) — o cartão que estava vazio virou o **checklist da admissão** (06/12/2026,
   DP 05b): 9 itens por pessoa, situação lida da tela de cada um, responsável/prazo/observação no servidor; lista "Admissões em aberto".
-- ✅ **DES - Demissão / Desligamento** (Lançamentos Colaboradores) — o cartão que estava vazio virou o **desligamento no servidor + checklist
+- ✅ **DES - Demissão / Desligamento** (Relatórios desde 22/12/2026) — o cartão que estava vazio virou o **desligamento no servidor + checklist
   da demissão** (06/12/2026, DP 05c): o único lugar de iniciar, concluir (inativa) e cancelar; 6 itens; lista "Desligamentos em aberto".
 - ✅ **Cargos** — 32 de referência (`index.html:198`): nome, nome reduzido (≤15, automático), ícone,
   cor, categoria, CBO, título CBO, salário de referência, ano, sinônimos, descrição. Desde 04/12/2026 (DP 03d, mesma tela):

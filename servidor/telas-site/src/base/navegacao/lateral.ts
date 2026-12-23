@@ -7,17 +7,7 @@ import { esconderTelas, porId, site } from "./site.ts";
 import { criarBotaoDoTema } from "./tema.ts";
 
 /** A cor do texto de cada menu, na ordem de sections. */
-const CORES_DO_TEXTO = [
-  "#785600",
-  "#9a3412",
-  "#a11c1c",
-  "#12672e",
-  "#174ca1",
-  "#5520ad",
-  "#5520ad",
-  "#5520ad",
-  "#a11c1c",
-];
+const CORES_DO_TEXTO = ["#785600", "#9a3412", "#a11c1c", "#12672e", "#174ca1", "#5520ad", "#5520ad", "#5520ad"];
 
 const pagina = () => ({
   app: document.querySelector<HTMLElement>(".app")!,

@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "exames",
   nome: "DES - Emissão da Guia",
-  rota: "#/gestao-de-pessoas/lancamentos/exams",
+  rota: "#/saidas-despesas/lancamentos-colaboradores/exams",
   vistas: [{ id: "exams-view" }],
   serve:
     "Aqui o DP prepara a guia de encaminhamento do exame ocupacional (admissional, periódico, retorno ao trabalho, mudança de riscos ocupacionais e demissional) e manda para o colaborador. O resultado e o ASO são registrados em DES - Resultado de Exames.",

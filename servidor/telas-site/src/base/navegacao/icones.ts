@@ -25,7 +25,6 @@ export const glyph = [
   "overview",
   "settings",
   "desenvolvimento",
-  "team",
 ] as const;
 
 export const dollar = '<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>';
@@ -40,13 +39,6 @@ export const revisarIcone =
   '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.6h.01"/></svg>';
 const subLanc = '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>';
 export const subIcone: Record<string, string> = {
-  Colaboradores:
-    '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a6.5 6.5 0 0 1 13 0v1M16 4.9a3.5 3.5 0 0 1 0 6.2M18.5 14.3a6.5 6.5 0 0 1 3 4.7v1"/>',
-  "Ponto Eletrônico": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-  Processos: '<path d="m3 6 1.5 1.5L7.5 4.5M3 12.5 4.5 14l3-3M3 19l1.5 1.5 3-3M11 6h10M11 12.5h10M11 19h10"/>',
-  Avaliações: '<path d="M9 4h6v3H9zM7 5H5v16h14V5h-2M9 14l2 2 4-4"/>',
-  "Pastas e Documentações":
-    '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
   "Arquitetura de Software / Stack Tecnológica": '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>',
   "Arquitetura de Design / Design System":
     '<path d="M3 5h18v6H3zM7 5v3M11 5v3M15 5v3M19 5v3M5 21l2-6 8-8 4 4-8 8zM13 9l4 4"/>',
@@ -54,13 +46,14 @@ export const subIcone: Record<string, string> = {
   "Componentes de Tela": '<path d="M3 5h18v6H3zM7 5v3M11 5v3M15 5v3M19 5v3M5 21l2-6 8-8 4 4-8 8zM13 9l4 4"/>',
   "Equipe de Desenvolvedores": '<path d="M3 4h18v16H3zM9 4v16M15 4v16"/>',
   Lançamentos: subLanc,
+  "Lançamentos Colaboradores": subLanc,
   "Lançamentos Produção": subLanc,
   Relatórios: '<path d="M3 3v16a2 2 0 0 0 2 2h16M8 17v-3M13 17V9M18 17V5"/>',
   "Cadastros Geral":
     '<path d="M8 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-2M9 3h6v3H9zM9 11h6M9 15h6"/>',
   "Cadastros Geral Produção":
     '<path d="M8 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-2M9 3h6v3H9zM9 11h6M9 15h6"/>',
-  Cadastros:
+  "Cadastros Geral Colaboradores":
     '<path d="M8 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-2M9 3h6v3H9zM9 11h6M9 15h6"/>',
   Permissões: '<path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10zM9 12l2 2 4-4"/>',
   Usuários:

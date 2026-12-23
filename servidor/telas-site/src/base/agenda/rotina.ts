@@ -16,7 +16,7 @@ import { FECHAR, publicar, site } from "./site.ts";
 
 const { A } = D;
 const TELA_PERIODO_TESTE = {
-  endereco: "#/gestao-de-pessoas/processos/trial",
+  endereco: "#/saidas-despesas/relatorios/trial",
   titulo: "DES - Período de Teste",
 };
 const SUBTAREFAS_INTEGRACAO = ["Conferir documentos", "Entregar uniforme", "Treinamento/integração"];

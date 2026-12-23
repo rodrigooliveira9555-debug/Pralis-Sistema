@@ -1,6 +1,6 @@
 // O que cada cartão do menu abre, pelo alvo dele. Alvo com nome inteiro está em TELAS; alvo com prefixo (compras:…, ti-…) em PREFIXOS, na
 // ordem em que se confere. O que não estiver em nenhum dos dois é uma tela fixa do index.html (route).
-import { MENU_PESSOAS, menuCrumb } from "./secoes.ts";
+import { menuCrumb } from "./secoes.ts";
 import { mostrarTela, porId, site } from "./site.ts";
 
 /** O cartão tocado e o submenu em que ele está. */
@@ -15,7 +15,7 @@ export type Toque = {
 
 const cadastroDePessoa = (tela: string, nome: string) => () => {
   mostrarTela(tela);
-  porId("crumb").textContent = site().rotuloMenu(menuCrumb(MENU_PESSOAS, "Colaboradores", nome));
+  porId("crumb").textContent = site().rotuloMenu(menuCrumb(2, "Cadastros Geral Colaboradores", nome));
 };
 
 const TELAS: Record<string, (t: Toque) => void> = {
@@ -60,12 +60,6 @@ const TELAS: Record<string, (t: Toque) => void> = {
   "exams-result": () => site().showExamsResult(),
   "exam-types": () => site().showExamTypes(),
   "exams-report": () => site().showExamsReport(),
-  // Avaliações.
-  "avaliacao-do-setor": () => site().showAvaliacaoSetor?.(),
-  "avaliacao-individual": () => site().showAvaliacoes?.("individual"),
-  "avaliacao-em-equipe": () => site().showAvaliacoes?.("equipe"),
-  "avaliacao-geral": () => site().showAvaliacoes?.("geral"),
-  "avaliacoes-salvas": () => site().showAvaliacoes?.("salvas"),
   // Patrimônio, transferências e lançamentos de Saídas (cada cartão abre a SUA tela no app novo).
   asset: () => site().CicluzProducao.abrir("patrimonio"),
   "asset-tipos": () => site().CicluzProducao.abrir("tipos-patrimonio"),

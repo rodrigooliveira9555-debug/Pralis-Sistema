@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "completo-colaborador",
   nome: "DES - Completo Colaborador C/Dependente",
-  rota: "#/gestao-de-pessoas/colaboradores/form",
+  rota: "#/saidas-despesas/cadastros-geral-colaboradores/form",
   vistas: [{ id: "cadastro-completo" }],
   serve:
     "Etapa da admissão que vem depois do Exame Admissional APTO e do Período de Teste aprovado: dados pessoais, endereço e contato, outros documentos e dependentes. Com ela concluída, o DP pode ativar o colaborador.",

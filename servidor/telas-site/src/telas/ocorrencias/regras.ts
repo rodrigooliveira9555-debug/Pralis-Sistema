@@ -177,7 +177,7 @@ export function errosPorEtapa(c: Conferencia): ErroDaEtapa[] {
   if (c.pedeCategoria && !c.linhaEscolhida)
     erro(
       ETAPA.categoria,
-      "Selecione a categoria e a subcategoria cadastradas para este tipo (Gestão de Pessoas › Cadastros → DES - Tipos de Ocorrência).",
+      "Selecione a categoria e a subcategoria cadastradas para este tipo (Cadastros Geral Colaboradores → DES - Tipos de Ocorrência).",
     );
   if (c.linhaInvalida)
     erro(

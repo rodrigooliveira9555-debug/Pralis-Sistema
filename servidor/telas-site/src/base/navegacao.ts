@@ -18,7 +18,7 @@ import { desenhoDoMenu, dollar, icons, marcaDaOrigem, moneyMark, subIcone } from
 import { iconeLinha, iconeP, telaIcone } from "./navegacao/icones-cartoes.ts";
 import { ligarRecolher, montarArvore } from "./navegacao/lateral.ts";
 import { abrirSecaoDoMenu, openSection } from "./navegacao/secao-aberta.ts";
-import { MENU_PESSOAS, menuBack, menuColor, menuCrumb, rotuloMenu, sections } from "./navegacao/secoes.ts";
+import { menuBack, menuColor, menuCrumb, rotuloMenu, sections } from "./navegacao/secoes.ts";
 import { setTheme, temaGuardado } from "./navegacao/tema.ts";
 import { abrirJanela, ligarJanela, route } from "./navegacao/telas.ts";
 import { addShortcuts, ligarVoltar, returnToNavigation, setSectorBack } from "./navegacao/voltar.ts";
@@ -26,7 +26,6 @@ import { addShortcuts, ligarVoltar, returnToNavigation, setSectorBack } from "./
 Object.assign(window, {
   // O menu e os desenhos dele.
   sections,
-  MENU_PESSOAS,
   menuTree,
   menuColor,
   menuCrumb,

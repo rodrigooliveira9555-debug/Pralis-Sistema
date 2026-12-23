@@ -6,7 +6,7 @@ import { abrirDestino, type Toque } from "./destinos.ts";
 import { showTiGroup } from "./grupos.ts";
 import { dollar, glyph, icons, marcaDaOrigem, moneyMark } from "./icones.ts";
 import { telaIcone } from "./icones-cartoes.ts";
-import { menuBack, menuColor, menuCrumb, MENU_PESSOAS, rotuloMenu, sections } from "./secoes.ts";
+import { menuBack, menuColor, menuCrumb, rotuloMenu, sections } from "./secoes.ts";
 
 const chamadas: unknown[][] = [];
 const anota =
@@ -57,10 +57,10 @@ const titulos = (menu: number, secao: string, tipo = "tree") => menuCardsOf(menu
 
 describe("menus e nomes", () => {
   it("as listas por posição têm um item por menu", () => {
-    expect(sections).toHaveLength(9);
-    expect(menuColor).toHaveLength(9);
+    expect(sections).toHaveLength(8);
+    expect(menuColor).toHaveLength(8);
     expect(glyph.map((g) => icons[g]).every(Boolean)).toBe(true);
-    expect(sections[MENU_PESSOAS]![0]).toBe("Gestão de Pessoas");
+    expect(sections.map(([nome]) => nome)).not.toContain("Gestão de Pessoas");
   });
 
   it("todo submenu de menuTree existe em sections", () => {
@@ -70,7 +70,9 @@ describe("menus e nomes", () => {
 
   it("caminho e rótulo mostrado", () => {
     expect(menuCrumb(2, "API")).toBe("Saídas · Despesas / API");
-    expect(menuCrumb(8, "Cadastros", "Tela")).toBe("Gestão de Pessoas / Cadastros / Tela");
+    expect(menuCrumb(2, "Cadastros Geral Colaboradores", "Tela")).toBe(
+      "Saídas · Despesas / Cadastros Geral Colaboradores / Tela",
+    );
     expect(rotuloMenu("Entradas / Lançamentos / Lançamentos Produção")).toBe(
       "Entradas / Criar / Lançar / Criar / Lançar Produção",
     );
@@ -79,10 +81,12 @@ describe("menus e nomes", () => {
   });
 
   it("voltar usa a versão de openSection que vale na hora", () => {
-    const voltar = menuBack(8, "Cadastros");
+    const voltar = menuBack(2, "Cadastros Geral Colaboradores");
     (window as unknown as { openSection: unknown }).openSection = anota("embrulhada");
     voltar();
-    expect(chamadas).toEqual([["embrulhada", "Gestão de Pessoas", "Cadastros", "tree", "#ef4444"]]);
+    expect(chamadas).toEqual([
+      ["embrulhada", "Saídas · Despesas / Custos", "Cadastros Geral Colaboradores", "tree", "#ef4444"],
+    ]);
   });
 });
 
@@ -101,7 +105,7 @@ describe("cartões por submenu", () => {
     expect(titulos(3, "Estoques")).toEqual(["Compras.estoque"]);
     expect(titulos(6, "Senhas")).toEqual(["Acessos.cards:Senhas"]);
     expect(titulos(7, "X")).toEqual(["Acessos.cards:X", "Desenvolvimento.cards:X"]);
-    expect(titulos(8, "Cadastros")).toHaveLength(12);
+    expect(titulos(2, "Cadastros Geral Colaboradores")).toHaveLength(14);
   });
 
   it("subgrade de grupos, submenu vazio e menu desconhecido", () => {
@@ -122,7 +126,7 @@ describe("ícone e cor do cartão", () => {
 
   it("o ícone escrito vence; Relatórios sem ícone escrito herda; o primeiro de Lançamentos mostra a sigla", () => {
     expect(cartao(1, "Cadastros Geral", "CNT - Grupos de Contas", "ti-contas")).toContain(">CNT<");
-    expect(cartao(8, "Relatórios", "DES - Uniformes", "vz-rel-des-uniformes")).toContain(telaIcone.uniformes);
+    expect(cartao(2, "Relatórios", "DES - Uniformes", "vz-rel-des-uniformes")).toContain(telaIcone.uniformes);
     expect(cartao(3, "Relatórios", "MER - Mercadorias", "vz-rel-mer-mercadorias")).toBe("HERDADO");
     expect(cartao(2, "Lançamentos", "DES - Despesas", "vz-lan-des-despesas", 0)).toContain(">DES<");
     expect(cartao(2, "Lançamentos", "DES - Outro", "qualquer")).toBe("HERDADO");

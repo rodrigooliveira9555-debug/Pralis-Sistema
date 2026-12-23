@@ -3,7 +3,7 @@ import type { AjudaDaTela } from "../tipos.ts";
 export const AJUDA: AjudaDaTela = {
   id: "quadro-lotacao",
   nome: "DES - Quadro de Lotação",
-  rota: "#/gestao-de-pessoas/relatorios/quadro-lotacao",
+  rota: "#/saidas-despesas/relatorios/quadro-lotacao",
   vistas: [{ id: "quadro-lotacao" }],
   serve:
     "Mostra, para cada posto da padaria (cargo e horário num lugar), quantas vagas estão previstas e quantas pessoas estão nele hoje. Ajuda o gerente e o DP a ver rápido onde falta gente e onde tem gente acima do previsto. É só consulta: nada se muda aqui.",

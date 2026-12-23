@@ -1,6 +1,6 @@
 import { site } from "./site.ts";
 
-// Menu lateral (era dist/agenda-menu.js): acrescenta Agenda e Entrevistas antes de Configurações, deixa Desenvolvimento do Sistema por último
+// Menu lateral (era dist/agenda-menu.js): acrescenta Agenda, Entrevistas e Avaliações antes de Configurações, deixa Desenvolvimento do Sistema por último
 // e divide o menu em quadros. Roda cedo (dist/index.html), antes dos arquivos que arrumam e abrem o menu (navigation-layout, menu-reveal).
 
 const CHAVE = "cicluz-sidebar-sections-v1";
@@ -17,6 +17,32 @@ const ITENS_DA_AGENDA: [string, string, () => void][] = [
     '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
     () => site().CicluzAgenda?.configuracoes(),
   ],
+];
+
+/** Avaliações (Marco, 22/12/2026: o DP não tem menu próprio): grupo do quadro Agenda, depois de Entrevistas. */
+const LAPIS = '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>';
+const fecharMenu = () => document.dispatchEvent(new Event("cicluz-close-menu"));
+const avaliacao = (nome: string, qual: string): [string, string, () => void] => [
+  nome,
+  LAPIS,
+  () => {
+    site().showAvaliacoes?.(qual);
+    fecharMenu();
+  },
+];
+const ITENS_DE_AVALIACOES: [string, string, () => void][] = [
+  avaliacao("Avaliação Individual", "individual"),
+  avaliacao("Avaliação em Equipe", "equipe"),
+  avaliacao("Avaliação Geral", "geral"),
+  [
+    "Avaliação do setor",
+    LAPIS,
+    () => {
+      site().showAvaliacaoSetor?.();
+      fecharMenu();
+    },
+  ],
+  avaliacao("Avaliações salvas", "salvas"),
 ];
 
 let abertos: Record<string, boolean> = {};
@@ -40,17 +66,17 @@ function itemDoMenu(chave: string, dica: string, nome: string, sub: string, dese
   return d;
 }
 
-function itemAgenda() {
-  const agenda = itemDoMenu("Agenda/Atividades", "Agenda · Atividades", "Agenda", "Atividades", CALENDARIO);
-  agenda.querySelector("summary")?.addEventListener("click", (e) => {
+/** Item que expande, com um botão por tela. */
+function grupoDoMenu(grupo: HTMLDetailsElement, itens: [string, string, () => void][]) {
+  grupo.querySelector("summary")?.addEventListener("click", (e) => {
     if (!menuRecolhido()) return;
     e.preventDefault();
     abrirMenu();
-    agenda.open = true;
+    grupo.open = true;
   });
   const filhos = document.createElement("div");
   filhos.className = "children";
-  for (const [nome, desenho, abrir] of ITENS_DA_AGENDA) {
+  for (const [nome, desenho, abrir] of itens) {
     const b = document.createElement("button");
     b.type = "button";
     b.innerHTML = `<span class="icone-sub" aria-hidden="true"><svg viewBox="0 0 24 24">${desenho}</svg></span>${nome}`;
@@ -61,11 +87,27 @@ function itemAgenda() {
     };
     filhos.append(b);
   }
-  agenda.append(filhos);
-  return agenda;
+  grupo.append(filhos);
+  return grupo;
 }
+const itemAgenda = () =>
+  grupoDoMenu(
+    itemDoMenu("Agenda/Atividades", "Agenda · Atividades", "Agenda", "Atividades", CALENDARIO),
+    ITENS_DA_AGENDA,
+  );
+const itemAvaliacoes = () =>
+  grupoDoMenu(
+    itemDoMenu(
+      "Avaliações",
+      "Avaliações",
+      "Avaliações",
+      "Pessoas e equipes",
+      '<path d="M9 4h6v3H9zM7 5H5v16h14V5h-2M9 14l2 2 4-4"/>',
+    ),
+    ITENS_DE_AVALIACOES,
+  );
 
-/** Entrevistas: item direto. As Avaliações saíram daqui em 21/12/2026: ficam em Gestão de Pessoas › Avaliações. */
+/** Entrevistas: item direto. */
 function itemEntrevistas() {
   const d = itemDoMenu(
     "Entrevistas",
@@ -150,12 +192,13 @@ export function ligarMenu() {
   lerAbertos();
   const agenda = itemAgenda();
   const entrevistas = itemEntrevistas();
-  configuracoes.before(agenda, entrevistas);
+  const avaliacoes = itemAvaliacoes();
+  configuracoes.before(agenda, entrevistas, avaliacoes);
   if (desenvolvimento) configuracoes.after(desenvolvimento);
   arvore.classList.add("sidebar-sectioned");
   const gestao = membros.filter((n) => n !== configuracoes && n !== desenvolvimento);
   quadro("management", "Gestão", gestao, arvore.firstElementChild);
-  quadro("agenda", "Agenda", [agenda, entrevistas], agenda);
+  quadro("agenda", "Agenda", [agenda, entrevistas, avaliacoes], agenda);
   quadro("others", "Configurações", [configuracoes], configuracoes);
   if (desenvolvimento) quadro("desenvolvimento", "Sistema", [desenvolvimento], desenvolvimento);
 }

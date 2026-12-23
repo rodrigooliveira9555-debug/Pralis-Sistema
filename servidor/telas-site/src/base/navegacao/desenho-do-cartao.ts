@@ -1,7 +1,6 @@
 // O ícone e a cor de cada cartão do menu. Sem ícone próprio, o cartão herda o do submenu.
 import { dollar, moneyMark } from "./icones.ts";
 import { iconeLinha, pastaIcone, pessoasIcone } from "./icones-cartoes.ts";
-import { MENU_PESSOAS } from "./secoes.ts";
 import { site, svg } from "./site.ts";
 
 export type LugarDoCartao = { menu: number; secao: string; posicao: number; titulo: string; alvo: string };
@@ -31,7 +30,7 @@ const daPasta = (titulo: string) =>
 
 /** O desenho pelo alvo do cartão; `herdado` = o do submenu. */
 function desenhoDoAlvo({ menu, titulo, alvo }: LugarDoCartao, herdado: string) {
-  if (menu === MENU_PESSOAS && pessoasIcone[alvo]) return svg(pessoasIcone[alvo]);
+  if (menu === 2 && pessoasIcone[alvo]) return svg(pessoasIcone[alvo]);
   if (alvo.startsWith("vz-doc-")) return svg(daPasta(titulo));
   if (alvo === "compras:produtos" || alvo.startsWith("asset")) return moneyMark(2);
   if (alvo.startsWith("compras:")) return pessoasIcone[alvo] ? herdado : site().CicluzCompras.icone(alvo);

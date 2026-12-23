@@ -65,12 +65,11 @@ const clienteIcone = () => pessoaIcone.cliente;
 
 export const iconeLinha: Record<string, Record<string, IconeDaLinha>> = {
   "3:Cadastros Geral Produção": { "MER - Ficha Técnica de Produtos": iconeP(telaIcone.fichaTecnica) },
-  "2:Lançamentos": {
-    "DES - Despesas Colaboradores": "sigla",
-    "DES - Folha de Pagamento Importação Contabilidade": "sigla",
-  },
-  "2:Relatórios": { "DES - Folha de Pagamento": "sigla" },
-  "8:Relatórios": {
+  "2:Relatórios": {
+    "DES - Folha de Pagamento": "sigla",
+    "DES - Admissão / Contratação": iconeP(telaIcone.admissao),
+    "DES - Período de Teste": iconeP(telaIcone.periodo),
+    "DES - Demissão / Desligamento": iconeP(telaIcone.demissao),
     "DES - Quadro de Lotação": () =>
       '<circle cx="8" cy="7" r="3"/><path d="M2 20v-1a6 6 0 0 1 12 0v1M16 9h5M16 13h5M16 17h3"/>',
     "DES - Mapa da Loja": () => '<path d="M3 10 12 4l9 6v10H3V10Z"/><path d="M9 20v-6h6v6"/>',
@@ -109,14 +108,11 @@ export const iconeLinha: Record<string, Record<string, IconeDaLinha>> = {
     "RET - Tipos de Patrimônio": iconeP(telaIcone.tipoPatrimonio),
     "RET - Patrimônios": iconeP(telaIcone.patrimonio),
   },
-  "8:Ponto Eletrônico": { "DES - Ponto Eletrônico Importação": "sigla" },
-  "8:Processos": {
-    "DES - Período de Teste": iconeP(telaIcone.periodo),
-    "DES - Admissão / Contratação": iconeP(telaIcone.admissao),
-    "DES - Demissão / Desligamento": iconeP(telaIcone.demissao),
+  "2:Lançamentos Colaboradores": {
+    "DES - Despesas Colaboradores": "sigla",
+    "DES - Folha de Pagamento Importação Contabilidade": "sigla",
+    "DES - Ponto Eletrônico Importação": "sigla",
     "DES - Capacitação / Desenvolvimento": iconeP(telaIcone.capacitacao),
-  },
-  "8:Lançamentos": {
     "DES - Contrato de Trabalho": () => pastaIcone.contratos,
     "DES - Emissão da Guia": iconeP(telaIcone.exame),
     "DES - Resultado de Exames": iconeP(telaIcone.exame),
