@@ -48,7 +48,7 @@ export function montarPrestadores() {
 }
 
 function Tela({ ctl, form }: { ctl: Controle; form: HTMLFormElement }) {
-  useLoja(ctl.loja);
+  const { versao } = useLoja(ctl.loja);
   const aviso = useRef<HTMLParagraphElement>(null);
   const [desativar, setDesativar] = useState<Prestador | null>(null);
   useNosDoSite(
@@ -72,7 +72,7 @@ function Tela({ ctl, form }: { ctl: Controle; form: HTMLFormElement }) {
       </p>
       <h3 className="uniforms-heading">Prestadores cadastrados</h3>
       <div>
-        <Lista lista={paraLista(todos())} editar={ctl.editar} alternar={alternar} />
+        <Lista key={versao} lista={paraLista(todos())} editar={ctl.editar} alternar={alternar} />
       </div>
       {desativar ? (
         <Janela

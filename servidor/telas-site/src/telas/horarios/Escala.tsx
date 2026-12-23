@@ -93,9 +93,9 @@ export function Escala({ loja, mudar }: { loja: Loja<EstadoDaEscala>; mudar: Mud
             {visao === "week" ? (
               <Semana key={geracao} p={p} dia={dia} recado={recado} mudar={mudar} />
             ) : visao === "month" ? (
-              <Mes p={p} dia={dia} mudar={mudar} />
+              <Mes key={geracao} p={p} dia={dia} mudar={mudar} />
             ) : (
-              <Ano p={p} dia={dia} mudar={mudar} />
+              <Ano key={geracao} p={p} dia={dia} mudar={mudar} />
             )}
           </>
         ) : geracao ? (

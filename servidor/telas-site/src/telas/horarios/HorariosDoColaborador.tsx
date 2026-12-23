@@ -34,7 +34,8 @@ export function HorariosDoColaborador({
       holiday: valida(atual?.holiday),
     };
   });
-  const data = useCampoData(hoje());
+  const [aoAbrir] = useState(hoje);
+  const data = useCampoData(aoAbrir);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState(recado);
   const principal = E.vigente(d, p.id, dia).shift;
