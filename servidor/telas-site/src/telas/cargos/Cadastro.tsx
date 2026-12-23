@@ -25,7 +25,15 @@ const Linha = ({ rotulo, children }: { rotulo: string; children: ReactNode }) =>
 );
 const CONTROLE = "transferencia-linha-controle";
 
-export function CadastroDoCargo({ ctl, p, voltar }: { ctl: ControleDoCadastro; p: PecasDosCargos; voltar: () => void }) {
+export function CadastroDoCargo({
+  ctl,
+  p,
+  voltar,
+}: {
+  ctl: ControleDoCadastro;
+  p: PecasDosCargos;
+  voltar: () => void;
+}) {
   const e = useLoja(ctl.loja);
   const selo = useRef<HTMLSpanElement>(null);
   const quadro = useRef<HTMLDivElement>(null);
@@ -150,13 +158,19 @@ export function CadastroDoCargo({ ctl, p, voltar }: { ctl: ControleDoCadastro; p
           titulo="CBO"
           depois={
             <p className="profiles-note">
-              Abre a Classificação Brasileira de Ocupações (Ministério do Trabalho) em outra aba. Copie o código e o título e
-              cole nos campos acima.
+              Abre a Classificação Brasileira de Ocupações (Ministério do Trabalho) em outra aba. Copie o código e o
+              título e cole nos campos acima.
             </p>
           }
         >
           <Linha rotulo="Código CBO">
-            <input id="job-cbo" className={CONTROLE} placeholder="0000-00" aria-label="Código CBO" data-texto-livre="1" />
+            <input
+              id="job-cbo"
+              className={CONTROLE}
+              placeholder="0000-00"
+              aria-label="Código CBO"
+              data-texto-livre="1"
+            />
           </Linha>
           <Linha rotulo="Título CBO">
             <input

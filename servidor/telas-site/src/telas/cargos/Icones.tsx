@@ -43,7 +43,8 @@ export function Icones({
     [principal.current!, extra.current!].flatMap((g) => [...g.querySelectorAll<HTMLButtonElement>("button")]);
 
   useLayoutEffect(() => {
-    (mais.current as HTMLDetailsElement & { cicluzForaDoQuadro?: HTMLElement | null }).cicluzForaDoQuadro = fora.current;
+    (mais.current as HTMLDetailsElement & { cicluzForaDoQuadro?: HTMLElement | null }).cicluzForaDoQuadro =
+      fora.current;
     const importado = (e: Event) => {
       const novo = (e as CustomEvent<IconeImportado>).detail;
       const select = document.getElementById("job-icon") as HTMLSelectElement;

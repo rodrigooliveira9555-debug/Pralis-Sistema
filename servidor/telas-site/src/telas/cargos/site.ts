@@ -89,9 +89,7 @@ export function pecasDosCargos() {
       aplicarGravacaoCargos(Regras.mudarSituacao(customJobs, jobOverrides, chave, desativar)),
     /** Grava o cadastro: sem chave é cargo novo, que entra no fim. Erro de gravação sobe. */
     gravar: (dados: Cargo & { origem: "local" }, chave: string | null) =>
-      aplicarGravacaoCargos(
-        Regras.gravarCargo(referenceJobs, customJobs, jobOverrides, chave, dados, novoIdDeCargo),
-      ),
+      aplicarGravacaoCargos(Regras.gravarCargo(referenceJobs, customJobs, jobOverrides, chave, dados, novoIdDeCargo)),
     /** Os ícones que o cargo pode usar, na ordem da biblioteca: os de sempre, os por atividade e os importados. */
     opcoesDeIcone: (): [string, string][] =>
       [

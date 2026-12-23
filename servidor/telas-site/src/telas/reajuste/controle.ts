@@ -1,5 +1,11 @@
 import { flushSync } from "react-dom";
-import { CHAVE_SALARIOS, dataBr, lerHistorico, validarReajuste, type AtualizacaoSalarial } from "@cicluz/shared/dp/reajuste.ts";
+import {
+  CHAVE_SALARIOS,
+  dataBr,
+  lerHistorico,
+  validarReajuste,
+  type AtualizacaoSalarial,
+} from "@cicluz/shared/dp/reajuste.ts";
 import { hoje } from "../../site/formato.ts";
 import { criarLoja } from "../../site/loja.ts";
 import type { CargoDaLista, EstadoReajuste } from "./Painel.tsx";
@@ -56,7 +62,14 @@ const cargosDaTela = (): CargoDaLista[] =>
   }));
 
 export function criarControle() {
-  const loja = criarLoja<EstadoReajuste>({ geracao: 0, cargos: [], historico: [], hoje: hoje(), inicio: "", digitados: {} });
+  const loja = criarLoja<EstadoReajuste>({
+    geracao: 0,
+    cargos: [],
+    historico: [],
+    hoje: hoje(),
+    inicio: "",
+    digitados: {},
+  });
   const daView = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const inicio = () => daView<HTMLInputElement>("salary-start");
   const campos = () => [...daView("salary-list").querySelectorAll<HTMLInputElement>("input[data-key]")];
@@ -109,7 +122,9 @@ export function criarControle() {
     }
     inicio().value = "";
     desenhar();
-    alert(`Atualização registrada: ${r.atualizacao.values.length} cargo(s) a partir de ${dataBr(r.atualizacao.start)}.`);
+    alert(
+      `Atualização registrada: ${r.atualizacao.values.length} cargo(s) a partir de ${dataBr(r.atualizacao.start)}.`,
+    );
   }
 
   return {

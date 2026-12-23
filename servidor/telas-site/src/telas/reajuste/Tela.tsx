@@ -48,7 +48,9 @@ function Historico({ e }: { e: EstadoReajuste }) {
       <h3>Atualizações registradas</h3>
       {e.historico.length ? null : <p>Nenhuma atualização nesta prévia.</p>}
       {[...e.historico].reverse().map((x, i) => [
-        <p key={i}>{dataBr(x.start) + " · " + (x.note || "Atualização salarial") + " · " + x.values.length + " cargo(s)"}</p>,
+        <p key={i}>
+          {dataBr(x.start) + " · " + (x.note || "Atualização salarial") + " · " + x.values.length + " cargo(s)"}
+        </p>,
         <ul key={i + "-cargos"}>
           {x.values.map((v, k) => (
             <li key={k}>{v.nome + " — " + reaisDe(v.valor * 100)}</li>
@@ -67,8 +69,8 @@ export function TelaReajuste({ ctl, voltar }: { ctl: Controle; voltar: () => voi
         <Resumo e={e} />
       </div>
       <div className="form-note">
-        Cada atualização vale a partir do início da vigência e, depois de gravada, não muda. Confira a convenção aplicável e
-        os valores antes de salvar.
+        Cada atualização vale a partir do início da vigência e, depois de gravada, não muda. Confira a convenção
+        aplicável e os valores antes de salvar.
       </div>
       <div className="transferencia-tela transferencia-corpo salary-grupos">
         <section className="transferencia-secao">

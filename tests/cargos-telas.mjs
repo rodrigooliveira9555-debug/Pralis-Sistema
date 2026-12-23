@@ -215,6 +215,7 @@ try {
   await s.evaluate(() => document.getElementById('jobs-add').click());
   await formulario.waitFor({ state: 'visible' });
   ok((await previa.innerText()).trim() === 'Nome do cargo', 'cargo novo: prévia sem nome');
+  ok(await s.evaluate(() => { const ids = [...document.querySelectorAll('[id^="job-"],[id^="salary-"]')].map((x) => x.id); return new Set(ids).size === ids.length; }), 'um formulário só na página (sem id repetido)');
   await s.locator('#job-name').fill('atendente de balcão noturno');
   ok((await curto.inputValue()) === 'Atendente de Ba' && /atendente de balcão noturno/i.test(await previa.innerText()), 'nome reduzido e prévia acompanham o nome: ' + (await curto.inputValue()));
   await curto.fill('Balcão');

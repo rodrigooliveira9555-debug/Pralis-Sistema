@@ -36,7 +36,9 @@ export function montarCargos() {
     mostrar(telaDoCargo, " / " + (cargo?.j.nome || "Cadastro cargo"));
     cadastro.abrir(cargo);
     // O selo e a cor do cabeçalho são os da lista.
-    const [daLista, doCargo] = [view, telaDoCargo].map((x) => x.querySelector<HTMLElement>(".head .config-inherit-icon"));
+    const [daLista, doCargo] = [view, telaDoCargo].map((x) =>
+      x.querySelector<HTMLElement>(".head .config-inherit-icon"),
+    );
     if (!daLista || !doCargo) return;
     doCargo.innerHTML = daLista.innerHTML;
     doCargo.style.background = daLista.style.background || COR;
