@@ -1,7 +1,7 @@
 # 02 — Mapa de telas
 
 O menu é montado em JS (`index.html:154-176`); o `<nav>` estático é substituído. O usuário pode
-arrastar itens (ordem em `cicluz-menu-ordem`). `agenda-menu.js` divide a lateral em GESTÃO /
+arrastar itens (ordem em `cicluz-menu-ordem`). `servidor/telas-site/src/base/agenda/menu.ts` divide a lateral em GESTÃO /
 AGENDA / OUTROS.
 
 **Endereço de cada tela (06/11/2026, pedido do Marco):** toda tela aberta pelo menu tem endereço
