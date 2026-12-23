@@ -23,6 +23,7 @@ const ARQUIVOS = [
   { entrada: "src/base/pecas-janelas.ts", nome: "CicluzBasePecasJanelas", destino: "react/base-pecas-janelas.js" },
   { entrada: "src/base/pecas-audio.ts", nome: "CicluzBasePecasAudio", destino: "react/base-pecas-audio.js" },
   { entrada: "src/base/pecas-bordas.ts", nome: "CicluzBasePecasBordas", destino: "react/base-pecas-bordas.js" },
+  { entrada: "src/base/acessos-modulo.ts", nome: "CicluzBaseAcessosModulo", destino: "react/base-acessos-modulo.js" },
 ];
 const CABECALHO = [
   "/*",
