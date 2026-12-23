@@ -7,8 +7,15 @@ import { dataBR, lerData, mascaraData } from "../site/formato.ts";
 // pode ser removido nem usado de referência pelo React; (2) <input> e <textarea> não são controlados (o React gravaria o atributo
 // value, que a tela antiga não tem): o valor inicial entra pela ref e é lido pela ref.
 
-/** Tabela do site. Já vem dentro da rolagem lateral (.shell-table-scroll) que dist/people-header-pilot.js poria: assim o site não
- * move a tabela e o React pode trocá-la ou tirá-la à vontade. */
+/** A rolagem lateral (.shell-table-scroll) que dist/people-header-pilot.js poria em volta de toda <table>: com ela já no lugar, o site
+ * não move a tabela e o React pode trocá-la ou tirá-la à vontade (sem ela, trocar a tabela derruba a tela). */
+export const RolagemDaTabela = ({ children }: { children: ReactNode }) => (
+  <div className="shell-table-scroll" tabIndex={0} role="region" aria-label="Tabela; deslize para os lados">
+    {children}
+  </div>
+);
+
+/** Tabela do site, já dentro da rolagem lateral. */
 export const Tabela = ({
   cabecalho,
   classe = "uniforms-table",
@@ -19,7 +26,7 @@ export const Tabela = ({
   classe?: string;
   children: ReactNode;
 }) => (
-  <div className="shell-table-scroll" tabIndex={0} role="region" aria-label="Tabela; deslize para os lados">
+  <RolagemDaTabela>
     <table className={classe}>
       <thead>
         <tr>
@@ -35,7 +42,7 @@ export const Tabela = ({
       </thead>
       <tbody>{children}</tbody>
     </table>
-  </div>
+  </RolagemDaTabela>
 );
 
 /** Seletor com busca (enumField do site): a busca filtra as opções do <select>. */

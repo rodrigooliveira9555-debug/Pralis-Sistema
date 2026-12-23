@@ -103,10 +103,12 @@ montarCapacitacao();
 montarPonto();
 // DES - Documentos Colaboradores e DES - Receber Documentos (23/12/2026): no lugar de dist/documents.js e documents-ext.js; publicam
 // window.showDocuments, window.showDocReceive e window.CicluzDocuments (a guarda de arquivos que o ASO e as Ocorrências usam).
-montarFolha();
-montarDespesasColaboradores();
 montarDocumentos();
 montarReceberDocumentos();
+// DES - Folha de Pagamento (relatório e importação) e DES - Despesas Colaboradores (23/12/2026): no lugar de dist/folha-custos.js e
+// dist/dp/despesas-colaboradores.js; a moldura é a de dist/compras/ui.js.
+montarFolha();
+montarDespesasColaboradores();
 // DES - Contrato de Trabalho (23/12/2026): no lugar de dist/contracts.js; publica window.showContracts e CicluzContracts.
 montarContratoDeTrabalho();
 // DES - Referências de Pagamento (23/12/2026): no lugar de dist/payment-refs.js; publica window.showPaymentRefs e CicluzPaymentRefs.

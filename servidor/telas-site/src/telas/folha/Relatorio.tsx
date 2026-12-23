@@ -1,6 +1,7 @@
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { site } from "../../site/globais.ts";
 import { useLoja, type Loja } from "../../site/loja.ts";
+import { RolagemDaTabela } from "../../componentes/Campos.tsx";
 import { BarraDoMes, BotaoTitulo, SecaoSolta, Vazio } from "../../componentes/PecasDoCompras.tsx";
 import { andarMes, rotuloMes } from "../ponto/regras.ts";
 import { colunas, doc, guardarOcultas, ocultas, pessoas } from "./dados.ts";
@@ -79,13 +80,15 @@ export function Relatorio({ loja, cores }: { loja: Loja<EstadoDoRelatorio>; core
               texto="Cadastre os colaboradores em Cadastros Geral Colaboradores."
             />
           ) : (
-            <Tabela
-              key={vez}
-              visiveis={visiveis}
-              gente={gente}
-              valores={valores}
-              abrir={(v) => abrirValor(v, mes, m, cores)}
-            />
+            <RolagemDaTabela>
+              <Tabela
+                key={vez}
+                visiveis={visiveis}
+                gente={gente}
+                valores={valores}
+                abrir={(v) => abrirValor(v, mes, m, cores)}
+              />
+            </RolagemDaTabela>
           )}
         </div>
       </SecaoSolta>

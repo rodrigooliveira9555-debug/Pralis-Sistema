@@ -34,6 +34,13 @@ export function situacaoDoValor(projetado: number | null, realizado: number | nu
   return realizado === projetado ? "Conciliado" : "Divergente";
 }
 
+/** O texto do arquivo: UTF-8 ou, pela marca do começo, o "Unicode" do Excel (UTF-16). */
+export function textoDoArquivo(bytes: ArrayBuffer): string {
+  const [a, b] = new Uint8Array(bytes);
+  const tipo = a === 0xff && b === 0xfe ? "utf-16le" : a === 0xfe && b === 0xff ? "utf-16be" : "utf-8";
+  return new TextDecoder(tipo).decode(bytes);
+}
+
 /** CSV simples: separador ; ou , (o que mais aparece na primeira linha), aspas duplas, primeira linha = títulos. */
 export function lerCsv(texto: string): Csv {
   const limpo = texto.replace(/^\uFEFF/, "");

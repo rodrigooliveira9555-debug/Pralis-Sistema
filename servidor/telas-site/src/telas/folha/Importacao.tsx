@@ -64,7 +64,7 @@ function MesEArquivo({ loja, cols }: { loja: Loja<EstadoDaImportacao>; cols: R.C
     if (!f) return;
     let texto: string;
     try {
-      texto = await f.text();
+      texto = R.textoDoArquivo(await f.arrayBuffer());
     } catch {
       return avisar("Não foi possível ler o arquivo.");
     } finally {
@@ -166,7 +166,8 @@ function Conferir({
     return undefined;
   };
   const importar = () => {
-    if (doc.dados().meses[mes])
+    // Lê de novo: outra aba pode ter importado o mesmo mês.
+    if (doc.ler().meses[mes])
       return site().CicluzComprasUI?.confirmar?.(
         "Substituir importação",
         rotuloMes(mes) + " já tem valores importados. Importar de novo substitui o que estava.",

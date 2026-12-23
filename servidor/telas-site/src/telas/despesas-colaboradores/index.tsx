@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
+import { RolagemDaTabela } from "../../componentes/Campos.tsx";
 import { BarraDoMes, BotaoTitulo, CampoEscolha, SecaoSolta, Vazio } from "../../componentes/PecasDoCompras.tsx";
 import { dataBR, hoje } from "../../site/formato.ts";
 import { pecasDoSite, site } from "../../site/globais.ts";
@@ -72,20 +73,21 @@ function usePessoas(vez: number) {
   return pessoas();
 }
 
-type Lido = { de: string; resposta?: Resposta; erro?: string };
-/** As despesas da pessoa no mês; a resposta que chega depois de trocar de pessoa ou de mês é descartada. */
+type Lido = { de: string; vez: number; resposta?: Resposta; erro?: string };
+/** As despesas da pessoa no mês; a resposta que chega depois de trocar de pessoa ou de mês é descartada. O erro de uma leitura anterior
+ * some ao tentar de novo (volta o "Carregando…"); a lista já lida continua à vista enquanto a nova chega. */
 function useDespesas({ pessoaId, mes, vez }: Estado, liberado: boolean): Lido | null {
   const [lido, setLido] = useState<Lido | null>(null);
   const de = pessoaId + " " + mes;
   useEffect(() => {
     if (!pessoaId || !liberado) return;
     let vale = true;
-    void lerDespesas(pessoaId, mes).then((r) => vale && setLido({ de, ...r }));
+    void lerDespesas(pessoaId, mes).then((r) => vale && setLido({ de, vez, ...r }));
     return () => {
       vale = false;
     };
   }, [pessoaId, mes, vez, liberado, de]);
-  return lido?.de === de ? lido : null;
+  return lido?.de === de && (lido.resposta || lido.vez === vez) ? lido : null;
 }
 
 function Tela({ loja }: { loja: Loja<Estado> }) {
@@ -170,34 +172,36 @@ function Despesas({ r, mes }: { r: Resposta; mes: string }) {
   return (
     <>
       <div className="compras-tabela-box">
-        <table className="compras-tabela">
-          <thead>
-            <tr>
-              {COLUNAS.map(([rotulo, , classe]) => (
-                <th key={rotulo} className={classe} scope="col">
-                  {rotulo}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {itens.map((l) => (
-              <tr
-                key={l.id}
-                className="clicavel"
-                tabIndex={0}
-                onClick={() => abrir(l)}
-                onKeyDown={(x) => x.key === "Enter" && abrir(l)}
-              >
-                {COLUNAS.map(([rotulo, valor, classe]) => (
-                  <td key={rotulo} className={classe}>
-                    {valor(l)}
-                  </td>
+        <RolagemDaTabela>
+          <table className="compras-tabela">
+            <thead>
+              <tr>
+                {COLUNAS.map(([rotulo, , classe]) => (
+                  <th key={rotulo} className={classe} scope="col">
+                    {rotulo}
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {itens.map((l) => (
+                <tr
+                  key={l.id}
+                  className="clicavel"
+                  tabIndex={0}
+                  onClick={() => abrir(l)}
+                  onKeyDown={(x) => x.key === "Enter" && abrir(l)}
+                >
+                  {COLUNAS.map(([rotulo, valor, classe]) => (
+                    <td key={rotulo} className={classe}>
+                      {valor(l)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </RolagemDaTabela>
       </div>
       <p className="despesas-colab-total" role="status">
         <span>Total do mês</span>

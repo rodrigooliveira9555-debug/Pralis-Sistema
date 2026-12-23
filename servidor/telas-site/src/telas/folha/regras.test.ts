@@ -20,6 +20,15 @@ describe("folha: planilha da contabilidade", () => {
     expect(R.lerCsv("a,b\n1,2").linhas).toEqual([["1", "2"]]);
     expect(R.lerCsv("")).toEqual({ titulos: [], linhas: [] });
   });
+  it("lê o arquivo em UTF-8 e em UTF-16 (o Unicode do Excel), pela marca do começo", () => {
+    const utf16 = new Uint8Array([
+      0xff,
+      0xfe,
+      ...[..."Função;1"].flatMap((c) => [c.charCodeAt(0) & 255, c.charCodeAt(0) >> 8]),
+    ]);
+    expect(R.textoDoArquivo(utf16.buffer)).toBe("Função;1");
+    expect(R.textoDoArquivo(new TextEncoder().encode("Função;1").buffer as ArrayBuffer)).toBe("Função;1");
+  });
   it("lê o dinheiro nos formatos que aparecem nas planilhas", () => {
     const casos: [string, number | null][] = [
       ["1.234,56", 123456],
