@@ -849,7 +849,7 @@
         const nasc = P.data('Data de nascimento');
         const genero = P.barra('Gênero', [['masculino', 'Masculino'], ['feminino', 'Feminino'], ['nao-informar', 'Prefiro não informar']], ''); // barra com o símbolo, como o Tipo de pessoa (Rodrigo, 21/12/2026)
         const etapa1 = el('div', 'compras-etapa compras-largo');
-        etapa1.append(P.quadro('Situação 1', situacao, tipoCadastro), P.quadro('Situação 2', P.chave('Situação', true, ['Ativo', 'Inativo']), tipoCadastro2),
+        etapa1.append(P.quadro('Situação 1', situacao, tipoCadastro), (() => { const q = P.quadro('Situação 2', P.chave('Situação', true, ['Ativo', 'Inativo']), tipoCadastro2); q.classList.add('quadro-pilula'); return q; })(),
           P.quadro('Identificação', P.barra('Tipo de pessoa', [['fisica', 'Física'], ['juridica', 'Jurídica']], 'fisica').no, P.campo('Nome completo *', nome), P.campo('CPF *', cpf), nasc.no, genero.no));
 
         // Etapa 2 · Contato: telefone, e-mail, pílulas de várias escolhas e a chave.

@@ -3075,3 +3075,5 @@ body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .com
 /* Cartões em pílula (Situação 2 do Modelo de preenchimento, Rodrigo, 23/12/2026): o mesmo cartão, só o formato muda: o cartão é pílula e o ícone é um círculo de 36. Concêntricos sem conta: pílula por fora, círculo por dentro. */
 body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .cartoes-pilula .compras-cartao-escolha { border-radius: 999px; }
 body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .cartoes-pilula .compras-cartao-escolha > .compras-linha-icone { border-radius: 50%; }
+/* Quadro concêntrico ao cartão em pílula (Rodrigo, 23/12/2026: "a borda paralela", nos 4 cantos): o canto do quadro = canto do cartão (31, metade dos 62) + os 12 entre eles = 43. A faixa verde herda. */
+body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-fieldset.quadro-pilula { --canto-quadro: calc(31px + 12px); }
