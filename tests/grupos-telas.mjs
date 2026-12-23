@@ -211,10 +211,18 @@ async function escolher(s, raiz, rotulo, nomes, varios = false) {
   const linha = abre.locator('xpath=..');
   // A busca da lista não serve aqui: o campo do site reformata o texto ao perder o foco e a lista se redesenha no meio do toque.
   // Lista em níveis: o botão redondo abre todos os grupos.
-  if (await linha.locator('.escolha-expandir[aria-expanded=false]').count()) await linha.locator('.escolha-expandir').click();
-  for (const n of [].concat(nomes)) await linha.locator('.compras-escolha-lista .compras-hier-linha', { has: s.locator('b', { hasText: new RegExp('^' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }) }).first().click();
+  // Na folha que sobe de baixo, o redondo de expandir da linha fica escondido e vale o da folha: toca o que está à vista.
+  // A folha pode subir fora da linha (no corpo da janela): a lista e o expandir valem os que estão à vista.
+  const aVista = (sel) => s.locator(sel + ':visible');
+  const expandir = aVista('.escolha-expandir[aria-expanded=false]');
+  if (await expandir.count()) await expandir.first().click();
+  else { // sem o redondo à vista, cada grupo abre pela setinha da própria linha
+    const setas = aVista('.compras-escolha-lista .compras-hier-linha.tem-filhos .compras-hier-seta');
+    for (let i = 0; i < 40 && i < (await setas.count()); i++) await setas.nth(i).click({ timeout: 2000 }).catch(() => undefined); // a lista se redesenha ao abrir: conta de novo a cada toque
+  }
+  for (const n of [].concat(nomes)) await aVista('.compras-escolha-lista .compras-hier-linha').filter({ has: s.locator('b', { hasText: new RegExp('^' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }) }).first().click();
   // No cadastro no padrão de referência a lista abre na folha que sobe de baixo: o check fecha a escolha de vários.
-  if (varios) { const ok = linha.locator('.compras-folha:not([hidden]) .compras-folha-botao.confirmar'); if (await ok.count()) await ok.first().click(); else await abre.click(); }
+  if (varios) { const ok = aVista('.compras-folha:not([hidden]) .compras-folha-botao.confirmar'); if (await ok.count()) await ok.first().click(); else await abre.click(); }
 }
 const chaveSituacao = (s, rotulo) => linhaDe(s, rotulo).locator('.account-status-switch').first();
 async function salvar(s) {
@@ -243,6 +251,8 @@ try {
   {
     // A2. Aparelho no formato antigo: cada importação roda uma vez, nada se perde.
     const { ctx, s } = await novaPagina({ [KEY]: JSON.stringify(LEGADO), 'cicluz-ti-groups-v1': JSON.stringify(TI_GROUPS_LEGADO) });
+    // A rotina dos horários dos caixas (TypeScript, telas-dp.js) move o início e o fim antigos logo depois do carregamento: espera por ela.
+    await s.waitForFunction((k) => !String(localStorage.getItem(k)).includes('startTime'), KEY, { timeout: 5000 });
     const legado = normalizar(await lerChave(s));
     conferirArquivo(ARQ.legado, legado, 'A2 aparelho no formato antigo: importações, computadores, taxas na bandeira, papel na produção, investimento');
     const d = JSON.parse(legado);

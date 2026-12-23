@@ -254,9 +254,11 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   const painelF = p.locator('.view.show .compras-enviar-painel');
   ok(await painelF.isVisible() && await painelF.locator('.compras-enviar-canais button').count() === 4 && await painelF.locator('.compras-barra-opcao[aria-checked=true]').getAttribute('data-valor') === '3', 'Enviar abre o painel com fechar, WhatsApp, e-mail e SMS e o prazo padrão de 3 dias úteis (marcado na barra)');
   // Trocar o prazo guarda o novo padrão para os próximos envios (preferência do aparelho); data e hora não vira padrão.
-  await painelF.locator('.compras-barra-opcao[data-valor="5"]').click(); // prazo em barra de escolha (Rodrigo, 13/12/2026)
+  // Prazo em barra de escolha (Rodrigo, 13/12/2026); sem caber, a barra vira a roleta lateral (21/12/2026) e a opção tocada é a da roleta.
+  const tocarPrazo = (v) => painelF.locator(`:is(.compras-barra-opcao, .compras-repetir-unidade)[data-valor="${v}"]:visible`).first().click();
+  await tocarPrazo('5');
   ok(await p.evaluate(() => localStorage.getItem('cicluz-fornecedores-prazo-convite')) === '5' && (await painelF.textContent()).includes('Tipo de envio'), 'O prazo escolhido fica guardado como padrão e o painel mostra o Tipo de envio');
-  await painelF.locator('.compras-barra-opcao[data-valor="data"]').click();
+  await tocarPrazo('data');
   ok(await p.evaluate(() => localStorage.getItem('cicluz-fornecedores-prazo-convite')) === '5', 'Data e hora não troca o padrão guardado');
   await p.evaluate(() => localStorage.removeItem('cicluz-fornecedores-prazo-convite'));
   ok(await painelF.getByLabel('Hora', { exact: true }).isVisible(), 'O prazo aceita data e hora');
