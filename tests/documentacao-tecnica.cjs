@@ -5,7 +5,6 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const vm = require('vm');
 
 const dist = path.join(__dirname, '..', 'dist');
 let n = 0;
@@ -15,7 +14,9 @@ const ok = (cond, msg) => { assert.ok(cond, msg); n++; };
 ok(!fs.existsSync(path.join(dist, 'documentacao')), 'a pasta dist/documentacao saiu');
 const index = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 ok(!index.includes('documentacao/'), 'index: não carrega mais nada de documentacao/');
-const menu = fs.readFileSync(path.join(dist, 'desenvolvimento-menu.js'), 'utf8');
+// O menu é TypeScript desde 23/12/2026 (era dist/desenvolvimento-menu.js); o site carrega o pacote dist/react/base-pecas-menu.js.
+const menuTs = path.join(__dirname, '..', 'servidor', 'telas-site', 'src', 'base', 'pecas', 'menu-desenvolvimento.ts');
+const menu = fs.readFileSync(menuTs, 'utf8');
 ok(!/desenharDoc|documentacao-view|CicluzDocs/.test(menu), 'menu: sem a tela de leitura antiga');
 ok(!fs.existsSync(path.join(dist, 'prototipo-quadro')) && !/iframe|prototipo-quadro|quadro-tarefas-view/.test(menu), 'o protótipo antigo (dist/prototipo-quadro e o quadro dentro do menu) saiu');
 ok(!fs.readFileSync(path.join(__dirname, '..', 'vercel.json'), 'utf8').includes('prototipo-quadro'), 'vercel.json: sem a exceção de quadro (SAMEORIGIN) do protótipo');
@@ -26,8 +27,8 @@ const abertas = [];
 const pagina = { menuTree: {}, window: { CicluzComprasUI: { abrirTelaNova: (c) => abertas.push(c) } }, document: { querySelector: (s) => (s === 'main' ? fake() : null), createElement: fake, querySelectorAll: () => [], getElementById: () => null, body: { classList: { contains: () => false } } } };
 pagina.window.addEventListener = () => {};
 pagina.window.innerHeight = 800;
-vm.createContext(pagina);
-vm.runInContext(menu.replace('(()=>{', '(()=>{const window=globalThis.window;'), pagina);
+Object.assign(globalThis, pagina);
+require(menuTs).ligarMenuDesenvolvimento();
 const D = pagina.window.CicluzDesenvolvimento;
 const cartoes = (g) => D.cards(g).map((c) => c[0] + '|' + c[2]);
 ok(JSON.stringify(cartoes('Equipe de Desenvolvedores')) === JSON.stringify(['Quadro de Tarefas|desenvolvimento:quadro', 'Processo de Desenvolvimento|desenvolvimento:processo']), 'menu: Equipe de Desenvolvedores: ' + cartoes('Equipe de Desenvolvedores').join(', '));

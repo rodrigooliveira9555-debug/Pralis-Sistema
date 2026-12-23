@@ -18,6 +18,7 @@ const ARQUIVOS = [
   // Base do site (23/12/2026): um pacote por trecho seguido da ordem dos <script> do dist/index.html.
   { entrada: "src/base/pecas-inicio.ts", nome: "CicluzBasePecasInicio", destino: "react/base-pecas-inicio.js" },
   { entrada: "src/base/pecas-historico.ts", nome: "CicluzBasePecasHistorico", destino: "react/base-pecas-historico.js" },
+  { entrada: "src/base/pecas-menu.ts", nome: "CicluzBasePecasMenu", destino: "react/base-pecas-menu.js" },
 ];
 const CABECALHO = [
   "/*",
