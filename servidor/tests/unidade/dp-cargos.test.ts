@@ -1,5 +1,3 @@
-import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { Cargos as C } from "@cicluz/shared";
 import { lerCargos } from "../../api/src/projecoes/estrutura.leitura.ts";
@@ -18,13 +16,6 @@ const locais = [
 const dados = (nome: string): C.DadosCargo => ({ nome, categoria: "Produção", cbo: "8483-10", icon: "inherit" });
 let contador = 0;
 const novoId = () => `novo-${++contador}`;
-
-describe("regras de cargos: cópia do site", () => {
-  it("arquivo gerado dist/dp/cargos-regras.js igual à fonte", () => {
-    const script = fileURLToPath(new URL("../../scripts/gerar-regras-cargos.mjs", import.meta.url));
-    expect(() => execFileSync(process.execPath, [script, "--conferir"], { stdio: "pipe" })).not.toThrow();
-  });
-});
 
 describe("montar a lista como o jobsCurrent() do site", () => {
   it("cadastrados primeiro (local:i), depois os de referência (ref:i), com nome arrumado", () => {

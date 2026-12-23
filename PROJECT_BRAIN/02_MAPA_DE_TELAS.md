@@ -128,8 +128,8 @@ Organização do Rodrigo (vídeo de 06/11/2026); detalhes no `DESIGN_SYSTEM.md`,
   da demissão** (06/12/2026, DP 05c): o único lugar de iniciar, concluir (inativa) e cancelar; 6 itens; lista "Desligamentos em aberto".
 - ✅ **Cargos** — 32 de referência (`index.html:198`): nome, nome reduzido (≤15, automático), ícone,
   cor, categoria, CBO, título CBO, salário de referência, ano, sinônimos, descrição. Desde 04/12/2026 (DP 03d, mesma tela):
-  novo entra no fim, excluir virou desativar/reativar e nome repetido entre ativos é recusado (`dist/dp/cargos-regras.js`).
-- ✅ **Atualização salarial** — tela do site (`#salary-view`) com as regras do reajuste desde 04/12/2026 (DP 03c): valor por cargo + início de vigência, Enter pula, data repetida recusada, retroativa confirmada, redução bloqueada; o site lê com `salaryAsOf`.
+  novo entra no fim, excluir virou desativar/reativar e nome repetido entre ativos é recusado (`shared/src/dp/cargos.ts`). Lista e cadastro em React desde 23/12/2026.
+- ✅ **Atualização salarial** — tela do site (`#salary-view`) com as regras do reajuste desde 04/12/2026 (DP 03c): valor por cargo + início de vigência, Enter pula, data repetida recusada, retroativa confirmada, redução bloqueada; o site lê com `salaryAsOf`. Em React desde 23/12/2026.
   "Atualizar lista" preserva valores digitados e não grava vigência.
 - ✅ **Plano de Cargos** — tela React (`#plano-cargos-view`, DP 3.8, 10/12/2026) logo depois da Atualização Salários: carreiras com degraus
   (cada degrau é um cargo), salário de hoje só para leitura, faixa que só avisa e quem pode subir (só sugestão; subir = trocar o posto no

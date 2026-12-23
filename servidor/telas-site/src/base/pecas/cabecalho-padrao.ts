@@ -195,6 +195,8 @@ export function montarFerramentasDeSalarios() {
       showSalaryUpdate();
       document.querySelectorAll<HTMLInputElement>("#salary-list input").forEach((el) => {
         el.value = values.get(el.dataset["key"]) || "";
+        // A tela precisa saber do valor devolvido: a prévia e o percentual olham o que está digitado.
+        if (el.value) el.dispatchEvent(new Event("input", { bubbles: true }));
       });
       filter();
     };

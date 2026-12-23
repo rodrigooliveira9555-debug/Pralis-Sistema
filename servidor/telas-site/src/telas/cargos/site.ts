@@ -1,7 +1,8 @@
-// O que a lista DES - Cargos C/Salários usa do site. Os cargos (referenceJobs, customJobs, jobOverrides, jobsCurrent com o salário
-// vigente), os ícones (jobIcons), o cadastro do cargo (editJob, a view #job-edit) e a gravação (aplicarGravacaoCargos) continuam no
-// script do dist/index.html: são "let"/"function" do script (escopo global, fora do window) e outras telas os leem. Lidos como nomes
-// globais, como no JS antigo.
+import * as Regras from "@cicluz/shared/dp/cargos.ts";
+
+// O que DES - Cargos C/Salários (a lista e o cadastro) usa do site. Os dados dos cargos (referenceJobs, customJobs, jobOverrides,
+// jobsCurrent com o salário vigente), os ícones (jobIcons, iconSelectOptions) e a gravação nos documentos (aplicarGravacaoCargos)
+// continuam no script do dist/index.html: são "let"/"function" do script (escopo global, fora do window) e outras telas os leem.
 
 /** Cargo como gravado (cicluz-cargos-v1 / referência), já com o nome no formato do sistema quando vem de jobsCurrent. */
 export type Cargo = {
@@ -13,6 +14,12 @@ export type Cargo = {
   cbo?: string;
   valor?: string;
   ano?: string;
+  /** Início da vigência do salário (jobsCurrent), quando ele vem da Atualização Salários. */
+  vigencia?: string;
+  titulo?: string;
+  sinonimos?: string;
+  descricao?: string;
+  nivel?: string;
   icon?: string;
   color?: string;
   identityMode?: string;
@@ -20,39 +27,33 @@ export type Cargo = {
 };
 export type CargoDaLista = { j: Cargo; key: string; inativo?: boolean };
 
-type RegrasDeCargos = {
-  montarCargos(
-    ref: unknown,
-    locais: unknown,
-    alteracoes: unknown,
-  ): { inativo?: boolean; dados: Cargo; nome: string; chave: string }[];
-  nomeRepetido(nome: string, cargos: unknown, chaveEditando: string | null): boolean;
-  mudarSituacao(locais: unknown, alteracoes: unknown, chave: string, desativar: boolean): unknown;
-};
-
-declare const referenceJobs: unknown;
-declare const customJobs: unknown;
-declare const jobOverrides: unknown;
+declare const referenceJobs: Regras.DadosCargo[];
+declare const customJobs: unknown[];
+declare const jobOverrides: Regras.AlteracoesReferencia;
 declare const jobIcons: Record<string, string>;
+declare const iconSelectOptions: [string, string][];
 declare const jobsCurrent: () => CargoDaLista[];
-declare const editJob: (cargo?: Cargo | null) => void;
-// Gravado aqui e lido pelo envio do cadastro (job-form) do site: qual cargo está sendo editado.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-declare let jobEditingKey: string | null;
-declare const aplicarGravacaoCargos: (gravacao: unknown) => void;
+declare const novoIdDeCargo: () => string;
+declare const aplicarGravacaoCargos: (gravacao: Regras.Gravacao) => void;
 declare const formatSystemName: (texto: string) => string;
 declare const createFinancialActions: (o: { label: string; container: Element; onEdit(): void; onDelete(): void }) => {
   arrow: HTMLButtonElement;
   actions: HTMLElement;
 };
 
+/** Um ícone importado para a biblioteca do site (base/pecas/biblioteca-de-icones.ts). */
+export type IconeImportado = { id: string; label: string; path: string };
+
 type Janela = Window & {
   rotuloMenu?: (texto: string) => string;
-  CicluzCargosRegras?: RegrasDeCargos;
+  setViewOriginColor?: (tela: HTMLElement, cor: string) => void;
+  CicluzIconLibrary?: { custom: IconeImportado[] };
   CicluzIdentity?: { compact(texto: string | undefined): string };
   CicluzJobCards?: { forJobName(nome: string): { card?: { unitIds?: string[] } } | null | undefined };
   CicluzOrg?: { byId(id: string): { name?: string } | null | undefined };
   CicluzComprasUI?: {
+    chipsDoSelect?(select: HTMLSelectElement): void;
+    iconarLinhas?(raiz: HTMLElement): void;
     cabecalhoColunas(
       grade: string,
       colunas: { chave: string; rotulo: string; ocultavel?: boolean }[],
@@ -67,37 +68,37 @@ export const janela = () => window as Janela;
 export function pecasDosCargos() {
   if (
     typeof jobsCurrent !== "function" ||
-    typeof editJob !== "function" ||
     typeof aplicarGravacaoCargos !== "function" ||
     typeof formatSystemName !== "function" ||
     typeof createFinancialActions !== "function"
   )
     return null;
+  const todos = () => Regras.montarCargos(referenceJobs, customJobs, jobOverrides);
   return {
     /** Os ativos, com o nome e o salário vigentes. */
     ativos: () => jobsCurrent(),
     /** Os inativos (desativados), pelas regras dos cargos. */
     inativos: (): CargoDaLista[] =>
-      (janela().CicluzCargosRegras?.montarCargos(referenceJobs, customJobs, jobOverrides) ?? [])
+      todos()
         .filter((c) => c.inativo)
-        .map((c) => ({ j: { ...c.dados, nome: c.nome }, key: c.chave, inativo: true })),
-    nomeRepetidoAtivo: (nome: string) => {
-      const R = janela().CicluzCargosRegras!;
-      return R.nomeRepetido(nome, R.montarCargos(referenceJobs, customJobs, jobOverrides), null);
-    },
+        .map((c) => ({ j: { ...c.dados, nome: c.nome } as Cargo, key: c.chave, inativo: true })),
+    /** Outro cargo ativo com esse nome (editando = a chave do cargo aberto, que não conta). */
+    nomeRepetidoAtivo: (nome: string, editando: string | null = null) => Regras.nomeRepetido(nome, todos(), editando),
     /** Desativa (desativar = true) ou reativa e grava (aplicarGravacaoCargos); erro de gravação sobe. */
     mudarSituacao: (chave: string, desativar: boolean) =>
-      aplicarGravacaoCargos(janela().CicluzCargosRegras!.mudarSituacao(customJobs, jobOverrides, chave, desativar)),
+      aplicarGravacaoCargos(Regras.mudarSituacao(customJobs, jobOverrides, chave, desativar)),
+    /** Grava o cadastro: sem chave é cargo novo, que entra no fim. Erro de gravação sobe. */
+    gravar: (dados: Cargo & { origem: "local" }, chave: string | null) =>
+      aplicarGravacaoCargos(Regras.gravarCargo(referenceJobs, customJobs, jobOverrides, chave, dados, novoIdDeCargo)),
+    /** Os ícones que o cargo pode usar, na ordem da biblioteca: os de sempre, os por atividade e os importados. */
+    opcoesDeIcone: (): [string, string][] =>
+      [
+        ...iconSelectOptions,
+        ...(janela().CicluzIconLibrary?.custom ?? []).map((i): [string, string] => [i.id, i.label]),
+      ].filter(([id], i, lista) => lista.findIndex(([x]) => x === id) === i),
     icone: (nome: string | undefined) => jobIcons[nome || ""] || jobIcons["inherit"] || "",
     formatar: formatSystemName,
     createFinancialActions,
-    /** Abre o cadastro do cargo (a view #job-edit do site), como a linha e o "+ Novo cargo" do antigo. */
-    abrirCadastro(cargo: CargoDaLista | null) {
-      jobEditingKey = cargo ? cargo.key : null;
-      editJob(cargo ? cargo.j : undefined);
-      (document.getElementById("job-icon") as HTMLSelectElement).value = cargo?.j.icon || "inherit";
-      (document.getElementById("job-color") as HTMLSelectElement).value = cargo?.j.color || "#7c3aed";
-    },
   };
 }
 export type PecasDosCargos = NonNullable<ReturnType<typeof pecasDosCargos>>;

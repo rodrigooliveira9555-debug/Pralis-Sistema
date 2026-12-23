@@ -27,7 +27,7 @@ export type EstadoCargos = {
   vagas: Vagas;
 };
 
-export function criarControle(p: PecasDosCargos) {
+export function criarControle(p: PecasDosCargos, abrirCadastro: (cargo: CargoDaLista | null) => void) {
   const loja = criarLoja<EstadoCargos>({
     geracao: 0,
     geracaoDoCabecalho: 0,
@@ -98,8 +98,8 @@ export function criarControle(p: PecasDosCargos) {
     barra,
     desenhar,
     carregarVagas,
-    novo: () => p.abrirCadastro(null),
-    abrir: (c: CargoDaLista) => p.abrirCadastro(c),
+    novo: () => abrirCadastro(null),
+    abrir: (c: CargoDaLista) => abrirCadastro(c),
     /** Desativar (dois passos) ou reativar (um passo). Reativar com um ativo do mesmo nome é recusado. */
     pedirMudanca(cargo: CargoDaLista) {
       const inativo = !!cargo.inativo;
