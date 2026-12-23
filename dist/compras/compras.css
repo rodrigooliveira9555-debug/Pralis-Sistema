@@ -3100,3 +3100,11 @@ body :is(#sector-view, .view):has(.transferencia-tela.ds-corpo) { --layout-gap: 
 .transferencia-tela.ds-corpo:not(#nao-existe) .ds-transferencia .transferencia-quadro { position: relative; border-color: rgb(128 128 128 / .3); }
 .transferencia-tela.ds-corpo:not(#nao-existe) .ds-transferencia .transferencia-quadro > * { box-shadow: none; padding-left: 17px; }
 .transferencia-tela.ds-corpo:not(#nao-existe) .ds-transferencia .transferencia-quadro::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; corner-shape: round; box-shadow: inset 5px 0 0 var(--menu-accent, #7c3aed); pointer-events: none; } /* a faixa acompanha a curva do quadro de dentro, como no de fora */
+/* Botões das telas de leitura (Componentes; Rodrigo, 23/12/2026): no padrão do Salvar e do Cancelar (pílula de 36, círculo de 36 na ponta,
+   126 de partida), encostados à direita a 12 da moldura, 6 entre um e outro; a linha dos botões tem 60 (12 + 36 + 12). */
+.transferencia-tela.ds-corpo:not(#nao-existe) .ds-amostra-linha:has(> .ds-amostra > :is(.btn, .compras-redondo, .compras-doc-acoes, .compras-enviar)) { min-height: 60px; padding: 11px 11px 11px 17px; box-sizing: border-box; }
+.transferencia-tela.ds-corpo:not(#nao-existe) .ds-amostra-linha > .ds-amostra:has(> :is(.btn, .compras-redondo, .compras-doc-acoes, .compras-enviar)) { justify-content: flex-end; align-items: center; gap: 6px; }
+.transferencia-tela.ds-corpo:not(#nao-existe) .ds-amostra-linha .compras-doc-acoes { display: flex; justify-content: flex-end; gap: 6px; margin: 0; padding: 0; border: 0; }
+.transferencia-tela.ds-corpo:not(#nao-existe) .ds-amostra-linha .btn.acao-com-circulo { min-width: var(--acao-largura, 126px); }
+.transferencia-tela.ds-corpo:not(#nao-existe) .ds-amostra-linha:has(.compras-situacao-quadro) { padding: 11px; }
+.transferencia-tela.ds-corpo:not(#nao-existe) .ds-amostra-linha .compras-situacao-quadro { border-radius: 20px; corner-shape: round; border-color: rgb(128 128 128 / .3); padding-left: 19px; } /* quadro de dentro paralelo ao de fora: 32 − 12 = 20; o texto começa no fim da curva (20) */

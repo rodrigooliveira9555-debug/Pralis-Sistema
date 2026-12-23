@@ -100,9 +100,9 @@
     ] },
     { id: 'icones', titulo: 'Ícones', resumo: 'O tamanho do ícone em cada lugar, o desenho e a sigla', quadros: [
       { titulo: 'Tamanho do ícone em cada lugar', texto: ['O ícone tem um tamanho para cada lugar, e é o mesmo em todas as telas. O primeiro número é o tamanho da caixa; o segundo, o do desenho dentro dela.'],
-        itens: [['Cabeçalho de cima (tela e janela)', 'Caixa de 30 px, desenho de 21 px'], ['Sigla no cabeçalho', 'Caixa de 30 px, letra de 11 px'], ['Menu principal', 'Quadrado colorido de 32 px'], ['Submenu', '16 px, só o traço, na cor da origem'], ['Cartão do menu', 'Círculo de 30 px, desenho de 15 px'],
-          ['Linha de lista', 'Quadrado de 30 px, cantos arredondados, na cor da origem'], ['Botão redondo de ação (editar, excluir)', 'Círculo de 32 px, desenho de 18 px'], ['Botões da barra de baixo', 'Círculo de 32 px'], ['Círculo dentro do botão com título', '28 px'], ['Aviso de campo obrigatório', '16 px']],
-        amostra: () => amostra(comLegenda(redondo('Exemplo de editar', LAPIS), 'Botão redondo: 32 px'), comLegenda((() => { const i = el('span', 'ds-sigla'); i.style.background = A.COR; i.append(el('span', 'sigla-text', 'CFG')); return i; })(), 'Ícone de linha e de cabeçalho: 30 px')) },
+        itens: [['Cabeçalho de cima (tela e janela)', 'Caixa de 30 px, desenho de 21 px'], ['Sigla no cabeçalho', 'Caixa de 30 px, letra de 11 px'], ['Menu principal', 'Quadrado colorido de 36 px, canto 8 (22,22 %)'], ['Submenu', '16 px, só o traço, na cor da origem'], ['Cartão do menu', 'Círculo de 30 px, desenho de 15 px'],
+          ['Linha de lista', 'Quadrado de 30 px, cantos arredondados, na cor da origem'], ['Botão redondo de ação (editar, excluir)', 'Círculo de 36 px, desenho de 18 px'], ['Botões da barra de baixo', 'Círculo de 36 px'], ['Círculo dentro do botão com título', '28 px'], ['Aviso de campo obrigatório', '16 px']],
+        amostra: () => amostra(comLegenda(redondo('Exemplo de editar', LAPIS), 'Botão redondo: 36 px'), comLegenda((() => { const i = el('span', 'ds-sigla'); i.style.background = A.COR; i.append(el('span', 'sigla-text', 'CFG')); return i; })(), 'Ícone de linha e de cabeçalho: 30 px')) },
       { titulo: 'Biblioteca — menu principal', texto: ['Os ícones das origens. O cifrão com o sinal diz o que a origem faz com o dinheiro: entra (+), troca de lugar (⇄), sai (−) ou fecha a conta (=).'], amostra: () => grade(doMenuPrincipal()) },
       { titulo: 'Biblioteca — submenu', texto: ['Os ícones dos itens que abrem embaixo de cada origem. Itens do mesmo tipo usam o mesmo desenho.'], amostra: () => grade(doSubmenu()) },
       { titulo: 'Biblioteca — peças das telas', texto: ['Os desenhos usados dentro das telas novas: cabeçalhos, linhas de lista, botões e avisos. O nome embaixo é o nome interno da peça.'], amostra: () => grade(Object.entries(U.ICONES || {}).map(([nome, d]) => [d, nome])) },
@@ -168,7 +168,7 @@
         itens: [['Altura', '40 px'], ['Círculo', '28 px'], ['Letra', '12 px, peso 600'], ['Cor', 'Preenchido na cor da origem']],
         amostra: () => amostra(U.botaoTitulo('Novo Cadastro', 'Exemplo de botão de criar', () => {}), U.botaoTitulo('Enviar', 'Exemplo de botão de enviar', () => {}, U.ICONES.send)) },
       { titulo: 'Botões redondos de ação', texto: ['São círculos só com o desenho, para ações da linha ou do item. Sempre têm o nome escrito para o leitor de tela. Na linha de lista, aparecem ao tocar na seta da ponta direita.'],
-        itens: [['Editar (lápis)', 'Na cor do cabeçalho.'], ['Excluir (lixeira)', 'Vermelho. Sempre pede confirmação.'], ['Outras ações da linha', 'Na cor do cabeçalho (ver, exame, acompanhar).'], ['Medidas', 'Círculo de 32 px, desenho de 18 px, 6 px entre eles']],
+        itens: [['Editar (lápis)', 'Na cor do cabeçalho.'], ['Excluir (lixeira)', 'Vermelho. Sempre pede confirmação.'], ['Outras ações da linha', 'Na cor do cabeçalho (ver, exame, acompanhar).'], ['Medidas', 'Círculo de 36 px, desenho de 18 px, 6 px entre eles, encostados à direita a 12 da moldura']],
         amostra: () => { const a = el('div', 'compras-doc-acoes compras-form-rodape'); a.append(redondo('Exemplo de editar', LAPIS), redondo('Exemplo de excluir', LIXO, true)); return amostra(a); } },
       { titulo: 'Seta da linha', texto: ['Cada linha de lista tem uma setinha na ponta direita. Tocar nela mostra os botões redondos de Editar e Excluir daquela linha; tocar de novo, ou tocar fora, esconde.',
         'Onde o cadastro não pode ser apagado (cliente, colaborador, patrimônio), o excluir dá lugar a Desativar ou Baixar.'] },
@@ -218,7 +218,7 @@
     { id: 'quadros', titulo: 'Quadros e Molduras', resumo: 'Tudo dentro de quadro, com o título na borda', quadros: [
       { titulo: 'A regra', texto: ['Nada fica solto na tela: todo campo, pergunta ou lista fica dentro de um quadro com borda fina e cantos arredondados.', 'O nome do quadro (o título do grupo) fica ACIMA do quadro, em letra pequena cinza ("Dados da empresa", "Endereço").',
         'Cada assunto tem o seu quadro. Um cadastro com vários assuntos tem vários quadros, cada um com o título em cima.'],
-        itens: [['Borda', 'Fina, cinza claro'], ['Cantos', 'Arredondados, 14 px'], ['Respiro interno', '14 px nas laterais'], ['Título do grupo', '13 px, linha de 18 px, peso 600, cinza, a 6 px acima do quadro'], ['Fundo do quadro', 'Branco (cartão); cada linha tem 52 px, separadas por fio cinza de ponta a ponta']] },
+        itens: [['Borda', 'Fina, cinza claro'], ['Cantos', 'Arredondados, 32 px (escada de 22,22 %); quadro de dentro a 12, canto 20'], ['Faixa', '5 px na cor do cabeçalho, do lado esquerdo do quadro inteiro, acompanhando a curva'], ['Respiro interno', '12 px; o conteúdo começa a 17 da borda (faixa 5 + 12)'], ['Título do grupo', '14 px negrito, cinza, a 12 do bloco de cima e a 6 do quadro, começando no fim da curva (32)'], ['Fundo do quadro', 'Branco; cada linha tem 60 px, separadas por fio cinza']] },
       { titulo: 'Cadastro em etapas', texto: ['Cadastro grande é dividido em etapas, com a barra de evolução no alto: uma bolinha numerada por etapa e o nome embaixo.', 'A última etapa é sempre a "Revisão dos dados": um bloco por etapa, só para leitura, com o botão "Editar" em cada bloco e o "Salvar" no fim.',
         'Cadastro novo começa na primeira etapa. Cadastro já gravado abre na Revisão.', 'Uma pergunta pode mudar as etapas: com "Terá contrato?" em Não, a etapa Contrato some.'] },
       { titulo: 'Exemplo', amostra: () => pecaTransferencia((P) => P.secao('Dados do exemplo', P.quadro(P.linhaDe('Nome', entrada('text', '', { placeholder: 'Ex.: Nome…' })), P.linhaDe('Telefone', entrada('text', '', { placeholder: '(00) 00000-0000', inputMode: 'numeric' }))))) },
@@ -234,7 +234,7 @@
     { id: 'menu', titulo: 'Menu e Cartões', resumo: 'O menu principal, o submenu e os cartões de cada setor', quadros: [
       { titulo: 'Os três níveis', itens: [['Menu principal', 'As origens: Entradas, Transferências, Saídas (Despesas, Mercadorias, Retiradas), Resultados e Configurações. Cada uma com a sua cor e o seu ícone.'], ['Submenu', 'Abre embaixo da origem: Lançamentos, Relatórios, Cadastros Geral, Estoque, Pastas Documentos. Cada item com o seu ícone, na cor da origem.'],
         ['Cartões', 'A tela do item do submenu: um cartão por cadastro, com ícone, nome e a setinha.']] },
-      { titulo: 'Medidas', itens: [['Ícone do menu principal', 'Quadrado colorido de 32 px'], ['Ícone do submenu', '16 px'], ['Altura do cartão', '51 px'], ['Ícone do cartão', 'Círculo de 30 px'], ['Nome do cartão', '14 px']] },
+      { titulo: 'Medidas', itens: [['Ícone do menu principal', 'Quadrado colorido de 36 px, canto 8 (22,22 %)'], ['Ícone do submenu', '16 px'], ['Altura do cartão', '51 px'], ['Ícone do cartão', 'Círculo de 30 px'], ['Nome do cartão', '14 px']] },
       { titulo: 'Regras de uso', texto: ['O nome do cartão começa pela sigla da origem ("DES - Cargos C/Salários", "VND - Clientes").', 'O cartão pode ser arrastado pela alça da esquerda para mudar a ordem.', 'Ao tocar num item do submenu ou num cartão, o cabeçalho da tela aberta mostra o ícone desse item.'] },
     ] },
     { id: 'janelas', titulo: 'Janelas e Painéis', resumo: 'A janela de cadastro, a de confirmação e o painel flutuante', quadros: [
@@ -268,6 +268,7 @@
   const telas = {}; // uma tela por tópico, criada na primeira abertura
   function abrirTopico(t) {
     const tela = telas[t.id] || (telas[t.id] = A.criarTela({ id: 'acessos-ds-' + t.id, titulo: t.titulo, tela: 'ds-' + t.id }));
+    tela.view.classList.add('padrao-piloto'); // botões da tela no padrão do Salvar e do Cancelar (pílula, círculo de 36 na ponta): Rodrigo, 23/12/2026
     tela.ativar();
     // Padrão da Nova Transferência: cada quadro é um GRUPO — título pequeno acima, quadro branco com linhas (nome à esquerda, valor na coluna do valor, alinhado à esquerda). Nada de título na moldura.
     const corpo = el('div', 'transferencia-tela ds-corpo');
