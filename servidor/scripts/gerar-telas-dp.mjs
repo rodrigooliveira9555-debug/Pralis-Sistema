@@ -24,6 +24,15 @@ const ARQUIVOS = [
   { entrada: "src/base/pecas-audio.ts", nome: "CicluzBasePecasAudio", destino: "react/base-pecas-audio.js" },
   { entrada: "src/base/pecas-bordas.ts", nome: "CicluzBasePecasBordas", destino: "react/base-pecas-bordas.js" },
   { entrada: "src/base/acessos-modulo.ts", nome: "CicluzBaseAcessosModulo", destino: "react/base-acessos-modulo.js" },
+  { entrada: "src/base/producao.ts", nome: "CicluzBaseProducao", destino: "react/base-producao.js" },
+  { entrada: "src/base/sessao.ts", nome: "CicluzBaseSessao", destino: "react/base-sessao.js" },
+  { entrada: "src/base/menu.ts", nome: "CicluzBaseMenu", destino: "react/base-menu.js" },
+  { entrada: "src/base/enderecos.ts", nome: "CicluzBaseEnderecos", destino: "react/base-enderecos.js" },
+  { entrada: "src/base/entrada.ts", nome: "CicluzBaseEntrada", destino: "react/base-entrada.js" },
+  { entrada: "src/base/entrada-tema.ts", nome: "CicluzBaseEntradaTema", destino: "react/base-entrada-tema.js" },
+  { entrada: "src/base/agenda-menu.ts", nome: "CicluzBaseAgendaMenu", destino: "react/base-agenda-menu.js" },
+  { entrada: "src/base/agenda.ts", nome: "CicluzBaseAgenda", destino: "react/base-agenda.js" },
+  { entrada: "src/base/compras.ts", nome: "CicluzBaseCompras", destino: "react/base-compras.js" },
 ];
 const CABECALHO = [
   "/*",

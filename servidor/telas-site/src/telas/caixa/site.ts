@@ -26,7 +26,7 @@ export const nomePdv = (n: number) => pdvs()[n - 1] || "TNP-PC-CXPDV-" + n;
  */
 export function postoDaSessao() {
   try {
-    const x = siteDoCaixa().CicluzSessao && siteDoCaixa().CicluzSessao!.posto; // administrador nunca é posto (cicluz-sessao.js)
+    const x = siteDoCaixa().CicluzSessao && siteDoCaixa().CicluzSessao!.posto; // administrador nunca é posto (base/sessao/porteiro.ts)
     if (!x || !x.pdv || !x.turno) return null;
     return { pdv: Number(x.pdv), turno: x.turno === "tarde" ? "T" : "M" };
   } catch {

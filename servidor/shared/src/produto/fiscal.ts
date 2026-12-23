@@ -6,8 +6,7 @@
  * Grupo no S2: grupo e subgrupo são cadastros separados. A chave procurada é "GRUPO - SUBGRUPO" (o mesmo
  * formato do nome de grupo do S1) e, se não houver regra para ela, "GRUPO".
  *
- * Fonte ÚNICA: a tela nova (React) importa daqui e o site antigo usa a cópia gerada dist/compras/produto-fiscal.js
- * (window.CicluzProdutoFiscal), feita por servidor/scripts/gerar-regras-produto.mjs. Não edite o gerado.
+ * Fonte ÚNICA: as telas novas e a base do site (servidor/telas-site/src/base/compras) importam daqui.
  */
 
 export function normalizarGrupoFiscal(valor: unknown): string {

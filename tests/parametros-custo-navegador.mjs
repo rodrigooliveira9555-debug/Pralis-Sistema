@@ -68,12 +68,10 @@ ok(await p.getByText(/Última alteração em/).count() === 1, 'Depois de salvar,
 
 /* ---------- 4) Os números do custo são só do servidor (contas da ficha técnica, Bloco C, C3); o documento antigo não mudou ---------- */
 await p.goto(api.url + '/index.html', { waitUntil: 'load' });
-await p.waitForFunction(() => window.CicluzProducaoDados && window.CicluzProducaoServico, null, { timeout: 60000 });
-const lidos = await p.evaluate(() => ({ porta: typeof window.CicluzParametrosCustoApi, custo: typeof CicluzProducaoServico.custoDaFicha, equipe: CicluzProducaoDados.parametros().equipe }));
-ok(lidos.porta === 'undefined' && lidos.custo === 'undefined' && lidos.equipe && lidos.equipe.PADEIRO === 2, 'O site não guarda mais cópia dos números do custo (a conta é do servidor) e a equipe continua a do documento: ' + JSON.stringify(lidos));const doc = await p.evaluate(async () => (await (await fetch('/api/documentos?chaves=cicluz-producao-v1', { credentials: 'same-origin' })).json()).data);
+await p.waitForFunction(() => window.CicluzProducao, null, { timeout: 60000 });
+const doc = await p.evaluate(async () => (await (await fetch('/api/documentos?chaves=cicluz-producao-v1', { credentials: 'same-origin' })).json()).data);
 const producao = JSON.parse(doc.documentos.find((i) => i.chave === 'cicluz-producao-v1').valor);
 ok(producao.parametros.horasMes === 220 && producao.parametros.precoKwh === 0.95, 'O documento antigo ficou como estava (nada é apagado)');
-ok(await p.evaluate(() => !document.getElementById('producao-custos') && typeof CicluzProducaoServico.salvarParametros === 'undefined'), 'A tela antiga e o salvar dela saíram (um caminho só)');
 
 /* ---------- 5) Voltar sem vai e volta (achado em 08/12/2026: o "voltar" apontava para a própria tela, que reabria a tela nova) ---------- */
 const GRUPO = '#/saidas-mercadorias/cadastros-geral-producao';

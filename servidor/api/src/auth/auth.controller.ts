@@ -29,7 +29,7 @@ async function chaveDeTentativa(request: FastifyRequest, caminho: string): Promi
 }
 
 export async function registrarRotasAuth(app: FastifyInstance) {
-  // A tela de entrada e o cicluz-sessao.js perguntam aqui "quem sou eu". 401 = ir para o login.
+  // A tela de entrada e o base/sessao/porteiro.ts perguntam aqui "quem sou eu". 401 = ir para o login.
   app.get("/api/sessao", async (request) => {
     const perfil = await exigirAutenticacao(request);
     // A lista de chaves vai junto: o navegador não tem cópia própria dela. Só as que esta pessoa pode

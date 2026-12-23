@@ -1,10 +1,8 @@
-import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { Empresa as E, Paises, empresaEnvioSchema } from "@cicluz/shared";
 
 // Dados da Empresa (migração para React, 22/12/2026): as regras de dist/acessos/empresa.js, com as mesmas mensagens; e a lista de países,
-// fonte única da tela nova e do site antigo (cópia gerada dist/compras/paises.js). Dados fictícios.
+// fonte única da tela nova e do site (servidor/telas-site/src/base/compras/empresa.ts). Dados fictícios.
 const ENDERECO = { cep: "01001-000", logradouro: "Rua Teste", numero: "10", complemento: "Sala 1", bairro: "Centro", cidade: "São Paulo", uf: "SP" };
 const base = (): ReturnType<typeof E.empresaDe> => ({
   ...E.empresaDe({ id: "emp-1", vinculo: "matriz", cnpj: "11.222.333/0001-81", razaoSocial: "Padaria Teste Ltda", nomeFantasia: "Padaria Teste", regimeTributario: "simples", endereco: ENDERECO }),
@@ -70,9 +68,4 @@ describe("Países: o gentílico no gênero da pessoa", () => {
     expect(Paises.paisDoTexto("Brasileira")).toBe("br");
     expect(Paises.paisDoTexto("marciano")).toBeNull();
   });
-});
-
-it("Países: arquivo gerado para o site igual à fonte", () => {
-  const script = fileURLToPath(new URL("../../scripts/gerar-regras-paises.mjs", import.meta.url));
-  expect(() => execFileSync(process.execPath, [script, "--conferir"], { stdio: "pipe" })).not.toThrow();
 });

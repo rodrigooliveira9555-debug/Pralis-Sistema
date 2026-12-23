@@ -5,7 +5,7 @@ import { site } from "../../site/globais.ts";
 import { Botao, Chips, Nota, Situacao, Vazio } from "../acessos/Pecas.tsx";
 import { filtros, grupos, horaDaCopia } from "./regras.ts";
 
-// A última cópia da Agenda, só para consulta: nenhum botão grava. Quando a conexão volta (dist/agenda/dados.js avisa em
+// A última cópia da Agenda, só para consulta: nenhum botão grava. Quando a conexão volta (base/agenda/dados.ts avisa em
 // "cicluz-agenda-mudou"), a tela oferece a Agenda de verdade.
 export function Copia({ listaId }: { listaId: string }) {
   const [filtro, setFiltro] = useState(listaId ? "lista:" + listaId : "hoje");

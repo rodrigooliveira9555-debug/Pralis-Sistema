@@ -90,7 +90,7 @@ await p.getByRole('radio', { name: /Estimativas/ }).check();
 
 /* ---------- 3) O cartão do site abre a tela nova; o relatório antigo saiu ---------- */
 await p.goto(api.url + '/index.html', { waitUntil: 'load' });
-await p.waitForFunction(() => window.CicluzProducao && window.CicluzPedidosProducaoApi);
+await p.waitForFunction(() => window.CicluzProducao);
 ok(await p.evaluate(() => !document.getElementById('producao-relatorios')), 'O relatório antigo saiu do site (um caminho só)');
 await Promise.all([p.waitForURL('**/novo/relatorio-producao**', { timeout: 30000 }), p.evaluate(() => CicluzProducao.abrir('relatorios'))]);
 ok(p.url().includes('/novo/relatorio-producao'), 'O cartão MER - Produção do site abre a tela nova: ' + p.url());

@@ -1,5 +1,9 @@
 # RAIO-X DO SISTEMA — CICLUZ · Gestão de Padaria
 
+> **23/12/2026:** sessão, entrada, menu e endereços passaram para TypeScript em `servidor/telas-site/src/base/` (`sessao`, `entrada`, `menu`, `marca`, `enderecos`) e saem
+> em `dist/react/base-*.js`. Onde este raio-x cita `cicluz-sync.js`, `cicluz-sessao.js`, `rotas*.js`, `entrar*.js`, `navigation-layout.js`, `mobile-menu.js`, `menu-reveal.js` e
+> `marca-luz.js`, leia essas pastas; o comportamento é o mesmo.
+
 > Memorial técnico e de negócio de todo o sistema, lido **direto do código** em 27/11/2026 (commit-base `be801d1`, branch `feat/hierarquia-area-cargo-pessoa-20261124`; o `main` publicado está em `c58dd2a`).
 > Feito para servir de **memória** a um assistente (Claude conversa) e a quem entrar no projeto.
 > Quando este documento e o código discordarem, **o código vence**. Onde não foi possível confirmar no código está escrito "não confirmado".
@@ -132,7 +136,7 @@ Regra deste documento: **o código vence a documentação antiga**. O que não d
 | Peça | Arquivo | O que faz |
 | --- | --- | --- |
 | Menu (fonte única das áreas, sub-áreas e cartões) | `dist/index.html` (script inline, linhas ~153–245) | `sections`, `menuTree`, `menuColor`, `menuCardsOf()`, `openSection()`, `route()`, `showTiGroup()`, `showJobs()`, `showSalaryUpdate()`, `showConfig()`, `addShortcuts()`, tema Luz/Sombra, `window.CicluzMenu` |
-| Grupo Agenda/Entrevistas/Avaliações e divisórias GESTÃO / AGENDA / CONFIGURAÇÕES | `dist/agenda-menu.js` | Cria os itens de menu da Agenda, Entrevistas e Avaliações e os títulos recolhíveis das três seções |
+| Grupo Agenda/Entrevistas/Avaliações e divisórias GESTÃO / AGENDA / CONFIGURAÇÕES | `telas-site/src/base/agenda/menu.ts` | Cria os itens de menu da Agenda, Entrevistas e Avaliações e os títulos recolhíveis das três seções |
 | Rotas (`#/…`) | `dist/rotas.js` (último script do `index.html`) | Grava o caminho dos cliques no endereço, Voltar do navegador, F5 reabre a tela |
 | Menu como gaveta + botão "Menu inicial" | `dist/mobile-menu.js` | Abre/fecha o menu lateral por cima do conteúdo |
 | Layout do menu, rodapé do menu (usuário/Sair), busca do menu, seleção | `dist/navigation-layout.js` | Ver seção 3 |
@@ -146,7 +150,7 @@ Regra deste documento: **o código vence a documentação antiga**. O que não d
 | Lista de chaves sincronizadas (fonte única) | `servidor/shared/src/documentos.ts` | `CHAVES_SINCRONIZADAS`, `CHAVES_ADOTADAS_DO_APARELHO` |
 
 Ordem de carga relevante no `index.html`: `cicluz-sync.js` → `cicluz-sessao.js` (logo depois dos CSS, antes de tudo) →
-… `agenda-menu.js` … `mobile-menu.js` → `marca-luz.js` → `navigation-layout.js` → `menu-reveal.js` →
+… `base/agenda/menu.ts` … `mobile-menu.js` → `marca-luz.js` → `navigation-layout.js` → `menu-reveal.js` →
 `header-save.js` … `people-header-pilot.js` … módulos (`compras/`, `lancamentos/`, `transferencias/`, `producao/`,
 `agenda/`, `caixa/`, `acessos/`, `extrato-tnp/`; Vendas dos PDVs, o popup `CicluzVendasPdvPopup`, o Sistema comandas e os Cartões Stone vêm no `dp/react/telas-dp.js`, carregado antes) → **`rotas.js` por último**.
 
@@ -166,7 +170,7 @@ Ordem de carga relevante no `index.html`: `cicluz-sync.js` → `cicluz-sessao.js
   *"Área prevista na estrutura do sistema. As opções deste setor serão definidas nas próximas etapas."*
 - Cada cartão é `[título, descrição, alvo]`. O clique no cartão é um `if/else` grande dentro de `openSection` (index.html
   linha 241) que decide a função a chamar pelo **alvo** (a "chave de rota").
-- `agenda-menu.js` acrescenta, antes de Configurações: **Agenda** (grupo), **Entrevistas** (item direto) e **Avaliações**
+- `base/agenda/menu.ts` acrescenta, antes de Configurações: **Agenda** (grupo), **Entrevistas** (item direto) e **Avaliações**
   (grupo), e separa o menu em três seções com título recolhível: **GESTÃO**, **AGENDA**, **CONFIGURAÇÕES**
   (estado aberto/fechado em `cicluz-sidebar-sections-v1`).
 - **Visão Geral** é um botão no topo da árvore (`overview-link`) que mostra a tela `#overview`.
@@ -338,12 +342,12 @@ define o ícone de cada sub-área; isso é só desenho.
 
 ---
 
-### 1.5 SEÇÃO AGENDA (criada por `dist/agenda-menu.js`, cor `#7c3aed` fixa no ícone)
+### 1.5 SEÇÃO AGENDA (criada por `telas-site/src/base/agenda/menu.ts`, cor `#7c3aed` fixa no ícone)
 
 | Item de menu | Sub-item (botão) | O que abre | Arquivo | Tipo | Rota |
 | --- | --- | --- | --- | --- | --- |
 | **Agenda** · "Atividades" (`data-menu-name="Agenda/Atividades"`) | Agenda | `CicluzAgenda.abrir('')` — abas Listas, Calendário, Kanban, Mapa mental, Desempenho | React desde 22/12/2026: `/novo/agenda` (`servidor/telas/src/paginas/agenda/`), aberta pela porta `dist/agenda/porta.js`; no site ficam `alertas.js`, `rotina.js` e `dados.js` | Real, servidor (API da Agenda; cópia offline `cicluz-agenda-cache-v1`; documento antigo `cicluz-agenda-v1` transferido uma vez, marca `cicluz-agenda-transferida-v1`) | `#/agenda/agenda` |
-| | Configurações da Agenda | `CicluzAgendaRotina.abrirConfiguracoes()` | `dist/agenda/rotina.js` | Real, servidor (liga conta ao colaborador, expediente, tempo parado) | `#/agenda/configuracoes-da-agenda` |
+| | Configurações da Agenda | `CicluzAgendaRotina.abrirConfiguracoes()` | `telas-site/src/base/agenda/` (`rotina.ts`, `inatividade.ts`) | Real, servidor (liga conta ao colaborador, expediente, tempo parado) | `#/agenda/configuracoes-da-agenda` |
 | **Entrevistas** · "Candidatos" (item direto, sem sub-itens) | — | `showEntrevistas()` → `#entrevistas-view` | `dist/avaliacoes.js` (linhas 205–209) | **Tela reservada / em construção**: texto "Tela reservada… ainda não há definição do que este espaço terá" (`dist/interviews.js` existe mas **não é carregado** pelo `index.html`) | `#/entrevistas` |
 | **Avaliações** · "Pessoas e equipes" | Avaliação Individual | `showAvaliacoes('individual')` | `dist/avaliacoes.js` | **Esboço funcional** (o arquivo se chama assim); grava só no aparelho (`cicluz-avaliacoes-v1`) | `#/avaliacoes/avaliacao-individual` |
 | | Avaliação em Equipe | `showAvaliacoes('equipe')` | idem | idem | `#/avaliacoes/avaliacao-em-equipe` |
@@ -372,8 +376,8 @@ Cartões vêm de `CicluzAcessos.cards(setor)` em `dist/acessos/modulo.js`; alvo 
 | Diversos | Perfis Comportamentais | Os seis traços, as características e o perfil de cada pessoa | `acessos:perfis` | React `/novo/perfis-comportamentais` (`telas/src/paginas/PerfisComportamentais.tsx`; entrega 19, 21/12/2026; era `dist/acessos/perfis.js`) | Real, servidor (`/api/perfis`; muda o administrador ou quem gerencia pessoas) |
 | Diversos | Leitura por IA | Provedor, modelo, chave e custo da leitura dos relatórios por foto (ainda desligada) | `acessos:ia-leitura` | React `/novo/leitura-ia` (`telas/src/paginas/LeituraIa.tsx`; entrega 22, 21/12/2026; era `dist/acessos/ia-leitura.js`) | Esboço travado (P-66): nada é guardado |
 | Design System | Catálogo de Elementos HTML | Todos os elementos HTML, com estados, em claro e escuro | `acessos:ds-referencia` | React `/novo/catalogo-elementos` (`telas/src/paginas/CatalogoElementos.tsx`; entrega 23, 21/12/2026; era `dist/acessos/ds-referencia.js`) | Só leitura: a página `acessos/design-system-referencia.html` num quadro |
-| Empresa | Horários Empresa | Manhã, tarde e funcionamento, de segunda a domingo e feriado | `acessos:horarios` | React `/novo/horarios-empresa` (`telas/src/paginas/HorariosEmpresa.tsx`; entrega 20, 21/12/2026; era `dist/acessos/horarios-empresa.js`) | Real, servidor (`/api/horarios-empresa` grava em `cicluz-compras-v1` › `horariosEmpresa`; regras em `shared/src/horarios-empresa.ts`, cópia gerada `dist/acessos/horarios-empresa-dominio.js`) |
-| Empresa | Feriados | Datas de feriado da empresa, para a escala e a abertura do caixa | `acessos:feriados` | React `/novo/feriados` (`telas/src/paginas/Feriados.tsx`; entrega 21, 21/12/2026; era `dist/acessos/feriados.js`, que virou `feriados-aparelho.js` só com as migrações do aparelho) | Real, servidor (`/api/feriados` grava em `cicluz-compras-v1` › `feriadosEmpresa`; regras em `shared/src/feriados.ts`, cópia gerada `dist/acessos/feriados-dominio.js`) |
+| Empresa | Horários Empresa | Manhã, tarde e funcionamento, de segunda a domingo e feriado | `acessos:horarios` | React `/novo/horarios-empresa` (`telas/src/paginas/HorariosEmpresa.tsx`; entrega 20, 21/12/2026; era `dist/acessos/horarios-empresa.js`) | Real, servidor (`/api/horarios-empresa` grava em `cicluz-compras-v1` › `horariosEmpresa`; regras em `shared/src/horarios-empresa.ts`, lidas em `telas-site/src/base/agenda/feriados.ts`) |
+| Empresa | Feriados | Datas de feriado da empresa, para a escala e a abertura do caixa | `acessos:feriados` | React `/novo/feriados` (`telas/src/paginas/Feriados.tsx`; entrega 21, 21/12/2026; era `dist/acessos/feriados.js`, que virou `base/agenda/feriados.ts` só com as migrações do aparelho) | Real, servidor (`/api/feriados` grava em `cicluz-compras-v1` › `feriadosEmpresa`; regras em `shared/src/feriados.ts`, lidas em `telas-site/src/base/agenda/feriados.ts`) |
 | Design System | Formulário linha por linha (padrão da Transferência) | O padrão Apple: grupo com título, linhas de 52 px, data, hora, dias, anexo e a máscara ao passar o mouse | `acessos:ds-padrao` | `dist/acessos/design-system.js` | Só leitura (documentação viva; "nada é gravado") |
 | Design System | Letras | A fonte do sistema, os pesos e o jeito de escrever | `acessos:ds-letras` | idem | Só leitura |
 | Design System | Tamanho das Letras | O tamanho de cada tipo de texto, do título à nota | `acessos:ds-tamanhos` | idem | Só leitura |
@@ -434,7 +438,7 @@ Se a pessoa salvou uma rota para uma tela que sumiu, `rotas.js` abre só até on
 | 4 | Saídas · Retiradas / Investimentos | RET | `#2563eb` (azul) | `#174ca1` |
 | 5 | Resultados · Relatórios | RES, CAR, PDV | `#7c3aed` (roxo) | `#5520ad` |
 | 6 | Configurações | — | `#7c3aed` | `#5520ad` |
-| — | Agenda, Entrevistas, Avaliações | — | `#7c3aed` (fixo em `agenda-menu.js`) | — |
+| — | Agenda, Entrevistas, Avaliações | — | `#7c3aed` (fixo em `base/agenda/menu.ts`) | — |
 
   Divergência pequena: o texto do item de menu de DES usa `#a11c1c` (`--item-text`, linha 224), enquanto `SECTION_TEXT` e
   `openSection` usam `#9c1c1c`.
@@ -583,7 +587,7 @@ guarda em `cicluz-menu-item-order-v1` (por aparelho), chave `cards:<id da tela>:
 
 ### 3.9 Divisórias e seções do menu
 
-`agenda-menu.js`: seção **GESTÃO** (Visão Geral + 6 áreas financeiras), **AGENDA** (Agenda, Entrevistas, Avaliações),
+`base/agenda/menu.ts`: seção **GESTÃO** (Visão Geral + 6 áreas financeiras), **AGENDA** (Agenda, Entrevistas, Avaliações),
 **CONFIGURAÇÕES**. Cada título recolhe a seção; o título GESTÃO é movido para cima do menu por `navigation-layout.js`.
 
 ---
@@ -698,7 +702,7 @@ Lista fechada (a API recusa outras): `cicluz-financial-hierarchy-v1`, `cicluz-ti
 
 ### 4.6 Saída por tempo parado
 
-`dist/agenda/rotina.js`: depois de N minutos sem mexer (padrão 15, configurável por pessoa em Configurações da Agenda, 1–480;
+`telas-site/src/base/agenda/` (`rotina.ts`, `inatividade.ts`): depois de N minutos sem mexer (padrão 15, configurável por pessoa em Configurações da Agenda, 1–480;
 "posto do caixa nunca sai sozinho"), avisa 1 minuto antes ("Você vai sair do sistema em 1 minuto por falta de uso.") e clica o botão
 "Sair do sistema" (ou vai para `entrar.html?sair=1`). Enquanto a pessoa mexe, faz `GET /api/sessao` no máximo 1 vez por minuto
 para o servidor saber que está em uso.
@@ -1325,7 +1329,7 @@ Definido em `dist/index.html` l. 189–193 (rota em l. 241, função `openSectio
 | | DES - Cadastro Colaborador | Ficha individual e acompanhamento da admissão | `collaborators` → `showCollaborators()` |
 | **Estoque** | DES - Uniformes | Saldo e estoque inicial de cada peça de uniforme | `uniforms-stock` |
 | **Pastas Documentos** | DES - Documentos Colaboradores (e pasta de Contratos) | — | `vz-doc-des-documentos-colaboradores` / `vz-doc-des-contratos-colaboradores` (interceptados por `documents.js` l. 299) |
-| **AGENDA** (menu lateral, `agenda-menu.js` l. 15–20) | Avaliações (Individual, em Equipe, Geral, Avaliação do setor, Avaliações salvas); Entrevistas (placeholder) | — | `showAvaliacoes(key)`, `showEntrevistas()` |
+| **AGENDA** (menu lateral, `base/agenda/menu.ts` l. 15–20) | Avaliações (Individual, em Equipe, Geral, Avaliação do setor, Avaliações salvas); Entrevistas (placeholder) | — | `showAvaliacoes(key)`, `showEntrevistas()` |
 
 **Telas com rota mas SEM cartão de menu encontrado** (grep): `jornada-links` (DES - Lançamento de Horário / Escala), `jornada-calendar` (DES - Escala Individual) — acessíveis pela ficha do colaborador; `overtime` (DES - Horas Extras e Noturno); `prestadores` (DES - Prestadores de Serviços, "saiu do menu 18/11/2026"); `uniform-purchases` (DES - Uniformes Compras); `doc-receive` (DES - Receber Documentos); `folhaconplus-*` (Folha Dia 05, Dia 20, Rescisão, Férias); `contracts` (DES - Contrato de Trabalho); `payment-refs` (DES - Referências de Pagamento); `gp-config` (DES - Comunicação da Gestão de Pessoas — só pelo botão "Configurar" do aviso em `exam-aso.js` l. 63). Se há atalho salvo pelo usuário (`menu-order.js`): não confirmado.
 
@@ -1576,7 +1580,7 @@ Conta (copiada): `span(a,b)=(y-x+1440)%1440`; líquido = (saída−entrada) − 
 **DES - Escala Individual** (sem cartão; pela ficha "Escala individual"): Colaborador*; modos Semanal / Mensal / Anual. Semanal: por dia Situação (Trabalha/Folga), Horário (Horário principal, alternativo 2, alternativo 3, de domingo, de feriado), Observação (≤120); "Copiar semana anterior", "Salvar semana", "Histórico de alterações". "Horários do colaborador" (A partir de*, alternativos/domingo/feriado). **Feriados**: Data* (DD/MM/AAAA), Nome do feriado* (≤60), um por data; "A plataforma não traz lista de feriados." Nota: "O DP define quem trabalha e quem folga em cada dia: a plataforma não distribui folgas."
 
 Formato `cicluz-jornadas-v1`: `{version:1, shifts[] (legado), scales[] (legado), jornadas:[{id, name, type, notes, active, padrao:{start,end,breakStart,breakEnd}, dias:{"<0..6>":{…}}, unitIds[], createdAt, updatedAt, history[]}], links:[{id, personId, kind:'jornada'|'shift'|'scale', modelId, from, breakStart, breakEnd, snapshot, createdAt}], exceptions[] (legado), sets:[{id, personId, from, alt2, alt3, sunday, holiday, createdAt, by}], holidays:[{id, date, name, createdAt, cancelledAt?}], days:{<personId>:{<AAAA-MM-DD>:{work, slot, note, at, by}}}, dayLog[]}`.
-**Servidor: NÃO** (só no aparelho). Exceção parcial: `agenda/rotina.js` l. 372–412 envia o *resultado* do dia (trabalha/folga, início/fim) de colaboradores ligados a contas, janela −31/+62 dias (flag `cicluz-agenda-escala-enviada-v1`).
+**Servidor: NÃO** (só no aparelho). Exceção parcial: `base/agenda/escalas.ts` envia o *resultado* do dia (trabalha/folga, início/fim) de colaboradores ligados a contas, janela −31/+62 dias (flag `cicluz-agenda-escala-enviada-v1`).
 
 ### 3.10 DES - Emissão da Guia, DES - Resultado de Exames e DES - Tipos de Exame — `servidor/telas-site/src/telas/exames/` e `tipos-exame/` (React; até 21/12/2026 uma tela só, DES - Exames Ocupacionais), `exam-aso.js`
 Exames ficam em **`cicluz-pessoas-v1.exams[]`** (sem chave própria). Título da página muda para "Exame Admissional". Nota: "…Nenhuma mensagem é enviada automaticamente."
@@ -2953,7 +2957,7 @@ serve ao cadastro de fornecedor (credor dos lançamentos). Testes: `tests/consul
 | Produção (cadastros) | Saídas · Mercadorias → **Cadastros Geral Produção** | `telas-produtos.js`, `telas-fichas.js`, `telas-custos.js`, `telas-ingredientes.js` | `cicluz-producao-v1` e `cicluz-taco-v1` |
 | Produção (relatório) | Saídas · Mercadorias → **Relatórios** → MER - Produção | `telas-relatorios.js` | só leitura |
 | Patrimônio | Saídas · Retiradas → **Cadastros Geral** → RET - Patrimônios | `telas-patrimonio.js`, `telas-patrimonio-form.js`, `patrimonio-dominio.js` | `cicluz-patrimonio-v1` + IndexedDB (imagens/documentos/áudio, só no aparelho) |
-| Agenda | Menu lateral, seção **AGENDA** → "Agenda · Atividades" → Agenda / Configurações da Agenda | `dist/agenda-menu.js`, `dist/agenda/*` | **API** (`/api/agenda…`), tabelas `agenda_*`; cópia offline `cicluz-agenda-cache-v1` |
+| Agenda | Menu lateral, seção **AGENDA** → "Agenda · Atividades" → Agenda / Configurações da Agenda | `telas-site/src/base/agenda/menu.ts`, `telas-site/src/base/agenda/*` | **API** (`/api/agenda…`), tabelas `agenda_*`; cópia offline `cicluz-agenda-cache-v1` |
 | Configurações | Seção **CONFIGURAÇÕES** → Empresa · Permissões · Usuários · Senhas · Diversos · Design System | `dist/acessos/*`, `dist/hierarquia*.js` | misto: API (usuários, senhas, cargos de acesso) e localStorage (empresa, salário mínimo, Acesso por Tela) |
 | Backend | — | `servidor/` (api, db, shared, web, tests) | PostgreSQL |
 
@@ -3127,12 +3131,12 @@ Gravado em `producao.parametros = {horasMes, encargosPct, precoKwh, precoGasKg, 
 ## 2. AGENDA
 
 ### 2.1 Menu e telas
-- `dist/agenda-menu.js` cria a seção **AGENDA** do menu lateral (com GESTÃO e CONFIGURAÇÕES, estado recolhido em `cicluz-sidebar-sections-v1`): item **"Agenda · Atividades"** com dois botões — **Agenda** (`CicluzAgenda.abrir('')`) e **Configurações da Agenda** (`CicluzAgenda.configuracoes()` → `/novo/agenda-configuracoes`). Na mesma seção ficam "Entrevistas" e "Avaliações" (fora do escopo deste raio-x).
+- `telas-site/src/base/agenda/menu.ts` cria a seção **AGENDA** do menu lateral (com GESTÃO e CONFIGURAÇÕES, estado recolhido em `cicluz-sidebar-sections-v1`): item **"Agenda · Atividades"** com dois botões — **Agenda** (`CicluzAgenda.abrir('')`) e **Configurações da Agenda** (`CicluzAgenda.configuracoes()` → `/novo/agenda-configuracoes`). Na mesma seção ficam "Entrevistas" e "Avaliações" (fora do escopo deste raio-x).
 - Tela principal (`servidor/telas/src/paginas/agenda/Agenda.tsx`, modelo do app Lembretes): à esquerda listas automáticas (**Para hoje, Programados, Todos, Sinalizados, Atrasados, Atribuídos a mim, Concluídos**) e "Minhas listas"; abas **Listas · Calendário · Kanban · Mapa mental · Desempenho**.
 - Ícone roxo **de agendar** na barra de baixo de toda tela (`agendarDaTela`): cria compromisso ligado à tela aberta (`vinculoTela` = endereço `#/…` do `rotas.js`, `vinculoTitulo` = título da tela).
 
 ### 2.2 Onde os dados moram
-- **Servidor é a fonte** desde a transferência: `agenda/dados.js` é "a ÚNICA porta da tela para a API". Lê `GET /api/agenda` ao abrir, ao voltar para a aba e a cada 30 s (`If-None-Match` → 304), com cabeçalho `X-Cicluz-Automatico: 1` (não conta como "mexeu").
+- **Servidor é a fonte** desde a transferência: `base/agenda/dados.ts` é "a ÚNICA porta da tela para a API". Lê `GET /api/agenda` ao abrir, ao voltar para a aba e a cada 30 s (`If-None-Match` → 304), com cabeçalho `X-Cicluz-Automatico: 1` (não conta como "mexeu").
 - Sem internet, com o site já aberto: a porta mostra `cicluz-agenda-cache-v1` em React, só para consulta e com a hora da cópia
   (`servidor/telas-site/src/telas/agenda-copia`; só do mesmo usuário; apagado no "Sair" e quando fora do expediente) e **não grava**.
 - Documento antigo `cicluz-agenda-v1`: não é mais lido; a cópia do aparelho vai **uma vez** para `POST /api/agenda/transferencia/aparelho` e marca `cicluz-agenda-transferida-v1`. Nada é apagado. (Continua na lista `CHAVES_SINCRONIZADAS` do servidor.)
@@ -3143,7 +3147,7 @@ Gravado em `producao.parametros = {horasMes, encargosPct, precoKwh, precoGasKg, 
 ### 2.3 Compromisso (formulário — `telas.js` ~l.540-636)
 Diálogo "Salvar · Criar compromisso"/"Salvar compromisso"; texto livre (sem maiúsculas automáticas).
 
-| Quadro | Campo | Tipo | Regras (`agenda/regras.js`, gerado de `servidor/shared/src/agenda/regras.ts`) |
+| Quadro | Campo | Tipo | Regras (`servidor/shared/src/agenda/regras.ts`) |
 |---|---|---|---|
 | — | **Título** | Texto (máx. 200, obrigatório) | "Informe o título do compromisso." |
 | Quando | Data | Data | Válida (DD/MM/AA na tela). |
@@ -3322,7 +3326,7 @@ Dois modelos convivem:
 - Monorepo npm workspaces (`servidor/package.json`): **shared** (Zod, contratos e regras), **db** (Drizzle ORM 0.45 + drizzle-kit, PostgreSQL, migrations SQL), **api** (Fastify 5, better-auth 1.6, `@fastify/cors`, `helmet`, `rate-limit`, `static`; roda com `tsx`), **web** (Nuxt 4 + Vue 3 + Vuetify 3, gerado estático e servido em `/app/`; páginas `index.vue` e `lancamentos/vendas.vue`), **tests** (Vitest; integração com banco de teste/Testcontainers — `tests/integracao/*`, unidade `tests/unidade/*`).
 - Node 24 (Dockerfile `node:24-alpine`), porta 4200, healthcheck `/health`. Deploy: **Coolify** (`docker-compose.coolify.yml`: serviço `migrate` roda `npm run migrar` + `projecoes:reprocessar`, depois `api`); Postgres é recurso do Coolify; site estático no **Vercel**, que repassa `/api/*` e `/app/*` para a API (cookie fica do domínio do site). Local: `docker-compose.db.yml` (Postgres em `localhost:5545`), `SERVIR_SITE=1` faz a API servir `dist/`.
 - Variáveis (`api/src/env.ts`, nomes apenas): `NODE_ENV`, `DATABASE_URL`, `BETTER_AUTH_SECRET` (≥32; em produção não pode ser o de desenvolvimento), `AUTH_BASE_URL`, `WEB_ORIGINS` (https em produção), `PORT`, `HOST`, `SERVIR_SITE`, `PROXIES_CONFIAVEIS` (Vercel→Traefik = 2), `S1_VENDAS_URL/TOKEN/EMPRESA_ID` (vendas dos PDVs lidas do Sistema Pralis), `TNP_EXTRATO_URL/TOKEN/EMPRESA_ID` (extrato Open Finance).
-- Regras reutilizadas no site são **geradas** do shared: `dist/agenda/regras.js` (de `shared/src/agenda/regras.ts`, script `scripts/gerar-regras-agenda.mjs`) e regras de lançamentos (`scripts/gerar-regras-lancamentos.mjs`).
+- Regras da Agenda, dos feriados e dos horários da empresa: a base do site importa direto do shared (`telas-site/src/base/agenda*.ts` → `dist/react/base-agenda.js`, 23/12/2026; antes `dist/agenda/*.js` e cópias geradas). Ainda **geradas** do shared: regras de lançamentos (`scripts/gerar-regras-lancamentos.mjs`).
 
 ### 5.2 Módulos da API (`servidor/api/src/`)
 `auth` (login, sessão, guardas, permissões, atividade), `usuarios`, `acessos` (catálogo, cargos de acesso, exceções), `acessos-por-tela`, `documentos` (sincronização do localStorage), `projecoes` (tabelas derivadas por assunto), `consultas` (leitura das projeções), `lancamentos` (Despesas/Mercadorias/Retiradas — fonte da verdade no banco), `produtos` (catálogo), `agenda` (compromissos, grupos, colunas, chat, arquivos, rotina, regras, transferência), `vendas-pdv`, `comandas-creare`, `extrato-tnp` (integrações de leitura), `saude`, `scripts` (`criar-usuario.ts`, `reprocessar-projecoes.ts`).

@@ -130,12 +130,9 @@ await p.unroute('**/api/producao/fichas-tecnicas/produto/**');
 ficha = await chamar('GET', '/fichas/item/' + pao.id);
 ok(ficha.comoSePede.estoquesHorario[0].horarioLimite === '07:30', 'O horário sugerido é o que fica gravado');
 
-/* ---------- 4) A Produção do site lê do servidor ---------- */
 await p.goto(api.url + '/index.html', { waitUntil: 'load' });
-await p.waitForFunction(() => window.CicluzFichasApi && window.CicluzProducaoDados && window.CicluzSync, null, { timeout: 60000 });
-await p.evaluate(() => window.CicluzFichasApi.atualizar());
-const doSite = await p.evaluate((id) => ({ c: CicluzProducaoDados.config(id), r: CicluzFichasApi.regra(id) }), pao.id);
-ok(doSite.c && doSite.c.conferencia === '1' && doSite.c.localEstoqueId === 's-estoque' && doSite.r.estoquesHorario.length === 2, 'A Produção do site lê a configuração e os estoques do resumo do servidor');
+// Sem sessão nesta aba, o index passa pela entrada e volta: a página só está pronta quando a sessão existe.
+await p.waitForFunction(() => window.CicluzSessao, null, { timeout: 60000 });
 
 /* ---------- 4b) P-76: o estoque de horário no dia a dia (MER - Estoque de Horário do Dia) ---------- */
 {

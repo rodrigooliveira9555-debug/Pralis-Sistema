@@ -7,7 +7,7 @@ import { montarTelasDosGrupos as montarTelas } from "./tela.tsx";
 // dist/groups.js + dist/financeiro/operadoras-etapas.js. O documento é publicado como window.financialGroups e a configuração como
 // window.groupConfig.
 // Ordem: este bundle carrega antes de quem lê o documento ao carregar (compras/horarios-dos-caixas.js usa CicluzGruposVendas no
-// DOMContentLoaded) e antes de dist/rotas.js (que embrulha openSection depois).
+// DOMContentLoaded) e antes de base/enderecos (que embrulha openSection depois).
 export function montarMotorDosCadastros() {
   const w = window as unknown as Record<string, unknown>;
   // Configuração única de títulos, cores e hierarquia (lida por dist/index.html, dist/compras/ui.js e pela tela dos grupos).

@@ -2,7 +2,7 @@ import { site } from "../../site/globais.ts";
 import { converterV1, KEY, KEY_V1, type DadosV2, type Horario, type HorarioV1 } from "./regras.ts";
 
 // Os horários deste aparelho (localStorage), com o mesmo comportamento da tela antiga (dist/compras/horario-funcionamento.js):
-// - chave cicluz-horarios-funcionamento-v2, gravada por localStorage.setItem (o cicluz-sync.js percebe por aí; chave sincronizada desde
+// - chave cicluz-horarios-funcionamento-v2, gravada por localStorage.setItem (o base/sessao/sincronizacao.ts percebe por aí; chave sincronizada desde
 //   29/11/2026, P-64) com JSON.stringify do objeto lido: o que a tela não conhece fica, e a ordem dos campos não muda;
 // - sem a v2 e com a v1, converte UMA vez (a v1 fica guardada como cópia de segurança);
 // - leitura que falha (JSON quebrado, versão estranha) trava a gravação: nada é tocado até recarregar.

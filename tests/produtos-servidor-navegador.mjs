@@ -9,7 +9,7 @@ import { iniciarApi } from './servidor-api.mjs';
 
 const require = createRequire(import.meta.url);
 const XLSX = require('../dist/vendor/sheetjs/xlsx.full.min.js');
-const Regras = require('../dist/compras/produto-regras.js');
+const Regras = require('../servidor/shared/src/produto/regras.ts');
 const api = await iniciarApi();
 const navegador = await abrirNavegador();
 const erros = [];
