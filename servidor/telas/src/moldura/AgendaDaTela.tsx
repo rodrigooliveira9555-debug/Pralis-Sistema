@@ -3,7 +3,7 @@ import { chamarApi, ErroApi } from "../api/cliente";
 import { Campo } from "../componentes/Campos";
 import { rotuloDaAcao, type TelaDoMenu } from "../telasDoMenu";
 
-// A Agenda nas telas novas (P-97, entrega 8.3; 17/12/2026), como nas antigas (dist/agenda/rotina.js, P-46 e P-53):
+// A Agenda nas telas novas (P-97, entrega 8.3; 17/12/2026), como nas antigas (telas-site/src/base/agenda/rotina.ts, P-46 e P-53):
 // - o aviso "Hoje nesta tela": as tarefas abertas ligadas à tela, de hoje ou atrasadas, com "Feito" e o progresso das ações;
 // - o ícone roxo "Agendar tarefa desta tela" no rodapé, que cria a tarefa já ligada à tela (o resto se edita na Agenda).
 // O servidor filtra (GET /api/agenda/tela); a tela relê a cada 30 s enquanto está à vista.

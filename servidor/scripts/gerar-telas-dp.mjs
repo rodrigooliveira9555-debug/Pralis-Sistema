@@ -21,6 +21,8 @@ const ARQUIVOS = [
   { entrada: "src/base/enderecos.ts", nome: "CicluzBaseEnderecos", destino: "react/base-enderecos.js" },
   { entrada: "src/base/entrada.ts", nome: "CicluzBaseEntrada", destino: "react/base-entrada.js" },
   { entrada: "src/base/entrada-tema.ts", nome: "CicluzBaseEntradaTema", destino: "react/base-entrada-tema.js" },
+  { entrada: "src/base/agenda-menu.ts", nome: "CicluzBaseAgendaMenu", destino: "react/base-agenda-menu.js" },
+  { entrada: "src/base/agenda.ts", nome: "CicluzBaseAgenda", destino: "react/base-agenda.js" },
 ];
 const CABECALHO = [
   "/*",

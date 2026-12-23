@@ -1,6 +1,6 @@
 // Posição dos nós do mapa mental da Agenda (estruturas do tipo XMind). Rodar: node tests/agenda-mapa-layout.cjs
 const assert = require('node:assert/strict');
-const L = require('../dist/agenda/mapa-layout.js');
+const L = require('../servidor/shared/src/agenda/mapa-layout.ts');
 let checks = 0;
 const ok = (fn) => { fn(); checks++; };
 

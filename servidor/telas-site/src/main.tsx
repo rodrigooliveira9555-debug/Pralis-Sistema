@@ -148,7 +148,7 @@ montarTesouraria();
 // dist/compras/horarios-dos-caixas.js, com as mesmas chaves.
 ligarHorariosDosCaixas();
 // fim Caixa/Vendas
-// Agenda sem internet: window.CicluzAgendaCopia, chamada por dist/agenda/porta.js quando não há conexão.
+// Agenda sem internet: window.CicluzAgendaCopia, chamada por base/agenda/porta.ts quando não há conexão.
 montarAgendaCopia();
 // Pílula de rolagem (Rodrigo, 18/12/2026): a chave de pé no canto de toda tela que rola, React ou JavaScript (src/site/pilulaRolagem.ts).
 ligarPilulaDeRolagem();

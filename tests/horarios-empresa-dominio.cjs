@@ -1,6 +1,6 @@
-// Configurações → Empresa → Horários Empresa: regras puras (dist/acessos/horarios-empresa-dominio.js).
+// Configurações → Empresa → Horários Empresa: regras puras (servidor/shared/src/horarios-empresa.ts).
 const assert = require('node:assert/strict');
-const H = require('../dist/acessos/horarios-empresa-dominio.js');
+const H = require('../servidor/shared/src/horarios-empresa.ts');
 let n = 0; const ok = (f) => { f(); n++; };
 
 ok(() => { // o quadro do esboço: oito dias (segunda a domingo e feriado) × três turnos

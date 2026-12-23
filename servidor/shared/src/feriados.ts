@@ -1,8 +1,8 @@
 /*
  * Configurações → Empresa → Feriados — regras puras (01/12/2026, pedido do Washington: o cadastro de feriados é GERAL, não é de colaborador).
- * Fonte única desde a migração para React (entrega 21, 21/12/2026): a tela nova e o servidor usam este arquivo; o site antigo (Caixa,
- * Cadastros e a separação das escalas) usa a cópia gerada dist/acessos/feriados-dominio.js (servidor/scripts/gerar-regras-feriados.mjs),
- * testada em tests/feriados-dominio.cjs.
+ * Fonte única desde a migração para React (entrega 21, 21/12/2026): a tela nova e o servidor usam este arquivo; o Caixa, os
+ * Cadastros e a separação das escalas leem em window.CicluzFeriadosDominio e CicluzFeriados (servidor/telas-site/src/base/agenda/feriados.ts).
+ * Testado em tests/feriados-dominio.cjs.
  * Um feriado é { id, date: 'AAAA-MM-DD', name, createdAt, cancelledAt? }. Os feriados são digitados pela empresa (a plataforma não traz lista).
  * Cancelar não apaga: o registro fica com cancelledAt e deixa de valer. Não pode haver dois feriados ativos na mesma data.
  * Quem lê: DES - Escala Individual (marca o dia), Abertura de Caixa (usa a faixa "Feriado" de Horários Empresa neste dia).

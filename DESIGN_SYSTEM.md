@@ -128,7 +128,7 @@ rodapé) e a seta de voltar no cabeçalho.
   recusas de antes. **Cancelar este feriado** pede a confirmação de antes ("… deixa de valer. O registro não é apagado.").
 - **Dados:** a lista continua em `cicluz-compras-v1` › `feriadosEmpresa` (a Abertura de Caixa, a Vendas dos PDVs e os Cadastros leem dali); o
   servidor grava (`/api/feriados`). As migrações que rodam uma vez em cada aparelho (a carga de 2026 a 2030 e a separação dos feriados das
-  escalas do DES) ficaram no site antigo, sem tela, em `dist/acessos/feriados-aparelho.js`.
+  escalas do DES) ficaram sem tela, em `servidor/telas-site/src/base/agenda/feriados.ts`.
 - **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/feriados-navegador.mjs`).
 ## Configurações › Empresa › Horários Empresa: a tela é React (21/12/2026, migração da tela em JavaScript, entrega 20)
 - **Tela:** `/novo/horarios-empresa` (`telas/src/paginas/HorariosEmpresa.tsx`), no roxo de Configurações. A lista: um dia por linha
@@ -138,8 +138,8 @@ rodapé) e a seta de voltar no cabeçalho.
   dia que tem horário; um grupo por turno com Abre e Fecha (`input type="time"`); "Copiar para outros dias" com os dias para marcar e o
   botão Copiar. Os textos e as recusas são os de antes.
 - **Dados:** o quadro continua em `cicluz-compras-v1` › `horariosEmpresa` (o Caixa, os Horários dos Caixas, o Organograma, os Feriados e o
-  PDV leem dali); o servidor grava (`PUT /api/horarios-empresa`). As regras são uma só (`servidor/shared/src/horarios-empresa.ts`); o site
-  antigo usa a cópia gerada `dist/acessos/horarios-empresa-dominio.js`.
+  PDV leem dali); o servidor grava (`PUT /api/horarios-empresa`). As regras são uma só (`servidor/shared/src/horarios-empresa.ts`); a base
+  do site importa daqui (`servidor/telas-site/src/base/agenda/feriados.ts`).
 - **Substitui:** `acessos/horarios-empresa.js` (apagado) e o CSS só dela (a grade `.grade-horarios-empresa`, `.hr-dias-copia`, `.hr-copiar`,
   `.hr-linha`); `.hr-dias`, `.hr-dia` e `.hr-dia-nome` ficam, porque as etapas do Fechamento do Caixa usam.
 - **Conferido:** 320, 390 e 1024, claro e escuro, sem rolagem lateral e campos de 16 px (`tests/horarios-empresa-navegador.mjs`).
@@ -456,7 +456,7 @@ nas três larguras e nos dois temas os números abaixo se repetem, só a largura
 - **Pílula de rolagem (Rodrigo, 18/12/2026):** a chave Sim/Não **de pé** (24 × 72, trilho #E8E8E8, bolinha 24 #A6A6A6 com anel branco) a **12** da direita e 12 acima da barra de baixo, em **toda tela que rola**. Aparece ao rolar, com a bolinha na ponta da direção; parada, apaga em **2 s**; cinza parada, na cor da tela com o mouse em cima ou em uso. **1 toque** anda em 1X, 2º 2X, 3º 3X, 4º para (selo 1X/2X/3X ao lado); **segurar** anda enquanto segura; arrastar troca a direção. Código: `servidor/telas-site/src/site/pilulaRolagem.ts`; desenho: `dist/navigation-layout.css`.
 - **Pílula — toques (18/12/2026):** tocar na outra ponta troca o sentido na hora (começa em 1X); **dois toques rápidos** pulam para o começo (em cima) ou o fim (embaixo); velocidades 4/8/14 por quadro (dobradas).
 - **Barra de baixo BRANCA (Rodrigo, 18/12/2026):** a barra das telas, a do menu principal e o painel Lançar deixam o vidro: fundo branco (escuro: a cor do cartão), sem desfoque. Fonte: `--vidro-fundo` em `people-header-pilot.css`.
-- **Menu principal sem o botão "<" (Recolher menu), 18/12/2026:** escondido na barra (`#toggleMenu` segue no código, usado por mobile-menu.js e agenda-menu.js).
+- **Menu principal sem o botão "<" (Recolher menu), 18/12/2026:** escondido na barra (`#toggleMenu` segue no código, usado por mobile-menu.js e por base/agenda/menu.ts).
 - **Bloco aberto no menu (18/12/2026):** ao tocar num bloco e ele abrir, o menu rola até o fim do bloco ficar a **12** da linha de cima da barra de baixo (sem esconder a cabeça do bloco). Código: `servidor/telas-site/src/site/menuAberto.ts`.
 - **Painel de escolha / data / hora / calendário — moldura do menu secundário (Rodrigo, 18/12/2026):** a folha fica a **6** da tela dos lados e embaixo; cabeçalho de **60** na cor do menu com o título **16 em negrito**; faixa de **6** na mesma cor nas laterais e embaixo; canto de fora **30** (o de dentro sai 24). Lista: busca **36** com letra 14, linhas **36** (também com ícone), miolo a **12** da faixa, bolinha de marcar **24**, ícone quadrado **30**, nome **14** e linha de baixo **10**.
 - **Ordem da lista de escolha (Rodrigo, 18/12/2026):** ao abrir de novo, os **marcados vêm primeiro** e o resto segue a **ordem do cadastro**; marcar com a lista aberta não muda o lugar das linhas.

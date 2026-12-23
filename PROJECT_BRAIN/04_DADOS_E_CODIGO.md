@@ -36,9 +36,12 @@
   mental), `agenda_transferencias` (registro de cada transferência) e `agenda_estado` (contador para "mudou algo?").
   A permissão é conferida no servidor; a tela recebe só o que a pessoa vê, com `acesso` pronto. Gestor = quem criou
   (`gestor_id`, que a tela chama de `criadoPor`).
-  Regra escrita uma vez: `servidor/shared/src/agenda/regras.ts` → cópia gerada `dist/agenda/regras.js`
-  (`node servidor/scripts/gerar-regras-agenda.mjs`; um teste falha se divergir); `dist/agenda/dominio.js` a reexporta.
-  Única porta da tela: `dist/agenda/dados.js` (cliente da API; gravar devolve Promise; atualiza ao abrir, ao voltar para a aba
+  Regra escrita uma vez: `servidor/shared/src/agenda/` (`regras.ts`, `exibicao.ts`), importada pelo servidor, pelas telas e pela base do
+  site. **Base do site em TypeScript (23/12/2026):** `servidor/telas-site/src/base/agenda.ts` → `dist/react/base-agenda.js` (dados, porta,
+  avisos, rotina, escalas, tempo parado, feriados e horários da empresa) e `base/agenda-menu.ts` → `dist/react/base-agenda-menu.js` (menu
+  lateral, que roda antes). Substituem `dist/agenda/*.js`, `dist/agenda-menu.js`, `acessos/feriados-*.js` e `horarios-empresa-dominio.js`;
+  saíram as cópias geradas das regras e os geradores delas.
+  Única porta do site: `servidor/telas-site/src/base/agenda/dados.ts` (cliente da API; gravar devolve Promise; atualiza ao abrir, ao voltar para a aba
   e a cada 30 s com If-None-Match).
   No aparelho: `cicluz-agenda-cache-v1` (última resposta, com a conta dentro, só para ver sem internet; **não sincronizada** e
   apagada no "Sair"), `cicluz-agenda-transferida-v1` (marca de que a cópia antiga deste aparelho já foi enviada ao servidor
@@ -58,13 +61,13 @@
   do cicluz-sessao) guarda, sem internet ou com o servidor fora, os pedidos POST de `/api/agenda/tarefas-de-tela` (criar,
   `/concluir`, `/cancelar`) com a conta que fez; vão em ordem quando volta a conexão (evento `online` e cada leitura da
   Agenda), só pela mesma conta; erro de regra (4xx) não entra; mais de 7 dias, descarta. O servidor não duplica (uma tarefa por
-  `vinculo_ref`). Código: `pedirTela` e `esvaziarFila` em `dist/agenda/dados.js`.
+  `vinculo_ref`). Código: `pedirTela` e `esvaziarFila` em `servidor/telas-site/src/base/agenda/dados.ts`.
   **Áudio de 25/11 (0012, P-53, 26/11/2026):** `agenda_compromissos.acao_tela`/`acao_quantidade` (ação da tela que conta, ex.:
   `produtos:excluir`, e quantas vezes por repetição); `agenda_acoes_progresso` (quantas feitas por compromisso e data da
   repetição; ao chegar, conclui); `agenda_telas_icone` (só as exceções de tela do ícone de agendar); `agenda_mensagens.arquivo_id`
   (foto ou áudio do chat, guardado em `agenda_arquivos`; áudio WebM/Ogg/M4A/MP3 aceito pelo conteúdo). Catálogo das ações por tela:
-  `ACOES_POR_TELA` em `dist/agenda/rotina.js` (chave: último pedaço do endereço da tela); a camada de produtos
-  (`compras/produtos-api.js`) e os serviços de Compras e Produção (`contarSe`) avisam a Agenda. Ação geral de toda tela
+  `ACOES_POR_TELA` em `servidor/shared/src/agenda/acoes-de-tela.ts` (chave: último pedaço do endereço da tela); as ações com nome
+  são contadas pelas telas em React e pelo servidor (o `contarSe` do site antigo saiu em 23/12/2026, sem uso). Ação geral de toda tela
   (`tela:salvar`, 26/11/2026): `base/sessao/sincronizacao.ts` dispara `cicluz-dado-salvo` (escrita no servidor ou dado de negócio editado
   no aparelho, via `base/sessao/porteiro.ts`); a API só conta essa ação para a tarefa ligada à tela enviada. `base/enderecos` avisa a
   troca de tela com o evento `cicluz-rota-mudou`.
@@ -435,7 +438,7 @@ agenda, lançamento, caixa operacional, usuário/login.
 | `preserve-history.js`       | exige transferência antes de excluir                                   |
 | `field-validation.js`       | CPF, moeda (centavos), data                                            |
 | `date-fields.js`            | DD/MM/AA na tela, ISO guardado                                         |
-| `menu-order.js`, `agenda-menu.js` | ordenar menus; seções da lateral                                 |
+| `menu-order.js`, `base/agenda/menu.ts` | ordenar menus; seções da lateral                                 |
 | `servidor/telas-site/src/base/menu` (→ `react/base-menu.js`), `sticky-headers.js`, `mobile-edge-colors.js` | layout e celular |
 | `header-normalize.js`, `header-save.js`, `layout-review.js`, `ui-standards.js`, `unified-dialogs.js` | padronização via MutationObserver |
 | `people-header-pilot.js`    | barra de busca/período e botões configuráveis (vale para todas as telas)|
@@ -464,9 +467,9 @@ A área (Área / Setor / Local) tem cargos; o cargo tem pessoas. **Vínculo semp
 - **Trava**: o colaborador só é ativado (`CicluzPeople.activate`) se tiver cargo e permissão que valha para ele (dele, do cargo ou da área; regras em `hierarquia-dominio.js`, `podeUsar`). Sem isso a ativação devolve o motivo. Quem já estava ativo não é desativado: a tela Acesso por Tela avisa quantos ativos estão sem permissão.
 - **Limite**: a trava vale no cadastro (ativação). Barrar o login e as telas de verdade depende de ligar o usuário que entra ao colaborador e de o servidor usar esta configuração (P-37).
 
-- **Horários Empresa (27/11/2026)** — `cicluz-compras-v1.horariosEmpresa = { version: 1, dias: { '1'…'6','0','feriado': { m, t, f } }, atualizadoEm }`, em que `m`, `t` e `f` (Manhã, Tarde e Funcionamento) são `{ abre, fecha }` em `HH:MM` (vazios = sem horário). Coleção nova e opcional (documento antigo abre sem ela, sem migração). Regras em `dist/acessos/horarios-empresa-dominio.js` (testadas em `tests/horarios-empresa-dominio.cjs`). Decisões em aberto: P-55 e P-56 (doc 11).
-- **Feriados (01/12/2026)** — ~~`cicluz-jornadas-v1.holidays`~~ **SUPERADO no mesmo dia (duas listas):** a lista da **empresa** é `cicluz-compras-v1.feriadosEmpresa = [{ id, date: 'AAAA-MM-DD', name, createdAt, updatedAt?, cancelledAt?, origem? }]`; a do **DES (escala)** continua `cicluz-jornadas-v1.holidays` (mesmo formato), só da Escala Individual. Migração `cicluz-feriados-separados-v1` (uma vez por aparelho, sem perda): copia para a empresa o que as escalas tinham (sem repetir id nem data ativa) e tira das escalas só os registros da carga (`origem: 'carga-2026-2030'`). Acesso por `CicluzJornada.feriados / feriadoEm / salvarFeriado / cancelarFeriado`; regras puras em `acessos/feriados-dominio.js`. Cancelar grava `cancelledAt` (não apaga).
-- **Carga de feriados 2026 a 2030 (01/12/2026)** — `acessos/feriados-carga.js` (60 registros, testados) grava em `cicluz-compras-v1.feriadosEmpresa` (antes da separação: `cicluz-jornadas-v1.holidays`) os que faltam, com `origem: 'carga-2026-2030'`; marca de execução `cicluz-feriados-carga-2026-2030-v1` (uma vez por navegador). Só acrescenta: data que já tem registro (ativo **ou cancelado**) é ignorada. Nenhuma migração.
+- **Horários Empresa (27/11/2026)** — `cicluz-compras-v1.horariosEmpresa = { version: 1, dias: { '1'…'6','0','feriado': { m, t, f } }, atualizadoEm }`, em que `m`, `t` e `f` (Manhã, Tarde e Funcionamento) são `{ abre, fecha }` em `HH:MM` (vazios = sem horário). Coleção nova e opcional (documento antigo abre sem ela, sem migração). Regras em `servidor/shared/src/horarios-empresa.ts` (testadas em `tests/horarios-empresa-dominio.cjs`). Decisões em aberto: P-55 e P-56 (doc 11).
+- **Feriados (01/12/2026)** — ~~`cicluz-jornadas-v1.holidays`~~ **SUPERADO no mesmo dia (duas listas):** a lista da **empresa** é `cicluz-compras-v1.feriadosEmpresa = [{ id, date: 'AAAA-MM-DD', name, createdAt, updatedAt?, cancelledAt?, origem? }]`; a do **DES (escala)** continua `cicluz-jornadas-v1.holidays` (mesmo formato), só da Escala Individual. Migração `cicluz-feriados-separados-v1` (uma vez por aparelho, sem perda): copia para a empresa o que as escalas tinham (sem repetir id nem data ativa) e tira das escalas só os registros da carga (`origem: 'carga-2026-2030'`). Acesso por `CicluzJornada.feriados / feriadoEm / salvarFeriado / cancelarFeriado`; regras puras em `servidor/shared/src/feriados.ts`. Cancelar grava `cancelledAt` (não apaga).
+- **Carga de feriados 2026 a 2030 (01/12/2026)** — `servidor/telas-site/src/base/agenda/feriados-carga.ts` (60 registros, testados) grava em `cicluz-compras-v1.feriadosEmpresa` (antes da separação: `cicluz-jornadas-v1.holidays`) os que faltam, com `origem: 'carga-2026-2030'`; marca de execução `cicluz-feriados-carga-2026-2030-v1` (uma vez por navegador). Só acrescenta: data que já tem registro (ativo **ou cancelado**) é ignorada. Nenhuma migração.
 - **Horários dos caixas PDV (01/12/2026)** — `compras/horarios-dos-caixas.js`: para cada subgrupo `1M`…`4T` de CAIXA PDV sem horário, cria em `cicluz-horarios-funcionamento-v2` o horário `hf-caixa-<subgrupo>` (3 faixas: Seg a Sex, Sáb, Feriado, do turno) e grava o `horarioId` no subgrupo (`cicluz-financial-hierarchy-v1`). Marca `cicluz-horarios-caixas-pdv-v1` só quando nenhum caixa ficou pendente; sem Horários Empresa completo não faz nada. Só acrescenta; id fixo, então aparelhos sincronizados não duplicam.
 - **Nome da faixa (01/12/2026)** — cada faixa de `cicluz-horarios-funcionamento-v2` pode ter `nome` (texto até 30 letras, opcional; faixa antiga sem nome continua válida e aparece como "Faixa N"). Os horários `hf-caixa-*` já criados recebem `Normal`, `Sábado` e `Feriado` nas faixas sem nome, uma vez por aparelho (marca `cicluz-horarios-caixas-nomes-v1`); só preenche o que falta.
 - **Início e fim antigos do subgrupo (`startTime`, `endTime`) — 01/12/2026:** nada mais os lê (a Vendas dos PDVs passou a usar o horário do caixa). **MOVIDOS em 01/12/2026 (aprovado pelo Washington):** a rotina `moverHorarioAntigo` (`compras/horarios-dos-caixas.js`, uma vez por aparelho, marca `cicluz-subgrupos-horario-antigo-movido-v1`) copia cada `startTime`/`endTime` para `cicluz-subgrupos-horario-antigo-v1 = { version: 1, movidoEm, itens: [{ grupoId, grupoNome, subgrupoId, subgrupoNome, startTime, endTime, movidoEm }] }`, **confere** que a cópia guardou todos e só então tira os campos do subgrupo; se a cópia falhar, não tira nada. O formulário do subgrupo deixou de regravá-los. A cópia só acrescenta e nada lê dela (fica para consulta). `computerId` ainda é lido como reserva do nome da máquina (Abertura e Vendas dos PDVs) até VND - Computadores sair.

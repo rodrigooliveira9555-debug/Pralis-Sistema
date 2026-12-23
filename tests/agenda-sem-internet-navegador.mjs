@@ -34,7 +34,7 @@ p.on('pageerror', (e) => erros.push(e.message));
 const noSite = () => p.waitForFunction(() => window.CicluzAgenda && window.CicluzAgendaCopia && window.CicluzRotas && window.CicluzAgendaDados && CicluzAgendaDados.situacao === 'servidor' && CicluzAgendaDados.emAndamento === 0, null, { timeout: 60000 });
 const abrirSite = async () => { await p.goto(api.url + '/index.html', { waitUntil: 'load' }); await noSite(); };
 await abrirSite();
-const hoje = await p.evaluate(() => CicluzAgendaDominio.isoData(new Date()));
+const hoje = await p.evaluate(() => new Date().toLocaleDateString('sv'));
 const grupoId = 'lista-' + MARCA;
 const [deHoje, semData] = ['Conferir a câmara fria ' + MARCA, 'Comprar etiquetas ' + MARCA];
 await pedir('POST', '/agenda/grupos', { id: grupoId, nome: 'Lista ' + MARCA, cor: '#7c3aed', icone: 'lista', area: '' });

@@ -38,9 +38,9 @@ for (const id of ['quadro', 'processo', 'arquiteturaSoftware', 'designsystem']) 
 ok(JSON.stringify(abertas) === JSON.stringify(['/novo/quadro-tarefas', '/novo/processo-desenvolvimento', '/novo/arquitetura-software', '/novo/padrao-cadastro-cliente']), 'os quatro cartões abrem as telas novas: ' + abertas.join(', '));
 
 ok(index.includes("['Desenvolvimento do Sistema',['Equipe de Desenvolvedores','Arquitetura de Software / Stack Tecnológica','Arquitetura de Design / Design System']]"), 'index: o menu Desenvolvimento do Sistema tem os 3 tópicos');
-const agendaMenu = fs.readFileSync(path.join(dist, 'agenda-menu.js'), 'utf8');
+const agendaMenu = fs.readFileSync(path.join(__dirname, '../servidor/telas-site/src/base/agenda/menu.ts'), 'utf8');
 // Toda tela registrada em acessos/ (A.registrar) precisa estar no index: uma juncao com a main tirou o ds-modelos.js da lista (17/12/2026).
 for (const arq of fs.readdirSync(path.join(dist, 'acessos')).filter((a) => a.endsWith('.js'))) { const src = fs.readFileSync(path.join(dist, 'acessos', arq), 'utf8'); if (/A\.registrar\(/.test(src)) ok(index.includes('<script src="acessos/' + arq), 'index: carrega acessos/' + arq); }
-ok(agendaMenu.includes("if(dev)other.after(dev)") && agendaMenu.includes("section('desenvolvimento','Sistema'"), 'menu lateral: Desenvolvimento do Sistema depois das Configurações');
+ok(agendaMenu.includes("if (desenvolvimento) configuracoes.after(desenvolvimento)") && agendaMenu.includes('quadro("desenvolvimento", "Sistema"'), 'menu lateral: Desenvolvimento do Sistema depois das Configurações');
 
 console.log(n + ' documentation checks passed');

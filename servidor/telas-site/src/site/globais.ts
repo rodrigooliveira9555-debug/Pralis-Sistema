@@ -454,7 +454,7 @@ type Janela = Window & {
   CicluzVendasPdvDados?: object;
   /** Feriados cadastrados (dist/acessos/feriados.js): o feriado do dia (AAAA-MM-DD) ou nada. */
   CicluzFeriados?: { feriadoEm?(iso: string): unknown };
-  /** Horários Empresa (dist/acessos/horarios-empresa-dominio.js): o quadro normalizado. */
+  /** Horários Empresa (shared/horarios-empresa.ts, publicado por base/agenda/feriados.ts): o quadro normalizado. */
   CicluzHorariosEmpresaDominio?: { normalizar(doc: unknown): unknown };
   /**
    * VND - Horário de Funcionamento (src/telas/horario-funcionamento, antes dist/compras/horario-funcionamento.js): os horários deste
@@ -507,9 +507,9 @@ type Janela = Window & {
   /** Avaliações › Avaliação do setor (bloco 14c, src/telas/avaliacao-setor). */
   showAvaliacaoSetor?: () => void;
   CicluzAgendaRotina?: { integracaoDoColaborador(d: { colaboradorId: string; nome: string; inicio: string }): void };
-  /** Agenda (dist/agenda/porta.js): abrir(listaId) abre a Agenda numa lista (ex.: "lista-rotina-do-setor"). */
+  /** Agenda (base/agenda/porta.ts): abrir(listaId) abre a Agenda numa lista (ex.: "lista-rotina-do-setor"). */
   CicluzAgenda?: { abrir(listaId?: string): void };
-  /** A Agenda que o site guarda (dist/agenda/dados.js); aqui só o que a consulta sem internet lê. */
+  /** A Agenda que o site guarda (base/agenda/dados.ts); aqui só o que a consulta sem internet lê. */
   CicluzAgendaDados?: {
     dados: { listas: ListaDaCopia[] };
     situacao: string;
