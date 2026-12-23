@@ -704,7 +704,7 @@
     const P = X.padrao;
     U.dialogo({
       titulo: 'Modelo de lançamento', subtitulo: 'Design System / Modelos de Tela / Lançamento', largo: true, padrao: true,
-      classe: 'compras-form-padrao lancamento-tela ds-modelo canto-apple', cor: COR, // canto-apple: a escada de cantos de 22,22 % (ícone 8 · cartão e campos 20 · quadros 32), como no Modelo de preenchimento (Rodrigo, 23/12/2026)
+      classe: 'compras-form-padrao lancamento-tela ds-modelo canto-apple', cor: COR, // canto-apple: a escada de cantos de 25 % (ícone 9 · cartão e campos 21 · quadros 33), como no Modelo de preenchimento (Rodrigo, 23/12/2026)
       corTexto: COR_TEXTO, rotuloSalvar: 'Salvar',
       montar: (form, dlg) => {
         const repintar = () => form.dispatchEvent(new Event('focusout'));

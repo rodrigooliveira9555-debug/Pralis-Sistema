@@ -2931,7 +2931,7 @@ button.conplus-apontamento:hover {
 
 .doc .doc-secao-titulo {
   margin: 0 0 6px;
-  padding-left: 32px;
+  padding-left: 33px;
   color: #808080;
   font: 700 14px/20px var(--ui-font);
 }
@@ -2941,7 +2941,7 @@ button.conplus-apontamento:hover {
   min-width: 0;
   padding: 8px 12px 8px 17px;
   border: 1px solid rgb(128 128 128 / 30%);
-  border-radius: 32px;
+  border-radius: 33px;
   background: var(--superficie);
 }
 
