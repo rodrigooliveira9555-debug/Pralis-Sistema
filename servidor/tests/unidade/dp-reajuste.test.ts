@@ -1,5 +1,3 @@
-import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { formatarNomeSistema, ReajusteSalarios as R } from "@cicluz/shared";
 
@@ -15,13 +13,6 @@ const historico: R.AtualizacaoSalarial[] = [
 const linha = (texto: string, chave = "ref:0", nome = "Faxineiro") => ({ chave, nome, texto });
 const validar = (inicio: string, linhas: R.LinhaReajuste[], hoje = "2026-12-03") =>
   R.validarReajuste({ inicio, hoje, observacao: " Convenção 2027 ", historico, linhas });
-
-describe("regras do reajuste: cópia do site", () => {
-  it("arquivo gerado dist/dp/reajuste-regras.js igual à fonte", () => {
-    const script = fileURLToPath(new URL("../../scripts/gerar-regras-reajuste.mjs", import.meta.url));
-    expect(() => execFileSync(process.execPath, [script, "--conferir"], { stdio: "pipe" })).not.toThrow();
-  });
-});
 
 describe("nome do cargo igual ao do site (formatSystemName)", () => {
   // O site usa esta mesma função (telas-site/src/base/financeiro/componentes.ts). Os valores são os que a função antiga

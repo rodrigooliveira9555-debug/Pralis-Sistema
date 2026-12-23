@@ -513,8 +513,8 @@ exemplo `hr-exemplo-*` têm o mesmo id em todo aparelho (o primeiro que subir va
 A tela de sempre do site, **DES - Cargos C/Salários** (`#jobs-view`; o desenho não muda, regra do Marco de 04/12/2026), grava nos mesmos
 documentos que o site lê em `jobsCurrent()`: `cicluz-cargos-v1` (cargos cadastrados, chave `local:<posição>`) e `cicluz-cargos-referencia-v1`
 (`{ "<i>": { data, deleted } }` por cima do catálogo de 32 embutido no `index.html`, chave `ref:<i>`), pela sincronização de documentos do site.
-Sem migration. Regras puras em `shared/src/dp/cargos.ts` (`Cargos`), usadas pela tela na cópia gerada `dist/dp/cargos-regras.js` e testadas em
-`tests/unidade/dp-cargos.test.ts` (que também confere a cópia); só a tela as aplica, porque o documento é livre.
+Sem migration. Regras puras em `shared/src/dp/cargos.ts` (`Cargos`), importadas pela tela React (`telas-site/src/telas/cargos/`) e testadas em
+`tests/unidade/dp-cargos.test.ts`; só a tela as aplica, porque o documento é livre.
 - **A posição é a chave do salário** (`cicluz-salarios-vigencias-v1` guarda `key: "local:N"` + nome). Por isso (decisão do Marco, 03/12/2026):
   cargo novo vai para o **fim** do array e **excluir vira desativar** (`inativo: true` no cadastrado; `deleted: true` no de referência). Antes,
   o cargo novo entrava no começo (`unshift`) e a exclusão tirava do meio (`splice`): os dois deslocavam a chave dos outros e o salário se perdia.
@@ -527,7 +527,7 @@ Sem migration. Regras puras em `shared/src/dp/cargos.ts` (`Cargos`), usadas pela
 ## Reajuste coletivo de salários (03/12/2026, DP bloco 03c)
 A tela de sempre do site, **DES - Atualização Salários Dissídio Coletivo** (`#salary-view`), grava no mesmo documento de sempre,
 `cicluz-salarios-vigencias-v1` (`[{ start, note, values: [{ key, nome, valor }] }]`), pela sincronização de documentos do site. Sem migration: a projeção `salarios` continua montando `salarios_vigencias`/`salarios_valores` e o site continua lendo o
-salário vigente do documento (`salaryAsOf`). Regras puras em `shared/src/dp/reajuste.ts` (`ReajusteSalarios`), usadas pela tela na cópia gerada `dist/dp/reajuste-regras.js`; só a tela as aplica, porque o
+salário vigente do documento (`salaryAsOf`). Regras puras em `shared/src/dp/reajuste.ts` (`ReajusteSalarios`), importadas pela tela React (`telas-site/src/telas/reajuste/`); só a tela as aplica, porque o
 documento é livre (o histórico de versões do documento guarda quem gravou e quando). **Nome do cargo:** o site grava o nome formatado
 (`formatSystemName`: "FAXINEIRO" → "Faxineiro"); a cópia em TypeScript é `formatarNomeSistema` (`shared/src/nome-sistema.ts`, conferida contra a do
 site em `tests/unidade/dp-reajuste.test.ts`). **Correção:** `GET /api/salarios/vigentes` comparava o nome cru da tabela `cargos` e não achava o
@@ -729,8 +729,9 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
   **Corrigido:** editar pela tela passava o pai nulo para a janela, e o setor editado ganhava cor própria em vez da cor da área.
 - **Bloco 4c (09/12/2026): DES - Cargos C/Salários** (a lista) em `servidor/telas-site/src/telas/cargos/`. Mesmas busca, filtro de
   categoria, colunas, linhas, desativar em dois passos e reativar. Prints: 82 estados × 8 = 656, todos idênticos (13 novos, inclusive o
-  cadastro do cargo aberto pela lista). Os cargos e o cadastro do cargo (`editJob`, `#job-edit`) ficam no `dist/index.html`: são globais
-  lidas por Escalas, Lotação, Ficha de Cargos e outras. **Saiu:** `showJobs`, `renderJobs`, `refreshJobFilter`, `requestJobDeletion` e a
+  cadastro do cargo aberto pela lista). O cadastro do cargo (`#job-edit`) e a
+  Atualização Salários (`#salary-view`) vieram em 23/12/2026. No `dist/index.html` ficam só os dados (`referenceJobs`, `customJobs`,
+  `jobOverrides`, `salaryHistory`, `jobIcons`, `jobsCurrent`): são globais lidas por Escalas, Lotação, Ficha de Cargos e outras. **Saiu:** `showJobs`, `renderJobs`, `refreshJobFilter`, `requestJobDeletion` e a
   camada `#job-confirm` do `dist/index.html`.
 - **Fora do DP (12/12/2026): VND - API Vendas Comandas TNP / Sistema Compilart** (Entradas › API, `CicluzComandasCreare`) em
   `servidor/telas-site/src/telas/comandas-creare/`, no mesmo bundle. Só lê `/api/comandas-creare*` (fetch com o cookie da sessão; nada no

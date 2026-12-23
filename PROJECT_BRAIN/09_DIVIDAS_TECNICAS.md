@@ -3,7 +3,7 @@
 | ID   | Dívida | Onde | Efeito |
 | ---- | ------ | ---- | ------ |
 | DT-01 | **1.438 `!important`** (190 só em `unified-layout.css`) e **71 blocos `<style>`** inline | `dist/index.html`, CSS | toda mudança visual vira briga de especificidade |
-| DT-02 | Funções sobrescritas em cadeia: `editJob` 4×, `jobsCurrent`, `updateJobIconPreview`, `openSection`, `showTiGroup` (`groups.js:1588,1697`), `showConfig` (`organogram.js`) | `index.html:240-300` e JS | quem lê a 1ª versão não sabe qual roda |
+| DT-02 | Funções sobrescritas em cadeia: ~~`editJob`, `jobsCurrent`, `updateJobIconPreview`~~ (resolvido em 23/12/2026), `openSection`, `showTiGroup` (`groups.js:1588,1697`), `showConfig` (`organogram.js`) | `index.html:240-300` e JS | quem lê a 1ª versão não sabe qual roda |
 | DT-03 | ~25 `MutationObserver` reestilizando o DOM depois de renderizado | `header-normalize`, `ui-standards`, `layout-review`… | piscadas, custo, ordem de execução frágil |
 | DT-04 | Editor de Contas (`index.html:280-296`) duplica o editor de grupos (`groups.js:1639+`) | | duas regras para o mesmo formulário |
 | DT-05 | Seed duplicado: embutido em `groups.js` **e** `group-seeds.json` | | qual vale? |

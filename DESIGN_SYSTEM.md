@@ -900,7 +900,8 @@ janela de lançamento com Cancelar · Salvar, Registrar Resultado, Receber/Confe
 
 ## DES - Atualização Salários Dissídio Coletivo: tela de sempre com as regras do reajuste (04/12/2026, Gestão de Pessoas bloco 03c)
 Pedido do Rodrigo (conversa de 03/12/2026, §12): tela única, informa a vigência, preenche cargo por cargo e o **Enter confirma e pula para o próximo**. **Regra do Marco (04/12/2026): o desenho não muda** — continua a tela do site (`#salary-view`: Início da vigência, um campo por cargo, **Salvar atualização**, Atualizações registradas, barra de baixo do site). A tela React `/novo/reajuste-salarios` de 03/12/2026 foi apagada.
-- **O que mudou só por dentro:** Enter pula para o próximo cargo (no último, vai para Salvar atualização); as regras vêm da cópia gerada `dist/dp/reajuste-regras.js` (fonte: `servidor/shared/src/dp/reajuste.ts`; gerar de novo com `node servidor/scripts/gerar-regras-reajuste.mjs`).
+- **O que mudou só por dentro:** Enter pula para o próximo cargo (no último, vai para Salvar atualização); as regras são as de `servidor/shared/src/dp/reajuste.ts`.
+- **React desde 23/12/2026** (`servidor/telas-site/src/telas/reajuste/`), com o mesmo desenho; a cópia gerada `dist/dp/reajuste-regras.js` saiu.
 - **Regras (decisões do Marco, 03/12/2026):** cargo em branco continua com o salário de antes; atualização gravada nunca muda e **data repetida é recusada**; data no passado pergunta antes ("Retroativa… confira a folha dos meses desde essa data"); **salário menor que o que vale na data é bloqueado** (CF art. 7º, VI): o alerta diz qual cargo e o campo fica com a borda de erro; valores em centavos certos.
 - **Ficou de fora (precisaria mudar a tela):** o percentual sugerido e o motivo da atualização, que a tela React tinha. Voltam só se o Marco pedir.
 - **Dados:** o mesmo documento `cicluz-salarios-vigencias-v1`, que sobe ao servidor pela sincronização de sempre.
@@ -909,7 +910,8 @@ Pedido do Rodrigo (conversa de 03/12/2026, §12): tela única, informa a vigênc
 ## DES - Cargos C/Salários: tela de sempre com as regras do cadastro (04/12/2026, Gestão de Pessoas bloco 03d)
 **Regra do Marco (04/12/2026): o desenho não muda** — continua a tela do site (`#jobs-view`: lista em colunas, Novo Cargo, seta com a gaveta de ações, Cadastro do cargo, barra de baixo do site). A tela React `/novo/cargos` e o arquivo de ícones dela saíram.
 - **O que mudou só por dentro (decisões do Marco, 03/12/2026):** cargo novo entra no **fim** da lista (antes entrava no começo e mudava a chave `local:N` de todos, que é a chave do salário); **excluir virou desativar**: na gaveta, a lixeira diz "Desativar", pede duas confirmações como antes ("Desativar cargo?" → "Sim, desativar") e o cargo fica no mesmo lugar; o inativo aparece no fim da lista com "Inativo" no lugar do ano e a gaveta mostra **Reativar** (uma confirmação). **Nome repetido entre cargos ativos é recusado** (aviso no campo do nome); reativar com nome de outro ativo também é recusado. Editar um inativo não o reativa.
-- **Regras:** cópia gerada `dist/dp/cargos-regras.js` (fonte: `servidor/shared/src/dp/cargos.ts`; gerar de novo com `node servidor/scripts/gerar-regras-cargos.mjs`).
+- **Regras:** `servidor/shared/src/dp/cargos.ts`.
+- **React desde 09/12/2026 (a lista) e 23/12/2026 (o cadastro do cargo)**, em `servidor/telas-site/src/telas/cargos/`, com o mesmo desenho; a cópia gerada `dist/dp/cargos-regras.js` saiu.
 - **Dados:** os documentos de sempre (`cicluz-cargos-v1`, `cicluz-cargos-referencia-v1`), que sobem ao servidor pela sincronização. Inativo: `inativo: true` no cadastrado, `deleted: true` no de referência.
 - Conferido em 390/768/1024/1440 sem rolagem lateral (`tests/cargos-telas.mjs`).
 

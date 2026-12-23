@@ -1,7 +1,7 @@
 import { formatarNomeSistema } from "../nome-sistema.ts";
 
-// DES - Cargos C/Salários (DP bloco 03d): regras puras do cadastro de cargos, usadas pela tela do site
-// (cópia gerada em dist/dp/cargos-regras.js, window.CicluzCargosRegras). Sem migration: os documentos são os de sempre.
+// DES - Cargos C/Salários (DP bloco 03d): regras puras do cadastro de cargos, importadas pela tela
+// (telas-site/src/telas/cargos/). Sem migration: os documentos são os de sempre.
 // - "cicluz-cargos-v1": lista dos cargos cadastrados na empresa (chave "local:i", pela posição).
 // - "cicluz-cargos-referencia-v1": alterações dos 32 cargos de referência ({ "<i>": { data, deleted } }, chave "ref:i").
 // É o mesmo par que o site lê em jobsCurrent() e que a projeção "cargos" leva à tabela.

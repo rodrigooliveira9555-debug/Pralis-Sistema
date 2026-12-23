@@ -1,5 +1,5 @@
 // DES - Cargos C/Salários no site (a tela de sempre, #jobs-view) com as regras do cadastro de cargos do DP bloco 03d
-// (cópia gerada dist/dp/cargos-regras.js; as regras estão em servidor/tests/unidade/dp-cargos.test.ts). Dados fictícios.
+// (servidor/shared/src/dp/cargos.ts, testadas em servidor/tests/unidade/dp-cargos.test.ts) e o cadastro do cargo (#job-edit). Dados fictícios.
 // Uso: node tests/cargos-telas.mjs
 import { abrirNavegador } from './navegador.mjs';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
@@ -41,7 +41,7 @@ try {
     { id: 'b2', nome: 'Barista', categoria: 'Café', origem: 'local' }
   ]]);
   await s.reload({ waitUntil: 'load' });
-  await s.waitForFunction(() => typeof menuBack === 'function' && window.CicluzCargosRegras);
+  await s.waitForFunction(() => typeof menuBack === 'function' && typeof showJobs === 'function');
 
   // Abre pelo cartão de sempre.
   await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); });
@@ -198,6 +198,54 @@ try {
   await s.locator('#job-form').evaluate((f) => f.requestSubmit());
   await tela.waitFor({ state: 'visible' });
   ok((await ler(LOCAIS))[1].nivel === '', '"Não se aplica" limpa o nível');
+
+  // Cadastro do cargo: nome reduzido, prévia, identificador (ícone ou 3 caracteres) e ícone importado.
+  const formulario = s.locator('#job-edit');
+  const previa = formulario.locator('.account-previa');
+  const curto = s.getByLabel('Nome reduzido');
+  const salvar = async () => {
+    await s.locator('#job-form').evaluate((f) => f.requestSubmit());
+    await tela.waitFor({ state: 'visible' });
+  };
+  const abrir = async (chave) => {
+    await linha(chave).focus();
+    await s.keyboard.press('Enter');
+    await formulario.waitFor({ state: 'visible' });
+  };
+  await s.evaluate(() => document.getElementById('jobs-add').click());
+  await formulario.waitFor({ state: 'visible' });
+  ok((await previa.innerText()).trim() === 'Nome do cargo', 'cargo novo: prévia sem nome');
+  await s.locator('#job-name').fill('atendente de balcão noturno');
+  ok((await curto.inputValue()) === 'Atendente de Ba' && /atendente de balcão noturno/i.test(await previa.innerText()), 'nome reduzido e prévia acompanham o nome: ' + (await curto.inputValue()));
+  await curto.fill('Balcão');
+  await s.locator('#job-name').fill('Atendente de Balcão');
+  ok((await curto.inputValue()) === 'Balcão', 'nome reduzido escrito à mão não muda mais');
+  const icone = formulario.locator('#job-icones .icon-choice[data-icon="chef"]').first();
+  await icone.evaluate((b) => b.click());
+  ok((await icone.getAttribute('aria-pressed')) === 'true' && (await formulario.locator('#job-icones .icon-choice[data-icon="inherit"]').first().getAttribute('aria-pressed')) === 'false', 'ícone escolhido fica marcado');
+  await salvar();
+  const novoCargo = 'local:' + ((await ler(LOCAIS)).length - 1);
+  let gravado = (await ler(LOCAIS)).at(-1);
+  ok(gravado.nome === 'Atendente de Balcão' && gravado.nomeReduzido === 'Balcão' && gravado.icon === 'chef' && gravado.identityMode === 'icon' && gravado.color === '#7c3aed' && gravado.origem === 'local', 'grava nome, reduzido e ícone: ' + JSON.stringify(gravado));
+  await abrir(novoCargo);
+  ok((await icone.getAttribute('aria-pressed')) === 'true' && (await curto.inputValue()) === 'Balcão', 'reabrir traz o ícone e o reduzido');
+  await formulario.getByRole('button', { name: '3 caracteres', exact: true }).click();
+  const sigla = formulario.getByLabel('Até 3 caracteres', { exact: true });
+  ok((await sigla.isVisible()) && (await formulario.locator('#job-icones').isHidden()), '3 caracteres: aparece o campo e somem os ícones');
+  await sigla.fill('atb');
+  ok((await sigla.inputValue()) === 'ATB' && /^ATB/.test((await previa.innerText()).trim()), 'sigla em maiúsculas, na prévia');
+  await salvar();
+  gravado = (await ler(LOCAIS)).at(-1);
+  ok(gravado.identityMode === 'text' && gravado.sigla === 'ATB', 'grava a sigla');
+  await abrir('local:1');
+  ok((await sigla.count()) === 0 && (await formulario.locator('#job-icones').isVisible()), 'abrir outro cargo volta para o ícone');
+  await s.evaluate(() => document.getElementById('job-cancel').click());
+  await abrir(novoCargo);
+  ok((await sigla.inputValue()) === 'ATB' && /^ATB/.test((await previa.innerText()).trim()), 'reabrir traz a sigla');
+  await s.evaluate(() => window.dispatchEvent(new CustomEvent('cicluz-icon-added', { detail: { id: 'custom-job-teste', label: 'Ícone de teste', path: '<path d="M4 4h16"/>' } })));
+  ok((await formulario.locator('.extra-library .icon-choice[data-icon="custom-job-teste"]').count()) === 1 && (await s.locator('#job-icon option[value="custom-job-teste"]').count()) === 1 && (await s.evaluate(() => /M4 4h16/.test(jobIcons['custom-job-teste']))), 'ícone importado entra uma vez na biblioteca');
+  await s.evaluate(() => document.getElementById('job-cancel').click());
+  await tela.waitFor({ state: 'visible' });
 
   // Reabrir não duplica a barra, o botão das colunas nem as linhas.
   const contar = () => s.evaluate(() => [

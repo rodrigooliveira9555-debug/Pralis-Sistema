@@ -1,66 +1,39 @@
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { CHAVE_SALARIOS, lerHistorico } from "@cicluz/shared/dp/reajuste.ts";
-import { hoje } from "../../site/formato.ts";
-import { criarLoja } from "../../site/loja.ts";
-import { Painel, type EstadoReajuste } from "./Painel.tsx";
+import { pecasDoSite } from "../../site/globais.ts";
+import { criarControle, temCargos } from "./controle.ts";
+import { TelaReajuste } from "./Tela.tsx";
 
-// DES - Atualização Salários Dissídio Coletivo: a tela (campos, Salvar e histórico) continua no script do dist/index.html
-// (showSalaryUpdate); daqui vêm o Resumo, o percentual e a Prévia, em três lugares fixos da view
-// (#salary-painel, #salary-percentual, #salary-previa). O site chama window.CicluzReajusteTela.desenhar() ao abrir e depois de salvar.
+// Cadastros Geral Colaboradores › DES - Atualização Salários Dissídio Coletivo. A moldura (#salary-view, com o cabeçalho) continua no
+// dist/index.html, como as outras telas do menu; o React desenha o corpo. A busca, a ordem A-Z e o atualizar do cabeçalho são de
+// base/pecas/cabecalho-padrao.ts e trabalham sobre #salary-list.
 
-declare const jobsCurrent: () => { j: { nome: string; valor?: string }; key: string }[];
+const GRUPO = "Cadastros Geral Colaboradores";
+declare const dollar: string;
 
 export function montarReajuste() {
-  const topo = document.getElementById("salary-painel");
-  const percentual = document.getElementById("salary-percentual");
-  const previa = document.getElementById("salary-previa");
-  const lista = document.getElementById("salary-list");
-  const inicio = document.getElementById("salary-start") as HTMLInputElement | null;
-  if (!topo || !percentual || !previa || !lista || !inicio || typeof jobsCurrent !== "function") return;
-  const loja = criarLoja<EstadoReajuste>({
-    geracao: 0,
-    cargos: [],
-    historico: [],
-    hoje: hoje(),
-    inicio: "",
-    digitados: {},
-  });
-  const campos = () => [...lista.querySelectorAll<HTMLInputElement>("input[data-key]")];
-  const digitados = () => Object.fromEntries(campos().map((c) => [c.dataset["key"]!, c.value]));
-  const dataDigitada = () => (/^\d{4}-\d{2}-\d{2}$/.test(inicio.value) ? inicio.value : "");
-  const reler = () => loja.mudar({ digitados: digitados(), inicio: dataDigitada() });
-  lista.addEventListener("input", reler);
-  inicio.addEventListener("input", reler);
-  inicio.addEventListener("change", reler);
-  const preencher = (valores: Record<string, string>) => {
-    for (const c of campos()) {
-      const v = valores[c.dataset["key"]!];
-      if (v === undefined) continue;
-      c.value = v;
-      c.dispatchEvent(new Event("input", { bubbles: true }));
+  const view = document.getElementById("salary-view");
+  const corpo = view?.querySelector<HTMLElement>(".content");
+  const pecas = pecasDoSite();
+  if (!view || !corpo || !pecas || !temCargos()) return;
+  const w = window as Window & { showSalaryUpdate?: () => void; rotuloMenu?: (texto: string) => string };
+  const voltar = () => pecas.menuBack(2, GRUPO)();
+  const ctl = criarControle();
+  flushSync(() => createRoot(corpo).render(<TelaReajuste ctl={ctl} voltar={voltar} />));
+  // O calendário do site escreve a data por fora do React.
+  const inicio = document.getElementById("salary-start")!;
+  for (const evento of ["input", "change"]) inicio.addEventListener(evento, ctl.reler);
+  pecas.addShortcuts("salary-view", voltar);
+  w.showSalaryUpdate = () => {
+    document.querySelectorAll(".view").forEach((x) => x.classList.remove("show"));
+    view.classList.add("show");
+    const icone = view.querySelector<HTMLElement>(".config-inherit-icon");
+    if (icone) {
+      icone.innerHTML = '<svg viewBox="0 0 24 24">' + dollar + "</svg>";
+      icone.style.background = "#7c3aed";
     }
-    reler();
-  };
-  flushSync(() =>
-    createRoot(topo).render(<Painel loja={loja} percentualEm={percentual} previaEm={previa} preencher={preencher} />),
-  );
-  (window as Window & { CicluzReajusteTela?: { desenhar(): void } }).CicluzReajusteTela = {
-    desenhar() {
-      let historico: EstadoReajuste["historico"] = [];
-      try {
-        historico = lerHistorico(localStorage.getItem(CHAVE_SALARIOS));
-      } catch {
-        /* sem armazenamento: o resumo fica vazio, como o histórico do site */
-      }
-      loja.mudar({
-        geracao: loja.ler().geracao + 1,
-        hoje: hoje(),
-        historico,
-        cargos: jobsCurrent().map(({ j, key }) => ({ chave: key, nome: j.nome, valorTexto: j.valor || "" })),
-        digitados: digitados(),
-        inicio: dataDigitada(),
-      });
-    },
+    const caminho = pecas.menuCrumb(2, GRUPO, "DES - Atualização Salários Dissídio Coletivo");
+    document.getElementById("crumb")!.textContent = w.rotuloMenu?.(caminho) ?? caminho;
+    ctl.desenhar();
   };
 }

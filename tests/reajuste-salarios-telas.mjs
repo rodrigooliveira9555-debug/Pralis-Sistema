@@ -1,5 +1,5 @@
 // DES - Atualização Salários Dissídio Coletivo no site (a tela de sempre, #salary-view) com as regras do reajuste do DP bloco 03c
-// (cópia gerada dist/dp/reajuste-regras.js; as regras estão em servidor/tests/unidade/dp-reajuste.test.ts). Dados fictícios.
+// (servidor/shared/src/dp/reajuste.ts, testadas em servidor/tests/unidade/dp-reajuste.test.ts). Dados fictícios.
 // Uso: node tests/reajuste-salarios-telas.mjs
 import { abrirNavegador } from './navegador.mjs';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
@@ -38,7 +38,7 @@ try {
     for (let i = 0; i < 50 && dialogos.length === antes; i++) await s.waitForTimeout(100);
   };
   await s.goto(site.url, { waitUntil: 'load' });
-  await s.waitForFunction(() => typeof menuBack === 'function' && window.CicluzReajusteRegras);
+  await s.waitForFunction(() => typeof menuBack === 'function' && typeof showSalaryUpdate === 'function');
 
   // Abre pelo cartão de sempre e lê os cargos da tela.
   await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); });
@@ -100,6 +100,20 @@ try {
   const nova = hist[1];
   ok(nova.start === '2026-02-01' && nova.values.length === 2 && nova.values[0].key === cargoA.key && nova.values[0].valor === 3100 && nova.values[1].key === cargoB.key && nova.values[1].nome === cargoB.nome && nova.values[1].valor === 1759.74, 'valores gravados: ' + JSON.stringify(nova.values));
   ok(HOJE > '2026-02-01', 'data do teste no passado');
+
+  // O que se gravou vale na hora: o histórico da tela, o salário vigente dos cargos (jobsCurrent) e o cadastro do cargo.
+  const registradas = tela.locator('#salary-history');
+  ok((await registradas.locator('p').count()) === 2 && /^01\/02\/2026 · Atualização salarial · 2 cargo\(s\)$/.test((await registradas.locator('p').first().innerText()).trim()), 'histórico: a mais nova em cima');
+  ok((await registradas.locator('li').first().innerText()).replace(/\s/g, ' ') === cargoA.nome + ' — R$ 3.100,00', 'histórico com o valor por cargo');
+  ok((await a.inputValue()) === '' && (await s.locator('#salary-start').inputValue()) === '', 'depois de gravar, os campos ficam vazios');
+  ok(await s.evaluate((k) => { const x = jobsCurrent().find((c) => c.key === k); return x.j.valor === '3.100,00' && x.j.vigencia === '2026-02-01'; }, cargoA.key), 'salário vigente dos cargos já é o novo');
+  await s.evaluate(() => showJobs());
+  await s.locator('#jobs-list .job-item[data-menu-item-key="' + cargoA.key + '"]').focus();
+  await s.keyboard.press('Enter');
+  await s.locator('#job-edit').waitFor({ state: 'visible' });
+  ok((await s.locator('#job-value').inputValue()) === '3.100,00' && /vigente desde 01\/02\/2026/.test(await s.locator('#job-salary-hint').innerText()), 'cadastro do cargo mostra o salário e desde quando');
+  await s.evaluate(() => showSalaryUpdate());
+  await tela.waitFor({ state: 'visible' });
 
   // Resumo, percentual e prévia (10/12/2026). O percentual só preenche os campos (regra aprovada: arredonda em centavos, meio para
   // cima, sobre o salário vigente na data de início); nada grava sem o Salvar.

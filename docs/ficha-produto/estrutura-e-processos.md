@@ -154,7 +154,7 @@ Legenda da situação: ✅ já existe · 🟡 em parte · 🔄 existe de outro j
   sem migração no aparelho). Migration **0080** (`cargos.nivel` com CHECK e `cargos.cargo_id` = o id que os postos do DP guardam, para ligar
   por id); a projeção de cargos passou para a versão 2 e refaz a tabela na subida. A coluna "Nível" na lista de cargos não entrou (o Marco decide).
 - **Uma escala só:** `servidor/shared/src/producao/quem-executa.ts` (`NIVEIS_PROFISSIONAIS`, `NOMES_NIVEL_PROFISSIONAL`); a etapa da Ficha
-  Técnica (`NIVEIS_ETAPA`) e o cadastro do cargo (pela cópia `dist/dp/cargos-regras.js`) leem dela. Saiu a lista `NIVEIS` do `dominio.js`.
+  Técnica (`NIVEIS_ETAPA`) e o cadastro do cargo (`telas-site/src/telas/cargos/`) leem dela. Saiu a lista `NIVEIS` do `dominio.js`.
 - **E2 feito:** regra `quemPodeExecutar` + `cargosLigados` (posto no setor responsável ou nos `lugarIds` do produto, pelo id; só o próprio
   lugar). A lista das fichas técnicas devolve `cargosPorProduto`. Na Ficha Técnica, cada etapa mostra **"Quem pode fazer: …"** (ou o aviso
   quando ninguém ligado tem o nível). No site, a ficha do motor leva `cargosAptos` (sem cargo fixo), a ordem nova os copia, o **cronograma**

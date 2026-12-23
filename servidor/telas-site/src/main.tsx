@@ -74,7 +74,7 @@ montarTelasDosGrupos();
 montarFichasDeCargos();
 // DES - Área / Setor (antes a tela dentro de dist/location-tree.js): o cartão do menu chama showConfig('area', seção).
 montarAreaSetor();
-// DES - Cargos C/Salários (antes showJobs/renderJobs no script do dist/index.html): a lista; o cadastro do cargo segue no site.
+// DES - Cargos C/Salários (antes showJobs/renderJobs e editJob no script do dist/index.html): a lista e o cadastro do cargo.
 montarCargos();
 // DES - Prestadores de Serviços (22/12/2026): no lugar de dist/prestadores.js; publica window.showPrestadores e window.CicluzProviders, que
 // as telas de exame e a Agenda leem ao abrir.
@@ -123,7 +123,7 @@ montarAvaliacoes();
 montarAvaliacaoSetor();
 // DES - Plano de Cargos (DP 3.8): tela nova em Cadastros Geral Colaboradores, ao lado da Atualização Salários.
 montarPlanoCargos();
-// DES - Atualização Salários Dissídio Coletivo (10/12/2026): a tela segue no dist/index.html; daqui, o resumo, o percentual e a prévia.
+// DES - Atualização Salários Dissídio Coletivo (23/12/2026): no lugar do showSalaryUpdate do script do dist/index.html.
 montarReajuste();
 // Uniformes (10/12/2026, telas do DP mais ricas): o estoque, o histórico e o colaborador em destaque da entrega e o topo e o fim de
 // DES - Tipos de Uniforme, dentro das telas de dist/uniforms.js e dist/uniform-types.js (carregadas antes deste bundle).
