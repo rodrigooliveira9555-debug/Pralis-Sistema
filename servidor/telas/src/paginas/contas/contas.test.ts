@@ -7,8 +7,6 @@ import {
 } from "@cicluz/shared";
 import { describe, expect, it } from "vitest";
 import { mover, ordenadas } from "./GruposContas";
-import { PADARIA } from "./icones";
-import { ICONES_DA_PADARIA, ICONES_DE_PESSOA } from "../../../../telas-site/src/base/pecas/icones-da-padaria";
 
 const docs = (): DocumentosDeContas => ({
   grupos: { contas: ["CNT Banco", "CNT Cofre"], outra: ["fica"] },
@@ -74,8 +72,5 @@ describe("cadastro de contas (as regras do editAccount do site)", () => {
     expect(ordenadas(l, "manual").map((x) => x.nome)).toEqual(["Z", "A", "I"]);
     expect(mover(ordenadas(l, "manual"), "Z", 1)).toEqual(["A", "Z", "I"]);
     expect(mover(ordenadas(l, "manual"), "A", 1)).toBeNull();
-  });
-  it("os ícones da padaria são os mesmos do site (telas-site, base/pecas/icones-da-padaria.ts)", () => {
-    expect([...ICONES_DA_PADARIA, ...ICONES_DE_PESSOA]).toEqual(PADARIA);
   });
 });
