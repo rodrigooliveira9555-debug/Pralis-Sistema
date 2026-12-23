@@ -35,6 +35,10 @@ const exame = (id, colaboradorId, tipo, resultado) => ({ id, colaboradorId, tipo
 const exames = [exame('e2', 'c2', 'admissional', 'apto'), exame('e3', 'c3', 'admissional', 'apto'), exame('e4', 'c4', 'demissional', 'apto')];
 const lista = () => ({ hoje: HOJE, podeVer: true, podeEditar: true, podeVerSaude: true, avisoExperienciaDias: 12, colaboradores });
 const pedidos = [];
+const organograma = { lugares: [], postos: [], situacao: { assunto: 'locais', situacao: 'ok', mensagem: null } };
+// Só nos casos de rede lenta e de posto recusado: segura a resposta do PUT até soltar.
+let segurar = null;
+let recusarPosto = false;
 
 let falhas = 0;
 const reprovados = [];
@@ -66,12 +70,19 @@ try {
     if (req.method() === 'GET') {
       if (caminho === 'colaboradores') return json(lista());
       if (caminho === 'exames') return json({ hoje: HOJE, exames });
-      if (caminho === 'postos') return json({ lugares: [], postos: [], situacao: { assunto: 'locais', situacao: 'ok', mensagem: null } });
+      if (caminho === 'postos') return json(organograma);
       if (/^colaboradores\/c\d\/completo$/.test(caminho)) return json({ completo: null });
       return json({ title: 'Rota não fingida.', status: 404, code: 'NOT_FOUND' }, 404);
     }
     pedidos.push([req.method(), caminho + u.search, req.postDataJSON()]);
     if (caminho === 'exames') return json({ id: 'e9' }, 201);
+    if (recusarPosto && caminho.endsWith('/posto')) return json({ title: 'Posto recusado no teste.', status: 400, code: 'TESTE' }, 400);
+    if (req.method() === 'PUT' && /^colaboradores\/c\d$/.test(caminho)) {
+      if (segurar) await segurar;
+      const c = colaboradores.find((x) => x.id === caminho.slice(-2));
+      c.contato = { ...c.contato, whatsapp: req.postDataJSON().whatsapp };
+      c.versao++;
+    }
     if (caminho.endsWith('/periodo-teste')) return json({ primeiro: true });
     if (caminho.endsWith('/decisao')) return json({ title: 'Versão antiga.', status: 409, code: 'PERIODO_VERSAO' }, 409);
     return json(lista());
@@ -236,6 +247,44 @@ try {
   igual(await nome.inputValue(), 'Bia Teste', 'a leitura atrasada não entra no cadastro de outra pessoa');
   await voltar();
   await abrirCartao('DES - Simples Colaborador');
+  await linhas.first().waitFor({ state: 'visible' });
+
+  // Rede lenta: a resposta de Ana não troca o formulário de Bia.
+  let soltar;
+  segurar = new Promise((ok) => (soltar = ok));
+  await linhas.filter({ hasText: 'Ana Teste' }).locator('.c-nome').click();
+  const whatsapp = simples.getByLabel('WhatsApp', { exact: true });
+  await whatsapp.fill('32999990002');
+  await salvar.click();
+  await voltar();
+  await dlg.getByRole('button', { name: 'Descartar', exact: true }).click();
+  await linhas.filter({ hasText: 'Bia Teste' }).locator('.c-nome').click();
+  await simples.getByLabel('E-mail', { exact: true }).fill('digitando@exemplo.com');
+  ok(await salvar.isDisabled(), 'enquanto Ana grava, o Salvar espera');
+  soltar();
+  segurar = null;
+  await simples.getByText('Cadastro salvo: Ana Teste.').waitFor();
+  igual([await nome.inputValue(), await simples.getByLabel('E-mail', { exact: true }).inputValue(), await salvar.isDisabled()], ['Bia Teste', 'digitando@exemplo.com', false], 'a resposta de Ana não mexe no que se digita em Bia');
+  await voltar();
+  await dlg.getByRole('button', { name: 'Descartar', exact: true }).click();
+
+  // Dados gravados e posto recusado: a tela diz as duas coisas, e o Salvar seguinte manda só o posto, com a versão nova.
+  organograma.lugares.push({ id: 'l1', paiId: null, nome: 'Produção' });
+  organograma.postos.push({ id: 'v1', cargoNome: 'Padeiro', horarioNome: 'Cedo', localId: 'l1' });
+  recusarPosto = true;
+  await abrirCartao('DES - Simples Colaborador');
+  await linhas.filter({ hasText: 'Ana Teste' }).locator('.c-nome').click();
+  await whatsapp.fill('32999990003');
+  await simples.locator('select', { has: s.locator('option[value="v1"]') }).selectOption('v1');
+  pedidos.splice(0);
+  await salvar.click();
+  await simples.getByText('Os dados foram gravados, mas o posto não mudou. Posto recusado no teste.').waitFor();
+  await salvar.click();
+  await s.waitForFunction(() => !document.querySelector('#cadastro-simples .people-simple-actions button:last-child').disabled);
+  igual(pedidos.map(([m, c, corpo]) => [m, c, corpo.versao]), [['PUT', 'colaboradores/c1', 2], ['POST', 'colaboradores/c1/posto', 1 + 2], ['POST', 'colaboradores/c1/posto', 1 + 2]], 'o Salvar seguinte manda só o posto, com a versão nova');
+  recusarPosto = false;
+  await voltar();
+  await dlg.getByRole('button', { name: 'Descartar', exact: true }).click();
   await linhas.first().waitFor({ state: 'visible' });
 
   // Aberto por outra tela, o Voltar sai do cadastro (não passa pela lista).

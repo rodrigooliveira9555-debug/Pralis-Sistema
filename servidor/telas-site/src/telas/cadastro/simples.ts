@@ -86,6 +86,8 @@ export function criarSimples(aoGravar: () => void) {
   /** O que a foto já leu, só do formulário aberto agora: a cada abertura começa de novo. */
   let lido: LidoDoDocumento = {};
   let abertura = 0;
+  /** Os dados entraram e a releitura falhou: a versão daqui está velha. */
+  let faltaReler = false;
   const travado = () => !!aberto && R.porId(aberto)?.status !== "CANDIDATO";
   const podeGravar = () => !gravando && !R.falhou() && R.podeEditar();
 
@@ -203,27 +205,35 @@ export function criarSimples(aoGravar: () => void) {
     );
   }
   async function gravar(c: ReturnType<typeof lerCampos>) {
-    const atual = R.porId(aberto);
+    const minha = abertura;
+    const id = aberto;
     const semCpf = travado();
+    const postoId = loja.ler().postoId || null;
     gravando = true;
     mudar({ podeGravar: false });
-    const postoId = loja.ler().postoId || null;
+    if (faltaReler) faltaReler = !(await R.reler());
+    const atual = R.porId(id);
     const r = atual ? await API.alterarSimples(atual, c, postoId, semCpf) : await API.criarSimples(c, postoId);
     gravando = false;
     if ("erro" in r) {
+      let erro = r.erro;
       // Só o posto foi recusado: relê, para o próximo Salvar levar a versão nova.
       if (r.dadosGravados) {
-        await R.reler();
-        return mudar({ podeGravar: podeGravar(), erro: "Os dados foram gravados, mas o posto não mudou. " + r.erro });
+        faltaReler = !(await R.reler());
+        erro = "Os dados foram gravados, mas o posto não mudou. " + erro.replace(" Nada foi gravado.", "");
       }
+      // O formulário já é de outra pessoa: o aviso diz de quem é e nada do que está digitado muda.
+      if (minha !== abertura) return mudar({ podeGravar: podeGravar(), aviso: `Cadastro de ${c.nome}: ${erro}` });
+      if (r.dadosGravados) return mudar({ podeGravar: podeGravar(), erro });
       const repetido = r.repetido ? { id: r.repetido, candidato: true, texto: r.erro } : null;
       return mudar({ podeGravar: podeGravar(), ...(repetido ? { repetido } : { erro: r.erro }) });
     }
     await R.reler();
     R.anotar(r.id, atual ? "Cadastro Simples alterado." : "Candidato incluído pelo Cadastro Simples.");
-    preencher(R.porId(r.id));
+    if (minha === abertura) preencher(R.porId(r.id));
     aoGravar();
     mudar({
+      podeGravar: podeGravar(),
       aviso: atual
         ? "Cadastro salvo: " + c.nome + "."
         : "Cadastro Simples concluído: " + c.nome + " está disponível no Exame Admissional.",

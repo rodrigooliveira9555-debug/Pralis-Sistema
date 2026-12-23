@@ -38,7 +38,8 @@ export function criarVinculo({ form, preencher, irPara, aoGravar }: DaTela) {
   const mudar = (parcial: Partial<EstadoDoVinculo>) => flushSync(() => loja.mudar(parcial));
   let aberto: string | null = null;
   let versao: number | null = null;
-  let gravando = false;
+  /** A abertura que está gravando agora. */
+  let gravando = -1;
   /** Sobe a cada pessoa aberta: a resposta de uma gravação não mexe no formulário que já é de outra. */
   let abertura = 0;
   const resumo = (id: string | null) => {
@@ -124,33 +125,40 @@ export function criarVinculo({ form, preencher, irPara, aoGravar }: DaTela) {
   }
   /** Um clique duplo no Salvar não manda duas gravações. */
   async function gravar() {
-    if (gravando) return;
-    gravando = true;
+    const minha = abertura;
+    if (gravando === minha) return;
+    gravando = minha;
     try {
-      await mandar(abertura);
+      await mandar(minha);
     } finally {
-      gravando = false;
+      if (gravando === minha) gravando = -1;
     }
   }
   async function mandar(daAbertura: number) {
     const dados = coletar(form);
-    mudar({ andamento: "Gravando no servidor…" });
+    /** Com outra pessoa já aberta, o recado diz de quem é a gravação. */
+    const avisar = (recado: string) =>
+      mudar({
+        andamento:
+          daAbertura === abertura
+            ? recado
+            : `Cadastro Completo de ${dados.pessoais["nomeCompleto"] || "outra pessoa"}: ${recado}`,
+      });
+    avisar("Gravando no servidor…");
     if (aberto) {
       const id = aberto;
       const r = await API.gravar(id, dados, versao);
-      return r.ok ? concluir(id, r.data.completo, daAbertura) : mudar({ andamento: r.erro });
+      return r.ok ? concluir(id, r.data.completo, daAbertura) : avisar(r.erro);
     }
     const r = await API.gravarSemVinculo(dados);
     if (r.ok) return concluir(r.data.id, r.data.completo, daAbertura);
     const id = r.detalhes?.id;
-    if (r.codigo !== "COLABORADOR_CPF_REPETIDO" || !id) return mudar({ andamento: r.erro });
+    if (r.codigo !== "COLABORADOR_CPF_REPETIDO" || !id) return avisar(r.erro);
     const nome = r.detalhes?.nome || "esta pessoa";
     const atual = await API.ler(id);
-    if (!atual.ok) return mudar({ andamento: atual.erro });
+    if (!atual.ok) return avisar(atual.erro);
     const ja = atual.data.completo;
-    mudar({
-      andamento: `Nada foi gravado: este CPF já tem cadastro. Confirme para completar o cadastro de ${nome}.`,
-    });
+    avisar(`Nada foi gravado: este CPF já tem cadastro. Confirme para completar o cadastro de ${nome}.`);
     perguntar(
       "Já existe cadastro com este CPF",
       `O CPF é de ${nome}. ` +
