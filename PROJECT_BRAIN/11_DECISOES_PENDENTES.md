@@ -1601,6 +1601,8 @@ Fonte: transcrição do Rodrigo sobre o DP, comparada com a main. Decidido, em e
    aviso do fim da experiência → Período de Teste. Mesmo servidor, mesma vigência.
 2. **Admissão, Período de Teste e Demissão:** saem de Lançamentos e ficam em **Saídas · Despesas › Relatórios** (Marco, 15/12; feito em
    22/12/2026). O menu próprio "Gestão de Pessoas" de 21/12 foi retirado a pedido do Marco: o DP fica em Saídas · Despesas (DESIGN_SYSTEM.md).
+    O passo a passo ("Como funciona") saiu de DES - Área / Setor e da Atualização de Salários em 23/12/2026 (Rodrigo, vídeo de 21/12; Marco,
+    23/12); a explicação de uso fica no botão "?".
    **DES - Contrato de Trabalho** continua no menu, em Lançamentos Colaboradores (aprovado pelo Marco em 21/12): sem o cartão não há como
    registrar a experiência que o Período de Teste acompanha. Para confirmar com o Rodrigo: o Período de Teste não está nos 7 passos da
    admissão da especificação, mas hoje é obrigatório no sistema.
