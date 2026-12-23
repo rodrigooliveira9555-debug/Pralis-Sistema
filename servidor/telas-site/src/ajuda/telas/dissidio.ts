@@ -21,6 +21,7 @@ export const AJUDA: AjudaDaTela = {
     "Início antes de hoje é retroativo: o sistema pergunta antes de gravar e lembra de conferir a folha dos meses desde essa data.",
     "Se já existe uma atualização com data depois da escolhida, o sistema avisa: ela continua valendo da data dela em diante.",
     "Salário menor que o que vale na data é bloqueado (redução de salário não é permitida, CF art. 7º, VI): o aviso diz qual cargo e o campo fica marcado.",
+    "No DES - Plano de Cargos, o degrau cujo salário sair da faixa de referência ganha um aviso.",
     "Atualização com início no futuro só passa a aparecer no cargo quando a data chega.",
     "Os salários são dado protegido: o sistema só os entrega e guarda para o administrador e para quem tem a permissão “Editar cargos e salários do DP”.",
     "No topo, o “Resumo” mostra a última atualização, a próxima já agendada, os cargos nunca atualizados e os sem salário.",

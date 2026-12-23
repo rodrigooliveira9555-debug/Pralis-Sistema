@@ -104,6 +104,7 @@ try {
   // Resumo, percentual e prévia (10/12/2026). O percentual só preenche os campos (regra aprovada: arredonda em centavos, meio para
   // cima, sobre o salário vigente na data de início); nada grava sem o Salvar.
   ok(await tela.locator('.compras-lista[aria-label="Resumo"]').getByText('Última atualização').isVisible(), 'resumo com a última atualização');
+  ok((await tela.getByText(/Como funciona|passo a passo/i).count()) === 0, 'sem passo a passo na página');
   await s.evaluate((v) => { const x = document.getElementById('salary-start'); x.value = v; x.dispatchEvent(new Event('change', { bubbles: true })); }, '2026-03-01');
   const antesPct = await s.evaluate((k) => localStorage.getItem(k), CHAVE);
   await tela.getByRole('textbox', { name: 'Aplicar um percentual a todos (%)' }).fill('10');

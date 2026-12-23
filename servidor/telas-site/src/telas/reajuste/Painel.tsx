@@ -1,16 +1,15 @@
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { dataBr, lerPercentual, type AtualizacaoSalarial } from "@cicluz/shared/dp/reajuste.ts";
-import { Atalho, ComoFunciona } from "../../componentes/PainelDaTela.tsx";
 import { LinhaLista, Numero } from "../../componentes/LinhaLista.tsx";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
-import * as A from "../../site/atalhos.ts";
 import { useLoja, type Loja } from "../../site/loja.ts";
 import * as R from "./regras.ts";
 
 // DES - Atualização Salários Dissídio Coletivo (10/12/2026, pedido do Marco: telas do DP mais ricas): em volta dos campos do site,
-// o passo a passo, o Resumo, o "Aplicar um percentual" (preenche os campos com aplicarPercentual) e a Prévia do que está digitado.
+// o Resumo, o "Aplicar um percentual" (preenche os campos com aplicarPercentual) e a Prévia do que está digitado.
 // Quem grava continua sendo o "Salvar atualização" do site (validarReajuste); nada aqui grava.
+// O passo a passo saiu em 23/12/2026 (Rodrigo, 21/12; Marco): a explicação de uso fica no botão "?".
 
 export type EstadoReajuste = {
   geracao: number;
@@ -34,7 +33,6 @@ export function Painel({
   preencher: (valores: Record<string, string>) => void;
 }) {
   const e = useLoja(loja);
-  const [aberto, setAberto] = useState<boolean | null>(null);
   const [aviso, setAviso] = useState("");
   const pct = useRef<HTMLInputElement>(null);
   const data = e.inicio || e.hoje;
@@ -42,7 +40,6 @@ export function Painel({
   const linhas = R.previa(e.historico, e.cargos, e.digitados, data);
   const reducoes = linhas.filter((l) => l.reducao).length;
   const abaixo = linhas.filter((l) => l.abaixoDoCadastro).length;
-  const mostrar = aberto ?? !e.historico.length;
   const aplicar = () => {
     const centesimos = lerPercentual(pct.current?.value || "");
     if (centesimos === null) {
@@ -75,37 +72,6 @@ export function Painel({
   };
   return (
     <>
-      <ComoFunciona
-        id="salario-como-funciona"
-        aberto={mostrar}
-        alternar={() => setAberto(!mostrar)}
-        passos={[
-          {
-            icone: "calendario",
-            titulo: "Escolha o início da vigência",
-            texto: "A data do acordo ou convenção. Data no passado é aceita com aviso (dissídio retroativo).",
-          },
-          {
-            icone: "dinheiro",
-            titulo: "Digite o novo salário de cada cargo",
-            texto:
-              'Um a um, ou use "Aplicar um percentual" para preencher todos e depois ajuste. Cargo em branco não muda.',
-            atalho: <Atalho rotulo="Abrir Cargos C/Salários" abrir={A.abrirCargos()} />,
-          },
-          {
-            icone: "lista",
-            titulo: "Confira a prévia e salve",
-            texto:
-              "A prévia mostra de quanto para quanto. Redução é recusada (CF art. 7º, VI). Gravada, a atualização não muda.",
-          },
-          {
-            icone: "escada",
-            titulo: "As carreiras avisam a faixa",
-            texto: "No Plano de Cargos, o degrau cujo salário sair da faixa de referência ganha o aviso.",
-            atalho: <Atalho rotulo="Abrir Plano de Cargos" abrir={A.abrirPlanoCargos()} />,
-          },
-        ]}
-      />
       <SecaoLista titulo="Resumo">
         <LinhaLista
           icone="calendario"

@@ -64,7 +64,7 @@ try {
   await lista.waitFor();
   ok((await s.locator('#sector-title').innerText()) === 'DES - Área / Setor', 'título DES - Área / Setor');
 
-  // Passo a passo, Resumo e vagas por área, entre a busca e a árvore.
+  // Resumo e vagas por área, entre a busca e a árvore; o passo a passo saiu (23/12/2026): a explicação fica no "?".
   const painel = s.locator('#sector-content .area-painel');
   await painel.getByText('Vagas e pessoas por área').waitFor();
   const resumo = painel.locator('.compras-lista[aria-label="Resumo"]');
@@ -74,11 +74,7 @@ try {
   ok((await numero('Setores sem cargo')) === '2' && /Operação de Loja › Limpeza, Gestão de Pessoas › RH/.test(await resumo.innerText()), 'setores sem cargo com os nomes');
   const porArea = painel.locator('.compras-lista[aria-label="Vagas e pessoas por área"]');
   ok(/1 de 2/.test(await porArea.locator('.compras-linha', { hasText: 'Operação de Loja' }).innerText()) && /0 de 0/.test(await porArea.locator('.compras-linha', { hasText: 'Gestão de Pessoas' }).innerText()), 'vagas por área: Operação 1 de 2, Gestão 0 de 0');
-  const passo = painel.getByRole('button', { name: 'Ver o passo a passo' });
-  ok((await passo.getAttribute('aria-expanded')) === 'false', 'com árvore, o passo a passo vem fechado');
-  await passo.click();
-  ok(await painel.getByText('1. Monte a árvore em quatro níveis').isVisible(), 'abre o passo a passo');
-  await painel.getByRole('button', { name: 'Esconder o passo a passo' }).click();
+  ok((await painel.getByText(/Como funciona|passo a passo/i).count()) === 0, 'sem passo a passo na página');
   for (const largura of [390, 768, 1024, 1440]) {
     await s.setViewportSize({ width: largura, height: 900 });
     const sobra = await s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

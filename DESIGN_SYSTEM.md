@@ -1098,6 +1098,8 @@ atalhos entre telas em `src/site/atalhos.ts`.
   **Buscar** e **Mostrar** (Todos · Só os que faltam · Só os acima · Só os completos) com "Mostrando N de M postos." (`role=status`)
   e, sem resultado, **Limpar os filtros**. **Falta e sobra são contadas posto a posto** em todas as telas (gente a mais num posto
   não cobre a falta de outro): "4 de 4 vagas · falta 2 · 2 acima", e a % do Resumo é (previstas − faltam) / previstas.
+- **Sem passo a passo em Área / Setor e Atualização de Salários (23/12/2026, vídeo do Rodrigo de 21/12 e decisão do Marco):** nestas
+  duas telas o "Como funciona" saiu da página; a explicação de uso fica só no botão "?". O Resumo continua.
 - **DES - Área / Setor:** entre a busca e a árvore, Resumo (áreas, setores e subsetores — nomes de 30/11/2026 —, pessoas nas vagas,
   **setores sem cargo** em âmbar) e
   **Vagas e pessoas por área**.

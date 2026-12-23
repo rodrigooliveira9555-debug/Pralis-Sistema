@@ -1,18 +1,17 @@
 import { useEffect, useState } from "react";
 import { ocupadasPorPosto } from "@cicluz/shared/dp/lotacao.ts";
 import { lerPessoasEVagas } from "../../api/vagas.ts";
-import { Atalho, ComoFunciona } from "../../componentes/PainelDaTela.tsx";
 import { LinhaLista, Numero } from "../../componentes/LinhaLista.tsx";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
-import * as A from "../../site/atalhos.ts";
 import { useLoja } from "../../site/loja.ts";
 import type { ControleArea } from "./controle.ts";
 import * as R from "./regras.ts";
 import type { PecasDaArea } from "./site.ts";
 
-// Topo da DES - Área / Setor (10/12/2026, pedido do Marco: telas do DP mais ricas): o passo a passo com atalhos, o Resumo da árvore
+// Topo da DES - Área / Setor (10/12/2026, pedido do Marco: telas do DP mais ricas): o Resumo da árvore
 // (áreas, setores e subsetores: o 3º e o 4º nível se chamam Subsetor, Rodrigo 30/11/2026) e, por área, as vagas e pessoas dos lugares de baixo (as mesmas rotas do Quadro de Lotação).
-// Só leitura: a árvore continua sendo mudada na lista logo abaixo.
+// Só leitura: a árvore continua sendo mudada na lista logo abaixo. O passo a passo saiu em 23/12/2026 (Rodrigo, 21/12; Marco): a
+// explicação de uso fica no botão "?".
 
 type Vagas = { tipo: "lendo" } | { tipo: "pronto"; areas: R.DaArea[] } | { tipo: "falha"; erro: string };
 
@@ -26,7 +25,6 @@ export function Painel({
   refTopo: (n: HTMLElement | null) => void;
 }) {
   const e = useLoja(ctl.loja);
-  const [aberto, setAberto] = useState<boolean | null>(null);
   const [lido, setLido] = useState<
     | { postos: { id: string; localId: string; vagasPrevistas: number }[]; ocupadas: Map<string, number> }
     | { erro: string }
@@ -52,7 +50,6 @@ export function Painel({
     : "erro" in lido
       ? { tipo: "falha", erro: lido.erro }
       : { tipo: "pronto", areas: R.porArea(arvore, lido.postos, lido.ocupadas) };
-  const mostrar = aberto ?? !arvore.length;
   const semCargo =
     vagas.tipo === "pronto"
       ? vagas.areas.filter((a) => !a.inativa).flatMap((a) => a.semCargo.map((s) => a.nome + " › " + s))
@@ -61,38 +58,6 @@ export function Painel({
   const nivel = (i: number, um: string, varios: string) => porNivel[i] + " " + (porNivel[i] === 1 ? um : varios);
   return (
     <div className="area-painel" ref={refTopo}>
-      <ComoFunciona
-        id="area-como-funciona"
-        aberto={mostrar}
-        alternar={() => setAberto(!mostrar)}
-        passos={[
-          {
-            icone: "setor",
-            titulo: "Monte a árvore em quatro níveis",
-            texto:
-              'Área › Setor › Subsetor › Subsetor. "+ Nova área" no topo e o "+" de cada linha cria o nível de baixo; o ⠿ arrasta (ou setas).',
-          },
-          {
-            icone: "pessoa",
-            titulo: "Ponha os cargos nos setores, com as vagas",
-            texto:
-              "No Organograma Multifuncional, cada setor e subsetor recebe os cargos, o horário e as vagas previstas.",
-            atalho: <Atalho rotulo="Abrir Organograma" abrir={A.abrirOrganograma()} />,
-          },
-          {
-            icone: "pessoas",
-            titulo: "Confira quem ocupa cada vaga",
-            texto: "O Quadro de Lotação mostra, lugar por lugar, as vagas previstas e as pessoas de cada posto.",
-            atalho: <Atalho rotulo="Abrir Quadro de Lotação" abrir={A.abrirQuadroLotacao()} />,
-          },
-          {
-            icone: "alerta",
-            titulo: "Excluir leva o que está embaixo",
-            texto:
-              "Ao excluir um lugar, o que está nele vai para outro do mesmo nível; o Histórico de transferências guarda tudo.",
-          },
-        ]}
-      />
       {arvore.length ? (
         <SecaoLista titulo="Resumo">
           <LinhaLista

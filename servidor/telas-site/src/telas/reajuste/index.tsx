@@ -6,7 +6,7 @@ import { criarLoja } from "../../site/loja.ts";
 import { Painel, type EstadoReajuste } from "./Painel.tsx";
 
 // DES - Atualização Salários Dissídio Coletivo: a tela (campos, Salvar e histórico) continua no script do dist/index.html
-// (showSalaryUpdate); daqui vêm o passo a passo, o Resumo, o percentual e a Prévia, em três lugares fixos da view
+// (showSalaryUpdate); daqui vêm o Resumo, o percentual e a Prévia, em três lugares fixos da view
 // (#salary-painel, #salary-percentual, #salary-previa). O site chama window.CicluzReajusteTela.desenhar() ao abrir e depois de salvar.
 
 declare const jobsCurrent: () => { j: { nome: string; valor?: string }; key: string }[];
