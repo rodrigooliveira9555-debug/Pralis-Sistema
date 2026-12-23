@@ -3,6 +3,8 @@
 export type TelaDoSite = { endereco: string; titulo: string; menu: string; secao: string };
 // prettier-ignore
 export const TELAS_DO_SITE: readonly TelaDoSite[] = [
+  {"endereco":"#/entradas-vendas/relatorios/vz-rel-vnd-vendas","titulo":"VND - Vendas","menu":"Entradas · Vendas / Faturamento","secao":"Relatórios"},
+  {"endereco":"#/entradas-vendas/relatorios/caixa-fechamentos","titulo":"VND - Fechamentos de Caixa","menu":"Entradas · Vendas / Faturamento","secao":"Relatórios"},
   {"endereco":"#/entradas-vendas/cadastros-geral/compras-clientes-vnd","titulo":"VND - Clientes","menu":"Entradas · Vendas / Faturamento","secao":"Cadastros Geral"},
   {"endereco":"#/entradas-vendas/cadastros-geral/ti-vendas","titulo":"VND - Grupos de Vendas","menu":"Entradas · Vendas / Faturamento","secao":"Cadastros Geral"},
   {"endereco":"#/entradas-vendas/cadastros-geral/ti-tipos-venda","titulo":"VND - Tipos de Venda","menu":"Entradas · Vendas / Faturamento","secao":"Cadastros Geral"},
@@ -13,10 +15,18 @@ export const TELAS_DO_SITE: readonly TelaDoSite[] = [
   {"endereco":"#/entradas-vendas/pastas-documentos/vz-doc-vnd-imagens-notas-vendas-lanc-adas","titulo":"VND - Imagens Notas Vendas Lançadas","menu":"Entradas · Vendas / Faturamento","secao":"Pastas Documentos"},
   {"endereco":"#/entradas-vendas/pastas-documentos/vz-doc-vnd-contratos-clientes","titulo":"VND - Contratos Clientes","menu":"Entradas · Vendas / Faturamento","secao":"Pastas Documentos"},
   {"endereco":"#/entradas-vendas/pastas-documentos/vz-doc-vnd-documentos-clientes","titulo":"VND - Documentos Clientes","menu":"Entradas · Vendas / Faturamento","secao":"Pastas Documentos"},
+  {"endereco":"#/entradas-vendas/api/vendas-pdv-relatorio","titulo":"VND - API Vendas Geral TNP / Sistema Criare","menu":"Entradas · Vendas / Faturamento","secao":"API"},
+  {"endereco":"#/entradas-vendas/api/cartao-api-tnp","titulo":"VND - API Cartões TNP / Stone","menu":"Entradas · Vendas / Faturamento","secao":"API"},
+  {"endereco":"#/entradas-vendas/api/cartao-api-hora","titulo":"VND - API Cartões HORA / Stone","menu":"Entradas · Vendas / Faturamento","secao":"API"},
+  {"endereco":"#/entradas-vendas/api/cartao-api-lisboa","titulo":"VND - API Cartões LI / Stone","menu":"Entradas · Vendas / Faturamento","secao":"API"},
+  {"endereco":"#/entradas-vendas/api/comandas-creare-painel","titulo":"VND - API Vendas Comandas TNP / Sistema Compilart","menu":"Entradas · Vendas / Faturamento","secao":"API"},
   {"endereco":"#/transferencias-contas/lancamentos/vz-lan-cnt-transfere-ncias","titulo":"CNT - Transferências","menu":"Transferências · Contas / Locais","secao":"Lançamentos"},
   {"endereco":"#/transferencias-contas/relatorios/vz-rel-cnt-transfere-ncias","titulo":"CNT - Transferências","menu":"Transferências · Contas / Locais","secao":"Relatórios"},
   {"endereco":"#/transferencias-contas/cadastros-geral/ti-contas","titulo":"CNT - Grupos de Contas","menu":"Transferências · Contas / Locais","secao":"Cadastros Geral"},
   {"endereco":"#/transferencias-contas/pastas-documentos/vz-doc-cnt-imagens-notas-transfere-ncias","titulo":"CNT - Imagens Notas Transferências","menu":"Transferências · Contas / Locais","secao":"Pastas Documentos"},
+  {"endereco":"#/transferencias-contas/api/extrato-tnp-extrato","titulo":"CNT - API Open Finance TNP / Banco Caixa Econômica","menu":"Transferências · Contas / Locais","secao":"API"},
+  {"endereco":"#/transferencias-contas/api/extrato-tnp-hora","titulo":"CNT - API Open Finance HORA / Banco Bradesco","menu":"Transferências · Contas / Locais","secao":"API"},
+  {"endereco":"#/transferencias-contas/api/extrato-tnp-lisboa","titulo":"CNT - API Open Finance LI / Banco Caixa Econômica","menu":"Transferências · Contas / Locais","secao":"API"},
   {"endereco":"#/saidas-despesas/lancamentos/vz-lan-des-despesas","titulo":"DES - Despesas","menu":"Saídas · Despesas / Custos","secao":"Lançamentos"},
   {"endereco":"#/saidas-despesas/lancamentos-colaboradores/despesas-colaboradores","titulo":"DES - Despesas Colaboradores","menu":"Saídas · Despesas / Custos","secao":"Lançamentos Colaboradores"},
   {"endereco":"#/saidas-despesas/lancamentos-colaboradores/exams","titulo":"DES - Emissão da Guia","menu":"Saídas · Despesas / Custos","secao":"Lançamentos Colaboradores"},

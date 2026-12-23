@@ -11,7 +11,7 @@ export function montarAvaliacaoSetor() {
   const pecas = pecasDoSite();
   if (!pecas) return;
   // Volta como as outras Avaliações (dist/avaliacoes.js): para a visão geral.
-  const voltar = () => (document.querySelector<HTMLElement>(".overview-item") ?? document.body).click();
+  const voltar = () => (document.querySelector<HTMLElement>(".overview-link") ?? document.body).click();
   const vista = criarVista(pecas, {
     viewId: "avaliacao-setor-view",
     titulo: "Avaliação do setor",

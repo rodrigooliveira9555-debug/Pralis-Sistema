@@ -1,6 +1,7 @@
 // O DP no menu Saídas · Despesas (Marco, 22/12/2026): as seções de colaboradores no lugar, os três processos em Relatórios, nenhum cartão
 // repetido, cada cartão abre a sua tela e o Voltar traz à seção dele, e o endereço do menu Gestão de Pessoas abre a mesma tela.
 // Uso: node tests/menu-dp-saidas-telas.mjs [pasta dos prints]
+import fs from 'node:fs';
 import { chromium } from 'playwright';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
 
@@ -74,6 +75,18 @@ try {
       await s.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
     }
   }
+
+  // O Voltar das Avaliações (e das Entrevistas) sai da tela
+  for (const [abrir, view] of [['showAvaliacoes', 'avaliacoes-view'], ['showAvaliacaoSetor', 'avaliacao-setor-view'], ['showEntrevistas', 'entrevistas-view']]) {
+    const r = await s.evaluate(([f, v]) => { window[f](); const abriu = document.querySelector('.view.show')?.id === v; document.querySelector('#' + v + ' .head [aria-label="Voltar"]')?.click(); return { abriu, depois: document.querySelector('.view.show')?.id }; }, [abrir, view]);
+    ok(r.abriu && r.depois && r.depois !== view, view + ': o Voltar sai da tela (foi para ' + r.depois + ')');
+  }
+
+  // A lista de telas da Agenda em React é gerada do menu: sem gerar de novo, a Agenda perde ou inventa telas
+  const doMenu = (await s.evaluate(() => window.CicluzAgendaRotina.telasDoMenu().map((t) => t.endereco))).filter((e) => !e.startsWith('#/entradas-vendas/lancamentos/caixa-vendas-')).sort();
+  const daAgenda = [...fs.readFileSync(new URL('../servidor/telas/src/paginas/agenda/telasDoSite.ts', import.meta.url), 'utf8').matchAll(/"endereco":"([^"]+)"/g)].map((m) => m[1]).sort();
+  const falta = doMenu.filter((e) => !daAgenda.includes(e)), sobra = daAgenda.filter((e) => !doMenu.includes(e));
+  ok(!falta.length && !sobra.length, 'a Agenda conhece as ' + doMenu.length + ' telas do menu' + (falta.length || sobra.length ? ': falta ' + falta.join(', ') + '; sobra ' + sobra.join(', ') + ' (rode servidor/scripts/gerar-telas-do-site.mjs)' : ''));
 
   // Contrato de Trabalho tem entrada
   await s.evaluate(() => { menuBack(2, 'Lançamentos Colaboradores')(); document.querySelector('#sector-content [data-target="contracts"]').click(); });

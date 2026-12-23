@@ -23,7 +23,7 @@ const CATS=[
  {id:'imagem',name:'Termo de Autorização de Uso de Imagem'},
  {id:'experiencia',name:'Avaliação do Período de Experiência',multi:'Nova avaliação (ex.: 30 ou 60 dias)'},
  {id:'intervalo',name:'Acordo Individual de Redução do Intervalo Intrajornada'},
- {id:'contrato',name:'Contrato de Trabalho',multi:true,note:'Cada versão gerada em Cadastros Geral Colaboradores → DES - Contrato de Trabalho entra aqui; anexe o contrato físico assinado e confira. Nenhuma cláusula é gerada pelo sistema.'}];
+ {id:'contrato',name:'Contrato de Trabalho',multi:true,note:'Cada versão gerada em Lançamentos Colaboradores → DES - Contrato de Trabalho entra aqui; anexe o contrato físico assinado e confira. Nenhuma cláusula é gerada pelo sistema.'}];
 const catById=id=>CATS.find(c=>c.id===id);
 const STATE={pending:{label:'Pendente',pill:'p-red',icon:X_ICON},review:{label:'Aguardando conferência',pill:'p-yellow',icon:DOT},done:{label:'Concluído',pill:'p-green',icon:ICON.ok},na:{label:'Não aplicável',pill:'',icon:DASH}};
 

@@ -69,7 +69,7 @@ const panel=el('div','panel form-demo uniforms-panel');panel.style.setProperty('
 const head=el('div','head'),heading=el('div'),h2=el('h2',null,TITLE),crumbP=el('p',null,'Gestão de Pessoas · '+TITLE);heading.append(h2,crumbP);head.append(heading);
 const body=el('div','content uniforms-content');panel.append(head,body);view.append(panel);document.querySelector('main').append(view);
 const stack=[];let current=null;
-const goHome=()=>{const o=document.querySelector('.overview-item');if(o)o.click();else document.querySelectorAll('.view').forEach(v=>v.classList.toggle('show',v===view))};
+const goHome=()=>{const o=document.querySelector('.overview-link');if(o)o.click();else document.querySelectorAll('.view').forEach(v=>v.classList.toggle('show',v===view))};
 addShortcuts(view.id,()=>{if(stack.length>1){stack.pop();const prev=stack[stack.length-1];stack.pop();go(prev.fn,prev.arg)}else goHome()});
 function go(fn,arg){stack.push({fn,arg});current={fn,arg};body.replaceChildren();if(loadError)body.append(el('p','people-alert','Não foi possível ler as avaliações salvas neste navegador. Nada será gravado para não sobrescrever os dados.'));fn(arg);normalizeHeaderActions?.(view)}
 const lbl=(name,node,cls)=>{const l=el('label',cls,name);node.setAttribute('aria-label',name.replace(/\s*\*$/,''));l.append(node);return l};

@@ -69,7 +69,7 @@ export function AbaRetorno() {
         </h2>
         <p className="texto-suave">
           A folha (dia 05), o adiantamento (dia 20), as rescisões e as férias são importados nas telas DES - Folha de
-          Pagamento… em Saídas · Despesas › Cadastros Geral Colaboradores. Quando a linha do relatório não traz CPF, o
+          Pagamento… em Saídas · Despesas › Lançamentos Colaboradores. Quando a linha do relatório não traz CPF, o
           contrato ("Func:") é procurado nos contratos da aba Colaboradores e nos vínculos abaixo. O cabeçalho traz
           "código-EMPRESA", sem CNPJ: o contrato precisa ser de uma empresa só.
         </p>

@@ -1,7 +1,7 @@
 # CICLUZ — referência de interface
 
 ## Exames em três telas (Marco, 21/12/2026; decisões de 15/12 sobre a fala do Rodrigo, item 3)
-**Regra:** a tela única DES - Exames Ocupacionais saiu. No lugar dela, em Gestão de Pessoas:
+**Regra:** a tela única DES - Exames Ocupacionais saiu. No lugar dela, em Saídas · Despesas:
 - **Cadastros › DES - Tipos de Exame:** abas **Tipos de exame** e **Por cargo**. Cada exame é uma linha de 52 px que abre a janela dele: nome,
   código do eSocial, preparatório, clínica e Ativo. O que falta fica dito na linha ("Sem preparatório · sem código do eSocial"). O botão
   **Clínicas** abre DES - Prestadores de Serviços, que continua sem cartão no menu (P-33); o Voltar dela volta para cá.
