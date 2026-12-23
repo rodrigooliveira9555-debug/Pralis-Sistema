@@ -3072,3 +3072,6 @@ body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .com
 body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-cartao-escolha { border-radius: var(--canto-cartao); corner-shape: round; min-height: 0; padding: 11px 11px 11px 12px; }
 body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-cartao-escolha[aria-checked="true"] { padding: 10px 10px 10px 11px; } /* a borda do marcado é 2: o ícone fica nos mesmos 6 da borda de fora */
 body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-cartao-escolha > .compras-linha-icone { flex: 0 0 36px; width: 36px; height: 36px; }
+/* Cartões em pílula (Situação 2 do Modelo de preenchimento, Rodrigo, 23/12/2026): o mesmo cartão, só o formato muda: o cartão é pílula e o ícone é um círculo de 36. Concêntricos sem conta: pílula por fora, círculo por dentro. */
+body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .cartoes-pilula .compras-cartao-escolha { border-radius: 999px; }
+body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .cartoes-pilula .compras-cartao-escolha > .compras-linha-icone { border-radius: 50%; }

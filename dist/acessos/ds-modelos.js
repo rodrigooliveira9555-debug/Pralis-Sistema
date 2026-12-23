@@ -505,8 +505,8 @@
   /* Cartões de escolha (quadrados, como o Tipo de cliente PF / PJ e a Categoria do fornecedor Produto / Serviço), dentro do quadro. Só a marcação mostra o
      escolhido (Rodrigo, 15/12/2026): o nome não repete o texto; tocar de novo no marcado desmarca. */
   const desenhoDoMenu = (grupo, linha) => { try { const d = typeof iconeLinha !== 'undefined' && iconeLinha[grupo] && iconeLinha[grupo][linha]; if (typeof d === 'function') return { html: '<svg viewBox="0 0 24 24" aria-hidden="true">' + d() + '</svg>' }; } catch (e) { /* menu ainda não carregado */ } return { icone: 'fornecedor' }; };
-  function caixaDeCartoes(rotulo, opcoes) {
-    const caixa = el('div', 'account-status compras-situacao-quadro compras-tipo-pessoa');
+  function caixaDeCartoes(rotulo, opcoes, classe = '') {
+    const caixa = el('div', ('account-status compras-situacao-quadro compras-tipo-pessoa ' + classe).trim());
     const nome = el('span', null, rotulo);
     const cartoes = U.cartoesEscolha({ rotulo: rotulo.replace(/\s*\*$/, ''), multiplo: false, desmarcavel: true, opcoes: opcoes.map((o) => ({ cor: 'var(--menu-accent)', ...o })) });
     caixa.append(nome, cartoes);
@@ -840,13 +840,16 @@
       montar: (form, d) => {
         // Etapa 1 · Dados: situação, cartões de escolha, barra, texto, CPF, data, lista.
         const situacao = P.chave('Situação', true, ['Ativo', 'Inativo']);
-        const tipoCadastro = caixaDeCartoes('Tipo de cadastro *', [{ id: 'pf', titulo: 'Pessoa física', detalhe: 'Cadastro por CPF', icone: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0"/>' }, { id: 'pj', titulo: 'Pessoa jurídica', detalhe: 'Cadastro por CNPJ', icone: '<path d="M4 21V5l8-2v18M12 9h8v12M8 8v.01M8 12v.01M8 16v.01M16 13v.01M16 17v.01"/>' }].map((o, k) => ({ ...o, marcado: k === 0 })));
+        // Situação 1 e Situação 2 (Rodrigo, 23/12/2026): o mesmo bloco duas vezes; no 2 os cartões são pílulas e o ícone é redondo de 36. Só muda o formato.
+        const opcoesCadastro = () => [{ id: 'pf', titulo: 'Pessoa física', detalhe: 'Cadastro por CPF', icone: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0"/>' }, { id: 'pj', titulo: 'Pessoa jurídica', detalhe: 'Cadastro por CNPJ', icone: '<path d="M4 21V5l8-2v18M12 9h8v12M8 8v.01M8 12v.01M8 16v.01M16 13v.01M16 17v.01"/>' }].map((o, k) => ({ ...o, marcado: k === 0 }));
+        const tipoCadastro = caixaDeCartoes('Tipo de cadastro *', opcoesCadastro());
+        const tipoCadastro2 = caixaDeCartoes('Tipo de cadastro *', opcoesCadastro(), 'cartoes-pilula');
         const nome = entrada('text', '', { placeholder: 'Ex.: Maria Exemplo', maxLength: 120 });
         const cpf = mascara(entrada('text', '', { placeholder: '000.000.000-00', inputMode: 'numeric', maxLength: 14 }), R().cpfMask); cpf.setAttribute('aria-label', 'CPF');
         const nasc = P.data('Data de nascimento');
         const genero = P.barra('Gênero', [['masculino', 'Masculino'], ['feminino', 'Feminino'], ['nao-informar', 'Prefiro não informar']], ''); // barra com o símbolo, como o Tipo de pessoa (Rodrigo, 21/12/2026)
         const etapa1 = el('div', 'compras-etapa compras-largo');
-        etapa1.append(P.quadro('Situação', situacao, tipoCadastro),
+        etapa1.append(P.quadro('Situação 1', situacao, tipoCadastro), P.quadro('Situação 2', P.chave('Situação', true, ['Ativo', 'Inativo']), tipoCadastro2),
           P.quadro('Identificação', P.barra('Tipo de pessoa', [['fisica', 'Física'], ['juridica', 'Jurídica']], 'fisica').no, P.campo('Nome completo *', nome), P.campo('CPF *', cpf), nasc.no, genero.no));
 
         // Etapa 2 · Contato: telefone, e-mail, pílulas de várias escolhas e a chave.
