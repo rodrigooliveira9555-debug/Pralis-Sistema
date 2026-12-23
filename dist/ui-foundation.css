@@ -238,7 +238,7 @@ body .uniforms-option{display:grid!important;grid-template-columns:22px minmax(0
 .boneco-marcador rect{fill:var(--theme-field,#fff);stroke:var(--menu-accent,#7c3aed);stroke-width:2}
 .boneco-marcador text{fill:var(--layout-ink,#1f1f23);font:700 11px/1 var(--ui-font)}
 .boneco-pecas{display:grid;gap:8px;min-width:0}
-.boneco-peca{display:grid;gap:10px;padding:10px 12px;border:1px solid var(--layout-line,#e5e5ea);border-left:4px solid var(--menu-accent,#7c3aed);border-radius:10px;background:var(--theme-card,#fff);outline:none;transition:box-shadow .2s ease}
+.boneco-peca{position:relative;display:grid;gap:10px;padding:10px 12px;border:1px solid var(--layout-line,#e5e5ea);border-radius:10px;background:var(--theme-card,#fff);outline:none;transition:box-shadow .2s ease}
 .boneco-peca.is-completo{border-left-color:#16a34a}.boneco-peca.is-excedido{border-left-color:#dc2626}
 .boneco-peca.is-foco,.boneco-peca:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--menu-accent,#7c3aed) 30%,transparent)}
 .boneco-peca-topo{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start}
@@ -1084,3 +1084,5 @@ body :is(dialog,.modal,#sector-view,.view) .form-fields[data-quadro] > label > .
 #salary-list input[aria-invalid="true"]{border-color:#d73737;outline-color:#d73737}
 /* Ficha de Cargos: atividades sugeridas pelas etapas dos setores (DP bloco 14b). O texto quebra; o botão desce no celular. */
 .profiles-sugestao{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}.profiles-sugestao>span{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}.profiles-sugestao small{display:inline}
+
+.boneco-peca::after{content:"";position:absolute;inset:-1px;border-radius:inherit;box-shadow:inset 5px 0 0 var(--menu-accent,#7c3aed);pointer-events:none}
