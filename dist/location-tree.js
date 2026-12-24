@@ -154,7 +154,7 @@ function editor(node,pool,level,parent,aoSalvar,excluir){const U=window.CicluzCo
    const antes=structuredClone(tree);let salvo=node;
    const corGravada=area?{}:{color:color.value};if(node){Object.assign(node,{...identidade,icon:selected,name:value,...corGravada,inactive:!ativo});if(area)delete node.color}else{salvo={cargoIds:[],...(level>1?{postos:[]}:{}),id:novoIdLugar(),...identidade,icon:selected,name:value,...corGravada,inactive:!ativo,children:[]};pool.push(salvo)}
    if(!gravarArvore()){tree.splice(0,tree.length,...antes);return 'Não foi possível salvar neste navegador.'}
-   if(!area)remember();if(aoSalvar)aoSalvar(salvo)}})}
+   if(aoSalvar)aoSalvar(salvo)}})}
 /* A tela DES - Área / Setor (Gestão de Pessoas › Cadastros) é React desde 09/12/2026: servidor/telas-site/src/telas/area. Ela lê a árvore
    viva por arvore()/transferencias(), grava por gravar() e abre a janela de cadastro por editarLugar, como as outras telas. */
 })();
