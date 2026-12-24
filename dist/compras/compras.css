@@ -589,7 +589,7 @@ body.dark-theme .compras-campo>.campo-aviso>span{color:var(--layout-ink,#f2f1f6)
 .compras-data-painel{width:min(292px,calc(100vw - 24px));gap:8px}
 .compras-data-topo{display:flex;align-items:center;justify-content:center;gap:8px}
 /* Título do mês e letras dos dias da semana em 16 negrito (Rodrigo, 19/12/2026; o tamanho era var(--ui-text), que é uma cor: a regra caía inteira). */
-.compras-data-titulo{font:700 16px/20px var(--ui-font);text-transform:capitalize}
+.compras-data-titulo{font:700 14px/18px var(--ui-font);text-transform:capitalize} /* o mês do calendário: título de dentro da tela de seleção, 14 negrito (Rodrigo, 24/12/2026) */
 .compras-data-semana{display:grid;place-items:center;min-height:24px;font:700 16px/20px var(--ui-font);color:var(--layout-ink,#606066)}
 /* Calendário de UM MÊS POR VEZ (Rodrigo, 19/12/2026): rola para cima e para baixo e trava de mês em mês. Cada mês é uma página de 6 linhas de 40
    (o dia da folha; 6 entre elas, o mesmo das colunas), do tamanho da janela da rolagem; os dias da semana ficam numa linha fixa acima. */
@@ -653,7 +653,7 @@ body.dark-theme .compras-folha-caixa > .compras-data-pe{box-shadow:0 10px 28px r
 /* Lançamentos: bloco da leitura por IA (desativado por ora). */
 .compras-ia{display:grid;gap:6px}
 .compras-ia button:disabled{opacity:.5;cursor:not-allowed}
-.compras-data-titulo.compras-data-titulo-botao{text-transform:none;padding:6px 12px;border:0;border-radius:999px;background:transparent;color:inherit;font:700 16px/20px var(--ui-font);cursor:pointer}
+.compras-data-titulo.compras-data-titulo-botao{text-transform:none;padding:6px 12px;border:0;border-radius:999px;background:transparent;color:inherit;font:700 14px/18px var(--ui-font);cursor:pointer}
 .compras-data-titulo-botao:hover,.compras-data-titulo-botao:focus-visible{background:color-mix(in srgb,var(--menu-accent) 12%,transparent);outline:none}
 .compras-data-vista[hidden]{display:none}
 .compras-data-vista{display:grid;gap:6px}
@@ -1556,7 +1556,7 @@ body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sec
    toda e, embaixo, o bloco na largura inteira, só com a altura que precisa (o que passar rola por dentro). */
 .compras-folha, .compras-escolha-painel.compras-folha { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; justify-content: flex-end; width: auto; min-width: 0; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: rgb(0 0 0 / .38); box-shadow: none; overflow: hidden; }
 .compras-folha[hidden] { display: none; }
-.compras-folha > .compras-folha-caixa.compras-hora-painel > .compras-hora-cabecalho > * { font: 600 16px/20px var(--ui-font); color: var(--navigation-ink); } /* Hora e Minuto no título de 16 */
+.compras-folha > .compras-folha-caixa.compras-hora-painel > .compras-hora-cabecalho > * { font: 700 14px/18px var(--ui-font); color: var(--navigation-ink); } /* Hora e Minuto: título de dentro da tela de seleção, 14 negrito (Rodrigo, 24/12/2026; era 16) */
 .compras-folha > .compras-folha-caixa { position: relative; z-index: 1; display: grid; align-content: start; gap: 6px; width: 100%; min-height: 50dvh; max-height: 75dvh; box-sizing: border-box; margin: 0; padding: 0 12px max(12px, env(safe-area-inset-bottom)); border: 0; border-radius: 0; /* retangular, sem arredondamento: a tarja da cor no topo fica reta (Rodrigo, 11/12/2026) */ background: var(--layout-gap, #f5f5f7); box-shadow: 0 -8px 24px rgb(0 0 0 / .16); overflow-y: auto; overscroll-behavior: contain; animation: compras-folha-sobe .3s cubic-bezier(.32, .72, 0, 1) both; will-change: transform; backface-visibility: hidden; }
 /* MENU SECUNDÁRIO — 3 alturas (Rodrigo, 11/12/2026): metade, 2/3 ou 3/4 da tela; ui.js > alturaDaFolha escolhe a menor em que o conteúdo cabe. */
 .compras-folha > .compras-folha-caixa[data-altura] { min-height: 0; max-height: none; }
@@ -1643,7 +1643,7 @@ body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sec
 .compras-folha > .compras-folha-caixa > [hidden] { display: none; }
 /* A roleta de dia e mês na folha: as duas colunas na largura toda, os nomes no padrão do título do bloco. */
 .compras-folha-caixa > .compras-aniv-roleta { display: grid; gap: 6px; }
-.compras-folha-caixa > .compras-aniv-roleta .compras-hora-cabecalho > .compras-rotulo { padding-left: 4px; font: 500 15px/20px var(--ui-font); color: var(--layout-ink, #27272a); }
+.compras-folha-caixa > .compras-aniv-roleta .compras-hora-cabecalho > .compras-rotulo { padding-left: 4px; font: 700 14px/18px var(--ui-font); color: var(--layout-ink, #27272a); }
 .compras-folha-caixa > .compras-aniv-roleta .compras-hora-rodas { --cel: 40px; }
 .compras-folha-caixa > .compras-aniv-roleta .compras-grade-celula { font: 400 16px/20px var(--ui-font); }
 /* A busca da lista fica sempre à vista no topo da folha (presa logo abaixo do cabeçalho), enquanto as opções rolam por baixo. */
@@ -2504,7 +2504,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 .lancamento-tipo-nome { flex: 1 1 0; min-width: 0; text-align: center; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-tecla.operador:not(:hover, :focus-visible, :active) { background: color-mix(in srgb, var(--cor-da-origem) 26%, var(--theme-card, #fff)); }
 /* Títulos das colunas das roletas (Dia, Mês, Ano; Hora, Minuto) em negrito, como o título dos blocos (14/700) (Rodrigo, 14/12/2026, em todas as roletas). */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-hora-cabecalho > .compras-rotulo:not(#nao-existe) { font: 700 16px/20px var(--ui-font); color: var(--layout-ink, #606066); }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-hora-cabecalho > .compras-rotulo:not(#nao-existe) { font: 700 14px/18px var(--ui-font); color: var(--layout-ink, #606066); } /* os títulos de dentro das telas de seleção em 14 negrito (Rodrigo, 24/12/2026) */
 /* O grupo Ditar texto / Gravar áudio já mora num quadro com os 12 da lateral: sem margem a mais. */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-mensagem-acoes:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3) { margin: 0; }
 /* Escolha com ícone JÁ ESCOLHIDA (conta, tipo), no padrão do campo UF (Rodrigo, 14/12/2026): linha de 60; o nome do campo pequeno em cima (10/14); embaixo, o
@@ -2824,7 +2824,7 @@ body :is(#sector-view, .view, dialog, .dialog) .compras-etapa > p.profiles-error
 .compras-repetir-rapida { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 0 12px 12px; }
 .compras-fieldset.repetir-nao > .compras-lista-item.repetir-item { display: none; } /* Repetição em Não: as personalizações recolhem, sem apagar */
 .compras-repetir-rapida[hidden] { display: none; }
-.compras-repetir-colunas .compras-hora-cabecalho > .compras-rotulo { font: 600 16px/20px var(--ui-font); color: var(--navigation-ink); text-align: center; }
+.compras-repetir-colunas .compras-hora-cabecalho > .compras-rotulo { font: 700 14px/18px var(--ui-font); color: var(--navigation-ink); text-align: center; }
 .compras-repetir-colunas .compras-hora-cabecalho, .compras-repetir-colunas .compras-hora-rodas, .compras-repetir-colunas .compras-hora-faixa { transition: grid-template-columns .25s ease; }
 .compras-repetir-colunas .compras-hora-cabecalho { margin-bottom: 6px; }
 .compras-repetir-folha .compras-repetir-colunas.compras-aniv-painel:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3) { width: auto; max-width: none; padding: 0; background: transparent; }
@@ -2940,13 +2940,12 @@ body :is(#sector-view, .view, dialog, .dialog) .compras-etapa > p.profiles-error
 
 .identificador-usados { display: flex; gap: 6px; } .identificador-usados > .account-icon-dot { flex: none; } /* os ícones mais usados numa linha que rola, como as cores */
 
-/* PRÉVIA no Modelo de Preenchimento (Rodrigo, 22/12/2026): a Revisão com o Editar à direita, na largura do Salvar (--acao-largura do formulário).
-   Uma moldura só (Rodrigo, 24/12/2026, supera o quadro de dentro de 22/12): as linhas ficam direto no quadro, como nos outros quadros. */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao.revisao-duplo { border-radius: var(--canto-quadro, 20px); corner-shape: var(--canto-forma, round); }
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao.revisao-duplo > dl.profiles-info.compras-revisao-lista > .compras-revisao-item { --linha-raio: 0; border-radius: 0; }
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao.revisao-duplo > .compras-revisao-rodape { display: flex; justify-content: flex-end; min-height: 0; margin: 0; padding: 12px; border-radius: 0; }
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao.revisao-duplo > .compras-revisao-rodape { position: relative; } body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao.revisao-duplo > .compras-revisao-rodape::before { content: ''; position: absolute; top: 0; left: var(--divisao-inicio, 56px); right: 0; height: 1px; background: var(--layout-line, #dedee3); pointer-events: none; } /* a última linha, depois da última informação: o Editar fica na linha dele (Rodrigo, 24/12/2026) */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao.revisao-duplo > .compras-revisao-rodape > .compras-revisao-editar { --pilula-minimo: var(--acao-largura, 126px); margin: 0; } /* a regra da pílula com ícone soma o mínimo: a largura do Salvar */
+/* REVISÃO, todas (Rodrigo, 22/12 e 24/12/2026): uma moldura só (as linhas direto no quadro), uma última linha depois da última informação e o
+   Editar à direita, na linha dele, na largura do Salvar (--acao-largura do formulário), a 12 do lado e de baixo. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao > dl.profiles-info.compras-revisao-lista > .compras-revisao-item { --linha-raio: 0; border-radius: 0; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao > .compras-revisao-rodape { position: relative; display: flex; justify-content: flex-end; min-height: 0; margin: 0; padding: 12px; border-radius: 0; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao > .compras-revisao-rodape::before { content: ''; position: absolute; top: 0; left: var(--divisao-inicio, 56px); right: 0; height: 1px; background: var(--layout-line, #dedee3); pointer-events: none; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):not(#nao-existe) .compras-fieldset.compras-revisao > .compras-revisao-rodape > .compras-revisao-editar { --pilula-minimo: var(--acao-largura, 126px); margin: 0; } /* a regra da pílula com ícone soma o mínimo: a largura do Salvar */
 
 /* ESCADA DE CANTOS, base 8 (Rodrigo, 22/12/2026: "aplique o padrão de 8 em todos os cantos respeitando se é concêntrico"; supera o canto
    contínuo de 22,4 % × escala). Só nesta tela (Modelo de Preenchimento) até o Rodrigo dar os cantos por definidos. Canto comum (redondo) em tudo.
@@ -2960,8 +2959,8 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
    Pílulas e círculos ficam como são; a barra de baixo segue pílula, a 12 da borda. */
 body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) { --canto-icone: 9px; --canto-cartao: 21px; --canto-campo: 21px; --canto-quadro: calc(var(--canto-cartao) + 12px); --canto-folha: 33px; --canto-forma: round; --ui-field-radius: var(--canto-campo); }
 body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-linha-icone { border-radius: var(--canto-icone); corner-shape: round; }
-body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) :is(.stepper-anel, .compras-fieldset:not(.revisao-duplo)) { --linha-canto: calc(var(--canto-quadro) - 1px); border-radius: var(--canto-quadro); corner-shape: round; }
-body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-fieldset:not(.revisao-duplo) > * { corner-shape: round; }
+body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) :is(.stepper-anel, .compras-fieldset) { --linha-canto: calc(var(--canto-quadro) - 1px); border-radius: var(--canto-quadro); corner-shape: round; }
+body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-fieldset > * { corner-shape: round; }
 body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-fieldset::after { border-radius: inherit; corner-shape: round; }
 body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) :is(.compras-fieldset input:not([type=checkbox]):not([type=radio]):not([type=hidden]), .compras-fieldset select, .compras-fieldset textarea, .compras-escolha-itens) { corner-shape: round; }
 body:is(.dark-theme, :not(.dark-theme)) dialog.canto-apple:not(#nao-existe) .compras-folha > .compras-folha-caixa:not(#nao-existe-2):not(#nao-existe-3) { border-radius: var(--canto-folha); corner-shape: round; }
