@@ -178,7 +178,7 @@
     const repor = (q, ...l) => { const leg = q.querySelector(':scope > legend'); const filhos = [...(leg ? [leg] : []), ...l]; if (iguais(q, filhos)) return; const atuais = [...q.children]; const n = Math.min(atuais.length, filhos.length); const comeco = atuais.slice(0, n).every((x, k) => x === filhos[k]); if (comeco) { atuais.slice(n).forEach((x) => x.remove()); q.append(...filhos.slice(n)); } else q.replaceChildren(...filhos); U.iconarLinhas(q); }; // o que já está no lugar fica (o campo de busca não perde o cursor) // só troca o que mudou: não tira o foco de quem digita
     function pintar() {
       const texto = id.modo === 'text'; const icone = icones.find((x) => x.id === id.icone) || daNet.find((x) => x.id === id.icone);
-      const logo = !texto && icone && icone.html; // a logomarca (Operadoras, Bandeiras) fica no fundo branco, como no resto do sistema
+      const logo = !texto && icone && /<img/i.test(icone.html || ''); // a logomarca (Operadoras, Bandeiras) fica no fundo branco, como no resto do sistema
       selo.style.background = logo ? '#fff' : id.cor; selo.style.color = logo ? id.cor : tintaSobre(id.cor); selo.classList.toggle('identificador-selo-logo', !!logo);
       if (texto) selo.textContent = id.letras || '—'; else selo.innerHTML = icone ? desenhoDoIcone(icone) : '';
       if (!nomeNaLinha) { const r = linha.querySelector(':scope > .compras-rotulo'); if (r) r.textContent = nomeMostrado || nome.value.trim() || rotuloNome; }
