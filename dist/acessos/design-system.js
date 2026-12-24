@@ -162,10 +162,11 @@
     { id: 'botoes', titulo: 'Botões', resumo: 'A biblioteca de botões: todos os tipos, medidas e onde usar', quadros: [
       { titulo: 'Botões da página', texto: ['Ficam no fim da tela, fora dos quadros, sempre na mesma ordem. Têm o nome por extenso e um círculo com o desenho na ponta.'],
         itens: [['Voltar', 'À esquerda. Volta uma etapa. Contorno na cor da origem.'], ['Cancelar', 'À direita. Fecha sem salvar. Contorno na cor da origem, com o ✕.'], ['Salvar', 'À direita, depois do Cancelar. Grava e fecha. Preenchido na cor da origem, com o ✓.'], ['Avançar', 'À direita. Confere a etapa e vai para a próxima. Preenchido.'],
-          ['Medidas', '128 × 40 px, letra de 12 px peso 600, cantos de 10 px, 10 px entre eles']],
+          ['Medidas', 'Pílula de 126 × 36 px (144 quando o maior nome não cabe; depois, de 18 em 18), círculo de 36 na ponta, letra de 14 px, 6 px entre eles; do último quadro até eles, 60 px']],
+        fora: true, // botão da página: a amostra fica fora do quadro, como na tela de verdade (Rodrigo, 24/12/2026)
         amostra: () => { const linha = el('div', 'compras-form-rodape compras-etapas-nav compras-largo'); const s = el('button', 'btn', 'Salvar'); s.type = 'button'; linha.append(botao('Cancelar', () => {}, 'btn secondary footer-cancel-accent'), s); return linha; } },
       { titulo: 'Botão com título', texto: ['É o botão que cria ou envia alguma coisa, no cabeçalho da lista: o nome por extenso e o círculo com o desenho. "Novo Cliente" leva o "+"; "Enviar", o aviãozinho. Abre para baixo um painel quando tem opções (como o Enviar).'],
-        itens: [['Altura', '40 px'], ['Círculo', '28 px'], ['Letra', '12 px, peso 600'], ['Cor', 'Preenchido na cor da origem']],
+        itens: [['Medidas', 'Pílula de 36 px de altura, círculo de 36 na ponta, letra de 14 px; largura de 126, 144 ou de 18 em 18, pelo maior nome'], ['Cor', 'Cinza no cabeçalho da lista; na cor da origem ao passar o dedo ou o mouse']],
         amostra: () => amostra(U.botaoTitulo('Novo Cadastro', 'Exemplo de botão de criar', () => {}), U.botaoTitulo('Enviar', 'Exemplo de botão de enviar', () => {}, U.ICONES.send)) },
       { titulo: 'Botões redondos de ação', texto: ['São círculos só com o desenho, para ações da linha ou do item. Sempre têm o nome escrito para o leitor de tela. Na linha de lista, aparecem ao tocar na seta da ponta direita.'],
         itens: [['Editar (lápis)', 'Na cor do cabeçalho.'], ['Excluir (lixeira)', 'Vermelho. Sempre pede confirmação.'], ['Outras ações da linha', 'Na cor do cabeçalho (ver, exame, acompanhar).'], ['Medidas', 'Círculo de 36 px, desenho de 18 px, 6 px entre eles, encostados à direita a 12 da moldura']],
@@ -277,8 +278,8 @@
       const caixa = el('div', 'transferencia-quadro ds-quadro');
       (q.texto || []).forEach((p) => caixa.append(el('p', 'ds-texto', p)));
       (q.itens || []).forEach(([k, v]) => { const l = el('div', 'transferencia-linha ds-item'); l.append(el('span', 'transferencia-linha-rotulo', k), el('span', 'ds-item-valor', v)); caixa.append(l); });
-      if (q.amostra) { const am = el('div', 'ds-amostra-linha'); am.append(q.amostra()); caixa.append(am); }
-      sec.append(caixa); corpo.append(sec);
+      if (q.amostra && !q.fora) { const am = el('div', 'ds-amostra-linha'); am.append(q.amostra()); caixa.append(am); }
+      sec.append(caixa); if (q.amostra && q.fora) sec.append(q.amostra()); corpo.append(sec);
     });
     tela.body.replaceChildren(U.nota(t.resumo + '. Só leitura: nada é gravado aqui.'), corpo);
   }

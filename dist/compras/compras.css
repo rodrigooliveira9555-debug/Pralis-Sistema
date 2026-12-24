@@ -1672,9 +1672,10 @@ dialog:has(.padrao-cadastro) :is(.content, .transferencia-valor-cab, .compras-fi
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.padrao-cadastro) .transferencia-valor-cab { border-radius: calc(16px * var(--ui-canto-escala, 1)); }
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.padrao-cadastro) .btn { border-radius: calc(10px * var(--ui-canto-escala, 1)); }
 }
+/* A pílula vale também nas telas do padrão novo (padrao-piloto), em todo botão com círculo; o Cancelar com o círculo à esquerda, só no rodapé (Rodrigo, 24/12/2026). */
 /* TESTE (Rodrigo, 11/12/2026): no cadastro de cliente, os botões com círculo (Cancelar, Avançar, Voltar, Salvar) viram pílula: as pontas são meio círculo e contornam o círculo do ícone, 6 px por igual em volta. */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.padrao-cadastro) .btn.acao-com-circulo { border-radius: 999px; corner-shape: round; }
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.padrao-cadastro) .btn.acao-com-circulo.footer-cancel-accent { flex-direction: row-reverse; --acao-pad-esq: var(--acao-respiro); --acao-pad-dir: 16px; } /* Cancelar com o círculo à esquerda, Avançar à direita: cada um aponta para o seu lado (Rodrigo, 11/12/2026) */
+body:is(.dark-theme, :not(.dark-theme)) :is(:is(#sector-view, dialog):has(.padrao-cadastro), .view.padrao-piloto) .btn.acao-com-circulo { border-radius: 999px; corner-shape: round; }
+body:is(.dark-theme, :not(.dark-theme)) :is(:is(#sector-view, dialog):has(.padrao-cadastro), .view.padrao-piloto .compras-form-rodape) .btn.acao-com-circulo.footer-cancel-accent { flex-direction: row-reverse; --acao-pad-esq: var(--acao-respiro); --acao-pad-dir: 16px; } /* Cancelar com o círculo à esquerda, Avançar à direita: cada um aponta para o seu lado (Rodrigo, 11/12/2026) */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.padrao-cadastro) .btn.acao-com-circulo.compras-revisao-editar { flex-direction: row-reverse; --acao-pad-esq: var(--acao-respiro); --acao-pad-dir: 16px; } /* Editar da Revisão, encostado à esquerda: o círculo do lápis também à esquerda (Rodrigo, 11/12/2026: botão do lado esquerdo leva o ícone à esquerda) */
 /* Linhas do cadastro de cliente em todas as etapas no padrão da primeira tela (Rodrigo, 10/12/2026; PILOTO):
    - a nota embaixo da linha começa onde começa o nome (--divisao-inicio), em 10 px, vazia ou preenchida;
