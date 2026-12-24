@@ -644,7 +644,7 @@ try {
   igual([await titulo(s), await resumo(s), await textoDasLinhas(s)], ["VND - Computadores","1 grupos · 2 itens na lista completa",["svg | VND Computadores2 itens | Ativo"]], 'C5 computadores');
   await linhaPeloNome(s, 'Computadores').locator('.financial-add-child').click();
   await editor(s).waitFor();
-  igual([await titulo(s), await editor(s).locator(ROTULO).allTextContents()], ["Cadastro do computador",["Nome do computador *","Situação do computador","Tipo","Nome do grupo","Estilo"]], 'C5 novo computador: campos');
+  igual([await titulo(s), await editor(s).locator(ROTULO).allTextContents()], ["Cadastro do computador",["Nome do computador *","Situação do computador","Nome do computador","Tipo","Estilo"]], 'C5 novo computador: campos');
   await campo(s, 'Nome do computador').pressSequentially('tnp-pc-cxpdv-9');
   igual(await campo(s, 'Nome do computador').inputValue(), 'TNP-PC-CXPDV-9', 'C5 o nome do computador vai em maiúsculas ao digitar');
   await editor(s).locator('button.account-icon-dot[title="Notebook"]').evaluate((b) => b.click());
@@ -658,7 +658,7 @@ try {
   igual(await textoDasLinhas(s), ["DES | DES Aluguel - Loja | Ativo","DES | DES Aluguel - Depósito | Inativo","DES | DES Desp. Bancárias | Ativo","DES | DES DESP. Bancárias - Tarifas | Ativo","DES | DES DESP. Bancárias - Taxas de Cartão | Ativo","DES | DES Energia | Ativo"], 'C6 lista completa (lançamento direto no grupo)');
   await exibir(s, 'grouped');
   await editar(s, 'Aluguel');
-  igual(await editor(s).locator(ROTULO).allTextContents(), ["Nome do grupo *","Referência documental","Referência de Custo","Aplicar aos subgrupos","Situação do grupo","Tipo","Aluguel","Estilo"], 'C6 editar grupo: campos');
+  igual(await editor(s).locator(ROTULO).allTextContents(), ["Nome do grupo *","Referência documental","Referência de Custo","Aplicar aos subgrupos","Situação do grupo","Aluguel","Tipo","Estilo"], 'C6 editar grupo: campos');
   await escolher(s, editor(s), 'Referência de Custo', 'R$ FIXO / DES - VARIÁVEL'); // a Referência de Custo abre a tela de seleção (Rodrigo, 24/12/2026)
   igual(limpo(await linhaDe(s, 'Aplicar aos subgrupos').textContent()), "Aplicar aos subgrupos2 subgrupos podem receber esta Referência.", 'C6 nota dos subgrupos');
   await editor(s).locator('button[aria-label="Aplicar esta Referência de Custo a subgrupos deste grupo"]').click();
@@ -687,7 +687,7 @@ try {
   igual([await titulo(s), await resumo(s), await textoDasLinhas(s)], ["MER - Grupos de Mercadorias","2 grupos · 2 itens na lista completa",["MER | MER Fab. Própria Prod Final1 item | Ativo","MER | MER Revenda1 item | Ativo"]], 'C7 mercadorias');
   await tocar(cabecalho(s, 'Expandir todos os grupos'));
   await editar(s, 'Pães');
-  igual(await editor(s).locator(ROTULO).allTextContents(), ["Nome do subgrupo *","Referência documental","Referência de Custo","Finalidade da mercadoria","Situação do subgrupo","Tipo","Pães","Estilo"], 'C7 subgrupo: campos');
+  igual(await editor(s).locator(ROTULO).allTextContents(), ["Nome do subgrupo *","Referência documental","Referência de Custo","Finalidade da mercadoria","Situação do subgrupo","Pães","Tipo","Estilo"], 'C7 subgrupo: campos');
   await chip(s, 'Finalidade da mercadoria', 'TRANSFORMAÇÃO');
   await salvar(s);
   igual((await doc(s)).mercadorias[0].children[0], {"id":"mer-t1a","name":"Pães","active":true,"icon":0,"purpose":"TRANSFORMAÇÃO","identityMode":"icon","sigla":"Pãe","color":"#22c55e","document":"","valueKind":""}, 'C7 finalidade gravada');
@@ -697,7 +697,7 @@ try {
   igual([await titulo(s), await resumo(s), await textoDasLinhas(s)], ["RET - Grupos de Retiradas","2 grupos · 3 itens na lista completa",["RET | RET Investimento2 itens | Ativo","RET | RET Sócios1 item | Ativo"]], 'C8 retiradas');
   await tocar(cabecalho(s, 'Expandir todos os grupos'));
   await editar(s, 'Elétrico');
-  igual([await editor(s).locator(ROTULO).allTextContents(), await chaveSituacao(s, 'Usa no patrimônio?').getAttribute('aria-checked')], [["Nome do subgrupo *","Referência documental","Referência de Custo","Usa no patrimônio?","Situação do subgrupo","Tipo","Elétrico","Estilo"],"true"], 'C8 subgrupo do INVESTIMENTO: Usa no patrimônio');
+  igual([await editor(s).locator(ROTULO).allTextContents(), await chaveSituacao(s, 'Usa no patrimônio?').getAttribute('aria-checked')], [["Nome do subgrupo *","Referência documental","Referência de Custo","Usa no patrimônio?","Situação do subgrupo","Elétrico","Tipo","Estilo"],"true"], 'C8 subgrupo do INVESTIMENTO: Usa no patrimônio');
   await chaveSituacao(s, 'Usa no patrimônio?').click();
   await salvar(s);
   igual((await doc(s)).retiradas[0].children[0], {"id":"ret-g0s0","name":"Elétrico","active":true,"icon":0,"identityMode":"icon","sigla":"ELÉ","color":"#2563eb","document":"","valueKind":"","usaPatrimonio":false}, 'C8 usaPatrimonio gravado');

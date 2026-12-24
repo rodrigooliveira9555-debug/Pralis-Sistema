@@ -1,6 +1,18 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { contornoDaBandeira, opcoesDeIcone, registrarIcone } from "./icones.ts";
-import { Campo, CampoEmBarra, DESENHOS_OPCAO, LinhaDoCadastro, QuadroDoCadastro } from "./pecas.tsx";
+import { Campo, CampoEmBarra, DESENHOS_OPCAO, QuadroDoCadastro } from "./pecas.tsx";
+
+/** A engrenagem do sistema (o "icons.settings" de dist/icons.js, uma const do script do site, fora do window), a mesma do Configurar do Modelo de Lançamento. */
+const desenhoConfigurar = (): string => {
+  try {
+    return (
+      (new Function('return typeof icons !== "undefined" && icons.settings')() as string) ||
+      '<circle cx="12" cy="12" r="3"/>'
+    );
+  } catch {
+    return '<circle cx="12" cy="12" r="3"/>';
+  }
+};
 import * as R from "./regras.ts";
 import type { Controle } from "./tela.tsx";
 
@@ -24,6 +36,9 @@ type Props = {
 export function Identificador({ ctl, item, pai, nome, registrar }: Props) {
   const { chave, cfg, p, pintor } = ctl;
   const [modo, setModo] = useState(item?.identityMode || "icon");
+  // O Configurar expande ali mesmo, dentro do quadro (o Identificador do Modelo de Lançamento, Rodrigo 20/12 e 24/12/2026). Nos Grupos não há
+  // escolha de cor (vale a da origem): o que abre é o Tipo e, depois, os ícones ou o campo das 3 letras. Cadastro novo já abre aberto.
+  const [aberto, setAberto] = useState(!item);
   const [escolhido, setEscolhido] = useState<R.Icone>(item?.icon || 0);
   const [sigla, setSigla] = useState(item?.sigla || R.compactText(item?.name || ""));
   const cor = R.itemColor(item, cfg.color);
@@ -151,15 +166,70 @@ export function Identificador({ ctl, item, pai, nome, registrar }: Props) {
       ? "Ícone do " + (chave === "computadores" ? "computador" : "subgrupo")
       : "Ícone do grupo";
   const texto = modo === "text";
+  const alternar = () => setAberto((a) => !a);
+  const nomeDaLinha =
+    ctl.formatName(nome, pai) ||
+    (pai ? "Nome do " + (chave === "computadores" ? "computador" : "subgrupo") : "Nome do grupo");
+  const linha = (
+    <div
+      key="linha"
+      className={
+        "compras-campo lancamento-anexar-linha lancamento-lista-linha account-previa" + (aberto ? " aberto" : "")
+      }
+      ref={(n) => {
+        // o toque no resto da linha abre e recolhe, como nas listas (acaoDaLinha do site)
+        if (n) (n as HTMLElement & { _aoTocar?: () => void })._aoTocar = alternar;
+      }}
+    >
+      <span ref={selo} className="icon-live-badge compras-campo-icone account-previa-icone" aria-hidden="true" />
+      <span className="compras-rotulo">{nomeDaLinha}</span>
+      <div className="lancamento-anexar-botoes">
+        <button
+          type="button"
+          className={"lancamento-anexo-seta" + (aberto ? " aberto" : "")}
+          aria-expanded={aberto}
+          onClick={(e) => {
+            e.stopPropagation();
+            alternar();
+          }}
+        >
+          <span>{aberto ? "Recolher" : "Expandir"}</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          className="btn acao-com-circulo lancamento-foto lancamento-adicionar"
+          aria-label="Configurar o identificador"
+          aria-expanded={aberto}
+          onClick={(e) => {
+            e.stopPropagation();
+            alternar();
+          }}
+        >
+          <span>Configurar</span>
+          <svg
+            className="footer-action-icon"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            dangerouslySetInnerHTML={{ __html: desenhoConfigurar() }}
+          />
+        </button>
+      </div>
+    </div>
+  );
   return (
     <QuadroDoCadastro
       titulo="Identificador"
       caixaRef={quadro}
       pecas={[
+        linha,
         <CampoEmBarra
           key="tipo"
           rotulo="Tipo"
           iconeDe="Identificador"
+          hidden={!aberto}
           opcoes={[
             ["icon", "Ícone"],
             ["text", "3 caracteres"],
@@ -169,18 +239,19 @@ export function Identificador({ ctl, item, pai, nome, registrar }: Props) {
           selectRef={refModo}
           aoMudar={setModo}
         />,
-        <LinhaDoCadastro
-          key="previa"
-          className="account-previa"
-          rotulo={ctl.formatName(nome, pai) || "Nome do grupo"}
-          icone={<span ref={selo} className="icon-live-badge compras-campo-icone account-previa-icone" />}
-        />,
         texto ? (
-          <Campo key="sigla" rotulo="Caracteres *" iconeDe="Identificador" rotuloDoCampo="3 caracteres">
+          <Campo
+            key="sigla"
+            rotulo="Caracteres *"
+            iconeDe="Identificador"
+            rotuloDoCampo="3 caracteres"
+            hidden={!aberto}
+          >
             <input
               placeholder="Até 3"
               required
               ref={refSigla}
+              onInvalid={() => setAberto(true)}
               onInput={(e) => {
                 const i = e.currentTarget;
                 i.value = R.compactText(i.value);
@@ -189,7 +260,7 @@ export function Identificador({ ctl, item, pai, nome, registrar }: Props) {
             />
           </Campo>
         ) : null,
-        <div key="bloco" className="transferencia-bloco" hidden={texto}>
+        <div key="bloco" className="transferencia-bloco" hidden={texto || !aberto}>
           <div className="identity-pick">
             <div className="account-field-group" hidden={texto}>
               {rotuloDoIcone}
@@ -204,7 +275,7 @@ export function Identificador({ ctl, item, pai, nome, registrar }: Props) {
             </div>
           </div>
         </div>,
-        <div key="fora" className="account-biblioteca-fora" ref={fora} />,
+        <div key="fora" className="account-biblioteca-fora" ref={fora} hidden={!aberto} />,
       ]}
     />
   );
