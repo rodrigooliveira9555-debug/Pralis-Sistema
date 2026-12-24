@@ -18,7 +18,7 @@ const novo = (tag: string, classe: string, texto?: string) => {
 };
 
 export function criarTela(o: { id: string; titulo: string; caminho: string; voltar?: () => void }): TelaDoCaixa {
-  const view = novo("section", "view caixa-view");
+  const view = novo("section", "view compras-view padrao-piloto caixa-view"); // no escopo do padrão do Novo cliente (24/12/2026)
   view.id = o.id;
   const panel = novo("div", "panel");
   const head = novo("div", "head");
@@ -29,6 +29,8 @@ export function criarTela(o: { id: string; titulo: string; caminho: string; volt
   head.append(badge, heading);
   const body = novo("div", "content profiles-content compras-content caixa-content");
   panel.append(head, body);
+  // O nome dentro do campo, como nas janelas do padrão (24/12/2026); os valores que o React põe sem digitação se repintam ao ativar.
+  const pintarRotulos = siteDoCaixa().CicluzComprasUI?.rotuloNoCampo?.(body);
   view.append(panel);
   document.querySelector("main")!.append(view);
   const site = molduraDoSite();
@@ -49,6 +51,7 @@ export function criarTela(o: { id: string; titulo: string; caminho: string; volt
       if (t) t.textContent = o.titulo;
       site.normalizeHeaderActions?.(view);
       body.scrollTop = 0;
+      setTimeout(() => pintarRotulos?.());
     },
   };
 }
@@ -62,7 +65,7 @@ export function dialogo(o: {
   subtitulo?: string;
   rotuloSalvar?: string;
   largo?: boolean;
-  /** Janela no padrão linha por linha (classe transferencia-tela). */
+  /** Janela no padrão novo (o do Novo cliente e dos Grupos; antes a "linha por linha", Rodrigo 24/12/2026). */
   padrao?: boolean;
   classe?: string;
   corpo: ReactNode;
@@ -74,7 +77,7 @@ export function dialogo(o: {
   const { corpo, salvar, classe, ...resto } = o;
   const d = U.dialogo({
     ...resto,
-    classe: o.padrao ? ((classe || "") + " compras-form-padrao transferencia-tela").trim() : classe || "",
+    classe: o.padrao ? ((classe || "") + " compras-form-padrao lancamento-tela").trim() : classe || "",
     montar: (form) => {
       flushSync(() => createRoot(form).render(corpo));
       return {};

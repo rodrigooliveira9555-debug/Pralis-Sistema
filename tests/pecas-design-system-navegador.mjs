@@ -29,7 +29,7 @@ const PECAS = [
   ['nome da linha', '.compras-rotulo', '.ds-rotulo', ['fontSize', 'color']],
   ['redondo', '.compras-redondo', '.ds-redondo', ['_w', '_h', 'borderTopLeftRadius', 'backgroundColor', 'color']],
   ['chave', '.account-status-switch', '.ds-chave', ['_w', '_h', 'backgroundColor']],
-  ['barra', '.compras-barra-escolha.barra-24', '.ds-barra', ['_h', 'borderTopLeftRadius', 'backgroundColor']],
+  ['barra', '.compras-barra-escolha', '.ds-barra', ['_h', 'borderTopLeftRadius', 'backgroundColor']],
   ['cartão de escolha', '.compras-cartao-escolha', '.ds-cartao-escolha', ['_h', 'borderTopLeftRadius', 'borderTopColor', 'backgroundColor']],
   ['ícone do cartão', '.compras-linha-icone', '.ds-cartao-icone', ['_w', '_h']],
   ['marca do cartão', '.compras-cartao-marca', '.ds-cartao-marca', ['_w', '_h', 'backgroundColor']],

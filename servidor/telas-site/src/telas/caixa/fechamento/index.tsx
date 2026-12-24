@@ -26,7 +26,7 @@ type Etapa = { f: Fechamento; pintar: () => void };
 /** As etapas no mesmo desenho do seletor de dias de Horários Empresa (Washington, 01/12/2026). */
 function Navegacao({ f, pintar }: Etapa) {
   return (
-    <div className="transferencia-tela caixa-etapas">
+    <div className="caixa-etapas">
       <div className="transferencia-valor-cab">
         <span className="transferencia-valor-rotulo">Etapa do fechamento</span>
         <div className="compras-chips hr-dias caixa-etapas-circulos" role="group" aria-label="Etapa do fechamento">

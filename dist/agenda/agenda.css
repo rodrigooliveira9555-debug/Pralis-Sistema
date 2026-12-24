@@ -11,7 +11,7 @@
 
 /* ---------- Alertas ---------- */
 .agenda-alertas { position: fixed; z-index: 2147483000; top: 16px; right: 16px; display: grid; gap: 12px; width: min(380px, calc(100vw - 32px)); --menu-accent: #7c3aed; --panel-text: #5520ad; }
-.agenda-alerta { position: relative; display: grid; gap: 4px; padding: 12px 14px; border-radius: 14px; border-left: 4px solid var(--lista-cor, #7c3aed); background: var(--theme-card, #fff); box-shadow: 0 10px 30px rgba(0, 0, 0, .18); font: 400 var(--ui-text)/var(--ui-text-line) var(--ui-font); color: var(--layout-ink, #3f3f46); }
+.agenda-alerta { position: relative; display: grid; gap: 4px; padding: 12px 14px; border-radius: 14px; background: var(--theme-card, #fff); box-shadow: 0 10px 30px rgba(0, 0, 0, .18); font: 400 var(--ui-text)/var(--ui-text-line) var(--ui-font); color: var(--layout-ink, #3f3f46); }
 .agenda-alerta > small { font: 400 var(--ui-note)/var(--ui-subtitle-line) var(--ui-font); color: var(--muted, #73737a); }
 .agenda-alerta > b { font: 700 var(--ui-section-title)/var(--ui-section-title-line) var(--ui-font); overflow-wrap: anywhere; }
 .agenda-alerta > small, .agenda-alerta > b { padding-right: 40px; }
@@ -41,3 +41,6 @@
 .agenda-aviso-texto small { font: 400 var(--ui-note, 11px)/16px var(--ui-font); color: var(--muted, #71717a); }
 .agenda-aviso-feito { flex: 0 0 auto; }
 .agenda-aviso-mais { margin: 0; padding: 8px 14px; border-top: 1px solid var(--layout-line, #e4e4e7); font: 400 var(--ui-note, 11px)/16px var(--ui-font); color: var(--muted, #71717a); }
+
+/* FAIXA QUE AFINA NA CURVA (Rodrigo, 23/12/2026): a faixa colorida de 5 do lado esquerdo vai afinando ao longo da curva do canto até a espessura da linha cinza (1) onde a reta começa; desenhada por dentro do contorno (sombra interna), nunca com border-left grossa. */
+.agenda-alerta::after{content:"";position:absolute;inset:-1px;border-radius:inherit;box-shadow:inset 5px 0 0 var(--lista-cor, #7c3aed);pointer-events:none}

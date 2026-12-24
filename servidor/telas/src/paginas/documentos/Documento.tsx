@@ -71,14 +71,38 @@ function DesenharBloco({ bloco }: { bloco: Bloco }) {
 
 type Props = { titulo: string; subtitulo: string; selo: ReactNode; documento: DadosDoDocumento };
 
+/** Padrão do Modelo (Rodrigo, 23/12/2026): cada título de seção (h2) vira o título de um bloco, e o que vem embaixo dele vai num
+ *  quadro com a faixa na cor do cabeçalho. O que vem antes do primeiro título fica num quadro sem título. */
+type Secao = { titulo?: string; blocos: Bloco[] };
+export function emSecoes(blocos: Bloco[]): Secao[] {
+  const secoes: Secao[] = [];
+  for (const bloco of blocos) {
+    if (bloco.t === "h2") secoes.push({ titulo: bloco.x, blocos: [] });
+    else {
+      if (!secoes.length) secoes.push({ blocos: [] });
+      secoes[secoes.length - 1]!.blocos.push(bloco);
+    }
+  }
+  return secoes;
+}
+
 export function TelaDocumento({ titulo, subtitulo, selo, documento }: Props) {
   return (
     <Tela origem="formularios" titulo={titulo} subtitulo={subtitulo} selo={selo}>
       <article className="doc">
         <p className="doc-titulo">{documento.titulo}</p>
         <p className="doc-fonte">{documento.fonte}</p>
-        {documento.blocos.map((bloco, i) => (
-          <DesenharBloco key={i} bloco={bloco} />
+        {emSecoes(documento.blocos).map((secao, i) => (
+          <section key={i} className="doc-secao">
+            {secao.titulo ? <h2 className="doc-secao-titulo">{secao.titulo}</h2> : null}
+            {secao.blocos.length ? (
+              <div className="doc-quadro">
+                {secao.blocos.map((bloco, j) => (
+                  <DesenharBloco key={j} bloco={bloco} />
+                ))}
+              </div>
+            ) : null}
+          </section>
         ))}
       </article>
     </Tela>

@@ -1,9 +1,9 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { BotaoAdicionarItem, BotaoExcluirItem } from "../../componentes/AcoesDaLista.tsx";
 import { valorInicial } from "../../componentes/JanelaDoSite.tsx";
 import { CustosDaOperadora, type LeituraDosCustos } from "./Custos.tsx";
-import { BlocoDeLinhas, Interruptor, Linha, LinhaDe, Quadro } from "./pecas.tsx";
+import { BlocoDeLinhas, Interruptor, Linha, LinhaDe, Quadro, Secao } from "./pecas.tsx";
 import * as R from "./regras.ts";
 import type { ItemDeEscolha } from "./site.ts";
 import type { Controle } from "./tela.tsx";
@@ -98,26 +98,30 @@ function Maquina({
     </LinhaDe>
   );
   return (
-    <section className={"transferencia-secao operadora-item" + (ativa ? "" : " inativo")}>
-      <h4 className="transferencia-secao-titulo">{"Máquina " + numero}</h4>
-      <Quadro
-        caixaRef={quadro}
-        pecas={[
-          texto("Apelido da máquina *", apelido, dados.apelido, 60, "Ex.: Moderninha do balcão"),
-          texto("Modelo", modelo, dados.modelo, 60, "Ex.: PagBank Moderninha"),
-          texto("Número de série", serie, dados.serie, 40),
-          <Linha key="situacao" rotulo="Situação da máquina">
-            <Interruptor
-              rotulo="Máquina ativa ou inativa"
-              ligado={ativa}
-              textos={["Ativa", "Inativa"]}
-              aoTocar={() => setAtiva(!ativa)}
-            />
-          </Linha>,
-        ]}
-      />
-      {rodape}
-    </section>
+    <Secao
+      titulo={"Máquina " + numero}
+      className={"operadora-item" + (ativa ? "" : " inativo")}
+      pecas={[
+        <Quadro
+          key="quadro"
+          caixaRef={quadro}
+          pecas={[
+            texto("Apelido da máquina *", apelido, dados.apelido, 60, "Ex.: Moderninha do balcão"),
+            texto("Modelo", modelo, dados.modelo, 60, "Ex.: PagBank Moderninha"),
+            texto("Número de série", serie, dados.serie, 40),
+            <Linha key="situacao" rotulo="Situação da máquina">
+              <Interruptor
+                rotulo="Máquina ativa ou inativa"
+                ligado={ativa}
+                textos={["Ativa", "Inativa"]}
+                aoTocar={() => setAtiva(!ativa)}
+              />
+            </Linha>,
+          ]}
+        />,
+        <Fragment key="rodape">{rodape}</Fragment>,
+      ]}
+    />
   );
 }
 
@@ -309,15 +313,19 @@ export function EtapasDaOperadora({ ctl, item, nome, dados, itensDespesa, aoCanc
   // Operadora nova só salva na última etapa; a que já existe salva de qualquer etapa.
   return (
     <>
-      <div className="operadora-etapa operadora-etapa-dados compras-etapa" hidden={atual !== 0} ref={etapa1}>
+      <div
+        className="operadora-etapa operadora-etapa-dados compras-etapa compras-largo"
+        hidden={atual !== 0}
+        ref={etapa1}
+      >
         {dados}
       </div>
-      <div className="operadora-etapa compras-etapa" hidden={atual !== 1}>
+      <div className="operadora-etapa compras-etapa compras-largo" hidden={atual !== 1}>
         <BlocoDeLinhas>
           <MaquinasDaOperadora item={item} iconar={iconar} registrar={(l) => void (maq.current = l)} />
         </BlocoDeLinhas>
       </div>
-      <div className="operadora-etapa compras-etapa" hidden={atual !== 2}>
+      <div className="operadora-etapa compras-etapa compras-largo" hidden={atual !== 2}>
         <BlocoDeLinhas>
           <CustosDaOperadora
             ctl={ctl}

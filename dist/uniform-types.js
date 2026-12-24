@@ -30,48 +30,39 @@ addShortcuts(view.id,()=>menuBack(2,GRUPO)());
 body.append(el('p','profiles-note','Peças de uniforme usadas em Uniformes Entrega (-) Recebimento (+), no controle de estoque e na referência por cargo. O grupo junta as peças na hora de escolher.'));
 const aviso=el('p','profiles-error');aviso.setAttribute('role','alert');
 
-/* Cadastro em janela */
-const form=el('form','uniforms-form transferencia-tela transferencia-corpo');form.noValidate=true;form.hidden=true;
-const nome=el('input'),grupo=el('input'),categoria=el('select'),grupos=el('datalist');let ativa=true;
-nome.maxLength=80;nome.placeholder='Ex.: LOJA/ATENDIMENTO - CAMISA M';grupo.maxLength=60;grupo.placeholder='Ex.: LOJA/ATENDIMENTO';grupos.id='uniform-types-grupos';grupo.setAttribute('list',grupos.id);
-categoria.add(new Option('Selecione',''));for(const c of [...D.categories,'Outro'])categoria.add(new Option(c,c));
-const erro=el('p','uniforms-wide profiles-error');erro.setAttribute('role','alert');
-/* Identidade no padrão único do sistema (U.blocoIcone / U.previaIcone, o desenho do cadastro de grupo): "Automático"
-   segue o nome; depois as seis peças e os ícones importados na biblioteca do sistema. O cartão de prévia mostra o ícone que vai valer. */
-const opcoesDeIcone=()=>[{id:'',label:'Automático (pelo nome)',desenho:iconeDaPeca({name:nome.value||''})},...NOMES_PECA.map(([id,n])=>({id,label:n,desenho:ICONES_PECA[id]})),...(window.CicluzIconLibrary?.custom||[]).filter(x=>x.path).map(x=>({id:x.id,label:x.label||x.name||'Ícone da biblioteca',desenho:x.path}))];
-const previa=U.previaIcone(),icone=U.blocoIcone({rotulo:'Ícone do tipo de uniforme',opcoes:opcoesDeIcone(),escolhido:'',aoMudar:()=>pintarPrevia()});
-function repintarIcones(){const v=icone.valor;icone.pintar(opcoesDeIcone());icone.definir(v)}
-function pintarPrevia(){previa.pintar(iconeDaPeca({name:nome.value||'',icon:icone.valor}),nome.value.trim().toLocaleUpperCase('pt-BR')||'Nome do uniforme')}
-nome.addEventListener('input',()=>{if(!icone.valor)repintarIcones();pintarPrevia()});
+/* Cadastro em janela (Rodrigo, 24/12/2026: "pode passar"): a janela do padrão novo, a do Novo cliente e dos Grupos (CicluzComprasUI.dialogo com padrao e as
+   peças de CicluzTransferencias.padrao): "Dados do tipo de uniforme" (nome, grupo, categoria e a situação) e o Identificador, a PEÇA ÚNICA do sistema
+   (dist/compras/identificador.js), só com o ícone (este cadastro não tem as 3 letras nem cor): a linha com o selo e o nome, o Ícone com a faixa dos mais
+   usados e o Personalizar ícone. "Automático" segue o nome. Grava o mesmo de antes. Antes: a janela linha por linha, U.blocoIcone e o cartão de prévia. */
+const opcoesDeIcone=nomeAgora=>[{id:'',label:'Automático (pelo nome)',desenho:iconeDaPeca({name:nomeAgora||''})},...NOMES_PECA.map(([id,n])=>({id,label:n,desenho:ICONES_PECA[id]})),...(window.CicluzIconLibrary?.custom||[]).filter(x=>x.path).map(x=>({id:x.id,label:x.label||x.name||'Ícone da biblioteca',desenho:x.path}))];
 /* O vínculo da peça com o cargo (e do EPI, do risco e do exame) fica em DES - Vinculação Rápida (22/12/2026). */
 const cargosDoTipo=id=>Object.values(window.CicluzUniformStore?.get().references||{}).filter(r=>(r.items||[]).some(i=>i.uniformId===id)).length;
-const acoes=el('div','uniforms-wide actions'),salvar=el('button','btn','Salvar');salvar.type='submit';acoes.append(button('Cancelar',()=>reset(),'btn ghost'),salvar);
-/* Formulário linha por linha (padrão da Nova Transferência, 27/11/2026, Washington): grupos com o título acima e quadro de linhas de 52 px. Dados do tipo de uniforme
-   (nome, grupo, categoria e a situação com a chave) e Identificador (a escolha do ícone e, fechando o grupo, a prévia). As peças vêm de CicluzTransferencias.pecas,
-   que carrega depois deste arquivo: as linhas só são montadas na primeira vez que a janela abre. Antes: quadro de identidade com rótulos em cima e cartão de situação. */
-let linhaSit=null,montado=false;
-function montar(){if(montado)return true;const P=window.CicluzTransferencias?.pecas;if(!P)return false;const {linha,linhaDe,quadro,secao}=P;
- linhaSit=linha('Situação do tipo de uniforme');const bIcone=el('div','transferencia-bloco'),bPrevia=el('div','transferencia-bloco');bIcone.append(icone.box);bPrevia.append(previa.box);
- form.append(secao('Dados do tipo de uniforme',quadro(linhaDe('Nome do uniforme (peça e tamanho) *',nome),linhaDe('Grupo *',grupo),linhaDe('Categoria *',categoria),linhaSit)),secao('Identificador',quadro(bPrevia,bIcone)),grupos,erro,acoes);
- montado=true;return true}
-/* A chave nasce a cada abertura, com a situação do tipo aberto, e troca a anterior dentro da mesma linha. */
-function pintarSituacao(){linhaSit.querySelector('.account-status-row')?.remove();linhaSit.append(window.CicluzTransferencias.pecas.chave('Situação do tipo de uniforme',ativa,['Ativo','Inativo'],v=>{ativa=v}))}
-const resumo=el('div','uniform-types-resumo'),wrap=el('div'),kits=el('div','uniform-types-kits'),parametrosBox=el('div');body.append(aviso,form,resumo,wrap,kits,parametrosBox);/* parametrosBox: descontos de uniforme danificado e não devolvido (15/12/2026, antes em DES - Parâmetros do DP). *//* resumo e kits: React (src/telas/uniformes/Tipos.tsx, 10/12/2026). */
-let editando=null;
-function reset(){U.closeEditor(form);form.hidden=true;editando=null;nome.value='';grupo.value='';categoria.value='';ativa=true;icone.definir('');erro.textContent=''}
-function abrir(titulo){if(!montar()){aviso.textContent='A tela não carregou por completo. Recarregue a página.';return}grupos.replaceChildren(...[...new Set(D.uniforms.map(u=>u.family))].map(f=>new Option(f)));pintarSituacao();repintarIcones();pintarPrevia();erro.textContent='';U.openEditor(form,titulo,reset)}
-function novo(){reset();abrir('Novo tipo de uniforme')}
-function editar(u){reset();editando=u.id;nome.value=u.name;grupo.value=u.family;categoria.value=u.category;ativa=u.active!==false;icone.definir(u.icon&&desenhoDe(u.icon)?u.icon:'');abrir('Editar tipo de uniforme: '+u.name)}
-function gravar(mudar){if(D.falhou()){erro.textContent='Não foi possível ler os tipos de uniforme salvos. Nada foi gravado para não sobrescrever os dados.';return false}
- const tipos=D.uniforms.map(u=>({id:u.id,name:u.name,category:u.category,family:u.family,active:u.active!==false,...(u.icon?{icon:u.icon}:{})}));mudar(tipos);try{D.gravarTipos(tipos);return true}catch{erro.textContent='Não foi possível salvar neste navegador.';return false}}
-form.onsubmit=e=>{e.preventDefault();erro.textContent='';const n=nome.value.trim().toLocaleUpperCase('pt-BR'),g=grupo.value.trim().toLocaleUpperCase('pt-BR'),c=categoria.value,errs=[];
- if(!n)errs.push('Informe o nome do uniforme.');if(!g)errs.push('Informe o grupo.');if(!c)errs.push('Selecione a categoria.');
- if(n&&D.uniforms.some(u=>u.id!==editando&&fold(u.name)===fold(n)))errs.push('Já existe um tipo de uniforme com este nome.');
- if(errs.length){erro.textContent=errs[0];return}
- const era=editando,escolhido=icone.valor,ok=gravar(tipos=>{if(era){const t=tipos.find(u=>u.id===era);Object.assign(t,{name:n,family:g,category:c,active:ativa});if(escolhido)t.icon=escolhido;else delete t.icon}
-  else{const maior=tipos.reduce((m,u)=>{const x=/^uni-(\d+)$/.exec(u.id);return x?Math.max(m,+x[1]):m},0);tipos.push({id:'uni-'+String(maior+1).padStart(2,'0'),name:n,family:g,category:c,active:ativa,...(escolhido?{icon:escolhido}:{})})}});
- if(!ok)return;reset();render();window.CicluzComprasUI?.avisar((era?'Tipo de uniforme atualizado: ':'Tipo de uniforme cadastrado: ')+n+'.')};
-function alternar(u){const rodar=()=>{if(gravar(tipos=>{const x=tipos.find(y=>y.id===u.id);x.active=u.active===false}))render();return null};
+const resumo=el('div','uniform-types-resumo'),wrap=el('div'),kits=el('div','uniform-types-kits'),parametrosBox=el('div');body.append(aviso,resumo,wrap,kits,parametrosBox);/* parametrosBox: descontos de uniforme danificado e não devolvido (15/12/2026, antes em DES - Parâmetros do DP). *//* resumo e kits: React (src/telas/uniformes/Tipos.tsx, 10/12/2026). */
+function corDaTela(){const c=getComputedStyle(view).getPropertyValue('--section-accent').trim();return /^#[0-9a-f]{6}$/i.test(c)?c:'#ef4444'}
+function janela(u){const CU=window.CicluzComprasUI,P=window.CicluzTransferencias?.padrao;if(!CU?.dialogo||!CU.identificador||!P){aviso.textContent='A tela não carregou por completo. Recarregue a página.';return}
+ const nome=el('input'),grupo=el('input'),categoria=el('select'),grupos=el('datalist');let ativa=u?u.active!==false:true,ident=null;
+ nome.maxLength=80;nome.placeholder='Ex.: LOJA/ATENDIMENTO - CAMISA M';grupo.maxLength=60;grupo.placeholder='Ex.: LOJA/ATENDIMENTO';grupos.id='uniform-types-grupos';grupo.setAttribute('list',grupos.id);
+ categoria.add(new Option('Selecione',''));for(const c of [...D.categories,'Outro'])categoria.add(new Option(c,c));grupos.replaceChildren(...[...new Set(D.uniforms.map(x=>x.family))].map(x=>new Option(x)));
+ if(u){nome.value=u.name;grupo.value=u.family;categoria.value=u.category}
+ const maiusculo=v=>v.trim().toLocaleUpperCase('pt-BR');
+ CU.dialogo({titulo:u?'Editar tipo de uniforme: '+u.name:'Novo tipo de uniforme',subtitulo:PATH,largo:true,padrao:true,classe:'compras-form-padrao lancamento-tela',cor:ACCENT,corTexto:'var(--section-text,#9c1c1c)',
+  montar:form=>{const etapa=el('div','compras-largo compras-etapa'),caixa=el('div');
+   etapa.append(P.quadro('Dados do tipo de uniforme',P.campo('Nome do uniforme (peça e tamanho) *',nome),P.campo('Grupo *',grupo),P.campo('Categoria *',categoria),P.chave('Situação do tipo de uniforme',ativa,['Ativo','Inativo'],v=>{ativa=v})),caixa,grupos);form.append(etapa);
+   const icones=opcoesDeIcone(nome.value).map(o=>/^\s*<svg/.test(o.desenho)?{id:o.id,label:o.label,html:o.desenho}:{id:o.id,label:o.label,path:o.desenho});
+   ident=CU.identificador({icones,valor:{modo:'icon',icone:u&&u.icon&&desenhoDe(u.icon)?u.icon:'',letras:'',cor:corDaTela()},comCor:false,comTipo:false,nomeNaLinha:false,rotuloNome:'Nome do uniforme',gravar:true,aberto:!u,caixa});
+   const nomear=()=>ident.definirNome(nome.value,maiusculo(nome.value));nomear();nome.addEventListener('input',nomear)},
+  salvar:()=>{const n=maiusculo(nome.value),g=maiusculo(grupo.value),c=categoria.value;
+   if(!n)return 'Informe o nome do uniforme.';if(!g)return 'Informe o grupo.';if(!c)return 'Selecione a categoria.';
+   if(D.uniforms.some(x=>x.id!==(u&&u.id)&&fold(x.name)===fold(n)))return 'Já existe um tipo de uniforme com este nome.';
+   const era=u&&u.id,escolhido=ident.ler().icone,falha=gravar(tipos=>{if(era){const x=tipos.find(y=>y.id===era);Object.assign(x,{name:n,family:g,category:c,active:ativa});if(escolhido)x.icon=escolhido;else delete x.icon}
+    else{const maior=tipos.reduce((m,y)=>{const k=/^uni-(\d+)$/.exec(y.id);return k?Math.max(m,+k[1]):m},0);tipos.push({id:'uni-'+String(maior+1).padStart(2,'0'),name:n,family:g,category:c,active:ativa,...(escolhido?{icon:escolhido}:{})})}});
+   if(falha)return falha;render();CU.avisar((era?'Tipo de uniforme atualizado: ':'Tipo de uniforme cadastrado: ')+n+'.')}})}
+function novo(){janela(null)}
+function editar(u){janela(u)}
+/* gravar: null quando gravou; senão, o aviso. */
+function gravar(mudar){if(D.falhou())return 'Não foi possível ler os tipos de uniforme salvos. Nada foi gravado para não sobrescrever os dados.';
+ const tipos=D.uniforms.map(u=>({id:u.id,name:u.name,category:u.category,family:u.family,active:u.active!==false,...(u.icon?{icon:u.icon}:{})}));mudar(tipos);try{D.gravarTipos(tipos);return null}catch{return 'Não foi possível salvar neste navegador.'}}
+function alternar(u){const rodar=()=>{const falha=gravar(tipos=>{const x=tipos.find(y=>y.id===u.id);x.active=u.active===false});if(falha)aviso.textContent=falha;else render();return null};
  if(u.active!==false)confirmDialog('Desativar tipo de uniforme?','"'+u.name+'" deixa de aparecer em novos lançamentos, compras e referências. O estoque e o histórico continuam como estão.','Desativar',rodar,()=>{});else rodar()}
 
 function render(){const cu=window.CicluzComprasUI;wrap.replaceChildren();aviso.textContent=D.falhou()?'Não foi possível ler os tipos de uniforme salvos neste navegador. Nada será gravado para não sobrescrever os dados.':'';if(!cu)return;
@@ -83,5 +74,5 @@ function render(){const cu=window.CicluzComprasUI;wrap.replaceChildren();aviso.t
  sec.append(linhas);wrap.append(sec);window.CicluzUniformesTelas?.tipos?.()}
 
 window.CicluzUniformTypes={ICONES_PECA,NOMES_PECA,iconeDaPeca};
-window.showUniformTypes=()=>{document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=PATH;const t=document.getElementById('title');if(t)t.textContent=TITULO;D.recarregar();reset();render();window.CicluzParametrosDp?.montar(parametrosBox,['uniforme']);window.CicluzParametrosDp?.atualizar();window.CicluzUniformStore?.carregar().then(()=>{if(view.classList.contains('show'))render()});normalizeHeaderActions(view)};
+window.showUniformTypes=()=>{document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=PATH;const t=document.getElementById('title');if(t)t.textContent=TITULO;D.recarregar();render();window.CicluzParametrosDp?.montar(parametrosBox,['uniforme']);window.CicluzParametrosDp?.atualizar();window.CicluzUniformStore?.carregar().then(()=>{if(view.classList.contains('show'))render()});normalizeHeaderActions(view)};
 })();

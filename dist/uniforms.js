@@ -77,18 +77,7 @@ function campoSituacao(select,titulo,dica,feminino){const slot=el('div','uniform
 /* Áreas e setores: no cadastro fica o botão com o resumo; a árvore (a mesma da tela DES - Área / Setor) abre em janela (location-tree.js, campoDeLocais). Usado no cargo e no Horário / Escala. */
 function unitPicker(selected,legend){const campo=window.CicluzLocationTree.campo({titulo:legend,selecionados:selected});return {box:campo.box,chosen:campo.chosen}}
 function closeEditor(form){if(form.dataset.soJanela)form.hidden=true;const e=form._ed;if(!e)return;form._ed=null;e.home.replaceWith(form);e.d.close();e.d.remove()}
-/* IDENTIDADE DO CADASTRO (padrão único, 19/11/2026, Rodrigo). É o desenho do cadastro de grupo (groups.js): um quadro com o nome e, logo
-   abaixo, "Ícone do …" com seis quadradinhos e o resto em "Mais ícones"; o escolhido não muda de cor — quem mostra a escolha é o cartão
-   de prévia (ícone + nome) no fim da janela. Todo cadastro novo que tiver ícone usa estas três peças, e não um desenho próprio.
-   blocoIcone({rotulo, opcoes:[{id,label,desenho}], escolhido, aoMudar}) → {box, valor, definir(id), pintar(opcoes)}
-   previaIcone() → {box, pintar(desenho, nome)} */
-const svgIcone=d=>/^\s*<svg/.test(d)?d:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
-function blocoIcone({rotulo,opcoes,escolhido,aoMudar,visiveis=6}){const pick=el('div','identity-pick'),grupo=el('div','account-field-group',rotulo),linha=el('div','account-icon-options'),mais=el('details','identity-advanced'),extra=el('div','account-icon-options');
- mais.dataset.libraryManager='yes';mais.append(el('summary',null,'Mais ícones'),extra);grupo.append(linha);pick.append(grupo);let atual=escolhido==null?'':escolhido;const botoes=[];
- function marcar(){for(const b of botoes){const s=b.dataset.id===String(atual);b.classList.toggle('selected',s);b.setAttribute('aria-pressed',String(s))}}
- function pintar(lista){linha.replaceChildren();extra.replaceChildren();botoes.length=0;lista.forEach((o,i)=>{const b=button('',()=>{atual=o.id;marcar();if(aoMudar)aoMudar(atual)},'account-icon-dot'),s=el('span','icone-do-quadradinho');b.title=o.label;b.setAttribute('aria-label',o.label);b.dataset.id=String(o.id);s.innerHTML=svgIcone(o.desenho);b.append(s);botoes.push(b);(i<visiveis?linha:extra).append(b)});if(lista.length>visiveis)linha.append(mais);marcar()}
- pintar(opcoes);return {box:pick,get valor(){return atual},definir(v){atual=v==null?'':v;marcar()},pintar}}
-function previaIcone(){const p=el('div','uniforms-wide icon-live-preview'),marca=el('span','icon-live-badge'),nome=el('b');marca.style.setProperty('--icon-accent',ACCENT);p.append(marca,nome);return {box:p,pintar(desenho,texto){marca.innerHTML=svgIcone(desenho);nome.textContent=texto}}}
+/* IDENTIDADE DO CADASTRO: desde 24/12/2026 é a peça única do Identificador (dist/compras/identificador.js, CicluzComprasUI.identificador), a do Modelo de Lançamento. */
 /* Lista no padrão do sistema: na seta da linha, o botão de excluir vira Desativar ou Reativar (cadastro que não é apagado). */
 function botaoSituacao(row,ativo,nome){const drawer=row.querySelector('.account-row-actions'),off=drawer&&[...drawer.children].find(b=>/^Excluir/.test(b.getAttribute('aria-label')||''));if(!off)return;const r=(ativo?'Desativar ':'Reativar ')+nome;off.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(ativo?'M5.6 5.6l12.8 12.8M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z':'m5 12 4 4L19 6')+'"/></svg>';off.title=r;off.setAttribute('aria-label',r)}
 /* Telas de lançamento (19/11/2026, Rodrigo): a primeira tela é o histórico; o lançamento abre em janela pelo botão do título do quadro.
@@ -340,5 +329,5 @@ function bonecoDe(personId){load();const c=collaboratorById(personId);if(!c||!wi
 const doId=id=>data.movements.find(x=>x.id===id);
 window.CicluzUniformLancamento={novo:()=>{selectTab('launch');novoLancamento()},novoPara:id=>showUniforms('launch',{collaboratorId:id}),colaboradores:()=>collaborators(),ativo:m=>collaboratorActive(m),boneco:bonecoDe,
  detalhes:id=>{const m=doId(id);if(m)showDetails(m)},comprovante:id=>{const m=doId(id);if(m)receiptDialog(m)},temComprovante:t=>RECEIPT_TYPES.has(t),editar:id=>{const m=doId(id);if(m)editMovement(m)},cancelar:id=>{const m=doId(id);if(m)cancelMovement(m)}};
-window.CicluzUniformUI={openExternal,el,button,iconButton,svg,ICON,fold,newId,money,moneyInput,cents,dateBR,today,enumField,dialog,confirmDialog,openEditor,closeEditor,blocoIcone,previaIcone,botaoSituacao,soJanela,quadroHistorico,unitPicker,padronizarCampos,campoSituacao,iconize,iconizeActions,uniformName,STATUS};
+window.CicluzUniformUI={openExternal,el,button,iconButton,svg,ICON,fold,newId,money,moneyInput,cents,dateBR,today,enumField,dialog,confirmDialog,openEditor,closeEditor,botaoSituacao,soJanela,quadroHistorico,unitPicker,padronizarCampos,campoSituacao,iconize,iconizeActions,uniformName,STATUS};
 })();

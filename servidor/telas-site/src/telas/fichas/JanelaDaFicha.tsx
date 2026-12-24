@@ -185,17 +185,15 @@ export function ficha(ctl: Controle, r: Vinculo) {
       titulo: "Salário e locais",
       corpo: (
         <>
-          <section className="transferencia-secao" ref={(n) => void (salario.current = n)}>
-            <h4 className="transferencia-secao-titulo">Salário de referência</h4>
-            <Quadro>
-              <LinhaDe rotulo="Salário de referência (somente quando autorizado)">
-                <input
-                  placeholder="Deixe em branco se não autorizado"
-                  ref={guardar("salaryRef", atual.salaryRef || "")}
-                />
-              </LinhaDe>
-            </Quadro>
-          </section>
+          <fieldset className="compras-fieldset compras-largo" ref={(n) => void (salario.current = n)}>
+            <legend>Salário de referência</legend>
+            <LinhaDe rotulo="Salário de referência (somente quando autorizado)">
+              <input
+                placeholder="Deixe em branco se não autorizado"
+                ref={guardar("salaryRef", atual.salaryRef || "")}
+              />
+            </LinhaDe>
+          </fieldset>
           <Locais box={locais.box} depoisDe={salario} />
           <p className="profiles-note">Valores e salário só quando autorizados pela empresa.</p>
         </>

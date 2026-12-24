@@ -43,7 +43,7 @@ function Contagem({ f, pintar }: Etapa) {
             />
           ))}
           <Linha rotulo="Total contado">
-            <span className="transferencia-linha-valor">{moeda(somaContada(f))}</span>
+            <span className="lancamento-linha-valor">{moeda(somaContada(f))}</span>
           </Linha>
         </Quadro>
         <Nota

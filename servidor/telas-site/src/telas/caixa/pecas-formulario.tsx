@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { Linha, Quadro, Secao } from "../../componentes/JanelaDoSite.tsx";
+import { IconeDoCampo, Linha, Quadro } from "../../componentes/JanelaDoSite.tsx";
 import { siteDoCaixa } from "../../site/globais-vendas-caixa.ts";
 import { Leituras, Situacao, type Par } from "./pecas.tsx";
 
@@ -9,7 +9,7 @@ import { Leituras, Situacao, type Par } from "./pecas.tsx";
 /** Linha com a etiqueta de situação à direita (sinal + palavra, nunca só cor). */
 export const LinhaSituacao = ({ rotulo, texto, tom }: { rotulo: string; texto: string; tom: string }) => (
   <Linha rotulo={rotulo}>
-    <span className="transferencia-linha-valor">
+    <span className="lancamento-linha-valor">
       <Situacao texto={texto} tom={tom} />
     </span>
   </Linha>
@@ -80,8 +80,9 @@ export function LinhaHora({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <div className="transferencia-linha transferencia-linha-abre" ref={linha}>
-      <span className="transferencia-linha-rotulo">{rotulo}</span>
+    <div className="compras-campo compras-aniv" ref={linha}>
+      <IconeDoCampo de={rotulo} />
+      <span className="compras-rotulo">{rotulo}</span>
     </div>
   );
 }
@@ -98,13 +99,13 @@ export function GrupoDeEscolha({
   aoMudar: (valor: string) => void;
   children?: ReactNode;
 }) {
-  const quadro = useRef<HTMLDivElement>(null);
+  const quadro = useRef<HTMLFieldSetElement>(null);
   const mudar = useRef(aoMudar);
   mudar.current = aoMudar;
   useLayoutEffect(() => {
     const no = siteDoCaixa().CicluzComprasUI?.escolhaNaLinha?.(opcoes);
     if (!no || !quadro.current) return;
-    quadro.current.append(no);
+    quadro.current.querySelector(":scope > legend")!.after(no); // a escolha logo depois do título, antes das notas
     const avisar = () => mudar.current(no.value);
     no.addEventListener("change", avisar);
     return () => {
@@ -115,9 +116,9 @@ export function GrupoDeEscolha({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <Secao titulo={titulo}>
-      <div className="transferencia-quadro" ref={quadro} />
+    <fieldset className="compras-fieldset compras-largo" ref={quadro}>
+      <legend>{titulo}</legend>
       {children}
-    </Secao>
+    </fieldset>
   );
 }

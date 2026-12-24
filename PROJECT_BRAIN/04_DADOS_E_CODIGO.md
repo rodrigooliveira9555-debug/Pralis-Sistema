@@ -21,6 +21,8 @@ velho, vale o novo. O site recebe tudo num arquivo gerado só, `dist/react/base-
 
 **Preferência de uso só no aparelho (10/12/2026, decisão do Rodrigo):** `cicluz-preferencia-modo-data-v1` = `"grade"` | `"roleta"` — o último modelo de escolher data na folha (`compras/ui.js` › `modoData`). Não é dado da empresa, não entra na sincronização nem vai ao servidor; sem a chave vale a grade. Vai junto quando as preferências de usuário forem para o servidor.
 
+**Cores das Mais usadas, só no aparelho (20/12/2026, decisão do Rodrigo):** `cicluz-cores-personalizadas` = `["#rrggbb", …]` (até 10, a mais recente primeiro; já existia) e a chave nova `cicluz-cores-ocultas` = `["#rrggbb", …]`, as cores de fábrica (`CORES_PADRAO`) que o Editar das Mais usadas escondeu (`compras/ui.js` › `campoCor`). Tirar uma personalizada a apaga da primeira lista; tirar uma de fábrica a põe na segunda; "Restaurar as cores de fábrica" apaga a segunda. Sem a chave nada está escondido. Preferência de aparelho, fora da sincronização; vai junto quando as preferências de usuário forem para o servidor.
+
 **Dados de negócio**
 - `financial-hierarchy-v1` — todos os grupos financeiros (VND/DES/MER/RET, tipos, bandeiras,
   operadoras). **Taxas (28/11/2026): `bandeiras[i].taxas = [{ start, end, mode, from, to, mdr, fixed, advanceMode, advance, period,

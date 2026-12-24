@@ -153,40 +153,36 @@ function Identificacao({ pintar }: { pintar: () => void }) {
 function Malote({ pintar }: { pintar: () => void }) {
   const [consultando, setConsultando] = useState(false);
   const espera = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const linha = useRef<HTMLDivElement>(null);
   useEffect(() => () => clearTimeout(espera.current), []);
-  // A classe da linha do lacre (caixa.css): a peça da linha não a recebe.
-  useLayoutEffect(() => {
-    linha.current?.querySelector(".transferencia-linha")?.classList.add("caixa-malote-lacre");
-  }, []);
   const erro = !consultando && estado.lacre && !estado.encontrado;
   return (
     <Secao titulo="Conferir malote de abertura">
-      <div className="transferencia-quadro" ref={linha}>
-        <LinhaCampo rotulo="Lacre do malote de abertura" obrigatorio>
-          <input
-            ref={valorInicial(estado.lacre)}
-            type="text"
-            placeholder="Ex.: 001"
-            autoComplete="off"
-            required
-            onInput={(e) => {
-              const digitado = e.currentTarget.value;
-              clearTimeout(espera.current);
-              Object.assign(estado, { lacre: digitado, encontrado: false, conferido: null, erroLacre: "" });
-              setConsultando(true);
-              if (!digitado.trim()) return;
-              // Simula a consulta do lacre na Tesouraria.
-              espera.current = setTimeout(() => {
-                estado.erroLacre = consultarLacre(digitado);
-                estado.encontrado = !estado.erroLacre;
-                setConsultando(false);
-                pintar();
-              }, 500);
-            }}
-          />
-        </LinhaCampo>
-      </div>
+      <LinhaCampo rotulo="Lacre do malote de abertura" obrigatorio>
+        <input
+          ref={(n) => {
+            valorInicial(estado.lacre)(n);
+            n?.closest(".compras-campo")?.classList.add("caixa-malote-lacre"); // a classe da linha do lacre (caixa.css)
+          }}
+          type="text"
+          placeholder="Ex.: 001"
+          autoComplete="off"
+          required
+          onInput={(e) => {
+            const digitado = e.currentTarget.value;
+            clearTimeout(espera.current);
+            Object.assign(estado, { lacre: digitado, encontrado: false, conferido: null, erroLacre: "" });
+            setConsultando(true);
+            if (!digitado.trim()) return;
+            // Simula a consulta do lacre na Tesouraria.
+            espera.current = setTimeout(() => {
+              estado.erroLacre = consultarLacre(digitado);
+              estado.encontrado = !estado.erroLacre;
+              setConsultando(false);
+              pintar();
+            }, 500);
+          }}
+        />
+      </LinhaCampo>
       <Nota
         texto={MALOTE.rota + ". Use o lacre do malote recebido da Tesouraria; ele é diferente do lacre de fechamento."}
       />
@@ -230,7 +226,7 @@ function Contagem() {
         aoDigitar={digitar("moedas")}
       />
       {dif !== null ? (
-        <div className="transferencia-linha transferencia-linha-resumo">
+        <div className="lancamento-linha-nota">
           <p className={"caixa-diferenca " + (dif < 0 ? "falta" : dif > 0 ? "sobra" : "bateu")} role="status">
             {dif
               ? (dif < 0 ? "▼ Falta de " : "▲ Sobra de ") + moeda(Math.abs(dif)) + " em relação ao declarado."

@@ -398,6 +398,23 @@ type Janela = Window & {
   CicluzBakeryIcons?: { id: string; label: string; path: string }[];
   CicluzIconLibrary?: { custom?: ({ id?: unknown; label?: string; path?: string } | null)[] };
   CicluzComprasUI?: {
+    /** A peça única do Identificador (dist/compras/identificador.js): a mesma do Modelo de Lançamento. */
+    identificador?: (o: {
+      icones: { id: string | number; label: string; path?: string; html?: string }[];
+      valor: { modo: string; icone: string | number; letras: string; cor: string };
+      comCor?: boolean;
+      comTipo?: boolean;
+      nomeNaLinha?: boolean;
+      rotuloNome?: string;
+      compactar?: (texto: string) => string;
+      gravar?: boolean;
+      aberto?: boolean;
+      caixa?: HTMLElement;
+    }) => HTMLElement & {
+      ler: () => { modo: string; icone: string | number; letras: string; cor: string };
+      definirNome: (texto: string, mostrado?: string) => void;
+      validar: () => boolean;
+    };
     criarTela(o: {
       id: string;
       titulo: string;
@@ -461,12 +478,12 @@ type Janela = Window & {
       /** Linha abaixo do título (sem ela, o caminho da tela). */
       subtitulo?: string;
       classe?: string;
+      largo?: boolean;
+      padrao?: boolean;
       cor?: string;
       corTexto?: string;
       montar(form: HTMLFormElement, d: HTMLDialogElement): C;
       salvar?(ctx: C): string | null | undefined | void | Promise<string | null | undefined | void>;
-      /** Janela larga. */
-      largo?: boolean;
       aoFechar?(): void;
     }): HTMLDialogElement;
     /** Pergunta antes de fazer; a ação devolve o erro (a janela fica aberta) ou nada. */

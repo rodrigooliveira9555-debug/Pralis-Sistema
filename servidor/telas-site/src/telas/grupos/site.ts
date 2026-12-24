@@ -29,7 +29,6 @@ type OpcoesDaEscolha = {
   textoVazio?: string;
   vazio?: string;
   rotuloBusca?: string;
-  modelo?: string;
   obrigatorio?: boolean;
   varios?: boolean;
 };
@@ -44,7 +43,7 @@ export type AcoesDaLista = {
 export type UX = {
   escolhaNaLinha(o: OpcoesDaEscolha): Escolha;
   campoData(o: { valor: string; rotulo: string }): CampoData;
-  blocoAssociacoes(...linhas: LinhaDeAssociacao[]): { titulo: HTMLElement; quadro: HTMLElement };
+  blocoAssociacoes(...linhas: LinhaDeAssociacao[]): { quadro: HTMLElement };
   acoesDaLista(o: { adicionar?: string; excluir?: string; aoAdicionar?: () => void }): AcoesDaLista;
   notaNaLinha(linha: HTMLElement, ...notas: HTMLElement[]): HTMLElement;
   iconarLinhas(raiz: HTMLElement): void;

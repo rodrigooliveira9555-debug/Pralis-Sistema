@@ -43,7 +43,6 @@ export function VendasDoSubgrupo({ ctl, item, registrar }: Props) {
       (h.faixas || []).map((f) => HF!.textoDaFaixa(f)).join(" · ");
     const horario = UX.escolhaNaLinha({
       rotulo: "Horário de funcionamento",
-      modelo: "transferencia",
       valor: item?.horarioId || "",
       textoVazio: "Selecione o horário",
       rotuloBusca: "Buscar horário",
@@ -65,7 +64,6 @@ export function VendasDoSubgrupo({ ctl, item, registrar }: Props) {
     );
     const equip = UX.escolhaNaLinha({
       rotulo: "Equipamento (patrimônio)",
-      modelo: "transferencia",
       valor: item?.patrimonioId || "",
       textoVazio: "Selecione o bem",
       rotuloBusca: "Buscar bem",
@@ -95,7 +93,6 @@ export function VendasDoSubgrupo({ ctl, item, registrar }: Props) {
         .sort((a, c) => a[0].localeCompare(c[0], "pt-BR"));
     const nomeHist = UX.escolhaNaLinha({
       rotulo: "Nome histórico da máquina",
-      modelo: "transferencia",
       valor: item?.nomeHistorico || "",
       textoVazio: "Igual ao nome atual",
       rotuloBusca: "Buscar nome",

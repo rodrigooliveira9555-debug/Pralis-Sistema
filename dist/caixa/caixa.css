@@ -58,7 +58,7 @@ button.caixa-cartao:hover { background: color-mix(in srgb, var(--menu-accent) 6%
 .caixa-venda > :not(summary) { margin-top: 10px; }
 /* Fluxo completo: etapas do fechamento, totais, filtros e tabelas com diferença sempre com sinal + palavra. */
 /* As etapas do fechamento usam o seletor de dias de Horários Empresa (acessos.css); aqui só a grade: 4 círculos em vez de 8 dias. */
-.transferencia-tela .transferencia-valor-cab .hr-dias.caixa-etapas-circulos { grid-template-columns: repeat(4, minmax(0, 40px)); }
+:is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab .hr-dias.caixa-etapas-circulos { grid-template-columns: repeat(4, minmax(0, 40px)); }
 .caixa-acoes-esq { justify-content: flex-start; }
 .caixa-lista-pend { margin: 0; padding-left: 18px; font-size: 13px; color: var(--muted, #71717a); }
 .caixa-situacao-linha { display: grid; gap: 4px; justify-items: start; }

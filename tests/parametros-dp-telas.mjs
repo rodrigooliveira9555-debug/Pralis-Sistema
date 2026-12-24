@@ -146,7 +146,7 @@ try {
   await dlg.getByRole('button', { name: 'Cancelar mudança' }).click();
   const conf = s.locator('dialog[open]').last();
   await conf.getByText(/será cancelada/).waitFor();
-  await conf.locator('.compras-dialog-acoes button[type=submit]').click();
+  await conf.locator('.compras-folha:not([hidden]) .compras-folha-botao.confirmar').click(); // no padrão novo a confirmação é a folha de baixo, com o ✓
   await s.locator('dialog[open]').first().waitFor({ state: 'detached' });
   ok(pedidos.at(-1)?.metodo === 'DELETE' && pedidos.at(-1).caminho.endsWith('/tolerancia_marcacao_min/2027-01-01'), 'DELETE do agendamento');
   ok(!/Mudança agendada/.test(await tol.innerText()), 'linha volta ao valor de hoje');

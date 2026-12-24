@@ -51,7 +51,6 @@ export function montarIcones(icons: Record<string, string>) {
 }
 /** O desenho guardado para o ícone (número ou id); o "Mais ícones" importado entra aqui também. */
 export const desenhoDe = (icone: Icone) => lista![icone as never] as string | null | undefined;
-export const registrarIcone = (id: string, path: string) => void (lista![id] = path);
 
 /** As opções da galeria de ícones do cadastro, na ordem da antiga (no de Computadores, os de computador logo depois do padrão). */
 export function opcoesDeIcone(chave: string) {

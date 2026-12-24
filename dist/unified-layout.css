@@ -16,7 +16,7 @@ body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view>.panel>.head
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view>.panel>.head+.content{position:relative;z-index:5;background:var(--layout-gap)!important;color:var(--layout-ink)!important;margin-top:-12px;border-radius:20px 20px 0 0;padding:14px!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.card,.process,.record,.job-item,.salary-row,.account-editor,.location-row){background:#fff!important;color:var(--layout-ink)!important;border-color:var(--layout-line)!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(input,select,textarea):where(:not(.compras-selecao-bolinha)):where(:not([type=checkbox])){background-color:var(--theme-field,#fff)!important;color:var(--layout-ink)!important;border-color:var(--layout-line)!important}
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view .record-grid[data-navigation-menu=true]{display:flex!important;flex-direction:column;gap:0!important;border:1px solid var(--layout-line);border-radius:14px;overflow:hidden;background:var(--theme-card,#fff)}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view .record-grid[data-navigation-menu=true]{display:flex!important;flex-direction:column;gap:0!important;border:1px solid var(--layout-line);border-radius:21px;overflow:hidden;background:var(--theme-card,#fff)}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view .record-grid[data-navigation-menu=true]>.record{margin:0!important;padding:10px 12px!important;min-height:48px!important;border:0!important;border-bottom:1px solid var(--layout-line)!important;border-radius:0!important;box-shadow:none!important;transform:none!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view .record-grid[data-navigation-menu=true]>.record:last-child{border-bottom:0!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view .record-grid[data-navigation-menu=true]>.record :is(b,small,.card-arrow){color:var(--layout-ink)!important}
@@ -79,7 +79,8 @@ body .view :is(.account-editor,.form-fields,.form-demo){row-gap:var(--form-grade
 body #sector-view.financial-groups .financial-subgroups{gap:0!important;margin-top:0!important;margin-bottom:0!important}
 
 /* One continuous frame for registry lists; rows are divided without gaps. */
-body .view :is(.record-grid,#salary-list){gap:0!important;border:1px solid var(--layout-line)!important;border-radius:14px!important;overflow:hidden;background:var(--theme-card,#fff)!important}
+/* Listas de linhas de 60 (menus secundários e cadastros) nos cantos de 25 % (Rodrigo, 23/12/2026): ícone 36 com canto 9 a 12 da borda; bloco 9 + 12 = 21. */
+body .view :is(.record-grid,#salary-list){gap:0!important;border:1px solid var(--layout-line)!important;border-radius:21px!important;overflow:hidden;background:var(--theme-card,#fff)!important}
 body .view :is(.record-grid,#salary-list)>:is(.record,.financial-group,.salary-row){margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
 body .view :is(.record-grid,#salary-list)>:is(.record,.financial-group,.salary-row):not(:last-child){border-bottom:1px solid var(--layout-line)!important}
 body #sector-view.financial-groups .financial-group>.account-list-row,body #sector-view.financial-groups .financial-subgroups>.account-list-row{margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}

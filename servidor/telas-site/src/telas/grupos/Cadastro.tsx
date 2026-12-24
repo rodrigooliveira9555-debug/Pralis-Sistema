@@ -8,6 +8,8 @@ import {
   BotaoDoRodape,
   Campo,
   CampoEmBarra,
+  DESENHOS_OPCAO,
+  DESENHOS_VALOR,
   Desenho,
   LinhaDoCadastro,
   QuadroDoCadastro,
@@ -38,7 +40,6 @@ export function Cadastro({ ctl, item, pai, inicial = "" }: Props) {
   const form = useRef<HTMLFormElement | null>(null);
   const nome = useRef<HTMLInputElement | null>(null);
   const docSel = useRef<HTMLSelectElement | null>(null);
-  const vkSel = useRef<HTMLSelectElement | null>(null);
   const finalidade = useRef<HTMLSelectElement | null>(null);
   const leitura = useRef<{
     identidade?: LeituraDaIdentidade;
@@ -183,6 +184,28 @@ export function Cadastro({ ctl, item, pai, inicial = "" }: Props) {
     setVk(v);
     setAplicar((a) => (v ? new Set([...a].filter((id) => open.some((s) => s.id === id))) : new Set()));
   };
+  // Referência de Custo (Rodrigo, 24/12/2026): uma linha de escolha que, ao tocar, abre a tela de seleção com as 5 opções, cada uma com
+  // o "cifrão / cadeado" (Nenhuma com o tracinho), no lugar da barra de pílulas (os nomes longos não cabiam numa barra).
+  const mudarVkRef = useRef(mudarVk);
+  mudarVkRef.current = mudarVk;
+  const [refCusto] = useState(() => {
+    if (!temValueKind) return null;
+    const NENHUMA = "nenhuma"; // a escolha usa "" para "nada escolhido"; "Nenhuma" é uma opção de verdade
+    const selo = (v: string) =>
+      (v ? DESENHOS_VALOR.referencia(v) : [DESENHOS_VALOR.nenhuma])
+        .map((d) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + "</svg>")
+        .join('<span class="barra-entre-icones" aria-hidden="true">/</span>');
+    const e = p.ux()!.escolhaNaLinha({
+      rotulo: "Referência de Custo",
+      valor: vk || NENHUMA,
+      textoVazio: "Selecione a referência",
+      rotuloBusca: "Buscar referência",
+      vazio: "Nenhuma referência.",
+      itens: () => kinds.map(([v, texto]) => ({ id: v || NENHUMA, nome: texto, html: selo(v), cor: cfg.color })),
+    }) as Escolha;
+    e.addEventListener("change", () => mudarVkRef.current(e.value === NENHUMA ? "" : e.value));
+    return e;
+  });
   const escolherSubgrupos = () =>
     p.ux()!.seletorDeItens({
       titulo: "Aplicar a Referência de Custo aos subgrupos",
@@ -238,20 +261,12 @@ export function Cadastro({ ctl, item, pai, inicial = "" }: Props) {
         rotulo="Referência documental"
         iconeDe="Nome"
         opcoes={comNenhuma(R.DOCUMENTOS)}
+        desenhos={{ "": DESENHOS_VALOR.nenhuma, ...DESENHOS_OPCAO.documento }}
         inicial={doSelect(R.DOCUMENTOS, item?.document || "")}
         selectRef={(n) => void (docSel.current = n)}
       />
     ),
-    temValueKind && (
-      <CampoEmBarra
-        key="vk"
-        rotulo="Referência de Custo"
-        opcoes={kinds}
-        inicial={kinds.some(([v]) => v === item?.valueKind) ? (item!.valueKind as string) : ""}
-        selectRef={(n) => void (vkSel.current = n)}
-        aoMudar={mudarVk}
-      />
-    ),
+    refCusto,
     temAplicar && (
       <LinhaDoCadastro key="aplicar" rotulo="Aplicar aos subgrupos" className="compras-linha-com-nota">
         <span className="compras-campo-valor" />
@@ -288,6 +303,7 @@ export function Cadastro({ ctl, item, pai, inicial = "" }: Props) {
         key="finalidade"
         rotulo="Finalidade da mercadoria"
         opcoes={comNenhuma(R.FINALIDADES)}
+        desenhos={{ "": DESENHOS_VALOR.nenhuma, ...DESENHOS_OPCAO.finalidade }}
         inicial={doSelect(R.FINALIDADES, item?.purpose || "")}
         selectRef={(n) => void (finalidade.current = n)}
       />
@@ -345,6 +361,7 @@ export function Cadastro({ ctl, item, pai, inicial = "" }: Props) {
     e.preventDefault();
     const L = leitura.current;
     if (tipoDeVenda && !tipoDeVenda.reportValidity()) return;
+    if (L.identidade?.validar && !L.identidade.validar()) return; // os 3 caracteres no modo letras
     const V = L.vendas;
     const SV = p.patrimonio();
     if (V && V.equip() && SV) {
@@ -392,7 +409,7 @@ export function Cadastro({ ctl, item, pai, inicial = "" }: Props) {
       active: ativo,
       icon: id.icon,
       document: chave !== "computadores" ? docSel.current!.value : doSelect(R.DOCUMENTOS, item?.document || ""),
-      valueKind: temValueKind ? vkSel.current!.value : null,
+      valueKind: temValueKind ? vk : null,
       vendas: V
         ? {
             computerId: item?.computerId || "",
@@ -444,7 +461,7 @@ export function Cadastro({ ctl, item, pai, inicial = "" }: Props) {
         />
       ) : (
         <>
-          <div className="compras-etapa">{secoes}</div>
+          <div className="compras-etapa compras-largo">{secoes}</div>
           <div className="actions">
             <BotaoDoRodape tipo="cancelar" onClick={() => ctl.lista()} />
             <BotaoDoRodape tipo="salvar" />

@@ -8,6 +8,7 @@ import { definirPosto } from "../abertura/estado.ts";
 import { avisar, criarTela, type TelaDoCaixa } from "../moldura.tsx";
 import { GrupoDeEscolha } from "../pecas-formulario.tsx";
 import { Formulario, Grupo, Leitura, Situacao } from "../pecas.tsx";
+import { IconeDoCampo } from "../../../componentes/JanelaDoSite.tsx";
 import { abrir, caixa, registrar } from "../ponte.ts";
 import { caminhoDoGrupo, escolhido, grupoAtual, subgrupoAtual, tituloDoGrupo } from "./posto.ts";
 
@@ -48,7 +49,6 @@ function BlocoSubgrupo({ g, atualizar }: { g: GrupoDeVendas; atualizar: () => vo
       titulo={titulo}
       opcoes={{
         rotulo: rotulo + " *",
-        modelo: "transferencia",
         obrigatorio: true,
         valor: escolhido.subgrupoId,
         textoVazio: pdv ? "Escolha o PDV" : "Escolha o subgrupo",
@@ -86,25 +86,30 @@ function TelaDoGrupo() {
               key={nome}
               titulo={i + 1 + " · " + titulo}
               linhas={
-                <button
-                  className="transferencia-linha transferencia-linha-acao"
-                  type="button"
-                  aria-current={i === atual ? "step" : undefined}
-                  onClick={() => abrir(nome)}
-                >
-                  <span className="transferencia-linha-rotulo">{rotulo}</span>
-                  <span className="transferencia-linha-valor">
-                    <Situacao
-                      texto={i < atual ? "Feita" : i === atual ? "Atual" : "A seguir"}
-                      tom={i < atual ? "positivo" : i === atual ? "info" : "neutro"}
-                    />
-                  </span>
-                  <span className="transferencia-seta" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="m9 6 6 6-6 6" />
-                    </svg>
-                  </span>
-                </button>
+                // A linha de ação do padrão (o nome, a situação e o botão redondo com a seta); tocar na linha aciona o botão.
+                <div className="compras-campo lancamento-linha-acao" aria-current={i === atual ? "step" : undefined}>
+                  <IconeDoCampo de={rotulo} />
+                  <span className="compras-rotulo">{rotulo}</span>
+                  <div className="lancamento-linha-ponta">
+                    <span className="lancamento-linha-valor">
+                      <Situacao
+                        texto={i < atual ? "Feita" : i === atual ? "Atual" : "A seguir"}
+                        tom={i < atual ? "positivo" : i === atual ? "info" : "neutro"}
+                      />
+                    </span>
+                    <button
+                      className="shortcut-circle compras-redondo"
+                      type="button"
+                      title={rotulo}
+                      aria-label={rotulo}
+                      onClick={() => abrir(nome)}
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m9 6 6 6-6 6" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
               }
             >
               <Nota texto={texto} />
