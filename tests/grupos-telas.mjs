@@ -198,10 +198,10 @@ const cabecalho = (s, rotulo) => vista(s).locator(`.secao-faixa button[aria-labe
 const tocar = (loc) => loc.first().evaluate((b) => b.click()).then(() => new Promise((r) => setTimeout(r, 80)));
 const editor = (s) => conteudo(s).locator('form.account-editor');
 /** A linha do quadro pelo rótulo (sem o asterisco): as do padrão de referência (Dados, Identificador) e as da Transferência (Taxas, operadora). */
-const LINHA = ':is(.transferencia-linha, .compras-campo, .compras-fieldset > .account-status)';
-const ROTULO = ':is(.transferencia-linha-rotulo, .compras-rotulo, span:first-child:has(> .compras-campo-icone))'; // o último: o nome da linha da chave (U.quadroSituacao)
+const LINHA = ':is(.compras-campo, .compras-fieldset > .account-status)';
+const ROTULO = ':is(.compras-rotulo, span:first-child:has(> .compras-campo-icone))'; // o último: o nome da linha da chave (U.quadroSituacao)
 /** Títulos dos quadros: o legend do quadro do cadastro e o título dos blocos de linhas. */
-const TITULO = ':is(fieldset.compras-fieldset > legend, .transferencia-secao-titulo)';
+const TITULO = ':is(fieldset.compras-fieldset > legend)';
 const linhaDe = (s, rotulo) => editor(s).locator(LINHA).filter({ has: s.locator(ROTULO, { hasText: new RegExp('^' + rotulo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '( \\*)?$') }) }).first();
 const campo = (s, rotulo) => linhaDe(s, rotulo).locator('input, textarea').first();
 /** Escolha curta: a barra de escolha (padrão de referência) ou os botões ovais (chipsDoSelect, nos custos); toca na opção com o texto. */
@@ -400,7 +400,7 @@ try {
   guardar('vendas-subgrupo-novo.html', await vista(s).evaluate((n) => n.outerHTML));
   await campo(s, 'Nome do subgrupo').fill('3m');
   await escolher(s, editor(s), 'Horário de funcionamento', 'Loja Teste');
-  igual(await editor(s).locator('.transferencia-secao').filter({ hasText: 'Horário de funcionamento' }).first().evaluate((n) => n.textContent.replace(/\s+/g, ' ').trim()), "Horário de funcionamentoNovo horárioHorário de funcionamentoLTELoja TesteSeg a Sex 06:00–20:00Este horário vale para a Abertura de Caixa. Os caixas PDV nascem com as faixas de Seg a Sex, Sáb e Feriado copiadas de Horários Empresa; para mudar, edite o horário aqui. Sem horário escolhido, vale o de Configurações › Empresa › Horários Empresa para o dia da semana.Horário de funcionamentoLTELoja TesteSeg a Sex 06:00–20:00Faixa 1DiasSegTerQuaQuiSexSábDomFerAbre às06:00Fecha às20:00", 'C1 o horário escolhido mostra as faixas');
+  igual(await editor(s).locator('fieldset.compras-fieldset').filter({ hasText: 'Horário de funcionamento' }).first().evaluate((n) => n.textContent.replace(/\s+/g, ' ').trim()), "Horário de funcionamentoNovo horárioHorário de funcionamentoLTELoja TesteSeg a Sex 06:00–20:00Este horário vale para a Abertura de Caixa. Os caixas PDV nascem com as faixas de Seg a Sex, Sáb e Feriado copiadas de Horários Empresa; para mudar, edite o horário aqui. Sem horário escolhido, vale o de Configurações › Empresa › Horários Empresa para o dia da semana.Horário de funcionamentoLTELoja TesteSeg a Sex 06:00–20:00Faixa 1DiasSegTerQuaQuiSexSábDomFerAbre às06:00Fecha às20:00", 'C1 o horário escolhido mostra as faixas');
   await chaveSituacao(s, 'Fechamento às cegas?').click();
   await salvar(s);
   igual(semId((await doc(s)).vendas.find((g) => g.id === 'vnd-t1').children.at(-1)), {"id":"novo-1","identityMode":"icon","sigla":"","color":"#eab308","name":"3M","active":true,"icon":0,"document":"","computerId":"","horarioId":"hf-t1","patrimonioId":"","nomeHistorico":"","aCegas":false}, 'C1 subgrupo novo com horário e Normal');
@@ -454,17 +454,17 @@ try {
   igual([await titulo(s), await campo(s, 'Nome do Tipo de Venda').inputValue()], ["Cadastro de tipo de venda","C - Credito (VND/TRANS)"], 'C3 o botão "Tipo:" abre o Tipo de Venda');
   await abrir(s, 'bandeiras');
   await editar(s, 'Visa Credito');
-  igual([await titulo(s), await editor(s).locator(TITULO).allTextContents(), await editor(s).locator('.fee-rule-quadro').count()], ["Cadastro de bandeira",["Dados de bandeira","Identificador","Taxas","Associações","Associações"],2], 'C3 editar bandeira: seções e as 2 taxas');
+  igual([await titulo(s), await editor(s).locator(TITULO).allTextContents(), await editor(s).locator('.fee-rule-quadro').count()], ["Cadastro de bandeira",["Dados de bandeira","Identificador","Taxa 1","Associações","Taxa 2","Associações"],2], 'C3 editar bandeira: seções e as 2 taxas');
   guardar('bandeira-editar.html', await vista(s).evaluate((n) => n.outerHTML));
   const taxaQ = (s, i) => editor(s).locator('.fee-rule-quadro').nth(i);
   const assocQ = (s, i) => editor(s).locator('.compras-associacoes').nth(i);
-  igual(await taxaQ(s, 0).evaluate((q) => [...q.querySelectorAll('.transferencia-linha')].map((l) => l.querySelector('.transferencia-linha-rotulo')?.textContent + '=' + (l.querySelector('.compras-escolha-resumo')?.textContent ?? l.querySelector('.account-status-text')?.textContent ?? l.querySelector('input')?.value ?? ''))), ["Situação da taxa=Ativa","Início da vigência *=01/01/26","Fim da vigência=","Modalidade=Crédito à vista","Parcelas de=","Parcelas até=","Taxa administrativa / MDR (%)=2.5","Tarifa por transação (R$)=R$ 0,00","Antecipação=Sem antecipação","Taxa de antecipação (%)=","Periodicidade da antecipação=Selecione","Prazo de recebimento (dias)=30","Contagem do prazo=Dias corridos","Observações / condições do contrato=","Vincular a outras bandeiras=Não"], 'C3 a primeira taxa como foi gravada');
+  igual(await taxaQ(s, 0).evaluate((q) => [...q.querySelectorAll('.compras-campo')].map((l) => l.querySelector('.compras-rotulo')?.textContent + '=' + (l.querySelector('.compras-escolha-resumo')?.textContent ?? l.querySelector('.account-status-text')?.textContent ?? l.querySelector('input')?.value ?? ''))), ["Situação da taxa=Ativa","Início da vigência *=01/01/26","Fim da vigência=","Modalidade=Crédito à vista","Parcelas de=","Parcelas até=","Taxa administrativa / MDR (%)=2.5","Tarifa por transação (R$)=R$ 0,00","Antecipação=Sem antecipação","Taxa de antecipação (%)=","Periodicidade da antecipação=Selecione","Prazo de recebimento (dias)=30","Contagem do prazo=Dias corridos","Observações / condições do contrato=","Vincular a outras bandeiras=Não"], 'C3 a primeira taxa como foi gravada');
   // Nova taxa: cada mensagem de validação, na ordem.
   await editor(s).locator('button[aria-label="Adicionar taxa"]').last().click();
   const nova = taxaQ(s, 2);
   const assocNova = assocQ(s, 2);
   const dataNa = async (q, rotulo, texto) => { const i = q.locator(`input[aria-label="${rotulo}"]`); await i.fill(texto); await i.press('Tab'); await s.waitForTimeout(40); };
-  const numNa = async (q, rotulo, v) => { await q.locator('.transferencia-linha').filter({ has: s.locator('.transferencia-linha-rotulo', { hasText: rotulo }) }).locator('input').first().fill(v); };
+  const numNa = async (q, rotulo, v) => { await q.locator('.compras-campo').filter({ has: s.locator('.compras-rotulo', { hasText: rotulo }) }).locator('input').first().fill(v); };
   await salvar(s);
   igual(await mensagem(s), "Taxa 3: Selecione o Grupo de Despesa para classificar o abatimento.", 'C3 taxa sem grupo de despesa');
   await escolher(s, assocNova, 'Grupo de Despesa', 'Tarifas');
@@ -566,7 +566,7 @@ try {
   await acao(s, 'Avançar');
   igual([await etapaAtual(s), await mensagem(s)], [1,"Informe o apelido de cada máquina (ou remova a linha em branco)."], 'C4 máquina sem apelido');
   const maq = (s, i) => editor(s).locator('.operator-machines .operadora-item').nth(i);
-  const campoNa = (q, rotulo) => q.locator('.transferencia-linha').filter({ has: s.locator('.transferencia-linha-rotulo', { hasText: rotulo }) }).locator('input, textarea').first();
+  const campoNa = (q, rotulo) => q.locator('.compras-campo').filter({ has: s.locator('.compras-rotulo', { hasText: rotulo }) }).locator('input, textarea').first();
   await campoNa(maq(s, 0), 'Apelido da máquina').fill('Caixa 1');
   await campoNa(maq(s, 0), 'Número de série').fill('X1');
   await editor(s).locator('button[aria-label="Adicionar máquina"]').last().click();

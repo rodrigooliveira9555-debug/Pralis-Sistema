@@ -122,7 +122,7 @@ const dlg = (s) => s.locator('dialog[open]').last();
 async function salvarDialogo(s) {
   await dlg(s).locator('button[type=submit].standard-form-action').click();
 }
-const linhaDe = (loc, rotulo) => loc.locator('.transferencia-linha').filter({ hasText: rotulo }).first();
+const linhaDe = (loc, rotulo) => loc.locator('.compras-campo').filter({ hasText: rotulo }).first();
 const esperar = (s, ms = 50) => s.waitForTimeout(ms);
 /** Abre o bloco recolhível (o Turno nasce com os blocos recolhidos). */
 async function expandir(loc, titulo) {
@@ -190,7 +190,7 @@ try {
   await guardar('grupo-lista-pdv', g0);
   await g0.locator('.compras-escolha-itens button', { hasText: '1M' }).first().click();
   await g0.getByRole('button', { name: /Abrir o caixa/ }).waitFor();
-  const etapas = await g0.locator('.transferencia-linha-acao').evaluateAll((x) => x.map((b) => [b.querySelector('.transferencia-linha-rotulo').textContent, b.querySelector('.compras-situacao').textContent, b.getAttribute('aria-current') || '']));
+  const etapas = await g0.locator('.compras-linha-abre').evaluateAll((x) => x.map((b) => [b.querySelector('.compras-rotulo').textContent, b.querySelector('.compras-situacao').textContent, b.getAttribute('aria-current') || '']));
   ok(JSON.stringify(etapas) === JSON.stringify([['Abrir o caixa', 'Atual', 'step'], ['Ver o turno', 'A seguir', ''], ['Fechar o caixa', 'A seguir', '']]), 'as 3 etapas: Abertura atual, Turno e Fechamento a seguir: ' + JSON.stringify(etapas));
   ok(/1 · Abertura de caixa[\s\S]*Conferir o malote pelo lacre e abrir o turno\.[\s\S]*2 · Turno do caixa[\s\S]*Resumo, sangria, PDV e vendas do turno\.[\s\S]*3 · Fechamento de caixa[\s\S]*Contagem, folha, maquininha e lacre\./.test(await texto(g0)), 'os textos das etapas');
   await guardar('grupo-1m', g0);
@@ -254,7 +254,7 @@ try {
   // Com o caixa aberto: o grupo prende o PDV e mostra as etapas; a Abertura mostra o resumo do caixa.
   await s.evaluate(() => window.CicluzCaixa.abrir('vendas'));
   await g0.getByText('Caixa aberto neste PDV: para trocar, feche o caixa antes.').waitFor();
-  ok(JSON.stringify(await g0.locator('.transferencia-linha-acao .compras-situacao').allTextContents()) === JSON.stringify(['Feita', 'Atual', 'A seguir']) && (await g0.locator('.compras-escolha-abre').count()) === 0, 'caixa aberto: o PDV fica só para leitura; Abertura feita, Turno atual');
+  ok(JSON.stringify(await g0.locator('.compras-linha-abre .compras-situacao').allTextContents()) === JSON.stringify(['Feita', 'Atual', 'A seguir']) && (await g0.locator('.compras-escolha-abre').count()) === 0, 'caixa aberto: o PDV fica só para leitura; Abertura feita, Turno atual');
   await guardar('grupo-caixa-aberto', g0);
   await g0.getByRole('button', { name: /Abrir o caixa/ }).click();
   await ab.getByText('Caixa aberto · TNP-PC-CXPDV-1 · Manhã').waitFor();
@@ -458,7 +458,7 @@ try {
   ok((await ab.getByRole('button', { name: 'Ir para o turno' }).count()) === 0, 'Abertura em fechamento: sem o Ir para o turno');
   await s.evaluate(() => window.CicluzCaixa.abrir('vendas'));
   await esperar(s);
-  ok(JSON.stringify(await g0.locator('.transferencia-linha-acao .compras-situacao').allTextContents()) === JSON.stringify(['Feita', 'Feita', 'Atual']), 'grupo em fechamento: Abertura e Turno feitos, Fechamento atual');
+  ok(JSON.stringify(await g0.locator('.compras-linha-abre .compras-situacao').allTextContents()) === JSON.stringify(['Feita', 'Feita', 'Atual']), 'grupo em fechamento: Abertura e Turno feitos, Fechamento atual');
   await guardar('grupo-em-fechamento', g0);
   await g0.getByRole('button', { name: /Fechar o caixa/ }).click();
   await fech.getByText('1 · Contagem do dinheiro').waitFor();
@@ -543,7 +543,7 @@ try {
   // O grupo de vendas com o caixa fechado volta à Abertura.
   await s.evaluate(() => window.CicluzCaixa.abrir('vendas'));
   await esperar(s);
-  ok(JSON.stringify(await g0.locator('.transferencia-linha-acao .compras-situacao').allTextContents()) === JSON.stringify(['Atual', 'A seguir', 'A seguir']), 'caixa fechado: o grupo volta à Abertura');
+  ok(JSON.stringify(await g0.locator('.compras-linha-abre .compras-situacao').allTextContents()) === JSON.stringify(['Atual', 'A seguir', 'A seguir']), 'caixa fechado: o grupo volta à Abertura');
 
   /* ---------- 8. Fechamentos de Caixa ---------- */
   await s.evaluate(() => window.CicluzCaixa.abrir('fechamento'));
@@ -692,7 +692,7 @@ try {
   await linhaDe(tes, 'Dinheiro físico').locator('input').fill('10000');
   await linhaDe(tes, 'Moedas').locator('input').fill('0');
   await esperar(s);
-  ok((await tes.locator('.transferencia-linha', { hasText: 'Lacre do malote de abertura' }).count()) === 0, 'Cofre → Cofre não é malote: sem lacres');
+  ok((await tes.locator('.compras-campo', { hasText: 'Lacre do malote de abertura' }).count()) === 0, 'Cofre → Cofre não é malote: sem lacres');
   await guardar('tesouraria-nova-preenchida', tes);
   await tes.locator('button.standard-form-action', { hasText: 'Salvar' }).click();
   await dlg(s).waitFor();

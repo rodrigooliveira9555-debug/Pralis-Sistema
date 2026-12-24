@@ -62,7 +62,7 @@ export function dialogo(o: {
   subtitulo?: string;
   rotuloSalvar?: string;
   largo?: boolean;
-  /** Janela no padrão linha por linha (classe transferencia-tela). */
+  /** Janela no padrão novo (o do Novo cliente e dos Grupos; antes a "linha por linha", Rodrigo 24/12/2026). */
   padrao?: boolean;
   classe?: string;
   corpo: ReactNode;
@@ -74,7 +74,7 @@ export function dialogo(o: {
   const { corpo, salvar, classe, ...resto } = o;
   const d = U.dialogo({
     ...resto,
-    classe: o.padrao ? ((classe || "") + " compras-form-padrao transferencia-tela").trim() : classe || "",
+    classe: o.padrao ? ((classe || "") + " compras-form-padrao lancamento-tela").trim() : classe || "",
     montar: (form) => {
       flushSync(() => createRoot(form).render(corpo));
       return {};

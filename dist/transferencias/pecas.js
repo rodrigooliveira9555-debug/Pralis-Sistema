@@ -223,12 +223,14 @@
     };
   }
 
-  /* Padrão de listas agrupadas (estilo Apple): um título por assunto e, embaixo, um quadro com uma linha por campo (nome à esquerda, valor à direita). */
-  const linha = (rotulo, ...controles) => { const l = el('div', 'transferencia-linha'); l.append(el('span', 'transferencia-linha-rotulo', rotulo), ...controles); return l; };
+  /* As peças das janelas que eram "linha por linha" (Rodrigo, 24/12/2026: "tudo agora"): desenham o padrão novo, o do Novo cliente e dos Grupos —
+     o quadro é o fieldset do cadastro (compras-fieldset), o título é o legend (14 negrito, 12 do quadro de cima e 6 do próprio) e cada linha é um
+     compras-campo (o ícone, o nome e o campo). Antes: transferencia-secao, transferencia-quadro e transferencia-linha. */
+  const linha = (rotulo, ...controles) => { const l = el('div', 'compras-campo'); l.append(el('span', 'compras-rotulo', rotulo), ...controles); return l; };
   // Linha com um campo: o nome fica dentro da linha (à esquerda) e tocar nele leva ao campo. É uma div (o rótulo padrão do sistema força espaçamento e fonte).
   const linhaDe = (rotulo, controle) => {
-    const l = el('div', 'transferencia-linha'); const nome = el('span', 'transferencia-linha-rotulo', rotulo);
-    controle.classList.add('transferencia-linha-controle'); controle.setAttribute('aria-label', rotulo.replace(' *', ''));
+    const l = el('div', 'compras-campo'); const nome = el('span', 'compras-rotulo', rotulo);
+    controle.setAttribute('aria-label', rotulo.replace(' *', ''));
     l._aoTocar = () => controle.focus(); // o toque na linha (U, acaoDaLinha) leva ao campo
     l.append(nome, controle); return l;
   };
@@ -237,11 +239,17 @@
     let estavaAberto = false;
     linhaEl.addEventListener('pointerdown', (e) => { estavaAberto = !painel.hidden && !painel.contains(e.target); });
     linhaEl._aoTocar = () => { if (estavaAberto) { estavaAberto = false; return; } input.focus(); input.click(); }; // chamado pelo toque na linha (U)
-    linhaEl.classList.add('transferencia-linha-abre');
+    linhaEl.classList.add('compras-aniv');
     return linhaEl;
   }
-  const quadro = (...linhas) => { const q = el('div', 'transferencia-quadro'); q.append(...linhas); return q; };
-  const secao = (titulo, ...filhos) => { const s = el('section', 'transferencia-secao'); s.append(...(titulo ? [el('h4', 'transferencia-secao-titulo', titulo)] : []), ...filhos); return s; };
+  // O quadro sem título é o fieldset; secao(título, quadro, ...notas) põe o título no quadro e as notas dentro dele, embaixo.
+  const quadro = (...linhas) => { const q = el('fieldset', 'compras-fieldset compras-largo'); q.append(...linhas.filter(Boolean)); U.iconarLinhas(q); return q; };
+  const secao = (titulo, ...filhos) => {
+    const q = filhos[0] && filhos[0].matches && filhos[0].matches('fieldset.compras-fieldset') ? filhos.shift() : quadro();
+    if (titulo) q.prepend(el('legend', null, titulo));
+    filhos.filter(Boolean).forEach((x) => { if (x.matches && x.matches('p, small')) x.classList.add('compras-nota-quadro'); q.append(x); });
+    return q;
+  };
 
   /*
    * PEÇAS DO PADRÃO DE REFERÊNCIA (Rodrigo, 14/12/2026: "as bordas, a altura das linhas, o campo de data, no mesmo padrão"). As telas de
@@ -438,9 +446,9 @@
   }
   /** Linha que abre algo para baixo: o nome, um resumo e a seta; aria-expanded diz se está aberto. */
   function linhaQueAbre(rotulo, aoToque) {
-    const b = el('button', 'transferencia-linha transferencia-linha-acao'); b.type = 'button'; b.setAttribute('aria-expanded', 'false');
-    const resumo = el('span', 'transferencia-linha-valor'); const seta = el('span', 'transferencia-seta'); seta.setAttribute('aria-hidden', 'true'); seta.innerHTML = U.svg(ICONE.baixo);
-    b.append(el('span', 'transferencia-linha-rotulo', rotulo), resumo, seta); b.onclick = aoToque;
+    const b = el('button', 'compras-campo compras-linha-abre'); b.type = 'button'; b.setAttribute('aria-expanded', 'false');
+    const resumo = el('span', 'lancamento-linha-valor'); const seta = el('span', 'compras-linha-abre-seta'); seta.setAttribute('aria-hidden', 'true'); seta.innerHTML = U.svg(ICONE.baixo);
+    b.append(el('span', 'compras-rotulo', rotulo), resumo, seta); b.onclick = aoToque;
     return { no: b, resumo, abrir: (sim) => { b.setAttribute('aria-expanded', String(sim)); b.classList.toggle('aberto', sim); } };
   }
 

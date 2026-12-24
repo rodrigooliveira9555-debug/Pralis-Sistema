@@ -12,7 +12,7 @@ import {
   type Ref,
 } from "react";
 
-// Peças das telas dos grupos com o HTML exato das de dist/transferencias/transferencias.js (linha, linhaDe, quadro, seção) e a chave
+// Peças das telas dos grupos com o HTML exato das de dist/transferencias/pecas.js (linha, linhaDe, quadro, seção: o padrão novo) e a chave
 // Ativo/Inativo dos cadastros financeiros. Onde uma caixa mistura linhas do React com nós prontos do site (a escolha que abre na linha,
 // o campo de data, as Associações), a Caixa põe cada nó do site no lugar dele, entre os do React, depois de desenhar.
 
@@ -507,35 +507,30 @@ export function BotaoDoRodape({ tipo, onClick }: { tipo: "cancelar" | "salvar"; 
 }
 
 /**
- * Bloco nas linhas da Transferência dentro do cadastro no padrão de referência (horário, equipamento e fechamento do subgrupo de
- * vendas, Taxas da bandeira, máquinas e custos da operadora): as regras delas moram no escopo .transferencia-tela; o título e o
- * quadro seguem o do cadastro (compras.css, "Bloco de linhas no padrão").
+ * Bloco de quadros dentro do cadastro (horário, equipamento e fechamento do subgrupo de vendas, Taxas da bandeira, máquinas e custos da
+ * operadora). Desde 24/12/2026 (Rodrigo: "tudo agora") os quadros são os do cadastro: fieldset com o título no legend e linhas compras-campo.
  */
 export const BlocoDeLinhas = ({ children }: { children: ReactNode }) => (
-  <div className="transferencia-tela transferencia-corpo">{children}</div>
+  <div className="compras-largo compras-etapa">{children}</div>
 );
 
-/** Seção com o título (secao). */
-export const Secao = ({
-  titulo,
-  pecas,
-  className,
-}: {
-  titulo: string;
-  pecas: Peca[];
-  className?: string | undefined;
-}) => (
-  <Caixa
-    tag="section"
-    className={"transferencia-secao" + (className ? " " + className : "")}
-    pecas={[
-      <h4 key="titulo" className="transferencia-secao-titulo">
-        {titulo}
-      </h4>,
-      ...pecas,
-    ]}
-  />
-);
+/** Seção com o título (secao): o título vai no quadro (o legend do fieldset); o que vem depois do quadro entra nele, embaixo. */
+export function Secao({ titulo, pecas, className }: { titulo: string; pecas: Peca[]; className?: string | undefined }) {
+  const k = pecas.findIndex((x) => isValidElement(x) && x.type === Quadro);
+  const q =
+    k >= 0 ? (pecas[k] as ReactElement<{ pecas: Peca[]; className?: string; caixaRef?: Ref<HTMLElement> }>) : null;
+  const antes = k >= 0 ? pecas.slice(0, k) : [];
+  const depois = k >= 0 ? pecas.slice(k + 1) : pecas;
+  const cls = [className, q?.props.className].filter(Boolean).join(" ");
+  return (
+    <Caixa
+      tag="fieldset"
+      className={"compras-fieldset compras-largo" + (cls ? " " + cls : "")}
+      caixaRef={q?.props.caixaRef}
+      pecas={[<legend key="titulo">{titulo}</legend>, ...antes, ...(q ? q.props.pecas : []), ...depois]}
+    />
+  );
+}
 /** O quadro branco (quadro). */
 export const Quadro = ({
   pecas,
@@ -546,7 +541,12 @@ export const Quadro = ({
   className?: string | undefined;
   caixaRef?: Ref<HTMLElement> | undefined;
 }) => (
-  <Caixa className={"transferencia-quadro" + (className ? " " + className : "")} pecas={pecas} caixaRef={caixaRef} />
+  <Caixa
+    tag="fieldset"
+    className={"compras-fieldset compras-largo" + (className ? " " + className : "")}
+    pecas={pecas}
+    caixaRef={caixaRef}
+  />
 );
 
 /** Linha com controles prontos (linha). */
@@ -568,11 +568,11 @@ export function Linha({
   return (
     <div
       ref={linhaRef}
-      className={"transferencia-linha" + (className ? " " + className : "")}
+      className={"compras-campo" + (className ? " " + className : "")}
       data-icone-de={iconeDe}
       hidden={hidden}
     >
-      <span className="transferencia-linha-rotulo">{rotulo}</span>
+      <span className="compras-rotulo">{rotulo}</span>
       {children}
     </div>
   );
@@ -603,21 +603,18 @@ export function LinhaDe({
   return (
     <div
       ref={linhaRef}
-      className="transferencia-linha"
+      className="compras-campo"
       data-icone-de={iconeDe}
       hidden={hidden}
       onClick={(e) => {
         const t = e.target as HTMLElement;
-        if (
-          t === e.currentTarget ||
-          (t.classList.contains("transferencia-linha-rotulo") && t.parentElement === e.currentTarget)
-        )
-          e.currentTarget.querySelector<HTMLElement>(":scope > .transferencia-linha-controle")?.focus();
+        if (t === e.currentTarget || (t.classList.contains("compras-rotulo") && t.parentElement === e.currentTarget))
+          e.currentTarget.querySelector<HTMLElement>(":scope > .campo-da-linha")?.focus();
       }}
     >
-      <span className="transferencia-linha-rotulo">{rotulo}</span>
+      <span className="compras-rotulo">{rotulo}</span>
       {cloneElement(campo, {
-        className: (classe ? classe + " " : "") + "transferencia-linha-controle",
+        className: (classe ? classe + " " : "") + "campo-da-linha",
         "aria-label": rotuloDoCampo ?? rotulo.replace(" *", ""),
       })}
       {depois}

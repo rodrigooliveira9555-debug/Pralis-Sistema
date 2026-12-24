@@ -2,7 +2,7 @@ import { memo, useLayoutEffect, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { BotaoAdicionarItem, BotaoExcluirItem } from "../../componentes/AcoesDaLista.tsx";
 import { valorInicial } from "../../componentes/JanelaDoSite.tsx";
-import { Caixa, Interruptor, Linha, LinhaDe, Secao } from "./pecas.tsx";
+import { Caixa, Interruptor, Linha, LinhaDe } from "./pecas.tsx";
 import * as R from "./regras.ts";
 import type { ItemDeEscolha } from "./site.ts";
 import type { Controle } from "./tela.tsx";
@@ -28,6 +28,8 @@ type PropsDaTaxa = {
   itensDespesa: (atual: string | undefined) => ItemDeEscolha[];
   registrar: (r: Registro | null) => void;
   rodape: React.ReactNode;
+  /** O número da taxa no título do quadro ("Taxa 1"), como "Custo 1" e "Máquina 1" da operadora. */
+  numero: number;
 };
 
 const ESCOLHAS: Record<string, string[]> = {
@@ -78,7 +80,7 @@ const CampoNumerico = memo(function CampoNumerico({
   );
 });
 
-function Taxa({ ctl, item, dados, itensDespesa, registrar, rodape }: PropsDaTaxa) {
+function Taxa({ ctl, item, dados, itensDespesa, registrar, rodape, numero: ordem }: PropsDaTaxa) {
   const { p } = ctl;
   const G = R.GROUP_CONFIG;
   const linha = useRef<HTMLElement | null>(null);
@@ -107,7 +109,6 @@ function Taxa({ ctl, item, dados, itensDespesa, registrar, rodape }: PropsDaTaxa
       const op = opcoes.filter((v) => v !== "Selecione");
       const c = UX.escolhaNaLinha({
         rotulo,
-        modelo: "transferencia",
         valor: v0,
         textoVazio: "Selecione",
         rotuloBusca: "Buscar " + rotulo.toLowerCase(),
@@ -128,7 +129,6 @@ function Taxa({ ctl, item, dados, itensDespesa, registrar, rodape }: PropsDaTaxa
       dayKind: escolha("Contagem do prazo", "dayKind"),
       expense: UX.escolhaNaLinha({
         rotulo: "Grupo de Despesa *",
-        modelo: "transferencia",
         obrigatorio: true,
         valor: dados.expenseId || "",
         itens: () => itensDespesa(dados.expenseId),
@@ -138,7 +138,6 @@ function Taxa({ ctl, item, dados, itensDespesa, registrar, rodape }: PropsDaTaxa
       }),
       account: UX.escolhaNaLinha({
         rotulo: "Grupo de Contas",
-        modelo: "transferencia",
         valor: dados.accountGroup || "",
         rotuloBusca: "Buscar grupo de contas",
         itens: () => [
@@ -161,7 +160,6 @@ function Taxa({ ctl, item, dados, itensDespesa, registrar, rodape }: PropsDaTaxa
     const maqIcone = p.maquininha();
     const ops = UX.escolhaNaLinha({
       rotulo: G.operadoras.title,
-      modelo: "transferencia",
       varios: true,
       valor: dados.operadoraIds || [],
       textoVazio: "Selecione uma ou mais operadoras",
@@ -182,7 +180,6 @@ function Taxa({ ctl, item, dados, itensDespesa, registrar, rodape }: PropsDaTaxa
     });
     const outras = UX.escolhaNaLinha({
       rotulo: G.bandeiras.title,
-      modelo: "transferencia",
       varios: true,
       valor: [],
       textoVazio: "Selecione uma ou mais bandeiras",
@@ -257,7 +254,7 @@ function Taxa({ ctl, item, dados, itensDespesa, registrar, rodape }: PropsDaTaxa
 
   useLayoutEffect(() => {
     // Excluir · Adicionar taxa dentro do quadro das Associações, na última linha (29/11/2026, Rodrigo): o bloco vem logo depois do quadro.
-    linha.current!.after(site.assoc.titulo, site.assoc.quadro);
+    linha.current!.after(site.assoc.quadro);
     const ouvir = () => flushSync(() => conferirAgora.current());
     for (const q of [linha.current!, site.assoc.quadro]) {
       q.addEventListener("change", ouvir);
@@ -265,7 +262,6 @@ function Taxa({ ctl, item, dados, itensDespesa, registrar, rodape }: PropsDaTaxa
     }
     p.ux()?.iconarLinhas(linha.current!);
     return () => {
-      site.assoc.titulo.remove();
       site.assoc.quadro.remove();
       registrar(null);
     };
@@ -281,9 +277,11 @@ function Taxa({ ctl, item, dados, itensDespesa, registrar, rodape }: PropsDaTaxa
   return (
     <>
       <Caixa
-        className="transferencia-quadro fee-rule-quadro"
+        tag="fieldset"
+        className="compras-fieldset compras-largo fee-rule-quadro"
         caixaRef={linha}
         pecas={[
+          <legend key="titulo">{"Taxa " + ordem}</legend>,
           <Linha
             key="situacao"
             rotulo="Situação da taxa"
@@ -378,10 +376,10 @@ export function TaxasDaBandeira({
   const adicionarTaxa = <BotaoAdicionarItem key="adicionar" rotulo="Adicionar taxa" aoAdicionar={adicionar} />;
   return (
     <>
-      <Secao
-        titulo="Taxas"
+      <Caixa
+        className="compras-largo fee-brand-bloco"
         pecas={[
-          <p key="ajuda" className="profiles-note">
+          <p key="ajuda" className="profiles-note fee-brand-ajuda">
             Cada taxa vale para as operadoras escolhidas em Associações. Campos vazios significam não informado; zero
             significa isento. Adicione outra taxa para preservar o histórico.
           </p>,
@@ -389,6 +387,7 @@ export function TaxasDaBandeira({
             {lista.map((t, k) => (
               <Taxa
                 key={t.chave}
+                numero={k + 1}
                 ctl={ctl}
                 item={item}
                 dados={t.dados}

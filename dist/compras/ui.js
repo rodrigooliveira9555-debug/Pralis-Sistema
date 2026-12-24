@@ -259,8 +259,8 @@
       l.insertBefore(novoIconeDoCampo(r.textContent), r);
     });
     raiz.querySelectorAll('.compras-fieldset > .account-status > span:first-child').forEach((r) => { if (!r.querySelector('.compras-campo-icone')) r.prepend(novoIconeDoCampo(r.textContent)); });
-    raiz.querySelectorAll('.transferencia-linha:not(.transferencia-folha-op)').forEach((l) => {
-      const r = l.querySelector(':scope > .transferencia-linha-rotulo'); if (!r || l.querySelector(':scope > .compras-campo-icone')) return;
+    raiz.querySelectorAll('.compras-campo:not(.transferencia-folha-op)').forEach((l) => {
+      const r = l.querySelector(':scope > .compras-rotulo'); if (!r || l.querySelector(':scope > .compras-campo-icone')) return;
       l.insertBefore(novoIconeDoCampo(l.dataset.iconeDe || r.textContent), r);
     });
     // Telas antigas (quadro .form-fields[data-quadro]): o nome, texto solto na linha, vira .compras-rotulo (o mesmo que padronizarCampos faz nas janelas
@@ -511,7 +511,7 @@
    * seta; tocar abre embaixo, dentro do quadro, a barra com a busca e o botão redondo de expandir / recolher e a lista com a marca redonda.
    * itens(): [{ id, nome, detalhe, html | sigla, cor, filhos: [...mesma forma], selecionavel (false = só agrupa) }]. Com filhos, a lista é em
    * níveis: a setinha de cada grupo abre os subgrupos, o botão redondo abre / recolhe todos e a busca abre o caminho do que achou.
-   * modelo 'transferencia': a linha é a do quadro branco (.transferencia-linha). soControle: só o campo, para ir dentro de uma linha que a tela já
+   * A linha é a do quadro do cadastro (.compras-campo; o antigo modelo 'transferencia' saiu em 24/12/2026). soControle: só o campo, para ir dentro de uma linha que a tela já
    * monta (a caixa some com display: contents e as peças viram filhos da linha). obrigatorio: reportValidity() abre a lista e avisa.
    * Devolve o nó com .value (o id, ou '') e o evento "change", como um select.
    * varios (Rodrigo, 28/11/2026 — operadoras de uma taxa): marca VÁRIOS itens (marca quadrada de marcar), a lista fica aberta ao marcar e .value é a
@@ -543,17 +543,16 @@
   }
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.button !== 0 || !(e.target instanceof Element) || e.target.closest(FORA_DA_LINHA)) return;
-    const l = e.target.closest('.compras-campo, .account-status, .transferencia-linha');
+    const l = e.target.closest('.compras-campo, .account-status');
     const acao = l && acaoDaLinha(l);
     if (acao) acao(e);
   });
 
-  function escolhaNaLinha({ rotulo, itens, valor = '', textoVazio = 'Selecione', vazio = 'Nada cadastrado.', rotuloBusca = 'Buscar', modelo = '', obrigatorio = false, soControle = false, varios = false }) {
+  function escolhaNaLinha({ rotulo, itens, valor = '', textoVazio = 'Selecione', vazio = 'Nada cadastrado.', rotuloBusca = 'Buscar', obrigatorio = false, soControle = false, varios = false }) {
     let atual = varios ? [...(Array.isArray(valor) ? valor : [])] : (valor || '');
     const marcado = (id) => (varios ? atual.includes(id) : id === atual);
-    const transf = modelo === 'transferencia';
-    const linha = soControle ? el('div', 'compras-escolha-controle') : el('div', (transf ? 'transferencia-linha compras-escolha-transf' : 'compras-campo') + ' compras-escolha-linha');
-    const abre = el('button', 'compras-escolha-abre' + (transf ? ' transferencia-linha-controle' : '')); abre.type = 'button'; abre.setAttribute('aria-expanded', 'false'); abre.setAttribute('aria-label', rotulo.replace(/ *\*$/, ''));
+    const linha = soControle ? el('div', 'compras-escolha-controle') : el('div', 'compras-campo compras-escolha-linha');
+    const abre = el('button', 'compras-escolha-abre'); abre.type = 'button'; abre.setAttribute('aria-expanded', 'false'); abre.setAttribute('aria-label', rotulo.replace(/ *\*$/, ''));
     const resumo = el('span', 'compras-escolha-resumo'); abre.append(resumo); abre.insertAdjacentHTML('beforeend', svg('<path d="m5 9 7 7 7-7"/>'));
     const lista = el('div', 'compras-hier transferencia-contas compras-escolha-lista'); lista.hidden = true; lista.setAttribute('role', varios ? 'group' : 'radiogroup'); lista.setAttribute('aria-label', rotulo.replace(/ *\*$/, ''));
     let termo = '';
@@ -568,7 +567,7 @@
     const barra = barraDeLista({ rotuloBusca, aoBuscar: (tx) => { termo = tx; desenhar(); }, lista, temNiveis, aoAlternar: (aberto) => { abertos.clear(); if (aberto) todos().forEach(([i]) => { if ((i.filhos || []).length) abertos.add(i.id); }); desenhar(); } });
     const aviso = el('small', 'profiles-error compras-escolha-aviso'); aviso.hidden = true; aviso.setAttribute('role', 'alert');
     lista.append(barra, caixaItens);
-    if (!soControle) linha.append(el('span', transf ? 'transferencia-linha-rotulo' : 'compras-rotulo', rotulo));
+    if (!soControle) linha.append(el('span', 'compras-rotulo', rotulo));
     linha.append(abre, lista, aviso);
     // Um toque em qualquer ponto da linha (o nome, o ícone) abre a lista, como no próprio botão (Rodrigo, 15/12/2026).
     if (!soControle) linha._aoTocar = () => { if (!abre.disabled) abre.click(); }; // o toque na linha (acaoDaLinha) abre a lista
@@ -1469,9 +1468,8 @@
       if (!cab) { if (++tentativas < 60) requestAnimationFrame(montar); return; }
       // Padrão de referência (Rodrigo, 13/12/2026: Cadastros Geral, VND - Clientes e Novo cliente viram a referência definitiva): toda janela
       // que usa este topo entra no escopo .padrao-piloto de compras.css (letra, quadro, linhas, cartão de botões). Fonte única: nenhuma tela liga à mão.
-      // A janela "linha por linha" (.transferencia-tela: Caixa, Feriados, Horários, Perfis…) é o outro padrão documentado e fica como está até o
-      // Rodrigo decidir se ela também passa ao desenho do Novo cliente (pendência do relatório de 13/12/2026).
-      if (!janela.classList.contains('transferencia-tela')) janela.classList.add('padrao-piloto');
+      // A janela "linha por linha" também passou ao desenho do Novo cliente (Rodrigo, 24/12/2026: "tudo agora"): não há mais exceção.
+      janela.classList.add('padrao-piloto');
       if (cab.classList.contains('cabecalho-cartao')) return;
       cab.classList.add('cabecalho-cartao');
       // Letra do cabeçalho pelo contraste com a cor da tela (WCAG): escura no amarelo, verde e vermelho; branca no roxo e no azul.
@@ -1513,16 +1511,15 @@
     if (desenho) selo.innerHTML = svg(desenho()); else selo.replaceChildren(el('span', 'sigla-text', sigla || ''));
   }
   function blocoAssociacoes(...linhas) {
-    const titulo = el('h4', 'transferencia-secao-titulo compras-associacoes-titulo', 'Associações');
-    const quadro = el('div', 'transferencia-quadro compras-associacoes');
+    const quadro = el('fieldset', 'compras-fieldset compras-largo compras-associacoes'); quadro.append(el('legend', null, 'Associações')); // o quadro do padrão novo, com o título
     linhas.forEach(({ no, cor, sigla, nome, obrigatorio }) => {
       no.classList.add('compras-associacao'); no.style.setProperty('--assoc-cor', cor);
-      const rotulo = no.querySelector(':scope > .transferencia-linha-rotulo'); if (rotulo && nome) rotulo.textContent = nome + (obrigatorio ? ' *' : '');
+      const rotulo = no.querySelector(':scope > .compras-rotulo'); if (rotulo && nome) rotulo.textContent = nome + (obrigatorio ? ' *' : '');
       let selo = no.querySelector(':scope > .compras-campo-icone'); if (!selo) { selo = el('span', 'compras-campo-icone'); selo.setAttribute('aria-hidden', 'true'); no.insertBefore(selo, rotulo); }
       seloDoCadastro(selo, nome, sigla);
       quadro.append(no);
     });
-    return { titulo, quadro };
+    return { quadro };
   }
   // O Editar fica DENTRO do quadro, na última linha (29/11/2026, Rodrigo — supera o botão embaixo do quadro, no cinza).
   function quadroComEditar(quadro, titulo, acao) {
@@ -1919,9 +1916,9 @@
   }
   const PAUSA_DO_CHECK = 280; // ms que o escolhido fica à vista, marcado, antes de a folha fechar
   const emFolha = (no) => Boolean(no && no.closest && no.closest(ESCOPO_FOLHA));
-  const tituloDaLinha = (no, reserva) => { const l = no && no.closest('.compras-campo, .transferencia-linha, label'); const r = l && l.querySelector(':scope > .compras-rotulo, :scope > .transferencia-linha-rotulo'); return String((r && r.textContent) || reserva || '').replace(/ *\*$/, ''); };
+  const tituloDaLinha = (no, reserva) => { const l = no && no.closest('.compras-campo, label'); const r = l && l.querySelector(':scope > .compras-rotulo'); return String((r && r.textContent) || reserva || '').replace(/ *\*$/, ''); };
   // Ícone da linha que abriu a folha (o mesmo da coluna da esquerda do quadro), para o título da folha (Rodrigo, 19/12/2026).
-  const iconeDaLinha = (no) => { const l = no && no.closest('.compras-campo, .transferencia-linha, label'); const i = l && l.querySelector(':scope > .compras-campo-icone'); return i ? i.cloneNode(true) : null; };
+  const iconeDaLinha = (no) => { const l = no && no.closest('.compras-campo, label'); const i = l && l.querySelector(':scope > .compras-campo-icone'); return i ? i.cloneNode(true) : null; };
   // Botão redondo da folha (✕, ✓ e os da barra de baixo): o mesmo desenho e o mesmo passar do mouse em todo lugar.
   const botaoDaFolha = (classe, rotulo, desenho, acao) => { const b = el('button', 'compras-folha-botao ' + classe); b.type = 'button'; b.title = rotulo; b.setAttribute('aria-label', rotulo); b.innerHTML = svg(desenho); b.onclick = acao; return b; };
   const DESENHO_FECHAR = '<path d="M6 6l12 12M18 6 6 18"/>'; const DESENHO_LIMPAR = '<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>'; const DESENHO_CONFIRMAR = '<path d="m5 12 5 5 9-10"/>';
@@ -1979,7 +1976,7 @@
     function abrirPara(sel) {
       if (aberta && aberta.sel === sel) { fechar(true); return; }
       fechar(false);
-      const linha = sel.closest('.compras-campo, .transferencia-linha, label') || sel.parentElement;
+      const linha = sel.closest('.compras-campo, label') || sel.parentElement;
       const rotulo = sel.getAttribute('aria-label') || 'Opções';
       const controle = el('span', 'compras-escolha-controle compras-selecao-controle');
       const lista = el('div', 'compras-hier transferencia-contas compras-escolha-lista'); lista.setAttribute('role', 'radiogroup'); lista.setAttribute('aria-label', rotulo);
@@ -2118,8 +2115,8 @@
     // A barra de baixo (ou a do topo) conta como borda da tela: o painel nunca fica escondido embaixo dela.
     function posicionar() {
       if (painel.hidden || folha) return; // a folha é posta pelo CSS: embaixo, na largura toda
-      // Padrão único (Rodrigo, 26/11/2026): quando o campo mora numa linha do quadro (.transferencia-linha), o painel se alinha à LINHA inteira — a borda direita dele é a borda direita do quadro e a face de cima fica sempre 6 px abaixo da linha. Fora de linhas, vale o próprio campo.
-      const linhaDoCampo = ancora.closest('.transferencia-linha, .compras-fieldset > .compras-campo, .form-fields[data-quadro] > label'); const r = (linhaDoCampo || ancora).getBoundingClientRect();
+      // Padrão único (Rodrigo, 26/11/2026): quando o campo mora numa linha do quadro (.compras-campo), o painel se alinha à LINHA inteira — a borda direita dele é a borda direita do quadro e a face de cima fica sempre 6 px abaixo da linha. Fora de linhas, vale o próprio campo.
+      const linhaDoCampo = ancora.closest('.compras-campo, .compras-fieldset > .compras-campo, .form-fields[data-quadro] > label'); const r = (linhaDoCampo || ancora).getBoundingClientRect();
       // A borda direita do painel é a borda de fora do quadro que guarda a linha.
       const quadroDaLinha = linhaDoCampo && linhaDoCampo.closest('.transferencia-quadro, .compras-fieldset, .form-fields[data-quadro]'); const direita = (quadroDaLinha || linhaDoCampo || ancora).getBoundingClientRect().right;
       let topo = 8; let base = window.innerHeight - 8;

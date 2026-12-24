@@ -139,12 +139,12 @@
     const def = R().definicaoParametroDp(chave);
     let fechar = null;
     U().dialogo({
-      titulo: def.rotulo, ...cores(), classe: 'compras-form-padrao transferencia-tela parametro-dp-janela', rotuloSalvar: 'Salvar',
+      titulo: def.rotulo, ...cores(), padrao: true, largo: true, classe: 'compras-form-padrao lancamento-tela parametro-dp-janela', rotuloSalvar: 'Salvar',
       montar: (form, dlg) => {
         const { linha, linhaDe, quadro, secao, abreAoTocarNaLinha } = window.CicluzTransferencias.pecas;
         fechar = () => dlg.close();
         const repetido = dlg.querySelector('.compras-dialog-sub'); if (repetido) repetido.remove(); // o caminho já está no cabeçalho
-        const corpo = el('div', 'transferencia-corpo');
+        const corpo = el('div', 'compras-largo compras-etapa');
         corpo.append(U().nota(def.ajuda + ' Fonte: ' + def.fonte + '.' + (def.contador ? ' Confirmar o percentual com o contador antes de descontar.' : '')), historico(item, def, () => fechar && fechar()));
         if (!dados.podeEditar) { form.append(corpo); return {}; }
         // A roleta de números do site (a mesma das Vagas previstas e dos Dias da transferência), presa aos limites do parâmetro.

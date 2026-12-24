@@ -1441,6 +1441,7 @@ body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot[aria-pressed="tru
 .transferencia-tela .transferencia-secao-titulo.compras-associacoes-titulo { margin: 12px 0 6px; } /* 12 px do quadro de cima, 6 px do próprio quadro (medidas de grupo) */
 /* As mesmas linhas dentro de um quadro dos cadastros (.compras-fieldset), como os vínculos do Objeto do contrato (Rodrigo, 29/11/2026). */
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-associacao { position: relative; z-index: 1; background: transparent; cursor: pointer; }
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-associacao.aberto { z-index: auto; } /* aberta, a linha não prende a folha da lista na camada dela: a folha fica por cima das linhas de baixo e do rodapé */
 /* Linhas com cor própria dentro do quadro (associação MER/DES/RET, 29/11/2026; atividades inclusas/não inclusas): a faixa da cor delas,
    por cima da faixa do quadro, cobrindo a borda da esquerda e cortada pela mesma curva do canto (11/12/2026). */
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-associacao::after { content: ''; position: absolute; inset: -1px 0 -1px -1px; border-radius: inherit; corner-shape: inherit; box-shadow: inset 5px 0 0 var(--assoc-cor); pointer-events: none; }

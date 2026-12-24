@@ -58,7 +58,7 @@ const pintarEscala=()=>window.CicluzOcorrenciasEscalaTela?.pintar(escalaBox,rend
 
 /* Parte inferior: formulário linha por linha (padrão da Nova Transferência, 27/11/2026, Washington): grupos com o título acima e quadro de linhas de 52 px
    (nome à esquerda, valor à direita). As peças vêm de CicluzTransferencias.pecas, que carrega depois deste arquivo: as linhas só são montadas ao abrir (montar). */
-const form=el('form','uniforms-form transferencia-tela transferencia-corpo');form.noValidate=true;form.hidden=true;
+const form=el('form','uniforms-form compras-largo compras-etapa');form.noValidate=true;form.hidden=true;
 const fType=el('select'),fGrupo=el('select'),fCat=el('select'),fCatNew=el('input'),fSub=el('select'),fSubNew=el('input'),fDoc=el('select'),mNivel=el('select'),mGuide=el('input');
 fCatNew.maxLength=80;fSubNew.maxLength=80;mGuide.maxLength=1000;mGuide.addEventListener('focusout',e=>e.stopPropagation()); /* texto livre: a regra global de nomes não mexe nas letras */
 let ativo=true,needsDP=false,needsLegal=false,guideOrig='',editing=null,salvando=false;

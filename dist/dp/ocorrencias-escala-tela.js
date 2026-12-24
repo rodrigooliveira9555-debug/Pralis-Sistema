@@ -45,11 +45,11 @@
     });
   }
 
-  // Edição no padrão linha por linha (CicluzComprasUI.dialogo + CicluzTransferencias.pecas), como a regra disciplinar de antes.
+  // Edição no padrão novo (CicluzComprasUI.dialogo + CicluzTransferencias.pecas, que desenham o quadro do Novo cliente).
   function editar(nivel, aoMudar) {
     const cu = window.CicluzComprasUI, e = API().estado(), esc = e.escala[nivel], rot = K().NIVEL_ROTULO[nivel];
     cu.dialogo({
-      titulo: 'Editar escada — ' + rot, cor: ACCENT, corTexto: 'var(--section-text,#9c1c1c)', largo: true, classe: 'compras-form-padrao transferencia-tela', rotuloSalvar: 'Salvar',
+      titulo: 'Editar escada — ' + rot, cor: ACCENT, corTexto: 'var(--section-text,#9c1c1c)', largo: true, padrao: true, largo: true, classe: 'compras-form-padrao lancamento-tela', rotuloSalvar: 'Salvar',
       montar: (form) => {
         const { linhaDe, quadro, secao } = window.CicluzTransferencias.pecas;
         const passos = esc.passos.map((p) => ({ ...p })), lista = el('div'), resumo = el('p', 'transferencia-aceite-resumo'); resumo.setAttribute('role', 'status');
@@ -74,8 +74,8 @@
         mais.onclick = () => { if (passos.length >= K().PASSOS_MAX) return; passos.push({ passo: passos.length + 1, medida: 'justa_causa', diasMin: null, diasMax: null }); pintarPassos(); };
         menos.onclick = () => { if (passos.length > 1) { passos.pop(); pintarPassos(); } };
         const botoes = el('div', 'uniforms-wide actions'); botoes.append(menos, mais);
-        const linhaResumo = el('div', 'transferencia-linha transferencia-linha-resumo'); linhaResumo.append(resumo);
-        const corpo = el('div', 'transferencia-corpo');
+        const linhaResumo = el('div', 'lancamento-linha-nota'); linhaResumo.append(resumo);
+        const corpo = el('div', 'compras-largo compras-etapa');
         corpo.append(el('p', 'profiles-note', 'Período: ' + meses(e.periodos[nivel]) + ' (muda nos Parâmetros da reincidência, nesta tela). A sugestão conta as medidas anteriores da mesma categoria e nível dentro do período.'), lista, botoes,
           secao('Resumo da escada', quadro(linhaResumo), el('p', 'profiles-note', 'A escada só sugere a próxima medida. Nada é aplicado automaticamente: a decisão é do Departamento Pessoal.')));
         form.append(corpo);

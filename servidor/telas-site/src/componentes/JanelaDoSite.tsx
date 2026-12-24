@@ -1,4 +1,13 @@
-import { Children, cloneElement, isValidElement, useState, type ReactElement, type ReactNode } from "react";
+import {
+  Children,
+  cloneElement,
+  createContext,
+  isValidElement,
+  useContext,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { site } from "../site/globais.ts";
@@ -6,7 +15,8 @@ import { site } from "../site/globais.ts";
 // Janela padrão de edição do site (CicluzComprasUI.dialogo, de dist/compras/ui.js) com o corpo desenhado em React. O site monta o
 // <dialog>, o título, o caminho, o erro e Cancelar · Salvar, e depois mexe no corpo (põe o ícone de cada linha, iconarLinhas): por
 // isso o corpo é desenhado uma vez e só muda dentro de nós que ficam (texto de um contador, opções de um select, a chave Sim/Não).
-// As peças (seção, quadro, linha, chave) têm o HTML exato de dist/transferencias/transferencias.js.
+// As peças (seção, quadro, linha, chave) têm o HTML exato das de dist/transferencias/pecas.js: desde 24/12/2026 (Rodrigo: "tudo agora") o
+// padrão novo, o do Novo cliente e dos Grupos (o quadro é o fieldset do cadastro, o título é o legend e cada linha é um compras-campo).
 
 const COR = "var(--section-accent,#ef4444)";
 const COR_TEXTO = "var(--section-text,#9c1c1c)";
@@ -27,12 +37,14 @@ export function abrirJanela(o: {
   let salvo = false;
   U.dialogo({
     titulo: o.titulo,
-    classe: "compras-form-padrao transferencia-tela",
+    classe: "compras-form-padrao lancamento-tela",
+    largo: true,
+    padrao: true,
     cor: COR,
     corTexto: COR_TEXTO,
     montar: (form) => {
       const corpo = document.createElement("div");
-      corpo.className = "transferencia-corpo";
+      corpo.className = "compras-largo compras-etapa";
       form.append(corpo);
       flushSync(() => createRoot(corpo).render(typeof o.corpo === "function" ? o.corpo(form) : o.corpo));
       return null;
@@ -67,38 +79,44 @@ export const valorInicial =
     if (semFormatar) n.addEventListener("focusout", (e) => e.stopPropagation());
   };
 
+/** Dentro de uma Secao, o Quadro não abre outro fieldset: as linhas entram no da seção. */
+const DentroDaSecao = createContext(false);
 export const Secao = ({ titulo, children }: { titulo?: string; children: ReactNode }) => (
-  <section className="transferencia-secao">
-    {titulo ? <h4 className="transferencia-secao-titulo">{titulo}</h4> : null}
-    {children}
-  </section>
+  <fieldset className="compras-fieldset compras-largo">
+    {titulo ? <legend>{titulo}</legend> : null}
+    <DentroDaSecao.Provider value={true}>{children}</DentroDaSecao.Provider>
+  </fieldset>
 );
-export const Quadro = ({ children }: { children: ReactNode }) => <div className="transferencia-quadro">{children}</div>;
+export function Quadro({ children }: { children: ReactNode }) {
+  return useContext(DentroDaSecao) ? (
+    <>{children}</>
+  ) : (
+    <fieldset className="compras-fieldset compras-largo">{children}</fieldset>
+  );
+}
 
 /** Linha com um campo (linhaDe): o nome à esquerda; tocar na linha ou no nome leva ao campo, que ganha a classe e o nome acessível. */
 export function LinhaDe({ rotulo, children }: { rotulo: string; children: ReactElement<Record<string, unknown>> }) {
   const campo = Children.only(children);
   return (
     <div
-      className="transferencia-linha"
+      className="compras-campo"
       onClick={(e) => {
         const t = e.target as HTMLElement;
-        if (t === e.currentTarget || t.classList.contains("transferencia-linha-rotulo"))
-          e.currentTarget.querySelector<HTMLElement>(".transferencia-linha-controle")?.focus();
+        if (t === e.currentTarget || t.classList.contains("compras-rotulo"))
+          e.currentTarget.querySelector<HTMLElement>("input, select, textarea")?.focus();
       }}
     >
-      <span className="transferencia-linha-rotulo">{rotulo}</span>
-      {isValidElement(campo)
-        ? cloneElement(campo, { className: "transferencia-linha-controle", "aria-label": rotulo.replace(" *", "") })
-        : campo}
+      <span className="compras-rotulo">{rotulo}</span>
+      {isValidElement(campo) ? cloneElement(campo, { "aria-label": rotulo.replace(" *", "") }) : campo}
     </div>
   );
 }
 
 /** Linha com controles prontos (linha): o nome e, ao lado, a chave. */
 export const Linha = ({ rotulo, children }: { rotulo: string; children: ReactNode }) => (
-  <div className="transferencia-linha">
-    <span className="transferencia-linha-rotulo">{rotulo}</span>
+  <div className="compras-campo">
+    <span className="compras-rotulo">{rotulo}</span>
     {children}
   </div>
 );

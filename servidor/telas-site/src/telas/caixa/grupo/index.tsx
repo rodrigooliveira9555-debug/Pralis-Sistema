@@ -48,7 +48,6 @@ function BlocoSubgrupo({ g, atualizar }: { g: GrupoDeVendas; atualizar: () => vo
       titulo={titulo}
       opcoes={{
         rotulo: rotulo + " *",
-        modelo: "transferencia",
         obrigatorio: true,
         valor: escolhido.subgrupoId,
         textoVazio: pdv ? "Escolha o PDV" : "Escolha o subgrupo",
@@ -87,19 +86,19 @@ function TelaDoGrupo() {
               titulo={i + 1 + " · " + titulo}
               linhas={
                 <button
-                  className="transferencia-linha transferencia-linha-acao"
+                  className="compras-campo compras-linha-abre"
                   type="button"
                   aria-current={i === atual ? "step" : undefined}
                   onClick={() => abrir(nome)}
                 >
-                  <span className="transferencia-linha-rotulo">{rotulo}</span>
-                  <span className="transferencia-linha-valor">
+                  <span className="compras-rotulo">{rotulo}</span>
+                  <span className="lancamento-linha-valor">
                     <Situacao
                       texto={i < atual ? "Feita" : i === atual ? "Atual" : "A seguir"}
                       tom={i < atual ? "positivo" : i === atual ? "info" : "neutro"}
                     />
                   </span>
-                  <span className="transferencia-seta" aria-hidden="true">
+                  <span className="compras-linha-abre-seta" aria-hidden="true">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d="m9 6 6 6-6 6" />
                     </svg>

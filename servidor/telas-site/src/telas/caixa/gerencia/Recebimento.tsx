@@ -108,7 +108,7 @@ export function Recebimento({ atualizar }: { atualizar: () => void }) {
                 />
                 <LinhaDinheiro rotulo="Moedas (R$)" obrigatorio valor={form.moedas} aoDigitar={digitar("moedas")} />
                 <Linha rotulo="Total enviado">
-                  <span className="transferencia-linha-valor">
+                  <span className="lancamento-linha-valor">
                     {moeda((centavos(form.especie) || 0) + (centavos(form.moedas) || 0))}
                   </span>
                 </Linha>

@@ -25,7 +25,7 @@
   const comCor = (hex, texto) => { const s = el('span', 'ds-linha-cor'); s.append(cor(hex), document.createTextNode(texto)); return s; };
   const amostra = (...nos) => {
     const a = el('div', 'ds-amostra compras-largo');
-    const linhas = nos.filter((n) => n && n.classList && n.classList.contains('transferencia-linha')); const resto = nos.filter((n) => !linhas.includes(n));
+    const linhas = nos.filter((n) => n && n.classList && n.classList.contains('compras-campo')); const resto = nos.filter((n) => !linhas.includes(n));
     if (linhas.length) { const T = el('div', 'transferencia-tela ds-transferencia'); const q = el('div', 'transferencia-quadro'); q.append(...linhas); T.append(q); a.append(T); }
     a.append(...resto); return a;
   };
@@ -283,7 +283,7 @@
       const sec = el('section', 'transferencia-secao'); sec.append(el('h4', 'transferencia-secao-titulo', q.titulo));
       const caixa = el('div', 'transferencia-quadro ds-quadro');
       (q.texto || []).forEach((p) => caixa.append(el('p', 'ds-texto', p)));
-      (q.itens || []).forEach(([k, v]) => { const l = el('div', 'transferencia-linha ds-item'); l.append(el('span', 'transferencia-linha-rotulo', k), el('span', 'ds-item-valor', v)); caixa.append(l); });
+      (q.itens || []).forEach(([k, v]) => { const l = el('div', 'compras-campo ds-item'); l.append(el('span', 'compras-rotulo', k), el('span', 'ds-item-valor', v)); caixa.append(l); });
       if (q.amostra && !q.fora) { const am = el('div', 'ds-amostra-linha'); am.append(q.amostra()); caixa.append(am); }
       sec.append(caixa); if (q.amostra && q.fora) sec.append(q.amostra()); corpo.append(sec);
     });

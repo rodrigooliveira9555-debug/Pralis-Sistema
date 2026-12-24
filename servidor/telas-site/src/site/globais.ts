@@ -449,6 +449,8 @@ type Janela = Window & {
     dialogo<C>(o: {
       titulo: string;
       classe?: string;
+      largo?: boolean;
+      padrao?: boolean;
       cor?: string;
       corTexto?: string;
       montar(form: HTMLFormElement, d: HTMLDialogElement): C;

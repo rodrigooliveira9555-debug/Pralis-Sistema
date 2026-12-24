@@ -17,7 +17,7 @@ export const Alerta = ({ children }: { children: ReactNode }) => <p className="c
 
 /** O formulário linha por linha: grupos com título e quadro de linhas (nome à esquerda, valor à direita). */
 export const Formulario = ({ children }: { children: ReactNode }) => (
-  <div className="transferencia-tela transferencia-corpo caixa-formulario">{children}</div>
+  <div className="compras-largo compras-etapa caixa-formulario">{children}</div>
 );
 /** Grupo: título pequeno, o quadro com as linhas e, depois do quadro, as notas e os avisos. */
 export const Grupo = ({ titulo, linhas, children }: { titulo: string; linhas: ReactNode; children?: ReactNode }) => (
@@ -28,7 +28,7 @@ export const Grupo = ({ titulo, linhas, children }: { titulo: string; linhas: Re
 );
 export const Leitura = ({ rotulo, valor }: { rotulo: string; valor: string }) => (
   <Linha rotulo={rotulo}>
-    <span className="transferencia-linha-valor">{valor}</span>
+    <span className="lancamento-linha-valor">{valor}</span>
   </Linha>
 );
 export type Par = [string, string];
@@ -94,8 +94,8 @@ export function LinhaData({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <div className="transferencia-linha transferencia-linha-abre" ref={linha}>
-      <span className="transferencia-linha-rotulo">{rotulo}</span>
+    <div className="compras-campo compras-aniv" ref={linha}>
+      <span className="compras-rotulo">{rotulo}</span>
     </div>
   );
 }
