@@ -17,7 +17,8 @@ export function modeloPreenchimento() {
     subtitulo: "Design System / Modelos de Tela / Preenchimento em etapas",
     largo: true,
     padrao: true,
-    classe: "compras-form-padrao ds-modelo",
+    // roxo do Design System (Rodrigo, 23/12/2026); canto-apple: a escada de cantos de 25 %
+    classe: "compras-form-padrao ds-modelo canto-apple",
     cor: COR,
     corTexto: COR_TEXTO,
     rotuloSalvar: "Salvar",
@@ -48,14 +49,15 @@ export function modeloPreenchimento() {
       );
       cpf.setAttribute("aria-label", "CPF");
       const nasc = P.data("Data de nascimento");
-      const genero = seletor(
+      // barra com o símbolo, como o Tipo de pessoa (Rodrigo, 21/12/2026)
+      const genero = P.barra(
+        "Gênero",
         [
           ["masculino", "Masculino"],
           ["feminino", "Feminino"],
           ["nao-informar", "Prefiro não informar"],
         ],
         "",
-        "Selecione",
       );
       const etapa1 = el("div", "compras-etapa compras-largo");
       etapa1.append(
@@ -73,7 +75,7 @@ export function modeloPreenchimento() {
           P.campo("Nome completo *", nome),
           P.campo("CPF *", cpf),
           nasc.no,
-          P.campo("Gênero", genero),
+          genero.no,
         ),
       );
 
@@ -84,23 +86,17 @@ export function modeloPreenchimento() {
         PH?.mask,
       );
       const email = entrada("email", "", { placeholder: "nome@exemplo.com", maxLength: 120 });
-      const canais = el("div", "compras-chips");
-      canais.setAttribute("role", "group");
-      canais.setAttribute("aria-label", "Canais de contato");
-      ["WhatsApp", "E-mail", "Ligação", "SMS"].forEach((n, i) => {
-        const b = botao(
-          n,
-          () => {
-            b.classList.toggle("ativo");
-            b.setAttribute("aria-pressed", String(b.classList.contains("ativo")));
-          },
-          "compras-chip" + (i === 0 ? " ativo" : ""),
-        );
-        b.setAttribute("aria-pressed", String(i === 0));
-        canais.append(b);
-      });
-      const linhaCanais = P.linha("Canais de contato", canais);
-      linhaCanais.classList.add("compras-campo-barra");
+      // Canais de contato (Rodrigo, 21/12/2026; supera os chips): a barra de várias escolhas, de ponta a ponta, com o ícone de cada canal.
+      const linhaCanais = U.campoEmBarraDeVarios(
+        "Canais de contato",
+        [
+          ["whatsapp", "WhatsApp"],
+          ["email", "E-mail"],
+          ["ligacao", "Ligação"],
+          ["sms", "SMS"],
+        ],
+        ["whatsapp"],
+      );
       const etapa2 = el("div", "compras-etapa compras-largo");
       etapa2.append(
         P.quadro(
@@ -192,6 +188,7 @@ export function modeloPreenchimento() {
           ...blocos.map(([titulo, k, linhas]) => {
             const fs0 = el("fieldset", "compras-fieldset compras-revisao");
             fs0.append(el("legend", null, titulo), U.listaDaRevisao(linhas.filter(([, v]) => v)));
+            // a Revisão do sistema (uma moldura só, a última linha e o Editar à direita; Rodrigo 22/12 e 24/12/2026)
             return U.quadroComEditar(fs0, titulo, () => ir(k));
           }),
         );

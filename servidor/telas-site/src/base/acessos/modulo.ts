@@ -111,8 +111,8 @@ export function ligarModuloDeAcessos() {
     "Componentes de Tela": [
       [
         "ds-padrao",
-        "Formulário linha por linha (padrão da Transferência)",
-        "O padrão Apple: grupo com título, linhas de 52 px, data, hora, dias, anexo e a máscara ao passar o mouse",
+        "Formulário (padrão do Novo cliente)",
+        "Quadro com o título em cima, linhas de 60 px, data, hora, dias, anexo e a máscara ao passar o mouse",
       ],
       ["ds-letras", "Letras", "A fonte do sistema, os pesos e o jeito de escrever"],
       ["ds-tamanhos", "Tamanho das Letras", "O tamanho de cada tipo de texto, do título à nota"],

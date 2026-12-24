@@ -85,7 +85,7 @@ export function modeloBarra() {
     el(
       "dd",
       null,
-      "60 px de altura, vidro (película clara translúcida com desfoque), 14 px de margem; cada botão é um círculo de 32 px transparente com fio cinza, que enche na cor da origem ao passar o mouse; o símbolo do meio tem 32 px, sem círculo.",
+      "60 px de altura, branca, em pílula; 12 px em cima e embaixo; cada botão é um círculo de 36 px com fio cinza, 6 px entre um e outro, que enche na cor da origem ao passar o mouse; o símbolo do meio tem 36 px, sem círculo.",
     ),
   );
   const vidro = el("div", "ds-modelo-vidro");

@@ -1,10 +1,9 @@
-// Anexar, nas telas antigas: uma linha que, ao tocar, abre um painel flutuante no MESMO padrão do calendário e da hora (fecha tocando fora
-// ou com Esc), com as opções. São amostras do Design System e dos Modelos de Tela: tudo fica só na tela, nada é gravado.
-//  - blocoAnexos: o desenho "linha por linha". Gravar áudio troca o painel pelo gravador do sistema (audio-nota.js).
-//  - quadroAnexar: o padrão de referência (Rodrigo, 14/12/2026), com a câmera na primeira linha e o áudio gravando direto na opção.
+// Anexar, nas telas antigas: o quadro "Anexar" (quadroAnexar, o padrão de referência, Rodrigo, 14/12/2026), com a câmera na primeira
+// linha e a linha "Anexar outros", cujo + abre a folha das opções (Foto, Imagem, Vídeo, Áudio, Documento, Texto e Localização); o Áudio
+// grava direto pela opção. São amostras do Design System e dos Modelos de Tela: tudo fica só na tela, nada é gravado. O desenho "linha
+// por linha" (blocoAnexos, com o painel Gravar áudio, Anexar…) saiu em 24/12/2026.
 // LEITURA POR IA: não existe (PROJECT_BRAIN/11, P-66 e P-94). A foto só mostra um aviso neutro: não lê, não inventa e não simula.
 import { ICONE } from "./icones.ts";
-import { botaoExcluir, quadro } from "./linhas.ts";
 import { padrao } from "./padrao.ts";
 import { el, enfeite, site, ui, type Gravador } from "./site.ts";
 
@@ -24,12 +23,10 @@ function listaDeAnexos(
   desenhar: (a: Entrada, tirar: () => void) => HTMLElement,
   por: (linha: HTMLElement) => void,
   aoMudar: (anexos: Anexo[]) => void,
-  aoTirar?: (a: Anexo) => void,
 ) {
   const anexos: Anexo[] = [];
   function tirar(a: Anexo) {
     if (a.url) URL.revokeObjectURL(a.url);
-    aoTirar?.(a);
     anexos.splice(anexos.indexOf(a), 1);
     a.linha.remove();
     aoMudar(anexos);
@@ -73,109 +70,6 @@ function painelDeOpcoes() {
   const vista = el("div", "transferencia-anexos-vista");
   painel.append(vista);
   return { painel, vista };
-}
-
-/** Anexos no desenho "linha por linha": a linha "Anexar", o painel das opções e a lista. */
-export function blocoAnexos(): { no: HTMLElement } {
-  const U = ui();
-  const resumo = el("span", "transferencia-linha-valor");
-  const abre = el("button", "transferencia-linha transferencia-linha-acao");
-  abre.type = "button";
-  // A seta diz que a linha abre outra área; lá dentro estão os botões de cada função.
-  const seta = enfeite("transferencia-seta", U.svg('<path d="m9 5 7 7-7 7"/>'));
-  abre.append(el("span", "transferencia-linha-rotulo", "Anexar"), resumo, seta);
-  const audio = site().CicluzAudioNota?.criar({
-    rotulo: "",
-    classe: "transferencia-audio",
-    aoSalvar: "a transferência",
-  });
-  const { painel, vista: menu } = painelDeOpcoes();
-  const gravador = el("div", "transferencia-anexos-vista");
-  painel.append(gravador);
-  const abrirPainel = U.flutuante(abre, painel);
-  const mostrar = (qual: "menu" | "audio") => {
-    menu.hidden = qual !== "menu";
-    gravador.hidden = qual !== "audio";
-    if (!painel.hidden) abrirPainel(true);
-  };
-  const resumir = (anexos: Anexo[]) => {
-    resumo.textContent = anexos.length ? anexos.length + (anexos.length === 1 ? " anexo" : " anexos") : "Nenhum";
-  };
-  const lista = el("div", "transferencia-anexos");
-  const { anexos, adicionar, escolher } = listaDeAnexos(
-    (a, tirar) => {
-      const l = el("div", "transferencia-linha transferencia-anexo");
-      let ponta: HTMLElement;
-      if (a.icone === "imagem" && a.url) {
-        const m = el("img", "transferencia-anexo-img");
-        m.src = a.url;
-        m.alt = "";
-        ponta = m;
-      } else ponta = enfeite("transferencia-linha-icone", U.svg(ICONE[a.icone]));
-      const nome = el("span", "transferencia-anexo-nome", a.nome);
-      nome.append(el("small", null, a.detalhe));
-      l.append(ponta, nome, botaoExcluir("Remover " + a.nome, tirar, "fechar"));
-      return l;
-    },
-    (l) => lista.append(l),
-    resumir,
-    (a) => {
-      if (a.gravacao) audio?.limpar();
-    },
-  );
-  const opcao = (icone: Icone, titulo: string, acao: () => void, ficaAberto = false) => {
-    const b = el("button", "transferencia-linha transferencia-folha-op");
-    b.type = "button";
-    b.append(
-      el("span", "transferencia-linha-rotulo", titulo),
-      enfeite("transferencia-circulo transferencia-circulo-grande", U.svg(ICONE[icone])),
-    );
-    b.onclick = () => {
-      if (!ficaAberto) abrirPainel(false);
-      acao();
-    };
-    return b;
-  };
-  menu.append(
-    el("p", "transferencia-folha-titulo", "Anexar"),
-    quadro(
-      opcao("mic", "Gravar áudio", () => mostrar("audio"), true),
-      opcao("camera", "Gravar vídeo", () => escolher("video/*", "video", true)),
-      opcao("audio", "Anexar áudio", () => escolher("audio/*", "audio")),
-      opcao("video", "Anexar vídeo", () => escolher("video/*", "video")),
-      opcao("imagem", "Anexar imagem", () => escolher("image/*", "imagem")),
-      opcao("documento", "Anexar documento", () => escolher(DOCUMENTOS, "documento")),
-    ),
-  );
-  // A vista do gravador: voltar, o gravador do sistema e o botão que põe a gravação na lista.
-  const voltar = el("button", "transferencia-folha-titulo transferencia-anexos-voltar", "‹ Anexar");
-  voltar.type = "button";
-  voltar.onclick = () => mostrar("menu");
-  const titulo = el("p", "transferencia-folha-titulo", "Gravar áudio");
-  if (audio) {
-    const anexar = () => {
-      if (audio.gravando()) return U.avisar("Pare a gravação antes de anexar.");
-      if (!audio.temNovo()) return U.avisar("Grave um áudio antes de anexar.");
-      const antiga = anexos.find((x) => x.gravacao);
-      if (antiga) {
-        antiga.linha.remove();
-        anexos.splice(anexos.indexOf(antiga), 1);
-      }
-      adicionar({ gravacao: true, icone: "mic", nome: "Gravação de áudio", detalhe: "gravada agora" });
-      abrirPainel(false);
-      mostrar("menu");
-    };
-    gravador.append(voltar, titulo, audio.no, U.botao("Anexar gravação", anexar, "btn"));
-  } else gravador.append(voltar, titulo, el("p", "profiles-note", "Gravação indisponível neste navegador."));
-  mostrar("menu");
-  abre.onclick = () => {
-    if (painel.hidden) mostrar("menu");
-    abrirPainel(painel.hidden);
-  };
-  resumir(anexos);
-  const no = el("div", "transferencia-opcao");
-  no.append(abre, painel, lista);
-  return { no };
 }
 
 /** Quadro "Anexar" (Rodrigo, 14 e 15/12/2026), o PRIMEIRO do lançamento: "Anexar foto", com a câmera na ponta, e "Anexar outros", com o +

@@ -72,23 +72,16 @@ export function TelaReajuste({ ctl, voltar }: { ctl: Controle; voltar: () => voi
         Cada atualização vale a partir do início da vigência e, depois de gravada, não muda. Confira a convenção
         aplicável e os valores antes de salvar.
       </div>
-      <div className="transferencia-tela transferencia-corpo salary-grupos">
-        <section className="transferencia-secao">
-          <h4 className="transferencia-secao-titulo">Vigência</h4>
-          <div className="transferencia-quadro">
-            <div className="transferencia-linha">
-              <span className="transferencia-linha-rotulo">Início da vigência *</span>
-              <input
-                id="salary-start"
-                className="transferencia-linha-controle"
-                type="date"
-                required
-                aria-label="Início da vigência"
-              />
-            </div>
+      {/* O quadro do cadastro (fieldset e legend, linha compras-campo), como as outras janelas desde 24/12/2026. */}
+      <div className="compras-largo compras-etapa salary-grupos">
+        <fieldset className="compras-fieldset compras-largo">
+          <legend>Vigência</legend>
+          <div className="compras-campo">
+            <span className="compras-rotulo">Início da vigência *</span>
+            <input id="salary-start" type="date" required aria-label="Início da vigência" />
           </div>
-        </section>
-        <h4 className="transferencia-secao-titulo">Novo salário por cargo</h4>
+        </fieldset>
+        <p className="salary-lista-titulo">Novo salário por cargo</p>
       </div>
       <div id="salary-percentual">
         <Percentual e={e} preencher={ctl.preencher} />

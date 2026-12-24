@@ -1,10 +1,10 @@
 // PEÇAS DO PADRÃO DE REFERÊNCIA (Rodrigo, 14/12/2026: "as bordas, a altura das linhas, o campo de data, no mesmo padrão"): o formulário do
 // Novo cliente. Quadro = fieldset .compras-fieldset com o título na legend; linha = .compras-campo com o nome DENTRO do campo; chave em
 // pílula; escolha curta em barra; data na folha que sobe de baixo. Nenhuma medida mora aqui: vêm do escopo .padrao-piloto / .padrao-cadastro
-// de compras.css. As linhas são sempre FILHAS DIRETAS do quadro (é o que as regras do padrão casam). Quem usa: os Modelos de Tela.
+// de compras.css. As linhas são sempre FILHAS DIRETAS do quadro (é o que as regras do padrão casam). Quem usa: os Modelos de Tela. As
+// peças curtas de linhas.ts (linha, linhaDe, quadro, secao) também desenham este padrão desde 24/12/2026.
 import { nomeDoSistema } from "../componentes.ts";
 import { ICONE } from "./icones.ts";
-import { abreAoTocarNaLinha } from "./linhas.ts";
 import { botaoIcone, el, enfeite, ui, type Tocavel } from "./site.ts";
 
 // Nomes globais do script do dist/index.html (o cadastro CNT - Grupos de Contas).
@@ -26,6 +26,24 @@ type LinhaAdicionar = Tocavel & {
   contar(n: number, aberto: boolean, singular: string, plural: string): void;
 };
 
+/** Tocar em QUALQUER ponto da linha (data, hora, dias) abre o painel do campo. Se já estava aberto, o toque na linha só o fecha (o
+ *  fechamento por toque fora acontece antes do clique). */
+export function abreAoTocarNaLinha(l: Tocavel, input: HTMLElement, painel: HTMLElement) {
+  let estavaAberto = false;
+  l.addEventListener("pointerdown", (e) => {
+    estavaAberto = !painel.hidden && !painel.contains(e.target as Node);
+  });
+  l._aoTocar = () => {
+    if (estavaAberto) {
+      estavaAberto = false;
+      return;
+    }
+    input.focus();
+    input.click();
+  };
+  l.classList.add("compras-aniv");
+  return l;
+}
 function linha(rotulo: string, ...controles: HTMLElement[]): Tocavel {
   const l = el("div", "compras-campo");
   l.append(el("span", "compras-rotulo", rotulo), ...controles);
@@ -142,7 +160,44 @@ function linhaAdicionar(
   return Object.assign(l, { botao: b, contar });
 }
 
-/** Transferências de retorno (Rodrigo, 16/12/2026): cada Adicionar cria mais um, com a chave C/lacre · S/lacre e a lixeira. O próximo nasce
+/** Ações pela setinha (Rodrigo, 20/12/2026; supera a lixeira sempre à vista), nos retornos, nas cláusulas e nas listas (Horários,
+ *  Repetições, vídeos): a setinha no canto (a 6 da borda) faz sair da lateral escondida os redondos de 36, primeiro Editar (quando há
+ *  aoEditar) e depois Excluir, cinza; ao passar o mouse ou tocar, o Excluir fica vermelho e o Editar na cor do cabeçalho. O texto da linha
+ *  não sai do lugar. A setinha de novo recolhe. nome: o que se edita ou exclui ("retorno 1 (-)"). */
+function acoesPelaSeta(nome: string, { aoExcluir, aoEditar }: { aoExcluir: () => void; aoEditar?: () => void }) {
+  const redondo = (classe: string, titulo: string, desenho: string, acao: () => void) => {
+    const b = botaoIcone("shortcut-circle compras-redondo " + classe, titulo, desenho);
+    b.onclick = (e) => {
+      e.stopPropagation();
+      acao();
+    };
+    return b;
+  };
+  const gaveta = el("span", "acoes-seta-gaveta");
+  gaveta.inert = true;
+  if (aoEditar) gaveta.append(redondo("acoes-seta-editar", "Editar " + nome, ICONE.editar, aoEditar));
+  gaveta.append(redondo("lancamento-retorno-excluir", "Excluir " + nome, ICONE.lixeira, aoExcluir));
+  const seta = el("button", "acoes-seta-botao");
+  seta.type = "button";
+  seta.innerHTML = ui().svg('<path d="m15 6-6 6 6 6"/>');
+  const ponta = el("span", "acoes-seta-ponta");
+  ponta.append(gaveta, seta);
+  const marcar = (abre: boolean) => {
+    ponta.classList.toggle("aberta", abre);
+    gaveta.inert = !abre;
+    seta.setAttribute("aria-expanded", String(abre));
+    seta.title = (abre ? "Recolher" : "Mostrar") + (aoEditar ? " editar e excluir: " : " a lixeira: ") + nome;
+    seta.setAttribute("aria-label", seta.title);
+  };
+  seta.onclick = (e) => {
+    e.stopPropagation();
+    marcar(!ponta.classList.contains("aberta"));
+  };
+  marcar(false);
+  return ponta;
+}
+
+/** Transferências de retorno (Rodrigo, 16/12/2026): cada Adicionar cria mais um, com a chave C/lacre · S/lacre e a lixeira (pela setinha). O próximo nasce
  *  IGUAL ao anterior (o primeiro, sem lacre). Se o anterior está com lacre e sem o número, não adiciona: avisa e leva o cursor ao número.
  *  Tocar fora do bloco recolhe. lista: [{ com, numero }] (a tela lê dali). */
 function retornos(titulo: string, lista: Lacre[], repintar?: () => void) {
@@ -190,12 +245,13 @@ function retornos(titulo: string, lista: Lacre[], repintar?: () => void) {
         });
         l.classList.add("lancamento-retorno");
         if (r.com && focar === k) foco = l.campo;
-        const classe = "shortcut-circle compras-redondo perigo lancamento-retorno-excluir";
-        const lixo = botaoIcone(classe, "Excluir " + rotulo.toLowerCase(), ICONE.lixeira, () => {
-          lista.splice(k, 1);
-          desenhar();
+        const acoes = acoesPelaSeta(rotulo.toLowerCase(), {
+          aoExcluir: () => {
+            lista.splice(k, 1);
+            desenhar();
+          },
         });
-        l.querySelector(".account-status-row")!.after(lixo);
+        l.querySelector(".account-status-row")!.after(acoes);
         q.append(l);
       });
     ui().iconarLinhas(q);
@@ -207,17 +263,22 @@ function retornos(titulo: string, lista: Lacre[], repintar?: () => void) {
 }
 
 /** Escolha curta em barra, de 24. comValor (Rodrigo, 14/12/2026): o nome numa linha e a barra embaixo, a 12 das laterais e do fundo. Só a
- *  marcação mostra o escolhido (15/12/2026), e tocar de novo na marcada deixa a barra sem escolha. Devolve a peça com .no e .value. */
+ *  marcação mostra o escolhido (15/12/2026), e tocar de novo na marcada deixa a barra sem escolha. O 3º item da opção (opcional) é o
+ *  desenho próprio dela. Devolve a peça com .no e .value. */
 function barra(
   rotulo: string,
-  opcoes: readonly (readonly [string, string])[],
+  opcoes: readonly (readonly [valor: string, texto: string, desenho?: string])[],
   valor = "",
   aoMudar: ((valor: string) => void) | null = null,
   _semUso?: undefined,
   comValor = false,
 ) {
-  const sel = ui().seletor(opcoes, valor);
-  const no = ui().campoEmBarra(rotulo, sel);
+  const sel = ui().seletor(
+    opcoes.map(([v, t]) => [v, t] as const),
+    valor,
+  );
+  const desenhos = Object.fromEntries(opcoes.flatMap(([v, , d]) => (d ? [[v, d] as const] : [])));
+  const no = ui().campoEmBarra(rotulo, sel, undefined, desenhos);
   no.querySelector(".compras-barra-escolha")!.classList.add("barra-24");
   if (comValor) no.classList.add("barra-com-valor");
   // Na captura: chega antes do clique da própria opção.
@@ -254,17 +315,25 @@ export const padrao = {
   lacre,
   retornos,
   linhaAdicionar,
+  acoesPelaSeta,
   /** Troca as linhas do quadro, guardando o título. */
   repor(q: HTMLElement, ...linhas: Linhas) {
     q.replaceChildren(q.querySelector(":scope > legend")!, ...cheias(linhas));
     ui().iconarLinhas(q);
   },
   campo: (rotulo: string, controle: HTMLElement, dica?: string) => ui().campo(rotulo, controle, dica),
-  /** Selo do menu (Rodrigo, 16/12/2026): o sinal e o $ brancos no quadrado da cor da origem, no lugar do ícone da linha. */
+  /** Selo do menu (Rodrigo, 16/12/2026): o sinal e o $ brancos no quadrado da cor da origem, no lugar do ícone da linha. Na chave
+   *  (account-status), o ícone mora dentro do bloco do nome. */
   seloDoMenu(l: HTMLElement, sinal: keyof typeof SINAL, cor: string) {
     const cifrao = '"/><path d="M17 3.5v17M20.2 7.2H16a2.6 2.6 0 0 0 0 5.2h2a2.6 2.6 0 0 1 0 5.2H13.4"/>';
     const selo = enfeite("compras-campo-icone lancamento-selo-menu", ui().svg('<path d="' + SINAL[sinal] + cifrao));
     selo.style.setProperty("--selo-cor", cor);
+    const nome = l.classList.contains("account-status") ? l.firstElementChild : null;
+    if (nome) {
+      nome.querySelector(":scope > .compras-campo-icone")?.remove();
+      nome.prepend(selo);
+      return l;
+    }
     const velho = l.querySelector(":scope > .compras-campo-icone");
     if (velho) velho.replaceWith(selo);
     else l.insertBefore(selo, l.querySelector(":scope > .compras-rotulo") || l.firstChild);

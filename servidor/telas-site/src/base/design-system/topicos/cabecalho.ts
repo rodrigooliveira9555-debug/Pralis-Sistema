@@ -58,18 +58,18 @@ export const cabecalho: Topico = {
     {
       titulo: "Barra de baixo — o que é",
       texto: [
-        "É um cartão de vidro (película clara e translúcida, com desfoque forte, fio de luz e sombra macia) que flutua sobre o conteúdo, no pé da tela, com os atalhos. Fica sempre no mesmo lugar, em telas e janelas, para o dedo achar sem procurar.",
+        "É uma faixa branca em pílula, com fio cinza, que flutua sobre o conteúdo, no pé da tela, com os atalhos. Fica sempre no mesmo lugar, em telas e janelas, para o dedo achar sem procurar.",
         "Tem três partes: os atalhos de navegação à esquerda, o símbolo do sistema no meio e as ações da tela à direita.",
       ],
       itens: [
         ["Altura", "60 px"],
-        ["Fundo", "Vidro: degradê branco translúcido (no escuro, cinza-azulado) com desfoque de 34 px"],
+        ["Fundo", "Branco (no escuro, a cor do cartão)"],
         ["Margem", "14 px dos lados e de baixo"],
         [
           "Botões",
-          "Círculos de 32 px, transparentes, com fio fino cinza e ícone cinza; ao passar o mouse enchem na cor da origem",
+          "Círculos de 36 px, 6 px entre um e outro, 12 px da borda em cima e embaixo, com fio fino cinza e ícone cinza; ao passar o mouse enchem na cor da origem",
         ],
-        ["Logomarca do meio", "32 px, sozinha, sem círculo"],
+        ["Logomarca do meio", "36 px, sozinha, sem círculo"],
         ["Conteúdo", "Passa por trás da barra; o fim da tela tem folga para o último item não ficar escondido"],
       ],
     },

@@ -41,6 +41,7 @@ const telas: Record<string, Tela> = {}; // uma tela por tópico, criada na prime
 function abrirTopico(t: Topico) {
   const tela =
     telas[t.id] || (telas[t.id] = A.criarTela({ id: "acessos-ds-" + t.id, titulo: t.titulo, tela: "ds-" + t.id }));
+  tela.view.classList.add("padrao-piloto"); // botões da tela no padrão do Salvar e do Cancelar (pílula, círculo de 36 na ponta): Rodrigo, 23/12/2026
   tela.ativar();
   // Padrão da Nova Transferência: cada quadro é um GRUPO — título pequeno acima, quadro branco com linhas (nome à esquerda, valor na coluna do valor, alinhado à esquerda). Nada de título na moldura.
   const corpo = el("div", "transferencia-tela ds-corpo");
@@ -50,16 +51,17 @@ function abrirTopico(t: Topico) {
     const caixa = el("div", "transferencia-quadro ds-quadro");
     (q.texto || []).forEach((p) => caixa.append(el("p", "ds-texto", p)));
     (q.itens || []).forEach(([k, v]) => {
-      const l = el("div", "transferencia-linha ds-item");
-      l.append(el("span", "transferencia-linha-rotulo", k), el("span", "ds-item-valor", v));
+      const l = el("div", "compras-campo ds-item");
+      l.append(el("span", "compras-rotulo", k), el("span", "ds-item-valor", v));
       caixa.append(l);
     });
-    if (q.amostra) {
+    if (q.amostra && !q.fora) {
       const am = el("div", "ds-amostra-linha");
       am.append(q.amostra());
       caixa.append(am);
     }
     sec.append(caixa);
+    if (q.amostra && q.fora) sec.append(q.amostra());
     corpo.append(sec);
   });
   tela.body.replaceChildren(U.nota(t.resumo + ". Só leitura: nada é gravado aqui."), corpo);

@@ -7,7 +7,7 @@ import { ICONES, dobrar, el, svg } from "./basico.ts";
  * "preencher"). campo() já põe o ícone; a janela padrão (dialogo) passa iconarLinhas no que a tela montou por conta própria; quem acrescenta
  * linhas depois chama U.iconarLinhas(no). A NOTA da linha mora dentro dela, embaixo (notaNaLinha).
  */
-const IC = {
+export const IC = {
   etiqueta: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
   etiquetaVenda:
     '<path d="M12.6 2.6a2 2 0 0 0-1.4-.6H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4zM7.5 7.5h.01"/>', // o desenho de telaIcone.tipoVenda (index.html)
@@ -29,6 +29,7 @@ const IC = {
   local: '<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
   dinheiro:
     '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+  real: '<path d="M21 6h-4a3 3 0 0 0 0 6h1a3 3 0 0 1 0 6h-4M4 18V6h3a3 3 0 0 1 0 6H4M8 12l3 6M17 4v2M17 18v2"/>', // o R$ (Rodrigo, 19/12/2026): todo valor em reais leva o cifrão no ícone
   porcento: '<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
   numero: '<path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/>',
   regua: '<path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/>',
@@ -107,6 +108,7 @@ const ICONES_CAMPO: [RegExp, string][] = [
     IC.calendario,
   ],
   [/endereco|\brua\b|cep|bairro|cidade|municipio|\buf\b|complemento|logradouro|\blocal\b|sublocal/, IC.local],
+  [/^(?!.*(%|percent)).*(valor|total|\(r\$\)|\br\$)/, IC.real], // valor ou total em reais (valor dos juros, total com juros...) leva o cifrão, antes da regra do porcento (Rodrigo, 19/12/2026)
   [/%|percent|taxa|margem|comissao|aliquota|juros|desconto/, IC.porcento],
   // Forma de pagamento (Rodrigo, 15/12/2026): a etiqueta do "VND - Tipos de Venda", antes da regra do dinheiro.
   [/^tipo (d[ae] )?(nota|pagamento|doc)/, IC.pasta],
@@ -116,7 +118,7 @@ const ICONES_CAMPO: [RegExp, string][] = [
   [/^n\S* do (pix|doc)/, IC.numero],
   [/^despesa\b/, IC.pasta], // Tipo da nota e Tipo de pagamento: o mesmo ícone (Rodrigo, 16/12/2026)
   [/forma de pagamento|meio de pagamento|tipo de venda/, IC.etiquetaVenda],
-  [/valor|preco|custo|salario|total|r\$|pagamento|tarifa|troco|saldo|dinheiro|moeda|parcela/, IC.dinheiro],
+  [/valor|preco|custo|salario|total|r\$|pagamento|tarifa|troco|saldo|dinheiro|moeda|parcela/, IC.real],
   [/cartao|bandeira|operadora|maquininha/, IC.cartao],
   [/^lacre/, IC.cadeado], // "Lacre Destino (+)" continua com o cadeado
   [/\borigem\b/, IC.bancoMenos],
@@ -187,8 +189,8 @@ export function iconarLinhas(raiz: ParentNode) {
   raiz.querySelectorAll(".compras-fieldset > .account-status > span:first-child").forEach((r) => {
     if (!r.querySelector(".compras-campo-icone")) r.prepend(novoIconeDoCampo(r.textContent));
   });
-  raiz.querySelectorAll<HTMLElement>(".transferencia-linha:not(.transferencia-folha-op)").forEach((l) => {
-    const r = l.querySelector(":scope > .transferencia-linha-rotulo");
+  raiz.querySelectorAll<HTMLElement>(".compras-campo:not(.transferencia-folha-op)").forEach((l) => {
+    const r = l.querySelector(":scope > .compras-rotulo");
     if (!r || l.querySelector(":scope > .compras-campo-icone")) return;
     l.insertBefore(novoIconeDoCampo(l.dataset["iconeDe"] || r.textContent), r);
   });

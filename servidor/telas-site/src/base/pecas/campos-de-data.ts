@@ -3,7 +3,7 @@
 // Publica window.CicluzDateFields.
 import * as datas from "./regras-de-data.ts";
 
-const { isoPattern, valid, display, mask, parse, monthValid, monthDisplay, monthMask, monthParse } = datas;
+const { isoPattern, valid, display, mask, fullYear, parse, monthValid, monthDisplay, monthMask, monthParse } = datas;
 type Entrada = {
   original: HTMLInputElement;
   input: HTMLInputElement;
@@ -18,7 +18,7 @@ type Entrada = {
 };
 
 export function ligarCamposDeData() {
-  const api = { valid, display, mask, parse, monthValid, monthDisplay, monthMask, monthParse };
+  const api = { valid, display, mask, fullYear, parse, monthValid, monthDisplay, monthMask, monthParse };
   (window as unknown as { CicluzDateFields: typeof api }).CicluzDateFields = api;
   const entries = new Set<Entrada>(),
     mounted = new WeakSet<HTMLInputElement>(),
@@ -66,11 +66,11 @@ export function ligarCamposDeData() {
     input.id = originalId + "-display";
     input.inputMode = "numeric";
     const rotuloDoCampo =
-      (original.closest<HTMLElement>(".compras-campo, .transferencia-linha, label, .field")?.textContent || "") +
+      (original.closest<HTMLElement>(".compras-campo, label, .field")?.textContent || "") +
       " " +
       (original.getAttribute("aria-label") || "");
     const full = /nascimento/i.test(rotuloDoCampo);
-    input.maxLength = full ? 10 : 8;
+    input.maxLength = 10;
     input.pattern = full ? "[0-9]{2}/[0-9]{2}/[0-9]{4}" : "[0-9]{2}/[0-9]{2}/[0-9]{2}";
     input.placeholder = full ? "DD/MM/AAAA" : "DD/MM/AA";
     input.autocomplete = "off";
@@ -114,6 +114,10 @@ export function ligarCamposDeData() {
     input.addEventListener("input", () => {
       const cursor = input.selectionStart || 0,
         digits = input.value.slice(0, cursor).replace(/\D/g, "").length;
+      if (!entry.full) {
+        const f = fullYear(input.value);
+        if (f) entry.reference = f;
+      }
       input.value = mask(input.value, entry.full);
       let at = 0,
         count = 0;

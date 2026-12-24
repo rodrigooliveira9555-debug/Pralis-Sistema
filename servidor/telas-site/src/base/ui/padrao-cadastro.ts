@@ -45,9 +45,8 @@ export function topoDoCartao(form: HTMLElement) {
     }
     // Padrão de referência (Rodrigo, 13/12/2026: Cadastros Geral, VND - Clientes e Novo cliente viram a referência definitiva): toda janela
     // que usa este topo entra no escopo .padrao-piloto de compras.css (letra, quadro, linhas, cartão de botões). Fonte única: nenhuma tela liga à mão.
-    // A janela "linha por linha" (.transferencia-tela: Caixa, Feriados, Horários, Perfis…) é o outro padrão documentado e fica como está até o
-    // Rodrigo decidir se ela também passa ao desenho do Novo cliente (pendência do relatório de 13/12/2026).
-    if (!janela.classList.contains("transferencia-tela")) janela.classList.add("padrao-piloto");
+    // A janela "linha por linha" também passou ao desenho do Novo cliente (Rodrigo, 24/12/2026: "tudo agora"): não há mais exceção.
+    janela.classList.add("padrao-piloto");
     if (cab.classList.contains("cabecalho-cartao")) return;
     cab.classList.add("cabecalho-cartao");
     // Letra do cabeçalho pelo contraste com a cor da tela (WCAG): escura no amarelo, verde e vermelho; branca no roxo e no azul.
@@ -126,8 +125,8 @@ export function botaoSalvarECriar(dlg: HTMLElement, form: HTMLFormElement, antes
 }
 /**
  * Botões do rodapé e o Foto do mesmo tamanho (Rodrigo, 15/12/2026): Cancelar, Salvar, Salvar e criar (e Voltar · Avançar nas etapas), o Foto do
- * Anexar e o Ditar texto · Gravar áudio da mensagem ficam todos com a MESMA largura, a do maior nome (círculo de 36, 12, o texto, 12) arredondada para cima em passos de 18 (meio de 36),
- * no mínimo 108 (3 x 36). A conta vai para --acao-largura do formulário, que o rodapé e o Foto usam; o texto fica no meio do espaço ao lado do círculo
+ * Anexar e o Ditar texto · Gravar áudio da mensagem ficam todos com a MESMA largura, a do maior nome (círculo de 36, 12, o texto, 12) 126 (3,5 x 36) quando cabe; se não couber,
+ * 144 (4 x 36) e daí em passos de 18 (Rodrigo, 23/12/2026). A conta vai para --acao-largura do formulário, que o rodapé e o Foto usam; o texto fica no meio do espaço ao lado do círculo
  * (o nome solto vira <span> para poder centralizar).
  */
 function larguraDosBotoes(raiz: HTMLElement) {
@@ -157,7 +156,8 @@ function larguraDosBotoes(raiz: HTMLElement) {
       return 36 + 12 + textoDe(b) + 12 + (parseFloat(c.borderLeftWidth) || 0) + (parseFloat(c.borderRightWidth) || 0);
     }),
   );
-  const alvo = Math.max(108, Math.ceil((maior - 0.5) / 18) * 18) + "px";
+  // Largura (Rodrigo, 23/12/2026): 126 (3,5 x 36) quando o maior nome cabe; se não couber, 144 (4 x 36) e daí em passos de 18 (meio de 36).
+  const alvo = (maior <= 126.5 ? 126 : maior <= 144.5 ? 144 : Math.ceil((maior - 0.5) / 18) * 18) + "px";
   // na própria raiz (o formulário), que fica abaixo da caixa do padrão que dá os 126 de partida
   raiz.dataset["botoesIguais"] = "";
   bs.forEach((b) => {
@@ -187,8 +187,9 @@ export function rotuloNoCampo(raiz: HTMLElement) {
         l.classList.remove("campo-aberto");
         return;
       }
-      // Linha de ação (Anexar…): nunca abre; o arquivo escondido e a chave de conferência não são o valor da linha.
-      if (l.classList.contains("lancamento-linha-acao")) {
+      // Linha de ação (Anexar…) e linha de lista com Adicionar (Horários, Repetições…): nunca abre; o arquivo escondido, a chave de conferência e a roleta escondida
+      // dos Horários do Agendar não são o valor da linha.
+      if (l.matches(".lancamento-linha-acao, .lancamento-lista-linha")) {
         l.classList.remove("campo-aberto");
         return;
       }

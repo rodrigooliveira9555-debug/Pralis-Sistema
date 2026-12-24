@@ -245,7 +245,7 @@ function EdicaoDaEscada({ passos, periodo, form }: { passos: Passo[]; periodo: s
       </div>
       <Secao titulo="Resumo da escada">
         <Quadro>
-          <div className="transferencia-linha transferencia-linha-resumo">
+          <div className="lancamento-linha-nota">
             <p className="transferencia-aceite-resumo" role="status">
               {passos.map(textoDoPasso).join(" → ")}
             </p>

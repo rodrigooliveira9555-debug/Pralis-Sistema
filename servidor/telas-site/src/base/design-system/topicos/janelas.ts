@@ -40,7 +40,7 @@ export const janelas: Topico = {
     {
       titulo: "Painel flutuante",
       texto: [
-        'Painéis de data, hora, dias e anexo seguem a regra do tópico "Formulário linha por linha": mesma altura na tela, borda direita na borda do quadro. Os demais painéis abrem colados no botão que os chamou, sem cobrir a tela (por exemplo, o painel do Enviar, com o prazo, a mensagem e os canais).',
+        'Painéis de data, hora, dias e anexo seguem a regra do tópico "Formulário (padrão do Novo cliente)": mesma altura na tela, borda direita na borda do quadro. Os demais painéis abrem colados no botão que os chamou, sem cobrir a tela (por exemplo, o painel do Enviar, com o prazo, a mensagem e os canais).',
         "Fecha ao tocar fora ou na setinha de voltar do próprio painel.",
       ],
     },

@@ -178,6 +178,22 @@ export function ligarRevisaoDeLayout() {
         }
         if (button.classList.contains("btn") && button.classList.contains("acao-com-circulo") !== !!(has || kind))
           button.classList.toggle("acao-com-circulo", !!(has || kind));
+        /* a palavra num <span> para ficar no centro do espaço ao lado do círculo, também nos botões que aparecem depois (Voltar e Salvar das etapas) (Rodrigo, 22/12/2026) */
+        if (
+          (has || kind) &&
+          button.closest<HTMLElement>(
+            ".compras-form-rodape,.compras-dialog-acoes,.compras-etapas-nav,.compras-mensagem-acoes,.form-actions",
+          ) &&
+          !button.querySelector<HTMLElement>(":scope>span")
+        ) {
+          const t = [...button.childNodes].find((n) => n.nodeType === 3 && n.textContent!.trim());
+          if (t) {
+            const s = document.createElement("span");
+            s.className = "acao-texto";
+            s.textContent = t.textContent!.trim();
+            t.replaceWith(s);
+          }
+        }
       });
     document.querySelectorAll<HTMLElement>(".footer-save-accent").forEach((save) => {
       const parent = save.parentElement!,
@@ -205,7 +221,10 @@ export function ligarRevisaoDeLayout() {
       widths.set(parent, signature);
       parent.style.removeProperty("--acao-largura");
       const width = Math.max(...list.map((b) => b.getBoundingClientRect().width));
-      parent.style.setProperty("--acao-largura", Math.ceil((width - 0.5) / 18) * 18 + "px");
+      parent.style.setProperty(
+        "--acao-largura",
+        (width <= 126.5 ? 126 : width <= 144.5 ? 144 : Math.ceil((width - 0.5) / 18) * 18) + "px",
+      );
     });
     document
       .querySelectorAll<HTMLElement>(
@@ -308,10 +327,11 @@ export function ligarRevisaoDeLayout() {
         toggle(false);
       });
   }
+  // Uma rodada por quadro, logo antes do desenho (Rodrigo, 21/12/2026): por mudança, a abertura de uma folha rodava a varredura da página várias vezes.
   const schedule = () => {
     if (queued) return;
     queued = true;
-    queueMicrotask(() => {
+    requestAnimationFrame(() => {
       queued = false;
       sync();
     });

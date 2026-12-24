@@ -9,8 +9,8 @@ import type { Controle } from "./controle.ts";
 import { niveisDoGrupo, NOVA, umaLinha } from "./formulario-regras.ts";
 import { categoriaPorId, categoriasAtivas } from "./listaDoDp.ts";
 
-// O cadastro de DES - Tipos de Ocorrência, linha por linha (padrão da Nova Transferência, 27/11/2026): grupos com o título acima e quadro
-// de linhas com o nome à esquerda e o valor à direita. Vai no <form> que o site leva para a janela de edição.
+// O cadastro de DES - Tipos de Ocorrência no padrão do Novo cliente (antes linha por linha, 27/11/2026): quadros com o título no legend e
+// linhas com o nome à esquerda e o valor à direita. Vai no <form> que o site leva para a janela de edição.
 
 type Opcao = { id: string; nome: string };
 type ComNome = { id: string; name: string; active: boolean };

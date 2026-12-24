@@ -2,9 +2,10 @@
 // compras/ui.js, compras/campo-data.js, transferencias/pecas.js e as outras; aqui não há cópia de nenhuma.
 import type { conferir } from "./conferencia/regras.ts";
 import type { conferirTudo, raizAtual } from "./conferencia/roteiro.ts";
+import type { BlocoDosItens, EstadoDosItens, PreviaDosItens } from "./modelos/conferencia-e-grupos.ts";
 import type { Topico } from "./tipos.ts";
 
-export type Tela = { body: HTMLElement; ativar(): void };
+export type Tela = { view: HTMLElement; body: HTMLElement; ativar(): void };
 
 /** dist/acessos/modulo.js (window.CicluzAcessos). */
 type Acessos = {
@@ -33,6 +34,21 @@ export type OpcaoDeCartao = {
   cor?: string;
   marcado?: boolean;
 };
+/** Opção de uma barra de escolha: [valor, texto, desenho próprio (opcional; dois desenhos = "ícone / ícone")]. */
+export type OpcaoDaBarra = [valor: string, texto: string, desenho?: string | string[] | undefined];
+/** Coluna de U.roletaDeColunas: os valores, os textos mostrados (opcional), o nome para o leitor de tela e o valor guardado. */
+export type ColunaDaRoleta = {
+  titulo: string;
+  valores: string[];
+  textos?: string[] | null | undefined;
+  nome(v: string): string;
+  pegar(): string;
+  por(v: string): void;
+};
+/** Roleta de colunas (U.roletaDeColunas): o cabeçalho com os títulos, as rodas e a faixa do meio. */
+export type RoletaDeColunas = { cabecalho: HTMLElement; rodas: HTMLElement; posicionar(): void; marcar(): void };
+/** Roleta lateral (U.barraDeslizante): o escolhido fica no meio. */
+export type BarraDeslizante = { barra: HTMLElement; levar(suave: boolean): void; definir(v: string): void };
 /** Linha com chave de ligar e desligar (U.quadroSituacao). */
 export type LinhaComChave = HTMLElement & { ativo: boolean };
 type CampoComPainel = { caixa: HTMLElement; painel: HTMLElement; input: HTMLInputElement };
@@ -59,14 +75,56 @@ type ComprasUI = {
   botao(texto: string, acao: () => void, classe?: string): HTMLButtonElement;
   entrada(tipo?: string, valor?: string, extra?: AtributosDoCampo): HTMLInputElement;
   seletor(opcoes: ([string, string] | string)[], valor?: string, vazioTexto?: string): HTMLSelectElement;
+  /** Desenho de cada opção das barras de escolha (relógio, sol, semana, mesGrade…). */
+  DESENHOS_OPCAO: Record<string, string>;
+  /** Linha do cadastro com a barra de escolha: ícone e nome em cima, a barra de ponta a ponta embaixo. */
+  campoEmBarra(
+    rotulo: string,
+    sel: HTMLSelectElement,
+    curtos?: Record<string, string>,
+    desenhos?: Record<string, string | undefined>,
+  ): HTMLElement;
   svg(desenho: string): string;
   campo(rotulo: string, no: HTMLElement, dica?: string): HTMLElement;
-  campoHora(o: { rotulo: string; valor: string }): CampoComPainel;
+  campoHora(o: { rotulo: string; valor?: string; aoFechar?: () => void }): CampoComPainel;
   campoData(o: { rotulo: string; valor: string }): CampoDeData;
   roletaNumero(o: { rotulo: string; titulo: string; min: number; max: number; valor: string }): {
     input: HTMLInputElement;
     painel: HTMLElement;
+    definir(n: string): void;
   };
+  roletaDeColunas(defs: ColunaDaRoleta[], o?: { aoMudar?: () => void; aoEnter?: () => void }): RoletaDeColunas;
+  /** A roleta lateral (peça única de compras/ui.js); largura: a de cada item, em px. */
+  barraDeslizante(
+    itens: OpcaoDaBarra[],
+    rotulo: string,
+    inicial: string,
+    aoTrocar: (v: string) => void,
+    largura: number,
+  ): BarraDeslizante;
+  /** Barra de várias escolhas: .value é a lista dos marcados. */
+  campoEmBarraDeVarios(
+    rotulo: string,
+    opcoes: [string, string][],
+    marcados?: string[],
+  ): HTMLElement & { value: string[] };
+  /** Folha que sobe de baixo (data, hora, Repetir). */
+  mostrarFolha(folha: HTMLElement, sim: boolean, aoFim?: () => void): void;
+  alturaDaFolha(caixa: HTMLElement, doZero?: boolean): void;
+  cabecalhoFolha(
+    titulo: string,
+    o: {
+      aoFechar: () => void;
+      aoConfirmar?: () => void;
+      extra?: HTMLElement | null;
+      rodape?: HTMLElement | null;
+      icone?: HTMLElement | null;
+      centro?: HTMLElement | null;
+    },
+  ): HTMLElement;
+  botaoDaFolha(classe: string, titulo: string, desenho: string, acao: () => void): HTMLButtonElement;
+  /** A peça única do Identificador (dist/compras/identificador.js). */
+  identificador(o: { repintar?: () => void }): HTMLElement;
   escolhaNaLinha(o: {
     rotulo: string;
     itens: () => ItemDeEscolha[];
@@ -135,8 +193,7 @@ export type PecasDaTransferencia = {
   chave(titulo: string, ligada: boolean, textos: [string, string], aoMudar: () => void): HTMLElement;
   linhaQueAbre(rotulo: string, aoToque: () => void): { no: HTMLElement; resumo: HTMLElement };
   abreAoTocarNaLinha(linha: HTMLElement, input: HTMLInputElement, painel: HTMLElement): HTMLElement;
-  blocoAnexos(): { no: HTMLElement };
-  opcaoAceite(titulo: string, o?: { noPadrao?: boolean }): { no: HTMLElement };
+  opcaoAceite(titulo: string): { no: HTMLElement };
   campoDeData(rotulo: string, valor?: string): CampoDeData;
   ICONE: { foto: string; lixeira: string };
 };
@@ -154,7 +211,7 @@ export type PadraoDoFormulario = {
   chave(titulo: string, ligada: boolean, textos: [string, string], aoMudar?: (ligado: boolean) => void): LinhaComChave;
   barra(
     rotulo: string,
-    opcoes: [string, string][],
+    opcoes: OpcaoDaBarra[],
     valor?: string,
     aoMudar?: ((valor: string) => void) | null,
     vazioTexto?: string,
@@ -181,15 +238,17 @@ export type PadraoDoFormulario = {
     nomeDaAcao: string,
     acao: () => void,
   ): { no: HTMLElement; botao: HTMLButtonElement };
-  seloDoMenu(linha: HTMLElement, sinal: "mais" | "menos", cor: string): HTMLElement;
+  seloDoMenu(linha: HTMLElement, sinal: "mais" | "menos" | "mais_menos", cor: string): HTMLElement;
+  /** A setinha no canto que faz sair Editar (quando há aoEditar) e Excluir. */
+  acoesPelaSeta(nome: string, o: { aoExcluir: () => void; aoEditar?: (() => void) | undefined }): HTMLElement;
   itensDeContas?(nomes: string[]): ItemDeEscolha[];
 };
 /** dist/transferencias/pecas.js (window.CicluzTransferencias). */
-type Transferencias = {
+export type Transferencias = {
   pecas: PecasDaTransferencia;
   padrao: PadraoDoFormulario;
   calculadora(rotulo: string): { no: HTMLElement };
-  quadroAnexar(o: { tela: string }): { no: HTMLElement };
+  quadroAnexar(): { no: HTMLElement };
   subirAoAbrir?(form: HTMLFormElement): void;
 };
 
@@ -212,6 +271,34 @@ type JanelaDoSite = {
   CicluzUniformTypes?: { NOMES_PECA: [string, string][]; ICONES_PECA: Record<string, string> };
   CicluzHierarquia?: { filtrarContas?(nomes: string[], lado: string): string[] };
   CicluzProducaoDados?: { gruposDespesa?(): GrupoDeDespesa[] };
+  CicluzCaixaDados?: {
+    gruposDeVendas?(): { id: string; nome: string; subgrupos: { id: string; nome: string }[] }[];
+  };
+  CicluzComprasDados?: { gruposMercadoria?(): GrupoDeDespesa[]; gruposRetirada?(): GrupoDeDespesa[] };
+  /** dist/lancamentos/itens-da-nota.js: a peça dos itens da Lançar Mercadoria (só o que o Modelo usa). */
+  CicluzItensDaNota?: {
+    calcular(estado: EstadoDosItens): {
+      descontoGeralCentavos: number;
+      totalItensCentavos: number;
+      itens: { valorTotalCentavos: number }[];
+    };
+    reais(centavos: number): string;
+    criar(ctx: {
+      estado: EstadoDosItens;
+      P: PadraoDoFormulario;
+      ICONE: PecasDaTransferencia["ICONE"];
+      repintar: () => void;
+      recalcular: () => void;
+      previa: () => PreviaDosItens;
+      totaisLinha: HTMLInputElement[];
+      itensBox: HTMLElement;
+      avisoSoma: HTMLElement;
+      cadastros: { grupos: unknown[] };
+      comAtual: <L>(lista: L) => L;
+      redesenhar: () => void;
+      textos: { itens: string; totalNota: string; vazio: string };
+    }): BlocoDosItens;
+  };
   CicluzStepper?: {
     create(o: {
       layout: string;

@@ -28,18 +28,18 @@ export const icones: Topico = {
       itens: [
         ["Cabeçalho de cima (tela e janela)", "Caixa de 30 px, desenho de 21 px"],
         ["Sigla no cabeçalho", "Caixa de 30 px, letra de 11 px"],
-        ["Menu principal", "Quadrado colorido de 32 px"],
+        ["Menu principal", "Quadrado colorido de 36 px, canto 9 (25 %)"],
         ["Submenu", "16 px, só o traço, na cor da origem"],
         ["Cartão do menu", "Círculo de 30 px, desenho de 15 px"],
         ["Linha de lista", "Quadrado de 30 px, cantos arredondados, na cor da origem"],
-        ["Botão redondo de ação (editar, excluir)", "Círculo de 32 px, desenho de 18 px"],
-        ["Botões da barra de baixo", "Círculo de 32 px"],
+        ["Botão redondo de ação (editar, excluir)", "Círculo de 36 px, desenho de 18 px"],
+        ["Botões da barra de baixo", "Círculo de 36 px"],
         ["Círculo dentro do botão com título", "28 px"],
         ["Aviso de campo obrigatório", "16 px"],
       ],
       amostra: () =>
         amostra(
-          comLegenda(redondo("Exemplo de editar", LAPIS), "Botão redondo: 32 px"),
+          comLegenda(redondo("Exemplo de editar", LAPIS), "Botão redondo: 36 px"),
           comLegenda(
             (() => {
               const i = el("span", "ds-sigla");

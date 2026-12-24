@@ -1,15 +1,16 @@
 /*
  * Modelo de lançamento financeiro: o cartão do valor com a calculadora no topo (o da Nova Transferência) e, embaixo, todo tipo de campo
  * que um lançamento pode ter: anexar, data, hora, dias com − e +, escolha na linha (uma e várias), lista com bandeira, barras de 2 e 3,
- * chave Sim/Não, dinheiro, percentual, quantidade, linha só de leitura, repetição com a Personalizada (a mesma da Agenda) e observação
- * com Ditar texto e Gravar áudio.
+ * chave Sim/Não, dinheiro, percentual, quantidade, linha só de leitura, Agendar (data com Anteontem a Depois de amanhã, Horário Sim/Não
+ * e Mais horários), repetição com a Personalizada (a mesma da Agenda) e observação com Ditar texto e Gravar áudio.
  */
 import { U, botao, el, entrada } from "../site.ts";
-import { dataComPilula, soHoje } from "./data-com-pilula.ts";
+import { agendar } from "./agendar.ts";
+import { conferenciaEmVideo, discriminacaoDaConferencia, quadroGrupos } from "./conferencia-e-grupos.ts";
+import { dataComPilula, hojeAgora, soHoje } from "./data-com-pilula.ts";
 import { documentos, type BlocosDeDocumentos } from "./documentos.ts";
 import { observacao } from "./observacao-e-clausulas.ts";
 import { COR, COR_TEXTO, NADA_GRAVA, T, caixaDeCartoes, contasDoModelo, desenhoDoMenu, hoje } from "./pecas.ts";
-import { repeticao } from "./repeticao.ts";
 
 export function modeloFinanceiro() {
   let docs: BlocosDeDocumentos | null = null; // os dois blocos do Anexar documentos (dizem se a conferência está pendente)
@@ -21,7 +22,8 @@ export function modeloFinanceiro() {
     subtitulo: "Design System / Modelos de Tela / Lançamento",
     largo: true,
     padrao: true,
-    classe: "compras-form-padrao lancamento-tela ds-modelo",
+    // canto-apple: a escada de cantos de 25 % (ícone 9 · cartão e campos 21 · quadros 33), como no Modelo de preenchimento (Rodrigo, 23/12/2026)
+    classe: "compras-form-padrao lancamento-tela ds-modelo canto-apple",
     cor: COR,
     corTexto: COR_TEXTO,
     rotuloSalvar: "Salvar",
@@ -44,11 +46,11 @@ export function modeloFinanceiro() {
       }, 0);
       if (X.subirAoAbrir) X.subirAoAbrir(form);
       const calc = X.calculadora("Valor do lançamento *");
-      const anexos = X.quadroAnexar({ tela: "modelo" });
+      const anexos = X.quadroAnexar();
 
       // Datas e horários: data com calendário, data vazia, hora com roleta e dias com − e + (Tempo de aceite).
       const linhaHora = P.hora("Hora").no;
-      const aceite = X.pecas.opcaoAceite("Tempo de aceite", { noPadrao: true });
+      const aceite = X.pecas.opcaoAceite("Tempo de aceite");
       const dataLanc = P.data("Data do lançamento *", hoje());
       const qDatas = P.quadro("Data/Horário", dataLanc.no, P.data("Vencimento").no, linhaHora, aceite.no);
       // Bloco Data (Rodrigo, 18/12/2026): os três tipos de data. 1) Só a data: o toque na linha abre o preenchimento (calendário).
@@ -57,13 +59,15 @@ export function modeloFinanceiro() {
         "Data",
         P.data("Data").no,
         soHoje(P),
+        hojeAgora(P),
         dataComPilula(P, "Data", [
           ["hoje", "Hoje"],
           ["ontem", "Ontem"],
           ["anteontem", "Anteontem"],
-          ["outros", "Lançar"],
+          ["outros", "Lançar", U.ICONES["lancar"]],
         ]),
       );
+      const qAgendar = agendar(P, repintar);
 
       // Transferências (Rodrigo, 16/12/2026): origem, destino (ou vários destinos com a chave Múltiplos) e o lacre; o bloco termina aí.
       // Depois, o bloco "Transferências de retorno" (a mesma peça da Nova Transferência).
@@ -98,6 +102,7 @@ export function modeloFinanceiro() {
         multiplo = v;
         pintarTransf();
       });
+      P.seloDoMenu(linhaMultiplo, "mais", "#f97316"); // o mesmo ícone do destino (Rodrigo, 19/12/2026)
       const lacre = P.lacre("Lacre Destino (+)", { com: false, numero: "" }, (v) => {
         lacre.pintar();
         if (v) lacre.campo.focus();
@@ -174,6 +179,9 @@ export function modeloFinanceiro() {
         P.leitura("Total com juros", "R$ 0,00"),
       );
 
+      const qConferencia = conferenciaEmVideo(P, repintar);
+      const qDiscConf = discriminacaoDaConferencia(P, repintar);
+
       const corpo = el("div", "compras-etapa");
       docs = documentos(
         P,
@@ -188,9 +196,13 @@ export function modeloFinanceiro() {
         qSoData,
         qEscolhas,
         qRetornos,
+        qConferencia,
+        ...qDiscConf,
+        quadroGrupos(P),
         qOpcoes,
         qValores,
-        repeticao(P, repintar),
+        qAgendar,
+        U.identificador({ repintar }),
         observacao(P, form),
       );
       form.append(calc.no, corpo);

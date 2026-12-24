@@ -23,11 +23,21 @@ import {
   seletor,
 } from "./campos.ts";
 import { cartoesEscolha, quadroSituacao } from "./cartoes.ts";
-import { campoCor } from "./cor.ts";
+import { campoCor, faixaComSetas } from "./cor.ts";
+import { DESENHOS_OPCAO, barraDeslizante, campoEmBarraDeVarios } from "./barras.ts";
 import { avisar, confirmar, dialogo, seletorDeItens } from "./dialogo.ts";
 import { botaoEnviar, compartilharComAudio, mensagemEnvio, prazoResposta } from "./enviar.ts";
 import { escolhaNaLinha } from "./escolha.ts";
-import { PAUSA_DO_CHECK, flutuante } from "./folha.ts";
+import {
+  DESENHO_LIMPAR,
+  PAUSA_DO_CHECK,
+  alturaDaFolha,
+  botaoDaFolha,
+  cabecalhoFolha,
+  flutuante,
+  focarNaFolha,
+  mostrarFolha,
+} from "./folha.ts";
 import { iconarLinhas, iconeDoCampo, notaNaLinha } from "./icones-do-campo.ts";
 import {
   arrastarParaRolar,
@@ -47,7 +57,18 @@ import { blocoAssociacoes, botaoEditarBloco, listaDaRevisao, quadroComEditar, se
 import { botoesModoData, campoHora, digitarNoPainel, modoData, roletaDeColunas, roletaNumero } from "./roletas.ts";
 import { abrirFora, abrirTelaNova, atalho, buscaRodape, criarTela } from "./telas.ts";
 
+// dist/compras/identificador.js pendura aqui U.identificador (a peça do Identificador, que continua em JavaScript).
 export const UI = {
+  DESENHOS_OPCAO,
+  DESENHO_LIMPAR,
+  campoEmBarraDeVarios,
+  barraDeslizante,
+  faixaComSetas,
+  botaoDaFolha,
+  alturaDaFolha,
+  cabecalhoFolha,
+  mostrarFolha,
+  focarNaFolha,
   botaoSalvarECriar,
   topoDoCartao,
   desfazerTopoDoCartao,

@@ -1,7 +1,7 @@
 // Roletas, campo de hora e o modo de escolher a data. Era parte de dist/compras/ui.js; migração para TypeScript, 23/12/2026, mesmo código.
-import { type AoFazer, el, svg } from "./basico.ts";
+import { el, svg } from "./basico.ts";
 import { entrada } from "./campos.ts";
-import { alturaDaFolha, flutuante } from "./folha.ts";
+import { DESENHO_LIMPAR, alturaDaFolha, botaoDaFolha, flutuante } from "./folha.ts";
 
 /**
  * Janelinha flutuante presa a um botão (a do Prazo de resposta do Enviar e a do "Acrescentar opção"): fica por cima
@@ -18,7 +18,7 @@ import { alturaDaFolha, flutuante } from "./folha.ts";
  * Digitar dentro da folha de hora e de data (Rodrigo, 13/12/2026): no topo do painel, um campo com a mesma máscara do campo da linha
  * (HH:MM ou DD/MM/AA, os dois pontos e as barras entram sozinhos). O que se digita vai para o campo da linha (que já sabe ler) e a roleta
  * ou o calendário acompanham; Enter aceita e fecha quando o valor está completo. No computador o cursor já abre nele; no celular, um toque.
- * Devolve { no, sincronizar() (copia o campo da linha para cá), focar() }.
+ * Devolve { no, sincronizar(forcar) (copia o campo da linha para cá), focar() }.
  */
 export function digitarNoPainel(
   input: HTMLInputElement,
@@ -51,8 +51,9 @@ export function digitarNoPainel(
   campo.addEventListener("input", () => campo.removeAttribute("aria-invalid"));
   return {
     no,
-    sincronizar: () => {
-      if (document.activeElement !== campo) campo.value = input.value;
+    // forcar (Rodrigo, 19/12/2026): a roleta escreve na tarja mesmo com o cursor no campo (abrir a folha já põe o cursor nele).
+    sincronizar: (forcar?: boolean) => {
+      if (forcar || document.activeElement !== campo) campo.value = input.value;
     },
     focar: () => {
       campo.value = input.value;
@@ -73,6 +74,7 @@ export type ColunaDaRoleta = {
   por(valor: string): void;
   aoTocar?(): boolean;
 };
+const GANHO = 1.3; // sensibilidade do arrasto com o mouse nas roletas
 export function roletaDeColunas(defs: ColunaDaRoleta[], { aoMudar = () => {}, aoEnter = () => {} } = {}) {
   const colunas = defs.map((d) => {
     const texto = (v: string, i: number) => (d.textos ? d.textos[i] : v);
@@ -157,6 +159,102 @@ export function roletaDeColunas(defs: ColunaDaRoleta[], { aoMudar = () => {}, ao
       aoMudar();
       levarAoMeio(c, i, true);
     });
+    /* Arrastar com o mouse (ou a caneta) com inércia (Rodrigo, 19/12/2026): puxa a coluna mais sensível (ganho de 1,3), e ao soltar ela segue sozinha e vai
+       perdendo velocidade até parar, encaixando no número mais perto. No toque o próprio aparelho já faz isso (a rolagem nativa), agora sem a parada
+       obrigatória em cada número (scroll-snap-stop). */
+    let arrasto: { y: number; topo: number; ultY: number; ultT: number; v: number; mexeu: boolean; id: number } | null =
+      null;
+    let inercia = 0;
+    let semClique = false;
+    const parar = () => {
+      cancelAnimationFrame(inercia);
+      inercia = 0;
+    };
+    const encaixar = () => {
+      const i = Math.max(0, Math.min(c.celulas.length - 1, Math.round(c.lista.scrollTop / passo(c))));
+      if (c.valores[i] !== c.pegar()) {
+        c.por(c.valores[i]!);
+        aoMudar();
+      }
+      levarAoMeio(c, i, true);
+      setTimeout(() => {
+        c.lista.style.scrollSnapType = "";
+        c.lista.classList.remove("arrastando");
+      }, 480);
+    };
+    c.lista.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "touch" || e.button !== 0) return;
+      parar();
+      arrasto = {
+        y: e.clientY,
+        topo: c.lista.scrollTop,
+        ultY: e.clientY,
+        ultT: performance.now(),
+        v: 0,
+        mexeu: false,
+        id: e.pointerId,
+      };
+    });
+    c.lista.addEventListener("pointermove", (e) => {
+      if (!arrasto || e.pointerId !== arrasto.id) return;
+      const dy = e.clientY - arrasto.y;
+      if (!arrasto.mexeu) {
+        if (Math.abs(dy) < 4) return;
+        arrasto.mexeu = true;
+        try {
+          c.lista.setPointerCapture(e.pointerId);
+        } catch {
+          /* sem captura, o arrasto segue só dentro da coluna */
+        }
+        c.lista.style.scrollSnapType = "none";
+        c.lista.classList.add("arrastando");
+      }
+      const agora = performance.now();
+      const dt = Math.max(1, agora - arrasto.ultT);
+      arrasto.v = 0.6 * arrasto.v + 0.4 * (((arrasto.ultY - e.clientY) * GANHO) / dt);
+      arrasto.ultY = e.clientY;
+      arrasto.ultT = agora;
+      c.lista.scrollTop = arrasto.topo - dy * GANHO;
+    });
+    const soltar = (e: PointerEvent) => {
+      if (!arrasto || e.pointerId !== arrasto.id) return;
+      const a = arrasto;
+      arrasto = null;
+      if (!a.mexeu) return;
+      semClique = true;
+      setTimeout(() => {
+        semClique = false;
+      }, 0);
+      let v = performance.now() - a.ultT > 80 ? 0 : a.v;
+      let antes = performance.now();
+      const passoDaInercia = (agora: number) => {
+        const dt = Math.min(48, agora - antes);
+        antes = agora;
+        const topo = c.lista.scrollTop;
+        c.lista.scrollTop = topo + v * dt;
+        v *= Math.exp(-dt / 325);
+        if (Math.abs(v) < 0.03 || c.lista.scrollTop === topo) {
+          inercia = 0;
+          encaixar();
+          return;
+        }
+        inercia = requestAnimationFrame(passoDaInercia);
+      };
+      inercia = requestAnimationFrame(passoDaInercia);
+    };
+    c.lista.addEventListener("pointerup", soltar);
+    c.lista.addEventListener("pointercancel", soltar);
+    c.lista.addEventListener(
+      "click",
+      (e) => {
+        if (semClique) {
+          e.stopPropagation();
+          e.preventDefault();
+        }
+      },
+      true,
+    );
+    c.lista.addEventListener("wheel", parar, { passive: true });
   });
   return { cabecalho, rodas, posicionar, marcar };
 }
@@ -169,7 +267,13 @@ export function roletaDeColunas(defs: ColunaDaRoleta[], { aoMudar = () => {}, ao
  * Qualquer minuto se escolhe na coluna ou se digita no campo. Devolve { caixa, painel, input }: quem usa põe a caixa na tela e o painel ao lado dela.
  * input.value é "HH:MM" (ou vazio); hora incompleta ou fora de 00:00 a 23:59 deixa o campo inválido (setCustomValidity).
  */
-export function campoHora({ valor = "", rotulo = "Hora", horas = 24, maximo = "" } = {}) {
+export function campoHora({
+  valor = "",
+  rotulo = "Hora",
+  horas = 24,
+  maximo = "",
+  aoFechar = null,
+}: { valor?: string; rotulo?: string; horas?: number; maximo?: string; aoFechar?: (() => void) | null } = {}) {
   // horas/maximo: o mesmo campo serve para DURAÇÃO (ex.: carga da semana de 00:00 a 44:00, horas = 45, maximo = '44:00'); aí não há "Agora".
   const duracao = horas !== 24 || Boolean(maximo);
   const valida = (t: string) => /^\d\d:[0-5]\d$/.test(t) && Number(t.slice(0, 2)) < horas && (!maximo || t <= maximo);
@@ -240,7 +344,14 @@ export function campoHora({ valor = "", rotulo = "Hora", horas = 24, maximo = ""
     aoEnter: () => fechar(),
   });
   painel.append(digitar.no, roleta.cabecalho, roleta.rodas);
-  const abrirPainel = flutuante(caixa, painel, { aoAbrir: () => digitar.focar() });
+  // Barra de baixo no padrão da folha da data (Rodrigo, 19/12/2026): ✕ e Limpar à esquerda, Agora e ✓ à direita, redondos de 36.
+  const pe = el("div", "compras-data-pe");
+  const abrirPainel = flutuante(caixa, painel, {
+    rodape: pe,
+    cabecalhoCentro: digitar.no,
+    aoAbrir: () => digitar.focar(),
+    aoFechar,
+  });
   const validar = () =>
     input.setCustomValidity(
       !input.value || valida(input.value)
@@ -256,7 +367,7 @@ export function campoHora({ valor = "", rotulo = "Hora", horas = 24, maximo = ""
     if (escreve) input.value = hora && minuto ? hora + ":" + minuto : "";
     validar();
     roleta.marcar();
-    digitar.sincronizar();
+    digitar.sincronizar(escreve);
   }
   const posicionar = () => roleta.posicionar();
   const abrir = (sim: boolean) => {
@@ -268,16 +379,9 @@ export function campoHora({ valor = "", rotulo = "Hora", horas = 24, maximo = ""
     input.focus();
     input.dispatchEvent(new Event("change", { bubbles: true }));
   }
-  // Pé do painel, no mesmo padrão do calendário (Limpar e Hoje): Limpar esvazia o campo e Agora põe a hora e o minuto de agora.
-  const chip = (texto: string, acao: AoFazer) => {
-    const c = el("button", "compras-chip", texto);
-    c.type = "button";
-    c.onclick = acao;
-    return c;
-  };
-  const pe = el("div", "compras-data-pe");
+  // Limpar esvazia o campo e Agora põe a hora e o minuto de agora (os mesmos desenhos da folha da data: a borracha; o relógio no lugar do calendário).
   pe.append(
-    chip("Limpar", () => {
+    botaoDaFolha("limpar", "Limpar", DESENHO_LIMPAR, () => {
       hora = "";
       minuto = "";
       marcar();
@@ -287,7 +391,7 @@ export function campoHora({ valor = "", rotulo = "Hora", horas = 24, maximo = ""
   );
   if (!duracao)
     pe.append(
-      chip("Agora", () => {
+      botaoDaFolha("agora", "Agora", '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', () => {
         const n = new Date();
         hora = pad(n.getHours());
         minuto = pad(n.getMinutes());
@@ -341,8 +445,7 @@ const guardarModoData = () => {
 const ICONE_MODO = {
   grade:
     '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="m10 15 1.5 1.5 3-3"/>',
-  roleta:
-    '<rect x="4" y="9.5" width="16" height="5" rx="1.5"/><path d="m8 6 1-2 1 2M14 6l1-2 1 2M8 18l1 2 1-2M14 18l1 2 1-2"/>',
+  roleta: '<rect x="4" y="9.5" width="16" height="5" rx="2.5"/><path d="m9 6 3-3 3 3M9 18l3 3 3-3"/>', // a pílula com uma setinha para cima e uma para baixo (Rodrigo, 19/12/2026)
 };
 export function botoesModoData(aoTrocar: (modo: string) => void) {
   const grupo = el("div", "compras-folha-modos");

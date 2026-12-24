@@ -91,7 +91,7 @@ export function Documento({ ctl, cat, pessoaId }: { ctl: Controle; cat: Categori
           ← Documentos Colaboradores
         </Botao>
       </div>
-      <div className="transferencia-tela transferencia-corpo">
+      <div className="compras-largo compras-etapa">
         <Secao titulo="Ir para outro documento">
           <Quadro>
             <LinhaDe rotulo="Documento">

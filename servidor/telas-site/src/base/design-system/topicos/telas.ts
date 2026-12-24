@@ -17,10 +17,17 @@ export const quadros: Topico = {
       ],
       itens: [
         ["Borda", "Fina, cinza claro"],
-        ["Cantos", "Arredondados, 14 px"],
-        ["Respiro interno", "14 px nas laterais"],
-        ["Título do grupo", "13 px, linha de 18 px, peso 600, cinza, a 6 px acima do quadro"],
-        ["Fundo do quadro", "Branco (cartão); cada linha tem 52 px, separadas por fio cinza de ponta a ponta"],
+        [
+          "Cantos",
+          "Arredondados, 33 px (escada de 25 %: ícone 9, cartão 21, quadro 33); quadro de dentro a 12, canto 21",
+        ],
+        ["Faixa", "5 px na cor do cabeçalho, do lado esquerdo do quadro inteiro, acompanhando a curva"],
+        ["Respiro interno", "12 px; o conteúdo começa a 17 da borda (faixa 5 + 12)"],
+        [
+          "Título do grupo",
+          "14 px negrito, cinza, a 12 do bloco de cima e a 6 do quadro, começando no fim da curva (33)",
+        ],
+        ["Fundo do quadro", "Branco; cada linha tem 60 px, separadas por fio cinza"],
       ],
     },
     {
@@ -123,7 +130,7 @@ export const menu: Topico = {
     {
       titulo: "Medidas",
       itens: [
-        ["Ícone do menu principal", "Quadrado colorido de 32 px"],
+        ["Ícone do menu principal", "Quadrado colorido de 36 px, canto 9 (25 %)"],
         ["Ícone do submenu", "16 px"],
         ["Altura do cartão", "51 px"],
         ["Ícone do cartão", "Círculo de 30 px"],

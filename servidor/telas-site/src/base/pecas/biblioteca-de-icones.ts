@@ -30,6 +30,12 @@ type Site = {
     svg: typeof svg;
     sanitize: typeof sanitize;
     isHidden(b: HTMLElement): boolean;
+    /** [vezes usado, última vez] do ícone do botão. */
+    uso(b: HTMLElement): [number, number];
+    /** A busca de ícones na internet (peça única: o painel de importar e o Identificador usam esta). */
+    buscar(q: string, estilo?: string): Promise<{ label: string; path: string }[]>;
+    /** Importa um desenho para a biblioteca; devolve o ícone novo ou null se não passou ou não salvou. */
+    adicionar(path: string, label?: string): Icone | null;
   };
   CicluzBakeryIcons?: Icone[];
   CicluzIconSearch?: { queries(q: string): string[] };
@@ -112,7 +118,38 @@ export function ligarBibliotecaDeIcones() {
   saved.hidden = [...new Set(saved.hidden.map(canonical))].filter((id) => !saved.deleted.includes(id));
   const unavailable = (id: string) => saved.hidden.includes(id) || saved.deleted.includes(id);
   saved.used = Object.fromEntries(Object.entries(saved.used).map(([id, v]) => [canonical(id), v]));
-  site.CicluzIconLibrary = { custom: saved.custom, svg, sanitize, isHidden: (b) => unavailable(fingerprint(b)) };
+  site.CicluzIconLibrary = {
+    custom: saved.custom,
+    svg,
+    sanitize,
+    isHidden: (b) => unavailable(fingerprint(b)),
+    uso: (b) => {
+      const u = saved.used[fingerprint(b)];
+      return u ? [u.count || 0, u.time || 0] : [0, 0];
+    },
+    // buscar: a busca de ícones na internet (peça única: o painel de importar e o Identificador usam esta)
+    buscar: (q, estilo) => buscarNaInternet(q, estilo),
+    adicionar: (path, label) => {
+      const item: Icone = {
+        id:
+          "custom-" +
+          (crypto.randomUUID?.() ||
+            Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, "0")).join("")),
+        label: compact(label || "Ícone"),
+        path: sanitize(path),
+      };
+      if (!item.path) return null;
+      saved.custom.push(item);
+      try {
+        persist();
+      } catch {
+        saved.custom.pop();
+        return null;
+      }
+      window.dispatchEvent(new CustomEvent("cicluz-icon-added", { detail: item }));
+      return item;
+    },
+  };
   function applyHidden() {
     document.querySelectorAll<HTMLElement>(".icon-choice,.account-icon-dot").forEach((b) => {
       if (b.closest<HTMLElement>(".job-removed-icons,.job-online-icons")) return;
@@ -379,6 +416,39 @@ export function ligarBibliotecaDeIcones() {
     onlineResponses.set(url, promise);
     return promise;
   }
+  /** Busca ícones na internet (Iconify): os de traço (line) ou de todas as coleções (all). Devolve [{label, path}] ([] sem achados); falha sem conexão.
+   *  Peça única: a Biblioteca de ícones e a busca na própria tela (Identificador, Rodrigo 20/12/2026) usam esta. */
+  async function buscarNaInternet(q: string, estilo = "line") {
+    const queries = site.CicluzIconSearch?.queries(q) || [q];
+    const prefixes = estilo === "all" ? "lucide,tabler,iconoir,ph,material-symbols" : "lucide,tabler,iconoir";
+    const responses = await Promise.allSettled(
+      queries.map(async (term) => {
+        const data = await onlineJSON<{ icons?: string[] }>(
+          "https://api.iconify.design/search?prefixes=" + prefixes + "&limit=64&query=" + encodeURIComponent(term),
+        );
+        if (!Array.isArray(data.icons)) throw Error("Resposta inválida");
+        return data.icons;
+      }),
+    );
+    const successful = responses.filter((r) => r.status === "fulfilled");
+    if (!successful.length) throw Error("Conexão");
+    const allowed = prefixes.split(",");
+    const byCollection = allowed.map((prefix) =>
+      [...new Set(successful.flatMap((r) => r.value))].filter(
+        (id) =>
+          id.startsWith(prefix + ":") &&
+          /^[a-z0-9-]+:[a-z0-9-]+$/.test(id) &&
+          !(estilo === "line" && /-(?:filled|solid|fill|duotone|bold)$/.test(id)),
+      ),
+    );
+    const ids: string[] = [];
+    for (let i = 0; ids.length < 32 && byCollection.some((a) => i < a.length); i++)
+      for (const list of byCollection) if (list[i] && ids.length < 32) ids.push(list[i]!);
+    if (!ids.length) return [];
+    const icons = await loadIconBatch(ids);
+    if (!icons.length) throw Error("Imagens");
+    return icons;
+  }
   async function loadIconBatch(ids: string[]) {
     const groups = new Map<string, string[]>();
     for (const id of ids)
@@ -571,13 +641,13 @@ export function ligarBibliotecaDeIcones() {
     styles.setAttribute("aria-label", "Estilo dos ícones");
     styles.add(new Option("Traço simples", "line"));
     styles.add(new Option("Mais estilos", "all"));
-    styles.className = "job-icon-style transferencia-linha-controle";
+    styles.className = "job-icon-style";
     /* Estilo dos ícones numa LINHA do padrão (Rodrigo, 28/11/2026): ícone à esquerda, nome e a escolha na coluna do valor, fio em cima e embaixo, largura toda. */
-    const linhaEstilo = make("div", "transferencia-linha job-icon-style-linha");
+    const linhaEstilo = make("div", "compras-campo job-icon-style-linha");
     linhaEstilo.setAttribute("role", "group");
     linhaEstilo.setAttribute("aria-label", "Estilo dos ícones");
     linhaEstilo.dataset["iconeDe"] = "Cor";
-    linhaEstilo.append(make("span", "transferencia-linha-rotulo", "Estilo"), styles);
+    linhaEstilo.append(make("span", "compras-rotulo", "Estilo"), styles);
     if (site.CicluzComprasUI?.chipsDoSelect) site.CicluzComprasUI.chipsDoSelect(styles);
     if (site.CicluzComprasUI)
       site.CicluzComprasUI.iconarLinhas(
@@ -904,40 +974,13 @@ export function ligarBibliotecaDeIcones() {
       status.textContent = "Buscando ícones na internet…";
       results.replaceChildren();
       try {
-        const queries = site.CicluzIconSearch?.queries(q) || [q];
-        const prefixes = styles.value === "all" ? "lucide,tabler,iconoir,ph,material-symbols" : "lucide,tabler,iconoir";
-        const responses = await Promise.allSettled(
-          queries.map(async (term) => {
-            const data = await onlineJSON<{ icons?: string[] }>(
-              "https://api.iconify.design/search?prefixes=" + prefixes + "&limit=64&query=" + encodeURIComponent(term),
-            );
-            if (!Array.isArray(data.icons)) throw Error("Resposta inválida");
-            return data.icons;
-          }),
-        );
+        const icons = await buscarNaInternet(q, styles.value);
         if (seq !== sequence) return;
-        const successful = responses.filter((r) => r.status === "fulfilled");
-        if (!successful.length) throw Error("Conexão");
-        const allowed = prefixes.split(",");
-        const byCollection = allowed.map((prefix) =>
-          [...new Set(successful.flatMap((r) => r.value))].filter(
-            (id) =>
-              id.startsWith(prefix + ":") &&
-              /^[a-z0-9-]+:[a-z0-9-]+$/.test(id) &&
-              !(styles.value === "line" && /-(?:filled|solid|fill|duotone|bold)$/.test(id)),
-          ),
-        );
-        const ids: string[] = [];
-        for (let i = 0; ids.length < 32 && byCollection.some((a) => i < a.length); i++)
-          for (const list of byCollection) if (list[i] && ids.length < 32) ids.push(list[i]!);
-        if (!ids.length) {
+        if (!icons.length) {
           status.textContent =
             "Nenhum ícone encontrado nas coleções online para “" + q + "”. Tente outro termo ou importe um SVG.";
           return;
         }
-        const icons = await loadIconBatch(ids);
-        if (seq !== sequence) return;
-        if (!icons.length) throw Error("Imagens");
         for (const icon of icons) {
           const b = btn("", () => addAndUse(icon.path, icon.label), "icon-choice");
           b.innerHTML = svg(icon.path);

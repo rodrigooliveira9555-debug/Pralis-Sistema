@@ -10,20 +10,21 @@ import { janela, type PecasDosCargos } from "./site.ts";
 
 const CBO = "https://cbo.mte.gov.br/cbosite/pages/pesquisas/BuscaPorTitulo.jsf";
 
+// O quadro do cadastro (Rodrigo, 24/12/2026: as janelas linha por linha passam ao padrão do Novo cliente): o fieldset com o título no
+// legend, uma linha compras-campo por campo (o ícone entra pelo iconarLinhas do site) e a nota dentro do quadro, embaixo.
 const Secao = ({ titulo, children, depois }: { titulo: string; children: ReactNode; depois?: ReactNode }) => (
-  <section className="transferencia-secao">
-    <h4 className="transferencia-secao-titulo">{titulo}</h4>
-    <div className="transferencia-quadro">{children}</div>
+  <fieldset className="compras-fieldset compras-largo">
+    <legend>{titulo}</legend>
+    {children}
     {depois}
-  </section>
+  </fieldset>
 );
 const Linha = ({ rotulo, children }: { rotulo: string; children: ReactNode }) => (
-  <div className="transferencia-linha">
-    <span className="transferencia-linha-rotulo">{rotulo}</span>
+  <div className="compras-campo">
+    <span className="compras-rotulo">{rotulo}</span>
     {children}
   </div>
 );
-const CONTROLE = "transferencia-linha-controle";
 
 export function CadastroDoCargo({
   ctl,
@@ -36,7 +37,7 @@ export function CadastroDoCargo({
 }) {
   const e = useLoja(ctl.loja);
   const selo = useRef<HTMLSpanElement>(null);
-  const quadro = useRef<HTMLDivElement>(null);
+  const quadro = useRef<HTMLFieldSetElement>(null);
   const fora = useRef<HTMLDivElement>(null);
   const texto = e.modo === "text";
 
@@ -55,7 +56,7 @@ export function CadastroDoCargo({
       <p>Os dados criados nesta prévia são guardados somente neste navegador.</p>
       <form
         id="job-form"
-        className="transferencia-tela transferencia-corpo"
+        className="compras-largo compras-etapa"
         onSubmit={(ev) => {
           ev.preventDefault();
           ctl.salvar();
@@ -65,7 +66,6 @@ export function CadastroDoCargo({
           <Linha rotulo="Nome do cargo *">
             <input
               id="job-name"
-              className={CONTROLE}
               required
               maxLength={120}
               aria-label="Nome do cargo"
@@ -77,7 +77,6 @@ export function CadastroDoCargo({
           <Linha rotulo="Nome reduzido">
             <input
               id="job-short-name"
-              className={CONTROLE}
               type="text"
               maxLength={15}
               placeholder="Máximo de 15 caracteres"
@@ -89,7 +88,6 @@ export function CadastroDoCargo({
           <Linha rotulo="Categoria">
             <input
               id="job-category"
-              className={CONTROLE}
               maxLength={80}
               aria-label="Categoria"
               onBlur={(ev) => ctl.formatarAoSair(ev.currentTarget)}
@@ -98,7 +96,6 @@ export function CadastroDoCargo({
           <Linha rotulo="Nível profissional">
             <select
               id="job-level"
-              className={CONTROLE}
               aria-label="Nível profissional"
               aria-description="Quem pode executar as etapas da ficha técnica: nível igual ou maior que o mínimo da etapa"
             >
@@ -111,48 +108,44 @@ export function CadastroDoCargo({
             </select>
           </Linha>
           <Linha rotulo="Descrição resumida">
-            <input id="job-description" className={CONTROLE} aria-label="Descrição resumida" />
+            <input id="job-description" aria-label="Descrição resumida" />
           </Linha>
         </Secao>
-        <section className="transferencia-secao">
-          <h4 className="transferencia-secao-titulo">Identificador</h4>
-          <div className="transferencia-quadro" ref={quadro}>
-            <div className="transferencia-linha" id="job-linha-modo" data-icone-de="Identificador">
-              <span className="transferencia-linha-rotulo">Tipo</span>
-              <select
-                id="job-identity-mode"
-                className={CONTROLE}
-                aria-label="Identificador"
-                onChange={(ev) => ctl.mudarModo(ev.currentTarget.value)}
-              >
-                <option value="icon">Ícone</option>
-                <option value="text">3 caracteres</option>
-              </select>
-            </div>
-            <div className="transferencia-linha account-previa">
-              <span ref={selo} className="job-icon icon-live-badge compras-campo-icone account-previa-icone" />
-              <span className="transferencia-linha-rotulo">{e.nome || "Nome do cargo"}</span>
-            </div>
-            {texto ? (
-              <div className="transferencia-linha" data-icone-de="Identificador">
-                <span className="transferencia-linha-rotulo">Caracteres *</span>
-                <input
-                  key={e.vez}
-                  className={CONTROLE}
-                  defaultValue={e.sigla}
-                  required
-                  maxLength={3}
-                  autoComplete="off"
-                  placeholder="Até 3"
-                  aria-label="Até 3 caracteres"
-                  data-texto-livre="1"
-                  onInput={(ev) => ctl.digitouSigla(ev.currentTarget)}
-                />
-              </div>
-            ) : null}
-            <Icones p={p} escolhido={e.icone} vez={e.vez} aoMudar={ctl.mudarIcone} hidden={texto} fora={fora} />
+        <fieldset className="compras-fieldset compras-largo" ref={quadro}>
+          <legend>Identificador</legend>
+          <div className="compras-campo" id="job-linha-modo" data-icone-de="Identificador">
+            <span className="compras-rotulo">Tipo</span>
+            <select
+              id="job-identity-mode"
+              aria-label="Identificador"
+              onChange={(ev) => ctl.mudarModo(ev.currentTarget.value)}
+            >
+              <option value="icon">Ícone</option>
+              <option value="text">3 caracteres</option>
+            </select>
           </div>
-        </section>
+          <div className="compras-campo account-previa">
+            <span ref={selo} className="job-icon icon-live-badge compras-campo-icone account-previa-icone" />
+            <span className="compras-rotulo">{e.nome || "Nome do cargo"}</span>
+          </div>
+          {texto ? (
+            <div className="compras-campo" data-icone-de="Identificador">
+              <span className="compras-rotulo">Caracteres *</span>
+              <input
+                key={e.vez}
+                defaultValue={e.sigla}
+                required
+                maxLength={3}
+                autoComplete="off"
+                placeholder="Até 3"
+                aria-label="Até 3 caracteres"
+                data-texto-livre="1"
+                onInput={(ev) => ctl.digitouSigla(ev.currentTarget)}
+              />
+            </div>
+          ) : null}
+          <Icones p={p} escolhido={e.icone} vez={e.vez} aoMudar={ctl.mudarIcone} hidden={texto} fora={fora} />
+        </fieldset>
         <div className="account-biblioteca-fora" ref={fora} />
         <Secao
           titulo="CBO"
@@ -164,18 +157,11 @@ export function CadastroDoCargo({
           }
         >
           <Linha rotulo="Código CBO">
-            <input
-              id="job-cbo"
-              className={CONTROLE}
-              placeholder="0000-00"
-              aria-label="Código CBO"
-              data-texto-livre="1"
-            />
+            <input id="job-cbo" placeholder="0000-00" aria-label="Código CBO" data-texto-livre="1" />
           </Linha>
           <Linha rotulo="Título CBO">
             <input
               id="job-cbo-title"
-              className={CONTROLE}
               aria-label="Título CBO"
               data-texto-livre="1"
               onBlur={(ev) => ctl.formatarAoSair(ev.currentTarget)}
@@ -184,26 +170,32 @@ export function CadastroDoCargo({
           <Linha rotulo="Nomes relacionados ao CBO">
             <input
               id="job-aliases"
-              className={CONTROLE}
               aria-label="Nomes relacionados ao CBO"
               data-texto-livre="1"
               onBlur={(ev) => ctl.formatarAoSair(ev.currentTarget)}
             />
           </Linha>
-          <button
-            type="button"
-            id="job-cbo-site"
-            className="transferencia-linha transferencia-linha-acao"
+          {/* Buscar CBO: a linha de ação do padrão (o nome e o botão redondo na ponta); tocar na linha faz o mesmo que o botão. */}
+          <div
+            className="compras-campo lancamento-linha-acao"
             onClick={() => void window.open(CBO, "_blank", "noopener,noreferrer")}
           >
-            <span className="transferencia-linha-rotulo">Buscar CBO no site do governo</span>
-            <span className="transferencia-linha-valor" />
-            <span className="transferencia-seta" aria-hidden="true">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m9 6 6 6-6 6" />
-              </svg>
-            </span>
-          </button>
+            <span className="compras-rotulo">Buscar CBO no site do governo</span>
+            <div className="lancamento-linha-ponta">
+              <span className="lancamento-linha-valor" />
+              <button
+                type="button"
+                id="job-cbo-site"
+                className="shortcut-circle compras-redondo"
+                title="Abrir o site da CBO"
+                aria-label="Buscar CBO no site do governo"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m9 6 6 6-6 6" />
+                </svg>
+              </button>
+            </div>
+          </div>
         </Secao>
         <Secao
           titulo="Salário de referência"
@@ -213,13 +205,12 @@ export function CadastroDoCargo({
             </p>
           }
         >
-          <div className="transferencia-linha">
-            <span className="transferencia-linha-rotulo" id="job-value-rotulo">
+          <div className="compras-campo">
+            <span className="compras-rotulo" id="job-value-rotulo">
               Salário de referência (R$)
             </span>
             <input
               id="job-value"
-              className={CONTROLE}
               inputMode="decimal"
               readOnly
               placeholder="Definido na atualização salarial"
@@ -229,7 +220,6 @@ export function CadastroDoCargo({
           <Linha rotulo="Ano de referência">
             <input
               id="job-year"
-              className={CONTROLE}
               type="number"
               min="1900"
               max="2200"

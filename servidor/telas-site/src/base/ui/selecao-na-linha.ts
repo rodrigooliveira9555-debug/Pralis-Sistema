@@ -1,7 +1,7 @@
 // A lista do sistema no lugar da lista do navegador, em todo select de formulário. Era parte de dist/compras/ui.js; migração para TypeScript, 23/12/2026, mesmo código.
 import { dobrar, el } from "./basico.ts";
-import { barraDeLista, itemDeEscolha } from "./escolha.ts";
-import { PAUSA_DO_CHECK, cabecalhoFolha, emFolha, tituloDaLinha } from "./folha.ts";
+import { barraDeBaixoDaLista, barraDeLista, itemDeEscolha } from "./escolha.ts";
+import { PAUSA_DO_CHECK, cabecalhoFolha, emFolha, engolirToque, iconeDaLinha, tituloDaLinha } from "./folha.ts";
 import { seloDaOpcao } from "./selos.ts";
 
 export function instalarSelecaoNaLinha() {
@@ -36,7 +36,7 @@ export function instalarSelecaoNaLinha() {
       return;
     }
     fechar(false);
-    const linha = sel.closest<HTMLElement>(".compras-campo, .transferencia-linha, label") || sel.parentElement!;
+    const linha = sel.closest<HTMLElement>(".compras-campo, label") || sel.parentElement!;
     const rotulo = sel.getAttribute("aria-label") || "Opções";
     const controle = el("span", "compras-escolha-controle compras-selecao-controle");
     const lista = el("div", "compras-hier transferencia-contas compras-escolha-lista");
@@ -92,18 +92,27 @@ export function instalarSelecaoNaLinha() {
       const caixa = el("div", "compras-folha-caixa");
       caixa.setAttribute("role", "dialog");
       caixa.setAttribute("aria-label", tituloDaLinha(sel, rotulo));
+      const pe = barraDeBaixoDaLista(barra);
       caixa.append(
-        cabecalhoFolha(tituloDaLinha(sel, rotulo), { aoFechar: () => fechar(true), aoConfirmar: () => fechar(true) }),
+        cabecalhoFolha(tituloDaLinha(sel, rotulo), {
+          aoFechar: () => fechar(true),
+          aoConfirmar: () => fechar(true),
+          icone: iconeDaLinha(sel),
+          rodape: pe,
+        }),
         lista,
+        pe,
       );
       controle.classList.add("compras-folha");
       controle.append(caixa);
       controle.addEventListener("pointerdown", (e) => {
         if (e.target === controle) {
           e.preventDefault();
+          e.stopPropagation();
           fechar(false);
+          engolirToque();
         }
-      }); // o fundo escuro fecha
+      }); // o fundo escuro só fecha
     } else controle.append(lista);
     lista.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {

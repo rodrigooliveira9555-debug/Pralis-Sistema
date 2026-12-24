@@ -21,13 +21,22 @@ export function display(value: Texto, full?: boolean) {
   const m = isoPattern.exec(value || "");
   return m ? m[3] + "/" + m[2] + "/" + (full ? m[1] : m[1]!.slice(-2)) : "";
 }
+/* Ano com 4 dígitos no campo de 2 (Rodrigo, 19/12/2026): digitar 12111984 vira 12/11/84 e a data guarda 1984 (fullYear dá a data completa). */
 export function mask(value: Texto, full?: boolean) {
   const d = String(value || "")
     .replace(/\D/g, "")
-    .slice(0, full ? 8 : 6);
+    .slice(0, 8);
   return (
-    d.slice(0, 2) + (d.length > 2 ? "/" + d.slice(2, 4) : "") + (d.length > 4 ? "/" + d.slice(4, full ? 8 : 6) : "")
+    d.slice(0, 2) +
+    (d.length > 2 ? "/" + d.slice(2, 4) : "") +
+    (d.length > 4 ? "/" + (full ? d.slice(4, 8) : d.length === 8 ? d.slice(6, 8) : d.slice(4, 7)) : "")
   );
+}
+export function fullYear(value: Texto) {
+  const d = String(value || "").replace(/\D/g, "");
+  if (d.length !== 8) return "";
+  const iso = d.slice(4, 8) + "-" + d.slice(2, 4) + "-" + d.slice(0, 2);
+  return valid(iso) ? iso : "";
 }
 export function parse(value: Texto, reference = "", full?: boolean) {
   const f = full && /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value || "");

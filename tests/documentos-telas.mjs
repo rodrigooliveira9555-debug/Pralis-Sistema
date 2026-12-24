@@ -223,7 +223,7 @@ try {
   // Trocar de documento, fechar o painel e voltar
   await botao(painel, 'Fechar').click();
   ok(!(await painel.count()), 'fecha o painel');
-  await V.locator('.transferencia-corpo select').selectOption('saude');
+  await V.locator('.compras-etapa select').selectOption('saude');
   ok((await texto(V.locator('h2'))).startsWith('Formulário de Autodeclaração') && (await texto(V)).includes('Documento com dados de saúde'), 'troca de documento e avisa da saúde');
   await V.getByRole('button', { name: 'Visualizar documento de Ana Teste' }).click();
   ok((await texto(janela)).includes('Abrir documento de saúde?'), 'saúde pede confirmação para abrir');

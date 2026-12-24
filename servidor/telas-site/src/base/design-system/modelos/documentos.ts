@@ -58,7 +58,7 @@ export function documentos(
   const fornecedorNota = lido();
   const emissao = P.data("Data da emissão");
   const tipoNota = P.barra(
-    "Tipo nota/\u200Brecebimento",
+    "Tipo nota/\u200BRecebimento",
     [
       ["nfe", "NF-e"],
       ["nfce", "NFC-e"],
@@ -94,10 +94,10 @@ export function documentos(
     (c < 0 ? "−" : "") +
     "R$ " +
     (Math.abs(c) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const valorNota = dinheiroEm("Valor nota/recebimento");
-  const linhaValorNota = P.campo("Valor nota/\u200Brecebimento", valorNota);
-  const valorPag = dinheiroEm("Valor doc./pagamento");
-  const linhaValorPag = P.campo("Valor doc./\u200Bpagamento", valorPag);
+  const valorNota = dinheiroEm("Valor nota/Recebimento");
+  const linhaValorNota = P.campo("Valor nota/\u200BRecebimento", valorNota);
+  const valorPag = dinheiroEm("Valor doc./Pagamento");
+  const linhaValorPag = P.campo("Valor doc./\u200BPagamento", valorPag);
   const linhaCusto = P.leitura("Custo (diferença)", "R$ 0,00");
   // A despesa do custo (Rodrigo, 16/12/2026): o mesmo campo "DES - Grupos de Despesas" das Associações da Bandeira, com o ícone do menu de
   // despesas (o −$ vermelho) e a lista em níveis: o grupo e, dentro dele, os subgrupos ativos (lidos do cadastro, por id).
@@ -140,7 +140,7 @@ export function documentos(
     linhaCusto.hidden = despesa.hidden = dif === 0;
     pintarChecks();
   }
-  const nota = anexoComFoto(P, "Anexar nota/\u200Brecebimento", {
+  const nota = anexoComFoto(P, "Anexar nota/\u200BRecebimento", {
     aoTirar: () => {
       tipoNota.value = "outros";
       U.avisar(NAO_LIGADA);
@@ -155,7 +155,7 @@ export function documentos(
   const fornecedorPag = lido();
   const venc = P.data("Vencimento");
   const forma = P.barra(
-    "Tipo doc./\u200Bpagamento",
+    "Tipo doc./\u200BPagamento",
     [
       ["boleto-barras", "Cód. barra"],
       ["boleto-pix", "Cód. Pix"],
@@ -173,7 +173,7 @@ export function documentos(
   );
   const campoCodigo = entrada("text", "", { placeholder: "Lido do boleto", inputMode: "numeric" });
   const linhaCodigo = P.campo("Código", campoCodigo);
-  const pagamento = anexoComFoto(P, "Anexar doc./\u200Bpagamento", {
+  const pagamento = anexoComFoto(P, "Anexar doc./\u200BPagamento", {
     aoTirar: () => {
       forma.value = "dinheiro";
       formaV = "dinheiro";
@@ -274,8 +274,8 @@ export function documentos(
   // Pendente: um anexo em uso (aberto, com foto ou com algum check) que ainda tem campo sem conferir. Enquanto houver, o Salvar não salva.
   function pendente() {
     for (const [peca, nome] of [
-      [nota, "Anexar nota/recebimento"],
-      [pagamento, "Anexar doc./pagamento"],
+      [nota, "Anexar nota/Recebimento"],
+      [pagamento, "Anexar doc./Pagamento"],
     ] as const) {
       const c = peca.campos();
       if (

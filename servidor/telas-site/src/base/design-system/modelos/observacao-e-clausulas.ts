@@ -1,5 +1,4 @@
 import { U, el, entrada, type PadraoDoFormulario } from "../site.ts";
-import { T } from "./pecas.ts";
 
 /** O quadro do Enviar (texto, Ditar texto e Gravar áudio), com a caixa e o nome à mão. */
 function quadroDoEnviar() {
@@ -65,16 +64,15 @@ export function clausulas(P: PadraoDoFormulario, repintar: () => void) {
           };
           const linhaTitulo = P.campo("Cláusula " + n, titulo);
           linhaTitulo.classList.add("lancamento-retorno");
-          const lixo = el("button", "shortcut-circle compras-redondo perigo lancamento-retorno-excluir");
-          lixo.type = "button";
-          lixo.title = "Excluir cláusula " + n;
-          lixo.setAttribute("aria-label", "Excluir cláusula " + n);
-          lixo.innerHTML = U.svg(T()!.pecas.ICONE.lixeira);
-          lixo.onclick = () => {
-            itens.splice(k, 1);
-            pintar();
-          };
-          linhaTitulo.append(lixo);
+          // a setinha faz sair a lixeira, como nos retornos (Rodrigo, 20/12/2026)
+          linhaTitulo.append(
+            P.acoesPelaSeta("cláusula " + n, {
+              aoExcluir: () => {
+                itens.splice(k, 1);
+                pintar();
+              },
+            }),
+          );
           const { msg, caixa, rotulo } = quadroDoEnviar();
           caixa.maxLength = 4000;
           caixa.value = c.texto;

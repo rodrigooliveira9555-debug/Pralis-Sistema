@@ -58,12 +58,12 @@ export function seloDoCadastro(selo: HTMLElement, nome: string, sigla?: string) 
 export function blocoAssociacoes(
   ...linhas: { no: HTMLElement; cor: string; sigla?: string; nome: string; obrigatorio?: boolean }[]
 ) {
-  const titulo = el("h4", "transferencia-secao-titulo compras-associacoes-titulo", "Associações");
-  const quadro = el("div", "transferencia-quadro compras-associacoes");
+  const quadro = el("fieldset", "compras-fieldset compras-largo compras-associacoes");
+  quadro.append(el("legend", null, "Associações")); // o quadro do padrão novo, com o título
   linhas.forEach(({ no, cor, sigla, nome, obrigatorio }) => {
     no.classList.add("compras-associacao");
     no.style.setProperty("--assoc-cor", cor);
-    const rotulo = no.querySelector(":scope > .transferencia-linha-rotulo");
+    const rotulo = no.querySelector(":scope > .compras-rotulo");
     if (rotulo && nome) rotulo.textContent = nome + (obrigatorio ? " *" : "");
     let selo = no.querySelector<HTMLElement>(":scope > .compras-campo-icone");
     if (!selo) {
@@ -74,7 +74,7 @@ export function blocoAssociacoes(
     seloDoCadastro(selo, nome, sigla);
     quadro.append(no);
   });
-  return { titulo, quadro };
+  return { quadro };
 }
 // O Editar fica DENTRO do quadro, na última linha (29/11/2026, Rodrigo — supera o botão embaixo do quadro, no cinza).
 export function quadroComEditar(quadro: HTMLElement, titulo: string, acao: AoFazer) {

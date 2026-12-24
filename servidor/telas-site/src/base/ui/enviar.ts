@@ -3,6 +3,7 @@ import { campoData } from "./campo-data.ts";
 import { site } from "../compras/site.ts";
 import { type AoFazer, type Conteudo, ICONES, el, svg } from "./basico.ts";
 import { campo, campoEmBarra, seletor } from "./campos.ts";
+import { DESENHOS_OPCAO } from "./barras.ts";
 import { type OpcoesDaFolha, cabecalhoFolha, flutuante, focarNaFolha } from "./folha.ts";
 import { iconarLinhas, novoIconeDoCampo } from "./icones-do-campo.ts";
 import { botaoTitulo } from "./listas.ts";
@@ -91,14 +92,13 @@ export function mensagemEnvio(padrao = MENSAGEM_ENVIO) {
     });
   };
   const MIC = '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>';
-  const DITAR =
-    '<rect x="5" y="3" width="6" height="11" rx="3"/><path d="M1 11a7 7 0 0 0 14 0M8 18v3M17.5 8h5M17.5 12h5M17.5 16h3.5"/>'; // microfone com linhas de texto: a fala vira texto
+  const ONDA = '<path d="M3 10v4M7.5 6v12M12 3v18M16.5 7v10M21 10v4"/>'; // as barrinhas altas e baixas do som: Gravar áudio (Rodrigo, 20/12/2026; o Ditar texto ficou com o microfone)
   const PARAR = '<rect x="7" y="7" width="10" height="10" rx="2"/>';
   // Ditar: cada trecho reconhecido entra no fim do texto.
   const w = window as unknown as { SpeechRecognition?: Reconhecedor; webkitSpeechRecognition?: Reconhecedor };
   const Reconhecer = w.SpeechRecognition || w.webkitSpeechRecognition;
   let ditado: InstanceType<Reconhecedor> | null = null;
-  const bDitar = pilula("Ditar texto", DITAR, () => {
+  const bDitar = pilula("Ditar texto", MIC, () => {
     if (ditado) {
       ditado.stop();
       return;
@@ -187,7 +187,7 @@ export function mensagemEnvio(padrao = MENSAGEM_ENVIO) {
     pronto.hidden = true;
     aviso.textContent = "Áudio tirado.";
   };
-  const bGravar = pilula("Gravar áudio", MIC, async () => {
+  const bGravar = pilula("Gravar áudio", ONDA, async () => {
     if (G && G.gravando()) {
       clearInterval(relogio);
       const r = await G.parar();
@@ -304,13 +304,24 @@ export function prazoResposta() {
   // Prazo em barra (Rodrigo, 13/12/2026): os nomes curtos cabem até no celular; o "dias úteis" vai no nome da linha.
   return {
     campos: [
-      campoEmBarra("Prazo de resposta (dias úteis)", prazo, {
-        1: "1 dia",
-        3: "3 dias",
-        5: "5 dias",
-        7: "7 dias",
-        data: "Data e hora",
-      }),
+      campoEmBarra(
+        "Prazo de resposta (dias úteis)",
+        prazo,
+        {
+          1: "1 dia",
+          3: "3 dias",
+          5: "5 dias",
+          7: "7 dias",
+          data: "Data e hora",
+        },
+        {
+          1: DESENHOS_OPCAO["ampulheta"],
+          3: DESENHOS_OPCAO["ampulheta"],
+          5: DESENHOS_OPCAO["ampulheta"],
+          7: DESENHOS_OPCAO["ampulheta"],
+          data: DESENHOS_OPCAO["calendarioHora"],
+        },
+      ),
       dataCampo,
       horaCampo,
     ],

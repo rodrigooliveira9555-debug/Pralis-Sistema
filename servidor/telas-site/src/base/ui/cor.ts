@@ -40,6 +40,37 @@ const guardarCorPersonalizada = (c: string) => {
     /* sem armazenamento: segue sem guardar */
   }
 };
+// Tirar das mais usadas (Rodrigo, 20/12/2026): a personalizada sai da própria lista; a de fábrica (CORES_PADRAO) vai para a lista das escondidas, que o
+// "Restaurar as cores de fábrica" esvazia. Chave nova, autorizada pelo Rodrigo: sem ela nada some (lista vazia).
+const CHAVE_CORES_OCULTAS = "cicluz-cores-ocultas";
+const lerCoresOcultas = (): string[] => {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(CHAVE_CORES_OCULTAS) || "[]");
+    return Array.isArray(v)
+      ? v.filter((c): c is string => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c)).map((c) => c.toLowerCase())
+      : [];
+  } catch {
+    return [];
+  }
+};
+const tirarDasMaisUsadas = (cor: string) => {
+  try {
+    const c = cor.toLowerCase();
+    const pessoais = lerCoresPersonalizadas();
+    if (pessoais.some((x) => x.toLowerCase() === c))
+      localStorage.setItem(CHAVE_CORES_PERSONALIZADAS, JSON.stringify(pessoais.filter((x) => x.toLowerCase() !== c)));
+    else localStorage.setItem(CHAVE_CORES_OCULTAS, JSON.stringify([...new Set([...lerCoresOcultas(), c])]));
+  } catch {
+    /* sem armazenamento: segue sem guardar */
+  }
+};
+const restaurarCoresDeFabrica = () => {
+  try {
+    localStorage.removeItem(CHAVE_CORES_OCULTAS);
+  } catch {
+    /* sem armazenamento */
+  }
+};
 const corClaraDoPainel = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);
   return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 186;
@@ -77,16 +108,69 @@ const rgbDeHsv = (h: number, s: number, v: number): Trinca => {
 };
 /** O conta-gotas, só nos navegadores que têm. */
 const Gotas = (window as { EyeDropper?: new () => { open(): Promise<{ sRGBHex: string }> } }).EyeDropper;
-export function campoCor({ valor = "#7c3aed", rotulo = "Cor" } = {}) {
+/** Setinhas nas pontas de uma faixa de rolagem (Rodrigo, 20/12/2026; supera o "+" da ponta): uma setinha em cada ponta, presa
+ *  à borda (sempre, só a setinha, sem bolinha), mostra que a faixa anda para os dois lados; tocar rola uma página; a da ponta onde já se está fica apagada. repor(itens) troca os itens. */
+export function faixaComSetas(faixa: HTMLElement) {
+  const seta = (lado: "esq" | "dir") => {
+    const b = el("button", "compras-faixa-seta " + lado);
+    b.type = "button";
+    b.tabIndex = -1;
+    b.setAttribute("aria-hidden", "true");
+    b.innerHTML = svg(lado === "esq" ? '<path d="m15 6-6 6 6 6"/>' : '<path d="m9 6 6 6-6 6"/>');
+    b.onclick = () => {
+      const passo = Math.max(24, faixa.clientWidth - 60) * (lado === "esq" ? -1 : 1);
+      faixa.scrollBy({
+        left: passo,
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      });
+    };
+    return b;
+  };
+  const esq = seta("esq");
+  const dir = seta("dir");
+  const atualizar = () => {
+    /* as setinhas ficam sempre; a da ponta onde já se está (ou as duas, quando tudo cabe) fica apagada */
+    esq.classList.toggle("apagada", faixa.scrollLeft <= 2);
+    dir.classList.toggle("apagada", Math.ceil(faixa.scrollLeft + faixa.clientWidth) >= faixa.scrollWidth - 2);
+  };
+  faixa.addEventListener("scroll", () => requestAnimationFrame(atualizar), { passive: true });
+  if (window.ResizeObserver) new ResizeObserver(() => atualizar()).observe(faixa); // muda de largura ao entrar na tela ou girar o aparelho
+  return {
+    repor: (itens: Node[]) => {
+      faixa.replaceChildren(esq, ...itens, dir);
+      requestAnimationFrame(atualizar);
+    },
+  };
+}
+export function campoCor({
+  valor = "#7c3aed",
+  rotulo = "Cor",
+  comCodigo = false,
+  naTela = false,
+}: { valor?: string; rotulo?: string; comCodigo?: boolean; naTela?: boolean } = {}) {
   let atual = String(valor || "#7c3aed").toLowerCase();
   const botao = el("button", "compras-cor-botao");
   botao.type = "button";
   const caixa = el("div", "compras-cor-campo");
   caixa.append(botao);
+  // comCodigo (Rodrigo, 20/12/2026): o código da cor (#7C3AED) na mesma linha, antes da bolinha; a bolinha abre a grade, o + e o Hexadecimal/RGB (não precisa da linha "Paleta de cores").
+  const codigo = comCodigo ? el("span", "compras-cor-codigo") : null;
+  if (codigo) {
+    caixa.classList.add("com-codigo");
+    caixa.prepend(codigo);
+    codigo.addEventListener("click", () => botao.click());
+  }
   const painel = el("div", "compras-escolha-painel compras-aniv-painel compras-cor-painel");
   painel.setAttribute("role", "dialog");
   painel.setAttribute("aria-label", rotulo + ": escolher a cor");
-  const abrir = flutuante(botao, painel);
+  // naTela (Rodrigo, 20/12/2026): a faixa das mais usadas (as personalizadas recentes e as do Padrão, numa barra que rola para os lados) fica na tela; a grade
+  // e o seletor personalizado (mistura, matiz, Hex e RGB) abrem numa folha à parte, "Personalizar cor", como a da data e a da hora. Quem usa liga a folha ao
+  // botão que a abre (ligarPersonalizar); a bolinha de cima também abre.
+  if (naTela) {
+    painel.className = "compras-escolha-painel compras-cor-painel compras-cor-folha";
+    caixa.classList.add("na-tela");
+  } // na-tela: a bolinha de cima em 36
+  const abrir: (sim: boolean) => void = naTela ? () => {} : flutuante(botao, painel);
   const bolinha = (cor: string) => {
     const b = el("button", "compras-cor-celula");
     b.type = "button";
@@ -114,7 +198,9 @@ export function campoCor({ valor = "#7c3aed", rotulo = "Cor" } = {}) {
     b.type = "button";
     b.title = "Pegar uma cor da tela";
     b.setAttribute("aria-label", "Pegar uma cor da tela");
-    b.innerHTML = svg('<path d="m14 7 3 3M5 19l9.5-9.5M17 3a2.8 2.8 0 0 1 4 4l-3 3-4-4z"/><path d="M5 19l-2 2"/>');
+    b.innerHTML = svg(
+      '<path d="m2 22 1-1h3l9-9M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/>',
+    ); // o conta-gotas tradicional (a pipeta com a bolinha), no traço dos outros ícones (Rodrigo, 20/12/2026)
     b.onclick = async () => {
       try {
         const r = await new Gotas!().open();
@@ -142,9 +228,8 @@ export function campoCor({ valor = "#7c3aed", rotulo = "Cor" } = {}) {
   });
   quadroGrade.append(
     parte(grade(GRADE_CORES.flat())),
-    parte(titulo("Padrão"), grade(CORES_PADRAO)),
-    parte(titulo("Cores personalizadas"), pessoais),
-  );
+    ...(naTela ? [] : [parte(titulo("Padrão"), grade(CORES_PADRAO)), parte(titulo("Cores personalizadas"), pessoais)]),
+  ); // na tela o Padrão e as personalizadas já estão na faixa; o + delas virou a linha Personalizar
   // ---- Vista 2: o seletor personalizado (saturação × brilho, matiz, Hexadecimal e RGB).
   let hsv = hsvDe(rgbDe(atual));
   const sv = el("div", "compras-cor-sv");
@@ -192,15 +277,25 @@ export function campoCor({ valor = "#7c3aed", rotulo = "Cor" } = {}) {
     mostrar("grade");
     escolher(c, true);
   };
+  // Opção A (Rodrigo, 20/12/2026): a mistura larga, a matiz em pílula de 24 embaixo, depois a prévia de 36, o conta-gotas e o Hex numa linha e R, G e B na outra,
+  // cada campo uma pílula cinza de 36 com o nome pequeno em cima.
   const linhaFerr = el("div", "compras-cor-ferramentas");
-  linhaFerr.append(previa, ...(Gotas ? [gotasPers] : []), matiz);
-  const linhaNum = el("div", "compras-cor-numeros");
-  linhaNum.append(campoMini("Hexadecimal", hex), ...canais.map((c, i) => campoMini(["Verm.", "Verde", "Azul"][i]!, c)));
+  linhaFerr.append(previa, ...(Gotas ? [gotasPers] : []), campoMini("Hex:", hex));
+  const linhaNum = el("div", "compras-cor-numeros"); // R, G e B (Rodrigo, 20/12/2026): no padrão do botão, a bola de 36 na cor do canal com a letra dentro e o número no corpo da pílula.
+  linhaNum.append(
+    ...canais.map((c, i) => {
+      const l = el("span", "compras-cor-mini canal");
+      const bola = el("span", "compras-cor-canal canal-" + "rgb"[i], "RGB"[i]);
+      bola.setAttribute("aria-hidden", "true");
+      l.append(bola, c);
+      return l;
+    }),
+  );
   const acoes = el("div", "compras-cor-acoes");
   acoes.append(cancelar, ok);
   const quadroPers = el("div", "compras-cor-quadro");
-  quadroPers.append(parte(sv, linhaFerr, linhaNum), parte(acoes));
-  function pintarSeletor(origem?: string) {
+  quadroPers.append(parte(sv, matiz, linhaFerr, linhaNum), parte(acoes));
+  let pintarSeletor = (origem?: string) => {
     const [h, s, v] = hsv;
     const c = hexDe(...rgbDeHsv(h, s, v));
     sv.style.setProperty("--matiz", "hsl(" + h + ", 100%, 50%)");
@@ -213,7 +308,7 @@ export function campoCor({ valor = "#7c3aed", rotulo = "Cor" } = {}) {
       rgbDe(c).forEach((x, i) => {
         canais[i]!.value = String(x);
       });
-  }
+  };
   const pelaPosicao = (e: PointerEvent) => {
     const r = sv.getBoundingClientRect();
     const s = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
@@ -247,21 +342,23 @@ export function campoCor({ valor = "#7c3aed", rotulo = "Cor" } = {}) {
     }),
   );
   function mostrar(vista: string) {
+    if (naTela) return; // na folha a grade e o seletor ficam juntos
     if (vista === "personalizar") {
       hsv = hsvDe(rgbDe(atual));
       painel.replaceChildren(tituloPers, quadroPers);
       pintarSeletor();
     } else painel.replaceChildren(tituloGrade, quadroGrade);
   }
-  function pintar() {
+  let pintar = () => {
     botao.style.setProperty("--c", atual);
+    if (codigo) codigo.textContent = atual.toUpperCase();
     botao.title = rotulo + ": " + atual;
     botao.setAttribute("aria-label", rotulo + ": " + atual + " (tocar para trocar)");
     pessoais.replaceChildren(...lerCoresPersonalizadas().map(bolinha), mais, ...(Gotas ? [gotasGrade] : []));
     painel
       .querySelectorAll<HTMLElement>(".compras-cor-celula")
       .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset["cor"]!.toLowerCase() === atual)));
-  }
+  };
   function escolher(v: string, fechar?: boolean) {
     atual = String(v).toLowerCase();
     pintar();
@@ -272,12 +369,13 @@ export function campoCor({ valor = "#7c3aed", rotulo = "Cor" } = {}) {
     }
   }
   // O painel mora na raiz da janela (não dentro da linha do formulário: as regras dos campos da linha pegariam os campos do painel).
-  botao.addEventListener("click", () => {
-    const casa = botao.closest("dialog, .app-screen-shell") || document.body;
-    if (painel.parentElement !== casa) casa.append(painel);
-    if (painel.hidden) mostrar("grade");
-    abrir(painel.hidden);
-  });
+  if (!naTela)
+    botao.addEventListener("click", () => {
+      const casa = botao.closest("dialog, .app-screen-shell") || document.body;
+      if (painel.parentElement !== casa) casa.append(painel);
+      if (painel.hidden) mostrar("grade");
+      abrir(painel.hidden);
+    });
   Object.defineProperty(botao, "value", {
     get: () => atual,
     set: (v) => {
@@ -285,7 +383,146 @@ export function campoCor({ valor = "#7c3aed", rotulo = "Cor" } = {}) {
       pintar();
     },
   });
+  let faixa: HTMLElement | null = null;
+  let pintarFaixa = () => {};
+  let ligarPersonalizar: ((ancora: HTMLElement) => (sim: boolean) => void) | null = null;
+  if (naTela) {
+    const faixaTela = el("div", "compras-faixa-rolagem compras-cor-faixa");
+    faixa = faixaTela;
+    faixaTela.setAttribute("aria-label", rotulo + ": as mais usadas");
+    const setasFaixa = faixaComSetas(faixaTela);
+    // Mais usadas também na folha, embaixo do seletor (Rodrigo, 20/12/2026): as mesmas da faixa da tela; tocar põe a cor no seletor, o ✓ escolhe.
+    const gradeUsadas = el("div", "compras-cor-grade compras-cor-usadas-grade");
+    const setasUsadas =
+      faixaComSetas(gradeUsadas); /* as setinhas nas pontas, como a faixa da tela (Rodrigo, 21/12/2026) */
+    const quadroUsadas = el("div", "compras-cor-quadro compras-cor-usadas");
+    // Excluir (Rodrigo, 20/12/2026; a lixeira supera o lápis): a setinha no fim da linha das bolinhas; tocar nela faz sair da lateral escondida a
+    // lixeira de 36; a lixeira põe o ✕ em cada bolinha (tocar tira) e vira ✓; a setinha de novo recolhe o botão e fecha a edição.
+    let aberta = false;
+    let editando = false;
+    const seta = el("button", "compras-cor-usadas-seta");
+    seta.type = "button";
+    seta.setAttribute("aria-expanded", "false");
+    seta.innerHTML = svg('<path d="m15 6-6 6 6 6"/>');
+    const editar = el("button", "compras-cor-acao compras-cor-editar");
+    editar.type = "button"; // só o ícone de 36, como o conta-gotas (Rodrigo, 20/12/2026)
+    editar.innerHTML = svg("");
+    const gaveta = el("div", "compras-cor-usadas-gaveta");
+    gaveta.append(editar);
+    const linhaUsadas = el("div", "compras-cor-usadas-linha");
+    linhaUsadas.append(gradeUsadas, gaveta, seta);
+    const restaurar = el("button", "compras-cor-restaurar");
+    restaurar.type = "button";
+    restaurar.append(el("span", null, "Restaurar as cores de fábrica"));
+    restaurar.insertAdjacentHTML("beforeend", svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'));
+    restaurar.onclick = () => {
+      restaurarCoresDeFabrica();
+      pintarFaixa();
+    };
+    seta.onclick = () => {
+      aberta = !aberta;
+      if (!aberta) editando = false;
+      pintarFaixa();
+    };
+    editar.onclick = () => {
+      editando = !editando;
+      pintarFaixa();
+    };
+    quadroUsadas.append(parte(titulo("Cores mais usadas"), linhaUsadas, restaurar));
+    pintarFaixa = () => {
+      const ocultas = lerCoresOcultas();
+      const usadas = [...new Set([...lerCoresPersonalizadas(), ...CORES_PADRAO].map((c) => c.toLowerCase()))]
+        .filter((c) => !ocultas.includes(c))
+        .slice(0, 12);
+      setasFaixa.repor(usadas.map(bolinha));
+      faixaTela
+        .querySelectorAll<HTMLElement>(".compras-cor-celula")
+        .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset["cor"] === atual)));
+      setasUsadas.repor(
+        usadas.map((c) => {
+          const b = bolinha(c);
+          if (editando) {
+            b.setAttribute("aria-label", "Tirar " + c + " das mais usadas");
+            b.onclick = () => {
+              tirarDasMaisUsadas(c);
+              pintarFaixa();
+            };
+          } else
+            b.onclick = () => {
+              hsv = hsvDe(rgbDe(c));
+              pintarSeletor();
+            };
+          return b;
+        }),
+      );
+      quadroUsadas.classList.toggle("editando", editando);
+      linhaUsadas.classList.toggle("aberta", aberta);
+      gaveta.inert = !aberta;
+      seta.setAttribute("aria-expanded", String(aberta));
+      seta.setAttribute("aria-label", aberta ? "Recolher a lixeira" : "Mostrar a lixeira das mais usadas");
+      seta.title = seta.getAttribute("aria-label")!;
+      editar.setAttribute(
+        "aria-label",
+        editando ? "Pronto: fechar a exclusão" : "Excluir: tirar cores das mais usadas",
+      );
+      editar.title = editando ? "Pronto" : "Excluir";
+      editar.setAttribute("aria-pressed", String(editando));
+      editar.querySelector("svg")!.innerHTML = editando
+        ? '<path d="m5 12 4 4L19 6"/>'
+        : '<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>';
+      restaurar.hidden = !(editando && ocultas.length);
+    };
+    // A folha: a grade (tocar numa cor só a põe no seletor) e o seletor; o ✓ da barra de baixo escolhe (e guarda como personalizada a que não é da grade), o ✕ só fecha.
+    const daGrade = new Set(GRADE_CORES.flat().map((c) => c.toLowerCase()));
+    quadroGrade.querySelectorAll<HTMLElement>(".compras-cor-celula").forEach((b) => {
+      b.onclick = () => {
+        hsv = hsvDe(rgbDe(b.dataset["cor"]!.toLowerCase()));
+        pintarSeletor();
+      };
+    });
+    const marcarGrade = (c: string) =>
+      painel
+        .querySelectorAll<HTMLElement>(".compras-cor-folha-corpo .compras-cor-celula")
+        .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset["cor"]!.toLowerCase() === c)));
+    const pintarSeletorTela = pintarSeletor;
+    pintarSeletor = (origem?: string) => {
+      pintarSeletorTela(origem);
+      marcarGrade(hexDe(...rgbDeHsv(...hsv)));
+    };
+    quadroPers.replaceChildren(parte(titulo("Cores novas"), sv, matiz, linhaFerr, linhaNum)); // sem Cancelar e Salvar: o ✕ e o ✓ são os da folha
+    // Três blocos (Rodrigo, 20/12/2026; supera a ordem com a Personalização no meio): Cores mais usadas, Cores diversas (a grade) e Cores novas
+    // (o seletor; o nome do terceiro, Rodrigo 21/12/2026). A folha de ícone segue a mesma ordem: Ícones mais usados, Ícones diversos e Ícones novos.
+    quadroGrade.classList.add("compras-cor-paleta");
+    quadroGrade.firstElementChild!.prepend(titulo("Cores diversas"));
+    quadroPers.classList.add("compras-cor-pers");
+    const pe = el("div", "compras-data-pe");
+    const corpo = el("div", "compras-cor-folha-corpo");
+    corpo.append(quadroUsadas, quadroGrade, quadroPers);
+    painel.replaceChildren(corpo, pe);
+    ligarPersonalizar = (ancora: HTMLElement) => {
+      const abrirFolha = flutuante(ancora, painel, {
+        rodape: pe,
+        titulo: rotulo === "Cor" ? "Personalizar cor" : "Personalizar " + rotulo.toLowerCase(),
+        aoAbrir: () => {
+          hsv = hsvDe(rgbDe(atual));
+          pintarSeletor();
+        },
+        aoConfirmar: () => {
+          const c = hexDe(...rgbDeHsv(...hsv));
+          if (!daGrade.has(c)) guardarCorPersonalizada(c);
+          escolher(c, false);
+        },
+      });
+      botao.addEventListener("click", () => abrirFolha(true));
+      return abrirFolha;
+    };
+  }
+  const pintarTudo = pintar;
+  pintar = () => {
+    pintarTudo();
+    pintarFaixa();
+  };
   mostrar("grade");
   pintar();
-  return { caixa, painel, botao };
+  return { caixa, painel, botao, faixa, ligarPersonalizar };
 }

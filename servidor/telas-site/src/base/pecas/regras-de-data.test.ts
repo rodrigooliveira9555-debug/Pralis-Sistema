@@ -33,4 +33,14 @@ describe("datas dos campos do site", () => {
     expect(dates.monthValid("2000-13")).toBe(false);
     expect(dates.monthValid("2000-12-01")).toBe(false);
   });
+  it("ano com 4 dígitos no campo de 2 (Rodrigo, 19/12/2026)", () => {
+    expect(dates.mask("12111984")).toBe("12/11/84");
+    expect(dates.mask("1211198")).toBe("12/11/198");
+    expect(dates.mask("12111984", true)).toBe("12/11/1984");
+    expect(dates.fullYear("12/11/1984")).toBe("1984-11-12");
+    expect(dates.fullYear("12111930")).toBe("1930-11-12");
+    expect(dates.fullYear("121184")).toBe("");
+    expect(dates.fullYear("31021984")).toBe("");
+    expect(dates.parse(dates.mask("12111930"), dates.fullYear("12111930"))).toBe("1930-11-12");
+  });
 });

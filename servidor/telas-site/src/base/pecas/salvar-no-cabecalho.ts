@@ -19,13 +19,14 @@ export function ligarSalvarNoCabecalho() {
       }
     }
     for (const surface of surfaces) {
+      // O texto primeiro (Rodrigo, 21/12/2026): medir cada botão da tela forçava o layout a cada mudança.
       const source = [...surface.querySelectorAll<Salvar>("button:not(.header-save-circle),input[type=submit]")].find(
         (el) =>
-          !el.closest<HTMLElement>(".head,.location-dialog-header,.people-bottom-header") &&
+          /^Salvar(?:\s|$)/i.test(el.textContent?.trim() || el.value || "") &&
           !el.hidden &&
+          !el.closest<HTMLElement>(".head,.location-dialog-header,.people-bottom-header") &&
           !el.closest<HTMLElement>("[hidden]") &&
-          el.getClientRects().length > 0 &&
-          /^Salvar(?:\s|$)/i.test(el.textContent?.trim() || el.value || ""),
+          el.getClientRects().length > 0,
       );
       let head = surface.querySelector<HTMLElement>(".head,.location-dialog-header");
       if (!head && source && surface.matches("dialog,.dialog")) {
@@ -66,10 +67,11 @@ export function ligarSalvarNoCabecalho() {
       if (entry.button.disabled !== source.disabled) entry.button.disabled = source.disabled;
     }
   }
+  // Uma rodada por quadro, logo antes do desenho (Rodrigo, 21/12/2026): por mudança, a abertura de uma folha rodava a varredura várias vezes.
   const schedule = () => {
     if (queued) return;
     queued = true;
-    queueMicrotask(() => {
+    requestAnimationFrame(() => {
       queued = false;
       sync();
     });

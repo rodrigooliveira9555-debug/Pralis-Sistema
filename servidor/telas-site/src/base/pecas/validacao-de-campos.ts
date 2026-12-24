@@ -180,7 +180,9 @@ export function ligarValidacaoDeCampos() {
       scan();
     };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", rodar, { once: true });
-    else setTimeout(rodar, 0);
+    // Uma rodada por quadro, antes do desenho (Rodrigo, 21/12/2026): depois do desenho ela forçava outro
+    // recálculo no meio das animações.
+    else requestAnimationFrame(rodar);
   }
   new MutationObserver((records) => {
     if (records.some((r) => r.type === "childList" || (r.target as Element).tagName !== "SELECT")) agendarScan();

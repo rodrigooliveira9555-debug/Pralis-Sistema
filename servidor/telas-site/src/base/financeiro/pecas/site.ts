@@ -27,7 +27,13 @@ type UI = {
   chips(opcoes: readonly Opcao[], valor: string, aoMudar: (valor: string) => void): Chips;
   campoData(o: { rotulo: string; valor: string }): CampoComPainel;
   campoHora(o: { rotulo: string; valor: string }): CampoComPainel;
-  campoEmBarra(rotulo: string, sel: HTMLSelectElement): HTMLElement;
+  /** curtos: o texto curto de cada opção; desenhos: o desenho próprio de cada opção (pelo valor). */
+  campoEmBarra(
+    rotulo: string,
+    sel: HTMLSelectElement,
+    curtos?: Record<string, string>,
+    desenhos?: Record<string, string>,
+  ): HTMLElement;
   quadroSituacao(titulo: string, ligada: boolean, o: OpcoesDaChave): HTMLElement;
   iconarLinhas(raiz: HTMLElement): void;
   roletaNumero(o: { rotulo: string; titulo: string; min: number; max: number; valor: string }): {
@@ -47,17 +53,15 @@ type Gravador = {
   parar(): Promise<{ blob: Blob; segundos: number } | null>;
   segundos(): number;
 };
-type AudioNota = { no: HTMLElement; gravando(): boolean; temNovo(): boolean; limpar(): void };
 type Fixar = HTMLElement & { pintar(): void };
 export type Site = {
   CicluzComprasUI?: UI;
   CicluzStepper?: { botaoFixar?(no: HTMLElement): Fixar };
   CicluzAudioNota?: {
-    criar(o: { rotulo: string; classe: string; aoSalvar: string }): AudioNota;
     gravador?(): Gravador;
   };
 };
-export type { AudioNota, Gravador };
+export type { Gravador };
 export const site = () => window as unknown as Site;
 /** As funções de dist/compras/ui.js, lidas na hora do uso. */
 export const ui = () => site().CicluzComprasUI!;

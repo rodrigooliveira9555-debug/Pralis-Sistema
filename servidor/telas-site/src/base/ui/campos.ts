@@ -2,6 +2,7 @@
 import { botao, el } from "./basico.ts";
 import { notaNaLinha, novoIconeDoCampo } from "./icones-do-campo.ts";
 import { BANDEIRAS_UF, NOMES_UF, seloDaOpcao } from "./selos.ts";
+import { type BarraDeslizante, type DesenhoDaOpcao, barraDeslizante, encaixeDaBarra, opcaoDaBarra } from "./barras.ts";
 
 export type OpcaoDoSelect = string | readonly [valor: string, nome: string];
 export function campo(rotulo: string, no: HTMLElement, dica?: string) {
@@ -24,30 +25,73 @@ export function entrada(tipo = "text", valor: string | number | null | undefined
  * opção tocada. Fica por cima de um <select> (fora da tela) que continua guardando o valor e avisando a troca ("change"), então quem lê o
  * select não muda. curtos: { valor: 'texto na barra' } quando o nome da opção é longo demais (o nome inteiro vai para o leitor de tela).
  */
-export function barraDeEscolha(sel: HTMLSelectElement, curtos: Record<string, string> = {}) {
+export function barraDeEscolha(
+  sel: HTMLSelectElement,
+  curtos: Record<string, string> = {},
+  desenhos: Record<string, DesenhoDaOpcao | undefined> = {},
+) {
+  // desenhos: { valor: path } da própria barra, quando o valor sozinho não diz o ícone (o 'outros' do Lançar)
   const barra = el("div", "compras-barra-escolha");
   barra.setAttribute("role", "radiogroup");
   const marca = el("span", "compras-barra-marca");
   marca.setAttribute("aria-hidden", "true");
-  const botoes = [...sel.options]
-    .filter((o) => o.value !== "")
-    .map((o) => {
-      const b = el("button", "compras-barra-opcao", curtos[o.value] || o.textContent);
-      b.type = "button";
-      b.setAttribute("role", "radio");
-      b.dataset["valor"] = o.value;
-      if (curtos[o.value]) b.setAttribute("aria-label", o.textContent);
-      b.onclick = () => {
-        if (sel.value !== o.value) {
-          sel.value = o.value;
-          sel.dispatchEvent(new Event("change"));
-        }
-        pintar();
-      };
-      return b;
-    });
+  const validas = () => [...sel.options].filter((o) => o.value !== "");
+  const botoes = validas().map((o) => {
+    const b = opcaoDaBarra(o.value, curtos[o.value] || o.textContent || "", desenhos[o.value]);
+    b.setAttribute("role", "radio");
+    if (curtos[o.value]) b.setAttribute("aria-label", o.textContent || "");
+    b.onclick = () => {
+      if (sel.value !== o.value) {
+        sel.value = o.value;
+        sel.dispatchEvent(new Event("change"));
+      }
+      pintar();
+    };
+    return b;
+  });
   barra.append(marca, ...botoes);
+  let roleta: BarraDeslizante | null = null;
+  let encaixando = false;
+  let daRoleta = false; // daRoleta: a troca veio da própria roleta (ela mesma encaixa; não a puxa de volta)
+  const encaixar = () => {
+    if (encaixando) return;
+    encaixando = true;
+    const modo = encaixeDaBarra(barra, botoes);
+    encaixando = false;
+    if (!modo) return;
+    if (modo !== "rolando" && roleta) roleta.posta = false; // ao voltar a ser roleta, centra de novo
+    if (modo === "rolando") {
+      if (!roleta) {
+        roleta = barraDeslizante(
+          validas().map((o) => [o.value, curtos[o.value] || o.textContent || "", desenhos[o.value]]),
+          barra.getAttribute("aria-label") || "",
+          sel.value,
+          (v) => {
+            if (sel.value !== v) {
+              daRoleta = true;
+              sel.value = v;
+              sel.dispatchEvent(new Event("change"));
+              daRoleta = false;
+            }
+          },
+          88,
+        );
+        barra.append(roleta.barra);
+      }
+      const item = barra.style.getPropertyValue("--opcao-padrao");
+      /* só ao entrar na roleta ou quando a largura do nome muda: medir de novo no meio da rolagem puxava a roleta de volta (Rodrigo, 21/12/2026) */
+      if (roleta.barra.style.getPropertyValue("--item") !== item || !roleta.posta) {
+        const r = roleta;
+        r.posta = true;
+        r.barra.style.setProperty("--item", item);
+        r.definir(sel.value);
+        requestAnimationFrame(() => r.levar(false));
+      }
+    }
+    pintar();
+  };
   function pintar() {
+    if (roleta) roleta.definir(sel.value);
     botoes.forEach((b) => b.setAttribute("aria-checked", String(b.dataset["valor"] === sel.value)));
     const b = botoes.find((x) => x.dataset["valor"] === sel.value);
     marca.hidden = !b;
@@ -57,15 +101,24 @@ export function barraDeEscolha(sel: HTMLSelectElement, curtos: Record<string, st
       barra.style.setProperty("--marca-w", b.offsetWidth + "px");
     }
   }
-  sel.addEventListener("change", pintar);
-  if (window.ResizeObserver) new ResizeObserver(pintar).observe(barra);
+  // só a troca de fora leva ao meio: durante a rolagem isso brigava com o dedo e a roleta balançava (Rodrigo, 21/12/2026)
+  sel.addEventListener("change", () => {
+    pintar();
+    if (roleta && !daRoleta && barra.classList.contains("rolando")) roleta.levar(true);
+  });
+  if (window.ResizeObserver) new ResizeObserver(encaixar).observe(barra);
   pintar();
   return barra;
 }
 /** Linha do cadastro com a barra de escolha: ícone e nome em cima, a barra de ponta a ponta embaixo. */
-export function campoEmBarra(rotulo: string, sel: HTMLSelectElement, curtos?: Record<string, string>) {
+export function campoEmBarra(
+  rotulo: string,
+  sel: HTMLSelectElement,
+  curtos?: Record<string, string>,
+  desenhos?: Record<string, DesenhoDaOpcao | undefined>,
+) {
   const l = el("div", "compras-campo compras-campo-barra");
-  const barra = barraDeEscolha(sel, curtos);
+  const barra = barraDeEscolha(sel, curtos, desenhos);
   barra.setAttribute("aria-label", rotulo);
   l.append(novoIconeDoCampo(rotulo), el("span", "compras-rotulo", rotulo), barra);
   return l;

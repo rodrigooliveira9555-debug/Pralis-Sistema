@@ -1,15 +1,15 @@
 // Peças de formulário do site, window.CicluzTransferencias (era dist/transferencias/pecas.js; migração para TypeScript, 23/12/2026). A tela
 // Nova Transferência mora em /novo/transferencias. As peças continuam porque ainda servem telas antigas: DP, Organograma, Uniformes,
 // Ocorrências, Documentos, o Design System e os Modelos de Tela. Saem quando essas telas virarem React.
-//  - pecas: linha, quadro, seção, chave, anexos, aceite e ícones ("linha por linha", classe transferencia-tela);
+//  - pecas: linha, quadro, seção, chave, aceite e ícones (desde 24/12/2026 no desenho do Novo cliente: fieldset, legend e compras-campo);
 //  - padrao, calculadora, quadroAnexar e subirAoAbrir: o padrão de referência (Rodrigo, 14/12/2026), hoje só nos Modelos de Tela.
 import { irPara } from "../porta-lancamentos.ts";
 import { opcaoAceite } from "./aceite.ts";
-import { blocoAnexos, quadroAnexar } from "./anexos.ts";
+import { quadroAnexar } from "./anexos.ts";
 import { calculadora } from "./calculadora.ts";
 import { ICONE } from "./icones.ts";
-import { abreAoTocarNaLinha, campoDeData, chave, linha, linhaDe, linhaQueAbre, quadro, secao } from "./linhas.ts";
-import { padrao } from "./padrao.ts";
+import { campoDeData, chave, linha, linhaDe, linhaQueAbre, quadro, secao } from "./linhas.ts";
+import { abreAoTocarNaLinha, padrao } from "./padrao.ts";
 import { site } from "./site.ts";
 
 /** Data e escolhas que abrem PARA BAIXO, dentro do bloco (Rodrigo, 14/12/2026): ao abrir, a linha sobe até 1/5 da altura da área (sobram 4/5
@@ -46,7 +46,6 @@ export function ligarPecas() {
         chave,
         linhaQueAbre,
         abreAoTocarNaLinha,
-        blocoAnexos,
         opcaoAceite,
         campoDeData,
         ICONE,

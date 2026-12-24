@@ -1,6 +1,6 @@
 // Peças das amostras do Design System, feitas com as peças das telas em uso (CicluzComprasUI e CicluzTransferencias), para a amostra
 // nunca ficar diferente do que o sistema usa de verdade.
-import { A, U, el, janela, type PecasDaTransferencia } from "./site.ts";
+import { A, U, el, janela, type PecasDaTransferencia, type Transferencias } from "./site.ts";
 
 // Ícones do menu: constantes do script do dist/index.html (escopo global, mas fora do window).
 declare const moneyMark: ((i: number) => string) | undefined;
@@ -36,14 +36,12 @@ export const comCor = (hex: string, texto: string) => {
 };
 export const amostra = (...nos: HTMLElement[]) => {
   const a = el("div", "ds-amostra compras-largo");
-  const linhas = nos.filter((n) => n.classList.contains("transferencia-linha"));
+  const linhas = nos.filter((n) => n.classList.contains("compras-campo"));
   const resto = nos.filter((n) => !linhas.includes(n));
   if (linhas.length) {
-    const T = el("div", "transferencia-tela ds-transferencia");
-    const q = el("div", "transferencia-quadro");
+    const q = el("fieldset", "compras-fieldset compras-largo");
     q.append(...linhas);
-    T.append(q);
-    a.append(T);
+    a.append(q);
   }
   a.append(...resto);
   return a;
@@ -117,14 +115,14 @@ export const ORIGENS: [sigla: string, nome: string, chave: string, padrao: strin
   ["RET", "Saídas · Retiradas", "retiradas", "#2563eb"],
 ];
 
-// As peças reais da Nova Transferência (linha, quadro, data, hora, dias, anexos), dentro do contêiner que carrega o estilo dela.
-export function pecaTransferencia(monta: (P: PecasDaTransferencia) => HTMLElement) {
+// As peças reais do formulário (linha, quadro, data, hora, dias, anexos: CicluzTransferencias.pecas, no desenho do Novo cliente).
+export function pecaTransferencia(monta: (P: PecasDaTransferencia, T: Transferencias) => HTMLElement) {
   const T = janela().CicluzTransferencias;
-  const caixa = el("div", "transferencia-tela ds-transferencia compras-largo");
+  const caixa = el("div", "ds-pecas compras-largo");
   if (!T || !T.pecas) {
     caixa.append(el("p", "profiles-note", "Amostra indisponível: a tela de Transferências não foi carregada."));
     return amostra(caixa);
   }
-  caixa.append(monta(T.pecas));
+  caixa.append(monta(T.pecas, T));
   return amostra(caixa);
 }

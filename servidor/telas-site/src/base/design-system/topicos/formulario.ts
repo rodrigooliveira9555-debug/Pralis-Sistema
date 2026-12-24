@@ -1,25 +1,28 @@
-// Tópicos do Design System: formulário linha por linha (padrão da Transferência).
+// Tópicos do Design System: formulário (padrão do Novo cliente).
 import { pecaTransferencia } from "../pecas.ts";
 import { U, entrada, seletor } from "../site.ts";
 import type { Topico } from "../tipos.ts";
 
 export const padrao: Topico = {
   id: "padrao",
-  titulo: "Formulário linha por linha (padrão da Transferência)",
-  resumo: "O padrão Apple: grupo com título, linhas de 52 px, data, hora, dias, anexo e a máscara ao passar o mouse",
+  titulo: "Formulário (padrão do Novo cliente)",
+  resumo: "Quadro com o título em cima, linhas de 60 px, data, hora, dias, anexo e a máscara ao passar o mouse",
   quadros: [
     {
       titulo: "A regra",
       texto: [
-        "Este é o padrão de TODO formulário do sistema, e a Nova Transferência é a referência. Os quadros abaixo são as peças reais dela (não são desenhos).",
+        'Este é o padrão de TODO formulário do sistema; a referência é o Novo cliente (com os Grupos). Desde 24/12/2026 as janelas que eram "linha por linha" (Caixa, Horários, Feriados, Parâmetros do DP, Ocorrências, Áreas e Setores, Tipos de Uniforme) usam o mesmo desenho. Os quadros abaixo são as peças reais (não são desenhos).',
         "O formulário é feito de grupos. Cada grupo tem o título pequeno em cima e um quadro branco com as linhas de campo. Cada linha tem o nome à esquerda e o valor logo depois, na coluna do valor, alinhado à esquerda (o mesmo tipo de informação fica na mesma coluna); interruptor e setinha ficam na ponta direita. Tocar em qualquer ponto da linha age sobre o campo.",
       ],
       itens: [
-        ["Título do grupo", "13 px, linha de 18 px, peso 600, cinza, a 6 px acima do quadro"],
-        ["Quadro", "Branco, borda fina cinza, cantos de 14 px"],
+        [
+          "Título do grupo",
+          "14 px, linha de 20 px, negrito (700), a 12 px do quadro de cima e 6 px acima do próprio quadro",
+        ],
+        ["Quadro", "Branco, borda fina cinza, cantos de 33 px, faixa de 5 px na cor do cabeçalho"],
         [
           "Linha de campo",
-          "52 px de altura, TODAS iguais (de qualquer tipo: campo, seleção, data, hora, chave, Anexos, opção de painel, documento); sem padding em cima e embaixo; respiro de 14 px nas laterais, fio cinza de ponta a ponta",
+          "60 px de altura, TODAS iguais (de qualquer tipo: campo, seleção, data, hora, chave, Anexos, opção de painel, documento); sem padding em cima e embaixo; respiro de 14 px nas laterais, fio cinza de ponta a ponta",
         ],
         [
           "Máscara ao passar o mouse",
@@ -142,10 +145,10 @@ export const padrao: Topico = {
     {
       titulo: "Anexar (foto, vídeo, áudio, documento)",
       texto: [
-        'Todo lugar que pede imagem, foto, vídeo, áudio ou documento usa a linha "Anexos": o resumo e a seta para a direita. Tocar abre o painel Anexar com Gravar áudio, Gravar vídeo, Anexar áudio, Anexar vídeo, Anexar imagem e Anexar documento (nome à esquerda, ícone em círculo cinza à direita, que fica na cor da origem ao passar). O que foi anexado aparece embaixo da linha, com o nome, o tamanho e o excluir.',
+        'Todo lugar que pede imagem, foto, vídeo, áudio ou documento usa o quadro "Anexar": a linha "Anexar foto" com a câmera redonda na ponta e a linha "Anexar outros" com o +, que abre a folha com Foto, Imagem, Vídeo, Áudio (grava direto), Documento, Texto e Localização. Cada anexo vira uma linha do quadro, com o ícone, o nome, o tamanho, a miniatura (imagem) e o remover.',
         'Não se usa botão solto de "Tirar foto" ou "Galeria" no meio do formulário.',
       ],
-      amostra: () => pecaTransferencia((P) => P.secao("Observação", P.quadro(P.blocoAnexos().no))),
+      amostra: () => pecaTransferencia((_P, T) => T.quadroAnexar().no),
     },
     {
       titulo: "Linha que abre uma lista",

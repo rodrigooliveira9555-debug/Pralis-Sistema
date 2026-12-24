@@ -52,7 +52,7 @@ export function montarTiposOcorrencia() {
   });
   // O <form> tem raiz própria: o site o leva para a janela de edição, fora do corpo da tela, e os eventos dele seguem funcionando.
   const form = document.createElement("form");
-  form.className = "uniforms-form transferencia-tela transferencia-corpo";
+  form.className = "uniforms-form compras-largo compras-etapa";
   form.noValidate = true;
   form.hidden = true;
   const ctl = criarControle(U, form, vista.visivel);

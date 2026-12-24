@@ -99,7 +99,7 @@ export const BANDEIRAS_UF: Record<string, string> = (() => {
 })();
 /** O selo de uma opção de seleção: a bandeira do estado quando a lista é de UF. */
 // Gênero (Rodrigo, 15/12/2026): o símbolo no mesmo quadro e tamanho da bandeira do estado, na cor do cabeçalho; "prefiro não informar" é a exclamação.
-const SELOS_GENERO: Record<string, string> = {
+export const SELOS_GENERO: Record<string, string> = {
   masculino: '<circle cx="10" cy="14" r="5"/><path d="M13.6 10.4 20 4m-5 0h5v5"/>',
   feminino: '<circle cx="12" cy="9" r="5"/><path d="M12 14v7m-3.5-3.5h7"/>',
   "nao-informar": '<path d="M12 5v9m0 4.5v.5"/>',
