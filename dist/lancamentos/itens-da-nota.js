@@ -31,7 +31,7 @@
   const centavosDe = (txt) => { const v = R.dinheiroParaApi(String(txt || '').replace(/[^\d.,]/g, '')); return v ? R.paraCentavos(v) : null; }; /* o campo de dinheiro escreve "R$ 110,00": o R$ e o espaço saem antes da leitura */
   // O campo de dinheiro escreve o "R$ 0,00" DEPOIS de quem ouve a digitação: a leitura espera a máscara terminar (senão lê "R$ 0,011" e acusa valor inválido).
   const depoisDaMascara = (fn) => () => setTimeout(fn, 0);
-  const barraSolta = (sel, nome) => { const b = U.barraDeEscolha(sel); b.classList.add('barra-24'); b.setAttribute('aria-label', nome); return b; };
+  const barraSolta = (sel, nome) => { const b = U.barraDeEscolha(sel); b.setAttribute('aria-label', nome); return b; };
   // Barra de 24 na frente do nome (Rodrigo, 14/12/2026). Só a marcação mostra o escolhido (15/12/2026): o nome não repete o texto da opção;
   // tocar de novo na opção marcada desmarca e a barra fica toda cinza.
   const barraNaLinha = (linha, sel) => {

@@ -659,7 +659,7 @@ try {
   await exibir(s, 'grouped');
   await editar(s, 'Aluguel');
   igual(await editor(s).locator(ROTULO).allTextContents(), ["Nome do grupo *","Referência documental","Referência de Custo","Aplicar aos subgrupos","Situação do grupo","Tipo","Aluguel","Estilo"], 'C6 editar grupo: campos');
-  await chip(s, 'Referência de Custo', 'R$ FIXO / DES - VARIÁVEL');
+  await escolher(s, editor(s), 'Referência de Custo', 'R$ FIXO / DES - VARIÁVEL'); // a Referência de Custo abre a tela de seleção (Rodrigo, 24/12/2026)
   igual(limpo(await linhaDe(s, 'Aplicar aos subgrupos').textContent()), "Aplicar aos subgrupos2 subgrupos podem receber esta Referência.", 'C6 nota dos subgrupos');
   await editor(s).locator('button[aria-label="Aplicar esta Referência de Custo a subgrupos deste grupo"]').click();
   const sel = s.locator('dialog[open]');

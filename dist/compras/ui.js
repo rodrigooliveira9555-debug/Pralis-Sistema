@@ -773,7 +773,8 @@
   /** O conteúdo de uma opção: quando o valor tem desenho (canais de contato, gênero, tipo de pessoa), o ícone vem antes do nome (Rodrigo, 21/12/2026). */
   function conteudoDaOpcao(no, valor, texto, desenho = DESENHOS_DA_BARRA[valor]) {
     no.dataset.texto = texto;
-    if (desenho) { no.classList.add('com-icone'); no.innerHTML = svg(desenho); no.append(el('span', null, texto)); } else no.textContent = texto;
+    // Dois desenhos (Rodrigo, 23/12/2026): "ícone / ícone" antes da palavra, como a barra das telas React (Referência de custo dos grupos).
+    if (desenho) { no.classList.add('com-icone'); no.innerHTML = [].concat(desenho).map(svg).join('<span class="barra-entre-icones" aria-hidden="true">/</span>'); no.append(el('span', null, texto)); } else no.textContent = texto;
     return no;
   }
   function opcaoDaBarra(valor, texto, desenho) { const b = conteudoDaOpcao(el('button', 'compras-barra-opcao'), valor, texto, desenho); b.type = 'button'; b.dataset.valor = valor; b.title = texto; return b; }
@@ -801,7 +802,7 @@
    * cada opção marca e desmarca sozinha e a marcada fica na cor forte. Devolve a linha com .value (a lista dos marcados) e o evento 'change'.
    */
   function campoEmBarraDeVarios(rotulo, opcoes, marcados = []) {
-    const l = el('div', 'compras-campo compras-campo-barra'); const barra = el('div', 'compras-barra-escolha barra-24 barra-varios'); barra.setAttribute('role', 'group'); barra.setAttribute('aria-label', rotulo);
+    const l = el('div', 'compras-campo compras-campo-barra'); const barra = el('div', 'compras-barra-escolha barra-varios'); barra.setAttribute('role', 'group'); barra.setAttribute('aria-label', rotulo);
     const escolhidos = new Set(marcados);
     const botoes = opcoes.map(([valor, texto]) => { const b = opcaoDaBarra(valor, texto);
       b.onclick = () => { if (escolhidos.has(valor)) escolhidos.delete(valor); else escolhidos.add(valor); pintar(); l.dispatchEvent(new Event('change', { bubbles: true }));

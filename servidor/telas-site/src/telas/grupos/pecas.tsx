@@ -247,6 +247,22 @@ export const DESENHOS_OPCAO = {
   ano: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="m12 12.6 1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z"/>',
 };
 
+/** A régua da letra, uma só para todas as barras. */
+let regua: CanvasRenderingContext2D | null | undefined; // criada no primeiro uso (sem tela, como nos testes, fica sem régua e a conta usa o tamanho na tela)
+/** A roleta do site (dist/compras/ui.js, U.barraDeslizante): a barra que anda para o lado, com a escolhida no meio. */
+type Roleta = { barra: HTMLElement; definir(v: string): void; levar(suave: boolean): void };
+const doSite = () =>
+  window as unknown as {
+    CicluzComprasUI?: {
+      barraDeslizante?(
+        itens: ReadonlyArray<readonly [string, string, string | string[] | undefined]>,
+        rotulo: string,
+        inicial: string,
+        aoTrocar: (v: string) => void,
+      ): Roleta;
+    };
+  };
+
 export function BarraDeEscolha({
   rotulo,
   opcoes,
@@ -264,8 +280,14 @@ export function BarraDeEscolha({
   desenhos?: Record<string, string | string[]> | undefined;
 }) {
   const [valor, setValor] = useState(() => (opcoes.some(([v]) => v === inicial) ? inicial : ""));
+  const desenhosRef = useRef(desenhos);
   const barra = useRef<HTMLDivElement>(null);
   const sel = useRef<HTMLSelectElement | null>(null);
+  // Sem caber nem com uma maior na ponta: a roleta do site (U.barraDeslizante, Rodrigo, 24/12/2026), as opções numa linha que anda para o lado,
+  // a escolhida no meio. Os refs dão à roleta o valor e o escolher de agora (o encaixe é criado uma vez só).
+  const roleta = useRef<Roleta | null>(null);
+  const quietaAte = useRef(0);
+  const atual = useRef({ valor: "", escolher: (_v: string) => {} });
   // O encaixe das opções, como na barra do site (U.encaixeDaBarra, Rodrigo, 21/12/2026): todas do mesmo tamanho quando cabem; se só uma
   // não cabe, as outras ficam iguais e ela, maior, vai para a ponta direita (pela ordem do CSS, sem mexer nos nós do React); sem caber, quebra a linha.
   const encaixarEPintar = useCallback(() => {
@@ -274,16 +296,18 @@ export function BarraDeEscolha({
     const bs = [...b.querySelectorAll<HTMLElement>(".compras-barra-opcao")];
     const W = b.clientWidth;
     if (W && bs.length) {
+      // A largura que o nome pede, pela régua da letra (U.larguraNatural do site): o texto, 18 por ícone (14 + 4) com a barra "/" entre dois, e 8 de cada lado.
+      // Não depende do que está na tela: vale com as pílulas escondidas pela roleta e antes de a fonte carregar de vez.
       const natural = (o: HTMLElement) => {
-        const partes = [...o.children] as HTMLElement[];
-        if (!partes.length) {
-          const g = document.createRange();
-          g.selectNodeContents(o);
-          return g.getBoundingClientRect().width + 16;
-        }
+        if (regua === undefined) regua = document.createElement("canvas").getContext?.("2d") ?? null;
+        if (!regua) return o.scrollWidth;
+        const cs = getComputedStyle(o);
+        regua.font = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
+        const icones = o.querySelectorAll(":scope > svg").length;
         return (
-          partes.reduce((s, p) => s + (p.tagName === "SPAN" ? p.scrollWidth : p.getBoundingClientRect().width), 0) +
-          4 * (partes.length - 1) +
+          Math.ceil(regua.measureText(o.dataset["texto"] || "").width) +
+          18 * icones +
+          (icones > 1 ? 8 * (icones - 1) : 0) +
           16
         );
       };
@@ -292,7 +316,41 @@ export function BarraDeEscolha({
       const i = larg.indexOf(maior);
       const resto = Math.max(0, ...larg.filter((_, k) => k !== i));
       const umLongo = maior * bs.length > W && bs.length > 2 && resto * (bs.length - 1) + maior <= W;
+      const rolando = maior * bs.length > W && !umLongo && !!doSite().CicluzComprasUI?.barraDeslizante;
       b.classList.toggle("um-longo", umLongo);
+      b.classList.toggle("rolando", rolando);
+      if (rolando) {
+        const item = Math.min(maior, Math.floor(W * 0.6)) + "px";
+        if (!roleta.current) {
+          const itens = bs.map(
+            (o) =>
+              [
+                o.dataset["valor"] || "",
+                o.dataset["texto"] || "",
+                desenhosRef.current?.[o.dataset["valor"] || ""],
+              ] as const,
+          );
+          roleta.current = doSite().CicluzComprasUI!.barraDeslizante!(
+            itens,
+            b.getAttribute("aria-label") || "",
+            atual.current.valor,
+            // a roleta se ajeita sozinha logo depois de posta no meio: essa volta não é escolha de quem usa
+            (v) => {
+              if (performance.now() >= quietaAte.current) atual.current.escolher(v);
+            },
+          );
+          b.append(roleta.current.barra);
+        }
+        if (roleta.current.barra.style.getPropertyValue("--item") !== item) {
+          roleta.current.barra.style.setProperty("--item", item);
+          roleta.current.definir(atual.current.valor);
+          quietaAte.current = performance.now() + 700;
+          requestAnimationFrame(() => roleta.current?.levar(false));
+        }
+      } else if (roleta.current) {
+        roleta.current.barra.remove();
+        roleta.current = null;
+      }
       bs.forEach((o, k) => {
         o.classList.toggle("opcao-longa", umLongo && k === i);
         o.style.order = umLongo && k === i ? "1" : "";
@@ -314,11 +372,14 @@ export function BarraDeEscolha({
   }, [encaixarEPintar]);
   const escolher = (v: string) => {
     if (v === sel.current!.value) return;
+    roleta.current?.definir(v);
     sel.current!.value = v;
     setValor(v);
     sel.current!.dispatchEvent(new Event("change", { bubbles: true }));
     aoMudar?.(v);
   };
+  atual.current = { valor, escolher };
+  desenhosRef.current = desenhos;
   const marcada = opcoes.some(([v]) => v === valor);
   return (
     <>

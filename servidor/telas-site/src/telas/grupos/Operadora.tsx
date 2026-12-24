@@ -309,15 +309,19 @@ export function EtapasDaOperadora({ ctl, item, nome, dados, itensDespesa, aoCanc
   // Operadora nova só salva na última etapa; a que já existe salva de qualquer etapa.
   return (
     <>
-      <div className="operadora-etapa operadora-etapa-dados compras-etapa" hidden={atual !== 0} ref={etapa1}>
+      <div
+        className="operadora-etapa operadora-etapa-dados compras-etapa compras-largo"
+        hidden={atual !== 0}
+        ref={etapa1}
+      >
         {dados}
       </div>
-      <div className="operadora-etapa compras-etapa" hidden={atual !== 1}>
+      <div className="operadora-etapa compras-etapa compras-largo" hidden={atual !== 1}>
         <BlocoDeLinhas>
           <MaquinasDaOperadora item={item} iconar={iconar} registrar={(l) => void (maq.current = l)} />
         </BlocoDeLinhas>
       </div>
-      <div className="operadora-etapa compras-etapa" hidden={atual !== 2}>
+      <div className="operadora-etapa compras-etapa compras-largo" hidden={atual !== 2}>
         <BlocoDeLinhas>
           <CustosDaOperadora
             ctl={ctl}
