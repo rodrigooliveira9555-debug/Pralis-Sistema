@@ -3,7 +3,7 @@
  * menu). Antes (04/12) era uma tela só, com os 13 valores; agora é um bloco que cada tela encaixa com os seus grupos:
  *   Tipos de Ocorrência → aviso + reincidência · Ponto → ponto · Tipos de Uniforme → uniforme · Exames → exames · Período de Teste → experiencia.
  * Lê e grava no servidor (GET/POST /api/dp/parametros, DELETE /api/dp/parametros/:chave/:data); nada fica no aparelho. Cada parâmetro é
- * uma linha; tocar abre a janela no padrão linha por linha: o histórico primeiro e, para quem edita (dp_parametros_editar), a Nova
+ * uma linha; tocar abre a janela no padrão do Novo cliente: o histórico primeiro e, para quem edita (dp_parametros_editar), a Nova
  * vigência embaixo (Cancelar · Salvar). Regras e textos: dist/dp/parametros-regras.js (gerado de servidor/shared/src/dp/parametros-definicoes.ts).
  *
  * Uso: CicluzParametrosDp.montar(caixa, ['ponto']) registra a caixa e desenha com o que já foi lido; CicluzParametrosDp.atualizar() lê o

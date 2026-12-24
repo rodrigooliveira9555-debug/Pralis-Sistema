@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import type { LinhaComparada } from "@cicluz/shared/caixa/comparativo.ts";
 import { moeda, PERFIS } from "@cicluz/shared/caixa/motor.ts";
-import { Linha, LinhaDe, Quadro, Secao as SecaoDoGrupo } from "../../componentes/JanelaDoSite.tsx";
+import { IconeDoCampo, Linha, LinhaDe, Quadro, Secao as SecaoDoGrupo } from "../../componentes/JanelaDoSite.tsx";
 import { siteDoCaixa } from "../../site/globais-vendas-caixa.ts";
 import { Chips } from "../extrato-tnp/Filtros.tsx";
 import { Vazio } from "../vendas-pdv/VendasTela.tsx";
@@ -95,6 +95,7 @@ export function LinhaData({
   }, []);
   return (
     <div className="compras-campo compras-aniv" ref={linha}>
+      <IconeDoCampo de={rotulo} />
       <span className="compras-rotulo">{rotulo}</span>
     </div>
   );

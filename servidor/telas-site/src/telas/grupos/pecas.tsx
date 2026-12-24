@@ -95,19 +95,9 @@ export function Caixa({
 // As mesmas classes que dist/compras/ui.js monta (campo, campoEmBarra, barraDeEscolha, quadroSituacao) e o CSS de compras.css: o
 // quadro com o título (legend), a linha com o ícone e o nome dentro do campo, a barra de escolha e a chave na ponta direita.
 
-type UXdoSite = { iconeDoCampo?: (rotulo: string) => string };
-/** O ícone da linha pelo nome do campo (U.iconeDoCampo), como o iconarLinhas poria. */
-export const IconeDoCampo = ({ de }: { de: string }) => {
-  const U = (window as unknown as { CicluzComprasUI?: UXdoSite }).CicluzComprasUI;
-  const d = U?.iconeDoCampo ? U.iconeDoCampo(de) : "";
-  return (
-    <span
-      className="compras-campo-icone"
-      aria-hidden="true"
-      dangerouslySetInnerHTML={{ __html: '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + "</svg>" }}
-    />
-  );
-};
+/** O ícone da linha pelo nome do campo: o do componente comum. */
+import { IconeDoCampo } from "../../componentes/JanelaDoSite.tsx";
+export { IconeDoCampo };
 
 /** O quadro do cadastro com o título (fieldset.compras-fieldset > legend). */
 export const QuadroDoCadastro = ({
@@ -599,7 +589,6 @@ export function LinhaDe({
   depois?: ReactNode | undefined;
 }) {
   const campo = Children.only(children);
-  const classe = isValidElement(campo) ? (campo.props["className"] as string | undefined) : undefined;
   return (
     <div
       ref={linhaRef}
@@ -609,14 +598,11 @@ export function LinhaDe({
       onClick={(e) => {
         const t = e.target as HTMLElement;
         if (t === e.currentTarget || (t.classList.contains("compras-rotulo") && t.parentElement === e.currentTarget))
-          e.currentTarget.querySelector<HTMLElement>(":scope > .campo-da-linha")?.focus();
+          e.currentTarget.querySelector<HTMLElement>(":scope > :is(input, select, textarea, button)")?.focus();
       }}
     >
       <span className="compras-rotulo">{rotulo}</span>
-      {cloneElement(campo, {
-        className: (classe ? classe + " " : "") + "campo-da-linha",
-        "aria-label": rotuloDoCampo ?? rotulo.replace(" *", ""),
-      })}
+      {cloneElement(campo, { "aria-label": rotuloDoCampo ?? rotulo.replace(" *", "") })}
       {depois}
     </div>
   );

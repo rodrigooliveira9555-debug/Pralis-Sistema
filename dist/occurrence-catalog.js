@@ -56,7 +56,7 @@ rulesInner.append(el('p','profiles-note','Por nível, a sequência de medidas qu
 const parametrosBox=el('div');body.append(parametrosBox,rulesPanel);
 const pintarEscala=()=>window.CicluzOcorrenciasEscalaTela?.pintar(escalaBox,render);
 
-/* Parte inferior: formulário linha por linha (padrão da Nova Transferência, 27/11/2026, Washington): grupos com o título acima e quadro de linhas de 52 px
+/* Parte inferior: formulário no padrão do Novo cliente (antes linha por linha, 27/11/2026, Washington): quadros com o título acima e linhas de 52 px
    (nome à esquerda, valor à direita). As peças vêm de CicluzTransferencias.pecas, que carrega depois deste arquivo: as linhas só são montadas ao abrir (montar). */
 const form=el('form','uniforms-form compras-largo compras-etapa');form.noValidate=true;form.hidden=true;
 const fType=el('select'),fGrupo=el('select'),fCat=el('select'),fCatNew=el('input'),fSub=el('select'),fSubNew=el('input'),fDoc=el('select'),mNivel=el('select'),mGuide=el('input');

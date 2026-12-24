@@ -95,6 +95,20 @@ export function Quadro({ children }: { children: ReactNode }) {
   );
 }
 
+type UXdoSite = { iconeDoCampo?: (rotulo: string) => string };
+/** O ícone da linha pelo nome do campo (U.iconeDoCampo), o mesmo que o iconarLinhas poria (que pula a linha que já tem). */
+export const IconeDoCampo = ({ de }: { de: string }) => {
+  const U = (window as unknown as { CicluzComprasUI?: UXdoSite }).CicluzComprasUI;
+  const d = U?.iconeDoCampo ? U.iconeDoCampo(de) : "";
+  return (
+    <span
+      className="compras-campo-icone"
+      aria-hidden="true"
+      dangerouslySetInnerHTML={{ __html: '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + "</svg>" }}
+    />
+  );
+};
+
 /** Linha com um campo (linhaDe): o nome à esquerda; tocar na linha ou no nome leva ao campo, que ganha a classe e o nome acessível. */
 export function LinhaDe({ rotulo, children }: { rotulo: string; children: ReactElement<Record<string, unknown>> }) {
   const campo = Children.only(children);
@@ -107,6 +121,7 @@ export function LinhaDe({ rotulo, children }: { rotulo: string; children: ReactE
           e.currentTarget.querySelector<HTMLElement>("input, select, textarea")?.focus();
       }}
     >
+      <IconeDoCampo de={rotulo} />
       <span className="compras-rotulo">{rotulo}</span>
       {isValidElement(campo) ? cloneElement(campo, { "aria-label": rotulo.replace(" *", "") }) : campo}
     </div>
@@ -116,6 +131,7 @@ export function LinhaDe({ rotulo, children }: { rotulo: string; children: ReactE
 /** Linha com controles prontos (linha): o nome e, ao lado, a chave. */
 export const Linha = ({ rotulo, children }: { rotulo: string; children: ReactNode }) => (
   <div className="compras-campo">
+    <IconeDoCampo de={rotulo} />
     <span className="compras-rotulo">{rotulo}</span>
     {children}
   </div>

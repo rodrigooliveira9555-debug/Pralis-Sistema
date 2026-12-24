@@ -33,7 +33,7 @@
     'Modelos de Tela': [['ds-modelo-financeiro', 'Modelo de Lançamento', 'O cartão do valor com a calculadora no topo e todos os tipos de campo de um lançamento'],
       ['ds-modelo-preenchimento', 'Modelo de Preenchimento', 'O cartão de etapas com o anel e os campos de cadastro, etapa por etapa'],
       ['ds-modelo-avaliacoes', 'Modelo de Avaliações', 'Ainda sem conteúdo: falta definir o que o modelo mostra']],
-    'Componentes de Tela': [['ds-padrao', 'Formulário linha por linha (padrão da Transferência)', 'O padrão Apple: grupo com título, linhas de 52 px, data, hora, dias, anexo e a máscara ao passar o mouse'],
+    'Componentes de Tela': [['ds-padrao', 'Formulário (padrão do Novo cliente)', 'Quadro com o título em cima, linhas de 60 px, data, hora, dias, anexo e a máscara ao passar o mouse'],
       ['ds-letras', 'Letras', 'A fonte do sistema, os pesos e o jeito de escrever'],
       ['ds-tamanhos', 'Tamanho das Letras', 'O tamanho de cada tipo de texto, do título à nota'],
       ['ds-cores', 'Cores', 'A cor de cada origem do menu e as cores fixas'],

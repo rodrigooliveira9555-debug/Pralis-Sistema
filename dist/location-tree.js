@@ -116,7 +116,7 @@ window.CicluzLocationTree={cargosDaArea,definirCargosDaArea,areasComCargos,posto
   // Para a tela React DES - Área / Setor: a árvore e o histórico vivos, gravar, desfazer uma gravação que falhou e o desenho do nó.
   arvore:()=>tree,transferencias:()=>transferHistory,gravar:gravarArvore,restaurar:(t,h)=>{tree=t;transferHistory=h},
   CORES:colors,iniciais:initials,tinta:ink,iconeDe:iconPath,contagem:itemCountLabel};
-/* Editor de área, setor e subsetor em formulário linha por linha (padrão da Nova Transferência, 27/11/2026, Washington): janela do sistema (U.dialogo) com grupos de título pequeno
+/* Editor de área, setor e subsetor no padrão do Novo cliente (antes linha por linha, 27/11/2026, Washington): janela do sistema (U.dialogo) com grupos de título pequeno
    acima e quadro de linhas de 52 px. Dados (nome e situação), Identificador e Ciclo do produto. Desde 24/12/2026 (Rodrigo: "pode passar") é a janela do padrão novo (a do Novo cliente e dos Grupos), com as peças de CicluzTransferencias.padrao, que
    carrega depois deste arquivo: são lidas só ao abrir. A cor da janela é a da origem; a cor do item aparece na prévia. Antes: janela própria com rótulo em cima, cabeçalho próprio e cartões. */
 function editor(node,pool,level,parent,aoSalvar,excluir){const U=window.CicluzComprasUI,P=window.CicluzTransferencias?.padrao;

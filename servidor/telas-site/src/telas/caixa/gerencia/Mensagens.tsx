@@ -1,6 +1,6 @@
 import { createRef, useLayoutEffect, useRef, useState } from "react";
 import type { Mensagem } from "@cicluz/shared/caixa/tipos.ts";
-import { Chave, Linha, Quadro, Secao as SecaoDoGrupo } from "../../../componentes/JanelaDoSite.tsx";
+import { IconeDoCampo, Chave, Linha, Quadro, Secao as SecaoDoGrupo } from "../../../componentes/JanelaDoSite.tsx";
 import { site } from "../../../site/globais.ts";
 import { Chips } from "../../extrato-tnp/Filtros.tsx";
 import { Nota, Secao } from "../../vendas-pdv/VendasTela.tsx";
@@ -121,6 +121,7 @@ function LinhaDoSite({ rotulo, campo }: { rotulo: string; campo: CampoDoSite }) 
   }, [campo]);
   return (
     <div className="compras-campo compras-aniv" ref={linha}>
+      <IconeDoCampo de={rotulo} />
       <span className="compras-rotulo">{rotulo}</span>
     </div>
   );

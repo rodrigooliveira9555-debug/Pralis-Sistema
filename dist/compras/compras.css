@@ -351,8 +351,8 @@ span.compras-chip { cursor: default; }
 .compras-escolha-painel { position: fixed; z-index: 30; display: grid; min-width: min(260px, calc(100vw - 24px)); box-sizing: border-box; padding: 6px; border: 1px solid var(--layout-line, #dedee3); border-radius: 14px; background: var(--theme-card, #fff); box-shadow: 0 8px 24px rgb(0 0 0 / .14); font: 400 var(--ui-text)/var(--ui-text-line) var(--ui-font); }
 .compras-escolha-painel[hidden] { display: none; }
 .compras-doc-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.compras-doc-acoes .compras-redondo, .compras-aniv-campo .compras-redondo, .compras-atividade-acoes .compras-redondo, .compras-modelo-clausula .compras-redondo, .compras-modelo-campo .compras-redondo, .folha-mes .compras-redondo, .transferencia-opcoes .compras-redondo { flex: none; width: var(--row-action-size, 32px); height: var(--row-action-size, 32px); padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
-.compras-doc-acoes .compras-redondo svg, .compras-aniv-campo .compras-redondo svg, .compras-atividade-acoes .compras-redondo svg, .compras-modelo-clausula .compras-redondo svg, .compras-modelo-campo .compras-redondo svg, .folha-mes .compras-redondo svg, .transferencia-opcoes .compras-redondo svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.compras-doc-acoes .compras-redondo, .compras-aniv-campo .compras-redondo, .compras-atividade-acoes .compras-redondo, .compras-modelo-clausula .compras-redondo, .compras-modelo-campo .compras-redondo, .folha-mes .compras-redondo { flex: none; width: var(--row-action-size, 32px); height: var(--row-action-size, 32px); padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
+.compras-doc-acoes .compras-redondo svg, .compras-aniv-campo .compras-redondo svg, .compras-atividade-acoes .compras-redondo svg, .compras-modelo-clausula .compras-redondo svg, .compras-modelo-campo .compras-redondo svg, .folha-mes .compras-redondo svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- VND - Clientes (17/11/2026): mesma grade de linhas de Fornecedores, com as colunas do cliente ---------- */
 .compras-linha.grade-cliente{grid-template-columns: var(--col-icones, 44px) var(--w-nome,minmax(190px,1fr)) var(--w-tipo,150px) var(--w-whatsapp,140px) var(--w-email,240px) 72px 24px;width:max-content;min-width:100%;background:var(--theme-card,#fff)}
@@ -666,14 +666,13 @@ body.dark-theme .compras-folha-caixa > .compras-data-pe{box-shadow:0 10px 28px r
    (um embaixo do outro no celular); as linhas de lacre entram embaixo, cada uma com o remover redondo na ponta. O cabeçalho arredondado e o espaço em volta
    vêm da classe transferencia-tela (variável --shell-head-top, lida pela regra do cabeçalho em people-header-pilot.css). */
 /* 25/11/2026 (Rodrigo): o cabeçalho da janela volta ao padrão de todos os cabeçalhos; o laranja grande agora é o quadro do valor (.transferencia-valor-cab). */
-.transferencia-corpo { display: grid; gap: 12px; grid-column: 1 / -1; min-width: 0; }
+
 /* Cadastro da conta (Transferências › Cadastros Geral): o form ainda leva a classe antiga .account-editor, que é de duas colunas; no padrão da
    Transferência é UMA coluna, um grupo embaixo do outro (Rodrigo, 28/11/2026). */
-.account-editor.transferencia-corpo { grid-template-columns: minmax(0, 1fr); }
+
 .transferencia-linha .account-status-row { gap: 10px; }
 .transferencia-linha .compras-redondo:disabled { opacity: .4; cursor: default; }
-.transferencia-lacres { display: grid; gap: 0; }
-.transferencia-lacres:empty { display: none; }
+
 /* Transferências › Nova Transferência: a calculadora do valor (teclas 0 a 9, "+" e "="; Notas ou Moedas embaixo) e a lista de contas do Múltiplo destino. */
 /* Cabeçalho do valor: quadro todo laranja, grande, com o valor da calculadora, Notas e Moedas; o teclado abre embaixo, dentro dele. */
 /* Teste só nesta tela (25/11/2026, Rodrigo): o cabeçalho ocupa a borda toda e o conteúdo sobe por cima dele com os cantos de cima arredondados (a curva "para baixo"); o quadro do valor fica fixo, logo abaixo, e é um pouco menor. */
@@ -686,17 +685,17 @@ body.dark-theme .compras-folha-caixa > .compras-data-pe{box-shadow:0 10px 28px r
 .transferencia-tela:not(.people-top-hidden) .panel::before { content: ''; position: absolute; top: var(--shell-head-min, 58px); left: 0; right: 0; height: 16px; z-index: 6; pointer-events: none;
   background: radial-gradient(circle at 100% 100%, transparent 15.5px, var(--menu-accent) 16px) left top / 16px 16px no-repeat, radial-gradient(circle at 0 100%, transparent 15.5px, var(--menu-accent) 16px) right top / 16px 16px no-repeat; }
 /* Telas baixas: as teclas encolhem para o quadro fixo do valor, com o teclado aberto, deixar espaço para rolar o resto. */
-.transferencia-tela .transferencia-valor-cab { position: sticky; top: 0; margin-top: 0; z-index: 4; display: grid; gap: 6px; padding: 8px 16px 12px; border-radius: 16px; box-shadow: 0 -14px 0 0 var(--layout-gap, #f5f5f7); background: var(--menu-accent); color: #fff; }
+:is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab { position: sticky; top: 0; margin-top: 0; z-index: 4; display: grid; gap: 6px; padding: 8px 16px 12px; border-radius: 16px; box-shadow: 0 -14px 0 0 var(--layout-gap, #f5f5f7); background: var(--menu-accent); color: #fff; }
 .transferencia-tela .transferencia-valor-rotulo { font: 600 13px/18px var(--ui-font); color: rgba(255, 255, 255, .9); }
-.transferencia-tela .transferencia-valor-cab input.transferencia-calc-tela { width: 100%; min-height: 40px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: #fff; text-align: left; font: 700 34px/1.15 var(--ui-font); cursor: pointer; }
-.transferencia-tela .transferencia-valor-cab input.transferencia-calc-tela:not([readonly]) { cursor: text; }
-.transferencia-tela .transferencia-valor-cab .transferencia-valor-total { display: block; min-height: 40px; font: 700 34px/1.15 var(--ui-font); color: #fff; }
-.transferencia-tela .transferencia-valor-cab input.transferencia-calc-tela::placeholder { color: rgba(255, 255, 255, .78); font-weight: 600; font-size: 22px; }
-.transferencia-tela .transferencia-valor-cab input.transferencia-calc-tela:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 8px; }
-.transferencia-tela .transferencia-valor-cab .transferencia-calc-resumo { color: rgba(255, 255, 255, .92); }
-.transferencia-tela .transferencia-valor-cab .compras-chips { gap: 8px; }
-.transferencia-tela .transferencia-valor-cab .compras-chip { background: rgba(255, 255, 255, .18); border-color: rgba(255, 255, 255, .55); color: #fff; }
-.transferencia-tela .transferencia-valor-cab .compras-chip.ativo { background: #fff; border-color: #fff; color: var(--panel-text, #9a3412); }
+:is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab input.transferencia-calc-tela { width: 100%; min-height: 40px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: #fff; text-align: left; font: 700 34px/1.15 var(--ui-font); cursor: pointer; }
+:is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab input.transferencia-calc-tela:not([readonly]) { cursor: text; }
+:is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab .transferencia-valor-total { display: block; min-height: 40px; font: 700 34px/1.15 var(--ui-font); color: #fff; }
+:is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab input.transferencia-calc-tela::placeholder { color: rgba(255, 255, 255, .78); font-weight: 600; font-size: 22px; }
+:is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab input.transferencia-calc-tela:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 8px; }
+:is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab .transferencia-calc-resumo { color: rgba(255, 255, 255, .92); }
+:is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab .compras-chips { gap: 8px; }
+:is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab .compras-chip { background: rgba(255, 255, 255, .18); border-color: rgba(255, 255, 255, .55); color: #fff; }
+:is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab .compras-chip.ativo { background: #fff; border-color: #fff; color: var(--panel-text, #9a3412); }
 /* Quadro de etapa de TODO cadastro em etapas (stepper.js, layout wizard; 26/11/2026, Washington): o nome da etapa em destaque e a barra de segmentos, no quadro do valor. O contêiner só dá o escopo transferencia-tela (display: contents), então o quadro fixo continua preso ao formulário inteiro. */
 .transferencia-contexto { position: sticky; top: 0; z-index: 4; display: grid; gap: 8px; grid-column: 1 / -1; min-width: 0; padding-bottom: 6px; background: var(--layout-gap, #f5f5f7); box-shadow: 0 -14px 0 0 var(--layout-gap, #f5f5f7); }
 .transferencia-contexto > * { min-width: 0; }
@@ -711,21 +710,21 @@ body.dark-theme .compras-folha-caixa > .compras-data-pe{box-shadow:0 10px 28px r
 .transferencia-tela .stepper-etapa-barra li { display: grid; gap: 8px; align-content: start; min-width: 0; }
 .transferencia-tela .stepper-etapa-seg { display: block; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .35); }
 .transferencia-tela .stepper-etapa-barra li.feito .stepper-etapa-seg { background: #fff; }
-.transferencia-tela .transferencia-valor-cab .stepper-etapa-chip { min-width: 0; min-height: 30px; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 15px; }
-.transferencia-tela .transferencia-valor-cab .stepper-etapa-chip.ativo { font-weight: 700; }
-.transferencia-tela .transferencia-valor-cab .stepper-etapa-chip:disabled { opacity: .75; cursor: default; }
-.transferencia-tela .transferencia-valor-cab .stepper-etapa-chip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+:is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab .stepper-etapa-chip { min-width: 0; min-height: 30px; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 15px; }
+:is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab .stepper-etapa-chip.ativo { font-weight: 700; }
+:is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab .stepper-etapa-chip:disabled { opacity: .75; cursor: default; }
+:is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab .stepper-etapa-chip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 /* QUADRO DAS ETAPAS NOS CINZAS DO LIGA/DESLIGA (Rodrigo, 29/11/2026 — por enquanto só neste quadro): o botão da etapa (antes branco) no cinza claro
    do trilho, o texto e a barra feita no cinza escuro do miolo; ao passar o mouse, o botão fica na cor da tela; contorno lateral esquerdo no cinza escuro. */
-.transferencia-tela .transferencia-valor-cab:has(> .stepper-etapa-barra, .stepper-etapa-barra) { --etapa-trilho: #e9e9eb; --etapa-miolo: #606066; box-shadow: 0 -14px 0 0 var(--layout-gap, #f5f5f7), inset 4px 0 0 var(--etapa-miolo); }
-.transferencia-tela .transferencia-valor-cab .stepper-etapa-chip.ativo { background: var(--etapa-trilho); border-color: var(--etapa-trilho); color: var(--etapa-miolo); }
+:is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab:has(> .stepper-etapa-barra, .stepper-etapa-barra) { --etapa-trilho: #e9e9eb; --etapa-miolo: #606066; box-shadow: 0 -14px 0 0 var(--layout-gap, #f5f5f7), inset 4px 0 0 var(--etapa-miolo); }
+:is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab .stepper-etapa-chip.ativo { background: var(--etapa-trilho); border-color: var(--etapa-trilho); color: var(--etapa-miolo); }
 .transferencia-tela .stepper-etapa-barra li.feito .stepper-etapa-seg { background: var(--etapa-miolo, #fff); }
-.transferencia-tela .transferencia-valor-cab .stepper-etapa-chip:not(:disabled):hover { background: var(--menu-accent); border-color: var(--etapa-miolo, #fff); color: var(--etapa-miolo, #fff); }
+:is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab .stepper-etapa-chip:not(:disabled):hover { background: var(--menu-accent); border-color: var(--etapa-miolo, #fff); color: var(--etapa-miolo, #fff); }
 .transferencia-tela .transferencia-linha-acao:disabled { opacity: .45; cursor: default; }
 @media (max-width: 600px) { .transferencia-tela .stepper-etapa-titulo { font-size: 20px; } }
 /* Os campos do sistema têm regras fixas de altura, borda e fundo (index.html e ui-foundation.css); aqui o que muda é só o valor das variáveis que elas leem, sem !important novo. */
 .transferencia-tela .transferencia-linha { --campo-altura: 34px; --campo-respiro: 0; --ui-field-padding-left: 0; --ui-control-bg: transparent; --ui-border-base: transparent; --ui-input-color: var(--muted, #71717a); }
-.transferencia-tela .transferencia-valor-cab { --campo-altura: 44px; --campo-respiro: 0; --ui-control-bg: transparent; --ui-border-base: transparent; --ui-input-color: #fff; --ui-input-size: 28px; }
+:is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab { --campo-altura: 44px; --campo-respiro: 0; --ui-control-bg: transparent; --ui-border-base: transparent; --ui-input-color: #fff; --ui-input-size: 28px; }
 /* Listas agrupadas (padrão Apple): título do assunto, quadro com uma linha por campo (nome à esquerda, valor à direita). */
 .transferencia-tela .transferencia-secao { display: grid; gap: 6px; min-width: 0; }
 .transferencia-tela .transferencia-secao-titulo { margin: 0; padding: 0 4px; font: 600 13px/18px var(--ui-font); color: var(--muted, #71717a); }
@@ -743,14 +742,12 @@ body.dark-theme .compras-folha-caixa > .compras-data-pe{box-shadow:0 10px 28px r
 /* COLUNA DO VALOR (Rodrigo, 28/11/2026): o nome ocupa a mesma coluna das linhas de cadastro (38% da linha; 42% até 600 px) e o valor — texto, data,
    conta escolhida — começa logo depois, alinhado à esquerda; o mesmo tipo de informação fica na mesma coluna. Interruptor e setinha ficam na ponta direita. */
 .transferencia-tela .transferencia-linha-rotulo { flex: 0 0 max(calc(38% - 35px), 120px); max-width: max(calc(38% - 35px), 120px); overflow-wrap: normal; font: 500 15px/20px var(--ui-font); color: var(--layout-ink, #27272a); }
-.transferencia-tela label.transferencia-linha > .transferencia-linha-controle, .transferencia-tela .transferencia-linha .transferencia-linha-controle { flex: 1 1 auto; min-width: 0; width: auto; min-height: 0; height: 100%; padding: 0; border: 0; background: transparent; box-shadow: none; text-align: left; text-align-last: left; font: 500 15px/20px var(--ui-font); color: var(--muted, #71717a); }
-.transferencia-tela .transferencia-linha .transferencia-linha-controle { --layout-line: transparent; }
+
 .transferencia-tela .transferencia-linha .compras-aniv-campo { flex: 1 1 auto; justify-content: flex-start; }
 .transferencia-tela .transferencia-linha .account-status-row { margin-left: auto; }
 .transferencia-tela label.transferencia-linha > .compras-remover { flex: none; }
-.transferencia-tela .transferencia-quadro .transferencia-lacres { display: grid; gap: 0; }
-.transferencia-tela .transferencia-quadro .transferencia-lacres .transferencia-linha:last-child { border-bottom: 0; }
-.transferencia-tela .transferencia-quadro .transferencia-hier, .transferencia-tela .transferencia-quadro .transferencia-contas { border: 0; border-radius: 0; }
+
+.transferencia-tela .transferencia-quadro .transferencia-contas { border: 0; border-radius: 0; }
 .transferencia-calc-resumo { margin: 0; min-height: 16px; font: 600 12px/16px var(--ui-font); white-space: pre-wrap; }
 .transferencia-conta { width: 100%; margin: 0; border: 0; border-bottom: 1px solid var(--layout-line, #dedee3); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .transferencia-conta:last-child { border-bottom: 0; }
@@ -765,44 +762,33 @@ body.dark-theme .compras-folha-caixa > .compras-data-pe{box-shadow:0 10px 28px r
 /* Nova Transferência: relógio e calendário em cinza, linhas de ação e de anexo, e o áudio gravado dentro de uma linha (padrão das listas agrupadas). */
 .transferencia-tela .transferencia-linha .compras-aniv-campo button { background: transparent; border: 0; box-shadow: none; color: var(--muted, #8e8e93); }
 .transferencia-tela .transferencia-linha .compras-aniv-campo button svg { stroke: currentColor; }
-.transferencia-tela .transferencia-opcao { display: grid; min-width: 0; }
+
 .transferencia-tela .transferencia-quadro > :last-child .transferencia-linha:last-child { border-bottom: 0; }
-.transferencia-tela .transferencia-linha-icone { flex: none; display: grid; place-items: center; width: 28px; height: 28px; color: var(--muted, #8e8e93); }
-.transferencia-tela .transferencia-linha-icone svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
 .transferencia-tela .transferencia-linha-acao { width: 100%; margin: 0; border-left: 0; border-right: 0; border-top: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; font: inherit; }
 /* Linha só com interruptor (sem valor): o nome usa a largura toda. */
-.transferencia-tela .transferencia-linha:not(:has(.transferencia-linha-valor, .transferencia-linha-controle, .compras-aniv-campo, .compras-chips, .transferencia-dias-input, .compras-cor-campo)) .transferencia-linha-rotulo { flex: 1 1 0; max-width: none; }
+.transferencia-tela .transferencia-linha:not(:has(.transferencia-linha-valor, .compras-aniv-campo, .compras-chips, .transferencia-dias-input, .compras-cor-campo)) .transferencia-linha-rotulo { flex: 1 1 0; max-width: none; }
 /* O interruptor e a palavra dele (Não, S/lacre) não quebram: quem cede espaço é o nome. */
 .transferencia-tela .transferencia-linha .account-status-row { flex: none; white-space: nowrap; }
 /* Até 600 px não cabe nome e valor lado a lado: como nas linhas de cadastro, o nome fica em cima e o valor embaixo, começando na mesma coluna do nome
    (14 px de margem + 20 px do ícone + 22 px de vão = 56 px); a setinha fica na ponta direita da linha do valor. */
 @media (max-width: 600px) {
-  .transferencia-tela .transferencia-linha:not(.transferencia-linha-add):has(> :is(.transferencia-linha-valor, .transferencia-linha-controle, .compras-aniv-campo)) { flex-wrap: wrap; row-gap: 2px; padding-top: 8px; padding-bottom: 8px; }
-  .transferencia-tela .transferencia-linha:not(.transferencia-linha-add):has(> :is(.transferencia-linha-valor, .transferencia-linha-controle, .compras-aniv-campo)) > .transferencia-linha-rotulo { flex: 1 0 calc(100% - 44px); max-width: none; }
-  .transferencia-tela .transferencia-linha:not(.transferencia-linha-add):has(> :is(.transferencia-linha-valor, .transferencia-linha-controle, .compras-aniv-campo)) > :is(.transferencia-linha-valor, .transferencia-linha-controle, .compras-aniv-campo) { margin-left: 42px; }
+  .transferencia-tela .transferencia-linha:not(.transferencia-linha-add):has(> :is(.transferencia-linha-valor, .compras-aniv-campo)) { flex-wrap: wrap; row-gap: 2px; padding-top: 8px; padding-bottom: 8px; }
+  .transferencia-tela .transferencia-linha:not(.transferencia-linha-add):has(> :is(.transferencia-linha-valor, .compras-aniv-campo)) > .transferencia-linha-rotulo { flex: 1 0 calc(100% - 44px); max-width: none; }
+  .transferencia-tela .transferencia-linha:not(.transferencia-linha-add):has(> :is(.transferencia-linha-valor, .compras-aniv-campo)) > :is(.transferencia-linha-valor, .compras-aniv-campo) { margin-left: 42px; }
   .transferencia-tela .transferencia-linha:not(.transferencia-linha-add) > .transferencia-linha-valor { flex: 1 1 0; min-width: 0; }
 }
-.transferencia-tela .transferencia-linha-ponta { flex: none; font: 400 22px/1 var(--ui-font); color: var(--muted, #8e8e93); }
+
 .transferencia-tela .transferencia-linha-acao:hover { background: color-mix(in srgb, var(--menu-accent) 6%, transparent); }
 .transferencia-tela .transferencia-linha-acao:focus-visible { outline: 2px solid var(--menu-accent); outline-offset: -2px; }
-.transferencia-tela .transferencia-anexos { display: grid; }
-.transferencia-tela .transferencia-anexos:empty { display: none; }
-.transferencia-tela .transferencia-anexo-img { flex: none; width: 36px; height: 36px; border-radius: 8px; object-fit: cover; }
-.transferencia-tela .transferencia-anexo-nome { flex: 1 1 auto; min-width: 0; display: grid; font: 500 14px/18px var(--ui-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.transferencia-tela .transferencia-anexo-nome small { color: var(--muted, #8e8e93); font-weight: 400; }
-.transferencia-tela .transferencia-linha-audio { display: grid; align-items: start; gap: 8px; }
-.transferencia-tela .transferencia-linha-topo { display: flex; align-items: center; gap: 12px; }
-.transferencia-tela .transferencia-audio .people-banner-tools { display: flex; flex-wrap: wrap; gap: 8px; }
-.transferencia-tela .transferencia-audio audio { width: 100%; }
 
 /* Chaves ligadas em laranja, linhas que abrem para baixo (Destino, Anexos) e o bloco de retorno. */
 .transferencia-tela .transferencia-linha .account-status-switch[aria-checked="true"] { background: var(--menu-accent); border-color: var(--menu-accent); }
 .transferencia-tela .transferencia-linha-valor { flex: 1 1 auto; min-width: 0; text-align: left; color: var(--muted, #8e8e93); font: 400 15px/20px var(--ui-font); }
 .transferencia-tela .transferencia-seta { flex: none; display: grid; place-items: center; width: 20px; height: 20px; color: var(--muted, #8e8e93); transition: transform .15s; }
 .transferencia-tela .transferencia-linha-acao.aberto .transferencia-seta { transform: rotate(180deg); }
-.transferencia-tela .transferencia-multi-painel, .transferencia-tela .transferencia-anexos-painel { border-top: 1px solid var(--layout-line, #dedee3); }
-.transferencia-tela .transferencia-multi-painel .compras-hier { border: 0; border-radius: 0; }
-.transferencia-tela .transferencia-multi-painel > small { display: block; padding: 8px 14px 10px; }
+.transferencia-tela .transferencia-anexos-painel { border-top: 1px solid var(--layout-line, #dedee3); }
+
 @media (prefers-reduced-motion: reduce) { .transferencia-tela .transferencia-seta { transition: none; } }
 /* Botão redondo de adicionar (cinza), do mesmo tamanho e tom do remover redondo dos anexos. */
 .transferencia-tela .transferencia-circulo { flex: none; display: grid; place-items: center; width: var(--row-action-size, 32px); height: var(--row-action-size, 32px); padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--muted, #8e8e93) 18%, transparent); color: var(--muted, #8e8e93); cursor: pointer; }
@@ -815,13 +801,11 @@ body.dark-theme .compras-folha-caixa > .compras-data-pe{box-shadow:0 10px 28px r
 .transferencia-tela .transferencia-anexos-vista { display: grid; gap: 8px; min-width: 0; }
 .transferencia-tela .transferencia-anexos-vista[hidden] { display: none; }
 .transferencia-tela .transferencia-anexos-painel .transferencia-linha { min-height: 48px; padding: 4px 12px; }
-.transferencia-tela .transferencia-anexos-voltar { justify-self: start; border: 0; background: transparent; color: var(--menu-accent); cursor: pointer; }
-.transferencia-tela .transferencia-anexos-painel .transferencia-audio { display: grid; gap: 8px; }
+
 .transferencia-tela .transferencia-folha-titulo { margin: 0; padding: 0 4px; font: 600 13px/18px var(--ui-font); color: var(--muted, #71717a); }
 .transferencia-tela .transferencia-folha-op { width: 100%; margin: 0; border-left: 0; border-right: 0; border-top: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; font: inherit; }
 .transferencia-tela .transferencia-folha-op .transferencia-linha-rotulo { flex: 1 1 auto; max-width: none; }
-.transferencia-tela .transferencia-circulo-grande { width: 32px; height: 32px; }
-.transferencia-tela .transferencia-circulo-grande svg { width: 18px; height: 18px; }
+
 .transferencia-tela .transferencia-folha-op:is(:hover, :active, :focus-visible) { background: color-mix(in srgb, var(--menu-accent) 6%, transparent); outline: none; }
 .transferencia-tela .transferencia-folha-op:is(:hover, :active, :focus-visible) .transferencia-circulo { background: var(--menu-accent); color: #fff; }
 .transferencia-tela .transferencia-linha-acao:is(:hover, :focus-visible) .transferencia-circulo { background: var(--menu-accent); color: #fff; }
@@ -829,10 +813,10 @@ body.dark-theme .compras-folha-caixa > .compras-data-pe{box-shadow:0 10px 28px r
 .transferencia-tela.people-top-hidden .transferencia-valor-cab { top: 0; margin-top: 0; }
 /* Botões redondos: cinza em repouso; excluir fica vermelho e o + fica na cor do cabeçalho ao tocar ou passar. Linhas ficam alaranjadas ao passar (a máscara padrão). */
 .transferencia-tela .transferencia-circulo:not(.transferencia-circulo-excluir):is(:hover, :active, :focus-visible):not(:disabled) { background: var(--menu-accent); color: #fff; }
-.transferencia-tela .transferencia-circulo-excluir:is(:hover, :active, :focus-visible) { background: var(--cicluz-danger, #e34343); color: #fff; }
+
 .transferencia-tela .transferencia-quadro .transferencia-linha:hover { background: color-mix(in srgb, var(--menu-accent) 6%, transparent); }
 /* Tema escuro da Nova Transferência: as regras do tema escuro pintam campos com variáveis próprias (--theme-field, --layout-line, --theme-surface, --navigation-ink); aqui só se muda o valor delas dentro das linhas. */
-.transferencia-tela .transferencia-linha :is(input, select, textarea), .transferencia-tela .transferencia-valor-cab input { --theme-field: transparent; --layout-line: transparent; }
+.transferencia-tela .transferencia-linha :is(input, select, textarea), :is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab input { --theme-field: transparent; --layout-line: transparent; }
 /* Tema escuro: a regra do tema pinta o campo com "background: var(--theme-field)", que apaga a seta do select; por isso a seta entra dentro da própria variável. */
 body.dark-theme .transferencia-tela .transferencia-linha select { --theme-field: transparent var(--ui-select-down) no-repeat right 12px center / 18px 18px; }
 /* Origem e destino: o campo de escolha do cadastro dentro da linha, liso como os outros campos da linha. */
@@ -844,9 +828,7 @@ body.dark-theme .transferencia-tela .transferencia-linha select { --theme-field:
 /* Escuro: o texto dos botões cheios é vazado — mostra a cor do fundo da tela (preto no escuro, branco no claro). */
 /* Calculadora: teclas dos números na cor do cartão (branco no claro, escuro no escuro); operadores em cinza para dar contraste sobre o laranja; o = em laranja mais fechado. */
 /* Painel das contas (Origem e Destino): a lista do cadastro, em janela flutuante menor. */
-.transferencia-tela .transferencia-contas-painel { width: min(380px, calc(100vw - 24px)); gap: 8px; }
-.transferencia-tela .transferencia-contas-painel .compras-hier { max-height: min(46vh, 320px); overflow-y: auto; }
-.transferencia-tela .transferencia-conta-escolha { cursor: pointer; }
+
 /* MÁSCARA ÚNICA DE PASSAR O MOUSE (decisão de 26/11/2026, revista no mesmo dia): ao passar, só o MIOLO ganha o sombreado na cor da tela; a BORDA fica como está sem o mouse. Ao escolher, enche com a cor cheia.
    Linhas inteiras de lista levam o sombreado mais leve. Vale para calendário, hora, calculadora e chips. */
 :root { --mascara-fundo: 14%; }
@@ -862,34 +844,34 @@ body.dark-theme { --mascara-fundo: 24%; }
 .transferencia-tela input.compras-selecao-bolinha:checked { border-color: var(--menu-accent); }
 .transferencia-tela input.compras-selecao-bolinha:not(:checked) { background-color: transparent; }
 /* Notas e Moedas no quadro laranja: a mesma máscara dos outros botões (miolo no sombreado da cor da tela, borda como está); o texto passa à cor escura da tela para continuar legível. */
-@media (hover: hover) { .transferencia-tela .transferencia-valor-cab .compras-chip:not(.ativo):hover { background: rgba(255, 255, 255, .34); color: #fff; } }
-.transferencia-tela .transferencia-valor-cab .compras-chip:not(.ativo):not(:disabled):active { background: #fff; border-color: #fff; color: var(--panel-text, #9a3412); }
+@media (hover: hover) { :is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab .compras-chip:not(.ativo):hover { background: rgba(255, 255, 255, .34); color: #fff; } }
+:is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab .compras-chip:not(.ativo):not(:disabled):active { background: #fff; border-color: #fff; color: var(--panel-text, #9a3412); }
 /* A caixa do valor também reage ao mouse (a máscara única): miolo sombreado, texto escuro; a borda continua a mesma. */
 @media (hover: hover) {
-  .transferencia-tela .transferencia-valor-cab input.transferencia-calc-tela:hover { --ui-control-bg: rgba(255, 255, 255, .22); --theme-field: rgba(255, 255, 255, .22); --ui-input-color: #fff; }
-  .transferencia-tela .transferencia-valor-cab input.transferencia-calc-tela:hover { --ui-placeholder: rgba(255, 255, 255, .95); }
+  :is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab input.transferencia-calc-tela:hover { --ui-control-bg: rgba(255, 255, 255, .22); --theme-field: rgba(255, 255, 255, .22); --ui-input-color: #fff; }
+  :is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab input.transferencia-calc-tela:hover { --ui-placeholder: rgba(255, 255, 255, .95); }
 }
 /* Número e nome do valor bem legíveis nos dois temas (o cinza do tema escuro apagava o "R$ 0,00") e Notas/Moedas no escuro com sombra clara em vez do marrom. */
-.transferencia-tela .transferencia-valor-cab input.transferencia-calc-tela { --ui-placeholder: rgba(255, 255, 255, .95); }
+:is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab input.transferencia-calc-tela { --ui-placeholder: rgba(255, 255, 255, .95); }
 /* Caixa do valor sem moldura: só o sombreado ao passar o mouse, igual nos dois temas. */
-.transferencia-tela .transferencia-valor-cab input.transferencia-calc-tela, .transferencia-tela .transferencia-valor-cab input.transferencia-calc-tela:hover, .transferencia-tela .transferencia-valor-cab input.transferencia-calc-tela:focus { --ui-border-base: transparent; --ui-control-accent: transparent; border-color: transparent; }
+:is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab input.transferencia-calc-tela, :is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab input.transferencia-calc-tela:hover, :is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab input.transferencia-calc-tela:focus { --ui-border-base: transparent; --ui-control-accent: transparent; border-color: transparent; }
 /* Tempo de aceite: a linha "Contar em" com as três opções, o campo de dias com − e +, e o resumo. */
-.transferencia-tela .transferencia-linha-resumo { min-height: 40px; }
+
 .transferencia-tela .transferencia-aceite-resumo { margin: 0; color: var(--muted, #8e8e93); font: 500 13px/18px var(--ui-font); }
 .transferencia-tela .transferencia-linha .compras-chips { justify-content: flex-start; flex-wrap: wrap; }
 .transferencia-tela .transferencia-linha input.transferencia-dias-input { text-align: left; max-width: 90px; }
 /* Caixa do valor sem moldura também com a calculadora aberta e em foco: nada de contorno nem anel de foco; o sombreado é o sinal. */
-.transferencia-tela .transferencia-valor-cab input.transferencia-calc-tela:focus, .transferencia-tela .transferencia-valor-cab input.transferencia-calc-tela:focus-visible, .transferencia-tela .transferencia-valor-cab input.transferencia-calc-tela[aria-expanded="true"] { outline: none; box-shadow: none; border-color: transparent; --ui-border-base: transparent; --ui-control-accent: transparent; --ui-control-bg: rgba(255, 255, 255, .22); --theme-field: rgba(255, 255, 255, .22); --ui-input-color: #fff; }
+:is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab input.transferencia-calc-tela:focus, :is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab input.transferencia-calc-tela:focus-visible, :is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab input.transferencia-calc-tela[aria-expanded="true"] { outline: none; box-shadow: none; border-color: transparent; --ui-border-base: transparent; --ui-control-accent: transparent; --ui-control-bg: rgba(255, 255, 255, .22); --theme-field: rgba(255, 255, 255, .22); --ui-input-color: #fff; }
 /* Sem moldura em nenhum estado (parada, mouse, foco, calculadora aberta; claro e escuro): as regras gerais de campo têm #sector-view dentro de :is(), então esta usa o mesmo prefixo para valer por cima delas, só trocando as variáveis (sem !important). */
-body :is(#sector-view,.view,dialog,.modal).transferencia-tela .transferencia-valor-cab input.transferencia-calc-tela,
-body :is(#sector-view,.view,dialog,.modal).transferencia-tela .transferencia-valor-cab input.transferencia-calc-tela:hover,
-body :is(#sector-view,.view,dialog,.modal).transferencia-tela .transferencia-valor-cab input.transferencia-calc-tela:focus,
-body :is(#sector-view,.view,dialog,.modal).transferencia-tela .transferencia-valor-cab input.transferencia-calc-tela:focus-visible,
-body :is(#sector-view,.view,dialog,.modal).transferencia-tela .transferencia-valor-cab input.transferencia-calc-tela[aria-expanded="true"] { --ui-border-base: transparent; --ui-control-accent: transparent; --ui-focus-shadow: none; }
+body :is(#sector-view,.view,dialog,.modal) :is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab input.transferencia-calc-tela,
+body :is(#sector-view,.view,dialog,.modal) :is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab input.transferencia-calc-tela:hover,
+body :is(#sector-view,.view,dialog,.modal) :is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab input.transferencia-calc-tela:focus,
+body :is(#sector-view,.view,dialog,.modal) :is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab input.transferencia-calc-tela:focus-visible,
+body :is(#sector-view,.view,dialog,.modal) :is(.transferencia-tela, .compras-etapa) .transferencia-valor-cab input.transferencia-calc-tela[aria-expanded="true"] { --ui-border-base: transparent; --ui-control-accent: transparent; --ui-focus-shadow: none; }
 /* Roleta de um número (dias): o painel da hora com uma coluna só. */
 .compras-roleta-uma { width: min(150px, calc(100vw - 24px)); }
 .compras-roleta-uma .compras-hora-cabecalho, .compras-roleta-uma .compras-hora-rodas, .compras-roleta-uma .compras-hora-faixa { grid-template-columns: minmax(0, 1fr); }
-.transferencia-tela .transferencia-linha-abre { cursor: pointer; }
+
 /* FORMULÁRIOS LINHA POR LINHA NO PADRÃO APPLE — família Compras (Rodrigo, 26/11/2026): grupo = título pequeno em cima + quadro branco de cantos 12 px; campo = linha de 52 px (nome à esquerda, controle à direita) com divisor cinza; campo sem moldura; sombreado na linha ao passar o mouse ou focar. Cobre tudo que usa U.campo dentro de .compras-fieldset nas janelas .compras-form-padrao. As regras antigas de .single-field-block têm !important (padding 0, borda), por isso o respiro lateral vai nos filhos e o divisor é um ::before. */
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset { position: relative; display: block; margin: 30px 0 16px; padding: 0; border: 1px solid var(--layout-line, #dedee3); border-radius: 12px; background: var(--theme-card, #fff); }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > legend { position: absolute; top: auto; bottom: calc(100% + 8px); left: 4px; padding: 0; font: 600 12px/16px var(--ui-font); color: var(--muted, #73737a); } /* ancorado pela base: título que quebra em duas linhas (320 px) cresce para cima, sem cobrir o quadro */
@@ -952,7 +934,7 @@ body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sec
 /* O formulário de grupo vazio (escondido, só ocupa a margem de baixo) não pode empurrar a lista: o primeiro quadro fica a 14 px do cabeçalho. */
 #sector-view .panel > .content > form:not(:has(*)) { margin: 0; }
 /* Tela Design System: as peças reais da Transferência ocupam a largura toda do quadro. */
-.ds-amostra > .ds-transferencia { display: block; width: 100%; min-width: 0; box-sizing: border-box; }
+.ds-amostra > :is(.ds-pecas, .compras-fieldset) { display: block; width: 100%; min-width: 0; box-sizing: border-box; }
 /* ALTURA ÚNICA DAS LINHAS (Rodrigo, 26/11/2026): o campo dentro da linha não tem altura nem respiro próprios; quem manda é a linha (52 px). As regras gerais de campo (com #sector-view dentro de :is()) só cedem pelas variáveis, repetindo o mesmo prefixo. */
 body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo :is(input:not([type=checkbox], [type=radio]), select, textarea) { --campo-altura: 34px; --campo-respiro: 0px; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo > small:empty { display: none; }
@@ -963,7 +945,7 @@ body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sec
 .ds-corpo .ds-quadro > .ds-texto { margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--layout-line, #dedee3); font: 400 14px/20px var(--ui-font); color: var(--layout-ink, #27272a); }
 .ds-corpo .ds-quadro > .ds-texto:last-child { border-bottom: 0; }
 .ds-corpo .ds-item { align-items: flex-start; }
-.ds-corpo .ds-item .transferencia-linha-rotulo { max-width: 42%; }
+.ds-corpo .ds-item .compras-rotulo { max-width: 42%; }
 .ds-corpo .ds-item-valor { flex: 1 1 auto; min-width: 0; text-align: right; font: 500 15px/20px var(--ui-font); color: var(--muted, #71717a); }
 .ds-corpo .ds-amostra-linha { padding: 12px 14px; border-top: 1px solid var(--layout-line, #dedee3); display: grid; gap: 10px; min-width: 0; }
 .ds-corpo .ds-amostra-linha > .ds-amostra { margin: 0; }
@@ -1001,7 +983,7 @@ body :is(#sector-view,.view,dialog,.dialog).app-screen-shell > .panel > .head[da
 /* DUAS REAÇÕES DIFERENTES (Rodrigo, 26/11/2026; desde a mesma data vale também para os redondos do cabeçalho da lista — "‹ ›", "!" — e da linha de explicação): (1) passar o mouse na LINHA sombreia a linha inteira; (2) passar o mouse no BOTÃO REDONDO da linha pinta só o botão com a cor do cabeçalho. Em repouso todo botão redondo de linha é um círculo cinza com o ícone cinza (o de excluir fica vermelho só ao passar). Vale para toda linha de qualquer tela. */
 body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferencia-linha, .compras-fieldset, .form-fields[data-quadro], .grupo-quadro, .people-complete-pickbox, .doc-capture-actions, .compras-secao-cab, .compras-info-linha, .escolha-barra, .compras-doc-acoes, .compras-aniv-campo, .compras-atividade-acoes, .compras-modelo-clausula, .compras-modelo-campo, .folha-mes, .transferencia-opcoes, .org-mapa-topico-acoes, .org-mapa-zoom, .org-mapa-geral, .job-inline-tools, .identity-pick) :is(.compras-redondo, .shortcut-circle, .transferencia-circulo, .local-search-toggle, .escolha-expandir):not(.x1):not(.x2) { --busca-fundo: color-mix(in srgb, var(--muted, #8e8e93) 18%, transparent); --busca-borda: transparent; --busca-texto: var(--muted, #71717a); background: var(--busca-fundo); color: var(--busca-texto); border-color: transparent; box-shadow: none; }
 body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferencia-linha, .compras-fieldset, .form-fields[data-quadro], .grupo-quadro, .people-complete-pickbox, .doc-capture-actions, .compras-secao-cab, .compras-info-linha, .escolha-barra, .compras-doc-acoes, .compras-aniv-campo, .compras-atividade-acoes, .compras-modelo-clausula, .compras-modelo-campo, .folha-mes, .transferencia-opcoes, .org-mapa-topico-acoes, .org-mapa-zoom, .org-mapa-geral, .job-inline-tools, .identity-pick) :is(.compras-redondo, .shortcut-circle, .transferencia-circulo, .local-search-toggle, .escolha-expandir):not(.x1):not(.x2):not(:disabled):is(:hover, :active, :focus-visible) { --busca-fundo: var(--menu-accent); --busca-texto: #fff; background: var(--busca-fundo); color: var(--busca-texto); }
-body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferencia-linha, .compras-fieldset, .form-fields[data-quadro], .grupo-quadro, .compras-secao-cab) :is(.compras-redondo.perigo, .transferencia-circulo-excluir):not(.x1):not(:disabled):is(:hover, :active, :focus-visible) { --busca-fundo: var(--cicluz-danger, #e34343); background: var(--busca-fundo); }
+body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferencia-linha, .compras-fieldset, .form-fields[data-quadro], .grupo-quadro, .compras-secao-cab) :is(.compras-redondo.perigo):not(.x1):not(:disabled):is(:hover, :active, :focus-visible) { --busca-fundo: var(--cicluz-danger, #e34343); background: var(--busca-fundo); }
 /* ESCOLHA DE ÍCONE (Rodrigo, 28/11/2026): o bloco fica branco (não sombreia ao passar); todo ícone parado é o redondo cinza, inclusive a marca
    do banco, que fica em tons de cinza; ao passar o mouse ou escolhido, a cor aparece (marca colorida; ícone branco no fundo da cor do cabeçalho). */
 /* Estilo dos ícones da biblioteca (icon-library-manager.js): uma linha do padrão em qualquer tela — fio em cima e embaixo de ponta a ponta,
@@ -1053,9 +1035,9 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .job-inline-tools.job-inline-tools-quadro > :is(.job-inline-status, .job-online-icons) { margin: 0; padding: 10px 14px; border-top: 1px solid var(--layout-line, #dedee3); }
 .job-inline-tools.job-inline-tools-quadro > .job-icon-style-linha { margin: 0; border-bottom: 0; }
 .job-inline-tools.job-inline-tools-quadro > :is(.job-inline-status, .job-online-icons):empty { display: none; }
-.transferencia-tela .transferencia-linha.account-previa > .transferencia-linha-rotulo { flex: 1 1 auto; max-width: none; }
+
 /* A prévia é uma linha: fio em cima, separando da grade de ícones, como entre as outras linhas do quadro. */
-.transferencia-tela .transferencia-quadro > .transferencia-bloco + .transferencia-linha.account-previa { border-top: 1px solid var(--layout-line, #dedee3); }
+
 /* LINHAS DE LISTA EM COLUNAS NA ALTURA PADRÃO (Rodrigo, 26/11/2026): a lista em grade não estica as linhas para encher a caixa (davam 100 e 120 px); cada linha tem 52 px (--linha-altura) e o cabeçalho das colunas, a altura própria dele. */
 .compras-lista-grade { align-content: start; grid-auto-rows: max-content; }
 .compras-lista-grade > .compras-linha:not(.compras-linha-cabecalho) { min-height: var(--linha-altura, 52px); align-items: center; }
@@ -1221,7 +1203,7 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo > .compras-nota-linha { flex: 1 1 100%; order: 9; margin: -8px 0 0; padding: 0 14px 6px 44px; box-sizing: border-box; font-size: 11px; line-height: 15px; text-align: left; }
 .compras-nota-linha.org-aviso { color: #b45309; font-weight: 600; }
 /* Nota dentro da linha também na Transferência e nas telas no padrão dela (ex.: "Aplicar aos subgrupos"): embaixo, em 11 px, alinhada com o nome. */
-.transferencia-tela .transferencia-linha.compras-linha-com-nota { flex-wrap: wrap; padding-top: 6px; padding-bottom: 6px; }
+
 .transferencia-tela .transferencia-linha > .compras-nota-linha { flex: 1 1 100%; order: 9; margin: -6px 0 0 42px; font-size: 11px; line-height: 14px; color: var(--muted, #71717a); }
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-interruptor > .compras-campo-icone { flex: none; display: grid; place-items: center; width: 20px; height: 20px; margin-right: -2px; color: var(--menu-accent, #ef4444); }
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .account-status > span:first-child > .compras-campo-icone { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 22px; vertical-align: -4px; color: var(--menu-accent, #ef4444); }
@@ -1356,14 +1338,14 @@ body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot[aria-pressed="tru
 /* A mesma escolha numa linha do quadro branco (modelo 'transferencia') e como campo dentro de uma linha pronta (soControle, U.campoArvore): a linha
    quebra, o escolhido ocupa a coluna do valor e a lista desce na largura toda do quadro. */
 .compras-escolha-controle { display: contents; }
-:is(.compras-campo, .transferencia-linha):has(> .compras-escolha-controle), .transferencia-linha.compras-escolha-transf { flex-wrap: wrap; }
-.transferencia-tela .transferencia-linha.compras-escolha-transf > .compras-escolha-abre.transferencia-linha-controle, :is(.compras-escolha-controle, .compras-escolha-transf) > .compras-escolha-abre { display: flex; align-items: center; justify-content: flex-start; gap: 10px; flex: 1 1 0; width: auto; min-width: 0; min-height: 0; height: auto; margin: 0; padding: 8px 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+:is(.compras-campo, .transferencia-linha):has(> .compras-escolha-controle) { flex-wrap: wrap; }
+.compras-escolha-controle > .compras-escolha-abre { display: flex; align-items: center; justify-content: flex-start; gap: 10px; flex: 1 1 0; width: auto; min-width: 0; min-height: 0; height: auto; margin: 0; padding: 8px 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 /* A lista não herda as variáveis da linha do quadro (campos sem borda e sem recuo): a busca, os fios e as marcas redondas voltam às cores do tema
    (--ui-border-tema e --layout-line-tema guardam a cor do tema que a linha zera). */
-:is(.compras-escolha-controle, .compras-escolha-transf) > .compras-escolha-lista { --ui-border-base: var(--ui-border-tema); --layout-line: var(--layout-line-tema); --ui-control-bg: initial; --ui-input-color: initial; --ui-field-padding-left: initial; --campo-altura: initial; --campo-respiro: initial; flex: 1 1 100%; order: 10; margin: 0 -14px; border: 0; border-top: 1px solid var(--layout-line, #dedee3); border-radius: 0; max-height: min(52vh, 420px); overflow-y: auto; }
+.compras-escolha-controle > .compras-escolha-lista { --ui-border-base: var(--ui-border-tema); --layout-line: var(--layout-line-tema); --ui-control-bg: initial; --ui-input-color: initial; --ui-field-padding-left: initial; --campo-altura: initial; --campo-respiro: initial; flex: 1 1 100%; order: 10; margin: 0 -14px; border: 0; border-top: 1px solid var(--layout-line, #dedee3); border-radius: 0; max-height: min(52vh, 420px); overflow-y: auto; }
 :is(.compras-escolha-controle, .compras-escolha-linha) > .compras-escolha-aviso { flex: 1 1 100%; order: 11; margin: 0 0 6px; }
 .compras-escolha-aviso[hidden] { display: none; }
-@media (max-width: 600px) { .transferencia-tela .transferencia-linha.compras-escolha-transf > .compras-escolha-abre.transferencia-linha-controle { margin-left: 42px; } }
+
 /* Lista em níveis: o grupo com subgrupos tem a setinha acesa (abre e fecha os filhos); o que só agrupa não tem a marca redonda. */
 .transferencia-conta.tem-filhos .compras-hier-seta { opacity: 1; cursor: pointer; }
 .compras-hier-linha.so-agrupa .transferencia-conta-marca { visibility: hidden; }
@@ -1434,11 +1416,8 @@ body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot[aria-pressed="tru
    ("DES - Grupos de Despesas"): selo quadrado cheio na cor da origem com o MESMO desenho do cadastro no menu (sigla ou ícone). Linha branca, com
    a faixa de 4 px da cor da origem no canto esquerdo; a cor aparece na linha só ao passar o mouse ou focar (Rodrigo, 29/11/2026 — supera a linha
    inteira no tom forte claro). */
-.transferencia-tela .transferencia-quadro.compras-associacoes > .compras-associacao { background: transparent; box-shadow: inset 4px 0 0 var(--assoc-cor); }
-.transferencia-tela .transferencia-quadro.compras-associacoes > .compras-associacao:is(:hover, :focus-within) { background: color-mix(in srgb, var(--assoc-cor) 12%, transparent); }
-.transferencia-tela .transferencia-quadro.compras-associacoes > .compras-associacao > .compras-campo-icone { width: 30px; height: 30px; margin: 0 5px 0 -5px; border-radius: 26%; background: var(--assoc-cor); color: #fff; }
-.transferencia-tela .transferencia-quadro.compras-associacoes > .compras-associacao > .transferencia-linha-rotulo { font-weight: 500; color: var(--layout-ink, #27272a); }
-.transferencia-tela .transferencia-secao-titulo.compras-associacoes-titulo { margin: 12px 0 6px; } /* 12 px do quadro de cima, 6 px do próprio quadro (medidas de grupo) */
+
+ /* 12 px do quadro de cima, 6 px do próprio quadro (medidas de grupo) */
 /* As mesmas linhas dentro de um quadro dos cadastros (.compras-fieldset), como os vínculos do Objeto do contrato (Rodrigo, 29/11/2026). */
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-associacao { position: relative; z-index: 1; background: transparent; cursor: pointer; }
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-associacao.aberto { z-index: auto; } /* aberta, a linha não prende a folha da lista na camada dela: a folha fica por cima das linhas de baixo e do rodapé */
@@ -1455,7 +1434,7 @@ body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot[aria-pressed="tru
    Adicionar / Excluir, Remover e os botões dos blocos do contrato ficam na última linha do quadro branco, vazados (só borda e texto). */
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-acoes-do-bloco { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; padding: 10px 16px 12px; box-sizing: border-box; }
 .transferencia-tela .transferencia-quadro > .compras-item-acoes { margin: 0; padding: 10px 14px 12px; border-top: 1px solid var(--layout-line, #dedee3); }
-.fee-brand-regras > .transferencia-quadro.compras-associacoes { margin-bottom: 16px; } /* da taxa à seguinte */
+ /* da taxa à seguinte */
 /* BOTÕES DE DENTRO DO QUADRO BRANCO (Rodrigo, 29/11/2026 — supera os vazados do mesmo dia): Editar, Adicionar, Excluir, Remover, Escolher, os
    dos blocos do contrato — cinza, como o botão redondo do aviso (fundo cinza claro, texto e ícone no cinza escuro). Ao passar o mouse ou focar,
    ficam na cor do cabeçalho; o de apagar em vermelho e o de escolher de um cadastro na cor da origem dele (--botao-cor: DES vermelho, RET azul,
@@ -1468,7 +1447,7 @@ body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot[aria-pressed="tru
 #sector-view.financial-groups .icone-contorno { outline: 1.5px solid var(--icone-cor); outline-offset: -1.5px; color: var(--icone-cor); }
 /* TESTE (Rodrigo, 29/11/2026 — a pedido, para ver antes de decidir): a faixa de 4 px no canto esquerdo, como nas Associações, em todo campo de
    quadro, na cor da tela (--menu-accent). As linhas de Associações continuam com a cor da própria origem (regra mais específica acima). */
-.transferencia-tela .transferencia-quadro > :is(.transferencia-linha, .transferencia-opcao, .transferencia-retornos:not(:empty), .transferencia-bloco, .account-biblioteca-fora) { box-shadow: inset 4px 0 0 var(--menu-accent, #eab308); } /* a opção (linha + escolha aberta) leva a faixa inteira, também aberta */
+.transferencia-tela .transferencia-quadro > :is(.transferencia-linha, .transferencia-bloco, .account-biblioteca-fora) { box-shadow: inset 4px 0 0 var(--menu-accent, #eab308); } /* a opção (linha + escolha aberta) leva a faixa inteira, também aberta */
 /* FAIXA COLORIDA À ESQUERDA, DEFINITIVA (Rodrigo, 11/12/2026): quem desenha é o PRÓPRIO QUADRO, numa camada por cima da borda com o mesmo canto
    (border-radius e corner-shape herdados). Antes cada linha desenhava o seu pedaço com um canto 1 px menor e as curvas não coincidiam no canto.
    Uma faixa só por quadro: começa e termina exatamente na curva da borda, em qualquer quadro, tamanho de canto ou tema. */
@@ -1515,7 +1494,7 @@ body .compras-faixa-rolagem.faixa-quadrada > .account-icon-dot[aria-pressed="tru
    As linhas de cabeçalho do quadro da lista (aviso; Novo · Enviar) têm a divisão de ponta a ponta (Rodrigo, 29/11/2026).
    ESPAÇO DO ÍCONE AO TEXTO: 22 px em toda linha (o dos formulários: ícone 14–34, texto em 56). Nas listas, a coluna dos ícones é --col-icones
    (44 px; 70 px com bolinha de seleção ou alça de arrastar antes do ícone), e o nome fica a 22 px do ícone; no aviso do topo, gap de 22 px. */
-.transferencia-tela .transferencia-quadro :is(.transferencia-linha, .transferencia-opcao, .transferencia-bloco, .compras-item-acoes, small.profiles-note, .account-biblioteca-fora),
+.transferencia-tela .transferencia-quadro :is(.transferencia-linha, .transferencia-bloco, .compras-item-acoes, small.profiles-note, .account-biblioteca-fora),
 .compras-lista > .compras-linha { border-image: linear-gradient(to right, transparent var(--divisao-inicio, 56px), var(--layout-line, #dedee3) var(--divisao-inicio, 56px)) 1; }
 .compras-lista > .compras-linha { --divisao-inicio: calc(20px + var(--col-icones, 44px)); } /* onde o nome começa (12 px da borda + coluna dos ícones + 8 px) */
 /* Escolha aberta na linha (Nacionalidade, vínculos…): a faixa da linha desce junto, ao lado da busca e da lista (Rodrigo, 29/11/2026). A lista
@@ -1738,7 +1717,6 @@ body:is(.dark-theme, :not(.dark-theme)) :is(.compras-dialog,.compras-view,#secto
 /* Título dos quadros da Revisão dos dados: o mesmo dos blocos do formulário piloto (15 px, 500), em todos os cadastros (Rodrigo, 11/12/2026). */
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset.compras-revisao > legend { font: 500 15px/20px var(--ui-font); color: var(--layout-ink, #27272a); }
 
-
 /* Cabeçalho de etapas em CARTÃO (Rodrigo, 11/12/2026, modelo B; PILOTO no cadastro de cliente; stepper.js > createCartao): a faixa da cor da tela
    continua o cabeçalho e um cartão branco sobe por cima dela com o selo da etapa, o nome da etapa de agora, a próxima, o anel do andamento e os números. */
 .compras-form .stepper-wrap.stepper-cartao-wrap, .stepper-cartao-wrap { --quadro-canto: 14px; position: sticky; top: -6px; z-index: 4; grid-column: 1 / -1; min-width: 0; margin: -6px 0 0; padding: 0 0 10px; isolation: isolate; } /* sobe 6 dos 14 px do respiro do conteúdo (o cartão fica a 8 px do cabeçalho, na faixa da cor), na mesma posição em que fica preso, e não anda ao rolar (Rodrigo, 11/12/2026) */
@@ -1807,6 +1785,7 @@ body :is(dialog, .view:has(.compras-secao.secao-faixa, .padrao-cadastro)).app-sc
 :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .stepper-anel .stepper-cartao-num { width: 24px; height: 24px; }
 :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .stepper-anel [class*=prox] { font-size: 12px; line-height: 16px; }
 :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset { --divisao-inicio: 47px; } /* 5 da linha amarela + 12 + ícone 18 + 12, contado de dentro da borda */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > :is(.compras-campo, .compras-interruptor) ~ p.profiles-note { margin: 0; padding: 8px 14px 12px var(--divisao-inicio, 47px); font: 500 10px/14px var(--ui-font); text-align: left; } /* a nota do grupo dentro do quadro, depois das linhas: começa onde começa o nome do campo (24/12/2026) */
 :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto):not(.transferencia-tela) .compras-fieldset > .compras-campo > .compras-campo-icone { width: 18px; height: 18px; margin: 0 0 0 16px; } /* 12 px de dentro da linha amarela (5 px) */
 :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-campo-icone svg { width: 18px; height: 18px; } /* ícone dos campos 18 (Rodrigo, 12/12/2026) */
 :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto):not(.transferencia-tela) .compras-fieldset > .compras-campo:not(.campo-aberto) > .compras-rotulo { padding-left: 0; margin-left: 0; font: 400 14px/20px var(--ui-font); }
@@ -2270,8 +2249,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view).view.padrao-pil
 /* Bloco de linhas: a chave (Ativa, Às cegas…) a 12 da lateral direita do quadro, como no cadastro (11 + 1 do fio); a escolha curta na barra
    desce para a linha de baixo, de ponta a ponta, como a .compras-campo-barra. */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-form .transferencia-tela .transferencia-linha { padding-right: 11px; }
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-form .transferencia-tela .transferencia-linha.linha-com-barra { flex-wrap: wrap; row-gap: 12px; padding-top: 12px; padding-bottom: 12px; }
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-form .transferencia-tela .transferencia-linha.linha-com-barra > .compras-barra-escolha { flex: 1 0 100%; }
+
 /* Espaços dos quadros nos cadastros dos Grupos (as mesmas medidas do Novo cliente, .compras-etapa): o primeiro título a 12 da faixa quando
    não há cartão de etapas (14 do respiro + 30 − 20 do título − 12 até o quadro); o bloco de linhas a 36 do quadro de cima (12 + 12 da grade
    + 12) e cada seção dele a 36 da anterior (12 da grade + 24); depois do cartão de etapas, o título a 36 dele, como o legend. */
@@ -2355,7 +2333,8 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo > .lancamento-linha-ponta { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex: 1 1 0; min-width: 0; }
 .lancamento-linha-valor { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 400 14px/20px var(--ui-font); color: var(--muted, #71717a); text-align: right; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo > .lancamento-linha-valor { flex: 0 1 auto; margin-left: auto; white-space: normal; }
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto):not(.transferencia-tela) .compras-fieldset > .compras-campo:not(.campo-aberto):has(> .lancamento-linha-valor) > .compras-rotulo { flex: 1 1 0; min-width: 0; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto):not(.transferencia-tela) .compras-fieldset > .compras-campo:not(.campo-aberto):has(> .lancamento-linha-valor) > .compras-rotulo { flex: 1 0 auto; max-width: calc(100% - 30px); min-width: 0; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto):not(.transferencia-tela) .compras-fieldset > .compras-campo:not(.campo-aberto):has(> .lancamento-linha-valor) { flex-wrap: wrap; row-gap: 2px; } /* nome e valor que não cabem lado a lado: o nome fica inteiro e o valor desce, à direita (24/12/2026) */
 .lancamento-linha-acao { cursor: pointer; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto):not(.transferencia-tela) .compras-fieldset > .compras-campo.lancamento-linha-acao:not(.campo-aberto) > .compras-rotulo { flex: 1 1 0; min-width: 0; } /* o nome cede espaço e quebra; o nome do arquivo fica com até metade da linha */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-linha-acao > .lancamento-linha-ponta { flex: 0 1 auto; max-width: 60%; }
@@ -2986,20 +2965,15 @@ body :is(#sector-view, .view):has(.transferencia-tela.ds-corpo) { --layout-gap: 
 .transferencia-tela.ds-corpo:not(#nao-existe) .transferencia-quadro.ds-quadro > :last-child { border-bottom: 0; }
 .transferencia-tela.ds-corpo:not(#nao-existe) .transferencia-quadro.ds-quadro > .ds-texto { padding: 12px 12px 12px 17px; font: 400 14px/20px var(--ui-font); color: #808080; }
 .transferencia-tela.ds-corpo:not(#nao-existe) .transferencia-quadro.ds-quadro > .ds-item { min-height: 60px; padding: 8px 12px 8px 17px; box-sizing: border-box; }
-.transferencia-tela.ds-corpo:not(#nao-existe) .ds-item .transferencia-linha-rotulo { font: 400 14px/20px var(--ui-font); color: #808080; }
+.transferencia-tela.ds-corpo:not(#nao-existe) .ds-item .compras-rotulo { font: 400 14px/20px var(--ui-font); color: #808080; }
 .transferencia-tela.ds-corpo:not(#nao-existe) .ds-item-valor { font: 400 14px/20px var(--ui-font); color: #808080; }
 .transferencia-tela.ds-corpo:not(#nao-existe) .transferencia-quadro.ds-quadro > .ds-amostra-linha { padding: 12px 12px 12px 17px; border-top: 0; }
 .transferencia-tela.ds-corpo:not(#nao-existe) .ds-amostra-linha dl.profiles-info { padding: 0; border: 0; border-radius: 0; background: transparent; } /* sem quadro dentro do quadro: a lista fica direto na moldura (Rodrigo, 23/12/2026) */
 /* Quadro dentro do quadro nas telas de leitura (Exemplo de Quadros e Molduras; Rodrigo, 23/12/2026): paralelo ao de fora, a 12 da borda
    na esquerda e embaixo, canto 32 − 12 = 20, linhas de 60 e o título no fim da curva (20). */
-.transferencia-tela.ds-corpo:not(#nao-existe) .ds-amostra-linha:has(.ds-transferencia .transferencia-quadro) { padding: 11px; } /* 11 + 1 da borda = 12 da borda de fora */
-.transferencia-tela.ds-corpo:not(#nao-existe) .ds-transferencia { background: transparent; }
-.transferencia-tela.ds-corpo:not(#nao-existe) .ds-transferencia .transferencia-quadro { border-radius: 21px; corner-shape: round; }
-.transferencia-tela.ds-corpo:not(#nao-existe) .ds-transferencia .transferencia-secao-titulo { padding: 0 0 0 21px; font: 700 14px/20px var(--ui-font); color: #808080; }
-.transferencia-tela.ds-corpo:not(#nao-existe) .ds-transferencia .transferencia-quadro > .transferencia-linha { min-height: 60px; }
-.transferencia-tela.ds-corpo:not(#nao-existe) .ds-transferencia .transferencia-quadro { position: relative; border-color: rgb(128 128 128 / .3); }
-.transferencia-tela.ds-corpo:not(#nao-existe) .ds-transferencia .transferencia-quadro > * { box-shadow: none; padding-left: 17px; }
-.transferencia-tela.ds-corpo:not(#nao-existe) .ds-transferencia .transferencia-quadro::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; corner-shape: round; box-shadow: inset 5px 0 0 var(--menu-accent, #7c3aed); pointer-events: none; } /* a faixa acompanha a curva do quadro de dentro, como no de fora */
+.transferencia-tela.ds-corpo:not(#nao-existe) .ds-amostra-linha:has(> .ds-amostra .compras-fieldset) { padding: 11px; } /* 11 + 1 da borda = 12 da borda de fora */
+.transferencia-tela.ds-corpo:not(#nao-existe) .ds-amostra-linha .compras-fieldset { border-radius: 21px; corner-shape: round; } /* o quadro da amostra paralelo ao da página: 33 − 12 = 21 */
+.transferencia-tela.ds-corpo:not(#nao-existe) .ds-amostra-linha .compras-fieldset:has(> legend) { margin-top: 32px; } /* o título da amostra (14/20) a 6 do quadro, dentro da moldura */
 /* Botões das telas de leitura (Componentes; Rodrigo, 23/12/2026): no padrão do Salvar e do Cancelar (pílula de 36, círculo de 36 na ponta,
    126 de partida), encostados à direita a 12 da moldura, 6 entre um e outro; a linha dos botões tem 60 (12 + 36 + 12). */
 .transferencia-tela.ds-corpo:not(#nao-existe) .ds-amostra-linha:has(> .ds-amostra > :is(.btn, .compras-redondo, .compras-doc-acoes, .compras-enviar)) { min-height: 60px; padding: 11px 11px 11px 17px; box-sizing: border-box; }

@@ -560,7 +560,7 @@
 
         // Datas e horários: data com calendário, data vazia, hora com roleta e dias com − e + (Tempo de aceite).
         const linhaHora = P.hora('Hora').no;
-        const aceite = X.pecas.opcaoAceite('Tempo de aceite', { noPadrao: true });
+        const aceite = X.pecas.opcaoAceite('Tempo de aceite');
         const dataLanc = P.data('Data do lançamento *', hoje());
         const qDatas = P.quadro('Data/Horário', dataLanc.no, P.data('Vencimento').no, linhaHora, aceite.no);
         // Bloco Data (Rodrigo, 18/12/2026): os três tipos de data. 1) Só a data: o toque na linha abre o preenchimento (calendário).

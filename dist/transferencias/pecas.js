@@ -3,7 +3,7 @@
  * TypeScript (22/12/2026). A tela Nova Transferência saiu daqui: mora em /novo/transferencias (servidor/telas/src/paginas/transferencias) e
  * grava no servidor. As peças continuam porque ainda servem telas antigas: Agenda, Caixa, DP, Organograma, Uniformes, Ocorrências,
  * Documentos, Salário mínimo, o cadastro da conta (index.html), o Design System e os Modelos de Tela. Saem quando essas telas virarem React.
- *  - pecas: linha, quadro, secao, chave, anexos, aceite e ícones ("linha por linha", classe transferencia-tela);
+ *  - pecas: linha, quadro, secao, chave, aceite e ícones (desde 24/12/2026 no desenho do Novo cliente: fieldset, legend e compras-campo);
  *  - padrao, calculadora, quadroAnexar e subirAoAbrir: o padrão de referência (Rodrigo, 14/12/2026).
  * A conta da calculadora é a de servidor/shared/src/lancamentos/calculadora.ts (testada lá): mudou lá, muda aqui.
  * LEITURA POR IA: não existe (PROJECT_BRAIN/11, P-66 e P-94). aoAnexarFoto só mostra um aviso neutro.
@@ -247,7 +247,7 @@
   const secao = (titulo, ...filhos) => {
     const q = filhos[0] && filhos[0].matches && filhos[0].matches('fieldset.compras-fieldset') ? filhos.shift() : quadro();
     if (titulo) q.prepend(el('legend', null, titulo));
-    filhos.filter(Boolean).forEach((x) => { if (x.matches && x.matches('p, small')) x.classList.add('compras-nota-quadro'); q.append(x); });
+    q.append(...filhos.filter(Boolean));
     return q;
   };
 
@@ -257,7 +257,7 @@
    * .compras-fieldset com o título na legend; linha = .compras-campo com o nome DENTRO do campo (U.rotuloNoCampo); chave em pílula
    * (U.quadroSituacao); escolha curta em barra (U.campoEmBarra); data na folha que sobe de baixo (U.campoData). Nenhuma medida mora aqui: vêm do
    * escopo .padrao-piloto / .padrao-cadastro de compras.css. As linhas são sempre FILHAS DIRETAS do quadro (é o que as regras do padrão casam).
-   * As peças antigas logo acima (linha, linhaDe, quadro, secao: "linha por linha") continuam servindo às telas que ainda não passaram ao padrão.
+   * As peças logo acima (linha, linhaDe, quadro, secao) também desenham este padrão desde 24/12/2026: são o jeito curto das telas antigas.
    */
   const padrao = {
     quadro: (titulo, ...linhas) => { const q = el('fieldset', 'compras-fieldset compras-largo'); q.append(el('legend', null, titulo), ...linhas.filter(Boolean)); return q; },
@@ -431,25 +431,17 @@
     calculadora: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/>',
     dinheiro: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v.01M17.5 14.5v.01"/>',
   };
-  const selo = (nome) => { const s = el('span', 'transferencia-linha-icone'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = U.svg(ICONE[nome]); return s; };
   const tamanho = (b) => (b < 1024 * 1024 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1024 / 1024).toFixed(1).replace('.', ',') + ' MB');
   const hora24 = (t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 
-  /** Botão redondo de excluir: cinza em repouso, vermelho ao tocar ou passar (o + em círculo faz o mesmo, na cor do cabeçalho). */
-  function botaoExcluir(rotulo, acao, icone = 'lixeira') {
-    const b = el('button', 'transferencia-circulo transferencia-circulo-excluir'); b.type = 'button'; b.title = rotulo; b.setAttribute('aria-label', rotulo); b.innerHTML = U.svg(ICONE[icone]); b.onclick = acao;
-    return b;
-  }
   /** Chave de ligar e desligar com texto ao lado (Sim/Não, Com lacre/Sem lacre). Devolve só a linha da chave, no tamanho da linha do quadro. */
   function chave(titulo, ligada, textos, aoMudar) {
     return U.quadroSituacao(titulo, ligada, { textos, aoMudar }).querySelector('.account-status-row');
   }
-  /** Linha que abre algo para baixo: o nome, um resumo e a seta; aria-expanded diz se está aberto. */
+  /** Linha que abre algo para baixo: a linha de ação do padrão (o nome, o resumo e a seta no botão redondo); aria-expanded diz se está aberto. */
   function linhaQueAbre(rotulo, aoToque) {
-    const b = el('button', 'compras-campo compras-linha-abre'); b.type = 'button'; b.setAttribute('aria-expanded', 'false');
-    const resumo = el('span', 'lancamento-linha-valor'); const seta = el('span', 'compras-linha-abre-seta'); seta.setAttribute('aria-hidden', 'true'); seta.innerHTML = U.svg(ICONE.baixo);
-    b.append(el('span', 'compras-rotulo', rotulo), resumo, seta); b.onclick = aoToque;
-    return { no: b, resumo, abrir: (sim) => { b.setAttribute('aria-expanded', String(sim)); b.classList.toggle('aberto', sim); } };
+    const l = padrao.linhaDeAcao(rotulo, ICONE.baixo, rotulo, aoToque); l.botao.setAttribute('aria-expanded', 'false');
+    return { no: l.no, resumo: l.resumo, abrir: (sim) => { l.botao.setAttribute('aria-expanded', String(sim)); l.no.classList.toggle('aberto', sim); } };
   }
 
   /**
@@ -459,31 +451,29 @@
    *  - Dias e horas: os dois juntos ("1 dia e 04:30").
    * Uma linha de resumo diz como ficou. Só diz QUANTO tempo; a regra de quando o aceite vale está em PROJECT_BRAIN/11 (P-51).
    */
-  function opcaoAceite(titulo, { noPadrao = false } = {}) { // noPadrao: as linhas no desenho do Novo cliente, filhas diretas do quadro (Nova Transferência)
+  function opcaoAceite(titulo) { // as linhas no desenho do Novo cliente, filhas diretas do quadro (o desenho "linha por linha" saiu em 24/12/2026)
     const MAX_DIAS = 365;
     const MODOS = [['dias', 'Dias'], ['horas', 'Horas'], ['ambos', 'Dias e horas']];
     const estadoAc = { sim: false, modo: 'dias', dias: '1' };
-    const hora = noPadrao ? padrao.hora('Horas (hh:mm)') : U.campoHora({ rotulo: 'Horas (hh:mm)', valor: '' });
-    const linhaHora = noPadrao ? hora.no : abreAoTocarNaLinha(linha('Horas (hh:mm)', hora.caixa, hora.painel), hora.input, hora.painel);
+    const hora = padrao.hora('Horas (hh:mm)');
+    const linhaHora = hora.no;
     // Dias: − e + ou, tocando no campo, a roleta (o mesmo painel da hora) que rola e mostra a quantidade de dias.
     const roleta = U.roletaNumero({ rotulo: 'Dias', titulo: 'Dias', min: 1, max: MAX_DIAS, valor: '1' });
     const diasInput = roleta.input; diasInput.classList.add('transferencia-dias-input');
-    const passo = (rotulo, icone, delta) => { const b = el('button', noPadrao ? 'shortcut-circle compras-redondo' : 'transferencia-circulo'); b.type = 'button'; b.title = rotulo; b.setAttribute('aria-label', rotulo); b.innerHTML = U.svg(icone); b.onclick = () => { roleta.definir((roleta.valor() || 0) + delta); }; b.addEventListener('contextmenu', (e) => e.preventDefault()); return b; }; // toque demorado no − e no + não abre o menu do navegador (Copiar · Selecionar tudo)
+    const passo = (rotulo, icone, delta) => { const b = el('button', 'shortcut-circle compras-redondo'); b.type = 'button'; b.title = rotulo; b.setAttribute('aria-label', rotulo); b.innerHTML = U.svg(icone); b.onclick = () => { roleta.definir((roleta.valor() || 0) + delta); }; b.addEventListener('contextmenu', (e) => e.preventDefault()); return b; }; // toque demorado no − e no + não abre o menu do navegador (Copiar · Selecionar tudo)
     const menos = passo('Menos um dia', '<path d="M5 12h14"/>', -1); const maisUm = passo('Mais um dia', ICONE.mais, 1);
-    let linhaDias;
-    if (noPadrao) { const caixaDias = el('div', 'lancamento-dias'); caixaDias.append(diasInput, menos, maisUm); linhaDias = padrao.linha('Dias', caixaDias, roleta.painel); linhaDias.classList.add('compras-aniv'); }
-    else { linhaDias = linhaDe('Dias', diasInput); linhaDias.append(roleta.painel); abreAoTocarNaLinha(linhaDias, diasInput, roleta.painel); linhaDias.append(menos, maisUm); }
+    const caixaDias = el('div', 'lancamento-dias'); caixaDias.append(diasInput, menos, maisUm);
+    const linhaDias = padrao.linha('Dias', caixaDias, roleta.painel); linhaDias.classList.add('compras-aniv');
     diasInput.addEventListener('input', () => { estadoAc.dias = diasInput.value; resumir(); });
     hora.input.addEventListener('input', () => resumir()); hora.input.addEventListener('change', () => resumir());
     const resumo = el('p', 'transferencia-aceite-resumo'); resumo.setAttribute('role', 'status');
-    const linhaResumo = el('div', noPadrao ? 'lancamento-linha-nota' : 'transferencia-linha transferencia-linha-resumo'); linhaResumo.append(resumo);
+    const linhaResumo = el('div', 'lancamento-linha-nota'); linhaResumo.append(resumo);
     const aoTrocarModo = (v) => { if (estadoAc.modo === v) return; estadoAc.modo = v; desenhar(); };
     // Tocar de novo na opção marcada desmarca (Rodrigo, 14/12/2026): o nome volta ao tamanho normal e as linhas de dias e horas somem; o Salvar pede a escolha.
-    const modos = noPadrao ? padrao.barra('Contar em', MODOS, 'dias', aoTrocarModo, undefined, true) : U.chips(MODOS, 'dias', aoTrocarModo);
-    const linhaModo = noPadrao ? modos.no : linha('Contar em', modos);
+    const modos = padrao.barra('Contar em', MODOS, 'dias', aoTrocarModo, undefined, true);
+    const linhaModo = modos.no;
     const aoChavear = (v) => { estadoAc.sim = v; desenhar(); if (v) (estadoAc.modo === 'horas' ? hora.input : diasInput).focus(); };
-    const cabeca = noPadrao ? padrao.chave(titulo, false, ['Sim', 'Não'], aoChavear) : linha(titulo, chave(titulo, false, ['Sim', 'Não'], aoChavear));
-    const caixa = noPadrao ? cabeca : el('div', 'transferencia-opcao'); if (!noPadrao) caixa.append(cabeca);
+    const cabeca = padrao.chave(titulo, false, ['Sim', 'Não'], aoChavear);
     let postas = [];
     const nDias = () => parseInt(estadoAc.dias, 10) || 0;
     const textoDias = () => nDias() + (nDias() === 1 ? ' dia' : ' dias');
@@ -498,12 +488,12 @@
     function desenhar() {
       const m = estadoAc.modo;
       const linhas = estadoAc.sim ? (m ? [linhaModo, ...(m !== 'horas' ? [linhaDias] : []), ...(m !== 'dias' ? [linhaHora] : []), linhaResumo] : [linhaModo]) : [];
-      // No padrão as linhas entram logo depois da chave, no próprio quadro; no "linha por linha", dentro da caixa da opção.
-      if (noPadrao) { postas.forEach((l) => l.remove()); postas = linhas; cabeca.after(...linhas); } else { caixa.replaceChildren(cabeca, ...linhas); modos.atualizar(m); }
+      // As linhas entram logo depois da chave, no próprio quadro.
+      postas.forEach((l) => l.remove()); postas = linhas; cabeca.after(...linhas);
       resumir();
     }
     return {
-      no: caixa,
+      no: cabeca,
       valor: () => ({ sim: estadoAc.sim, modo: estadoAc.modo, dias: nDias(), hora: hora.input.value }),
       // Devolve o texto do erro (e leva o foco ao campo) ou '' quando está certo.
       conferir() {
@@ -518,57 +508,32 @@
   }
 
   /**
-   * Anexos: uma linha ("Anexos", o resumo e o + em círculo cinza) que, ao tocar, abre um painel flutuante no MESMO padrão do calendário e da hora
-   * (mesma largura, mesma caixa, fecha tocando fora ou com Esc). O painel tem as opções (Gravar áudio, Gravar vídeo, Anexar áudio, Anexar vídeo,
-   * Anexar imagem e Anexar documento), cada uma com o nome à esquerda e o ícone redondo à direita; ao tocar ou passar, o círculo fica laranja.
-   * Gravar áudio troca o painel pelo gravador do sistema (audio-nota.js), dentro do próprio anexo; "Anexar gravação" põe o áudio na lista.
-   * Gravar vídeo abre a câmera no celular (no computador, o seletor de arquivos). Cada anexo vira uma linha com ícone ou miniatura, nome, tamanho e remover.
-   * Tudo fica só na tela por enquanto (a transferência ainda não é gravada).
+   * Anexos do quadro "Anexar" (quadroAnexar): a linha "Anexar outros" com o + de 36 abre a folha das opções (Foto, Imagem, Vídeo, Áudio, Documento,
+   * Texto e Localização). O Áudio grava direto pela opção. Cada anexo vira uma linha do quadro (ícone, nome com o tamanho, miniatura e remover),
+   * posta pelo quadro (por). Tudo fica só na tela por enquanto. O desenho "linha por linha" (painel com Gravar áudio, Anexar…) saiu em 24/12/2026.
    */
-  function blocoAnexos({ so = null, noPadrao = false, por = null, aoMudar = null } = {}) { // so: só estas opções (ex.: ['imagem', 'documento'] na prova da atividade da Agenda); noPadrao, por e aoMudar: uso do quadroAnexar (linhas no desenho do Novo cliente, postas pelo quadro)
+  function blocoAnexos({ so = null, por, aoMudar = null } = {}) { // so: só estas opções (ex.: ['imagem', 'documento'] na prova da atividade da Agenda); por e aoMudar: o quadroAnexar põe as linhas no quadro dele
     const anexos = [];
-    const lista = el('div', 'transferencia-anexos');
-    const resumo = el('span', 'transferencia-linha-valor');
-    let abre; let ancora;
-    if (noPadrao) {
-      // No padrão, a linha "Anexar outros" tem o + redondo de 36 na ponta; a folha das opções sobe de baixo.
-      const l = padrao.linhaDeAcao('Anexar outros', ICONE.mais, 'Anexar outros: abrir as opções'); abre = l.no; ancora = l.botao;
-    } else {
-      // A seta diz que a linha abre outra área (um submenu); lá dentro estão os botões que ativam cada função.
-      const seta = el('span', 'transferencia-seta'); seta.setAttribute('aria-hidden', 'true'); seta.innerHTML = U.svg('<path d="m9 5 7 7-7 7"/>');
-      abre = el('button', 'transferencia-linha transferencia-linha-acao'); abre.type = 'button';
-      abre.append(el('span', 'transferencia-linha-rotulo', 'Anexar'), resumo, seta); ancora = abre;
-    }
-    // No padrão o áudio grava direto pela opção "Áudio" da folha (gravarNaOpcao, abaixo); o gravador com tela é só do desenho antigo.
-    const audio = !noPadrao && window.CicluzAudioNota ? window.CicluzAudioNota.criar({ rotulo: '', classe: 'transferencia-audio', aoSalvar: 'a transferência' }) : null;
+    // A linha "Anexar outros" tem o + redondo de 36 na ponta; a folha das opções sobe de baixo (o desenho "linha por linha" saiu em 24/12/2026).
+    const l0 = padrao.linhaDeAcao('Anexar outros', ICONE.mais, 'Anexar outros: abrir as opções'); const abre = l0.no; const ancora = l0.botao;
     const painel = el('div', 'compras-escolha-painel compras-aniv-painel compras-data-painel transferencia-anexos-painel');
     painel.setAttribute('aria-label', 'Anexar');
-    const vistaMenu = el('div', 'transferencia-anexos-vista'); const vistaAudio = el('div', 'transferencia-anexos-vista');
-    painel.append(vistaMenu, vistaAudio);
+    const vistaMenu = el('div', 'transferencia-anexos-vista');
+    painel.append(vistaMenu);
     const abrirPainel = U.flutuante(ancora, painel);
-    const resumir = () => { resumo.textContent = anexos.length ? anexos.length + (anexos.length === 1 ? ' anexo' : ' anexos') : 'Nenhum'; if (aoMudar) aoMudar(anexos); };
-    function vista(qual) { vistaMenu.hidden = qual !== 'menu'; vistaAudio.hidden = qual !== 'audio'; if (!painel.hidden) abrirPainel(true); }
+    const resumir = () => { if (aoMudar) aoMudar(anexos); };
 
     function adicionar(item, icone, nomeArquivo, detalhe) {
-      const tirar = () => { if (item.url) URL.revokeObjectURL(item.url); if (item.gravacao && audio) audio.limpar(); anexos.splice(anexos.indexOf(item), 1); item.linha.remove(); resumir(); };
-      let l;
-      if (noPadrao) {
-        // Linha do quadro: o ícone do tipo, o nome com o tamanho embaixo e, na ponta, a miniatura (imagem) e o remover redondo do sistema.
-        l = el('div', 'compras-campo lancamento-anexo');
-        const ic = el('span', 'compras-campo-icone'); ic.setAttribute('aria-hidden', 'true'); ic.innerHTML = U.svg(ICONE[icone]);
-        const nome = el('span', 'compras-rotulo', nomeArquivo); nome.append(el('small', null, detalhe));
-        const ponta = el('div', 'lancamento-linha-ponta');
-        if (icone === 'imagem' && item.url) { const m = el('img', 'lancamento-anexo-img'); m.src = item.url; m.alt = ''; ponta.append(m); }
-        ponta.append(U.botaoRemover('Remover ' + nomeArquivo, tirar));
-        l.append(ic, nome, ponta);
-      } else {
-        l = el('div', 'transferencia-linha transferencia-anexo');
-        const miniatura = icone === 'imagem' && item.url ? el('img', 'transferencia-anexo-img') : selo(icone);
-        if (icone === 'imagem' && item.url) { miniatura.src = item.url; miniatura.alt = ''; }
-        const nome = el('span', 'transferencia-anexo-nome', nomeArquivo); nome.append(el('small', null, detalhe));
-        l.append(miniatura, nome, botaoExcluir('Remover ' + nomeArquivo, tirar, 'fechar'));
-      }
-      item.linha = l; anexos.push(item); if (por) por(l); else lista.append(l); resumir();
+      const tirar = () => { if (item.url) URL.revokeObjectURL(item.url); anexos.splice(anexos.indexOf(item), 1); item.linha.remove(); resumir(); };
+      // Linha do quadro: o ícone do tipo, o nome com o tamanho embaixo e, na ponta, a miniatura (imagem) e o remover redondo do sistema.
+      const l = el('div', 'compras-campo lancamento-anexo');
+      const ic = el('span', 'compras-campo-icone'); ic.setAttribute('aria-hidden', 'true'); ic.innerHTML = U.svg(ICONE[icone]);
+      const nome = el('span', 'compras-rotulo', nomeArquivo); nome.append(el('small', null, detalhe));
+      const ponta = el('div', 'lancamento-linha-ponta');
+      if (icone === 'imagem' && item.url) { const m = el('img', 'lancamento-anexo-img'); m.src = item.url; m.alt = ''; ponta.append(m); }
+      ponta.append(U.botaoRemover('Remover ' + nomeArquivo, tirar));
+      l.append(ic, nome, ponta);
+      item.linha = l; anexos.push(item); por(l); resumir();
     }
     // depois(arquivos): chamado quando os arquivos entram (o botão Foto usa para o ponto de encaixe da leitura por IA).
     function escolher(aceita, icone, camera, depois) {
@@ -600,9 +565,9 @@
     const DOCUMENTOS = '.pdf,.doc,.docx,.xls,.xlsx,.ods,.odt,.csv,.txt,application/pdf';
 
     // Vista do menu: as opções. No padrão (Rodrigo, 15/12/2026), sete: Foto (câmera), Imagem (galeria), Vídeo, Áudio (grava direto), Documento, Texto
-    // e Localização. Texto e Localização ainda são só o desenho: avisam e não anexam nada. No desenho antigo, as seis de antes.
+    // e Localização. Texto e Localização ainda são só o desenho: avisam e não anexam nada.
     const soDesenho = (nome) => () => U.avisar(nome + ': ainda é só o desenho, nada é anexado.');
-    const OPCOES = noPadrao ? [
+    const OPCOES = [
       ['foto', 'Foto', () => escolher('image/*', 'imagem', true)],
       ['imagem', 'Imagem', () => escolher('image/*', 'imagem')],
       ['video', 'Vídeo', () => escolher('video/*', 'video')],
@@ -610,51 +575,22 @@
       ['documento', 'Documento', () => escolher(DOCUMENTOS, 'documento')],
       ['texto', 'Texto', soDesenho('Texto')],
       ['local', 'Localização', soDesenho('Localização')],
-    ].filter(([icone]) => !so || so.includes(icone)) : [
-      ['mic', 'Gravar áudio', () => { vista('audio'); }, true],
-      ['camera', 'Gravar vídeo', () => escolher('video/*', 'video', true)],
-      ['audio', 'Anexar áudio', () => escolher('audio/*', 'audio')],
-      ['video', 'Anexar vídeo', () => escolher('video/*', 'video')],
-      ['imagem', 'Anexar imagem', () => escolher('image/*', 'imagem')],
-      ['documento', 'Anexar documento', () => escolher(DOCUMENTOS, 'documento')],
     ].filter(([icone]) => !so || so.includes(icone));
     const opcao = ([icone, titulo, acao, ficaAberto]) => {
       const aoToque = () => { if (!ficaAberto) abrirPainel(false); acao(); };
       // No padrão (Rodrigo, 15/12/2026): no celular, o ícone redondo com o nome embaixo; na tela maior, a pílula do Foto (círculo à esquerda e o nome).
-      if (noPadrao) {
-        const b = el('button', 'anexo-opcao'); b.type = 'button'; b.onclick = aoToque;
-        const c = el('span', 'anexo-icone'); c.setAttribute('aria-hidden', 'true'); c.innerHTML = U.svg(ICONE[icone]) + (icone === 'mic' ? ONDAS : '');
-        b.append(c, el('span', 'acao-texto', titulo));
-        if (icone === 'mic') { opcaoAudio = b; b.classList.add('anexo-opcao-audio'); b.setAttribute('aria-pressed', 'false'); }
-        return b;
-      }
-      const b = el('button', 'transferencia-linha transferencia-folha-op'); b.type = 'button';
-      const c = el('span', 'transferencia-circulo transferencia-circulo-grande'); c.setAttribute('aria-hidden', 'true'); c.innerHTML = U.svg(ICONE[icone]);
-      b.append(el('span', 'transferencia-linha-rotulo', titulo), c);
-      b.onclick = aoToque;
+      const b = el('button', 'anexo-opcao'); b.type = 'button'; b.onclick = aoToque;
+      const c = el('span', 'anexo-icone'); c.setAttribute('aria-hidden', 'true'); c.innerHTML = U.svg(ICONE[icone]) + (icone === 'mic' ? ONDAS : '');
+      b.append(c, el('span', 'acao-texto', titulo));
+      if (icone === 'mic') { opcaoAudio = b; b.classList.add('anexo-opcao-audio'); b.setAttribute('aria-pressed', 'false'); }
       return b;
     };
-    if (noPadrao) { const itens = el('div', 'lancamento-acoes anexo-opcoes'); itens.append(...OPCOES.map(opcao)); vistaMenu.append(itens); }
-    else vistaMenu.append(el('p', 'transferencia-folha-titulo', 'Anexar'), quadro(...OPCOES.map(opcao)));
+    const itens = el('div', 'lancamento-acoes anexo-opcoes'); itens.append(...OPCOES.map(opcao)); vistaMenu.append(itens);
 
-    // Vista do gravador: voltar, o gravador do sistema e o botão que põe a gravação na lista.
-    const voltar = el('button', 'transferencia-folha-titulo transferencia-anexos-voltar'); voltar.type = 'button'; voltar.textContent = '‹ Anexar'; voltar.onclick = () => vista('menu');
-    const anexarGravacao = botao('Anexar gravação', () => {
-      if (!audio) return;
-      if (audio.gravando()) return U.avisar('Pare a gravação antes de anexar.');
-      if (!audio.temNovo()) return U.avisar('Grave um áudio antes de anexar.');
-      const antiga = anexos.find((x) => x.gravacao); if (antiga) { antiga.linha.remove(); anexos.splice(anexos.indexOf(antiga), 1); }
-      adicionar({ gravacao: true }, 'mic', 'Gravação de áudio', 'gravada agora');
-      abrirPainel(false); vista('menu');
-    }, 'btn');
-    if (!noPadrao) vistaAudio.append(voltar, el('p', 'transferencia-folha-titulo', 'Gravar áudio'), ...(audio ? [audio.no, anexarGravacao] : [el('p', 'profiles-note', 'Gravação indisponível neste navegador.')]));
-    vista('menu');
-    const aoAbrir = () => { if (painel.hidden) vista('menu'); abrirPainel(painel.hidden); };
-    if (noPadrao) ancora.onclick = aoAbrir; else abre.onclick = aoAbrir;
+    const aoAbrir = () => abrirPainel(painel.hidden);
+    ancora.onclick = aoAbrir;
     resumir();
-    if (noPadrao) return { abre: OPCOES.length ? abre : null, painel, audio: { gravando: () => Boolean(gravador && gravador.gravando()) }, anexos, escolher };
-    const no = el('div', 'transferencia-opcao'); no.append(abre, painel, lista);
-    return { no, audio, anexos };
+    return { abre: OPCOES.length ? abre : null, painel, audio: { gravando: () => Boolean(gravador && gravador.gravando()) }, anexos, escolher };
   }
 
   /**
@@ -677,7 +613,7 @@
    */
   function quadroAnexar({ so = null, linhas = [], tela = '', rotulo = 'Anexar foto', naLinha = null } = {}) { // rotulo: o nome do tópico; naLinha: peça (barra de escolha) na frente do nome
     const status = el('p', 'profiles-note lancamento-foto-aviso'); status.setAttribute('role', 'status');
-    const bloco = blocoAnexos({ so, noPadrao: true, por: (l) => status.before(l), aoMudar: (lista) => { if (!lista.some((a) => a.foto)) status.textContent = ''; } });
+    const bloco = blocoAnexos({ so, por: (l) => status.before(l), aoMudar: (lista) => { if (!lista.some((a) => a.foto)) status.textContent = ''; } });
     const foto = el('button', 'shortcut-circle compras-redondo lancamento-foto'); foto.type = 'button'; foto.title = 'Abrir a câmera ou escolher uma imagem';
     foto.innerHTML = U.svg(ICONE.foto);
     foto.dataset.principal = ''; // a linha do Anexar foto tem a câmera como ação (a barra da linha, quando há, tem as opções dela)
@@ -707,5 +643,5 @@
   }
   // Abrir a Nova Transferência: a porta do site leva à tela nova (os cartões e o atalho do cabeçalho chamam este nome).
   const abrir = () => window.CicluzLancamentos.irPara('/novo/transferencias');
-  window.CicluzTransferencias = { abrir, calculadora, quadroAnexar, padrao, subirAoAbrir, pecas: { linha, linhaDe, quadro, secao, chave, linhaQueAbre, abreAoTocarNaLinha, blocoAnexos, opcaoAceite, campoDeData, botaoExcluir, ICONE } };
+  window.CicluzTransferencias = { abrir, calculadora, quadroAnexar, padrao, subirAoAbrir, pecas: { linha, linhaDe, quadro, secao, chave, linhaQueAbre, abreAoTocarNaLinha, opcaoAceite, campoDeData, ICONE } };
 })();

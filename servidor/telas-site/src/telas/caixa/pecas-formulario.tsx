@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { Linha, Quadro } from "../../componentes/JanelaDoSite.tsx";
+import { IconeDoCampo, Linha, Quadro } from "../../componentes/JanelaDoSite.tsx";
 import { siteDoCaixa } from "../../site/globais-vendas-caixa.ts";
 import { Leituras, Situacao, type Par } from "./pecas.tsx";
 
@@ -81,6 +81,7 @@ export function LinhaHora({
   }, []);
   return (
     <div className="compras-campo compras-aniv" ref={linha}>
+      <IconeDoCampo de={rotulo} />
       <span className="compras-rotulo">{rotulo}</span>
     </div>
   );

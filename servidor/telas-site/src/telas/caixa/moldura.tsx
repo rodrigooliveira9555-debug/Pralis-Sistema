@@ -18,7 +18,7 @@ const novo = (tag: string, classe: string, texto?: string) => {
 };
 
 export function criarTela(o: { id: string; titulo: string; caminho: string; voltar?: () => void }): TelaDoCaixa {
-  const view = novo("section", "view caixa-view");
+  const view = novo("section", "view compras-view padrao-piloto caixa-view"); // no escopo do padrão do Novo cliente (24/12/2026)
   view.id = o.id;
   const panel = novo("div", "panel");
   const head = novo("div", "head");
