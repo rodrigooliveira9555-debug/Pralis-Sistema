@@ -61,6 +61,8 @@ type JanelaDoCaixa = Window & {
     /** Escolha em lista numa linha (compras/ui.js): o valor em .value; avisa com "change". */
     escolhaNaLinha?(o: Record<string, unknown>): HTMLElement & { value: string };
     avisar?(texto: string): void;
+    /** O nome dentro do campo do padrão do Novo cliente (compras/ui.js): liga na raiz e devolve pintar(). */
+    rotuloNoCampo?(raiz: HTMLElement): () => void;
     campoData?(o: { valor: string; rotulo: string }): {
       caixa: HTMLElement;
       painel: HTMLElement;

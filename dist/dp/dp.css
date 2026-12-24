@@ -389,3 +389,6 @@ body.dark-theme .ajuda-tela-ligada:hover, body.dark-theme .ajuda-tela-ligada:foc
 .despesas-colab-pessoa{flex:1 1 100%;min-width:0}
 #despesas-colaboradores .compras-tabela td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .despesas-colab-total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:10px 0 0;padding:10px 14px;border-top:1px solid var(--line,#e5e7eb);font-variant-numeric:tabular-nums}
+
+/* Atualização salarial no padrão (24/12/2026): o título da lista de cargos com as medidas do título do quadro (legend). */
+#salary-view .salary-lista-titulo { margin: 12px 0 6px; padding-left: calc(var(--canto-quadro, 33px) - 1px); font: 700 14px/18px var(--ui-font); color: var(--muted, #73737a); }

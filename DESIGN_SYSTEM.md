@@ -1,5 +1,26 @@
 # CICLUZ — referência de interface
 
+## Todas as janelas "linha por linha" no padrão do Novo cliente (Rodrigo, 24/12/2026: "Tudo agora, já resolve.")
+**Regra:** não existe mais o desenho "linha por linha" (`.transferencia-tela`). Toda janela e toda tela de formulário usa o quadro do
+cadastro (o do Novo cliente e dos Grupos): `fieldset.compras-fieldset` com o título no `<legend>` (14/20 negrito, a 12 do quadro de cima e 6
+do próprio quadro), linhas `.compras-campo` de 60 com o ícone do campo e o nome (`.compras-rotulo`), cantos de 33 e a faixa de 5 na cor da
+origem. A janela é `U.dialogo({ padrao: true, largo: true })` (classe `compras-form-padrao lancamento-tela`) e o corpo, `compras-largo compras-etapa`.
+- **Passaram:** Caixa (grupo, abertura, turno, fechamento, gerência, tesouraria), Parâmetros do DP, escada e catálogo de Ocorrências,
+  Documentos, Fichas (Salário de referência), Horários e Feriados, Perfis, Salário Mínimo, Agenda, o cadastro do cargo e a atualização
+  salarial (`dist/index.html`) e as peças `CicluzTransferencias.pecas` (`linha`, `linhaDe`, `quadro`, `secao`, `linhaQueAbre`, `opcaoAceite`, anexos).
+- **Linha que abre / leva a outra tela** (Buscar CBO, as etapas do Caixa): é a linha de ação do padrão (`.lancamento-linha-acao`): o ícone,
+  o nome, o resumo ou a situação e o botão redondo com a seta; tocar na linha aciona o botão.
+- **Nota do grupo** dentro do quadro, depois das linhas: começa onde começa o nome do campo (`--divisao-inicio`), 500 10/14.
+- **Leitura que não cabe** (nome longo e valor longo, no celular): o nome fica inteiro e o valor desce para a linha de baixo, à direita.
+- **Taxas (Grupos):** um quadro por taxa, com o título **Taxa N** e as Associações logo abaixo; não há mais quadro dentro de quadro.
+- **Escolha:** o modelo `"transferencia"` saiu; toda escolha é a do padrão.
+- **Linhas React** (`Linha`, `LinhaDe` de `JanelaDoSite.tsx` e as do Caixa) já nascem com o ícone (`IconeDoCampo`); o `iconarLinhas` pula as que já têm.
+- **Ficaram de fora, de propósito:** a moldura da página do Design System (`ds-corpo`, acertada pelo Rodrigo em 23/12) e o quadro do valor do
+  guia em etapas (`stepper.js`, `.transferencia-valor-cab`, que agora vale também no Caixa). **Falta:** a folha de opções do `doc-capture.js`
+  (Foto / Arquivo / Pular) ainda usa as classes antigas.
+**Substitui:** "Lançamentos no padrão de referência" (14/12/2026), na parte que deixava as outras janelas "como estão", e o item "Janela no
+padrão linha por linha … fica fora até o Rodrigo decidir" da seção do Fixo do menu.
+
 ## Exames em três telas (Marco, 21/12/2026; decisões de 15/12 sobre a fala do Rodrigo, item 3)
 **Regra:** a tela única DES - Exames Ocupacionais saiu. No lugar dela, em Gestão de Pessoas:
 - **Cadastros › DES - Tipos de Exame:** abas **Tipos de exame** e **Por cargo**. Cada exame é uma linha de 52 px que abre a janela dele: nome,
@@ -380,7 +401,7 @@ num cartão branco, a calculadora com as medidas da referência, os blocos de ba
 com um botão **Foto** na linha do título. Vale, pela mesma mudança de fonte única, para **Nova Despesa**, **Nova Retirada** e **Nova
 Transferência**. **Substitui**, para estas quatro janelas, o desenho "linha por linha" (`.transferencia-tela`) e o item da seção acima que
 deixava a Nova Transferência fora do padrão; as outras janelas "linha por linha" (Caixa, Feriados, Horários Empresa, Perfis, Salário
-Mínimo, Agenda…) **continuam como estão** (P-93 item 2).
+Mínimo, Agenda…) **continuam como estão** (P-93 item 2). **Superado em 24/12/2026:** todas passaram ao padrão (seção do topo).
 
 | Parte | Regra | Medida conferida (320, 390 e 1024; claro e escuro) |
 | --- | --- | --- |
@@ -548,7 +569,7 @@ nas três larguras e nos dois temas os números abaixo se repetem, só a largura
 - O menu (`openSection` em `dist/index.html`; morava em `dist/groups.js`, que saiu com os Grupos em React) liga o padrão em **todo submenu de `sections`** (antes só em "Cadastros Geral").
   Telas que moram na `#sector-view` com outro nome (Área / Setor, relatórios, pastas) não ganham o Fixo do menu.
 - Janela no padrão "linha por linha" (`.transferencia-tela`: Caixa, Feriados, Horários Empresa, Perfis, Salário Mínimo, Nova
-  Transferência…) **fica fora** até o Rodrigo decidir (pendência do relatório de 13/12/2026).
+  Transferência…) **fica fora** até o Rodrigo decidir (pendência do relatório de 13/12/2026). **Superado em 24/12/2026:** todas passaram ao padrão (seção do topo).
   **Desde 14/12/2026 a Nova Transferência e os três lançamentos de Saídas saíram desta lista** ("Lançamentos no padrão de referência", no topo).
 - Linhas de lista: `--linha-lista` (60 no padrão; 52 fora dele) é lido pelas regras de `unified-layout.css` das listas de grupos.
 - Seções depois do cartão de cima (ex.: Para fazer, Na produção): o mesmo quadro da lista (fio fino nos quatro lados, canto 30, linhas de 60).

@@ -29,6 +29,8 @@ export function criarTela(o: { id: string; titulo: string; caminho: string; volt
   head.append(badge, heading);
   const body = novo("div", "content profiles-content compras-content caixa-content");
   panel.append(head, body);
+  // O nome dentro do campo, como nas janelas do padrão (24/12/2026); os valores que o React põe sem digitação se repintam ao ativar.
+  const pintarRotulos = siteDoCaixa().CicluzComprasUI?.rotuloNoCampo?.(body);
   view.append(panel);
   document.querySelector("main")!.append(view);
   const site = molduraDoSite();
@@ -49,6 +51,7 @@ export function criarTela(o: { id: string; titulo: string; caminho: string; volt
       if (t) t.textContent = o.titulo;
       site.normalizeHeaderActions?.(view);
       body.scrollTop = 0;
+      setTimeout(() => pintarRotulos?.());
     },
   };
 }
