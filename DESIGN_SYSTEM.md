@@ -467,7 +467,7 @@ nas três larguras e nos dois temas os números abaixo se repetem, só a largura
     **Só a barra de baixo fica de fora:** pílula, a 12 da borda (Rodrigo, 22/12/2026);
   - o **cartão de escolha** (Pessoa física / jurídica) também é moldura e se arredonda a partir do **próprio ícone**: ícone de 40 a 13 → **22** (contínuo: ~25).
     Nenhuma moldura fica quadrada (Rodrigo, 22/12/2026; supera o cartão de ~5, concêntrico com o quadro de fora);
-  - Revisão = quadro de fora na moldura, quadro de dentro a 7 → moldura − 7 → **13** (contínuo: ~15), com o fio de 4 e o Editar à direita na largura do Salvar.
+  - Revisão = **uma moldura só** (Rodrigo, 24/12/2026, supera o quadro de dentro a 7 de 22/12): as linhas direto no quadro, com o fio de 4 e o Editar à direita na largura do Salvar.
   - Contas em `compras.css` (tokens `--canto-icone`, `--canto-quadro`, `--canto-cartao`). **Quando o Rodrigo der os cantos por definidos, a regra vale para TODOS os cantos dos
     quadros de TODOS os formulários** (quadros, linhas da ponta, cartões, ícones, Revisão), na mesma entrega (Rodrigo, 22/12/2026). Até lá, só neste
     modelo: os outros ícones seguem 26 % e os quadros 30.
