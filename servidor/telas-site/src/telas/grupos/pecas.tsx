@@ -444,10 +444,9 @@ export function BarraDeEscolha({
 export const CampoEmBarra = ({
   rotulo,
   iconeDe,
-  hidden,
   ...barra
-}: Parameters<typeof BarraDeEscolha>[0] & { iconeDe?: string | undefined; hidden?: boolean | undefined }) => (
-  <div className="compras-campo compras-campo-barra" hidden={hidden}>
+}: Parameters<typeof BarraDeEscolha>[0] & { iconeDe?: string | undefined }) => (
+  <div className="compras-campo compras-campo-barra">
     <IconeDoCampo de={iconeDe ?? rotulo} />
     <span className="compras-rotulo">{rotulo}</span>
     <BarraDeEscolha rotulo={rotulo} {...barra} />

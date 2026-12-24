@@ -361,6 +361,7 @@ export function Cadastro({ ctl, item, pai, inicial = "" }: Props) {
     e.preventDefault();
     const L = leitura.current;
     if (tipoDeVenda && !tipoDeVenda.reportValidity()) return;
+    if (L.identidade?.validar && !L.identidade.validar()) return; // os 3 caracteres no modo letras
     const V = L.vendas;
     const SV = p.patrimonio();
     if (V && V.equip() && SV) {

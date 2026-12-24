@@ -8,7 +8,8 @@
 //  C. cada origem (VND Grupos de Vendas, Tipos de Venda, Bandeiras com as taxas, Operadoras com as etapas, Computadores, DES, MER, RET e
 //     o título de CNT): lista, árvore, busca, exibição, A/Z, arrastar, criar, editar, inativar, excluir com transferência, ícone, cor,
 //     3 caracteres, cada mensagem de validação;
-//  D. a PROVA DE DADO: o JSON que a tela antiga gravou ao fim de C fica em tests/dados/grupos-gravado-pela-antiga.json; a versão nova
+//  D. a PROVA DE DADO: o JSON que a tela antiga gravou ao fim de C fica em tests/dados/grupos-gravado-pela-antiga.json (24/12/2026: só as
+//     letras digitadas no Identificador passaram a ir em maiúsculas, DLN e NBX, como no Modelo de Lançamento); a versão nova
 //     precisa gravar o mesmo, byte a byte (ids sorteados trocados por marcas na ordem em que aparecem), e regravar sem mudança;
 //  E. 320/390/1024 no claro e no escuro, sem rolagem lateral e sem erro de JavaScript.
 // GRAVAR_DADOS_GRUPOS=1 regrava os arquivos de tests/dados (só com a versão antiga). PRINTS_GRUPOS=<pasta> guarda prints e HTML.
@@ -384,15 +385,13 @@ try {
   igual(await validade(s, 'Nome do grupo'), 'Este nome já existe.', 'C1 nome repetido (sem diferença de maiúsculas)');
   await campo(s, 'Nome do grupo').fill('delivery noturno');
   await chip(s, 'Tipo', '3 caracteres');
-  await campo(s, 'Caracteres').fill('dlnx');
-  // A antiga tirava a linha do lugar a cada tecla (o campo perdia o foco e o site punha a inicial maiúscula na saída); a React não
-  // tira o foco: a maiúscula vem ao sair do campo, como em todo campo de nome. O que se grava é o mesmo (Dln).
-  await campo(s, 'Caracteres').blur();
-  igual(await campo(s, 'Caracteres').inputValue(), 'Dln', 'C1 3 caracteres corta no terceiro (o campo do site põe a inicial maiúscula)');
+  // O Identificador é a peça do Modelo de Lançamento (24/12/2026): as letras ficam na linha do Tipo, em maiúsculas, cortadas no terceiro.
+  await editor(s).locator('input.identificador-letras').fill('dlnx');
+  igual(await editor(s).locator('input.identificador-letras').inputValue(), 'DLN', 'C1 3 caracteres corta no terceiro, em maiúsculas (a peça do Modelo)');
   await chip(s, 'Referência documental', 'DOC/F');
   await salvar(s);
-  igual(semId((await doc(s)).vendas.at(-1)), {"id":"novo-1","identityMode":"text","sigla":"Dln","color":"#eab308","name":"Delivery Noturno","active":true,"icon":0,"document":"DOC/F","children":[]}, 'C1 novo grupo gravado (campos na ordem da tela)');
-  igual(await textoDasLinhas(s), ["VND | VND Caixa PDV3 itens | Ativo","VND | 1M | Ativo","VND | 2T | Ativo","svg | Balcão Antigo | Inativo","Dln | VND Delivery Noturno0 itens | Ativo","ENC | VND Encomendas0 itens | Ativo","svg | VND Feira1 item | Inativo"], 'C1 a lista volta com o grupo novo');
+  igual(semId((await doc(s)).vendas.at(-1)), {"id":"novo-1","identityMode":"text","sigla":"DLN","color":"#eab308","name":"Delivery Noturno","active":true,"icon":0,"document":"DOC/F","children":[]}, 'C1 novo grupo gravado (campos na ordem da tela)');
+  igual(await textoDasLinhas(s), ["VND | VND Caixa PDV3 itens | Ativo","VND | 1M | Ativo","VND | 2T | Ativo","svg | Balcão Antigo | Inativo","DLN | VND Delivery Noturno0 itens | Ativo","ENC | VND Encomendas0 itens | Ativo","svg | VND Feira1 item | Inativo"], 'C1 a lista volta com o grupo novo');
 
   // Novo subgrupo pelo + da linha: horário, fechamento às cegas.
   await linhaPeloNome(s, 'Caixa PDV').locator('.financial-add-child').click();
@@ -543,9 +542,9 @@ try {
   igual(await editor(s).locator('.compras-escolha-aviso:not([hidden])').first().textContent(), "Escolha uma opção da lista.", 'C3 Tipo de Venda obrigatório');
   await escolher(s, editor(s), 'Tipo de Venda', 'D - Debito (VND/TRAN)');
   await chip(s, 'Tipo', '3 caracteres');
-  await campo(s, 'Caracteres').fill('NBX');
+  await editor(s).locator('input.identificador-letras').fill('NBX');
   await salvar(s);
-  igual(semId((await doc(s)).bandeiras.at(-1)), {"id":"novo-1","identityMode":"text","sigla":"Nbx","color":"#eab308","taxas":[],"name":"Nova Bandeira","active":true,"icon":0,"document":"","saleTypeId":"tv-t2","children":[]}, 'C3 bandeira nova gravada');
+  igual(semId((await doc(s)).bandeiras.at(-1)), {"id":"novo-1","identityMode":"text","sigla":"NBX","color":"#eab308","taxas":[],"name":"Nova Bandeira","active":true,"icon":0,"document":"","saleTypeId":"tv-t2","children":[]}, 'C3 bandeira nova gravada');
 
   /* ----- C4. VND - Tipos de Operadoras Cartões, nas três etapas ----- */
   await abrir(s, 'operadoras');
@@ -644,10 +643,10 @@ try {
   igual([await titulo(s), await resumo(s), await textoDasLinhas(s)], ["VND - Computadores","1 grupos · 2 itens na lista completa",["svg | VND Computadores2 itens | Ativo"]], 'C5 computadores');
   await linhaPeloNome(s, 'Computadores').locator('.financial-add-child').click();
   await editor(s).waitFor();
-  igual([await titulo(s), await editor(s).locator(ROTULO).allTextContents()], ["Cadastro do computador",["Nome do computador *","Situação do computador","Nome do computador","Tipo","Estilo"]], 'C5 novo computador: campos');
+  igual([await titulo(s), await editor(s).locator(ROTULO).allTextContents()], ["Cadastro do computador",["Nome do computador *","Situação do computador","Nome do computador","Tipo","Ícone","Personalizar ícone"]], 'C5 novo computador: campos');
   await campo(s, 'Nome do computador').pressSequentially('tnp-pc-cxpdv-9');
   igual(await campo(s, 'Nome do computador').inputValue(), 'TNP-PC-CXPDV-9', 'C5 o nome do computador vai em maiúsculas ao digitar');
-  await editor(s).locator('button.account-icon-dot[title="Notebook"]').evaluate((b) => b.click());
+  await editor(s).locator('.identificador-faixa-icones button.account-icon-dot[title="Notebook"]').first().evaluate((b) => b.click()); // a faixa do Ícone (a peça do Modelo)
   await salvar(s);
   igual(semId((await doc(s)).computadores[0].children.at(-1)), {"id":"novo-1","identityMode":"icon","sigla":"","color":"#eab308","name":"TNP-PC-CXPDV-9","active":true,"icon":"pc-notebook","document":""}, 'C5 computador gravado com o ícone');
 
@@ -658,7 +657,7 @@ try {
   igual(await textoDasLinhas(s), ["DES | DES Aluguel - Loja | Ativo","DES | DES Aluguel - Depósito | Inativo","DES | DES Desp. Bancárias | Ativo","DES | DES DESP. Bancárias - Tarifas | Ativo","DES | DES DESP. Bancárias - Taxas de Cartão | Ativo","DES | DES Energia | Ativo"], 'C6 lista completa (lançamento direto no grupo)');
   await exibir(s, 'grouped');
   await editar(s, 'Aluguel');
-  igual(await editor(s).locator(ROTULO).allTextContents(), ["Nome do grupo *","Referência documental","Referência de Custo","Aplicar aos subgrupos","Situação do grupo","Aluguel","Tipo","Estilo"], 'C6 editar grupo: campos');
+  igual(await editor(s).locator(ROTULO).allTextContents(), ["Nome do grupo *","Referência documental","Referência de Custo","Aplicar aos subgrupos","Situação do grupo","Aluguel"], 'C6 editar grupo: campos');
   await escolher(s, editor(s), 'Referência de Custo', 'R$ FIXO / DES - VARIÁVEL'); // a Referência de Custo abre a tela de seleção (Rodrigo, 24/12/2026)
   igual(limpo(await linhaDe(s, 'Aplicar aos subgrupos').textContent()), "Aplicar aos subgrupos2 subgrupos podem receber esta Referência.", 'C6 nota dos subgrupos');
   await editor(s).locator('button[aria-label="Aplicar esta Referência de Custo a subgrupos deste grupo"]').click();
@@ -687,7 +686,7 @@ try {
   igual([await titulo(s), await resumo(s), await textoDasLinhas(s)], ["MER - Grupos de Mercadorias","2 grupos · 2 itens na lista completa",["MER | MER Fab. Própria Prod Final1 item | Ativo","MER | MER Revenda1 item | Ativo"]], 'C7 mercadorias');
   await tocar(cabecalho(s, 'Expandir todos os grupos'));
   await editar(s, 'Pães');
-  igual(await editor(s).locator(ROTULO).allTextContents(), ["Nome do subgrupo *","Referência documental","Referência de Custo","Finalidade da mercadoria","Situação do subgrupo","Pães","Tipo","Estilo"], 'C7 subgrupo: campos');
+  igual(await editor(s).locator(ROTULO).allTextContents(), ["Nome do subgrupo *","Referência documental","Referência de Custo","Finalidade da mercadoria","Situação do subgrupo","Pães"], 'C7 subgrupo: campos');
   await chip(s, 'Finalidade da mercadoria', 'TRANSFORMAÇÃO');
   await salvar(s);
   igual((await doc(s)).mercadorias[0].children[0], {"id":"mer-t1a","name":"Pães","active":true,"icon":0,"purpose":"TRANSFORMAÇÃO","identityMode":"icon","sigla":"Pãe","color":"#22c55e","document":"","valueKind":""}, 'C7 finalidade gravada');
@@ -697,7 +696,7 @@ try {
   igual([await titulo(s), await resumo(s), await textoDasLinhas(s)], ["RET - Grupos de Retiradas","2 grupos · 3 itens na lista completa",["RET | RET Investimento2 itens | Ativo","RET | RET Sócios1 item | Ativo"]], 'C8 retiradas');
   await tocar(cabecalho(s, 'Expandir todos os grupos'));
   await editar(s, 'Elétrico');
-  igual([await editor(s).locator(ROTULO).allTextContents(), await chaveSituacao(s, 'Usa no patrimônio?').getAttribute('aria-checked')], [["Nome do subgrupo *","Referência documental","Referência de Custo","Usa no patrimônio?","Situação do subgrupo","Elétrico","Tipo","Estilo"],"true"], 'C8 subgrupo do INVESTIMENTO: Usa no patrimônio');
+  igual([await editor(s).locator(ROTULO).allTextContents(), await chaveSituacao(s, 'Usa no patrimônio?').getAttribute('aria-checked')], [["Nome do subgrupo *","Referência documental","Referência de Custo","Usa no patrimônio?","Situação do subgrupo","Elétrico"],"true"], 'C8 subgrupo do INVESTIMENTO: Usa no patrimônio');
   await chaveSituacao(s, 'Usa no patrimônio?').click();
   await salvar(s);
   igual((await doc(s)).retiradas[0].children[0], {"id":"ret-g0s0","name":"Elétrico","active":true,"icon":0,"identityMode":"icon","sigla":"ELÉ","color":"#2563eb","document":"","valueKind":"","usaPatrimonio":false}, 'C8 usaPatrimonio gravado');
