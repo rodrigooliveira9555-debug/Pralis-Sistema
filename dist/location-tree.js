@@ -117,68 +117,44 @@ window.CicluzLocationTree={cargosDaArea,definirCargosDaArea,areasComCargos,posto
   arvore:()=>tree,transferencias:()=>transferHistory,gravar:gravarArvore,restaurar:(t,h)=>{tree=t;transferHistory=h},
   CORES:colors,iniciais:initials,tinta:ink,iconeDe:iconPath,contagem:itemCountLabel};
 /* Editor de área, setor e subsetor em formulário linha por linha (padrão da Nova Transferência, 27/11/2026, Washington): janela do sistema (U.dialogo) com grupos de título pequeno
-   acima e quadro de linhas de 52 px. Dados (nome e situação), Identificador (modo, 3 caracteres, cor, paleta, ícones e prévia) e Cargos. As peças vêm de CicluzTransferencias.pecas, que
+   acima e quadro de linhas de 52 px. Dados (nome e situação), Identificador e Ciclo do produto. Desde 24/12/2026 (Rodrigo: "pode passar") é a janela do padrão novo (a do Novo cliente e dos Grupos), com as peças de CicluzTransferencias.padrao, que
    carrega depois deste arquivo: são lidas só ao abrir. A cor da janela é a da origem; a cor do item aparece na prévia. Antes: janela própria com rótulo em cima, cabeçalho próprio e cartões. */
-function editor(node,pool,level,parent,aoSalvar,excluir){const U=window.CicluzComprasUI,P=window.CicluzTransferencias?.pecas;
- if(!U||!P){alert('A tela não carregou por completo. Recarregue a página.');return}
- const button=(label,fn,cls)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.onclick=fn;return b};
- const {linha,linhaDe,quadro,secao,chave,linhaQueAbre}=P;
+function editor(node,pool,level,parent,aoSalvar,excluir){const U=window.CicluzComprasUI,P=window.CicluzTransferencias?.padrao;
+ if(!U||!P||!U.identificador){alert('A tela não carregou por completo. Recarregue a página.');return}
  const nivel=levels[level-1],fem=level===1,nomeNivel=nivel.toLocaleLowerCase('pt-BR'),tituloBase=(node?'Editar ':'Cadastrar ')+nivel;
  let selected=node?.icon||0,ativo=!node?.inactive,name,identifier,color,tituloJanela;
  /* A cor é da área (29/11/2026): só a área escolhe; setor e subsetor usam a da área onde estão e mostram de onde ela vem. */
  const area=level===1?null:(()=>{let a=parent;for(let p=a&&paiDe(a.id);p;p=paiDe(a.id))a=p;return a})();
- const swatches=['#000000','#434343','#666666','#999999','#b7b7b7','#cccccc','#eeeeee','#ffffff','#ef4444','#f97316','#eab308','#22c55e','#06b6d4','#2563eb','#7c3aed','#db2777','#fecaca','#fed7aa','#fef08a','#bbf7d0','#a5f3fc','#bfdbfe','#ddd6fe','#fbcfe8','#fca5a5','#fdba74','#fde047','#86efac','#67e8f9','#93c5fd','#c4b5fd','#f9a8d4','#b91c1c','#c2410c','#a16207','#15803d','#0e7490','#1d4ed8','#6d28d9','#be185d','#7f1d1d','#7c2d12','#713f12','#14532d','#164e63','#1e3a8a','#4c1d95','#831843'];
- const historyKey='cicluz-custom-colors-v1';let history=[];try{history=JSON.parse(localStorage.getItem(historyKey)||'[]').filter(v=>/^#[0-9a-f]{6}$/i.test(v))}catch{}
- const remember=()=>{if(!swatches.includes(color.value)&&!history.includes(color.value)){history.push(color.value);try{localStorage.setItem(historyKey,JSON.stringify(history))}catch{}}};
- const nota=texto=>{const n=document.createElement('small');n.className='profiles-note';n.textContent=texto;return n};
- U.dialogo({titulo:tituloBase,subtitulo:document.querySelector('.view.show .head p')?.textContent||document.getElementById('crumb')?.textContent||'',classe:'compras-form-padrao transferencia-tela',cor:'var(--section-accent,#ef4444)',corTexto:'var(--section-text,#9c1c1c)',
+ U.dialogo({titulo:tituloBase,subtitulo:document.querySelector('.view.show .head p')?.textContent||document.getElementById('crumb')?.textContent||'',largo:true,padrao:true,classe:'compras-form-padrao lancamento-tela',cor:'var(--section-accent,#ef4444)',corTexto:'var(--section-text,#9c1c1c)',
   montar:(form,d)=>{tituloJanela=d.querySelector('h2');
    name=document.createElement('input');name.required=true;name.maxLength=120;name.value=node?.name||'';
-   const linhaSit=linha('Situação '+(fem?'da área':level===2?'do setor':'do subsetor'),chave(nivel+(fem?' ativa':' ativo'),ativo,fem?['Ativa','Inativa']:['Ativo','Inativo'],v=>{ativo=v}));
-   const qDados=quadro(linhaDe('Nome '+(fem?'da ':'do ')+nomeNivel+' *',name),linhaSit,nota('Inativo não aparece para novos vínculos; o histórico é mantido.'+(level>1?' Cargos, patrimônio e produtos deste lugar se ligam no DES - Organograma Multifuncional.':'')));
-   const temp=document.createElement('div');identifier=CicluzIdentity.controls(temp,{identityMode:node?.identityMode||'text',sigla:node?(node.sigla||initials(node)):''},()=>refresh(),{suggest:()=>name.value});
-   identifier.code.addEventListener('input',()=>identifier.code.setCustomValidity(''));
-   const linhaModo=linhaDe('Tipo',identifier.mode),linhaCodigo=linhaDe('Caracteres *',identifier.code);linhaModo.dataset.iconeDe=linhaCodigo.dataset.iconeDe='Identificador';identifier.code.placeholder='Até 3';U.chipsDoSelect&&U.chipsDoSelect(identifier.mode);
-   let linhaCor;if(area){color={value:area.color||colors[0]};const amostra=document.createElement('span');amostra.className='location-cor-amostra';amostra.style.background=color.value;amostra.setAttribute('aria-hidden','true');const txt=document.createElement('span');txt.textContent='Da área '+area.name;const val=document.createElement('span');val.className='location-cor-da-area';val.append(amostra,txt);linhaCor=linha('Cor',val)}
-   else{const corCampo=U.campoCor({valor:node?.color||colors[0],rotulo:'Cor'});color=corCampo.botao;color.addEventListener('change',()=>refresh());linhaCor=linha('Cor',corCampo.caixa)}
-   const palette=document.createElement('div');palette.className='location-palette';
-   for(const hex of swatches){const swatch=button('',()=>{color.value=hex;refresh()},'location-swatch');swatch.style.background=hex;swatch.title=hex;swatch.setAttribute('aria-label','Cor '+hex);swatch.dataset.color=hex;palette.append(swatch)}
-   const recentTitle=document.createElement('span');recentTitle.className='transferencia-secao-titulo';recentTitle.textContent='Minhas cores';const recent=document.createElement('div');recent.className='location-palette location-saved-colors';
-   const paintHistory=()=>{recent.replaceChildren();if(!history.length){const hint=document.createElement('small');hint.textContent='As cores personalizadas usadas serão guardadas aqui.';recent.append(hint)}for(const hex of history){const b=button('',()=>{color.value=hex;refresh()},'location-swatch');b.style.background=hex;b.title=hex;b.setAttribute('aria-label','Usar cor '+hex);recent.append(b)}};paintHistory();
-   const blocoPaleta=document.createElement('div'),blocoMinhas=document.createElement('div');blocoPaleta.className=blocoMinhas.className='transferencia-bloco';blocoPaleta.append(palette);blocoMinhas.append(recentTitle,recent);blocoPaleta.hidden=blocoMinhas.hidden=true;
-   const paleta=linhaQueAbre('Paleta de cores',()=>{const abrir=blocoPaleta.hidden;blocoPaleta.hidden=blocoMinhas.hidden=!abrir;paleta.abrir(abrir)});
-   const choices=document.createElement('div');choices.className='account-icon-options';const iconLabel=document.createElement('div');iconLabel.className='account-field-group';iconLabel.textContent='Ícone '+(fem?'da ':'do ')+nomeNivel;iconLabel.append(choices);
-   const pick=document.createElement('div');pick.className='identity-pick';pick.append(iconLabel);const blocoIcone=document.createElement('div');blocoIcone.className='transferencia-bloco';blocoIcone.append(pick);
-   const bibliotecaFora=document.createElement('div');bibliotecaFora.className='account-biblioteca-fora';const more=document.createElement('details');more.className='identity-advanced';more.cicluzForaDoQuadro=bibliotecaFora;more.cicluzImport=item=>{selected=item.id;refresh()};const summary=document.createElement('summary');summary.textContent='Mais ícones';const extra=document.createElement('div');extra.className='account-icon-options';
-   [...paths.map((path,id)=>({path,id})),...CicluzIconLibrary.custom.map(x=>({path:x.path,id:x.id,label:x.label}))].forEach(({path,id:i,label:customLabel})=>{const b=button('',()=>{selected=i;refresh()},'account-icon-dot');b.innerHTML='<svg viewBox="0 0 24 24">'+path+'</svg>';b.title=customLabel||window.CicluzBakeryIcons.find(x=>x.path===path)?.label||'Ícone '+(i+1);b.dataset.index=i;b.setAttribute('aria-label',b.title);(i<6?choices:extra).append(b)});more.append(summary,extra);choices.append(more);
-   const preview=document.createElement('div');preview.className='transferencia-linha account-previa';
-   const qIdent=quadro(linhaModo,preview,linhaCor,blocoIcone); // a prévia logo abaixo do Tipo (Rodrigo, 29/11/2026)
-   function refresh(){const texto=identifier.mode.value==='text';
-    if(texto){preview.after(linhaCodigo);U.iconarLinhas&&U.iconarLinhas(linhaModo.parentElement)}else linhaCodigo.remove();
-    identifier.code.required=texto;blocoIcone.hidden=texto;paleta.resumo.textContent=color.value.toUpperCase();
-    palette.querySelectorAll('button').forEach(b=>{const active=b.dataset.color===color.value;b.setAttribute('aria-pressed',String(active));b.textContent=active?'✓':''});
-    {const cod=texto?abbreviation(identifier.code.value):'';tituloJanela.textContent=(cod?cod+' - ':'')+tituloBase}
-    preview.style.setProperty('--node-color',color.value);preview.style.setProperty('--node-ink',ink(color.value));preview.replaceChildren();
-    const previewHandle=document.createElement('span');previewHandle.className='location-preview-handle';previewHandle.textContent='⠿';
-    const badge=document.createElement('span');badge.className='location-icon location-initials compras-campo-icone account-previa-icone';if(!texto)badge.innerHTML='<svg viewBox="0 0 24 24">'+iconPath(selected)+'</svg>';else badge.textContent=abbreviation(identifier.code.value)||'—';if(level===1){badge.classList.add('location-icon-area');badge.style.background='#fff';badge.style.color=color.value;badge.style.setProperty('--node-ink',color.value)}else badge.style.color=ink(color.value);preview.append(badge);
-    const previewText=document.createElement('span');previewText.className='transferencia-linha-rotulo';previewText.textContent=name.value||'Nome '+(fem?'da ':'do ')+nomeNivel;
-    const previewArrow=document.createElement('span');previewArrow.className='location-preview-arrow';previewArrow.textContent='›';preview.append(previewText);
-    choices.querySelectorAll('.account-icon-dot').forEach(b=>b.setAttribute('aria-pressed',String(String(b.dataset.index)===String(selected))))}
-   name.oninput=()=>{name.setCustomValidity('');identifier.suggest();refresh()};
-   const body=document.createElement('div');body.className='transferencia-corpo';body.append(secao('Dados '+(fem?'da ':'do ')+nomeNivel,qDados),(qIdent.append(bibliotecaFora),secao('Identificador',qIdent)));
+   const X=P;
+   const linhaSit=X.chave('Situação '+(fem?'da área':level===2?'do setor':'do subsetor'),ativo,fem?['Ativa','Inativa']:['Ativo','Inativo'],v=>{ativo=v});
+   const qDados=X.quadro('Dados '+(fem?'da ':'do ')+nomeNivel,X.campo('Nome '+(fem?'da ':'do ')+nomeNivel+' *',name),linhaSit);{const n=document.createElement('small');n.className='compras-nota-linha';n.textContent='Inativo não aparece para novos vínculos; o histórico é mantido.'+(level>1?' Cargos, patrimônio e produtos deste lugar se ligam no DES - Organograma Multifuncional.':'');linhaSit.classList.add('compras-linha-com-nota');linhaSit.append(n)}
+   /* O Identificador (Rodrigo, 24/12/2026: "aplicar esse modelo em tudo"): a PEÇA ÚNICA (dist/compras/identificador.js), a mesma do Modelo de
+      Lançamento e dos Grupos. A área escolhe a cor (a Cor e o Personalizar cor do modelo); setor e subsetor usam a da área (sem a Cor). Os dados
+      gravados são os mesmos de antes (identityMode, sigla, icon e color). Antes: o Tipo, a prévia, a paleta, "Minhas cores" e a galeria com "Mais ícones". */
+   const corDaArea=area?(area.color||colors[0]):null;
+   const icones=[...paths.map((path,i)=>({id:i,path,label:window.CicluzBakeryIcons.find(x=>x.path===path)?.label||'Ícone '+(i+1)})),...CicluzIconLibrary.custom.map(x=>({id:x.id,path:x.path,label:x.label}))];
+   identifier=U.identificador({icones,valor:{modo:node?.identityMode||'text',icone:selected,letras:node?(node.sigla||initials(node)):'',cor:corDaArea||node?.color||colors[0]},comCor:!area,nomeNaLinha:false,rotuloNome:'Nome '+(fem?'da ':'do ')+nomeNivel,compactar:abbreviation,gravar:true,aberto:!node,
+    aoMudar:v=>{const cod=v.modo==='text'?abbreviation(v.letras):'';if(tituloJanela)tituloJanela.textContent=(cod?cod+' - ':'')+tituloBase}});
+   const refresh=()=>identifier.definirNome(name.value);
+   name.oninput=()=>{name.setCustomValidity('');refresh()};
+   const body=document.createElement('div');body.className='compras-largo compras-etapa';body.append(qDados,identifier);
    /* Etapas do ciclo do produto (DP bloco 14a, Marco 09/12/2026: "na Estrutura"): a matriz das 11 etapas do lugar, gravada à parte (dist/dp/setor-etapas.js). */
-   if(node&&window.CicluzSetorEtapas){const et=linhaQueAbre('Etapas do ciclo do produto',()=>window.CicluzSetorEtapas.abrir({localId:node.id,nome:node.name,aoGravar:t=>{et.resumo.textContent=t}}));window.CicluzSetorEtapas.resumo(node.id).then(t=>{et.resumo.textContent=t});body.append(secao('Ciclo do produto',quadro(et.no)))}
+   if(node&&window.CicluzSetorEtapas){const abrirEtapas=()=>window.CicluzSetorEtapas.abrir({localId:node.id,nome:node.name,aoGravar:t=>{resumo.textContent=t}});const et=X.linhaAdicionar('Etapas do ciclo do produto','Configurar',abrirEtapas,abrirEtapas);et.querySelectorAll('.lancamento-anexo-seta').forEach(s=>s.remove());et.botao.setAttribute('aria-label','Configurar as etapas do ciclo do produto');{const sv=et.botao.querySelector('svg');if(sv&&typeof icons!=='undefined'&&icons.settings)sv.innerHTML=icons.settings}const resumo=document.createElement('span');resumo.className='lancamento-linha-valor';et.querySelector('.lancamento-anexar-botoes')?.before(resumo);window.CicluzSetorEtapas.resumo(node.id).then(t=>{resumo.textContent=t});body.append(X.quadro('Ciclo do produto',et))}
    /* Aberta pelo Organograma Multifuncional (duplo clique): excluir dali tira o lugar do desenho com toda a hierarquia de baixo; o cadastro fica. */
-   if(node&&excluir&&U.botaoRemover)body.append(secao(excluir.legenda,quadro(linha(excluir.rotulo,U.botaoRemover(excluir.rotulo,()=>{d.close();excluir.acao()})))));
+   if(node&&excluir&&U.botaoRemover)body.append(X.quadro(excluir.legenda,X.linha(excluir.rotulo,U.botaoRemover(excluir.rotulo,()=>{d.close();excluir.acao()}))));
    form.append(body);
    refresh()},
   salvar:()=>{const value=name.value.trim();if(!value)return 'Informe o nome.';
    if(pool.some(n=>n!==node&&n.name.toLocaleLowerCase('pt-BR')===value.toLocaleLowerCase('pt-BR'))){const mensagem='Este nome já existe neste nível.';name.setCustomValidity(mensagem);name.reportValidity();return mensagem}
-   if(identifier.mode.value==='text'&&Array.from(identifier.code.value).length<1){const mensagem='Preencha até 3 caracteres.';identifier.code.setCustomValidity(mensagem);identifier.code.reportValidity();return mensagem}
+   if(!identifier.validar())return 'Preencha até 3 caracteres.';
+   const lido=identifier.ler(),identidade={identityMode:lido.modo,sigla:abbreviation(lido.letras)};selected=lido.icone;color={value:lido.cor};
    const antes=structuredClone(tree);let salvo=node;
-   const corGravada=area?{}:{color:color.value};if(node){Object.assign(node,{...identifier.value(),icon:selected,name:value,...corGravada,sigla:abbreviation(identifier.code.value),inactive:!ativo});if(area)delete node.color}else{salvo={cargoIds:[],...(level>1?{postos:[]}:{}),id:novoIdLugar(),...identifier.value(),icon:selected,name:value,...corGravada,sigla:abbreviation(identifier.code.value),inactive:!ativo,children:[]};pool.push(salvo)}
+   const corGravada=area?{}:{color:color.value};if(node){Object.assign(node,{...identidade,icon:selected,name:value,...corGravada,inactive:!ativo});if(area)delete node.color}else{salvo={cargoIds:[],...(level>1?{postos:[]}:{}),id:novoIdLugar(),...identidade,icon:selected,name:value,...corGravada,inactive:!ativo,children:[]};pool.push(salvo)}
    if(!gravarArvore()){tree.splice(0,tree.length,...antes);return 'Não foi possível salvar neste navegador.'}
-   if(!area)remember();if(aoSalvar)aoSalvar(salvo)}})}
+   if(aoSalvar)aoSalvar(salvo)}})}
 /* A tela DES - Área / Setor (Gestão de Pessoas › Cadastros) é React desde 09/12/2026: servidor/telas-site/src/telas/area. Ela lê a árvore
    viva por arvore()/transferencias(), grava por gravar() e abre a janela de cadastro por editarLugar, como as outras telas. */
 })();

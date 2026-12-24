@@ -376,6 +376,7 @@ type Janela = Window & {
       icones: { id: string | number; label: string; path?: string; html?: string }[];
       valor: { modo: string; icone: string | number; letras: string; cor: string };
       comCor?: boolean;
+      comTipo?: boolean;
       nomeNaLinha?: boolean;
       rotuloNome?: string;
       compactar?: (texto: string) => string;

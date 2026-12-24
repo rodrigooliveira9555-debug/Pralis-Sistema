@@ -20,7 +20,7 @@
   /**
    * U.identificador(opcoes) — a peça única do Identificador (o Modelo de Lançamento e os cadastros dos Grupos usam esta). Opções:
    *  icones: [{ id, label, path | html }] (padrão: CicluzBakeryIcons); valor: { modo: 'icon' | 'text', icone, letras, cor };
-   *  comCor (padrão true): a linha Cor e o Personalizar cor; nomeNaLinha (padrão true): o nome se digita na primeira linha; sem ele a linha só mostra
+   *  comCor (padrão true): a linha Cor e o Personalizar cor; comTipo (padrão true): o Tipo (Ícone ou 3 caracteres); nomeNaLinha (padrão true): o nome se digita na primeira linha; sem ele a linha só mostra
    *  o nome (definirNome) e o rótulo vazio é rotuloNome; compactar(texto): a regra das 3 letras; gravar: o "Adicionar" dos Ícones novos grava na
    *  biblioteca do sistema (CicluzIconLibrary.adicionar); aberto: começa aberto; caixa: o nó onde desenhar; aoMudar(valor) e repintar() avisam.
    * Devolve o nó, com .ler() → { modo, icone, letras, cor }, .definirNome(texto, mostrado) e .validar() (os 3 caracteres obrigatórios no modo letras).
@@ -28,7 +28,7 @@
   const desenhoDoIcone = (ic) => (ic.html ? ic.html : '<svg viewBox="0 0 24 24">' + (ic.path || '') + '</svg>');
   function identificador(opcoes = {}) {
     const P = window.CicluzTransferencias && window.CicluzTransferencias.padrao; const repintar = opcoes.repintar;
-    const comCor = opcoes.comCor !== false; const nomeNaLinha = opcoes.nomeNaLinha !== false; const rotuloNome = opcoes.rotuloNome || 'Nome do item';
+    const comCor = opcoes.comCor !== false; const comTipo = opcoes.comTipo !== false; /* comTipo: false onde o cadastro não tem as 3 letras (só o ícone) */ const nomeNaLinha = opcoes.nomeNaLinha !== false; const rotuloNome = opcoes.rotuloNome || 'Nome do item';
     const chaveDe = (v) => String(v); // os ids podem ser números (Grupos) ou textos: a tela compara pelo texto e devolve o original
     const icones = (opcoes.icones || window.CicluzBakeryIcons || []).map((ic) => ({ ...ic, original: ic.id, id: chaveDe(ic.id) }));
     const v0 = opcoes.valor || {};
@@ -179,13 +179,13 @@
     function pintar() {
       const texto = id.modo === 'text'; const icone = icones.find((x) => x.id === id.icone) || daNet.find((x) => x.id === id.icone);
       const logo = !texto && icone && /<img/i.test(icone.html || ''); // a logomarca (Operadoras, Bandeiras) fica no fundo branco, como no resto do sistema
-      selo.style.background = logo ? '#fff' : id.cor; selo.style.color = logo ? id.cor : tintaSobre(id.cor); selo.classList.toggle('identificador-selo-logo', !!logo);
+      { const fundo = logo ? '#fff' : id.cor; const tinta = logo ? id.cor : tintaSobre(id.cor); selo.style.background = fundo; selo.style.color = tinta; selo.style.setProperty('--icon-accent', fundo); selo.style.setProperty('--icon-ink', tinta); } // as variáveis: a regra dos selos (unified-layout.css) pinta por --icon-accent selo.classList.toggle('identificador-selo-logo', !!logo);
       if (texto) selo.textContent = id.letras || '—'; else selo.innerHTML = icone ? desenhoDoIcone(icone) : '';
       if (!nomeNaLinha) { const r = linha.querySelector(':scope > .compras-rotulo'); if (r) r.textContent = nomeMostrado || nome.value.trim() || rotuloNome; }
       letras.hidden = !texto; if (document.activeElement !== letras) letras.value = id.letras; tipo.no.classList.toggle('tem-letras', texto && letras.value.trim() !== ''); // com letras, o Tipo sobe e elas ficam embaixo
       [faixaIcone, usadosIcone, todos].forEach((g) => g.querySelectorAll('.account-icon-dot').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id.icone)))); nomeIcone.textContent = icone ? icone.label : ''; iconeTopo.innerHTML = icone ? desenhoDoIcone(icone) : '';
       linha.botao.setAttribute('aria-expanded', String(aberto)); seta.setAttribute('aria-expanded', String(aberto)); seta.classList.toggle('aberto', aberto); seta.querySelector('span').textContent = aberto ? 'Recolher' : 'Expandir';
-      repor(quadro, linha, ...(aberto ? [tipo.no] : []));
+      repor(quadro, linha, ...(aberto && comTipo ? [tipo.no] : []));
       if (aberto) { if (!texto) repor(quadroIcone, linhaIcone, linhaPersIcone); if (cor) repor(quadroCor, linhaCor, linhaPers); }
       repor(corpoIcone, blocoUsadosIcone, blocoDiversos, blocoNovos); addNet.hidden = !achadosNet.length;
       const cartoes = [quadro, ...(aberto ? [...(texto ? [] : [quadroIcone]), ...(cor ? [quadroCor] : [])] : [])]; /* o Ícone antes da Cor (Rodrigo, 20/12/2026) */ if (!iguais(blocos, cartoes)) blocos.replaceChildren(...cartoes);
