@@ -15,7 +15,6 @@
      do mesmo dia): o Tipo (Ícone ou 3 caracteres, a primeira escolha, que decide o resto), a Cor (o código e a grade do sistema na própria tela, com o + para
      Hexadecimal e RGB) e, por último, os ícones (os seis primeiros e "Mais ícones") ou o campo das letras. Cada escolha muda o selo na hora; tocar de novo
      no Configurar recolhe. A Área e Setor não foi tocada. No modelo nada é gravado. */
-  const tintaSobre = (hex) => { const c = hex.replace('#', ''); return (parseInt(c.slice(0, 2), 16) * 299 + parseInt(c.slice(2, 4), 16) * 587 + parseInt(c.slice(4, 6), 16) * 114) / 1000 > 150 ? '#171717' : '#fff'; }; // a mesma conta da Área e Setor
   const DESENHO_CONFIGURAR = (typeof icons !== 'undefined' && icons.settings) || '<circle cx="12" cy="12" r="3"/>'; // a engrenagem do sistema (icons.settings)
   /**
    * U.identificador(opcoes) — a peça única do Identificador (o Modelo de Lançamento e os cadastros dos Grupos usam esta). Opções:
@@ -179,7 +178,7 @@
     function pintar() {
       const texto = id.modo === 'text'; const icone = icones.find((x) => x.id === id.icone) || daNet.find((x) => x.id === id.icone);
       const logo = !texto && icone && /<img/i.test(icone.html || ''); // a logomarca (Operadoras, Bandeiras) fica no fundo branco, como no resto do sistema
-      { const fundo = logo ? '#fff' : id.cor; const tinta = logo ? id.cor : tintaSobre(id.cor); selo.style.background = fundo; selo.style.color = tinta; selo.style.setProperty('--icon-accent', fundo); selo.style.setProperty('--icon-ink', tinta); } // as variáveis: a regra dos selos (unified-layout.css) pinta por --icon-accent selo.classList.toggle('identificador-selo-logo', !!logo);
+      { const fundo = logo ? '#fff' : id.cor; const tinta = logo ? id.cor : 'var(--texto-vazado, #fff)'; selo.style.background = fundo; selo.style.color = tinta; selo.style.setProperty('--icon-accent', fundo); selo.style.setProperty('--icon-ink', tinta); } // o desenho e as letras VAZADOS, como nas listas: branco no dia, o fundo da tela na noite (Rodrigo, 24/12/2026: não mais preto nas cores claras); // as variáveis: a regra dos selos (unified-layout.css) pinta por --icon-accent selo.classList.toggle('identificador-selo-logo', !!logo);
       if (texto) selo.textContent = id.letras || '—'; else selo.innerHTML = icone ? desenhoDoIcone(icone) : '';
       if (!nomeNaLinha) { const r = linha.querySelector(':scope > .compras-rotulo'); if (r) r.textContent = nomeMostrado || nome.value.trim() || rotuloNome; }
       letras.hidden = !texto; if (document.activeElement !== letras) letras.value = id.letras; tipo.no.classList.toggle('tem-letras', texto && letras.value.trim() !== ''); // com letras, o Tipo sobe e elas ficam embaixo
