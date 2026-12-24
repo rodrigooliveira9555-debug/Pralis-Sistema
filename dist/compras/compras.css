@@ -1793,9 +1793,9 @@ body :is(#sector-view, .view, dialog, .dialog).people-top-hidden .stepper-cartao
 /* RESPIRO DO NOVO CLIENTE (Rodrigo, 11/12/2026, teste só nesta tela, a que usa o cartão de etapas modelo B): laterais de 10 px (eram 14);
    do bloco de cima (ou do cartão de etapas) até o título do bloco seguinte, 20 px (eram 33 e 35); do título até o bloco, 5 px como antes. */
 :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) { --tela-respiro: 12px; }
-:is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-etapa > .compras-fieldset { margin-top: 32px; } /* 24 do bloco de cima até o título + 20 do título + 12 até o bloco = 56 (Rodrigo, 15/12/2026; era 36 até o título) */
-:is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-etapa > .compras-fieldset:first-child { margin-top: 46px; }
-:is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto):not(.transferencia-tela) .compras-fieldset > legend { bottom: calc(100% + 13px); } /* 12 do título até o bloco (13 − 1 da borda) */
+:is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-etapa > .compras-fieldset { margin-top: 14px; } /* 12 do bloco de cima até o título + 20 do título + 6 até o próprio bloco = 38, em todos os formulários (Rodrigo, 24/12/2026; era 24 + 20 + 12, de 15/12/2026) */
+:is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-etapa > .compras-fieldset:first-child { margin-top: 40px; }
+:is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto):not(.transferencia-tela) .compras-fieldset > legend { bottom: calc(100% + 7px); } /* 6 do título até o próprio bloco (7 − 1 da borda; Rodrigo, 24/12/2026, era 12) */
 /* NOVO PADRÃO DE MEDIDAS (Rodrigo, 11/12/2026, em teste só no Novo cliente): lateral 10; borda do bloco → ícone 10; ícone 24×24; ícone → texto 10;
    linha 50; cabeçalho 10 + 50 + 10; botão redondo com função 36×36; número da etapa 24×24; título do cabeçalho e da etapa 16 negrito; frase embaixo
    deles 12; nome do campo 14 negrito; o que se digita 14 normal; nome que sobe e explicação 10; texto da chave e dos cartões de escolha 12. */
@@ -2273,7 +2273,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 /* Espaços dos quadros nos cadastros dos Grupos (as mesmas medidas do Novo cliente, .compras-etapa): o primeiro título a 12 da faixa quando
    não há cartão de etapas (14 do respiro + 30 − 20 do título − 12 até o quadro); o bloco de linhas a 36 do quadro de cima (12 + 12 da grade
    + 12) e cada seção dele a 36 da anterior (12 da grade + 24); depois do cartão de etapas, o título a 36 dele, como o legend. */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-form > .compras-etapa:first-child > .compras-fieldset:first-child { margin-top: 30px; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-form > .compras-etapa:first-child > .compras-fieldset:first-child { margin-top: 24px; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-etapa > .transferencia-tela { margin-top: 12px; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-etapa > .transferencia-tela:first-child { margin-top: 14px; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-etapa > .transferencia-tela > .transferencia-secao + .transferencia-secao { margin-top: 24px; }
@@ -2340,7 +2340,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 /* QUADRO "ANEXAR": na linha do título, na ponta direita, o botão em pílula Foto (126 × 36, o círculo de 36 com a câmera, cinza parado e na cor
    da origem ao passar o mouse). O título fica no meio da altura do botão: 18 do cartão do valor até o botão, 36 do botão e 12 até o quadro
    (18 + 36 + 12 = 66 = 10 do respiro do cartão + 12 da grade + 44 de margem). */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-etapa > .compras-fieldset.lancamento-anexar:first-child { margin-top: 44px; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-etapa > .compras-fieldset.lancamento-anexar:first-child { margin-top: 38px; }
 /* Quadro Anexar (Rodrigo, 15/12/2026): UMA linha de 60 com o clipe, a palavra Anexar e, na ponta, o botão Foto (108 x 36 = 3 x 36) a 12 da lateral. */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-fieldset > .compras-campo.lancamento-anexar-linha:not(#nao-existe) { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; grid-template-rows: 60px; row-gap: 0; align-items: center; height: auto; min-height: 0; padding: 0; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .lancamento-anexar-linha > .compras-campo-icone:not(#nao-existe) { grid-column: 1; grid-row: 1; }
@@ -2801,7 +2801,7 @@ body :is(#sector-view, .view, dialog, .dialog) .botoes-iguais > .btn.acao-com-ci
 .lancamento-itens-icone > svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 420px) { .lancamento-itens-quadro .lancamento-itens:not(.lancamento-itens-escolha) > button.lancamento-itens-linha::before { left: 8px; width: 14px; font-size: 11px; } .lancamento-itens-quadro .lancamento-itens-icone { left: 8px; width: 14px; height: 14px; } .lancamento-itens-icone > svg { width: 13px; height: 13px; } }
 /* Espaço acima dos Itens da conferência igual ao dos outros blocos (32): o primeiro bloco da etapa leva 46 para livrar o cartão de etapas, mas aqui ele vem depois da Discriminação (Rodrigo, 19/12/2026). */
-:is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-etapa > .compras-fieldset.lancamento-itens-quadro:first-child:not(#nao-existe) { margin-top: 32px; }
+:is(#sector-view, .view, dialog, .dialog):is(:has(.stepper-anel), .padrao-piloto) .compras-etapa > .compras-fieldset.lancamento-itens-quadro:first-child:not(#nao-existe) { margin-top: 26px; }
 /* O selo (+$) na linha de chave (Múltiplos CNT Destinos): fica na linha do nome, com os mesmos 12 de espaço das linhas de escolha (Rodrigo, 19/12/2026). */
 body :is(#sector-view, .view, dialog, .dialog) .account-status > span > .compras-campo-icone.lancamento-selo-menu:not(#nao-existe):not(#nao-existe-2):not(#nao-existe-3):not(#nao-existe-4):not(#nao-existe-5):not(#nao-existe-6):not(#nao-existe-7) { display: inline-grid; vertical-align: middle; margin-right: 12px; }
 /* O aviso de erro vazio (profiles-error) não ocupa lugar: ele criava um vão a mais entre o bloco do acréscimo da nota e os Grupos (Rodrigo, 19/12/2026). */
