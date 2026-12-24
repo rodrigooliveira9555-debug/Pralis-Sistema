@@ -552,9 +552,9 @@ try {
       return {
         selo: sec.querySelector('.compras-escolha-resumo .compras-hier-icone')?.innerHTML,
         resumo: [...sec.querySelectorAll('.compras-escolha-resumo .compras-hier-texto > *')].map((x) => x.textContent).join(' | '),
-        legendas: [...sec.querySelectorAll('.compras-etapa legend')].map((x) => x.textContent).join('|'),
-        linhas: [...sec.querySelectorAll('.compras-etapa .compras-campo')].map((x) => x.textContent).join('|'),
-        icones: sec.querySelectorAll('.compras-etapa .compras-campo .compras-campo-icone').length, /* só os das faixas: a linha da escolha ganhou ícone no padrão de referência (14/12/2026) */
+        legendas: [...sec.querySelectorAll(':scope .compras-etapa legend')].map((x) => x.textContent).join('|'),
+        linhas: [...sec.querySelectorAll(':scope .compras-etapa .compras-campo')].map((x) => x.textContent).join('|'),
+        icones: sec.querySelectorAll(':scope .compras-etapa .compras-campo .compras-campo-icone').length, /* só os das faixas: a linha da escolha ganhou ícone no padrão de referência (14/12/2026); :scope porque o corpo do grupo também é .compras-etapa (24/12/2026) */
         html: sec.outerHTML,
       };
     });
