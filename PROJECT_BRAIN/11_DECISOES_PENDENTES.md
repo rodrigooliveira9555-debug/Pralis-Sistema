@@ -1805,14 +1805,14 @@ no servidor, com a chave fora do banco e do código. Essa chave ainda não exist
 3. **Vale para todos os formulários de cadastro** (Rodrigo, 25/12/2026: "todos os formulários vai ter essa parte de configuração").
 4. **Obrigatório fixo** (Rodrigo, 25/12/2026): o **nome**, o **CPF ou CNPJ** e o **grupo** de cada cadastro ficam travados como obrigatórios.
 5. **Igual para todos** (Rodrigo, 25/12/2026: "para todos"): a marcação de cada campo vale para a empresa inteira, sem variar por área, cargo ou pessoa.
-6. Pedido de origem: "o que a gente iria autorizar desses cadastros a pessoa salvar sem preencher, ou sem arquivar o documento" (Fornecedor, Produto e todos os outros cadastros).
+6. **Cadastro salvo incompleto aparece na lista como pendente**, com o aviso do que falta (Rodrigo, 25/12/2026).
+7. Pedido de origem: "o que a gente iria autorizar desses cadastros a pessoa salvar sem preencher, ou sem arquivar o documento" (Fornecedor, Produto e todos os outros cadastros).
 
 **Cuidados do plano (não são regra de negócio):** o modo de configurar só para quem tem permissão; campos escondidos (abas, etapas, condicionais) aparecem todos abertos; a configuração vai para tabela no servidor (SQL mostrado antes, CLAUDE.md 7.4) e o servidor confere a mesma regra da tela; o "Anexo obrigatório" só tem efeito onde o anexo já é gravado no servidor (hoje não é no Patrimônio, nos lançamentos nem no Cadastro Completo); as telas do DP em JavaScript antigo ficam de fora (congeladas pelo Rodrigo).
 
 **Inventário (25/12/2026):** 23 cadastros (Fornecedores, Produtos, Clientes, Colaborador Simples e Completo, Cargos, Grupos e Tipos de Venda/Bandeiras/Operadoras, Contas, Patrimônios e Tipos, Ingredientes, Ficha Técnica, Unidades, Empresa, Feriados, Salário Mínimo, Usuários e outros) e as telas com anexo (DES/MER/RET, ASO, Receber Documentos, Assinatura, Agenda). Hoje o obrigatório da tela é o rótulo terminado em " *" (`base/ui/avisos-do-campo.ts`) e o do servidor é o Zod do `shared`, separados.
 
 **Em aberto (perguntar ao Rodrigo):**
-- Cadastro salvo incompleto aparece na lista como pendente, com o que falta?
 - Por qual cadastro começar (Fornecedor ou Produto já salvam incompleto)?
 
 ## P-109 — Respostas do Rodrigo em 25/12/2026 (várias telas)
