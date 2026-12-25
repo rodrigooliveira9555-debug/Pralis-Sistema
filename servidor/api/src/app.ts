@@ -91,7 +91,6 @@ const ROTAS_COM_AUTENTICACAO_PROPRIA = ["/health", "/api/auth/*", ...ROTAS_PUBLI
 const rotasSemOrigem = new Set<string>([ROTA_WEBHOOK_WHATSAPP]);
 
 const pastaSite = fileURLToPath(new URL("../../../dist", import.meta.url));
-const pastaApp = fileURLToPath(new URL("../../web/.output/public", import.meta.url));
 const pastaTelas = fileURLToPath(new URL("../../telas/dist", import.meta.url));
 
 export async function buildApp(): Promise<FastifyInstance> {
@@ -258,12 +257,10 @@ export async function buildApp(): Promise<FastifyInstance> {
   await registrarRotasCartoes(app);
   await registrarRotasWhatsapp(app);
 
-  // App das telas novas (Nuxt gerado em web/.output/public), em /app/ no mesmo domínio do site.
-  // Em produção o Vercel repassa /app/* e /api/* para cá; rota interna do app sem arquivo cai no
-  // index.html dele (SPA).
-  // Telas novas em React (servidor/telas, gerado em telas/dist), em /novo/, pelo mesmo caminho.
+  // Telas novas em React (servidor/telas, gerado em telas/dist), em /novo/ no mesmo domínio do site.
+  // Em produção o Vercel repassa /novo/* e /api/* para cá; rota interna sem arquivo cai no index.html
+  // dele (SPA). O app Nuxt que ficava em /app/ foi apagado em 25/12/2026 (Rodrigo).
   const spas = [
-    { prefixo: "/app/", pasta: pastaApp },
     { prefixo: "/novo/", pasta: pastaTelas }
   ].filter((spa) => existsSync(spa.pasta));
   for (const spa of spas) {

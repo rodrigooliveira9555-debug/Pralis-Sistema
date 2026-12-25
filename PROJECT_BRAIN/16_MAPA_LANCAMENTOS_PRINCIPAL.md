@@ -67,7 +67,7 @@ Vencimento, fotos nem discriminação; tem Grupo no cabeçalho.
 - Em produção as contas dos PDVs se chamam **"Conta TNP-PC-CXPDV-1" a "-4"** (os mesmos nomes dos computadores que cadastramos em VND - Computadores), ao lado das contas "CNT CONTA - …" e do cofre.
 
 ## 6. Quadro de diferenças com o Lançamentos que o CICLUZ já tem
-CICLUZ hoje (`servidor/web/components/lancamentos/`, `/app/lancamentos/<categoria>`): Data do lançamento, Vencimento, Pago em (vazio = não pago), Valor, Observação, Grupo, Conta (guarda o **nome**), Tipo de juros + Juros, Nº e Data do documento fiscal, Discriminar itens (descrição livre, Qtd, V. unit, descontos unit/total, grupo), desconto geral, Repetir (recorrência) e o resumo Juros/Desconto/Valor total. Permissões: pagar, editar pago, recorrência.
+CICLUZ na época do app Nuxt (`servidor/web/components/lancamentos/`, `/app/lancamentos/<categoria>`; o app foi apagado em 25/12/2026 (Rodrigo), os Lançamentos hoje são telas do site, ver doc 13): Data do lançamento, Vencimento, Pago em (vazio = não pago), Valor, Observação, Grupo, Conta (guarda o **nome**), Tipo de juros + Juros, Nº e Data do documento fiscal, Discriminar itens (descrição livre, Qtd, V. unit, descontos unit/total, grupo), desconto geral, Repetir (recorrência) e o resumo Juros/Desconto/Valor total. Permissões: pagar, editar pago, recorrência.
 
 | # | Tema | Principal | CICLUZ hoje | Situação |
 |---|---|---|---|---|

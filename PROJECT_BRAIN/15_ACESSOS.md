@@ -16,7 +16,7 @@
   `usuarios_cargos_acesso`, `usuarios_permissoes`, `cargos_acesso_auditoria`; em
   `perfis_usuarios`, `posto_pdv` + `posto_turno` (únicos por empresa).
 - **Removido:** `dist/usuarios.html/.js/.css` (Minha senha, pessoas com acesso e situação dos dados
-  foram para as telas acima). O link "Usuários" do `/app/` aponta para `/#/configuracoes/usuarios/acessos-usuarios`.
+  foram para as telas acima). (O app `/app/`, que tinha um link "Usuários", foi apagado em 25/12/2026 (Rodrigo).)
 
 ## Decisões (Marco, 06/11/2026, a confirmar com o Rodrigo onde for regra de negócio)
 
@@ -53,8 +53,8 @@
 ## O que a permissão bloqueia hoje (honesto)
 
 - **Bloqueia de verdade (API):** Lançamentos financeiros (9 ações) e Configurações (ver usuários,
-  gerenciar usuários, montar cargos e acessos). O app `/app/lancamentos` também trava os campos
-  pelas mesmas permissões (antes era pelo papel).
+  gerenciar usuários, montar cargos e acessos). As telas de Lançamentos do site também travam os campos
+  pelas mesmas permissões (o app `/app/lancamentos`, que fazia o mesmo, foi apagado em 25/12/2026 (Rodrigo)).
 - **Fica guardada, a tela ainda não confere:** Caixa, Transferências, Compras, Produção, Pessoas,
   Relatórios. Esses módulos ainda gravam no aparelho (ou são casca); a tela mostra o aviso na área.
   Ligar cada um é entrega própria, junto do backend daquele módulo.
@@ -68,8 +68,7 @@
   As duas só acrescentam (tabelas e colunas novas que aceitam nulo); nenhum dado existente muda.
 - **Pergunta para o Marco:** quem só tem "Criar, editar e desativar usuários" pode criar conta
   comum com senha inicial que ele mesmo define (a conta nasce com no máximo o acesso dele)?
-- `servidor/web/dist/` é um build antigo versionado que ainda cita `/usuarios.html`; não é servido
-  (a imagem refaz o build), mas pode ser apagado do git numa limpeza.
+- `servidor/web/` (com o build antigo versionado que citava `/usuarios.html`) foi apagado em 25/12/2026 (Rodrigo).
 
 ## Usuário = colaborador e trava de acesso (24–25/11/2026)
 - **Decidido (Rodrigo):** usuário e colaborador são o mesmo cadastro. Ao servidor vão só nome, cargo, áreas e situação do

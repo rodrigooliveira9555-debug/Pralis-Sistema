@@ -25,7 +25,7 @@ Documentos de apoio no repositório: `PROJECT_BRAIN/` (00 a 16; **datados**, par
 
 ## O que é o sistema
 
-- **CICLUZ · Gestão de Padaria** é o sistema de gestão de uma padaria (dono: Rodrigo). É um **site** (HTML/CSS/JS estático em `dist/`, sem etapa de build) publicado na Vercel (`https://pralis-sistema.vercel.app`), mais um **servidor** próprio (`servidor/`: Fastify + Drizzle + PostgreSQL + Zod + better-auth; app Nuxt em `/app/`; deploy no Coolify, a Vercel repassa `/api` e `/app`).
+- **CICLUZ · Gestão de Padaria** é o sistema de gestão de uma padaria (dono: Rodrigo). É um **site** (HTML/CSS/JS estático em `dist/`, sem etapa de build) publicado na Vercel (`https://pralis-sistema.vercel.app`), mais um **servidor** próprio (`servidor/`: Fastify + Drizzle + PostgreSQL + Zod + better-auth; telas React em `/novo/`; deploy no Coolify, a Vercel repassa `/api` e `/novo`; o app Nuxt de `/app/` foi apagado em 25/12/2026 (Rodrigo)).
 - Existe um **Sistema Pralis** "principal" (em produção, de outra equipe) de onde vêm vendas dos PDVs, comandas e regras de lançamento; o CICLUZ lê alguns dados dele ao vivo (Vendas dos PDVs, Comandas, Extrato TNP via Pluggy) e copia a estrutura de backend dele.
 - **Público**: dono/gestão, DP (departamento pessoal), compras, estoque, produção, tesouraria e operadores de caixa — com permissões por cargo de acesso e por tela.
 - **Aparelho principal**: iPad (os dados digitados lá são tratados como sagrados — mudança de formato exige migração sem perda).
@@ -416,7 +416,7 @@ O `if/else` de `openSection` trata estes alvos, mas nenhum cartão do `menuTree`
 | `uniform-purchases` | `showUniformPurchases()` | `dist/uniform-purchases.js` | Chamada por dentro do próprio arquivo |
 | `ti-groups` | `openSection(...,'Grupos','ti-groups')` | `dist/index.html` | Subgrade antiga com os 9 grupos financeiros; nenhum cartão aponta para ela |
 | `caixa:gerencia`, `caixa:tesouraria` | `CicluzCaixa.abrir(...)` | `dist/caixa/gerencia.js`, `tesouraria.js` | Ver 1.4/Entradas |
-| `launch` (via `route`) | `location.href='/app/lancamentos/despesas'` | `dist/index.html` linha 151 | Leva ao app Nuxt (`servidor/web`, servido em `/app/`); nenhum botão atual chama |
+| `launch` (via `route`) | — | — | Caminho morto para o app Nuxt, apagado em 25/12/2026 (Rodrigo) junto com o app |
 | Vistas `#process`, `#records`, `#team`, `#rh`, `#dp`, `#pre`, `#reports` | `route(id)` | `dist/index.html` linhas 136–142 | Maquetes antigas com números e nomes fixos; o menu atual não leva até elas (o `nav` antigo é trocado pela árvore) |
 
 Se a pessoa salvou uma rota para uma tela que sumiu, `rotas.js` abre só até onde dá e corrige o endereço.
@@ -598,7 +598,7 @@ guarda em `cicluz-menu-item-order-v1` (por aparelho), chave `cards:<id da tela>:
 
 - Servidor: Fastify em `servidor/api` (rotas `auth`, `documentos`, `usuarios`, `acessos`, `acessos-por-tela`, `consultas`,
   `lancamentos`, `produtos`, `agenda`, `vendas-pdv`, `comandas-creare`, `extrato-tnp`; `servidor/api/src/app.ts`).
-  Em produção o site estático é publicado pelo Vercel (`vercel.json`, `outputDirectory: dist`) e `/api/*` e `/app/*` são repassados
+  Em produção o site estático é publicado pelo Vercel (`vercel.json`, `outputDirectory: dist`) e `/api/*` e `/novo/*` são repassados
   ao servidor. Com `SERVIR_SITE=1` o próprio servidor serve `dist/` (`http://localhost:<PORT>/entrar.html`).
 - Login: better-auth (`POST /api/auth/sign-in/email`, `POST /api/auth/sign-out`), cookie da mesma origem.
 - Perfil (`servidor/shared/src/sessao.ts`): `{ usuarioId, nome, email, papel: 'administrador'|'usuario', permissoes[],
@@ -710,7 +710,7 @@ para o servidor saber que está em uso.
 ### 4.7 Outras páginas fora do porteiro
 
 - `dist/rodada.html?t=<token>`: página que o fornecedor abre para responder a cotação; não carrega `cicluz-sessao.js`.
-- `/app/…`: app Nuxt (`servidor/web`) servido pelo servidor; o site antigo só tem um caminho morto para ele (`route('launch')`).
+- `/app/…`: o app Nuxt (`servidor/web`) e o caminho morto `route('launch')` foram apagado em 25/12/2026 (Rodrigo).
 
 ---
 
@@ -3327,8 +3327,8 @@ Dois modelos convivem:
 ## 5. BACKEND (`servidor/`)
 
 ### 5.1 Tecnologias e estrutura
-- Monorepo npm workspaces (`servidor/package.json`): **shared** (Zod, contratos e regras), **db** (Drizzle ORM 0.45 + drizzle-kit, PostgreSQL, migrations SQL), **api** (Fastify 5, better-auth 1.6, `@fastify/cors`, `helmet`, `rate-limit`, `static`; roda com `tsx`), **web** (Nuxt 4 + Vue 3 + Vuetify 3, gerado estático e servido em `/app/`; páginas `index.vue` e `lancamentos/vendas.vue`), **tests** (Vitest; integração com banco de teste/Testcontainers — `tests/integracao/*`, unidade `tests/unidade/*`).
-- Node 24 (Dockerfile `node:24-alpine`), porta 4200, healthcheck `/health`. Deploy: **Coolify** (`docker-compose.coolify.yml`: serviço `migrate` roda `npm run migrar` + `projecoes:reprocessar`, depois `api`); Postgres é recurso do Coolify; site estático no **Vercel**, que repassa `/api/*` e `/app/*` para a API (cookie fica do domínio do site). Local: `docker-compose.db.yml` (Postgres em `localhost:5545`), `SERVIR_SITE=1` faz a API servir `dist/`.
+- Monorepo npm workspaces (`servidor/package.json`): **shared** (Zod, contratos e regras), **db** (Drizzle ORM 0.45 + drizzle-kit, PostgreSQL, migrations SQL), **api** (Fastify 5, better-auth 1.6, `@fastify/cors`, `helmet`, `rate-limit`, `static`; roda com `tsx`), **telas** (React + Vite, em `/novo/`), **telas-site** (TypeScript das telas do site); o **web** (Nuxt, `/app/`) foi apagado em 25/12/2026 (Rodrigo), **tests** (Vitest; integração com banco de teste/Testcontainers — `tests/integracao/*`, unidade `tests/unidade/*`).
+- Node 24 (Dockerfile `node:24-alpine`), porta 4200, healthcheck `/health`. Deploy: **Coolify** (`docker-compose.coolify.yml`: serviço `migrate` roda `npm run migrar` + `projecoes:reprocessar`, depois `api`); Postgres é recurso do Coolify; site estático no **Vercel**, que repassa `/api/*` e `/novo/*` para a API (cookie fica do domínio do site). Local: `docker-compose.db.yml` (Postgres em `localhost:5545`), `SERVIR_SITE=1` faz a API servir `dist/`.
 - Variáveis (`api/src/env.ts`, nomes apenas): `NODE_ENV`, `DATABASE_URL`, `BETTER_AUTH_SECRET` (≥32; em produção não pode ser o de desenvolvimento), `AUTH_BASE_URL`, `WEB_ORIGINS` (https em produção), `PORT`, `HOST`, `SERVIR_SITE`, `PROXIES_CONFIAVEIS` (Vercel→Traefik = 2), `S1_VENDAS_URL/TOKEN/EMPRESA_ID` (vendas dos PDVs lidas do Sistema Pralis), `TNP_EXTRATO_URL/TOKEN/EMPRESA_ID` (extrato Open Finance).
 - Regras da Agenda, dos feriados e dos horários da empresa: a base do site importa direto do shared (`telas-site/src/base/agenda*.ts` → `dist/react/base-agenda.js`, 23/12/2026; antes `dist/agenda/*.js` e cópias geradas). Ainda **geradas** do shared: regras de lançamentos (`scripts/gerar-regras-lancamentos.mjs`).
 
@@ -3353,7 +3353,7 @@ Dois modelos convivem:
 | Agenda — rotina | `GET /api/agenda/configuracoes`, `GET /api/agenda/configuracoes/minha`, `PUT /api/agenda/configuracoes/:usuarioId`, `GET /api/agenda/desempenho?de&ate`, `POST /api/agenda/tarefas-de-tela`, `POST …/tarefas-de-tela/concluir`, `POST …/tarefas-de-tela/cancelar`, `GET /api/agenda/expedientes/contas`, `PUT /api/agenda/expedientes/contas/:usuarioId`, `PUT /api/agenda/expedientes` |
 | Agenda — transferência | `GET /api/agenda/transferencia`, `POST /api/agenda/transferencia`, `POST /api/agenda/transferencia/aparelho` |
 | Integrações | `GET /api/vendas-pdv{,/situacao,/opcoes,/totais}`, `GET /api/comandas-creare{,/situacao,/opcoes,/indicadores,/:idComanda}`, `GET /api/extrato-tnp{,/situacao}` |
-| App novo | `/app/*` (Nuxt estático, SPA) |
+| Telas novas | `/novo/*` (React estático, SPA); o `/app/*` (Nuxt) foi apagado em 25/12/2026 (Rodrigo) |
 
 ### 5.4 Tabelas e colunas principais (schema em `servidor/db/src/schema/*.ts`)
 - **Autenticação (better-auth)**: `user(id, name, email único, emailVerified…)`, `session(id, token, expiresAt, ipAddress, userAgent, userId)`, `account(userId, providerId, password hash…)`, `verification`; `sessoes_atividade(sessao_id, ultima_interacao_em)`.
