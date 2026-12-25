@@ -1815,7 +1815,7 @@ no servidor, com a chave fora do banco e do código. Essa chave ainda não exist
 **Em aberto (perguntar ao Rodrigo):**
 - ~~Por qual cadastro começar~~ respondido: "pode fazer tudo" (base no servidor feita no ramo `feat/campos-obrigatorios-base-20261225`, fora da main).
 - ~~Quem pode configurar~~ **respondido (Rodrigo, 25/12/2026): só o administrador** (ele chamou de "gestor" e, perguntado, confirmou "Administrador"). Sem permissão nova; é o que o servidor da base já confere.
-- A Categoria do Fornecedor fica como Obrigatório fixo (faz o papel de grupo)?
+- ~~A Categoria do Fornecedor fica como Obrigatório fixo?~~ **respondido (Rodrigo, 25/12/2026): sim**, ela é o grupo do Fornecedor (decide etapas e vínculos). Já é assim no catálogo da base.
 - Na Foto do Produto, fica só o botão Anexo obrigatório?
 - **Campos que hoje só são obrigatórios em certos casos** (ex.: "Para que é este produto?", só quando é fabricado): a marcação passa a valer sempre que o campo aparece? **Fica pendente por decisão do Rodrigo (25/12/2026): "deixa como pendente, porque eu vou fazer uma alteração lá".** Até lá, esses campos mantêm a regra de hoje e não entram no modo de configurar.
 - Precisa de um botão para voltar um campo ao padrão?
