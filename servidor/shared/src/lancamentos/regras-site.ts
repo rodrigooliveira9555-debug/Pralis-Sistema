@@ -1,6 +1,6 @@
-// Porta de entrada do SITE (dist/): só o que as telas de Lançamentos do site precisam da regra do servidor.
-// A cópia pronta para o navegador é dist/lancamentos/regras.js (window.CicluzLancamentosRegras), feita por
-// servidor/scripts/gerar-regras-lancamentos.mjs. A tela mostra a prévia com a MESMA conta que o servidor grava.
+// Porta de entrada do SITE: só o que a base do site precisa da regra do servidor. Quem usa importa direto (a Discriminação da
+// conferência do Modelo de lançamento, servidor/telas-site/src/base/design-system/modelos/itens-da-nota.ts); a cópia
+// dist/lancamentos/regras.js saiu em 25/12/2026. A tela mostra a prévia com a MESMA conta que o servidor grava.
 export { paraCentavos, jurosCentavos } from "./dinheiro.ts";
 export { calcularDiscriminacao } from "./discriminacao.ts";
 export { diaNegocio } from "./datas.ts";

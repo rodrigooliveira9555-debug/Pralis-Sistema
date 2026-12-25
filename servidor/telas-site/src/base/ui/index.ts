@@ -57,7 +57,7 @@ import { blocoAssociacoes, botaoEditarBloco, listaDaRevisao, quadroComEditar, se
 import { botoesModoData, campoHora, digitarNoPainel, modoData, roletaDeColunas, roletaNumero } from "./roletas.ts";
 import { abrirFora, abrirTelaNova, atalho, buscaRodape, criarTela } from "./telas.ts";
 
-// dist/compras/identificador.js pendura aqui U.identificador (a peça do Identificador, que continua em JavaScript).
+// base/financeiro/pecas/identificador.ts pendura aqui U.identificador (a peça do Identificador; liga com as peças do formulário).
 export const UI = {
   DESENHOS_OPCAO,
   DESENHO_LIMPAR,

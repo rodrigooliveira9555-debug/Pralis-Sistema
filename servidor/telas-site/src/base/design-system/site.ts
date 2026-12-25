@@ -2,7 +2,6 @@
 // compras/ui.js, compras/campo-data.js, transferencias/pecas.js e as outras; aqui não há cópia de nenhuma.
 import type { conferir } from "./conferencia/regras.ts";
 import type { conferirTudo, raizAtual } from "./conferencia/roteiro.ts";
-import type { BlocoDosItens, EstadoDosItens, PreviaDosItens } from "./modelos/conferencia-e-grupos.ts";
 import type { Topico } from "./tipos.ts";
 
 export type Tela = { view: HTMLElement; body: HTMLElement; ativar(): void };
@@ -123,7 +122,7 @@ type ComprasUI = {
     },
   ): HTMLElement;
   botaoDaFolha(classe: string, titulo: string, desenho: string, acao: () => void): HTMLButtonElement;
-  /** A peça única do Identificador (dist/compras/identificador.js). */
+  /** A peça única do Identificador (base/financeiro/pecas/identificador.ts). */
   identificador(o: { repintar?: () => void }): HTMLElement;
   escolhaNaLinha(o: {
     rotulo: string;
@@ -275,30 +274,6 @@ type JanelaDoSite = {
     gruposDeVendas?(): { id: string; nome: string; subgrupos: { id: string; nome: string }[] }[];
   };
   CicluzComprasDados?: { gruposMercadoria?(): GrupoDeDespesa[]; gruposRetirada?(): GrupoDeDespesa[] };
-  /** dist/lancamentos/itens-da-nota.js: a peça dos itens da Lançar Mercadoria (só o que o Modelo usa). */
-  CicluzItensDaNota?: {
-    calcular(estado: EstadoDosItens): {
-      descontoGeralCentavos: number;
-      totalItensCentavos: number;
-      itens: { valorTotalCentavos: number }[];
-    };
-    reais(centavos: number): string;
-    criar(ctx: {
-      estado: EstadoDosItens;
-      P: PadraoDoFormulario;
-      ICONE: PecasDaTransferencia["ICONE"];
-      repintar: () => void;
-      recalcular: () => void;
-      previa: () => PreviaDosItens;
-      totaisLinha: HTMLInputElement[];
-      itensBox: HTMLElement;
-      avisoSoma: HTMLElement;
-      cadastros: { grupos: unknown[] };
-      comAtual: <L>(lista: L) => L;
-      redesenhar: () => void;
-      textos: { itens: string; totalNota: string; vazio: string };
-    }): BlocoDosItens;
-  };
   CicluzStepper?: {
     create(o: {
       layout: string;

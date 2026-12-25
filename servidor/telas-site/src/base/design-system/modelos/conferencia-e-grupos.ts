@@ -1,6 +1,14 @@
 // Blocos do Modelo de lançamento (Rodrigo, 19/12/2026): Grupos (uma escolha por origem), Conferência em vídeo e Discriminação da conferência.
 import { U, el, janela, type ItemDeEscolha, type PadraoDoFormulario } from "../site.ts";
 import { quadroDeLista } from "./lista.ts";
+import {
+  calcular,
+  criar,
+  reais,
+  type BlocoDosItens,
+  type EstadoDosItens,
+  type PreviaDosItens,
+} from "./itens-da-nota.ts";
 import { T } from "./pecas.ts";
 
 // As contas ativas do cadastro (dist/index.html, escopo global).
@@ -144,13 +152,12 @@ export function conferenciaEmVideo(P: PadraoDoFormulario, repintar: () => void) 
   return lista.quadro;
 }
 
-/* Discriminação da conferência (Rodrigo, 19/12/2026): a MESMA peça dos itens da Lançar Mercadoria (lancamentos/itens-da-nota.js), com as mesmas regras:
+/* Discriminação da conferência (Rodrigo, 19/12/2026): a peça dos itens (itens-da-nota.ts, a que era da Lançar Mercadoria), com as mesmas regras:
    Adicionar item abre os campos (produto, grupo, quantidade, valor unitário, total, desconto ou acréscimo do item) e, embaixo, o desconto ou acréscimo da
    nota, em R$ e em %, para todos os itens ou só para os escolhidos. No modelo o estado fica só na tela (nada é gravado). */
 export function discriminacaoDaConferencia(P: PadraoDoFormulario, repintar: () => void): HTMLElement[] {
-  const IT = janela().CicluzItensDaNota;
   const X = T();
-  if (!IT || !X) return [];
+  if (!X) return [];
   const ICONE = X.pecas.ICONE;
   const estado: EstadoDosItens = {
     notaAjuste: "",
@@ -169,7 +176,7 @@ export function discriminacaoDaConferencia(P: PadraoDoFormulario, repintar: () =
   const totaisLinha: HTMLInputElement[] = [];
   let bloco: BlocoDosItens | null = null;
   const previa = (): PreviaDosItens => {
-    const c = estado.itens.length ? IT.calcular(estado) : null;
+    const c = estado.itens.length ? calcular(estado) : null;
     const desconto = c ? c.descontoGeralCentavos : 0;
     return {
       total: c ? Math.max(0, c.totalItensCentavos - desconto) : 0,
@@ -182,7 +189,7 @@ export function discriminacaoDaConferencia(P: PadraoDoFormulario, repintar: () =
   const recalcular = () => {
     const p = previa();
     totaisLinha.forEach((no, i) => {
-      no.value = IT.reais(p.linhas[i] || 0);
+      no.value = reais(p.linhas[i] || 0);
     });
     if (bloco) bloco.recalculado(p);
   };
@@ -191,7 +198,7 @@ export function discriminacaoDaConferencia(P: PadraoDoFormulario, repintar: () =
     bloco?.desenhar();
   });
   const quadro = P.quadro("Discriminação da conferência", chave);
-  bloco = IT.criar({
+  bloco = criar({
     estado,
     P,
     ICONE,
@@ -210,30 +217,3 @@ export function discriminacaoDaConferencia(P: PadraoDoFormulario, repintar: () =
   bloco.desenhar();
   return [quadro, itensBox];
 }
-
-/** O estado da peça dos itens (lancamentos/itens-da-nota.js): o que ela lê e muda. */
-export type EstadoDosItens = {
-  notaAjuste: string;
-  notaValor: string;
-  notaTodos: string;
-  notaItens: Set<number>;
-  discriminar: boolean;
-  itens: unknown[];
-  descontoTipo: string;
-  descontoValor: string;
-  linhaComErro: number | null;
-};
-export type PreviaDosItens = {
-  total: number;
-  desconto: number;
-  juros: number;
-  linhas: number[];
-  diferenca: number;
-};
-export type BlocoDosItens = {
-  desenhar(): void;
-  erroNota(): string;
-  recalculado(p: PreviaDosItens): void;
-  aberto(): number | null;
-  definirQuadro(quadro: HTMLElement, chave: HTMLElement): void;
-};

@@ -398,7 +398,7 @@ type Janela = Window & {
   CicluzBakeryIcons?: { id: string; label: string; path: string }[];
   CicluzIconLibrary?: { custom?: ({ id?: unknown; label?: string; path?: string } | null)[] };
   CicluzComprasUI?: {
-    /** A peça única do Identificador (dist/compras/identificador.js): a mesma do Modelo de Lançamento. */
+    /** A peça única do Identificador (base/financeiro/pecas/identificador.ts): a mesma do Modelo de Lançamento. */
     identificador?: (o: {
       icones: { id: string | number; label: string; path?: string; html?: string }[];
       valor: { modo: string; icone: string | number; letras: string; cor: string };
