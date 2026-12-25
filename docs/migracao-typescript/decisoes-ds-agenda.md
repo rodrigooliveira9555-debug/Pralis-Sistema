@@ -6,7 +6,7 @@ Rodrigo.
 
 ## Peças do Design System em React
 1. **Fonte das medidas.** As peças React (`servidor/telas/src/ds/`) copiam as medidas dos Modelos de Tela do site
-   (`dist/acessos/ds-modelos.js`), medidas na tela em uso. O teste `tests/pecas-design-system-navegador.mjs` abre os dois Modelos e
+   (`dist/acessos/ds-modelos.js`, desde 23/12/2026 `servidor/telas-site/src/base/design-system/modelos/`), medidas na tela em uso. O teste `tests/pecas-design-system-navegador.mjs` abre os dois Modelos e
    compara peça por peça: 15 peças do preenchimento e 7 da calculadora, todas iguais. Se o Design System do site mudar, o teste acusa.
 2. **Regra para o DESIGN_SYSTEM.md (a escrever ao publicar):** "Toda tela React usa as peças de `servidor/telas/src/ds/` (Quadro, Linha,
    CampoTexto, Redondo, Chave, Barra, CartoesEscolha, CampoData, CampoHora, CartaoEtapas, CartaoValor, BotoesDoFim, Nota). Peça nova entra

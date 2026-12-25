@@ -1,4 +1,4 @@
-// Grupos e subgrupos de DES - Grupos de Despesas, só leitura; vínculo pelos ids. Usado pelos Modelos de Tela (dist/acessos/ds-modelos.js).
+// Grupos e subgrupos de DES - Grupos de Despesas, só leitura; vínculo pelos ids. Usado pelos Modelos de Tela (base/design-system/modelos).
 import { lerGuardado } from "./site.ts";
 
 type Subgrupo = { id: string; name: string; active?: boolean };
