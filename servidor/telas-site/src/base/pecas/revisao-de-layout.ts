@@ -139,7 +139,10 @@ export function ligarRevisaoDeLayout() {
       .forEach((button) => {
         if (button.closest<HTMLElement>(".head,.location-dialog-header,.people-bottom-header")) return;
         const text = button.textContent.trim();
-        if (button.closest<HTMLElement>(".form-actions")) {
+        // Voltar e Avançar de qualquer rodapé (o Avançar é o único botão com o círculo à direita: Rodrigo, 24/12/2026)
+        if (
+          button.closest<HTMLElement>(".form-actions,.compras-etapas-nav,.compras-dialog-acoes,.compras-form-rodape")
+        ) {
           if (/^Voltar(?:\s|$)/i.test(text) && !button.classList.contains("form-back-action"))
             button.classList.add("form-back-action");
           if (/^Avançar(?:\s|$)/i.test(text) && !button.classList.contains("form-next-action"))

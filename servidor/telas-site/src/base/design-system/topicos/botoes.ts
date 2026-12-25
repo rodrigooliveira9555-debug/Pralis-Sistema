@@ -12,6 +12,7 @@ export const botoes: Topico = {
       titulo: "Botões da página",
       texto: [
         "Ficam no fim da tela, fora dos quadros, sempre na mesma ordem. Têm o nome por extenso e um círculo com o desenho na ponta.",
+        "Em todo botão do sistema, o círculo fica à esquerda do nome; só o Avançar leva o círculo à direita, apontando para a frente (Rodrigo, 24/12/2026).",
       ],
       itens: [
         ["Voltar", "À esquerda. Volta uma etapa. Contorno na cor da origem."],

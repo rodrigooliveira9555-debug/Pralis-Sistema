@@ -47,6 +47,16 @@ Onde as seções abaixo dizem "DES - Exames Ocupacionais", vale a tela daqui. Co
 - **Endereço do menu Gestão de Pessoas** (link, favorito, tarefa da Agenda) abre a mesma tela no lugar de hoje (`servidor/telas-site/src/base/enderecos`
   e `shared/src/telas-mudadas.ts`).
 
+## Lado do círculo nos botões: sempre à esquerda, só o Avançar à direita (Rodrigo, 24/12/2026)
+**Regra:** em **todo** botão em pílula com círculo (Cancelar, Salvar, Salvar e criar, Voltar, Editar, Configurar, Novo Cadastro, Enviar,
+Adicionar, Foto, Ditar, Gravar áudio, botão secundário…), o círculo do desenho fica **à esquerda** do nome. A única exceção é o **Avançar**
+(`.form-next-action`), com o círculo **à direita**, apontando para a frente.
+**Quem decidiu:** Rodrigo, por voz, ao rever a página Botões (Design System › Componentes de Tela).
+**Substitui:** o "Círculo sempre à esquerda" de 15/12/2026 (que punha também o Avançar à esquerda) e o padrão antigo de círculo à direita,
+com a lista de exceções botão por botão (Cancelar, Editar, Novo Cliente/Enviar, botões do quadro, botões iguais).
+- Onde: `dist/ui-foundation.css` (regra "Lado do círculo": `.btn.acao-com-circulo:not(.form-next-action)`) e `dist/compras/compras.css`
+  (o anel que separa o círculo do nome, do mesmo lado). O `revisao-de-layout.ts` marca o Avançar de qualquer rodapé com `.form-next-action`.
+
 ## "Editar" da Revisão do tamanho do Salvar e do Cancelar, à direita do bloco (Zé, 21/12/2026)
 **Regra:** na Revisão dos cadastros em etapas, o botão "Editar" de cada bloco tem a **mesma medida do Salvar e do Cancelar** (`--acao-largura`, 126 × 36 de partida), o texto centrado ao lado do círculo do lápis, e fica **à direita do bloco**.
 **Quem decidiu:** Zé, com os prints do Modelo de preenchimento (Design System › Modelos de Tela).
