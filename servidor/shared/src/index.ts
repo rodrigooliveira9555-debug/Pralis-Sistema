@@ -105,3 +105,5 @@ export * as ContratoDocumento from "./contrato-documento.ts";
 export * as Fornecedores from "./fornecedores.ts";
 export * from "./fornecedores-envio.ts";
 // fim Compras/Empresa
+// Campo obrigatório configurável em cada cadastro (P-108, 0111): catálogo, esquemas e a regra pura.
+export * as CamposObrigatorios from "./campos-obrigatorios.ts";
