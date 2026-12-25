@@ -35,6 +35,7 @@ import { registrarRotasDpPlanoCargos } from "./dp/plano-cargos.controller.ts";
 import { registrarRotasDpUniformes } from "./dp/uniformes.controller.ts";
 import { registrarRotasLancamentos } from "./lancamentos/lancamentos.controller.ts";
 import { registrarRotasTransferencias } from "./transferencias/transferencias.controller.ts";
+import { registrarRotasCamposObrigatorios } from "./campos-obrigatorios/campos-obrigatorios.controller.ts";
 import { registrarRotasContas } from "./contas/contas.controller.ts";
 import { registrarRotasPerfis } from "./perfis/perfis.controller.ts";
 import { registrarRotasFichas } from "./fichas/fichas.controller.ts";
@@ -201,6 +202,8 @@ export async function buildApp(): Promise<FastifyInstance> {
   await registrarRotasLancamentos(app);
   // Transferências/Lançamentos: CNT - Transferências (0110).
   await registrarRotasTransferencias(app);
+  // Campo obrigatório configurável em cada cadastro (P-108, 0111).
+  await registrarRotasCamposObrigatorios(app);
   await registrarRotasContas(app);
   await registrarRotasProdutos(app);
   await registrarRotasClientes(app);
