@@ -271,7 +271,8 @@ export function documentos(
     U.iconarLinhas(quadroPag);
     repintar();
   }
-  // Pendente: um anexo em uso (aberto, com foto ou com algum check) que ainda tem campo sem conferir. Enquanto houver, o Salvar não salva.
+  // Pendente: um anexo em uso (aberto, com foto ou com algum check) que ainda tem campo sem conferir. O Salvar salva assim mesmo e
+  // avisa o documento pendente (Rodrigo, 25/12/2026; antes travava o Salvar).
   function pendente() {
     for (const [peca, nome] of [
       [nota, "Anexar nota/Recebimento"],
@@ -282,7 +283,7 @@ export function documentos(
         (peca.aberto || peca.arquivo || peca.conferidos.size) &&
         !(c.length && c.every((x) => peca.conferidos.has(x)))
       )
-        return "Conferência pendente em " + nome + ": confira todos os campos antes de salvar.";
+        return "Documento pendente em " + nome + ": falta conferir campos.";
     }
     return "";
   }

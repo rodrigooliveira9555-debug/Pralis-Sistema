@@ -209,9 +209,9 @@ export function modeloFinanceiro() {
       return {};
     },
     salvar: () => {
+      // Salva mesmo com documento pendente (Rodrigo, 25/12/2026): só avisa qual ficou pendente.
       const p = docs && docs.pendente();
-      if (p) return p;
-      U.avisar(NADA_GRAVA);
+      U.avisar(p ? p + " " + NADA_GRAVA : NADA_GRAVA);
       return undefined;
     },
   });
