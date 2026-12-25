@@ -89,9 +89,14 @@ export const botoes: Topico = {
     {
       titulo: "Editar do bloco",
       texto: [
-        'Na Revisão dos dados, cada bloco tem embaixo, à esquerda, a pílula "Editar" do tamanho do Salvar e do Cancelar (126 × 36), com o lápis no círculo da esquerda. Ela leva à etapa de onde aqueles dados vieram.',
+        'Na Revisão dos dados, cada bloco tem na última linha, à direita, a pílula "Editar" do tamanho do Salvar e do Cancelar (126 × 36), com o lápis no círculo da esquerda. Ela leva à etapa de onde aqueles dados vieram.',
       ],
-      amostra: () => amostra(U.botaoEditarBloco("exemplo", () => {})),
+      fora: true, // a amostra é o próprio bloco da Revisão (U.quadroComEditar), para o Editar ter a medida e o lugar da tela de verdade (Rodrigo, 24/12/2026)
+      amostra: () => {
+        const q = el("fieldset", "compras-fieldset compras-revisao");
+        q.append(el("legend", null, "Dados"), U.listaDaRevisao([["Nome", "Exemplo"]]));
+        return U.quadroComEditar(q, "Dados", () => {});
+      },
     },
     {
       titulo: "Chips",
