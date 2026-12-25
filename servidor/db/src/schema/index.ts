@@ -4,6 +4,8 @@ import * as agenda from "./agenda.ts";
 import * as auditoria from "./auditoria.ts";
 import * as autenticacao from "./autenticacao.ts";
 import * as cadastro from "./cadastro.ts";
+// Campo obrigatório configurável (P-108, 0111).
+import * as camposObrigatorios from "./campos-obrigatorios.ts";
 import * as clientes from "./clientes.ts";
 import * as compras from "./compras.ts";
 import * as conplus from "./conplus.ts";
@@ -40,6 +42,7 @@ export * from "./agenda.ts";
 export * from "./auditoria.ts";
 export * from "./autenticacao.ts";
 export * from "./cadastro.ts";
+export * from "./campos-obrigatorios.ts";
 export * from "./clientes.ts";
 export * from "./compras.ts";
 export * from "./conplus.ts";
@@ -77,6 +80,7 @@ export const schema = {
   ...auditoria,
   ...autenticacao,
   ...cadastro,
+  ...camposObrigatorios,
   ...clientes,
   ...compras,
   ...conplus,

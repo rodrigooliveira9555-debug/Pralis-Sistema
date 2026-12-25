@@ -673,6 +673,13 @@
       "when": 1797959196292,
       "tag": "0102_fornecedores_pessoais",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1798217078821,
+      "tag": "0111_campos_obrigatorios",
+      "breakpoints": true
     }
   ]
 }
