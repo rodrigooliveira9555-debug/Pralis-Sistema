@@ -1802,7 +1802,9 @@ no servidor, com a chave fora do banco e do código. Essa chave ainda não exist
 **Decidido (Rodrigo, 25/12/2026):**
 1. **Sem tela nova de configuração.** Em Configurações aparece a lista de todos os formulários de cadastro; tocar num deles abre **a própria tela oficial em modo de configurar**, com um botão em cada campo. Marca e salva; nesse modo o Salvar grava só a configuração, nunca um cadastro.
 2. **Nomes dos botões:** **Obrigatório** (Sim / Não) em todo campo; **Anexo obrigatório** (Sim / Não) a mais nos campos de documento, foto ou arquivo; **Obrigatório fixo**, com cadeado e sem poder mudar, nos campos que o sistema precisa para funcionar (ex.: nome, CPF ou CNPJ).
-3. Pedido de origem: "o que a gente iria autorizar desses cadastros a pessoa salvar sem preencher, ou sem arquivar o documento" (Fornecedor, Produto e todos os outros cadastros).
+3. **Vale para todos os formulários de cadastro** (Rodrigo, 25/12/2026: "todos os formulários vai ter essa parte de configuração").
+4. **Obrigatório fixo** (Rodrigo, 25/12/2026): o **nome**, o **CPF ou CNPJ** e o **grupo** de cada cadastro ficam travados como obrigatórios.
+5. Pedido de origem: "o que a gente iria autorizar desses cadastros a pessoa salvar sem preencher, ou sem arquivar o documento" (Fornecedor, Produto e todos os outros cadastros).
 
 **Cuidados do plano (não são regra de negócio):** o modo de configurar só para quem tem permissão; campos escondidos (abas, etapas, condicionais) aparecem todos abertos; a configuração vai para tabela no servidor (SQL mostrado antes, CLAUDE.md 7.4) e o servidor confere a mesma regra da tela; o "Anexo obrigatório" só tem efeito onde o anexo já é gravado no servidor (hoje não é no Patrimônio, nos lançamentos nem no Cadastro Completo); as telas do DP em JavaScript antigo ficam de fora (congeladas pelo Rodrigo).
 
@@ -1810,7 +1812,6 @@ no servidor, com a chave fora do banco e do código. Essa chave ainda não exist
 
 **Em aberto (perguntar ao Rodrigo):**
 - A regra vale igual para todos, ou por área, cargo e pessoa (como o Acesso por Tela)?
-- Quais campos são "Obrigatório fixo" em cada cadastro?
 - Cadastro salvo incompleto aparece na lista como pendente, com o que falta?
 - Por qual cadastro começar (Fornecedor ou Produto já salvam incompleto)?
 
