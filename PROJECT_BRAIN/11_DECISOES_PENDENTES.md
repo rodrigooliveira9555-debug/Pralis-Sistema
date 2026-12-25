@@ -1797,3 +1797,27 @@ no servidor, com a chave fora do banco e do código. Essa chave ainda não exist
 - "Os CPF, RG e contatos dos responsáveis da empresa e dos fornecedores podem ir para o servidor, criptografados campo a campo?"
 - "Quem cria e guarda a chave: uma variável de ambiente no Coolify ou um cofre de chaves? Quem mais tem acesso a ela?"
 - "Busca por CPF (hash) é necessária nesses cadastros, ou basta abrir pela lista?"
+
+## P-108 — Campo obrigatório configurável em cada cadastro (Rodrigo, 25/12/2026; plano, nada feito)
+**Decidido (Rodrigo, 25/12/2026):**
+1. **Sem tela nova de configuração.** Em Configurações aparece a lista de todos os formulários de cadastro; tocar num deles abre **a própria tela oficial em modo de configurar**, com um botão em cada campo. Marca e salva; nesse modo o Salvar grava só a configuração, nunca um cadastro.
+2. **Nomes dos botões:** **Obrigatório** (Sim / Não) em todo campo; **Anexo obrigatório** (Sim / Não) a mais nos campos de documento, foto ou arquivo; **Obrigatório fixo**, com cadeado e sem poder mudar, nos campos que o sistema precisa para funcionar (ex.: nome, CPF ou CNPJ).
+3. Pedido de origem: "o que a gente iria autorizar desses cadastros a pessoa salvar sem preencher, ou sem arquivar o documento" (Fornecedor, Produto e todos os outros cadastros).
+
+**Cuidados do plano (não são regra de negócio):** o modo de configurar só para quem tem permissão; campos escondidos (abas, etapas, condicionais) aparecem todos abertos; a configuração vai para tabela no servidor (SQL mostrado antes, CLAUDE.md 7.4) e o servidor confere a mesma regra da tela; o "Anexo obrigatório" só tem efeito onde o anexo já é gravado no servidor (hoje não é no Patrimônio, nos lançamentos nem no Cadastro Completo); as telas do DP em JavaScript antigo ficam de fora (congeladas pelo Rodrigo).
+
+**Inventário (25/12/2026):** 23 cadastros (Fornecedores, Produtos, Clientes, Colaborador Simples e Completo, Cargos, Grupos e Tipos de Venda/Bandeiras/Operadoras, Contas, Patrimônios e Tipos, Ingredientes, Ficha Técnica, Unidades, Empresa, Feriados, Salário Mínimo, Usuários e outros) e as telas com anexo (DES/MER/RET, ASO, Receber Documentos, Assinatura, Agenda). Hoje o obrigatório da tela é o rótulo terminado em " *" (`base/ui/avisos-do-campo.ts`) e o do servidor é o Zod do `shared`, separados.
+
+**Em aberto (perguntar ao Rodrigo):**
+- A regra vale igual para todos, ou por área, cargo e pessoa (como o Acesso por Tela)?
+- Quais campos são "Obrigatório fixo" em cada cadastro?
+- Cadastro salvo incompleto aparece na lista como pendente, com o que falta?
+- Por qual cadastro começar (Fornecedor ou Produto já salvam incompleto)?
+
+## P-109 — Respostas do Rodrigo em 25/12/2026 (várias telas)
+- **Modelo de Avaliações** (Design System): por enquanto só o título no menu, tela vazia. **Agenda › Avaliações** fica como está.
+- **Conversas:** continuam dentro da Agenda (aba Mensagens); sem tela própria.
+- **Salvar com documento pendente:** o lançamento salva mesmo com anexo sem conferir e avisa qual ficou pendente (DESIGN_SYSTEM.md).
+- **P-98, filtro dos grupos:** o filtro entra no lançamento (começando por Despesas) e a marcação continua em Configurações › Permissões › Acesso por Tela. O Rodrigo quer que **todo** filtro, visualização e opção só apareça para quem tem a permissão (ex.: Visualizar antes de pagar / depois de pagar). **Estudo de 25/12/2026:** hoje as 7 permissões por tela não são lidas fora da tela de configuração, "Visualizar antes/depois de pagar" não escondem nada (o servidor tem um único "ver"), e quem trava de verdade são as 9 permissões antigas dos cargos de acesso, que não conversam com o Acesso por Tela. **Em aberto:** grupo sem marcação fica escondido? Vale também em Mercadorias e Retiradas? Unificar numa fonte só (o Acesso por Tela), com plano e SQL antes.
+- **App em Vue (`servidor/web`):** apagado (P-73 n.º 2).
+- **Ramo local `claude/ds-react-be8787`:** superado pela main ("vale o mais novo"); não entra.
