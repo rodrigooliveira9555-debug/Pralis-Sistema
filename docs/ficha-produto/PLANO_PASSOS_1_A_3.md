@@ -46,7 +46,7 @@ Por isso nenhum arquivo gerado entra no repositório, e a sessão (cookie) é a 
 
 **Ligar a navegação:** a tela antiga abre a nova por `location.href = "/novo/<tela>"` e o "voltar" da nova volta para a mesma aba do site. O primeiro uso real é a primeira tela nova (Tipos de processo, passo 2).
 
-**O que não muda:** `servidor/web` (Nuxt, Lançamentos) continua como está até a vez dele (P-73).
+**O que não muda:** `servidor/web` (Nuxt, Lançamentos) continua como está até a vez dele (P-73). *(25/12/2026: o app Nuxt foi apagado.)*
 
 ---
 

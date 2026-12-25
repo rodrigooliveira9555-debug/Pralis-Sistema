@@ -1044,7 +1044,7 @@ ConPlus e não dizem quantos degraus, se a faixa bloqueia, nem o que conta para 
 ## P-73 — Transição para o padrão técnico novo (CLAUDE.md seção 7, 02/12/2026)
 O padrão do Rodrigo (React + TS em tela nova, dado novo em tabela, sem Vercel) está registrado no CLAUDE.md e no doc 12. **Falta decidir:**
 1. como e quando sair da Vercel sem o site ficar fora do ar (**em parte respondido em 02/12/2026:** até lá, o `/novo/` é publicado na Vercel);
-2. se o `servidor/web` (Nuxt, só Lançamentos) vira React agora ou na vez dele;
+2. ~~se o `servidor/web` (Nuxt, só Lançamentos) vira React agora ou na vez dele~~ **DECIDIDO (Rodrigo, 25/12/2026): apagar.** O app tinha sobrado só com o início e um aviso de Entradas (os Lançamentos já eram telas do site desde 24/11). Saíram a pasta, a montagem no `Dockerfile`, a entrega em `/app/` no `app.ts`, o repasse `/app/*` do `vercel.json` e o caminho morto `route("launch")`;
 3. quando o servidor passa a NestJS (os módulos atuais são Fastify puro);
 4. se a Produção e o Patrimônio vão para tabelas antes da Ficha (recomendado no relatório da P-72).
 

@@ -4,8 +4,7 @@ import type { Tema } from "./tema";
 // Cor de origem de cada área (DESIGN_SYSTEM do site) e os tons que passam no contraste WCAG AA:
 // - forte: fundo do cabeçalho e botão preenchido, com texto BRANCO (≥ 4,5:1);
 // - clara: texto, contorno e foco sobre a superfície escura do tema Sombra (≥ 4,5:1 sobre #222128).
-// Mesmos valores do app Nuxt (servidor/web/utils/cores.ts); quando Lançamentos vier para o React,
-// aquele arquivo sai e este fica sendo a fonte única.
+// Fonte única dos tons (os mesmos do app Nuxt, que foi apagado em 25/12/2026).
 // Configurações (migração entrega 17, 21/12/2026): o roxo das telas de dist/acessos/ (#7c3aed), com o ícone no lugar da sigla.
 // Agenda · Atividades (migração, 22/12/2026): o mesmo roxo (menu.ts da base do site), com o calendário do menu no lugar da sigla.
 // Transferências/Lançamentos (22/12/2026): "transferencias" é a origem CNT (Transferências · Contas / Locais), o laranja do menu (#f97316).

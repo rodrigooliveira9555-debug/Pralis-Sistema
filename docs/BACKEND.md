@@ -9,7 +9,6 @@ servidor/
              (controller → service → repository)
   db/        Drizzle — schema + migrations SQL (db/migrations) + dados/cargos-referencia.json
   shared/    Zod — contratos e a lista de chaves sincronizadas (fonte única)
-  web/       app Nuxt 4 + Vuetify + TS (só Lançamentos), em /app/; nenhuma tela nova nasce mais aqui (CLAUDE.md 7.1)
   telas/     telas novas em React + TypeScript (Vite), em /novo/ — padrão desde 02/12/2026 (ver telas/README.md)
   tests/     Vitest + Testcontainers (Postgres real em container)
   Dockerfile, docker-compose.coolify.yml   deploy no Coolify (a imagem gera o app e a API o entrega)
@@ -53,11 +52,9 @@ dist/
    do Coolify gera as telas e a API as entrega em `/novo/`; a Vercel repassa `/novo/*` para a API.
    Como rodar e testar: `servidor/telas/README.md`.
 
-   **App Nuxt (`/app/`)**: nasceu aqui, gravando direto na API (banco como fonte da
-   verdade). Usa o mesmo login (`entrar.html`) e a mesma saída (`entrar.html?sair=1`) do site. A
-   primeira tela é **Lançamentos** (Despesas, Mercadorias, Retiradas; Entradas só consulta), com as
-   regras do Sistema Pralis: ver `PROJECT_BRAIN/13_LANCAMENTOS.md`. O menu "Lançamentos" do site
-   abre o app; a maquete antiga foi removida.
+   **App Nuxt (`/app/`)**: apagado em 25/12/2026 (Rodrigo). Os Lançamentos (Despesas, Mercadorias, Retiradas) já eram telas
+   do site desde 24/11/2026 (`PROJECT_BRAIN/13_LANCAMENTOS.md`); o app tinha sobrado só com o início e
+   um aviso de Entradas. Telas novas nascem em `servidor/telas` (React).
 
 11. **Agenda nas tabelas** (migration `0007_agenda_tabelas`, plano `docs/AGENDA_NO_SERVIDOR_PLANO.md`):
    cada compromisso é um registro e a permissão é conferida no servidor (o documento `cicluz-agenda-v1`
@@ -148,8 +145,6 @@ read -rs CICLUZ_SENHA && export CICLUZ_SENHA   # digita a senha sem eco
 CICLUZ_EMPRESA="Cicluz" CICLUZ_EMPRESA_NOVA=1 CICLUZ_NOME="Seu nome" \
   CICLUZ_EMAIL="voce@exemplo.com" CICLUZ_PAPEL=administrador npm run usuario:criar
 npm run dev                     # API + site em http://localhost:4200/entrar.html
-npm run build:web               # gera o app; a API o entrega em http://localhost:4200/app/
-npm run dev:web                 # (opcional) app com recarga ao vivo em http://localhost:3100/app/
 ```
 
 `CICLUZ_EMPRESA_NOVA=1` só na primeira conta da empresa; as outras o administrador cria na tela Usuários.

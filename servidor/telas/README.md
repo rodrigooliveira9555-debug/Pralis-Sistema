@@ -1,8 +1,8 @@
 # Telas novas (React + TypeScript) — `/novo/`
 
 Padrão decidido pelo Rodrigo (CLAUDE.md, seção 7): **toda tela nova** é feita aqui, em React +
-TypeScript montado com Vite. As telas antigas (`dist/`, JavaScript puro) e o app Nuxt (`servidor/web`,
-Lançamentos) continuam como estão até a vez delas.
+TypeScript montado com Vite. As telas antigas (`dist/`, JavaScript puro) continuam como estão até a vez
+delas. O app Nuxt (`servidor/web`, em `/app/`) foi apagado em 25/12/2026 (Rodrigo).
 
 ## Como funciona
 - **Endereço:** `/novo/<tela>`, no mesmo domínio do site. A sessão (cookie do Better Auth) é a mesma:
@@ -10,7 +10,7 @@ Lançamentos) continuam como estão até a vez delas.
   a tela de entrada única do site.
 - **Publicação:** o `Dockerfile` do servidor gera as telas (`npm run build --workspace @cicluz/telas`,
   que confere os tipos antes) e a API serve `telas/dist` em `/novo/`. A Vercel só repassa `/novo/*`
-  para a API (`vercel.json`), como já faz com `/app/*` e `/api/*`. Nenhum arquivo gerado vai para o git.
+  para a API (`vercel.json`), como já faz com `/api/*`. Nenhum arquivo gerado vai para o git.
 - **Tema:** `src/tema/tema.css` é o tema único das telas React, com os tokens copiados do visual atual
   (`dist/ui-foundation.css`, `dist/theme-surfaces.css`). Luz/Sombra usa a mesma chave do site
   (`cicluz-tema`).

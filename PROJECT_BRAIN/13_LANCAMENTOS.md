@@ -1,5 +1,8 @@
 # 13 — Lançamentos (app novo, regras do Sistema Pralis)
 
+> **25/12/2026 (Rodrigo):** o app Nuxt (`servidor/web`, em `/app/`) foi apagado. Os Lançamentos
+> vivem no site (ver "Onde está"); o que este documento diz do app é histórico.
+
 > Decisão de 03/11/2026 (Marco): o CICLUZ ganha um app de verdade (Nuxt + Vuetify + TypeScript,
 > igual ao web-vue do principal) para as telas NOVAS, em `/app/` no mesmo domínio do site. A
 > primeira tela é Lançamentos, com as regras do principal (PROJECT_BRAIN/17 do principal). As telas

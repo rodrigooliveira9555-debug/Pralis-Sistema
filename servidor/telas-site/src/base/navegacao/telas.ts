@@ -14,10 +14,6 @@ const NOMES: Record<string, string> = {
 };
 
 export function route(tela: string) {
-  if (tela === "launch") {
-    location.href = "/app/lancamentos/despesas";
-    return;
-  }
   const aberta = document.querySelector<HTMLElement>(".view.show");
   const cor =
     tela === "overview"
@@ -30,7 +26,7 @@ export function route(tela: string) {
   site().setViewOriginColor(mostrarTela(tela), cor);
   porId("title").textContent = NOMES[tela] ?? null;
   porId("crumb").textContent = site().rotuloMenu(
-    ["groups", "launch", "overview"].includes(tela) ? "Despesas" : "Despesas / Gestão de Pessoas",
+    ["groups", "overview"].includes(tela) ? "Despesas" : "Despesas / Gestão de Pessoas",
   );
 }
 

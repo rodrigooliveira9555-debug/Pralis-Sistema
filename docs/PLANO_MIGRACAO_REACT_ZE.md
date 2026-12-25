@@ -25,7 +25,7 @@ O documento já está no servidor, então a migration copia de lá para a tabela
 - **Já em React (2):** MER - Produtos (com a Ficha do Produto) e MER - Produtos da Produção (hoje "MER - Produção do Produto"). MER - Estoques de Horário e Estoque de Horário do Dia também já são React.
 - **A migrar (19):** as entregas 1 a 16 abaixo. Atenção: "MER - Ficha Técnica de Produtos" (receita, etapas, ingredientes e tempos, em `producao/telas-fichas.js`) ainda é a tela antiga. A Ficha do Produto, que já é React, é outra tela.
 - **Dividida com outro responsável (5), alinhar antes:**
-  - MER - Mercadorias e RET - Retiradas (Criar/Lançar): ficam no app de Lançamentos (Vue, `servidor/web`), o mesmo de DES - Despesas, do Marcos. É a pendência P-73 n.º 2.
+  - MER - Mercadorias e RET - Retiradas (Criar/Lançar): são telas do site (`dist/lancamentos/`), as mesmas de DES - Despesas, do Marcos. O app Vue (`servidor/web`) foi apagado em 25/12/2026 (Rodrigo) (P-73 n.º 2).
   - MER - Grupos de Mercadorias e RET - Grupos de Retiradas: o mesmo editor de grupos de todos os menus (`cicluz-financial-hierarchy-v1`).
   - MER - Fornecedores: o mesmo cadastro abre em DES - Fornecedores.
 - **Ainda não existem (12): hoje abrem uma tela vazia ("em definição"), e o conteúdo é regra de negócio, que o Rodrigo define:**

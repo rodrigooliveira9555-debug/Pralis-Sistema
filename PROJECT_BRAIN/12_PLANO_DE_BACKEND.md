@@ -37,8 +37,8 @@ sobre Fastify".
   antes de todas as lojas = duas etapas no login, registro de alterações, CPF fora dos aparelhos e
   teste de invasão externo.
 
-**O que ainda não está decidido (doc 11, P-73):** como sair da Vercel sem o site ficar fora do ar; se
-o `servidor/web` (Nuxt, só Lançamentos) é migrado para React ou fica até a vez dele; quando o
+**O que ainda não está decidido (doc 11, P-73):** como sair da Vercel sem o site ficar fora do ar; o
+`servidor/web` (Nuxt) foi apagado em 25/12/2026 (Rodrigo); quando o
 servidor passa a NestJS (os módulos atuais são Fastify puro).
 
 > **Status (03/11/2026): implementado** na branch `feat/backend-login-20261103`. Fase 0 (login, empresas, perfis, usuários) e fases 1 a 3 como **tabelas derivadas**: as telas continuam gravando o documento e o servidor reconstrói as tabelas relacionais de cada assunto na mesma transação (decisão do Marco: telas intactas). Fase 4 (colaboradores) depende da P-11. Fase 5 (importação) = importação inicial pela tela de entrada. Deploy: Coolify (decidido), ainda não feito. Detalhes em `docs/BACKEND.md`.
