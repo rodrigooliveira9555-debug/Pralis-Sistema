@@ -1813,7 +1813,12 @@ no servidor, com a chave fora do banco e do código. Essa chave ainda não exist
 **Inventário (25/12/2026):** 23 cadastros (Fornecedores, Produtos, Clientes, Colaborador Simples e Completo, Cargos, Grupos e Tipos de Venda/Bandeiras/Operadoras, Contas, Patrimônios e Tipos, Ingredientes, Ficha Técnica, Unidades, Empresa, Feriados, Salário Mínimo, Usuários e outros) e as telas com anexo (DES/MER/RET, ASO, Receber Documentos, Assinatura, Agenda). Hoje o obrigatório da tela é o rótulo terminado em " *" (`base/ui/avisos-do-campo.ts`) e o do servidor é o Zod do `shared`, separados.
 
 **Em aberto (perguntar ao Rodrigo):**
-- Por qual cadastro começar (Fornecedor ou Produto já salvam incompleto)?
+- ~~Por qual cadastro começar~~ respondido: "pode fazer tudo" (base no servidor feita no ramo `feat/campos-obrigatorios-base-20261225`, fora da main).
+- Quem pode configurar: só o administrador ou uma permissão no Acesso por Tela?
+- A Categoria do Fornecedor fica como Obrigatório fixo (faz o papel de grupo)?
+- Na Foto do Produto, fica só o botão Anexo obrigatório?
+- **Campos que hoje só são obrigatórios em certos casos** (ex.: "Para que é este produto?", só quando é fabricado): a marcação passa a valer sempre que o campo aparece? **Fica pendente por decisão do Rodrigo (25/12/2026): "deixa como pendente, porque eu vou fazer uma alteração lá".** Até lá, esses campos mantêm a regra de hoje e não entram no modo de configurar.
+- Precisa de um botão para voltar um campo ao padrão?
 
 ## P-109 — Respostas do Rodrigo em 25/12/2026 (várias telas)
 - **Modelo de Avaliações** (Design System): por enquanto só o título no menu, tela vazia. **Agenda › Avaliações** fica como está.
