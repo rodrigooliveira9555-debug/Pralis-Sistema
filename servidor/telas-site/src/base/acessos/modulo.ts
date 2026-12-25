@@ -106,7 +106,7 @@ export function ligarModuloDeAcessos() {
         "Modelo de Preenchimento",
         "O cartão de etapas com o anel e os campos de cadastro, etapa por etapa",
       ],
-      ["ds-modelo-avaliacoes", "Modelo de Avaliações", "Ainda sem conteúdo: falta definir o que o modelo mostra"],
+      ["ds-modelo-avaliacoes", "Modelo de Avaliações", ""],
     ],
     "Componentes de Tela": [
       [

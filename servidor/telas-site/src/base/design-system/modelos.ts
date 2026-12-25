@@ -8,16 +8,14 @@ import { modeloFinanceiro } from "./modelos/financeiro.ts";
 import { modeloPreenchimento } from "./modelos/preenchimento.ts";
 import { A, U, janela, type Tela } from "./site.ts";
 
-// Modelo de Avaliações (Rodrigo, 17/12/2026): o cartão já existe; o conteúdo espera a definição dele (nada inventado).
+// Modelo de Avaliações (Rodrigo, 17/12/2026): por enquanto só o título no menu, a tela abre vazia (Rodrigo, 25/12/2026).
 let telaAvaliacoes: Tela | null = null;
 function modeloAvaliacoes() {
   telaAvaliacoes =
     telaAvaliacoes ||
     A.criarTela({ id: "acessos-ds-modelo-avaliacoes", titulo: "Modelo de Avaliações", tela: "ds-modelo-avaliacoes" });
   telaAvaliacoes.ativar();
-  telaAvaliacoes.body.replaceChildren(
-    U.nota("O Modelo de Avaliações ainda não foi montado: falta definir o que ele mostra."),
-  );
+  telaAvaliacoes.body.replaceChildren();
 }
 
 /** Cada modelo é um cartão do menu Modelos de Tela (Rodrigo, 17/12/2026); a tela com os dois botões saiu. */
