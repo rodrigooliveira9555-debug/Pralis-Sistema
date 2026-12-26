@@ -1818,7 +1818,7 @@ no servidor, com a chave fora do banco e do código. Essa chave ainda não exist
 - ~~A Categoria do Fornecedor fica como Obrigatório fixo?~~ **respondido (Rodrigo, 25/12/2026): sim**, ela é o grupo do Fornecedor (decide etapas e vínculos). Já é assim no catálogo da base.
 - ~~Na Foto do Produto, fica só o botão Anexo obrigatório?~~ **respondido (Rodrigo, 25/12/2026): "pode ser da opção do botão"**: a foto não fica travada; tem um botão só, o Anexo obrigatório, que o administrador liga ou desliga (no catálogo, `soAnexo`).
 - **Campos que hoje só são obrigatórios em certos casos** (ex.: "Para que é este produto?", só quando é fabricado): a marcação passa a valer sempre que o campo aparece? **Fica pendente por decisão do Rodrigo (25/12/2026): "deixa como pendente, porque eu vou fazer uma alteração lá".** Até lá, esses campos mantêm a regra de hoje e não entram no modo de configurar.
-- Precisa de um botão para voltar um campo ao padrão?
+- ~~Precisa de um botão para voltar um campo ao padrão?~~ **respondido (Rodrigo, 25/12/2026): "pode acrescentar"**: no modo de configurar, cada campo configurado ganha um botão que desfaz a marcação e volta ao comportamento de hoje (apaga a linha da configuração e registra no histórico).
 
 ## P-109 — Respostas do Rodrigo em 25/12/2026 (várias telas)
 - **Modelo de Avaliações** (Design System): por enquanto só o título no menu, tela vazia. **Agenda › Avaliações** fica como está.
