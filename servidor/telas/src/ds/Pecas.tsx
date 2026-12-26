@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 // Peças do Design System em React (parte 1, 22/12/2026): as mesmas peças dos Modelos de Tela do site (telas-site/src/base/design-system/modelos, Rodrigo,
-// 15–18/12/2026), com as medidas tiradas das telas em uso: quadro de canto 30 com a faixa de 5 na cor do menu; linha de 60 com o ícone de 18
+// 15–18/12/2026), com as medidas tiradas das telas em uso: quadro de canto 33 com a faixa de 5 na cor do menu; linha de 60 com o ícone de 18
 // e o nome dentro do campo; redondo cinza de 36; chave Sim/Não e barra de escolha de 24; cartão de escolha de 68; data DD/MM/AA; cartão de
 // etapas com o anel. Regra do Zé (21/12/2026): toda tela usa estas peças, sem peça própria. As cores vêm do tema (tema.css, bloco "ds-").
 
@@ -33,7 +33,7 @@ export const ICONE = {
   relogio: "M12 8v4l3 2M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16z",
 };
 
-/** Quadro (compras-fieldset): o título em cima, a caixa de canto 30 com a faixa da cor do menu à esquerda e as linhas dentro. */
+/** Quadro (compras-fieldset): o título em cima, a caixa de canto 33 com a faixa da cor do menu à esquerda e as linhas dentro. */
 export function Quadro({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <fieldset className="ds-quadro">

@@ -7,7 +7,9 @@
   --ui-font: Montserrat, system-ui, sans-serif;
   --canto: 12px;
   --respiro: 6px;
-  --recuo: 14px;
+  --recuo: 12px; /* 12 das laterais (DESIGN_SYSTEM.md, Modelo de Lançamento) */
+  /* Canto dos quadros: 33, o do site (fieldset.compras-fieldset, Rodrigo, 24/12/2026: cantos de 33). Os de dentro seguem a regra concêntrica. */
+  --canto-quadro: 33px;
   /* Folga do fim do conteúdo: a barra de baixo (60) e a margem dela (14) em cima e embaixo. */
   --folga-fim: calc(60px + 2 * 14px);
   /* Altura máxima do aviso "Hoje nesta tela" (o resto rola dentro dele); é também a folga que o conteúdo ganha com ele aberto. */
@@ -2402,7 +2404,7 @@ button.conplus-apontamento:hover {
 
 /* ===== Formulário no padrão de referência do site (Zé, 18/12/2026; DESIGN_SYSTEM "Telas novas com a moldura do site") =====
    A tela liga com <Tela padrao>. Como a Nova Mercadoria (compras.css, "LANÇAMENTOS NO PADRÃO DE REFERÊNCIA"): a primeira seção é o
-   cartão branco colado no cabeçalho; as outras são quadros de canto 30 com a faixa de 5 na cor do menu e o título em cima; cada campo é
+   cartão branco colado no cabeçalho; as outras são quadros de canto 33 (--canto-quadro) com a faixa de 5 na cor do menu e o título em cima; cada campo é
    uma linha de 60 (o desenho, o nome à esquerda e o valor à direita, sem moldura) com o fio entre elas; a escolha curta é a barra cinza;
    o sim/não é a chave de 72 × 24 com o ✕/✓. Fora do padrão nada disso muda. */
 .campo-icone {
@@ -2418,7 +2420,7 @@ button.conplus-apontamento:hover {
   margin-top: -40px;
   padding: 11px 14px;
   border: 1px solid var(--linha-fio);
-  border-radius: 30px;
+  border-radius: var(--canto-quadro);
   background: var(--superficie);
   box-shadow: 0 10px 28px rgb(0 0 0 / 10%);
 }
@@ -2430,18 +2432,20 @@ button.conplus-apontamento:hover {
 .tela-padrao .tela-conteudo > section.bloco:not(:first-child) {
   position: relative;
   display: block;
-  margin-top: 46px;
+  margin-top: calc(
+    12px + 20px + 6px
+  ); /* 12 do quadro de cima até o título, 20 do título, 6 até o próprio quadro (Rodrigo, 24/12/2026) */
   padding: 0 11px 0 21px;
   border: 1px solid var(--linha-fio);
-  border-radius: 30px;
+  border-radius: var(--canto-quadro);
   background: var(--superficie);
   box-shadow: inset 5px 0 0 var(--cor-menu);
 }
 
 .tela-padrao .tela-conteudo > section.bloco:not(:first-child) > .secao-titulo {
   position: absolute;
-  bottom: calc(100% + 13px);
-  left: 4px;
+  bottom: calc(100% + 7px); /* 6 do título até o quadro (+ 1 da borda) */
+  left: calc(var(--canto-quadro) - 1px); /* o título começa onde acaba o canto, como no site */
   margin: 0;
   color: var(--tinta);
   font: 700 14px/20px var(--ui-font);
@@ -2484,7 +2488,7 @@ button.conplus-apontamento:hover {
 
 .tela-padrao .etapa-ficha {
   border: 1px solid var(--linha-fio);
-  border-radius: 30px;
+  border-radius: var(--canto-quadro);
   background: var(--superficie);
   box-shadow: inset 5px 0 0 var(--cor-menu);
 }
@@ -4047,14 +4051,14 @@ button.conplus-apontamento:hover {
   stroke-width: 1.8;
 }
 
-/* Quadro: o título 14/700 a 33 acima, a caixa de canto 30 e a faixa de 5 na cor do menu (sombra por dentro, que acompanha o canto). */
+/* Quadro: o título 14/700 a 6 do quadro e começando no fim do canto, a caixa de canto 33 (--canto-quadro) e a faixa de 5 na cor do menu (sombra por dentro, que acompanha o canto). */
 .ds-quadro {
   position: relative;
   min-width: 0;
-  margin: 44px 0 12px;
+  margin: calc(12px + 20px + 6px) 0 0;
   padding: 0;
   border: 1px solid var(--ds-linha);
-  border-radius: 30px;
+  border-radius: var(--canto-quadro);
   background: var(--superficie);
   color: var(--ds-cinza);
   font-size: 14px;
@@ -4065,15 +4069,15 @@ button.conplus-apontamento:hover {
   content: "";
   position: absolute;
   inset: -1px;
-  border-radius: 30px;
+  border-radius: var(--canto-quadro);
   box-shadow: inset 5px 0 0 0 var(--cor-menu);
   pointer-events: none;
 }
 
 .ds-quadro > legend {
   position: absolute;
-  top: -33px;
-  left: 0;
+  bottom: calc(100% + 7px);
+  left: calc(var(--canto-quadro) - 1px);
   padding: 0;
   color: var(--ds-cinza);
   font-size: 14px;
@@ -4395,7 +4399,7 @@ button.conplus-apontamento:hover {
   color: #fff;
 }
 
-/* Cartão de etapas com o anel: colado na faixa do cabeçalho (a faixa na cor do menu passa por trás da metade de cima), canto 30. */
+/* Cartão de etapas com o anel: colado na faixa do cabeçalho (a faixa na cor do menu passa por trás da metade de cima), canto 33 (--canto-quadro). */
 .ds-etapas-wrap {
   z-index: 4;
   margin: calc(-1 * var(--recuo)) calc(-1 * var(--recuo)) 0;
@@ -4413,7 +4417,7 @@ button.conplus-apontamento:hover {
   gap: 12px;
   padding: 11px;
   border: 1px solid var(--ds-linha);
-  border-radius: 30px;
+  border-radius: var(--canto-quadro);
   background: var(--superficie);
   box-shadow: 0 10px 28px rgb(0 0 0 / 10%);
   color: var(--ds-cinza);
